@@ -29,7 +29,7 @@ lf-bridge set-current
 -4419 constant unreadable
 lf-bridge-private set-current
 begin-structure /rb
-  /memo +field rb-memo      \ a number and which store it is of -> the object
+  /duo +field rb-memo       \ a number and which store it is of -> the object
   field: rb-binders         \ true: a binder was read
 end-structure
 /rb context-record: rb

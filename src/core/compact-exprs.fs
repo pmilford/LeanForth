@@ -85,7 +85,7 @@ require ./compact-levels.fs
 19 constant tag-fvar
 20 constant tag-mdata
 : binder-tag? ( tag -- flag ) tag-lam tag-let within ;
-: let-tag? ( tag -- flag ) tag-let tag-proj within ;
+macro: let-tag? ( tag -- flag ) tag-let tag-proj within ;macro
 \ Heads of binders (info 0 .. 3, unchecked), letE and projections; the
 \ name must be below 2^27, or the head does not fit and is refused.
 : lam-head ( name info -- head ) tag-lam + swap pack-head ;
@@ -95,7 +95,7 @@ require ./compact-levels.fs
 
 \ Records and unchecked accessors.
 /quad cons-numbers-max cons-class: expr-class
-: expr-record ( e tier -- addr ) tier-exprs cons-at ;
+macro: expr-record ( e tier -- addr ) tier-exprs cons-at ;macro
 : expr-head@ ( e tier -- head ) expr-record quad-head u32@ ;
 : expr-tag@ ( e tier -- tag ) expr-head@ head-tag ;
 \ Whether e is a Pi of any binder info (tags tag-pi to tag-let - 1); the

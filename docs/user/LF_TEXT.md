@@ -5,6 +5,9 @@ LeanForth's kernel check what comes out. `bin/leanforth convert FILE.lean -o FIL
 the report and the exit status are those of [ELAB.md](ELAB.md). This page describes what the reader takes today, slices T1a and T1b up to its third step, of the
 [design](../design/LEANFORTH_TEXT.md), which also shows where it is going.
 
+A value is written with its operands first and the word behind them: `n n +` is n + n, and `a b =` says that a and b are equal. In a theorem the statement stands before
+`:=` and the proof behind it.
+
 ## An example
 
 `box.lf`:
@@ -25,12 +28,17 @@ theorem box_pos
 end box_pos
 ```
 
-`bin/leanforth elab box.lf` ends with (lines for `double`, the notation and the counts left out):
+`bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" box.lf` ends with (the lines for `double` and the notation, the line on what the
+notation can change, and the counts are left out):
 
 ```text
 box_pos: accepted; axioms: none; uses 88 imported constants, all checked in this run
   proved: ∀ (a b : Nat), 0 < b → 0 < double a + b
+    uses of this file: double
 ```
+
+The two options are needed for every text, also for one without imports; `LEANFORTH_SEEDS` and `LEAN_PATH` in the environment do the same ([ELAB.md](ELAB.md)). The
+commands below leave them out.
 
 ## What the report says
 
@@ -97,7 +105,7 @@ Can change what the words after it mean: attribute macro (1); the first at 11:11
 
 With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` and `changesMeaning` (each such word, with its place) of the summary.
 
-**In a final run (`--final`) and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
+**In a final run (`--final`), with `--kept` and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
 line then says whose word it is, `proved, as the file's process printed it: ...`, and `--json` has `"statementHandedOver": true`. For a file that you wrote it is the same statement. Code made to deceive could hand over another text than the
 statement that was proved; then also run the file without `--final`, read its `.lf` text, or use [`--compare`](ELAB.md#the-same-constants-as-leans). When no text came for a declaration the report says
 `the file's process gave no statement`. The lines below the statement (`uses of this file`, `is not declared in this header`), and that one is missing, are that
@@ -170,6 +178,8 @@ Inside its own declaration a name takes as many values as its header has explici
 everything else and are Lean's; before them only `/- -/` comments may stand.
 
 ### Steps
+
+A step runs a *tactic*, a command of Lean's that builds a part of the proof and may leave goals for the steps behind it.
 
 Behind `:=` a proof can be `by` and steps up to `end NAME`; as a value inside a term it is `by ... by-end`. Each step is one or more lines; what Lean writes behind a tactic
 stands before the word.
@@ -580,7 +590,9 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To
   write over it all the same give `--write-over`. To take a text over as yours there is nothing to do: the first change does it, and the line can go.
 - **A text is written whole or not at all**, beside its place first and then renamed into it: a full disk or a stop leaves the old text as it was. A link that has the text's name is
-  refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one.
+  refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one. Only what is no file but a
+  stream is written to as it is, whatever its name: `convert FILE.lean -o /dev/stdout`, `/dev/null`, a pipe, or a link that leads to one.
+- `-o FILE.lf` does not go with `--final`, and with `--kept` only for a list: `convert --kept --all LIST -o FOLDER` keeps the proofs of the imports for the next run.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there, once every name of the list was found good; the report ends with these lines for each file, how many files are translated in full, and the sums. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.

@@ -142,3 +142,44 @@ that is not quiet is named), `variable`, `include`, `universe`, `section` and it
 - `forth-metrics.py`: 1,267 words, none over five lines, none without a stack comment. `check-duplicates.py` and `check-lib-callers.py` clean; `these-names` took the place of `these-kinds`. The new state is in the records `tx` and `rd`; the two new name tables are filled while loading. All 143 faults of text.toml fit the source (not planted).
 
 Not run: suites, `--final` with the new line, Relation.lf anew, Gforth 0.7.3.
+
+# Fourth look, short: the two answers to R1
+
+Range `45abd45df..938d11c87` (tr-convert-2, two commits; read in a private clone at 938d11c87, not run in the joined tree 6cb813c52). **3 findings, all low. GO: none has to be repaired before the merge.** An AI review does not take the place of the owner's yes.
+
+## The comma (R1a): closed
+
+Tried with `elab`, all refused with status 1: `simp[[ , macro ... ]]` (told at the place of `macro`), the same on a second line, behind another attribute, with `-simp`; with a comment that holds `]]`; with a string that holds a bracket (`deprecated[[ "a ( b" , ... ]]`);
+`]` inside `[[ ]]`; a comma without a blank behind it; a comma outside `[[ ]]`; a character that does not show; `scoped[[ macro ... ]]`. By reading, `@[ ]` and `attribute[ ]` go through the same check.
+An attribute inside another one is not compared with what was read, by design. In Lean's and Mathlib's sources (with Aesop, Batteries, Qq and the other packages there) I found three syntaxes for attributes inside another one (two commands hold some too, and stand in a `lean[`); all three have the word `attr` before them
+(AddRelatedDecl, Translate/Core, Simps/Basic). The reader alone, asked for eleven such lists, named each whose attribute behind `attr` was not a quiet one: without blanks, with `«attr»`, `«macro»`, a second `( attr := ... )`, a comment with `)` in it. Not run with Mathlib imported.
+
+## Programs (R1b): closed for `run_tac`; the list has a gap, as the page says
+
+**F1 (low, since the page tells of such gaps and plan row 9.4.10h closes them): `autoParam` runs a program and no token says so.** `auto-param.lf` beside this file: a definition `steps` builds the syntax of `run_tac act` as data, `twice` has an argument
+`' autoParam True $ ' steps $ explicit: _`, and `' twice 2 $` makes Lean run it. The theorem behind it reads `a b + b a + =`. Status 0, `proved: ∀ (a b : Nat), a * b = b * a`, no line "Can change" (run, 1 min 44 s; pinned Lean does the same with the Lean form).
+One word closes the direct way, since a name is a leaf too: `autoParam` in the `program` row of rows.fs (tried: the line names it, at its place). `_root_.autoParam` would still pass (not run); only the tables of 9.4.10h end this. Please give that row this file as a second test,
+beside `program.lf` with `run_tac` taken out.
+
+**F2 (low): `by_elabq` is missing** beside `run_tacq` (Qq/Commands.lean:45). It needs `open Qq`, which is named.
+
+Looked for in the sources (all uses of `evalExpr`, `evalTerm`, `evalConst`, `evalDecl` and the tokens that end in `%` or begin with `run_`, `eval`, `#`): the others are commands, which stand in a `lean[` and are named by it; or belong to attributes that are not quiet; or give only a value
+(`guard`, `trace`, `decide`). `linarith (preprocessors := ...)` takes programs, but the words for a step have no such setting. A quiet attribute that does run one is `aesop` with `tactic`: in pinned Lean the program ran and its change of `+` was not kept, in two tries.
+The `proved:` line stayed true in every text, also with an `app_unexpander` of the file for `*`.
+
+## The page
+
+True as it stands: it says that the line goes by a list and that a program run in another way has no line. Two wishes: "With such an attribute words alone can make" now stands behind the sentence on programs, so say "Such an attribute or program can make"; and plan row 9.4.10h says that the file's
+unexpanders change the printed `proved:` line, while the page says, rightly by my run, that they do not.
+
+## Forth and tests
+
+- `met.fs`: nine words, none over five lines, no state, no DEFER; comments right. The attribute places and the sorter are in the record `rd`; `lib/sort.fs` is used for the order. Duplicates and lib-callers clean. The words of met.fs are new operations; for walking the tree it uses `leaves-each` and `first-leaf`.
+- Eight faults of mine, six caught. **F3 (low), the two others:** `attribute-from` without its bound (an attribute of the command before could then hide a comma at the same place): read `@[ A_a[[ x ]] A_b ] ...` and then a text with `, A_b` at that very offset; and a word taken out of the `program` row
+  (`by_elab`): one test that asks the table for each of its words.
+
+Not run: suites, the author's nine new faults, Mathlib imports, the joined tree.
+
+### Answers to the fourth look (2026-12-28)
+
+F1 to F3 and the two wording points are done on branch `tr-convert-3` (`29dca39f3`), with plan row 9.4.10h, not on this one.

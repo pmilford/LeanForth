@@ -2,7 +2,7 @@
 
 Design for plan rows 9.4.9d (write module files) and 9.4.9e (build Init, Std and Lean, then Mathlib, from source). 2026-12-22; no code. Reviewed the
 same day ([review and answers](../development/design-reviews/2026-12-22-own-build.md)) and corrected here. It comes after all of Mathlib runs; it is written now so that nothing built meanwhile stands in its way.
-**Slices 1 and 2 are being built since 2026-12-27** (branch `tr-write`); what came out other than planned is said in each place.
+**Slices 1 and 2 are built and integrated (2026-12-28)**; what came out other than planned is said in each place.
 **M** = measured by a run, **R** = read in the source, **E** = estimated. Paths and commands: [How the numbers were measured](#how-the-numbers-were-measured).
 
 ## For the owner, in plain words

@@ -21,6 +21,7 @@
 \ a field of decimal digits of a value up to max-n, 2^63-1 on a 64-bit
 \ cell (digits>u of decimal.fs); false for an empty field, another byte or
 \ a larger value.
+\ hex>bytes ( c-addr addr n -- flag ) reads n bytes written as 2n hex digits.
 \ Cost: one pass over the field's bytes; no memory.
 \
 \ Example: two fields, the second an escaped text with a space in it.
@@ -31,7 +32,8 @@
 \ field-append ( c-addr u slab -- outcome ) writes a text as a field, escaped, at the end
 \ of a slab of bytes, without the space or line feed after it (slab.fs's outcomes).
 \
-\ Interface: field-next field-last field-decode field-number field-append.
+\ Interface: field-next field-last field-decode field-number field-append
+\ hex>bytes.
 \ State: none, but for the 3 bytes of an escape being written. Requires
 \ macro.fs, texts.fs and module.fs,
 \ outcome.fs, bytes.fs, slab.fs and decimal.fs.
@@ -65,6 +67,11 @@ lf-lib-private module-open
   begin src start u + u< while src start u + byte-at dup 0= if 2drop 0 false exit then
     src + to src  dst c!  dst char+ to dst repeat dst start - true ;
 lf-lib set-current
+\ The n bytes that 2n hex digits at c-addr stand for, put at addr; false: one is no digit,
+\ and what is at addr means nothing.
+: hex>bytes ( c-addr addr n -- flag )
+  {: a out n :}  n 0 ?do
+    a i 2* + hex-pair dup 0< if drop false unloop exit then  out i + c! loop  true ;
 \ The next field of a line and the rest of the line after its space.
 : field-next ( c-addr u -- c-addr' u' f-addr f-u )
   2dup 2dup bl byte-scan nip - 2>r r@ /string dup if 1 /string then 2r> ;

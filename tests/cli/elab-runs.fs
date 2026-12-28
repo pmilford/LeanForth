@@ -5,6 +5,7 @@
 \ this one. Every copy ends by itself: none loops but one, which its limit ends.
 [undefined] setenv [if] require unix/libc.fs [then]
 mk-empty-array s" PlainModule" nm import-of array-push constant plain-imports
+mk-empty-array s" KeptModule" nm import-of array-push constant kept-imports
 \ (The test's words stay before the libraries' private ones.)
 lf-lib-private order+  lf-bridge-private order+  get-current order+
 include ../support/scratch.fs
@@ -31,7 +32,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
   s" bare.lean" named? if asks-fun exit then
-  s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
+  s" peeks.lean" named? if open# 2 + open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
 : begun{ ( -- )   \ a new run; then its options and its file
   al-free  ['] by-name is file  world{ full-view'  nothing-imported
@@ -177,9 +178,11 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' noop is header-read'
 \ The seeds loaded, no file is needed open any more: here all from 3 on are closed then,
 \ once (a copy asks for the path again, and has pipes of its own), but for Gforth's event
-\ pipe, whose two numbers each copy gives to a new one.
+\ pipe, whose two numbers each copy gives to a new one, and the way to the process's score,
+\ which each copy closes first (copies.fs).
 : event-end? ( fd -- flag ) dup epiper @ fileno = swap epipew @ fileno = or ;
-: files-gone ( -- ) first? if 20 3 do i event-end? 0= if i fd-close then loop then ;
+: score-end? ( fd -- flag ) al al-copies cs-score @ dup if fileno = else nip then ;
+: files-gone ( -- ) first? if 20 3 do i event-end? i score-end? or 0= if i fd-close then loop then ;
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
@@ -322,7 +325,7 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 \ Where that cannot be found out, as when a module can be in no view, it is not answered
 \ here either, nor by a file checked again from nothing: that says so of itself.
 variable asked#
-: question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if stopped-there then false ;
+: question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if -9 throw then false ;
 : question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
 ' question-refused is before-run
 T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
@@ -392,6 +395,208 @@ T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
    s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
    -> 4 true 4 true 4 true }T
 results$ delete-file throw
+\ ---- Proofs kept between runs (cli/elab-kept.fs, cli/kept-run.fs): the file's t is the
+\ theorem kept of KeptModule, whose proof the first run checks and the second believes.
+s" elab-runs-kept" scratch-file 2constant store$
+: PP ( -- e ) prop 0 bv 1 bv all all ;
+: kept-consts ( -- a )   \ in the module file, whose bytes lie where this run has them
+  s" tests/bridge/fixtures/KeptModule.olean" mk-string mk-empty-array compacted-region-read
+  0 ctor-get 0 ctor-get md-constants ;
+: kept-part ( -- md ) no-imports counted kept-consts counted 1 md-of ;
+: with-t ( proof -- )   \ the file: t : PP := proof, over that module
+  world{ full-view'  s" KeptModule" nm kept-part kept-part module+
+  >r s" t" PP r> thm add  1 ends-with ;
+: uses-kept ( -- ) s" kept" cst with-t ;
+\ t := (fun x : Box.rec (fun _ => Prop) (fun _ => PP) box => x) kept: its type is PP only by
+\ the proof of `box`, which the kernel needs.
+: by-box ( -- e )
+  s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
+  s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
+: uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
+: kept{ ( c-addr u -- ) begun{ s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
+\ A run of the file that uses the theorem: its status.
+: using$ ( -- n ) ['] uses-kept is file ran$ ;
+: t{ ( -- ) s" t.lean" kept{ ;
+\ (LeanForth's source counts as unchanged, also in a tree that was made a moment ago.)
+: settled ( -- ) [: if drop then false ;] ['] source-unsure? replace-word ;
+: checked-now? ( -- flag )
+  s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" told? ;
+: believed? ( -- flag ) s"  0 checked in this run, 1 proofs kept from earlier checks" told? ;
+: written? ( -- flag )
+  s" the checked proofs are kept for the next run in " told?  store$ told? and ;
+\ Such a run of status 0 checks the proof itself, and says why it keeps nothing.
+: nothing-kept ( c-addr u -- f1 f2 f3 )
+  2>r t{ using$ 0= checked-now? and  s" no checked proof is kept: " told? 2r> told? and
+  written? ;
+s" LEANFORTH_KEPT" store$ 1 setenv drop
+' settled is before-run
+\ A file that needs no proof of an import leaves nothing for the next run.
+T{ s" good.lean" kept{ ran$
+   s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? -> 0 true }T
+T{ s" good.lean" kept{ s" --json" arg+ ran$
+   s\" \"notKept\":\"no proof of an imported theorem was checked\"}" told? -> 0 true }T
+T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
+T{ t{ using$  checked-now?  believed?  written? -> 0 false true true }T
+T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab --final" told? -> true }T
+T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":1}" told?
+   s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
+   -> 0 true true true false }T
+\ A proof that the kernel needs is asked for by the check that had only its statement, which
+\ is made again with it and the one that it rests on: the same verdict as of a final run, and the report says so.
+: box$ ( -- n ) ['] uses-box is file ran$ ;
+: t-accepted? ( -- flag ) s\" \nt: accepted; axioms: none; uses " told? ;
+T{ s" t.lean" final{ kept-imports parsed-imports !  box$ t-accepted?
+   t{ box$ t-accepted?  s" that the kernel asked for" told? -> 0 true 0 true false }T
+T{ t{ box$  t-accepted?  s\" \nkept proofs that the kernel asked for, checked again: 2\n" told? -> 0 true true }T
+\ Not all that it asked for known: every proof is checked again.
+: none-told ( -- ) settled [: false ;] ['] asked-all? replace-word ;
+' none-told is before-run
+T{ t{ box$  t-accepted?  s\" \nkept proofs not used: the statements alone did not do\n" told? -> 0 true true }T
+' settled is before-run
+\ A final run beside it believes none of them.
+T{ s" t.lean" final{ kept-imports parsed-imports !  using$  checked-now?  s"  kept" told?
+   -> 0 true false }T
+\ A damaged file is not used, and a whole one is written. Something else in its place
+\ stays, and the run ends before a check.
+: cut-off ( -- ) store$ slurp-file 2 / store$ written ;
+cut-off
+T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
+T{ t{ using$  believed? -> 0 true }T
+s" not a store" store$ written
+: place-told? ( -- flag )
+  s" --kept: there is another file '" msg-new store$ msg+ s" '" msg+ string-text told? ;
+T{ t{ using$  place-told?  s" accepted" told?
+   store$ slurp-file s" not a store" compare -> 4 true false 0 }T
+store$ delete-file throw
+T{ t{ using$  checked-now? -> 0 true }T
+\ What throws while the file is read or written, after the report: the verdicts stand, once.
+: 1-report? ( -- flag )
+  s\" \"leanforth-elab-report\"" printed printed# @ 2over search if
+    2 pick /string 2swap search nip nip 0= else 2drop 2drop false then ;
+: no-reading ( -- ) settled [: -59 throw ;] ['] file-read replace-word ;
+' no-reading is before-run
+T{ t{ using$  s\" \nkept proofs not used: its file could not be read\n" told?
+   s\" \nno checked proof is kept: its file could not be written\n" told? -> 0 true true }T
+T{ t{ s" --json" arg+ using$  1-report?  s" internal fault" told? -> 0 true false }T
+' settled is before-run
+\ A checking copy that dies is made again without any kept proof.
+: first-dies ( -- ) s" t.lean" in-check? if 0 item it-again @ 0= if 3 process-end then then ;
+' first-dies is header-read'
+T{ t{ using$  checked-now?  believed? -> 0 true false }T
+' noop is header-read'
+\ A file whose run ends early.
+T{ s" ends.lean" kept{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
+\ Where the file lies when none is named; and a system without such a folder.
+s" LEANFORTH_KEPT" unsetenv drop
+: saved-env ( c-addr u -- c-addr' u' ) getenv save-mem ;
+s" XDG_CACHE_HOME" saved-env 2constant cache$   s" HOME" saved-env 2constant home$
+: set-back ( c-addr u name-addr name-u -- )
+  2over nip if 2swap 1 setenv else 2nip unsetenv then drop ;
+s" XDG_CACHE_HOME" s" /dev/null/a" 1 setenv drop
+T{ t{ s" --json" arg+ using$  s\" \"file\":\"/dev/null/a/leanforth/kept-" told?
+   s\" .bin\",\"notKept\":\"" told? -> 0 true true }T
+s" XDG_CACHE_HOME" unsetenv drop   s" HOME" s" /dev/null/b" 1 setenv drop
+T{ t{ s" --json" arg+ using$  s\" \"file\":\"/dev/null/b/.cache/leanforth/kept-" told? -> 0 true }T
+s" HOME" unsetenv drop
+T{ s" there is no HOME folder to keep them in" nothing-kept -> true true false }T
+cache$ s" XDG_CACHE_HOME" set-back   home$ s" HOME" set-back
+s" LEANFORTH_KEPT" store$ 1 setenv drop
+\ Nothing is read or written when it is not known whose rows they are: LeanForth's source
+\ was changed, or cannot be read, a module file was changed, there is no memory.
+: changed-own ( -- ) [: if drop then true ;] ['] source-unsure? replace-word ;
+: unread-own ( -- ) settled [: false ;] ['] own-made replace-word ;
+: moved-module ( -- ) settled [: drop false ;] ['] sums-end replace-word ;
+: no-room ( -- ) settled [: drop outcome-exhausted ;] ['] sums-begin replace-word ;
+' changed-own is before-run
+T{ s" LeanForth's own source was changed while" nothing-kept -> true true false }T
+' unread-own is before-run
+T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false }T
+' moved-module is before-run
+T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+' no-room is before-run
+T{ s" no memory" nothing-kept -> true true false }T
+\ A check whose message about its proofs is damaged is made again, by itself, and then the
+\ file has no answer. One whose rows cannot be made keeps nothing.
+: garbled ( -- ) settled [: drop ;] ['] rows-told replace-word ;
+' garbled is before-run
+T{ t{ using$ 0<>  s" accepted" told? -> true false }T
+: no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
+' no-rows is before-run   store$ delete-file throw
+T{ s" no proof of an imported theorem was checked" nothing-kept -> true true false }T
+\ A proof believed of which no row is found when the report is made: its axioms are not known,
+\ so there is no verdict, and never "no axioms". (Found by its slot it cannot happen.)
+: no-row ( -- ) settled [: drop 0 ;] ['] slot-row replace-word ;
+' settled is before-run   store$ delete-file drop
+T{ t{ using$ t{ using$ believed? -> 0 0 true }T
+' no-row is before-run
+T{ t{ using$  s" internal fault: a proof was believed that no earlier check is known of" told?
+   s" accepted" told? -> 5 true false }T
+\ A list (--all --kept): the proof that the check of the first file made is believed for the
+\ second, and in the next run for both. (The double has no Eq, so the run has no library;
+\ tests/elab/elab_kept.py has.)
+: kept-list{ ( c-addr u -- ) listed{ s" --kept" arg+  kept-imports parsed-imports ! ;
+: two{ ( -- ) s\" t.lean\nu.lean\n" kept-list{ ;
+: over-kept? ( c-addr u -- flag )   \ how many files, as told
+  s\" \ndevelopment run: proofs checked before were believed for " told? >r told? r> and ;
+: none-over? ( -- flag ) s" development run" told? 0= ;
+: 1-over? ( -- flag ) s"  for 1 files. For the final check: elab --final --all LIST" over-kept? ;
+: 2-over? ( -- flag ) s"  for 2 files. For the final check: elab --final --all LIST" over-kept? ;
+: stored? ( -- flag ) store$ file-status nip 0= ;
+' settled is before-run   store$ delete-file drop
+T{ two{ using$  s" files: 2; with status 0: 2; each checked in this run" told?  1-over? written?
+   -> 0 true true true }T
+T{ two{ using$  2-over? written? -> 0 true true }T
+T{ two{ s" --json" arg+ using$  s\" \"filesOverKept\":2," told?  s\" \"importedKept\":1}" told?
+   s\" \n{\"format\":\"leanforth-elab-kept\"," told? -> 0 true true true }T
+\ (Files whose checks need a proof itself are checked again with it.)
+T{ two{ box$  s" files: 2; with status 0: 2;" told? -> 0 true }T
+T{ two{ s" --separate" arg+ s" --kept is not given with --separate" refused-as -> 4 true }T
+\ What the library believed is told of apart.
+: one-stated ( -- )
+  settled [: 1 ;] ['] library-stated# replace-word  [: 3 ;] ['] library-taken# replace-word ;
+' one-stated is before-run
+T{ two{ using$
+   s\" \ntheorems whose statement was checked once for all files, and the proof before that: 1\n" told?
+   s\" \nimported constants checked once for all files: 2;" told?
+   two{ s" --json" arg+ using$  s\" \"libraryConstants\":2," told?  s\" \"libraryKept\":1," told?
+   -> 0 true true 0 true true }T
+\ Nothing can be kept: the same verdicts, and the reason once, at the end.
+' changed-own is before-run
+T{ two{ using$  none-over? written?  s\" \nno checked proof is kept: LeanForth's own source was changed" told?
+   -> 0 true false true }T
+\ A list that is stopped keeps what was written by then: when it is time, the rows go out
+\ after a file. (Here the user stops it when all are done and nothing is told.)
+: stopped-late ( -- ) settled  ['] stopped-there ['] all-told replace-word ;
+: always-due ( -- ) stopped-late [: true ;] ['] saving-due? replace-word ;
+store$ delete-file throw   ' stopped-late is before-run
+T{ two{ using$ stored? -> 5 false }T
+' always-due is before-run
+T{ two{ using$ stored? -> 5 true }T
+' settled is before-run
+T{ two{ using$ 2-over? -> 0 true }T
+\ What a file's code writes into the store while the list runs is believed by no file of
+\ it: a damaged store is made anew at the end, something else stays there.
+: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
+: spoils ( -- ) in-first? if cut-off then uses-kept ;
+: puts-other ( -- ) in-first? if s" gone" store$ written then uses-kept ;
+T{ two{ ' spoils is file ran$  2-over? written? -> 0 true true }T
+T{ two{ using$  2-over? -> 0 true }T
+T{ two{ ' puts-other is file ran$  2-over? written?
+   s\" \nno checked proof is kept: there is another file in its place\n" told? -> 0 true false true }T
+T{ two{ s" --kept: there is another file '" refused-as -> 4 true }T
+store$ delete-file throw   two{ using$ drop
+T{ two{ using$  2-over? -> 0 true }T
+\ A check of the library that ended in a fault leaves the file without an answer; a system
+\ that makes no copies has no such run.
+: none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
+' none-copied is before-run
+T{ t{ using$  s" the check of the imports ended in a fault; try without --kept" told?
+   s" accepted" told? -> 5 true false }T
+: copyless ( -- ) [: false ;] ['] copies? replace-word ;
+' copyless is before-run
+T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T
+' noop is before-run   parsed-imports off
+s" LEANFORTH_KEPT" unsetenv drop   store$ delete-file drop
 \ --all --final: each file by a process of its own, and the report says what kind it is.
 T{ s" good.lean" separate{ s" --final" arg+ ran$
    s\" ----\nFINAL RUN (--final): " told?  s" each checked in a process of its own" told? -> 0 true true }T

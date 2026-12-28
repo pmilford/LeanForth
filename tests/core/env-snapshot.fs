@@ -405,5 +405,11 @@ T{ sites-init -> outcome-ok }T
 T{ st1 site-of st2 site-of st1 site-of site-bytes slab-count
    -> 1 outcome-ok 5 outcome-ok 1 outcome-ok 7 }T
 sites-free
+\ No memory for the first of its two tables: said so, and nothing else is taken.
+[defined] replace-word [if]
+: no-slab ( size slab -- outcome ) 2drop outcome-full ;
+' no-slab ' slab-open replace-word
+T{ 7 sites-init -> 7 outcome-full }T
+[then]
 failures @ 0= [if] ." The lookup lists, I2 and the snapshot round trip hold." cr [then]
 bye

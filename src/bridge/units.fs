@@ -40,7 +40,7 @@
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
 \       meant-changed or, for an import that the file sees, meant-foreign;
 \   handed-replaced ( name -- state | 0 )  how the finished file has an import otherwise
-\       (replaced.fs's states)
+\       (replaced.fs's states); handed-replaced? ( -- flag )  there is one
 \   handed-unowned ( -- a )  the names of the constants no slot holds;
 \       handed-beside? ( name -- flag )  such a one that the kernel did check, but that
 \       the finished file has another constant beside; handed-misshown ( -- a )  an Array
@@ -134,6 +134,7 @@ lf-bridge set-current
   un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
 : handed-replaced ( name -- state | 0 ) un un-replaced nmap-number ;
+: handed-replaced? ( -- flag ) un un-replaced memo-count 0<> ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-texts ( -- a ) un un-texts @ ;
 : texts-told ( a -- ) tt held-go  tt ! ;
@@ -167,7 +168,7 @@ lf-bridge set-current
 : file-opened ( name-addr name-u -- )
   2dup fn-new? 0= if 2drop exit then
   fn fn-lines slab-live? 0= if
-    1 dup slab-limit-max fn fn-lines slab-init ?room then
+    1 fn fn-lines slab-open ?room then
   s" w " fn-put  fn fn-lines field-append ?room  s\" \n" fn-put ;
 lf-bridge-private set-current
 : names-first ( list -- ) [: name>number drop ;] list-each ;
@@ -341,8 +342,8 @@ lf-bridge-private set-current
   mk-empty-array un un-misshown !  mk-empty-array un un-texts ! ;
 : read-begun ( -- )
   units-let-go  arrays-begun
-  /handed dup slab-limit-max un un-units slab-init ?room
-  1 chars dup slab-limit-max un un-line slab-init ?room ;
+  /handed un un-units slab-open ?room
+  1 chars un un-line slab-open ?room ;
 lf-bridge set-current
 : units-read ( c-addr u -- flag )
   read-begun  2dup lines-whole? 0= if 2drop false exit then

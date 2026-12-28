@@ -92,7 +92,7 @@ end-structure
 : pq-sinks? ( c pq -- flag ) 2dup pq-in? if pq-held-after? else 2drop false then ;
 : pq-down ( pq -- )
   begin dup pq-child over 2dup pq-sinks? while pq-fill repeat 2drop pq-settle ;
-: pq-slab ( pq -- ) pq-cells >r 1 cells dup slab-limit-max r> slab-init drop ;
+: pq-slab ( pq -- ) pq-cells >r 1 cells r> slab-open drop ;
 
 lf-lib set-current
 \ A queue ordered by order: ok, or invalid for an order of 0. It must not

@@ -148,7 +148,7 @@ begin-structure /lf-ijob
 end-structure
 0 lf-ijob-frames 0<> [if] .( mixed-infer.fs: frames must come first) cr abort [then]
 /lf-ijob context-record: lf-minfer-job
-: lf-ijob-fuel ( job -- addr ) lf-ijob-frames frame-fuel ;     \ visits left
+macro: lf-ijob-fuel ( job -- addr ) lf-ijob-frames frame-fuel ;macro     \ visits left
 : lf-ijob-depth ( job -- addr ) lf-ijob-frames frame-depth ;   \ visits in progress
 \ The scope's free variables, outermost first, and beside each its
 \ domain's Sort level (Pis): as many as are opened (no fixed limit).
@@ -165,11 +165,11 @@ end-structure
 \ Fields of the record. Tests read the fuel left and the scope's depth
 \ (the binders opened), and mixed-definition-probe reads the fuel left.
 : lf-minfer-frames ( -- frames ) lf-minfer-job lf-ijob-frames ;
-: lf-minfer-fuel ( -- addr ) lf-minfer-job lf-ijob-fuel ;
+macro: lf-minfer-fuel ( -- addr ) lf-minfer-job lf-ijob-fuel ;macro
 : lf-minfer-depth ( -- addr ) lf-minfer-job lf-ijob-depth ;
 : lf-minfer-token ( -- addr ) lf-minfer-job lf-ijob-token ;
 : lf-minfer-context-depth ( -- addr ) lf-minfer-job lf-ijob-binders ;
-: lf-minfer-aside ( -- addr ) lf-minfer-job lf-ijob-aside ;
+macro: lf-minfer-aside ( -- addr ) lf-minfer-job lf-ijob-aside ;macro
 \ Rejection rules run only when inference does not run aside.
 : lf-minfer-deciding? ( -- flag ) lf-minfer-aside @ 0= ;
 : lf-minfer-env? ( -- flag ) lf-minfer-job lf-ijob-env @ ;

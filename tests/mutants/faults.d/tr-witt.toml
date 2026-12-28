@@ -6,8 +6,8 @@
 [[fault]]
 id = "trwitt-off-hook-left"
 file = "src/bridge/session.fs"
-old = '''  false ks-assumes!  ks-over over-mine'''
-new = '''  ks-over over-mine'''
+old = '''  false ks-assumes!  0 ks-over'''
+new = '''  0 ks-over'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "the first check's rule stays on for the pass, or the file, after it, whose verdicts count"
 

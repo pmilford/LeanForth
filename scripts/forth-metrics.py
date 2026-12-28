@@ -187,7 +187,7 @@ def analyse(path, defining=frozenset(), naming=frozenset()):
                 "shuffles": sum(t in SHUFFLES for t in body),
                 "rstack": sum(t in RSTACK for t in body),
             })
-            k = end + 1
+            k, named = end + 1, False   # MACRO: reads a name too: its own, read above
             continue
         k += 1
     return defs, stats

@@ -40,7 +40,8 @@
         "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "with statement: constants of the file itself that the type uses, in hidden arguments too"},
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axioms": {"type": "array", "items": {"type": "string"}},
-        "importedConstants": {"type": "integer", "minimum": 0}
+        "importedConstants": {"type": "integer", "minimum": 0},
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: how many of importedConstants are theorems whose proof was checked earlier (in an earlier run or, with --all, earlier in this one) and not for this declaration. What only such a proof uses is not counted; the axioms it uses are in axioms"}
       }
     },
     {
@@ -102,6 +103,14 @@
       "else": {"not": {"required": ["leanErrorsShown"]}},
       "allOf": [
         {
+          "if": {"properties": {"final": {"const": true}}},
+          "then": {"not": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptNotUsed"]}, {"required": ["proofsAskedFor"]}]}}
+        },
+        {
+          "if": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptFrom"]}, {"required": ["keptTo"]}]},
+          "then": {"required": ["importedKept", "keptFrom", "keptTo"]}
+        },
+        {
           "if": {"required": ["importsTrusted"], "properties": {"importsTrusted": {"const": true}}},
           "then": {
             "required": ["acceptedOnTrust", "acceptedOnTrustAuxiliary"],
@@ -134,6 +143,11 @@
         "importedRelaxed": {"type": "integer", "minimum": 1, "description": "how many of importedChecked are unsafe or partial: used by the file's own unsafe or partial declarations, checked in Lean's relaxed mode, never accepted (ADR 0027). Left out when there are none. A run's libraryConstants does not count them"},
         "importedHidden": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked for this file and the proof earlier: in an earlier run or, with --all, earlier in this one; not among importedChecked"},
+        "keptFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the first of the days (UTC) on which these proofs were checked"},
+        "keptTo": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the last of them"},
+        "keptNotUsed": {"type": "string", "description": "elab --kept: why no kept proof was believed for this file"},
+        "proofsAskedFor": {"type": "integer", "minimum": 1, "description": "elab --kept: how many kept proofs were checked again because the kernel asked for one"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }
     },
@@ -157,11 +171,24 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "description": "elab --kept, the last line: where the proofs that this run checked are kept for the next one",
+      "required": ["format", "version", "file"],
+      "properties": {
+        "format": {"const": "leanforth-elab-kept"},
+        "version": {"const": "0.1"},
+        "file": {"type": "string", "description": "the file that keeps them; empty when none could be named"},
+        "notKept": {"type": "string", "description": "why they were not written"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "description": "with -o: the module file was written, in these parts",
       "required": ["moduleFile", "written", "parts"],
       "properties": {
         "moduleFile": {"type": "string"},
         "written": {"const": true},
+        "overKept": {"const": true, "description": "only with --kept, when the check of this file believed proofs that an earlier run checked: a development run's file"},
         "parts": {
           "type": "array",
           "minItems": 1,

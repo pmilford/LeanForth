@@ -630,7 +630,7 @@ create cli-fed-ops
 \ The export, file 0, must open, so that a wrong name is not reported as
 \ a missing manifest.
 : cli-opens? ( -- flag )
-  0 cli-file r/o bin open-file if drop false else close-file drop true then ;
+  0 cli-file file-opens? ;
 : cli-unopened ( -- code ) ." error: cannot open the export" cr exit-malformed ;
 \ check --record and replay: the export (file 0) into the checker's input,
 \ its manifest checked unless --no-manifest: the file rr-start kept and
@@ -1287,7 +1287,7 @@ is cli-text-run
   cli-misuse-snap ;
 : cli-env-opens? ( -- flag )
   cli-library-file dup 0= if 2drop true exit then
-  r/o bin open-file if drop false else close-file drop true then ;
+  file-opens? ;
 \ --elab-data needs a library, and not a layered snapshot yet: the hash
 \ checked would be the base's, the names the layers' too (review fe1d L1).
 : cli-elab? ( -- flag ) cli-elab-file nip 0<> ;
@@ -1799,7 +1799,11 @@ defer cli-convert-run ( -- code )
 : cli-elab-form. ( -- )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
   ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         [-o FILE.lf [--write-over]] [--final [--rested-on LIST]] FILE.lean" cr ;
+  ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr
+  ."         [--kept | --final [--rested-on LIST]] FILE.lean" cr ;
+: cli-elab-kept. ( -- )
+  ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
+  ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;
 : cli-lf-text. ( -- )
   ."   convert [option of elab]... FILE.lean -o FILE.lf   (--all LIST -o FOLDER)" cr
   ."       elab, and the file written as LeanForth text (docs/user/LF_TEXT.md);" cr
@@ -1819,7 +1823,7 @@ defer cli-convert-run ( -- code )
   cli-elab-form.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
-  cli-elab-trust. cli-elab-final. cli-elab-all. cli-lf-text. ;
+  cli-elab-kept. cli-elab-trust. cli-elab-final. cli-elab-all. cli-lf-text. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr

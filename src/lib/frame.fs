@@ -135,7 +135,7 @@ lf-lib set-current
 \ Busy while a visit is in progress (or after a THROW out of one); a
 \ corrupted depth also counts as busy. frame-reset makes a record idle,
 \ its stack empty.
-: frame-busy? ( frames -- flag ) frame-depth @ 0<> ;
+macro: frame-busy? ( frames -- flag ) frame-depth @ 0<> ;macro
 : frame-reset ( frames -- ) 0 over frame-depth ! 0 swap frame-used ! ;
 
 \ Set the budget for a pass. A negative fuel or a busy record is refused
@@ -157,15 +157,17 @@ lf-lib set-current
 : frame-save ( x frames -- )
   dup frame-held? 0= if frame-overrun throw then tuck frame-top ! 1 swap frame-used +! ;
 macro: frame-restore ( frames -- x ) -1 over frame-used +! frame-top @ ;macro
-: frame-pick ( i frames -- x ) frame-top swap 1+ cells - @ ;
+macro: frame-pick ( i frames -- x ) frame-top swap 1+ cells - @ ;macro
 : frame-drop ( n frames -- ) frame-used swap negate swap +! ;
 \ Room for n more cells: true, or false when the heap refuses the larger
 \ block (the stack is then unchanged). 0 <= used <= capacity (sound).
-: frame-sound? ( frames -- flag ) dup frame-used @ 0 rot frame-capacity @ between? ;
+macro: frame-sound? ( frames -- flag )
+  dup frame-used @ 0 rot frame-capacity @ between? ;macro
 \ The cells in use and the capacity, as diagnostics record them.
 : frame-room@ ( frames -- used capacity ) dup frame-used @ swap frame-capacity @ ;
 lf-lib-private set-current
-: frame-fits? ( n frames -- flag ) dup frame-capacity @ swap frame-used @ - > 0= ;
+macro: frame-fits? ( n frames -- flag )
+  dup frame-capacity @ swap frame-used @ - > 0= ;macro
 \ The size to grow to: at least what n more cells need, double the
 \ capacity and frame-first-cells, at most the cells a cell can count in
 \ address units (doubling past that would wrap; RESIZE refuses before).
@@ -181,7 +183,8 @@ max-n 1 cells / constant frame-most-cells
   dup cells 2 pick frame-block @ ?dup if swap resize else allocate then
   if 2drop drop false else rot tuck frame-block ! frame-capacity ! true then ;
 lf-lib set-current
-: frame-room? ( n frames -- flag ) 2dup frame-fits? if 2drop true else frame-grow then ;
+macro: frame-room? ( n frames -- flag )
+  2dup frame-fits? if 2drop true else frame-grow then ;macro
 
 \ Visiting. A visit opens (ok) when the stack is sound, fuel is left and
 \ the stack has room for the visit; otherwise the stack decides first
@@ -214,8 +217,8 @@ lf-lib set-current
 \ a visit whose result is its parent's (a tail call: mixed-beta.fs).
 : frame-return ( frames -- frames 0 ) 0 ;
 lf-lib-private set-current
-: frame-enter ( frames -- frames visitor )
-  -1 over frame-fuel +! 1 over frame-depth +! dup frame-visitor @ ;
+macro: frame-enter ( frames -- frames visitor )
+  -1 over frame-fuel +! 1 over frame-depth +! dup frame-visitor @ ;macro
 lf-lib set-current
 : frame-opened ( x frames cont -- x frames visitor )
   over frame-save ['] frame-exit over frame-save frame-enter ;
@@ -226,7 +229,7 @@ lf-lib set-current
 \ continuing with cont. It spends the record's fuel, which a pass with
 \ its own leaves unused, and ends with frame-left: one frame less, the
 \ results as they are.
-: frame-left ( frames -- frames 0 ) -1 over frame-depth +! 0 ;
+macro: frame-left ( frames -- frames 0 ) -1 over frame-depth +! 0 ;macro
 : frame-open ( frames cont xt -- frames xt )
   >r over frame-save ['] frame-left over frame-save frame-enter drop r> ;
 : frame-call ( x frames cont -- x frames visitor | -1 outcome frames cont )

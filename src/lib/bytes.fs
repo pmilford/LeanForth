@@ -173,7 +173,7 @@ lf-lib-private set-current
   >r begin dup while over c@ r@ <> while 1 /string repeat then r> drop ;
 lf-lib set-current
 s" gforth" environment? [if] 2drop
-: byte-scan ( addr u char -- addr' u' ) scan ;
+macro: byte-scan ( addr u char -- addr' u' ) scan ;macro
 [else]
 : byte-scan ( addr u char -- addr' u' ) byte-scan-portable ;
 [then]
@@ -234,27 +234,27 @@ lf-lib set-current
     if 2drop true unloop exit then 2 cells +loop 2drop false ;
 lf-lib-private set-current
 \ The number of bytes before the first line feed, if there is one.
-: lf-index ( addr u -- n true | false )
-  tuck lf-byte byte-scan nip dup if - true else 2drop false then ;
+macro: lf-index ( addr u -- n true | false )
+  tuck lf-byte byte-scan nip dup if - true else 2drop false then ;macro
 
 \ Buffer views.
-: reader-from ( offset reader -- addr ) reader-buffer @ + ;
-: reader-unread ( reader -- addr u )
-  dup reader-start @ over reader-from swap dup reader-end @ swap reader-start @ - ;
+macro: reader-from ( offset reader -- addr ) reader-buffer @ + ;macro
+macro: reader-unread ( reader -- addr u )
+  dup reader-start @ over reader-from swap dup reader-end @ swap reader-start @ - ;macro
 : reader-room ( reader -- addr u )
   dup reader-end @ over reader-from swap dup reader-size @ swap reader-end @ - ;
 : reader-pending? ( reader -- flag ) reader-unread nip 0> ;
 : reader-full? ( reader -- flag ) dup reader-end @ swap reader-size @ = ;
 
 \ Whether a rule bit of the reader is set (that rule is strict).
-: reader-rule? ( reader bit -- flag ) swap reader-rules @ and 0<> ;
+macro: reader-rule? ( reader bit -- flag ) swap reader-rules @ and 0<> ;macro
 \ A UTF-8 byte-order mark starting addr u.
 : bom? ( addr u -- flag ) 3 min s\" \xEF\xBB\xBF" compare 0= ;
 \ The line without a carriage return at its end, and without a mark at
 \ its start when it is the first line, as the rules say.
 : line-cr-drop ( addr n -- addr n' ) dup if 2dup + 1- c@ cr-byte = + then ;
 : line-bom-drop ( addr n -- addr' n' ) 2dup bom? if 3 /string then ;
-: reader-first? ( reader -- flag ) reader-lines @ 1 = ;
+macro: reader-first? ( reader -- flag ) reader-lines @ 1 = ;macro
 : reader-trim ( addr n reader -- addr' n' )
   dup reader-keep-cr reader-rule? 0= if >r line-cr-drop r> then
   dup reader-first? swap reader-keep-bom reader-rule? 0= and if line-bom-drop then ;
@@ -262,7 +262,7 @@ lf-lib-private set-current
 \ Taking a line: remember where it starts, then step past it and its line feed.
 : reader-mark ( reader -- )
   >r r@ reader-base 2@ r@ reader-start @ m+ r@ reader-at 2! 1 r> reader-lines +! ;
-: reader-skip ( n reader -- ) swap 1+ swap reader-start +! ;
+macro: reader-skip ( n reader -- ) swap 1+ swap reader-start +! ;macro
 : reader-take ( n reader -- addr n )
   dup reader-mark dup reader-unread drop -rot 2dup reader-skip reader-trim ;
 
@@ -310,8 +310,8 @@ lf-lib-private set-current
 : reader-wait ( reader -- outcome )
   dup reader-unread nip over reader-limit @ > if drop outcome-full exit then
   dup reader-eof @ if reader-last exit then reader-fill ;
-: reader-found ( n reader -- addr u outcome )
-  2dup reader-limit @ > if 2drop 0 0 outcome-full else reader-take outcome-ok then ;
+macro: reader-found ( n reader -- addr u outcome )
+  2dup reader-limit @ > if 2drop 0 0 outcome-full else reader-take outcome-ok then ;macro
 
 lf-lib set-current
 \ The next line, without its line feed; on failure 0 0 and the outcome.
@@ -342,7 +342,7 @@ lf-lib set-current
 : bytes-append ( buf u1 c-addr u -- buf u1+u ) 2over + bytes-put nip over - ;
 \ The address after a counted string counted, laid down: the next one of a
 \ table of them.
-: counted-next ( c-addr -- c-addr' ) count + aligned ;
+macro: counted-next ( c-addr -- c-addr' ) count + aligned ;macro
 \ The n-th counted string of such a table, from 0 (n >= 0; unchecked: the
 \ table holds more than n).
 : counted-nth ( c-addr n -- c-addr' ) 0 ?do counted-next loop ;
@@ -420,7 +420,7 @@ lf-lib-private set-current
 \   s\" \xe2\x80\xae" drop 3 utf8-decode   \ $202E
 : utf8-mask ( n -- mask )
   case 1 of $7f endof 2 of $1f endof 3 of $0f endof $07 swap endcase ;
-: utf8-lead ( addr n -- bits ) swap c@ swap utf8-mask and ;
+macro: utf8-lead ( addr n -- bits ) swap c@ swap utf8-mask and ;macro
 : utf8-tail-bits ( u addr -- u' ) c@ $3f and swap 6 lshift or ;
 lf-lib set-current
 : utf8-decode ( addr n -- u )
@@ -431,7 +431,8 @@ lf-lib set-current
 : utf8-size ( u -- n )
   dup $80 < if drop 1 exit then dup $800 < if drop 2 exit then $10000 < if 3 else 4 then ;
 lf-lib-private set-current
-: utf8-prefix ( n -- bits ) dup 1 = if drop 0 else $ff00 swap rshift $ff and then ;
+macro: utf8-prefix ( n -- bits )
+  dup 1 = if drop 0 else $ff00 swap rshift $ff and then ;macro
 : utf8-tail-byte ( u shift -- byte ) rshift $3f and $80 or ;
 \ Continuation bytes, written backwards from end, the address after the last.
 : utf8-put-tail ( u end n -- )

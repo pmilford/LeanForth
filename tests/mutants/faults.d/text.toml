@@ -452,8 +452,8 @@ reason = "a line comment keeps Lean's sign, and the reader takes it for a word"
 [[fault]]
 id = "convert-over-any-file"
 file = "src/cli/text-out.fs"
-old = '''2dup file-status nip if 2drop true else ours? then'''
-new = '''2drop true'''
+old = '''if 2drop true else ours? then ;'''
+new = '''drop 2drop true ;'''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "convert writes over a text that somebody wrote by hand or changed"
 
@@ -744,7 +744,7 @@ reason = "the same where the constants are lines of an export"
 [[fault]]
 id = "renumbered-pairs-kept"
 file = "src/bridge/staged.fs"
-old = '''  sd sd-pairs memo-empty  ['] near? true'''
+old = '''  sd sd-pairs duo-free  ['] near? true'''
 new = '''  ['] near? true'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "pairs found alike without their names count with them"
@@ -784,7 +784,7 @@ reason = "a text goes over a link, or the link is lost: the Lean file behind it 
 [[fault]]
 id = "text-in-place"
 file = "src/cli/text-out.fs"
-old = '''  text-file out-partial partial-filled ?dup if exit then  wt wt-partial partial-place ;'''
+old = '''  ['] text-goes? text-file text-written ;'''
 new = '''  text-file w/o bin create-file throw >r r@ write-file r> close-file drop ;'''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "the old text is emptied before the new one is there: a full disk loses both"

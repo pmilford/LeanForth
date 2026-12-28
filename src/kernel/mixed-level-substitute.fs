@@ -161,7 +161,7 @@ macro: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;macro
 \ levels need no check against the formals (none is a parameter); their
 \ shape, and the rest of its graph, the graph audit (lf-cterm-check)
 \ checked before.
-: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;
+macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
 : lf-mls-children ( first second walk -- outcome )
   ['] lf-mls-closed? walk-children-unless ;
 \ The first visit of a term: mark it, check it, push its children.
@@ -258,13 +258,13 @@ macro: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;macro
 \ An application, lambda or Pi over the images of its children. A child
 \ of a reached term is reached, so it is in the sorted list: found by
 \ binary search, its image at the same place.
-: lf-mls-image-cell ( i -- addr ) lf-mls-image-cells slab-at ;
+macro: lf-mls-image-cell ( i -- addr ) lf-mls-image-cells slab-at ;macro
 macro: lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;macro
 : lf-mls-search ( node lo hi -- i ) ['] lf-mls-below? lower-bound nip ;
 \ A reached term's image, or the term itself when the audit did not list
 \ it (no universe parameter, lf-mls-closed?).
-: lf-mls-listed? ( node i -- flag )
-  dup lf-mls-reached @ < if lf-mls-node = else 2drop false then ;
+macro: lf-mls-listed? ( node i -- flag )
+  dup lf-mls-reached @ < if lf-mls-node = else 2drop false then ;macro
 : lf-mls-image@ ( node -- image )
   dup 0 lf-mls-reached @ lf-mls-search 2dup lf-mls-listed?
   if nip lf-mls-image-cell @ else drop then ;

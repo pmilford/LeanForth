@@ -71,9 +71,8 @@ create pt-hooks /htab-hooks allot
   >r r@ pt-key 2! r@ pt-key 2@ hash-bytes r@ pt-key swap r> pt-table htab-find ;
 
 \ Making a table: its slabs and hash table (prefix-new gives the record).
-: pt-slab ( unit slab -- outcome ) over slab-limit-max swap slab-init ;
 : pt-made ( t -- t outcome )
-  /pt-record over pt-records pt-slab  1 chars 2 pick pt-bytes pt-slab outcome-and
+  /pt-record over pt-records slab-open  1 chars 2 pick pt-bytes slab-open outcome-and
   dup ok? if drop 4 pt-hooks 2 pick pt-table htab-init then ;
 \ Adding the token pt-key holds: its bytes, then its record (the bytes
 \ given back when there is no room for it), then its entry in slot i.

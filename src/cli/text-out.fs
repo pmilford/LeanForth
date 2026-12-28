@@ -16,7 +16,8 @@
 \ part inside) or still Lean; Lean text is never called translated or converted (owner,
 \ 2026-12-28). No text is status 2 at least. FILE.lf is written whole beside its place and
 \ then renamed into it (lib/partial.fs), so that an old text survives a full disk; a link
-\ there is refused, never followed or replaced.
+\ there is refused, never followed or replaced, unless it leads to a stream (a pipe,
+\ /dev/null), which is written to as it is.
 \
 \ State: one record in the task's context, wt.
 
@@ -43,7 +44,6 @@ begin-structure /written
   field: wt-alike        \ how many of them differ from Lean's in what means the same
   field: wt-put          \ true: FILE.lf is written
   field: wt-cut          \ true: the Lean file ends at #exit, and something is behind it
-  /partial +field wt-partial
 end-structure
 /written context-record: wt
 
@@ -136,34 +136,37 @@ end-structure
 : ours? ( c-addr u -- flag )
   ['] slurp-file catch if 2drop false exit then
   2dup as-made? -rot drop free drop ;
-: may-replace? ( c-addr u -- flag )
-  el el-over @ if 2drop true exit then
-  2dup file-status nip if 2drop true else ours? then ;
+: text-goes? ( c-addr u -- flag ) el el-over @ if 2drop true else ours? then ;
+: may-replace? ( c-addr u -- flag ) ['] text-goes? -rot may-write? ;
 : kept-text ( c-addr u -- s )
   msg-new s"  is kept: convert did not make it, or it was changed since" msg+
   s"  (--write-over writes over it)" msg+ ;
 : ?may-replace ( c-addr u -- )
   2dup may-replace? if 2drop else kept-text string-text out-usage then ;
-\ A link is not written through (it can lead to the Lean file itself) nor replaced.
-: link? ( c-addr u -- flag )   \ (one that leads nowhere is one too)
-  mk-string {: s | st[ /stat ] :}  s string-text drop st[ false file-stat 0=  s dec
-  if st[ stat-mode stat-link? else false then ;
+\ A link is not written through (it can lead to the Lean file itself) nor replaced; one
+\ that leads nowhere is one too. (One to a stream, partial.fs, is.)
+: link? ( c-addr u -- flag )
+  {: a u | st[ /stat ] :}  a u stream? if false exit then
+  a u st[ false name-stat if false else st[ stat-mode stat-link? then ;
 : ?no-link ( c-addr u -- )
   link? 0= if exit then
   s" -o: the text's name is that of a link; convert writes neither over it nor through it"
   out-usage ;
-: out-partial ( -- pt )   \ (Two runs that write one name do not mix their bytes.)
-  wt wt-partial  [rt] io-process-get-pid over partial-run! ;
 : may-change? ( c-addr u -- flag )   \ a file that is there
   r/w open-file if drop false else close-file 0= then ;
+: may-make? ( c-addr u -- flag )   \ a file beside it, in its folder
+  {: | pt[ /partial ] :}  pt[ partial-init
+  pt[ partial-open if false else pt[ partial-drop true then ;
 \ Asked before the run: is the folder there and may a file be made in it, and may the one
-\ that is there be changed?
+\ that is there be changed? (A pipe is not opened for that: its reader would end.)
 : text-writable? ( c-addr u -- flag )
+  2dup stream? if 2drop true exit then
   2dup file-status nip 0= if 2dup may-change? 0= if 2drop false exit then then
-  out-partial partial-open if false else wt wt-partial partial-drop true then ;
-: ?lf-name ( -- )
-  s" -o: the name of a LeanForth text ends in .lf"
-  text-file s" .lf" text-ends? ?out-usage
+  may-make? ;
+: text-named? ( c-addr u -- flag )
+  2dup s" .lf" text-ends? if 2drop true else stream? then ;
+: ?lf-name ( -- )   \ (`convert -o /dev/stdout` has no such name)
+  s" -o: the name of a LeanForth text ends in .lf"  text-file text-named? ?out-usage
   s" -o writes the text of a Lean file, and this is a LeanForth text"
   lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )
@@ -172,7 +175,7 @@ end-structure
   s" -o: the file cannot be written"  text-file text-writable? ?out-usage ;
 : writing-readied ( -- ) to-lf? if text-new then ;
 : into-file ( c-addr u -- ior )   \ into FILE.lf, all or nothing
-  text-file out-partial partial-filled ?dup if exit then  wt wt-partial partial-place ;
+  ['] text-goes? text-file text-written ;
 : unput ( ior -- s )
   s" the file cannot be written: " msg-new swap ior-errno strerror msg+ ;
 \ (Asked once more: the run took its time, and somebody may have worked on the file.)

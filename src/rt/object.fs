@@ -80,14 +80,14 @@ rt-macro: unbox ( x -- n ) 1 rshift ;macro
 253 constant tag-ref         254 constant tag-external  255 constant tag-reserved
 1 32 lshift 1- constant rc-mask
 \ The header of a new object, count 1.
-: object-header ( tag other size -- header )
-  32 lshift 1 or swap 48 lshift or swap 56 lshift or ;
+macro: object-header ( tag other size -- header )
+  32 lshift 1 or swap 48 lshift or swap 56 lshift or ;macro
 rt-macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
 rt-macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
 rt-macro: rc@ ( o -- rc ) @ rc-mask and ;macro
 \ lean_obj_tag: a scalar's value, else the object's tag.
 : obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;
-: cs-sz ( o -- u ) @ 32 rshift 65535 and ;
+macro: cs-sz ( o -- u ) @ 32 rshift 65535 and ;macro
 
 \ ---- Checks of the checking variant (THROW codes)
 -4301 constant rt-dead-object   \ a freed (poisoned) object, or a tag 255
@@ -190,7 +190,8 @@ page-bytes negate constant page-mask
 : new-page ( class -- )
   take-page 2dup swap class-size @ swap ! dup cell+ 2 pick class-bump !
   page-bytes + swap class-end ! ;
-: room? ( class -- flag ) dup class-bump @ over class-size @ + swap class-end @ u> 0= ;
+macro: room? ( class -- flag )
+  dup class-bump @ over class-size @ + swap class-end @ u> 0= ;macro
 : bump ( class -- o )
   dup room? 0= if dup new-page then
   dup class-bump @ swap dup class-size @ swap class-bump +! ;
@@ -227,7 +228,8 @@ lf-rt set-current
 rt-checking [if]
 : free-small ( o -- ) dup page-of @ poison ;
 [else]
-: free-small ( o -- ) dup page-of @ size-class 2dup class-free @ swap ! class-free ! ;
+macro: free-small ( o -- )
+  dup page-of @ size-class 2dup class-free @ swap ! class-free ! ;macro
 [then]
 : dealloc ( o bytes -- )
   rt-checking if poison exit then
@@ -240,11 +242,12 @@ create kind-sizes ( tag-promise .. tag-reserved )
   ' page-size , ' page-size , ' page-size , ' page-size ,
 \ The word of a kind table (one per tag from tag-promise) run on o.
 : by-kind ( o table -- i*x ) over ptr-tag tag-promise - cells + @ execute ;
-: kind-byte-size ( o -- n ) kind-sizes by-kind ;
+macro: kind-byte-size ( o -- n ) kind-sizes by-kind ;macro
 \ Arrays, scalar arrays, strings and closures go by their kind always (object.cpp
 \ 214-236): a module file's have m_cs_sz 1 (lean_set_non_heap_header_for_big).
-: sized-by-kind? ( o -- flag )
-  ptr-tag dup tag-closure tag-array 1+ within swap tag-sarray tag-string 1+ within or ;
+macro: sized-by-kind? ( o -- flag )
+  ptr-tag dup tag-closure tag-array 1+ within
+  swap tag-sarray tag-string 1+ within or ;macro
 \ lean_object_byte_size: those by their kind, another object by its m_cs_sz, by its kind
 \ when that is 0.
 : object-byte-size ( o -- n )
@@ -264,19 +267,20 @@ rt-macro: link@ ( o -- next ) @ link-mask and ;macro
   dup scalar? if drop exit then ?ck ck-live
   dup rc@ dup 1 > if drop -1 swap +! exit then
   if tuck link! else drop then ;
-: dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
+macro: dec-child? ( todo x -- todo' ) ?dup if dec-child then ;macro
 : dec-fields? ( todo addr n -- todo' ) ['] dec-child? cells-each ;
 \ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
 : no-fields ( o -- addr 0 ) 0 ;
-: closure-fields ( o -- addr n ) dup closure-arg-cptr swap closure-num-fixed ;
-: array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;
+macro: closure-fields ( o -- addr n )
+  dup closure-arg-cptr swap closure-num-fixed ;macro
+macro: array-fields ( o -- addr n ) dup array-cptr swap array-m-size @ ;macro
 : thunk-fields ( o -- addr n ) thunk-m-value 2 ;
 : value-field ( o -- addr n ) cell+ 1 ;
 create kind-fields ( tag-promise .. tag-reserved )
   ' value-field , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
-: other-fields ( o -- addr n ) kind-fields by-kind ;
+macro: other-fields ( o -- addr n ) kind-fields by-kind ;macro
 rt-macro: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;macro
 \ lean_del_core: the children's counts down, then the object's memory back. The loop is
 \ cells-each's written out: with cells-each, freeing trees of pairs takes 27 % more
@@ -295,8 +299,8 @@ tag-reserved tag-promise - 1+ ' del-other xt-table: kind-dels
 : kind-del! ( xt tag -- ) context-sealed? abort" object.fs: kind-del! after context-new"
   tag-promise - kind-dels xt-table! ;
 : del-kind ( todo o -- todo' ) dup ptr-tag tag-promise - kind-dels xt-table@ execute ;
-: del-core ( todo o -- todo' )
-  dup ptr-tag max-ctor-tag > if del-kind else del-ctor then ;
+macro: del-core ( todo o -- todo' )
+  dup ptr-tag max-ctor-tag > if del-kind else del-ctor then ;macro
 
 lf-rt set-current
 \ Free an object whose count reached 0 and every child that reaches 0 with it.
@@ -328,7 +332,7 @@ lf-rt-private set-current
 
 \ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed
 \ (marking, heap.fs): empty in each context, its block freed with it.
-: marking-init ( -- ) 1 cells dup slab-limit-max marking slab-init drop ;
+: marking-init ( -- ) 1 cells marking slab-open drop ;
 ' marking-init context-setup
 : marking-free ( -- ) marking slab-free ;
 ' marking-free context-teardown

@@ -75,7 +75,7 @@ lf-bridge set-current
 : simple-kind? ( kind -- flag ) kind-axiom kind-opaque 1+ within ;
 : decl-val ( decl -- val ) 0 ctor-get ;
 : decl-defs ( decl -- list ) 0 ctor-get ;
-: val-cval ( val -- cval ) 0 ctor-get ;
+macro: val-cval ( val -- cval ) 0 ctor-get ;macro
 : cval-name ( cval -- n ) 0 ctor-get ;
 : cval-params ( cval -- list ) 1 ctor-get ;
 : cval-type ( cval -- e ) 2 ctor-get ;
@@ -84,7 +84,7 @@ lf-bridge set-current
 : val-type ( val -- e ) val-cval cval-type ;
 4 constant info-quot  5 constant info-induct  6 constant info-ctor  7 constant info-rec
 : cinfo-kind ( cinfo -- kind ) obj-tag ;
-: cinfo-val ( cinfo -- val ) 0 ctor-get ;
+macro: cinfo-val ( cinfo -- val ) 0 ctor-get ;macro
 lf-bridge-private set-current
 \ Each kind's Val: its object fields and scalar bytes, axiom 0 to rec 7, and the most a
 \ scalar byte may hold (a flag 1, a definition's safety 2, a quotient's kind 3).

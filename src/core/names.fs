@@ -108,9 +108,10 @@ end-structure
 /lf-nview context-record: lf-name-view
 : lf-name-scratch ( -- tier ) lf-name-view lf-nview-scratch ;
 :noname ( -- ) lf-name-scratch tier-free ; context-teardown
-: lf-name-viewed? ( -- flag ) lf-name-view lf-nview-input @ 0<> ;
+macro: lf-name-viewed? ( -- flag ) lf-name-view lf-nview-input @ 0<> ;macro
 : lf-name-sessioned? ( -- flag ) lf-name-view lf-nview-session @ 0<> ;
-: lf-name-tier ( -- tier ) lf-name-view lf-nview-session @ ?dup 0= if lf-name-scratch then ;
+macro: lf-name-tier ( -- tier )
+  lf-name-view lf-nview-session @ ?dup 0= if lf-name-scratch then ;macro
 
 \ The store's fields under their established names (tests corrupt them).
 : lf-name-count ( -- addr ) lf-names store-count ;
@@ -432,8 +433,8 @@ create lf-name-viewed-ops /lf-nops allot
 ' lf-name-intern-num ' lf-name-viewed-num ' lf-nops-num lf-nops!
 ' lf-name-intern-str ' lf-name-viewed-str ' lf-nops-str lf-nops!
 ' lf-name-no-scratch ' lf-name-scratch-reset ' lf-nops-clear lf-nops!
-: lf-name-ops ( -- ops )
-  lf-name-viewed? if lf-name-viewed-ops else lf-name-stored-ops then ;
+macro: lf-name-ops ( -- ops )
+  lf-name-viewed? if lf-name-viewed-ops else lf-name-stored-ops then ;macro
 
 \ Kind and prefix of a valid ID.
 : lf-name-tag@ ( id -- tag ) lf-name-ops lf-nops-tag @ execute ;

@@ -219,6 +219,12 @@ T{ path2 sg sections-write -> outcome-ok }T
 T{ path-partial gone? -> true }T
 T{ sg sections-init  tiny 1 1 $100000000 sg sections-add -> outcome-invalid }T
 T{ 1 16 sg sections-field! -> outcome-invalid }T
+\ Written only where nothing is, or over a file that the caller's word lets go.
+: lets ( c-addr u -- true ) 2drop true ;   : never-lets ( c-addr u -- false ) 2drop false ;
+T{ ' never-lets path2 sg sections-write-if  path2 delete-file drop  ' never-lets path2 sg sections-write-if
+   ' lets path2 sg sections-write-if -> outcome-invalid outcome-ok outcome-ok }T
+\ (Asked for once: a plain write after it goes over any file.)
+T{ path2 sg sections-write -> outcome-ok }T
 T{ longname 501 sg sections-write -> outcome-full }T
 T{ s" lf-sections-no-dir/x.bin" scratch-file sg sections-write -> outcome-invalid }T
 

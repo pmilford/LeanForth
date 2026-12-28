@@ -70,7 +70,7 @@ lf-level-walk-room context-walk: lf-lsubst-walker
 : lf-lsubst-fuel ( -- addr ) lf-lsubst-walker walk-fuel ;
 \ The substitution in use, set only by lf-lsubst-use. A source audit alone
 \ reads no actuals and may give address 0 for them.
-: lf-lsubst-formals ( -- addr ) lf-lsubst-job lf-lsrec-formals ;
+macro: lf-lsubst-formals ( -- addr ) lf-lsubst-job lf-lsrec-formals ;macro
 : lf-lsubst-actuals ( -- addr ) lf-lsubst-job lf-lsrec-actuals ;
 : lf-lsubst-count ( -- addr ) lf-lsubst-job lf-lsrec-count ;
 : lf-lsubst-use ( formals actuals count -- )
@@ -109,8 +109,8 @@ lf-level-walk-room context-walk: lf-lsubst-walker
 \ to a node with a parameter (for_each, replace; level.cpp 247-277). The
 \ work stack is bounded independently of fuel.
 : lf-lsubst-seen ( index -- addr ) lf-lsubst-seen-column column-at ;
-: lf-lsubst-stamp ( -- addr ) lf-lsubst-job lf-lsrec-stamp ;
-: lf-lsubst-reached ( -- addr ) lf-lsubst-job lf-lsrec-reached ;
+macro: lf-lsubst-stamp ( -- addr ) lf-lsubst-job lf-lsrec-stamp ;macro
+macro: lf-lsubst-reached ( -- addr ) lf-lsubst-job lf-lsrec-reached ;macro
 : lf-lsubst-reached? ( index -- flag ) lf-lsubst-seen @ lf-lsubst-stamp @ = ;
 \ A list the heap cannot grow is full, recorded with its count and room.
 : lf-lsubst-site ( -- site ) c" level-substitute lf-lsubst" ;

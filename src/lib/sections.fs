@@ -25,9 +25,12 @@
 \ Writing: sections-init, up to 16 header fields (sections-field!, 32-bit
 \ values), then sections-add for each section (the caller's memory, left
 \ in place until sections-write), then sections-write. The file is built as
-\ FILE.partial, flushed, and renamed over FILE only when complete, so an
+\ FILE.partial (a new file: when that name is taken FILE.1.partial, and so on,
+\ partial.fs), flushed, and renamed over FILE only when complete, so an
 \ old FILE survives any failure; the partial is deleted by name on failure,
-\ including a THROW while writing (which is then thrown again). Reading:
+\ including a THROW while writing (which is then thrown again).
+\ sections-write-if asks before that rename whether what has FILE's name may
+\ go. Reading:
 \ sections-init, sections-open checks everything except the section
 \ contents (magic, the header's SHA-256, format version, byte order, then
 \ the table: the header rebuilt from its kinds, unit sizes and counts by
@@ -47,7 +50,8 @@
 \
 \ Public words (word list lf-lib), each documented where it is defined:
 \   /sections sections: sections-init sections-field! sections-field@
-\   sections-add sections-write sections-open sections-count sections-info
+\   sections-add sections-write sections-write-if sections-open
+\   sections-count sections-info
 \   sections-read sections-close sections-align sections-max
 \   sections-suffix
 \ Everything else is private (lf-lib-private).
@@ -114,7 +118,7 @@ end-structure
 \ header bytes and a copy of the header as read.
 begin-structure /sec-record
   field: sec-fid  field: sec-n  field: sec-filesize
-  /partial +field sec-partial
+  /partial +field sec-partial  field: sec-asked   \ sections-write-if's xt, or 0
   sec-fields u32s +field sec-user
   sections-max /sec-entry * +field sec-entries
   /sha256 +field sec-hash
@@ -206,7 +210,9 @@ end-structure
   dup sec-header erase dup sec-pack-head ['] sec-pack-one over sec-each sec-seal ;
 
 \ ---- writing
-: sec-ior ( ior -- outcome ) if outcome-invalid else outcome-ok then ;
+: sec-ior ( ior -- outcome )
+  dup ior-no-room = if drop outcome-full exit then
+  if outcome-invalid else outcome-ok then ;
 : sec-start ( c-addr u sf -- outcome )
   over sec-path-room u> if drop 2drop outcome-full exit then
   sec-partial dup >r partial-named if r> drop outcome-full exit then
@@ -236,7 +242,9 @@ create sec-writing
 : sec-fill ( sf -- outcome ) sec-writing outcome-steps ;
 \ Flush and close the partial, then rename it over the final name.
 : sec-finish ( sf -- outcome )
-  sec-partial dup partial-close if drop outcome-invalid else partial-place sec-ior then ;
+  {: sf :}  sf sec-partial partial-close if outcome-invalid exit then
+  sf sec-partial sf sec-asked @ ?dup if swap partial-place-if else partial-place then
+  sec-ior ;
 \ Fill and rename the open partial; a THROW deletes it and is thrown again.
 : sec-complete ( sf -- outcome )
   dup ['] sec-fill catch ?dup if nip swap sec-partial partial-drop throw then
@@ -355,11 +363,20 @@ lf-lib set-current
 : sections-add ( addr unit count kind sf -- outcome )
   dup sec-n @ sections-max = if 2drop 2drop drop outcome-full exit then
   dup >r sec-next sec-enter r> sec-admit ;
+lf-lib-private set-current
+: sec-written ( c-addr u sf -- outcome )
+  dup >r sec-start dup ok? if drop r@ sec-complete r@ sec-keep then r> drop ;
+lf-lib set-current
 \ Write the sections added to the file named c-addr u, atomically. The
 \ record's table is forgotten afterwards: read the file back with
 \ sections-init and sections-open.
 : sections-write ( c-addr u sf -- outcome )
-  dup >r sec-start dup ok? if drop r@ sec-complete r@ sec-keep then r> drop ;
+  0 over sec-asked !  sec-written ;
+\ The same, but in FILE's place only when nothing is there or a plain file of
+\ which xt ( c-addr u -- flag ), given the name, says that it may go; asked
+\ directly before (partial.fs, partial-place-if). Invalid when it may not.
+: sections-write-if ( xt c-addr u sf -- outcome )
+  {: xt a u sf :}  xt sf sec-asked !  a u sf sec-written ;
 \ Open the file named c-addr u and check the header and the table. Not ok:
 \ the file is closed again and the record holds nothing.
 : sections-open ( c-addr u sf -- outcome )

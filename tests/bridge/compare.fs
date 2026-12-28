@@ -4,6 +4,7 @@
 \ kept; a second comparison in the same context. module-parts.fs's mp-file, md-each and same-by?.
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 require ../../src/bridge/compare.fs
 
 lf-bridge-private order+
@@ -243,6 +244,10 @@ T{ A 0 t-ax prop 0 t-ax t-real with-outers s" of 't' (module M) differ" why? -> 
 T{ A 0 t-ax s" e" prop 0 ax ci t-real with-outers
    s" the private part of its module M lacks e; rebuild the module" why? -> false true }T
 mp-free
+\ The table of a private part's two others goes with them.
+mk-empty-array A 0 t-ax 1 set 1 md-of constant lone-md
+: outers-made ( -- ) lone-md dup dup outers!  mp-free ;
+T{ ' outers-made leaked-by -> 0 }T
 \ Everything is given back but what module-parts.fs keeps until mp-free.
 T{ compare-free cp cp-own memo-live? cp cp-lean memo-live? cp @ -> false false 0 }T
 cr .( bridge/compare: done) cr bye

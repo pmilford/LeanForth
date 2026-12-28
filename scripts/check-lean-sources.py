@@ -38,6 +38,9 @@ ALLOWED = {
        "opaque prelude constant of a print fixture (a string literal's escapes, review F4 "
        "re-check S1): it keeps the export at 1 KB; print marks the theorem NOT PROVED"
        for name in ("String", "P")},
+    ("tests/bridge/fixtures/KeptModule.lean", "axiom", "lcErased"):
+        "opaque constant of a prelude fixture (elab --kept): Lean's compiler looks for the name, "
+        "and the fixture's two theorems do not use it",
     ("tests/il/fixtures/Frontend.lean", "axiom", "P"):
         "inside an input string that Lean's front end elaborates (frontendImports 41): the file's "
         "own axioms of an input that shows Lean's addAsAxiom fallback; the fixture proves nothing",

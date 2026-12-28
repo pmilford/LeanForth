@@ -308,9 +308,15 @@ end-structure
 : kss-replayed ( slot -- outcome )
   dup kss-looked ['] kss-ask ok-each ok-then? if
     dup kss-looked ['] kss-answer lf-looks-same nip then ;
+\ After the replay, whose stamp stood for the full check: the environment
+\ is asked for once more here, the input by the rollback.
+: kss-back ( outcome -- outcome' )
+  lf-env lf-env-live? flag>outcome outcome-and
+  lf-env-clear lf-input-rollback outcome-and ;
 : kss-same ( d vset -- outcome )
   over lf-env-first-of swap lf-env-replaying ok-then? 0= if exit then
-  lf-env lf-env-slot kss-replayed lf-env-clear lf-input-rollback outcome-and ;
+  lf-env lf-env-slot ['] kss-replayed lf-env-steady
+  kss-back ;
 \ Every rule, of slot d when the set holds it.
 : kss-rules-of ( d vset -- outcome )
   2dup kss-bit bit@ 0= if 2drop outcome-ok exit then

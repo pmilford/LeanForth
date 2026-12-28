@@ -208,7 +208,6 @@ lf-lib set-current
 lf-lib-private set-current
 \ Bitwise and, or and exclusive or of src into dst, limb by limb.
 : limbs-and! ( src dst n -- ) limbs-paired ?do dup i + @ i @ and i ! cell +loop drop ;
-: limbs-or! ( src dst n -- ) limbs-paired ?do dup i + @ i @ or i ! cell +loop drop ;
 : limbs-xor! ( src dst n -- ) limbs-paired ?do dup i + @ i @ xor i ! cell +loop drop ;
 
 lf-lib set-current
@@ -371,7 +370,7 @@ lf-lib-private set-current
 \ A copy of the longer number, for or and xor to merge the shorter into.
 : longer-copy ( a b arena -- short c true | -1 outcome false )
   >r longer-first over @ r> result-claim dup if >r rot over limbs-into r> then ;
-: or-into ( short r -- ) swap big-vector >r swap big-limbs r> limbs-or! ;
+: or-into ( short r -- ) big-limbs >r big-vector r> swap cell-bits * bits-join ;
 : xor-into ( short r -- ) swap big-vector >r swap big-limbs r> limbs-xor! ;
 : or-core ( a b arena -- c outcome )
   dup >r longer-copy if tuck or-into r> big-finish else r> drop then ;

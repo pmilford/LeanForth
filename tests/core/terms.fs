@@ -343,4 +343,9 @@ T{ tb012 2 0 lf-term-arg tb012 2 1 lf-term-arg tb012 1 0 lf-term-arg -> tb1 tb2 
 \ lf-terms-second@ (review simp-family-1-d B2): two nodes' second
 \ fields, in order: of (#0 #1) #2 and (#0 #1), #2 and #1.
 T{ tb012 tb012 1 lf-term-fns lf-terms-second@ -> tb2 tb1 }T
+\ A number that names no node: a walk that stands on it reads nothing, and as a child it gives
+\ no data.
+create lost-walk 0 walk-bytes allot   -1 lost-walk walk-node !
+T{ lost-walk lf-term-walk-read  -1 lf-term-child-data -> false lf-data-unknown }T
+T{ lost-walk ' abort lf-term-visit -> outcome-invalid }T
 bye

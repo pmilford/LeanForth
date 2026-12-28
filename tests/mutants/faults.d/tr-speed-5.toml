@@ -1,0 +1,111 @@
+# Speed steps 5 (branch tr-speed-5): the stamp of a full check held outside a check too, for
+# one word (lf-env-steady, src/kernel/environment.fs), in a session's replay and in elab's walk
+# to the axioms (docs/design/KERNEL_VALIDITY_CHECKS.md, slice 1b).
+
+[[fault]]
+id = "st-kept-after"
+file = "src/kernel/environment.fs"
+old = ''': lf-env-let-go ( xt -- ) drop lf-env-unhold ;'''
+new = ''': lf-env-let-go ( xt -- ) drop ;'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "held too long: the stamp outlives the word it was held for, and an input broken later is not seen"
+
+[[fault]]
+id = "st-kept-by-throw"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
+new = '''  lf-env-ours if drop lf-env-held-run lf-env-unhold else execute then ;'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "held too long: a THROW out of the word leaves the stamp set"
+
+[[fault]]
+id = "st-held-unchecked"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
+new = '''  lf-env if ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "the stamp is held without the full check it stands for: a broken input answers"
+
+[[fault]]
+id = "st-inner-drops-outer"
+file = "src/kernel/environment.fs"
+old = '''  lf-env lf-env-held? if execute exit then
+  lf-env-ours if drop'''
+new = '''  lf-env-ours if drop'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "a word asked for inside a check, or inside another such word, drops the outer one's stamp"
+
+[[fault]]
+id = "st-replay-kept"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env lf-env-slot ['] kss-replayed lf-env-steady
+  kss-back ;'''
+new = '''  lf-env dup lf-env-hold lf-env-slot kss-replayed
+  kss-back ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "held too long in the replay: a THROW out of it leaves the stamp set"
+
+[[fault]]
+id = "st-replay-no-rollback"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env-clear lf-input-rollback outcome-and ;'''
+new = '''  lf-env-clear ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "an input broken while the replay asked is not seen: the full check at its end is gone"
+
+[[fault]]
+id = "st-walk-kept"
+file = "src/cli/elab.fs"
+old = ''': slots-walk ( d -- ) ['] slots-told lf-env-steady ;'''
+new = ''': slots-walk ( d -- ) lf-env lf-env-hold slots-told ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "held too long in elab's walk: the report's later questions no longer see a broken input"
+
+[[fault]]
+id = "st-walk-kept-by-throw"
+file = "src/cli/elab.fs"
+old = ''': slots-walk ( d -- ) ['] slots-told lf-env-steady ;'''
+new = ''': slots-walk ( d -- ) lf-env lf-env-hold slots-told lf-env-unhold ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "held too long in elab's walk: an internal fault found there leaves the stamp set"
+
+[[fault]]
+id = "st-replay-env-unasked"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env lf-env-live? flag>outcome outcome-and
+'''
+new = ''''''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "an environment broken while the replay asked (a pool, the serial) is not seen, and the set is admitted"
+
+[[fault]]
+id = "st-replay-view-left"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env-clear lf-input-rollback outcome-and ;'''
+new = '''  lf-input-rollback outcome-and ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a replay leaves its snapshot behind, in which slots can be read"
+
+[[fault]]
+id = "st-axioms-unread-none"
+file = "src/cli/tally.fs"
+old = '''decl-accepted? slots-unread? or if'''
+new = '''decl-accepted? if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the axioms of a slot that cannot be read are taken for none, which is 'proved'"
+
+[[fault]]
+id = "st-library-unread-passed"
+file = "src/cli/library.fs"
+old = '''  lf-env-view ok? 0= if axioms-unread throw then  ls-slots-axioms'''
+new = '''  lf-env-view ok? if ls-slots-axioms then'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a library whose slots cannot be read is told as '0 NOT PROVED'"
+
+[[fault]]
+id = "st-library-bits-unread"
+file = "src/cli/library.fs"
+old = '''  dup decl-outcome over decl-axioms 2dup'''
+new = '''  dup lf-env-axioms swap 2dup'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "an accepted constant whose axioms cannot be read is not counted among those not proved"

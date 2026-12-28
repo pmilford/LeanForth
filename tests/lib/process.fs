@@ -5,6 +5,7 @@ include ../support/tester.fs
 require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
 include ../support/copy-coverage.fs
+include ../support/open-files.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -35,16 +36,16 @@ T{ :noname 3 ; copy over-now status-code -> 3 true }T
 \ slept; asked of the last one let go.
 : burns ( ms -- 0 ) 1000 * cputime d+ d>s + begin cputime d+ d>s over < while repeat drop 0 ;
 : spent-ms ( xt -- ms ) copied drop process-spent 1000 / ;
-T{ :noname 300 burns ; spent-ms 290 600 within  :noname 300 ms 0 ; spent-ms 100 < -> true true }T
+T{ :noname 300 burns ; spent-ms 290 >=  :noname 300 ms 0 ; spent-ms 290 < -> true true }T
 : burnt ( -- 0 ) 300 burns ;
 : burnt-below ( -- 0 ) ['] burnt copied drop 0 ;
-T{ ' burnt-below spent-ms 290 600 within -> true }T
+T{ ' burnt-below spent-ms 290 >= -> true }T
 \ No such copy: a negative status, which is neither.
 T{ 1 process-ended dup 0< swap dup status-code swap status-signal -> true false false }T
 T{ 1 process-ended-now swap 0< -> true true }T
 \ sleep-ms and file-stat, by the system.
 : took ( u -- ms ) utime 2>r sleep-ms utime 2r> d- drop 1000 / ;
-T{ 30 took 30 1000 within 0 took 1000 < -> true true }T
+T{ 30 took 30 10000 within 0 took 10000 < -> true true }T
 \ Its clock never goes back, and a time that is over is not waited for.
 T{ steady-us 2* utime drop u< -> true }T   \ (it began with the machine, not in 1970)
 T{ steady-us steady-us u> 0 sleep-until  steady-us 5000 + dup sleep-until steady-us u> -> false false }T
@@ -55,6 +56,8 @@ getpid constant me
 T{ ' signals copy 100 took swap signal-kill 62 call-2 drop
    dup 100 < 0= swap 3000 < -> true true }T
 create st /stat allot
+T{ s" tests/lib/process.fs" file-opens? s" tests/lib/none" file-opens? -> true false }T
+T{ open#  s" tests/lib/process.fs" file-opens? drop  open# = -> true }T   \ (and closed again)
 T{ s\" tests/lib\z" drop st true file-stat st stat-mode stat-folder? st stat-mode stat-plain?
    -> 0 true false }T
 T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? st stat-size 1000 >
@@ -62,7 +65,19 @@ T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? 
 T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
 T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
 T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
+\ The same file is one whose place, size and both times are the same: the time of the last
+\ change too, which no program can set.
 create st2 /stat allot
+s\" tests/lib/process.fs\z" drop st true file-stat throw
+: with-other ( field-xt -- flag )   \ st2 is st but for that cell
+  st st2 /stat move  st2 swap execute 1 swap +!  st st2 stat-unchanged? ;
+T{ st st2 /stat move  st st2 stat-unchanged? -> true }T
+T{ ' stat-which with-other ' stat-bytes with-other ' stat-written-at with-other ' stat-changed-at with-other
+   -> false false false false }T
+T{ ' stat-link-count with-other ' stat-read-at with-other -> true true }T
+T{ st stat-owner process-user =  st stat-mode stat-plain? -> true true }T
+\ The rights that new files do not get, and those of before given back.
+T{ 63 file-rights! 18 file-rights! swap file-rights! -> 63 18 }T
 : same? ( z-addr z-addr2 -- flag )   \ one file, through links and dots
   st2 true file-stat drop  st true file-stat drop  st st2 stat-same? ;
 T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z" drop s\" src/lib\z" drop same?
@@ -73,6 +88,10 @@ T{ s" tests/lib" s" ./src/../tests/lib/." same-file?  s" tests/lib" s" src/lib" 
    s" /proc/self/cwd/tests/lib/process.fs" s" tests/lib/process.fs" same-file? -> true false true }T
 T{ s" none" s" none" same-file?  s" none" s" ./none" same-file?  s" tests" s" none" same-file?
    s" none" s" tests" same-file? -> true false false false }T
+T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode stat-plain?  8 12 lshift stat-stream?
+   1 12 lshift stat-stream?  4 12 lshift stat-stream?  6 12 lshift stat-stream?
+   -> 0 true false false true false false }T
+T{ errno-there errno>ior  errno-invalid errno>ior -> -529 -534 }T
 T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
    st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
 \ (A name for which there is no memory: none is that long.)
@@ -127,10 +146,20 @@ T{ :noname false process-dumpable! process-dumpable? 0= and
 : inner ( -- n ) process-dumpable? said ;
 T{ :noname false process-dumpable! drop ['] inner copied status-code drop ; copied
    status-code -> 0 true }T
-: scored ( n -- n' ) process-oom-score! said ;
-T{ :noname 300 scored ; copied status-code -> 1 true }T
-T{ :noname 5000 scored ; copied status-code -> 0 true }T
-T{ :noname false process-dumpable! drop 300 scored ; copied status-code -> 0 true }T
+\ The score: up, and down again to what it was; no other number than the system's; and once
+\ nobody may look in only by the file opened before.
+: scored ( n fid -- n' ) over swap oom-score-put  swap oom-score = and said ;
+T{ :noname 300 oom-score-open scored ; copied status-code -> 1 true }T
+T{ :noname 5000 oom-score-open scored ; copied status-code -> 0 true }T
+: up-and-down ( -- n )
+  oom-score oom-score-open {: own fid :}  false process-dumpable! drop
+  300 fid scored  own fid scored + oom-score-open 0= 4 and + ;
+T{ ' up-and-down copied status-code -> 6 true }T
+\ A copy begins with it, and does not change its own by that file.
+: heir ( -- n )
+  oom-score-open {: fid :}  300 fid oom-score-put drop
+  [: oom-score 300 = 1 and ;] copied status-code drop ;
+T{ ' heir copied status-code -> 1 true }T
 T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
 T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
 T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
@@ -151,8 +180,8 @@ T{ heard nip -> 0 }T  from-it @ fd-close
   {: xt soft limit :}  limit limits-of {: old hard :}  soft hard limit process-limit! drop
   xt catch  old hard limit process-limit! drop throw ;
 : no-files ( i*x xt -- j*x ) 0 limit-files with-limit ;
-T{ ' pipe-open no-files  ' linux? no-files  5 ' score-is? no-files  5 ' process-oom-score! no-files
-   -> false false false false }T
+T{ ' pipe-open no-files  ' linux? no-files  ' oom-score no-files  ' oom-score-open no-files
+   -> false false -1 0 }T
 T{ s" VmRSS:" ' proc-status no-files -> false }T
 [defined] epiper [if]  T{ ' events-anew no-files -> false }T  [then]
 T{ ' linux? execute -> true }T

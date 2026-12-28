@@ -281,6 +281,8 @@ T{ 15 lf-cterm-ref lf-cterm-new -> 15 -16 true }T
 \ once; a node that is no input leaf is refused.
 T{ stg stage-tier lf-term-attach 15 lf-term-valid? 27 lf-term-valid? -> outcome-ok false true }T
 T{ 5 0 1 15 lf-term-input-leaf 15 lf-term-read -> outcome-ok lf-tag-constant 5 0 true }T
+\ A number without a leaf's entry reads as the fields 0 0.
+T{ 15 lf-tin-leaf@ -1 lf-tin-leaf@ -> 5 0 0 0 }T
 T{ 5 0 1 15 lf-term-input-leaf 0 0 1 27 lf-term-input-leaf 0 0 1 9999 lf-term-input-leaf
    0 0 1 14 lf-term-input-leaf
    -> outcome-invalid outcome-invalid outcome-invalid outcome-invalid }T

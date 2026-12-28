@@ -42,11 +42,10 @@ T{ s" " listed -> 0 }T
 s" elab-all-results" scratch-file 2constant results
 : written ( c-addr u -- )
   results w/o create-file throw >r r@ write-file throw r> close-file throw ;
-T{ s" " written results writable?  s\" {\"format\":\"leanforth-elab-file\",\"v" written results writable?
+T{ s" " written results earlier-results?  s\" {\"format\":\"leanforth-elab-file\",\"v" written results earlier-results?
    -> true true }T
-T{ s" theorem" written results writable?  s\" {\"format\":" written results writable?
-   s" src" writable?  s" none/such" writable? -> false false false true }T
-results delete-file throw
+T{ s" theorem" written results earlier-results?  s\" {\"format\":" written results earlier-results?
+   s" src" earlier-results?  s" none/such" earlier-results? -> false false false false }T
 
 \ ---- The text of a process: what it printed, its report, its status, a few words.
 7 al al-run !
@@ -142,6 +141,13 @@ T{ 1 7 al al-copies copies-init  0 item begun  0 ' dies copy-made  it-runs 0 sta
    it-done 1 state! it-done 2 state!  soon-served  0 item it-state @ 0 item it-status @
    al al-copies copies-running -> outcome-ok it-done 5 0 }T
 s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !
+\ The rows of --kept are looked after at each step of the library, between two files too.
+[defined] replace-word [if]
+variable looked   looked off
+: looks ( -- ) 1 looked +! ;
+' looks ' ?rows-saved replace-word
+T{ copies-served looked @ -> 1 }T
+[then]
 \ Whether a report stands: with all accepted (or compared and other than Lean's), or when
 \ the file was checked with its imports.
 : stands? ( status -- flag ) pk part-status !  2 item may-stand? ;
@@ -202,6 +208,14 @@ T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status
 T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T
 a-file delete-file throw
 T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }T
+\ A text of the list is not the file of --results, nor the store of --kept, by any path.
+: in-folder ( c-addr u -- c-addr' u' ) folder 2swap s+ ;
+: results-named ( c-addr u -- status )   \ --results FOLDER/... with one text, A/b.lf
+  s" A/b.lean" with-folder  in-folder al al-results 2!
+  ['] lf-names catch dup if status-of-throw then  0 0 al al-results 2! ;
+T{ s" /A/../A/b.lf" results-named  s" /A/c.lf" results-named -> 4 0 }T
+T{ s" A/b.lean" with-folder lf-names  s" /A/../A/b.lf" in-folder kept-met?
+   s" /A/c.lf" in-folder kept-met? -> true false }T
 \ A file that is there is kept, unless the converter made it and nobody changed it since.
 s" elab-text-there" scratch-file 2constant there
 : put-there ( c-addr u -- ) there w/o create-file throw dup >r write-file throw r> close-file throw ;
@@ -221,6 +235,7 @@ T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  ther
 there delete-file throw
 T{ allowed? s" none/such" may-replace? -> true true }T
 T{ s" src" may-replace? -> false }T   \ a folder
+T{ s" none/such" ours? -> false }T   \ one that cannot be read
 \ The name of the text, told before anything runs: one that ends otherwise, a text made of a
 \ text, a file that cannot be made; and no name, no question.
 : out-refused ( out-addr out-u file-addr file-u c-addr u -- n flag )
@@ -253,6 +268,23 @@ s" def a := 1" source-put
 T{ el el-over on  link-lf s" a.lean" s" is that of a link" out-refused  el el-over off
    link-lf link?  source$ slurp-file s" def a := 1" compare -> 4 true true 0 }T
 link-lf delete-file throw  source$ delete-file throw
+\ One to a stream is no such link, and a pipe is written to once, for whoever reads it: not
+\ opened before. (In a copy that an alarm ends, as an open pipe can be waited for.)
+s" ln -s /dev/null " link-lf s+ sh
+T{ link-lf s" a.lean" s" " out-refused  link-lf true put-into 0<>  link-lf stream? -> 0 true true true }T
+link-lf delete-file throw
+T{ s" /dev/null" s" a.lean" s" " out-refused -> 0 true }T
+: got-lf ( -- c-addr u ) link-lf s" .got" s+ ;
+: piped ( -- n )   \ a bit for each: asked, and written
+  process-signals-plain 30 process-alarm! drop
+  link-lf s" a.lean" s" " out-refused drop 0= 1 and  link-lf true put-into 0<> 2 and + ;
+: in-copy ( xt -- status ) process-fork ?dup if nip process-ended else execute process-end then ;
+: got? ( -- flag ) got-lf file-status nip if false exit then  got-lf slurp-file nip 0<> ;
+: come? ( -- flag )   \ the text at the reader's, within 30 s
+  300 0 do got? if true unloop exit then s" sleep 0.1" sh loop false ;
+T{ s" mkfifo " link-lf s+ s"  && (cat " s+ link-lf s+ s"  > " s+ got-lf s+ s"  &)" s+ sh  ' piped in-copy status-code
+   come? got-lf slurp-file s" x" string-prefix? link-lf stream? -> 3 true true true true }T
+got-lf delete-file throw  link-lf delete-file throw
 \ A text that cannot be changed is refused before the run; where none can be made beside the
 \ old one, the old one stays whole.
 s" elab-text-folder" scratch-file 2constant shut
@@ -339,6 +371,20 @@ s" lf-elab-all-out" scratch-file 2constant out-dir
 T{ s\" ./A/B.lean\nA/C.lean" with-out ' readied caught  output? outputs?
    0 item it-output @ string-text s" /A/B.olean" in-out compare  s" /A/" at-out?
    -> 0 false true 0 true }T
+\ --results, asked before the run: nothing there, an earlier run's; never another file, nor
+\ over a link to a file or to nothing; and a stream, by a link too. It is opened then.
+: asked ( c-addr u -- status flag )
+  al al-results 2!  0 al al-file !  el el-why held-go  ['] results-opened caught
+  al al-file @ ?dup if close-file throw then  s" --results: there is another file '" why-has ;
+: link-to ( c-addr u name-addr name-u -- )
+  2>r s" ln -sfn " 2swap s+ s"  '" s+ 2r> in-out s+ s" '" s+ shell ;
+results delete-file throw
+T{ results asked  results asked  s" theorem" written results asked  s" src" asked
+   -> 0 false 0 false 4 true 4 true }T
+T{ results s" /link" link-to  s" /link" in-out asked  results slurp-file s" theorem" compare
+   s" lf-nowhere" s" /link" link-to  s" /link" in-out asked  s" /lf-nowhere" at-out? -> 4 true 0 4 true false }T
+T{ s" /dev/null" asked  s" /dev/null" s" /link" link-to  s" /link" in-out asked -> 0 false 0 false }T
+s" /link" in-out delete-file results delete-file or throw  0 0 al al-results 2!
 \ A path that is no module's; one module twice; the folder the imports are read from, by
 \ another path; a file there that is no module file; a folder that cannot be made.
 T{ s" ../B.lean" with-out ' readied caught s" no module can have the path '../B.lean'" why-has -> 4 true }T
@@ -392,10 +438,11 @@ T{ s" A/B.lean" with-out  no-pipe on  ' readied caught  no-pipe off
   in-out 2>r s\" A/C.lean\nA/B.lean" 2r> results-refused ;
 T{ s" /A/B.olean" over-results s" /A/B.olean" at-out?  s" /A/../A/C.ir.sig" over-results s" /A/C.ir.sig" at-out?
    -> 4 true false 4 true false }T
-s" ln -s B.olean.server " s" /A/a-link" in-out s+ shell
-T{ s" /A/a-link" over-results  s" /A/B.olean.server" at-out?  s" test -L " s" /A/a-link" in-out s+ system $?
+\ (A part that is a link to it: the link stays, what it leads to goes.)
+s" ln -s F-new " s" /A/B.olean.server" in-out s+ shell
+T{ s" /A/F-new" over-results  s" /A/F-new" at-out?  s" test -L " s" /A/B.olean.server" in-out s+ system $?
    -> 4 true false 0 }T
-s" /A/a-link" in-out delete-file throw
+s" /A/B.olean.server" in-out delete-file throw
 T{ s" " s" /A/B.ir" put  s" /A/./B.ir" over-results  s" /A/B.ir" at-out? -> 4 true true }T
 s" /A/B.ir" in-out delete-file throw
 T{ s\" none.lean\nsrc/README.md" s" src/../src/README.md" results-refused
@@ -403,8 +450,33 @@ T{ s\" none.lean\nsrc/README.md" s" src/../src/README.md" results-refused
 \ Another file is opened and stays; so without -o.
 : results-taken ( -- status flag ) s" A/B.lean" s" /A/results" in-out results-refused ;
 T{ results-taken s" /A/results" at-out? al al-file @ dup close-file swap 0<> -> 0 false true 0 true }T
-T{ fresh s" /A/B.olean" in-out al al-results 2!  results-part -> 0 }T
+T{ fresh s" /A/B.olean" in-out al al-results 2!  al al-results 2@ part-met -> 0 }T
 s" /A/results" in-out delete-file throw
+\ Nor does the store of --kept: one of these files that is empty now would count as its own.
+: kept-at ( kept-addr kept-u -- status flag )
+  msg-new kr kr-path held!  ['] ?kept-place caught
+  s" --kept: the run itself reads or writes the file '" why-has ;
+s" " s" /A/F" put   s" " s" /A/E.lean" put
+: results-too ( -- ) s" /A/F" in-out al al-results 2! ;
+: kept-beside ( kept-addr kept-u xt -- status flag )   \ xt sets what the run has besides
+  >r s" A/B.lean" with-out ?outputs-named r> execute  kept-at ;
+T{ s" /A/../A/F" in-out ' results-too kept-beside -> 4 true }T
+T{ s" /A/F" in-out :noname s" /A/F" in-out el el-olean 2! ; kept-beside -> 4 true }T
+T{ s" /A/E.lean" in-out 2dup listed drop kept-at -> 4 true }T
+T{ s" /A/F" in-out ' noop kept-beside -> 0 false }T
+T{ s" /A/B.ir" in-out ' noop kept-beside -> 4 true }T
+T{ s" " ' noop kept-beside nip -> false }T
+\ A part of -o is there after the check only: its folder and its name tell. And a name that
+\ goes up from a folder that is not there yet is no one file's: it could be any of these.
+s" /A/B.ir.sig" in-out delete-file drop
+T{ s" /./A/../A/B.ir.sig" in-out ' noop kept-beside -> 4 true }T
+T{ s" /A/none/../F" in-out ' results-too kept-beside  s" '..' after a folder that is not there" why-has
+   -> 4 false true }T
+\ The one file's own -o is still set after the question.
+T{ s" A/B.lean" with-out ?outputs-named  s" /A/F" in-out part-met output? -> 0 false }T
+s" /A/own.olean" in-out output!
+T{ s" /A/F" in-out part-met  output-file s" /A/own.olean" in-out compare -> 0 0 }T   0 0 output!
+kr-free  s" /A/F" in-out delete-file throw  s" /A/E.lean" in-out delete-file throw
 \ In a copy, the file's own module file is the one that is written.
 T{ s\" A/B.lean\nA/C.lean" with-out readied  output?  1 this-item drop
    output-file s" /A/C.olean" in-out compare -> false 0 }T
@@ -436,6 +508,12 @@ T{ s\" \"written\":true,\"parts\":[{\"file\":\"" recorded?  s\" /A/B.olean\",\"b
 T{ ' .placed >string-execute s\" module files written: 1 of 1\n" compare -> 0 }T
 T{ ' j-all >string-execute s\" \"moduleFiles\":1," holds -> true }T
 \ An older one stays after a file that is not accepted, and is said to be there.
+\ The line of a file whose check believed kept proofs says so; the next file's does not.
+: ends-over-kept ( status -- status' )
+  s\" {\"importedKept\":2}" rot s" short" 0 item item-done  0 item it-status @ ;
+T{ begin-B left 0 ends-over-kept  s\" \"written\":true,\"overKept\":true,\"parts\":[" recorded?
+   0 item over-kept?  begin-B left 0 ends-with  s" overKept" recorded? -> 0 true true 0 false }T
+T{ begin-B left 0 ends-over-kept  el el-over-kept @  0 ends-with drop  el el-over-kept @ -> 0 true false }T
 T{ begin-B left 2 ends-with  files? partials?  s" (an older one is still there)" told? placed# -> 2 true true false true 0 }T
 T{ begin-B left 7 ends-with  files? partials? placed# -> 7 true true false 1 }T
 \ Accepted, but nothing was left: no module file, and a status that says so.
@@ -465,20 +543,20 @@ T{ begin-B left 0 ends-with drop placed# partials? -> 1 false }T
 T{ begin-B left-three
    0 ends-with  s" an old part was put aside as " told?  s\" \"putAside\":[\"" recorded?  files?
    -> 0 true true true false }T
-\ A place that cannot be taken: nothing of the run stays.
+\ A place that cannot be taken: nothing of the run stays, and the old FILE.olean does.
 T{ s" /A/B.ir" in-out delete-file drop  begin-B left
    s" mkdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
-   0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true false false }T
+   0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true true false }T
 \ Such a folder is found before anything is checked, when it is there by then.
 T{ s" A/B.lean" with-out  ' readied caught  s" there is another file, no module file: " why-has -> 4 true }T
 s" rmdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
 \ A final run of one file leaves that to its end (final-run.fs).
 T{ begin-B left  0 el el-all !  true el el-final-run !  0 ends-with  files? partials?
-   -> 0 false false true }T
+   -> 0 true false true }T
 false el el-final-run !
-\ A file whose process was lost.
+\ A file whose process was lost. (The old one is still there.)
 T{ begin-B left s" it was lost" msg-new exit-fault 0 item lost  0 item it-status @ files? partials?
-   s" module file not written: " told? -> 5 false false false true }T
+   s" module file not written: " told? -> 5 true false false true }T
 \ No -o: no word of a module file.
 T{ s" A.lean" listed drop 0 ends-with  s" moduleFile" recorded?  0 item it-told @  outputs? -> 0 false 0 false }T
 T{ ' .placed >string-execute nip  ' j-all >string-execute s" moduleFiles" holds -> 0 false }T

@@ -31,7 +31,6 @@ src/core/nat-ops.fs:lf-nat-intern  core's name for a prefix and a string; the ke
 src/front/simp/simprocs/fixed.fs:sf-ofnat?  SInt.lean:55's own test (arg.isAppOfArity OfNat.ofNat 3) for reduceNeg; discr-keys.fs's dk-ofnat? is that module's private key test, which simp's simprocs do not load
 src/front/simp/simprocs/fixed.fs:sf-same  the identity operation of the members' table (T.ofNat, toInt: the value itself), an xt in table data; default-set.fs's ds-ok loads after it and answers a candidate loop's outcome
 src/front/simp/types.fs:st-a-type  in mkCongrFun', α := inferType a (Simp/Types.lean:684), the type of the argument a; st-beta infers e's own type, another value with the same two-token shape
-src/lib/prefix-table.fs:pt-slab  for the reviewer (converter slice 1a): a slab at its largest limit, as env-schedule.fs's lf-sch-slab-init; a slab.fs word for both is the fix if the review asks
 src/lib/prefix-table.fs:pt-fail3  for the reviewer (converter slice 1a): three cells dropped under a failure, as compact-tier.fs's private fail3; a shared outcome.fs word is the fix if the review asks
 src/front/meta-tactic/elim.fs:lf-elim-targets#  the eliminator information's target count (its fourth cell); meta-induction.fs's lf-rinfo-major reads another record's fourth cell, the major premise
 src/front/meta-tactic/ext.fs:mex-count  data-index.fs's kind of the ext records: their count, the rix unused, as refl-data.fs's rfl-count is the refl records'; each kind reads its own store
@@ -154,4 +153,5 @@ src/text/tree.fs:input-file  a field of Lean's InputContext, the same cell as fi
 src/text/tree.fs:input-map  a field of Lean's InputContext, the same cell as fields of other Lean structures
 src/cli/text.fs:record-name  a field of what is kept of a declaration of a LeanForth text, not another object's first field
 src/cli/text.fs:record-bound  a field of what is kept of a declaration of a LeanForth text, not another object's third field
+src/kernel/whnf.fs:lf-whnf-asked@  the k-th name that the kernel noted, beside its own address word; check-run.fs's ck-top@ reads another table by the same shape
 src/text/patterns.fs:list-end?  the ] of a LeanForth text's lists; src/front is the parser of the other form of LeanForth text, which elab does not load

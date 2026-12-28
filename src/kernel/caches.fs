@@ -177,7 +177,8 @@ macro: lf-cache-nth ( i -- cache ) /lf-cache * lf-caches lf-caches-tables + ;mac
 : lf-cache-unfold ( -- cache ) 4 lf-cache-nth ;       \ m_unfold
 : lf-cache-success ( -- cache ) 5 lf-cache-nth ;      \ m_success
 : lf-cache-failure ( -- cache ) 6 lf-cache-nth ;      \ m_failure
-: lf-cache-memo ( -- cache ) 7 lf-cache-nth ;         \ node -> free variables live
+macro: lf-cache-memo ( -- cache )
+  7 lf-cache-nth ;macro         \ node -> free variables live
 : lf-cache-stats ( cache -- hits misses ) lf-cache-hits cell-pair@ ;
 
 \ Each cache's value cells, by its number.
@@ -233,14 +234,15 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ in it live in this job's local context (the tables are emptied when a
 \ job starts); any other node, and every node above it, has none, and
 \ the passes then meet it as without the caches.
-: lf-bits-loose ( bits -- n ) 2 rshift ;
+macro: lf-bits-loose ( bits -- n ) 2 rshift ;macro
 : lf-bits-params ( bits -- 0|1 ) 1 rshift 1 and ;
 : lf-bits-fvar ( bits -- 0|1 ) 1 and ;
 \ Some loose bound variable or free variable (whnf.fs's has_fvar test,
 \ which counts a loose bound variable too).
 : lf-bits-open? ( bits -- flag ) dup lf-bits-loose 0<> swap lf-bits-fvar 0<> or ;
-: lf-data-bits ( data -- bits )
-  dup lf-data-loose 2 lshift over lf-data-params? 2 and or swap lf-data-fvar? 1 and or ;
+macro: lf-data-bits ( data -- bits )
+  dup lf-data-loose 2 lshift over lf-data-params? 2 and or
+  swap lf-data-fvar? 1 and or ;macro
 
 \ Growable stacks: depth cell sp, cells in slab.
 : lf-sk-push ( x sp slab -- flag )
@@ -248,7 +250,7 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
   over @ swap slab-at rot swap ! 1 swap +! true ;
 : lf-sk-top ( sp slab -- x ) swap @ 1- swap slab-at @ ;
 : lf-sk-pop ( flag sp -- flag ) over if -1 swap +! else drop then ;
-: lf-ts-sp ( -- addr ) lf-caches lf-caches-sp ;
+macro: lf-ts-sp ( -- addr ) lf-caches lf-caches-sp ;macro
 : lf-ts-push ( node -- flag ) lf-ts-sp lf-caches-stack lf-sk-push ;
 : lf-ts-pop ( flag -- flag ) lf-ts-sp lf-sk-pop ;
 
@@ -258,10 +260,10 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ none; a free-variable leaf is live when its own entry is
 \ (local-context.fs). Within a job an entry goes only with its node (a
 \ scratch rollback), so a live node's answer stays.
-: lf-fvmemo-key ( node -- node id true | false )
-  dup lf-term-identity if true else drop false then ;
-: lf-live@ ( node -- flag true | false )
-  lf-fvmemo-key if lf-cache-memo lf-cache-table memo@ else false then ;
+macro: lf-fvmemo-key ( node -- node id true | false )
+  dup lf-term-identity if true else drop false then ;macro
+macro: lf-live@ ( node -- flag true | false )
+  lf-fvmemo-key if lf-cache-memo lf-cache-table memo@ else false then ;macro
 \ Keep node's answer, then take it off the stack: false when the memo
 \ cannot keep it (no heap), which ends the walk.
 : lf-live! ( node flag -- flag )

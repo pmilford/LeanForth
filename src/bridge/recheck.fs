@@ -292,11 +292,6 @@ lf-bridge-private set-current
 : parts-ready ( -- )   \ once
   rv rv-hidden @ if exit then
   ['] parts-made catch ?dup if parts-gone throw then ;
-\ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
-\ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
-: as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
-  dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
-  dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
 \ Whether it refuses a name by the rule of sole?: asked for each, but not again for one
 \ that is known and may be used, as the file's own are. One about to be refused as unsafe
@@ -400,7 +395,7 @@ lf-bridge-private set-current
   dup kept? if true over unit-wanted ! then
   dup unit-wanted @ if unit-uses @ ['] want list-each else drop then ;
 : units-new ( -- )
-  /unit dup slab-limit-max rv rv-units slab-init ?room
+  /unit rv rv-units slab-open ?room
   1 1 rv rv-homes memo-init ?room ;
 : units-made ( -- )
   units-new
@@ -527,10 +522,11 @@ lf-bridge-private set-current
 create env-source   \ in /source's order
   ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
   ' env-twin , ' env-run , ' env-opened , ' env-main ,
+: over-source ( -- )
+  0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over! ;
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
-  0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!
-  session-opened ;
+  over-source session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then

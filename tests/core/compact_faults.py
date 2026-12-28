@@ -75,16 +75,14 @@ FAULTS = [
     ("a letE's body record is accepted as a child", "src/core/compact-exprs.fs",
      "cons-at dup record-body? if drop 0 false else", "cons-at dup drop false if drop 0 false else"),
     ("a sealed set still accepts records", "src/lib/cons.fs",
-     ": cons-open? ( cons -- flag ) dup cons-sealed? 0= swap", ": cons-open? ( cons -- flag ) true swap"),
+     "  dup cons-sealed? 0= swap cons-table htab-live? and ;macro", "  true swap cons-table htab-live? and ;macro"),
     ("the class limit allows one number more", "src/lib/cons.fs",
      "2dup u< if 2drop drop true else - u> then ;", "2dup u< if 2drop drop true else - 1+ u> then ;"),
     # The review of 2026-11-03 (issues 1-4).
     ("a set over a sealed extension is accepted (three tiers)", "src/lib/cons.fs",
      "dup cons-sealed? over cons-table htab-live? and swap cons-under @ 0= and ;",
      "dup cons-sealed? swap cons-table htab-live? and ;"),
-    ("a find counts itself in a frozen table", "src/lib/htab.fs",
-     ": htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;",
-     ": htab-tally ( n addr htab -- ) drop +! ;"),
+    # (Finds count themselves in the tests' build only: faults.toml has the fault, tests/lib/htab-counted.fs.)
     ("sealing does not freeze the table", "src/lib/cons.fs",
      "true over cons-sealed ! cons-table htab-freeze outcome-ok ;",
      "true swap cons-sealed ! outcome-ok ;"),

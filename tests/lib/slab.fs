@@ -21,6 +21,7 @@ T{ 0 10 s2 slab-init s2 slab-live? -> outcome-invalid false }T
 T{ -1 10 s2 slab-init 1 cells -1 s2 slab-init -> outcome-invalid outcome-invalid }T
 T{ 2 max-n s2 slab-init s2 slab-live? -> outcome-invalid false }T
 T{ 1 max-n s2 slab-init s2 slab-live? -> outcome-ok true }T
+T{ 24 s2 slab-open s2 slab-limit max-n 24 / =  0 s2 slab-open -> outcome-ok true outcome-invalid }T
 T{ 1 0 s2 slab-init 0 s2 slab-room 1 s2 slab-room -> outcome-ok outcome-ok outcome-full }T
 s2 slab-free
 

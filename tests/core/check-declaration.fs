@@ -129,6 +129,8 @@ T{ 9 cb 8 cb outcome-exhausted cfailed?  10 cb 8 cb outcome-full cfailed?
    -> false false false false false false }T
 cframes frame-free
 T{ cache-mark lf-scratch-rollback -> outcome-ok }T lf-caches-clear
+\ A number that names no node has no key in the free-variable memo, and no answer.
+T{ -1 lf-fvmemo-key -1 lf-live@ -> false false }T
 
 \ ---------------------------------------------------------------------------
 \ Accepted (A1): idProp : ∀ (P : Prop), P → P := fun P h => h. Nothing is

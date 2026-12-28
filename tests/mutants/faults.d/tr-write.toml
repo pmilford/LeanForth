@@ -148,10 +148,10 @@ reason = "a full disk is told as a malformed command"
 [[fault]]
 id = "write-source-overwritten"
 file = "src/cli/elab-output.fs"
-old = '''module-file? 0= then'''
-new = '''2drop false then'''
+old = '''['] module-file? -rot may-place? 0= ;'''
+new = '''2drop false ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "-o over a source file or any other file destroys it"
+reason = "-o over a source file or any other file is not refused before the check"
 
 [[fault]]
 id = "write-written-refused"
@@ -329,21 +329,18 @@ reason = "the run's number is lost with the first name: two runs then mix their 
 [[fault]]
 id = "partial-run-not-named"
 file = "src/lib/partial.fs"
-old = '''dup pt-run @ ?dup 0= if drop exit then
-  s" ."'''
-new = '''dup pt-run @ dup if 2drop exit then drop
-  s" ."'''
+old = '''s" ." 2 pick pt-put  >r n>decimal r> pt-put ;'''
+new = '''2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
-reason = "two runs that write one file write one partial"
+reason = "two runs that write one file have one partial, and the second is refused"
 
 [[fault]]
 id = "partial-through-link"
-file = "src/lib/partial.fs"
-old = '''  dup partial-name delete-file drop
-  dup partial-name w/o'''
-new = '''  dup partial-name w/o'''
+file = "src/lib/process.fs"
+old = '''193 constant write-create-new'''
+new = '''65 constant write-create-new'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
-reason = "a link that lies at the partial's place is written through: another file of the user's is lost"
+reason = "a link or file of the user's that lies at the partial's place is written through"
 
 [[fault]]
 id = "partial-folder-none"
@@ -638,11 +635,10 @@ reason = "when a rename fails, old parts that were not replaced are deleted too"
 
 [[fault]]
 id = "write-own-saves-unnumbered"
-file = "src/rt/region-write.fs"
-old = '''  process-id saves save-file partial-run!
-'''
-new = ''''''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+file = "src/lib/partial.fs"
+old = '''if drop pt pt-others then'''
+new = '''if drop 0 then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "two runs whose Lean code saves one file mix their bytes"
 
 [[fault]]
@@ -656,8 +652,8 @@ reason = "through a link in an import folder a file imports what the run writes"
 [[fault]]
 id = "process-any-file-same"
 file = "src/lib/process.fs"
-old = '''st2 stat-which cell-pair@  d= ;'''
-new = '''st2 stat-which cell-pair@  2drop 2drop true ;'''
+old = '''stat-which swap stat-which pair-same? ;'''
+new = '''2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
 reason = "two files are taken for one"
 
@@ -721,7 +717,7 @@ reason = "a file that is there and one that is not count as one"
 [[fault]]
 id = "write-parts-by-text"
 file = "src/cli/elab-output.fs"
-old = '''r@ string-text same-file? r> and'''
+old = '''r@ string-text same-place? r> and'''
 new = '''r@ string-text compare 0= r> and'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
 reason = "the list of a final run is written over the module file when it is named by another path or a link"
@@ -771,7 +767,7 @@ id = "made-gone-link"
 file = "src/cli/elab-all.fs"
 old = '''st[ stat-mode stat-plain? if a u delete-file'''
 new = '''true if a u delete-file'''
-test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a run that is refused deletes the user's link"
 
 [[fault]]
@@ -817,7 +813,7 @@ reason = "the module file could not be put into place and the status is 0"
 [[fault]]
 id = "results-over-part"
 file = "src/cli/elab-all.fs"
-old = '''  results-part ?dup 0= if drop exit then'''
+old = '''  al al-results 2@ part-met ?dup 0= if drop exit then'''
 new = '''  0 ?dup 0= if drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "--results names a module file that the list writes: the results are lost, status 0"
@@ -825,7 +821,49 @@ reason = "--results names a module file that the list writes: the results are lo
 [[fault]]
 id = "results-over-source"
 file = "src/cli/elab-all.fs"
-old = '''['] listed? count-index if results-met then'''
-new = '''['] listed? count-index drop'''
+old = '''al al-results 2@ listed? if results-met then'''
+new = ''''''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "--results makes a file of the list that is not there, which is then checked as an empty one"
+
+[[fault]]
+id = "results-over-text"
+file = "src/cli/elab-all.fs"
+old = '''slab-each  ?results-no-text'''
+new = '''slab-each'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert --all --write-over writes a text over this run's own --results"
+
+[[fault]]
+id = "results-text-unasked"
+file = "src/cli/elab-all.fs"
+old = '''2drop exit then  list-text? if results-met then ;'''
+new = '''2drop exit then  2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a text of the list replaces the file of --results, status 0"
+
+[[fault]]
+id = "kept-over-text"
+file = "src/cli/elab-all.fs"
+old = '''  a u list-text? if true exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a text of the list replaces the store of --kept"
+
+[[fault]]
+id = "over-kept-carried"
+file = "src/cli/elab-all.fs"
+old = '''>r 2dup says-kept? el el-over-kept ! r>'''
+new = '''>r 2dup says-kept? el el-over-kept @ or el el-over-kept ! r>'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "every later module file of a list is said to rest on kept proofs"
+
+[[fault]]
+id = "stream-write-lost"
+file = "src/lib/partial.fs"
+old = '''  fid write-file  fid close-file first-nonzero ;
+lf-lib set-current'''
+new = '''  fid write-file drop  fid close-file ;
+lf-lib set-current'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a long text cut off by a full device counts as written"
