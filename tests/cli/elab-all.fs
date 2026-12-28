@@ -208,6 +208,14 @@ T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status
 T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T
 a-file delete-file throw
 T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }T
+\ A text of the list is not the file of --results, nor the store of --kept, by any path.
+: in-folder ( c-addr u -- c-addr' u' ) folder 2swap s+ ;
+: results-named ( c-addr u -- status )   \ --results FOLDER/... with one text, A/b.lf
+  s" A/b.lean" with-folder  in-folder al al-results 2!
+  ['] lf-names catch dup if status-of-throw then  0 0 al al-results 2! ;
+T{ s" /A/../A/b.lf" results-named  s" /A/c.lf" results-named -> 4 0 }T
+T{ s" A/b.lean" with-folder lf-names  s" /A/../A/b.lf" in-folder kept-met?
+   s" /A/c.lf" in-folder kept-met? -> true false }T
 \ A file that is there is kept, unless the converter made it and nobody changed it since.
 s" elab-text-there" scratch-file 2constant there
 : put-there ( c-addr u -- ) there w/o create-file throw dup >r write-file throw r> close-file throw ;
@@ -500,6 +508,7 @@ T{ ' j-all >string-execute s\" \"moduleFiles\":1," holds -> true }T
   s\" {\"importedKept\":2}" rot s" short" 0 item item-done  0 item it-status @ ;
 T{ begin-B left 0 ends-over-kept  s\" \"written\":true,\"overKept\":true,\"parts\":[" recorded?
    0 item over-kept?  begin-B left 0 ends-with  s" overKept" recorded? -> 0 true true 0 false }T
+T{ begin-B left 0 ends-over-kept  el el-over-kept @  0 ends-with drop  el el-over-kept @ -> 0 true false }T
 T{ begin-B left 2 ends-with  files? partials?  s" (an older one is still there)" told? placed# -> 2 true true false true 0 }T
 T{ begin-B left 7 ends-with  files? partials? placed# -> 7 true true false 1 }T
 \ Accepted, but nothing was left: no module file, and a status that says so.

@@ -233,10 +233,18 @@ end-structure
   dup it-file @ string-text al al-texts 2@ lf-below tuck swap it-lf !
   string-text 2dup ?no-link ?may-replace ;
 : lf-readied ( item -- ) it-lf @ ?dup if string-text ?text-writable then ;
+: list-text? ( c-addr u -- flag )   \ the name of a text that -o FOLDER writes
+  {: a u :}  false items# 0 ?do drop
+    i item it-lf @ ?dup if string-text a u same-place? else false then
+    dup if leave then loop ;
+: results-met ( -- )
+  s" --results: the run itself reads or writes the file '" al al-results cannot-use ;
+: ?results-no-text ( -- )
+  al al-results 2@ dup 0= if 2drop exit then  list-text? if results-met then ;
 \ (No folder is made before every name was looked at.)
 : lf-names ( -- )
   texts? 0= if exit then
-  ['] lf-named al al-items slab-each  ['] lf-readied al al-items slab-each ;
+  ['] lf-named al al-items slab-each  ?results-no-text  ['] lf-readied al al-items slab-each ;
 \ What a file's process printed, kept without the line about its text.
 : printed-kept ( c-addr u item -- )
   {: it :}  it it-lf @ if told-cut dup if 2dup msg-new it it-said held! then 2drop then
@@ -370,8 +378,6 @@ end-structure
 : listed? ( c-addr u -- flag )
   {: a u :}  false items# 0 ?do drop  i item it-file @ string-text a u same-file?
     dup if leave then loop ;
-: results-met ( -- )
-  s" --results: the run itself reads or writes the file '" al al-results cannot-use ;
 : results-opened ( -- )
   al al-results 2@ 2dup ?replaceable
   w/o create-file if s" --results: cannot write '" al al-results cannot-use then
@@ -709,6 +715,7 @@ end-structure
 : kept-met? ( c-addr u -- flag )
   {: a u :}  u 0= if false exit then
   a u listed? if true exit then  a u part-met if true exit then
+  a u list-text? if true exit then
   a u al al-results 2@ same-file?  a u el el-olean 2@ same-file? or ;
 : ?kept-own ( -- )
   kept-path 2dup kept-met? 0= if 2drop exit then
@@ -896,7 +903,7 @@ end-structure
 : all-ended ( -- ) cli-worst @ ?dup if elab-stop then ;
 : run-numbered ( -- ) utime 1000 um/mod nip al al-run ! ;
 : list-begun ( -- )
-  run-numbered json-tools-made  list-read ?outputs-named ?results lf-names ;
+  run-numbered json-tools-made  list-read ?outputs-named lf-names ?results ;
 : (elab-all) ( -- )
   ?options list-begun ?copies built-found ?outputs
   al al-separate @ if with-file else in-this-run ?rest-alone then  all-told all-ended ;

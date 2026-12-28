@@ -152,3 +152,67 @@ Not run: any suite, `test-elab-output`, `test-elab-final`, comparisons with Lean
   `sections-write-if` has its own test in `tests/lib/sections.fs`.
 - **U3** done: `errno>ior` and `errno-invalid` are public in `src/lib/process.fs`.
 - **U4** done: `file-opens?` twice in `src/cli/leanforth.fs`, `slab-open` in `src/kernel/env-snapshot.fs` (in `src/core/terms.fs` with tr-speed-5).
+
+## Fourth look (2026-12-28, the answers and the join on tr-batch-2-docs, head 6cb813c52)
+
+Read: 44f90be4d, 33858c976, 0b32c3c90, 1888c056f, d2f11199b, a19b1ffc8, ee57f5eae, 6cb813c52, and the hand-made code of the join f45f26660 in
+`src/cli/{text-out,elab,elab-all}.fs` (text-out.fs is in `src/cli`, not `src/text`). The same reviewer (Opus 5.6), in private clones.
+
+**Findings: 4. High 0, medium 0, low 4; 3 notes.** Verdict: **GO**. V1 to V4 may follow as a plan row; V1 is the one worth doing soon. The owner's gate stays.
+
+**V1, low. With `--write-over` a text of the list replaces this run's own results, or the store.** `src/cli/elab-all.fs:231` (`lf-named`), `:709` (`kept-met?`).
+Run: `convert --all LIST -o t4 --results t4/K.lf --write-over`: status 0, `t4/K.lf` is the text, and the results are gone without a word. The same with `LEANFORTH_KEPT` = `t5/K.lf`: the store's
+place becomes a text; the report does say that no proof is kept. Without `--write-over` both are refused, status 4. It is T3 again for `.lf`: `part-met` asks of module files only. Nothing of the user's
+is lost but what he let go by the switch. Repair, tried (`repair-fourth-look.patch`; both then end with status 4, `tests/cli/elab-all.fs` and `elab-kept.fs` pass):
+```forth
+: list-text? ( c-addr u -- flag )   \ the name of a text that -o FOLDER writes
+  {: a u :}  false items# 0 ?do drop
+    i item it-lf @ ?dup if string-text a u same-place? else false then
+    dup if leave then loop ;
+```
+asked for `--results` behind `lf-names` in `list-begun` (then `results-met`), and in `kept-met?`.
+
+**V2, low. A stream that has become a file is written into.** `src/lib/partial.fs:188` (`stream-written`): `stream?` asks by name and `open-file` opens by name. When a plain file takes the
+name in between, its first bytes are replaced and the rest stays (shown by calling the private word: `somebody wrote this text` became `NEWebody wrote this text`). It is a moment, as with the rename, but the
+header's "What remains" does not say it. Say it there. The same moment is between the question and `create-file` for `--results` and for `list-emptied`.
+
+**V3, low. Two faults that no test sees.** `stream-written` with `write-file drop` (`tests/lib/partial.fs`): 300,000 bytes to `/dev/full` then give 0, so a cut-off text counts as written; the
+test's text is so short that only the closing fails. And `item-done` with `el-over-kept @ or` (`tests/cli/elab-all.fs`): every later module file of a list is said to rest on kept proofs. The code is right in both.
+(A stream that is flushed and never closed is missed too.)
+
+**V4, low, words only. What `sites-init` repairs cannot come from a lack of memory.** `slab-open` takes no memory (`src/lib/slab.fs:201`: only an unsound shape is refused, and 1 and 2 cells are sound); the first `slab-room` does.
+So the lost value of the caller's was never reached by a user, and the commit and the test say "no memory". The new line is right for every outcome, and `snap-save` drops its five values. The word for outcomes
+is `outcome-and`, as in the rest of that file, not `first-nonzero` (`src/kernel/env-snapshot.fs:302`).
+
+Notes: `convert K.lean -o /dev/stdout` gives the text and the report in one stream, so `| cat > K.lf` is no LeanForth text; LF_TEXT.md could say so. `convert ... -o /dev/stdout >> notes.txt` is refused (good), but with
+"the name of a LeanForth text ends in .lf". `same-place?` does not know `nn/F` and `nn//F` as one while `nn` is not there; both later questions still ask what the file is, so nothing is lost.
+
+### The points asked
+
+- **Do existing words serve?** No second copy: `may-write?` is `may-place?` and `stream?`; `text-written` is `partial-filled` and `partial-place-if`, or the stream; `stat-stream?` stands beside its three neighbours, `folder-of` was moved, not
+  copied. All have callers in the product and are in the right library. `-512` is written by hand only in `ior-errno` (`src/rt/io.fs`), the way back.
+- **Is every failure closed?** Yes. A name that cannot be looked at is no stream and then no free place. In real runs `/dev/null`, a link to it and a named pipe are written and stay what they are; a link to a text is
+  refused, also with `--write-over`, and one to nothing by `--results`; `LEANFORTH_KEPT=/dev/null` is refused; a pipe waits for its reader and then has the whole text, which `elab` accepts. Full device: an error.
+- **Can a write destroy what somebody wrote?** By a link no; by a stream only in V2's moment. A text put under `--rested-on` during the run stays, status 4. One that itself begins with
+  `# leanforth-rested-on 0.1` is taken for an earlier list and replaced: that is the rule.
+- **Kept proofs** (0b32c3c90, 44f90be4d, 33858c976): the refused slot counts as "other axiom", and what uses it too; a view that is refused throws, both callers catch it and drop all rows. `X/../F` with no `X` is refused, status 4.
+  `"importedKept":` cannot come from a file's printed text, whose quotes are escaped in the JSON.
+- **The join:** `?to-lf-kept`, `elab-one`, `texts-folder`, `list-begun` and `item-free` hold what both sides had; `convert --kept --all` was run twice (the second run believed the first one's proofs), `--kept -o k.lf` is refused.
+- **The converter's answer** (a19b1ffc8): a text of mine with `simp[[ high , macro ... ]]`, `-ext` and `macro[[ ... ]]` in one list is refused at the right place. The stack of `attribute-met` and `all-read?` is right on every path.
+- **U1 to U4:** all answered. My U1 cases end as they should, my five faults of U2 are caught now, U3 and U4 are done.
+
+### Reuse, state, style
+
+Searched by name and by shape in all of `src/`: `-512`, `slab-limit-max`, `create-file`, `open-file` then `close-file`, `stat-mode`, `folder-of`; `check-duplicates.py`, `check-lib-callers.py`, `check-portable-forth.py`, `check-layers.py`: clean. No new module-level state
+(`programs` is a name table, filled while loading; the sorter and the places are in the reading's record). Metrics of the 7 files: no word over five lines, none without a stack comment.
+
+### Run and not run
+
+Run: the real runs above (28, `nice -n 10`, own folders and stores, and the two of V1 again with the repair); 25 faults of mine: 20 caught, 5 missed (V3's three; `sites-init` without its second outcome, which cannot fail; any file allowed at the last question
+of a text, where the question before it answers). Not run: any suite, 0.7.3, gforth-fast, comparisons with Lean, the coverage script's change.
+
+### Answers to the fourth look (2026-12-28)
+
+V1: repaired. A text of the list that is the file of `--results` or the store is refused, status 4; the question for `--results` is asked where the texts get their names, before the results file is made, so
+nothing is left behind (the reviewer's patch left an empty file). Three cases run by hand, tests in `tests/cli/elab-all.fs`, three planted faults. V3: both cases are tested now, a planted fault each.
+V2 and V4: plan row 9.4.9zzw.

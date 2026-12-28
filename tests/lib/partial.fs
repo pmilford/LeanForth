@@ -183,6 +183,9 @@ T{ ' ours? s" /dev/null" may-write?  ' ours? s" /dev/null" may-place?  s" x" ' o
 : link? ( -- ) s" test -L" sh-path ;
 T{ s" /dev/null" linked  s" ours" put-text link? path stream? -> 0 true }T
 T{ s" /dev/full" linked  s" ours" put-text 0<> link? -> true }T
+\ (A long text fails while it is written, a short one when the file is closed.)
+300000 allocate throw constant long-text   long-text 300000 bl fill
+T{ long-text 300000 put-text 0<> link? -> true }T   long-text free throw
 T{ s" lf-no-such-target" linked  s" ours" put-text link?  ' ours? path may-write? -> exists-ior false }T
 \ A pipe with a name: somebody reads it, and the pipe is there afterwards.
 : got$ ( -- c-addr u ) path s" .got" s+ ;

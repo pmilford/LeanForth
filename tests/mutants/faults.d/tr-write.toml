@@ -825,3 +825,45 @@ old = '''al al-results 2@ listed? if results-met then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "--results makes a file of the list that is not there, which is then checked as an empty one"
+
+[[fault]]
+id = "results-over-text"
+file = "src/cli/elab-all.fs"
+old = '''slab-each  ?results-no-text  ['] lf-readied'''
+new = '''slab-each  ['] lf-readied'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert --all --write-over writes a text over this run's own --results"
+
+[[fault]]
+id = "results-text-unasked"
+file = "src/cli/elab-all.fs"
+old = '''2drop exit then  list-text? if results-met then ;'''
+new = '''2drop exit then  2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a text of the list replaces the file of --results, status 0"
+
+[[fault]]
+id = "kept-over-text"
+file = "src/cli/elab-all.fs"
+old = '''  a u list-text? if true exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a text of the list replaces the store of --kept"
+
+[[fault]]
+id = "over-kept-carried"
+file = "src/cli/elab-all.fs"
+old = '''>r 2dup says-kept? el el-over-kept ! r>'''
+new = '''>r 2dup says-kept? el el-over-kept @ or el el-over-kept ! r>'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "every later module file of a list is said to rest on kept proofs"
+
+[[fault]]
+id = "stream-write-lost"
+file = "src/lib/partial.fs"
+old = '''  fid write-file  fid close-file first-nonzero ;
+lf-lib set-current'''
+new = '''  fid write-file drop  fid close-file ;
+lf-lib set-current'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a long text cut off by a full device counts as written"
