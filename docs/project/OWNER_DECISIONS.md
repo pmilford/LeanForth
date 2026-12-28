@@ -2599,3 +2599,16 @@ again in current form, but will fix any problems we find in the convert?"
 - Later that day (about 12:20) the owner asked why the conversion and LeanForth's own compile are not one task. So the first two slices of the own compile
   ([plan 9.4.9d](PLAN_DRAFT.md): `elab FILE.lean -o FILE.olean`, with Lean's bytes) come before the first section: one run of a section then tests the Lean file, the text and the
   module file. Building Lean's own library files stays a run of its own.
+
+## The kernel's tables, the text reader and the final run merged (2026-12-27)
+
+**What was asked** (20:42, and again about 22:00 with a correction): may the batch be merged into `main` and pushed once its closing test run is clean? (1) The four kernel repairs of
+[ADR 0014](../adr/0014-definitional-equality.md), Amendment 13: 4 % and 21 % fewer steps on two large libraries, 89,529 verdicts unchanged, 9,827 test declarations compared with Lean; saved
+libraries are checked again once. (2) The reader of LeanForth text, `elab FILE.lf`; a file that defines its own `+` or similar needs a look at the line `uses of this file`. (3) The final run,
+`elab --final` ([ADR 0029](../adr/0029-kept-results.md), slice 1), with one known gap: in a rare case of two proofs of one theorem it gives status 0 where it should say "undecided". The correction: in a list,
+a file without a `module` header can now get status 2 where it had 0, or be refused in other words, because the process that runs a file's code takes the imports unchecked. Recommendation: yes to all three.
+
+**Answered** (2026-12-27, about 22:17): "yes to merge, I'm going to bed, keep working overnight."
+
+- Read as yes to all three parts, under the condition that was asked: the closing run is clean.
+- It covers this batch alone. Kept results as the default, module files by `elab -o`, the converter and the next speed steps come with a summary and a question of their own.
