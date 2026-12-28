@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 sys.path.insert(0, str(ROOT / "tests" / "elab"))
 import schema_subset  # noqa: E402
-from elab_output import FILES, PARTS, PLAIN, WRONG, report  # noqa: E402
+from elab_output import FILES, ODD, PARTS, PLAIN, WRONG, report  # noqa: E402
 
 # NOT PROVED without a warning, which -DwarningAsError=true would make an error of pinned Lean's (as for sorry).
 BY_AXIOM = "axiom open' : 1 = 2\ntheorem one : 1 = 2 := open'\n"
@@ -107,6 +107,18 @@ def main():
         expect(f"--final, each file by a run of its own: {status}", status == 1 and "module files written: 1 of 2\n" in output
                and files(top / "final", "Plain") == files(leans, "Plain") and not files(top / "final", "Failing")
                and not list((top / "final").rglob("*.partial")))
+        # Each file's own status counts: beside an accepted one a file whose final run can make no list, status 4.
+        (source / "Sub" / "a\\b.txt").write_text("t")
+        (source / "Sub" / "Odd.lean").write_text(ODD)
+        (source / "odd").write_text("Sub/Odd.lean\nPlain.lean\n")
+        status, output = elab_all(top / "odd", "--final", listed="odd")
+        expect(f"--final, one without its list: {status}", status == 4 and "module files written: 1 of 2\n" in output
+               and files(top / "odd", "Plain") == files(leans, "Plain") and not files(top / "odd", "Sub/Odd")
+               and not list((top / "odd").rglob("*.partial")))
+        (top / "results").mkdir()
+        status, output = elab_all(top / "results", "--results", str(top / "results" / "." / "Plain.olean"), listed="short")
+        expect(f"--results names a module file: {status}", status == 4 and "the run itself reads or writes" in output
+               and not list((top / "results").iterdir()))
         os.symlink(top / "text", top / "link")
         status, output = elab_all(top / "link", listed="short", path=f":{top}/text")
         expect(f"a folder of --lean-path by another path: {status}", status == 4 and "the imports are read" in output)

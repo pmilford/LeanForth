@@ -198,15 +198,16 @@ s" lf-elab-all-out" scratch-file 2constant out-dir
 : at-out? ( c-addr u -- flag ) in-out file-status nip 0= ;
 : with-out ( list-addr list-u -- )   \ the list read, -o DIR given
   fresh /item 100 al al-items slab-init drop  ['] listed-line lines-each  out-dir output! ;
+: readied ( -- ) ?outputs-named ?outputs ;
 : caught ( xt -- n ) catch dup if status-of-throw then ;
 : why-has ( c-addr u -- flag ) el el-why @ dup if string-text else 0 then 2swap holds ;
-T{ s\" ./A/B.lean\nA/C.lean" with-out ' ?outputs caught  output? outputs?
+T{ s\" ./A/B.lean\nA/C.lean" with-out ' readied caught  output? outputs?
    0 item it-output @ string-text s" /A/B.olean" in-out compare  s" /A/" at-out?
    -> 0 false true 0 true }T
 \ A path that is no module's; one module twice; the folder the imports are read from, by
 \ another path; a file there that is no module file; a folder that cannot be made.
-T{ s" ../B.lean" with-out ' ?outputs caught s" no module can have the path '../B.lean'" why-has -> 4 true }T
-T{ s\" A/B.lean\nA/C.lean\n./A/B.lean" with-out ' ?outputs caught
+T{ s" ../B.lean" with-out ' readied caught s" no module can have the path '../B.lean'" why-has -> 4 true }T
+T{ s\" A/B.lean\nA/C.lean\n./A/B.lean" with-out ' readied caught
    s" another file of the list has the module of './A/B.lean'" why-has -> 4 true }T
 s" /r/lib" mk-string constant r-lib
 T{ s" /r/lib" r-lib in-that?  s" /r/lib/A/B" r-lib in-that?  s" /r/library" r-lib in-that?
@@ -214,7 +215,7 @@ T{ s" /r/lib" r-lib in-that?  s" /r/lib/A/B" r-lib in-that?  s" /r/library" r-li
 \ With the imports in src and in tests, by any spelling; one that is not there is none.
 : into-imports ( list-addr list-u dir-addr dir-u -- status )
   2>r with-out 2r> output!  s" none:src:./tests/cli/.." test-path 2!
-  ['] ?outputs caught  0 0 test-path 2! ;
+  ['] readied caught  0 0 test-path 2! ;
 : named-folder? ( c-addr u -- flag )   \ the refusal names that folder
   s" -o: the imports are read from the folder '" 2swap s+ s" '" s+ why-has ;
 T{ s" A.lean" s" ./src/../tests" into-imports  s" ./src/../tests" named-folder? -> 4 true }T
@@ -232,23 +233,62 @@ s" mkdir -p " out-dir s+ s" /imp " s+ out-dir s+ s" /in/M" s+ shell
 s" ln -s ../in/M " out-dir s+ s" /imp/M" s+ shell
 : from-imp ( list-addr list-u -- status )
   with-out  out-dir s" /in" s+ output!  out-dir s" /imp" s+ test-path 2!
-  ['] ?outputs caught  0 0 test-path 2! ;
+  ['] readied caught  0 0 test-path 2! ;
 T{ s\" A.lean\nM/Sub/B.lean" from-imp  out-dir s" /in/M/Sub/" s+ named-folder? -> 4 true }T
 T{ s\" A.lean\nN/B.lean" from-imp -> 0 }T
 T{ s" src/A.lean" s" ." into-imports  s" ./src/" named-folder? -> 4 true }T
 s" rm -r " out-dir s+ s" /in" s+ shell
-T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caught
+T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' readied caught
    s" there is another file, no module file" why-has -> 4 true }T
 s" /A/B.olean" in-out delete-file throw
-T{ s" no module file" s" /A/B.ir" put  s" A/B.lean" with-out ' ?outputs caught
+T{ s" no module file" s" /A/B.ir" put  s" A/B.lean" with-out ' readied caught
    s" there is another file, no module file: " why-has  s" /A/B.ir" why-has -> 4 true true }T
 s" /A/B.ir" in-out delete-file throw
-T{ s" " s" /x" put  s" x/B.lean" with-out ' ?outputs caught  s" -o: cannot make the folder '" why-has
+T{ s" " s" /x" put  s" x/B.lean" with-out ' readied caught  s" -o: cannot make the folder '" why-has
    s" /x/': File exists" why-has -> 4 true true }T
-T{ s" A/B.lean" with-out  no-pipe on  ' ?outputs caught  no-pipe off
+T{ s" A/B.lean" with-out  no-pipe on  ' readied caught  no-pipe off
    s" the system refused to start a process" why-has -> 3 true }T
+\ --results: no file of the list, and no part of a module file, by any path or link; what
+\ was made to find that out goes, and what was there stays.
+: results-refused ( list-addr list-u results-addr results-u -- status flag )
+  2swap with-out  al al-results 2!  [: ?outputs-named ?results ;] caught
+  s" --results: the run itself reads or writes the file '" why-has ;
+: over-results ( c-addr u -- status flag )   \ below DIR
+  in-out 2>r s\" A/C.lean\nA/B.lean" 2r> results-refused ;
+T{ s" /A/B.olean" over-results s" /A/B.olean" at-out?  s" /A/../A/C.ir.sig" over-results s" /A/C.ir.sig" at-out?
+   -> 4 true false 4 true false }T
+s" ln -s B.olean.server " s" /A/a-link" in-out s+ shell
+T{ s" /A/a-link" over-results  s" /A/B.olean.server" at-out?  s" test -L " s" /A/a-link" in-out s+ system $?
+   -> 4 true false 0 }T
+s" /A/a-link" in-out delete-file throw
+T{ s" " s" /A/B.ir" put  s" /A/./B.ir" over-results  s" /A/B.ir" at-out? -> 4 true true }T
+s" /A/B.ir" in-out delete-file throw
+T{ s\" none.lean\nsrc/README.md" s" src/../src/README.md" results-refused
+   s\" none.lean\nB.lean" s" none.lean" results-refused  s" none.lean" file-status nip 0= -> 4 true 4 true false }T
+\ Another file is opened and stays; so without -o.
+: results-taken ( -- status flag ) s" A/B.lean" s" /A/results" in-out results-refused ;
+T{ results-taken s" /A/results" at-out? al al-file @ dup close-file swap 0<> -> 0 false true 0 true }T
+T{ fresh s" /A/B.olean" in-out al al-results 2!  al al-results 2@ part-met -> 0 }T
+s" /A/results" in-out delete-file throw
+\ Nor does the store of --kept: one of these files that is empty now would count as its own.
+: kept-at ( kept-addr kept-u -- status flag )
+  msg-new kr kr-path held!  ['] ?kept-place caught
+  s" --kept: the run itself reads or writes the file '" why-has ;
+s" " s" /A/F" put   s" " s" /A/E.lean" put
+: results-too ( -- ) s" /A/F" in-out al al-results 2! ;
+: kept-beside ( kept-addr kept-u xt -- status flag )   \ xt sets what the run has besides
+  >r s" A/B.lean" with-out ?outputs-named r> execute  kept-at ;
+T{ s" /A/../A/F" in-out ' results-too kept-beside -> 4 true }T
+T{ s" /A/F" in-out :noname s" /A/F" in-out el el-olean 2! ; kept-beside -> 4 true }T
+T{ s" /A/E.lean" in-out 2dup listed drop kept-at -> 4 true }T
+T{ s" /A/F" in-out ' noop kept-beside -> 0 false }T
+T{ s" /A/B.ir" in-out ' noop kept-beside -> 4 true }T
+T{ s" " ' noop kept-beside nip -> false }T
+\ The one file's own -o is still set after the question.
+T{ s" A/B.lean" with-out  s" /A/F" in-out part-met output-file out-dir compare -> 0 0 }T
+kr-free  s" /A/F" in-out delete-file throw  s" /A/E.lean" in-out delete-file throw
 \ In a copy, the file's own module file is the one that is written.
-T{ s\" A/B.lean\nA/C.lean" with-out ?outputs  output?  1 this-item drop
+T{ s\" A/B.lean\nA/C.lean" with-out readied  output?  1 this-item drop
    output-file s" /A/C.olean" in-out compare -> false 0 }T
 
 \ The end of a file: its five parts were left by its process.
@@ -268,7 +308,7 @@ T{ s\" A/B.lean\nA/C.lean" with-out ?outputs  output?  1 this-item drop
 : files? ( -- olean? ir? ) s" /A/B.olean" at-out?  s" /A/B.ir" at-out? ;
 : recorded? ( c-addr u -- flag ) 0 record 2swap holds ;
 : told? ( c-addr u -- flag ) 0 item it-told @ string-text 2swap holds ;
-: begin-B ( -- ) s" A/B.lean" with-out ?outputs ;
+: begin-B ( -- ) s" A/B.lean" with-out readied ;
 T{ begin-B left 1 ends-with  files? partials?  s\" \"written\":false,\"reason\":\"not everything was accepted\",\"olderThere\":false}]" recorded?
    -> 1 false false false true }T
 T{ begin-B left 6 ends-with  files? partials? placed# -> 6 false false false 0 }T
@@ -300,7 +340,7 @@ T{ begin-B s" " s" /A/B.olean.5.partial" put 0 ends-with placed# partials? not-w
 T{ folder-left s" cannot write '" told?  s" /A/B.olean.server.5.partial" at-out?  files? -> 4 0 true false true true }T
 s" rmdir " s" /A/B.olean.5.partial" in-out s+ shell
 \ The partials of another run are none of this one: they are neither taken nor touched.
-T{ s" A/B.lean" with-out  77 al al-run !  ?outputs  left  0 ends-with partials?
+T{ s" A/B.lean" with-out  77 al al-run !  readied  left  0 ends-with partials?
    s" its process left none" told? -> 3 true true }T
 T{ begin-B left 0 ends-with drop placed# partials? -> 1 false }T
 \ Two old parts more than the new set: put aside, and told in text and in F.
@@ -312,8 +352,12 @@ T{ s" /A/B.ir" in-out delete-file drop  begin-B left
    s" mkdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
    0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true true false }T
 \ Such a folder is found before anything is checked, when it is there by then.
-T{ s" A/B.lean" with-out  ' ?outputs caught  s" there is another file, no module file: " why-has -> 4 true }T
+T{ s" A/B.lean" with-out  ' readied caught  s" there is another file, no module file: " why-has -> 4 true }T
 s" rmdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
+\ A final run of one file leaves that to its end (final-run.fs).
+T{ begin-B left  0 el el-all !  true el el-final-run !  0 ends-with  files? partials?
+   -> 0 true false true }T
+false el el-final-run !
 \ A file whose process was lost. (The old one is still there.)
 T{ begin-B left s" it was lost" msg-new exit-fault 0 item lost  0 item it-status @ files? partials?
    s" module file not written: " told? -> 5 true false false true }T

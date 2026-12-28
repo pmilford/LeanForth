@@ -80,6 +80,16 @@ T{ 63 file-rights! 18 file-rights! swap file-rights! -> 63 18 }T
   st2 true file-stat drop  st true file-stat drop  st st2 stat-same? ;
 T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z" drop s\" src/lib\z" drop same?
    s\" /proc/self/cwd/tests/lib/process.fs\z" drop s\" tests/lib/process.fs\z" drop same? -> true false true }T
+\ The same of two names: by the text also when no such file is there; one that is there
+\ and one that is not are two.
+T{ s" tests/lib" s" ./src/../tests/lib/." same-file?  s" tests/lib" s" src/lib" same-file?
+   s" /proc/self/cwd/tests/lib/process.fs" s" tests/lib/process.fs" same-file? -> true false true }T
+T{ s" none" s" none" same-file?  s" none" s" ./none" same-file?  s" tests" s" none" same-file?
+   s" none" s" tests" same-file? -> true false false false }T
+T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
+   st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
+\ (A name for which there is no memory: none is that long.)
+T{ s" x" drop 1 62 lshift st true name-stat -> 12 }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T
 
 \ A copy has the memory of the moment; what either writes the other never sees.

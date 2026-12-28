@@ -318,6 +318,18 @@ T{ arguments{ s" -o" arg+ s" M.olean" arg+ s" --packed" arg+ s" MARK" arg+ s" a.
    s" stopped" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+
    s" --compare reads this file" refused-run -> 4 true }T
+\ The same file by another path; the parts beside FILE.olean; the Lean file itself.
+T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ s" ./" plain-olean s+ arg+ s" a.lean" arg+
+   s" --compare reads this file" refused-run
+   arguments{ s" -o" arg+ s" src/../a.olean" arg+ s" --compare" arg+ s" src/../a.olean.private" arg+ s" a.lean" arg+
+   s" --compare reads this file" refused-run -> 4 true 4 true }T
+T{ arguments{ s" -o" arg+ s" ./Makefile" arg+ s" Makefile" arg+ s" -o: this is the Lean file itself" refused-run
+   -> 4 true }T
+\ A file of a list is not asked here: its place there is taken by renaming.
+T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ plain-olean arg+ s" --packed" arg+ s" M" arg+ s" a.lean" arg+
+   parsed -> 0 }T
+T{ output /output erase s" Makefile" over-part  s" ./Makefile" output!  s" Makefile" over-part string-text s" ./Makefile" compare
+   s" src" over-part -> 0 0 0 }T
 T{ arguments{ s" -o" arg+ s" tests/cli" arg+ s" a.lean" arg+ s" it is a folder" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" none/x.olean" arg+ s" a.lean" arg+ s" its folder does not exist" refused-run -> 4 true }T
 T{ all-gone s" .ir" link-at  arguments{ s" -o" arg+ out arg+ s" a.lean" arg+

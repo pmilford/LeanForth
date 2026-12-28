@@ -13,6 +13,8 @@
 \   output-refused ( -- c-addr u )  why nothing can be written there, asked before the
 \       run; "" when nothing is known against it. A file that is there under one of the
 \       five names must be a module file's (or empty): no other file is written over
+\   over-part ( c-addr u -- s | 0 )  the part, by its name, that is the same file as this
+\       one, which the run reads or writes besides
 \   output-there? ( -- flag )  whether a file of that name is there now
 \   output-begin ( module? -- )  from now on what Lean saves under the output's names is
 \       held back; module?: the file has a `module` header, without which Lean saves one
@@ -46,7 +48,7 @@
 \ beside it and no others, also when the machine stops between two renames.
 \
 \ State: one context record, output. Requires slab.fs, partial.fs, folders.fs, bytes.fs,
-\ exit-code.fs, find.fs, array.fs, io.fs, region.fs, region-write.fs and kexc.fs.
+\ exit-code.fs, find.fs, process.fs, array.fs, io.fs, region.fs, region-write.fs, kexc.fs.
 
 base @ decimal
 require ../lib/slab.fs
@@ -55,6 +57,7 @@ require ../lib/folders.fs
 require ../lib/bytes.fs
 require ../lib/exit-code.fs
 require ../lib/find.fs
+require ../lib/process.fs
 require ../rt/array.fs
 require ../rt/io.fs
 require ../rt/region.fs
@@ -127,6 +130,9 @@ lf-bridge-private set-current
 : another-file ( -- s | 0 )   \ one that has the name of a part
   output out-names @ [: dup string-text other-file? if else drop 0 then ;] array-first ;
 lf-bridge set-current
+: over-part ( c-addr u -- s | 0 )
+  output? 0= if 2drop 0 exit then  part-names  output out-names @
+  [: >r 2dup r@ string-text same-file? r> and ;] array-first  nip nip ;
 : output-refused ( -- c-addr u )
   output-file folder? if s" it is a folder" exit then
   output-file folder-of folder? 0= if s" its folder does not exist" exit then

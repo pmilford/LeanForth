@@ -558,3 +558,35 @@ old = '''  dup score-shut
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "each /copies leaves a file open"
+
+[[fault]]
+id = "kept-over-results"
+file = "src/cli/elab-all.fs"
+old = '''a u al al-results 2@ same-file?  a u el'''
+new = '''false  a u el'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "LEANFORTH_KEPT names the file of --results, which is empty when the question is asked: the results are lost"
+
+[[fault]]
+id = "kept-over-source"
+file = "src/cli/elab-all.fs"
+old = '''  a u listed? if true exit then'''
+new = '''  '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "an empty Lean file of the list is written over by the store"
+
+[[fault]]
+id = "kept-over-part"
+file = "src/cli/elab-all.fs"
+old = '''a u part-met if true exit then'''
+new = '''false if true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "store and module file have one name: one of the two is not written, told only at the end"
+
+[[fault]]
+id = "part-met-output-lost"
+file = "src/cli/elab-all.fs"
+old = '''loop  was n output! ;'''
+new = '''loop  0 0 output! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "one file with --kept and -o writes no module file, and says nothing"

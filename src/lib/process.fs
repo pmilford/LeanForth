@@ -12,7 +12,8 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? stat-same? stat-unchanged? name-stat name-claimed name-placed
+\ stat-plain? stat-link? stat-same? stat-unchanged? name-stat same-file?
+\ name-claimed name-placed
 \ errno-none errno-there errno-no-call file-opens? process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! oom-score oom-score-open oom-score-put
@@ -68,6 +69,10 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
+\       text, or the system says so, through any path and link (also a second name that a
+\       file has, a hard link). False when one is not there: whoever is about to make a
+\       file asks when it is made. On a host without the calls only the text counts
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -320,6 +325,10 @@ lf-lib set-current
 : stat-folder? ( mode -- flag ) 4 of-type? ;
 : stat-plain? ( mode -- flag ) 8 of-type? ;
 : stat-link? ( mode -- flag ) 10 of-type? ;
+: same-file? ( c-addr u c-addr2 u2 -- flag )
+  {: a u b v | st[ /stat ] st2[ /stat ] :}  a u b v compare 0= if true exit then
+  a u st[ true name-stat  b v st2[ true name-stat  or if false exit then
+  st[ st2[ stat-same? ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current

@@ -11,7 +11,8 @@
 \ the run rested on (cli/rested-on.fs), written to LIST when that is asked for.
 \ A list of files with --final starts this command once for each.
 \ With -o the copy that runs the file's code leaves the parts of the module file, and this
-\ process puts them into place; or the list's, when a list started it.
+\ process puts them into place, last of all: when the check has accepted the file and LIST
+\ is written. Or the list's does, by this file's status, when a list started it.
 \
 \ Where the system makes no copies of a process there is no final run: status 2.
 \
@@ -30,19 +31,23 @@ lf-bridge-private set-current
   al al-results 2@ nip or 0<> ;
 : unwritable-list ( -- ) s" --rested-on: cannot write '" el el-rested cannot-use ;
 : list-made ( -- fid ) el el-rested 2@ w/o create-file if unwritable-list then ;
-\ (Emptied before the run: what an earlier one wrote is not taken for this one's.)
+\ (Emptied before the run: what an earlier one wrote is not taken for this one's. Whether
+\ it is a part of the module file is asked then, when the system knows it.)
+: rested-met ( -- )
+  s" --rested-on: the run itself reads or writes the file '" el el-rested cannot-use ;
+: ?rested-apart ( made? -- )
+  el el-rested 2@ over-part ?dup if el el-rested 2@ rot made-gone rested-met then drop ;
+: ?earlier-list ( c-addr u -- )
+  list-start replaceable? 0= if
+    s" --rested-on: there is another file '" el el-rested cannot-use then ;
 : ?rested-file ( -- )
-  el el-rested 2@ dup 0= if 2drop exit then
-  list-start replaceable? if list-made close-file drop exit then
-  s" --rested-on: there is another file '" el el-rested cannot-use ;
-: ?final-output ( -- )
-  output-numbered ?output
-  output? if part-names el el-rested 2@ output-name? else false then
-  s" -o: --rested-on writes this file" ?malformed ;
+  el el-rested 2@ dup 0= if 2drop exit then  2dup absent? {: made? :}
+  2dup el el-file 2@ same-file? if rested-met then  ?earlier-list
+  list-made close-file drop  made? ?rested-apart ;
 : ?final-options ( -- )
   list-options? if usage then  ?final  false al al-separate !
   times? if s" --times is not given with --final" exit-malformed fail then
-  ?final-output ?rested-file ?olean ;
+  output-numbered ?output ?rested-file ?olean ;
 
 \ ---- The run.
 : one-listed ( -- )
@@ -100,17 +105,27 @@ lf-bridge-private set-current
   json? 0= final-run? and if .final-run then ;
 : one-ended ( item -- )   \ with the file's own status
   it-status @ cli-code!  true el el-ended !  cli-worst @ ?dup if elab-stop then ;
-\ What became of the module file: known only when the check has reported.
+\ What became of the module file: known only when all else is reported.
 : one-placed ( item -- )
   dup it-output @ 0= if drop exit then
   json? if it-written else it-told then @ string-of type ;
+\ (Of a final run nothing is known of it yet: one-settled.)
 : one-told ( item -- )
   dup one-begun  dup it-record @ string-of type  dup one-placed
   it-short @ counted el el-short ! ;
-: one-reported ( item -- ) dup one-told  dup rested-reported  one-ended ;
+: one-settled ( item -- )
+  dup it-status @ over output-settled over it-status !  one-placed ;
+: one-judged ( item -- ) dup one-told rested-reported ;   \ all but the module file
+\ Run; after a THROW no part of the module file is there, nor a partial. (The report of
+\ that stop says so: elab.fs's stop-unwritten.)
+: or-none-left ( i*x xt -- j*x )
+  catch ?dup if output-here? if output-adopt output-drop then throw then ;
+: one-reported ( item -- )
+  dup ['] one-judged or-none-left  dup one-settled one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
-  rested-begin rested-own in-this-run  0 item one-reported ;
+  rested-begin rested-own ['] in-this-run or-none-left
+  0 item one-reported ;
 ' (elab-final) is elab-final
 bridge-close
 base !

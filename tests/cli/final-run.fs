@@ -65,12 +65,34 @@ list-file delete-file throw
 s" final-out.olean" scratch-file 2constant out-file
 : with-out ( -- ) fresh out-file output! ?final-options ;
 : to-nowhere' ( -- ) fresh s" no/such/o.olean" output! ?final-options ;
-: with-both ( c-addr u -- ) fresh el el-rested 2!  out-file output!  ?final-options ;
-: over-itself ( -- ) out-file with-both ;
-: over-part ( -- ) out-file s" .private" s+ with-both ;
+: there? ( c-addr u -- flag ) file-status nip 0= ;
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
 T{ ' with-out refused-with 2drop  ' to-nowhere' s" its folder does not exist" says -> 0 4 true }T
-T{ ' over-itself s" -o: --rested-on writes this file" says  ' over-part s" -o: --rested-on writes this file" says
-   -> 4 true 4 true }T
+\ The list is no part of it, by whatever path or link, and no file that was made to find
+\ that out stays; nor is it the Lean file.
+2variable list-named
+: with-both ( -- ) fresh list-named 2@ el el-rested 2!  out-file output!  ?final-options ;
+: refused-over ( list-addr list-u -- n flag there? )   \ is a module file's name taken then?
+  list-named 2!  ['] with-both s" --rested-on: the run itself reads or writes the file '" says
+  out-file there? ;
+: long-way ( c-addr u -- c-addr' u' )   \ the same file by a longer path
+  2dup [char] / before-last-char nip {: a u n :}  a n 1+ s" ./" s+  a u n 1+ /string s+ ;
+T{ out-file refused-over  out-file long-way refused-over -> 4 true false 4 true false }T
+T{ out-file s" .private" s+ refused-over  out-file s" .private" s+ there?
+   out-file s" .server" s+ long-way refused-over  out-file s" .server" s+ there?
+   -> 4 true false false 4 true false false }T
+\ Through a link that leads nowhere yet: the link stays, what it led to goes.
+out-file s" .link" s+ 2constant to-out
+s" ln -s " out-file s+ s"  " s+ to-out s+ shell
+T{ to-out refused-over  s" test -L " to-out s+ system $? -> 4 true false 0 }T
+\ An empty file that was there before stays.
+T{ s" " out-file put-in  out-file long-way refused-over -> 4 true true }T
+out-file delete-file throw  to-out delete-file throw
+T{ list-file list-named 2!  ' with-both refused-with 2drop  list-file there? out-file there?
+   -> 0 true false }T
+: over-source ( -- ) fresh  s" ./tests/cli/final-run.fs" el el-file 2!
+  s" tests/cli/final-run.fs" el el-rested 2!  ?final-options ;
+T{ ' over-source s" the run itself reads or writes the file 'tests/cli/final-run.fs'" says -> 4 true }T
 \ This process puts the parts into place, by its own number; one that a list started leaves that
 \ to the list, whose number is in the mark.
 T{ with-out one-listed  0 item it-output @ string-text out-file is-text
@@ -217,13 +239,43 @@ T{ false 0 s" 1 accepted" told-as
 T{ true 0 s" 1 accepted" told-as
    s\" said\n\n\nf: a line\n{\"format\":\"leanforth-elab-rested-on\",\"version\":\"0.1\",\"files\":" has
    s\" \"gforthImageSha256\":\"" has  s" FINAL RUN" has -> 0 true true false }T
-\ With -o what became of the module file, after the report and before the last line.
-: ended-out ( json? -- n )
-  0 s" 1 accepted" ended  s" o.olean" msg-new 0 item it-output held!
-  s\" written\n" msg-new 0 item it-told held!  s\" {written}\n" msg-new 0 item it-written held!
-  one-told save-mem said 2! ;
-T{ false ended-out  s\" f: a line\nwritten\nrested on " has -> 0 true }T
-T{ true ended-out  s\" f: a line\n{written}\n{\"format\":\"leanforth-elab-rested-on" has -> 0 true }T
+\ With -o the module file is placed last, when the list is written; that is the last line.
+: left ( -- ) s" olean" out-file s" .1.partial" s+ put-in ;
+: with-parts ( json? status c-addr u -- )   \ as told-as takes them; one part was left
+  ended  out-file output!  out-file msg-new 0 item it-output held!  left ;
+: ended-out ( json? status c-addr u -- n ) with-parts one-told save-mem said 2! ;
+: placed? ( -- olean? partial? ) out-file there?  out-file s" .1.partial" s+ there? ;
+: last? ( c-addr u -- flag )   \ nothing after it but the rest of its line
+  said 2@ 2swap search if dup >r 10 byte-index r> 1- = else 2drop false then ;
+: out-gone ( -- ) out-file delete-file drop ;
+T{ false 0 s" 1 accepted" ended-out  s"   module file written: " last?  s\" f: a line\nrested on " has
+   0 item it-placed @ placed? -> 0 true true true true false }T  rested-end out-gone
+T{ true 0 s" 1 accepted" ended-out  s\" {\"moduleFile\":\"" last?
+   s\" \"written\":true" has  s\" f: a line\n{\"format\":\"leanforth-elab-rested-on" has placed?
+   -> 0 true true true true false }T  rested-end out-gone
+\ Not accepted, or stopped: no part and no partial.
+T{ false 6 s" 1 NOT PROVED" ended-out  s"   module file not written: " last? placed? -> 6 true false false }T
+rested-end
+T{ false 2 s" stopped: why" ended-out  s"   module file not written: " last? placed? -> 2 true false false }T
+rested-end
+\ Accepted, and then it cannot be placed: that is the run's status, the check's is in the list.
+T{ false 0 s" 1 accepted" ended  out-file output!  out-file msg-new 0 item it-output held!
+   one-told save-mem said 2!  s"   module file not written: " last?
+   rs rs-list slab-data s\" \n# status 0\n" holds -> 3 true true }T  rested-end
+\ Accepted, but the list cannot be written, or made: status 4 and none; an older one stays.
+: unwritten-list ( json? status c-addr u -- n )
+  with-parts s" /dev/full" el el-rested 2!  one-told save-mem said 2! ;
+T{ false 0 s" 1 accepted" unwritten-list  s" module file" has  placed? -> 4 false false false }T  rested-end
+T{ s" old" out-file put-in  true 0 s" 1 accepted" unwritten-list  s" moduleFile" has placed?
+   out-file slurp-file s" old" is-text -> 4 false true false true }T  rested-end out-gone
+: with-odd ( -- n ) false 0 s" 1 accepted" with-parts  s\" x\ny" s" abc" bytes-used one-told 2drop ;
+T{ with-odd placed? -> 4 false false }T  rested-end
+\ Any THROW of the run before that; but one that a list started leaves the partials to it.
+: breaks ( -- ) left -4321 throw ;
+T{ fresh out-file output!  ' breaks ' or-none-left catch nip placed? -> -4321 false false }T
+T{ fresh out-file output!  s" leanforth-report 0 3" el el-mark 2!
+   ' breaks ' or-none-left catch nip placed? -> -4321 false true }T
+T{ fresh out-file output!  output-adopt output-drop  7 ' noop or-none-left placed? -> 7 false false }T
 \ The status is the file's, in the report and in the list.
 T{ false 6 s" 1 NOT PROVED" told-as  rs rs-list slab-data s\" \n# status 6\n" holds -> 6 true }T
 \ A run that stopped: no number, as text one line that says so.
