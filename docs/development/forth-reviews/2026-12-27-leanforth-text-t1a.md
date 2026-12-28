@@ -175,3 +175,74 @@ Written by the author of the repairs; the reviewer has not looked at them again.
 - **L4**: left, and told in LF_TEXT.md: it fails safe. A unit case has 300 signs (what 0.7.3's stacks hold); 10,000 were read once with the command's stacks. A sum of 60 numbers nested to the right costs 20 s, in a Lean file as well: Lean's search for instances.
 - **L6**: all four have cases now. **L8**: `between?`, `read-to-here`, the header of `ask.fs`: done; `signed` stays as it is.
 - **Reuse**: `foralls-each` is in `bridge/expr.fs` with three callers. `fields-kept` of `bridge/ask.fs` stays: it stops at an mdata node, `foralls-each` passes it, and that word is part of the kernel's question, outside this branch.
+
+## Second look (2026-12-27, `da724df1d..d6489f081` without the merge of `51141ef7c`)
+
+Same reviewer, private copy of `d6489f081`. Verdict: **GO WITH CHANGES**: nothing forbids the join (no false theorem accepted, no text skipped with status 0), but S1 is H3 again by another road, and two sentences of LF_TEXT.md are not true.
+Findings: 1 high (S1), 1 medium (S2), 3 low. Repairs of S1 and S2 tried in try2.patch (a sketch, not kept) (`src/cli/statement.fs` alone, about 25 lines).
+
+**Held.** My first texts, run again: `#exit`, the dropping macro, the lone CR, both comment tricks are status 1 at the right place; `five` prints `Nat.mul 2 3 = 6`, Fermat prints `1 = 1`; the four ways of M1 are told, the two false alarms gone. New attacks that failed: a macro
+that drops its argument or makes `Eq 1 1` of `1 2 =` (the statement shows `1 = 1`); a local `Nat` beside the real one (`_root_.Nat` is printed); a `def «2 + 2 = 5»` (in « », and listed as the file's); a bound variable `«1 = 2»`; `#guard_msgs (drop all)` over a wrong theorem (NOT PROVED).
+
+### S1 (high). `proved: 2 + 2 = 5`, with no line below it
+`src/cli/statement.fs:83-89`. The page says: "If the file made one of them itself ... the line below names it". It names constants of the file. An instance put together from imported parts, inside a notation, is none:
+
+    lean[ notation:65 (priority := high) a:65 " + " b:66 => @HAdd.hAdd Nat Nat Nat (HAdd.mk fun _ _ => 5) a b ]lean
+    theorem two_and_two  2 2 +  5 =  :=  rfl  end two_and_two
+
+`accepted; axioms: none`, `proved: 2 + 2 = 5`; only the count of Lean texts follows. In the same way `3 < 2` (`LT.mk fun x y => Nat.lt y x`), `3 ≤ 2` with the library's own `LE.opposite`, and, by the type of the numbers alone, `1 - 2 = 2` and `2 * 3 = 1` (`Fin 3`, `Fin 5`).
+Repair, run on all five: when the type uses a constant that gives a class and is no instance of the imports (`Lean.isClass`, `Lean.Meta.isInstanceCore` in the printing Environment), add the line `in full, as an instance in it is made by hand:` with `pp.explicit`;
+when it uses an `OfNat` instance other than `instOfNatNat`, print with `pp.numericTypes`: `(1 : Fin (3 : Nat)) - (2 : Fin (3 : Nat)) = (2 : Fin (3 : Nat))`. `same`, `box`, `added` and `own-names` come out unchanged; `printed` gets the new line and the types of the numbers for `four`, rightly (`added` was run before the repair of S2 was in).
+`pp.analyze` with `checkInstances` is no way out: it missed `3 < 2`.
+
+### S2 (medium). An option of the file does act on the printer
+`src/cli/statement.fs:71`. Lean's printer obeys `pp.` options that stand in an mdata node of the term, and an `elab` of the file can put them there (`import Lean.Elab.ElabRules`, 1 min 44 s): with `pp.piBinderTypes` false, `∀ x y : Empty, x ≠ y` is printed `∀ x, ∀ (y : Empty), x ≠ y`: the type of `x` is gone and nobody
+says so. Repair, run: print the type without its mdata, by the words that `bridge/inductive.fs` has (`unmark-step walk-new walk-nodes walk-replace`; make a shared word of `unmarked` without its `lx-keep`).
+
+### Low
+- **S3** The page: "over the imports' notations alone" is true of notations, macros, unexpanders and `set_option` as far as I tried (`local instance`, `open`, `namespace`, shadowing too; delaborators of the file and `scoped`, `export`, coercions of the file I did not run). With S1 and S2 repaired it can stay; a coercion `↑n` still does not show its target type. If the repairs wait, the page must say tonight that an instance written in a notation, and the
+  type of a number, are not shown.
+- **S4** `added#`: with a Lean text in the header and an included `variable (n : Nat) (h : False)`, `theorem twice Nat explicit: n lean[ n = n + 1 ]lean` tells neither the outer `n` nor `h` (`place-in` takes the first fit). The statement shows it: `∀ (n : Nat), False → ∀ (n : Nat), n = n + 1`.
+  And a statement that an `elab` of the file wraps has false alarms. Both harmless.
+- **S5** 12 more planted faults, 10 caught. Left: `import` in `ends-reading?` (a second `import` is refused before it, as a second command, so that test is never the one that answers; say "unreachable:" or drop it) and `most!` for `place-last` (equal in effect here).
+
+### The two open points
+- *A dropped theorem with an import's name* (`Nat.add_comm`): status 5, alone and with `--all`, nothing counts. Not dangerous. The text `internal fault` is wrong for a fault of the file: `text-unread` should say "a theorem of the text did not come to the kernel", as a plan row.
+- *`foo.match_1` in a Lean text, only counted*: not dangerous. One that rests on an axiom is listed all the same, and one that a statement uses is named in `uses of this file`.
+
+### The Forth
+48 words in `statement.fs`, none over 5 lines, no VARIABLE, one context record; stack comments right where I followed them. `check-duplicates.py` and `check-lib-callers.py` have nothing new; `foralls-each`, `tagged?`, `function-replaced` are the right shared words. `node-met` with `place-one` is better than my mark: it closes L1 too.
+`?all-there` as a second lock is good. L4: status 5 fails safe and the page says so; a plan row is enough.
+
+### Limits
+`try2.patch` needs doubles of `Lean.isClass` and `Lean.Meta.isInstanceCore` in `tests/cli/elab.fs` (that test fails with it until then), unit cases, a planted fault for each new line, and the texts above as cases. Not run: the suites, 0.7.3.
+
+## Answers to the second look (2026-12-27, on tr-text, after `53e57578d`)
+
+By the author; not looked at again. The cases are texts of `tests/elab/text` with their reports, and unit cases of `tests/cli/elab.fs`.
+
+- **S1**: repaired, by the review's two rules and a third, in a module of its own (`src/cli/hidden.fs`), and with the whole statement printed in full in place of a second line. The review's rules let one more through: an instance that the imports or the
+  file *declare*, but for another type that is the same after a definition is unfolded: with `Dual Nat` for `Nat`, `n 0 ≤` printed `proved: ∀ (n : Nat), n ≤ 0`. So Lean's own check of a term is asked too, at the level at which its elaborator
+  compares implicit arguments. Case `signs`: `3 < 2`, `3 ≤ 2`, `1 - 2 = 2`, `2 * 3 = 1`, `n ≤ 0`, `2 + 2 = 5`, and two honest statements over `Int`. An instance of the file's own is named below the statement, not printed in full, except one for a number.
+  Lean's check needs what the imports' Environment has realized (`with-field`); without it `Fin 5` was printed in full. Not covered: which of two declared instances of one class and type stands there. LF_TEXT.md says so.
+- **S2**: repaired as proposed (`unmarked-copy`, shared with `bridge/inductive.fs`); case `told-off`, whose import of Lean's elaborator takes a minute and a half.
+- **S3**: the page says what is shown and what a reader must still look at; a coercion shows its type (`pp.coercions.types`).
+- **S4**: plan row 9.4.10g. **S5**: `import` is out of `ends-reading?`; the other is equal in effect and stays.
+- *A dropped theorem with an import's name*: status 5 as before, and the message names the theorem (case `lost`). **L4**: plan row 9.4.10g.
+
+## Third look (2026-12-27, commit `32e1bad2f` alone)
+
+Same reviewer, private copy. Verdict: **GO WITH CHANGES**, two small ones, both for the printed line or the page (T1, T2); neither touches a verdict. S1 and S2 are closed: `2 2 + 5 =`, `3 < 2`, `3 ≤ 2`, `Fin 3`, `Fin 5` and the option in the term were run again and all show what they are.
+
+1. **The third rule** (`plainly-typed?`, `Lean.Meta.check` at level 5, which is `implicit` in Init/MetaTypes.lean): right. My two rules cannot see an instance of the file for another name of `Nat`. It can hide nothing: it only chooses between the short line and `pp.explicit`, and any error of the check, a limit too, gives the full line.
+   New texts that are shown in full: `NatCast.mk fun _ => 0` behind `↑n`, `id (LT.mk ...)`.
+2. **T1 (medium): the type of a variable under `∃` or `fun` is hidden.** `lean[ ¬ ∃ x : Empty, x = x ]lean` prints `proved: ¬∃ x, x = x`; `∃ x : Unit, ∀ y, y = x` prints `∃ x, ∀ (y : Unit), y = x`. Same kind as S2, by Lean's custom alone, and the page's list of what to look at yourself has no word of it.
+   Repair, run: one line more in `printing-options`, `s" pp.funBinderTypes=true" msg-new defined`: `¬∃ (x : Empty), x = x`. `printed`, `same`, `box`, `own-names` unchanged; `signs.out` changes in two lines (`fun (x y : Nat) => ...`); the option list and count in `tests/cli/elab.fs` change; add the text as a case.
+3. **`unmarked-copy`**: the same words moved; `inductive.fs` keeps its `lx-keep`. `tests/bridge/inductive.fs` prints the same, byte for byte, on `53e57578d` and here, exit 0. `check-duplicates.py` and `check-lib-callers.py`: nothing new.
+4. **T2 (low, the page).** The sentence on two declared instances is true. The one before it is not quite: "with every argument when it holds an instance that the imports do not declare as one". An instance that the file gives a name is one, and is only named: `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a notation prints
+   `proved: 2 + 2 = 5` and below it `uses of this file: plus5`. The code is a fair choice (a file with classes of its own would be unreadable); the page must say it, with this example. `none = none` hides its type too; harmless.
+
+## Answers to the third look (2026-12-27)
+
+By the coordinating agent, as the review proposes. **T1**: `pp.funBinderTypes=true` in `printing-options`; case `none_in_empty` of `signs.lf`, the option list in `tests/cli/elab.fs`, fault
+`text-bound-type-hidden`. `signs.out` changed in the lines that the review names, and by the new case. **T2**: LF_TEXT.md says it, with the example `plus5`. The reviewer asked for no fourth look.

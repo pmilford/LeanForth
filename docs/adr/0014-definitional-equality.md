@@ -2811,7 +2811,7 @@ Lean's lines are those of `src/kernel/type_checker.cpp` 4.35.0 unless another fi
   recognised when it is computed again; the table of head normal forms keeps what Lean's keeps; a declaration's type and its value are
   checked with one set of tables; and the kernel says `unknown constant` where Lean's does, at the head of a projection.
 - *What it gains.* Computations with numbers whose work doubled with each step no longer double: `zd8` of `tests/core/lean-tables/` takes 14,020
-  steps in place of 103,261. A few theorems of Mathlib that stopped at the step limit are accepted.
+  steps in place of 103,261. One file of Physlib that stopped at the step limit (`Units/Exponent`) is accepted.
 - *What can go wrong.* A wrong hit in a table could make a wrong term pass. The text below says why there is none; each risky word has a planted fault.
 - *What it costs.* The verdict version is 10, so every saved library is checked again once.
 

@@ -24,7 +24,8 @@
 \                             source, the seeds, the Lean file, the modules
 \   # opened while the file's code ran, as its process says:
 \   HASH  NAME                the second
-\   # no file after the run: NAME     one that was removed since, or is a device
+\   # not read after the run: NAME    one that was removed since, cannot be read, or is a
+\                             device
 \ sha256sum -c passes over the lines with #. A name is below the folder it was found in
 \ (of LEAN_PATH, of the seeds, of LeanForth, of the Lean file), so that the list is
 \ the same on every machine that has the same files, wherever they are.
@@ -157,7 +158,7 @@ texts-end constant start-scripts
   msg-new {: s | st[ /stat ] :}  s string-cstr st[ true file-stat 0= s dec
   if st[ stat-mode stat-plain? else false then ;
 : no-file+ ( c-addr u -- )
-  s" # no file after the run: " hash+  list-name+ ;
+  s" # not read after the run: " hash+  list-name+ ;
 : read-after+ ( c-addr u -- )
   2dup plain-file? 0= if no-file+ exit then
   2dup ['] slurp-file catch if 2drop no-file+ exit then

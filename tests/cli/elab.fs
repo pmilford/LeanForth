@@ -28,9 +28,13 @@ defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable printer-fails   \ Lean's printer gives an error
 variable printed-text    \ what it gives else, a String
-variable printing'   variable printing-options'   \ its Environment, its options
+variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
+variable printing-options'   \ its options
 variable used-names'     \ the constants of every type, an Array of names
 variable imported'       \ the constants that the imports' Environment has, a List of names
+variable typed'          \ the type of each constant that an Environment has, or 0: Prop
+variable mistyped'       \ true: Lean's check of a term gives an error
+variable printed'        \ the kind of the expression that Lean's printer got last
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -87,13 +91,24 @@ get-current lean-code set-current
   dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
 \ Lean's printer (of LeanForth texts, src/cli/statement.fs): one text for all, or an error; the
 \ Environment that it gets and its options are kept.
-: Lean.Environment.ofKernelEnv ( kenv -- env ) dup printing' ! ;
+: Lean.Environment.ofKernelEnv ( kenv -- env ) dup printing' !  0 box whole-env ;
+\ (The Environment that prints has every constant.)
 : Lean.Environment.find? ( env name u8 -- option )
-  drop nip imported' @ [: ( n m -- n m | n 0 ) 2dup name-eq 0= if drop 0 then ;] list-first nip
-  if 0 box option-some else 0 box then ;
+  drop swap tx tx-imports @ <> if drop true else imported' @
+  [: ( n m -- n m | n 0 ) 2dup name-eq 0= if drop 0 then ;] list-first nip then
+  if s" x" typed' @ ?dup if counted else prop then 0 ax ci option-some else 0 box then ;
+\ A class is a constant C, or Lean's OfNat; declared instances are ok and instOfNatNat.
+: Lean.isClass ( env name -- u8 )
+  nip dup s" C" last-part? swap s" OfNat" last-part? or 1 and ;
+: Lean.Meta.isInstanceCore ( env name -- u8 )
+  nip dup s" ok" last-part? swap s" instOfNatNat" last-part? or 1 and ;
+: Lean.Meta.check._boxed ( e level context state core cstate w -- r ) abort" not run here" ;
+\ (As the real one may, it makes a promise: the task manager must run.)
+: Lean.PPContext.runMetaM._redArg ( context action w -- r )
+  drop dec drop  [ lf-rt >order ] io-promise-new [ previous ] dec  mistyped' @ if s" no" mk-string 18 ctor-1 1 ctor-1 else 0 box 0 ctor-1 then ;
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
-  drop dec printing-options' ! 3 0 do dec loop  printer-fails @
+  drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @
   if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
@@ -609,10 +624,11 @@ T{ ' writer-raises s\" \n---- LeanForth's report ----\nerror: uncaught exception
 0 header !
 \ What the file's code left in the buffer of a file still open is written before the report,
 \ since that file can be /dev/stdout.
-s" elab-late.txt" scratch-file 2constant late-file
+s" elab-late.txt" scratch-own-file 2constant late-file
 : late-size ( -- n ) late-file r/o open-file throw dup file-size throw drop swap close-file throw ;
 : late ( -- ) late-file w/o create-file throw s" late" rot write-file throw  truth add 0 ends ;
 T{ late-file w/o create-file throw close-file throw  ' late s" accepted: 1" says late-size -> 0 true 4 }T
+late-file delete-file throw
 \ The finished file's map gives another import's constant under the name: both were checked.
 : import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
 : uses-both ( -- )
@@ -1310,8 +1326,10 @@ get-order  lf-text-private order+  lf-text order+
   r> r> swap >r 0 box rot r> 0 4 0 ctor-n record-kept ;
 : text-read ( -- )   \ a text that was read to its end, with 3 Lean texts
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
-  0 box env @ 0 environment as-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
+  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
 : read-short ( -- ) false tx tx-ended ! ;
+: read-twice ( -- )   \ the one record of the text stands in its list twice
+  tx tx-order @ dup 0 array-get-core counted array-push tx tx-order ! ;
 set-order
 \ (The records are made when the front end has run, before the report.)
 : lf-file ( -- ) file' @ execute text-read ;
@@ -1341,23 +1359,113 @@ T{ ' proves-t s" is not declared in this header" lf-says -> 0 false }T
 \ A theorem or def of the text that is no constant, a text that was not read to its end: no
 \ report calls that accepted.
 : one-more ( -- ) binds-first  0 true s" lost" nm declares ;   ' one-more is lf-records
-T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 false 5 true }T
+T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" error: the text declares lost, but the file made no such constant; nothing of the file counts" lf-says
+   -> 5 false 5 true }T
 ' read-short is lf-records  T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
+\ More read than made, though each that was read is made: that cannot be, so nothing counts.
+: one-twice ( -- ) binds-first read-twice ;   ' one-twice is lf-records
+T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
 ' noop is lf-records
 
 \ The Environment that prints: the constants of the finished file in the imports' kernel
 \ Environment; and the options that leave nothing out come last.
 T{ ' proves-t s" t: accepted" lf-says  printing' @ 0 ctor-get el el-env @ 0 ctor-get = -> 0 true true }T
 T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el-env @ = -> true false }T
-T{ printing-options' @ dup hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
-   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 }T
+\ (And what the imports' Environment realized.)
+T{ printing-env' @ 5 ctor-get unbox  printing-env' @ base-of printing' @ = -> 77 true }T
+T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare swap tl dup
+   hd string-text s" pp.funBinderTypes=true" compare swap tl dup
+   hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
+
+\ The task manager runs while the statements are printed and is ended after them.
+get-order lf-rt-private order+ : tm ( -- n ) task-manager @ ; set-order
+T{ ' proves-t s" t: accepted" lf-says tm -> 0 true 0 }T
 
 \ The constants of the file that the type uses, those of the imports not.
 mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
 s" imp" nm 1 names imported' !
 T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
    ' proves-t s\" \"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
+
+\ In a process that did not run the file's code (elab --final, --all) the statements are those
+\ that the other one handed over, and the report says so.
+\ (Only the lines on statements are asked as in that process: the double has no units.)
+: as-handed ( d xt -- ) true el el-handed !  execute  false el el-handed ! ;
+:noname ( d -- ) ['] t-said as-handed ; is .statement
+:noname ( d -- ) ['] j-said as-handed ; is j-statement
+T{ ' proves-t s\" \n  proved, as the file's process printed it: a \\\"b\\\"\\nc\n    uses of this file: mine, ours\n" lf-says
+   ' proves-t s\" \"statementHandedOver\":true,\"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
+' j-said is j-statement
+T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
+\ What the first process made, read as the second reads it: the same again.
+: handed-in ( texts -- )   \ taken
+  un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !
+  0 tx tx-order !  all-handed ;   \ (that process has read no text)
+: its ( kind-addr kind-u -- c-addr u )   \ the last text of t of that kind
+  {: k ku :}  s" none"  s" t" nm texts-of k ku [: 2nip ;] said-each ;
+' binds-x is lf-records
+T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \"b\"\nc" compare
+   s" u" its s" ours" compare  s" a" its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
+   -> 0 true 0 0 0 true false 3 }T
+\ Its texts are only its word: one that would turn the line round shows, one that it kept
+\ back is said to be, and a count that is none stops the report.
+: pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
+: texts ( c-addr u -- texts ) mk-string mk-empty-array swap array-push ;
+T{ s" t" nm s\" sa\xe2\x80\xaeb" texts pair handed-in  s" s" its s" a\u{202E}b" compare -> 0 }T
+\ A constant has one statement: with two, the second would stand as a line of the report's own.
+: handed ( name texts -- code ) pair ['] handed-in catch dup if nip then ;
+: said-once ( texts -- code ) s" t" nm swap handed ;
+T{ s" sfine" texts s" sforged: accepted" mk-string array-push said-once  s" uours" texts said-once
+   mk-empty-array said-once  s" sfine" texts said-once -> text-unread text-unread text-unread 0 }T
+: counts ( texts -- code ) 0 box swap handed ;
+T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
+   -> 0 12 text-unread text-unread text-unread }T
+:noname ( -- ) lf-file? if all-said sy sy-said memo-free then ; is statements-made
+T{ ' proves-t s\" this run\n  the file's process gave no statement\nLean texts" lf-says -> 0 true }T
+' noop is lf-records
+T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nLean texts" lf-says
+   -> 0 true }T
+' all-said is statements-made   ' t-said is .statement
 mk-empty-array used-names' !
+
+\ ---- What a statement hides (src/cli/hidden.fs) chooses how it is printed.
+: option# ( -- n ) printing-options' @ list-length ;
+: last-option ( -- c-addr u ) printing-options' @ hd string-text ;
+: last-is? ( c-addr u -- flag ) last-option compare 0= ;
+\ The one constant of the statement, its type, and whether the imports have it.
+: uses-one ( type name-addr name-u imports? -- )
+  >r nm {: name :}  typed' !  mk-empty-array name counted array-push used-names' !
+  r> if name 0 box list-cons else 0 box then imported' ! ;
+: printed-one ( type name-addr name-u imports? -- )
+  uses-one  ['] proves-t s" t: accepted" lf-says true <> swap 0<> or abort" not accepted" ;
+: C-of ( -- e ) s" C" cst prop app ;
+: numbers ( -- e ) s" OfNat" cst prop app ;
+\ Nothing: no constant, one that gives no class, a declared instance (after arguments and
+\ behind mdata too), the number of Nat.
+T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
+T{ prop s" p" true printed-one option# -> 5 }T
+T{ C-of s" ok" true printed-one option# -> 5 }T
+T{ s" D" cst s" c" true printed-one option# -> 5 }T   \ (D is a constant and no class)
+T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
+\ An instance of the imports that nobody declared: every argument is shown.
+T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
+T{ prop C-of all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
+T{ prop C-of 0 box swap expr-mk-mdata all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
+\ One of the file's own is named in the report; but not when a number stands for it.
+T{ C-of s" c" false printed-one option# -> 5 }T
+T{ numbers s" five" false printed-one s" pp.explicit=true" last-is? -> true }T
+\ A number of another type shows its type.
+T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 6 }T
+\ Types that agree only when a definition is unfolded.
+mistyped' on
+T{ prop s" p" true printed-one s" pp.explicit=true" last-is? -> true }T
+mistyped' off
+mk-empty-array used-names' !  0 box imported' !  0 typed' !
+\ An option that code of the file left in the statement does not come to the printer.
+: noted-t ( -- )   \ t: mdata (forall x : Prop, x -> x)
+  s" t"  0 box prop 0 bv 1 bv all all expr-mk-mdata  prop 0 bv 0 bv lam lam  thm add 0 ends ;
+T{ ' noted-t s" t: accepted" lf-says printed' @ k-pi = -> 0 true true }T
 
 \ A statement of 2,000 characters is whole; a longer one is cut and says so, and JSON has it
 \ all. One that Lean's printer shortens says that too.

@@ -12,7 +12,7 @@ type, value and binder names; the JSON report follows its schema and has the sta
 gives both their verdicts; and same.lf with one word changed is refused, or has another constant. --write makes the .out files
 again, to be read before they are committed.
 """
-import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEXTS = ROOT / "tests" / "elab" / "text"
@@ -83,6 +83,21 @@ def main():
                said.get("box_pos") == ("∀ (a b : Nat), 0 < b → 0 < double a + b", ["double"], [])
                and said.get("typo") == ("∀ {m : Nat} (n : Nat), m + n = n + m", [], ["m"]), said)
         expect("and how many Lean texts the file has", [line["leanTexts"] for line in lines if "leanTexts" in line] == [1], lines)
+
+        # A final run says the same of each declaration, in the words of the file's process.
+        mark = ", as the file's process printed it"
+        for name in ("box.lf", "own-names.lf", "wrong.lf"):
+            plain, final = (elab(folder, *more, name) for more in ((), ("--final",)))
+            parts = [re.split("\nimported constants: |\nrested on ", run[1])[0].splitlines() for run in (plain, final)]
+            parts[1] = [line.replace(mark, "") for line in parts[1] if not line.startswith("FINAL RUN")]
+            told = sum(mark in line for line in final[1].splitlines())
+            expect(f"--final of {name} has the statements and the notes of the plain run",
+                   parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (name != "wrong.lf"), f"{plain}\n{final}")
+        status, output = elab(folder, "--json", "--final", "box.lf")
+        lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+        wrong = [line for line in lines if validator.errors(line)]
+        expect("the JSON report of a final run follows the schema and says whose statements they are", status == 0 and not wrong
+               and [line["statementHandedOver"] for line in lines if "statement" in line] == [True] * 4, wrong or lines)
 
         (folder / "list").write_text("box.lf\nwrong.lf\nsame.lean\n")
         status, output = elab(folder, "--all", "list")

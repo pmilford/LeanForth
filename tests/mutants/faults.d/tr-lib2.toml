@@ -483,8 +483,8 @@ reason = "an import beside which another environment's constant was put is calle
 [[fault]]
 id = "trlib2-lost-raw"
 file = "src/cli/elab.fs"
-old = ''': .stopped ( -- ) ." stopped: " stop-text .text ;'''
-new = ''': .stopped ( -- ) ." stopped: " stop-text type ;'''
+old = ''': .stopped ( -- ) stopped-mark type stop-text .text ;'''
+new = ''': .stopped ( -- ) stopped-mark type stop-text type ;'''
 test = "$GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "trust: a line end in the reason of one file starts a line of the report, which can look like another file's"
 

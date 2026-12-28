@@ -249,8 +249,13 @@ runs in an Environment that LeanForth puts together of two parts: the kernel Env
 finished file in place of its own (`Lean.Environment.ofKernelEnv`). A file's notations, macros, unexpanders, delaborators and scoped options are entries of the
 Environment's extensions, not constants; none of the file's are in there, so none acts on the line. The type itself is that of the constant which the report judges.
 Printed over the file's own Environment, as T1a first did, `2 3 +` under a notation that reads `+` as a product showed as `2 + 3 = 6`, and `1 1 =` under an unexpander
-for `=` as Fermat's theorem (both M); they show as `Nat.mul 2 3 = 6` and `1 = 1`. The options are the command line's, and after them three that leave nothing out (`pp.deepTerms`, `pp.proofs`,
-`pp.maxSteps`). What Lean's custom hides (implicit arguments, instances) is told by name when the file made it: the constants of the file that the type uses.
+for `=` as Fermat's theorem (both M); they show as `Nat.mul 2 3 = 6` and `1 = 1`. The options are the command line's, and after them those that leave nothing out (`pp.deepTerms`, `pp.proofs`,
+`pp.maxSteps`, `pp.coercions.types`); options that code of the file left in the term itself are taken out. What Lean's custom hides (implicit arguments, instances) is told by name when the file made it: the constants of the file that the type uses.
+
+*What Lean hides and nobody made* (`src/cli/hidden.fs`; added 2026-12-27 after the review's second look, where `2 2 +  5 =` printed `2 + 2 = 5` for an addition put together in a notation). Lean leaves out instances and implicit
+arguments because its elaborator would find the same again; a notation can put in others. Three questions are asked of each type: does it use a constant that gives a type class and is no
+declared instance of the imports; does it fail Lean's own check of a term (`Lean.Meta.check`) at the level at which the elaborator compares implicit arguments; has it a number that is no `Nat`. The first
+two are answered with `pp.explicit`, the third with `pp.numericTypes`. The second was not in the review: the order of the dual of `Nat`, a declared instance, on two numbers of `Nat` passes the first. Not asked: which of two declared instances of one class and type it is.
 
 *Nothing is passed over.* Each word of the text must be a token of Lean's tree and each `lean[ ... ]lean` one node of it (so no comment or bracket of a Lean text
 reaches past its end); a command that ends Lean's reading is refused; and each `theorem` and `def` that was read must be a constant at the end, since a macro of the file

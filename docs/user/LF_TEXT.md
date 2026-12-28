@@ -49,8 +49,21 @@ Lean texts in the file, between lean[ and ]lean: 1; one can change what the word
 - Lean's printer writes it with the notations of the *imports* alone. No notation, macro, printer or option of the file itself acts on it. (The imports' do: a
   file is as clear as what it imports.)
 - Nothing is left out for its depth or as a proof. A statement of more than 2,000 characters is cut in this line, which says so and how long it is; `--json` has
-  it whole. Lean's custom hides implicit arguments and instances. If the file made one of them itself, or any other constant that the statement uses, the line
-  below names it: `uses of this file: odd`. Look at those before you believe the statement.
+  it whole. Each constant of the file itself that the statement uses, also where Lean's custom hides it, is named in the line below: `uses of this file: odd`.
+  Look at those before you believe the statement.
+- Lean writes a sign without the instance that gives it its meaning, and leaves out implicit arguments; its own `#check` does so for every term. A notation of a
+  file can use that: with an addition made for it, `2 2 +  5 =` holds. So this line shows more than `#check` does:
+  - The statement is written with **every argument** (`@HAdd.hAdd Nat Nat Nat (@HAdd.mk ...) ...`, long and hard to read) when it holds an instance that the imports
+    do not declare as one, or a number for which the file made the instance, or when its types agree only after a definition is unfolded (the order of another name
+    of `Nat`, on numbers of `Nat`). Something is then not what its sign says: read which instance or type stands there. It can be harmless.
+  - A variable under `∃` or `fun` shows its type, which Lean leaves out: `¬∃ (x : Empty), x = x`.
+  - A number that is no `Nat` makes all numbers show their type: `(2 : Fin (5 : Nat)) * (3 : Fin (5 : Nat)) = (1 : Fin (5 : Nat))`. A value taken into another type shows
+    that one: `(↑n : Int)`.
+- What you still have to look at yourself:
+  - What the file's own constants are. An instance to which the file gives a name is only named, not shown: with `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a
+    notation for `+`, the line is `proved: 2 + 2 = 5`, and the next one says `uses of this file: plus5`.
+  - What the imports' notations and definitions mean; and, where the imports declare two instances of one class for one type, which of them it is: both are taken
+    as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows everything of every statement.
 - A variable that the header does not declare is told, whatever way it came in: a name that nothing declares, which Lean makes a variable, or a `variable` of
   the file:
 
@@ -64,13 +77,18 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
   that a `theorem` or `def` of the text itself names so is listed as any other.
 
-With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary. A list of files (`elab --all`) gives the
-verdicts alone: no statements, no added variables.
+With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary.
+
+**In a final run (`--final`) and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
+line then says whose word it is, `proved, as the file's process printed it: ...`, and `--json` has `"statementHandedOver": true`. For a file that you wrote it is the same statement. Code made to deceive could hand over another text than the
+statement that was proved; then also run the file without `--final`, read its `.lf` text, or use [`--compare`](ELAB.md#the-same-constants-as-leans). When no text came for a declaration the report says
+`the file's process gave no statement`. The lines below the statement (`uses of this file`, `is not declared in this header`), and that one is missing, are that
+process's word too. A list shows statements only with `--json`.
 
 **Nothing of the file is passed over.** Each word is read, or the file is refused with its place:
 
 - Each `theorem` and `def` of the text must be a constant at the end and stand in the report; else: *in the text, but not declared*. (A macro can make another
-  command of it.) No name is declared twice.
+  command of it.) If that name is an import's, the run ends with status 5 and *the text declares NAME, but the file made no such constant*. No name is declared twice.
 - A Lean text is whole by itself: a bracket, string or comment that it leaves open is an error, and so are two terms in one. A command that ends Lean's reading
   (`#exit`) is refused, as nothing behind it would be read.
 - A character that does not show or that turns the line round (control characters, bidirectional marks, U+FEFF, bytes that are not UTF-8) refuses the file,
@@ -113,7 +131,7 @@ Messages have the line and column of your text, and reading goes on behind the `
 ## Not yet
 
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
-60,000 nested signs ends with status 5, and nothing of the file counts. Numbers nested deep in signs are slow in Lean itself.
+60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
 Other binders (`implicit:`, `fun`, `∀`), lists, steps (`by`), and all other commands are written between `lean[` and `]lean` until slice T1b. There is no
 `convert` to this text yet. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

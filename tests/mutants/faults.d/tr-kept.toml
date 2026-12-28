@@ -265,9 +265,8 @@ reason = "a file that is read a thousand times is listed as often"
 [[fault]]
 id = "final-opened-device-read"
 file = "src/cli/rested-on.fs"
-old = '''  2dup plain-file? 0= if no-file+ exit then
-  2dup ['] slurp-file'''
-new = '''  2dup ['] slurp-file'''
+old = '''if st[ stat-mode stat-plain? else false then ;'''
+new = '''if true else false then ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a code that opened a pipe or /dev/zero keeps the final run reading for ever"
 
@@ -319,3 +318,60 @@ old = '''if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;'''
 new = '''if fd 0 0 nr-accept call-3 fd fd-close else -1 then ;'''
 test = "$GFORTH tests/lib/span-sha256.fs"
 reason = "a system without SHA-256 loses a descriptor with each file"
+
+[[fault]]
+id = "text-handed-unmarked"
+file = "src/cli/statement.fs"
+old = '''  handed? if ." , as the file's process printed it" then ." : " ;'''
+new = '''  ." : " ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement that the kernel did not see is printed as if this process had made it"
+
+[[fault]]
+id = "text-handed-not-plain"
+file = "src/cli/statement.fs"
+old = '''counted plain-text array-push'''
+new = '''counted array-push'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement handed over can turn the line round and read as another one"
+
+[[fault]]
+id = "text-handed-count-guessed"
+file = "src/cli/statement.fs"
+old = '''field-number 0= if text-unread throw then'''
+new = '''field-number 0= if 0 then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a count of Lean texts that cannot be read is told as none"
+
+[[fault]]
+id = "text-kept-back-silent"
+file = "src/cli/statement.fs"
+old = '''if drop .none-said exit then'''
+new = '''if 2drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a process that keeps a statement back is not told of"
+
+[[fault]]
+id = "text-handed-helper-hidden"
+file = "src/cli/statement.fs"
+old = '''if s" " s" d" said+ then'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration of the text with a helper's name is only counted in a final run"
+
+[[fault]]
+id = "texts-told-dropped"
+file = "src/bridge/units.fs"
+old = '''  texts-lines  units-written'''
+new = '''  units-written'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the statements of a LeanForth text do not reach a final run's report"
+
+[[fault]]
+id = "final-statement-forged"
+file = "src/cli/statement.fs"
+old = '''  dup tl ?one-statement
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the process that ran the file's code hands over a second statement, which stands in the final run's report as a line of its own"

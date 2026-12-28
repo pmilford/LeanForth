@@ -101,9 +101,9 @@ good: accepted; axioms: none; uses 37 imported constants, all checked in this ru
 em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported constants, all checked in this run
 accepted: 2 declarations; refused: 0
 imported constants: 157 reached and checked in this run
-rested on 2204 files; SHA-256 of their list: NUMBER (good.list)
+rested on 2213 files, and 1306 more that were opened while the file's code ran; SHA-256 of their list: NUMBER (good.list)
 Gforth 1.0.0: program HASH, image HASH
-(The number says something only when a final run on another machine gives the same one over as many files. What is said of Gforth is of this machine and not in it.)
+(The number says something only when a final run on another machine gives the same one over as many files. Which files were opened while the file's code ran is the word of the process that ran it, and they were read after it. What is said of Gforth is of this machine and not in it.)
 ```
 
 What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that
@@ -144,7 +144,7 @@ $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing
 - *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
 - *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
 - *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
-- *The list has no hash of what the theorems say.* `--compare` with a module file from Lean compares that.
+- *The list has no hash of what the theorems say.* Under a declaration of a [LeanForth text](LF_TEXT.md) the report prints it, in the words of the process that ran the file's code. `--compare` with a module file from Lean compares that.
 
 Gforth's program and its image are named beside the number and are not in it, since they differ from
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
