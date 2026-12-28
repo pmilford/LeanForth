@@ -33,7 +33,6 @@ create first sha-digest-bytes allot
 : own ( c-addr u -- )   \ the number with that text as the seed
   fresh keeping-begun seed-told keeping-ready ;
 : own= ( -- flag ) kr kr-own sha-digest-bytes first over compare 0= ;
-: old-source ( -- ) ;
 T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own own=  s" another" own own=
    -> true true false }T
 \ A source file changed after the process began, and one that is gone.
@@ -54,7 +53,7 @@ T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-tex
 T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
 T{ made-path dup 0<> swap dec -> true }T
 T{ path-found kept-path nip 0> keeping? -> true true }T
-T{ kr-free kept-path keeping? -> 0 0 false }T
+T{ kr-free kept-path nip keeping? -> 0 false }T
 
 \ ---- The words of the report.
 : shown ( xt -- c-addr u ) >string-execute ;
@@ -64,7 +63,7 @@ T{ fresh 5 el el-imported ! 2 el el-proofs ! ' .how-checked shown
    s" 3 checked in this run, 2 proofs kept from earlier runs" holds -> true }T
 T{ fresh 5 el el-imported ! ' .how-checked shown s" kept" holds -> false }T
 T{ s" its file is damaged" kept-off ' t-kept shown s\" kept proofs not used: its file is damaged\n" is-text -> true }T
-T{ kept-gone ' t-kept shown -> 0 0 }T
+T{ kept-gone ' t-kept shown nip -> 0 }T
 \ The axioms of kept proofs, by name, each once.
 : said-axiom ( c-addr u -- ) type space ;
 : axioms-said ( -- ) -1 ['] said-axiom row-axioms-each ;
