@@ -327,7 +327,8 @@ reason = "trust: files compared with Lean's module files beside imports that nob
 [[fault]]
 id = "trust-not-passed-on"
 file = "src/cli/elab-all.fs"
-old = '''  el el-trust @ if s" --trust-imports " byte+ then'''
+old = '''  el el-trust @ s" --trust-imports " option+
+'''
 new = ''''''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "--separate drops --trust-imports without a word"

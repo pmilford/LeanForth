@@ -28,7 +28,7 @@ reason = "which of two proofs over different axioms Lean has is guessed, and an 
 [[fault]]
 id = "final-list-children-plain"
 file = "src/cli/elab-all.fs"
-old = '''  final-run? if s" --final " byte+ then'''
+old = '''  final-run? s" --final " option+'''
 new = '''  '''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--all --final starts plain runs for the files and calls them final"
