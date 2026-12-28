@@ -30,8 +30,8 @@ reason = "constants that differ in binders or hints alone are called equal"
 [[fault]]
 id = "trlib2-staged-flags-unread"
 file = "src/bridge/staged.fs"
-old = '''  2dup ['] flags@ 2each = >r'''
-new = '''  true >r'''
+old = '''2dup same-parts? >r  2dup ['] flags@ 2each = >r'''
+new = '''2dup same-parts? >r  true >r'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "an unsafe axiom equals a safe one"
 

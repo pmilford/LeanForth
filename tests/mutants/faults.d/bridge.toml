@@ -128,8 +128,8 @@ reason = "expr_eq_fn: a binder's domain not compared"
 [[fault]]
 id = "bridge-equal-binder-info"
 file = "src/bridge/eq.fs"
-old = ''': expr-equal ( a b -- u8 ) true eq ;'''
-new = ''': expr-equal ( a b -- u8 ) false eq ;'''
+old = ''': expr-equal ( a b -- u8 ) ['] name= eq ;'''
+new = ''': expr-equal ( a b -- u8 ) 0 eq ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "Expr.equal: binder info not compared (it is eqv)"
 
@@ -387,8 +387,8 @@ reason = "instantiate_mvars' pass 2: a delayed mvar whose pending mvar nothing a
 [[fault]]
 id = "bridge-equal-binder-info-only"
 file = "src/bridge/eq.fs"
-old = '''  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;'''
-new = '''  >r 2dup r> name-fields= if 2drop true else 2drop false then ;'''
+old = '''if a b ['] binding-info kind-fields= else false then'''
+new = ''''''
 test = "$GFORTH tests/bridge/report.fs"
 reason = "expr_eq_fn: binder names compared but not binder infos (the review's F2)"
 

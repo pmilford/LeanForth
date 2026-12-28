@@ -707,14 +707,6 @@ test = "$GFORTH tests/bridge/compare.fs"
 reason = "two variables of other names counted as one"
 
 [[fault]]
-id = "renumbered-kind-lost"
-file = "src/bridge/eq.fs"
-old = '''if a b ['] binding-info kind-fields= else false then'''
-new = ''''''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "(a) for {a} counted as a difference of numbers only"
-
-[[fault]]
 id = "renumbered-staged-kind-lost"
 file = "src/bridge/staged.fs"
 old = '''  2dup ['] head-tag 2each <> if 2drop false exit then
