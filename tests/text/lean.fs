@@ -508,6 +508,9 @@ T{ s" a . EXIT . foo" 0 file-read text-made s\" lean[ a . ]lean \n\\ The Lean fi
 : silence ( -- log ) mk-empty-array ;   : message ( -- log ) silence 0 box array-push ;
 sum-again T{ sum-tree 9 silence as-read  sum-tree 9 message as-read -> true false }T
 sum-again T{ sum-tree 0 silence as-read  eoi 9 silence as-read -> false false }T
+\ (A word of the text that Lean's tree has nowhere, though the trees agree.)
+T{ s" namespace A" 0 command-read drop command-text nip   0 9 atom 10 11 ident 2 node 11 silence as-read
+   0 9 atom 1 node 11 silence as-read -> 11 true false }T
 \ No text: an error of Lean's, a character that shows nothing, a tree that comes back otherwise.
 : no-text ( text-addr text-u at c-addr u -- ended? flag ) 2>r file-read wt wt-ended @ 2r> why= ;
 T{ s" a ." 0 file-read wt wt-cut @ -> 0 }T

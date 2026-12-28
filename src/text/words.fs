@@ -93,8 +93,6 @@ lf-text-private set-current
 : say ( xt -- )
   lf-spellings ['] spelled-as? name-table-seek nip name-entry-name word-out ;
 : words-for? ( c-addr u xt -- flag ) >r spelling r> = ;
-: kind-text ( node -- c-addr u )
-  1 ctor-get dup ends-in-text? if name-last string-text else drop s" " then ;
 
 \ ---- Lean text.
 \ (`by` alone in its line: where it stood says nothing about the lines below it.)
@@ -110,9 +108,7 @@ lf-text-private set-current
 name-table: term-forms
 name-table: binder-forms
 name-table: command-forms
-: has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
-: form-in ( stx table -- xt )   \ no words when the table has none for its kind
-  over node? 0= ?words  >r kind-text r> name-table-value dup 0= ?words ;
+: form-in ( stx table -- xt ) kind-value dup 0= ?words ;   \ no words: it has none
 defer sign-form? ( stx -- flag )
 defer sign-out ( stx -- )
 defer ident-out ( stx -- )
@@ -143,7 +139,7 @@ defer term-out ( stx -- )
   notation-form? if ['] notation-out else 0 then ;
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
-  dup kind-text term-forms name-table-value ?dup if nip else shaped-form then ;
+  dup term-forms kind-value ?dup if nip else shaped-form then ;
 \ (In words without the parentheses that the reader puts in, as Lean text with them.)
 : form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
@@ -319,10 +315,10 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : binding-words ( stx -- )
   dup 0 child-of binder-out  dup 2 child-of term-out  1 child-of leaf-text word-out ;
 :noname ( stx -- ) ['] binding-words scoped-out ; is binding-out
-:noname ( stx -- flag )
-  dup s" explicitBinder" kind-is? over s" implicitBinder" kind-is? or
-  over s" instBinder" kind-is? or over s" strictImplicitBinder" kind-is? or
-  swap s" bracketedExplicitBinders" kind-is? or ; is variable-before?
+name-table: arrow-binders
+arrow-binders these-kinds explicitBinder implicitBinder instBinder strictImplicitBinder
+arrow-binders these-kinds bracketedExplicitBinders
+:noname ( stx -- flag ) arrow-binders kind-value 0<> ; is variable-before?
 : fun-words ( stx -- )
   dup 1 child-of dup s" basicFun" kind-is? 0= ?words {: f :}
   f 0 child-of f 1 child-of binders+type-out  f 3 child-of rot head-text closed-out ;

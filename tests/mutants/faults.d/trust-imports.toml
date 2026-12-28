@@ -75,8 +75,10 @@ reason = "trust: the JSON summary does not say that the imports were believed"
 [[fault]]
 id = "trust-compared"
 file = "src/cli/elab.fs"
-old = '''  compare? ?untrusted  ?to-lf ;'''
-new = '''  ?to-lf ;'''
+old = '''  compare? ?untrusted  ?to-lf
+'''
+new = '''  ?to-lf
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: all constants are Lean's, beside imports that nobody checked"
 

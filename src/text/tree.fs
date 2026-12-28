@@ -22,6 +22,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
 require ./ask.fs
+require ../lib/name-table.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
 require ../bridge/expr.fs
@@ -108,6 +109,14 @@ lf-text-private set-current
 : kind-under? ( stx prefix-addr prefix-u c-addr u -- flag )   \ Term and paren
   {: stx b v a u :}
   stx a u kind-is? if stx 1 ctor-get 0 ctor-get b v last-part? else false then ;
+\ Tables by kind: a row ( table xt "kind" -- ), what a table has for a node's kind.
+: kind-text ( node -- c-addr u )
+  1 ctor-get dup ends-in-text? if name-last string-text else drop s" " then ;
+: has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
+: kind-value ( stx table -- x | 0 )
+  over node? if >r kind-text r> name-table-value else 2drop 0 then ;
+: these-kinds ( table "kinds" -- )   \ the rest of the line
+  begin parse-name dup while 2 pick name-entry 1 , repeat 2drop drop ;
 \ The first leaf that xt ( leaf -- flag ) accepts.
 defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 :noname ( xt leaf|0 stx -- xt leaf'|0 )
@@ -137,8 +146,8 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   {: stx xt :}  stx children# 0 ?do
     stx i child-of xt execute if true unloop exit then loop  false ;
 \ (Lean's isCDotBinderKind: a `·` in these makes a function there and no further out.)
-: holds-cdots? ( stx -- flag )
-  dup s" paren" kind-is? over s" typeAscription" kind-is? or swap s" tuple" kind-is? or ;
+name-table: dot-holders   dot-holders these-kinds paren typeAscription tuple
+: holds-cdots? ( stx -- flag ) dot-holders kind-value 0<> ;
 defer cdot-in? ( stx -- flag )
 :noname ( stx -- flag )
   dup s" cdot" kind-is? if 0 child-of node? 0= exit then   \ (else a tactic's bullet)

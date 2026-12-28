@@ -6,24 +6,24 @@
 [[fault]]
 id = "text-no-parens"
 file = "src/text/piece.fs"
-old = '''2r> needs-parens? if parenthesized then ;'''
-new = '''2r> needs-parens? drop ;'''
+old = '''  0= if put-in then ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a b + c * is read as a + b * c: another statement than the one written"
 
 [[fault]]
 id = "text-open-end"
 file = "src/text/piece.fs"
-old = '''r> > 0= or ;'''
-new = '''r> 2drop ;'''
+old = '''if dup r@ shut else false then rdrop'''
+new = '''if true else false then rdrop'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a term whose right end is open reads on over the sign behind it"
 
 [[fault]]
 id = "text-arguments-turned"
 file = "src/text/read.fs"
-old = '''0 ?do rot argument +part loop swap +part ;'''
-new = '''0 ?do rot argument part+ loop swap +part ;'''
+old = '''else argument then +part loop swap +part ;'''
+new = '''else argument then part+ loop swap +part ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the values of a name are given to it in the opposite order"
 
@@ -548,15 +548,15 @@ reason = "an argument with a name is given by its place"
 [[fault]]
 id = "same-any-sign"
 file = "src/text/same.fs"
-old = '''if 2drop true exit then  arrow? swap arrow? and'''
-new = '''if 2drop true exit then  arrow? swap arrow? or'''
+old = '''  arrow? swap arrow? and  dup'''
+new = '''  arrow? swap arrow? or  dup'''
 test = "$GFORTH tests/text/words.fs"
 reason = "the comparison takes another sign for the arrow of fun, and the text says something else"
 
 [[fault]]
 id = "same-type-unread"
 file = "src/text/same.fs"
-old = '''t1 t2 same-tree? if n1 n2 same-names? else false then'''
+old = '''t1 t2 alike? if n1 n2 same-names? else false then'''
 new = '''n1 n2 same-names?'''
 test = "$GFORTH tests/text/words.fs"
 reason = "variables of another type count as the same"
@@ -564,8 +564,8 @@ reason = "variables of another type count as the same"
 [[fault]]
 id = "same-names-unread"
 file = "src/text/same.fs"
-old = '''t1 t2 same-tree? if n1 n2 same-names? else false then'''
-new = '''t1 t2 same-tree?'''
+old = '''t1 t2 alike? if n1 n2 same-names? else false then'''
+new = '''t1 t2 alike?'''
 test = "$GFORTH tests/text/words.fs"
 reason = "other variables count as the same"
 
@@ -605,8 +605,8 @@ reason = "∃ gets one variable with parentheses and one without, which Lean doe
 id = "open-floor-kept"
 file = "src/text/open.fs"
 old = '''  newest op-floor @ rd rd-floor !
-  rd rd-locals'''
-new = '''  rd rd-locals'''
+  newest op-locals @'''
+new = '''  newest op-locals @'''
 test = "$GFORTH tests/text/read.fs"
 reason = "values below a variable stay out of reach after it is closed"
 
@@ -770,3 +770,128 @@ old = '''  true wt wt-ended !  true wt wt-cut ! ;'''
 new = '''  true wt wt-ended ! ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the report does not say that the text lacks what is behind #exit"
+
+[[fault]]
+id = "text-pairs-blind"
+file = "src/text/same.fs"
+old = '''compared-none alike?  pairs-missing nip 0=  cp cp-extra @ 0= and and ;'''
+new = '''compared-none alike? ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "(f) x and f x count as one: another term where f has default or implicit arguments"
+
+[[fault]]
+id = "text-pair-extra"
+file = "src/text/same.fs"
+old = '''1 child-of cp cp-extra on repeat'''
+new = '''1 child-of repeat'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a pair of parentheses that the Lean file does not have goes unseen"
+
+[[fault]]
+id = "text-pair-dropped"
+file = "src/text/words.fs"
+old = '''drop false else leaf-place drop pair-kept? then ;'''
+new = '''drop false else leaf-place 2drop false then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "parentheses that the comparison missed are still not written"
+
+[[fault]]
+id = "text-missing-type"
+file = "src/text/same.fs"
+old = '''t1 scalar? t2 scalar? or if false exit then'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "two groups of variables without a type of their own count as the same, whatever their names"
+
+[[fault]]
+id = "text-unmet-ignored"
+file = "src/cli/text-out.fs"
+old = '''r hd each-met? if stx'''
+new = '''true if stx'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a word of the text that Lean read as a part of another token goes unseen"
+
+[[fault]]
+id = "text-last-argument-open"
+file = "src/text/piece.fs"
+old = '''if drop argument-closed true exit then'''
+new = '''if 2drop true exit then'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "f fun x => e reads on over the argument or sign behind it"
+
+[[fault]]
+id = "text-own-end-open"
+file = "src/text/piece.fs"
+old = '''over piece piece-own @ over > 0= if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a sign whose own right end is open stands bare before a tighter one"
+
+[[fault]]
+id = "text-dot-wrapped"
+file = "src/text/piece.fs"
+old = '''dup piece piece-dotted @ if dup dot-open then parenthesized'''
+new = '''parenthesized'''
+test = "$GFORTH tests/text/read.fs"
+reason = "parentheses that nobody wrote make a function of a centred dot: another term than the words say"
+
+[[fault]]
+id = "steps-values-lost"
+file = "src/text/steps.fs"
+old = '''  ?no-values  newest op-noted @ s" no step stands behind <;>" ?refuse
+'''
+new = '''  newest op-noted @ s" no step stands behind <;>" ?refuse
+'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a value that no step takes is left out of the proof without a word"
+
+[[fault]]
+id = "steps-then-as-line"
+file = "src/text/steps.fs"
+old = '''newest op-noted @ if last-step+ newest op-noted off else line+ then ;'''
+new = '''line+ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a step behind <;> becomes one of its own: it runs on one goal, not on all"
+
+[[fault]]
+id = "steps-anywhere"
+file = "src/text/steps.fs"
+old = '''?open steps-open? 0= s"'''
+new = '''?open false s"'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a step outside a block of steps is taken and lands nowhere"
+
+[[fault]]
+id = "step-words-name-with-dash"
+file = "src/text/step-words.fs"
+old = '''2dup [char] - byte-scan nip ?words  2dup ending? ?words ;'''
+new = '''2dup ending? ?words ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a tactic with a dash in its name is written as the one with _"
+
+[[fault]]
+id = "step-words-names-stay"
+file = "src/text/step-words.fs"
+old = '''  names rd rd-locals slab-cut ;
+: closed-block'''
+new = '''  names drop ;
+: closed-block'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a name that a step brought hides the library name behind its block"
+
+[[fault]]
+id = "step-words-two-values"
+file = "src/text/step-words.fs"
+old = '''parts-each nip 1 > ?words ;'''
+new = '''parts-each nip drop ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a step with two values is written with the first alone"
+
+[[fault]]
+id = "step-words-using-and-value"
+file = "src/text/step-words.fs"
+old = '''  term 0<> using 0<> and ?words
+'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a value and one behind using are written as if both stood behind using"

@@ -124,7 +124,7 @@ rule-forms ' erased-rule has-words simpErase
 rule-forms ' star-rule has-words simpStar
 rule-forms ' grind-rule has-words grindParam
 : rule-out ( stx -- )
-  dup node? if dup kind-text rule-forms name-table-value else 0 then
+  dup rule-forms kind-value
   ?dup if in-words-or-lean else rule-term then ;
 : rules-out ( part|0 -- ) ?dup if 1 child-of ['] rule-out items-each then ;
 
@@ -156,7 +156,7 @@ rule-forms ' grind-rule has-words grindParam
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx ['] location? part-seek located-out ;
 :noname ( stx -- xt )
-  dup node? 0= ?words  kind-text step-forms name-table-value ?dup 0= if ['] generic-out then ;
+  dup node? 0= ?words  step-forms kind-value ?dup 0= if ['] generic-out then ;
 is step-form
 
 \ ---- Steps with names behind them.

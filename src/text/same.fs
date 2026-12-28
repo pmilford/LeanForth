@@ -86,9 +86,12 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : of-forall ( stx -- names T ) dup 1 child-of swap 2 child-of names+type ;
 : of-fun ( stx -- names T ) dup 0 child-of swap 1 child-of fun-names+type ;
 : of-exists ( stx -- names T ) 1 child-of exists-names+type ;
+name-table: binder-readers
+binder-readers ' of-forall has-words forall
+binder-readers ' of-fun has-words basicFun
+\ (Of ∃ and what is written like it: the kind of its variables tells it.)
 : binder-reader ( stx -- xt | 0 )
-  dup s" forall" kind-is? if drop ['] of-forall exit then
-  dup s" basicFun" kind-is? if drop ['] of-fun exit then
+  dup binder-readers kind-value ?dup if nip exit then
   1 child-of s" explicitBinders" kind-is? if ['] of-exists else 0 then ;
 : same-but-signs? ( node1 node2 -- flag )
   dup binder-reader dup 0= if nip nip exit then
