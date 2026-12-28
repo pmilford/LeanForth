@@ -244,9 +244,10 @@ lf-bridge-private set-current
 : odd-file? ( s -- flag )   \ neither a file nor a folder, which can be opened
   {: s | st[ /stat ] :}  s string-text drop st[ true file-stat if false exit then
   st[ stat-mode dup stat-plain? swap stat-folder? or 0= ;
-\ (A pipe is never opened: that would wait for its other end.)
+\ (A pipe is never opened: that would wait for its other end. When the name has no room
+\ it is empty, which names no file; partial-adopt then says so.)
 : odd-partial? ( fname part -- flag )
-  part-partial {: pt :}  string-text pt partial-named if false exit then
+  part-partial {: pt :}  string-text pt partial-named drop
   pt partial-name mk-string  pt partial-leave  dup odd-file? swap dec ;
 : part-taken ( fname part -- n ior )
   2dup odd-partial? if 2drop 0 ior-invalid exit then
