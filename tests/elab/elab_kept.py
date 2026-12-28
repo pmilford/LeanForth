@@ -319,6 +319,7 @@ def lists(expect, tree, schemas):
     tree.write("LIST", "\n".join(names) + "\n")
     _, plain, status, wanted = files_of(tree, "--all", "LIST")
     expect(f"a plain run has a line for each file {sorted(wanted)}", sorted(wanted) == sorted(names) and "libraryKept" not in plain)
+    expect(f"the text's theorem is accepted {wanted.get('Text.lf')}", wanted["Text.lf"][1].get("worded", ("",))[0] == "accepted")
     checked = plain["libraryConstants"]
     for turn, jobs in (("first", "1"), ("second", "1"), ("third, two at a time", "2")):
         lines, last, now, said = files_of(tree, "--kept", "--all", "LIST", "--jobs", jobs)
