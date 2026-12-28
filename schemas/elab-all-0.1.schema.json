@@ -19,6 +19,25 @@
         "cpuMs": {"type": "integer", "minimum": 0, "description": "only in-this-run: the processor time of the processes made for the file, without that of the library process, which checks the imported constants for all files"},
         "ownMB": {"type": "integer", "minimum": 0, "description": "only in-this-run: the memory that the largest of the processes made for the file had to itself, at most: what it took or changed, also what it gave back"},
         "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file to compare the file's constants with, or null when LEAN_PATH has none. It was compared when the report has a line with comparedWith and same; a line with comparedWith and notCompared gives a reason why not, and without either nothing was compared"},
+        "text": {
+          "type": ["object", "null"],
+          "description": "with -o FOLDER: what became of the LeanForth text of the file; null for a file that is no Lean file, and when its process did not say",
+          "additionalProperties": false,
+          "required": ["file", "written"],
+          "anyOf": [{"required": ["commands", "inWords", "inPart", "inLean", "comments"]}, {"required": ["reason"]}],
+          "properties": {
+            "file": {"type": "string", "description": "the LeanForth text's name"},
+            "written": {"type": "boolean"},
+            "commands": {"type": "integer", "minimum": 0},
+            "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
+            "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
+            "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
+            "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
+            "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the commands in words differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},
+            "cutAtExit": {"const": true, "description": "only when it is so: the Lean file ends at #exit, and what is behind it is not in the text"},
+            "reason": {"type": "string", "description": "why there is no text"}
+          }
+        },
         "report": {"type": "array", "items": {"type": "object"}, "description": "each a line of elab --json: elab-report-0.1.schema.json; with -o DIR the last one has moduleFile"},
         "printed": {"type": "string", "description": "what Lean and the file's own code printed; not to be believed about any verdict"}
       }
@@ -40,6 +59,10 @@
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
         "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
         "libraryFault": {"type": "boolean", "description": "the check of the library, or the planning of it, ended in a fault: the files without a report by then were checked each in a process of its own (way with-file in their lines)"},
+        "textsWritten": {"type": "integer", "minimum": 0, "description": "with -o FOLDER, as the next three: how many LeanForth texts were written"},
+        "inWords": {"type": "integer", "minimum": 0, "description": "their commands that stand wholly in words"},
+        "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
+        "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
         "moduleFiles": {"type": "integer", "minimum": 0, "description": "only with -o DIR: how many module files were written"},
         "status0": {"type": "integer", "minimum": 0, "description": "how many of them ended with status 0"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}

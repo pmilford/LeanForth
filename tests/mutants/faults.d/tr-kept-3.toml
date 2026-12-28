@@ -745,3 +745,20 @@ old = '''if cj-axioms else dup decl-axioms drop cj-diagnostic then ;'''
 new = '''if cj-axioms else cj-diagnostic then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/leanforth.fs"
 reason = "check --json ends with status 0 when memory was damaged while the report was written"
+
+[[fault]]
+id = "text-stream-by-link-refused"
+file = "src/cli/text-out.fs"
+old = '''  a u stream? if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert -o refuses a name that leads to /dev/null or a pipe"
+
+[[fault]]
+id = "text-pipe-opened-early"
+file = "src/cli/text-out.fs"
+old = '''  2dup stream? if 2drop true exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a pipe is opened and closed before the run: its reader ends without the text"

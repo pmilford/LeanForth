@@ -1,6 +1,7 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
-\ [-o FILE.olean] [--package NAME] [--final [--rested-on LIST]] FILE.lean:
+\ [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]
+\ [--kept | --final [--rested-on LIST]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -142,6 +143,9 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
+  field: el-convert         \ true: the command is `convert`, which needs -o
+  field: el-over            \ --write-over: -o writes over any file
+  2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
@@ -186,6 +190,7 @@ begin-structure /el
 end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
+: of-a-list? ( -- flag ) el el-all @ packed? or ;
 \ The report as JSON. (Lean's messages only by --json.)
 : json? ( -- flag ) el el-json @ packed? el el-plain @ 0= and or ;
 : final-run? ( -- flag ) el el-final-run @ ;
@@ -230,11 +235,12 @@ end-structure
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
+: usage-options ( -- )
+  s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
 : usage-text ( -- s )
-  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
-  s"  [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]" msg+
-  s"  [-o FILE.olean] [--package NAME]" msg+
-  s"  [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
+  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
+  s"  [-o FILE.lf [--write-over]] [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
 : usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -247,16 +253,23 @@ end-structure
 \ An option without a value, done.
 : kept-option ( c-addr u -- true | c-addr u false )
   s" --kept" option-is if true el el-kept ! true else false then ;
-: flag-option ( c-addr u -- true | c-addr u false )
-  kept-option if true exit then  s" --json" option-is if true el el-json ! true exit then
-  s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
+: run-flag ( c-addr u -- true | c-addr u false )
+  kept-option if true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
-  s" --times" option-is dup if times-on then ;
+  s" --write-over" option-is if true el el-over ! true exit then
+  s" --times" option-is if times-on true else false then ;
+: flag-option ( c-addr u -- true | c-addr u false )
+  s" --json" option-is if true el el-json ! true exit then
+  s" --strict-axioms" option-is if true cli-strict-axioms! true else run-flag then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
+\ -o: a LeanForth text (cli/text-out.fs) for `convert` and by the ending .lf, else the
+\ module file (cli/elab-output.fs).
+: out-option ( c-addr u -- )
+  2dup s" .lf" text-ends? el el-convert @ or if el el-out 2! else output! then ;
 : path-option ( c-addr u -- true | c-addr u false )
   s" --compare" option-is if value-arg el el-olean 2! true exit then
   s" --rested-on" option-is if value-arg el el-rested 2! true exit then
-  s" -o" option-is if value-arg output! true else false then ;
+  s" -o" option-is if value-arg out-option true else false then ;
 : value-option ( c-addr u -- true | c-addr u false )
   path-option if true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
@@ -271,7 +284,17 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-trust @ and 0= if exit then
   s" --compare is not given with --trust-imports: its result would read as a full check"
   exit-malformed fail ;
+\ FILE.lf, or with --all the folder below which the texts of a list go.
+: text-file ( -- c-addr u ) el el-out 2@ ;
+: to-lf? ( -- flag ) el el-out @ 0<> ;   \ the name's length
 : ?malformed ( flag c-addr u -- ) {: a u :} if a u exit-malformed fail then ;
+: ?to-lf-kept ( -- )
+  to-lf? keeps? and el el-all @ 0= and
+  s" -o FILE.lf is not given with --kept, but with a list: --all" ?malformed ;
+: ?to-lf ( -- )
+  to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed  ?to-lf-kept
+  el el-convert @ to-lf? 0= and
+  s" convert needs -o FILE.lf, or -o FOLDER with --all" ?malformed ;
 : ?no-part ( c-addr u why-addr why-u -- )
   {: a u why n :}  a u over-part 0<> why n ?malformed ;
 \ What believes its imports is no check: it writes no module file. (A file of a list is
@@ -283,9 +306,10 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
-  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted
+  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
   el el-rested 2@ nip 0<> final-one? 0= and if usage then
   output? if ?-o then ;
+defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
   compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
@@ -427,12 +451,19 @@ defer statements-made ( -- )  ' noop is statements-made
 \ In a process that reports what another one declared: the statements that this one made
 \ and gave to texts-told are handed-texts now (bridge/units.fs).
 defer statements-handed ( -- )  ' noop is statements-handed
+\ -o: the LeanForth text made of the file is written (cli/text-out.fs).
+defer writing-begun ( -- )  ' noop is writing-begun
+defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
-: elaborated ( -- )
+: (elaborated) ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end front-end-code io-value  true el el-told !
-  finalize-task-manager final!  ?final-told
+  finalize-task-manager final!  ?final-told  text-out
   ?none-waits  output-elsewhere? if output-left then ;
+\ In a run over many files the process says after it what became of the text, for the
+\ process that made it.
+defer text-line ( -- )  ' noop is text-line
+: elaborated ( -- ) writing-begun  ['] (elaborated) catch text-line throw ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -862,12 +893,13 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
-texts+ equal otherBinders otherProof different onlyHere onlyInLean
+texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered
 texts-end constant cmp-keys
 texts-begin
 s" equal" text, s" equal but for binders or hints" text,
 s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
+s" equal but for numbers in names that Lean makes up" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
 : j-how ( how loose? -- )
@@ -876,11 +908,16 @@ texts-end constant cmp-texts
   ['] j-name array-each  jw jw-close-array jw jw-close-object ;
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
+\ A LeanForth text is another text than the Lean file: other parentheses, for one, and
+\ Lean counts those in the names it makes up. For a Lean file such a difference is a
+\ fault.
+: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
+: leans? ( -- flag ) lf-file? if compared-alike? else compared-same? then ;
 \ (A final run's report goes into a list that is the same on every machine: no path.)
 : compared-file ( -- c-addr u ) el el-olean 2@ final-run? if file-part then ;
 : j-comparison ( -- ) j-open compared-file s" comparedWith" j-text ;
 : j-compared ( -- )
-  j-comparison  s" same" jw jw-key compared-same? jw jw-bool
+  j-comparison  s" same" jw jw-key leans? jw jw-bool
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
@@ -891,12 +928,16 @@ texts-end constant cmp-texts
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
+\ (The renumbered are named only where there are some.)
+: how-shown? ( how loose? -- flag )
+  over cmp-renumbered = if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}
-  #cmp 0 do i if ." ; " then i loose? .how loop cr ;
+  #cmp 0 do i loose? how-shown? if i if ." ; " then i loose? .how then loop cr ;
 : loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
 : t-compared ( -- )
-  .comparison ." : the file's constants are " compared-same? 0= if ." not " then
-  ." all Lean's" cr  ."   " false .hows
+  .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
+  leans? compared-same? 0= and if ." , but for numbers in names that Lean makes up" then
+  cr  ."   " false .hows
   loose# if ."   unsafe and partial, apart: " true .hows then ;
 : t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
 : uncompared ( c-addr u -- ) ['] j-uncompared ['] t-uncompared reported ;
@@ -910,7 +951,7 @@ texts-end constant cmp-texts
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then
-  compared-same? 0= if exit-not-leans cli-code! then
+  leans? 0= if exit-not-leans cli-code! then
   ['] j-compared ['] t-compared reported ;
 : ?compared ( -- ) compare? if compared-all then ;
 : ?no-comparison ( -- )
@@ -1152,11 +1193,13 @@ texts-end constant times-texts
 defer elab-all ( -- )
 defer elab-final ( -- )   \ cli/final-run.fs's
 defer elab-kept ( -- )    \ cli/elab-kept.fs's
+: elab-one ( -- )
+  ?olean ?text-file output-numbered ?output
+  ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   keeps? if elab-kept exit then  final-one? if elab-final exit then
-  el el-all @ if elab-all exit then
-  ?olean output-numbered ?output ['] seeds-loaded part-seeds during elab-file ;
+  el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
 \ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception
@@ -1314,6 +1357,9 @@ lf-bridge set-current
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
-: elab-run ( -- n ) ['] elab-cli reported-run ?times 100 + ;
+defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the text
+: elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
+\ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.
+: convert-run ( -- n ) true el el-convert !  elab-run ;
 bridge-close
 base !

@@ -185,6 +185,159 @@ T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" record-start starts-wi
 al al-file @ close-file drop  0 al al-file !
 \ A limit of timeout is the file's limit; anything else that ends without a report is a fault.
 T{ 124 8 lshift process-loss nip  139 8 lshift process-loss nip  9 process-loss nip -> 3 5 5 }T
+
+\ ---- -o FOLDER: the texts of the list's Lean files.
+s" elab-texts" scratch-file 2constant folder
+: with-folder ( list-addr list-u -- )   \ the list read, -o FOLDER given
+  listed drop  folder el el-out 2!  ?options ;
+: names-code ( list-addr list-u -- n )   \ the status of naming the texts, 0: they are named
+  with-folder ['] lf-names catch dup if status-of-throw then ;
+: text-name ( k -- c-addr u ) item it-lf @ ?dup if string-text folder nip 1+ /string else s" none" then ;
+T{ s\" A/b.lean\n./c.lean\nd.lf" names-code 0 text-name s" A/b.lf" compare 1 text-name s" c.lf" compare
+   2 text-name s" none" compare to-lf? texts? -> 0 0 0 0 false true }T
+\ The folders are there now, and no file yet.
+T{ folder file-status nip 0 item it-lf @ string-text file-status nip 0<> -> 0 true }T
+T{ s" ../x.lean" names-code el el-why @ string-text s" -o FOLDER: the list has a file that is not below this folder" compare -> 4 0 }T
+T{ s" /x/y.lean" names-code -> 4 }T
+\ A file that stands where a folder is to be stays what it is.
+s" elab-texts-file" scratch-file 2constant a-file
+: keep-there ( c-addr u -- ) a-file w/o create-file throw dup >r write-file throw r> close-file throw ;
+s" kept" keep-there
+T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status-of-throw
+   el el-why @ string-text s" -o FOLDER: a text cannot be written there" compare -> 4 0 }T
+T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T
+a-file delete-file throw
+T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }T
+\ A file that is there is kept, unless the converter made it and nobody changed it since.
+s" elab-text-there" scratch-file 2constant there
+: put-there ( c-addr u -- ) there w/o create-file throw dup >r write-file throw r> close-file throw ;
+: allowed? ( -- flag ) there may-replace? ;
+lf-text order+
+T{ s" mine" put-there allowed? there ' ?may-replace catch nip nip status-of-throw
+   el el-why @ string-text s"  is kept: convert did not make it, or it was changed since (--write-over writes over it)" holds
+   -> false 4 true }T
+T{ el el-over on allowed? el el-over off -> true }T
+T{ text-new s\" a\n" header-out mark-out text-made put-there allowed?  s" b" header-out text-made put-there allowed?
+   -> true false }T
+\ Asked again before the writing: what somebody put there meanwhile stays.
+: put-now ( -- c-addr u )   \ what the file holds then
+  there el el-out 2!  wt /written erase  true wt wt-ended !  text-new s\" new\n" header-out  text-put there slurp-file ;
+T{ s" mine" put-there put-now s" mine" compare wt wt-put @ why-unwritten s"  is kept:" holds -> 0 0 true }T
+T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  there may-replace? -> true true true }T
+there delete-file throw
+T{ allowed? s" none/such" may-replace? -> true true }T
+T{ s" src" may-replace? -> false }T   \ a folder
+\ The name of the text, told before anything runs: one that ends otherwise, a text made of a
+\ text, a file that cannot be made; and no name, no question.
+: out-refused ( out-addr out-u file-addr file-u c-addr u -- n flag )
+  2>r el el-file 2! el el-out 2!  ['] ?lf-out catch dup if status-of-throw el el-why @ string-text else s" " then
+  2r> holds ;
+T{ s" x.txt" s" a.lean" s" the name of a LeanForth text ends in .lf" out-refused
+   s" x.lf" s" a.lf" s" this is a LeanForth text" out-refused
+   s" none/such.lf" s" a.lean" s" -o: the file cannot be written" out-refused -> 4 true 4 true 4 true }T
+s" elab-text-new.lf" scratch-file 2constant new-lf
+T{ new-lf s" a.lean" s" " out-refused  new-lf file-status nip 0<>  0 0 s" a.txt" s" " out-refused -> 0 true true 0 true }T
+: put-into ( c-addr u ended? -- put? )   \ into the file c-addr u
+  -rot el el-out 2!  wt wt-why held-go  wt /written erase  wt wt-ended !  text-new s" x" header-out  text-put wt wt-put @ ;
+T{ new-lf true put-into 0<>  new-lf s" a.lean" s" is kept" out-refused  el el-over on  new-lf s" a.lean" s" " out-refused  el el-over off
+   -> true 0 false 0 true }T
+new-lf delete-file throw
+T{ new-lf false put-into  new-lf file-status nip 0<>  s" none/such.lf" true put-into
+   why-unwritten s" the file cannot be written: No such file or directory" compare -> 0 true 0 0 }T
+\ The reason told before the run is the one told of the missing text after it.
+T{ s" x.txt" s" a.lean" s" " out-refused why-unwritten s" -o: the name of a LeanForth text" string-prefix? -> 4 true true }T
+\ A link in the text's place is neither followed nor replaced, wherever it leads and also
+\ with --write-over: the Lean file behind it and the link stay.
+: sh ( c-addr u -- ) system $? 0<> abort" shell" ;
+s" elab-text-link.lf" scratch-file 2constant link-lf
+s" elab-text-source.lean" scratch-file 2constant source$
+: linked ( -- ) s" rm -f " link-lf s+ s"  && ln -s " s+ source$ s+ s"  " s+ link-lf s+ sh ;
+: source-put ( c-addr u -- ) source$ w/o create-file throw dup >r write-file throw r> close-file throw ;
+T{ linked link-lf link?  source$ link?  new-lf link? -> true false false }T
+T{ link-lf s" a.lean" s" is that of a link" out-refused  link-lf link?  source$ file-status nip 0<> -> 4 true true true }T
+s" def a := 1" source-put
+T{ el el-over on  link-lf s" a.lean" s" is that of a link" out-refused  el el-over off
+   link-lf link?  source$ slurp-file s" def a := 1" compare -> 4 true true 0 }T
+link-lf delete-file throw  source$ delete-file throw
+\ One to a stream is no such link, and a pipe is written to once, for whoever reads it: not
+\ opened before. (In a copy that an alarm ends, as an open pipe can be waited for.)
+s" ln -s /dev/null " link-lf s+ sh
+T{ link-lf s" a.lean" s" " out-refused  link-lf true put-into 0<>  link-lf stream? -> 0 true true true }T
+link-lf delete-file throw
+: got-lf ( -- c-addr u ) link-lf s" .got" s+ ;
+: piped ( -- n )   \ a bit for each: asked, and written
+  process-signals-plain 30 process-alarm! drop
+  link-lf s" a.lean" s" " out-refused drop 0= 1 and  link-lf true put-into 0<> 2 and + ;
+: in-copy ( xt -- status ) process-fork ?dup if nip process-ended else execute process-end then ;
+: got? ( -- flag ) got-lf file-status nip if false exit then  got-lf slurp-file nip 0<> ;
+: come? ( -- flag )   \ the text at the reader's, within 30 s
+  300 0 do got? if true unloop exit then 100 ms loop false ;
+T{ s" mkfifo " link-lf s+ s"  && (cat " s+ link-lf s+ s"  > " s+ got-lf s+ s"  &)" s+ sh  ' piped in-copy status-code
+   come? got-lf slurp-file s" x" string-prefix? link-lf stream? -> 3 true true true true }T
+got-lf delete-file throw  link-lf delete-file throw
+\ A text that cannot be changed is refused before the run; where none can be made beside the
+\ old one, the old one stays whole.
+s" elab-text-folder" scratch-file 2constant shut
+shut s" /x.lf" s+ 2constant shut-lf
+: shut-put ( -- ) s" mkdir -p " shut s+ s"  && printf old > " s+ shut-lf s+ sh ;
+: rights ( c-addr u name-addr name-u -- ) 2swap s" chmod " 2swap s+ s"  " s+ 2swap s+ sh ;
+T{ shut-put  shut-lf text-writable?  s" 400" shut-lf rights  shut-lf text-writable?  s" 600" shut-lf rights -> true false }T
+T{ s" 400" shut-lf rights  shut-lf ' ?text-writable catch status-of-throw nip nip  s" 600" shut-lf rights -> 4 }T
+T{ s" 500" shut rights  el el-over on  shut-lf text-writable?  shut-lf true put-into  el el-over off
+   why-unwritten s" cannot be written: Permission denied" holds  shut-lf slurp-file s" old" compare
+   s" 700" shut rights -> false 0 true 0 }T
+\ No folder can be made where a file stands.
+T{ shut-lf s" /y.lf" s+ ' ?text-writable catch status-of-throw nip nip -> 4 }T
+shut-lf delete-file throw  s" rmdir " shut s+ sh
+\ Every name of a list is looked at before a folder is made for any.
+T{ s\" sub/x.lean\n../y.lean" listed drop shut el el-out 2! ?options ' lf-names catch status-of-throw
+   shut file-status nip 0<> -> 4 true }T
+fresh  new-lf el el-out 2!
+\ The end of a run: nothing without -o; with it a line, and status 2 when there is no text.
+: told-end ( put? -- n c-addr u )   \ of a run that would have ended with 0
+  wt wt-put !  cli-worst off  [: 0 text-told ;] >string-execute ;
+T{ true told-end s" LeanForth text written: " string-prefix?  false told-end s" no LeanForth text was written: " string-prefix?
+   -> 0 true 2 true }T
+\ Signs of the same meaning are told.
+T{ true 3 wt wt-alike ! told-end s" 3 of the commands in words have other signs of the same meaning" holds nip
+   0 wt wt-alike !  true told-end s" other signs" holds nip -> true false }T
+\ What #exit cuts off is told.
+T{ true wt wt-cut !  true told-end s" the Lean file ends at #exit" holds nip
+   ' j-text-out >string-execute s\" \"cutAtExit\":true}" holds
+   wt wt-cut off  true told-end s" #exit" holds nip -> true true false }T
+false wt wt-put !
+T{ ' line-told >string-execute nip  s" M" el el-mark 2!  ' line-told >string-execute s\" \n{\"text\":{" string-prefix?
+   false told-end nip  0 0 el el-out 2!  false told-end nip  0 0 el el-mark 2! -> 0 true 0 0 0 0 }T
+\ What the file's process said of its text: out of what it printed, into the record, the last
+\ lines and the status; and the process of --separate gets the name.
+: line-of ( c-addr u -- ) 0 item printed-kept ;
+: finished ( k -- ) >r s" " 0 s" fine" r> item item-done ;
+: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}}\n" ;
+s\" A/b.lean\nc.lean\nd.lf" names-code drop  json-tools-made  said-one line-of  0 finished 1 finished 2 finished
+T{ 0 item it-printed @ string-text s\" hello" compare -> 0 }T
+T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}," holds
+   1 record s\" \"text\":null," holds 2 record s\" \"text\":null," holds -> true true true }T
+T{ texts-written  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum -> 1 2 4 3 }T
+: texts-said ( -- c-addr u ) ['] .texts >string-execute ;
+T{ texts-said s\" b.lf, 9 commands: 2 in words, 4 in words with a part in Lean, 3 whole in Lean between lean[ and ]lean; and 1 comments on the module\n" holds
+   texts-said s\" no LeanForth text was written: the file's process did not say that it was\n" holds
+   texts-said s\" LeanForth texts written: 1; of their commands 2 in words, 4 in words with a part in Lean, 3 whole in Lean\n" holds -> true true true }T
+: json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
+T{ json-counts s\" \"textsWritten\":1,\"inWords\":2,\"inPart\":4,\"inLean\":3," holds -> true }T
+T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
+T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over ! command-of s" --write-over" holds
+   el el-over off -> true false true }T
+\ All of them written: status 0. A line cut off is no line.
+s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
+T{ cli-worst off worst-coded cli-worst @ -> 0 }T
+s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
+T{ 0 record s\" \"text\":null," holds texts-written wt wt-worded texts-sum -> true 0 0 }T
+\ A line that is no JSON, though it begins as the line does.
+s\" A/b.lean" names-code drop  json-tools-made  s\" {\"text\":" msg-new 0 item it-said held!
+T{ 0 item said-object -> false }T
+\ Without -o no record speaks of a text.
+T{ s" A.lean" listed drop json-tools-made said-one line-of 0 finished 0 record s\" ,\"text\":" holds
+   ' .texts >string-execute nip -> false 0 }T
 fresh
 
 \ ---- -o DIR: each file's module file by its module's name; what is left beside its place

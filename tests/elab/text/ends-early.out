@@ -9,7 +9,7 @@ has type
   ?m.8 = ?m.8
 but is expected to have type
   1 = 2
-ends-early.lf:4:0: error: a command begins with theorem, def or lean[
+ends-early.lf:4:0: error: a command begins with a word like theorem, def, section or lean[
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted

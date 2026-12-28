@@ -480,7 +480,7 @@ variable lf-sched-faults  0 lf-sched-faults !
 
 \ ---- Finality, as the publisher left it (read raw: the driving task
 \ holds no snapshot), and the frontier below which every slot is final.
-: lf-sch-stop! ( d -- ) lf-sched lf-sch-stop-at dup @ rot min swap ! ;
+: lf-sch-stop! ( d -- ) lf-sched lf-sch-stop-at min! ;
 \ Slot d queued with the state on the queue (a heap the queue cannot grow
 \ breaks the schedule): ready to run, or later.
 : lf-sch-enqueue ( d state queue -- )

@@ -36,7 +36,7 @@ outside: accepted; axioms: none; uses 12 imported constants, all checked in this
 again: accepted; axioms: none; uses 33 imported constants, all checked in this run
   proved: ∀ (n : Nat), n = double n → double n = n
     uses of this file: double
-Lean texts in the file, between lean[ and ]lean: 3; one can change what the words after it mean
+Can change what the words after it mean: lean[ (3); the first at 41:3
 accepted: 16 declarations; refused: 0
 imported constants: 193 reached and checked in this run; the other 65779 were not reached and not checked
 status 0

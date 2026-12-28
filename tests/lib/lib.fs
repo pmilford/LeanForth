@@ -213,6 +213,12 @@ T{ two-cells cell-pair@ two-cells 2@ -> 5 7 7 5 }T
 T{ 1 some-cells pair-at cell-pair@ 0 some-cells pair-at cell-pair@ -> 9 -1 4 -1 }T
 T{ -1 0 two-cells ' cell-pair! rs-checked two-cells ' cell-pair@ rs-checked -> -1 0 }T
 T{ two-cells @ two-cells cell+ @ -> -1 0 }T
+\ max! and min!: the cell keeps the greater, or the lesser, signed; an equal value leaves it.
+variable a-most
+: most-of ( n1 n2 n3 -- n ) a-most ! a-most max! a-most max! a-most @ ;
+: least-of ( n1 n2 n3 -- n ) a-most ! a-most min! a-most min! a-most @ ;
+T{ 5 7 3 most-of  7 5 3 most-of  3 3 3 most-of  -9 -1 -5 most-of -> 7 7 3 -1 }T
+T{ 5 2 3 least-of  2 5 3 least-of  3 3 3 least-of  1 -9 -5 least-of -> 2 2 3 -9 }T
 \ cell-exchange (the runtime review H1): two cells exchanged; one cell with itself unchanged.
 T{ two-cells dup cell+ cell-exchange two-cells cell-pair@ -> 0 -1 }T
 T{ two-cells dup cell-exchange two-cells cell-pair@ -> 0 -1 }T

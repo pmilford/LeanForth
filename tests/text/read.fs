@@ -11,7 +11,7 @@ lf-text order+
 
 \ ---- Without Lean every name is unknown and no sign binds.
 T{ s" Nat.add" takes-of -> takes-unknown }T
-T{ s" +" sign-of -> false }T
+T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 
 \ ---- The double: names and the values they take, signs and how they bind.
 : is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
@@ -26,6 +26,17 @@ T{ s" +" sign-of -> false }T
   a u s" +" is= if 65 65 66 true exit then   a u s" *" is= if 70 70 71 true exit then
   a u s" =" is= a u s" <" is= or if 50 51 51 true exit then  false ;
 ' sign-double is sign-of
+\ The double of levels-of: what it is asked is in the table's own words.
+lf-text-private order+
+: levels-double ( c-addr u -- level true | false ) {: a u :}
+  rd rd-levels slab-clear
+  a u s" term¬_" is= if 40 level+ 1024 true exit then   a u s" ‖_‖" is= if 0 level+ 1024 true exit then
+  a u s" -_" is= if 75 level+ 75 true exit then   a u s" ⁻¹" is= if 1024 level+ 1024 true exit then
+  a u s" ∅" is= if 1024 true exit then   a u s" term_On_" is= if 2 level+ 2 level+ 2 true exit then
+  a u s" _≡_[MOD_]" is= if 51 level+ 51 level+ 0 level+ 50 true exit then
+  a u s" -_bad" is= if 1 level+ 1 level+ 9 true exit then  false ;
+' levels-double is levels-of
+order-
 T{ s" ->" sign-row? s" →" sign-row? -> 25 0 25 true 25 0 25 true }T
 T{ s" ▸" sign-row? s" +" sign-row? -> 75 0 75 true false }T
 
@@ -48,8 +59,8 @@ T{ s" def f Nat explicit: n Nat := n n + end f"
 T{ s" theorem t Nat explicit:[ a b ] a b = := _ end t"
    s" theorem t ( a b : Nat ) : a = b := _" gives -> true }T
 T{ s" def f := 1 end f" s" def f := 1" gives -> true }T
-T{ s" def f var: x x := 1 end f" s" def f ( x ) : x := 1" gives -> true }T
-T{ s" def f var:[ x y ] := 1 end f" s" def f ( x y ) := 1" gives -> true }T
+T{ s" def f var: x x := 1 end f" s" def f x : x := 1" gives -> true }T
+T{ s" def f var:[ x y ] := 1 end f" s" def f x y := 1" gives -> true }T
 T{ s" def f _ explicit: x := 1 end f" s" def f ( x ) := 1" gives -> true }T
 T{ s" def f Prop explicit: p Type explicit: q p := 1 end f"
    s" def f ( p : Prop ) ( q : Type ) : p := 1" gives -> true }T
@@ -80,13 +91,124 @@ T{ s" x 1 + 2 *" s" ( x + 1 ) * 2" valued s" 1 2 * x +" s" 1 * 2 + x" valued -> 
 T{ s" x 1 -> 2 ->" s" ( x -> 1 ) -> 2" valued s" x 1 2 → →" s" x → 1 → 2" valued -> true true }T
 T{ s" 007" s" 007" valued -> true }T
 
+\ ---- Variables, and the words that close them.
+T{ s" Nat explicit: y y y + fun" s" fun ( y : Nat ) => y + y" valued -> true }T
+T{ s" var: y y fun" s" fun y => y" valued  s" var: _ 1 fun" s" fun _ => 1" valued -> true true }T
+T{ s" Nat implicit: y y fun" s" fun { y : Nat } => y" valued  s" _ implicit:[ y z ] y fun" s" fun { y z } => y" valued
+   s" Nat strict-implicit: y 1 ∀" s" ∀ ⦃ y : Nat ⦄ , 1" valued
+   s" Nat strict-implicit:[ y z ] 1 ∀" s" ∀ ⦃ y z : Nat ⦄ , 1" valued -> true true true true }T
+T{ s" Nat double instance: _ 1 fun" s" fun [ double Nat ] => 1" valued
+   s" Nat double instance: i i fun" s" fun [ i : double Nat ] => i" valued -> true true }T
+\ Words that close stand together: one Lean sign takes all, unless `apart` parts them.
+T{ s" var: y Nat explicit: z y z = fun fun" s" fun y ( z : Nat ) => y = z" valued
+   s" var: y Nat explicit: z y z = fun apart fun" s" fun y => fun ( z : Nat ) => y = z" valued -> true true }T
+T{ s" var: y var: z y z = fun ∀" s" ∀ y , fun z => y = z" valued -> true }T
+\ (After ∃ all have parentheses or none.)
+T{ s" var: y var: z y z = ∃ ∃" s" ∃ y z , y = z" valued
+   s" Nat explicit: y Nat explicit: z y z = ∃ ∃" s" ∃ ( y : Nat ) ( z : Nat ) , y = z" valued
+   s" var: y Nat explicit: z y z = ∃ ∃" s" ∃ y , ∃ ( z : Nat ) , y = z" valued
+   s" Nat explicit: y var: z y z = ∃ ∃" s" ∃ ( y : Nat ) , ∃ z , y = z" valued -> true true true true }T
+\ A variable in a set stands alone, and never joins another.
+T{ s" x ∈: y y ∀" s" ∀ y ∈ x , y" valued  s" 0 <: y var: z y ∀ ∀" s" ∀ y < 0 , ∀ z , y" valued
+   s" var: y 0 <: z y ∀ ∀" s" ∀ y , ∀ z < 0 , y" valued -> true true true }T
+\ A function as the last argument stands bare, as Lean takes it; a ∀ there and a function
+\ with something behind it do not.
+T{ s" x var: y y fun $ x $" s" x ( fun y => y ) x" valued  s" x var: y y fun $ x =" s" x ( fun y => y ) = x" valued
+   s" x x var: y y fun $ =" s" x = x fun y => y" valued  s" x x var: y y fun $ = parens" s" ( x = x fun y => y )" valued
+   s" x var: y y ∀ $" s" x ( ∀ y , y )" valued  s" x var: y y fun parens $" s" x ( fun y => y )" valued
+   s" x var: y y ¬ fun $ x =" s" x ( fun y => ¬ y ) = x" valued  s" x x ¬ $ x $" s" x ( ¬ x ) x" valued
+   -> true true true true true true true true }T
+\ A · makes a function of the parentheses around it: parens, `:` and tuple[ ] give them. None
+\ are put in around it before that.
+T{ s" · x + parens" s" ( · + x )" valued  s" x · x + parens $ x $" s" x ( · + x ) x" valued
+   s" · x + parens x + x *" s" ( ( · + x ) + x ) * x" valued  s" · x · + parens =" s" · = ( x + · )" valued
+   s" · x + Nat :" s" ( · + x : Nat )" valued  s" tuple[ · x ] x $" s" ( · , x ) x" valued
+   -> true true true true true true }T
+T{ s" def f := · x + x $ end f" s" a sign or an argument goes around this, which has a · that no parentheses close: write parens" refuses
+   s" def f := x · x + $ end f" s" a sign or an argument goes around this" refuses -> 9 true 11 true }T
+\ The variable hides a library name until it is closed.
+T{ s" var: double double fun" s" fun double => double" valued
+   s" var: double double fun x double $" s" ( fun double => double ) ( double x )" valued -> true true }T
+\ What is open to the right goes in parentheses wherever something may follow it.
+T{ s" var: y y fun x $" s" ( fun y => y ) x" valued  s" var: y y fun double" s" double fun y => y" valued
+   s" var: y y ∀ x =" s" ( ∀ y , y ) = x" valued  s" x var: y y ∀ =" s" x = ∀ y , y" valued -> true true true true }T
+\ A sign with one value alone before it closes the variable: (a : A) → B a.
+T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit: y x x -> -> double" s" double ( { y : Nat } -> x -> x )" valued
+   s" x Nat explicit: x x double -> ->" s" x -> ( x : Nat ) -> double x" valued  s" Nat explicit: y y 1 -> fun" s" fun ( y : Nat ) => y -> 1" valued
+   -> true true true true }T
+T{ s" def f := << 1 + >> end f" s" a value is missing: '+' takes 2" refuses -> 14 true }T
+\ In a statement: those that no word has closed are the declaration's.
+T{ s" def f Nat explicit: a var: b a b = ∀ := x f end f" s" def f ( a : Nat ) : ∀ b , a = b := f x" gives -> true }T
+T{ s" def f _ explicit: a _ implicit: b 1 := x f end f" s" def f ( a ) { b } : 1 := f x" gives -> true }T
+
+\ ---- Notations by their pattern: `_` for each operand, none for a sign behind its one.
+T{ s" x ‖_‖" s" ‖ x‖" valued  s" x x + ‖_‖ double" s" double ‖ x + x‖" valued  s" ∅" s" ∅" valued -> true true true }T
+T{ s" x -_" s" - x" valued  s" x x * -_" s" - ( x * x )" valued  s" x -_ x *" s" - x * x" valued
+   s" x x + -_ -_" s" - - ( x + x )" valued  s" 1 x -_ *" s" 1 * - x" valued -> true true true true true }T
+T{ s" x ⁻¹" s" x⁻¹" valued  s" x double ⁻¹" s" ( double x )⁻¹" valued  s" x ⁻¹ double" s" double x⁻¹" valued
+   -> true true true }T
+T{ s" x ¬" s" ¬ x" valued  s" x x = ¬" s" ¬ x = x" valued  s" x x _on_" s" x on x" valued -> true true true }T
+T{ s" x x 3 _≡_[MOD_]" s" x ≡ x [MOD 3]" valued  s" x x = x 1 -> 3 _≡_[MOD_]" s" ( x = x ) ≡ ( x -> 1 ) [MOD 3]" valued
+   -> true true }T
+\ An operand that is open to the right ends only where the notation does.
+T{ s" x var: y y fun ‖_‖ +" s" x + ‖ fun y => y‖" valued  s" var: y y fun ⁻¹" s" ( fun y => y )⁻¹" valued
+   s" var: y y ∀ ¬ x =" s" ( ¬ ∀ y , y ) = x" valued -> true true true }T
+T{ s" def f := 1 -_bad end f" s" '-_bad' is no word" refuses  s" def f := ‖_‖ end f" s" a value is missing: '‖_‖' takes 1, and 0" refuses
+   s" def f := 1 _+_+_ end f" s" this is not one name" refuses -> 11 true 9 true 11 true }T
+T{ s" term_⁻¹" word-of s" ⁻¹" is=  s" term‖_‖" word-of s" ‖_‖" is=  s" term¬_" word-of s" ¬" is=  s" term_+_" word-of s" _+_" is=
+   s" coeNotation" word-of s" ↑_" is=  s" app" word-of nip  s" " word-of nip -> true true true true true 0 0 }T
+\ @NAME takes nothing: `$` gives it all its arguments.
+T{ s" @double x $ 1 $" s" @double x 1" valued  s" @x.y" s" @x.y" valued -> true true }T
+T{ s" def f := @ end f" s" '@' is no word" refuses  s" def f := @+ end f" s" '@+' is no word" refuses -> 9 true 9 true }T
+
+\ ---- Brackets, and other words around values.
+T{ s" << >>" s" ⟨ ⟩" valued  s" << 1 >>" s" ⟨ 1 ⟩" valued  s" << 1 x x + 3 >>" s" ⟨ 1 , x + x , 3 ⟩" valued
+   s" [ 1 [ 2 3 ] ] double" s" double [ 1 , [ 2 , 3 ] ]" valued -> true true true true }T
+T{ s" << var: y y fun 2 >>" s" ⟨ fun y => y , 2 ⟩" valued -> true }T
+T{ s" def f := << 1 ] end f" s" what is open here is not closed by this word" refuses
+   s" def f := 1 >> end f" s" what is open here" refuses  s" def f << 1 := 2 end f" s" a bracket is not closed" refuses
+   s" def f := << 1 end f" s" a bracket is not closed" refuses -> 14 true 11 true 11 true 14 true }T
+T{ s" def f := 1 << + >> end f" s" a value is missing: '+' takes 2, and 0" refuses -> 14 true }T
+T{ s" x Nat :" s" ( x : Nat )" valued  s" x x + _ :" s" ( x + x : _ )" valued -> true true }T
+T{ s" x 1 named: n $" s" x ( n := 1 )" valued -> true }T
+T{ s" x parens" s" ( x )" valued  s" x 1 $ parens 2 $" s" ( x 1 ) 2" valued  s" x 1 + 2 * parens" s" ( ( x + 1 ) * 2 )" valued
+   -> true true true }T
+T{ s" x .1" s" x.1" valued  s" x double .symm" s" ( double x ).symm" valued  s" x .symm" s" ( x ).symm" valued
+   s" x .1 .2 1 $" s" x.1.2 1" valued -> true true true true }T
+T{ s" def f := .symm end f" s" a value is missing" refuses  s" def f := x .+ end f" s" '.+' is no word" refuses
+   -> 9 true 11 true }T
+\ A universe is a name that nothing else has.
+T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
+T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
+   s" x 1 Type $ $" s" x ( 1 Type )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
+
+\ ---- What stands before a declaration, and the other commands.
+: made-of ( c-addr u c-addr2 u2 -- flag ) gives command-name nip 0= and ;
+T{ s" @[ simp ] protected theorem t 0 := 1 end t" s" @[ simp ] protected theorem t : 0 := 1" gives -> true }T
+T{ s" @[ a lean[ simp high ]lean c ] def f := 1 end f" s\" @[ a ,\n           simp high\n , c ] def f := 1" gives
+   s" @[ ] def f := 1 end f" s" @[ ] def f := 1" gives  s" /-- d -/ private def f := 1 end f"
+   s\" \n/-- d -/\n private def f := 1" gives -> true true true }T
+T{ s" instance _ Nat := 1 end instance" s" instance : Nat := 1" made-of  s" example 1 := 2 end example" s" example : 1 := 2" made-of
+   s" instance i Nat := 1 end i" s" instance i : Nat := 1" gives command-name s" i" is= -> true true true true }T
+T{ s" variable Nat implicit:[ a b ] a double instance: _ end variable" s" variable { a b : Nat } [ double a ]" made-of -> true }T
+T{ s" namespace A.B" s" namespace A.B" made-of  s" section _" s" section" made-of  s" noncomputable section s"
+   s" noncomputable section s" made-of  s" end A.B" s" end A.B" made-of  s" end _" s" end" made-of -> true true true true true }T
+T{ s" open A" s" open A" made-of  s" open[ A B.C ]" s" open A B.C" made-of  s" universe[ u v ] x" s" universe u v" made-of
+   read-to -> true true true 15 }T
+T{ s" @[ simp" s" no ] ends this list" refuses nip  s" @[ + ] def f := 1 end f" s" this is not one name" refuses
+   s" open[ ]" s" a name must stand" refuses nip  s" variable 1 end variable" s" this value is left over: only variables" refuses
+   -> true 3 true true 9 true }T
+T{ s" variable Nat explicit: x := 1 end variable" s" ':=' stands once" refuses nip  s" def f := 1 protected" s" 'f' is not closed"
+   refuses nip  s" def f := 1 open A" s" 'f' is not closed" refuses nip  s" protected" s" the text ends inside" refuses nip
+   -> true true true true }T
+
 \ ---- Comments and Lean text.
 T{ s\" \\ a line\ndef f := \\ one\n1 /- 2 /- 3 -/ end f -/ end f" s" def f := 1" gives -> true }T
 T{ s" /-- a doc -/ def f := 1 end f" s\" \n/-- a doc -/\n def f := 1" gives -> true }T
 T{ s" /-! a /- b -/ -/ def" s\" \n/-! a /- b -/ -/\n" gives read-to -> true 16 }T
 T{ s" lean[ open Nat ]lean x" s\" \n      open Nat\n" gives read-to -> true 20 }T
 T{ s" def f := lean[ a -- b ]lean 1 + end f"
-   s\" def f := (\n               a -- b\n ) + 1" gives -> true }T
+   s\" def f :=\n               a -- b\n + 1" gives -> true }T
 T{ s" def f := lean[ a ]lean end f" s\" def f :=\n               a\n" gives -> true }T
 
 \ ---- The end of a text.
@@ -102,6 +224,7 @@ create listed 40 allot   variable listed#
 T{ s" def f Nat explicit:[ b a ] Nat explicit: h Nat explicit: a mm := other end f" variables$ s" baha" is=
    -> true }T
 T{ s" def f mm := other end f" variables$ nip -> 0 }T
+T{ s" theorem t Nat explicit: a var: b b ∀ := 1 end t" variables$ s" a" is= -> true }T
 T{ s"  /- c -/ def f := 1 end f" result drop command-place s" lean[ open Nat ]lean" result drop lean-parts
    -> 13 1 }T
 : leans ( c-addr u -- n flag ) result drop lean-parts header-lean? ;
@@ -120,6 +243,16 @@ T{ s\" a\n /- \xe2\x80\xae -/" bad-place s\" lean[ \x01 ]lean" bad-place s\" \xe
 T{ s\" a\xff" bad-place s\" ab\xef\xbf\xbd\x01" bad-place s\" a\x01\xef\xbf\xbd" bad-place -> 1 2 1 }T
 
 \ ---- Refusals, each at its place.
+T{ s" def f := 1 Nat explicit: x end f" s" a variable is open that no word" refuses -> 27 true }T
+T{ s" def f := Nat explicit: x end f" s" a variable is open" refuses nip -> true }T
+T{ s" def f := 1 fun end f" s" no variable is open here" refuses  s" def f := << 1 ∀ end f" s" no variable is open" refuses
+   -> 11 true 14 true }T
+T{ s" def f := var: x fun end f" s" a value is missing: 'fun' takes 1, and 0 stand" refuses -> 16 true }T
+T{ s" def f := var: x 1 2 fun end f" s" this value is left over: one value stands behind" refuses -> 16 true }T
+T{ s" def f 1 Nat explicit: x x := 2 end f" s" this value is left over: one statement" refuses -> 6 true }T
+T{ s" def f := 3 var: x x + fun end f" s" a value is missing: '+' takes 2, and 1 stand" refuses -> 20 true }T
+T{ s" def f var:[ ] := 1 end f" s" a name must stand between" refuses  s" def f ∈: x := 1 end f" s" a value is missing"
+   refuses -> 12 true 6 true }T
 T{ s" def f 1 double + := 1 end f" s" a value is missing: '+' takes 2, and 1 stand before it"
    refuses -> 15 true }T
 T{ s" def f := double end f" s" a value is missing: 'double' takes 1, and 0 stand" refuses -> 9 true }T
@@ -134,16 +267,32 @@ T{ s" def f 1 Nat := 2 end f" s" this value is left over: one statement at most"
 T{ s" def f := end f" s" a value is missing: 'end' takes 1" refuses -> 9 true }T
 T{ s" def f := 1 end g" s" this must be 'f'" refuses -> 15 true }T
 T{ s" def f 1 end f" s" ':=' and a value are missing" refuses -> 8 true }T
-T{ s" end f" s" no command is open" refuses -> 0 true }T
+T{ s" end" s" a name must stand here" refuses nip -> true }T
 T{ s" 1 def" s" a command begins with" refuses s" x" s" a command begins" refuses
    s" $" s" a command begins" refuses s" +" s" a command begins" refuses -> 0 true 0 true 0 true 0 true }T
 T{ s" Nat explicit: x" s" a command begins with" refuses -> 0 true }T
 T{ s" explicit: x" s" a command begins with" refuses -> 0 true }T
-T{ s" def f := 1 Nat explicit: x end f" s" a variable of the declaration stands before" refuses -> 15 true }T
-T{ s" def f := 1 := end f" s" a variable" refuses nip -> true }T
-T{ s" def f := 1 @x end f" s" '@x' is no word of a LeanForth text" refuses -> 11 true }T
+T{ s" def f := 1 := end f" s" ':=' stands once" refuses nip -> true }T
+T{ s" def f := 1 #x end f" s" '#x' is no word of a LeanForth text" refuses -> 11 true }T
 T{ s" def f := x+1 end f" s" this is not one name" refuses -> 9 true }T
-T{ s" def f := x.{u} end f" s" this is not one name" refuses -> 9 true }T
+T{ s" def f := x.{u end f" s" this is not one name" refuses -> 9 true }T
+\ A name with its universes takes what the name takes; behind a tick, nothing. .NAME stands there too.
+T{ s" def f := 1 2 add_comm.{u} end f" s" def f := add_comm.{u} 1 2" gives -> true }T
+T{ s" def f := ' add_comm.{u,v} 1 $ end f" s" def f := add_comm.{u,v} 1" gives -> true }T
+T{ s" def f := ' .refl 1 $ end f" s" def f := .refl 1" gives -> true }T
+T{ s" def f := ' .1 end f" s" a name must stand here" refuses nip -> true }T
+T{ s" def f := ' x.{u}y end f" s" this is not one name" refuses nip -> true }T
+\ (a, b), (), and xs[i], before whose bracket no blank stands.
+T{ s" def f := tuple[ 1 2 3 + 4 ] end f" s" def f := ( 1 , 2 + 3 , 4 )" gives -> true }T
+T{ s" def f := tuple[ ] end f" s" def f := ( )" gives -> true }T
+T{ s" def f := tuple[ 1 end f" s" a bracket is not closed" refuses nip -> true }T
+T{ s" def f := Nat explicit: x x {_//_} end f" s" def f := { x : Nat // x }" gives
+   s" def f := var: x x {_|_} end f" s" def f := { x | x }" gives
+   s" def f := 2 ∈: x x {_|_} end f" s" def f := { x ∈ 2 | x }" gives
+   s" def f := set[ 1 2 ] end f" s" def f := { 1 , 2 }" gives -> true true true true }T
+T{ s" def f := x 1 2 + _[_] end f" s" def f := x[ 1 + 2 ]" gives -> true }T
+T{ s" def f := x 1 $ 2 _[_] end f" s" def f := ( x 1 )[ 2 ]" gives -> true }T
+T{ s" def f := 2 _[_] end f" s" a value is missing: '_[_]' takes 2, and 1 stand" refuses nip -> true }T
 T{ s" def f+g := 1 end f" s" this is not one name" refuses -> 4 true }T
 T{ s" def f := two end f" s" two opened namespaces" refuses -> 9 true }T
 T{ s" def f := import end f" s" imports stand before all else" refuses -> 9 true }T
@@ -166,7 +315,7 @@ T{ s" def f := 1 /-- x -/" s" 'f' is not closed" refuses s" def f := 1 /-! x -/"
 : goes-on ( c-addr u -- offset ) result text-refused <> abort" not refused" read-to ;
 T{ s" def f := + end f def" goes-on -> 16 }T
 T{ s" def f := 1 2 end f def" goes-on s" def f := 1 end g def" goes-on -> 18 16 }T
-T{ s" def f 1 end f def" goes-on s" end f def" goes-on -> 13 5 }T
+T{ s" def f 1 end f def" goes-on -> 13 }T
 T{ s" def f := + /- end f -/ \ end f" goes-on -> 30 }T
 T{ s\" def f := + \\ end f\nend f 1" goes-on -> 24 }T
 T{ s" def f := + lean[ end f ]lean end f 1" goes-on -> 34 }T

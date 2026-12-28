@@ -22,6 +22,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
 require ./ask.fs
+require ../lib/name-table.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
 require ../bridge/expr.fs
@@ -83,9 +84,10 @@ lf-text set-current
 \ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
-: leaf-told ( stx -- from to )
+: leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
   0 ctor-get dup original? 0= if drop max-n 0 exit then
-  dup 1 ctor-get unbox swap 3 ctor-get unbox  2dup token-met ;
+  dup 1 ctor-get unbox swap 3 ctor-get unbox ;
+: leaf-told ( stx -- from to ) leaf-place dup if 2dup token-met then ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
 : node-told ( stx -- from to )
   max-n 0 rot 2 ctor-get ['] child-told array-each ;
@@ -104,6 +106,15 @@ lf-text-private set-current
   swap 2 ctor-get 2dup array-size < if swap array-get-core else 2drop 0 box then ;
 : kind-is? ( stx c-addr u -- flag )
   {: stx a u :}  stx node? if stx 1 ctor-get a u last-part? else false then ;
+: kind-under? ( stx prefix-addr prefix-u c-addr u -- flag )   \ Term and paren
+  {: stx b v a u :}
+  stx a u kind-is? if stx 1 ctor-get 0 ctor-get b v last-part? else false then ;
+\ Tables by kind: a row ( table xt "kind" -- ), what a table has for a node's kind.
+: kind-text ( node -- c-addr u )
+  1 ctor-get dup ends-in-text? if name-last string-text else drop s" " then ;
+: has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
+: kind-value ( stx table -- x | 0 )
+  over node? if >r kind-text r> name-table-value else 2drop 0 then ;
 \ The first leaf that xt ( leaf -- flag ) accepts.
 defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 :noname ( xt leaf|0 stx -- xt leaf'|0 )
@@ -115,7 +126,48 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   {: leaf a u :}  leaf obj-tag stx-ident = if false exit then
   leaf 1 ctor-get string-text a u compare 0= ;
 : any-leaf ( leaf -- true ) drop true ;
+\ xt ( i*x leaf -- j*x ) on each leaf, in order.
+: leaves-each ( i*x xt stx -- j*x )
+  dup scalar? if 2drop exit then  dup node? 0= if swap execute exit then
+  2 ctor-get {: xt children :}
+  children array-size 0 ?do xt children i array-get-core recurse loop ;
+: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
+: ident? ( stx -- flag ) stx-ident tagged? ;
+: substring-text ( substring -- c-addr u )
+  dup 0 ctor-get string-text drop over 1 ctor-get unbox +
+  swap dup 2 ctor-get unbox swap 1 ctor-get unbox - ;
+: leaf-text ( leaf -- c-addr u )
+  dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
+\ Whether a term holds a `·` that the parentheses around it make a function of.
+: children-each ( stx xt -- )   \ xt ( child -- )
+  {: stx xt :} stx children# 0 ?do stx i child-of xt execute loop ;
+: any-child? ( stx xt -- flag )   \ xt ( child -- flag )
+  {: stx xt :}  stx children# 0 ?do
+    stx i child-of xt execute if true unloop exit then loop  false ;
+\ (Lean's isCDotBinderKind: a `·` in these makes a function there and no further out.)
+name-table: dot-holders   dot-holders these-names paren typeAscription tuple
+: holds-cdots? ( stx -- flag ) dot-holders kind-value 0<> ;
+defer cdot-in? ( stx -- flag )
+:noname ( stx -- flag )
+  dup s" cdot" kind-is? if 0 child-of node? 0= exit then   \ (else a tactic's bullet)
+  dup holds-cdots? if drop false else ['] cdot-in? any-child? then ; is cdot-in?
+\ A term in parentheses. (Levels, patterns and steps have parentheses of their own.)
+: pair? ( stx -- flag )
+  s" Term" s" paren" kind-under? ;
+\ Where it begins, -1 for one without a place. (Its `(` is a node of Lean's, not a leaf.)
+: pair-place ( stx -- offset )
+  0 child-of ['] any-leaf first-leaf dup if leaf-place drop else drop -1 then ;
+: two-children ( stx -- c0 c1 ) dup 0 child-of swap 1 child-of ;
+: pattern-pair? ( stx -- flag ) s" rcasesPat" s" paren" kind-under? ;
+\ Lean wraps each pattern of rcases twice, for a type and for bars that are not there.
+: wrapped-pattern? ( stx -- flag )
+  dup s" rcasesPatLo" kind-is? if 1 child-of children# 0= exit then
+  dup s" rcasesPatMed" kind-is? if 0 child-of children# 1 = else drop false then ;
+: pattern-within ( stx -- stx' )
+  0 child-of dup s" null" kind-is? if 0 child-of then ;
+: unwrapped-pattern ( stx -- stx' ) begin dup wrapped-pattern? while pattern-within
+  repeat ;
 : unwrapped ( stx -- stx' ) begin dup s" paren" kind-is? while 1 child-of repeat ;
 : binds-first? ( stx -- flag )
   dup s" depArrow" kind-is? if drop true exit then

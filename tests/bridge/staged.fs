@@ -53,6 +53,22 @@ T{ s" d" 3 nat-lit d-of s" d" 4 nat-lit d-of both -> cmp-different true }T
 T{ s" d" s" S" 0 proj d-of s" d" s" S" 0 proj-y d-of both -> cmp-near true }T
 T{ s" d" s" S" 0 proj d-of s" d" s" S" 1 proj-y d-of both -> cmp-different true }T
 T{ s" d" s" S" 0 proj d-of s" d" s" R" 0 proj-y d-of both -> cmp-different true }T
+\ Names that Lean makes up, with other numbers in them; one kind asked, and then a near pair.
+: made ( K N -- name ) >r s" x" nm s" _@" nm. r> nm# s" _hygCtx" nm. s" _hyg" nm. swap nm# ;
+: lam-n ( name kind -- e ) >r prop 0 bv r> expr-mk-lambda ;
+: under ( e -- cinfo ) >r s" d" r> d-of ;
+T{ 1 2 made 0 lam-n under 3 4 made 0 lam-n under both -> cmp-renumbered true }T
+T{ 1 2 made 0 lam-n under 3 4 made 1 lam-n under both -> cmp-near true }T
+T{ 1 2 made 0 lam-n under s" y" nm 0 lam-n under both -> cmp-near true }T
+T{ 1 2 made 0 lam-n let-of under 3 4 made 0 lam-n let-of under both -> cmp-renumbered true }T
+T{ 1 2 made prop A 0 bv 0 expr-mk-let under 3 4 made prop A 0 bv 0 expr-mk-let under both
+   1 2 made prop A 0 bv 0 expr-mk-let under s" y" nm prop A 0 bv 0 expr-mk-let under both
+   -> cmp-renumbered true cmp-near true }T
+\ (A pair found alike without its names, then asked with them: not one.)
+T{ staged-new 1 2 made 0 lam-n let-of under put' s" y" nm 0 lam-n let-of under put'
+   2dup staged-how -rot staged-how -> cmp-near cmp-near }T
+: two-lam ( n1 n2 -- cinfo ) >r 0 lam-n r> 0 lam-n app under ;
+T{ 1 2 made s" y" nm two-lam 3 4 made s" z" nm two-lam both -> cmp-near true }T
 \ A pair of large equal parts is walked once: 2^60 paths.
 : tower ( e n -- e' ) 0 ?do dup dup inc app loop ;
 T{ s" d" prop 0 bv lam 60 tower d-of s" d" prop 0 bv lam-y 60 tower d-of

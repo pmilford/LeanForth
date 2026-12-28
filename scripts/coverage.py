@@ -175,27 +175,41 @@ def source_key(name, cwd, root=ROOT):
     return str(relative) if relative.parts[0] == "src" else None
 
 
+def run_counts(path):
+    """[(head, count)] of one run's file, or None when the file is cut off: a Gforth stopped
+    while it wrote leaves a last line without its end, or a line whose count is missing."""
+    pairs = []
+    with open(path, encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            head, sep, count = line.rpartition(": ")
+            if not line.endswith("\n") or (sep and not count.strip().isdecimal()):
+                return None
+            pairs.append((head, int(count)) if sep else (None, 0))
+    return pairs
+
+
 def read_runs(directory, targets=None, root=ROOT):
-    """({(file, line, column): count} over src/, runs with counts, runs without); with a dict
-    TARGETS, also fills it with {make target: {block: count}} (a run without a target under "").
+    """({(file, line, column): count} over src/, runs with counts, runs without, the runs cut
+    off as "FILE (what it ran)", of which nothing is counted); with a dict TARGETS, also fills it with {make target: {block: count}} (a run without a target under "").
 
     A run's file has one line per block compiled, src/ or not (about 40,000), and
     a make test has over a thousand runs: the lines are first summed per working
     directory (and target) by their text, and only the distinct ones are parsed."""
-    sums, counted, empty = {}, 0, 0
+    sums, counted, empty, cut = {}, 0, 0, []
     for out in sorted(directory.glob("run.*")):
         if out.name.endswith(".cwd"):
             continue
         about = Path(str(out) + ".cwd").read_text(encoding="utf-8", errors="replace").splitlines()
         cwd, target = about[0], (about[1] if len(about) > 1 and targets is not None else "")
-        table, seen = sums.setdefault((cwd, target), {}), False
-        with open(out, encoding="utf-8", errors="replace") as handle:
-            for line in handle:
-                seen = True
-                head, sep, count = line.rpartition(": ")
-                if sep:
-                    table[head] = table.get(head, 0) + int(count)
-        counted, empty = counted + seen, empty + (not seen)
+        pairs = run_counts(out)
+        if pairs is None:
+            cut.append(f"{out.name} ({' '.join(about[2:]) or 'unknown'})")
+            continue
+        table = sums.setdefault((cwd, target), {})
+        for head, count in pairs:
+            if head is not None:
+                table[head] = table.get(head, 0) + count
+        counted, empty = counted + bool(pairs), empty + (not pairs)
     blocks = {}
     for (cwd, target), table in sums.items():
         mine = targets.setdefault(target, {}) if targets is not None else None
@@ -207,7 +221,7 @@ def read_runs(directory, targets=None, root=ROOT):
                 blocks[block] = blocks.get(block, 0) + count
                 if mine is not None:
                     mine[block] = mine.get(block, 0) + count
-    return blocks, counted, empty
+    return blocks, counted, empty, cut
 
 
 def per_target(blocks, targets):
@@ -607,7 +621,9 @@ def run_each(tests, gforth, wanted, root=ROOT, jobs=4, timeout=1800):
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             status = "timeout"
-        blocks, counted, empty = read_runs(own, root=root)
+        blocks, counted, empty, cut = read_runs(own, root=root)
+        if cut and status == 0:
+            status = "0, but its counts are cut off: " + ", ".join(cut)
         shutil.rmtree(own, ignore_errors=True)
         shutil.rmtree(scratch, ignore_errors=True)
         return Run(status, counted, empty, {b: c for b, c in blocks.items() if b[0] in wanted})
@@ -1081,7 +1097,7 @@ def main(argv=None):
     try:
         status = run_command(command, gforth, directory)
         targets = {} if args.per_target else None
-        blocks, counted, empty = read_runs(directory, targets)
+        blocks, counted, empty, cut = read_runs(directory, targets)
         if args.per_target:
             with open(args.per_target, "w", encoding="utf-8") as handle:
                 json.dump({"command": command, "files": per_target(blocks, targets)}, handle)
@@ -1092,6 +1108,7 @@ def main(argv=None):
           f"({counted} Gforth runs with counts, {empty} without)")
     baseline = load_baseline()
     problems = run_problems(counted, empty, None if args.update_baseline else baseline, bool(args.only))
+    problems += [f"the counts of a run are cut off, so none of them counts: {name}" for name in cut]
     if not blocks:
         print("FAILED: no counts were collected; " + "; ".join(problems))
         return 1

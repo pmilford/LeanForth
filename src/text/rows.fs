@@ -12,7 +12,8 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./read.fs
+require ./arms.fs
+require ./notation.fs
 
 text-open
 lf-text-private set-current
@@ -21,10 +22,46 @@ lf-text-private set-current
 \ ---- Commands.
 ' declaration spelled theorem
 ' declaration spelled def
-' ended spelled end
-' assigned spelled :=
+' declaration spelled lemma
+' declaration spelled abbrev
+' declaration spelled alias
+' aliases spelled alias[
+' instance-named spelled instance
+' unnamed spelled example
+' variables spelled variable
+' any-ended spelled end
+' any-assigned spelled :=
 ' doc-comment spelled /--
 ' module-comment spelled /-!
+' marked spelled protected
+' marked spelled private
+' marked spelled public
+' marked spelled noncomputable
+' marked spelled nonrec
+' marked spelled meta
+' marked spelled partial
+' marked spelled unsafe
+' attributes spelled @[
+' namespace-named spelled namespace
+' block-named spelled section
+' opened-one spelled open
+' opened-all spelled open[
+' scoped-all spelled open-scoped[
+' names-command spelled assert_not_exists
+' names-all spelled assert_not_exists[
+' option-set spelled set_option
+' attribute-given spelled attribute[
+' names-command spelled universe
+' names-all spelled universe[
+' names-command spelled include
+' names-all spelled include[
+\ Attributes that change no word's meaning; the report names any other. And what stands
+\ in the arguments of an attribute, beside attributes: to_additive[[ ( attr := simp ) ]].
+quiet simp simps ext refl symm trans congr gcongr mono norm_cast push_cast grind aesop
+quiet fun_prop continuity measurability to_additive to_dual reassoc elementwise mk_iff
+quiet inline noinline always_inline nolint inherit_doc deprecated
+s" scoped" quiet-options name-entry   quiet-option local existing
+quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+
@@ -34,25 +71,80 @@ lf-text-private set-current
 ' late-import spelled module
 ' late-import spelled prelude
 
-\ ---- Variables of a declaration.
-' binder spelled explicit:
-' binders spelled explicit:[
-\ Without a type: short for _ explicit: x.
-: no-type ( -- T ) s" _" stands-for ;
-: untyped ( "name" -- ) no-type binder ;
-: untyped-all ( "names ]" -- ) no-type binders ;
+\ ---- Variables, and the words that close them.
+' explicit spelled explicit:
+' explicit-all spelled explicit:[
+' implicit spelled implicit:
+' implicit-all spelled implicit:[
+' strict-implicit spelled strict-implicit:
+' strict-implicit-all spelled strict-implicit:[
+' instance spelled instance:
 ' untyped spelled var:
 ' untyped-all spelled var:[
+\ In a set, below something: the sign with a colon.
+' bounded spelled ∈:
+' bounded spelled ∉:
+' bounded spelled ⊆:
+' bounded spelled ⊂:
+' bounded spelled ⊇:
+' bounded spelled ⊃:
+' bounded spelled <:
+' bounded spelled ≤:
+' bounded spelled >:
+' bounded spelled ≥:
+' bounded spelled ≠:
+' arrow-closed spelled fun
+' comma-closed spelled ∀
+' exists-closed spelled ∃
+' exists-closed spelled ∃!
+' set-closed spelled {_|_}
+' subtype-closed spelled {_//_}
 
 \ ---- Values.
-: next-name ( "name" -- v ) ?open name-token 2drop here-token ;
+: next-name ( "name" -- v ) ?open next-token ?tickable here-token ;
 ' next-name spelled '
 ' itself spelled _
+' itself spelled ?_
+' itself spelled ..
+\ · a + parens is (· + a), a function.
+: function-dot ( -- v ) itself with-dot ;
+' function-dot spelled ·
 ' itself spelled Prop
-' itself spelled Type
+' itself spelled Type*
+' itself spelled Sort*
+' sort-word spelled Type
+' sort-word spelled Sort
 \ A variable's arguments, one by one.
 : argument-given ( f arg -- v ) ?open 2 ?values applied ;
 ' argument-given spelled $
+' named-argument spelled named:
+' kept-apart spelled apart
+' in-parentheses spelled parens
+' indexed spelled _[_]
+
+\ ---- Brackets.
+bracket: angle-signs ⟨ ⟩
+bracket: list-signs [ ]
+: angle-opened ( -- ) angle-signs bracket-opened ;
+: angle-closed ( v1 .. vn -- v ) angle-signs bracket-closed ;
+: list-opened ( -- ) list-signs bracket-opened ;
+bracket: set-signs { }
+: set-opened ( -- ) set-signs bracket-opened ;
+bracket: tuple-signs ( )
+: tuple-opened ( -- ) tuple-signs bracket-opened ;
+: opened-square ( -- bracket )   \ which of those that ] closes is open
+  set-signs opened-by? if set-signs exit then
+  tuple-signs opened-by? if tuple-signs else list-signs then ;
+: list-closed ( v1 .. vn -- | v )
+  step-list-ended? if exit then  arms-ended? if exit then
+  struct-ended? if exit then  pipe-ended? if exit then
+  opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
+' angle-opened spelled <<
+' angle-closed spelled >>
+' list-opened spelled [
+' list-closed spelled ]
+' set-opened spelled set[
+' tuple-opened spelled tuple[
 
 \ ---- Comments.
 ' line-skipped spelled \
@@ -63,6 +155,86 @@ lf-text-private set-current
 : lean-closer ( -- c-addr u ) s" ]lean" ;
 : lean-piece ( "text ]lean" -- | v ) lean-closer lean-text ;
 ' lean-piece spelled lean[
+:noname ( "text" -- p ) lean-begun lean-closer lean-to ; is lean-part
+:noname ( c-addr u -- flag ) lean-opener lfa-token= ; is lean-opener?
+
+\ ---- Steps. by-NAME needs no row where it is Lean's NAME, with no value or with one.
+' steps-begun spelled by
+' steps-ended spelled by-end
+' goal-begun spelled {
+' goal-ended spelled }
+' then-step spelled <;>
+' located spelled at[
+' using-name spelled using:
+' generalized spelled generalizing[
+\ ( "patterns ]" -- ): the names in them are new.
+' patterned spelled by-intro[
+' patterned spelled by-intros[
+' patterned spelled by-rintro[
+' patterned spelled by-ext[
+' patterned spelled by-funext[
+' patterned spelled by-rename-i[
+\ ( "names ]" -- ): names that are there.
+' names-given spelled by-unfold[
+' names-given spelled by-delta[
+' names-given spelled by-subst[
+' names-given spelled by-clear[
+' names-given spelled by-revert[
+\ ( v "pattern ]" -- )
+' taken-apart spelled by-rcases[
+' obtained spelled by-obtain[
+\ ( v1 .. vn -- ) with commas and no brackets
+' commas-begun spelled by-exists[
+' commas-begun spelled by-use[
+' chain-begun spelled calc[
+' struct-begun spelled struct[
+' if-begun spelled if:
+' if-ended spelled then-else
+:noname ( T e "x" -- ) s" let" let-begun ; spelled let:
+:noname ( T e "x" -- ) s" have" let-begun ; spelled have:
+:noname ( e "x" -- ) s" let" valued-let-begun ; spelled let:=
+:noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
+' let-ended spelled in
+' shown spelled show
+' fun-arms spelled fun[
+' match-arms spelled match[
+' fields-begun spelled where
+' field-begun spelled field
+' by-chain-begun spelled by-calc[
+\ Steps with steps in them, up to by-end.
+' block-begun spelled by-all-goals
+' block-begun spelled by-any-goals
+' block-begun spelled by-try
+' block-begun spelled by-repeat
+' block-begun spelled by-focus
+' block-begun spelled by-iterate
+' group-begun spelled by-group
+' case-begun spelled by-case:
+' next-begun spelled by-next
+' cases-begun spelled by-cases-with
+' cases-begun spelled by-induction-with
+' arm spelled |
+' arm-assigned spelled =>
+\ ( T e "name" -- ), ( e "name" -- ) and ( e -- )
+:noname ( T e "x" -- ) s" have" typed-step ; spelled by-have:
+:noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:
+:noname ( T e "x" -- ) s" let" typed-step ; spelled by-let:
+:noname ( T e "x" -- ) s" letI" typed-step ; spelled by-letI:
+:noname ( T e "x" -- ) s" replace" typed-step ; spelled by-replace:
+:noname ( e "x" -- ) s" have" valued-step ; spelled by-have:=
+:noname ( e "x" -- ) s" let" valued-step ; spelled by-let:=
+:noname ( e "x" -- ) s" replace" valued-step ; spelled by-replace:=
+' this-had spelled by-have
+' by-cases-named spelled by-cases:
+' fact spelled by-fact
+\ Items of a list.
+' leftward spelled <-
+' erased spelled -'
+' all-hypotheses spelled '*
+' named-hole spelled ?:
+:noname ( "text ]lean" -- ) lean-begun lean-closer lean-to lean-step ;
+spelled by-lean[
+: step-opener ( -- c-addr u ) s" by-lean[" ;
 
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.
@@ -72,6 +244,18 @@ name-table: sign-rows
 25 0 25 sign-row →
 25 0 25 sign-row ->
 75 0 75 sign-row ▸
+
+\ ---- Notations whose kind has another name than their pattern, or whose word has.
+pattern-row ¬ ¬_ term¬_
+pattern-row if_then_else_ if_then_else_ termIfThenElse
+pattern-row _on_ _on_ term_On_
+pattern-row ↑_ ↑_ coeNotation
+pattern-row ⇑_ ⇑_ coeFunNotation
+pattern-row ↥_ ↥_ coeSortNotation
+name-table: binding-signs
+s" →" binding-signs name-entry   s" ->" binding-signs name-entry
+s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry
+:noname ( c-addr u -- flag ) binding-signs name-table-find 0<> ; is binding-sign?
 lf-text set-current
 : sign-row? ( c-addr u -- level left right true | false )
   sign-rows name-table-find dup 0= if exit then
@@ -81,7 +265,11 @@ lf-text-private set-current
 \ ---- Where reading goes on after a refusal: at the words that begin a command.
 name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
-opener theorem   opener def   opener /--   opener /-!
+opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
+opener namespace  opener section  opener open  opener open[  opener variable
+opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener @[  opener /--  opener /-!
+opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )
   2dup lean-opener lfa-token= if 2drop between? exit then
   openers name-table-find 0<> ; is command-begins?
@@ -89,6 +277,9 @@ opener theorem   opener def   opener /--   opener /-!
   2dup s" \" lfa-token= if 2drop line-skipped true exit then
   2dup s" /-" lfa-token= if 2drop comment-skipped true exit then
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
+
+\ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
+' ascribed spelled :
 
 text-close
 base !   \ the BASE this file was loaded with

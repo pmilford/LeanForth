@@ -14,14 +14,15 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
         "otherBinders": {"$ref": "#/$defs/group"},
         "otherProof": {"$ref": "#/$defs/group"},
         "different": {"$ref": "#/$defs/group"},
         "onlyHere": {"$ref": "#/$defs/group"},
-        "onlyInLean": {"$ref": "#/$defs/group"}
+        "onlyInLean": {"$ref": "#/$defs/group"},
+        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"}
       }
     }
   },
@@ -133,6 +134,7 @@
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},
+        "changesMeaning": {"type": "array", "description": "only for a .lf file, in the order of the text: each word that can change what the words after it mean", "items": {"type": "object", "required": ["at", "word"], "additionalProperties": false, "properties": {"at": {"type": "string", "description": "LINE:COLUMN, as in Lean's messages"}, "word": {"type": "string", "description": "the word, or attribute NAME"}}}},
         "refused": {"type": "integer", "minimum": 0},
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
@@ -248,6 +250,32 @@
             }
           }
         }
+      }
+    },
+    {
+      "type": "object",
+      "description": "with -o: what became of the LeanForth text of the file",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "written"],
+        "oneOf": [{"required": ["commands", "inWords", "inPart", "inLean", "comments"]}, {"required": ["reason"]}],
+        "properties": {
+          "file": {"type": "string", "description": "the LeanForth text's name"},
+          "written": {"type": "boolean"},
+          "commands": {"type": "integer", "minimum": 0},
+          "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
+          "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
+          "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
+          "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
+          "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the commands in words differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},
+          "cutAtExit": {"const": true, "description": "only when it is so: the Lean file ends at #exit, and what is behind it is not in the text"},
+          "reason": {"type": "string", "description": "why there is no text"}
+        }
+      }
       }
     }
   ]

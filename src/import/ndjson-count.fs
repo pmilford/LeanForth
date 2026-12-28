@@ -86,7 +86,6 @@ manifest: counted-manifest
 
 : bytes-of ( n -- addr ) 2* cells count-tally tally-bytes + ;
 : count-of ( n -- addr ) cells count-tally tally-counts + ;
-: max! ( n addr -- ) tuck @ max swap ! ;
 : line-bytes ( record -- n ) record-export @ export-bytes @ ;
 \ Every record is one line: count it and its bytes in its category.
 : tally-category ( bytes n -- ) dup >r bytes-of 0 swap d+! 1 r> count-of +! ;

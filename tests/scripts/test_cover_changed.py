@@ -263,6 +263,40 @@ class Selection(unittest.TestCase):
         self.assertIn("(1 of 11 unit test files that load it)", out)
 
 
+class CutOff(unittest.TestCase):
+    """A run whose Gforth was stopped while it wrote its counts: named, failed, not counted."""
+    def runs(self, *texts):
+        with tempfile.TemporaryDirectory() as folder:
+            for number, text in enumerate(texts):
+                Path(folder, f"run.{number}").write_text(text, encoding="utf-8")
+                Path(folder, f"run.{number}.cwd").write_text(f"{ROOT}\nt\ntests/a{number}.fs\n", encoding="utf-8")
+            return tool.read_runs(Path(folder))
+
+    def test_a_cut_file_is_named_and_nothing_of_it_counts(self):
+        line = f"{ROOT}/src/lib/bounds.fs:20:3: "
+        block = ("src/lib/bounds.fs", 20, 3)
+        whole = "\n" + line + "2 \n"
+        self.assertEqual(self.runs(whole, ""), ({block: 2}, 1, 1, []))
+        for cut in (whole + line, whole + line + "\n", whole + line + "1", whole + line[:-8], whole + line + "x\n"):
+            with self.subTest(cut=cut[len(whole):]):
+                self.assertEqual(self.runs(whole, cut), ({block: 2}, 1, 0, ["run.1 (tests/a1.fs)"]))
+
+    def test_a_test_with_a_cut_run_fails(self):
+        real = tool.parallel_runs.patient_run
+
+        def stopped(command, env=None, **_):
+            Path(env["LF_COVERAGE_DIR"], "run.1").write_text("src/lib/bounds.fs:20:3: ", encoding="utf-8")
+            Path(env["LF_COVERAGE_DIR"], "run.1.cwd").write_text(f"{ROOT}\n\n{command[1]}\n", encoding="utf-8")
+            return subprocess.CompletedProcess(command, 0)
+        tool.parallel_runs.patient_run = stopped
+        try:
+            code, lines = tool.cover("src/lib/bounds.fs", ["tests/lib/bounds.fs"], "gforth")
+        finally:
+            tool.parallel_runs.patient_run = real
+        self.assertNotEqual(code, 0)
+        self.assertIn("FAILED (exit 0, but its counts are cut off: run.1 (tests/lib/bounds.fs))", "\n".join(lines))
+
+
 class Rules(unittest.TestCase):
     def test_module_folders(self):
         self.assertEqual(tool.module_folders("src/front/tactics/case.fs"), ("tests/front", "tests/front/tactics/case/"))

@@ -1,0 +1,72 @@
+\ Unit tests of src/text/arm-words.fs: definitions by cases, fun and match with alternatives,
+\ `where` and its fields, from Lean's trees written as text (trees.fs), as words.
+include ./trees.fs
+
+: b+ ( c-addr u -- ) buffer+ ;
+\ A definition t : B whose value, suffix and all, is this text.
+: valued ( value-addr value-u c-addr u -- flag )
+  2>r  0 buffer# !
+  s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] " b+
+  b+ s"  null[ ] ] ]" b+  buffer buffer# @ written if 2dup 2r> is= dup 0= if >r type cr r> else nip nip then
+  else 2drop 2r> 2drop false then ;
+: valueless ( value-addr value-u -- flag )
+  0 buffer# !
+  s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] " b+
+  b+ s"  null[ ] ] ]" b+  buffer buffer# @ wordless ;
+' takes-double is takes-of
+
+\ ---- By cases. A name of a pattern hides none of the library's: it has a tick then.
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ num[ '0 ] ', two ] '| null[ two ', hole[ '_ ] ] ] '=> two ] matchAlt[ '| null[ null[ y ] ] '=> two ] ] ] suffix[ ] null[ ] ] ]"
+   s\" def t\n  B\n  | 0 ' two | ' two _ => ' two\n  | y => ' two\nend t" valued -> true }T
+\ Steps begin in the line of the =>, and end below the bar.
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] ] ] ] suffix[ ] null[ ] ] ]"
+   s\" def t\n  B\n  | x => by\n    by-a\n    by-b\n  by-end\nend t" valued -> true }T
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ y ] null[ ] ] ]" valueless
+   s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ ] null[ whereDecls[ y ] ] ] ]" valueless -> true true }T
+
+\ ---- fun[ and match[: one alternative can stay in the line, two never do.
+T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]" s" fun[ | x => x ]" term -> true }T
+T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] matchAlt[ '| null[ null[ y ] ] '=> y ] ] ] ]"
+   s\" fun[\n    | x => x\n    | y => y\n  ]" term -> true }T
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] ] '=> x ] ] ] ]"
+   s" match[ x y | x y => x ]" term -> true }T
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ h ': ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
+   s" lean[ match h : x with | x => x ]lean" term
+   s" match[ 'match null[ g ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
+   s" lean[ match g x with | x => x ]lean" term -> true true }T
+
+\ ---- where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] null[ ] structInstField[ structInstLVal[ two null[ ] ] null[ null[ two ] null[ typeSpec[ ': A ] ] structInstFieldDef[ ':= null[ ] two ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x := y\n  field two var: two A := two\nend t" valued -> true }T
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x\n    | x => x\nend t" valued -> true }T
+T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
+\ Without words: an abbreviated field, a private one, one of a field, one more where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
+
+\ ---- if:, let:, have:, show and struct[ (term-words.fs).
+T{ s" termDepIfThenElse[ 'if binderIdent[ one ] ': p 'then one 'else x ]" s" p if: one one x then-else" term -> true }T
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ typeSpec[ ': A ] ] ': x ] ] '; one ]" s" A x let: one one in" term
+   s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ': x ] ] '; one ]" s" x have:= one one in" term
+   s" let[ 'let letConfig[ null[ ] ] letDecl[ letPatDecl[ anonymousCtor[ '⟨ null[ x ', y ] '⟩ ] null[ ] null[ ] ': z ] ] '; y ]" s" z let:= << x y >> y in" term
+   s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x have:= _ y in" term -> true true true true }T
+\ The name `_` is not none; one with variables, and one with a setting, have no words.
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let _ : x ; y ]lean" term
+   s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ f ] null[ a ] null[ ] ': x ] ] '; y ]" s" lean[ let f a : x ; y ]lean" term
+   s" let[ 'let letConfig[ k ] letDecl[ letIdDecl[ letId[ f ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let k f : x ; y ]lean" term -> true true true }T
+T{ s" pipeProj[ x '|>. f null[ ] null[ ] ]" s" x |>.f" term  s" pipeProj[ x '|>. f null[ ] null[ y app[ one null[ x ] ] ] ]" s" x |>.f[ y x one ]" term
+   s" pipeProj[ x '|>. f null[ '.{ ] null[ ] ]" s" lean[ x |>. f .{ ]lean" term -> true true true }T
+T{ s" show[ 'show A fromTerm[ 'from x ] ]" s" x A show" term
+   s" show[ 'show A byTactic'[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ]" s" by by-rfl by-end A show" term
+   s" show[ 'show A k[ x ] ]" s" lean[ show A x ]lean" term -> true true true }T
+T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] x ] ] ] ', structInstField[ structInstLVal[ b null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
+   s" struct[ s t field a := x field b ]" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a_name_of_forty_characters_and_not_fewer ] ] ] ', structInstField[ structInstLVal[ a_name_of_forty_characters_and_not_fewer null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
+   s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n  ]" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" lean[ { .. } ]lean" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
+order-
+.( tests/text/arm-words.fs: all tests passed) cr bye

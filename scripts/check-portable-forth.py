@@ -63,6 +63,10 @@ BYTE_MODULES = {
     "src/lib/message.fs": "the line feeds of a text are counted",
     "src/lib/shell-word.fs": "a text is quoted for the shell a byte at a time",
     "src/lib/process.fs": "the machine code of the system's calls (x86-64, Linux)",
+    "src/text/notation.fs": "a pattern's operands are the characters _ of a kind's name",
+    "src/text/piece.fs": "the - of a step's name is Lean's _, changed in place in the text made",
+    "src/text/write.fs": "the last character of the text made: a blank, a line feed",
+    "src/cli/text-out.fs": "the slashes of a file's name, folder by folder",
     "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
     "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
@@ -175,7 +179,8 @@ COMPILE_ONLY = {
 }
 
 
-NAMING = {"[undefined]", "[defined]"}   # the next word is named, not used
+# The next word is named, not used. (has-words of src/text/tree.fs takes the name of a kind.)
+NAMING = {"[undefined]", "[defined]", "has-words"}
 # Words that take the next word as a character or a name, so that it never
 # starts a comment or a string: [char] \ is the character \, not a comment.
 PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
@@ -422,6 +427,7 @@ STRIP_CASES = {
     "[char] \\ c@ \\ a comment": ["[char]", "_", "c@"],
     "char ( c@ ( a comment ) postpone \\ cell":
         ["char", "_", "c@", "postpone", "_", "cell"],
+    "forms ' a has-words case \\ c@": ["forms", "'", "a", "has-words", "case"],
     ': a ( -- ) ." c@" ; \\ c@': [":", "a", ";"],
     ": a char ( c@ ) [ char \\ ] ' \\ c@": [":", "a", "char", "[", "char", "_", "]", "'"],
 }

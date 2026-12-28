@@ -144,9 +144,21 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
 # its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
 # own entry, src/load/elab.fs. Status 0 to 6 as check's, and 7 (--compare).
-if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
+# convert FILE.lean -o FILE.lf (slice T1b; docs/user/LF_TEXT.md) is elab, and the file
+# written as LeanForth text; with an option of the older convert (docs/user/CONVERT.md),
+# whose answers need the syntax data and a library, it is that one, below.
+lf_route=
+case ${1:-} in
+  run | elab) lf_route=$1 ;;
+  convert)
+    lf_route=elab
+    for lf_arg in "$@"; do
+      case $lf_arg in --syntax | --env | --snapshot | --elab-data | --decl) lf_route= ;; esac
+    done ;;
+esac
+if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  if [ "$1" = elab ]; then lf_entry_word=elab-run; fi
+  case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
   shift
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do
@@ -165,7 +177,7 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
     LEAN_PATH=$lf_path${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH
   fi
   LEANFORTH_LAUNCHER=$root/bin/leanforth; export LEANFORTH_LAUNCHER   # elab --all --separate starts it
-  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_command.fs" \
+  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in

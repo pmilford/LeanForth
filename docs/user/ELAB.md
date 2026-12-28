@@ -84,6 +84,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   last one with the counts and the status (`--times` adds one more). It is there also when the run stops early, whatever
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
+- `-o FILE.lf`: the [LeanForth text](LF_TEXT.md#from-lean-to-leanforth) of the Lean file is written there (a name that ends in `.lf` means a text, any other a module file; both can be asked for in one run). For the texts of a list: [`convert --all LIST -o FOLDER`](LF_TEXT.md#from-lean-to-leanforth). A file that is
+  there and that you wrote or changed is kept, status 4; `--write-over` writes over it.
 - `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
 
 ## The final run
@@ -612,6 +614,11 @@ bound variables or in the hints: they mean the same, but a later file may use th
 not compared, as in Lean's own `==`. A place that Lean stores as a number is compared: with
 `termination_by` it notes where each recursive call stands, so when text before such a function was changed, its
 `_unary.eq_def` counts as `same statement, other proof`. The first five names are given of each group but the equal.
+`equal but for numbers in names that Lean makes up` is there only when some constant is so. Lean names the variable of `fun _`, and those of a
+macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of the command and `K` counts the macros opened so far, a pair of
+parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
+the line says `all Lean's, but for numbers in names that Lean makes up`); for a Lean file they do not (status 7), since the same text must give the same numbers.
+The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the

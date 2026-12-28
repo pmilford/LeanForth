@@ -23,11 +23,15 @@
 \   compare-data ( cinfos md -- flag )  the same beside a module's data
 \   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
 \   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
-\   none of the name) or cmp-lean (the file has none), 0 .. #cmp-1; apart for unsafe and
+\   none of the name), cmp-lean (the file has none) or cmp-renumbered (equal but for the
+\   numbers in names that Lean made up, level.fs's like-name?), 0 .. #cmp-1; apart for
+\   unsafe and
 \   partial constants (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
+\   compared# ( how -- n )  all that compare so, the unsafe and partial too
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
+\   compared-alike? ( -- flag )  every one is cmp-equal or cmp-renumbered
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -60,7 +64,8 @@ require ./module-parts.fs
 bridge-open
 lf-bridge set-current
 0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
-3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean   6 constant #cmp
+3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
+6 constant cmp-renumbered   7 constant #cmp
 5 constant names-most
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
@@ -94,7 +99,7 @@ lf-bridge-private set-current
 
 \ ---- Two constants of one name.
 : same-e? ( e1 e2 -- flag ) cp cp-same @ same-by? ;
-: exactly? ( -- flag ) cp cp-same @ ['] expr-equal = ;
+: exactly? ( -- flag ) cp cp-same @ ['] expr-eqv <> ;
 : same-nat? ( x1 x2 -- flag )
   2dup ['] nat-shaped? 2each and if nat-eq 0<> else 2drop false then ;
 : equal-name? ( x1 x2 -- flag )
@@ -189,6 +194,7 @@ lf-bridge-private set-current
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
 : how ( c1 c2 -- how )
   2dup ['] expr-equal same? if 2drop cmp-equal exit then
+  2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup ['] expr-eqv same? if 2drop cmp-near exit then
   other-proof? if cmp-proof else cmp-different then ;
 \ (One of the two unsafe or partial, the other not: counted with those that are neither.)
@@ -220,8 +226,10 @@ lf-bridge set-current
   cl-again  over swap mp-file {: mod md :}  md 0= if drop false exit then
   md compare-data  mod md outers-like? and ;
 : compared ( how loose? -- n names ) tally cell-pair@ ;
-: compared-same? ( -- flag )
-  true #cmp 1 ?do i false compared drop 0= and  i true compared drop 0= and loop ;
+: compared# ( how -- n ) dup false compared drop swap true compared drop + ;
+: compared-same? ( -- flag ) 0 #cmp 1 ?do i compared# + loop 0= ;
+: compared-alike? ( -- flag )
+  0 #cmp 1 ?do i cmp-renumbered <> if i compared# + then loop 0= ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

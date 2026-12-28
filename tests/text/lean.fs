@@ -23,14 +23,14 @@ wordlist dup order+ set-current   \ the test's own names first
 variable meanings'   \ what resolveGlobalName gives, a List
 variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
+: token-of ( stx k -- from to )   \ its k-th child's place
+  swap 2 ctor-get swap array-get-core 0 ctor-get dup 1 ctor-get unbox swap 3 ctor-get unbox ;
+include ./same-leaf.fs
 get-current lean-code set-current
 : Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
 : Lean.stringToMessageData ( s -- data ) ;
 : Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
-: Lean.MessageLog.toArray ( log -- array ) counted ;
-: Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
-  {: s file normalize end :} s file s counted end 0 4 0 ctor-n ;
 : String.toName ( s -- name ) dup string-text dotted swap dec ;
 : Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
   dec dec dec drop dec  meanings' @ counted ;
@@ -39,11 +39,12 @@ get-current lean-code set-current
   list-first swap dec  dup if counted option-some else drop 0 box then ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
 : Lean.privateToUserName ( name -- name ) ;
+: Lean.Syntax.getPos? ( stx canonical -- option ) drop dup 0 token-of drop swap dec box option-some ;
+: Lean.Syntax.getTailPos? ( stx canonical -- option )
+  drop dup dup 2 ctor-get array-size 1- token-of nip swap dec box option-some ;
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
 set-current
 bridge-bind
-: constant! ( x c-addr u -- )
-  info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
 mk-empty-array s" Lean.MessageLog.empty" constant!
 \ What the interpreter's exports ask: no `sorry`, every name but `lost` a constant of an
 \ object type, whose value is in `descriptors`, pairs (name, value).
@@ -121,6 +122,34 @@ T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" 
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
 :noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
 T{ signs-once leaked-by -> 0 }T
+
+\ ---- How another notation binds: its own level, and each operand's in order.
+slabs-ready
+kinds' @ descriptors @
+: unary ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: space ( -- descr ) s" ppSpace" name 0 ctor-1 ;
+: other-part ( -- descr ) s" ident" name 8 ctor-1 ;   \ another parser
+: leading ( level p -- descr ) >r >r s" k" name r> box r> 3 ctor-3 ;
+: asked-levels ( c-addr u -- levels.. n level true | false )
+  context [: levels-of dup if >r >r levels# 0 ?do i level-at loop levels# r> r> then ;] asking ;
+1000 symbol 0 cat symbol both both leading s" term‖_‖" known
+75 space 76 cat unary both leading s" N.term-_" known
+1022 1024 symbol infix-descr s" term_⁻¹" known
+1000 0 box leading s" termℵ" known   999 symbol leading s" ω" known
+9 other-part 3 cat both leading s" term◇_" known   9 3 cat other-part both leading s" term□_" known
+symbol s" term△" known   0 box s" term▽" known   0 box s" term_lost_x" known
+5 5 symbol 6 cat both infix-descr s" term_×_" known
+T{ s" ‖_‖" asked-levels  s" -_" asked-levels  s" ⁻¹" asked-levels -> 0 1 1000 true 76 1 75 true 1024 1 1022 true }T
+T{ s" ℵ" asked-levels s" ω" asked-levels -> 0 1000 true 0 999 true }T
+\ None: a part that Lean reads otherwise, first or second; no notation at all; no such kind.
+T{ s" ◇_" asked-levels s" □_" asked-levels s" △" asked-levels s" ▽" asked-levels s" none" asked-levels
+   -> false false false false false }T
+\ One that Lean cannot evaluate. The whole name of the kind, too, and `_×_` only so.
+T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
+T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
+:noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
+T{ levels-once leaked-by -> 0 }T
+descriptors ! kinds' !
 \ `asking` gives back what was asked before, after a THROW too.
 : throws ( n -- ) throw ;
 : asks-inside ( -- code flag ) 1 0 ['] throws ['] asking catch >r 2drop drop r> ak ak-context @ context = ;
@@ -269,7 +298,7 @@ variable plain   \ how often it was given a text that is not made here
 : r-new ( stx offset log -- r ) swap state-at swap 0 ctor-2 0 ctor-2 ;
 : said-bad ( log ictx offset -- log' )
   swap [: s" BAD" mk-string swap error-at ;] placing array-push ;
-: eoi ( -- stx ) no-info s" eoi" mk-string 2 ctor-2 ;
+: eoi ( -- stx ) 0 node dup 1 s" eoi" name ctor-set ;
 : blank? ( c -- flag ) bl 1+ < ;
 : word-end ( c-addr u from -- to )
   {: a u at :} at begin dup u < while a over + c@ blank? 0= while 1+ repeat then ;
@@ -280,8 +309,10 @@ variable plain   \ how often it was given a text that is not made here
     a over + c@ blank? if 1+ else
       a u 2 pick word-end {: from to :} a u from to word-tree to then
   repeat drop node ;
+: doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
+  -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
 : tree-of ( c-addr u -- stx )
-  2dup words-tree -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup words-tree 3dup doc-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -300,7 +331,7 @@ T{ hook-info info-xt @ ' parser' hook-info info-xt !  text-hook  hook-info info-
 : r-says ( r k -- c-addr u ) swap tl tl swap array-get-core msg-says ;
 : r-errors ( r -- n ) tl tl array-size ;
 : r-first ( r -- column ) tl tl 0 array-get-core msg-column ;
-: eoi? ( r -- flag ) hd dup ctor-num-objs 2 = if 1 ctor-get string-text s" eoi" str= else drop false then ;
+: eoi? ( r -- flag ) hd s" eoi" kind-is? ;
 : outcome ( r -- eoi? errors at ) dup eoi? swap dup r-errors swap r-at ;
 \ Another ending goes to Lean's parser as it stands.
 T{ 0 plain ! s" d.lean" s" abc" 0 command dup hd 0 child span rot r-at plain @ -> 0 3 3 1 }T
@@ -310,6 +341,11 @@ T{ s" d.lf" s" def f := 1 end f def g := 2 end g" 16 command dup outcome 3 roll 
 \ The end of the text, with and without blanks behind the last command.
 T{ s" d.lf" s" def f := 1 end f" 16 command outcome -> true 0 16 }T
 T{ s" d.lf" s" def f := 1 end f  " 16 command outcome s" d.lf" s" " 0 command outcome -> true 0 18 true 0 0 }T
+\ What can change what later words mean is kept with its line and column (this file has one line).
+: act-kept ( k -- c-addr u ) tx tx-acts @ swap array-get-core string-text ;
+T{ s" d.lf" s" @[ macro[[ a ]] simp ext x ] def f := 1 end f open A" 0 command drop  tx tx-acts @ array-size
+   0 act-kept s" 1:3 attribute macro" str=  1 act-kept s" 1:25 attribute x" str= -> 2 true true }T
+T{ s" d.lf" s" open A def g := 2 end g" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:0 open" str= -> 1 true }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T
@@ -409,6 +445,109 @@ T{ text-full ' ?text-full catch nip panic-code = -> true }T
 : command-once ( -- )
   s" d.lf" s" def f := BAD end f 1 def g mm := lean[ a ]lean end g" 0 next-command dec ;
 T{ another-run ' command-once leaked-by 8 < -> true }T
+\ ---- -o: the LeanForth text of a Lean file (src/cli/text-out.fs), command by command. The
+\ parser's double for the file itself: a command ends with the word . or -/, and blanks and comments
+\ of a line are passed over; EXIT and BAD are as above, a command DIFFERS is of another kind
+\ here than in its text. (What compares the trees is Lean's own, compiled.)
+: blanks-end ( c-addr u from -- to )
+  {: a u at :} at begin dup u < while a over + c@ blank? while 1+ repeat then ;
+: passed-over ( c-addr u from -- to )
+  {: a u at :} at begin a u rot blanks-end  a u 2 pick /string s" --" string-prefix? while
+    a u 2 pick /string text-line-end drop + repeat ;
+: ends-command? ( c-addr u -- flag ) 2dup s" ." str= -rot s" -/" str= or ;
+: words-from ( c-addr u from -- stx to )   \ the tree to the first . and the byte behind it
+  {: a u at :} 0 at begin   \ stx.. n from
+    a u rot blanks-end  a u 2 pick word-end {: from to :}  a u from to word-tree to
+    a from + to from - ends-command? until  {: end :} node end ;
+: file-parser ( ictx mps log -- r )
+  {: ictx mps log :}  ictx input-string string-text  mps 0 ctor-get unbox {: a u from :}
+  a u from passed-over {: at :}  at u = if eoi u log r-new exit then
+  a u at /string s" BAD" string-prefix? if ictx dup log swap at said-bad to log drop then
+  a u at words-from {: tree to :}
+  a u at /string tree doc-noted
+  a u at /string s" EXIT" string-prefix? if tree 1 s" exit" name ctor-set then
+  a u at /string s" DIFFERS" string-prefix? if tree 1 s" other" name ctor-set then  tree to log r-new ;
+: either-parser ( ictx context mps log -- r )
+  3 pick tx tx-input @ = 0= if parser' exit then
+  {: i c m l :} i m l file-parser  i dec c dec m dec ;
+' either-parser is lean-parse
+s" out.lf" el el-out 2!  writing-begun
+: lean-command ( text-addr text-u offset -- r )
+  >r s" d.lean" 2swap ictx-new context counted r> state-at mk-empty-array hook-info info-xt @ execute ;
+\ A Lean file read to its end from the byte at (what is before it is its header), or to an error.
+: file-read ( text-addr text-u at -- )
+  another-run  wt wt-why held-go  wt /written erase  text-new
+  begin 2 pick 2 pick 2 pick lean-command nip dup eoi? over hd s" exit" kind-is? or over r-errors or 0=
+  while dup r-at swap dec repeat dec 2drop ;
+: written= ( text-addr text-u at c-addr u -- flag )
+  2>r file-read text-made 2r> str= dup 0= if text-made type cr then ;
+: tallies ( -- worded lean ended? ) wt wt-worded @ wt wt-lean @ wt wt-ended @ ;
+: why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
+T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
+T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
+\ The header, which Lean read itself, stays; a file of blanks has a text too.
+T{ s\" -- h\nx a ." 6 s\" -- h\nx \nlean[ a . ]lean" written= -> true }T
+T{ s\" \n" 0 s\" \n" written= tallies -> true 0 0 true }T
+\ In words, when they come back: a comment on the module; else in Lean, and what was tried is gone.
+T{ s" /-! x -/ a ." 0 s\" /-! x -/ \nlean[ a . ]lean" written= -> true }T
+\ Words begin their line; the Lean text that takes their place keeps the blanks before it.
+T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" written= -> true }T
+\ What a command counts as: the reader has read it back, with a Lean text in it or without.
+: counts-as ( c-addr u -- worded? mixed? )
+  0 command-read drop  s" a" tree-of dup worded-count swap dec
+  dup wt wt-worded = swap wt wt-mixed = ;
+T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
+T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
+\ The column counts characters, and a Lean text of several lines begins there.
+T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" written= -> true }T
+\ #exit ends the text, with a word on it.
+T{ s" a . EXIT . foo" 0 file-read text-made s\" lean[ a . ]lean \n\\ The Lean file ends here, by #exit" string-prefix?
+   tallies wt wt-cut @ -> true 0 1 true true }T
+\ What was read back: another tree, a message, an answer that ends the reading, text left over.
+: as-read ( stx offset log -- flag ) {: stx offset log :} stx  stx counted offset log r-new  as-read? ;
+: silence ( -- log ) mk-empty-array ;   : message ( -- log ) silence 0 box array-push ;
+sum-again T{ sum-tree 9 silence as-read  sum-tree 9 message as-read -> true false }T
+sum-again T{ sum-tree 0 silence as-read  eoi 9 silence as-read -> false false }T
+\ (A word of the text that Lean's tree has nowhere, though the trees agree.)
+T{ s" namespace A" 0 command-read drop command-text nip   0 9 atom 10 11 ident 2 node 11 silence as-read
+   0 9 atom 1 node 11 silence as-read -> 11 true false }T
+\ No text: an error of Lean's, a character that shows nothing, a tree that comes back otherwise.
+: no-text ( text-addr text-u at c-addr u -- ended? flag ) 2>r file-read wt wt-ended @ 2r> why= ;
+T{ s" a ." 0 file-read wt wt-cut @ -> 0 }T
+T{ s\" a .\n BAD ." 0 s" at 1:3: Lean's parser reports an error behind this place" no-text -> false true }T
+T{ s\" a \x07 ." 0 s" at 1:2: a character that does not show, turns the text or is no UTF-8" no-text -> false true }T
+T{ s"  DIFFERS a ." 0 s" at 1:1: the command does not come back as it was" no-text tallies -> false true 0 0 false }T
+T{ s" a ]lean b ." 0 s" at 1:0: the command does not come back as it was" no-text -> false true }T
+\ Nothing is kept of what was read back: a file of three commands leaves what an empty one does.
+: file-once ( -- ) s" a . /-! x -/ b ." 0 file-read ;   : empty-once ( -- ) s"  " 0 file-read ;
+T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
+\ What is told, for a file alone and for the process that keeps a list; read again. (Caught
+\ with a word that Gforth 0.7.3 lacks.)
+[defined] >string-execute [if]
+: said-text ( -- c-addr u ) ['] j-text-out >string-execute ;
+: heard ( c-addr u -- )   \ as cli/elab-all.fs reads a process's last line
+  10 al al-json json-init drop  al al-json json-parse drop  c" text" 0 al al-json json-find drop
+  wt wt-why held-go  wt /written erase  al al-json said-read ;
+: numbers ( -- put worded lean comments ) wt wt-put @ wt wt-worded @ wt wt-lean @ wt wt-comments @ ;
+s" a . b ." 0 file-read
+T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
+T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0 in words, 0 in words with a part in Lean, 2 whole in Lean between lean[ and ]lean; and 2 comments on the module\n" str= -> true }T
+s" BAD ." 0 file-read
+T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this place" why= -> false 0 0 0 true }T
+T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T
+\ Read in what a process said: a field that is no number, one that is not there.
+T{ s\" {\"text\":{\"inWords\":\"a\",\"inLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
+another-run  wt wt-why held-go
+T{ ' .text-end >string-execute s\" no LeanForth text was written: the file was not read to its end\n" str= -> true }T
+[then]
+\ The last line of a process: no other line, whatever a file's code prints, is taken for it.
+T{ s\" x\ny\n{\"text\":1}\n" told-cut s\" {\"text\":1}" str= -rot s\" x\ny" str= -> true true }T
+T{ s\" {\"text\":1}\nz\n" told-cut nip rot rot s\" {\"text\":1}\nz\n" str= -> 0 true }T
+T{ s\" {\"text\":1}\n" told-cut nip nip nip s" " told-cut nip nip nip -> 10 0 }T
+\ A list's texts by the files' names.
+: lf-of ( c-addr u -- c-addr' u' ) s" out" lf-below string-text ;
+T{ s" A/B.lean" lf-of s" out/A/B.lf" str= s" ./B.c.lean" lf-of s" out/B.c.lf" str= -> true true }T
+T{ s" a.lean" lean-file? s" a.lf" lean-file? s" lean" lean-file? -> true false false }T
 \ The hook is set once: a second time it would call itself.
 T{ ' text-hook catch 0<> hook-info info-xt @ ' parse-any = -> true true }T
 .( tests/text/lean.fs: all tests passed) cr bye
