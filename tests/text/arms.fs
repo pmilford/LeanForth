@@ -187,7 +187,11 @@ T{ s" structure C a deriving[ a ] end C" s" structure C : a deriving a" reads
 T{ s" inductive C constructor h1 constructor b a explicit: x x h1 end C" s" inductive C~ | h1~ | b ( x : a ) : h1 x" reads -> true }T
 T{ s" inductive C extends[ a ] end C" s" only a structure or a class" refused-with -> 12 true }T
 T{ s" inductive C a field x a end C" s" an inductive type has constructors" refused-with -> 14 true }T
-T{ s" structure C a constructor x a end C" s" a constructor stands in an inductive type" refused-with -> 14 true }T
+\ In a structure it names what makes one, before the fields.
+T{ s" structure C a explicit: k where constructor m field b a end C" s" structure C ( k : a ) where~ m ::~ b : a" reads
+   s" structure C where /-- d -/ constructor m field b a end C" s" structure C where~ /-- d -/~  ~ m ::~ b : a" reads -> true true }T
+T{ s" def f := constructor x a end f" s" a constructor stands in an inductive type or a structure" refused-with -> 9 true }T
+T{ s" structure C where constructor 1 field b a end C" s" a name must stand here" refused-with -> 30 true }T
 T{ s" inductive C constructor a b c end C" s" this value is left over: one statement" refused-with -> 26 true }T
 T{ s" def C := a deriving[ a ] b end C" s" this value is left over: only 'end'" refused-with -> 25 true }T
 T{ s" def C := a deriving[ a ] := end C" s" ':=' stands once" refused-with -> 25 true }T

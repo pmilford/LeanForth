@@ -129,12 +129,15 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   {: style :}  values list-head  style comma-signs = if commas+ else rules+ then
   newest-forgotten  style using-of ?dup if list-using else >r ?no-values r> then
   step+ ;
-: pairs ( v1 .. vn n -- p )   \ relation and proof, each two a line
-  lines-new swap 2/ 0 ?do
-    -rot  0 closed whole rot alone part+  s" :=" stands-for part+  swap alone part+
-    as-line +part loop ;
+\ Relation and proof, each two a line; before them, if their number is odd, the value that
+\ the chain begins with.
+: pairs ( v1 .. vn n -- p )
+  {: n :}  lines-new  n 2/ 0 ?do
+    -rot  0 closed whole rot alone part+
+    s" :=" stands-for part+  swap alone part+  as-line +part loop
+  n 1 and if swap alone wrapped as-line +part then ;
 : ?pairs ( n -- n )
-  dup 0= over 1 and or s" a chain has a relation and its proof for each step" ?refuse ;
+  dup 2 < s" a chain has a relation and its proof for each step" ?refuse ;
 : chain-ended ( v1 .. vn -- p )
   values ?pairs pairs  newest op-head @ swap part+ newest-forgotten ;
 : list-style? ( style -- flag )

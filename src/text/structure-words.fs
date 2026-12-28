@@ -1,7 +1,6 @@
 \ Structures and classes of a Lean file in the words of structure.fs (docs/user/
 \ LF_TEXT.md, "Structures"). Untrusted, as words.fs, whose forms these are. Fields in
-\ parentheses or brackets and a constructor with a name have no words yet:
-\ such a command is Lean text.
+\ parentheses or brackets have no words yet: such a command is Lean text.
 \
 \ State: the record of words.fs.
 
@@ -42,9 +41,14 @@ lf-text-private set-current
 : where-word-out ( null -- )   \ `where`, where Lean has it
   dup leaves# 0= if drop exit then
   dup 0 s" where" atom-child? 0= ?words  0 line-for  ['] fields-begun say ;
+: own-constructor-out ( null -- )   \ NAME ::, without variables
+  dup leaves# 0= if drop exit then  0 child-of
+  dup s" structCtor" kind-is? 0= ?words  dup 2 child-of children# ?words
+  dup 2 line-for  dup 0 child-of field-modifiers-out
+  ['] constructor-begun say  1 child-text ?one-name word-out ;
 : record-fields-out ( null -- )   \ where and the fields
   dup children# 0= if drop exit then
-  dup 1 child-of leaves# ?words  dup where-word-out
+  dup where-word-out  dup 1 child-of own-constructor-out
   2 child-of 0 child-of ['] simple-field-out children-each ;
 : derived-name-out ( derivingClass -- )
   dup 0 child-of leaves# ?words  1 child-of known-name-out ;

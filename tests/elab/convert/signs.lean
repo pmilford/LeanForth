@@ -63,6 +63,18 @@ theorem had (n : Nat) (h : n = 1) : n = 1 := by
     this.symm
   exact this
 
+structure Marked.{u, v} (α : Type u) (β : Type v) : Type max u v where
+  -- the way to make one
+  mark ::
+  one : α
+  two : β
+def types.{u, v} : List (Type (max (u + 1) (v + 1))) := [Type u × Type v]
+def second : Type 1 := Type
+theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by
+  calc a
+    _ = b := h
+    _ = c := k
+
 -- still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
 macro "done_by " t:term : tactic => `(tactic| exact $t)
 mutual

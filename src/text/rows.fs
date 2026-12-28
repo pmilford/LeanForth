@@ -278,7 +278,7 @@ bracket: tuple-signs ( )
 ' block-begun spelled by-with-unfolding-all
 ' block-begun spelled by-fail-if-success
 ' block-begun spelled by-iterate
-' group-begun spelled by-group
+' group-begun spelled by-parens
 ' match-begun spelled by-match-with
 ' first-begun spelled by-first
 ' conv-begun spelled by-conv
@@ -324,7 +324,7 @@ bracket: tuple-signs ( )
 ' depth-patterned spelled by-ext[
 ' cleared-except spelled by-clear-except[
 ' setting-given spelled setting:
-' discharger-begun spelled disch[
+' discharger-begun spelled disch[   ' discharger-begun spelled discharger[
 ' sufficed spelled by-suffices:
 ' tfae-step spelled by-tfae-have:
 ' chosen spelled by-choose[

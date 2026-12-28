@@ -122,7 +122,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | --- | --- | --- |
 | a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
-| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant |
+| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
@@ -217,12 +217,13 @@ end t2
 | `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
 | `1 by-ext: x`, `1 by-ext[ x y ]` | the number says how deep: Lean's `ext x : 1` |
 | `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
-| `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps |
+| `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps, and `discharger[ ]` is the same with Lean's longer word |
 | `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
 | `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |
+| `by-parens` | with steps up to `by-end`: Lean's `( ... )` around steps |
 | `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-repeat'` `by-focus` `by-fail-if-success` `by-with-reducible` `by-with-unfolding-all` | with steps up to `by-end` |
 | `by-next x =>`, `by-case: NAME x =>` | steps for the next goal, or the one of that name, with names for what it brings; up to `by-end` |
-| `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before |
+| `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before. It can begin with a value alone: `calc[ a  _ b = h  _ c = k ]` |
 | `by-lean[ ... ]lean` | steps in Lean's own text |
 
 Some of these together:
@@ -352,10 +353,10 @@ end Even
 | `extends[ P Q ]` | `( T -- )` or `( -- )` | behind the variables and the type: it has the fields of P and Q too |
 | `where` | `( T -- )` or `( -- )` | the fields follow; one without fields may leave it out |
 | `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it; `@[ simp ]`, `protected` and `private` can stand there too |
+| `constructor NAME` | | behind `where`, before the fields: the name of what makes one, Lean's `NAME ::` |
 
 The fields behind it can name a field, which takes nothing there: `f 0 $`. Those of P and Q are for the reader names that it does not know, and take nothing either; if the
-library has a function of that name, write `' NAME`. A named constructor (`mk' ::`) and fields in parentheses or brackets have no words yet:
-such a structure stands in `lean[ ]lean`.
+library has a function of that name, write `' NAME`. Fields in parentheses or brackets have no words yet: such a structure stands in `lean[ ]lean`.
 
 ### Inductive types
 

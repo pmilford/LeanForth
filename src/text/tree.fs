@@ -153,8 +153,8 @@ defer cdot-in? ( stx -- flag )
   dup s" cdot" kind-is? if 0 child-of node? 0= exit then   \ (else a tactic's bullet)
   dup holds-cdots? if drop false else ['] cdot-in? any-child? then ; is cdot-in?
 \ A term in parentheses. (Levels, patterns and steps have parentheses of their own.)
-: pair? ( stx -- flag )
-  s" Term" s" paren" kind-under? ;
+: pair? ( stx -- flag )   \ of a term, or of a universe
+  dup s" Term" s" paren" kind-under? swap s" Level" s" paren" kind-under? or ;
 \ Where it begins, -1 for one without a place. (Its `(` is a node of Lean's, not a leaf.)
 : pair-place ( stx -- offset )
   0 child-of ['] any-leaf first-leaf dup if leaf-place drop else drop -1 then ;

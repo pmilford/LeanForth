@@ -232,9 +232,19 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
   2dup variable? if 2drop false exit then
   2dup takes-of takes-unknown <> if 2drop false else sign-name? 0= then ;
-: universe-given? ( | u -- | u flag ) values if dup universe-name? else false then ;
+\ And what is made of them: 2, u v max, u 1 +.
+name-table: universe-signs
+s" max" universe-signs name-entry   s" +" universe-signs name-entry
+s" (" universe-signs name-entry   s" )" universe-signs name-entry
+: universe-leaf? ( p -- flag )
+  dup piece-text {: a u :}  a u universe-signs name-table-find  a u decimal-digits? or
+  if drop true else universe-name? then ;
+: universe? ( p -- flag )   \ all its parts are such
+  dup first-part ?dup 0= if universe-leaf? exit then
+  nip begin dup while dup recurse 0= if drop false exit then next-part repeat drop true ;
+: universe-given? ( | u -- | u flag ) values if dup universe? else false then ;
 : sort-word ( | u -- v )
   ?open universe-given? 0= if here-token exit then
-  level-lead closed whole here-token part+ swap part+ ;
+  level-lead closed whole here-token part+  swap level-lead nothing placed part+ ;
 text-close
 base !   \ the BASE this file was loaded with

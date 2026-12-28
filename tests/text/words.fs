@@ -32,7 +32,7 @@ T{ s" term‖_‖[ '‖ null[ x ] '‖ ]" s" lean[ ‖ x ‖ ]lean" term  s" ter
    -> true true }T
 T{ s" num[ '12 ]" s" 12" term  s" num[ '0x1 ]" s" lean[ 0x1 ]lean" term  s" hole[ '_ ]" s" _" term
    s" type[ 'Type null[ ] ]" s" Type" term  s" type[ 'Type null[ u ] ]" s" u Type" term
-   s" sort[ 'Sort null[ num[ '1 ] ] ]" s" lean[ Sort 1 ]lean" term  s" termType*[ 'Type* ]" s" Type*" term
+   s" sort[ 'Sort null[ num[ '1 ] ] ]" s" 1 Sort" term  s" termType*[ 'Type* ]" s" Type*" term
    -> true true true true true true true }T
 T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymousCtor[ '⟨ null[ ] '⟩ ]" s" << >>" term
    s" term[_][ '[ null[ x ', y ', z ] '] ]" s" [ x y z ]" term
@@ -45,9 +45,14 @@ T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
 T{ s" explicitUniv[ one '~.{ '~u #c '~} ]" s\" lean[\n           one.{u\n--c\n}\n  ]lean" term -> true }T
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
+T{ s" type[ 'Type null[ max[ 'max null[ u addLit[ u '+ num[ '1 ] ] ] ] ] ]" s" u u 1 + max Type" term
+   s" type[ 'Type null[ paren[ '( addLit[ u '+ num[ '1 ] ] ') ] ] ]" s" u 1 + parens Type" term
+   s" type[ 'Type null[ max[ 'max null[ u u u ] ] ] ]" s" lean[ Type max u u u ]lean" term
+   s" type[ 'Type null[ imax[ 'imax null[ u u ] ] ] ]" s" lean[ imax u u ]lean Type" term -> true true true true }T
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
-   s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
+   s" term__[_][ x '[ y '] ]" s" x y _[_]" term  s" term__[_][ x null[ ] '[ y '] ]" s" x y _[_]" term
+   -> true true true true true }T
 T{ s" term{_}[ '{ null[ x ] '} ]" s" set[ x ]" term -> true }T
 T{ s" term_⟮_,,⟯[ x '⟮ null[ x ', y ] '⟯ ]" s" x ⟮ x y ⟯" term -> true }T
 T{ s" vecNotation[ '![ null[ x ', y ] '] ]" s" ![ x y ]" term
@@ -278,8 +283,9 @@ T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" 
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
 T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip
-   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" 2dup alike pairs-missing nip  s" k[ Level.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
+   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" 2dup alike pairs-missing nip  s" k[ Other.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
    -> false 0 true 0 false 0 }T
+T{ s" k[ Level.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike pairs-missing nip -> false 1 }T
 : missed-at ( c-addr1 u1 c-addr2 u2 -- n1 .. nk k )
   2>r tree-of tree1 ! 2r> tree-of tree1 @ swap same-tree? drop pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
 T{ s" k[ x Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
@@ -288,7 +294,7 @@ T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicL
 \ All pairs of a tree, wherever they stand.
 : pairs-told ( c-addr u -- n1 .. nk k )
   compared-none tree-of pairs-all  pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
-T{ s" k[ x j[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ] ]" pairs-told  s" k[ x Level.paren[ '( x ') ] ]" pairs-told -> 3 5 2 0 }T
+T{ s" k[ x j[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ] ]" pairs-told  s" k[ x Other.paren[ '( x ') ] ]" pairs-told -> 3 5 2 0 }T
 \ A pair whose signs are missing is no place to remember.
 T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true 0 }T
 \ What means the same is said: the arrow, `;` for a new line, a pattern's parentheses.

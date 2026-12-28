@@ -1963,10 +1963,10 @@ reason = "a constructor's name is taken for a variable behind it"
 [[fault]]
 id = "constructor-anywhere"
 file = "src/text/arms.fs"
-old = '''inductive? 0= s" a constructor'''
+old = '''record? 0= s" a constructor'''
 new = '''false s" a constructor'''
 test = "$GFORTH tests/text/arms.fs"
-reason = "a structure takes constructors"
+reason = "a definition takes a constructor"
 
 [[fault]]
 id = "behind-deriving"
@@ -2354,3 +2354,59 @@ old = '''dup 1 child-of untyped-part  3 child-of 0 child-of type-in-brackets ;''
 new = '''1 child-of untyped-part ;'''
 test = "$GFORTH tests/text/sign-words.fs"
 reason = "fun ⟨y, (z : T)⟩ loses the type of z"
+
+[[fault]]
+id = "chain-first-lost"
+file = "src/text/steps.fs"
+old = '''n 1 and if swap alone wrapped as-line +part then ;'''
+new = '''n 1 and if nip then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a chain loses the value that it begins with"
+
+[[fault]]
+id = "universe-any-value"
+file = "src/text/open.fs"
+old = '''dup recurse 0= if drop false exit then next-part'''
+new = '''next-part'''
+test = "$GFORTH tests/text/read.fs"
+reason = "x + 1 before Type is taken for its universe, though x is a variable"
+
+[[fault]]
+id = "universe-pair-lost"
+file = "src/text/open.fs"
+old = '''swap level-lead nothing placed part+ ;'''
+new = '''swap part+ ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "Type u + 1 is written for Type (u + 1), which Lean reads as a sum"
+
+[[fault]]
+id = "words-chain-short"
+file = "src/text/step-words.fs"
+old = '''over 1 child-of children# or 0= ?words'''
+new = '''over 1 child-of children# or drop'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a calc of one value is written as a chain, which the reader refuses"
+
+[[fault]]
+id = "constructor-with-variables"
+file = "src/text/structure-words.fs"
+old = '''dup 2 child-of children# ?words'''
+new = '''dup 2 child-of children# drop'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the variables of a structure's constructor are lost"
+
+[[fault]]
+id = "notation-dots-apart"
+file = "src/text/notation.fs"
+old = '''2dup s" .." lfa-token= if true exit then'''
+new = '''2dup s" .." lfa-token= drop'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a .. b with a blank is a applied to left out arguments"
+
+[[fault]]
+id = "discharger-shortened"
+file = "src/text/blocks.fs"
+old = '''the-token 1- here-place token ;'''
+new = '''s" disch" here-place token ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "discharger[ writes Lean's other word, another tree"

@@ -18,7 +18,7 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 : takes-double ( c-addr u -- n ) {: a u :}
   a u s" Nat" is= a u s" rfl'" is= or if 0 exit then
   a u s" double" is= a u s" «odd name»" is= or if 1 exit then
-  a u s" add_comm" is= if 2 exit then
+  a u s" add_comm" is= a u s" max" is= or if 2 exit then
   a u s" two" is= if takes-two exit then  takes-unknown ;
 ' takes-double is takes-of
 : sign-double ( c-addr u -- level left right true | false ) {: a u :}
@@ -40,6 +40,7 @@ lf-text-private order+
   a u s" ℤ_[_]" is= if s" ℤ_[" sign+ 0 level+ s" ]" sign+ 1024 true exit then
   a u s" ⨆" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" ∫in_∂_" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+ 60 true exit then
+  a u s" ∫in_.._" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" .." sign+ 0 level+ s" ," sign+ 60 level+ 60 true exit then
   a u s" ∮in_" is= if s" ∮" sign+ slot+ s" inC(" sign+ 0 level+ s" ," sign+ 0 level+ s" )," sign+ 60 level+ 60 true exit then
   a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
   a u s" term|___|" is= if s\" |\x02" sign+ 0 level+ s\" \x02|" sign+ 1024 true exit then
@@ -93,6 +94,11 @@ T{ s" x x + x double add_comm" s" add_comm ( x + x ) ( double x )" valued -> tru
 T{ s" ' double" s" double" valued s" ' double x $" s" double x" valued -> true true }T
 T{ s" x.symm" s" x.symm" valued s" rfl'" s" rfl'" valued s" stranger" s" stranger" valued
    -> true true true }T
+\ A universe is a name of nothing else, a number, or max and + 1 of such.
+T{ s" u v max Type" s" Type max u v" valued  s" u 1 + Type" s" Type ( u + 1 )" valued
+   s" u v max parens Type" s" Type ( max u v )" valued  s" u 1 + v max Sort" s" Sort max ( u + 1 ) v" valued
+   s" x 1 + Type =" s" x + 1 = Type" valued  s" u x max Type =" s" max u x = Type" valued
+   -> true true true true true true }T
 T{ s" x double $(_)" s" $( double x )" valued  s" x $(_) 1 +" s" $( x ) + 1" valued -> true true }T
 T{ s" x.{u} .g" s" x.{u}.g" valued -> true }T
 T{ s" x 1 $ 2 named: n $ .g" s" x 1 ( n := 2 ).g" valued  s" x 1 $ .g" s" ( x 1 ).g" valued -> true true }T
@@ -171,6 +177,7 @@ T{ s" x [X]" s" x[X]" valued  s" x double [X]" s" ( double x )[X]" valued -> tru
 T{ s" var: i i double ⨆" s" ⨆ i , double i" valued  s" Nat explicit: i i ⨆" s" ⨆ i : Nat , i" valued
    s" 3 ∈: i i ⨆" s" ⨆ i ∈ 3 , i" valued  s" var: i var: j i j + ⨆ ⨆" s" ⨆ i , ⨆ j , i + j" valued
    s" var: << a b >> a ⨆" s" ⨆ ⟨ a , b ⟩ , a" valued -> true true true true true }T
+T{ s" x 3 var: i i ∫in_.._" s" ∫ i in x.. 3 , i" valued -> true }T
 T{ s" x 3 var: i i ∫in_∂_" s" ∫ i in x , i ∂ 3" valued  s" x x + 3 = 1 2 + 4 <: i i i = ∫in_∂_" s" ∫ i < 4 in x + x = 3 , ( i = i ) ∂ ( 1 + 2 )" valued
    s" x var: i i ⨆ + double" s" double ( x + ( ⨆ i , i ) )" valued  s" 1 2 var: i i ∮in_" s" ∮ i inC( 1 , 2 ), i" valued -> true true true true }T
 T{ s" ∅ var: i i ‖_‖ ⨆ =" s" ∅ = ⨆ i , ‖ i‖" valued -> true }T
@@ -240,7 +247,7 @@ T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" v
 T{ s" _ Type" s" Type _" valued -> true }T
 T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
 T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
-   s" x 1 Type $ $" s" x ( 1 Type )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
+   s" x 1 Type $" s" x ( Type 1 )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
 
 \ ---- What stands before a declaration, and the other commands.
 : made-of ( c-addr u c-addr2 u2 -- flag ) gives command-name nip 0= and ;

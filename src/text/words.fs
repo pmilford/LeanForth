@@ -331,8 +331,9 @@ term-forms ' choice-out has-words choice
     dup 0 child-of inner-out  2 child-of ['] inner-out items-each else drop then
   ['] list-closed closing-say ;
 term-forms ' tuple-out has-words tuple
+\ x[i], and μ[X] of Mathlib, which has one more child before its bracket.
 : indexed-out ( stx -- )
-  dup 0 child-of operand-out  2 child-of operand-out  ['] indexed sign-say ;
+  dup 0 child-of operand-out  dup children# 2 - child-of operand-out  ['] indexed sign-say ;
 term-forms ' indexed-out has-words term__[_]
 : adjoined-out ( stx -- )   \ K⟮x, y⟯
   dup 0 child-of operand-out  ['] adjoined-begun say
@@ -350,9 +351,17 @@ term-forms ' ascribed-out has-words typeAscription
 : field-out ( stx -- )
   dup 0 child-of field-base  s" ." word-out  2 child-of stx-text out+ ;
 term-forms ' field-out has-words proj
+\ In a universe: max u v, of two, and u + 1.
+: largest-out ( stx -- )
+  1 child-of dup children# 2 <> ?words  two-children swap operand-out operand-out
+  s" max" word-out ;
+term-forms ' largest-out has-words max
+: raised-out ( stx -- )
+  dup 0 child-of operand-out  2 child-of itself-out  s" +" word-out ;
+term-forms ' raised-out has-words addLit
 : sort-out ( stx -- )
   dup 1 child-of dup children# if
-    dup children# 1 > ?words  0 child-of stx-text ?one-name word-out
+    dup children# 1 > ?words  0 child-of operand-out
   else drop then
   0 child-of leaf-text word-out ;
 : all-explicit-out ( stx -- ) stx-text 2dup all-explicit? 0= ?words word-out ;

@@ -158,8 +158,9 @@ rule-forms ' grind-rule has-words grindParam
 \ (+contextual is written as it stands.)
 : valued-setting-out ( part -- )   \ (maxSteps := 100)
   dup 3 child-of above-out  ['] setting-given say  1 child-of leading-text word-out ;
-: discharger-out ( part -- )   \ (disch := simp)
-  ['] discharger-begun say  3 child-of block-out  ['] list-closed say ;
+: discharger-out ( part -- )   \ (disch := simp), (discharger := simp)
+  dup 1 child-of leaf-text s" disch" lfa-token= if s" disch[" else s" discharger[" then
+  word-out  3 child-of block-out  ['] list-closed say ;
 : setting-out ( part -- )
   dup setting-part? 0= if drop exit then
   dup s" valConfigItem" kind-is? if valued-setting-out exit then
@@ -387,10 +388,12 @@ step-forms ' by-cases-out has-words tacticBy_cases_:_
 step-forms ' by-cases!-out has-words byCases!
 : chain-line ( relation proof n -- )
   2 pick swap line-for  swap term-out  term-out ;
-: first-line ( calcFirstStep n -- )
-  >r two-children  dup children# 0= ?words 1 child-of  r> chain-line ;
+: first-line ( calcFirstStep n -- )   \ a relation and its proof, or a value alone
+  {: n :}  two-children  dup children# if 1 child-of n chain-line exit then
+  drop dup n line-for term-out ;
 : next-line ( calcStep -- ) dup 0 child-of swap 2 child-of indent chain-line ;
-: chain-lines ( calcSteps -- )
+: chain-lines ( calcSteps -- )   \ a value alone is no chain
+  dup 0 child-of 1 child-of children# over 1 child-of children# or 0= ?words
   indent >r  dup 0 child-of r@ 2 + first-line
   1 child-of ['] next-line children-each  r> fresh-line  ['] list-closed say ;
 : chain-out ( stx -- ) ['] chain-begun say  1 child-of chain-lines ;

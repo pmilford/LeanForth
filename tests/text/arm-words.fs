@@ -95,7 +95,11 @@ T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] op
 T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ x ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ctor[ null[ ] '| declModifiers[ null[ ] x ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ x A ] ] ] ] null[ ] ] ]" wordless -> true }T
-\ No words: a named parent, := for where, a constructor, ( x : A ), an attribute, others.
+\ A constructor's name; none with variables of its own.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ structCtor[ declModifiers[ null[ ] null[ ] ] one null[  ] ':: ] ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  constructor one\n  field y B\nend t" becomes
+   s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ structCtor[ declModifiers[ null[ ] null[ ] ] one null[ x ] ':: ] ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true true }T
+\ No words: a named parent, := for where, ( x : A ), an attribute, others.
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ x ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ extends[ 'extends null[ structParent[ null[ x ] A ] ] null[ ] ] ] null[ ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ':= null[ ] structFields[ null[ ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T

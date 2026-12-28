@@ -147,6 +147,37 @@ theorem had
   this by-exact
 end had
 
+structure Marked.{u, v}
+  u Type explicit: α
+  v Type explicit: β
+  u v max Type
+where
+  \ the way to make one
+  constructor mark
+  field one α
+  field two β
+end Marked
+def types.{u, v}
+  u 1 + v 1 + max parens Type List
+:= [ u Type v Type × ]
+end types
+def second
+  1 Type
+:= Type
+end second
+theorem chain
+  Nat explicit:[ a b c ]
+  a b = explicit: h
+  b c = explicit: k
+  a c =
+:= by
+  by-calc[
+    a
+    _ b = h
+    _ c = k
+  ]
+end chain
+
 \ still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
 lean[ macro "done_by " t:term : tactic => `(tactic| exact $t) ]lean
 lean[
@@ -155,4 +186,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 9b57c11d726b2dcd982ad1217d99a2be9d76812b5d8699c2051f57b07b90c639
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ad0bd9f813e4c9026799143bedffd8b4161ed37a70b973ff1eb29c6bceb70f4d

@@ -112,7 +112,7 @@ T{ s" { by-simp } { by-simp by-rfl }" s" ~ ·~  simp~ ·~  simp~  rfl" steps -> 
 T{ s" by-try by-simp by-end by-rfl" s" ~ try~  simp~ rfl" steps -> true }T
 T{ s" 2 by-iterate by-simp by-end" s" ~ iterate 2~  simp" steps -> true }T
 T{ s" by-split <;> by-simp <;> h by-exact" s" ~ split <;> simp <;> exact h" steps -> true }T
-T{ s" by-split <;> by-group by-simp by-rfl by-end by-rfl"
+T{ s" by-split <;> by-parens by-simp by-rfl by-end by-rfl"
    s" ~ split <;> (~  simp~  rfl )~ rfl" steps -> true }T
 T{ s" by-case: a h1 => h1 by-exact by-end" s" ~ case a h1 =>~  exact h1" steps -> true }T
 T{ s" by-next h1 _ => h1 by-exact by-end" s" ~ next h1 _ =>~  exact h1" steps -> true }T
@@ -178,7 +178,8 @@ T{ s" h by-rcases[ << a ]" s" a name must stand here" refused-with -> 18 true }T
 T{ s" | a =>" s" no alternatives are open here" refused-with -> 0 true }T
 T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
-T{ s" by-calc[ a a = ]" s" a chain has a relation and its proof" refused-with -> 15 true }T
+T{ s" by-calc[ a _ c = ' k ]" s" ~ calc~  a~  _ = c := k" steps -> true }T
+T{ s" by-calc[ a ]" s" a chain has a relation and its proof" refused-with -> 11 true }T
 T{ s" by-calc[ ]" s" a chain has a relation and its proof" refused-with -> 9 true }T
 T{ s" by-fact h1 a end h1" s" ':=' and a value are missing before 'end'" refused-with -> 13 true }T
 T{ s" by-fact h1 a a := a end h1" s" this value is left over: one statement" refused-with -> 11 true }T
@@ -231,6 +232,7 @@ T{ s" n by-lift" s" a value is missing: 'by-lift' takes 2" refused-with -> 2 tru
 T{ s" a n x by-lift" s" this value is left over: what is lifted" refused-with -> 0 true }T
 T{ s" 1 2 by-ext: x" s" this value is left over: one number" refused-with -> 0 true }T
 T{ s" 100 setting: maxSteps" s" a setting stands in the list of a step" refused-with -> 4 true }T
+T{ s" by-simp[ discharger[ by-rfl ] a ]" s" ~ simp ( discharger :=~  rfl ) [ a ]" steps -> true }T
 T{ s" disch[ by-rfl ]" s" a setting stands in the list of a step" refused-with -> 0 true }T
 T{ s" by-simp[ disch[ by-rfl by-end ]" s" what is open here is not closed by this word" refused-with -> 23 true }T
 T{ s" h by-rcases[ ( a | b ]" s" ')' stands behind these patterns" refused-with -> 21 true }T

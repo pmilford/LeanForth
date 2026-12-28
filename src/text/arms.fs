@@ -144,8 +144,12 @@ bracket: struct-signs { }
   constructors-ahead? if
     ?header statement-taken in-body rd rd-phase !
     0 closed whole fields-signs arms-opened then ;
+: constructor-named ( "name" -- )   \ NAME :: of a structure, before its fields
+  ?field-done ?fields-open
+  name-token 2drop here-token wrapped  s" ::" stands-for part+ line+ ;
 : constructor-begun ( | T "name" -- )   \ constructor
-  inductive? 0= s" a constructor stands in an inductive type" ?refuse
+  record? 0= s" a constructor stands in an inductive type or a structure" ?refuse
+  inductive? 0= if constructor-named exit then
   ?constructors-begin ?field-done ?fields-open  s" |" stands-for wrapped headed-open ;
 : fields-open? ( -- flag )
   record? rd rd-phase @ in-body = and constructors-ahead? or ;

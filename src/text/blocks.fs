@@ -10,7 +10,7 @@
 \   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
 \   cleared-except ( "names ]" -- )   by-clear-except[ x y ]: clear * - x y
 \   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
-\   discharger-begun ( -- )       disch[ steps ], there too, up to its ]
+\   discharger-begun ( -- )       disch[ steps ], there too, up to its ]; or discharger[
 \
 \ Example (rows.fs has the spellings):
 \   s" def f a := by by-first | by-rfl | by-simp by-end end f" 0 command-read drop
@@ -82,8 +82,10 @@ bracket: discharger-signs disch[ ]
 : ?in-list ( -- )
   ?open in-rules? 0= s" a setting stands in the list of a step, by-simp[ ... ]" ?refuse ;
 : setting-given ( v "name" -- ) ?in-list named-argument head-longer ;
+: word-without-bracket ( -- p )   \ disch of disch[
+  the-token 1- here-place token ;
 : discharger-begun ( -- )
-  ?in-list  s" (" stands-for wrapped s" disch" stands-for part+ s" :=" stands-for part+
+  ?in-list  s" (" stands-for wrapped  word-without-bracket part+  s" :=" stands-for part+
   0 discharger-signs block-opened ;
 :noname ( -- flag )
   discharger-signs newest-is? 0= if false exit then

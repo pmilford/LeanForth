@@ -67,7 +67,9 @@ lf-text-private set-current
 \ an argument of x. more?: something stands before it. (But n ! has one: n! is a name.)
 : ends-name? ( c-addr u -- flag )
   dup if lean-char drop tactic-char? else nip then ;
+\ (And f .. with a blank is f with its arguments left out: ∫ x in a..b, f x.)
 : untight ( c-addr u -- c-addr' u' flag )   \ true: no blank may stand before it
+  2dup s" .." lfa-token= if true exit then
   over c@ tight = dup if >r 1 /string r> then ;
 \ | of |x|: no blank stands behind it either, before what p begins with.
 : tight-behind ( p c-addr u -- p c-addr u' )

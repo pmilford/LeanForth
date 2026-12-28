@@ -85,7 +85,7 @@ T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro nul
    s"   {~    by-intro: one~    one by-exact~  }~  ' one by-exact" steps -> true }T
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-all-goals by-rfl by-end" steps -> true }T
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeqBracketed[ '{ null[ x ] '} ] ] ]" s"   by-lean[ all_goals { x } ]lean" steps -> true }T
-T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-group by-rfl by-end" steps -> true }T
+T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-parens by-rfl by-end" steps -> true }T
 T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
    s"   by-case: a one => one by-exact by-end~  ' one by-exact" steps -> true }T
@@ -152,6 +152,8 @@ T{ s" by[ 'by_cases ]" s"   by-by-cases" steps  s" tacticBy_cases_:_[ 'by_cases 
 T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]"
    s"   by-calc[~    a b = h~    _ c = k~  ]" steps -> true }T
 T{ s" exact[ 'exact calc[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ ] ] ] ]" s"   calc[~    a b = h~  ]~  by-exact" steps -> true }T
+T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ a null[ ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]"
+   s"   by-calc[~    a~    _ c = k~  ]" steps -> true }T
 T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ a null[ ] ] null[ ] ] ]" s"   by-lean[ calc a ]lean" steps -> true }T
 T{ s" exact[ 'exact syntheticHole[ '? ~left ] ] 'nl exact[ 'exact syntheticHole[ '? '~_ ] ]" s"   ?: left by-exact~  ?_ by-exact" steps -> true }T
 
@@ -237,7 +239,8 @@ T{ s" byContra![ 'by_contra! optConfig[ null[ configItem[ posConfigItem[ '+ ~k ]
 T{ s" generalize[ 'generalize null[ generalizeArg[ null[ e ': ] x '= k ] ] null[ location[ 'at locationHyp[ null[ h ] ] ] ] ]" s"   x k = equation: e by-generalize at[ h ]" steps
    s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   x k = by-generalize" steps
    s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ', generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   by-lean[ generalize x = k , x = k ]lean" steps -> true true true }T
-T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'disch ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp-only[ disch[ by-rfl ] ' x ]" steps -> true }T
+T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'disch ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp-only[ disch[ by-rfl ] ' x ]" steps
+   s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'discharger ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp[ discharger[ by-rfl ] ' x ]" steps -> true true }T
 \ ---- Variables with a value; its own theorem takes none for them.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderDefault[ ':= y ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A y default: x\n  B\n:= t y $\nend t" becomes -> true }T
