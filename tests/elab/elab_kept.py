@@ -49,6 +49,8 @@ HALF = "theorem fine (a b : Nat) : a + b = b + a := Nat.add_comm a b\ntheorem wr
 NONE = ("Wrong.lean", "Exits.lean", "Half.lean")   # no line for a declaration in a plain run
 SURE = "theorem sure (a b c : Nat) : a + b + c = a + (b + c) := Nat.add_assoc a b c\n"
 
+TEXT = "import A1\n\ntheorem worded\n  Nat explicit:[ a b ]   a b +  b a +  =\n:=  a b Nat.add_comm\nend worded\n"   # (LeanForth text)
+
 
 class Kept(elab_final.Tree):
     """The folder of elab_final.py's tests, with a file of kept proofs."""
@@ -307,10 +309,11 @@ def files_of(tree, *arguments):
 
 
 def lists(expect, tree, schemas):
-    names = [f"{name}.lean" for name in LISTED] + ["Last.lean", "Wrong.lean", "Sorry.lean", "Exits.lean"]
+    names = [f"{name}.lean" for name in LISTED] + ["Last.lean", "Text.lf", "Wrong.lean", "Sorry.lean", "Exits.lean"]
     for name, text in LISTED.items():
         tree.compiled(name, text)
     tree.write("Last.lean", LAST)
+    tree.write("Text.lf", TEXT)
     for file in ("Wrong.lean", "Sorry.lean", "Exits.lean"):
         tree.write(file, elab_final.VERDICTS[file][0])
     tree.write("LIST", "\n".join(names) + "\n")

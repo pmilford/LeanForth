@@ -254,6 +254,9 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 | a proof kept with `sorry` below it | never kept; NOT PROVED | not tried |
 | a file whose code writes the store while it runs | no effect on this run or list | not tried |
 | a module file with its old size and write time put back | hashed in every run; way 3: the change time differs, hashed again | not tried |
+| a wrong proof that only a constructor of another type of a mutual block names (`G1`, `G2`) | `rejected`, as in the full check (K5, amendment 10) | **accepted in slice 2**; repaired, tests/elab/elab_kept.py `modules` |
+| the same with an axiom, for two proofs of one theorem in a final run (`H1`) | status 2 (slice 1's question) | **status 0 in slice 1**; repaired, tests/elab/elab_final.py `lists` |
+| a file that is no store, a pipe, or a store that others can write, in the store's place | status 4 and untouched; the last: not believed | repaired in slice 3, elab_kept.py `store` |
 
 ## Amendments of slice 2, as built (2026-12-27; for the review of the exact change)
 

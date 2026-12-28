@@ -162,6 +162,9 @@ T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put dro
 : taken-place ( -- c-addr u ) scratch s" /a" s+ ;
 T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
    taken-place unfinished-name string-text file-status nip 0= -> true true false }T
+\ (A folder that comes there only after the question what is in the place: the same.)
+T{ XY-rows keys-known all-out  taken-place me put-mine ok?  st-free
+   taken-place unfinished-name string-text file-status nip 0= -> false false }T
 \ No memory: for a section that is read, for one that is written.
 gone XY-rows write 2drop whole
 \ No descriptor stays open after a reading, whatever the file is.
@@ -182,6 +185,9 @@ T{ 31 holding  gone place? -> false true }T
 : other-file ( -- c-addr u ) s" theorem mine : True := trivial    -- and more, so that 32 bytes are there" ;
 T{ other-file put place?  XY-rows write s" there is another file in its place" same$
    path slurp-file other-file same$ -> false true true }T
+\ One that this user may not read (root may) is left alone too.
+restored  s" chmod 000 '" s" '" sh
+T{ place?  process-user 0= = -> true }T
 \ A folder, and a pipe, for which nobody waits.
 T{ scratch s" /a" s+ kept-place? -> false }T
 gone  s" mkfifo '" s" '" sh

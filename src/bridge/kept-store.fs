@@ -122,9 +122,10 @@ lf-bridge-private set-current
 : head-ours? ( c-addr u -- flag )   \ the first bytes of such a file; or none
   dup 0= if 2drop true exit then  head-most < if drop false exit then
   dup 8 s" SECTFILE" compare 0=  swap 28 + u32-le@ kept-mark = and ;
+\ (What cannot be read counts as one byte: no such file.)
 : begins-ours? ( path-addr path-u -- flag )
   r/o bin open-file if drop false exit then {: fid | head[ head-most ] :}
-  head[ dup head-most fid read-file if drop 1 then  fid close-file drop  head-ours? ;
+  head[ dup head-most fid read-file 0<> -  fid close-file drop  head-ours? ;
 lf-bridge set-current
 : kept-place? ( path-addr path-u -- flag )
   {: | st[ /stat ] :}  2dup st[ file-told 0= if 2drop true exit then
