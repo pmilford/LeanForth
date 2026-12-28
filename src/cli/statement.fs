@@ -70,7 +70,7 @@ end-structure
 \ Nothing left out, whatever the command line asks.
 : printing-options ( -- opts )
   options  s" pp.deepTerms=true" msg-new defined  s" pp.proofs=true" msg-new defined
-  s" pp.maxSteps=1000000000" msg-new defined
+  s" pp.maxSteps=1000000000" msg-new defined  s" pp.funBinderTypes=true" msg-new defined
   s" pp.coercions.types=true" msg-new defined ;
 : printer-ready ( -- )
   1 1 sy sy-said memo-init ?room
