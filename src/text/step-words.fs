@@ -103,7 +103,7 @@ term-forms ' by-out has-words byTactic
 
 \ ---- Lists of rules. A name alone has a tick, unless it is one of the proof's own.
 : lone-name-out ( stx -- )
-  leaf-text ?one-name 2dup variable? 0= if ['] next-name say then word-out ;
+  leaf-text ?one-name 2dup variable? if word-out else ticked-out then ;
 : rule-term ( stx -- ) bare dup ident? if lone-name-out else term-out then ;
 : arrow-rule ( arrow term -- )
   rule-term children# if ['] leftward say then ;
@@ -331,7 +331,7 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
 : fact-value ( stx n -- )
   over s" matchAlts" kind-is? if tuck 2 + cases-below fresh-line exit then
   over s" byTactic" kind-is? if swap 1 child-of seq-items swap assigned-steps exit then
-  drop ['] any-assigned say term-out ;
+  drop ['] any-assigned say  indent dup 2 + wr wr-indent ! swap term-out  wr wr-indent ! ;
 : fact-out ( letDecl -- )
   indent locals# {: d n names :}
   ['] fact say  d let-name word-out  d 1 let-part fact-binders

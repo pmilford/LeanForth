@@ -125,6 +125,9 @@ lf-text-private set-current
   lf-spellings ['] spelled-as? name-table-seek nip name-entry-name word-out ;
 : closing-say ( xt -- ) closing-line row-longer say row-noted ;
 : sign-say ( xt -- ) signing say row-noted ;
+\ A name behind its tick, both in one line.
+: ?fits ( n -- ) room-for? line-begun? or 0= if line-again then ;
+: ticked-out ( c-addr u -- ) 2dup utf8-count 2 + ?fits  ['] next-name say word-out ;
 : words-for? ( c-addr u xt -- flag ) >r spelling r> = ;
 
 \ ---- Lean text.
@@ -242,7 +245,7 @@ defer binding-out ( stx -- )
 : ?name-word ( c-addr u -- c-addr u )
   2dup with-universes? if 2dup bl byte-scan nip ?words else ?one-name then ;
 : name-out ( c-addr u n -- )   \ behind n values that it takes
-  >r ?name-word 2dup r> takes-just? 0= if ['] next-name say then word-out ;
+  >r ?name-word 2dup r> takes-just? if word-out else ticked-out then ;
 :noname ( stx -- ) name-text 0 name-out ; is ident-out
 term-forms ' ident-out has-words explicitUniv
 : named-argument? ( stx -- flag ) s" namedArgument" kind-is? ;
@@ -305,7 +308,7 @@ term-forms ' tuple-out has-words tuple
   dup 0 child-of operand-out  2 child-of operand-out  ['] indexed sign-say ;
 term-forms ' indexed-out has-words term__[_]
 : dot-name-out ( stx -- )
-  stx-text 2dup dot-name? 0= ?words  ['] next-name say word-out ;
+  stx-text 2dup dot-name? 0= ?words  ticked-out ;
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
   dup 3 child-of children# 0= ?words

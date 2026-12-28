@@ -29,15 +29,17 @@ command-forms ' end-command has-words end
 command-forms ' attribute-command has-words attribute
 \ alias a := h; and alias ⟨a, b⟩ := h.
 : alias-value ( stx -- )
-  s" :=" word-out  lone-name-out  s" end" word-out ;
+  s" :=" word-out  lone-name-out ;
+: ended-in-line ( c-addr u -- )   \ end NAME, in this line or both in the next
+  2dup utf8-count 4 + ?fits  s" end" word-out word-out ;
 : alias-out ( stx -- )
   dup 0 child-of modifiers-out  dup 1 child-of leaf-out
-  dup 2 child-of leaf-text ?one-name 2dup word-out  rot 4 child-of alias-value  word-out ;
+  dup 2 child-of leaf-text ?one-name 2dup word-out  rot 4 child-of alias-value  ended-in-line ;
 command-forms ' alias-out has-words alias
 : aliases-out ( stx -- )
   dup 0 child-of modifiers-out  s" alias[" word-out  dup 3 child-of given-names
   dup 5 child-of given-names
-  s" ]" word-out  8 child-of alias-value  s" alias" word-out ;
+  s" ]" word-out  8 child-of alias-value  s" alias" ended-in-line ;
 command-forms ' aliases-out has-words aliasLR
 : option-out ( stx -- )
   dup 2 child-of leaves# ?words  ['] leaf-out swap leaves-each ;
