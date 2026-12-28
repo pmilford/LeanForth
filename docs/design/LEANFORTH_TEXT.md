@@ -384,6 +384,11 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | `include_str "x"`, and other programs of the file that read a file or their own text | a relative name is looked for beside the text | an error, or C |
 | `private` names, which hold the module's name | the same when the text is run as the same module | C |
 
+*None of these signs is let through where Lean keeps the text as data* (2026-12-28): the steps of a field or a variable that has them when none are given (`h : p := by a; b`), and the right side of a
+`notation`, an `infix` or a `notation3`. There the `;` and the arrow are in the constant that Lean makes, so the comparison takes them exactly. It was found when `Mathlib/Logic` ran both ways again:
+`Equiv.left_inv._autoParam` and its twin were "different", since a new line stood for the `;`. LeanForth's words have no `;`, so such steps are a Lean part, `:= by by-lean[ a; b ]lean`;
+a text search finds about 70 of them among the 2,270 such defaults of Mathlib.
+
 Not in the list, since not left out: `$` and the type of `(x : A)` are nodes of the tree and stay (`<|` and `$ ` are signs of their own), names are written
 as the file has them and never shortened, and a Lean text, whole or inside a command, is compared to the last token.
 

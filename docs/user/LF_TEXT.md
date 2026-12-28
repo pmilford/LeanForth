@@ -149,7 +149,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
 | `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)`, and `'_ explicit: x` its `(x : _)` |
-| `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`; v can be `by ... by-end`. It does not count among the arguments that a name takes |
+| `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`; v can be `by ... by-end`. (`convert` writes steps parted by `;` here, and those of a field, as `by-lean[ a; b ]lean`: Lean keeps them as data, with the `;`.) It does not count among the arguments that a name takes |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
@@ -573,7 +573,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
   `Syntax.structEq` for the tokens and names, and the same kinds of parts), with every pair of parentheses: the text has `parens` where the Lean file has a pair that Lean
   does not need. Six differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
-  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `show T from by ...` for `show T by ...`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
+  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `show T from by ...` for `show T by ...`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like.
+  None of them is let through where Lean keeps the text as data: in the default steps of a field or a variable, and in a `notation` or its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,

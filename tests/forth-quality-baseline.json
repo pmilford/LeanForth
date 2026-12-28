@@ -2987,7 +2987,7 @@
   "words": 37
  },
  "src/text/same.fs": {
-  "globals": 4,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 10,
