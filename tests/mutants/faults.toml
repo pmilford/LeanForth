@@ -18548,7 +18548,7 @@ old = ''': memo-mix ( h x -- h' )
   tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;'''
 new = ''': memo-mix ( h x -- h' )
   hash-step ;'''
-test = "$GFORTH tests/lib/memo.fs"
+test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "keys that differ only above bit 31 all hash alike: found, but one long probe run (the compared count on a 64-bit host)"
 
 [[fault]]
