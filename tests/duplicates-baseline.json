@@ -408,8 +408,8 @@
    "src/program/ir-run.fs:irx-ended?",
    "src/text/steps.fs:headed?"
   ],
-  "tokens": 7,
-  "reason": "false positive: whether one value is one of two constants (the end of a program run, the bracket of a text)"
+  "reason": "false positive: whether one value is one of two constants (the end of a program run, the bracket of a text)",
+  "tokens": 7
  },
  "3654229402ff": {
   "copies": 2,
@@ -989,8 +989,8 @@
    "src/core/names.fs:lf-name-root",
    "src/text/piece.fs:leftmost"
   ],
-  "tokens": 7,
-  "reason": "false positive: a loop down one link until there is none, over different data (a name's prefixes, the first parts of a piece)"
+  "reason": "false positive: a loop down one link until there is none, over different data (a name's prefixes, the first parts of a piece)",
+  "tokens": 7
  },
  "7b1d368100da": {
   "copies": 2,
@@ -1658,7 +1658,7 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after the front branches merge; came with main's s2-unfold and s1-synth-b) for ed-lv-object and lfr-advance; lfr-alt-mode (TB2 blocks 3) and mrf-eq-closed (batch 14, once mrf-type names its first phrase) only share the shape, a flag choosing one of two words, no copy to extract (review tb2-blocks3 finding 4)",
   "tokens": 7
  },
- "c228eb3f2b49": {
+ "c80790f528aa": {
   "copies": 2,
   "kind": "copy",
   "members": [
