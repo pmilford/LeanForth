@@ -108,3 +108,37 @@ The page's five examples of LeanForth text run in one file, with the structure `
 ## Not run
 
 The suites, `elab_text.py`, the 47 files, Gforth 0.7.3, a stop half way, two runs at once, a file with `import Lean` (more than 110 s).
+
+# Third look, short: the answers to R1 to R10
+
+Range `4dbf11901..45abd45df` (tr-convert-2, four commits). **2 findings, both medium. GO WITH CHANGES: R1 is not closed; R2 to R10 are.** An AI review does not take the place of the owner's yes.
+
+## R1: two ways past the new line
+
+**R1a (medium): a comma inside `[[ ]]` begins a second attribute, under the name of a quiet one.** The file of R1 with this in place of its attribute:
+
+```text
+attribute[ simp[[ , macro «term_+_» ]] ] same end attribute
+```
+
+Status 0, `proved: ∀ (a b : Nat), a * b = b * a`, no line "Can change", `"changesMeaning":[]`. Also with `inline[[`, `deprecated[[`, and before a definition as `@[ inline[[ , macro ... ]] ] def same` (all run). `quiet-arguments?` (command.fs)
+looks only behind the word `attr` and only as far as the last `)`. A list of commas is not the repair I would trust (a string in the arguments can hold a bracket; not run): `[[ ]]` promises one attribute, so refuse the command when Lean's tree has
+another number of attributes than the reader read, as `unmet` refuses other differences. Then the name before `[[` is the only one that counts, beside what stands behind `attr`.
+
+**R1b (medium): `by-run_tac` runs a program of the file, and that can set the attribute.** `run-tac.lf` beside this file: words only, with `import Lean.Elab.Tactic.Basic`. A definition `act` calls `Lean.Attribute.add`, the definition `evil` has the
+step `act by-run_tac`, and the theorem behind it reads `a b + b a + =`. Status 0, `proved: ∀ (a b : Nat), a * b = b * a`, no line (run, 2 min; pinned Lean accepts the same file in Lean). Repair: `act+` for the step `run_tac`, a planted fault for it, and
+the name in the page's list. Steps that the file makes itself need an attribute that is named already.
+
+Tried, and named or told: `local` (an error with `macro[[ ]]` behind it), `open`, `namespace`, `@[ expose ]`; an `instance` of the file ("uses of this file"). `-simp[[ ... ]]`, a comma outside `[[ ]]`, and `]` inside it are refused. By reading only: `attr := ...` (any name
+that is not quiet is named), `variable`, `include`, `universe`, `section` and its `end`: they add names or end what was named, and what they add is told. `deriving` and `extends` have no word; they stand in a `lean[`, which is named.
+
+## The others
+
+- **R2 closed.** Relator.lf has 36 `parens` (67 before), Pairwise.lf 2 (13 before); of those left I looked at about twenty lines: a function made by `·`, or a pair around a last `fun`, which Lean does not need. Both texts run: 35 of 35 and 28 of 28 constants Lean's. The test trees have Lean's shape now: with
+  the place taken away tests/text/words.fs fails.
+- **R3, R4, R7, R10** closed in the pages. **R5** closed (`outside?`), **R6** closed (one sentence, no comma), **R9** closed (all four signs named). By reading.
+- **R8 closed:** the four faults planted again, all four caught.
+- Eight more faults of mine in the new code: seven caught (`handed-line` by tests/cli/elab.fs). The eighth takes the check out of `outside?`; no test can see it, since what stands before the slab gives the same answer.
+- `forth-metrics.py`: 1,267 words, none over five lines, none without a stack comment. `check-duplicates.py` and `check-lib-callers.py` clean; `these-names` took the place of `these-kinds`. The new state is in the records `tx` and `rd`; the two new name tables are filled while loading. All 143 faults of text.toml fit the source (not planted).
+
+Not run: suites, `--final` with the new line, Relation.lf anew, Gforth 0.7.3.

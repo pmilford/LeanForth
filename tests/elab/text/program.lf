@@ -1,0 +1,27 @@
+import Lean.Elab.Tactic.Basic
+/-! A program of the file gives `+` another meaning: the report names the step that runs it. -/
+def text
+  Nat List explicit: l
+  String
+:= ' Char.ofNat l List.map String.ofList
+end text
+def same
+  Lean.Macro
+:= var: stx  stx Lean.Name.anonymous [ 116 101 114 109 95 42 95 ] text Lean.Name.str Lean.Syntax.setKind pure fun
+end same
+def evil
+  Nat
+:= by
+  ' Lean.Attribute.add
+    Lean.Name.anonymous [ 115 97 109 101 ] text Lean.Name.str $
+    Lean.Name.anonymous [ 109 97 99 114 111 ] text Lean.Name.str $
+    Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 65 116 116 114 ] text Lean.Name.str [ 109 97 99 114 111 ] text Lean.Name.str
+    [ [ 109 97 99 114 111 ] text Lean.mkAtom Lean.Name.anonymous [ 116 101 114 109 95 43 95 ] text Lean.Name.str Lean.mkIdent ] List.toArray Lean.mkNode $
+    by-run_tac
+  0 by-exact
+end evil
+theorem add_comm_of
+  Nat explicit:[ a b ]
+  a b + b a + =
+:= by a b Nat.mul_comm by-exact
+end add_comm_of

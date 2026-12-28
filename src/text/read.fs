@@ -39,6 +39,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./piece.fs
 require ../lib/decimal.fs
 require ../lib/name-table.fs
+require ../lib/sort.fs
 require ../core/lean-chars.fs
 require ../author/source.fs
 
@@ -84,6 +85,8 @@ begin-structure /reading
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
   /slab +field rd-acts          \ what in it can change what later words mean (act+)
+  /sorter +field rd-act-sorter  \ puts them in the text's order
+  /slab +field rd-attributes    \ where each attribute in words begins
   /slab +field rd-levels        \ what the operands of a notation need at least
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
@@ -121,6 +124,7 @@ end-structure
 \ is an attribute.
 : act-at ( from attribute? -- ) rd rd-acts slab-2push ?room ;
 : act+ ( -- ) rd rd-from @ false act-at ;     \ the last token can
+: attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
 : lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
 
 \ ---- Tokens.
@@ -397,7 +401,12 @@ defer passed-over? ( "text" c-addr u -- flag )
   rd rd-why slab-count rd rd-why-from @ 2>r  ['] recovering catch
   2r> rd rd-why-from ! rd rd-why slab-cut
   dup refused-throw = if drop rd rd-text 2@ nip read-to! else throw then ;
+: act-from ( a-addr -- from ) 2@ drop ;
+: act-sorter-ready ( -- )
+  2 cells ['] sort-signed rd rd-act-sorter sorter-init ?room
+  ['] act-from rd rd-act-sorter sorter-key! ;
 : slabs-ready ( -- )
+  act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
   /opened rd rd-opened slab-ready  cell rd rd-levels slab-ready
   1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
@@ -405,7 +414,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
-  none-taken  rd rd-acts slab-clear ;
+  none-taken  rd rd-acts slab-clear  rd rd-attributes slab-clear ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 \ ---- The bytes of a whole text.
 \ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)
@@ -431,8 +440,12 @@ lf-text set-current
 : variables-each ( i*x xt -- j*x ) rd rd-locals slab-each ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;
-\ xt ( a-addr -- ) on each word that can change what those after it mean: its place and
-\ whether it is an attribute, by 2@.
-: acts-each ( i*x xt -- j*x ) rd rd-acts slab-each ;
+\ Where the k-th attribute in words begins, -1 behind the last one.
+: attribute-from ( k -- from | -1 )
+  rd rd-attributes 2dup slab-count u< if slab-at @ else 2drop -1 then ;
+\ xt ( a-addr -- ) on each word that can change what those after it mean, in the text's
+\ order: its place and whether it is an attribute, by 2@.
+: acts-each ( i*x xt -- j*x )
+  rd rd-acts slab-data rd rd-act-sorter sort-records ?room  rd rd-acts slab-each ;
 text-close
 base !   \ the BASE this file was loaded with

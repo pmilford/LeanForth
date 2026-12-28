@@ -289,7 +289,8 @@ T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
 
 \ ---- The hook and the commands (src/cli/text.fs). Lean's parser is a double: a text that it
 \ is given makes a token of each of its words, in one node; BAD in it is an error there, HALF
-\ ends the command before it, SWALLOWED is no token, EXIT makes a command that ends Lean's
+\ ends the command before it, SWALLOWED is no token, a word with A_ before it is an
+\ attribute, with E_ one taken off, and with N_ one that has another one inside; EXIT makes a command that ends Lean's
 \ reading; at the end of a text it says `eoi`.
 0 box meanings' !   \ no name is known
 variable plain   \ how often it was given a text that is not made here
@@ -302,8 +303,15 @@ variable plain   \ how often it was given a text that is not made here
 : blank? ( c -- flag ) bl 1+ < ;
 : word-end ( c-addr u from -- to )
   {: a u at :} at begin dup u < while a over + c@ blank? 0= while 1+ repeat then ;
+: of-kind ( stx c-addr u -- stx' )   \ a node of that kind around it
+  2>r 1 node dup 1 ctor-release dup 1 2r> name ctor-set ;
+: as-attribute ( stx c-addr u -- stx' )
+  {: a u :}  a u s" E_" string-prefix? if s" eraseAttr" of-kind exit then
+  a u s" A_" string-prefix? if s" attrInstance" of-kind exit then
+  a u s" N_" string-prefix? if s" attrInstance" of-kind s" attrInstance" of-kind then ;
 : word-tree ( n c-addr u from to -- stx n' | n )
-  {: n a u from to :}  a from + to from - s" SWALLOWED" str= if n else from to atom n 1+ then ;
+  {: n a u from to :}  a from + to from - {: b v :}  b v s" SWALLOWED" str= if n exit then
+  from to info b v mk-string 2 ctor-2  b v as-attribute  n 1+ ;
 : words-tree ( c-addr u -- stx )
   {: a u :} 0 0 begin dup u < while   \ n from
     a over + c@ blank? if 1+ else
@@ -346,6 +354,18 @@ T{ s" d.lf" s" def f := 1 end f  " 16 command outcome s" d.lf" s" " 0 command ou
 T{ s" d.lf" s" @[ macro[[ a ]] simp ext x ] def f := 1 end f open A" 0 command drop  tx tx-acts @ array-size
    0 act-kept s" 1:3 attribute macro" str=  1 act-kept s" 1:25 attribute x" str= -> 2 true true }T
 T{ s" d.lf" s" open A def g := 2 end g" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:0 open" str= -> 1 true }T
+\ So is a word that runs a program, however it is written, in the text's order; in a Lean
+\ text it is not told again.
+T{ s" d.lf" s" def f := by by-lean[ a ]lean 1 by-run_tac by-lean[ run_tac ]lean end f" 0 command drop
+   tx tx-acts @ array-size  1 act-kept s" 1:31 by-run_tac" str=  2 act-kept s" 1:42 by-lean[" str= -> 3 true true }T
+T{ s" d.lf" s" def f := by 1 by-run-tac end f" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:14 by-run-tac" str= -> 1 true }T
+\ An attribute that Lean reads and the reader did not: refused where it stands. Those read,
+\ one taken off, one in a Lean text and one inside another are none.
+T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup r-first swap 0 r-says
+   s" this begins another attribute: write each one by itself, not in the [[ ]] of one" str= -> 19 true }T
+T{ s" d.lf" s" @[ A_simp[[ , A_a , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 1 14 }T
+T{ s" d.lf" s" @[ A_a[[ x ]] lean[ A_b ]lean A_c N_d ] def f := 1 end f" 0 command dup outcome 3 roll drop -> false 0 56 }T
+T{ s" d.lf" s" attribute[ E_a A_b ] x end attribute" 0 command dup outcome 3 roll drop -> false 0 36 }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T

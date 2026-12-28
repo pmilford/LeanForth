@@ -35,6 +35,9 @@ name-table: quiet-options
 : quiet ( "names" -- ) quiet-attributes these-names ;
 : quiet-option ( "names" -- ) quiet-options these-names ;
 : quiet? ( c-addr u -- flag ) quiet-attributes name-table-find 0<> ;
+\ Which of Lean's tokens run a program of the file (met.fs looks for them).
+name-table: programs
+: program ( "names" -- ) programs these-names ;
 : opens-list? ( c-addr u -- flag )
   {: a u :}  a u s" (" string-prefix?  a u s" [" string-prefix? or ;
 : ends-list? ( c-addr u -- flag )
@@ -68,7 +71,7 @@ name-table: quiet-options
 : less-one? ( c-addr u -- flag )
   2dup s" -" string-prefix? if 1 /string one-name? else 2drop false then ;
 : attribute-here ( c-addr u -- p )
-  2dup lean-opener? if 2drop lean-part exit then
+  2dup lean-opener? if 2drop lean-part exit then  attribute-read
   2dup s" [[" text-ends? if 2 - 2dup tactic-name? if argued exit then then
   2dup less-one? if 2dup 1 /string ?loud taken-off exit then
   2dup ?all-name ?loud here-token ;

@@ -2928,7 +2928,7 @@
   "words": 20
  },
  "src/text/command.fs": {
-  "globals": 2,
+  "globals": 3,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
