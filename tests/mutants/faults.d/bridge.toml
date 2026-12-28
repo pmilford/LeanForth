@@ -426,7 +426,7 @@ reason = "mk_max: max (max l2 l) l2 gives l2, not the max (the review's F5)"
 
 [[fault]]
 id = "bridge-room-ignored"
-file = "src/bridge/words.fs"
+file = "src/rt/object.fs"
 old = ''': ?room ( outcome -- ) ok? 0= if out-of-memory then ;'''
 new = ''': ?room ( outcome -- ) drop ;'''
 test = "$GFORTH tests/bridge/maps.fs"

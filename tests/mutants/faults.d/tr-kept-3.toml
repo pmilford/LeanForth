@@ -278,7 +278,7 @@ reason = "a module file written over with its old size and time counts as unchan
 [[fault]]
 id = "stat-same-but-place"
 file = "src/lib/process.fs"
-old = '''a stat-which b stat-which pair-same?  a stat-size'''
+old = '''a b stat-same?  a stat-size'''
 new = '''true  a stat-size'''
 test = "$GFORTH tests/lib/process.fs"
 reason = "another file in a module file's place counts as the same"

@@ -46,7 +46,8 @@ for number, path in enumerate(files):
         open(os.environ["FAKE_LOG"] + ".child", "w").write(str(os.getpid()))
         time.sleep(60)
     olean = os.path.abspath(".lake/build/lib/lean/" + path[:-5] + ".olean")
-    done = subprocess.run([sys.executable, sys.argv[0], "elab", "--times", "--json", "--compare", olean, path],
+    module = ["-o", option("-o") + "/" + path[:-5] + ".olean", "--package", option("--package")] if "-o" in args else []
+    done = subprocess.run([sys.executable, sys.argv[0], "elab", "--times", "--json", "--compare", olean, *module, path],
                           capture_output=True, text=True)
     found = [json.loads(l) for l in done.stdout.splitlines() if l.startswith("{")]
     report = [x for x in found if "severity" not in x and "times" not in x]
@@ -282,6 +283,10 @@ class OneRun(Runs):
         self.assertEqual(len(self.alls()), len(sets), said)
         self.assertEqual(self.world.data()["verdicts"]["equal"]["files"], len(paths))
         self.assertTrue(self.alls()[0]["cwd"].endswith("toy"))
+
+
+class WriteModules(Runs, base.WriteModules):
+    way = ("--one-run",)
 
 
 class Every(Runs):

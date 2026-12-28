@@ -312,7 +312,7 @@ lf-bridge-private set-current
 \ The declaration's own names: known to the audit from here on, and never sought among
 \ the imported constants.
 : own-names! ( names -- )
-  kd kd-decl @ kd kd-own !  dup ks-own-names! kd kd-types dup held-go ! ;
+  kd kd-decl @ kd kd-own !  dup ks-own-names! kd kd-types held! ;
 : lone-audit ( val kind -- exc | 0 ) {: v k :}
   v k lone-mode kd kd-mode ! v head-audit ?dup if exit then
   k own-shown? if 0 box v val-name counted swap list-cons own-names! then

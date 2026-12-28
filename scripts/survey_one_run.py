@@ -137,7 +137,8 @@ class Run:
         return [str(s.leanforth), "elab", *s.defines(self.files[0]), "--seeds", str(s.seeds), "--lean-path", s.path,
                 "--json", "--all", str(self.file(".list")), "--compare-all", "--jobs", str(a.jobs),
                 "--max-seconds", str(int(a.time)), "--max-memory", str(int(a.memory)),
-                "--free", str(max(1, int(a.free))), "--results", str(self.file(".results"))]
+                "--free", str(max(1, int(a.free))), "--results", str(self.file(".results")),
+                *(s.modules.options(s.modules.folder) if s.modules else [])]
 
     def new_lines(self):
         """The lines that --results has more, whole ones only."""

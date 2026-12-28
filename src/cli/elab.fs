@@ -1,6 +1,6 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
-\ [--final [--rested-on LIST]] FILE.lean:
+\ [-o FILE.olean] [--package NAME] [--final [--rested-on LIST]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -51,7 +51,9 @@
 \ not proved; --times adds where the time went, after all else, and --compare whether the
 \ file's constants are those of the module file that Lean made of it (bridge/compare.fs),
 \ before the summary: 7 when they are not and nothing else gives a status. Neither has a
-\ part in a verdict. --json
+\ part in a verdict. -o writes the module file as Lean does (cli/elab-output.fs), once all
+\ verdicts are known and only for a status of 0 or 7; --package names the package that
+\ Lake would. --json
 \ prints Lean's messages as `lean --json` does and the report as one JSON object a line
 \ (schemas/elab-report-0.1.schema.json).
 \ --all LIST, many files in one run, is cli/elab-all.fs's, by the deferred all-option and
@@ -94,6 +96,7 @@ require ../bridge/believed.fs
 require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
+require ./elab-output.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -228,8 +231,8 @@ end-structure
 \ ---- The command line.
 : usage ( -- )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
-  s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [--kept | --final [--rested-on LIST]] FILE.lean" msg+
+  s"  [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]" msg+
+  s"  [-o FILE.olean] [--package NAME] [--kept | --final [--rested-on LIST]] FILE.lean" msg+
   string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -248,14 +251,17 @@ end-structure
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --times" option-is dup if times-on then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
-: file-option ( c-addr u -- true | c-addr u false )
+: path-option ( c-addr u -- true | c-addr u false )
   s" --compare" option-is if value-arg el el-olean 2! true exit then
-  s" --rested-on" option-is if value-arg el el-rested 2! true else false then ;
+  s" --rested-on" option-is if value-arg el el-rested 2! true exit then
+  s" -o" option-is if value-arg output! true else false then ;
+: value-option ( c-addr u -- true | c-addr u false )
+  path-option if true exit then
+  s" --packed" option-is if value-arg el el-mark 2! true exit then
+  s" --package" option-is if value-arg package! true else false then ;
 : one-option ( c-addr u -- )
-  2dup s" -D" string-prefix? if define-arg exit then
-  flag-option ?exit  all-option ?exit  file-option ?exit
-  s" --packed" option-is if value-arg el el-mark 2! exit then
-  s" --seeds" compare if usage then value-arg el el-seeds 2! ;
+  2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
+  value-option ?exit  s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
 \ "All constants are Lean's" beside unchecked imports would read as a full check.
@@ -263,15 +269,36 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-trust @ and 0= if exit then
   s" --compare is not given with --trust-imports: its result would read as a full check"
   exit-malformed fail ;
+: ?malformed ( flag c-addr u -- ) {: a u :} if a u exit-malformed fail then ;
+\ What believes its imports is no check: it writes no module file.
+: ?-o ( -- )
+  el el-trust @
+  s" -o is not given with --trust-imports: the file would not be fully checked" ?malformed
+  output-file el el-olean 2@ compare 0= s" -o: --compare reads this file" ?malformed ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted
-  el el-rested 2@ nip 0<> final-one? 0= and if usage then ;
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then
+  output? if ?-o then ;
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
   compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
   s" --compare: there is no file " msg-new el el-olean 2@ msg+ string-text
   exit-malformed fail ;
+
+: ?output ( -- )
+  output? 0= if exit then  output-refused nip 0= if exit then
+  s" -o: cannot write " msg-new output-file msg+ s" : " msg+ output-refused msg+
+  string-text exit-malformed fail ;
+
+\ The number that a text's second word is, and what follows it: a process that another one
+\ started has that one's run number in its mark (elab-all.fs's item-mark), any other its
+\ own process's.
+: number-after ( c-addr u -- c-addr' u' n flag )   \ "N REST"
+  {: a u :}  a u bl after-char  a u bl before-char field-number dup 0= if 0 swap then ;
+: marked-run ( -- n ) el el-mark 2@ bl after-char number-after and nip nip ;
+: output-numbered ( -- ) packed? if marked-run else [rt] io-process-get-pid then
+  output-run! ;
 
 \ ---- The seeds.
 texts-begin texts+ /init.seed /std.seed /lean.seed
@@ -282,6 +309,11 @@ texts-end constant seed-files
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
   elab-loader dup el el-loader !
   3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
+
+\ With -o: whether the process that started this one gives the verdict, and so puts the
+\ module file into place or not (--packed, and the first half of a check in two).
+: output-elsewhere? ( -- flag ) output? packed? el el-handed @ 0<> or and ;
+: output-here? ( -- flag ) output? output-elsewhere? 0= and ;
 
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
@@ -333,10 +365,17 @@ texts-end constant seed-files
   0 box io-mk-world path-from-env exit-malformed io-value
   s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
 1025 constant trust-level   \ lean's: believer + 1
-\ runFrontend: no .olean or .ilean written, no plug-ins, statistics, set-up or snapshots.
+\ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
+: module-setup ( -- opt )
+  package? 0= if 0 box exit then
+  main-module s" Lean.instInhabitedModuleSetup.default" elab-constant setup-option ;
 : front-end ( s -- r )
-  options file-name main-module trust-level 0 box 0 box el el-json @ 1 and
-  mk-empty-array mk-empty-array 0 0 box 0 box 0 box 0 box io-mk-world run-frontend ;
+  options file-name main-module trust-level output-option 0 box el el-json @ 1 and
+  mk-empty-array mk-empty-array 0 module-setup 0 box 0 box 0 box io-mk-world
+  run-frontend ;
+\ An error that Lean's front end itself ends with is a fault here, but one of its writer
+\ (a function in an extension's state): `lean` ends with 1 then.
+: front-end-code ( -- code ) saves-held-failed? if exit-rejected else exit-fault then ;
 \ (option-held would not do: nothing else holds the environment.)
 : final! ( opt -- )
   dup scalar? if drop exit then
@@ -375,18 +414,19 @@ texts-end constant seed-files
   dup exported-pass  0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear kernel-bare-clear ;
+  output? if el el-module @ output-begin then  io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
 \ too. (Of a LeanForth text: cli/statement.fs.)
 defer statements-made ( -- )  ' noop is statements-made
 \ In a process that reports what another one declared: the statements that this one made
 \ and gave to texts-told are handed-texts now (bridge/units.fs).
 defer statements-handed ( -- )  ' noop is statements-handed
+: ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
-  run-begun  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
-  ?none-waits ;
+  run-begun  front-end front-end-code io-value  true el el-told !
+  finalize-task-manager final!  ?final-told
+  ?none-waits  output-elsewhere? if output-left then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -860,6 +900,43 @@ texts-end constant cmp-texts
 : ?compared ( -- ) compare? if compared-all then ;
 : ?no-comparison ( -- )
   compare? if s" Lean reported errors" uncompared then ;
+\ ---- -o: the module file, when nothing any more can give the file another status.
+: j-output ( flag -- )   \ flag: written
+  j-open output-file s" moduleFile" j-text  s" written" jw jw-key jw jw-bool ;
+: j-part ( n c-addr u -- )
+  jw jw-open-object  s" file" j-text  s" bytes" j-n  jw jw-close-object ;
+\ Old parts that were put aside: their new names.
+: j-olds ( -- )
+  output-olds @ 0= if exit then  s" putAside" jw jw-key jw jw-open-array
+  output-olds [: string-text jw jw-string ;] held-each  jw jw-close-array ;
+: t-olds ( -- )
+  output-olds [: ."   an old part was put aside as " string-text .text cr ;] held-each ;
+: j-written ( -- )
+  true j-output  s" parts" jw jw-key jw jw-open-array
+  ['] j-part output-each  jw jw-close-array  j-olds j-close ;
+\ (As `lean` leaves it, an older file of that name stays: said, as it can be taken for
+\ new.)
+: j-unwritten ( c-addr u -- )
+  false j-output  s" reason" j-text  s" olderThere" jw jw-key output-there? jw jw-bool
+  j-olds j-close ;
+: t-part ( n c-addr u -- ) ."   " .text ." : " .decimal ."  bytes" cr ;
+: t-written ( -- )
+  ." module file written: " output-file .text cr  ['] t-part output-each  t-olds ;
+: t-unwritten ( c-addr u -- )
+  ." module file not written: " output-file .text ." : " .text
+  output-there? if ."  (an older one is still there)" then cr  t-olds ;
+: not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
+: ?no-output ( c-addr u -- ) output-here? if not-written exit then  2drop ;
+\ The statuses that a finished check may end with and still write: all accepted, also when
+\ --compare found other constants than Lean's (what differs is then to be looked at).
+: writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;
+: output-now ( -- )
+  output-placed ?dup if cli-code! string-text not-written exit then
+  ['] j-written ['] t-written reported ;
+: ?written ( -- )
+  output-here? 0= if exit then
+  writes? if output-now else s" not everything was accepted" not-written then ;
+
 \ ---- The summary and the status.
 : reached# ( -- n ) ['] any-slot library# ;
 : believed# ( -- n ) ['] believed? library# ;
@@ -972,7 +1049,8 @@ texts-end constant cmp-texts
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
   el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
-  ?no-comparison  ['] j-errors ['] t-errors reported ;
+  ?no-comparison  s" Lean reported errors" ?no-output
+  ['] j-errors ['] t-errors reported ;
 : ?broken ( -- )
   ks-broken? if
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
@@ -994,7 +1072,8 @@ texts-end constant cmp-texts
 : accepted-all ( -- )
   kss-open? if lf-env-view drop then  all-settled
   el el-handed @ if ?handed-readable else ?readable then
-  ['] final-one ks-each  ['] stray-one strays-each  audit-all  ?compared summary ;
+  ['] final-one ks-each  ['] stray-one strays-each  audit-all
+  ?compared ?written summary ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
   .begin  trusting? if exit-not-proved cli-code! then
@@ -1061,7 +1140,7 @@ defer elab-kept ( -- )    \ cli/elab-kept.fs's
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all exit then
-  ?olean ['] seeds-loaded part-seeds during elab-file ;
+  ?olean output-numbered ?output ['] seeds-loaded part-seeds during elab-file ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
 \ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception
@@ -1147,10 +1226,12 @@ defer elab-kept ( -- )    \ cli/elab-kept.fs's
   exit-undecided <> trusting? 0= or json? or if exit then
   ." stopped early: only what was refused until then is told" cr  t-untold t-declared ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
+: stopped-ones ( -- ) lf-env-view drop ['] stopped-one ks-each ;
+: stop-unwritten ( -- ) s" the run stopped early" ?no-output ;
 : .stop ( n -- )
   dup exit-undecided <> if uncounted then  dup cli-code!  .why
-  dup exit-undecided = if all-refused stop-uncompared then  dup ?trust-stopped
-  partial? dup if lf-env-view drop ['] stopped-one ks-each then
+  dup exit-undecided = if all-refused stop-uncompared then  stop-unwritten
+  dup ?trust-stopped  partial? dup if stopped-ones then
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )

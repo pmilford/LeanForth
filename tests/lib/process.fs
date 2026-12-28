@@ -67,14 +67,18 @@ T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
 create st2 /stat allot
 s\" tests/lib/process.fs\z" drop st true file-stat throw
 : with-other ( field-xt -- flag )   \ st2 is st but for that cell
-  st st2 /stat move  st2 swap execute 1 swap +!  st st2 stat-same? ;
-T{ st st2 /stat move  st st2 stat-same? -> true }T
+  st st2 /stat move  st2 swap execute 1 swap +!  st st2 stat-unchanged? ;
+T{ st st2 /stat move  st st2 stat-unchanged? -> true }T
 T{ ' stat-which with-other ' stat-bytes with-other ' stat-written-at with-other ' stat-changed-at with-other
    -> false false false false }T
 T{ ' stat-link-count with-other ' stat-read-at with-other -> true true }T
 T{ st stat-owner process-user =  st stat-mode stat-plain? -> true true }T
 \ The rights that new files do not get, and those of before given back.
 T{ 63 file-rights! 18 file-rights! swap file-rights! -> 63 18 }T
+: same? ( z-addr z-addr2 -- flag )   \ one file, through links and dots
+  st2 true file-stat drop  st true file-stat drop  st st2 stat-same? ;
+T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z" drop s\" src/lib\z" drop same?
+   s\" /proc/self/cwd/tests/lib/process.fs\z" drop s\" tests/lib/process.fs\z" drop same? -> true false true }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T
 
 \ A copy has the memory of the moment; what either writes the other never sees.

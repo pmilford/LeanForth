@@ -12,7 +12,7 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? process-user file-rights!
+\ stat-plain? stat-link? stat-same? stat-unchanged? process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -53,9 +53,10 @@
 \       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed,
 \       stat-modified and stat-changed ( a-addr -- .. ), the last three as seconds and
 \       nanoseconds (changed: its bytes, name, mode or times, which no program can set);
-\       stat-same? ( a-addr1 a-addr2 -- flag )  one file, not changed in between; of
-\       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
-\       file is
+\       of the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what
+\       the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of one file,
+\       whatever the paths and links that led there; stat-unchanged? ( the same )  and
+\       it was not changed in between
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -262,8 +263,9 @@ lf-lib set-current
 lf-lib-private set-current
 : pair-same? ( a-addr1 a-addr2 -- flag ) {: a b :} a 2@ b 2@ d= ;
 lf-lib set-current
-: stat-same? ( a-addr1 a-addr2 -- flag )
-  {: a b :}  a stat-which b stat-which pair-same?  a stat-size b stat-size = and
+: stat-same? ( a-addr1 a-addr2 -- flag ) stat-which swap stat-which pair-same? ;
+: stat-unchanged? ( a-addr1 a-addr2 -- flag )
+  {: a b :}  a b stat-same?  a stat-size b stat-size = and
   a stat-written-at b stat-written-at pair-same? and
   a stat-changed-at b stat-changed-at pair-same? and ;
 lf-lib-private set-current

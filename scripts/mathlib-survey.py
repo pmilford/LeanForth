@@ -79,6 +79,9 @@ the report at the END of the JSON output only (never from what the file prints):
   trusted       the output of a run with `elab --trust-imports`, which this script never asks for: no
                 full check, so in no share and listed as not run
 
+With --write-modules elab also writes the module file of each file that it accepts, below OUT/VERSION/modules, and the
+report says which have the same bytes as the library's own build (survey_modules.py; no verdict rests on it).
+
 A file that differs is compared once more, since the published module file may be another than what pinned
 Lean makes of the source here: pinned Lean writes the file's module file with -o into OUT/VERSION/fresh, and
 LeanForth runs that file again, alone (with --one-run too: it checks that file's imports anew), with
@@ -120,6 +123,7 @@ import bounded_run  # noqa: E402  (bounded: the limits and the measuring; STOP, 
 import import_order  # noqa: E402  (in_order: --every)
 import lean_pin  # noqa: E402  (pinned_lean: never an elan proxy)
 import parallel_runs  # noqa: E402  (run_all, patient_run)
+import survey_modules  # noqa: E402  (--write-modules)
 import survey_one_run  # noqa: E402  (--one-run)
 
 SAMPLES = ROOT / "tests/elab"          # <name of the library>-sample.txt
@@ -856,6 +860,9 @@ class Survey:
         self.failed = {}          # path -> why the script itself failed on it
         self.answers = {}         # --one-run: path -> pinned Lean's answer
         self.changed = None       # what changed under the survey and stopped it
+        self.modules = None if not args.write_modules else survey_modules.Modules(
+            self.folder / "modules", self.tree.folder / BUILT,
+            "mathlib" if self.tree.name == "Mathlib" else self.tree.name)     # (the package's name)
         prefix = pathlib.Path(self.lean).parent.parent
         imports = dict.fromkeys([str(self.tree.folder / BUILT), *library_path(self.mathlib)])
         self.path = os.pathsep.join([str(prefix / "lib/lean"), *imports])
@@ -878,7 +885,8 @@ class Survey:
         return {"code": self.version, "options": self.tree.options[root_of(path)],
                 "source": hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest(),
                 "mathlib": self.commits["Mathlib"], "olean": self.module_files(path), **of_library,
-                **({"way": "one run"} if self.args.one_run else {}), **self.programs}
+                **({"way": "one run"} if self.args.one_run else {}),
+                **({"modules": "written"} if self.modules else {}), **self.programs}
 
     def record_file(self, path):
         return self.folder / "files" / f"{slug(path)}.json"
@@ -1024,6 +1032,8 @@ class Survey:
         self.log_file(path, "out").write_text(out, encoding="utf-8")
         self.log_file(path, "err").write_text(err, encoding="utf-8")
         record = {"file": path, "depends": depends, "commit": self.commit, "limits": self.limits, **measured}
+        if self.modules:
+            record["module"] = self.modules.became(path, objects(out))
         save(self.record_file(path), record)
         found = self.judge(record)
         why = found["cause"]
@@ -1037,17 +1047,18 @@ class Survey:
         if not self.has_module(path):
             return
         lean = self.lean_answer(path, depends)
-        run = self.run_elab(path, depends, self.olean(path))
+        write = self.modules.options(self.modules.file(path)) if self.modules else []
+        run = self.run_elab(path, depends, self.olean(path), *write)
         if run:
             self.keep(path, depends, run.stdout, run.stderr, self.measured(run, lean))
 
-    def run_elab(self, path, depends, olean):
+    def run_elab(self, path, depends, olean, *more):
         """The run of `elab` on path beside the module file olean; None when nothing of it is to be
         stored (interrupted, or what it rests on changed meanwhile)."""
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_SEEDS=str(self.seeds))
         env.pop("LEAN_PATH", None)
         run = self.bounded([str(self.leanforth), "elab", *self.defines(path), "--seeds", str(self.seeds),
-                            "--lean-path", self.path, "--times", "--json", "--compare", str(olean), path], env)
+                            "--lean-path", self.path, "--times", "--json", "--compare", str(olean), *more, path], env)
         if bounded_run.STOP.is_set():
             print(f"{path}: interrupted", flush=True)
             return None
@@ -1422,11 +1433,13 @@ def write_report(survey, paths, sets, totals, selection, every=0):
         "options": next(iter(roots.values())) if shared else roots, "selection": selection,
         "scriptFailures": survey.failed, "changed": survey.changed,
         **({"library": survey.library} if survey.library else {}),
+        **({"modules": survey_modules.figures(counted)} if survey.modules else {}),
         **({"runs": survey_one_run.measured(survey.folder)} if survey.args.one_run else {})})
     if every:
         data = without_intervals({**data, "every": every})
     save(survey.folder / "report.json", data)
-    text = report_text(data) + "".join(
+    modules = survey_modules.said(data["modules"]) if survey.modules else []
+    text = report_text(data) + "".join(line + "\n" for line in modules) + "".join(
         line + "\n" for line in survey_one_run.said(data.get("runs", []), counted + machine))
     (survey.folder / "report.txt").write_text(text, encoding="utf-8")
     return text
@@ -1449,6 +1462,8 @@ def arguments(argv):
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--one-run", action="store_true",
                         help="all files by one elab --all: each imported constant is checked once")
+    parser.add_argument("--write-modules", action="store_true",
+                        help="write each accepted file's module file below OUT and compare its bytes with the built one's")
     parser.add_argument("--every", action="store_true",
                         help="every source file in the order of imports, in place of a sample")
     parser.add_argument("--resume", action="store_true")

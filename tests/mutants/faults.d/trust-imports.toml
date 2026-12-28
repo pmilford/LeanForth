@@ -107,8 +107,8 @@ reason = "trust: what Lean code of the file put in place of an import is not not
 [[fault]]
 id = "trust-stopped-silent"
 file = "src/cli/elab.fs"
-old = '''all-refused stop-uncompared then  dup ?trust-stopped'''
-new = '''all-refused stop-uncompared then'''
+old = '''  dup ?trust-stopped  partial?'''
+new = '''  partial?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run cut short does not say so"
 

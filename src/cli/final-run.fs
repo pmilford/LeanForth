@@ -10,6 +10,8 @@
 \ (--strict-axioms), and no result of an earlier run is used. The report ends with what
 \ the run rested on (cli/rested-on.fs), written to LIST when that is asked for.
 \ A list of files with --final starts this command once for each.
+\ With -o the copy that runs the file's code leaves the parts of the module file, and this
+\ process puts them into place; or the list's, when a list started it.
 \
 \ Where the system makes no copies of a process there is no final run: status 2.
 \
@@ -33,15 +35,20 @@ lf-bridge-private set-current
   el el-rested 2@ dup 0= if 2drop exit then
   list-start replaceable? if list-made close-file drop exit then
   s" --rested-on: there is another file '" el el-rested cannot-use ;
+: ?final-output ( -- )
+  output-numbered ?output
+  output? if part-names el el-rested 2@ output-name? else false then
+  s" -o: --rested-on writes this file" ?malformed ;
 : ?final-options ( -- )
   list-options? if usage then  ?final  false al al-separate !
   times? if s" --times is not given with --final" exit-malformed fail then
-  ?rested-file ?olean ;
+  ?final-output ?rested-file ?olean ;
 
 \ ---- The run.
 : one-listed ( -- )
   /item dup slab-limit-max al al-items slab-init ?room
-  el el-file 2@ item+  compare? if el el-olean 2@ msg-new 0 item it-built ! then ;
+  el el-file 2@ item+  compare? if el el-olean 2@ msg-new 0 item it-built ! then
+  output? packed? 0= and if output-file msg-new 0 item it-output held! then ;
 : ?copies-there ( c-addr u -- )   \ else why there is no such run
   copies? if 2drop else exit-undecided fail then ;
 : ?copies-made ( c-addr u -- ) 1 al al-jobs !  ?copies-there ;
@@ -93,8 +100,13 @@ lf-bridge-private set-current
   json? 0= final-run? and if .final-run then ;
 : one-ended ( item -- )   \ with the file's own status
   it-status @ cli-code!  true el el-ended !  cli-worst @ ?dup if elab-stop then ;
+\ What became of the module file: known only when the check has reported.
+: one-placed ( item -- )
+  dup it-output @ 0= if drop exit then
+  json? if it-written else it-told then @ string-of type ;
 : one-told ( item -- )
-  dup one-begun  dup it-record @ string-of type  it-short @ counted el el-short ! ;
+  dup one-begun  dup it-record @ string-of type  dup one-placed
+  it-short @ counted el el-short ! ;
 : one-reported ( item -- ) dup one-told  dup rested-reported  one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies

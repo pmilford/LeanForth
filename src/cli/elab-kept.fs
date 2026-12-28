@@ -51,10 +51,11 @@ lf-bridge-private set-current
   ." the checked proofs are kept for the next run in " kept-path .text cr ;
 : kept-told ( -- ) keeping-ended  ['] j-keeping ['] t-keeping reported ;
 : one-kept ( -- )
-  run-numbered json-tools-made  one-listed  1 al al-jobs !  ?kept-copies
+  output-numbered ?output  run-numbered json-tools-made  one-listed
+  1 al al-jobs !  ?kept-copies
   in-this-run  0 item ?one-done  0 item one-told  kept-told  0 item one-ended ;
 : all-kept ( -- )
-  ?options list-begun ?kept-copies built-found
+  ?options list-begun ?kept-copies built-found ?outputs
   in-this-run ?rest-alone  all-told  kept-told  all-ended ;
 : (elab-kept) ( -- ) ?kept-options  el el-all @ if all-kept else one-kept then ;
 ' (elab-kept) is elab-kept

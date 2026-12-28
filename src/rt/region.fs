@@ -85,8 +85,9 @@ olean-header 88 <> [if] .( region.fs: the header is not 88 bytes) cr abort [then
 : part-base ( base size -- base' ) + region-align 1- + region-align negate and ;
 \ The first object's offset, after the header and the root's saved address.
 olean-header cell+ constant objects-start
+: olean-marker ( -- c-addr u ) s" olean" ;   \ what a module file begins with
 lf-rt-private set-current
-: olean? ( buf -- flag ) hdr-marker 5 s" olean" compare 0= ;
+: olean? ( buf -- flag ) hdr-marker olean-marker tuck compare 0= ;
 : githash? ( buf -- flag ) hdr-githash 40 lean-githash compare 0= ;
 : compatible? ( buf -- flag )
   dup hdr-version c@ 2 4 within over hdr-flags c@ olean-flags = and swap githash? and ;

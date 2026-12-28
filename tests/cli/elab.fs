@@ -6,6 +6,16 @@
 \ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
 include ../support/scratch.fs
 include ../support/heap-watch.fs
+\ The n-th flush of a file (stdout's do not count) finds a full disk, or is interrupted by a
+\ THROW; the same of a rename: refused, or interrupted.
+variable full-at  variable broken-at  variable stuck-at  variable cut-at
+full-at off  broken-at off  stuck-at off  cut-at off
+: due? ( a-addr -- flag ) dup @ 0= if drop false exit then  -1 over +!  @ 0= ;
+: flush-file ( fid -- ior )
+  dup 0= over stdout = or if flush-file exit then
+  full-at due? if drop -540 exit then  broken-at due? -28 and throw  flush-file ;
+: rename-file ( c-addr u c-addr2 u2 -- ior )
+  stuck-at due? if 2drop 2drop -513 exit then  cut-at due? -28 and throw  rename-file ;
 include ../bridge/support.fs
 \ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
 2variable shell-size   0 0 shell-size 2!
@@ -26,6 +36,8 @@ variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
 defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
+variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
+defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
 variable printer-fails   \ Lean's printer gives an error
 variable printed-text    \ what it gives else, a String
 variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
@@ -76,7 +88,8 @@ get-current lean-code set-current
 \ (The import of the file's text: it ends before the file begins; here what `file` makes
 \ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
-  12 0 do drop loop  main ! drop opts ! drop  file text-imported final @ 0 ctor-1 ;
+  drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
+  main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -1867,6 +1880,7 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
    ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file

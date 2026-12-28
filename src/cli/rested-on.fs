@@ -178,6 +178,7 @@ texts-end constant start-scripts
 : .options ( -- )
   ." options: --final" el el-json @ if ."  --json" then
   el el-olean 2@ nip if ."  --compare" then
+  package? if ."  --package " output-package .text then
   el el-defines @ ?dup if [: ."  -D " string-text .text ;] array-each then ;
 : .number ( object -- ) unbox .decimal ;
 : .versions ( -- )

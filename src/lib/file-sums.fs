@@ -148,7 +148,7 @@ lf-lib-private set-current
   a it sum-digest sha-digest-bytes hex>bytes ;
 : still-same? ( sum sums -- flag )
   {: it sums :}  it sums sum-name sums stat-asked?
-  if sums sums-stat it sum-stat stat-same? else false then ;
+  if sums sums-stat it sum-stat stat-unchanged? else false then ;
 : line-taken ( c-addr u k sums -- c-addr' u' )
   {: k sums :}  k sums sums-files slab-at {: it :}
   2dup 10 before-char it sums sum-line? if 10 after-char it sums still-same?

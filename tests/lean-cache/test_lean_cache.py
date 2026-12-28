@@ -273,6 +273,12 @@ class CacheTest(unittest.TestCase):
         self.assertEqual((self.work / "Dep.olean").read_bytes(), written)
         self.assertEqual(self.runs(), 1)
 
+    def test_module_file_of_several_parts_runs(self):
+        name = self.source("Parts.lean", "/- a header -/ module\ndef dep")
+        self.assert_runs("-o", "Parts.olean", name)
+        self.assert_cached(name)
+        self.assert_cached("-o", "Dep.olean", self.source("Dep.lean", "def module := 1"))
+
     def test_unrecorded_import_runs(self):
         library = self.work / "library"
         library.mkdir()
