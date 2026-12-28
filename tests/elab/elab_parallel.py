@@ -180,7 +180,7 @@ PARTS = {"right": right, "refused": refused, "lost": lost, "kept": kept}
 
 
 def main():
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_CORE, (1, 1))   # (as elab_all.py)
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)

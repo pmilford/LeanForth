@@ -1,6 +1,6 @@
 # ADR 0031: the imports' checks on several processors, in copies of the process that writes them
 
-Approval status: proposed 2026-12-28; reviewed the same day by an independent AI agent: build with changes (`.claude/work/speed/REVIEW-adr-0031.md` below the main checkout, findings F1 to F6, all worked in below). Being built on branch `tr-parallel`. It adds words to the kernel that publish a verdict found in a copy of the process, so all four review gates apply (Lean's rules, comparison with Lean, independent review of the exact change, the owner's yes). The owner's yes is still to be asked for, before the merge.
+Approval status: proposed 2026-12-28; reviewed the same day by an independent AI agent: build with changes (`.claude/work/speed/REVIEW-adr-0031.md` below the main checkout, findings F1 to F6, all worked in below). Built for one file (slices 1 and 3) on branch `tr-parallel`, the exact change not yet reviewed; lists (slice 2) are a design only. It adds words to the kernel that publish a verdict found in a copy of the process, so all four review gates apply (Lean's rules, comparison with Lean, independent review of the exact change, the owner's yes). The owner's yes is still to be asked for, before the merge.
 
 M = measured 2026-12-28 with a trial on a private copy, E = estimate, R = read in an earlier record. It extends D8 of [ADR 0025](0025-library-checked-once.md) and leaves the kernel's rules as they are.
 
@@ -19,6 +19,8 @@ The part that must be right for a yes to be right grows. It gains: the words tha
 **Recommendation.** Build it, with one processor as the default. Decide on a default of four after the review of the code.
 
 ## What was measured
+
+**As built** (2026-12-28, load 7 to 10, one run each, whole run by the clock, N = 1, 2, 4 with `--jobs N`): `New2.lean` with `--final` 119, 80, 63 s (865, 896, 917 G instructions); with `--kept` 124, 80, 69 s in the first run and 44, 44, 46 s in the next ones; `New5.lean` with `--final` 40, 35, 32 s. Reports and kept stores were equal byte for byte. The rest of this part is the trial before the build.
 
 Trial: `.claude/work/speed/parallel/` below the main checkout (`t1`: the code, all timings; `t2`: with planted faults; `t3`: a count; `t4`: `t2` with the fingerprint of D5; `log`, `matrix1.txt`, `faults.txt`, `kept.txt`, `lists1.txt`). gforth-fast, 10 processors (5 cores with two threads each), load 14 to 17 from other work, so seconds are rough and instructions are the better figure. Chunks of 400 steps. One run each.
 

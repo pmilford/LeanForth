@@ -240,7 +240,16 @@ bin/leanforth elab --kept --jobs 4 FILE.lean
 Most of the time of a short file goes into checking the theorems that it imports. With `--jobs N` up to N copies of the process that gives the verdict check them, 400 constants each, while that process goes on finding and writing the next ones.
 It enters what the copies found in the old order, so the report is the same for every N: the same verdicts, axioms, counts and words, and with `--kept` the same file of kept proofs. (`make test-elab-parallel` compares the reports of small files for N = 1, 2 and 4.)
 
-TIMES
+Measured on 2026-12-28 on a machine with 10 processors and other work on it (load 7 to 10), one run each, seconds by the clock of the whole run. The reports of each row were the same byte for byte:
+
+| File | run | `--jobs 1` | `--jobs 2` | `--jobs 4` |
+|---|---|---|---|---|
+| two small theorems over `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` (13,644 imported constants) | `--final` | 119 | 80 | 63 |
+| the same | `--kept`, first run | 124 | 80 | 69 |
+| the same | `--kept`, next runs | 44 | 44 | 46 |
+| a small file with fewer imported constants | `--final` | 40 | 35 | 32 |
+
+Once the proofs are kept, more processors bring nothing: few imports are left to check. The instructions grow by 4 % with two copies and by 6 % with four.
 
 - **What a verdict then rests on.** That a copy of our own process says rightly what its kernel accepted. That process asks again that everything a theorem rests on is accepted, and forms the list of axioms itself. A copy that dies, is stopped, passes 10 minutes or 4 GB of memory of its own, or whose message is not whole, never counts as a yes: its constants are checked by the first process.
 - **A wrong import** is found and named as without `--jobs`. It takes longer, as the search for what the file needs is then made once more on one processor.
