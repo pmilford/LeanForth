@@ -237,7 +237,8 @@ T{ s" n a by-lift with[ m hm ] n a h by-lift-using" s" ~ lift n to a with m hm~ 
 T{ s" 1 by-ext by-ext" s" ~ ext : 1~ ext" steps -> true }T
 T{ s" 1 by-ext: x by-ext: y 2 by-ext[ x y ]" s" ~ ext x : 1~ ext y~ ext x y : 2" steps -> true }T
 T{ s" a by-by-contra!: h by-by-contra: h by-by-contra![ << a b >> ]" s" ~ by_contra! h : a~ by_contra h~ by_contra! ⟨ a , b ⟩" steps -> true }T
-T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x with H" steps -> true }T
+T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x with H" steps
+   s" a by-wlog!: h" s" ~ wlog! h : a" steps -> true true }T
 T{ s" by-simp-only[ +zeta 100 setting: maxSteps disch[ by-rfl by-simp ] a ]" s" ~ simp +zeta ( maxSteps := 100 ) ( disch :=~  rfl~  simp ) only [ a ]" steps
    s" by-simp[ 100 setting: maxSteps ]" s" ~ simp ( maxSteps := 100 )" steps -> true true }T
 T{ s" h by-rcases[ ( a | b ) | << c ( d | e ) >> ]" s" ~ rcases h with ( a | b ) | ⟨ c , ( d | e ) ⟩" steps -> true }T

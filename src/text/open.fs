@@ -231,7 +231,7 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
 \ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
 : universe-name? ( p -- flag )
-  piece-text dup 0= if nip exit then  2dup s" _" lfa-token= if 2drop true exit then
+  piece-text  2dup s" _" lfa-token= if 2drop true exit then
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
   2dup variable? if 2drop false exit then
   2dup takes-of takes-unknown <> if 2drop false else sign-name? 0= then ;

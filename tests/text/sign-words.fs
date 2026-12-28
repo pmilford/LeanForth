@@ -9,6 +9,9 @@ T{ s\" notation[ null[ ] null[ ] attrKind[ null[ ] ] 'notation null[ ] null[ ] n
    s\" notation \"a\" two:100 := two x $ end notation" becomes
    s\" notation[ null[ docComment[ '/-- 'd-/ ] ] null[ attributes[ '@[ null[ simp ] '] ] ] attrKind[ null[ 'local ] ] 'notation null[ precedence[ ': ~max ] ] null[ ] null[ ] null[ str[ '\"a\" ] ] '=> two ]"
    s\" /-- d-/\n@[ simp ] local notation :max \"a\" := ' two end notation" becomes -> true true }T
+\ A part of the pattern that is not there names nothing.
+T{ s\" notation[ null[ ] null[ ] attrKind[ null[ ] ] 'notation null[ ] null[ ] null[ ] null[ str[ '\"a\" ] null[ ] ] '=> two ]"
+   s\" notation \"a\" := ' two end notation" becomes -> true }T
 \ Strings that touch are apart here.
 T{ s\" notation3[ null[ ] null[ ] attrKind[ null[ ] ] 'notation3 null[ ] null[ ] null[ ] null[ ] null[ str[ '\"a\" ] k[ '~(...) ] str[ '~\"b\" ] k[ r '~: '~60 '~: '~( '~scoped f '=> 'f '~) ] ] '=> r ]"
    s\" notation3 \"a\" (...) \"b\" r:60:(scoped f => f) := r end notation3" becomes -> true }T

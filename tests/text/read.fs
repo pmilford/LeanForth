@@ -251,6 +251,9 @@ T{ s" x ⟮ x double ⟯" s" x ⟮ double x ⟯" valued  s" x double ⟮ 1 x ⟯
    s" ![ 1 x ] double" s" double ![ 1 , x ]" valued -> true true true }T
 T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" valued -> true true }T
 T{ s" _ Type" s" Type _" valued -> true }T
+\ Neither a number with a point nor a Lean text is a universe.
+T{ s" 2.5 Type add_comm" s" add_comm 2.5 Type" valued
+   s" lean[ x ]lean Type add_comm" s\" add_comm\n                               x\n Type" valued -> true true }T
 T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
 T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
    s" x 1 Type $" s" x ( Type 1 )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T

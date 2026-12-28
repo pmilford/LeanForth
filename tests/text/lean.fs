@@ -199,6 +199,10 @@ T{ s" _mod_" s\" \zmod\z" signs-are  s" dim" s" dim" signs-are  s" _Mod_" s\" \z
 1024 s" const" symbol-of leading s" termConst_1" known
 \ A kind that has a _ for the blank before each value, too.
 1024 s" MDiff" symbol-of 1023 cat both leading s" termMDiff__" known
+1024 s" XDiff" symbol-of 1023 cat both leading s" termXDiff_" known
+T{ s" termXDiff_" worded s" XDiff_" str= -> true }T
+\ A word that goes on where the kind has ended.
+T{ s" ____" s" _____" kinds-alike?  s" ___" s" ______" kinds-alike? -> false true }T
 1024 s" CMDiff" symbol-of 1023 cat 1023 cat both both leading s" termCMDiff____" known
 T{ s" termMDiff__" worded s" MDiff_" str=  s" termCMDiff____" worded s" CMDiff__" str= -> true true }T
 T{ s" MDiff_" s\" MDiff\z" signs-are  s" CMDiff__" s\" CMDiff\z\z" signs-are  s" CMDiff_" asked-levels  s" MDif_" asked-levels
@@ -239,6 +243,8 @@ descriptors ! kinds' !
 \ A sign of Lean's grammar now: its token table says so. Outside `asking` nothing is known.
 : sign-now ( c-addr u -- flag ) context ['] token-now? asking ;
 T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }T
+\ What is no token is no sign; nor is a variable whose name ends as a sign with a hole does.
+T{ context [: s" cons" sign-name? ;] asking  context [: s" v_" local+ s" v_" holed-sign? ;] asking -> false false }T
 :noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
 T{ asks-signs leaked-by -> 0 }T
 \ `asking` gives back what was asked before, after a THROW too.

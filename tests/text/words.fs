@@ -187,6 +187,8 @@ T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] 
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps cfg[ '+ ~r ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
+T{ s\" attribute[ 'attribute '[ null[ simps[ 'simps '\"b\" foo ] ] '] null[ a ] ]"
+   s\" attribute[ simps[[ \"b\" foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ k[ '= x ] ] '] null[ a ] ]" s" attribute[ lean[ = x ]lean ] a end attribute" becomes -> true }T
 
 \ ---- Comments: before the line whose text they stood in or after, or in the Lean text.
