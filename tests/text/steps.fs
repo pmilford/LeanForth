@@ -228,6 +228,17 @@ T{ s" by-simp[ disch[ by-rfl by-end ]" s" what is open here is not closed by thi
 T{ s" h by-rcases[ ( a | b ]" s" ')' stands behind these patterns" refused-with -> 21 true }T
 T{ s" h by-rcases[ ( ]" s" a name must stand here" refused-with -> 15 true }T
 
+T{ s" h by-induction-with | mk x by-end x by-exact" s" ~ induction h with~  | mk x~ exact x" steps
+   s" h by-cases-with | zero => by-rfl | succ double by-end double by-exact" s" ~ cases h with~  | zero =>~   rfl~  | succ double~ exact double" steps -> true true }T
+T{ s" by-next x by-end" s" '=>' stands behind these names" refused-with -> 10 true }T
+T{ s" by-def g a explicit: x a := x double end g by-simp[ ' g ]" s" ~ let g ( x : a ) : a := double x~ simp [ g ]" steps -> true }T
+T{ s" by-def g a := a end f" s" this must be 'g'" refused-with -> 20 true }T
+T{ s" by-simp[ ' a ↓ h <- ↑ ]" s" ~ simp [ ↓ a , ↑ ← h ]" steps -> true }T
+T{ s" by-with-reducible by-rfl by-end by-repeat' by-simp by-end" s" ~ with_reducible~  rfl~ repeat'~  simp" steps -> true }T
+\ let and have: behind a value that ends with steps the rest begins a line.
+T{ s" a by by-rfl by-end have: h h in by-exact" s" ~ exact~  have h : a := by~   rfl~  h" steps
+   s" a have:= h h in by-exact" s" ~ exact have h := a ; h" steps -> true true }T
+
 \ ---- A text cut at every place never ends otherwise than with one of the three answers.
 : cut-anywhere ( c-addr u -- flag )
   true -rot 0 ?do dup i 0 command-read text-ended text-refused 1+ within rot and swap loop drop ;

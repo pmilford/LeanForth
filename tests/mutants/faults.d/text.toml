@@ -1924,8 +1924,8 @@ reason = "conv at h in x is written without its x"
 [[fault]]
 id = "contra-settings"
 file = "src/text/block-words.fs"
-old = '''dup 1 child-of leaves# ?words  dup 3 child-of type-before'''
-new = '''dup 3 child-of type-before'''
+old = '''dup 1 child-of leaves# ?words  2 contra-out'''
+new = '''2 contra-out'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "the settings of by_contra! are lost"
 
@@ -1992,3 +1992,61 @@ old = '''within >r one-name? r> and ;'''
 new = '''within drop one-name? ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "x -_ in the list of a step is taken for the setting -_ and x is lost: rw [-x]"
+
+[[fault]]
+id = "names-without-arrow"
+file = "src/text/steps.fs"
+old = '''arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+'''
+new = '''arrow+'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-next x by-end swallows the end of its block"
+
+[[fault]]
+id = "early-names-lost"
+file = "src/text/steps.fs"
+old = '''drop line+  locals# newest op-locals !  cases-ended'''
+new = '''drop line+  cases-ended'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the names of a last alternative without steps are unknown behind it"
+
+[[fault]]
+id = "let-steps-go-on"
+file = "src/text/terms.fs"
+old = '''e ?semicolon  before let-signs part-opened ;
+: valued'''
+new = '''s" ;" +sign  before let-signs part-opened ;
+: valued'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "behind by ... by-end the rest of a have is read as another step"
+
+[[fault]]
+id = "simp-pre-lost"
+file = "src/text/step-words.fs"
+old = '''dup leaves# if stx-text word-out else drop then'''
+new = '''drop'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "simp [↓ h] is written as simp [h]"
+
+[[fault]]
+id = "contra-type-lost"
+file = "src/text/block-words.fs"
+old = '''type children# if dup one-name-of? 0= ?words then'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "by_contra with a pattern and a type is written without the type"
+
+[[fault]]
+id = "last-case-steps-lost"
+file = "src/text/step-words.fs"
+old = '''over 1 child-of leaves# if alternative-out exit then'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the steps of the last alternative are left out"
+
+[[fault]]
+id = "let-in-let-deeper"
+file = "src/text/terms.fs"
+old = '''over lines? if over lines-off else'''
+new = '''over lines? if else'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a have behind the steps of a have stands in their column, and is read as a step"

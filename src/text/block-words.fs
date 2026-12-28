@@ -69,14 +69,17 @@ step-forms ' lift-out has-words lift
 step-forms ' wlog-out has-words wlog
 : one-name-of? ( null -- flag )   \ one pattern, a name
   dup children# 1 = if 0 child-of pattern-bare sole-name? else drop false then ;
-: contra-names-out ( stx -- )   \ by_contra! h, or by_contra! with patterns
-  dup 2 child-of one-name-of? if
-    dup tactic-out s" :" out+  2 child-of 0 child-of pattern-out exit then
-  dup 3 child-of children# ?words
-  dup names-begun  2 child-of ['] pattern-out children-each  ['] list-closed say ;
-: by-contra!-out ( stx -- )   \ by_contra! h : P
-  dup 1 child-of leaves# ?words  dup 3 child-of type-before
-  dup 2 child-of children# if contra-names-out else tactic-out then ;
+: contra-names-out ( stx patterns -- )   \ by_contra! h, or by_contra! with patterns
+  dup one-name-of? if
+    swap tactic-out s" :" out+  0 child-of pattern-out exit then
+  swap names-begun  ['] pattern-out children-each  ['] list-closed say ;
+: contra-out ( stx k -- )   \ k: the part with the names; one with : P is behind it
+  2dup 1+ child-of {: stx k type :}  type type-before  stx k child-of
+  dup children# 0= if drop stx tactic-out exit then
+  type children# if dup one-name-of? 0= ?words then  stx swap contra-names-out ;
+: by-contra!-out ( stx -- ) dup 1 child-of leaves# ?words  2 contra-out ;
+: by-contra-out ( stx -- ) 1 contra-out ;
+step-forms ' by-contra-out has-words byContra
 step-forms ' by-contra!-out has-words byContra!
 : ext-out ( stx -- )   \ ext x : 1
   dup 2 child-of type-before all-patterns ;

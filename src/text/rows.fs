@@ -244,6 +244,11 @@ bracket: tuple-signs ( )
 ' block-begun spelled by-try
 ' block-begun spelled by-repeat
 ' block-begun spelled by-focus
+' block-begun spelled by-repeat'
+' block-begun spelled by-with-reducible
+' block-begun spelled by-with-reducible-and-instances
+' block-begun spelled by-with-unfolding-all
+' block-begun spelled by-fail-if-success
 ' block-begun spelled by-iterate
 ' group-begun spelled by-group
 ' match-begun spelled by-match-with
@@ -296,8 +301,11 @@ bracket: tuple-signs ( )
 ' chosen spelled by-choose[
 ' chosen spelled by-choose![
 ' fact spelled by-fact
+' local-def spelled by-def
 \ Items of a list.
 ' leftward spelled <-
+' simp-early spelled ↓
+' simp-early spelled ↑
 ' erased spelled -'
 ' all-hypotheses spelled '*
 ' named-hole spelled ?:

@@ -41,16 +41,26 @@ bracket: let-signs let: in
   s" then" +sign a +alone s" else" +sign b +alone ;
 
 \ let x : T := e ; body. The name can be a pair, 1 let:= << a b >>, or _ for none.
+\ Behind steps a ; would begin another step (show and have are steps too): a new line there,
+\ which Lean takes when it begins no further left than the have. (One in the other: the
+\ lines of both begin in one column.)
+: on-lines ( body head -- p )
+  level-lead 0 whole dup lines-on  swap as-line part+
+  over lines? if over lines-off else swap as-line swap then  swap part+ ;
+: ends-in-steps? ( p -- flag )
+  begin dup while dup lines? if drop true exit then last-part repeat drop false ;
+: ?semicolon ( p e -- p ) ends-in-steps? if else s" ;" +sign then ;
 : let-begun ( T e c-addr u "x" -- )
   {: a u :}  ?open s" a type and a value stand before this word" 2 ?at-most 2 ?values
   locals# {: T e before :}  a u open-headed name-pair-or-none T typed e is-value
-  s" ;" +sign  before let-signs part-opened ;
+  e ?semicolon  before let-signs part-opened ;
 : valued-let-begun ( e c-addr u "x" -- )
   {: a u :}  ?type  locals# {: e before :}  a u open-headed name-pair-or-none e is-value
-  s" ;" +sign  before let-signs part-opened ;
+  e ?semicolon  before let-signs part-opened ;
 : let-ended ( body -- v )   \ in
   ?open let-signs ?its-own  s" one value stands before this word" 1 ?at-most 1 ?values
-  newest op-head @ newest-forgotten swap +alone ;
+  alone newest op-head @ newest-forgotten
+  dup last-part ends-in-steps? if on-lines else swap part+ then ;
 
 : shown ( e T -- v )   \ show
   ?open 2 ?values {: e T :}  s" show" open-headed T +alone  e from+ ;

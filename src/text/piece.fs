@@ -212,7 +212,10 @@ lf-text set-current
   0 over piece piece-last @ piece piece-next ! ;
 : glued ( p -- p ) dup piece piece-glued on ;
 : last-part ( p -- p' | 0 ) piece piece-last @ ;
-: lines-new ( -- p ) 0 closed whole  dup piece piece-lines on ;
+: lines-on ( p -- ) piece piece-lines on ;
+: lines-off ( p -- ) piece piece-lines off ;   \ its lines are those of the block around it
+: lines-new ( -- p ) 0 closed whole  dup lines-on ;
+: lines? ( p -- flag ) piece piece-lines @ ;
 : as-line ( p -- p ) dup piece piece-line on ;
 \ Its text with _ where the LeanForth text has a -: simp-all.
 : with-under ( p -- p ) dup piece piece-under on ;

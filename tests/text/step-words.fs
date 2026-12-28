@@ -34,7 +34,7 @@ T{ s" rwSeq[ 'rw optConfig[ null[ ] ] rwRuleSeq[ '[ null[ rwRule[ null[ ] app[ o
 T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ ] x ] ] ', grindParam[ grindLemma[ null[ grindMod[ '→ ] ] y ] ] ', grindParam[ k[ 'z ] ] ] '] ] null[ ] ]"
    s"   by-grind[ ' x lean[ → y ]lean lean[ z ]lean ]" steps -> true }T
 T{ s" rwaAt[ 'rwa rwRuleSeq[ '[ null[ rwRule[ null[ ] x ] ] '] ] 'at h ]" s"   by-rwa[ ' x ] at[ h ]" steps -> true }T
-T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ lean[ ↓ x ]lean ]" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ ' x ↓ ]" steps -> true }T
 \ What no word can say is one Lean text: another word in it, two values, a value and `using`.
 T{ s" k[ 'injection x null[ 'with null[ a ] ] ]" s"   x by-injection with[ a ]" steps -> true }T
 T{ s" k[ 'convert x y ]" s"   by-lean[ convert x y ]lean" steps -> true }T
@@ -140,7 +140,7 @@ T{ s" tacticHave__[ 'have letConfig[ null[ '+ ] ] letDecl[ letIdDecl[ letId[ one
 T{ s" tacticHave__[ 'have letConfig[ null[ '+ ] ] letDecl[ x ] ]" s"   by-lean[ have + x ]lean" steps
    s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letPatDecl[ x ] ] ]" s"   by-lean[ have x ]lean" steps -> true true }T
 T{ s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ ] null[ typeSpec[ ': T ] ] ': e ] ] ]" s"   T e by-let: x" steps
-   s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ y ] null[ ] ': e ] ] ]" s"   by-lean[ let x y : e ]lean" steps
+   s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ y ] null[ ] ': e ] ] ]" s"   by-def x var: y := e end x" steps
    s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ ] null[ ] ': e ] ] ]" s"   e by-replace:= x" steps -> true true true }T
 T{ s" by[ 'by_cases ]" s"   by-by-cases" steps  s" tacticBy_cases_:_[ 'by_cases null[ one ': ] p ] 'nl exact[ 'exact one ]" s"   p by-cases: one~  one by-exact" steps
    s" tacticBy_cases_:_[ 'by_cases null[ ] p ]" s"   p by-by-cases" steps -> true true true }T
@@ -211,6 +211,12 @@ T{ s" convRHS[ 'conv_rhs null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ ar
    s" conv[ 'conv null[ 'at h ] null[ 'in null[ ] x ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   by-lean[ conv at h in x => lhs ]lean" steps
    s" conv[ 'conv null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ arg[ 'arg argArg[ null[ '@ ] null[ ] num[ '1 ] ] ] ] ] ] ]" s"   by-conv by-lean[ arg @ 1 ]lean by-end" steps
    -> true true true true true }T
+T{ s" byContra[ 'by_contra null[ rcasesPatMed[ null[ one[ e ] ] ] ] null[ ] ] null[ ] tacticRfl[ 'rfl ]" s"   by-by-contra: e~  by-rfl" steps
+   s" byContra[ 'by_contra null[ rcasesPatMed[ null[ one[ e ] ] ] ] null[ ': x ] ]" s"   x by-by-contra: e" steps
+   s" byContra[ 'by_contra null[ rcasesPatMed[ null[ tuple[ '⟨ null[ e ', k ] '⟩ ] ] ] ] null[ ': x ] ]" s"   by-lean[ by_contra ⟨ e , k ⟩ : x ]lean" steps -> true true true }T
+T{ s" repeat'[ 'repeat' tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-repeat' by-rfl by-end" steps -> true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] mk ] null[ k ] ] ] null[ ] ] ] ] ] ] null[ ] exact[ 'exact k ]"
+   s"   h by-induction-with~  | mk k~  by-end~  k by-exact" steps -> true }T
 T{ s" clearExceptTactic[ 'clear '* '- null[ x y ] ]" s"   by-clear-except[ x y ]" steps
    s" clearExceptTactic[ 'clear '* '- null[ ] ]" s"   by-clear-except[ ]" steps -> true true }T
 T{ s" lift[ 'lift x 'to y null[ 'using h ] null[ 'with m null[ k ] null[ ] ] ]" s"   x y h by-lift-using with[ m k ]" steps

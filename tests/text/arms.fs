@@ -160,7 +160,11 @@ T{ s" class C where field double a field y double end C"
    s" class C where~ double : a~ y : double" reads -> true }T
 T{ s" class C where field double a end C" result drop
    s" def f := double end f" s" a value is missing" refused-with -> 9 true }T
-T{ s" class C where field a a end C" result drop  s" /-- d -/ def g := 1 end g" s" ~/-- d -/~ def g := 1" reads -> true }T
+T{ s" class C where field a a end C" result drop  s" /-- d -/ def g := 1 end g" s" ~/-- d -/~ def g := 1" reads -> true }T 
+\ What stands behind the steps of a have begins a line, no further left than the have.
+T{ s" def C a := a by by-rfl by-end have: h a by by-rfl by-end have: k h in in end C"
+   s" def C : a :=~ have h : a := by~  rfl~ have k : a := by~  rfl~ h" reads -> true }T
+
 \ ---- inductive, its constructors, and deriving[ ].
 T{ s" inductive C constructor a constructor b end C" s" inductive C~ | a~ | b" reads -> true }T
 T{ s" inductive C a where /-- d -/ constructor a constructor b a explicit: x C x $ deriving[ a b ] end C"

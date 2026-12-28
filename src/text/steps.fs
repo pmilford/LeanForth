@@ -167,8 +167,10 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   2dup setting? if setting+ true else false then ; is step-token
 
 \ ---- Items of a list.
-: leftward ( v -- v )   \ <-
-  ?open 1 ?values  0 closed whole s" ←" stands-for part+ swap alone part+ ;
+: with-sign ( v c-addr u -- v )   \ Lean's sign before it, which counts in a list only
+  ?open 1 ?values stands-for  0 closed whole swap part+ swap alone part+ ;
+: leftward ( v -- v ) s" ←" with-sign ;   \ <-
+: simp-early ( v -- v ) the-token with-sign ;   \ ↓ and ↑: when simp uses it
 : erased ( "name" -- v )   \ -' NAME
   ?open next-token ?tickable  0 closed whole s" -" stands-for part+ here-token part+ ;
 : all-hypotheses ( -- v ) ?open s" *" stands-for ;   \ '*
@@ -233,9 +235,13 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   2dup s" |" lfa-token= if 2drop here-token rot swap part+ swap exit then
   2dup all-explicit? 0= if 2dup ?name then
   2dup anonymous? if 2drop else local+ 1+ then  here-token rot swap part+ swap ;
-: names-to-arrow ( p "names =>" -- p n )   \ n: how many can be named from here on
-  0 begin next-token 2dup s" =>" lfa-token= 0= while case-token repeat
-  2drop here-token rot swap part+ swap ;
+: arrow-read? ( -- flag ) the-token s" =>" lfa-token= ;
+: names-end? ( c-addr u -- flag ) s" by-end" lfa-token= arrow-read? or ;
+: names-to-end ( p "names .. word" -- p n )   \ up to => or by-end; n can be named
+  0 begin next-token 2dup names-end? 0= while case-token repeat 2drop ;
+: arrow+ ( p n -- p' n ) swap here-token part+ swap ;
+: names-to-arrow ( p "names =>" -- p n )
+  names-to-end  arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+ ;
 : tag+ ( p "tag" -- p )
   next-token 2dup all-explicit? if 2drop else ?name then here-token part+ ;
 : case-begun ( "tag names =>" -- )   \ by-case:
@@ -253,12 +259,16 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   case-signs newest-is? if alternative-done then ;
 : ?first-alternative ( -- )
   last-step 0= if newest op-head @ s" with" stands-for part+ drop then ;
-: alternative ( "tag names =>" -- )   \ |
-  ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
-  here-token wrapped tag+ names-to-arrow  case-signs block-opened ;
 : cases-ended ( -- )
   ?alternative-done  last-step 0= s" no alternative stands here: | ..." ?refuse
   steps-done step+ ;
+\ The last one can stand without => and steps: they come behind by-end, and see its names.
+: cases-ended-early ( p n -- )
+  drop line+  locals# newest op-locals !  cases-ended ;
+: alternative ( "tag names =>" -- )   \ |
+  ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
+  here-token wrapped tag+ names-to-end
+  arrow-read? if arrow+ case-signs block-opened else cases-ended-early then ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
 : alternatives-open? ( -- flag )
   cases-open? match-steps-signs newest-is? or first-signs newest-is? or ;
@@ -306,11 +316,13 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 : tfae-step ( T e "x" -- ) s" tfae_have" colon-step valued+ ;
 
 \ ---- by-fact h  T := e end h
-: fact ( "name" -- )
-  ?steps ?no-values  s" have" stands-for wrapped name-token {: head a u :}
+: fact-named ( c-addr u "name" -- )   \ Lean's word for it
+  2>r ?steps ?no-values 2r>  stands-for wrapped name-token {: head a u :}
   a u anonymous? 0= if head here-token part+ drop then
   head fact-signs list-open  a u newest op-word 2! ;
 : headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
+: fact ( "name" -- ) s" have" fact-named ;
+: local-def ( "name" -- ) s" let" fact-named ;   \ by-def f x T := v end f
 \ The fact or field whose header is being read: only variables are open above it.
 : fact-header ( -- k true | false )
   opened# begin dup while 1- dup opened-at dup op-piece @ 0= if

@@ -123,7 +123,8 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
   rule-term children# if ['] leftward say then ;
 : rewrite-rule ( stx -- ) two-children arrow-rule ;
 : simp-rule ( stx -- )
-  dup 0 child-of children# ?words  dup 1 child-of swap 2 child-of arrow-rule ;
+  dup 1 child-of over 2 child-of arrow-rule
+  0 child-of dup leaves# if stx-text word-out else drop then ;
 : erased-rule ( stx -- )
   1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
 : star-rule ( stx -- ) drop ['] all-hypotheses say ;
@@ -297,15 +298,18 @@ step-forms ' chosen-out has-words choose
   dup 0 s" =>" atom-child? 0= ?words  1 child-of dup s" tacticSeq" kind-is? 0= ?words ;
 : tag-and-names ( stx -- ) dup 1 child-of tag-out  2 child-of names-of-case ;
 : case-begins ( tags -- )   \ | a x | b y =>
-  dup children# 0 ?do ['] arm say  dup i child-of tag-and-names loop drop
-  s" =>" word-out ;
+  dup children# 0 ?do ['] arm say  dup i child-of tag-and-names loop drop ;
 : alternative-out ( stx n -- )
-  over swap line-for  locals# >r
-  dup 0 child-of case-begins  1 child-of ?steps-behind indent case-steps-out
-  r> names-back ;
+  over swap line-for  locals# >r  dup 0 child-of case-begins
+  s" =>" word-out  1 child-of ?steps-behind indent case-steps-out  r> names-back ;
+\ The last one can stand without => and steps; its names stay.
+: last-alternative-out ( stx n -- )
+  over 1 child-of leaves# if alternative-out exit then
+  over swap line-for  0 child-of case-begins ;
 : alternatives-out ( inductionAlts -- )   \ and by-end
   dup 1 child-of leaves# ?words  indent {: alts n :}
-  alts 2 child-of dup children# 0 ?do dup i child-of n alternative-out loop drop
+  alts 2 child-of dup children# 1- 0 max 0 ?do dup i child-of n alternative-out loop
+  dup children# 1- child-of n last-alternative-out
   n fresh-line  ['] steps-ended say ;
 : eliminator-out ( null -- )
   dup children# 0= if drop exit then
@@ -335,6 +339,11 @@ step-forms ' steps-within has-words anyGoals
 step-forms ' steps-within has-words tacticTry_
 step-forms ' steps-within has-words tacticRepeat_
 step-forms ' steps-within has-words focus
+step-forms ' steps-within has-words repeat'
+step-forms ' steps-within has-words failIfSuccess
+step-forms ' steps-within has-words withReducible
+step-forms ' steps-within has-words withReducibleAndInstances
+step-forms ' steps-within has-words withUnfoldingAll
 : names-and-steps ( names stx k -- )   \ k: the part with the steps
   locals# {: stx k names :}  names-of-case s" =>" word-out
   stx k child-of closed-block  names names-back ;
@@ -425,20 +434,24 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
 : fact-header-out ( letDecl -- )
   dup let-name word-out  dup 1 let-part fact-binders
   let-type dup scalar? if drop else above-out then ;
-: fact-out ( letDecl -- )
-  indent locals# {: d n names :}
-  ['] fact say  d fact-header-out  d let-value n fact-value  names names-back
+: fact-out ( letDecl xt -- )
+  indent locals# {: d xt n names :}
+  xt say  d fact-header-out  d let-value n fact-value  names names-back
   ['] any-ended say  d let-name 2dup word-out name-had ;
 : fact? ( letDecl -- flag )
   dup 1 let-part children# 0<> swap let-value
   dup s" byTactic" kind-is? swap s" matchAlts" kind-is? or or ;
 : have-out ( stx -- )
   dup 1 child-of leaves# ?words  2 child-of
-  dup fact? if fact-out else s" have" short-let then ;
+  dup fact? if ['] fact fact-out else s" have" short-let then ;
 step-forms ' have-out has-words tacticHave__
-: let-out ( stx -- )   \ let, haveI, letI
+: let-out ( stx -- )   \ haveI, letI
   dup 1 child-of leaves# ?words  dup 2 child-of swap leading-text short-let ;
-step-forms ' let-out has-words tacticLet__
+: let-or-def-out ( stx -- )   \ let x := v, and let f (x : T) := v
+  dup 1 child-of leaves# if ?words then
+  dup 2 child-of dup 1 let-part children# if nip ['] local-def fact-out
+  else drop let-out then ;
+step-forms ' let-or-def-out has-words tacticLet__
 step-forms ' let-out has-words tacticHaveI__
 step-forms ' let-out has-words tacticLetI__
 : replace-out ( stx -- ) 1 child-of s" replace" short-let ;

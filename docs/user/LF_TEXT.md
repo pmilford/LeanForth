@@ -190,7 +190,7 @@ end t2
 | Word | Meaning |
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
-| `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`) |
+| `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`; `' a ↓` its `↓a`, which simp uses before it looks inside) |
 | `e by-simpa-using!`, `e by-simpa-using![ a ]` | Mathlib's `simpa [a] using! e` |
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
@@ -202,13 +202,14 @@ end t2
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
 | `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with`, `by-match-with`; `a b =  equation: h  by-generalize` | in each case h says that e is that case: Lean's `cases h : e with` |
-| `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end` |
+| `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end`; `\| a \| b => steps` serves two. The last one can end before its `=>`: the steps for it come behind `by-end`, and see its names |
 | `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace`, `haveI`, `letI`, `set` | a fact in one line, with its statement or without; `_` for no name, `'_` for Lean's own `_`. Behind `set` can stand `with[ h ]`, or `with[ <- h ]` for the equation the other way round |
 | `T e by-suffices: h` | it suffices to prove T, since e proves the goal from h; e can be `by ... by-end` |
 | `1 2 → e by-tfae-have: _` | Lean's `tfae_have 1 → 2 := e`; `by-tfae-finish` ends such a proof |
-| `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; e can be `by` and steps |
+| `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; it can have variables, and e can be `by` and steps |
+| `by-def NAME T := e end NAME` | the same for a value, which steps can unfold: `by-def next  Nat explicit: n  Nat  := n 1 +  end next` is Lean's `let next (n : Nat) : Nat := n + 1` |
 | `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
-| `P by-by-contra!: h`, `by-by-contra!: h` | Mathlib's `by_contra! h : P`, and without the P: the goal is false, called h |
+| `P by-by-contra: h`, `by-by-contra: h`, the same with `by-by-contra!:` | Mathlib's `by_contra h : P`, and without the P: the goal is false, called h |
 | `P by-wlog: h` | P can be assumed, called h; `generalizing[ x ]` and `with[ H ]` can stand behind it |
 | `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
 | `by-first` | then `\| steps` for each attempt, and `by-end`: the first that works |
@@ -218,7 +219,7 @@ end t2
 | `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps |
 | `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
 | `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |
-| `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-focus` | with steps up to `by-end` |
+| `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-repeat'` `by-focus` `by-fail-if-success` `by-with-reducible` `by-with-unfolding-all` | with steps up to `by-end` |
 | `by-next x =>`, `by-case: NAME x =>` | steps for the next goal, or the one of that name, with names for what it brings; up to `by-end` |
 | `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before |
 | `by-lean[ ... ]lean` | steps in Lean's own text |
