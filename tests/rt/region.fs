@@ -342,5 +342,17 @@ T{ sweep 3 > sweep-bad @ -> true 0 }T
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 T{ sweep 5 > sweep-bad @ -> true 0 }T
 kept-free
+\ ---- What the reader tells of a file: its path and its bytes as they are on the disk,
+\ before a pointer in them is changed; nothing of one that is refused.
+require ../../src/lib/span-sha256.fs
+create told-hash 32 allot  create disk-hash 32 allot  variable tellings
+: told ( name-addr name-u c-addr u -- ) told-hash span-sha256 2drop 1 tellings +! ;
+: on-disk ( c-addr u -- ) slurp-file 2dup disk-hash span-sha256 drop free throw ;
+lf-lib order+
+' told bytes-used!
+T{ main-read drop kept-free  main-path on-disk
+   told-hash 32 disk-hash 32 compare tellings @ -> 0 1 }T
+T{ s" cut" put path 2@ read-alone io-result-is-ok tellings @ -> false 1 }T
+0 bytes-used!
 cr .( src/rt/region.fs: all tests passed) cr
 bye

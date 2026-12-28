@@ -606,7 +606,7 @@ T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
 T{ ' writer-off spoiled  ' kernel-off spoiled -> true true 2 true true 2 }T
 0 header !
 T{ ' writer-on spoiled  ' kernel-on spoiled -> true true 2 true true 2 }T
-T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file's code changed" by-json -> 2 true }T
+T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
 1 header !
 \ Code of the file that Lean's writer runs (a predicate of reserved names) runs before the
 \ report's first line, and with --json before its empty line; how it ends the run is said.
@@ -797,7 +797,7 @@ T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
 T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- --compare: beside a module file that Lean made of another file. After the verdicts,
 \ before the summary; 7 only when nothing else gives a status; no verdict changes.
@@ -1149,7 +1149,7 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
    -> 2 1 2 1 }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
-T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ No line says "accepted" or "relaxed" over a session that has an import assumed (ADR 0024): a fault, in
 \ a run that ends and in one cut short. Two locks, each alone: the session's count, and the mark on a
@@ -1341,6 +1341,8 @@ get-order  lf-text-private order+  lf-text order+
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
   0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
 : read-short ( -- ) false tx tx-ended ! ;
+: read-twice ( -- )   \ the one record of the text stands in its list twice
+  tx tx-order @ dup 0 array-get-core counted array-push tx tx-order ! ;
 set-order
 \ (The records are made when the front end has run, before the report.)
 : lf-file ( -- ) file' @ execute text-read ;
@@ -1373,6 +1375,9 @@ T{ ' proves-t s" is not declared in this header" lf-says -> 0 false }T
 T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" error: the text declares lost, but the file made no such constant; nothing of the file counts" lf-says
    -> 5 false 5 true }T
 ' read-short is lf-records  T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
+\ More read than made, though each that was read is made: that cannot be, so nothing counts.
+: one-twice ( -- ) binds-first read-twice ;   ' one-twice is lf-records
+T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
 ' noop is lf-records
 
 \ The Environment that prints: the constants of the finished file in the imports' kernel
@@ -1386,11 +1391,55 @@ T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare sw
    hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
    hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
 
+\ The task manager runs while the statements are printed and is ended after them.
+get-order lf-rt-private order+ : tm ( -- n ) task-manager @ ; set-order
+T{ ' proves-t s" t: accepted" lf-says tm -> 0 true 0 }T
+
 \ The constants of the file that the type uses, those of the imports not.
 mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
 s" imp" nm 1 names imported' !
 T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
    ' proves-t s\" \"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
+
+\ In a process that did not run the file's code (elab --final, --all) the statements are those
+\ that the other one handed over, and the report says so.
+\ (Only the lines on statements are asked as in that process: the double has no units.)
+: as-handed ( d xt -- ) true el el-handed !  execute  false el el-handed ! ;
+:noname ( d -- ) ['] t-said as-handed ; is .statement
+:noname ( d -- ) ['] j-said as-handed ; is j-statement
+T{ ' proves-t s\" \n  proved, as the file's process printed it: a \\\"b\\\"\\nc\n    uses of this file: mine, ours\n" lf-says
+   ' proves-t s\" \"statementHandedOver\":true,\"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
+' j-said is j-statement
+T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
+\ What the first process made, read as the second reads it: the same again.
+: handed-in ( texts -- )   \ taken
+  un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !
+  0 tx tx-order !  all-handed ;   \ (that process has read no text)
+: its ( kind-addr kind-u -- c-addr u )   \ the last text of t of that kind
+  {: k ku :}  s" none"  s" t" nm texts-of k ku [: 2nip ;] said-each ;
+' binds-x is lf-records
+T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \"b\"\nc" compare
+   s" u" its s" ours" compare  s" a" its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
+   -> 0 true 0 0 0 true false 3 }T
+\ Its texts are only its word: one that would turn the line round shows, one that it kept
+\ back is said to be, and a count that is none stops the report.
+: pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
+: texts ( c-addr u -- texts ) mk-string mk-empty-array swap array-push ;
+T{ s" t" nm s\" sa\xe2\x80\xaeb" texts pair handed-in  s" s" its s" a\u{202E}b" compare -> 0 }T
+\ A constant has one statement: with two, the second would stand as a line of the report's own.
+: handed ( name texts -- code ) pair ['] handed-in catch dup if nip then ;
+: said-once ( texts -- code ) s" t" nm swap handed ;
+T{ s" sfine" texts s" sforged: accepted" mk-string array-push said-once  s" uours" texts said-once
+   mk-empty-array said-once  s" sfine" texts said-once -> text-unread text-unread text-unread 0 }T
+: counts ( texts -- code ) 0 box swap handed ;
+T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
+   -> 0 12 text-unread text-unread text-unread }T
+:noname ( -- ) lf-file? if all-said sy sy-said memo-free then ; is statements-made
+T{ ' proves-t s\" this run\n  the file's process gave no statement\nLean texts" lf-says -> 0 true }T
+' noop is lf-records
+T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nLean texts" lf-says
+   -> 0 true }T
+' all-said is statements-made   ' t-said is .statement
 mk-empty-array used-names' !
 
 \ ---- What a statement hides (src/cli/hidden.fs) chooses how it is printed.
@@ -1410,6 +1459,7 @@ mk-empty-array used-names' !
 T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
 T{ prop s" p" true printed-one option# -> 5 }T
 T{ C-of s" ok" true printed-one option# -> 5 }T
+T{ s" D" cst s" c" true printed-one option# -> 5 }T   \ (D is a constant and no class)
 T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
 \ An instance of the imports that nobody declared: every argument is shown.
 T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
@@ -1747,7 +1797,7 @@ T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the fil
    ' honest-stops s\" \nt: " trusted-says -> 2 true 2 true 2 true 2 false }T
 \ As JSON.
 T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[],\"importedConstants\":1,\"importedBelieved\":1}\n" trusted-json
-   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"importsTrusted\":true,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
+   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
    ' honest s\" \"importedNotChecked\":899,\"importedChecked\":0,\"importedHidden\":0,\"importedBelieved\":1,\"status\":6}\n" trusted-json
    -> 6 true 6 true 6 true }T
 T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
@@ -1758,7 +1808,7 @@ T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trust
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !
   2>r ['] ran >string-execute 2r> holds ;
 T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and is checked as without it\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
-   ' good s\" \"version\":\"0.1\",\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
+   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
    -> 0 true 0 true }T
 \ Without the switch nothing of it is left from the run before, nor said.
 T{ ' honest trusted 2drop ' honest s" rust" as-module ' honest s" rust" module-json
@@ -1784,6 +1834,9 @@ T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code co
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
    out-file s" M.lf" compare el el-over @ -> 0 0 true }T
+\ A final run writes nothing beside its report.
+T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
+   >string-execute s" -o is not given with --final" holds -> 104 true }T
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T

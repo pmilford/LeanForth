@@ -47,6 +47,7 @@ require ./nat.fs
 require ./array.fs
 require ./string.fs
 require ../lib/texts.fs
+require ../lib/bytes-used.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
 require ../lib/process.fs
@@ -209,7 +210,8 @@ stdout std-handle constant stdout-handle
 stderr std-handle constant stderr-handle
 \ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
 : io-prim-handle-mk ( fname mode -- r )
-  over string-text rot cells open-modes + @ execute ?dup if nip swap io-error exit then
+  over string-text 2dup bytes-wanted
+  rot cells open-modes + @ execute ?dup if nip swap io-error exit then
   nip handle-class swap alloc-external io-result-mk-ok ;
 \ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
 : io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;

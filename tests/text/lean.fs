@@ -427,9 +427,8 @@ T{ nat arrow y-type s" _" name 1 true record-of added -> 1 }T                  \
 T{ nat x-type arrow y-type 0 true record-of added nat 0 true record-of added -> 1 0 }T
 T{ 3 s" i._hyg" nat x-type arrow pi-named y-type 0 true record-of added -> 2 }T
 \ Of those the ones with a name of the user's are told.
-variable told#   : told+ ( c-addr u -- ) 2drop 1 told# +! ;
-T{ 0 told# !  ' told+ s" t" nat y-type x-type arrow constant-new s" y" name 1 true record-of added-in told# @
-   -> 1 }T
+T{ mk-empty-array s" t" nat y-type x-type arrow constant-new s" y" name 1 true record-of added-in
+   dup array-size swap 0 array-get-core string-text s" ax" str= -> 1 true }T
 \ The first 2 characters, in bytes.
 T{ s\" \xe2\x88\x80a1" 2 characters nip s" a" 2 characters nip s" ab" 0 characters nip -> 4 1 0 }T
 \ An object with another field 0: the rest is the same, its last byte too.

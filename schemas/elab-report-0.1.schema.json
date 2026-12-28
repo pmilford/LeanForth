@@ -36,6 +36,7 @@
         "verdict": {"enum": ["accepted", "not proved"], "description": "not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
         "proved": {"type": "boolean"},
         "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean with the notations of the file's imports alone, whole"},
+        "statementHandedOver": {"type": "boolean", "description": "with statement: true when the process that ran the file's code printed it and this report is by another one, as with --final and --all: the kernel did not see the text"},
         "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "with statement: constants of the file itself that the type uses, in hidden arguments too"},
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axioms": {"type": "array", "items": {"type": "string"}},
@@ -52,6 +53,7 @@
         "verdict": {"const": "accepted on trust"},
         "proved": {"const": false},
         "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean with the notations of the file's imports alone, whole"},
+        "statementHandedOver": {"type": "boolean", "description": "with statement: true when the process that ran the file's code printed it and this report is by another one, as with --final and --all: the kernel did not see the text"},
         "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "with statement: constants of the file itself that the type uses, in hidden arguments too"},
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axiomsSeen": {"type": "array", "items": {"type": "string"}, "description": "the axioms the file sees; those that a hidden proof rests on are not known"},
@@ -93,7 +95,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
+      "required": ["format", "version", "final", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
       "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
       "if": {"required": ["stopped"]},
       "then": {"required": ["leanErrorsShown"]},
@@ -111,6 +113,7 @@
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
+        "final": {"type": "boolean", "description": "true: --final: a process that ran none of the file's code checked it with all that it uses of its imports, nothing on trust"},
         "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the report does not know it: the run stopped before its header was read, or its process was ended from outside"},
         "leanErrors": {"type": "boolean"},
         "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
@@ -149,6 +152,22 @@
       "additionalProperties": false,
       "required": ["comparedWith", "notCompared"],
       "properties": {"comparedWith": {"type": "string"}, "notCompared": {"type": "string"}}
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "only with --final, the last line, and not when the run stopped early: the files that the check rested on and those opened while the file's code ran. The list itself is what --rested-on writes",
+      "required": ["format", "version", "files", "filesOpened", "listSha256", "gforth", "gforthProgramSha256", "gforthImageSha256"],
+      "properties": {
+        "format": {"const": "leanforth-elab-rested-on"},
+        "version": {"const": "0.1"},
+        "files": {"type": "integer", "minimum": 1, "description": "those that the check rested on; to be compared between machines as well as listSha256"},
+        "filesOpened": {"type": "integer", "minimum": 0, "description": "those opened while the file's code ran that are there after it, as the process that ran the code says: the .ir and .ir.sig files and what the code itself read or wrote"},
+        "listSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "the same on every machine for the same files, LeanForth, Gforth version, options and verdicts, wherever the files are"},
+        "gforth": {"type": "string", "description": "its version"},
+        "gforthProgramSha256": {"type": "string", "description": "of this machine, not in listSha256; or unknown"},
+        "gforthImageSha256": {"type": "string", "description": "of this machine, not in listSha256; or unknown"}
+      }
     },
     {
       "type": "object",

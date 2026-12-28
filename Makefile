@@ -407,6 +407,8 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
+	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
+	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -1327,6 +1329,7 @@ test-olean:
 test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1375,9 +1378,16 @@ test-text:
 test-elab-text: RUN := timeout 3600
 test-elab-text:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab --final, the final run of a file, in three parts: about 5 minutes each.
+ELAB_FINAL_PARTS := test-elab-final-verdicts test-elab-final-number test-elab-final-lists
+$(ELAB_FINAL_PARTS): RUN := timeout 3600
+test-elab-final: $(ELAB_FINAL_PARTS)
+$(ELAB_FINAL_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
+.PHONY: test-elab-final $(ELAB_FINAL_PARTS)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS)
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

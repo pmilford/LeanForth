@@ -71,6 +71,11 @@ T{ ' shadows by-halves s\" \"declaration\":\"imp\",\"verdict\":\"not supported y
 \ alone (units.fs's line v): the same refusals, in the same words.
 ' world-parts is half-imports
 T{ ' below-changed ' under-other-name ' below ' uses-both 4 all-same? -> true }T
+\ The first half gives no verdict, so it takes every import unchecked (ADR 0029 K6a), also of
+\ a file with no header; the plain check takes none so.
+variable assumed
+: below-noted ( -- ) below ks-assumed# assumed ! ;
+T{ ' below-noted by-halves 2drop assumed @ 0>  ' below-noted by-one 2drop assumed @ -> 0 true 0 0 }T
 T{ ' replaced-import ' of-no-module ' literal ' literal-changed 4 all-same? -> true }T
 0 forged !
 \ A file with the header: the second half is told so by the text of the file. (d : Prop := A

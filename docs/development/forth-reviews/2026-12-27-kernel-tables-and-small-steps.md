@@ -198,3 +198,8 @@ Uncertain: seeds were damaged by line, field and byte, not by a file changed whi
 - **L5 done**: `another's?` and `stray?`, as proposed.
 - **L6 done**: `decoded-as`; `RUN.md` says "as changed or as malformed".
 - The thunk's fixed part taken as a header, in "Tests by class", is not planted: as the review says, the file is refused all the same, so no test could tell.
+
+## Second look (2026-12-27)
+
+The reviewer of this page read 7ee1a9745 and 51141ef7c: **GO**, M1, M2 and L1 to L6 closed, nothing new. 15,000 damaged seeds, read with the bodies passed over and read at the start,
+gave no difference (30 before the repairs). The trust reviewer of the kernel repairs read L1's comparison: **GO**, it accepts nothing that was refused and reads past no end.

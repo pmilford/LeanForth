@@ -77,8 +77,13 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
   that a `theorem` or `def` of the text itself names so is listed as any other.
 
-With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary. A list of files (`elab --all`) gives the
-verdicts alone: no statements, no added variables.
+With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary.
+
+**In a final run (`--final`) and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
+line then says whose word it is, `proved, as the file's process printed it: ...`, and `--json` has `"statementHandedOver": true`. For a file that you wrote it is the same statement. Code made to deceive could hand over another text than the
+statement that was proved; then also run the file without `--final`, read its `.lf` text, or use [`--compare`](ELAB.md#the-same-constants-as-leans). When no text came for a declaration the report says
+`the file's process gave no statement`. The lines below the statement (`uses of this file`, `is not declared in this header`), and that one is missing, are that
+process's word too. A list shows statements only with `--json`.
 
 **Nothing of the file is passed over.** Each word is read, or the file is refused with its place:
 

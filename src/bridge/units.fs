@@ -47,20 +47,31 @@
 \       of pairs: a misshown name and, boxed, whether the finished file lacks it;
 \       handed-own# ( -- n )  how many constants of its own the file ended with, -1 not
 \       said
+\   The files that this process opened, by name, for the list of a final run; the file's
+\   code can add or leave out any:
+\   file-opened ( name-addr name-u -- )  one more, for bytes-wanted! (lib/bytes-used.fs);
+\       units-write and units-stopped hand over each name once
+\   units-files ( c-addr u xt -- )  xt ( name-addr name-u -- ) on each in such a text,
+\       once, as its bytes are changed; whether or not units-read had it
+\   What the layer above says of names, for the report (cli/statement.fs), as untrusted:
+\   handed-texts ( -- a )  an Array of pairs: a name and an Array of Strings
+\   texts-told ( a -- )  units-write hands these over (a taken)
 \
 \ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
 \ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous
 \ one. "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
 \ "c COUNT" says how many constants of its own the file ended with, "a BESIDE NAME" is one
 \ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
-\ NAME" an import that the finished file has otherwise. The last line of a file without an
-\ error is "f IMPORTS", 1 when it has the imports of its text.
+\ NAME" an import that the finished file has otherwise, "w TEXT" a file
+\ opened, "y NAME TEXT..." what texts-told gave of a name. The last line of a file
+\ without an error is "f IMPORTS", 1 when it has the imports of its text.
 \
-\ State: one context record, un.
+\ State: three context records, un, fn (the files opened) and tt (texts-told).
 base @ decimal
 require ../lib/slab.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
+require ../lib/hash64.fs
 require ../lib/xt-table.fs
 require ./ask.fs
 require ./recheck.fs
@@ -84,6 +95,7 @@ begin-structure /un
   field: un-name#           \ the names written
   field: un-list            \ reading: the names by number - 1, a Lean Array
   field: un-meant  field: un-unowned  field: un-beside  field: un-misshown
+  field: un-texts          \ handed-texts's Array
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
   /memo +field un-replaced  \ reading: an import's name -> its state, boxed
@@ -96,12 +108,20 @@ begin-structure /un
   /slab +field un-numbers   \ writing: a unit's number in the text
 end-structure
 /un context-record: un
+begin-structure /fn         \ the files opened: this process's, whatever text is made
+  /slab +field fn-lines
+  /memo +field fn-once  \ by the hash of the name, so that each is there once
+end-structure
+/fn context-record: fn
+1 cells context-record: tt    \ what texts-told gave, or 0
+: fn-free ( -- ) fn fn-lines slab-free  fn fn-once memo-free  tt held-go ;
+' fn-free context-teardown
 : handed-free ( a-addr -- ) handed-uses held-go ;
 lf-bridge set-current
 : units-let-go ( -- )
   ['] handed-free un un-units slab-free-each  un un-line slab-free  un un-names nmap-free
   un un-list held-go  un un-meant held-go  un un-unowned held-go
-  un un-beside held-go  un un-misshown held-go  un un-why held-go
+  un un-beside held-go  un un-texts held-go  un un-misshown held-go  un un-why held-go
   un un-numbers slab-free  un un-replaced nmap-free  un /un erase ;
 ' units-let-go context-teardown
 : handed# ( -- n ) un un-units slab-count ;
@@ -115,6 +135,8 @@ lf-bridge set-current
 : handed-meant ( -- a ) un un-meant @ ;
 : handed-replaced ( name -- state | 0 ) un un-replaced nmap-number ;
 : handed-unowned ( -- a ) un un-unowned @ ;
+: handed-texts ( -- a ) un un-texts @ ;
+: texts-told ( a -- ) tt held-go  tt ! ;
 : handed-misshown ( -- a ) un un-misshown @ ;
 : handed-beside? ( name -- flag ) un un-beside @ named-in? ;
 : handed-own# ( -- n ) un un-own @ 1- ;
@@ -136,6 +158,18 @@ lf-bridge-private set-current
 : name>number ( name -- u ) recursive
   dup scalar? if drop 0 exit then  dup un un-names nmap@ if nip unbox exit then
   dup dup name-pre name>number name-put name-numbered ;
+: fn-new? ( c-addr u -- flag )
+  1 1 fn fn-once memo-once ?room
+  0 murmur64a {: h :}  h 0 fn fn-once memo@ if drop false exit then
+  true h 0 fn fn-once memo! ?room  true ;
+: fn-put ( c-addr u -- ) fn fn-lines slab-append ?room ;
+lf-bridge set-current
+: file-opened ( name-addr name-u -- )
+  2dup fn-new? 0= if 2drop exit then
+  fn fn-lines slab-live? 0= if
+    1 dup slab-limit-max fn fn-lines slab-init ?room then
+  s" w " fn-put  fn fn-lines field-append ?room  s\" \n" fn-put ;
+lf-bridge-private set-current
 : names-first ( list -- ) [: name>number drop ;] list-each ;
 : names+ ( list -- ) [: name>number number+ ;] list-each ;
 : refusal-line ( refusal -- )
@@ -146,7 +180,8 @@ lf-bridge-private set-current
 : writing ( slab -- )
   units-let-go un un-out !
   refusals 0 ?do i refusal@ refusal-line loop
-  s" o" put io-refused-mask@ number+ kernel-told@ swap number+ number+ line. ;
+  s" o" put io-refused-mask@ number+ kernel-told@ swap number+ number+ line.
+  fn fn-lines slab-live? if fn fn-lines slab-data put then ;
 
 \ What a name of an import meant: the module that shows it and the object, when they are
 \ the final Environment's too (recheck.fs's env-mine?).
@@ -200,8 +235,13 @@ lf-bridge-private set-current
 : imports-told ( public|0 -- flag )
   rv rv-kenv @ swap public-judged dup 0= if exit then drop
   meant-lines  ['] replaced-line replaced-each ;
+\ (A text of no byte cannot be told from none at the line's end: field-append says %.)
+: texts-line ( pair -- )
+  dup hd name>number  s" y" put number+
+  tl [: ( s -- ) string-text text+ ;] array-each line. ;
+: texts-lines ( -- ) tt @ ?dup if ['] texts-line array-each then ;
 : own-told ( -- )
-  units-written  ['] misshown-line misshown-each
+  texts-lines  units-written  ['] misshown-line misshown-each
   ['] unowned-line rv rv-kenv @ own-constants-each  own#-line ;
 : finished-line ( -- )
   s" f" put  rv rv-env @ rv rv-kenv @ text-imports? flag+ line. ;
@@ -273,6 +313,12 @@ lf-bridge-private set-current
 : finished-read ( c-addr u -- )
   flag un un-text-imports !  ended  true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
+\ (The names of files are no part of what is checked: units-files reads them.)
+: opened-read ( c-addr u -- ) field-next 0= ?bad drop ended ;
+: told-texts-read ( c-addr u -- )
+  a-name counted {: n :}  mk-empty-array {: a :}
+  begin dup while field mk-string {: s :} a s array-push to a repeat 2drop
+  n a 0 ctor-2 un un-texts held+ ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;
 : letter ( char -- i ) [char] a - ;
@@ -282,22 +328,32 @@ lf-bridge-private set-current
 ' refusal-read by-letter r   ' operations-read by-letter o   ' meant-read by-letter i
 ' unit-read by-letter u   ' unowned-read by-letter a   ' misshown-read by-letter p
 ' replaced-read by-letter v   ' own#-read by-letter c   ' finished-read by-letter f
+' opened-read by-letter w   ' told-texts-read by-letter y
 ' errors-read by-letter e   ' stop-read by-letter x
 : one-read ( c-addr u -- )
   un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then
   field 1 <> ?bad c@ letter line-words xt-table@ execute ;
 : all-read ( c-addr u -- ) ['] one-read lines-each ;
 : lines-whole? ( c-addr u -- flag ) dup if + 1- c@ 10 = else nip then ;
-: read-begun ( -- )
-  units-let-go  mk-empty-array un un-list !  mk-empty-array un un-meant !
+: arrays-begun ( -- )
+  mk-empty-array un un-list !  mk-empty-array un un-meant !
   mk-empty-array un un-unowned !  mk-empty-array un un-beside !
-  mk-empty-array un un-misshown !  /handed dup slab-limit-max un un-units slab-init ?room
+  mk-empty-array un un-misshown !  mk-empty-array un un-texts ! ;
+: read-begun ( -- )
+  units-let-go  arrays-begun
+  /handed dup slab-limit-max un un-units slab-init ?room
   1 chars dup slab-limit-max un un-line slab-init ?room ;
 lf-bridge set-current
 : units-read ( c-addr u -- flag )
   read-begun  2dup lines-whole? 0= if 2drop false exit then
   ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
   un un-whole @ ;
+lf-bridge-private set-current
+: file-given ( xt c-addr u -- xt )
+  2dup s" w " string-prefix? 0= if 2drop exit then
+  2 /string field-decode ok? if 2 pick execute else 2drop then ;
+lf-bridge set-current
+: units-files ( c-addr u xt -- ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
 lf-bridge-private set-current
 : line-given ( c-addr u xt -- outcome )
   {: xt :}  un un-line slab-clear  un un-line slab-append ?room

@@ -1799,11 +1799,14 @@ defer cli-convert-run ( -- code )
 : cli-elab-form. ( -- )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
   ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         [-o FILE.lf [--write-over]] FILE.lean" cr ;
+  ."         [-o FILE.lf [--write-over]] [--final [--rested-on LIST]] FILE.lean" cr ;
 : cli-lf-text. ( -- )
   ."   convert [option of elab]... FILE.lean -o FILE.lf   (--all LIST -o FOLDER)" cr
   ."       elab, and the file written as LeanForth text (docs/user/LF_TEXT.md);" cr
   ."       --write-over: also over a text that somebody wrote or changed" cr ;
+: cli-elab-final. ( -- )
+  ."       --final is for a finished proof: checked by a process that ran none of the" cr
+  ."       file's code, exit 6 with a `sorry` left, one SHA-256 over all files read" cr ;
 : cli-elab-trust. ( -- )
   ."       --trust-imports believes what a `module` file's imports hide: faster," cr
   ."       no full check, `accepted on trust` and exit 6 at best" cr ;
@@ -1816,7 +1819,7 @@ defer cli-convert-run ( -- code )
   cli-elab-form.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
-  cli-elab-trust. cli-elab-all. cli-lf-text. ;
+  cli-elab-trust. cli-elab-final. cli-elab-all. cli-lf-text. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr
@@ -1836,7 +1839,7 @@ defer cli-convert-run ( -- code )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
   ."   2 unsupported or unknown, 3 a resource limit, 4 malformed input or" cr
   ."   command line, 5 an internal fault, 6 all accepted but some NOT PROVED" cr
-  ."   (with --strict-axioms; else 0, as Lean) or accepted on trust alone" cr
+  ."   (with --strict-axioms or --final; else 0) or accepted on trust alone" cr
   ."   (elab --trust-imports), 7 accepted but not all as in" cr
   ."   Lean's module file (elab --compare); the most severe of" cr
   ."   5, 4, 1, 3, 2, 6, 7 wins" cr ;

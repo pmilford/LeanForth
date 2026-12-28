@@ -43,12 +43,13 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "run", "way", "files", "status0", "status"],
+      "required": ["format", "version", "run", "way", "final", "files", "status0", "status"],
       "properties": {
         "format": {"const": "leanforth-elab-all"},
         "version": {"const": "0.1"},
         "run": {"type": "integer"},
         "way": {"enum": ["in-this-run", "with-file"]},
+        "final": {"type": "boolean", "description": "true: --final: each file by a final run of its own"},
         "files": {"type": "integer", "minimum": 1},
         "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files, with the seven of Eq and the quotient that its session begins with"},
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
