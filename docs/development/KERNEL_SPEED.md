@@ -605,3 +605,22 @@ The reports of all these runs are equal but for times and memory: every status, 
 **Where it stops.** With the 106 words above 0.04 % and bodies of at most 13 words `Core.lean` takes 74.2 G after the import, with 129 above 0.04 % and at most 25 words
 73.4 G, with these 71.3 G: the many rarer words still pay together. A word is left a call when a test replaces it while it runs, when its body can leave early, and when the
 code made of Lean's functions calls it.
+
+## 15. Two small steps: one question for a walk, look-ups without counts (2026-12-28)
+
+(1) `lf-env-steady` runs a word that only reads slots with one full check of the environment and the input before it, in place of one at each read
+([KERNEL_VALIDITY_CHECKS.md](../design/KERNEL_VALIDITY_CHECKS.md), slice 1b): the replay of a slot's look-ups and `elab`'s walk to the axioms. (2) `htab-find` (`src/lib/htab.fs`) no
+longer counts its finds and comparisons, unless a program defines `htab-counting` before it loads the file.
+
+| Instructions, gforth-fast, one process | Before (4efd02350) | With both | |
+|---|---:|---:|---:|
+| `Mathlib/CategoryTheory/Core.lean`, after the import | 71.4 G | 69.7 G | -2.4 % |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean`, after the import | 31.2 G | 30.5 G | -2.4 % |
+| `Mathlib/Analysis/Convex/Radon.lean`, after the import | 83.8 G | 82.0 G | -2.1 % |
+| a small theorem over Mathlib, `--trust-imports` | 203.1 G | 201.0 G | -1.0 % |
+| the 47 files of `Mathlib/Logic`, `--all --compare-all`, one job | 2,976.8 G | 2,908.8 G | -2.3 % |
+| 20 other files of Mathlib, the same way | 10,784.0 G | 10,430.0 G | -3.3 % |
+| `check` of an export of 7,498 constants of Mathlib | 217.0 G | 213.7 G | -1.5 % |
+
+The reports of the 47 and the 20 files (3,744 declarations, all with status 0) and those of `check --json` for the 539 pinned exports of `tests/` below 8 MB, 208 of them rejected, are equal
+but for times and memory, the steps of each check included. Counted before the review's repairs, which add a comparison of a few cells to each replay. Seconds were not compared: the machine was shared.

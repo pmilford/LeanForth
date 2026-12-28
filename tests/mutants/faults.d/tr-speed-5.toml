@@ -13,16 +13,16 @@ reason = "held too long: the stamp outlives the word it was held for, and an inp
 [[fault]]
 id = "st-kept-by-throw"
 file = "src/kernel/environment.fs"
-old = '''  lf-env-ours if lf-env-hold ['] execute ['] lf-env-let-go finally else execute then ;'''
-new = '''  lf-env-ours if lf-env-hold execute lf-env-unhold else execute then ;'''
+old = '''  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
+new = '''  lf-env-ours if drop lf-env-held-run lf-env-unhold else execute then ;'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "held too long: a THROW out of the word leaves the stamp set"
 
 [[fault]]
 id = "st-held-unchecked"
 file = "src/kernel/environment.fs"
-old = '''  lf-env-ours if lf-env-hold ['] execute ['] lf-env-let-go finally else execute then ;'''
-new = '''  lf-env ?dup if lf-env-hold ['] execute ['] lf-env-let-go finally else execute then ;'''
+old = '''  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
+new = '''  lf-env if ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "the stamp is held without the full check it stands for: a broken input answers"
 
@@ -30,8 +30,8 @@ reason = "the stamp is held without the full check it stands for: a broken input
 id = "st-inner-drops-outer"
 file = "src/kernel/environment.fs"
 old = '''  lf-env lf-env-held? if execute exit then
-  lf-env-ours if lf-env-hold ['] execute'''
-new = '''  lf-env-ours if lf-env-hold ['] execute'''
+  lf-env-ours if drop'''
+new = '''  lf-env-ours if drop'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "a word asked for inside a check, or inside another such word, drops the outer one's stamp"
 
@@ -39,9 +39,9 @@ reason = "a word asked for inside a check, or inside another such word, drops th
 id = "st-replay-kept"
 file = "src/kernel/env-session.fs"
 old = '''  lf-env lf-env-slot ['] kss-replayed lf-env-steady
-  lf-env-clear'''
+  kss-back ;'''
 new = '''  lf-env dup lf-env-hold lf-env-slot kss-replayed
-  lf-env-clear'''
+  kss-back ;'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "held too long in the replay: a THROW out of it leaves the stamp set"
 
@@ -68,3 +68,44 @@ old = ''': slots-walk ( d -- ) ['] slots-told lf-env-steady ;'''
 new = ''': slots-walk ( d -- ) lf-env lf-env-hold slots-told lf-env-unhold ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "held too long in elab's walk: an internal fault found there leaves the stamp set"
+
+[[fault]]
+id = "st-replay-env-unasked"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env lf-env-live? flag>outcome outcome-and
+'''
+new = ''''''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "an environment broken while the replay asked (a pool, the serial) is not seen, and the set is admitted"
+
+[[fault]]
+id = "st-replay-view-left"
+file = "src/kernel/env-session.fs"
+old = '''  lf-env-clear lf-input-rollback outcome-and ;'''
+new = '''  lf-input-rollback outcome-and ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a replay leaves its snapshot behind, in which slots can be read"
+
+[[fault]]
+id = "st-axioms-unread-none"
+file = "src/cli/tally.fs"
+old = '''decl-accepted? slots-unread? or if'''
+new = '''decl-accepted? if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the axioms of a slot that cannot be read are taken for none, which is 'proved'"
+
+[[fault]]
+id = "st-library-unread-passed"
+file = "src/cli/library.fs"
+old = '''  lf-env-view ok? 0= if axioms-unread throw then  ls-slots-axioms'''
+new = '''  lf-env-view ok? if ls-slots-axioms then'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a library whose slots cannot be read is told as '0 NOT PROVED'"
+
+[[fault]]
+id = "st-library-bits-unread"
+file = "src/cli/library.fs"
+old = '''  dup decl-outcome over decl-axioms 2dup'''
+new = '''  dup lf-env-axioms swap 2dup'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "an accepted constant whose axioms cannot be read is not counted among those not proved"

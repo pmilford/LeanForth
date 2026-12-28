@@ -411,6 +411,17 @@ T{ ' same-6 ' notes replay-by asked-held @ held? -> outcome-ok true false }T
 : breaks ( name -- ) break-once the-asker execute ;
 T{ ' same-6 ' breaks replay-by held? term-seal-flip same-6
    -> outcome-invalid false outcome-ok }T
+\ The environment broken in the middle (its pool, its identity's serial):
+\ asked for once more after the replay, before the rollback.
+: pool-flip ( -- ) lf-env lf-env-pool seal-flip ;
+: serial-flip ( -- ) lf-env-serial dup @ invert swap ! ;
+: breaks-env ( name xt -- ) lf-env-current? if execute else drop then the-asker execute ;
+: breaks-pool ( name -- ) ['] pool-flip breaks-env ;
+: breaks-serial ( name -- ) ['] serial-flip breaks-env ;
+T{ ' same-6 ' breaks-pool replay-by pool-flip same-6 -> outcome-invalid outcome-ok }T
+T{ ' same-6 ' breaks-serial replay-by serial-flip same-6 -> outcome-invalid outcome-ok }T
+\ No snapshot is left: no slot can be read after a replay.
+T{ same-6 5 lf-env-readable -> outcome-ok false }T
 \ A THROW out of the replay leaves no stamp.
 : throws ( name -- ) drop -79 throw ;
 T{ ' same-6 ' throws ' replay-by catch nip nip held? -> -79 false }T

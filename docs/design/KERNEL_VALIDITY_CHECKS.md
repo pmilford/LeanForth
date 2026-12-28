@@ -388,7 +388,8 @@ the walk from a declaration to the axioms it rests on (`slots-walk`, `src/cli/el
 (`kss-same`, `src/kernel/env-session.fs`). The full check was 6 % of the instructions of a file's own part ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 15).
 
 **The word.** `lf-env-steady ( i*x xt -- j*x )` (`src/kernel/environment.fs`) runs xt with one full check before it and the stamp held for xt alone, through `finally`: the stamp
-falls when xt returns and when it throws. No other word outside a check sets the stamp, and no flag is left to a caller to clear. When the full check fails, no stamp is
+falls when xt returns and when it throws. It is set inside `finally`, so an interrupt (Ctrl-C) before xt starts cannot leave it; one of the few instructions between xt's
+end and `finally`'s release still can, as for every user of `finally`. In `elab` an interrupt ends the run, and the next clear drops the stamp. No other word outside a check sets the stamp, and no flag is left to a caller to clear. When the full check fails, no stamp is
 held and every read inside asks and is refused, as before. Inside a check or another `lf-env-steady` the stamp is the outer one's, which drops it.
 
 **What the full check reads, and what could change it between two questions.** It reads the current environment (address, identity, length, two pools) and the input (fingerprint, the marks of
@@ -412,14 +413,17 @@ its stores and slabs, the name bytes, the session's mark). For each event: the s
 or calls `store-clear`, `store-rollback`, `store-poison`, `tier-rollback`, a word that resets, opens, ends or rolls back the input, or one that chooses, frees, begins or publishes an environment.
 Four of the xts are given at run time: the look-up words of `lf-replays`, the tables' hash and compare hooks, and the walk's own two words; their bodies are in the count.
 
-**The question at the end.** The replay is followed by `lf-input-rollback`, whose first step is the full check of the input; a break makes the slot's replay invalid and the set is refused.
-After the walk the report asks for the declaration's axioms by the kernel's own bits (`decl-axioms-agree`), a read with the full check, before the verdict is told. So no verdict rests on the stamp alone.
+**The question at the end.** The full check has two halves, and each bracket asks for both afterwards. After the replay `kss-back` asks whether the environment is still live (its
+pools, length and identity, `lf-env-live?`), then `lf-input-rollback` runs the full check of the input; a break of either makes the slot's replay invalid and the set is refused.
+After the walk the report compares the axioms listed with the kernel's own bits (`decl-axioms-agree`), a read with the full check, before the verdict is told; a slot that
+cannot be read then is an internal fault (`decl-axioms`, `src/cli/tally.fs`), never "no axioms". So no verdict rests on the stamp alone. (The first version asked for the
+input alone after a replay, and took an unreadable slot for one without axioms: [review](../development/forth-reviews/2026-12-28-speed-steps-5.md), M2 and M3.)
 
 **Who may use it.** A new caller adds a column to the table above, shows the question at its end, and plants "held too long" for its place. `lf-env-view` itself holds nothing, on purpose: `elab`'s view
 lasts for the whole report, in which Lean's code runs.
 
 **Tests.** `tests/core/environment.fs`: held inside only, and not after a return or a THROW; three facts broken inside (answered inside, seen after) and before (no stamp, refused); a clear, a view, a
 whole check, another environment, another identity and a reset inside; nested brackets and a bracket in a check. `tests/core/session-refusals.fs`: a query of the replay replaced by one that looks at
-the stamp, one that breaks the input and one that throws. `tests/cli/elab.fs`: the walk, its THROW, and an input broken after it. Faults `st-*` (`tests/mutants/faults.d/tr-speed-5.toml`).
+the stamp, one that breaks the input, the environment's pool or its serial, and one that throws; no snapshot left. `tests/cli/elab.fs`: the walk, its THROW, an input broken after it, and the three breaks before the axioms are compared. Faults `st-*` (`tests/mutants/faults.d/tr-speed-5.toml`).
 
 **What stays the same.** No verdict, number of steps or message. The first diagnostic could name a later step if a store broke inside a bracket; no input can cause that (section 0).

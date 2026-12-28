@@ -799,10 +799,14 @@ macro: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;macro
 \ none, and each read asks and is refused as before. xt must not run
 \ Lean's code, end a view's input or make a slot: the callers and what
 \ they run are listed there.
+\ (The stamp is set inside finally, so an interrupt before xt cannot leave
+\ it. One between xt's end and finally's release can: finally's own window.
+\ In elab an interrupt ends the run; the next clear drops the stamp.)
+: lf-env-held-run ( i*x xt -- j*x ) lf-env lf-env-hold execute ;
 : lf-env-let-go ( xt -- ) drop lf-env-unhold ;
 : lf-env-steady ( i*x xt -- j*x )
   lf-env lf-env-held? if execute exit then
-  lf-env-ours if lf-env-hold ['] execute ['] lf-env-let-go finally else execute then ;
+  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;
 
 \ Reading slots in the snapshot. lf-env-readable gives slot d when the
 \ snapshot may read it (d below its declaration, slot d final, and in

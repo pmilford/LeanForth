@@ -40,9 +40,10 @@ in-place? [if]
 \ The one that differs is lib/macro.fs's macro-trial, whose optimizer compiles another code on
 \ purpose: the comparison sees a difference.
 T{ differing @ -> 1 }T
-\ 854 on 2026-12-27, macro-trial and both entries of a runtime word among them: they may not
-\ lose their place unseen.
-T{ placed @ 854 < -> false }T
+\ 853 on 2026-12-28 (854 the day before, with lib/htab.fs's htab-tally, a word of the tests and
+\ benches alone since then), macro-trial and both entries of a runtime word among them: they may
+\ not lose their place unseen.
+T{ placed @ 853 < -> false }T
 cr .( words in place, each compared with its own code: ) placed ?
 [then]
 cr .( words-in-place.fs: all tests passed) cr

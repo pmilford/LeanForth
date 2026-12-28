@@ -67,8 +67,8 @@ reason = "a rejected session slot may join a set"
 [[fault]]
 id = "session-scratch-kept"
 file = "src/kernel/env-session.fs"
-old = '''kss-replayed lf-env-clear lf-input-rollback outcome-and ;'''
-new = '''kss-replayed lf-env-clear ;'''
+old = '''  lf-env-clear lf-input-rollback outcome-and ;'''
+new = '''  lf-env-clear ;'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a set's replay leaves its names in the session's tier"
 

@@ -77,12 +77,13 @@ end-structure
 \ ---- The end.
 : ls-unproved. ( d -- ) dup cli-name. cli-not-proved. cr ;
 : ls-slot-axioms ( d -- )
-  dup lf-env-axioms swap 2dup not-proved? if 2 pick ls-unproved. then
+  dup decl-outcome over decl-axioms 2dup not-proved? if 2 pick ls-unproved. then
   cli-tally-proved drop ;
+: ls-slots-axioms ( -- ) lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop ;
+\ (Slots that cannot be read are a fault: passed over, they would be told as proved.)
 : ls-axioms ( -- )
-  lf-env-view ok? if
-    lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop then
-  lf-env-clear ;
+  ks-accepted# 0= if exit then
+  lf-env-view ok? 0= if axioms-unread throw then  ls-slots-axioms  lf-env-clear ;
 : ls-jump. ( -- )
   ls ls-jump-name @ ?dup if ." largest growth of memory at one constant: "
     ls ls-jump @ 1000000 / .decimal ."  MB, at " ls-name. cr then ;

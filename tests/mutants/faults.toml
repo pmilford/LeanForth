@@ -3020,7 +3020,7 @@ reason = "an ok slot that is not final counts as accepted in every report and th
 [[fault]]
 id = "cli-axioms-unread-none"
 file = "src/cli/tally.fs"
-old = ''': decl-unread ( d -- 0 ) decl-accepted? if axioms-unread throw then 0 ;'''
+old = ''': decl-unread ( d -- 0 ) decl-accepted? slots-unread? or if axioms-unread throw then 0 ;'''
 new = ''': decl-unread ( d -- 0 ) drop 0 ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "an accepted declaration whose axioms could not be read is reported with axioms none, so proved, not as an internal fault (reviews N1, F2)"

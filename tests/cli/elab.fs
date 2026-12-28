@@ -436,6 +436,21 @@ T{ ' imports-loosened viewed-after  kss-base# 1+ walk-thrown lf-env-held@
 : by-two ( -- )
   ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
 T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
+\ Its slot unreadable once its axioms are listed (the input, the environment's pool or its
+\ serial broken): the question that compares the list with the slot's own bits throws. It
+\ took them for 0, "no axiom", which an empty list agrees with, and 0 is "proved".
+: last-slot ( -- d ) lf-input-count 1- ;
+: pool-flip ( -- ) lf-env lf-env-pool seal-flip ;
+: serial-flip ( -- ) lf-env-serial dup @ invert swap ! ;
+variable breaks
+: none-listed ( d xt -- outcome ) 2drop breaks @ execute outcome-ok ;
+: agree-broken ( xt -- code )   \ xt breaks, and mends when run again
+  breaks !  last-slot ['] none-listed ['] decl-axioms-agree catch nip nip breaks @ execute ;
+T{ ' by-two viewed-after last-slot proved? -> outcome-ok false }T
+T{ ' term-seal-flip agree-broken  ' pool-flip agree-broken  ' serial-flip agree-broken
+   -> axioms-unread axioms-unread axioms-unread }T
+T{ last-slot ' none-listed ' noop breaks ! decl-axioms-agree  last-slot proved?
+   -> outcome-invalid false }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
 T{ ' twice s" is not one this command can check" says  ' twice s" p: accepted" says -> 5 true 5 false }T
