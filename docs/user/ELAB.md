@@ -206,7 +206,7 @@ show a result to others.
 
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
 at most 64 MB; delete it whenever you like. Only you can read and write it. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays.
-If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over: the run ends at once with status 4 and names it. A run that is killed while it writes can leave an unfinished file beside it (`NAME.NUMBER` or `NAME.NUMBER.partial`), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
+If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over: the run ends at once with status 4 and names it. The same holds for a symbolic link, wherever it leads: name the file itself. If another file comes to that name while the run goes on, it stays too, and the report says that nothing was kept. An empty file is taken as one that may be written (the report calls it damaged). A run that is killed while it writes can leave an unfinished file beside it (`NAME.partial`, or `NAME.1.partial` and so on when that name is taken), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
 Where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
@@ -219,6 +219,8 @@ Where the system makes no copies of a process (anything but Linux on x86-64) the
 - The end of the report says how many theorems the library took by their statement, for how many files proofs were believed (`"libraryKept"`, `"filesOverKept"` with `--json`), where the store is, and, if none was used or written, why.
 - **How much it saves.** Less than for one file, since a list checks each imported constant once for all its files anyway, and that part alone becomes shorter. The 47 files of `Mathlib/Logic` (2026-12-27, one at a time, other work on the machine): 654 s the first time, 460 s the second, 554 s without `--kept` (less beside it then); of processor time 611, 398 and 585 s. The rest is the files' own work.
 - A file that this way cannot answer (two proofs of one theorem over different axioms, a fault in the check of the library) is checked by a process of its own, which believes nothing kept.
+  Such a file with two proofs can have status 0 there, with Lean's own answer for its axioms, while `--final` ends with status 2 for it, alone and in a list ("two modules that it imports prove one theorem over different axioms"): the final run does not choose between two proofs. That is no refusal of the theorem; import one of the two modules, or make the proofs agree.
+- `-o DIR` goes with it, as `-o FILE.olean` goes with `--kept` for one file: the module files are byte for byte those of a run without `--kept`, and are written under the same conditions. For files that others will rely on, write them in the final run.
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
@@ -649,7 +651,8 @@ status or the line, not at whether the file is there. A stop after the file was 
 run with 5; the file was accepted all the same.
 
 Each part goes to `NAME.N.partial` first (`N` is made of the run's number and how many parts there are, so two runs that write one file do not mix their bytes: the one that ends last
-wins), and only when all are complete are they renamed. The old `F.olean` is removed first when there are several parts, and the new one is put in
+wins), and only when all are complete are they renamed. Nothing but a module file is replaced: a file, folder or link under the name of a part is found before the check (status 4), and
+asked for once more just before the renaming, so one that came meanwhile stays as well, and so do the old parts. (A program that puts its file there in the moment between that question and the renaming can still lose it: Linux has no renaming that asks.) The old `F.olean` is removed first when there are several parts, and the new one is put in
 place last. They must be a set that Lean writes, `.olean` alone, the first three or all five: when one was lost on the way, none is put
 into place, status 5. When a part cannot be written, none of this run's is left, and the status is 3 for a full disk, else 4, with the system's
 text. If that happens while the parts are renamed, the old `F.olean` is gone too, and so are those of its other parts that a new one had already

@@ -6,7 +6,7 @@ include kept-world.fs
 \ ---- A row: the day, that it is one, the axioms.
 T{ 5 100 row-of-day dup row-day swap row-axioms -> 100 5 }T
 T{ 0 100 row-of-day row-good?  100 8 lshift row-good?  0 100 row-of-day 8 or row-good?
-   1 32 lshift 128 or row-good? -> true false false false }T
+   1 32 lshift 128 or row-good?  0 0 row-of-day row-good? -> true false false false false }T
 
 \ ---- The modules. X has Eq, idT with a right proof, no with a wrong one; Y imports X and rests
 \ on idT, and nope on no; Z imports nothing and rests on X's idT all the same; axT is right by
@@ -157,6 +157,23 @@ T{ all-rows everything s" useT" cst planned  s" useT" stated-of? s" idT" stated-
    -> true -1 1 0 }T
 T{ session-anew  s" useT" place-of-name kept-whole  kept-whole#
    everything s" useT" cst planned  s" useT" stated-of? s" idT" stated-of? -> 2 true 0 0 }T
+
+\ ---- A library's slot of another file's view. It was made from X's idT; a file that has
+\ W's, an equal theorem, is told W's row; with none, or with another proof there, nothing is
+\ known, which is not "no axioms".
+: slot-of ( c-addr u -- d )
+  nm ks-library-of  -1 [: ( c d x -- c d' ) dup ks-owner 3 pick = if nip else drop then ;]
+  ks-slots-each nip ;
+: two-views ( row W-xt -- )
+  session-anew  index-begun X-module execute V-module index-ended drop  {: r :}
+  0 module-rows# 2 - 0 1 20 row-of-day row-put drop
+  1 module-rows# 1- 1 r row-put drop  kept-on
+  s" X" nm 1 imports-of s" idT" cst planned drop  s" V" nm 1 imports-of mp-view drop ;
+: idT-row ( -- row axioms ) s" idT" slot-of dup slot-row 0 rot slot-axioms ;
+T{ 5 30 row-of-day ' W-module two-views  s" idT" stated-of? idT-row -> -1 5 30 row-of-day 5 }T
+T{ 0 ' W-module two-views  s" idT" stated-of? idT-row -> -1 0 other-axiom }T
+T{ 5 30 row-of-day ' W2-module two-views  s" idT" stated-of? idT-row -> -1 0 other-axiom }T
+T{ lf-input-count slot-row -> 0 }T
 
 \ ---- A copy's message, heard by another table of the same modules.
 /slab context-record: told

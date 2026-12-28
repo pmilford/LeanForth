@@ -129,10 +129,20 @@ T{ :noname false process-dumpable! process-dumpable? 0= and
 : inner ( -- n ) process-dumpable? said ;
 T{ :noname false process-dumpable! drop ['] inner copied status-code drop ; copied
    status-code -> 0 true }T
-: scored ( n -- n' ) process-oom-score! said ;
-T{ :noname 300 scored ; copied status-code -> 1 true }T
-T{ :noname 5000 scored ; copied status-code -> 0 true }T
-T{ :noname false process-dumpable! drop 300 scored ; copied status-code -> 0 true }T
+\ The score: up, and down again to what it was; no other number than the system's; and once
+\ nobody may look in only by the file opened before.
+: scored ( n fid -- n' ) over swap oom-score-put  swap oom-score = and said ;
+T{ :noname 300 oom-score-open scored ; copied status-code -> 1 true }T
+T{ :noname 5000 oom-score-open scored ; copied status-code -> 0 true }T
+: up-and-down ( -- n )
+  oom-score oom-score-open {: own fid :}  false process-dumpable! drop
+  300 fid scored  own fid scored + oom-score-open 0= 4 and + ;
+T{ ' up-and-down copied status-code -> 6 true }T
+\ A copy begins with it, and does not change its own by that file.
+: heir ( -- n )
+  oom-score-open {: fid :}  300 fid oom-score-put drop
+  [: oom-score 300 = 1 and ;] copied status-code drop ;
+T{ ' heir copied status-code -> 1 true }T
 T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
 T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
 T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
@@ -153,8 +163,8 @@ T{ heard nip -> 0 }T  from-it @ fd-close
   {: xt soft limit :}  limit limits-of {: old hard :}  soft hard limit process-limit! drop
   xt catch  old hard limit process-limit! drop throw ;
 : no-files ( i*x xt -- j*x ) 0 limit-files with-limit ;
-T{ ' pipe-open no-files  ' linux? no-files  5 ' score-is? no-files  5 ' process-oom-score! no-files
-   -> false false false false }T
+T{ ' pipe-open no-files  ' linux? no-files  ' oom-score no-files  ' oom-score-open no-files
+   -> false false -1 0 }T
 T{ s" VmRSS:" ' proc-status no-files -> false }T
 [defined] epiper [if]  T{ ' events-anew no-files -> false }T  [then]
 T{ ' linux? execute -> true }T

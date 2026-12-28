@@ -15,7 +15,7 @@
 \ stat-plain? stat-link? stat-same? stat-unchanged? name-stat name-claimed name-placed
 \ errno-none errno-there errno-no-call process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
-\ process-alarm! process-oom-score!
+\ process-alarm! oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
@@ -73,8 +73,12 @@
 \       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
 \       limit-files (descriptors); true when the system says it is so now
 \   process-alarm! ( seconds -- flag )  ended by signal-alarm after that time by the clock
-\   process-oom-score! ( n -- flag )  how soon the system ends it when memory is short,
-\       0 to 1000; needs process-dumpable? true to raise it
+\   oom-score ( -- n )  how soon the system ends this process when memory is short, 0 to
+\       1000 (-1: not known); a copy begins with that of the process it is made from
+\   oom-score-open ( -- fid | 0 )  the way to change it, which the system opens only while
+\       process-dumpable? is true, and which then serves until it is closed (close-file):
+\       it is this process's score that it changes, also when a copy writes there
+\   oom-score-put ( n fid -- flag )  up, or down again as far as it was
 \   process-dies-with-parent ( -- flag )  the system ends it when the process it was
 \       copied from ends
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
@@ -350,12 +354,11 @@ lf-lib-private set-current
 : score-file ( -- c-addr u ) s" /proc/self/oom_score_adj" ;
 : score-in ( fid -- n )   \ -1: it cannot be read
   scratch scratch-bytes rot read-line nip if drop -1 else scratch swap decimal>u then ;
-: score-is? ( n -- flag )
-  score-file r/o open-file if 2drop false exit then  dup score-in swap close-file drop = ;
 lf-lib set-current
-: process-oom-score! ( n -- flag )
-  score-file w/o open-file if 2drop false exit then
-  2dup swap n>decimal rot write-file swap close-file or if drop false exit then
-  score-is? ;
+: oom-score ( -- n | -1 )
+  score-file r/o open-file if drop -1 exit then  dup score-in swap close-file drop ;
+: oom-score-open ( -- fid | 0 ) score-file w/o open-file if drop 0 then ;
+: oom-score-put ( n fid -- flag )
+  {: fid :}  n>decimal fid write-file  fid flush-file  or 0= ;
 module-close
 base !

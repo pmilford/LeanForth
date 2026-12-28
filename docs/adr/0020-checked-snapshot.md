@@ -192,7 +192,9 @@ declarations, so a save holds those families twice for a moment.
   bytes (no time stamp; the information section is the only part that
   names the build). Runs with `--jobs 1` and `--jobs N` give the same file
   (ADR 0009, G-P4).
-- **Written safely**: to `FILE.partial`, then renamed to FILE
+- **Written safely**: to `FILE.partial` (since 2026-12-27 the next free of
+  `FILE.1.partial` to `FILE.99.partial` when a file has that name: none is
+  written over), then renamed to FILE
   (`RENAME-FILE`), so a crash or a failure never leaves a file that looks
   complete; on failure the writer deletes its own partial file by name and
   leaves an existing FILE untouched. A snapshot is written only after a run

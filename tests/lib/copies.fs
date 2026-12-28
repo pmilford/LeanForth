@@ -109,11 +109,18 @@ create events 1 cells allot   variable loud#   variable token
 T{ sent-is event-waits  1 ms loud# @ -> 0 true 0 0 }T
 T{ event+ sent-is event-waits event-off event-waits -> 1 true 1 0 }T
 [then]
-\ The set-up: done in the copy before its memory is closed, and there alone.
+\ The set-up: done in the copy, whose memory is closed by then, and there alone. The score
+\ of this process is what it was.
 variable set-up  0 set-up !
-:noname ( -- ) process-dumpable? if 6 set-up ! then ; cs copies-setup!
+:noname ( -- ) process-dumpable? 0= oom-score 1000 = and if 6 set-up ! then ; cs copies-setup!
 : tells-it ( n slab -- ) 2drop set-up @ cs cs-work square ;
+oom-score constant own-score
 T{ 1 ' tells-it start next-is kept$ s" 36" compare set-up @ -> 1 2 false 0 0 }T
+T{ oom-score own-score = process-dumpable? own-score 1000 < -> true false true }T
+\ A process whose score cannot be changed makes no copy: that would end after this one.
+: score-to ( fid -- fid' ) cs cs-score @ swap cs cs-score ! ;
+T{ s" /dev/full" w/o open-file throw score-to  1 ' square cs copy-start
+   swap score-to close-file -> outcome-full 0 }T
 \ A copy that leaves a process of its own, which holds its pipes open: not waited for.
 : child-holds ( n slab -- ) 2drop process-fork 0= if 5000 ms 0 process-end then ;
 0 0 20 cs copies-limits!  ' noop cs copies-setup!
@@ -150,8 +157,8 @@ T{ without-pipe -> true 0 }T
 T{ tried next-is -> outcome-ok 1 -1 false }T
 cs copies-free
 \ Many, each of its own item; no descriptor is left.
-next-fd constant fd-before
 3 9 cs copies-init drop
+next-fd constant fd-before
 : all-squares ( -- sum )   \ of the messages' lengths, of 1 to 20
   0 20 0 do
     begin cs copies-room? 0= while next-is drop nip + repeat  i 1+ ['] square start loop
@@ -167,6 +174,8 @@ T{ now-is  11 ' slow-square start now-is  soon-is now-is cs copies-running -> 0 
 T{ 1 ' long start 2500 ms next-is -> 1 300000 false }T
 0 0 0 cs copies-limits!
 cs copies-free
+: init-and-free ( -- outcome ) 1 9 cs copies-init cs copies-free ;
+T{ next-fd init-and-free init-and-free rot next-fd = -> 0 0 true }T
 [else]
 T{ 2 9 cs copies-init -> outcome-unsupported }T
 [then]

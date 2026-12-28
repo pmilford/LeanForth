@@ -96,6 +96,7 @@ defer change
   path ksf st-file sections-write drop  st-free  XY read ;
 : out-row ( i -- a ) /row * ksf st-rows-out slab-at ;
 : out-count ( k -- a ) /stored * ksf st-modules-out slab-at sha-digest-bytes chars + ;
+: format-2 ( -- ) 2 0 ksf st-file sections-field! drop ;   \ whose rows could lack axioms
 : format-7 ( -- ) 7 0 ksf st-file sections-field! drop ;
 : row-unsound ( -- ) 9 idT# out-row u32-le! ;
 : more-rows ( -- ) idT# 2 + 0 out-count u32-le! ;
@@ -103,6 +104,7 @@ defer change
 : huge-count ( -- ) -1 0 out-count u32-le! ;
 T{ ' noop read-changed silent? kept-any? -> true true }T
 T{ ' format-7 read-changed s" its file is of another format" same$ kept-any? -> true false }T
+T{ ' format-2 read-changed s" its file is of another format" same$ kept-any? -> true false }T
 T{ ' row-unsound read-changed none? ' more-rows read-changed none? ' moved-rows read-changed none? ' huge-count read-changed none?
    -> true true true true }T
 \ A module whose key only begins as X's does is another; an owner's number of another length,

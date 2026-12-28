@@ -392,7 +392,7 @@ id = "rename-new-replaces"
 file = "src/lib/process.fs"
 old = '''1 constant replace-nothing'''
 new = '''0 constant replace-nothing'''
-test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "a rename that should replace nothing replaces what is there"
 
 [[fault]]
@@ -475,3 +475,86 @@ old = '''stored-free  false ksf st-short !'''
 new = '''stored-free'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "one reading without memory, and the run writes nothing any more"
+
+[[fault]]
+id = "kept-row-of-the-slot-alone"
+file = "src/bridge/kept.fs"
+old = '''dup kept-row ?dup if nip else row-beside then ;'''
+new = '''kept-row ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a library's slot made from another module's equal theorem has no row in this view, and its axioms are lost (X1)"
+
+[[fault]]
+id = "kept-no-row-no-axioms"
+file = "src/bridge/kept.fs"
+old = '''if row-axioms else other-axiom then or exit then'''
+new = '''dup if row-axioms then or exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a proof of which no row is known counts as one without axioms"
+
+[[fault]]
+id = "kept-row-of-another-theorem"
+file = "src/bridge/kept.fs"
+old = '''dup rot swap one-declared? if kept-row else drop 0 then ;'''
+new = '''nip dup if kept-row then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "the row of a theorem of the same name with another proof is told"
+
+[[fault]]
+id = "kept-day-nought"
+file = "src/bridge/kept.fs"
+old = '''  over row-day 0<> and  swap'''
+new = '''  swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a row of 1970-01-01 is believed"
+
+[[fault]]
+id = "report-no-row-is-none"
+file = "src/cli/elab.fs"
+old = '''  slot-row dup 0= if
+'''
+new = '''  slot-row false if
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a report over a proof whose row is not found says that it uses no axioms, since 1970"
+
+[[fault]]
+id = "kept-old-format"
+file = "src/bridge/kept-store.fs"
+old = '''3 constant kept-format'''
+new = '''2 constant kept-format'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "rows written before X1 was repaired, which lack axioms, are believed"
+
+[[fault]]
+id = "copy-open-to-others"
+file = "src/lib/copies.fs"
+old = '''  process-dumpable? 0= ?set  oom-score'''
+new = '''  true process-dumpable! ?set  oom-score'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "another program of the user can open a copy's message pipe (X2)"
+
+[[fault]]
+id = "copy-score-not-raised"
+file = "src/lib/copies.fs"
+old = '''copy-oom-score cs cs-score @ oom-score-put 0= if -1 exit then'''
+new = '''cs cs-score @ 0= if -1 exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "when memory is short the system ends the library's process before a copy"
+
+[[fault]]
+id = "copy-score-stays-up"
+file = "src/lib/copies.fs"
+old = '''if cs cs-score-own @ cs cs-score @ oom-score-put drop then ;'''
+new = '''if then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "the library's process keeps the score of a copy and is ended as soon as one"
+
+[[fault]]
+id = "copies-score-left-open"
+file = "src/lib/copies.fs"
+old = '''  dup score-shut
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "each /copies leaves a file open"

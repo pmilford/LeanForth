@@ -638,7 +638,7 @@ id = "write-own-saves-unnumbered"
 file = "src/lib/partial.fs"
 old = '''if drop pt pt-others then'''
 new = '''if drop 0 then'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "two runs whose Lean code saves one file mix their bytes"
 
 [[fault]]

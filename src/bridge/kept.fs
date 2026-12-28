@@ -29,6 +29,11 @@
 \   kept-on ( -- ), kept-off ( c-addr u -- )  the rows may be used; not, and why
 \   kept-on? ( -- flag ), kept-why ( -- c-addr u ), kept-any? ( -- flag )  there is a row
 \   kept-row ( cinfo -- row )  that of this very object in the view, or 0
+\   slot-row ( d -- row )  the row that an answer over slot d rests on, a theorem given by
+\       its statement: that of the object it was made from, or, when the view does not have
+\       that one (a library's slot, made for another file), of the equal theorem that it
+\       has. 0, none: then nobody here knows what its proof uses, nor when it was checked,
+\       and the caller must refuse, never take it for "no axioms"
 \   kept-proof? ( cinfo -- flag )  ks-stated!'s hook: a theorem with a row, and not among
 \       those whose proof is wanted
 \   kept-whole ( place -- )  the proof of the theorem at that place (unboxed) is wanted,
@@ -110,8 +115,10 @@ lf-bridge set-current
 : row-axioms ( row -- bits ) lf-allowlist-bits and ;
 lf-bridge-private set-current
 : row-of-day ( bits day -- row ) 8 lshift or row-checked or ;
+\ (Day 0 is that of a system without a clock, no day of a check.)
 : row-good? ( row -- flag )
-  dup 255 and row-axioms row-checked or over 255 and =  swap u32-mask u> 0= and ;
+  dup 255 and row-axioms row-checked or over 255 and =
+  over row-day 0<> and  swap u32-mask u> 0= and ;
 : kept-module ( m -- a-addr ) kp kp-modules slab-at ;
 lf-bridge set-current
 : module-rows# ( m -- n ) md@ dup data? if md-names array-size else drop 0 then ;
@@ -179,6 +186,12 @@ lf-bridge-private set-current
 : wanted? ( name -- flag ) kp kp-whole nmap-has? ;
 lf-bridge set-current
 : kept-row ( cinfo -- row ) dup info-name 0 swap ['] row-seen mp-seen-each nip ;
+lf-bridge-private set-current
+: row-beside ( cinfo -- row | 0 )   \ that of the equal theorem that the view has
+  dup info-name mp-found  dup rot swap one-declared? if kept-row else drop 0 then ;
+lf-bridge set-current
+: slot-row ( d -- row | 0 )
+  ks-owner dup 0= if exit then  dup kept-row ?dup if nip else row-beside then ;
 : kept-proof? ( cinfo -- flag )
   kept-on? 0= if drop false exit then
   dup thm? over info-name wanted? 0= and if kept-row 0<> else drop false then ;
@@ -242,13 +255,14 @@ lf-bridge-private set-current
   d ['] use-asked ks-deps  d ['] use-asked ks-looked ;
 : closed-in? ( first m -- flag )
   over true swap ['] member-asked ks-block-each nip nip ;
-\ (One given by its statement: where it has its row.)
+\ (One given by its statement: where it has its row. Without one its axioms are not known,
+\ and what rests on it gets none.)
 : home-of-one? ( first place -- flag )
   over ks-stated? if nip place-row 0<> else place-module closed-in? then ;
 : other-axiom ( -- bits ) lf-axiom-unlisted ;
 : axioms+ ( bits d -- bits' ) closed-at closed-axioms @ or ;
 : slot-axioms ( bits d -- bits' )
-  dup ks-stated? if ks-owner kept-row row-axioms or exit then
+  dup ks-stated? if slot-row ?dup if row-axioms else other-axiom then or exit then
   dup lf-axd-axiom? if lf-env-axioms ok? 0= if drop other-axiom then or exit then
   ['] axioms+ ks-deps ;
 : noted-new ( first place -- )

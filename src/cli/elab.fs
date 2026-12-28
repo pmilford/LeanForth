@@ -485,9 +485,15 @@ defer statements-handed ( -- )  ' noop is statements-handed
   0 0 el el-walked 2!  0 el el-imported !  0 el el-proofs !  0 el el-row-axioms !
   lf-input-count el el-marks marks-start ?listed
   0 el el-todo cells-zeroed  0 el el-axioms cells-zeroed ;
-\ (An import's theorem that the kernel has by its statement: no axiom of the file's.)
+\ The row of an import's theorem that the kernel has by its statement. With none nobody
+\ knows its axioms, so nothing of the file counts.
+: row-known ( d -- row )
+  slot-row dup 0= if
+    s" internal fault: a proof was believed that no earlier check is known of" msg-new
+    why! exit-fault elab-stop then ;
+\ (Such a theorem is no axiom of the file's.)
 : proof-reached ( d -- )
-  1 el el-proofs +!  ks-owner kept-row row-axioms el el-row-axioms lf-or! ;
+  1 el el-proofs +!  row-known row-axioms el el-row-axioms lf-or! ;
 \ (No accepted slot rests on a relaxed one: the kernel's look-up sees to that. One found
 \ here all the same is a fault, and nothing of the file counts.)
 : as-axiom-told ( d -- )   \ if it is one
@@ -956,7 +962,7 @@ texts-end constant cmp-texts
 : kept# ( -- n ) ['] ks-stated? library# ;
 : day-of ( first last d -- first' last' )
   dup ks-stated? 0= if drop exit then
-  ks-owner kept-row row-day {: first last day :}  first day min  last day max ;
+  row-known row-day {: first last day :}  first day min  last day max ;
 : kept-days ( -- first last ) max-n 0 ['] day-of ks-slots-each ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;

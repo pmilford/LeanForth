@@ -371,13 +371,73 @@ def lists(expect, tree, schemas):
            now == status and said == wanted and last.get("libraryKept", 0) > 0)
 
 
+PROPEXT = "theorem Tq (p q : Prop) (h : p ↔ q) : p = q := propext h\n"
+
+
+def twins(expect, tree):
+    """One theorem in two modules, a list whose files reach one each: the library's slot is made from the other's (X1)."""
+    tree.compiled("TwA", PROPEXT)
+    tree.compiled("TwB", PROPEXT)
+    tree.compiled("TwC", "import TwB\ntheorem Tr (p : Prop) (h : p ↔ True) : p = True := Tq p True h\n")
+    for file, head, proof in (("L1", "TwA", "Tq p True h"), ("L2", "TwB", "Tq p True h"), ("L3", "TwC", "Tr p h")):
+        tree.write(f"{file}.lean", f"import {head}\ntheorem t (p : Prop) (h : p ↔ True) : p = True := {proof}\n")
+    for files in (("L1", "L2"), ("L2", "L1"), ("L1", "L3"), ("L3", "L1")):
+        tree.store.unlink(missing_ok=True)
+        for file in ("L1.lean", "L2.lean"):
+            tree.kept(file)
+        tree.write("TWINS", "".join(f"{file}.lean\n" for file in files))
+        _, _, status, _ = found = files_of(tree, "--kept", "--all", "TWINS")
+        expect(f"{files}: each file's axioms are told {found[3]}", status == 0
+               and all(said == (0, {"t": ("accepted", ("propext",))}) for said in found[3].values()) and len(found[3]) == 2)
+        days = [part[day] for line in found[0] for part in line.get("report", []) for day in ("keptFrom", "keptTo") if day in part]
+        expect(f"{files}: no day but that of a check {days}", len(days) == 4 and all(day > "2026" for day in days))
+        for file in files:
+            _, _, summary, verdicts = tree.kept(f"{file}.lean")
+            expect(f"{files}, then {file} alone: what the list kept says the same {verdicts}",
+                   verdicts == {"t": ("accepted", ("propext",))} and summary.get("importedKept", 0) > 0)
+
+
+def output(expect, tree):
+    """--kept beside -o: the module files of a run without it, in a first and in a second run, alone and in a list."""
+    texts = {"One": "theorem one (a b : Nat) : a + b = b + a := Nat.add_comm a b\n",
+             "Two": "module\npublic theorem two (p : Prop) : p ∨ ¬p := Classical.em p\n"}
+    for name, text in texts.items():
+        tree.write(f"{name}.lean", text)
+    tree.write("OUTS", "One.lean\nTwo.lean\nWrong.lean\n")
+    tree.write("Wrong.lean", elab_final.VERDICTS["Wrong.lean"][0])
+
+    def made(folder, name):
+        return {path.name: path.read_bytes() for path in sorted((tree.folder / folder).glob(f"{name}.*"))}
+    for folder in ("plain", "first", "second", "all"):
+        (tree.folder / folder).mkdir()
+    for name in texts:
+        expect(f"{name}: written without --kept", tree.run("-o", f"plain/{name}.olean", f"{name}.lean").returncode == 0
+               and f"{name}.olean" in made("plain", name))
+    for folder in ("first", "second"):
+        for name in texts:
+            _, status, summary, verdicts = tree.told("--kept", "-o", f"{folder}/{name}.olean", f"{name}.lean")
+            expect(f"{name}, {folder} run with --kept: status 0 ({status}), the same files {sorted(made(folder, name))}",
+                   status == 0 and made(folder, name) == made("plain", name))
+    expect(f"second run: proofs kept before are believed {summary}", summary.get("importedKept", 0) > 0)
+    for turn in ("first", "second"):
+        _, last, status, said = files_of(tree, "--kept", "--all", "OUTS", "-o", "all")
+        expect(f"a list, {turn} time: status 1 ({status}), two module files {last}", status == 1 and last.get("moduleFiles") == 2)
+        expect(f"a list, {turn} time: the same files, none for the wrong one",
+               all(made("all", name) == made("plain", name) for name in texts) and not made("all", "Wrong"))
+    expect("the list believed proofs", last.get("filesOverKept", 0) > 0)
+    (tree.folder / "all/One.olean").write_text("mine")
+    run = tree.run("--kept", "-o", "all/One.olean", "One.lean")
+    expect(f"another file in the module file's place: status 4 ({run.returncode}), it stays", run.returncode == 4
+           and (tree.folder / "all/One.olean").read_text() == "mine")
+
+
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (1, 1))   # (as elab_all.py)
     os.umask(0o022)   # (a store that others can write is not believed)
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parser.add_argument("--part", choices=("same", "modules", "store", "list"), help="this part alone; without it all four")
+    parser.add_argument("--part", choices=("same", "modules", "store", "list", "twins", "output"), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
     schemas = {name: schema_subset.Validator(json.loads((ROOT / "schemas" / name).read_text()))
@@ -392,7 +452,8 @@ def main():
         folder = pathlib.Path(name)
         parts = {"same": lambda tree: same(expect, tree, schemas), "modules": lambda tree: modules(expect, tree),
                  "store": lambda tree: store(expect, tree, options, folder / "away"),
-                 "list": lambda tree: lists(expect, tree, schemas)}
+                 "list": lambda tree: lists(expect, tree, schemas), "twins": lambda tree: twins(expect, tree),
+                 "output": lambda tree: output(expect, tree)}
         for part in [options.part] if options.part else parts:
             parts[part](Kept(folder / part, options))
     print(f"elab_kept: {len(failures)} failures")

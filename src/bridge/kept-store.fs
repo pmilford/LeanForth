@@ -48,7 +48,7 @@ require ./kept.fs
 
 bridge-open
 lf-bridge-private set-current
-2 constant kept-format
+3 constant kept-format       \ (2: a row could say too few axioms)
 1414546763 constant kept-mark                 \ the letters KEPT
 1 constant owner-kind   2 constant modules-kind   3 constant rows-kind
 sha-digest-bytes 4 chars + constant /stored     \ a module in the file

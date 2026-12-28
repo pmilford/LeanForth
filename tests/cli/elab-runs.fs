@@ -32,7 +32,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
   s" bare.lean" named? if asks-fun exit then
-  s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
+  s" peeks.lean" named? if open# 2 + open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
 : begun{ ( -- )   \ a new run; then its options and its file
   al-free  ['] by-name is file  world{ full-view'  nothing-imported
@@ -171,9 +171,11 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' noop is header-read'
 \ The seeds loaded, no file is needed open any more: here all from 3 on are closed then,
 \ once (a copy asks for the path again, and has pipes of its own), but for Gforth's event
-\ pipe, whose two numbers each copy gives to a new one.
+\ pipe, whose two numbers each copy gives to a new one, and the way to the process's score,
+\ which each copy closes first (copies.fs).
 : event-end? ( fd -- flag ) dup epiper @ fileno = swap epipew @ fileno = or ;
-: files-gone ( -- ) first? if 20 3 do i event-end? 0= if i fd-close then loop then ;
+: score-end? ( fd -- flag ) al al-copies cs-score @ dup if fileno = else nip then ;
+: files-gone ( -- ) first? if 20 3 do i event-end? i score-end? or 0= if i fd-close then loop then ;
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
@@ -514,6 +516,14 @@ T{ t{ using$ 0<>  s" accepted" told? -> true false }T
 : no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
 ' no-rows is before-run   store$ delete-file throw
 T{ s" no proof of an imported theorem was checked" nothing-kept -> true true false }T
+\ A proof believed of which no row is found when the report is made: its axioms are not known,
+\ so there is no verdict, and never "no axioms". (Found by its slot it cannot happen.)
+: no-row ( -- ) settled [: drop 0 ;] ['] slot-row replace-word ;
+' settled is before-run   store$ delete-file drop
+T{ t{ using$ t{ using$ believed? -> 0 0 true }T
+' no-row is before-run
+T{ t{ using$  s" internal fault: a proof was believed that no earlier check is known of" told?
+   s" accepted" told? -> 5 true false }T
 \ A list (--all --kept): the proof that the check of the first file made is believed for the
 \ second, and in the next run for both. (The double has no Eq, so the run has no library;
 \ tests/elab/elab_kept.py has.)

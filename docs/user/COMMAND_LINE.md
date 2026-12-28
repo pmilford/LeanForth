@@ -1527,7 +1527,8 @@ leanforth check --snapshot two.lfsnap
 ```
 
 The first is an ordinary, final check that also writes `two.lfsnap`
-(written as `init.lfsnap.partial`, then renamed, so a failure never
+(written as `init.lfsnap.partial`, or `init.lfsnap.1.partial` and so on
+when a file has that name, then renamed, so a failure never
 leaves a file that looks complete): the text ends with `snapshot: written
 to two.lfsnap`, or `error: the snapshot was not written: …` with that
 outcome's exit status when the run did not decide every declaration or
@@ -2049,7 +2050,9 @@ manifest` (the names as in the usage; review B1, B2 and F1 of
 2026-11-18). The files a command writes, all of them: `check` writes
 RECORD (`--record`), FILE and `FILE.partial` (`--save-snapshot`: the
 snapshot goes to `FILE.partial` first and is renamed to FILE when
-complete, the partial deleted on failure) and STEPS (`--steps`, not
+complete, the partial deleted on failure; a file that is there under
+that name already stays, and `FILE.1.partial`, `FILE.2.partial` ... is
+taken) and STEPS (`--steps`, not
 `-`); `reexport` writes COPY. `FILE.partial` is checked like the rest:
 `check --save-snapshot y y.partial` is refused with `error: FILE.partial
 must not be EXPORT` (review R2). Two names are one file

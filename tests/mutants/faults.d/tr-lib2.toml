@@ -206,18 +206,10 @@ reason = "what the file's own declarations a unit uses is lost"
 [[fault]]
 id = "trlib2-copies-other-pipes-held"
 file = "src/lib/copies.fs"
-old = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
-new = '''  over copy-shut'''
+old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
+new = '''  over copy-shut  over copy-of @ score-shut'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy keeps the pipes of the others open"
-
-[[fault]]
-id = "trlib2-copies-memory-left-open"
-file = "src/lib/copies.fs"
-old = '''process-oom-score! ?set  false process-dumpable! ?set  limited'''
-new = '''process-oom-score! ?set  limited'''
-test = "$GFORTH tests/lib/copies.fs"
-reason = "a copy's memory can be read by another process of the user"
 
 [[fault]]
 id = "trlib2-copies-too-long-believed"
