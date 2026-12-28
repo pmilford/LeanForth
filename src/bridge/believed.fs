@@ -99,7 +99,10 @@ lf-bridge-private set-current
 \ Lean puts the theorem in the axiom's place and names the first module still
 \ (subsumesInfo, Environment.lean 2269). It is what that module holds when the hidden
 \ theorem is equal in all, the proof too, as two objects of one check are elsewhere
-\ (taken.fs): what the kernel checked is then that proof, over the same axioms.
+\ (taken.fs): what the kernel checked is then that proof. That alone does not make the
+\ axioms the same, as that module can prove a theorem that the proof names in another
+\ way: `settle` asks this of every constant used, and one that fails takes all over it
+\ with it (settled.fs, from-use).
 : hidden-twin? ( name cinfo data -- flag )
   over hidden-as? over thm? and 0= if 2drop false exit then
   swap private-one one-declared? ;

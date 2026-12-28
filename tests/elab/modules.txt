@@ -471,9 +471,13 @@ open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
 /- One theorem in two modules, hidden in the first and shown in the second, which Lean's import takes for the theorem and names the first for:
-the same proof, another true one, a false one hidden, a false one shown, and one false in both. -/
+the same proof, another true one, a false one hidden, one false in both; the same proof over an axiom, and over `twinOther`, which the two prove in two ways. -/
+=== module TwinBase
+module
+public axiom twinAx : False
 === module TwinHid
 module
+public import TwinBase
 public import Faces
 public meta import Lean
 open Lean Elab Command
@@ -483,8 +487,11 @@ run_cmd liftCoreM do
   proved `twinOther (mkConst ``True) ok false
   proved `twinHidBad (mkConst ``True) (mkConst ``Nat.zero) false
   proved `twinBad (mkConst ``False) ok false
+  proved `twinRests (mkConst ``False) (mkConst `twinAx) false
+  proved `twinChain (mkConst ``True) (mkConst `twinOther) false
 === module TwinWhole
 module
+public import TwinBase
 public import Faces
 public meta import Lean
 open Lean Elab Command
@@ -494,6 +501,8 @@ run_cmd liftCoreM do
   proved `twinOther (mkConst ``True) (mkApp2 (mkConst ``id [0]) (mkConst ``True) ok) true
   proved `twinHidBad (mkConst ``True) ok true
   proved `twinBad (mkConst ``False) ok true
+  proved `twinRests (mkConst ``False) (mkConst `twinAx) true
+  proved `twinChain (mkConst ``True) (mkConst `twinOther) true
 /- `twin` of another type: Lean refuses to import it beside the others. -/
 === module TwinType
 module
@@ -2854,6 +2863,28 @@ module
 import TwinHid
 import TwinWhole
 theorem t : False := twinBad
+=== case twin-rests-on-axiom
+says t: accepted; NOT PROVED: depends on twinAx; uses
+trusted-says t: accepted on trust; NOT PROVED: depends on twinAx; uses
+module
+import TwinHid
+import TwinWhole
+theorem t : False := twinRests
+=== case twin-over-other-proof
+says t: accepted; axioms: none; uses
+trusted 2
+trusted-says t: not supported yet by LeanForth: it uses 'twinOther', which is not what its module holds
+module
+import TwinHid
+import TwinWhole
+theorem t : True := twinChain
+=== case twin-over-other-proof-shown-first
+says t: accepted; axioms: none; uses
+trusted-says t: accepted on trust; axioms seen: none; uses
+module
+import TwinWhole
+import TwinHid
+theorem t : True := twinChain
 === case twin-of-another-type
 lean 1
 status 1

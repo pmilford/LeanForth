@@ -84,7 +84,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
 
 ## Amendment 2026-12-28: a theorem that two modules hold
 
-Approval status: proposed 2026-12-28; built on branch `tr-speed-6` with its tests (plan 9.4.9zzu). It needs an independent review and the owner's yes before it reaches `main`.
+Approval status: proposed 2026-12-28; built on branch `tr-speed-6` with its tests (plan 9.4.9zzu). The independent review says GO ([report](../development/forth-reviews/2026-12-28-trust-twins.md)); it waits for the owner's yes before it reaches `main`.
 
 **In plain words.** Lean makes some small theorems on demand, so two modules can hold the same one. `ite.congr_simp` is such a theorem: `Init.Data.NeZero` has it and hides the proof, `Init.ByCases` has it and shows the proof.
 Lean then uses the one with the proof, but goes on naming the *first* module for it. With `--trust-imports` our kernel checked that theorem, proof and all, and afterwards asked whether the module that Lean names shows it. That one shows only an axiom, so honest files ended with status 2: "it uses 'ite.congr_simp', which is not what its module holds".
@@ -94,7 +94,9 @@ Lean then uses the one with the proof, but goes on naming the *first* module for
 - it is a theorem, and the module that Lean names for it shows an axiom that hides it: same name, same parameters, same statement, neither one unsafe;
 - behind that axiom, in the module's private part, stands a theorem that is equal in everything, **the proof too** (`one-declared?`, the rule by which ADR 0025 takes two objects for one).
 
-**Why it is safe.** Nothing more is believed than before: the theorem that the file uses comes with its proof, and the kernel checked that proof in this run. As the hidden proof is the same, the axioms of both are the same, so none can be left out of the report.
+**Why it is safe.** Nothing more is believed than before: the theorem that the file uses comes with its proof, and the kernel checked that proof in this run. The axioms told are those of the theorem that the kernel checked.
+The same proof does not by itself mean the same axioms in both modules: it can name a helper theorem that the first module proves in another way, over other axioms. It is safe because the same question is asked of *every* constant that the theorem uses (`settle`): a helper that fails takes the theorem with it, status 2.
+When all of them pass, the two modules agree on everything below, and so on the axioms.
 
 **What stays refused, status 2:** a hidden proof that differs, be it true or false; a true axiom, an unsafe definition or another statement behind the shown axiom; a theorem that the file's own code put in the axiom's place with a proof of its own.
 A false proof that the file sees is never accepted: the kernel looks at it.
@@ -105,7 +107,7 @@ A false proof that the file sees is never accepted: the kernel looks at it.
   The one other is `List.alternatingSum.eq_def` (`Mathlib.Algebra.BigOperators.Fin` and `Mathlib.Data.Nat.Digits.Lemmas`): a file that uses it over both stays refused, though it is honest.
 - Four of the five files that ended with status 2 end with status 6 and nothing refused (2026-12-28, `elab --trust-imports`): `NumberTheory/Padics/RingHoms` (77 declarations), `Topology/Category/Profinite/Nobeling/Span` (17),
   `Tactic/Inclusion/Extension/Interval` (116), `Analysis/SpecialFunctions/Elliptic/Weierstrass` (144).
-- Unit tests of each condition in `tests/cli/elab.fs`; seven cases with modules that pinned Lean compiled (`twin-*` in `tests/elab/modules.txt`), each with and without the switch; six planted faults (`trust-twin-*`).
+- Unit tests of each condition in `tests/cli/elab.fs`; ten cases with modules that pinned Lean compiled (`twin-*` in `tests/elab/modules.txt`), each with and without the switch; six planted faults (`trust-twin-*`).
 
 **Not repaired: `WittVector/Isocrystal`.** `WittVector.Basic` shows the body of a private instance (`comm_ring_aux₂`) that is well typed only for one who can look into another (`comm_ring_aux₁`), and hides that one. Lean never checks an import, so it does not notice.
 This switch checks each body that the file sees over what the file sees (T2), and there it cannot.
