@@ -1021,3 +1021,11 @@ old = '''    over 1 child-of leaves# ?words  swap 2 child-of'''
 new = '''    swap 2 child-of'''
 test = "$GFORTH tests/text/arm-words.fs"
 reason = "a private field is written as an open one"
+
+[[fault]]
+id = "words-argument-apart"
+file = "src/text/words.fs"
+old = '''?one-token  from to = if out+ else word-out then  to' ;'''
+new = '''?one-token  word-out  to' ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "+simpRhs of an attribute falls into two words, which Lean does not read, and the command stays Lean text"

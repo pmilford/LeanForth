@@ -33,7 +33,7 @@ example : ([1, 2] : List Nat) = 1 :: [2] := rfl
 instance : Inhabited Nat := ⟨0⟩
 theorem named (x y : Nat) (h : x = y) : x + 0 = y + 0 := congrArg (f := fun z => z + 0) h
 
--- What has no words yet: the whole command, or its smallest part.
+-- By cases, a function of an open place, and an attribute with arguments.
 def cases : Nat → Nat
   | 0 => 1
   | n + 1 => n

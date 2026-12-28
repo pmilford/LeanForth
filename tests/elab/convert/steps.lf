@@ -63,7 +63,9 @@ theorem t5
   ]lean
 end t5
 example
-  Nat explicit: x x x = x 0 = True ∨ ∧ ∀
+  Nat explicit: x
+    x x = x 0 = True ∨ ∧
+  ∀
 := by
   by-intro: x
   by-constructor <;> by-simp-only[ ' or_true '* ]
@@ -90,4 +92,4 @@ example
   { hp by-exact }
   { hp h absurd by-exact }
 end example
-\ Made by bin/leanforth convert; SHA-256 of all before this line: ad9ba6eccee0c0bc6aca585897e6e9c804b45fa8983c1ac0ff4313d2ff570096
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 55ab503ddb2d8807e1d04f476128f1b587e22a8c65677b783d0e8df5107eacc3

@@ -39,7 +39,9 @@ def k5
 := var: x x fun k 1 +
 end k5
 theorem u
-  Nat explicit: x Nat explicit: y x x = parens ∀ parens ∀
+  Nat explicit: x
+    Nat explicit: y x x = parens ∀ parens
+  ∀
 := var:[ _ _ ] rfl parens fun
 end u
 theorem v
@@ -49,7 +51,9 @@ theorem v
   by-rw[ ' List.length_map parens ]
 end v
 theorem w
-  Nat explicit: x x parens fun parens 1 $ 1 = True True parens → parens ∧
+  Nat explicit: x x parens fun parens 1 $
+  1 =
+  True True parens → parens ∧
 := << rfl ' id parens >>
 end w
-\ Made by bin/leanforth convert; SHA-256 of all before this line: d2b7db9705b4da49a7d003508ba295ae97ae6df55ab3f81f4b9d107666dc31bf
+\ Made by bin/leanforth convert; SHA-256 of all before this line: c4d7aacc0cd913e04ca4f2bfd17d8e9c849c974e04cf123300fe656d45fa8d23

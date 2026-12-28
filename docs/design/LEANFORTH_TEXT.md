@@ -156,6 +156,10 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `by ... by-end` | `( -- v )` | a proof by steps |
 | `t by-exact`, `T e by-have: h` | `( t -- )`, `( T e "h" -- )` | a step |
 | `by-fact NAME T := e end NAME` | `( "name" -- )` | a step over several lines, written as a theorem is; `by-have:` stays for one line |
+| <code>&#124; p q => v</code>, `fun[ ... ]`, `match[ x ... ]` | | alternatives: of a definition or fact in the place of `:=`, of a function, of values |
+| `where`, `field NAME x := v`, `struct[ s field a := 1 ]` | | the fields of an instance or structure; `{ s with a := 1 }` |
+| `p if: h  a b  then-else`, `T e let: x  body in`, `have:`, `e T show`, <code>e &#124;>.f</code> | `( ... -- v )` | Lean's terms of these names; `let:=` and `have:=` without a type; `_` or a pair `<< a b >>` for the name |
+| `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
 `_` has four uses: a hole in a term, "no type given" before a binder word, an operand's place in a sign's name, and the unnamed `section _`. `Type`
@@ -288,7 +292,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses | not let through: exact, since the review's H1 | level A |
 | `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
-| `;` or a new line between steps | both are the separator of one list | counted; C |
+| `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines) |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |

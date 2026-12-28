@@ -42,7 +42,10 @@ end all
 theorem below
   Nat explicit: x
   Nat List explicit: s
-  s ∈: y y x ≤ ∀ Nat explicit:[ a b ] Nat implicit: c a b = True ∨ ∀ ∀ →
+  s ∈: y y x ≤ ∀
+  Nat explicit:[ a b ] Nat implicit: c
+    a b = True ∨
+  ∀ ∀ →
 := var:[ _ _ _ _ ] ' .inr trivial $ fun
 end below
 theorem apart2
@@ -51,7 +54,9 @@ theorem apart2
 end apart2
 def Sub
   Nat Prop → explicit: p
-:= var: x p x $ {_//_} Nat explicit: x x 1 = {_//_} ×
+:=
+  var: x p x $ {_//_}
+  Nat explicit: x x 1 = {_//_} ×
 end Sub
 def dep
   Nat explicit: a Nat implicit: b a b + 1 + Fin → →
@@ -66,7 +71,9 @@ theorem norm
   Int explicit: x
   Nat explicit: y
   x ‖_‖ 0 = explicit: h
-  x x -_ + ‖_‖ y ‡ + y ‡ parens parens = x ‖_‖ 0 = ∧
+  x x -_ + ‖_‖ y ‡ +
+  y ‡ parens parens =
+  x ‖_‖ 0 = ∧
 := << by by-simp[ ' Int.add_right_neg ] by-end h >>
 end norm
 def cond
@@ -98,17 +105,17 @@ theorem named
 end named
 
 \ What has no words yet: the whole command, or its smallest part.
-lean[
-def cases : Nat → Nat
+def cases
+  Nat Nat →
   | 0 => 1
-  | n + 1 => n
-]lean
+  | n 1 + => n
+end cases
 theorem dots
   Nat explicit:[ x y ]
   x y = explicit: h
   x 0 + y 0 + =
 := · 0 + parens h congrArg
 end dots
-lean[ attribute [local simp] two ]lean
+attribute[ local[[ simp ]] ] two end attribute
 end Box
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 805ce861c3ed9c5b4b9b638920bc54818538c8d8e89e86dc434b28e451a6b5f8
+\ Made by bin/leanforth convert; SHA-256 of all before this line: b5e8752636d337e7b55497c054411352cc2c66984ae8e0dcce0cd1ce4cb9acca

@@ -1,0 +1,123 @@
+import Init.Data.Nat.Basic
+lean[
+structure W where
+  n : Nat
+  f : Nat → Nat
+]lean
+def w1
+  W
+:= struct[ field n := 1 field f := ' id ]
+end w1
+def w2
+  W
+:= struct[ w1 field n := 3 ]
+end w2
+def w3
+  W
+:= struct[ w1 field n := 3 field f var: x := by x by-exact ]
+end w3
+def w4
+  Nat explicit: n
+  W
+:= struct[ field n field f := var: x x fun ]
+end w4
+def w5
+  W
+:= struct[ w1 ]
+end w5
+def d1
+  Nat explicit:[ a b ]
+  Nat
+:= a b = if: h a b then-else
+end d1
+def d2
+  Nat explicit:[ a b ]
+  Nat
+:= a b + let:= x x x + in
+end d2
+def d3
+  Nat explicit:[ a b ]
+  Nat
+:=
+  Nat a b + let: x
+  tuple[ x 1 ] let:= << y _ >> x y + in in
+end d3
+theorem d4
+  Nat explicit: a
+  a 1 = explicit: h
+  a 1 = True ∧
+:=
+  a 1 = h have: h2
+  h2 have:= _
+  << this trivial True show >> in in
+end d4
+theorem d5
+  True True ∧
+:= << by by-trivial by-end True show trivial >>
+end d5
+def d6
+  Nat explicit: a
+  Nat
+:= lean[ match h : a with | 0 => 1 | n + 1 => n ]lean
+end d6
+theorem d7
+  Nat explicit:[ a b ]
+  a b = explicit: h
+  b a =
+:= h |>.symm
+end d7
+def d8
+  Nat Option Nat →
+:= · .getD 0 $ parens
+end d8
+theorem d9
+  Nat explicit:[ a b ]
+  a b = explicit: h
+  b a =
+:= by
+  a b = True ∧ << h trivial >> by-have: << h1 _ >>
+  h1.symm by-exact
+end d9
+theorem d10
+  Prop explicit: p
+  p p ¬ ∨
+:= by
+  by-classical
+  p Classical.em by-exact
+end d10
+/-! Commands. -/
+@[ simp[[ high ]] ] theorem c1
+  Nat explicit: a
+  a 0 + a =
+:= rfl
+end c1
+attribute[ -simp ] c1 end attribute
+attribute[ local[[ simp ]] ] c1 Nat.zero_add end attribute
+open Nat in
+/-- With a name of `Nat`. -/
+theorem c2
+  Nat explicit: n
+  0 succ n $ <
+:= succ_pos n $
+end c2
+set_option autoImplicit true in
+variable
+  Nat explicit: z
+end variable in
+theorem c3
+  z z =
+:= rfl
+end c3
+open[ Nat ] only[ succ_pos zero_add ]
+open-scoped[ Nat ]
+variable
+  Type implicit: A
+  A Inhabited instance: _
+end variable
+lean[ omit [Inhabited A] ]lean in
+theorem c4
+  A explicit: a
+  a a =
+:= rfl
+end c4
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 2711e3d87ad2346a6e179888df5413c5d512aad03aff07e8dee2e585f9659efd

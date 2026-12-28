@@ -4,15 +4,23 @@ import Init.Data.List.Basic
 
 /- a plain comment /- with one inside -/ -/
 universe[ u v ]
-lean[ set_option autoImplicit false ]lean
-lean[
-open Nat (succ_le_of_lt) in
+set_option autoImplicit false
+open[ Nat ] only[ succ_le_of_lt ] in
 /-- Documentation, "with a string's sign and -- a dash. -/
-@[simp] theorem Kinds.double_pos {n : Nat} (h : 0 < n) : 0 < n + n := by   -- a comment inside
-  have two : 0 < n := h
-  · calc 0 < n := h
-      _ ≤ n + n := Nat.le_add_left n n
-]lean
+@[ simp ] theorem Kinds.double_pos
+  Nat implicit: n
+  0 n < explicit: h
+  0 n n + <
+:= by
+  \ a comment inside
+  0 n < h by-have: two
+  {
+    by-calc[
+      0 n < h
+      _ n n + ≤ n n Nat.le_add_left
+    ]
+  }
+end Kinds.double_pos
 namespace Kinds
 section _
 variable
@@ -24,11 +32,11 @@ end variable
 def shifted
   α explicit: x
   Bool
-:= lean[
-    match xs with
-    | [] => false
-    | y :: _ => if x = y then true else false
-  ]lean
+:=
+  match[ xs
+    | [ ] => false
+    | y _ :: => x y = true false if_then_else_
+  ]
 end shifted
 end _
 lean[
@@ -63,11 +71,13 @@ lean[ example : seven = 7 := rfl ]lean   \ hygiene: its made-up names hold a has
 abbrev «odd name»
 := lean[ "\\ -- /- lean[" ]lean lean[ s!"{1 + 1}" ]lean ++
 end «odd name»
-lean[
-attribute [local simp] six in
-theorem use_six : (3 +++ 2) = 6 ∧ True := by simp
-]lean
+attribute[ local[[ simp ]] ] six end attribute in
+theorem use_six
+  3 2 +++ 6 = True ∧
+:= by
+  by-simp
+end use_six
 end Kinds
 lean[ #check Kinds.six ]lean
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 19e40d122003916b67a520e04abc954cb75b81bc22899219ae4ab11d4bd6fc20
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 778bcec8fef1a9fd2dc25d3ac818c8011bc8a706aa95327f24d2bd370b2a980c
