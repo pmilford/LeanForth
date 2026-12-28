@@ -122,8 +122,9 @@ T{ ' short-owner read-changed damaged? ' other-kind read-changed damaged? ' two-
   ksf st-rows-out slab-data /row rows-kind section+ drop ;
 T{ ' two-owners read-changed of-other? kept-any? -> true false }T
 \ A file of a later sections.fs, whole and with the right sum of its head.
-get-order lf-lib-private order+  0 head-version 0 head-sum 2>r set-order 2r>
-constant head-sum'  constant head-version'
+get-order lf-lib-private order+
+0 head-version constant head-version'   0 head-sum constant head-sum'
+set-order
 : later-head ( -- )
   whole  text @ {: a :}  9 a head-version' + u32-le!  a head-sum' 2dup + forth-sha256  restored ;
 T{ XY-rows write 2drop  later-head  XY read s" its file is of another format" same$
@@ -156,18 +157,19 @@ T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put dro
 T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
    taken-place unfinished-name string-text file-status nip 0= -> true true false }T
 \ No memory: for a section that is read, for one that is written.
+gone XY-rows write 2drop whole
 [defined] replace-word [if]
 : no-section ( addr u unit kind -- outcome ) 2drop 2drop outcome-exhausted ;
 ' no-section ' section+ replace-word
 T{ gone XY-rows write s" its file could not be written" same$  path file-status nip 0= -> true false }T
-: section-refused? ( -- flag )   \ the file is right, and there is no memory for a section
-  ksf st-file sections-init  path ksf st-file sections-open drop
+: section-refused? ( -- outcome flag )   \ the file is right, a section of it is not taken
+  ksf st-file sections-init  path ksf st-file sections-open
   0 owner-kind sha-digest-bytes ksf st-owner section-taken 0=  ksf st-file sections-close drop ;
 : no-slab ( unit limit slab -- outcome ) 2drop drop outcome-exhausted ;
 ' no-slab ' slab-init replace-word
 T{ 8 ksf st-rows section-room -> outcome-exhausted }T
 restored
-T{ section-refused? -> true }T
+T{ section-refused? -> 0 true }T
 [then]
 gone library-close
 cr .( tests/bridge/kept-store.fs: all tests passed) cr bye
