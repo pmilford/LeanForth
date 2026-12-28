@@ -139,8 +139,8 @@ texts-end constant start-scripts
 [else]
 : loaded-each ( xt -- ) drop ;
 [then]
-: ?own-file+ ( c-addr u -- )
-  2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
+: below-own? ( c-addr u -- flag ) own-folder below s" src/" string-prefix? ;
+: ?own-file+ ( c-addr u -- ) 2dup below-own? if own-file+ else 2drop then ;
 : script+ ( k -- )
   own-folder msg-new swap start-scripts texts-at msg+ dup string-text own-file+ dec ;
 : rested-own ( -- )

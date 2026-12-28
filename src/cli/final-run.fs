@@ -42,10 +42,11 @@ lf-bridge-private set-current
 : one-listed ( -- )
   /item dup slab-limit-max al al-items slab-init ?room
   el el-file 2@ item+  compare? if el el-olean 2@ msg-new 0 item it-built ! then ;
+: ?copies-made ( c-addr u -- )   \ else why there is no such run
+  1 al al-jobs !  copies? if 2drop exit then  exit-undecided fail ;
 : ?final-copies ( -- )
-  1 al al-jobs !  copies? ?exit
   s" this system makes no copies of a process, so there is no final run here"
-  exit-undecided fail ;
+  ?copies-made ;
 
 \ ---- Its report: what the file printed, the check's report, what it rested on.
 : list-written ( c-addr u -- )
@@ -88,12 +89,12 @@ lf-bridge-private set-current
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin
-  json? 0= if .final-run then ;
+  json? 0= final-run? and if .final-run then ;
 : one-ended ( item -- )   \ with the file's own status
   it-status @ cli-code!  true el el-ended !  cli-worst @ ?dup if elab-stop then ;
-: one-reported ( item -- )
-  {: it :}  it one-begun  it it-record @ string-of type
-  it it-short @ counted el el-short !  it rested-reported  it one-ended ;
+: one-told ( item -- )
+  dup one-begun  dup it-record @ string-of type  it-short @ counted el el-short ! ;
+: one-reported ( item -- ) dup one-told  dup rested-reported  one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
   rested-begin rested-own in-this-run  0 item one-reported ;

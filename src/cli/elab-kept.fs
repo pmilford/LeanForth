@@ -1,0 +1,50 @@
+\ bin/leanforth elab --kept [the options of elab] FILE.lean: one file, with the proofs of its
+\ imports kept between runs (ADR 0029; docs/user/ELAB.md, "Kept proofs"), for the time in
+\ which a proof is being written. It is the run of a list of one file (cli/elab-all.fs), as
+\ final-run.fs's is, and so no process that ran code of the file gives the verdict. An
+\ imported theorem whose proof this LeanForth has accepted in an earlier run, over the very
+\ same module files, is given to the kernel by its statement; everything else is checked.
+\ The report says how many proofs were believed, and from which days.
+\
+\ Whatever is wrong with the file of kept proofs (cli/kept-run.fs says where it is), the run
+\ goes on without it and says so in a line; nothing is accepted or refused for that.
+\
+\ Entry: elab.fs's elab-kept. State: elab-all.fs's and kept-run.fs's.
+
+base @ decimal
+require ./final-run.fs
+require ./kept-run.fs
+
+bridge-open
+lf-bridge-private set-current
+: refused-with-kept ( c-addr u -- )
+  s" --kept is not given with " msg-new -rot msg+ string-text exit-malformed fail ;
+: ?kept-options ( -- )
+  list-options? el el-all @ or if s" the options of a list of files" refused-with-kept then
+  final-run? if s" --final, which believes nothing of an earlier run" refused-with-kept then
+  el el-trust @ if s" --trust-imports" refused-with-kept then
+  times? if s" --times" refused-with-kept then  packed? if usage then  ?olean ;
+: ?kept-copies ( -- )
+  s" this system makes no copies of a process: --kept cannot be used here" ?copies-made ;
+\ (A check of the library that threw leaves no process to go on from.)
+: ?one-done ( item -- )
+  dup it-state @ it-done = if drop exit then
+  s" the check of the imports ended in a fault; try without --kept" msg-new
+  swap exit-fault swap lost ;
+
+\ ---- After the report: whether there is something for the next run.
+: j-keeping ( -- )
+  j-open s" leanforth-elab-kept" s" format" j-text s" 0.1" s" version" j-text
+  kept-path s" file" j-text
+  unwritten-why dup if s" notKept" j-text else 2drop then  j-close ;
+: t-keeping ( -- )
+  unwritten-why dup if ." the checked proofs could not be kept: " type cr exit then  2drop
+  kept-any? 0= if ." no proof of an imported theorem was needed: none is kept" cr exit then
+  ." the checked proofs are kept for the next run in " kept-path .text cr ;
+: (elab-kept) ( -- )
+  ?kept-options  run-numbered json-tools-made  one-listed ?kept-copies
+  in-this-run  0 item ?one-done  0 item one-told
+  keeping-ended  ['] j-keeping ['] t-keeping reported  0 item one-ended ;
+' (elab-kept) is elab-kept
+bridge-close
+base !

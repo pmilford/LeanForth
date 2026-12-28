@@ -23,6 +23,14 @@ T{ available-bytes drop s" MemTotal:" s" /proc/meminfo" ps-of-file drop 1024 * u
 T{ s" MemTotal:" s" /none/such" ps-of-file -> false }T
 T{ s" NoSuch:" proc-status-bytes -> false }T
 T{ s" Name:" proc-status -> false }T
+\ How old the process is: young, and as old later as the time that went by. A program's
+\ name can hold parentheses and blanks.
+T{ process-age swap 0 300 within -> true true }T
+T{ process-age drop 1200 ms process-age drop swap - 1 3 within -> true }T
+T{ s" 7 (a) (b c) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 4242 20" ps-begun
+   -> 4242 true }T
+T{ s" 7 (a) S 1 2" ps-begun  s" " ps-begun -> false false }T
+T{ s" 12.34 5" ps-first-number  s" /none/such" ' ps-first-number ps-text-of -> 12 true false }T
 \ A line that cannot be read (a file open for writing alone) ends the search.
 s" /dev/null" w/o open-file throw constant no-read
 T{ no-read ps-line-read -> 0 false }T

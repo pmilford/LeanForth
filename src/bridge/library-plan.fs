@@ -24,6 +24,11 @@
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
 \   library-taken# ( -- n )  the constants it has accepted, those of the base with them
+\   library-doubles ( day after -- )  before the first plan, when rows of proofs checked
+\       before are used (kept.fs): of each theorem that two modules prove otherwise the
+\       proofs without a row checked, each proof in a session of its own, and their rows
+\       put. (A file may use rows only when all have one.) after as for library-plan
+\   library-session-left ( -- )  library-left, but the index stays
 \   library-close ( -- )  the session closed, the index let go
 \   library-left ( -- )  the same in a copy of the process that ends soon: nothing of
 \       either can be found or used any more, but the memory stays taken. (To let go of
@@ -35,6 +40,7 @@
 
 base @ decimal
 require ./module-view.fs
+require ./kept.fs
 require ./recheck.fs
 
 bridge-open
@@ -45,6 +51,7 @@ begin-structure /lp
   field: lp-after           \ library-plan's after, while it runs
   field: lp-thrown          \ what that threw, or 0
   field: lp-fault           \ true: a plan threw
+  field: lp-round           \ library-doubles: which proof of a theorem of several
 end-structure
 /lp context-record: lp
 lf-bridge set-current
@@ -56,6 +63,7 @@ lf-bridge set-current
   ks-close 0 0 0 ks-over! mp-view-free mp-free  lp lp-clashes nmap-free  lp /lp erase ;
 ' library-close context-teardown
 : library-left ( -- ) ks-left mp-view-left  lp lp-clashes /memo erase  library-close ;
+: library-session-left ( -- ) ks-left ks-close  0 0 0 ks-over! ;
 
 lf-bridge-private set-current
 \ ---- What a name means in the view: the object that has a slot already, if the view has
@@ -79,7 +87,7 @@ lf-bridge-private set-current
 : in-view? ( c-addr u -- flag ) dotted dup mp-find dup if nip then swap dec ;
 \ (Over the small base of a file without them no other file could go on.)
 : begun-over? ( -- flag )
-  ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!
+  ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!  ['] kept-proof? ks-stated!
   0 ks-enter ok?  ks-own-base? 0= and ;
 : session-begun? ( -- flag )
   kss-open? if true exit then
@@ -103,11 +111,45 @@ lf-bridge-private set-current
 : check-stopped? ( -- flag )
   library-broken?  ks-code lf-diag-publisher-fault = and
   ks-numbers nip user-interrupt = and ;
+: planned-by ( x xt -- flag )   \ xt ( x -- flag )
+  0 lp lp-thrown !  catch ?dup if nip plan-threw then  0 ks-after!
+  check-stopped? if user-interrupt throw then ;
 lf-bridge set-current
 : library-plan ( md after -- flag )
   library-broken? if 2drop false exit then
-  lp lp-after !  0 lp lp-thrown !
-  ['] plan-made catch ?dup if nip plan-threw then  0 ks-after!
-  check-stopped? if user-interrupt throw then ;
+  lp lp-after !  ['] plan-made planned-by ;
+
+\ ---- The proofs of theorems of several. In round j each such name means its j-th.
+lf-bridge-private set-current
+: place-nth ( places|0 j -- place | 0 )
+  begin over 0= if 2drop 0 exit then  over scalar? if 2drop 0 exit then
+  dup while 1- swap tl swap repeat  drop hd ;
+: in-round ( name -- place | 0 ) places-of lp lp-round @ place-nth ;
+: of-doubles? ( name -- flag ) vw vw-proofs @ named-in? ;
+: round-finds ( name -- cinfo | 0 )
+  dup of-doubles? if dup in-round ?dup if nip placed exit then then  mp-found ;
+: lacks-proof? ( name -- flag ) in-round dup if place-row 0= then ;
+: round-lacks? ( -- flag )
+  vw vw-proofs @ [: ( name -- name|0 ) dup lacks-proof? 0= if drop 0 then ;]
+  array-first 0<> ;
+: proof-asked ( name -- )
+  library-broken? if drop exit then
+  dup lacks-proof? if ks-dump cl-ok? 0= if cl-again then else drop then ;
+: round-made ( day -- )
+  ['] round-finds ['] ks-library? ['] plan-mine? ks-over!  ['] kept-proof? ks-stated!
+  0 ks-enter ok? if
+    after-set  vw vw-proofs @ ['] proof-asked array-each  rows-checked rows-taken
+  else drop then  ks-close ;
+: more-rounds? ( -- flag )   \ a name has a proof of this number
+  vw vw-proofs @ [: ( name -- name|0 ) dup in-round 0= if drop 0 then ;]
+  array-first 0<> ;
+: rounds-made ( day -- true )
+  0 lp lp-round !  begin more-rounds? while
+    round-lacks? if dup round-made then  1 lp lp-round +! repeat  drop true ;
+lf-bridge set-current
+\ (Where two modules have two constants of one name no file uses rows.)
+: library-doubles ( day after -- )
+  kept-on? 0= library-broken? or  vw vw-odd @ array-size 0<> or if 2drop exit then
+  lp lp-after !  ['] rounds-made planned-by drop ;
 bridge-close
 base !

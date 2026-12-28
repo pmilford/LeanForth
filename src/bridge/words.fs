@@ -97,10 +97,11 @@ end-structure
 lf-bridge set-current
 \ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
 : ?room ( outcome -- ) ok? 0= if out-of-memory then ;
-\ n cells of a slab of its own, all 0 (what it had is let go).
-: cells-zeroed ( n slab -- )
+\ n units of a size in a slab of its own, all 0 (what it had is let go); n cells.
+: units-zeroed ( n unit slab -- )
   {: slab :} slab slab-free
-  1 cells dup slab-limit-max slab slab-init ?room  slab slab-zeroed ?room ;
+  dup slab-limit-max slab slab-init ?room  slab slab-zeroed ?room ;
+: cells-zeroed ( n slab -- ) 1 cells swap units-zeroed ;
 \ Whether an import (its xt) is bound: a command without Lean's code asks before it calls.
 : import-bound? ( xt -- flag ) >body im-xt @ 0<> ;
 \ Every import not bound yet found by bridge-find (load time only).

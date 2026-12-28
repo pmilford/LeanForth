@@ -109,7 +109,7 @@
 \       proof is not looked at: the caller knows that it was checked before (kept.fs). It
 \       has a library slot like any other but for ks-stated? ( d -- flag ); its owner is
 \       the theorem
-\   ks-asked ( -- names all? )  such theorems whose proof the kernel asked for in a step
+\   ks-asked-names ( -- names all? )  such theorems whose proof the kernel asked for in a step
 \       of this file that did not end ok (borrowed): with the proof the outcome could be
 \       another. all?: there are more, or a check threw: any can be meant
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
@@ -222,7 +222,7 @@ begin-structure /ks
   field: ks-first           \ the first slot made here
   field: ks-after           \ ( -- ) run after each library step, or 0
   field: ks-stray           \ 1 + a slot that strays-noted found, or 0
-  field: ks-asked-for       \ ks-asked's names, an Array, or 0
+  field: ks-asked-for       \ ks-asked-names' names, an Array, or 0
   field: ks-asked-more      \ and its flag
 end-structure
 /ks context-record: ks
@@ -284,7 +284,7 @@ lf-bridge set-current
   false ks-assumes!  0 ks-over over-stated !
   ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
 : ks-stated! ( xt -- ) ks-over over-stated ! ;
-: ks-asked ( -- names all? )
+: ks-asked-names ( -- names all? )
   ks ks-asked-for @ ?dup 0= if 0 box then  ks ks-asked-more @ ks-broken? or ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;

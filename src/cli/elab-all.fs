@@ -43,6 +43,8 @@ require ../lib/copies.fs
 require ../lib/shell-word.fs
 require ../rt/region.fs
 require ./elab.fs
+require ./kept-run.fs
+require ../bridge/kept.fs
 require ../bridge/library-plan.fs
 
 bridge-open
@@ -60,6 +62,9 @@ begin-structure /item
   field: it-planned         \ true: what it needs was checked, or could not be planned
   field: it-again           \ why it is checked once more, a String, or 0
   field: it-alone           \ true: in a process of its own, started anew
+  field: it-looks           \ --kept: how often its check was made with more proofs whole
+  field: it-rowless         \ true: no proof of an earlier run is believed for it
+  /slab +field it-whole     \ the places of the theorems whose proofs it is given
   /slab +field it-units     \ what it declares (units.fs)
   field: it-compared        \ true: its constants were compared with it-built's
   field: it-status
@@ -96,7 +101,8 @@ end-structure
 : items# ( -- n ) al al-items slab-count ;
 : item-free ( item -- )
   dup it-file held-go dup it-built held-go dup it-text held-go dup it-printed held-go
-  dup it-short held-go dup it-record held-go dup it-again held-go it-units slab-free ;
+  dup it-short held-go dup it-record held-go dup it-again held-go
+  dup it-whole slab-free  it-units slab-free ;
 : al-free ( -- )
   ['] item-free al al-items slab-free-each  al al-bytes slab-free
   seen-json json-free  al /al erase ;
@@ -240,9 +246,9 @@ end-structure
   {: it :}  bytes-new it record-of  jl jw-end ok? 0= if
     it it-file @ string-text s" no JSON text is the report of '" exit-fault cannot then
   bytes$ msg-new it it-record held!  bytes$ shown-in-file ;
-\ (The report of --final's one file stays as its check printed it.)
+\ (The report of --final's or --kept's one file stays as its check printed it.)
 : report-kept ( report-addr report-u item -- )
-  final-one? if >r msg-new r> it-record held! else recorded then ;
+  one-file? if >r msg-new r> it-record held! else recorded then ;
 \ (A final run of one file still reads there which files its code opened.)
 : ?units-gone ( item -- ) final-one? if drop else it-units slab-free then ;
 : item-done ( report-addr report-u status short-addr short-u item -- )
@@ -251,7 +257,7 @@ end-structure
 \ One whose process said nothing: a report as of a run that stopped.
 : t-lost ( -- ) ." error: " stop-text .text cr ;
 : lost-report ( -- c-addr u )
-  final-one? json? 0= and if ['] t-lost else [: false j-stopped ;] then printed-text ;
+  one-file? json? 0= and if ['] t-lost else [: false j-stopped ;] then printed-text ;
 \ (This process keeps no status of a file: its copies would begin with it.)
 : lost ( s status item -- )
   {: st it :}  why!  st cli-code!  lost-report  cli-worst off
@@ -372,18 +378,30 @@ end-structure
   swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
 : from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;
+\ ... and its report is one of a check that took nothing from the library's session.
+: session-its-own? ( item -- flag ) from-nothing? keeps? kss-open? 0= and or ;
 \ Asked of the run's index before library-left lets it go. A module that no view can have
 \ (module-view.fs), as its parts differ, say, hides the answer: then it is not known.
 : ?two-proofs ( -- )
   [: ['] item-imports catch 0<> cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;
-: as-packed ( k -- )   \ (one file's final run as text keeps the text of its report)
-  final-one? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
+: as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
+  one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
+\ (With --kept the index stays, which says what the rows are of.)
+: library-apart ( -- ) keeps? if library-session-left else ?two-proofs library-left then ;
+: whole-given ( item -- ) [: @ kept-whole ;] swap it-whole slab-each ;
+: ?rowless ( item -- )
+  it-rowless @ kept-on? and if s" the statements alone did not do" kept-off then ;
+\ What a checking copy of --kept says before its report: the proofs that it checked, and
+\ those that the kernel asked for. (A fault in the first loses no more than them.)
+: rows-said ( slab -- )
+  keeps? 0= if drop exit then  [: today rows-checked ;] catch if rows-none then  rows-told ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k as-packed
-  k this-item dup from-nothing? if ?two-proofs library-left then
+  k this-item dup from-nothing? if library-apart then
+  dup ?rowless  dup whole-given
   it-units slab-data ['] item-reported printed-text ?apart
-  slab slab-append ?room ;
+  slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
 : check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
@@ -402,6 +420,7 @@ end-structure
   swap copy-over? 0= and ;
 : again-begun ( s item -- ) {: it :}  it it-again held!  it-declared it it-state ! ;
 : copy-lost ( copy -- )
+  true over copy-item item it-rowless !
   dup once-more? if dup copy-status died swap copy-item item again-begun exit then
   dup loss rot copy-item item lost ;
 : has-declared ( copy -- )
@@ -414,28 +433,47 @@ end-structure
 \ (and, if it was asked for, compared); else the file is checked again without them.
 : whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
 \ (So does any that was checked with all its imports.)
-: may-stand? ( item -- flag ) from-nothing?  pk part-status @ whole-status? or ;
+: may-stand? ( item -- flag ) session-its-own?  pk part-status @ whole-status? or ;
 : doubted ( item -- )
   s" over the constants checked before it: " msg-new pk part-short 2@ msg+
   swap again-begun ;
 : left-alone ( item -- )
   dup it-state @ it-done = if drop exit then
   true over it-alone !  it-waits swap it-state ! ;
-\ (A final run has no other process to ask: it does not know which proof Lean has.)
+\ (A run of one file has no other process to ask: it does not know which proof Lean has.)
 : set-apart ( why item -- )
   {: why it :}  why apart-why msg-new
-  final-run? if exit-undecided it lost else it again-begun it left-alone then ;
+  keeps? final-run? or if exit-undecided it lost else it again-begun it left-alone then ;
 \ Why a check's message says that its file is set apart, or 0. (A report begins with an
 \ empty line, so none is one of these texts.)
 : said? ( c-addr u why -- flag ) apart-why compare 0= ;
-: apart-of ( copy -- why | 0 )
-  copy-message drop {: a u :}
+: apart-of ( c-addr u -- why | 0 )
+  {: a u :}
   a u apart-two said? if apart-two exit then
   a u apart-unknown said? apart-unknown and ;
-: checked ( copy -- )
-  dup apart-of ?dup if swap copy-item item set-apart exit then
-  dup copy-message drop 2 pick copy-item packed-parts 0= if copy-lost exit then
-  copy-item item dup may-stand? if reported-parts else doubted then ;
+\ --kept: a report that is not a whole one, of a check in which the kernel asked for the
+\ proof of a theorem that it had by its statement, says nothing (ADR 0029 K6). The check is
+\ made again with these proofs, or, when that does not end or not all of them are known,
+\ with every proof.
+3 constant looks-most
+: places-added ( item -- )
+  it-whole dup slab-live? 0= if 0 over cells-zeroed then
+  asked-places 0 ?do 2dup i cells + @ swap slab-push ?room loop 2drop ;
+: look-again ( item -- )
+  {: it :}  1 it it-looks +!
+  asked-all? it it-looks @ looks-most < and if it places-added
+  else true it it-rowless ! then  it-declared it it-state ! ;
+: asked-for? ( item -- flag )
+  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;
+\ A checking copy's report, without what --kept has before it; false: no whole message.
+: checker-said ( copy -- c-addr u true | false )
+  copy-message drop keeps? if rows-heard else true then ;
+: report-heard ( c-addr u copy -- )
+  {: copy :}  2dup apart-of ?dup if nip nip copy copy-item item set-apart exit then
+  copy copy-item packed-parts 0= if copy copy-lost exit then
+  copy copy-item item dup asked-for? if look-again exit then
+  dup may-stand? if reported-parts else doubted then ;
+: checked ( copy -- ) dup checker-said if rot report-heard else copy-lost then ;
 : copy-heard ( copy -- )   \ its message came
   dup copy-item item it-state @ it-runs = if has-declared else checked then ;
 : measured ( copy item -- )
@@ -480,13 +518,16 @@ end-structure
   dup it-state @ it-done <> if
     dup it-module @ ?dup if ['] copies-served library-plan drop then then
   true swap it-planned !  copies-served ;
-: library-planned ( -- ) ['] item-planned al al-items slab-each ;
+: library-planned ( -- )
+  keeps? if today ['] copies-served library-doubles then
+  ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
 : limits ( -- memory cpu wall ) al al-megabytes @ 20 lshift  al al-seconds @ dup ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep modules-kept  ['] built-kept al al-items slab-each  copy-done ;
+  true regions-keep  keeps? if modules-begun then  modules-kept
+  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of
 \ Mathlib, 2026-12-22, gforth-fast), so a short list is quicker without it.
@@ -494,7 +535,8 @@ end-structure
 : bodies-pay? ( files -- flag ) bodies-pay-from < 0= ;
 : ?bodies-made ( -- ) items# bodies-pay? if el el-loader @ elab-bodies-made then ;
 : in-this-run ( -- )
-  ['] seeds-loaded part-seeds during  ?bodies-made  search-path  texts-read
+  keeps? if keeping-begun then  ['] seeds-loaded part-seeds during
+  keeps? if keeping-ready then  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
   0 ['] planned copy-made planning-ended  library-planned all-copied ;
 
