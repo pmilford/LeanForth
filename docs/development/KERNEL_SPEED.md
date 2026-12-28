@@ -644,20 +644,34 @@ Too little for a change of kernel code, so it was left out; 2 to 2.5 % had been 
 
 The reports are equal but for times and memory. Seconds were not compared: the machine was shared.
 
-## 18. The hot words counted again, and the reading of module files (2026-12-28)
+## 18. The hot words counted again (2026-12-28)
 
-Every call was counted again with constants handed over without text, for the own part of section 14's
-three files and for a small theorem over Mathlib, most of which is the library's part. Two results:
+Every call was counted again with constants handed over without text (section 17), for the own part of section 14's three files and for a small theorem over Mathlib, most of
+which is the library's part. What is hot now:
 
-- The short words that section 14's rule still allows in place have 2.3 to 2.5 % of all calls in a file's own part and 1.1 % in the
-  library's, together. That way of saving is worked out.
-- The words that are hot by the work in them (each block's count times its words) are the reader of module files, `src/rt/region.fs`:
-  30 % of the work of LeanForth's own words for the small theorem, 51 % for a small file. It runs once for a process, so it is
-  a large part of one theorem and a small one of a long list.
+- **Short words still called:** those that section 14's rule still allows in place have 2.3 to 2.5 % of all calls in a file's own part and 1.1 % in the library's, together.
+  That way of saving is nearly worked out. What was left are words that left with EXIT; the term reads below took ELSE in its place.
+- **Words hot by their work** (each block's count times its words): the reader of module files, `src/rt/region.fs`, 30 % of the work of LeanForth's own words for the small theorem and
+  51 % for a small file; and the reading of the seeds, 26 to 29 G instructions for a file with nothing in it. Both are once for a process, so they are a large part of one
+  theorem and a small one of a long list. In the checker's part the reads of a term (`src/core/terms.fs`) are 29 %, tables 9 %, memos 8 %, the stores' guards 6 %.
+- **Functions of Lean:** none has 0.5 % of a run of `Radon.lean`. There is nothing to gain function by function.
 
-`read-walk` takes a constructor that is plainly in order without a call, and leaves everything else to the words there were
-([MODULE_FILES.md](MODULE_FILES.md)).
+| Step | What | One small theorem | `Core`, `List`, `Radon` after the import |
+|---|---|---:|---:|
+| `read-walk` ([MODULE_FILES.md](MODULE_FILES.md)) | a constructor plainly in order is read without a call; a pointer into an earlier part is not looked for in the file first | 185.8 to 173.7 G | not touched |
+| `skim-next` ([SEED.md](SEED.md)) | a seed's bodies are passed over by the letter of each line | 173.7 to 170.9 G | not touched |
+| term reads in place, `htab-find` | `lf-tin-at`, `lf-term-valid?`, `lf-term-identity`, `lf-term-data-word`, `lf-term-first@`, `lf-term-second@` | -1.2 % | -1.2, -0.7, -1.2 % |
+| `memo-hash`, `cells=` | plain loops | -0.6 % | -0.8 %, not counted, -0.8 % |
+| **all** | | **185.8 to 167.5 G, -9.9 %** | |
 
-| Instructions, gforth-fast, one process | Before | After | |
-|---|---:|---:|---:|
-| a small theorem over Mathlib, `--trust-imports` | 185.8 G | 175.8 G | -5.4 % |
+The output of every run is the same. gforth-fast, one process, `--trust-imports`.
+
+**Looked at and left out.** `store-count-valid?` is 5 % of the checker's work and stays: it is the kernel's guard against a damaged store (ADR 0016, C8). The axiom report cannot remember its
+answer for a slot: each declaration's line also tells how many imported constants it uses, which needs the whole walk; and the walk done twice costs 0.55 % of `Core.lean`'s own part and
+0.42 % of `Radon.lean`'s. The paths of imports looked up once would save at most 0.5 % of an average file of a list (all look-ups are 4 % of one import, sampled).
+
+**What one theorem still pays before its own work,** of 167.5 G: the seeds and Lean's initialisers 26.5 G, the import of 231,364 constants about 51 G. An index of the seeds or a saved image
+would take most of the first; module files mapped at the address they were saved for, as Lean maps them, much of the second. Each is a design of its own and gives nothing in a long list.
+
+**A warning about samples.** On a loaded machine a sample that is weighted by the time or the instructions since the last one can carry a second's work: `erase` and `string-hash` showed
+18 % each that way, in one run of three, and have less than 2 %. Cap the weight of a sample, or count.

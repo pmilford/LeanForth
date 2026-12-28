@@ -143,7 +143,8 @@ one in Init (`IO.stdGenRef`), none in Std.
 `bin/leanforth run` compiles a body at its first use (2026-12-21; `src/il/stubs.fs`): it
 reads and checks every record when it loads a seed, but passes over the body of an `F`
 record, its statements counted by their letters and hashed (since 2026-12-27; before, every body
-was read whole there and thrown away). A body whose lines do not make up one is refused at its line
+was read whole there and thrown away). A line that the reader holds whole and that starts with its letter
+alone is passed over where it lies (`skim-next`, 2026-12-28); any other is read as before. A body whose lines do not make up one is refused at its line
 when the seed is loaded (status 4); a malformed field in a line, or a body nested too deep, is found
 when the body is first needed: the declaration is named on standard error with `its body in the seed
 file is malformed`, nothing runs in its place, and `run` and `elab` stop with status 4 (3 for one
