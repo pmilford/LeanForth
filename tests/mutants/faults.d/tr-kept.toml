@@ -418,8 +418,7 @@ file = "src/bridge/kept.fs"
 old = '''  d ks-accepted? and  if'''
 new = '''  if'''
 test = "$GFORTH tests/bridge/kept.fs"
-reason = "what the kernel refused can be rested on"
-equivalent = "a constant that the kernel refuses never becomes a slot of the library (ks-library?), so ks-slots-each does not show it and nothing accepted rests on it; the question stays as a second bar, since a wrong row is believed by every later run"
+reason = "a constant that the kernel did not accept in full (an unsafe or partial one has a slot too) counts as at home; no theorem that is accepted rests on one, so this is the second bar"
 
 [[fault]]
 id = "kept-any-axiom"

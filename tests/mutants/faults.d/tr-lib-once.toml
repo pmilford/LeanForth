@@ -378,8 +378,8 @@ quick = true
 [[fault]]
 id = "libonce-types-below-unasked"
 file = "src/bridge/module-view.fs"
-old = '''if val ctors-below then ;'''
-new = '''if then ;'''
+old = '''info-induct of cinfo-val block-below endof'''
+new = '''info-induct of drop endof'''
 test = "$GFORTH tests/bridge/module-view.fs"
 reason = "an axiom that only the constructors of a type name is not found"
 quick = true

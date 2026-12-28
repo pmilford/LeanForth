@@ -235,6 +235,15 @@ def lists(expect, tree, schemas):
     expect(f"two proofs over different axioms: status 2 ({run.returncode}), and why",
            run.returncode == 2 and "prove one theorem over different axioms" in run.stdout
            and "accepted" not in run.stdout.replace(SAID, ""))
+    # The same when the axiom stands only behind a constructor of the other type of a mutual block (H1 of that review).
+    tree.compiled("SX", "def Box2 (_ : 1 + 1 = 2) : Type := Nat\naxiom sibling : 1 + 1 = 2\nmutual\n"
+                        "inductive SC : Type\n  | a : SC\ninductive SD : Type\n  | b : Box2 sibling → SD\nend\n"
+                        "theorem ts : 1 + 1 = 2 := (fun (_ : SC) => rfl) SC.a\n")
+    tree.compiled("SY", "theorem ts : 1 + 1 = 2 := rfl\n")
+    (tree.folder / "Sibling.lean").write_text("import SX\nimport SY\ntheorem g : 1 + 1 = 2 := ts\n")
+    run = tree.elab("Sibling.lean")
+    expect(f"an axiom behind a sibling's constructor: status 2 ({run.returncode}), and why",
+           run.returncode == 2 and "prove one theorem over different axioms" in run.stdout)
     # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029.
     tree.compiled("PD", PARTS)
     data = bytearray((tree.folder / "lib/PD.olean").read_bytes())

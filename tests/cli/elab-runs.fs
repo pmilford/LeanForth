@@ -468,6 +468,11 @@ T{ t{ using$  s\" \nkept proofs not used: its file could not be read\n" told?
    s\" \nno checked proof is kept: its file could not be written\n" told? -> 0 true true }T
 T{ t{ s" --json" arg+ using$  1-report?  s" internal fault" told? -> 0 true false }T
 ' settled is before-run
+\ A checking copy that dies is made again without any kept proof.
+: first-dies ( -- ) s" t.lean" in-check? if 0 item it-again @ 0= if 3 process-end then then ;
+' first-dies is header-read'
+T{ t{ using$  checked-now?  believed? -> 0 true false }T
+' noop is header-read'
 \ A file whose run ends early.
 T{ s" ends.lean" kept{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
 \ Where the file lies when none is named; and a system without such a folder.

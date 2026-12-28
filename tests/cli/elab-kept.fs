@@ -37,6 +37,18 @@ create first sha-digest-bytes allot
 : own= ( -- flag ) kr kr-own sha-digest-bytes first over compare 0= ;
 T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own own=  s" another" own own=
    -> true true false }T
+\ Both files of Gforth count, its program and its image: without either it is not known.
+[defined] replace-word [if]
+T{ own-made -> true }T
+: but-program ( program? -- flag ) 0= ;
+' but-program ' gforth+ replace-word
+T{ own-made -> false }T
+: but-image ( program? -- flag ) ;
+' but-image ' gforth+ replace-word
+T{ own-made -> false }T
+: both-read ( program? -- flag ) drop true ;
+' both-read ' gforth+ replace-word
+[then]
 \ A source file changed after the process began, and one that is gone.
 T{ process-second swap 0> -> true true }T
 T{ max-n true source-unsure?  false source-unsure? -> false true }T

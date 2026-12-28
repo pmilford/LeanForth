@@ -1,11 +1,12 @@
 # Planted faults of `elab --kept --all LIST` (branch tr-kept-3, 2026-12-27, ADR 0029, amendments of slice 3).
+# From "kept-walk-own-constructors" on: the answers to the reviews of slice 2.
 # Read with tests/mutants/faults.toml as one list.
 
 [[fault]]
 id = "list-kept-write-believed"
 file = "src/bridge/kept-store.fs"
-old = '''keys-known  2dup digest file-read 2drop  all-out'''
-new = '''2dup digest rows-joined 2drop  all-out'''
+old = '''keys-known  2dup digest file-read 2drop'''
+new = '''2dup digest rows-joined 2drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "what a file's code wrote into the store while a list ran is believed for the list's next file"
 
@@ -105,3 +106,252 @@ old = '''el el-all @ 0= final-run? keeps? or and'''
 new = '''final-run? keeps? or'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a list with --kept is taken for a run of one file: a file that must go to another process ends undecided"
+
+[[fault]]
+id = "kept-walk-own-constructors"
+file = "src/bridge/module-view.fs"
+old = '''dup ind-ctors all-dumped  ind-all all-dumped ;'''
+new = '''ind-ctors all-dumped ;'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "a wrong proof behind a constructor of another type of the block is not met: the review's G2"
+
+[[fault]]
+id = "two-proofs-walk-own-constructors"
+file = "src/bridge/module-view.fs"
+old = '''dup ind-ctors all-dumped  ind-all all-dumped ;'''
+new = '''ind-ctors all-dumped ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "an axiom behind a constructor of another type of the block is not told: the review's H1"
+
+[[fault]]
+id = "kept-walk-recursor"
+file = "src/bridge/module-view.fs"
+old = '''info-rec of rec endof'''
+new = '''info-rec of drop endof'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a recursor's block is not looked at"
+
+[[fault]]
+id = "kept-walk-constructor"
+file = "src/bridge/module-view.fs"
+old = '''info-ctor of ctor endof'''
+new = '''info-ctor of drop endof'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a constructor's type is not looked at"
+
+[[fault]]
+id = "kept-over-any-file"
+file = "src/bridge/kept-store.fs"
+old = '''2 pick 2 pick kept-place? 0= if'''
+new = '''false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a file of the user's in the store's place is written over"
+
+[[fault]]
+id = "kept-any-place"
+file = "src/bridge/kept-store.fs"
+old = '''st[ stat-mode stat-plain? if begins-ours? else 2drop false then ;'''
+new = '''begins-ours? ;'''
+test = "timeout 60 scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a pipe in the store's place is waited for"
+
+[[fault]]
+id = "kept-others-write"
+file = "src/bridge/kept-store.fs"
+old = '''swap stat-mode others-write and 0= and ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a store that others can write is believed"
+
+[[fault]]
+id = "kept-others-own"
+file = "src/bridge/kept-store.fs"
+old = '''dup stat-owner process-user =  swap'''
+new = '''true swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "another user's store is believed"
+
+[[fault]]
+id = "kept-written-for-others"
+file = "src/bridge/kept-store.fs"
+old = '''mine-only file-rights! >r'''
+new = '''0 file-rights! >r'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store is written with rights for others, and no later run believes it"
+
+[[fault]]
+id = "kept-rights-not-given-back"
+file = "src/bridge/kept-store.fs"
+old = '''r> file-rights! drop  throw'''
+new = '''r> drop  throw'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "files that the run writes later are for this user alone"
+
+[[fault]]
+id = "kept-short-is-damage"
+file = "src/bridge/kept-store.fs"
+old = '''if true ksf st-short ! false exit then'''
+new = '''if false exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "for want of memory a store is taken for damaged, and the rows of other files are lost"
+
+[[fault]]
+id = "kept-read-throws"
+file = "src/bridge/kept-store.fs"
+old = '''['] rows-joined caught if'''
+new = '''rows-joined false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a THROW while the store is read ends the run"
+
+[[fault]]
+id = "kept-write-throws"
+file = "src/bridge/kept-store.fs"
+old = '''['] joined-out caught if'''
+new = '''joined-out false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a THROW while the store is written undoes a report that was printed"
+
+[[fault]]
+id = "kept-left-open"
+file = "src/bridge/kept-store.fs"
+old = ''': st-left ( -- ) ksf st-file sections-close drop  stored-free ;'''
+new = ''': st-left ( -- ) stored-free ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store stays open after a THROW"
+
+[[fault]]
+id = "kept-read-left-open"
+file = "src/bridge/kept-store.fs"
+old = '''digest sections-used  ksf st-file sections-close drop ;'''
+new = '''digest sections-used  0 ksf st-file ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store stays open after each reading"
+
+[[fault]]
+id = "caught-the-users-stop"
+file = "src/bridge/words.fs"
+old = '''catch dup user-interrupt = if throw then 0<> ;'''
+new = '''catch 0<> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "Ctrl-C does not end the run"
+
+[[fault]]
+id = "kept-other-file-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''kept-path 2dup kept-place? if 2drop exit then'''
+new = '''kept-path true if 2drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run goes on for minutes and then keeps nothing"
+
+[[fault]]
+id = "kept-assumed-gives-rows"
+file = "src/bridge/kept.fs"
+old = '''ks-broken? 0= and ks-assumed# 0= and'''
+new = '''ks-broken? 0= and'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "what was taken on trust gets a row"
+
+[[fault]]
+id = "kept-lost-keeps-rows"
+file = "src/cli/elab-all.fs"
+old = '''  true over copy-item item it-rowless !
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a check that died is made again over the same rows"
+
+[[fault]]
+id = "kept-one-gforth-file"
+file = "src/cli/kept-run.fs"
+old = '''true gforth+ false gforth+ and'''
+new = '''true gforth+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "Gforth's image does not count, though it cannot be read"
+
+[[fault]]
+id = "stat-same-but-change"
+file = "src/lib/process.fs"
+old = '''  a stat-changed-at b stat-changed-at pair-same? and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a module file written over with its old size and time counts as unchanged"
+
+[[fault]]
+id = "stat-same-but-place"
+file = "src/lib/process.fs"
+old = '''a stat-which b stat-which pair-same?  a stat-size'''
+new = '''true  a stat-size'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "another file in a module file's place counts as the same"
+
+[[fault]]
+id = "process-age-not-since-start"
+file = "src/lib/proc-status.fs"
+old = '''ps-ticks / - true ;'''
+new = '''ps-ticks / nip true ;'''
+test = "$GFORTH tests/lib/proc-status.fs"
+reason = "when the process began is not known, and a changed source goes unseen"
+
+[[fault]]
+id = "sums-line-of-another"
+file = "src/lib/file-sums.fs"
+old = '''a 66 + u 66 - it sums sum-name compare if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "the sum of another file is taken"
+
+[[fault]]
+id = "sums-changed-unseen"
+file = "src/lib/file-sums.fs"
+old = '''it sums sum-line? if 10 after-char it sums still-same?'''
+new = '''it sums sum-line? if 10 after-char true'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file written over after it was read has the sum of the new bytes"
+
+[[fault]]
+id = "sums-just-written"
+file = "src/lib/file-sums.fs"
+old = '''rot sums-since @ < and ;'''
+new = '''2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file changed in this very second is left to the program"
+
+[[fault]]
+id = "sums-pipe-left"
+file = "src/lib/file-sums.fs"
+old = '''fid slurp-fid  fid close-pipe 2drop ;'''
+new = '''fid slurp-fid ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a descriptor stays open for each command"
+
+[[fault]]
+id = "sums-fault-unsaid"
+file = "src/lib/file-sums.fs"
+old = '''dup sums-fault @ 0=  over sums# 0 ?do'''
+new = '''true  over sums# 0 ?do'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file for which there was no room is missing without a word"
+
+[[fault]]
+id = "sums-unknown-taken"
+file = "src/lib/file-sums.fs"
+old = '''slab-at sum-state @ sum-known = ;'''
+new = '''slab-at sum-state @ drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file without a sum counts as one that has it"
+
+[[fault]]
+id = "dates-leap"
+file = "src/lib/dates.fs"
+old = '''dup 1460 / over 36524 / - over 146096 / +  -'''
+new = '''dup 1460 / over 36524 / -  -'''
+test = "$GFORTH tests/lib/dates.fs"
+reason = "the last day of 400 years is one of the next"
+
+[[fault]]
+id = "dates-day-length"
+file = "src/lib/dates.fs"
+old = '''epoch-seconds 86400 / ;'''
+new = '''epoch-seconds 86401 / ;'''
+test = "$GFORTH tests/lib/dates.fs"
+reason = "the day told is not the day"

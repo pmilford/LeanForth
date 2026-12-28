@@ -228,8 +228,8 @@ T{ asked-none s" useB" nm name-asked kp kp-asked slab-count  s" thmB" nm name-as
    -> 0 1 }T
 \ The note itself: each number once, as many as there is room for, and that there were more.
 : asked-70 ( -- ) lf-whnf-asked-none 70 0 do i 100 + dup lf-whnf-asked+ lf-whnf-asked+ loop ;
-T{ asked-70 lf-whnf-asked# lf-whnf-asked-most >  0 lf-whnf-asked@  lf-whnf-asked-most 1- lf-whnf-asked@
-   -> true 100 163 }T
+T{ asked-70 lf-whnf-asked# lf-whnf-asked-most -  0 lf-whnf-asked@  lf-whnf-asked-most 1- lf-whnf-asked@
+   -> 1 100 163 }T
 T{ lf-whnf-asked-none 5 lf-whnf-asked+ 6 lf-whnf-asked+ 5 lf-whnf-asked+ lf-whnf-asked# -> 2 }T
 
 \ ---- What is not made: no session, a broken one, one that assumed an import, no keys.
@@ -257,9 +257,14 @@ T{ all-modules drop s" AA" nm 1 imports-of s" axT" cst checked-with  0 axA-slot 
    -> true other-axiom }T
 : never ( d -- false ) drop false ;
 ' never ' ks-accepted? replace-word
-T{ 7 0 true 7 member-asked -> 7 0 false }T
+T{ checked-again drop 7 0 true 7 member-asked -> 7 0 false }T
 ' never ' slot-object replace-word
 T{ 0 7 same-there?  checked-again kept-any? -> false true false }T
+\ Nor in a session that took an import on trust.
+T{ checked-again rows-possible? -> true true }T
+: one-assumed ( -- n ) 1 ;
+' one-assumed ' ks-assumed# replace-word
+T{ rows-possible? -> false }T
 [then]
 library-close
 cr .( tests/bridge/kept.fs: all tests passed) cr bye

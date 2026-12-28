@@ -151,6 +151,17 @@ def modules(expect, tree):
     like_final(expect, tree, "a wrong proof first", "C2.lean")
     told, _ = like_final(expect, tree, "a wrong proof last", "C3.lean")
     expect("one of the two orders is refused by a final run", told["t"][0] == "rejected" or tree.told("--final", "C2.lean")[1] == 1)
+    # The wrong proof stands only behind a constructor of the other type of a mutual block (G1, G2 of the review of slice 2).
+    tree.compiled("MM", f"import R\ndef Box1 (_ : {SUM}) : Type := Nat\nmutual\ninductive SA : Type\n  | a : SA\n"
+                        "inductive SB : Type\n  | b : Box1 L → SB\nend\n"
+                        f"theorem TS : {SUM} := (fun (_ : SA) => rfl) SA.a\n")
+    tree.write("G1.lean", f"import MM\ntheorem t : {SUM} := TS\n")
+    tree.write("G2.lean", f"import MM\nimport W\ntheorem t : {SUM} := TS\n")
+    for _ in range(2):
+        told, summary = like_final(expect, tree, "a proof behind a mutual block", "G1.lean")
+    expect("it is accepted, over its kept proof", told["t"][0] == "accepted" and summary.get("importedKept", 0) > 0)
+    told, _ = like_final(expect, tree, "the same, and a wrong proof of what the block names", "G2.lean")
+    expect(f"a final run refuses it {told}", told["t"][0] == "rejected")
     # A module that uses a name which it does not import, and two files that each supply another constant for it.
     tree.compiled("O1", "def X : Nat := 1\n")
     tree.compiled("O2", "def X : Nat := 2\n")
@@ -207,13 +218,31 @@ def store(expect, tree, options, away):
     whole = tree.store.read_bytes()
     count = tree.kept("Good.lean")[2]["importedKept"]
     middle = whole.find(b"\x80", 12000)
-    for what, data in {"cut off": whole[:len(whole) // 2], "empty": b"", "no store": b"theorem\n" * 1000,
+    for what, data in {"cut off": whole[:len(whole) // 2], "empty": b"",
                        "one bit of a row changed": whole[:middle] + b"\x81" + whole[middle + 1:]}.items():
         tree.store.write_bytes(data)
         _, status, summary, verdicts = tree.kept("Good.lean")
         expect(f"{what}: nothing is believed, one line says why {summary.get('keptNotUsed')}",
                status == 0 and verdicts == first[3] and "importedKept" not in summary and "keptNotUsed" in summary)
         expect(f"{what}: the next run has the proofs again", tree.kept("Good.lean")[2].get("importedKept") == count)
+    # Something else is there: it stays, and the run ends before a check.
+    mine = "theorem mine : 1 = 1 := rfl\n" * 20
+    tree.store.write_text(mine)
+    run = tree.run("--kept", "Good.lean")
+    expect(f"another file in its place: status 4 ({run.returncode}), the file named, and it stays", run.returncode == 4
+           and f"there is another file '{tree.store}'" in run.stdout + run.stderr and "accepted" not in run.stdout
+           and tree.store.read_text() == mine)
+    tree.store.unlink()
+    os.mkfifo(tree.store)
+    expect("a pipe: status 4 at once", tree.run("--kept", "Good.lean").returncode == 4)
+    tree.store.unlink()
+    # Others can write it: nothing of it is believed, and the next one is this user's alone.
+    tree.store.write_bytes(whole)
+    tree.store.chmod(0o666)
+    _, status, summary, verdicts = tree.kept("Good.lean")
+    expect(f"others can write the store: nothing of it is believed {summary.get('keptNotUsed')}",
+           status == 0 and verdicts == first[3] and "importedKept" not in summary and "others can write" in summary.get("keptNotUsed", ""))
+    expect("the new one is this user's alone", tree.store.stat().st_mode & 0o777 == 0o600)
     # Another copy of LeanForth, with one byte of a source file changed after it was made.
     program = away / "another"
     for part in ("bin", "scripts", "src"):
@@ -233,10 +262,13 @@ def store(expect, tree, options, away):
     # The file's own code writes the store while it runs: this run does not see it, and the next one's store is sound.
     tree.kept("Sure.lean")
     tree.write("Writes.lean", f'#eval IO.FS.writeFile "{tree.store}" "gone"\n' + SURE)
+    tree.kept("Good.lean")
     _, status, summary, verdicts = tree.kept("Writes.lean")
     expect(f"the file's code writes over the store: no effect on this run {summary}",
            status == 0 and verdicts["sure"][0] == "accepted" and summary.get("importedKept", 0) > 0)
-    expect("and the next run believes what this one kept", tree.kept("Sure.lean")[2].get("importedKept", 0) > 0)
+    expect("what it wrote stays, as it is no store, and the next run says so", tree.store.read_text() == "gone"
+           and tree.kept("Sure.lean")[1] == 4)
+    tree.store.unlink()
     # Where it is: a folder of the user's cache, made when it is not there; no place, no keeping.
     tree.environment = {"XDG_CACHE_HOME": str(tree.folder / "cache")}
     lines, status, _, _ = tree.kept("Sure.lean")
@@ -304,16 +336,17 @@ def lists(expect, tree, schemas):
         _, last, now, said = files_of(tree, *args, "--all", "LIST")
         expect(f"{' '.join(args) or 'a plain run'}: nothing kept is used", "filesOverKept" not in last
                and {name: each[1] for name, each in said.items()} == {name: each[1] for name, each in wanted.items()})
-    # Files whose text writes the store: no file of that list believes what it says, and the next list is sound.
+    # A file whose code writes over the store: no file of that list believes what it says.
+    whole = tree.store.read_bytes()
     forger = f'#eval IO.FS.writeFile "{tree.store}" "gone"\n' + SURE
     tree.write("Forger.lean", forger)
     tree.write("FORGED", "Forger.lean\nA1.lean\nA2.lean\n")
     _, last, now, said = files_of(tree, "--kept", "--all", "FORGED")
     expect(f"a file's code writes over the store: no effect on this list {last}",
            now == 0 and last.get("filesOverKept", 0) >= 2 and said["A1.lean"] == wanted["A1.lean"])
-    _, last, now, said = files_of(tree, "--kept", "--all", "FORGED")
-    expect("nor on the next", now == 0 and last.get("filesOverKept", 0) >= 2 and said["A1.lean"] == wanted["A1.lean"])
-    whole = tree.store.read_bytes()
+    expect("nor is the file that it left there written over", tree.store.read_text() == "gone"
+           and tree.run("--kept", "--all", "FORGED").returncode == 4)
+    tree.store.write_bytes(whole)
     # Two lists at once, over an empty store: both right, the store sound and of use.
     tree.store.unlink()
     pair = [tree.begun("--json", "--kept", "--all", "LIST") for _ in range(2)]
@@ -336,6 +369,7 @@ def lists(expect, tree, schemas):
 
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (1, 1))   # (as elab_all.py)
+    os.umask(0o022)   # (a store that others can write is not believed)
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)

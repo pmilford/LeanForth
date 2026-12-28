@@ -62,6 +62,19 @@ T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? 
 T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
 T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
 T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
+\ The same file is one whose place, size and both times are the same: the time of the last
+\ change too, which no program can set.
+create st2 /stat allot
+s\" tests/lib/process.fs\z" drop st true file-stat throw
+: with-other ( field-xt -- flag )   \ st2 is st but for that cell
+  st st2 /stat move  st2 swap execute 1 swap +!  st st2 stat-same? ;
+T{ st st2 /stat move  st st2 stat-same? -> true }T
+T{ ' stat-which with-other ' stat-bytes with-other ' stat-written-at with-other ' stat-changed-at with-other
+   -> false false false false }T
+T{ ' stat-link-count with-other ' stat-read-at with-other -> true true }T
+T{ st stat-owner process-user =  st stat-mode stat-plain? -> true true }T
+\ The rights that new files do not get, and those of before given back.
+T{ 63 file-rights! 18 file-rights! swap file-rights! -> 63 18 }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T
 
 \ A copy has the memory of the moment; what either writes the other never sees.
