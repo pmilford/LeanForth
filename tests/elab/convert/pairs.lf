@@ -1,0 +1,55 @@
+lean[ def g (x : Nat := 3) : Nat → Nat := (x + ·) ]lean
+def h
+:= ' g parens 1 $
+end h
+theorem t
+  ' g parens 1 $ ' g parens 1 $ =
+:= rfl
+end t
+lean[ syntax:65 term:65 " ⊞ " term:66 : term ]lean
+lean[
+macro_rules
+  | `($a ⊞ ($b)) => `($a * $b)
+  | `($a ⊞ $b) => `($a + $b)
+]lean
+theorem mul
+  Nat explicit:[ a b ]
+  a b parens ⊞ a b parens ⊞ =
+:= rfl
+end mul
+def k
+  Nat Nat → explicit: f
+  Nat
+:= f parens 2 parens $
+end k
+def k2
+  Nat
+:= var: x x 1 + fun k
+end k2
+def k3
+  Nat
+:= var: x x 1 + fun parens k
+end k3
+def k4
+  Nat
+:= var: x x fun k parens 1 parens parens +
+end k4
+def k5
+  Nat
+:= var: x x fun k 1 +
+end k5
+theorem u
+  Nat explicit: x Nat explicit: y x x = parens ∀ parens ∀
+:= var:[ _ _ ] rfl parens fun
+end u
+theorem v
+  Nat List explicit: l
+  l.map · 1 + parens $ parens .length l.length =
+:= by
+  by-rw[ ' List.length_map parens ]
+end v
+theorem w
+  Nat explicit: x x parens fun parens 1 $ 1 = True True parens → parens ∧
+:= << rfl ' id parens >>
+end w
+\ Made by bin/leanforth convert; SHA-256 of all before this line: d2b7db9705b4da49a7d003508ba295ae97ae6df55ab3f81f4b9d107666dc31bf

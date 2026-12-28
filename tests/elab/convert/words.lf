@@ -13,11 +13,9 @@ end variable
   Nat explicit: n
   0 n < explicit: h
   0 n n + <
-:= lean[
-by
-  -- inside
-  omega
-  ]lean
+:= by
+  \ inside
+  by-omega
 end pos
 theorem two
   Nat explicit:[ a b ]
@@ -57,7 +55,7 @@ def Sub
 end Sub
 def dep
   Nat explicit: a Nat implicit: b a b + 1 + Fin → →
-:= var:[ a b ] << a lean[ by omega ]lean >> fun
+:= var:[ a b ] << a by by-omega by-end >> fun
 end dep
 
 /- Signs and notations. -/
@@ -68,8 +66,8 @@ theorem norm
   Int explicit: x
   Nat explicit: y
   x ‖_‖ 0 = explicit: h
-  x x -_ + ‖_‖ y ‡ + y ‡ = x ‖_‖ 0 = ∧
-:= << lean[ by simp [Int.add_right_neg] ]lean h >>
+  x x -_ + ‖_‖ y ‡ + y ‡ parens parens = x ‖_‖ 0 = ∧
+:= << by by-simp[ ' Int.add_right_neg ] by-end h >>
 end norm
 def cond
   Nat explicit: c
@@ -81,7 +79,7 @@ def cast
   Nat 3 Fin → explicit: g
   Nat explicit: x
   Int
-:= g x $ ↑_ 3 -_ 1 -_ * +
+:= g x $ parens ↑_ 3 -_ parens 1 -_ * +
 end cast
 end signs
 example
@@ -109,8 +107,8 @@ theorem dots
   Nat explicit:[ x y ]
   x y = explicit: h
   x 0 + y 0 + =
-:= lean[ (· + 0) ]lean h congrArg
+:= · 0 + parens h congrArg
 end dots
 lean[ attribute [local simp] two ]lean
 end Box
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 14d5d64d235eb62c0d7d1498e10a16db05dec84ecc5865bd70ca6b6a3d34ce10
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 805ce861c3ed9c5b4b9b638920bc54818538c8d8e89e86dc434b28e451a6b5f8

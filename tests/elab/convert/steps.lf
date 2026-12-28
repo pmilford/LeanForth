@@ -1,0 +1,93 @@
+theorem t1
+  Nat explicit:[ a b ]
+  a b = explicit: h
+  b a =
+:= by
+  by-symm at[ h ]
+  h by-exact
+end t1
+
+theorem t2
+  Prop explicit:[ p q ]
+  p q ∧ explicit: h
+  q p ∧
+:= by
+  h by-obtain[ << hp hq >> ]
+  by-constructor
+  { hq by-exact }
+  {
+    \ the other
+    p hp by-have: h2
+    h2 by-exact
+  }
+end t2
+
+theorem t3
+  Nat explicit: n
+  0 n + n =
+:= by
+  n by-induction-with
+  | zero => by-rfl
+  | succ n ih => by-rw[ ' Nat.add_assoc <- ih ]
+  by-end
+end t3
+
+theorem t4
+  Prop explicit:[ p q ]
+  p q ∨ explicit: h
+  q p ∨
+:= by
+  h by-rcases[ h | h ]
+  h Or.inr by-exact
+  ' .inl h $ by-exact
+end t4
+
+theorem t5
+  Nat explicit:[ a b c ]
+  a b = explicit: h
+  b c = explicit: h'
+  a c = True ∧
+:= by
+  by-fact h3 a c =
+  := by
+    by-calc[
+      a b = h
+      _ c = by by-rw[ h' ] by-end
+    ]
+  end h3
+  << ?_ by by-simp by-end >> by-refine
+  by-lean[
+  first
+    | exact h3
+    | simp
+  ]lean
+end t5
+example
+  Nat explicit: x x x = x 0 = True ∨ ∧ ∀
+:= by
+  by-intro: x
+  by-constructor <;> by-simp-only[ ' or_true '* ]
+end example
+
+example
+  Prop explicit:[ p q ]
+  p explicit: hp
+  q explicit: hq
+  p q ∧
+:= by
+  << hp hq >> p q ∧ : by-cases-with
+  | intro a b =>
+    by-simp[ a ]
+    by-assumption
+  by-end
+end example
+example
+  Prop explicit: p
+  p ¬ ¬ p →
+:= by
+  by-intro: h
+  p by-cases: hp
+  { hp by-exact }
+  { hp h absurd by-exact }
+end example
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ad9ba6eccee0c0bc6aca585897e6e9c804b45fa8983c1ac0ff4313d2ff570096
