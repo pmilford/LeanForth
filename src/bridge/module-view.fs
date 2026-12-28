@@ -26,8 +26,9 @@
 \   mp-imports-only ( imports -- )  mp-view, refused when it is false; without such an
 \       index mp-imports
 \   mp-number ( mod -- number | -1 )  the number of a module of the index
-\   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo number -- j*x ) on each constant
-\       that the view has for a name, with its module
+\   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo place -- j*x ) on each constant
+\       that the view has for a name, with its place: place-module ( place -- number ) is
+\       its module's
 \   mp-proofs-compared ( -- )  notes, once after mp-index-all, of which theorems two
 \       modules have proofs that rest on other axioms (in a closure of its own)
 \   mp-two-proofs? ( -- flag )  the view has two modules with such a theorem (also when
@@ -81,7 +82,9 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- The places of a name.
+lf-bridge set-current
 : place-module ( place -- number ) place-parts nip ;
+lf-bridge-private set-current
 : places-of ( name -- list | 0 ) vw vw-others nmap-of ;
 \ (The first place is module-parts.fs's until there is a second.)
 : places-so-far ( name -- list )
@@ -182,11 +185,11 @@ is module-ranked
 lf-bridge set-current
 : mp-seen-each ( i*x name xt -- j*x )
   {: n xt :}  n places-of ?dup 0= if
-    n mp-find if n mp-home xt execute then exit then
-  begin dup scalar? 0= while dup >r hd dup place-module dup mp-sees?
-    if swap placed swap xt execute else 2drop then r> tl repeat drop ;
+    n place@ if dup placed swap xt execute then exit then
+  begin dup scalar? 0= while dup >r hd dup place-module mp-sees?
+    if dup placed swap xt execute else drop then r> tl repeat drop ;
 lf-bridge-private set-current
-: one-more ( n cinfo number -- n+1 ) 2drop 1+ ;
+: one-more ( n cinfo place -- n+1 ) 2drop 1+ ;
 : seen-twice ( name -- name | 0 )
   dup 0 swap ['] one-more mp-seen-each 2 < if drop 0 then ;
 lf-bridge set-current
@@ -194,9 +197,9 @@ lf-bridge set-current
   mp-many? if vw vw-unlike @ ['] seen-twice array-first 0<> else false then ;
 lf-bridge-private set-current
 \ The first one given stays, beside which each other is asked.
-: beside-first ( first|0 cinfo number -- first ) {: f c m :}
+: beside-first ( first|0 cinfo place -- first ) {: f c p :}
   f 0= if c exit then
-  f c same-theorem? 0= if c info-name m mp mp-clash @ execute then f ;
+  f c same-theorem? 0= if c info-name p place-module mp mp-clash @ execute then f ;
 : clash-asked ( name -- ) 0 swap ['] beside-first mp-seen-each drop ;
 : view-emptied ( -- )
   mp-modules vw vw-ranks cells-zeroed  0 vw vw-last !

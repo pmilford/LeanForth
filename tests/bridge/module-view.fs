@@ -43,7 +43,7 @@ variable clashed   variable clash-at
 : A? ( c-addr u -- mod ) nm ;
 : home-is ( c-addr u -- number ) nm mp-home ;
 : found? ( c-addr u -- flag ) nm mp-find dup if nip then ;
-: seen# ( c-addr u -- n ) 0 -rot nm [: ( n cinfo number -- n' ) 2drop 1+ ;] mp-seen-each ;
+: seen# ( c-addr u -- n ) 0 -rot nm [: ( n cinfo place -- n' ) 2drop 1+ ;] mp-seen-each ;
 
 made
 T{ mp-modules  s" n" home-is  s" n" seen#  0 mp-sees? -> 9 0 2 true }T   \ no view: all, the first found

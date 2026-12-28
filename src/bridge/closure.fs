@@ -293,10 +293,10 @@ lf-bridge-private set-current
     s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
     not-yet then ;
 : stated? ( cinfo -- flag ) cl cl-stated-xt @ execute ;
-: body-of ( cinfo -- e | 0 )   \ what is asked for beside its type
+: asked-body ( cinfo -- e | 0 )   \ what is asked for beside its type
   dup stated? if drop 0 else dup cinfo-val swap cinfo-kind val-value then ;
 : simple-info ( c -- )
-  dup ?alone  dup cinfo-val val-type deps  dup body-of ?dup if deps then
+  dup ?alone  dup cinfo-val val-type deps  dup asked-body ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 : unknown ( name -- ) s" unknown constant " s" " said ;
 \ A constant left out that a safe one uses: Lean's kernel refuses the user.

@@ -143,6 +143,12 @@ create val-fields
 \ One constant, whether in one object or two (binder names apart).
 : one-constant? ( c1 c2 -- flag )
   2dup = if 2drop true exit then ['] expr-eqv same? ;
+\ Two objects of one declaration: the same, or theorems equal in all, the proof too (Lean
+\ makes `f.eq_1` in each module that needs it). Then the kernel's check of one is that of
+\ the other, over the same slots: who asks must ask the same of all that it used.
+: one-declared? ( cinfo real|0 -- flag )
+  dup 0= if nip exit then  2dup = if 2drop true exit then
+  2dup theorems? if one-constant? else 2drop false then ;
 : axiom? ( cinfo -- flag ) cinfo-kind kind-axiom = ;
 \ (The type is mostly one object, in two parts of a module: not walked then.)
 : same-statement? ( shown real -- flag )

@@ -281,7 +281,8 @@ lf-bridge set-current
 : ks-assumes? ( -- flag ) ks-over over-assumes @ ;
 : ks-assumed# ( -- n ) ks ks-assumed @ ;
 : ks-over! ( find visible mine -- )
-  false ks-assumes!  0 ks-over over-stated !  ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
+  false ks-assumes!  0 ks-over over-stated !
+  ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
 : ks-stated! ( xt -- ) ks-over over-stated ! ;
 : ks-asked ( -- names all? )
   ks ks-asked-for @ ?dup 0= if 0 box then  ks ks-asked-more @ ks-broken? or ;
@@ -603,7 +604,8 @@ lf-bridge set-current
   kss-open? if lf-env-current if lf-env-free drop then then
   kss-close ks ks-base stage-free cl-free  names-freed
   ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free
-  ks ks-asked-for held-go  ks ks-steps-of memo-free  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
+  ks ks-asked-for held-go  ks ks-steps-of memo-free
+  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
 ' ks-close context-teardown
 : ks-left ( -- ) names-left  ks ks-before /memo erase ;
 lf-bridge-private set-current
@@ -635,7 +637,8 @@ lf-bridge set-current
 : closure-left ( -- )
   ks ks-known ks ks-before /memo move  names-left  names-none ;
 : ks-go-on ( -- )
-  0 ks ks-asked-for !  false ks ks-asked-more !  closure-left  0 ks ks-taken cells-zeroed
+  closure-left  0 ks ks-asked-for !  false ks ks-asked-more !
+  0 ks ks-taken cells-zeroed
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;

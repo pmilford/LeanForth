@@ -233,12 +233,6 @@ lf-bridge-private set-current
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
 \ ---- A session made before, for many files, that this check goes on in.
 : over-library? ( -- flag ) mp-many? kss-open? and ;
-\ Two objects of one declaration: the same, or theorems equal in all, the proof too (Lean
-\ makes `f.eq_1` in each module that needs it). Then the kernel's check of one is that of
-\ the other, over the same slots: taken.fs asks the same of all that it used.
-: one-declared? ( cinfo real|0 -- flag )
-  dup 0= if nip exit then  2dup = if 2drop true exit then
-  2dup theorems? if one-constant? else 2drop false then ;
 \ Slot d was made from what this file's imports have for its name. (That it is the slot
 \ noted for the name is asked besides: one name has one slot here, so it is always so.)
 : slot-real? ( d -- flag )

@@ -40,7 +40,7 @@
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
 \       meant-changed or, for an import that the file sees, meant-foreign;
 \   handed-replaced ( name -- state | 0 )  how the finished file has an import otherwise
-\       (replaced.fs's states)
+\       (replaced.fs's states); handed-replaced? ( -- flag )  there is one
 \   handed-unowned ( -- a )  the names of the constants no slot holds;
 \       handed-beside? ( name -- flag )  such a one that the kernel did check, but that
 \       the finished file has another constant beside; handed-misshown ( -- a )  an Array
@@ -134,6 +134,7 @@ lf-bridge set-current
   un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
 : handed-replaced ( name -- state | 0 ) un un-replaced nmap-number ;
+: handed-replaced? ( -- flag ) un un-replaced memo-count 0<> ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-texts ( -- a ) un un-texts @ ;
 : texts-told ( a -- ) tt held-go  tt ! ;

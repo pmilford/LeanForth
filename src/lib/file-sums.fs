@@ -19,7 +19,8 @@
 \   sums+ ( name-addr name-u c-addr u sums -- )  its bytes, just read (bytes-used!); they
 \       may change after this. Neither throws: what goes wrong is told by
 \   sums-end ( sums -- flag )  true: every file has its sum
-\   sums# ( sums -- n ), sum@ ( k sums -- digest )  the files, in the order of sums+
+\   sums# ( sums -- n ), sum@ ( k sums -- digest ), sum-file ( k sums -- c-addr u )  the
+\       files, in the order of sums+: the sum and the name of the k-th
 \   sums-free ( sums -- )
 \
 \ Example:
@@ -113,11 +114,14 @@ lf-lib set-current
 : sums# ( sums -- n ) sums-files slab-count ;
 : sum@ ( k sums -- digest ) sums-files slab-at sum-digest ;
 lf-lib-private set-current
+: sum-name ( sum sums -- c-addr u )
+  over sum-name-at @ swap sums-names slab-at swap sum-name-u @ ;
+lf-lib set-current
+: sum-file ( k sums -- c-addr u ) {: sums :} sums sums-files slab-at sums sum-name ;
+lf-lib-private set-current
 
 \ ---- The program asked: one command for many files.
 100000 constant command-most   \ bytes: the system takes 128 KB as one text
-: sum-name ( sum sums -- c-addr u )
-  over sum-name-at @ swap sums-names slab-at swap sum-name-u @ ;
 : asked? ( k sums -- flag ) sums-files slab-at sum-state @ sum-asked = ;
 : command+ ( c-addr u sums -- outcome ) sums-command slab-append ;
 : file-word+ ( k sums -- outcome )
