@@ -2098,3 +2098,11 @@ old = '''i 1+ pick piece-text decimal-digits? and loop ;'''
 new = '''i 1+ pick drop loop ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a value left over before a list is written behind the step's name"
+
+[[fault]]
+id = "line-outside-blocks-endless"
+file = "src/text/piece.fs"
+old = '''if pc pc-column @ 0 max line-begun then'''
+new = '''if pc pc-column @ line-begun then'''
+test = "timeout 20 $GFORTH tests/text/piece.fs"
+reason = "a line outside any block is written with 2^64 - 1 blanks: convert ends only when the memory does"

@@ -132,6 +132,9 @@ T{ pieces-free pieces-clear a s" a" made= -> true }T
 : many ( n -- p ) 0 closed whole swap 0 ?do a part+ loop ;
 T{ 5000 many made-text nip -> 9999 }T
 T{ 4999 place-at place-made @ 4998 = -> true }T
+\ A line that no block holds begins at the left edge. (With the column -1 of no block the
+\ writing went on until no memory was left.)
+T{ 0 closed whole a part+ b as-line part+ s\" a\nb" made= -> true }T
 \ A deep piece: one pair of parentheses to a level.
 : nested ( n -- p ) a swap 0 ?do a swap plus loop ;
 T{ 200 nested made-text nip -> 1597 }T
