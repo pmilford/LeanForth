@@ -370,6 +370,10 @@ class RunnerTest(unittest.TestCase):
         started, popen = [], mutants.subprocess.Popen
         def noted(*args, **options):
             started.append(popen(*args, **options))
+            # On a busy machine a new process shows no environment for up to 10 ms (measured 2026-12-28).
+            shown, last = Path(f"/proc/{started[-1].pid}/environ"), time.monotonic() + 10
+            while not shown.read_bytes() and time.monotonic() < last:
+                time.sleep(0.001)
             return started[-1]
         with mock.patch.object(mutants.threading.Thread, "start", refused), \
                 mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
