@@ -13,6 +13,7 @@
 \   other-signs? ( -- flag )   the last two differed in one of the six
 \   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
 \       last two has: the n places of the `(`, a cell each. (A writer adds these.)
+\   pairs-all ( stx -- )   all the terms in parentheses of a tree, as if they were missing
 \   compared-none ( -- )   nothing compared yet
 \
 \ Example:  tree1 tree2 same-tree? .     \ prints 0 for `(a) + b` and `a + b`
@@ -131,10 +132,23 @@ said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, o
 \ ---- Parentheses.
 : pair-noted ( stx -- )
   pair-place dup 0< if drop exit then  cp cp-missing slab-push ?room ;
+\ All those of a tree, as if they were missing: without them Lean can have read another
+\ tree, whose parts stand beside none of these.
+lf-text set-current
+defer pairs-all ( stx -- )
+lf-text-private set-current
+:noname ( stx -- )
+  dup node? 0= if drop exit then
+  dup pair? if dup pair-noted then  ['] pairs-all children-each ; is pairs-all
 : more-pairs? ( stx1 stx2 -- flag ) pair? 0= swap pair? and ;
+\ ((a)) beside (a): the inner pair is missing. A writer who adds that one alone has made
+\ (a) again, so the outer one is noted with it.
+: ?outer-noted ( stx1 stx2 -- stx1 stx2 )
+  over pair? over pair? and 0= if exit then
+  2dup 1 child-of swap 1 child-of swap more-pairs? if over pair-noted then ;
 : pairs-apart ( stx1 stx2 -- stx1' stx2' )
   begin 2dup more-pairs? while swap dup pair-noted 1 child-of swap repeat
-  begin 2dup swap more-pairs? while 1 child-of cp cp-extra on repeat ;
+  begin 2dup swap more-pairs? while 1 child-of cp cp-extra on repeat  ?outer-noted ;
 : bare-pattern ( stx -- stx' pairs? )
   false swap begin unwrapped-pattern dup pattern-pair? while
     nip true swap 1 child-of repeat swap ;

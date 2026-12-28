@@ -80,6 +80,9 @@ T{ 34 true second-made nip 0<>  s" const" noted-sign?  s" one" noted-sign? -> tr
 \ (Not open any more: a name again. A text read again from its beginning has noted nothing.)
 T{ s" const" own-sign? open? off s" const" own-sign? open? on -> true false }T
 T{ s" def f :=  const end f" 0 command-read drop s" const" noted-sign? s" const" own-sign? -> false false }T
+\ A name that is a sign is no universe of the Type behind it.
+T{ s" def f := const Type + end f" s" def f := const + Type" reads  open? off
+   s" def f := const Type end f" s" def f := Type const" reads  open? on -> true true }T
 \ A sign of several words, or none that a name could be, is not noted.
 T{ s\" notation \"one two\" \"+\" := 1 end notation" 0 command-read s" one" noted-sign? s" +" noted-sign? -> text-command false false }T
 

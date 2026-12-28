@@ -222,6 +222,7 @@ bracket: tuple-signs ( )
 ' using-name spelled using:
 ' generalized spelled generalizing[
 ' with-names spelled with[
+' using-given spelled by-using
 \ ( "patterns ]" -- ): the names in them are new.
 ' patterned spelled by-intro[
 ' patterned spelled by-intros[

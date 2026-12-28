@@ -310,7 +310,9 @@ item-openers ' vector-opened has-words vecNotation
   1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
 term-forms ' items-out has-words term[_]
 term-forms ' items-out has-words term{_}
-term-forms ' items-out has-words vecNotation
+: vector-out ( stx -- )   \ (!₂[a, b], of a kind with that name too, has no word)
+  dup 0 child-of leaf-text s" ![" compare ?words  items-out ;
+term-forms ' vector-out has-words vecNotation
 \ Lean's tree keeps every reading of a text: {a, b} is also a structure's, and a sign can
 \ have two notations. One is written, and is read back as all of them: the first whose
 \ kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.

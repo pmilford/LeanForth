@@ -71,11 +71,14 @@ end-structure
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
 \ In words, if it has some and they come back; and once more with the parentheses that the
-\ comparison missed, until it misses no others.
+\ comparison missed, until it misses no others; then with all that the file has: Lean can
+\ have read another tree without them, or none.
+: more-pairs-kept? ( stx -- flag )
+  pairs-kept if drop true else pairs-all pairs-kept then ;
 : words-from ( stx k -- flag )
   {: stx k :}  compared-none
   stx input-text command-words if stx k comes-back? else false then
-  dup if exit then  pairs-kept if drop  k text-back  stx k recurse then ;
+  dup if exit then  stx more-pairs-kept? if drop  k text-back  stx k recurse then ;
 \ (Words begin their line, whatever blanks the Lean file has before the command: the text
 \ is measured without them.)
 : words-tried ( stx -- flag )

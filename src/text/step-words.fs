@@ -168,8 +168,15 @@ rule-forms ' grind-rule has-words grindParam
   dup ['] rules? part-seek over ['] setting-part? part-seek {: stx rules setting :}
   rules setting or 0= if exit then
   s" [" out+  ['] setting-out stx parts-each  rules rules-out  ['] list-closed say ;
+\ filter_upwards [h] with x hx using e: e stands last, and can name x and hx.
+: with-or-using? ( part -- flag ) dup with? swap using? or ;
+: using-last ( stx -- part | 0 )   \ the part `using` that Lean has behind `with`
+  dup ['] with-or-using? part-seek dup if with? then
+  if ['] using? part-seek else drop 0 then ;
+: using-first ( stx -- part | 0 )   \ any other one
+  dup using-last if drop 0 else ['] using? part-seek then ;
 : value-before ( stx -- using? )   \ its value, and one behind `using`: true
-  dup ['] term-part? part-seek swap ['] using? part-seek {: term using :}
+  dup ['] term-part? part-seek swap using-first {: term using :}
   term if term above-out then  using if using 1 child-of above-out then  using 0<> ;
 \ with[ h << a b >> ]: names or patterns; those behind them can name them.
 defer pattern-out ( stx -- )
@@ -177,11 +184,13 @@ defer pattern-out ( stx -- )
   ?dup 0= if exit then  ['] with-names say
   1 child-of dup list? if ['] pattern-out children-each else pattern-out then
   ['] list-closed say ;
+: behind-out ( stx -- )   \ at[ ], with[ ] and a value that Lean has behind them
+  dup ['] location? part-seek located-out  dup ['] with? part-seek with-out
+  using-last ?dup if 1 child-of above-out  ['] using-given say then ;
 : generic-out ( stx -- )
   dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
-  stx lists-out  stx ['] location? part-seek located-out
-  stx ['] with? part-seek with-out ;
+  stx lists-out  stx behind-out ;
 \ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part.
 : using!-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of

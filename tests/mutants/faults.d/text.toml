@@ -2165,10 +2165,8 @@ reason = "a sign of a text that was taken back is still one"
 [[fault]]
 id = "sign-noted-when-closed"
 file = "src/text/notation.fs"
-old = '''if 2drop false exit then
-  kind-of levels-of dup if nip then ;'''
-new = '''if 2drop false exit then
-  2drop true ;'''
+old = '''2dup noted-sign? if sign-name? else 2drop false then ;'''
+new = '''noted-sign? ;'''
 test = "$GFORTH tests/text/signs.fs"
 reason = "a local notation is a sign behind the section that it ended with"
 
@@ -2240,3 +2238,37 @@ old = '''kind-is? if drop ['] hole-type say else above-out then ;'''
 new = '''kind-is? if above-out else above-out then ;'''
 test = "$GFORTH tests/text/sign-words.fs"
 reason = "(k : _) is written as a variable without a type"
+
+[[fault]]
+id = "sign-as-universe"
+file = "src/text/open.fs"
+old = '''if 2drop false else sign-name? 0= then ;'''
+new = '''if 2drop false else 2drop true then ;'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "ℕ Type → is read as Type ℕ, and a sign has one value too few"
+
+[[fault]]
+id = "using-before-with"
+file = "src/text/step-words.fs"
+old = '''dup if with? then
+  if ['] using? part-seek else drop 0 then ;'''
+new = '''dup if with? then
+  if drop 0 else drop 0 then ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "filter_upwards [h] with x using e is written with e before the names that it uses"
+
+[[fault]]
+id = "pairs-inner-alone"
+file = "src/text/same.fs"
+old = '''if over pair-noted then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "f ((by simp)) is written with one pair, over and over, and stays Lean"
+
+[[fault]]
+id = "pairs-all-top-only"
+file = "src/text/same.fs"
+old = '''if dup pair-noted then  ['] pairs-all children-each ;'''
+new = '''if dup pair-noted then  drop ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a term in parentheses whose tree is another without them stays Lean"

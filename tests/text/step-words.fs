@@ -37,6 +37,9 @@ T{ s" rwaAt[ 'rwa rwRuleSeq[ '[ null[ rwRule[ null[ ] x ] ] '] ] 'at h ]" s"   b
 T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ ' x ↓ ]" steps -> true }T
 \ What no word can say is one Lean text: another word in it, two values, a value and `using`.
 T{ s" k[ 'injection x null[ 'with null[ a ] ] ]" s"   x by-injection with[ a ]" steps -> true }T
+\ `using` behind `with` in Lean stands last here too, and `using` before it does not.
+T{ s" k[ 'f null[ '[ null[ x ] '] ] null[ 'with null[ a ] ] null[ 'using app[ g null[ a ] ] ] ]" s"   by-f[ ' x ] with[ a ] g a $ by-using" steps
+   s" k[ 'f x null[ 'using y ] null[ 'with null[ a ] ] ]" s"   x y by-f-using with[ a ]" steps -> true true }T
 T{ s" k[ 'convert x y ]" s"   by-lean[ convert x y ]lean" steps -> true }T
 T{ s" k[ 'convert x null[ 'using y ] ]" s"   x y by-convert-using" steps -> true }T
 T{ s" k[ 'a-b ]" s"   by-lean[ a-b ]lean" steps  s" k[ 'a_only ]" s"   by-lean[ a_only ]lean" steps

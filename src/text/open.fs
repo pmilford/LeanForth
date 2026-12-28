@@ -226,11 +226,12 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type parenthesized ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
-\ of nothing else. (In Type Type → both are types.)
+\ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
 : universe-name? ( p -- flag )
   piece-text dup 0= if nip exit then  2dup s" _" lfa-token= if 2drop true exit then
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
-  2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
+  2dup variable? if 2drop false exit then
+  2dup takes-of takes-unknown <> if 2drop false else sign-name? 0= then ;
 : universe-given? ( | u -- | u flag ) values if dup universe-name? else false then ;
 : sort-word ( | u -- v )
   ?open universe-given? 0= if here-token exit then

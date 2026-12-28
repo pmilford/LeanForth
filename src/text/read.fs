@@ -388,6 +388,8 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- One command.
 \ Whether a row of notation.fs has the word, and whether it would be read as a name.
 defer row-word? ( c-addr u -- flag )
+\ Whether a notation of Lean's has that name alone for its sign, now: ℕ. notation.fs
+defer sign-name? ( c-addr u -- flag )
 : name-like? ( c-addr u -- flag )
   2dup row-word? if 2drop false else one-name? then ;
 \ _≡_[MOD_] and ℕ+ begin as names do.

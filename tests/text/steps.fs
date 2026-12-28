@@ -91,6 +91,11 @@ T{ s" a a a by-obtain[ x ]" s" this value is left over: its type and what is tak
 T{ s" by-obtain[ x ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" a a a by-convert-using" s" this value is left over: a step takes one value, and one behind using" refused-with -> 0 true }T
 T{ s" by-convert-using" s" a value is missing" refused-with -> 0 true }T
+\ A value behind the names that it uses.
+T{ s" by-filter-upwards[ a ] with[ x h ] h x $ by-using a by-exact" s" ~ filter_upwards [ a ] with x h using h x~ exact a" steps -> true }T
+T{ s" a by-using" s" no step stands before this word" refused-with -> 2 true }T
+T{ s" by-rfl by-using" s" a value is missing: 'by-using' takes 1" refused-with -> 7 true }T
+T{ s" by-rfl a a by-using" s" this value is left over: a step takes one value" refused-with nip -> true }T
 T{ s" with[ h ]" s" no step stands before this word" refused-with -> 0 true }T
 T{ s" by-rfl a with[ h ]" s" this value is left over" refused-with -> 7 true }T
 
