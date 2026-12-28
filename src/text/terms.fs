@@ -41,7 +41,7 @@ bracket: let-signs let: in
   s" then" +sign a +alone s" else" +sign b +alone ;
 
 \ let x : T := e ; body. The name can be a pair, 1 let:= << a b >>, or _ for none.
-\ Behind steps a ; would begin another step (show and have are steps too): a new line there,
+\ Behind steps a ; would begin another step (show and have are steps too): a new line,
 \ which Lean takes when it begins no further left than the have. (One in the other: the
 \ lines of both begin in one column.)
 : on-lines ( body head -- p )

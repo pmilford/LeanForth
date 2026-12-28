@@ -213,7 +213,8 @@ lf-text set-current
 : glued ( p -- p ) dup piece piece-glued on ;
 : last-part ( p -- p' | 0 ) piece piece-last @ ;
 : lines-on ( p -- ) piece piece-lines on ;
-: lines-off ( p -- ) piece piece-lines off ;   \ its lines are those of the block around it
+\ Its lines are then those of the block around it.
+: lines-off ( p -- ) piece piece-lines off ;
 : lines-new ( -- p ) 0 closed whole  dup lines-on ;
 : lines? ( p -- flag ) piece piece-lines @ ;
 : as-line ( p -- p ) dup piece piece-line on ;
