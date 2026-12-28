@@ -103,8 +103,9 @@ get-current lean-code set-current
 : Lean.Meta.isInstanceCore ( env name -- u8 )
   nip dup s" ok" last-part? swap s" instOfNatNat" last-part? or 1 and ;
 : Lean.Meta.check._boxed ( e level context state core cstate w -- r ) abort" not run here" ;
+\ (As the real one may, it makes a promise: the task manager must run.)
 : Lean.PPContext.runMetaM._redArg ( context action w -- r )
-  drop dec drop  mistyped' @ if s" no" mk-string 18 ctor-1 1 ctor-1 else 0 box 0 ctor-1 then ;
+  drop dec drop  [ lf-rt >order ] io-promise-new [ previous ] dec  mistyped' @ if s" no" mk-string 18 ctor-1 1 ctor-1 else 0 box 0 ctor-1 then ;
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
   drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @

@@ -384,3 +384,11 @@ old = '''  s" pp.funBinderTypes=true" msg-new defined'''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the type of a variable under an exists sign is left out of the statement"
+
+[[fault]]
+id = "text-printed-without-tasks"
+file = "src/cli/statement.fs"
+old = '''drop  [rt] init-task-manager  printer-ready'''
+new = '''drop  printer-ready'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement whose check needs an equation of the imports for the first time ends the run: three of six texts of Mathlib/Logic, status 5"
