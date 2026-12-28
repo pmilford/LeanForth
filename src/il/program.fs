@@ -75,7 +75,7 @@ lf-il-private module-open
 rt-needs inc dec option-take ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for get-export-name-for raise unknown-text
-rt-needs init-read-text no-native-text no-ir-text owned2
+rt-needs ?room init-read-text no-native-text no-ir-text owned2
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
   /memo +field prog-names     \ a Name object -> its record in prog-env
@@ -86,10 +86,9 @@ begin-structure /il-program
 end-structure
 /il-program context-record: program
 67108864 constant program-arena   \ of the IL of one declaration (most are under 100 kB)
-: ?room ( outcome -- ) ok? 0= if [rt] out-of-memory then ;
 
 \ ---- emitters: one kept between compiles; a compile inside another makes a second
-: new-emitter ( -- em ) program-arena il-arena-new ?room emit-new ?room ;
+: new-emitter ( -- em ) program-arena il-arena-new [rt] ?room emit-new [rt] ?room ;
 : free-emitter ( em -- ) dup emit-arena swap emit-free il-arena-free ;
 : take-emitter ( -- em ) program prog-em cell-take ?dup 0= if new-emitter then ;
 : give-emitter ( em -- ) program prog-em dup @ if drop free-emitter else ! then ;
@@ -184,12 +183,12 @@ defer name-record ( env n -- info )
 : record-counted ( info -- info ) 1 program prog-records +! ;
 : code-at ( d -- a-addr | 0 ) 0 program prog-codes memo-at ;
 \ Keep info as d's record; the table counts d.
-: keep-code ( d info -- ) over [rt] inc swap 0 program prog-codes memo! ?room ;
+: keep-code ( d info -- ) over [rt] inc swap 0 program prog-codes memo! [rt] ?room ;
 : inits-limit ( -- n ) cell slab-limit-max ;
 : inits-ready ( -- ) program prog-inits dup slab-live? if drop exit then
-  cell inits-limit rot slab-init ?room ;
-: tables-ready ( -- ) 1 1 program prog-codes memo-once ?room
-  1 1 program prog-names memo-once ?room inits-ready ;
+  cell inits-limit rot slab-init [rt] ?room ;
+: tables-ready ( -- ) 1 1 program prog-codes memo-once [rt] ?room
+  1 1 program prog-names memo-once [rt] ?room inits-ready ;
 \ d's own record, made once: compiled from its IR, never the image's.
 : own-record ( env d -- info ) dup code-at ?dup if nip nip @ exit then
   tuck stub-record tuck keep-code record-counted ;
@@ -209,10 +208,11 @@ defer name-record ( env n -- info )
 \ ---- names in one environment
 : names-of ( env -- ) program prog-env @ over = if drop exit then
   dup [rt] inc program prog-env dup @ swap rot swap ! ?dup if [rt] dec then
-  1 1 program prog-names memo-ready ?room ;
+  1 1 program prog-names memo-ready [rt] ?room ;
 :noname ( env n -- info ) tables-ready over names-of
   dup 0 program prog-names memo-at ?dup if nip nip @ exit then
-  2dup new-record rot names-of tuck swap 0 program prog-names memo! ?room ; is name-record
+  2dup new-record rot names-of tuck swap 0 program prog-names memo!
+  [rt] ?room ; is name-record
 
 \ ---- the hooks of src/rt/interp.fs
 \ An image's record whose body is compiled now (its kind is asked next).
@@ -238,7 +238,7 @@ lf-il set-current
 : code-boxed-of ( env n -- xt )
   2dup record-of dup info-decl @ if own-boxed exit then drop image-boxed ;
 : init-value! ( v env n -- ) 2dup record-of dup constant? 0= if drop no-native-of then
-  nip nip dup program prog-inits slab-push ?room info-cell @ ! ;
+  nip nip dup program prog-inits slab-push [rt] ?room info-cell @ ! ;
 : program-counts ( -- records bodies ) program prog-records cell-pair@ ;
 module-close
 base !   \ the BASE this file was loaded with

@@ -198,7 +198,8 @@ every input of it is unchanged and run the real tool otherwise:
   `--run` with program arguments (`tests/reference/program-ir-run.lean`
   reads its cases from files), any other argument, a source whose text
   names an IO input (files, stdin, the environment, processes, clocks,
-  random numbers; `universe-scope-terms.lean` reads the clock), any call
+  random numbers; `universe-scope-terms.lean` reads the clock), `-o` for a
+  file with a `module` header (Lean writes five files), any call
   that imports an `.olean` the cache did not see compiled by a cacheable
   call (so an IO input cannot hide in an imported module), exit statuses
   other than 0 and 1, and output that reports exhausted memory or stack.
@@ -695,7 +696,8 @@ each other).
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
   (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`,
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
-  `test-elab-final-verdicts`, `-number`, `-lists`, `test-il-init`, `-lean`,
+  `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
+  `-modules`, `-store`, `-list`, `-twins`, `-output`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says
@@ -1350,6 +1352,8 @@ without Lean, Gforth, Mathlib or Physlib.
 
 With `--one-run` the files go through one run of `elab --all`, which checks each imported constant once for all of them
 (ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
+With `--write-modules` `elab` also writes each accepted file's module file (below `OUT`), and the report counts those whose every byte is that of the
+library's own build and names the first difference of the others (`scripts/survey_modules.py`, `scripts/olean-diff.py`); no verdict rests on it.
 Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
 is cut loses only the files under way, but the next one checks the library again.
 

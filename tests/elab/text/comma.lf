@@ -1,0 +1,7 @@
+import Lean.Parser.Attr
+/-! A comma in the arguments of an attribute begins another one: refused at its place. -/
+def same
+  Lean.Macro
+:= var: stx  stx pure fun
+end same
+attribute[ simp[[ , macro «term_+_» ]] ] same end attribute

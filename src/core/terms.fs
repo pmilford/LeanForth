@@ -707,7 +707,7 @@ defer lf-term-view-hook ( -- outcome )
   4 lf-tnode-hooks lf-term-view lf-tview-nodes htab-init dup ok? 0= if exit then drop
   4 lf-tfields-hooks lf-term-view lf-tview-fields htab-init dup ok? 0= if exit then drop
   4 lf-tbind-hooks lf-term-view lf-tview-binders htab-init dup ok? 0= if exit then drop
-  /lf-tleaf dup slab-limit-max lf-term-view lf-tview-leaves slab-init ;
+  /lf-tleaf lf-term-view lf-tview-leaves slab-open ;
 : lf-tview-place ( exprs -- )
   lf-term-view >r dup cons-numbers 2* dup r@ lf-tview-base ! dup r@ lf-tview-split !
   r@ lf-tview-live !

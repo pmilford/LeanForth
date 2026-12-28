@@ -4,31 +4,31 @@
 [[fault]]
 id = "final-believes-the-library"
 file = "src/cli/elab-all.fs"
-old = ''': from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;'''
-new = ''': from-nothing? ( item -- flag ) it-again @ 0<> ;'''
+old = '''dup it-again @ swap it-looks @ or 0<> final-run? or ;'''
+new = '''dup it-again @ swap it-looks @ or 0<> ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run's checking copy takes imports as checked that nobody checked for it"
 
 [[fault]]
 id = "final-asks-another-process"
 file = "src/cli/elab-all.fs"
-old = '''  final-run? if exit-undecided it lost else it again-begun it left-alone then ;'''
-new = '''  it again-begun it left-alone ;'''
+old = '''  one-file? if exit-undecided it lost'''
+new = '''  one-file? keeps? and if exit-undecided it lost'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 
 [[fault]]
 id = "final-two-proofs-not-asked"
 file = "src/cli/elab-all.fs"
-old = '''if ?two-proofs library-left then'''
-new = '''if library-left then'''
+old = '''else ?two-proofs library-left then'''
+new = '''else library-left then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "which of two proofs over different axioms Lean has is guessed, and an axiom can be missing from a final report"
 
 [[fault]]
 id = "final-list-children-plain"
 file = "src/cli/elab-all.fs"
-old = '''  final-run? if s" --final " byte+ then'''
+old = '''  final-run? s" --final " option+'''
 new = '''  '''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--all --final starts plain runs for the files and calls them final"
@@ -69,24 +69,24 @@ reason = "the copy that runs a file without a header checks every import for a v
 [[fault]]
 id = "rested-on-writes-over-a-file"
 file = "src/cli/final-run.fs"
-old = '''list-start replaceable? if list-made'''
-new = '''list-start replaceable? drop true if list-made'''
+old = '''  ['] earlier-list? -rot may-write? 0= if'''
+new = '''  2drop false if'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--rested-on empties a file that is no list, the Lean file itself among them"
 
 [[fault]]
 id = "rested-on-old-list-stays"
 file = "src/cli/final-run.fs"
-old = '''if list-made close-file drop exit then'''
-new = '''if exit then'''
+old = '''  list-emptied  made?'''
+new = '''  made?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after a run that stopped early the list of an earlier run is still there, with its status 0"
 
 [[fault]]
 id = "rested-on-unwritten-is-silent"
 file = "src/cli/final-run.fs"
-old = '''fid write-file fid close-file or if unwritable-list then ;'''
-new = '''fid write-file drop fid close-file drop ;'''
+old = '''el el-rested 2@ text-written if unwritable-list then ;'''
+new = '''el el-rested 2@ text-written drop ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a full disk leaves a cut-off list and nobody is told"
 
@@ -195,17 +195,17 @@ quick = true
 [[fault]]
 id = "final-refused-question-dropped"
 file = "src/cli/elab-all.fs"
-old = '''  [: ['] item-imports catch 0<> cl-ok? 0= or
+old = '''  [: ['] item-imports catches? cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;'''
-new = '''  [: ['] item-imports catch drop ;] cl-quietly ;'''
+new = '''  [: ['] item-imports catches? drop ;] cl-quietly ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a module that no view can have hides that the file reaches two proofs, and an axiom that Lean names is missing (E1)"
 
 [[fault]]
 id = "final-two-proofs-in-lists-dropped"
 file = "src/cli/elab-all.fs"
-old = '''if ?two-proofs library-left then'''
-new = '''if final-run? if ?two-proofs then library-left then'''
+old = '''else ?two-proofs library-left then'''
+new = '''else final-run? if ?two-proofs then library-left then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file of a list that is checked again answers with one of two proofs"
 
@@ -228,8 +228,8 @@ reason = "errors that Lean reported are hidden by a question about proofs"
 [[fault]]
 id = "final-own-source-late"
 file = "src/cli/final-run.fs"
-old = '''rested-begin rested-own in-this-run  0 item one-reported ;'''
-new = '''rested-begin in-this-run rested-own  0 item one-reported ;'''
+old = '''rested-own ['] in-this-run or-none-left'''
+new = '''['] in-this-run or-none-left rested-own'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "LeanForth's source is hashed after the file's code ran, so another one can be listed"
 
@@ -375,3 +375,335 @@ old = '''  dup tl ?one-statement
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the process that ran the file's code hands over a second statement, which stands in the final run's report as a line of its own"
+
+# ---- Slice 2, proofs kept between runs (elab --kept): which proofs get a row, what a row is
+# believed for, the file that keeps them, whose rows are read.
+
+[[fault]]
+id = "kept-row-any-kind"
+file = "src/bridge/kept.fs"
+old = '''  ks-owner ?dup if thm? else false then ;'''
+new = '''  ks-owner 0<> ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a definition or an axiom gets a row, and would be believed"
+
+[[fault]]
+id = "kept-row-not-at-home"
+file = "src/bridge/kept.fs"
+old = '''  first p home-of-one? 0= if exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a theorem has a row in a module whose imports do not hold what it rests on (False was accepted that way)"
+
+[[fault]]
+id = "kept-home-of-itself-only"
+file = "src/bridge/kept.fs"
+old = '''d lf-env-first-of first = if flag exit then  flag if m d closed-under? else false then'''
+new = '''flag'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "what a theorem rests on is not asked to be at home"
+
+[[fault]]
+id = "kept-home-by-name"
+file = "src/bridge/kept.fs"
+old = '''  flag if true exit then  p place-module m = if c' c one-declared? else false then ;'''
+new = '''  flag if true exit then  p place-module m = ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "another constant of the same name counts as the one that was checked"
+equivalent = "only the modules of one view are asked, and where one name has two constants in it that are not equal theorems nothing that uses the name is accepted (the test over two-ctors), so the members of a block at that place are the ones checked; the question stays as a second bar"
+
+[[fault]]
+id = "kept-refused-at-home"
+file = "src/bridge/kept.fs"
+old = '''  d ks-accepted? and  if'''
+new = '''  if'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a constant that the kernel did not accept in full (an unsafe or partial one has a slot too) counts as at home; no theorem that is accepted rests on one, so this is the second bar"
+
+[[fault]]
+id = "kept-any-axiom"
+file = "src/bridge/kept.fs"
+old = '''  first closed-at closed-axioms @ dup row-axioms over <> if drop exit then'''
+new = '''  first closed-at closed-axioms @ row-axioms'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a theorem over an axiom that is not Lean's gets a row that does not say so"
+
+[[fault]]
+id = "kept-key-without-imports"
+file = "src/bridge/kept.fs"
+old = '''  kept-key ?dup if sha-digest-bytes key+ else drop false then ;'''
+new = '''  kept-key 0= if drop false then ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a module's key does not change with the modules that it imports"
+
+[[fault]]
+id = "kept-key-without-name"
+file = "src/bridge/kept.fs"
+old = '''  m part-sums+  m imports+ if'''
+new = '''  kp kp-text slab-clear  m part-sums+  m imports+ if'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "two modules of equal contents have one key"
+
+[[fault]]
+id = "kept-key-over-a-gap"
+file = "src/bridge/kept.fs"
+old = '''  import-number dup 0< if 2drop false exit then'''
+new = '''  import-number dup 0< if drop exit then'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a module that imports one nobody has gets a key"
+
+[[fault]]
+id = "kept-sums-not-counted"
+file = "src/bridge/kept.fs"
+old = '''  dup sums# mp-files# <> if drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the hashes of other files are taken for the modules"
+
+[[fault]]
+id = "kept-wanted-given-by-statement"
+file = "src/bridge/kept.fs"
+old = '''  dup thm? over info-name wanted? 0= and if'''
+new = '''  dup thm? if'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the proof that the kernel asked for is not given in the second look"
+
+[[fault]]
+id = "kept-wanted-alone"
+file = "src/bridge/kept.fs"
+old = '''dup cl-hold dup want-proof gone-below true ;'''
+new = '''dup cl-hold gone-below true ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the proofs below the one asked for stay statements"
+
+[[fault]]
+id = "kept-heard-bad-place"
+file = "src/bridge/kept.fs"
+old = '''  {: k m row :}  m mp-modules u< 0= if false exit then'''
+new = '''  {: k m row :}'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a copy's message with a module that is none is read"
+
+[[fault]]
+id = "kept-heard-bad-row"
+file = "src/bridge/kept.fs"
+old = '''  k m module-rows# u<  row row-good? and'''
+new = '''  k m module-rows# u<'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a row that is none is taken from a copy's message"
+
+[[fault]]
+id = "kept-heard-cut"
+file = "src/bridge/kept.fs"
+old = '''  dup rows asked counted-text? 0= if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a copy's message that was cut off is read past its end"
+
+[[fault]]
+id = "kept-message-crossed"
+file = "src/bridge/kept.fs"
+old = '''2@ >r cell+put r> cell+put ;'''
+new = '''2@ swap >r cell+put r> cell+put ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the rows of a copy never arrive"
+
+[[fault]]
+id = "kept-doubles-not-asked"
+file = "src/bridge/kept-doubles.fs"
+old = '''  rounds-made  0 0 0 ks-over!  all-proofs? ;'''
+new = '''  rounds-made  0 0 0 ks-over!  true ;'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "a theorem with a second, wrong proof is believed (C3)"
+
+[[fault]]
+id = "kept-doubles-behind-a-proof"
+file = "src/bridge/kept-doubles.fs"
+old = '''['] reach-walked cl-had!'''
+new = '''['] kept-proof? cl-had!'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "a theorem of two proofs behind a kept proof is not seen"
+
+[[fault]]
+id = "kept-doubles-first-proof-only"
+file = "src/bridge/kept-doubles.fs"
+old = '''['] place-below mp-seen-each ;'''
+new = '''mp-found dup cl-hold gone-below ;'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "what only the second proof reaches is not asked"
+
+[[fault]]
+id = "kept-doubles-any-module"
+file = "src/bridge/kept-doubles.fs"
+old = '''  p if p exit then  ktp ktp-round @ q place-module reaches? if q else 0 then ;'''
+new = '''  p if p else q then ;'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "a proof is checked over what its module does not import, and never gets a row"
+
+[[fault]]
+id = "kept-store-of-anyone"
+file = "src/bridge/kept-store.fs"
+old = '''  owned-by? 0= if s" another LeanForth, or other seeds, wrote its file" exit then'''
+new = '''  drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "rows that another version of the kernel wrote are believed"
+
+[[fault]]
+id = "kept-store-any-format"
+file = "src/bridge/kept-store.fs"
+old = '''  of-format? 0= if drop other-format exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a file of another format is read as this one"
+
+[[fault]]
+id = "kept-store-rows-unasked"
+file = "src/bridge/kept-store.fs"
+old = '''  dup if drop n ['] row-sound? all? then ;'''
+new = '''  nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "rows that no run writes are read"
+
+[[fault]]
+id = "kept-store-count-unasked"
+file = "src/bridge/kept-store.fs"
+old = '''  k stored-rows# m 0< if true else dup m module-rows# = then flag and'''
+new = '''  k stored-rows# flag'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "another number of rows than the module has constants shifts every later module's"
+
+[[fault]]
+id = "kept-store-loses-the-others"
+file = "src/bridge/kept-store.fs"
+old = '''  mp-modules 0 ?do i module-out loop  ['] other-out stored-each ;'''
+new = '''  mp-modules 0 ?do i module-out loop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "each run forgets the rows of the modules that it did not read"
+
+[[fault]]
+id = "kept-store-no-limit"
+file = "src/bridge/kept-store.fs"
+old = '''  ksf st-modules-out slab-count + ksf st-rows-out slab-count + kept-most u> 0= ;'''
+new = '''  drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the file grows for ever"
+
+[[fault]]
+id = "kept-store-half-written"
+file = "src/lib/sections.fs"
+old = '''if swap partial-place-if else'''
+new = '''if 2drop 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "what was written is never put in its place"
+
+[[fault]]
+id = "kept-run-source-late"
+file = "src/cli/kept-run.fs"
+old = '''  process-second source-unsure? if'''
+new = '''  process-second if drop then  false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a source file changed while LeanForth starts is hashed as it is now, not as it runs"
+
+[[fault]]
+id = "kept-run-seeds-unhashed"
+file = "src/cli/kept-run.fs"
+old = '''( -- ) rested-begin rested-own ;'''
+new = '''( -- ) rested-begin rested-own rested-end ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "rows of other seeds are believed"
+
+[[fault]]
+id = "kept-note-lost"
+file = "src/kernel/whnf.fs"
+old = '''  if lf-idecl-name @ lf-whnf-asked+ else drop then ;'''
+new = '''  if lf-idecl-name @ drop else drop then ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the kernel does not say that it wanted a proof, and a right theorem is called rejected"
+
+[[fault]]
+id = "kept-note-full"
+file = "src/kernel/whnf.fs"
+old = '''  1 lf-whnf-state lf-whnfrec-asked +! ;'''
+new = '''  lf-whnf-asked# lf-whnf-asked-most < 1 and lf-whnf-state lf-whnfrec-asked +! ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "more proofs were wanted than have room, and nobody hears of it"
+
+[[fault]]
+id = "kept-asked-not-told"
+file = "src/bridge/session.fs"
+old = '''  dup ok? 0= if asked-noted then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the proofs that a refused step wanted are forgotten"
+
+[[fault]]
+id = "kept-more-not-told"
+file = "src/bridge/session.fs"
+old = '''if true ks ks-asked-more ! then'''
+new = '''if then'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the second look is made with some of the wanted proofs, as if they were all"
+
+[[fault]]
+id = "kept-rows-always-fit"
+file = "src/bridge/units-check.fs"
+old = '''  kept-on? 0= if exit then  rows-unfit dup if kept-off else 2drop then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used where a name can mean two constants"
+
+[[fault]]
+id = "kept-clash-fits"
+file = "src/bridge/units-check.fs"
+old = '''  clash-any? if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used for imports with two constants of one name"
+
+[[fault]]
+id = "kept-twin-fits"
+file = "src/bridge/units-check.fs"
+old = '''  twin-any? if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used for a file with an import's name of its own"
+
+[[fault]]
+id = "kept-changed-fits"
+file = "src/bridge/units-check.fs"
+old = '''  handed-replaced? handed-unowned array-size 0<> or if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "rows are used for a file whose code changed an import"
+
+[[fault]]
+id = "kept-stated-for-anyone"
+file = "src/bridge/units-check.fs"
+old = '''  ks-stated? 0= if drop true exit then  dup if kept-proof? then ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a slot given by its statement serves a file for whose theorem there is no row"
+
+[[fault]]
+id = "kept-verdict-though-asked"
+file = "src/cli/elab-all.fs"
+old = '''  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a refusal for want of a proof stands"
+
+[[fault]]
+id = "kept-looks-without-end"
+file = "src/cli/elab-all.fs"
+old = '''  asked-all? it it-looks @ looks-most < and if it places-added'''
+new = '''  asked-all? if it places-added'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the looks need not end"
+
+[[fault]]
+id = "kept-look-with-some"
+file = "src/cli/elab-all.fs"
+old = '''  asked-all? it it-looks @ looks-most < and if it places-added'''
+new = '''  it it-looks @ looks-most < if it places-added'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a look is made with some of the wanted proofs, as if they were all"

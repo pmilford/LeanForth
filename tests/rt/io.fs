@@ -273,10 +273,9 @@ T{ io-refused-clear name-a dup io-metadata io-result-is-error swap dec noted-ops
 io-refused-clear
 [then]
 \ A folder or a file asked about is closed again (Linux: the process's open files, counted).
-: open-files ( -- n ) s" /proc/self/fd" open-dir if drop 0 exit then >r 0
-  begin pad 256 r@ read-dir throw nip while 1+ repeat r> close-dir throw ;
+include ../support/open-files.fs
 : looked-at ( c-addr u -- ) str dup io-metadata dec dec ;
-T{ open-files s" tests/rt" looked-at s" tests/rt/io.fs" looked-at open-files - -> 0 }T
+T{ open# s" tests/rt" looked-at s" tests/rt/io.fs" looked-at open# - -> 0 }T
 \ metadata of a file that is not there.
 T{ s" /nonexistent/m" str dup io-metadata io-result-is-error swap dec -> true }T
 \ The standard streams, made by the stream-of-handle set above; each get-set gives the old one.

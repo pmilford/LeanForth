@@ -115,7 +115,7 @@ Run in a private clone, Gforth 1.0 `gforth`: words-in-place, environment, sessio
 Not run: gforth-fast and 0.7.3 for the unit tests, `make tier`, `cover-changed`, the author's 8 `st-*` faults, the author's 47 files and 7,498 constants, a real Ctrl-C, a check with several tasks, a comparison of my own of kernel verdicts on exports.
 The probes are beside this report in `probe/` (`replay.txt`, `walk.txt`, `run-walk.sh`, `own.py`, `reach.py`, `repair.py`, `fix.py`); they expect a clone at `clone/`.
 
-## Answers (2026-12-28, the author; not looked at again yet)
+## Answers (2026-12-28, the author)
 
 - **M1.** The floor is 853, and the test names the word that left (`htab-tally`, used by tests and benches alone since a79a5fa2f).
 - **M2.** Repaired as proposed (`kss-back`); tests for the pool and the serial in `session-refusals.fs`, fault `st-replay-env-unasked`.
@@ -127,3 +127,52 @@ The probes are beside this report in `probe/` (`replay.txt`, `walk.txt`, `run-wa
   `st-library-unread-passed`, `st-library-bits-unread`. The break is planted in the word that lists the axioms, not inside the walk itself, which has no place for a double.
 - **L1.** The first window is closed (`lf-env-held-run`), the second named in the comment and the design. No real Ctrl-C was tried.
 - **L2.** The proposed test is in, with the fault `st-replay-view-left`.
+
+## Second look (2026-12-28): the answers, `a79a5fa2f..2bf979571`
+
+Findings: 0 high, 0 medium, 1 low (R1, older than the branch). Verdict: **GO**; M1, M2, M3, L1 and L2 are closed.
+
+**Does each answer hold?**
+
+- **M1:** yes. `words-in-place.fs` passes with 853.
+- **M2:** yes. `kss-back` is the proposed repair; its tests for the pool and the serial pass.
+- **M3:** yes, and at a better place than I proposed. My break inside the walk itself, which the branch's tests cannot plant, now makes `proved?` throw -4135 for a term seal, a pool and a serial.
+- **L1:** yes, by reading. The second window is named in the comment and the design.
+- **L2:** yes. The test is in.
+
+**Does the throw reach the user as status 5 with nothing counted?** I planted a switch in my clone that breaks the term seal, the pool or the serial at a named point, and ran the commands:
+
+| Command | Points | Result |
+| --- | --- | --- |
+| `elab` | inside the walk: the whole report as text with the pool on this head; as text and JSON with the term seal only at the first look; `proved?` alone with all three on this head | status 5, "nothing of the file counts" |
+| `check`, text | 7 points, 3 breaks each | status 5 each time, no totals. Lines printed before the break ("A: accepted") stay on the screen |
+| `check --json` | 3 points | status 5 at two; **not at the third: R1** |
+| `check --olean ... --session` (the library's report) | 4 points, 3 breaks each | status 5, no totals. NOT PROVED lines printed before the break would stay |
+| `print` | 2 points, 3 breaks each | status 5 |
+
+**Is every reader of the axiom bits fail closed?** All but one, R1. By reading: `lf-env-unlisted?` says "unlisted" for what it cannot read, the run record refuses, `lf-check-accepted.` prints "axioms: ?".
+
+**Does the throw come when nothing is broken?** No. 83 sound runs (`check`, `check --json`, `check --jobs 2` and `print` on the exports of tests/cli, seven module fixtures with `--session`; statuses 0 to 4) print the same on `a79a5fa2f` and the head, times and memory aside, without a THROW.
+
+### R1 (low, older than the branch). `check --json` can leave with status 0 after a break in the middle of the report
+`src/cli/check-json.fs:144-146`, not changed here. `cj-detail` asks `decl-accepted?`; for a slot that cannot be read that is false, so the axioms are never asked for and nothing throws. With the pool or the serial broken between a verdict and its details, `check --json tests/cli/dependent.ndjson` gives exit 0 and `"exitStatus":0`, with the first declaration "accepted" without `axiomBits` and `notProved`, the others "invalid" and `"counts":null`. (A broken term seal gives exit 5, but `"exitStatus":0` in the text.) Nothing false is called proved, and the exit code was counted while all was sound; but the report contradicts itself, and the answer to M3 says that JSON fails closed.
+Repair, tested (status 5 for the three breaks; 0 and 1 as before on a sound accepted and a sound rejected export):
+
+```forth
+: cj-detail ( d -- )
+  dup cj-began? 0= if drop exit then
+  dup decl-accepted? if cj-axioms else dup decl-axioms drop cj-diagnostic then ;
+```
+
+A break after the last declaration's details would still show `"counts":null` with status 0 (by reading). It can be a plan row; it need not hold the merge.
+
+**Is Amendment 6 of ADR 0012 true to the code?** Yes: one question before and one after in both walks, three compares at each read, the stamp for one word alone, and the reference to Amendment 1, item 4. Two remarks. The rule that unreadable axiom bits are a fault and never "none" stands only in the design and in tally.fs; one sentence in the amendment would keep it. "No approval gate" is right as I read the rules (no input's verdict changes), but that reading is the owner's to confirm.
+
+**Reuse and style.** `kss-back`, `lf-env-held-run`, `slots-unread?` and `ls-slots-axioms` are short and local; no existing word does their work; duplicates, layers and portability pass. Four files: 526 words, none over ten lines, no line over 90 characters, no new global. `--strict` misses `d0570354d` and `2bf979571` until the second row of LOG-row.md is in.
+
+**Run:** the five changed test files on `gforth`; the probes above (`probe/points.py`, `probe/matrix.sh`). **Not run:** gforth-fast and 0.7.3 for unit tests, the author's new faults, the full tier, a real Ctrl-C, real Mathlib files on this head.
+
+## Answer to the second look (2026-12-28, by the author of tr-batch-2; not looked at again yet)
+
+- **R1.** Repaired as proposed (`cj-detail`), with a test of the three breaks and of none in `tests/cli/leanforth.fs` and the fault `json-unread-is-invalid`. The sentence
+  on unreadable axiom bits stands in ADR 0012, Amendment 6. A break after the last declaration's details (`"counts":null` with status 0) is still open: plan row 9.4.9zzr.

@@ -236,5 +236,9 @@ macro: ok-store ( x a-addr outcome -- outcome )
     outcome-full of s" full" endof  s" invalid" rot endcase ;
 \ Drop an argument and report invalid input.
 : drop-invalid ( x -- outcome ) drop outcome-invalid ;
+\ Whether xt ended by a THROW; what lay on the stack before it is then as deep as it was.
+\ (Not Ctrl-C, which Gforth throws: that is the user's, and goes on.)
+-28 constant user-interrupt
+: catches? ( i*x xt -- j*x flag ) catch dup user-interrupt = if throw then 0<> ;
 set-current   \ the compilation word list this file was loaded with
 base !   \ the BASE this file was loaded with

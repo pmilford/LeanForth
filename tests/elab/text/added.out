@@ -20,7 +20,7 @@ withvar: accepted; axioms: none; uses 8 imported constants, all checked in this 
 hyp: accepted; axioms: none; uses 15 imported constants, all checked in this run
   proved: False → 1 = 2
     hf is not declared in this header: Lean or a `variable` of the file added it
-Lean texts in the file, between lean[ and ]lean: 4; one can change what the words after it mean
+Can change what the words after it mean: lean[ (4); the first at 3:31
 accepted: 7 declarations; refused: 0
 imported constants: 59 reached and checked in this run; the other 65913 were not reached and not checked
 status 0

@@ -15,7 +15,7 @@ fermat: accepted; axioms: none; uses 13 imported constants, all checked in this 
   proved: 1 = 1
 last: accepted; axioms: none; uses 29 imported constants, all checked in this run
   proved: Nat.mul 2 3 = 6
-Lean texts in the file, between lean[ and ]lean: 4; one can change what the words after it mean
+Can change what the words after it mean: lean[ (4); the first at 2:0
 accepted: 7 declarations and 2 more the elaborator made for them; refused: 0
 imported constants: 812 reached and checked in this run; the other 65160 were not reached and not checked
 status 0

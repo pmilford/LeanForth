@@ -1,0 +1,5 @@
+comma.lf:7:20: error: this begins another attribute: write each one by itself, not in the [[ ]] of one
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

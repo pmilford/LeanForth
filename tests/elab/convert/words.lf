@@ -1,0 +1,121 @@
+/-! What stands in words: headers, terms, variables, notations. -/
+universe[ u v ]
+namespace Box
+open[ Nat List ]
+
+variable
+  u Type implicit: α
+  α α → explicit: f
+end variable
+
+/-- A doc. -/
+@[ simp ] protected theorem pos
+  Nat explicit: n
+  0 n < explicit: h
+  0 n n + <
+:= by
+  \ inside
+  by-omega
+end pos
+theorem two
+  Nat explicit:[ a b ]
+  a b + 2 * a 2 * b 2 * + =
+:= a b 2 Nat.add_mul
+end two \ behind
+def twice
+  α explicit: x
+  α
+:= f f x $ $
+end twice
+def inj
+  Type implicit: β
+  β β → explicit: g
+  Prop
+:= @Function.Injective β $ β $ g $
+end inj
+
+\ Variables that a word closes.
+theorem all
+  Nat explicit: x var: y x y < ∃ ∀
+:= var: x << x 1 + x Nat.lt_succ_self >> fun
+end all
+theorem below
+  Nat explicit: x
+  Nat List explicit: s
+  s ∈: y y x ≤ ∀
+  Nat explicit:[ a b ] Nat implicit: c
+    a b = True ∨
+  ∀ ∀ →
+:= var:[ _ _ _ _ ] ' .inr trivial $ fun
+end below
+theorem apart2
+  Nat Nat True → →
+:= var: _ var: _ trivial fun apart fun
+end apart2
+def Sub
+  Nat Prop → explicit: p
+:=
+  var: x p x $ {_//_}
+  Nat explicit: x x 1 = {_//_} ×
+end Sub
+def dep
+  Nat explicit: a Nat implicit: b a b + 1 + Fin → →
+:= var:[ a b ] << a by by-omega by-end >> fun
+end dep
+
+/- Signs and notations. -/
+section signs
+  lean[ notation "‖" x "‖" => Int.natAbs x ]lean
+  lean[ postfix:max "‡" => Nat.succ ]lean
+theorem norm
+  Int explicit: x
+  Nat explicit: y
+  x ‖_‖ 0 = explicit: h
+  x x -_ + ‖_‖ y ‡ +
+  y ‡ parens parens =
+  x ‖_‖ 0 = ∧
+:= << by by-simp[ ' Int.add_right_neg ] by-end h >>
+end norm
+def cond
+  Nat explicit: c
+  c 1 = Decidable instance: _
+  Nat
+:= c 1 = 1 c 1 + if_then_else_ 2 *
+end cond
+def cast
+  Nat 3 Fin → explicit: g
+  Nat explicit: x
+  Int
+:= g x $ ↑_ 3 -_ parens 1 -_ * +
+end cast
+end signs
+example
+  [ 1 2 ] Nat List : 1 [ 2 ] :: =
+:= rfl
+end example
+instance _
+  Nat Inhabited
+:= << 0 >>
+end instance
+theorem named
+  Nat explicit:[ x y ]
+  x y = explicit: h
+  x 0 + y 0 + =
+:= ' congrArg var: z z 0 + fun named: f $ h $
+end named
+
+\ By cases, a function of an open place, and an attribute with arguments.
+def cases
+  Nat Nat →
+  | 0 => 1
+  | n 1 + => n
+end cases
+theorem dots
+  Nat explicit:[ x y ]
+  x y = explicit: h
+  x 0 + y 0 + =
+:= · 0 + parens h congrArg
+end dots
+attribute[ local[[ simp ]] ] two end attribute
+end Box
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 5d2735c3f091c8e61830caf6e20d7e1317b1add74987185bd5b7778fa3412c1b

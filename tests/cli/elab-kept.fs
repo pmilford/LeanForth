@@ -1,0 +1,166 @@
+\ Unit tests of cli/kept-run.fs and cli/elab-kept.fs without the seeds: which options go with
+\ --kept, whose rows are read, where the file is, and the report's words over kept proofs.
+\ Whole runs are tests/elab/elab_kept.py's.
+include ../support/tester.fs
+include ../support/scratch.fs
+require ../../src/load/elab.fs
+decimal
+lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
+wordlist dup order+ set-current
+: holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
+: is-text ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: fresh ( -- )
+  al-free kr-free  el /el erase  cli-start  true el el-kept !  s" a/f.lean" el el-file 2! ;
+: refused-with ( xt -- n c-addr u )   \ the status (0: taken) and what is said
+  catch dup if status-of-throw then  el el-why @ dup if string-text else 0 then ;
+: says ( xt c-addr u -- n flag ) 2>r refused-with 2r> holds ;
+
+\ ---- The command line.
+T{ fresh ' ?kept-options refused-with keeps? one-file? final-run? -> 0 0 0 true true false }T
+: with-final ( -- ) fresh true el el-final-run ! ?kept-options ;
+: with-trust ( -- ) fresh true el el-trust ! ?kept-options ;
+: with-times ( -- ) fresh times-on ?kept-options ;
+: with-list ( -- ) fresh true el el-all ! ?kept-options ;
+T{ ' with-list refused-with one-file? -> 0 0 0 false }T
+: with-jobs ( -- ) fresh 2 al al-jobs ! ?kept-options ;
+T{ ' with-final s" --kept is not given with --final" says ' with-trust s" with --trust-imports" says
+   ' with-times s" with --times" says -> 4 true 4 true 4 true }T
+false tm tm-on !
+: with-apart ( -- ) fresh true el el-all ! true al al-separate ! ?kept-options ;
+T{ ' with-apart s" --kept is not given with --separate" says ' with-jobs s" the options of a list" says -> 4 true 4 true }T
+
+\ ---- Whose rows. Each file of LeanForth decides the number, the seeds told between do.
+: seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;
+create first sha-digest-bytes allot
+: own ( c-addr u -- )   \ the number with that text as the seed
+  fresh keeping-begun seed-told rested-end  true kr kr-known !  own-ready ;
+: own= ( -- flag ) kr kr-own sha-digest-bytes first over compare 0= ;
+T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own own=  s" another" own own=
+   -> true true false }T
+\ Both files of Gforth count, its program and its image: without either it is not known.
+[defined] replace-word [if]
+T{ own-made -> true }T
+: but-program ( program? -- flag ) 0= ;
+' but-program ' gforth+ replace-word
+T{ own-made -> false }T
+: but-image ( program? -- flag ) ;
+' but-image ' gforth+ replace-word
+T{ own-made -> false }T
+: both-read ( program? -- flag ) drop true ;
+' both-read ' gforth+ replace-word
+[then]
+\ A source file changed after the process began, and one that is gone.
+T{ process-second swap 0> -> true true }T
+T{ max-n true source-unsure?  false source-unsure? -> false true }T
+[defined] $[]# [if]   \ (Gforth 0.7.3, where no elab starts, does not tell the files loaded)
+T{ 0 true source-unsure? -> true }T
+[then]
+s" late.txt" scratch-file 2constant late
+: touched ( -- ) late w/o create-file throw close-file throw ;
+touched
+T{ process-second drop late changed-after? nip -> true }T
+[defined] $[]# [if]   \ (nor is a file's time known there: each counts as changed)
+T{ 1 40 lshift late changed-after? nip -> false }T
+[then]
+late delete-file throw
+T{ 1 40 lshift late changed-after? nip -> true }T
+\ So right after a change of the source nothing is kept, and only then.
+: ready ( -- flag ) fresh keeping-begun keeping-ready keeping? ;
+T{ ready  process-second source-unsure? xor -> true }T
+\ Off: nothing is read or written, and both words say why.
+T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-text
+   unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
+   -> false true true true }T
+
+\ The rows of a run that goes on are written once a minute; never when nothing is kept.
+: saved-ago ( seconds -- ) s" a seed" own  1000000 * steady-us swap - kr kr-saved ! ;
+T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off saving-due?
+   -> false true false }T
+\ A minute from the last writing, not from the first.
+T{ 70 saved-ago keeping-ended saving-due? -> false }T
+\ And the first of them a minute after the modules are read.
+: since-saved ( -- us ) steady-us kr kr-saved @ - ;
+T{ 70 saved-ago keeping-begun modules-begun  0 kr kr-saved !  modules-ended  since-saved save-every < -> true }T
+
+\ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
+T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
+T{ made-path dup 0<> swap dec -> true }T
+T{ path-found kept-path nip 0> keeping? -> true true }T
+T{ kr-free kept-path nip keeping? -> 0 false }T
+
+\ (A command that a list of files starts for one of them takes no --kept.)
+: with-mark ( -- ) fresh s" mark" el el-mark 2! ?kept-options ;
+T{ ' with-mark s" usage: elab" says -> 4 true }T
+
+\ ---- The next look (K6): a check that did not end well, in which the kernel asked for
+\ proofs, is made again with them whole; the third time with every proof.
+: asking ( n -- )   \ for the proofs at the places 0 to n-1
+  fresh one-listed  asked-none  0 ?do i kp kp-asked slab-push drop loop ;
+: ended ( status -- flag ) pk part-status !  0 item asked-for? ;
+: looked ( -- n rowless? ) 0 item look-again  0 item it-whole slab-count  0 item it-rowless @ ;
+T{ 2 asking 2 ended 3 ended 0 ended  0 asking 2 ended -> true true false false }T
+T{ 2 asking false el el-kept ! 2 ended -> false }T
+T{ 2 asking looked looked looked  0 item it-state @ it-declared =  2 ended -> 2 false 4 false 4 true true false }T
+\ That look takes nothing of a library's session, where they stand by their statements.
+T{ 2 asking 0 item from-nothing? looked 2drop 0 item from-nothing? -> false true }T
+\ When not all that it asked for is known, at once.
+T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
+
+\ A check with every proof uses no rows, and says why.
+: rowless ( flag -- )
+  fresh one-listed  kept-on  0 item it-rowless !  0 item ?rowless ;
+T{ false rowless kept-on?  true rowless kept-on? kept-why s" the statements alone did not do" is-text
+   -> true false true }T
+
+\ ---- The words of the report.
+: shown ( xt -- c-addr u ) >string-execute ;
+T{ 20814 20814 ' .days shown s" 2026-12-27 (UTC)" is-text -> true }T
+T{ 20814 20817 ' .days shown s" 2026-12-27 to 2026-12-30 (UTC)" is-text -> true }T
+T{ fresh 5 el el-imported ! 2 el el-proofs ! ' .how-checked shown
+   s" 3 checked in this run, 2 proofs kept from earlier checks" holds -> true }T
+T{ fresh 5 el el-imported ! ' .how-checked shown s" kept" holds -> false }T
+T{ s" its file is damaged" kept-off ' t-kept shown s\" kept proofs not used: its file is damaged\n" is-text -> true }T
+T{ kept-gone ' t-kept shown nip -> 0 }T
+\ The axioms of kept proofs, by name, each once.
+: said-axiom ( c-addr u -- ) type space ;
+: axioms-said ( -- ) -1 ['] said-axiom row-axioms-each ;
+: with-bits ( bits -- c-addr u )   \ slot -1 counts as walked
+  fresh el el-row-axioms !  -1 walk-key el el-walked 2!  ['] axioms-said shown ;
+T{ 5 with-bits s" propext Quot.sound " is-text  0 with-bits nip -> true 0 }T
+[defined] replace-word [if]
+: no-slots ( d xt -- ) 2drop ;   \ (slot -1 has none)
+' no-slots ' axioms-each replace-word
+: axioms' ( -- ) -1 ['] .axiom ['] .row-axiom .rests ;
+: also' ( -- ) -1 ['] .also ['] .also-row .rests ;
+: json' ( -- ) json-tools-made j-open -1 j-axioms j-close ;
+T{ 5 with-bits 2drop ' axioms' shown s" propext, Quot.sound" is-text  ' also' shown s" ; also on propext, Quot.sound" is-text
+   ' json' shown s\" \"axioms\":[\"propext\",\"Quot.sound\"]" holds -> true true true }T
+[then]
+\ Proofs that the kernel asked for, checked again; as text and as JSON.
+: asked-one' ( -- ) kept-gone  1 box s" t" dotted kp kp-whole nmap! ;
+: j-kept' ( -- ) json-tools-made j-open j-kept j-close ;
+T{ asked-one' ' t-not-kept shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
+   s" a reason" kept-off ' j-kept' shown s\" {\"keptNotUsed\":\"a reason\",\"proofsAskedFor\":1}\n" is-text
+   -> true true }T
+kept-gone
+\ After the report: kept, nothing to keep, or why not.
+T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an imported" holds -> true }T
+T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
+   s\" no checked proof is kept: its file could not be written\n" is-text -> true }T
+fresh kr-free
+[defined] replace-word [if]
+\ A copy whose rows cannot be made says that it has none; Ctrl-C there ends it.
+variable code
+: stops ( -- ) code @ throw ;
+: said-none ( slab -- ) drop kp kp-new slab-count abort" rows were made" ;
+' stops ' rows-checked replace-word   ' said-none ' rows-told replace-word
+T{ fresh  -1 code !  0 rows-said  -28 code !  0 ' rows-said catch nip -> -28 }T
+\ Of a library that broke no row is taken.
+variable broken   variable taken   taken off
+: broken-now ( -- flag ) broken @ ;
+' broken-now ' library-broken? replace-word
+: takes ( -- ) 1 taken +! ;
+' takes ' rows-kept-here replace-word
+T{ broken on library-rows taken @  broken off library-rows taken @ -> 0 1 }T
+[then]
+cr .( tests/cli/elab-kept.fs: all tests passed) cr bye

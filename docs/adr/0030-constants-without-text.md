@@ -48,7 +48,7 @@ The writer turns an unknown binder kind into `default` today; the direct way doe
 
 ## Evidence so far
 
-Trial: private clones below `.claude/work/speed/profile4/` of the main checkout (`x5.py` makes the change on 2bf979571 with the commit after it; `hook.py`, `hash.sh` the comparison). 2026-12-28, gforth-fast, one job, other work on the machine, so instructions were counted and no seconds.
+Trial: private clones below `.claude/work/speed/profile4/` of the main checkout (`x5.py` makes the change on 2bf979571 with 70c0e7b55, a small step left out since; `hook.py`, `hash.sh` the comparison). 2026-12-28, gforth-fast, one job, other work on the machine, so instructions were counted and no seconds.
 
 | Instructions | text (today) | direct | |
 |---|---:|---:|---:|

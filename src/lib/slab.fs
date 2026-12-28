@@ -70,7 +70,8 @@
 \   40 todo slab-push drop  todo ' small? slab-all? . .   \ 0 (ok) -1 (true)
 \   todo slab-free                              \ prints: Nat8 7 0 0 -1
 \
-\ Interface: /slab slab-init slab-free slab-live? slab-valid? slab-count slab-since
+\ Interface: /slab slab-init slab-open slab-free slab-live? slab-valid? slab-count
+\ slab-since
 \ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
 \ slab-room
 \ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
@@ -199,6 +200,8 @@ macro: slab-top ( slab -- addr ) dup slab-count swap slab-at ;macro
 : slab-init ( unit limit slab -- outcome )
   dup /slab erase >r 2dup slab-plan? 0= if r> drop 2drop outcome-invalid exit then
   r@ slab-most ! r@ slab-unit-size ! r> slab-reseal outcome-ok ;
+\ The same with no limit but the memory: as many units as a cell can count.
+: slab-open ( unit slab -- outcome ) over slab-limit-max swap slab-init ;
 lf-lib-private set-current
 : slab-release ( addr -- ) ?dup if free drop then ;
 lf-lib set-current

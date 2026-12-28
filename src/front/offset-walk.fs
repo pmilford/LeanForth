@@ -137,7 +137,7 @@ end-structure
 \ clearing a kept one (240 against 155 ns with one entry); the check of
 \ tests/front/ps-add-comm.lf on Init runs 5,905 walks, so about 0.5 ms
 \ of its 76 s.
-: ow-stack-make ( slab -- outcome ) 2 cells dup slab-limit-max rot slab-init ;
+: ow-stack-make ( slab -- outcome ) 2 cells swap slab-open ;
 : ow-stack-ready ( slab -- outcome )
   dup slab-live? if slab-clear outcome-ok else ow-stack-make then ;
 : ow-memo-make ( memo -- outcome ) dup memo-free 2 1 rot memo-init ;

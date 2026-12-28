@@ -89,7 +89,7 @@ macro: duo-named ( entry duo -- u ) duo-entries slab-base - 1+ ;macro
 \ Room for n entries in all.
 : duo-hold ( n duo -- outcome )
   duo-entries {: entries :}  entries slab-live? 0= if
-    /duo-entry dup slab-limit-max entries slab-init drop then  entries slab-reserve ;
+    /duo-entry entries slab-open drop then  entries slab-reserve ;
 lf-lib set-current
 : duo-count ( duo -- n ) duo-entries slab-count ;
 lf-lib-private set-current

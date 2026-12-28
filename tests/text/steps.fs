@@ -1,0 +1,171 @@
+\ Unit tests of src/text/steps.fs, without Lean: each word for a step, the lines and columns
+\ of the blocks in Lean's text, the names that steps bring, and every refusal.
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/text/rows.fs
+lf-text order+
+
+\ ---- The double: names and the values they take, signs and how they bind.
+: is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: takes-double ( c-addr u -- n )
+  2dup s" double" is= >r s" h1" is= r> or if 1 else takes-unknown then ;
+' takes-double is takes-of
+: sign-double ( c-addr u -- level left right true | false )
+  2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  s" =" is= if 50 51 51 true else false then ;
+' sign-double is sign-of
+
+\ A | in the texts below is a line end of Lean's text.
+create made 4000 allot   variable made#
+: kept ( c-addr u -- )
+  dup made# ! made swap move  made made# @ bounds ?do i c@ 10 = if [char] ~ i c! then loop ;
+: result ( c-addr u -- n )
+  0 command-read dup text-command = if command-text kept else
+  dup text-refused = if refusal drop kept then then ;
+create whole-text 4000 allot   variable whole#
+: whole+ ( c-addr u -- ) >r whole-text whole# @ + r@ move r> whole# +! ;
+\ The steps of a proof of 0 = 0, and Lean's text of them behind `by`.
+: proved-by ( c-addr u -- c-addr' u' )
+  0 whole# !  s" theorem t 0 0 = := by " whole+ whole+ s"  end t" whole+  whole-text whole# @ ;
+: steps ( c-addr u c-addr2 u2 -- flag )
+  2>r proved-by result text-command =
+  made made# @ s" theorem t : 0 = 0 := by" string-prefix? and
+  made made# @ 23 /string 2r> is= and  dup 0= if cr made made# @ type cr then ;
+: refused-with ( c-addr u c-addr2 u2 -- from flag )   \ the place counted from the first step
+  2>r proved-by result text-refused = refusal nip nip 22 - swap
+  made made# @ 2r@ nip min 2r> is= and  dup 0= if cr made made# @ type cr then ;
+
+\ ---- by-NAME.
+T{ s" by-simp" s" ~ simp" steps -> true }T
+T{ s" by-simp-all by-rfl" s" ~ simp_all~ rfl" steps -> true }T
+T{ s" by-simp-only" s" ~ simp only" steps -> true }T
+T{ s" by-exact? by-refine' by-simp?!" s" ~ exact?~ refine'~ simp?!" steps -> true }T
+T{ s" a by-exact a double by-refine" s" ~ exact a~ refine double a" steps -> true }T
+T{ s" a by-simpa-using a by-simpa-only-using"
+   s" ~ simpa using a~ simpa only using a" steps -> true }T
+T{ s" by-intro: x x by-exact" s" ~ intro x~ exact x" steps -> true }T
+T{ s" by-ext: _" s" ~ ext _" steps -> true }T
+
+\ ---- Lists.
+T{ s" by-rw[ ' a b <- ]" s" ~ rw [ a , ← b ]" steps -> true }T
+T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> true }T
+T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
+T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
+T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
+T{ s" h by-simpa-using[ ' a ]" s" ~ simpa [ a ] using h" steps -> true }T
+T{ s" by-rw[ ]" s" ~ rw [ ]" steps -> true }T
+T{ s" by-exists[ a b ]" s" ~ exists a , b" steps -> true }T
+T{ s" by-rw[ a a = ' a ] at[ |- ]" s" ~ rw [ a = a , a ] at |-" steps -> true }T
+
+\ ---- Patterns; a name in one is a name from there on: h1 takes no value then.
+T{ s" by-rintro[ x << a b >> _ - ]" s" ~ rintro x ⟨ a , b ⟩ _ -" steps -> true }T
+T{ s" by-rintro[ a | b c ]" s" ~ rintro ( a | b ) c" steps -> true }T
+T{ s" h by-rcases[ rfl | ⟨ x y | z ⟩ ]" s" ~ rcases h with rfl | ⟨ x , y | z ⟩" steps -> true }T
+T{ s" h by-obtain[ << h1 _ >> ] h1 by-exact" s" ~ obtain ⟨ h1 , _ ⟩ := h~ exact h1" steps -> true }T
+T{ s" h by-obtain[ << >> ]" s" ~ obtain ⟨ ⟩ := h" steps -> true }T
+T{ s" by-unfold[ f g ] at[ h ]" s" ~ unfold f g at h" steps -> true }T
+
+\ ---- Blocks.
+T{ s" { by-simp } { by-simp by-rfl }" s" ~ ·~  simp~ ·~  simp~  rfl" steps -> true }T
+T{ s" by-try by-simp by-end by-rfl" s" ~ try~  simp~ rfl" steps -> true }T
+T{ s" 2 by-iterate by-simp by-end" s" ~ iterate 2~  simp" steps -> true }T
+T{ s" by-split <;> by-simp <;> h by-exact" s" ~ split <;> simp <;> exact h" steps -> true }T
+T{ s" by-split <;> by-group by-simp by-rfl by-end by-rfl"
+   s" ~ split <;> (~  simp~  rfl )~ rfl" steps -> true }T
+T{ s" by-case: a h1 => h1 by-exact by-end" s" ~ case a h1 =>~  exact h1" steps -> true }T
+T{ s" by-next h1 _ => h1 by-exact by-end" s" ~ next h1 _ =>~  exact h1" steps -> true }T
+T{ s" by by-simp by-end by-exact" s" ~ exact by~  simp" steps -> true }T
+T{ s" by by-simp by-end double by-exact by-rfl"
+   s" ~ exact double ( by~  simp )~ rfl" steps -> true }T
+\ (Behind the block that brought it, h1 is the library's again.)
+T{ s" { by-intro: h1 h1 by-exact } a h1 by-exact"
+   s" ~ ·~  intro h1~  exact h1~ exact h1 a" steps -> true }T
+
+\ ---- Alternatives.
+T{ s" n by-induction-with | zero => by-rfl | succ h1 _ => by-simp h1 by-exact by-end by-rfl"
+   s" ~ induction n with~  | zero =>~   rfl~  | succ h1 _ =>~   simp~   exact h1~ rfl"
+   steps -> true }T
+T{ s" n by-induction-with using: r generalizing[ a b ] | @z => by-rfl by-end"
+   s" ~ induction n using r generalizing a b with~  | @z =>~   rfl" steps -> true }T
+T{ s" h by-cases-with | inl h | inr h => by-rfl by-end"
+   s" ~ cases h with~  | inl h | inr h =>~   rfl" steps -> true }T
+T{ s" n by-induction using: r" s" ~ induction n using r" steps -> true }T
+
+\ ---- have and such, chains.
+T{ s" a a = h by-have: h1 h1 by-exact" s" ~ have h1 : a = a := h~ exact h1" steps -> true }T
+T{ s" a a = h by-have: _ h by-have h by-have:= k a by-let:= _"
+   s" ~ have : a = a := h~ have := h~ have k := h~ let := a" steps -> true }T
+T{ s" a h by-haveI: _ a h by-let: x a h by-letI: y a h by-replace: h h by-replace:= h"
+   s" ~ haveI : a := h~ let x : a := h~ letI y : a := h~ replace h : a := h~ replace h := h" steps -> true }T
+T{ s" a a = by-cases: h1 h1 by-exact" s" ~ by_cases h1 : a = a~ exact h1" steps -> true }T
+T{ s" by-fact h1 a explicit: x x x = := by by-rfl end h1 h1 by-exact"
+   s" ~ have h1 ( x : a ) : x = x := by~  rfl~ exact h1" steps -> true }T
+T{ s" by-fact _ := h end _ by-rfl" s" ~ have := h~ rfl" steps -> true }T
+T{ s" by-calc[ a b = h _ c = ' k ]" s" ~ calc~  a = b := h~  _ = c := k" steps -> true }T
+T{ s" calc[ a b = h ] by-exact" s" ~ exact calc~  a = b := h" steps -> true }T
+T{ s" << ?: left ?_ >> by-refine" s" ~ refine ⟨ ?left , ?_ ⟩" steps -> true }T
+
+\ ---- Lean's own steps: one line, and a block that stands where its lines stand.
+T{ s" by-lean[ skip ]lean by-rfl" s" ~ skip~  ~ rfl" steps -> true }T
+: two-lines ( -- c-addr u ) s\" by-rfl\n   by-lean[\n     conv =>\n       skip\n   ]lean by-rfl" ;
+T{ two-lines s" ~     rfl~     conv =>~       skip~      ~     rfl" steps -> true }T
+
+\ ---- Refusals: the text, and the place in the steps.
+T{ s" by-" s" no name of a step stands behind by-" refused-with -> 0 true }T
+T{ s" by--only" s" no name of a step stands behind by-" refused-with -> 0 true }T
+T{ s" by-a)b" s" no name of a step stands behind by-" refused-with -> 0 true }T
+T{ s" a b by-exact" s" this value is left over: a step takes one value" refused-with -> 0 true }T
+T{ s" by-simpa-using" s" a value is missing: 'by-simpa-using' takes 1" refused-with -> 0 true }T
+T{ s" by-ext-using: x" s" no value is behind this word" refused-with -> 0 true }T
+T{ s" a by-intro: x" s" this value is left over: no word" refused-with -> 0 true }T
+T{ s" a by-simp[ b ]" s" this value is left over" refused-with -> 0 true }T
+T{ s" by-simpa-using[ b ]" s" one value stands before a step with using" refused-with -> 18 true }T
+T{ s" a at[ h ]" s" this value is left over" refused-with -> 0 true }T
+T{ s" at[ h ]" s" no step stands before this word" refused-with -> 0 true }T
+T{ s" by-simp at[ + ]" s" a name must stand here" refused-with -> 12 true }T
+T{ s" <;> by-simp" s" no step stands before <;>" refused-with -> 0 true }T
+T{ s" by-simp <;>" s" no step stands behind <;>" refused-with -> 12 true }T
+T{ s" by-simp <;> <;>" s" no step stands before <;>" refused-with -> 12 true }T
+T{ s" by-simp }" s" what is open here is not closed by this word" refused-with -> 8 true }T
+T{ s" { by-simp by-end" s" what is open here is not closed by this word" refused-with -> 10 true }T
+T{ s" a" s" this value is left over: no word" refused-with -> 0 true }T
+T{ s" by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" h by-rcases[ a b ]" s" one pattern stands here, up to ']'" refused-with -> 15 true }T
+T{ s" h by-rcases[ a | ]" s" a name must stand here" refused-with -> 17 true }T
+T{ s" h by-rcases[ << a ]" s" a name must stand here" refused-with -> 18 true }T
+T{ s" | a =>" s" no alternatives are open here" refused-with -> 0 true }T
+T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
+T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
+T{ s" by-calc[ a a = ]" s" a chain has a relation and its proof" refused-with -> 15 true }T
+T{ s" by-calc[ ]" s" a chain has a relation and its proof" refused-with -> 9 true }T
+T{ s" by-fact h1 a end h1" s" ':=' and a value are missing before 'end'" refused-with -> 13 true }T
+T{ s" by-fact h1 a a := a end h1" s" this value is left over: one statement" refused-with -> 11 true }T
+T{ s" by-fact h1 := a a end h1" s" this value is left over: one value" refused-with -> 14 true }T
+T{ s" by-fact h1 := end h1" s" a value is missing" refused-with -> 14 true }T
+T{ s" by-fact h1 := a end h2" s" this must be 'h1', the name of the fact" refused-with -> 20 true }T
+T{ s" a by-have: x" s" a value is missing" refused-with -> 2 true }T
+T{ s" a b a by-have: x" s" this value is left over: a type and a value" refused-with -> 0 true }T
+T{ s" + by-simp" s" '+' is no word" refused-with -> 0 true }T
+T{ s" +contextual" s" '+contextual' is no word" refused-with -> 0 true }T
+\ Outside a proof.
+: alone ( c-addr u c-addr2 u2 -- flag )
+  2>r result text-refused = made made# @ 2r@ nip min 2r> is= and ;
+T{ s" by-simp" s" a command begins with a word" alone -> true }T
+T{ s" theorem t by-simp" s" a step stands in a block" alone -> true }T
+T{ s" theorem t by-end" s" no block is open here" alone -> true }T
+T{ s" theorem t {" s" a step stands in a block" alone -> true }T
+T{ s" theorem t ]" result -> text-refused }T
+\ After a refusal inside a fact reading goes on behind the end of the theorem.
+: after-refusal ( -- c-addr u ) s" theorem t := by by-fact h a a := a end h by-rfl end t def u := a end u" ;
+T{ after-refusal 0 command-read  after-refusal read-to command-read  command-text s" def u := a" is=
+   -> text-refused text-command true }T
+
+\ ---- A text cut at every place never ends otherwise than with one of the three answers.
+: cut-anywhere ( c-addr u -- flag )
+  true -rot 0 ?do dup i 0 command-read text-ended text-refused 1+ within rot and swap loop drop ;
+T{ s" theorem t 0 0 = := by h by-rcases[ << a b >> | c ] n by-induction-with | z => { by-simp[ +x ' a ] } by-end end t"
+   cut-anywhere -> true }T
+T{ depth base @ -> 0 decimal 10 }T
+pieces-free
+order-
+.( tests/text/steps.fs: all tests passed) cr bye

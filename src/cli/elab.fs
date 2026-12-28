@@ -1,6 +1,7 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
-\ [--final [--rested-on LIST]] FILE.lean:
+\ [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]
+\ [--kept | --final [--rested-on LIST]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -51,7 +52,9 @@
 \ not proved; --times adds where the time went, after all else, and --compare whether the
 \ file's constants are those of the module file that Lean made of it (bridge/compare.fs),
 \ before the summary: 7 when they are not and nothing else gives a status. Neither has a
-\ part in a verdict. --json
+\ part in a verdict. -o writes the module file as Lean does (cli/elab-output.fs), once all
+\ verdicts are known and only for a status of 0 or 7; --package names the package that
+\ Lake would. --json
 \ prints Lean's messages as `lean --json` does and the report as one JSON object a line
 \ (schemas/elab-report-0.1.schema.json).
 \ --all LIST, many files in one run, is cli/elab-all.fs's, by the deferred all-option and
@@ -62,6 +65,8 @@
 \ --final, the final run of one file, is cli/final-run.fs's, by the deferred elab-final:
 \ it too checks the file by those two halves.
 \
+\ --kept, proofs of the imports kept between runs, is cli/elab-kept.fs's, by elab-kept.
+\
 \ Entry: elab-run ( -- n ) the command line run; the exit status plus 100.
 \ State: one context record, el; the tally's (cli/tally.fs), the refusals of add-decl.fs.
 
@@ -70,6 +75,7 @@ require ../lib/slab.fs
 require ../lib/marks.fs
 require ../lib/bytes.fs    \ minus?: an option
 require ../lib/bytes-used.fs
+require ../lib/dates.fs
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs
@@ -84,12 +90,14 @@ require ../bridge/ask.fs
 require ../bridge/recheck.fs
 require ../bridge/settled.fs
 require ../bridge/units.fs
+require ../bridge/kept.fs
 require ../bridge/units-check.fs
 require ../bridge/units-compare.fs
 require ../bridge/believed.fs
 require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
+require ./elab-output.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -135,6 +143,9 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
+  field: el-convert         \ true: the command is `convert`, which needs -o
+  field: el-over            \ --write-over: -o writes over any file
+  2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
@@ -143,6 +154,7 @@ begin-structure /el
   field: el-plain           \ true: between the marks the report is text (--final)
   field: el-final-run       \ true: --final (cli/final-run.fs)
   2 cells +field el-rested  \ --rested-on's file, or nothing
+  field: el-kept            \ true: --kept (cli/elab-kept.fs)
   field: el-short           \ the report in a few words, another process's, a String, or 0
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
@@ -172,14 +184,21 @@ begin-structure /el
   2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
   field: el-imported        \ how many of them are the imports'
   /slab +field el-axioms    \ those of them that are axioms, in slot order
+  field: el-over-kept       \ true: the module file told of rests on kept proofs
+  field: el-proofs          \ those whose proof was checked earlier (kept.fs)
+  field: el-row-axioms      \ and the axioms that these use, axiom-allowlist.fs's bits
 end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
+: of-a-list? ( -- flag ) el el-all @ packed? or ;
 \ The report as JSON. (Lean's messages only by --json.)
 : json? ( -- flag ) el el-json @ packed? el el-plain @ 0= and or ;
 : final-run? ( -- flag ) el el-final-run @ ;
 \ (--final with one file, and not a list.)
 : final-one? ( -- flag ) final-run? el el-all @ 0= and ;
+\ --kept, and one file whose own report is printed as its check made it.
+: keeps? ( -- flag ) el el-kept @ ;
+: one-file? ( -- flag ) el el-all @ 0= final-run? keeps? or and ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
 \ What the report says of --trust-imports, before anything else.
 : .trusted ( -- )
@@ -216,11 +235,13 @@ end-structure
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
-: usage ( -- )
-  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
+: usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [--final [--rested-on LIST]] FILE.lean" msg+
-  string-text exit-malformed fail ;
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
+: usage-text ( -- s )
+  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
+  s"  [-o FILE.lf [--write-over]] [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
+: usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define-arg ( c-addr u -- )
@@ -230,20 +251,32 @@ end-structure
 : option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )
   {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
+: kept-option ( c-addr u -- true | c-addr u false )
+  s" --kept" option-is if true el el-kept ! true else false then ;
+: run-flag ( c-addr u -- true | c-addr u false )
+  kept-option if true exit then
+  s" --trust-imports" option-is if true el el-trust ! true exit then
+  s" --write-over" option-is if true el el-over ! true exit then
+  s" --times" option-is if times-on true else false then ;
 : flag-option ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
-  s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
-  s" --trust-imports" option-is if true el el-trust ! true exit then
-  s" --times" option-is if times-on true else false then ;
+  s" --strict-axioms" option-is if true cli-strict-axioms! true else run-flag then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
-: file-option ( c-addr u -- true | c-addr u false )
+\ -o: a LeanForth text (cli/text-out.fs) for `convert` and by the ending .lf, else the
+\ module file (cli/elab-output.fs).
+: out-option ( c-addr u -- )
+  2dup s" .lf" text-ends? el el-convert @ or if el el-out 2! else output! then ;
+: path-option ( c-addr u -- true | c-addr u false )
   s" --compare" option-is if value-arg el el-olean 2! true exit then
-  s" --rested-on" option-is if value-arg el el-rested 2! true else false then ;
+  s" --rested-on" option-is if value-arg el el-rested 2! true exit then
+  s" -o" option-is if value-arg out-option true else false then ;
+: value-option ( c-addr u -- true | c-addr u false )
+  path-option if true exit then
+  s" --packed" option-is if value-arg el el-mark 2! true exit then
+  s" --package" option-is if value-arg package! true else false then ;
 : one-option ( c-addr u -- )
-  2dup s" -D" string-prefix? if define-arg exit then
-  flag-option ?exit  all-option ?exit  file-option ?exit
-  s" --packed" option-is if value-arg el el-mark 2! exit then
-  s" --seeds" compare if usage then value-arg el el-seeds 2! ;
+  2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
+  value-option ?exit  s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
 \ "All constants are Lean's" beside unchecked imports would read as a full check.
@@ -251,15 +284,51 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-trust @ and 0= if exit then
   s" --compare is not given with --trust-imports: its result would read as a full check"
   exit-malformed fail ;
+\ FILE.lf, or with --all the folder below which the texts of a list go.
+: text-file ( -- c-addr u ) el el-out 2@ ;
+: to-lf? ( -- flag ) el el-out @ 0<> ;   \ the name's length
+: ?malformed ( flag c-addr u -- ) {: a u :} if a u exit-malformed fail then ;
+: ?to-lf-kept ( -- )
+  to-lf? keeps? and el el-all @ 0= and
+  s" -o FILE.lf is not given with --kept, but with a list: --all" ?malformed ;
+: ?to-lf ( -- )
+  to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed  ?to-lf-kept
+  el el-convert @ to-lf? 0= and
+  s" convert needs -o FILE.lf, or -o FOLDER with --all" ?malformed ;
+: ?no-part ( c-addr u why-addr why-u -- )
+  {: a u why n :}  a u over-part 0<> why n ?malformed ;
+\ What believes its imports is no check: it writes no module file. (A file of a list is
+\ asked about there: elab-all.fs's ?outputs.)
+: ?-o ( -- )
+  el el-trust @
+  s" -o is not given with --trust-imports: the file would not be fully checked" ?malformed
+  packed? ?exit  el el-olean 2@ s" -o: --compare reads this file" ?no-part
+  el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
-  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted
-  el el-rested 2@ nip 0<> final-one? 0= and if usage then ;
+  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then
+  output? if ?-o then ;
+defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
   compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
   s" --compare: there is no file " msg-new el el-olean 2@ msg+ string-text
   exit-malformed fail ;
+
+: ?output ( -- )
+  output? 0= if exit then  output-refused nip 0= if exit then
+  s" -o: cannot write " msg-new output-file msg+ s" : " msg+ output-refused msg+
+  string-text exit-malformed fail ;
+
+\ The number that a text's second word is, and what follows it: a process that another one
+\ started has that one's run number in its mark (elab-all.fs's item-mark), any other its
+\ own process's.
+: number-after ( c-addr u -- c-addr' u' n flag )   \ "N REST"
+  {: a u :}  a u bl after-char  a u bl before-char field-number dup 0= if 0 swap then ;
+: marked-run ( -- n ) el el-mark 2@ bl after-char number-after and nip nip ;
+: output-numbered ( -- ) packed? if marked-run else [rt] io-process-get-pid then
+  output-run! ;
 
 \ ---- The seeds.
 texts-begin texts+ /init.seed /std.seed /lean.seed
@@ -270,6 +339,11 @@ texts-end constant seed-files
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
   elab-loader dup el el-loader !
   3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
+
+\ With -o: whether the process that started this one gives the verdict, and so puts the
+\ module file into place or not (--packed, and the first half of a check in two).
+: output-elsewhere? ( -- flag ) output? packed? el el-handed @ 0<> or and ;
+: output-here? ( -- flag ) output? output-elsewhere? 0= and ;
 
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
@@ -321,10 +395,17 @@ texts-end constant seed-files
   0 box io-mk-world path-from-env exit-malformed io-value
   s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
 1025 constant trust-level   \ lean's: believer + 1
-\ runFrontend: no .olean or .ilean written, no plug-ins, statistics, set-up or snapshots.
+\ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
+: module-setup ( -- opt )
+  package? 0= if 0 box exit then
+  main-module s" Lean.instInhabitedModuleSetup.default" elab-constant setup-option ;
 : front-end ( s -- r )
-  options file-name main-module trust-level 0 box 0 box el el-json @ 1 and
-  mk-empty-array mk-empty-array 0 0 box 0 box 0 box 0 box io-mk-world run-frontend ;
+  options file-name main-module trust-level output-option 0 box el el-json @ 1 and
+  mk-empty-array mk-empty-array 0 module-setup 0 box 0 box 0 box io-mk-world
+  run-frontend ;
+\ An error that Lean's front end itself ends with is a fault here, but one of its writer
+\ (a function in an extension's state): `lean` ends with 1 then.
+: front-end-code ( -- code ) saves-held-failed? if exit-rejected else exit-fault then ;
 \ (option-held would not do: nothing else holds the environment.)
 : final! ( opt -- )
   dup scalar? if drop exit then
@@ -363,18 +444,26 @@ texts-end constant seed-files
   dup exported-pass  0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear kernel-bare-clear ;
+  output? if el el-module @ output-begin then  io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
 \ too. (Of a LeanForth text: cli/statement.fs.)
 defer statements-made ( -- )  ' noop is statements-made
 \ In a process that reports what another one declared: the statements that this one made
 \ and gave to texts-told are handed-texts now (bridge/units.fs).
 defer statements-handed ( -- )  ' noop is statements-handed
-: elaborated ( -- )
+\ -o: the LeanForth text made of the file is written (cli/text-out.fs).
+defer writing-begun ( -- )  ' noop is writing-begun
+defer text-out ( -- )  ' noop is text-out
+: ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
+: (elaborated) ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
-  run-begun  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
-  ?none-waits ;
+  run-begun  front-end front-end-code io-value  true el el-told !
+  finalize-task-manager final!  ?final-told  text-out
+  ?none-waits  output-elsewhere? if output-left then ;
+\ In a run over many files the process says after it what became of the text, for the
+\ process that made it.
+defer text-line ( -- )  ' noop is text-line
+: elaborated ( -- ) writing-begun  ['] (elaborated) catch text-line throw ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -429,15 +518,27 @@ defer statements-handed ( -- )  ' noop is statements-handed
   dup el el-marks mark-on  el el-todo slab-push ?room ;
 : reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;
 : none-reached ( -- )
-  0 0 el el-walked 2!  0 el el-imported !  lf-input-count el el-marks marks-start ?listed
+  0 0 el el-walked 2!  0 el el-imported !  0 el el-proofs !  0 el el-row-axioms !
+  lf-input-count el el-marks marks-start ?listed
   0 el el-todo cells-zeroed  0 el el-axioms cells-zeroed ;
+\ The row of an import's theorem that the kernel has by its statement. With none nobody
+\ knows its axioms, so nothing of the file counts.
+: row-known ( d -- row )
+  slot-row dup 0= if
+    s" internal fault: a proof was believed that no earlier check is known of" msg-new
+    why! exit-fault elab-stop then ;
+\ (Such a theorem is no axiom of the file's.)
+: proof-reached ( d -- )
+  1 el el-proofs +!  row-known row-axioms el el-row-axioms lf-or! ;
 \ (No accepted slot rests on a relaxed one: the kernel's look-up sees to that. One found
 \ here all the same is a fault, and nothing of the file counts.)
+: as-axiom-told ( d -- )   \ if it is one
+  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
 : reached-told ( d -- )
   dup reached? 0= if drop exit then
   dup lf-env-relaxed if axioms-unread throw then
   dup ks-library? if 1 el el-imported +! then
-  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
+  dup ks-stated? if proof-reached else as-axiom-told then ;
 : slots-reached ( d -- )
   none-reached reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat ;
@@ -451,6 +552,7 @@ defer statements-handed ( -- )  ' noop is statements-handed
   dup walk-key el el-walked 2@ d= if drop exit then
   dup slots-walk  walk-key el el-walked 2! ;
 : imported# ( d -- n ) slots-walked el el-imported @ ;
+: proofs# ( d -- n ) slots-walked el el-proofs @ ;
 
 \ How many of the slots that were reached last are believed.
 : believed-reached# ( -- n )
@@ -466,12 +568,22 @@ defer statements-handed ( -- )  ' noop is statements-handed
 : axioms-each ( d xt -- ) axioms-under ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
 \ must be those of the same bits: a list that says otherwise is a fault, no verdict. With
-\ --trust-imports an axiom that hides an import's proof is not counted (believed.fs).
+\ --trust-imports an axiom that hides an import's proof is not counted (believed.fs), and
+\ no theorem given by its statement (kept.fs): those bits then have it as an axiom, so the
+\ walk decides.
 : unlisted? ( d -- flag ) dup lf-env-unlisted? swap believed? 0= and ;
 : unlisted+ ( d -- ) unlisted? if 1 el el-unlisted +! then ;
 : seen-proved? ( d -- flag )
   0 el el-unlisted ! ['] unlisted+ axioms-each el el-unlisted @ 0= ;
+\ The axioms that the proofs of an earlier run use and no slot of d's shows, by name.
+: row-bits ( d -- bits )
+  slots-walked  0 [: ( bits a-addr -- bits' ) @ decl-axioms or ;] el el-axioms slab-each
+  invert el el-row-axioms @ and ;
+: row-axioms-each ( d xt -- )   \ xt ( c-addr u -- )
+  {: xt :}  row-bits  8 1 do
+    dup i and ?dup if lf-axiom-name xt execute then  i +loop drop ;
 : proved? ( d -- flag )
+  dup proofs# if seen-proved? exit then
   dup ['] axioms-under decl-axioms-agree ?listed
   trusting? if seen-proved? else decl-axioms lf-env-unproved 0= then ;
 
@@ -500,7 +612,8 @@ defer user-named? ( name -- flag )
 : j-axiom ( d -- ) dup believed? if drop else slot-name jw jw-string then ;
 : j-axioms ( d -- )
   trusting? if s" axiomsSeen" else s" axioms" then jw jw-key
-  jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
+  jw jw-open-array  dup ['] j-axiom axioms-each
+  [: jw jw-string ;] row-axioms-each  jw jw-close-array ;
 \ What the declaration says, after its verdict (cli/statement.fs): a line, or fields.
 defer .statement ( d -- )  ' drop is .statement
 defer j-statement ( d -- )  ' drop is j-statement
@@ -515,11 +628,14 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 \ writes a `sorry` for each error, and those errors were not printed.
 : slot-verdict ( d -- c-addr u )
   proved? cut-short? 0= or if accepted-text else s" not proved" then ;
+: j-imported ( n -- )
+  s" importedConstants" j-n
+  trusting? if believed-reached# s" importedBelieved" j-n then
+  el el-proofs @ ?dup if s" importedKept" j-n then ;
 : j-accepted ( d -- )
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
   s" proved" jw jw-key dup proved? trusting? 0= and jw jw-bool
-  dup j-statement  dup j-axioms imported# s" importedConstants" j-n
-  trusting? if believed-reached# s" importedBelieved" j-n then j-close ;
+  dup j-statement  dup j-axioms imported# j-imported j-close ;
 : j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
@@ -528,19 +644,26 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 : .before ( c-addr u -- ) el el-listed @ if 2drop s" , " then type  1 el el-listed +! ;
 : .named ( d c-addr u -- ) .before slot-name .text ;
 : .axiom ( d -- ) dup believed? if drop else s" " .named then ;
+: .row-axiom ( c-addr u -- ) s" " .before .text ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
 \ The axioms of the allowlist that a NOT PROVED declaration rests on as well.
 : .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;
-: .axioms ( d xt -- )
-  0 el el-listed ! axioms-each el el-listed @ 0= if ." none" then ;
+: .also-row ( c-addr u -- ) s" ; also on " .before .text ;
+: .none ( -- ) el el-listed @ 0= if ." none" then ;
+: .rests ( d xt row-xt -- )   \ the axioms of the slots, then of the rows
+  {: d xt row-xt :}  0 el el-listed !  d xt axioms-each  d row-xt row-axioms-each ;
 : .not-proved ( d -- d )
   ." : " cut-short? 0= if accepted-text type ." ; " then
-  ." NOT PROVED: depends on " dup ['] .unlisted .axioms
-  0 el el-listed !  dup ['] .also axioms-each ;
+  ." NOT PROVED: depends on " dup ['] .unlisted ['] 2drop .rests .none
+  dup ['] .also ['] .also-row .rests ;
 : .proved ( d -- d )
   ." : " accepted-text type ." ; axioms" trusting? if ."  seen" then ." : "
-  dup ['] .axiom .axioms ;
+  dup ['] .axiom ['] .row-axiom .rests  .none ;
+: .some-kept ( -- )
+  el el-imported @ el el-proofs @ tuck - .decimal ."  checked in this run, "
+  .decimal ."  proofs kept from earlier checks" ;
 : .how-checked ( -- )   \ those that imported# has just reached
+  el el-proofs @ if .some-kept exit then
   trusting? if believed-reached# .decimal ."  of them believed, not checked"
   else ." all checked in this run" then ;
 : t-accepted ( d -- )
@@ -770,12 +893,13 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
-texts+ equal otherBinders otherProof different onlyHere onlyInLean
+texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered
 texts-end constant cmp-keys
 texts-begin
 s" equal" text, s" equal but for binders or hints" text,
 s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
+s" equal but for numbers in names that Lean makes up" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
 : j-how ( how loose? -- )
@@ -784,11 +908,16 @@ texts-end constant cmp-texts
   ['] j-name array-each  jw jw-close-array jw jw-close-object ;
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
+\ A LeanForth text is another text than the Lean file: other parentheses, for one, and
+\ Lean counts those in the names it makes up. For a Lean file such a difference is a
+\ fault.
+: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
+: leans? ( -- flag ) lf-file? if compared-alike? else compared-same? then ;
 \ (A final run's report goes into a list that is the same on every machine: no path.)
 : compared-file ( -- c-addr u ) el el-olean 2@ final-run? if file-part then ;
 : j-comparison ( -- ) j-open compared-file s" comparedWith" j-text ;
 : j-compared ( -- )
-  j-comparison  s" same" jw jw-key compared-same? jw jw-bool
+  j-comparison  s" same" jw jw-key leans? jw jw-bool
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
@@ -799,12 +928,16 @@ texts-end constant cmp-texts
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
+\ (The renumbered are named only where there are some.)
+: how-shown? ( how loose? -- flag )
+  over cmp-renumbered = if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}
-  #cmp 0 do i if ." ; " then i loose? .how loop cr ;
+  #cmp 0 do i loose? how-shown? if i if ." ; " then i loose? .how then loop cr ;
 : loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
 : t-compared ( -- )
-  .comparison ." : the file's constants are " compared-same? 0= if ." not " then
-  ." all Lean's" cr  ."   " false .hows
+  .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
+  leans? compared-same? 0= and if ." , but for numbers in names that Lean makes up" then
+  cr  ."   " false .hows
   loose# if ."   unsafe and partial, apart: " true .hows then ;
 : t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
 : uncompared ( c-addr u -- ) ['] j-uncompared ['] t-uncompared reported ;
@@ -818,11 +951,49 @@ texts-end constant cmp-texts
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then
-  compared-same? 0= if exit-not-leans cli-code! then
+  leans? 0= if exit-not-leans cli-code! then
   ['] j-compared ['] t-compared reported ;
 : ?compared ( -- ) compare? if compared-all then ;
 : ?no-comparison ( -- )
   compare? if s" Lean reported errors" uncompared then ;
+\ ---- -o: the module file, when nothing any more can give the file another status.
+: j-output ( flag -- )   \ flag: written
+  j-open output-file s" moduleFile" j-text  s" written" jw jw-key jw jw-bool ;
+: j-part ( n c-addr u -- )
+  jw jw-open-object  s" file" j-text  s" bytes" j-n  jw jw-close-object ;
+\ Old parts that were put aside: their new names.
+: j-olds ( -- )
+  output-olds @ 0= if exit then  s" putAside" jw jw-key jw jw-open-array
+  output-olds [: string-text jw jw-string ;] held-each  jw jw-close-array ;
+: t-olds ( -- )
+  output-olds [: ."   an old part was put aside as " string-text .text cr ;] held-each ;
+: j-written ( -- )
+  true j-output  el el-over-kept @ if s" overKept" jw jw-key true jw jw-bool then
+  s" parts" jw jw-key jw jw-open-array
+  ['] j-part output-each  jw jw-close-array  j-olds j-close ;
+\ (As `lean` leaves it, an older file of that name stays: said, as it can be taken for
+\ new.)
+: j-unwritten ( c-addr u -- )
+  false j-output  s" reason" j-text  s" olderThere" jw jw-key output-there? jw jw-bool
+  j-olds j-close ;
+: t-part ( n c-addr u -- ) ."   " .text ." : " .decimal ."  bytes" cr ;
+: t-written ( -- )
+  ." module file written: " output-file .text cr  ['] t-part output-each  t-olds ;
+: t-unwritten ( c-addr u -- )
+  ." module file not written: " output-file .text ." : " .text
+  output-there? if ."  (an older one is still there)" then cr  t-olds ;
+: not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
+: ?no-output ( c-addr u -- ) output-here? if not-written exit then  2drop ;
+\ The statuses that a finished check may end with and still write: all accepted, also when
+\ --compare found other constants than Lean's (what differs is then to be looked at).
+: writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;
+: output-now ( -- )
+  output-placed ?dup if cli-code! string-text not-written exit then
+  ['] j-written ['] t-written reported ;
+: ?written ( -- )
+  output-here? 0= if exit then
+  writes? if output-now else s" not everything was accepted" not-written then ;
+
 \ ---- The summary and the status.
 : reached# ( -- n ) ['] any-slot library# ;
 : believed# ( -- n ) ['] believed? library# ;
@@ -836,10 +1007,22 @@ texts-end constant cmp-texts
 : counts ( -- checked all ) reached# constants map-size ;
 \ (A constant checked that the file cannot see is none of those it could reach.)
 : unreached ( -- n ) counts swap - recheck-hidden# + ;
+\ Those whose statement was checked in this run and the proof in an earlier one, and the
+\ first and the last day of that.
+: kept# ( -- n ) ['] ks-stated? library# ;
+: day-of ( first last d -- first' last' )
+  dup ks-stated? 0= if drop exit then
+  row-known row-day {: first last day :}  first day min  last day max ;
+: kept-days ( -- first last ) max-n 0 ['] day-of ks-slots-each ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
+: j-kept ( -- )
+  kept-why dup if s" keptNotUsed" j-text else 2drop then
+  kept-whole# ?dup if s" proofsAskedFor" j-n then
+  kept# ?dup 0= if exit then  s" importedKept" j-n
+  kept-days swap day>text s" keptFrom" j-text  day>text s" keptTo" j-text ;
 : j-counts ( -- )   \ (how many there are is not handed over)
-  el el-handed @ if reached# j-reached# .before# exit then
+  el el-handed @ if reached# kept# - j-reached# j-kept .before# exit then
   unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
@@ -883,9 +1066,25 @@ texts-end constant cmp-texts
   ." , " .decimal ."  believed, not checked" cr ;
 : t-reached ( n -- )
   ." imported constants: " .decimal ."  reached and checked in this run" ;
+: .days ( first last -- )
+  over day>text type  2dup = if 2drop else ."  to " day>text type drop then
+  ."  (UTC)" ;
+: t-some-kept ( -- )
+  ." imported constants: " reached# dup .decimal ."  reached; " kept# tuck - .decimal
+  ."  checked in this run; of " .decimal ."  theorems the statement was checked now and "
+  ." the proof in earlier checks, " kept-days .days t-relaxed# cr ;
+: t-not-kept ( -- )
+  kept-why dup if ." kept proofs not used: " type cr else 2drop then
+  kept-whole# ?dup if
+    ." kept proofs that the kernel asked for, checked again: " .decimal cr then ;
+: t-kept ( -- )   \ after the counts
+  t-not-kept  kept# ?dup if ." development run: " .decimal
+    ."  kept proofs were believed. For the final check: elab --final FILE" cr then ;
+: t-handed ( -- )
+  kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept ;
 \ (How many the file did not reach is not handed over.)
 : t-counts ( -- )
-  el el-handed @ if reached# t-reached t-relaxed# cr exit then
+  el el-handed @ if t-handed exit then
   counts drop t-reached  el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then  t-relaxed#
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
@@ -907,7 +1106,8 @@ texts-end constant cmp-texts
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
   el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
-  ?no-comparison  ['] j-errors ['] t-errors reported ;
+  ?no-comparison  s" Lean reported errors" ?no-output
+  ['] j-errors ['] t-errors reported ;
 : ?broken ( -- )
   ks-broken? if
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
@@ -929,7 +1129,8 @@ texts-end constant cmp-texts
 : accepted-all ( -- )
   kss-open? if lf-env-view drop then  all-settled
   el el-handed @ if ?handed-readable else ?readable then
-  ['] final-one ks-each  ['] stray-one strays-each  audit-all  ?compared summary ;
+  ['] final-one ks-each  ['] stray-one strays-each  audit-all
+  ?compared ?written summary ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
   .begin  trusting? if exit-not-proved cli-code! then
@@ -991,10 +1192,14 @@ texts-end constant times-texts
   ?rechecked  ?text-imports  0 io-exit!  report  cli-worst @ ?dup if elab-stop then ;
 defer elab-all ( -- )
 defer elab-final ( -- )   \ cli/final-run.fs's
+defer elab-kept ( -- )    \ cli/elab-kept.fs's
+: elab-one ( -- )
+  ?olean ?text-file output-numbered ?output
+  ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  final-one? if elab-final exit then  el el-all @ if elab-all exit then
-  ?olean ['] seeds-loaded part-seeds during elab-file ;
+  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
 \ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception
@@ -1080,10 +1285,12 @@ defer elab-final ( -- )   \ cli/final-run.fs's
   exit-undecided <> trusting? 0= or json? or if exit then
   ." stopped early: only what was refused until then is told" cr  t-untold t-declared ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
+: stopped-ones ( -- ) lf-env-view drop ['] stopped-one ks-each ;
+: stop-unwritten ( -- ) s" the run stopped early" ?no-output ;
 : .stop ( n -- )
   dup exit-undecided <> if uncounted then  dup cli-code!  .why
-  dup exit-undecided = if all-refused stop-uncompared then  dup ?trust-stopped
-  partial? dup if lf-env-view drop ['] stopped-one ks-each then
+  dup exit-undecided = if all-refused stop-uncompared then  stop-unwritten
+  dup ?trust-stopped  partial? dup if stopped-ones then
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )
@@ -1150,6 +1357,9 @@ lf-bridge set-current
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
-: elab-run ( -- n ) ['] elab-cli reported-run ?times 100 + ;
+defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the text
+: elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
+\ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.
+: convert-run ( -- n ) true el el-convert !  elab-run ;
 bridge-close
 base !

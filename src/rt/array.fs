@@ -115,6 +115,7 @@ lf-rt set-current
 \ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
+: held! ( x a-addr -- ) dup held-go ! ;
 : held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
 \ xt ( i*x v -- j*x ) on each of that Array, borrowed; on nothing for 0.
 : held-each ( i*x a-addr xt -- j*x ) swap @ ?dup if swap array-each else drop then ;

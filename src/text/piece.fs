@@ -5,7 +5,8 @@
 \ A piece is what a word leaves on the stack: a token, or parts in Lean's order, each with
 \ its place in the LeanForth text (the bytes from its first to its last token there), how
 \ tightly it binds (piece-level) and, when its right end is open, the level at which that
-\ end would read on (piece-right; `closed` when it would not). A piece is used once: it
+\ end would read on (piece-right; `closed` when it would not): its own, or that of its
+\ last part, whichever is lower. A piece is used once: it
 \ goes into one other, or it is the command. piece-place ( p -- from to ), piece-text
 \ ( p -- c-addr u ) and piece-end ( p -- level ) read one.
 \
@@ -15,7 +16,12 @@
 \                                        right end and +part ( p part -- p ) at its left
 \   placed ( p least after -- p' )       p where Lean reads a term of level least or more
 \                                        and a sign of level after may follow (`nothing`
-\                                        when none does): in parentheses if needed
+\                                        when none does): in parentheses if needed, or
+\                                        its last argument in parentheses
+\   with-dot, dots-closed ( p -- p )     a `·` makes a function of the next parentheses
+\                                        around it, so none are put in between (dot-open,
+\                                        ( p -- ), is then asked); and those have come
+\   application ( p -- p )               a function with its arguments behind it
 \   made-text ( p -- c-addr u )          Lean's text of p, and the table of its places
 \   place-at ( offset -- place )         the token of that text at an offset, a record:
 \                                        place-made, place-size, place-from, place-to,
@@ -25,10 +31,19 @@
 \
 \ Parentheses are Lean's own two rules (PrettyPrinter/Parenthesizer.lean, 35-55): the
 \ piece binds less tightly than its place asks, or its open right end would read on over
-\ the sign that follows it: a + b in (a + b) * c, and a :: b in (a :: b) :: c.
+\ the sign that follows it: a + b in (a + b) * c, and a :: b in (a :: b) :: c. No others
+\ are put in. Where the end that reads on is that of a function's last argument, that one
+\ gets the parentheses: f fun x => x stays so as a whole term, and before a further
+\ argument or a sign it is f (fun x => x). Lean text as it stands gets none: a tree in
+\ which it is not one part is refused.
 \ Layout: one blank between tokens. Lean text begins on a line of its own at the column it
 \ has in the LeanForth text, since its lines may be read by their columns, and a new line
 \ follows it, since it may end with a comment.
+\ Steps of a proof stand on lines of their own, all of one block at one column, by which
+\ Lean tells where a block ends:
+\   lines-new ( -- p )   a block, and as-line ( p -- p ) a part of it that begins a line
+\ A block stands one column further than what it is in; but one that has a Lean text of
+\ several lines as a line stands where that text stands in the LeanForth text.
 \
 \ Example: (a + b) * c, from three tokens of a text (tests/text/piece.fs).
 \   pieces-clear  s" a + b" pieces-text!
@@ -46,6 +61,7 @@ require ../lib/bounds.fs
 require ../lib/bits.fs
 require ../lib/bytes.fs
 require ../lib/slab.fs
+require ../lib/name-table.fs
 require ../lib/context.fs
 require ../author/source.fs
 
@@ -78,14 +94,24 @@ begin-structure /place
 end-structure
 
 lf-text-private set-current
+\ A table of names alone, each with the cell 1 behind it.
+: these-names ( table "names" -- )   \ the rest of the line
+  {: table :}  begin parse-name dup while table name-entry 1 , repeat 2drop ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
   2 cells +field piece-word   \ a token's text; no text for a piece with parts
   field: piece-from
   field: piece-to
   field: piece-level
-  field: piece-right
+  field: piece-right          \ the lower of its own (piece-own) and its last part's
+  field: piece-own
+  field: piece-applied        \ true: a function and its arguments
+  field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
+  field: piece-glued          \ true: no blank stands before it in Lean's text
+  field: piece-under          \ true: a - in it is a _ of Lean's
+  field: piece-lines          \ true: a block; its parts may begin lines
+  field: piece-line           \ true: a part that begins a line of its block
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
   field: piece-next
@@ -95,11 +121,13 @@ begin-structure /pieces
   /slab +field pc-pieces
   /slab +field pc-made        \ the bytes of Lean's text
   /slab +field pc-places      \ a /place for each token of it, in order
+  field: pc-column            \ where the lines of the block being written begin, or -1
+  field: pc-fresh             \ true: only blanks stand in the last line of Lean's text
 end-structure
 /pieces context-record: pc
 : ?room ( outcome -- ) ok? 0= if text-full throw then ;
 : slab-ready ( unit slab -- )
-  dup slab-live? if 2drop exit then  over slab-limit-max swap slab-init ?room ;
+  dup slab-live? if 2drop exit then  slab-open ?room ;
 : piece ( p -- a-addr ) 1- pc pc-pieces slab-at ;
 : piece-new ( -- p )
   pc pc-pieces slab-claim-one ?room /piece erase  pc pc-pieces slab-count ;
@@ -113,44 +141,90 @@ lf-text set-current
 : pieces-free ( -- ) pc pc-pieces slab-free pc pc-made slab-free pc pc-places slab-free ;
 : piece-place ( p -- from to ) piece piece-from cell-pair@ ;
 : whole ( level right -- p )
-  piece-new dup >r piece  tuck piece-right !  tuck piece-level !
+  piece-new dup >r piece  2dup piece-own !  tuck piece-right !  tuck piece-level !
   max-n swap piece-from !  r> ;
 : token ( c-addr u from to -- p )
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
 : lean-token ( c-addr u from to -- p )
-  token dup piece true over piece-raw !  0 over piece-level !  0 swap piece-right ! ;
+  token dup piece piece-raw on ;
 : piece-text ( p -- c-addr u ) piece piece-word 2@ ;
+\ More can go into its last part: only what binds more loosely than that level ends it.
+: open-to ( p level -- p )
+  over piece 2dup piece-own min!  piece-right min! ;
+: application ( p -- p ) dup piece piece-applied on ;
+: with-dot ( p -- p ) dup piece piece-dotted on ;
+: dots-closed ( p -- p ) dup piece piece-dotted off ;
+defer dot-open ( p -- )   \ read.fs: refused
 : piece-end ( p -- level ) piece piece-right @ ;
 
 lf-text-private set-current
-\ The cell keeps the least, or the most, of what it is given.
-: least! ( n a-addr -- ) dup @ rot min swap ! ;
-: most! ( n a-addr -- ) dup @ rot max swap ! ;
-\ The place of a piece grows over its part's.
-: widen ( p part -- ) piece-place rot piece tuck piece-to most! piece-from least! ;
+\ The place of a piece grows over its part's, and it waits for what that waits for.
+: widen ( p part -- )
+  2dup piece piece-dotted @ if dup piece piece-dotted on then drop
+  piece-place rot piece tuck piece-to max! piece-from min! ;
 : after-last ( p part -- )
   over piece piece-last @ ?dup if piece piece-next ! drop
   else swap piece piece-first ! then ;
 : ?last! ( p part -- )
   over piece piece-last @ if 2drop else swap piece piece-last ! then ;
+\ Its right end is its own, or its last part's.
+: ending-renewed ( p -- )
+  piece dup piece-own @  over piece-last @ ?dup if piece-end min then
+  swap piece-right ! ;
 lf-text set-current
 : part+ ( p part -- p )
-  2dup widen 2dup after-last over piece piece-last ! ;
+  2dup widen 2dup after-last over piece piece-last !  dup ending-renewed ;
 : +part ( p part -- p )
-  2dup widen 2dup ?last!  over piece piece-first @ over piece piece-next !
+  2dup widen 2dup ?last!  over ending-renewed
+  over piece piece-first @ over piece piece-next !
   over piece piece-first ! ;
 
 lf-text-private set-current
 \ In parentheses, whose places are the piece's two ends, no byte long.
 : opening ( p -- p' ) s" (" rot piece-place drop dup token ;
 : closing ( p -- p' ) s" )" rot piece-place nip dup token ;
+lf-text set-current
 : parenthesized ( p -- p' )
-  >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ ;
-: needs-parens? ( p least after -- flag )
-  >r over piece piece-level @ > swap piece piece-right @ r> > 0= or ;
+  >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ dots-closed ;
+\ A piece of its own around p, which binds as p does: nothing is put into p after it.
+: apart ( p -- p' )
+  dup piece dup piece-level @ swap piece-own @ whole swap part+ ;
+\ The parts of a piece, 0 where there is none.
+: first-part ( p -- p' | 0 ) piece piece-first @ ;
+: next-part ( p -- p' | 0 ) piece piece-next @ ;
+\ A piece of what stands between the first part and the last: x : T of ( x : T ).
+: inside ( p -- p' )
+  level-max closed whole swap first-part next-part
+  begin dup next-part dup while >r part+ r> repeat 2drop
+  0 over piece piece-last @ piece piece-next ! ;
+: glued ( p -- p ) dup piece piece-glued on ;
+: last-part ( p -- p' | 0 ) piece piece-last @ ;
+: lines-new ( -- p ) 0 closed whole  dup piece piece-lines on ;
+: as-line ( p -- p ) dup piece piece-line on ;
+\ Its text with _ where the LeanForth text has a -: simp-all.
+: with-under ( p -- p ) dup piece piece-under on ;
+lf-text-private set-current
+\ The part before the last one, 0 for none.
+: before-last ( p -- p' | 0 )
+  0 swap first-part begin dup next-part ?dup while rot drop repeat drop ;
+\ Parentheses that nobody wrote.
+: put-in ( p -- p' ) dup piece piece-dotted @ if dup dot-open then parenthesized ;
+\ The last argument in parentheses, in its place.
+: argument-closed ( p -- )
+  dup before-last over last-part put-in {: p q r :}
+  r q piece piece-next !  r p piece piece-last !  p ending-renewed ;
+\ Whether nothing of p reads on over a sign of level after: as it is, or once the last
+\ argument at its end is in parentheses.
+: shut ( p after -- flag )
+  over piece-end over > if 2drop true exit then
+  over piece piece-own @ over > 0= if 2drop false exit then
+  over piece piece-applied @ if drop argument-closed true exit then
+  over last-part swap recurse  dup if swap ending-renewed else nip then ;
+: binds-enough? ( p least -- flag ) swap piece piece-level @ > 0= ;
 lf-text set-current
 : placed ( p least after -- p' )
-  2>r dup 2r> needs-parens? if parenthesized then ;
+  >r over swap binds-enough? if dup r@ shut else false then rdrop
+  0= if put-in then ;
 
 lf-text-private set-current
 \ ---- Lean's text.
@@ -159,8 +233,11 @@ lf-text-private set-current
 : blanks+ ( n -- ) 0 ?do s"  " made+ loop ;
 : newline+ ( -- ) s\" \n" made+ ;
 \ The column of a place, in characters from the start of its line.
-: column ( from -- n )
-  pc pc-text 2@ drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+lf-text set-current
+: column-in ( from c-addr -- n )   \ in the text that begins at c-addr
+  swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+lf-text-private set-current
+: column ( from -- n ) pc pc-text 2@ drop column-in ;
 : place-new ( place -- )   \ nothing of the tree seen in it
   dup place-met off  max-n over place-first !  0 over place-last !  place-one off ;
 : place+ ( p -- )   \ of a token whose text comes next
@@ -168,17 +245,45 @@ lf-text-private set-current
   made# r@ place-made !  dup piece-word 2@ nip r@ place-size !
   dup piece-from @ r@ place-from !  dup piece-to @ r@ place-to !
   piece-raw @ r@ place-raw !  r> place-new ;
-: placed+ ( p -- ) dup place+ piece-text made+ ;
-: lean+ ( p -- ) newline+ dup piece-place drop column blanks+ placed+ newline+ ;
-: plain+ ( p -- ) made# 0<> 1 and blanks+ placed+ ;
+: last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
+: byte-changed ( c-addr u from to -- )   \ each byte `from` to a byte `to`
+  2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
+: placed+ ( p -- )
+  pc pc-fresh off  dup place+  dup piece-text made+
+  dup piece piece-under @ if piece-text nip last-made [char] - [char] _ byte-changed else
+  drop then ;
+: line-begun ( n -- ) newline+ blanks+ pc pc-fresh on ;
+: past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
+: own-column ( p -- n ) piece-place drop column ;
+\ (The blank before the next token stands behind those of the last line.)
+: lean+ ( p -- )
+  pc pc-fresh @ 0= if dup own-column past-block max line-begun then
+  placed+ newline+ past-block blanks+ ;
+: plain+ ( p -- )
+  made# 0<> over piece piece-glued @ 0= and pc pc-fresh @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;
-: piece+ ( p -- )
-  dup piece piece-first @ ?dup 0= if token+ exit then nip
-  begin dup while dup recurse piece piece-next @ repeat drop ;
+\ Where the lines of a block begin.
+: leftmost ( p -- p' ) begin dup first-part ?dup while nip repeat ;
+: spans-lines? ( p -- flag )
+  dup piece piece-raw @ if piece-text text-line-end nip 0<> else drop false then ;
+: line-column ( n p -- n' )   \ (each part of a block begins a line)
+  leftmost dup spans-lines? if own-column max else drop then ;
+: block-column ( p -- n )
+  past-block 1 max swap first-part
+  begin dup while tuck line-column swap next-part repeat drop ;
+defer piece+ ( p -- )
+: parts+ ( p -- ) first-part begin dup while dup piece+ next-part repeat drop ;
+: block+ ( p -- )
+  pc pc-column @ >r  dup block-column pc pc-column !  parts+  r> pc pc-column ! ;
+:noname ( p -- )
+  dup piece piece-line @ if pc pc-column @ line-begun then
+  dup first-part 0= if dup piece-text nip if token+ else drop then exit then
+  dup piece piece-lines @ if block+ else parts+ then ; is piece+
 : made-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;
 lf-text set-current
 : made-text ( p -- c-addr u )
-  pc pc-made slab-clear pc pc-places slab-clear piece+ pc pc-made slab-data ;
+  pc pc-made slab-clear pc pc-places slab-clear  -1 pc pc-column !  pc pc-fresh off
+  piece+ pc pc-made slab-data ;
 : place-at ( offset -- place )
   0 pc pc-places slab-count ['] made-by? lower-bound nip 1- 0 max pc pc-places slab-at ;
 : text-place ( offset -- from )
@@ -201,11 +306,11 @@ lf-text set-current
 : token-met ( from to -- )
   over place-at {: from to place :}
   from place place-made @ = if place place-met on then
-  from place place-first least!  to place place-last most! ;
+  from place place-first min!  to place place-last max! ;
 : node-met ( from to -- )
   over place-at {: from to place :}
   from place place-first @ =  to place place-made @ place place-size @ + > 0= and
-  if to place place-one most! then ;
+  if to place place-one max! then ;
 lf-text-private set-current
 : whole-node? ( place -- flag ) dup place-last @ dup 0<> rot place-one @ rot = and ;
 : met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;

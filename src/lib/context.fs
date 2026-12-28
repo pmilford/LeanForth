@@ -369,19 +369,16 @@ lf-lib set-current
 : context-slab: ( width "name" -- )
   dup 1 < abort" context-slab: bad width"
   /slab ['] member-slab member: tuck member-width ! slab-listed member-add ;
-lf-lib-private set-current
 
 \ Stack needs: the deepest nesting, in data and return-stack cells, that
 \ any module states for one of its checks (such as mixed-beta.fs's nested
 \ passes). Stated while modules load, like members (afterwards it aborts);
 \ the largest of each is kept, and task.fs's pool-start refuses worker
 \ stacks that do not cover it.
-: context-max! ( n addr -- ) dup @ rot max swap ! ;
-lf-lib set-current
 : context-need ( data-cells return-cells -- )
   context-sealed? abort" context: need stated after context-new"
-  context-layout layout-return-need context-max!
-  context-layout layout-data-need context-max! ;
+  context-layout layout-return-need max!
+  context-layout layout-data-need max! ;
 : context-needs ( -- data-cells return-cells )
   context-layout dup layout-data-need @ swap layout-return-need @ ;
 lf-lib-private set-current

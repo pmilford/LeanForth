@@ -6,10 +6,10 @@
 \
 \ The hook. Lean's loop calls Lean.Parser.parseCommand for each command. text-hook ( -- ),
 \ run when the seeds are bound and before they are sealed, puts parse-any in its place and
-\ keeps Lean's as lean-parse; a file with another ending goes straight there. For a .lf
-\ file Lean's text of one command is parsed by lean-parse as a text of its own, by the
-\ grammar in force; its tree gets the places of the .lf file. A command that has an error
-\ is told and left out, and reading goes on behind it.
+\ keeps Lean's as lean-parse; a file with another ending goes there through
+\ lean-file-parse. For a .lf file Lean's text of one command is parsed by lean-parse as a
+\ text of its own, by the grammar in force; its tree gets the places of the .lf file. A
+\ command that has an error is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
 \ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
@@ -28,6 +28,7 @@ require ./elab.fs
 require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
+require ../text/met.fs
 
 bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
@@ -43,11 +44,15 @@ begin-structure /tx
   field: tx-closed       \ true: the text is refused as a whole, nothing more is read
   field: tx-ended        \ true: the reading came to the text's end
   field: tx-lean         \ how many lean[ ]lean were read
+  field: tx-acts         \ what in the text can change what later words mean, an Array of
+                         \ Strings: 3:0 open[
   field: tx-order        \ the records of the theorems and defs read, an Array
   /memo +field tx-by-name   \ the same by their full names
 end-structure
 /tx context-record: tx
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
+\ That of a Lean file: cli/text-out.fs's, which also writes its LeanForth text if asked.
+defer lean-file-parse ( ictx pmctx mps log -- r )
 
 \ ---- One command.
 : log-empty ( -- log ) s" Lean.MessageLog.empty" elab-constant counted ;
@@ -56,6 +61,9 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   box 0 1 2 ctor-n  0 swap 1 cells u8-field!  0 swap 1 cells 1+ u8-field! ;
 : told ( msg -- ) tx tx-log @ log-add tx tx-log ! ;
 : refusal-told ( -- ) refusal >r msg-new r> error-at told ;
+: file-place+ ( s offset -- s' )   \ 3:0
+  tx tx-input @ swap position-at {: p :}
+  p 0 ctor-get unbox n>decimal msg+ s" :" msg+  p 1 ctor-get unbox n>decimal msg+  p dec ;
 : input-of-made ( -- ictx )
   command-text msg-new dup string-text nip box {: s end :}
   s tx tx-input @ input-file counted 1 end input-of-text ;
@@ -88,10 +96,15 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
-\ Every word of the text is in the tree, and Lean goes on behind it; else that is told.
+: strange-told ( from -- )
+  s" this begins another attribute: write each one by itself, not in the [[ ]] of one"
+  msg-new swap error-at told ;
+\ Every word of the text is in the tree, each attribute is one that the reader read, and
+\ Lean goes on behind the command; else that is told.
 : whole? ( stx -- flag )
   dup ends-reading? if drop last-told false exit then
-  tree-told unmet ?dup if unmet-told false else true then ;
+  dup tree-told unmet ?dup if unmet-told drop false exit then
+  dup programs-noted  strange-attribute if strange-told false else true then ;
 : command-tree ( -- stx | 0 )
   input-of-made dup parsed {: ictx r :}
   ictx r good? if r hd whole? else false then
@@ -99,7 +112,8 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
-  mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init ?room
+  mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
+  1 1 tx tx-by-name memo-init ?room
   asked-env counted tx tx-imports ! ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
@@ -147,9 +161,18 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   s" in the text, but not declared: at its end there is no constant of this name" msg-new
   swap record-place error-at told ;
 
+\ An attribute by its name alone: attribute macro, of `@[ macro[[ ... ]] ]`.
+: act-word ( from -- c-addr u )
+  {: at :}  input-text at /string lfa-token-of ;
+: attribute-word ( from -- c-addr u ) act-word 2dup s" [[" text-ends? if 2 - then ;
+: act-told ( a-addr -- )
+  2@ {: at attribute? :}  s" " msg-new at file-place+ s"  " msg+
+  attribute? if s" attribute " msg+ at attribute-word else at act-word then msg+
+  tx tx-acts held+ ;
 \ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
 : command-answer ( n -- stx | 0 )
-  lean-parts tx tx-lean +!  text-command = if command-tree else refusal-told 0 then ;
+  lean-parts tx tx-lean +!
+  text-command = if command-tree else refusal-told 0 then  ['] act-told acts-each ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then
@@ -175,7 +198,8 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 \ (No memory for a command is the runtime's own end for that: a resource limit.)
 : ?text-full ( code -- ) dup text-full = if drop out-of-memory then throw ;
 : parse-any ( ictx pmctx mps log -- r )
-  3 pick input-file lf-name? if ['] parse-text catch ?text-full else lean-parse then ;
+  3 pick input-file lf-name? 0= if lean-file-parse exit then
+  ['] parse-text catch ?text-full ;
 
 \ ---- The hook, when the seeds are bound.
 order- order-

@@ -153,9 +153,12 @@ require ./mixed-rebuild.fs
 
 1 cells context-slab: lf-whnf-args     \ an application's arguments, last first
 2 cells context-slab: lf-whnf-pairs    \ a constant's universe arguments, copied
+64 constant lf-whnf-asked-most
 begin-structure /lf-whnfrec
   field: lf-whnfrec-cheap    \ true: whnf_core runs with cheap_proj
   field: lf-whnfrec-scoped   \ open terms typed under the scope so far
+  field: lf-whnfrec-asked    \ the axioms that a body was asked of, and
+  lf-whnf-asked-most cells +field lf-whnfrec-asked-names   \ the names of the first
 end-structure
 /lf-whnfrec context-record: lf-whnf-state
 : lf-whnf-cheap ( -- addr ) lf-whnf-state lf-whnfrec-cheap ;
@@ -347,11 +350,30 @@ defer lf-whnf-known ( node visit -- flag true | false )
   dup lf-kind-definition = swap lf-kind-theorem = or and ;
 : lf-whnf-k1 ( const -- -1 outcome )
   0 lf-diag-needs-unfolding lf-whnf-note -1 outcome-unknown ;
+\ A note, which changes no answer: the axioms whose body somebody asked for. For a caller
+\ that gives an import's theorem by its statement alone (ADR 0029 K6): where the outcome
+\ was not ok and one of these is such a theorem, its proof may have been needed.
+\ lf-whnf-asked-none ( -- ) forgets them; lf-whnf-asked# ( -- n ) more than
+\ lf-whnf-asked-most: not all of them have their name kept; lf-whnf-asked@ ( k -- name ).
+: lf-whnf-asked-none ( -- ) 0 lf-whnf-state lf-whnfrec-asked ! ;
+: lf-whnf-asked# ( -- n ) lf-whnf-state lf-whnfrec-asked @ ;
+: lf-whnf-asked-at ( k -- a-addr ) cells lf-whnf-state lf-whnfrec-asked-names + ;
+: lf-whnf-asked@ ( k -- name ) lf-whnf-asked-at @ ;
+: lf-whnf-asked? ( name k -- name flag ) lf-whnf-asked@ over = ;
+: lf-whnf-asked-over? ( -- flag ) lf-whnf-asked# lf-whnf-asked-most > ;
+: lf-whnf-asked+ ( name -- )   \ (once there are too many nothing is looked up any more)
+  lf-whnf-asked-over? if drop exit then
+  lf-whnf-asked# ['] lf-whnf-asked? any? if drop exit then
+  lf-whnf-asked# dup lf-whnf-asked-most < if lf-whnf-asked-at ! else 2drop then
+  1 lf-whnf-state lf-whnfrec-asked +! ;
+: lf-whnf-bodiless ( decl -- )
+  dup lf-idecl-kind @ lf-kind-axiom =
+  if lf-idecl-name @ lf-whnf-asked+ else drop then ;
 \ (a member of the relaxed group being checked gives its own value, as
 \ Lean has added it; ADR 0023 R6)
 : lf-whnf-decl-delta ( const decl -- decl outcome )
-  swap lf-const-levels# over swap lf-whnf-valued? 0= if drop lf-whnf-none then
-  outcome-ok ;
+  swap lf-const-levels# over swap lf-whnf-valued? 0= if
+    lf-whnf-bodiless lf-whnf-none then  outcome-ok ;
 : lf-whnf-slot-delta ( const d -- decl outcome )
   dup 0< if 2drop lf-whnf-none outcome-ok exit then
   lf-whnf-decl ok-then? if lf-whnf-decl-delta else nip no-result then ;

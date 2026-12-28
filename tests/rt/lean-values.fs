@@ -43,11 +43,11 @@ variable lines
 create hex-bytes 4096 allot
 : hex-digit ( c -- n ) dup [char] a < if [char] 0 - else [char] a - 10 + then ;
 : hex-byte ( addr -- u ) dup c@ hex-digit 4 lshift swap char+ c@ hex-digit or ;
-: hex>bytes ( addr u -- addr' u' )
+: hex>text ( addr u -- addr' u' )
   2dup s" -" compare 0= if 2drop hex-bytes 0 exit then
   2/ dup >r 0 ?do dup i 2* + hex-byte hex-bytes i + c! loop drop hex-bytes r> ;
-: s# ( "hex" -- s ) parse-name hex>bytes mk-string-from-bytes-unchecked ;
-: text= ( s "hex" -- flag ) dup string-text parse-name hex>bytes compare 0= swap dec ;
+: s# ( "hex" -- s ) parse-name hex>text mk-string-from-bytes-unchecked ;
+: text= ( s "hex" -- flag ) dup string-text parse-name hex>text compare 0= swap dec ;
 : s-n ( "word s r" -- ) ' s# dup rot execute swap dec nat= check ;
 : s-w ( "word s r" -- ) ' s# dup rot execute swap dec w= check ;
 : ss-s ( "word a b r" -- ) ' s# s# dup >r rot execute r> dec text= check ;
@@ -71,9 +71,9 @@ false panic-messages !
 : same-array? ( a b -- flag )
   2dup array-size swap array-size = if same-elems? else 2drop false then ;
 : array= ( a "n e1 .. en" -- flag ) a# 2dup same-array? -rot dec dec ;
-: b# ( "hex" -- b ) parse-name hex>bytes 1 over dup alloc-sarray dup >r sarray-cptr swap move r> ;
+: b# ( "hex" -- b ) parse-name hex>text 1 over dup alloc-sarray dup >r sarray-cptr swap move r> ;
 : bytes= ( b "hex" -- flag )
-  dup sarray-cptr over sarray-size parse-name hex>bytes compare 0= swap dec ;
+  dup sarray-cptr over sarray-size parse-name hex>text compare 0= swap dec ;
 : av-a ( "word a v r" -- ) ' a# u# box rot execute array= check ;
 : a-a ( "word a r" -- ) ' a# swap execute array= check ;
 : anv-a ( "word a i v r" -- ) ' a# u# box u# box 3 roll execute array= check ;

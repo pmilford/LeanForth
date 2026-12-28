@@ -11,10 +11,12 @@
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
-\ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
-\ stat-link?
-\ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
-\ process-alarm! process-oom-score!
+\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
+\ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
+\ name-claimed name-placed
+\ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
+\ file-rights! process-dumpable! process-dumpable? process-limit! limit-memory
+\ limit-cpu limit-files process-alarm! oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
@@ -50,10 +52,30 @@
 \       Gforth's event pipe; on a host without the calls it is ms
 \   file-stat ( z-addr a-addr follow? -- errno | 0 )  what the system says of the file
 \       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
-\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
-\       and stat-modified ( a-addr -- .. ), the last two as seconds and nanoseconds; of
-\       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
-\       file is
+\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed,
+\       stat-modified and stat-changed ( a-addr -- .. ), the last three as seconds and
+\       nanoseconds (changed: its bytes, name, mode or times, which no program can set);
+\       of the mode stat-folder?, stat-plain?, stat-link? and stat-stream? (a device of
+\       characters or a pipe: what is written there is kept by nobody) ( mode -- flag )
+\       say what the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of
+\       one file, whatever the paths and links that led there; stat-unchanged? ( same )
+\       and it was not changed in between
+\   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
+\       give it; errno-none ... errno-invalid: some of those numbers
+\   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
+\       (a pipe would be waited for)
+\   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
+\   name-claimed ( c-addr u -- errno | 0 )  an empty file of that name made, new and this
+\       process's own; errno-there when anything has the name already, also a link,
+\       which is not followed. The rights are the system's default (umask)
+\   name-placed ( c-addr u c-addr2 u2 -- errno | 0 )  the file c-addr u renamed to the
+\       second name, never over anything: errno-there when anything has that name. (22:
+\       this disk's kind of file system cannot do it so.) errno-none: there is no such
+\       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
+\       text, or the system says so, through any path and link (also a second name that a
+\       file has, a hard link). False when one is not there: whoever is about to make a
+\       file asks when it is made. On a host without the calls only the text counts
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -61,8 +83,12 @@
 \       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
 \       limit-files (descriptors); true when the system says it is so now
 \   process-alarm! ( seconds -- flag )  ended by signal-alarm after that time by the clock
-\   process-oom-score! ( n -- flag )  how soon the system ends it when memory is short,
-\       0 to 1000; needs process-dumpable? true to raise it
+\   oom-score ( -- n )  how soon the system ends this process when memory is short, 0 to
+\       1000 (-1: not known); a copy begins with that of the process it is made from
+\   oom-score-open ( -- fid | 0 )  the way to change it, which the system opens only while
+\       process-dumpable? is true, and which then serves until it is closed (close-file):
+\       it is this process's score that it changes, also when a copy writes there
+\   oom-score-put ( n fid -- flag )  up, or down again as far as it was
 \   process-dies-with-parent ( -- flag )  the system ends it when the process it was
 \       copied from ends
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
@@ -95,8 +121,11 @@ lf-lib-private set-current
 create scratch scratch-bytes allot   \ what a call is given by address or gives back
 : scratch-new ( -- a-addr ) scratch scratch-bytes erase scratch ;
 \ Whether this is such a host: a Forth with an assembler for x86-64, and Linux.
-: linux? ( -- flag )
-  s" /proc/self/status" r/o open-file if drop false else close-file drop true then ;
+lf-lib set-current
+: file-opens? ( c-addr u -- flag )
+  r/o open-file if drop false else close-file drop true then ;
+lf-lib-private set-current
+: linux? ( -- flag ) s" /proc/self/status" file-opens? ;
 [defined] abi-code [defined] machine and dup [if] drop machine s" amd64" compare 0= [then]
 linux? and
 lf-lib set-current
@@ -126,8 +155,9 @@ end-code
 : call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
-4 constant nr-stat  6 constant nr-lstat
+4 constant nr-stat  6 constant nr-lstat  2 constant nr-open  316 constant nr-renameat2
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
+95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
 228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
 \ A call that a signal cut short is made again.
@@ -242,29 +272,79 @@ begin-structure /stat-fields
   2 cells +field stat-blocks
   2 cells +field stat-read-at     \ seconds, then nanoseconds
   2 cells +field stat-written-at
-  5 cells +field stat-rest
+  2 cells +field stat-changed-at
+  3 cells +field stat-rest
 end-structure
 lf-lib set-current
 /stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
+2 constant errno-none  17 constant errno-there  38 constant errno-no-call
+22 constant errno-invalid
+: errno>ior ( errno -- ior ) -512 swap - ;
+lf-lib-private set-current
+12 constant errno-no-room
+\ The characters and a 0 after them, in memory of its own (0: there is none).
+: z-new ( c-addr u -- z-addr | 0 )
+  {: a u :}  u 1+ allocate if drop 0 exit then  a over u move  0 over u + c! ;
+193 constant write-create-new   \ O_WRONLY, O_CREAT and O_EXCL
+438 constant rights-default     \ octal 666, less the umask
+: file-claimed ( z-addr -- errno | 0 )
+  write-create-new rights-default nr-open again-3
+  dup 0< if negate else fd-close 0 then ;
+-100 constant working-folder    \ AT_FDCWD
+1 constant replace-nothing      \ RENAME_NOREPLACE
+: file-placed ( z-addr z-addr2 -- errno | 0 )
+  {: z z2 :}  working-folder z working-folder z2 replace-nothing nr-renameat2
+  system-call negate ;
+: both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
+lf-lib set-current
+: name-stat ( c-addr u a-addr follow? -- errno | 0 )
+  {: a u st follow? :}  a u z-new {: z :}
+  z if z st follow? file-stat else errno-no-room then
+  z free drop ;
+: name-claimed ( c-addr u -- errno | 0 )
+  z-new {: z :}  z if z file-claimed else errno-no-room then  z free drop ;
+: name-placed ( c-addr u c-addr2 u2 -- errno | 0 )
+  {: a u b v :}  a u z-new b v z-new {: z z2 :}
+  z z2 both-there? if z z2 file-placed else errno-no-room then
+  z free drop  z2 free drop ;
 : stat-links ( a-addr -- u ) stat-link-count @ ;
 : stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
+: stat-owner ( a-addr -- u ) stat-mode-half @ 32 rshift low-32 and ;   \ a user's number
 : stat-size ( a-addr -- u ) stat-bytes @ ;
 : stat-accessed ( a-addr -- sec nsec ) stat-read-at cell-pair@ ;
 : stat-modified ( a-addr -- sec nsec ) stat-written-at cell-pair@ ;
+: stat-changed ( a-addr -- sec nsec ) stat-changed-at cell-pair@ ;
+lf-lib-private set-current
+: pair-same? ( a-addr1 a-addr2 -- flag ) {: a b :} a 2@ b 2@ d= ;
+lf-lib set-current
+: stat-same? ( a-addr1 a-addr2 -- flag ) stat-which swap stat-which pair-same? ;
+: stat-unchanged? ( a-addr1 a-addr2 -- flag )
+  {: a b :}  a b stat-same?  a stat-size b stat-size = and
+  a stat-written-at b stat-written-at pair-same? and
+  a stat-changed-at b stat-changed-at pair-same? and ;
 lf-lib-private set-current
 : of-type? ( mode type -- flag ) 12 lshift swap 15 12 lshift and = ;
 lf-lib set-current
 : stat-folder? ( mode -- flag ) 4 of-type? ;
 : stat-plain? ( mode -- flag ) 8 of-type? ;
 : stat-link? ( mode -- flag ) 10 of-type? ;
+: stat-stream? ( mode -- flag ) dup 2 of-type? swap 1 of-type? or ;
+: same-file? ( c-addr u c-addr2 u2 -- flag )
+  {: a u b v | st[ /stat ] st2[ /stat ] :}  a u b v compare 0= if true exit then
+  a u st[ true name-stat  b v st2[ true name-stat  or if false exit then
+  st[ st2[ stat-same? ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current
 1 constant pr-set-pdeathsig  3 constant pr-get-dumpable  4 constant pr-set-dumpable
 0 constant itimer-real
 lf-lib set-current
+\ The user as whom this process opens files; and the rights that no new file or folder of
+\ its gets from now on (umask), with those of before.
+: process-user ( -- u ) nr-geteuid 0 swap call-1 ;
+: file-rights! ( mask -- mask' ) nr-umask call-1 ;
 : process-dumpable? ( -- flag ) pr-get-dumpable nr-prctl call-1 1 = ;
 : process-dumpable! ( flag -- flag' )
   dup 1 and pr-set-dumpable swap nr-prctl call-2 0=  swap 0<> process-dumpable? = and ;
@@ -294,12 +374,11 @@ lf-lib-private set-current
 : score-file ( -- c-addr u ) s" /proc/self/oom_score_adj" ;
 : score-in ( fid -- n )   \ -1: it cannot be read
   scratch scratch-bytes rot read-line nip if drop -1 else scratch swap decimal>u then ;
-: score-is? ( n -- flag )
-  score-file r/o open-file if 2drop false exit then  dup score-in swap close-file drop = ;
 lf-lib set-current
-: process-oom-score! ( n -- flag )
-  score-file w/o open-file if 2drop false exit then
-  2dup swap n>decimal rot write-file swap close-file or if drop false exit then
-  score-is? ;
+: oom-score ( -- n | -1 )
+  score-file r/o open-file if drop -1 exit then  dup score-in swap close-file drop ;
+: oom-score-open ( -- fid | 0 ) score-file w/o open-file if drop 0 then ;
+: oom-score-put ( n fid -- flag )
+  {: fid :}  n>decimal fid write-file  fid flush-file  or 0= ;
 module-close
 base !

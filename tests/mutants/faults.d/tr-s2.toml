@@ -132,15 +132,15 @@ reason = "a constant that only Lean's module has goes unsaid"
 [[fault]]
 id = "s2-compare-loose-forgotten"
 file = "src/bridge/compare.fs"
-old = '''drop 0= and  i true compared drop 0= and loop ;'''
-new = '''drop 0= and loop ;'''
+old = '''dup false compared drop swap true compared drop + ;'''
+new = '''false compared drop ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a missing unsafe constant leaves the sets called the same"
 
 [[fault]]
 id = "s2-compare-no-status"
 file = "src/cli/elab.fs"
-old = '''  compared-same? 0= if exit-not-leans cli-code! then
+old = '''  leans? 0= if exit-not-leans cli-code! then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
@@ -229,7 +229,7 @@ reason = "of two constants of one name in a module file one goes unsaid"
 [[fault]]
 id = "s2-compare-always-7"
 file = "src/cli/elab.fs"
-old = '''  compared-same? 0= if exit-not-leans cli-code! then'''
+old = '''  leans? 0= if exit-not-leans cli-code! then'''
 new = '''  exit-not-leans cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file whose constants are all Lean's ends with status 7"
@@ -237,15 +237,15 @@ reason = "a file whose constants are all Lean's ends with status 7"
 [[fault]]
 id = "s2-compare-text-not"
 file = "src/cli/elab.fs"
-old = '''." : the file's constants are " compared-same? 0= if ." not " then'''
-new = '''." : the file's constants are not "'''
+old = ''' leans? 0= if ." not " then  ." all Lean's"'''
+new = ''' ." not all Lean's"'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the text says 'not all Lean's' of equal constants"
 
 [[fault]]
 id = "s2-compare-json-same"
 file = "src/cli/elab.fs"
-old = '''jw jw-key compared-same? jw jw-bool'''
+old = '''jw jw-key leans? jw jw-bool'''
 new = '''jw jw-key false jw jw-bool'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the JSON says same false of equal constants"

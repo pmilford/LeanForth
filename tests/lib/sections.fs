@@ -12,6 +12,8 @@
 \ else /tmp (tests/support/scratch.fs).
 include ../support/tester.fs
 include ../support/scratch.fs
+variable no-flush   no-flush off   \ a flush is refused
+: flush-file ( fid -- ior ) flush-file no-flush @ if drop 77 then ;
 require ../../src/lib/sections.fs
 lf-lib-private order+
 
@@ -199,6 +201,10 @@ T{ sg sections-init  1 1 4096 1 sg sections-add -> outcome-ok }T
 T{ ' bad-write catch 0<> -> true }T          \ a THROW (bad address) while hashing
 T{ path-partial gone? -> true }T
 T{ path slurp orig same? -> true }T
+\ A flush that fails (a full disk): the old file stays, the partial goes.
+T{ sg sections-init  tiny 1 1 1 sg sections-add drop  no-flush on  path sg sections-write  no-flush off
+   -> outcome-invalid }T
+T{ path-partial gone?  path slurp orig same? -> true true }T
 \ A rename that fails: the target is a directory.
 T{ sg sections-init  tiny 1 1 1 sg sections-add drop  s" tests/lib" sg sections-write -> outcome-invalid }T
 T{ s" tests/lib.partial" gone? -> true }T
@@ -213,6 +219,12 @@ T{ path2 sg sections-write -> outcome-ok }T
 T{ path-partial gone? -> true }T
 T{ sg sections-init  tiny 1 1 $100000000 sg sections-add -> outcome-invalid }T
 T{ 1 16 sg sections-field! -> outcome-invalid }T
+\ Written only where nothing is, or over a file that the caller's word lets go.
+: lets ( c-addr u -- true ) 2drop true ;   : never-lets ( c-addr u -- false ) 2drop false ;
+T{ ' never-lets path2 sg sections-write-if  path2 delete-file drop  ' never-lets path2 sg sections-write-if
+   ' lets path2 sg sections-write-if -> outcome-invalid outcome-ok outcome-ok }T
+\ (Asked for once: a plain write after it goes over any file.)
+T{ path2 sg sections-write -> outcome-ok }T
 T{ longname 501 sg sections-write -> outcome-full }T
 T{ s" lf-sections-no-dir/x.bin" scratch-file sg sections-write -> outcome-invalid }T
 

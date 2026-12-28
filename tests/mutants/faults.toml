@@ -3651,8 +3651,8 @@ reason = "an accepted verdict prints the label the owner withdrew on 2026-11-12"
 [[fault]]
 id = "cj-label-back"
 file = "src/cli/check-json.fs"
-old = '''  dup decl-accepted? if cj-axioms else cj-diagnostic then ;'''
-new = '''  dup decl-accepted? if s" experimental" s" label" cj-text cj-axioms else cj-diagnostic then ;'''
+old = '''  dup decl-accepted? if cj-axioms else dup'''
+new = '''  dup decl-accepted? if s" experimental" s" label" cj-text cj-axioms else dup'''
 test = "python3 tests/cli/test_leanforth.py NoLabel"
 reason = "an accepted declaration of the JSON report carries the label the owner withdrew on 2026-11-12"
 
@@ -21361,8 +21361,8 @@ reason = "cleanup-families-2 (triple-field family): a table's compared and grows
 [[fault]]
 id = "cf2-sought-store-turned"
 file = "src/core/terms.fs"
-old = '''  lf-sought-tag cell-triple! ;'''
-new = '''  >r swap r> lf-sought-tag cell-triple! ;'''
+old = '''  lf-sought-tag cell-triple! ;macro'''
+new = '''  -rot swap rot lf-sought-tag cell-triple! ;macro'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "cleanup-families-2 (group bf71): the node sought is stored with its first and second fields crosswise"
 

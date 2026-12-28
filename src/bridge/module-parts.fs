@@ -66,6 +66,8 @@
 \   left+ ( cinfo left -- )  counted in the record left (/left) when it is one that a
 \       writer leaves out: left-unsafes by kind (ConstantInfo's tag), left-partial;
 \       left# ( left -- n ) all of them, left-unsafe# ( left -- n ) the unsafe ones;
+\   mp-files-of ( md -- k n )  which of these files are the module's of that data: n of
+\       them from the k-th on; 0 0 for data that no file gave;
 \   outer-each ( i*x md xt -- i*x )  xt ( i*x outer -- i*x ) on the data of the public and
 \       of the server part of the module whose private part's data is md, as they were
 \       read here, while nothing is refused; none for a file without a `module` header;
@@ -110,6 +112,7 @@ begin-structure /mp
                             \ the only one's), or box 0
   field: mp-mods            \ and its name, or box 0
   /duo +field mp-outers     \ private part's data -> an Array of the other two parts' data
+  /memo +field mp-firsts    \ a module's data -> 1 + the number of its first file
   /memo +field mp-states    \ module name -> box 1 (being read) or box 2 (known)
   /memo +field mp-places    \ constant name -> its place, boxed
   field: mp-indexed         \ the modules indexed
@@ -140,10 +143,10 @@ lf-bridge-private set-current
 : regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mp-free ( -- )
-  mp mp-states nmap-free mp mp-places nmap-free mp mp-outers cache-free
-  mp mp-files held-go mp mp-folders held-go
-  mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
-  mp mp-regions @ ?dup if regions-free then mp /mp erase ;
+  mp mp-states nmap-free mp mp-places nmap-free
+  mp mp-outers cache-free mp mp-firsts memo-free
+  mp mp-files held-go mp mp-folders held-go mp mp-datas held-go mp mp-mods held-go
+  mp mp-deps held-go  mp mp-regions @ ?dup if regions-free then mp /mp erase ;
 ' mp-free context-teardown
 : mp-left ( -- ) mp /mp erase ;
 : mp-start ( path met clash -- )
@@ -152,7 +155,10 @@ lf-bridge set-current
   mk-empty-array mp mp-datas !  mk-empty-array mp mp-mods ! ;
 : mp-each-read! ( xt -- ) mp mp-after ! ;
 : mp-first-kept ( -- ) true mp mp-first? ! ;
-: mp-modules ( -- n ) mp mp-datas @ ?dup if array-size else 0 then ;
+lf-bridge-private set-current
+: listed# ( list | 0 -- n ) dup if array-size then ;
+lf-bridge set-current
+: mp-modules ( -- n ) mp mp-datas @ listed# ;
 : mp-twins ( -- n ) mp mp-again @ ;
 : mp-name@ ( number -- mod ) mp mp-mods @ swap array-uget-borrowed ;
 : mp-each ( xt -- ) mp mp-datas @ swap ok-each ;
@@ -161,8 +167,9 @@ lf-bridge-private set-current
   mp mp-files @ over array-uget-borrowed
   swap mp mp-folders @ swap array-uget-borrowed unbox ;
 lf-bridge set-current
+: mp-files# ( -- n ) mp mp-files @ listed# ;
 : mp-each-file ( x xt -- x' )
-  mp mp-files @ ?dup if array-size else 0 then
+  mp-files#
   0 ?do i swap >r file@ r@ execute r> loop drop ;
 lf-bridge-private set-current
 
@@ -230,15 +237,22 @@ lf-bridge-private set-current
 : module-path+ ( s mod -- s' ) s" /" msg-parts+ s" .olean" msg+ ;
 : folder# ( mod s -- n )
   string-size s" " msg-new rot module-path+ dup string-size swap dec - 0 max ;
+: first-noted ( md|0 k -- md|0 )
+  over if 1 1 mp mp-firsts memo-once ?room  1+ over 0 mp mp-firsts memo! ?room
+  else drop then ;
 : file-data ( mod s -- md | 0 )
   dup there? 0= if no-file exit then
-  2dup folder# mp mp-folder !  tuck parts-data swap dec ;
+  2dup folder# mp mp-folder !  mp-files# {: k :}
+  tuck parts-data swap dec  k first-noted ;
 : module-data ( mod -- md | 0 )
   dup mp mp-path @ execute ?dup if file-data else drop 0 then ;
 \ dir/A/B.olean of the module A.B, the folder dir borrowed.
 : in-folder ( mod c-addr u -- s ) msg-new s" /" msg+ swap module-path+ ;
 : folder-first ( c-addr u -- c-addr' u' ) [char] : before-char ;
 lf-bridge set-current
+: mp-files-of ( md -- k n )
+  dup 0 mp mp-firsts memo-or-0 ?dup 0= if drop 0 0 exit then 1-
+  swap 0 mp mp-outers duo@ if array-size 1+ else 1 then ;
 : outer-each ( i*x md xt -- i*x )
   swap 0 mp mp-outers duo@ 0= if drop exit then {: xt a :}
   a array-size 0 ?do cl-ok? 0= ?leave a i array-uget-borrowed xt execute loop ;
@@ -324,6 +338,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : mp-find ( name -- cinfo true | false ) place@ dup if swap placed swap then ;
 : mp-found ( name -- cinfo | 0 ) mp-find 0= if 0 then ;
+: mp-lacks? ( name -- flag ) mp-found 0= ;
 : mp-home ( name -- number ) place@ if place-parts nip else -1 then ;
 \ (A name is in two modules only when it is a theorem's made on demand, or by a mistake:
 \ the search is rare.)

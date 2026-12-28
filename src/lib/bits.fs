@@ -36,7 +36,7 @@
 \   \ prints: 10 -1 -1 0 2 3
 \
 \ Interface: cell-bits log2-ceiling bits>cells mask-bit? bit@ bit-on bit-off
-\ bits-agree lower-bound u-order.
+\ bits-join bits-agree lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs, macro.fs, texts.fs and module.fs; helpers private in
 \ lf-lib-private (ADR
@@ -75,6 +75,9 @@ lf-lib-private set-current
 \ Cell k of two sets: the bits in which they differ.
 : cells-differ ( k a1 a2 -- u ) >r over cells + @ swap cells r> + @ xor ;
 lf-lib set-current
+\ Each bit of a set of n bits at a1 set in that at a2 too.
+: bits-join ( a1 a2 n -- )
+  bits>cells 0 ?do over @ over @ or over ! swap cell+ swap cell+ loop 2drop ;
 \ How far two sets of n bits agree: the first bit in which they differ,
 \ or n. A cell a step. Example: `now then 1000 bits-agree`.
 : bits-agree ( a1 a2 n -- i )

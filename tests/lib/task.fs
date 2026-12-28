@@ -314,11 +314,9 @@ T{ -1 limited live batch -> 0 task-cores 0 }T
 \ before (counted with the pool stopped, as each worker has its own
 \ pipes); on 0.7.3 it is freed (tasker.fs's kill).
 threads? [if]
-: fd-count ( -- n )
-  s" /proc/self/fd" open-dir throw >r 0
-  begin pad 256 r@ read-dir throw nip while 1+ repeat r> close-dir throw ;
+include ../support/open-files.fs
 : refusals ( n -- ) 0 ?do 0 limited drop loop -1 spawn-limit! ;
-T{ pool-stop fd-count 20 refusals fd-count = -> true }T
+T{ pool-stop open# 20 refusals open# = -> true }T
 T{ pool-start live -> 0 task-cores }T
 [then]
 \ Stack settings below the stated need: the pool does not start, every

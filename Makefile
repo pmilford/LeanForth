@@ -404,12 +404,14 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/marks.fs
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
+	$(RUN) $(GFORTH) tests/lib/dates.fs
 	$(RUN) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
 	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/file-sums.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -887,6 +889,7 @@ test: test-kernel-calls-unit
 test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_survey.py
 	$(RUN) python3 tests/scripts/test_survey_one_run.py
+	$(RUN) python3 tests/scripts/test_olean_diff.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
@@ -1242,6 +1245,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
@@ -1292,6 +1296,9 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/module-view.fs
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
+	$(RUN) $(GFORTH) tests/bridge/kept.fs
+	$(RUN) $(GFORTH) tests/bridge/kept-doubles.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/kept-store.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
@@ -1331,6 +1338,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1354,6 +1362,16 @@ test-elab-compare: RUN := timeout 5400
 test-elab-compare:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab -o: the module files' bytes against those of pinned Lean's `lean -o`;
+# first five modules of Init's own read and written again.
+test-elab-output: RUN := timeout 3600
+test-elab-output:
+	@$(needs-seed) LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -m 2G tests/rt/region-resave.fs && \
+	  $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The same for a list of files, elab --all LIST -o DIR: in one run with one and two jobs, and with --separate.
+test-elab-output-all: RUN := timeout 3600
+test-elab-output-all:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_output_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
@@ -1373,6 +1391,13 @@ $(LISTED_PARTS):
 test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) tests/text/write.fs
+	$(RUN) $(GFORTH) tests/text/command.fs
+	$(RUN) $(GFORTH) tests/text/steps.fs
+	$(RUN) $(GFORTH) tests/text/arms.fs
+	$(RUN) $(GFORTH) tests/text/words.fs
+	$(RUN) $(GFORTH) tests/text/step-words.fs
+	$(RUN) $(GFORTH) tests/text/arm-words.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 test-elab-text: RUN := timeout 3600
 test-elab-text:
@@ -1384,9 +1409,17 @@ test-elab-final: $(ELAB_FINAL_PARTS)
 $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+# elab --kept, proofs of the imports kept between runs, in six parts: about 10 minutes each, twins and output less.
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list \
+  test-elab-kept-twins test-elab-kept-output
+$(ELAB_KEPT_PARTS): RUN := timeout 3600
+test-elab-kept: $(ELAB_KEPT_PARTS)
+$(ELAB_KEPT_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
+.PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS)
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS)
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -1405,11 +1438,14 @@ test-sha256:
 	$(RUN) $(GFORTH) tests/lib/sha256-plain.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sha256.py
 
-# Sectioned binary files (src/lib/sections.fs; plan step SN1): round trips, every
+# A file written whole or not at all (src/lib/partial.fs), and on it
+# sectioned binary files (src/lib/sections.fs; plan step SN1): round trips, every
 # planted fault with its outcome, then Python's independent reader, the block
 # and field-by-field paths byte for byte, and the header's example outside
 # the project (tests/lib/test_sections.py).
 test-sections:
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/folders.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py

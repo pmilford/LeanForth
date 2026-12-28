@@ -1059,6 +1059,9 @@ questions a stamp in the candidate stands for the answer, compared with the envi
 slot; and what a broken input or environment could have spoiled is asked for again before anything rests on it.* The events, one by one, and why each is harmless:
 [KERNEL_VALIDITY_CHECKS.md](../design/KERNEL_VALIDITY_CHECKS.md), slice 1b.
 
+**Axioms that cannot be read are a fault, never "none".** Every report that tells a declaration's axioms, or "NOT PROVED", ends with status 5 when the bits of an accepted
+slot cannot be read, or when a slot cannot be read of which it is not known whether it was accepted (`decl-axioms`, `src/cli/tally.fs`).
+
 **What it does not change.** No verdict, count of steps or message. A store of ours broken in the middle of such a walk is found at its end, not at the next read.
 
 **Rejected alternatives.** The stamp for a whole view (`elab`'s view lasts for the report, in which Lean's code runs); a flag that a caller sets and clears (a THROW would leave it).

@@ -426,7 +426,7 @@ ck-host-clock!
 : ck-us-of ( d -- ud ) ck-kept cks-us 2@ ;
 : ck-unkept ( n -- )
   0 ?do i ck-kept dup /ck-step erase outcome-invalid swap kept-outcome ! loop ;
-: ck-steps-init ( -- outcome ) /ck-step dup slab-limit-max ck-state ck-steps slab-init ;
+: ck-steps-init ( -- outcome ) /ck-step ck-state ck-steps slab-open ;
 : ck-steps-claim ( n -- outcome )
   dup ck-state ck-steps slab-claim ok-then? if drop ck-unkept outcome-ok else nip then ;
 \ Room for n records: ok, or full.

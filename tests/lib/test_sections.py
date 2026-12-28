@@ -12,7 +12,7 @@
 3. Faults: the Forth reader refuses the file after one byte is changed in
    the header (rejected), after each section's byte changes (that section
    rejected) and after truncation (invalid).
-4. Standalone: the library and the five files it requires are copied
+4. Standalone: the library and the files it requires are copied
    into a folder outside the project; the header's example runs there
    and the public interface is exactly the documented one (ADR 0010).
 
@@ -39,10 +39,10 @@ if "/" in GFORTH:
 DRIVER = ROOT / "tests" / "lib" / "sections-driver.fs"
 LIB = ROOT / "src" / "lib"
 LIBRARY = LIB / "sections.fs"
-NEEDED = ["sections.fs", "portability.fs", "macro.fs", "texts.fs", "module.fs", "outcome.fs", "u32.fs", "ucell.fs", "sha256.fs",
+NEEDED = ["sections.fs", "portability.fs", "macro.fs", "texts.fs", "module.fs", "outcome.fs", "partial.fs", "process.fs", "u32.fs", "ucell.fs", "sha256.fs",
           "bits.fs", "decimal.fs", "bounds.fs"]
 PUBLIC = {"/sections", "sections:", "sections-init", "sections-field!", "sections-field@",
-          "sections-add", "sections-write", "sections-open", "sections-count",
+          "sections-add", "sections-write", "sections-write-if", "sections-open", "sections-count",
           "sections-info", "sections-read", "sections-close", "sections-align",
           "sections-max", "sections-suffix"}
 OK, INVALID, REJECTED = "0", "1", "4"

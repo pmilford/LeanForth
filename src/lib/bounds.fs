@@ -4,7 +4,7 @@
 \ bounded writers compare a length unsigned, so a length with the top bit
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange cell-take
-\ between? upto?
+\ max! min! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-first! cell-spend? epoch+ d+! d-floor
@@ -37,6 +37,7 @@
 \   7 5 7 one-of2?  6 5 7 one-of2?  3 1 2 3 one-of3?    \ true false true
 \   2variable spent  0 0 spent 2!  5 0 spent d+!  -1 0 spent d+!  spent 2@
 \                                     \ 4 1: added across the low cell
+\   variable most  3 most !  7 most max!  5 most max!  most @  4 most min!  most @   \ 7 4
 \   7 0 3 0 d-floor  3 0 7 0 d-floor  \ 4 0  0 0: a difference, never below 0
 \   ' noop ' utime timed               \ ud: the microseconds noop took
 \   create clock /steady allot  clock /steady erase
@@ -73,6 +74,9 @@ macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;macro
 macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;macro
 \ The cell at addr, 0 left in its place (a closure taken from its record to be run once).
 : cell-take ( addr -- x ) dup @ swap 0 swap ! ;
+\ The cell at addr raised to n when it is below n, or lowered to n when it is above it.
+: max! ( n addr -- ) tuck @ max swap ! ;
+: min! ( n addr -- ) tuck @ min swap ! ;
 \ Whether lo <= x <= hi for one of the n pairs (lo, hi) of cells from
 \ a-addr (a table of ranges, such as a character class); n <= 0 holds
 \ none. range-at gives pair k; in-range-at? is in-ranges?'s test of it.
