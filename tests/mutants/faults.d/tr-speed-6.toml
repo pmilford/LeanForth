@@ -28,8 +28,16 @@ reason = "every answer is compared under the last query's key"
 [[fault]]
 id = "s8-no-room-asked"
 file = "src/kernel/env-session.fs"
-old = '''  dup kss-looked kss-keys slab-hold ok-then? 0= if nip exit then
+old = '''  dup kss-looked kss-keys slab-hold ok-then? 0= if exit then
 '''
 new = ''''''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "the keys are written past the room of their array"
+
+[[fault]]
+id = "s8-no-room-drops-more"
+file = "src/kernel/env-session.fs"
+old = "slab-hold ok-then? 0= if exit then"
+new = "slab-hold ok-then? 0= if nip exit then"
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "without room for the keys the replay takes a cell of its caller's stack"

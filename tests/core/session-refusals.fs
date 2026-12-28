@@ -462,6 +462,12 @@ T{ 6 every kss-admitted lf-env-replaying ' ask-rec closed ok?
    ask-rec ' compare-rec closed compare-other compare-rec
    -> outcome-ok false outcome-ok outcome-ok outcome-invalid outcome-ok }T
 lf-env-clear
+\ More look-ups than the kept keys can have room for: full, and none is asked.
+: replay-many ( -- outcome )
+  one-slot lf-slot-looked dup @ >r 1 62 lshift over !
+  one-slot kss-replayed r> rot ! ;
+T{ 6 all-seen lf-env-replaying replay-many -> outcome-ok outcome-full }T
+lf-env-clear
 T{ lf-input-rollback -> outcome-ok }T
 set-sweep
 bads @ 0= fulls @ 1 > and s" a set refused for room is not admitted" must

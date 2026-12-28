@@ -311,7 +311,7 @@ end-structure
   kss-found if swap kss-alike else drop outcome-invalid then ;
 : kss-looked ( slot -- n ) lf-slot-looked @ ;
 : kss-replayed ( slot -- outcome )
-  dup kss-looked kss-keys slab-hold ok-then? 0= if nip exit then
+  dup kss-looked kss-keys slab-hold ok-then? 0= if exit then
   dup kss-looked ['] kss-ask ok-each ok-then? if
     dup kss-looked ['] kss-answer lf-looks-same nip then ;
 \ After the replay, whose stamp stood for the full check: the environment
