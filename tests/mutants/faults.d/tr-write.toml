@@ -680,16 +680,16 @@ reason = "the process that a list started places the parts itself, and the list 
 [[fault]]
 id = "final-list-over-output"
 file = "src/cli/final-run.fs"
-old = '''output? if part-names el el-rested 2@ output-name? else false then'''
-new = '''false'''
+old = '''made? ?rested-apart ;'''
+new = '''made? drop ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
 reason = "the list of what a final run rested on is written over the module file"
 
 [[fault]]
 id = "final-output-not-told"
 file = "src/cli/final-run.fs"
-old = '''string-of type  it one-placed'''
-new = '''string-of type'''
+old = '''over it-status !  one-placed ;'''
+new = '''over it-status !  drop ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
 reason = "a final run does not say whether the module file was written"
 
@@ -701,3 +701,131 @@ old = '''  package? if ."  --package " output-package .text then
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
 reason = "two final runs with other package names have one number"
+
+[[fault]]
+id = "process-same-by-text"
+file = "src/lib/process.fs"
+old = '''  st[ st2[ stat-same? ;'''
+new = '''  false ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "another path to a file is taken for another file"
+
+[[fault]]
+id = "process-same-one-absent"
+file = "src/lib/process.fs"
+old = '''true name-stat  or if false'''
+new = '''true name-stat  2drop false if false'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a file that is there and one that is not count as one"
+
+[[fault]]
+id = "write-parts-by-text"
+file = "src/cli/elab-output.fs"
+old = '''r@ string-text same-file? r> and'''
+new = '''r@ string-text compare 0= r> and'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "the list of a final run is written over the module file when it is named by another path or a link"
+
+[[fault]]
+id = "write-over-lean-file"
+file = "src/cli/elab.fs"
+old = '''  el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "an empty Lean file is written over by its own module file"
+
+[[fault]]
+id = "write-listed-compare-refused"
+file = "src/cli/elab.fs"
+old = '''packed? ?exit  el el-olean 2@'''
+new = '''el el-olean 2@'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "a list with --compare-all --separate refuses a file whose old copy is a hard link of Lean's"
+
+[[fault]]
+id = "final-list-over-source"
+file = "src/cli/final-run.fs"
+old = '''2dup el el-file 2@ same-file? if rested-met then  ?earlier-list'''
+new = '''?earlier-list'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "the Lean file is not named as what --rested-on would write over"
+
+[[fault]]
+id = "final-list-made-stays"
+file = "src/cli/final-run.fs"
+old = '''rot made-gone rested-met'''
+new = '''rot 2drop 2drop rested-met'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a run that is refused leaves an empty file under a module file's name"
+
+[[fault]]
+id = "made-gone-old-file"
+file = "src/cli/elab-all.fs"
+old = '''made? if a u plain-gone'''
+new = '''true if a u plain-gone'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a run that is refused deletes a file that was there before it"
+
+[[fault]]
+id = "made-gone-link"
+file = "src/cli/elab-all.fs"
+old = '''st[ stat-mode stat-plain? if a u delete-file'''
+new = '''true if a u delete-file'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a run that is refused deletes the user's link"
+
+[[fault]]
+id = "final-placed-before-list"
+file = "src/cli/elab-all.fs"
+old = '''final-one? 0= if it output-settled then'''
+new = '''it output-settled'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a final run without its list, status 4, leaves a new module file"
+
+[[fault]]
+id = "final-no-list-partials-stay"
+file = "src/cli/final-run.fs"
+old = '''dup ['] one-judged or-none-left'''
+new = '''dup one-judged'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a final run that can make no list leaves the partials of the module file"
+
+[[fault]]
+id = "final-throw-partials-stay"
+file = "src/cli/final-run.fs"
+old = '''if output-here? if output-adopt output-drop then throw then'''
+new = '''if throw then'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a final run that breaks leaves the partials of the module file"
+
+[[fault]]
+id = "final-child-drops-parts"
+file = "src/cli/final-run.fs"
+old = '''if output-here? if output-adopt'''
+new = '''if output? if output-adopt'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a final run that a list started takes the partials away from the list"
+
+[[fault]]
+id = "final-placing-status-lost"
+file = "src/cli/final-run.fs"
+old = '''over output-settled over it-status !'''
+new = '''over output-settled drop'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "the module file could not be put into place and the status is 0"
+
+[[fault]]
+id = "results-over-part"
+file = "src/cli/elab-all.fs"
+old = '''  results-part ?dup 0= if drop exit then'''
+new = '''  0 ?dup 0= if drop exit then'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "--results names a module file that the list writes: the results are lost, status 0"
+
+[[fault]]
+id = "results-over-source"
+file = "src/cli/elab-all.fs"
+old = '''['] listed? count-index if results-met then'''
+new = '''['] listed? count-index drop'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "--results makes a file of the list that is not there, which is then checked as an empty one"

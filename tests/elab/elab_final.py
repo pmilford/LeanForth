@@ -125,7 +125,7 @@ def verdicts(expect, tree, schemas):
     for args, says in {("--trust-imports", "Header.lean"): "a final run takes nothing on trust",
                        ("--times", "Good.lean"): "--times is not given with --final",
                        ("--jobs", "2", "Good.lean"): "usage:",
-                       ("--rested-on", "Good.lean", "Good.lean"): "there is another file 'Good.lean'",
+                       ("--rested-on", "Good.lean", "Good.lean"): "the run itself reads or writes the file 'Good.lean'",
                        ("--compare", "none.olean", "Good.lean"): "there is no file",
                        ("None.lean",): "no such file"}.items():
         run = tree.elab(*args)

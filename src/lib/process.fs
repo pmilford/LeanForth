@@ -12,7 +12,7 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
-\ stat-link? stat-same?
+\ stat-link? stat-same? name-stat same-file?
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -55,6 +55,11 @@
 \       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
 \       file is; stat-same? ( a-addr a-addr2 -- flag )  two records are of one file,
 \       whatever the paths and links that led there
+\   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
+\   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
+\       text, or the system says so, through any path and link (also a second name that a
+\       file has, a hard link). False when one is not there: whoever is about to make a
+\       file asks when it is made. On a host without the calls only the text counts
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -249,6 +254,16 @@ lf-lib set-current
 /stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
+lf-lib-private set-current
+12 constant errno-no-room
+\ The characters and a 0 after them, in memory of its own (0: there is none).
+: z-new ( c-addr u -- z-addr | 0 )
+  {: a u :}  u 1+ allocate if drop 0 exit then  a over u move  0 over u + c! ;
+lf-lib set-current
+: name-stat ( c-addr u a-addr follow? -- errno | 0 )
+  {: a u st follow? :}  a u z-new {: z :}
+  z if z st follow? file-stat else errno-no-room then
+  z free drop ;
 : stat-links ( a-addr -- u ) stat-link-count @ ;
 : stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
 : stat-size ( a-addr -- u ) stat-bytes @ ;
@@ -262,6 +277,10 @@ lf-lib set-current
 : stat-link? ( mode -- flag ) 10 of-type? ;
 : stat-same? ( a-addr a-addr2 -- flag )
   {: st st2 :}  st stat-which cell-pair@  st2 stat-which cell-pair@  d= ;
+: same-file? ( c-addr u c-addr2 u2 -- flag )
+  {: a u b v | st[ /stat ] st2[ /stat ] :}  a u b v compare 0= if true exit then
+  a u st[ true name-stat  b v st2[ true name-stat  or if false exit then
+  st[ st2[ stat-same? ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current
