@@ -294,9 +294,15 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false exit then
   dup first-part if drop false else piece-text s" ·" lfa-token= 0= then ;
+\ f (n := x).g is a field of all of f (n := x): no argument by name has one.
+: next-if ( p | 0 -- p' | 0 ) dup if next-part then ;
+: named? ( p | 0 -- flag )   \ its parts: ( n := ..
+  dup if first-part then next-if next-if dup if piece-text s" :=" lfa-token= then ;
+: field-of ( v c-addr u -- p )   \ what the field stands behind, in parentheses or not
+  {: a u :}  dup last-part named? if exit then
+  dup a u joins-field? if parenthesized else level-max level-max placed then ;
 : field-value ( v c-addr u -- v )
-  ?open {: a u :}  1 ?values  dup a u joins-field?
-  if parenthesized else level-max level-max placed then
+  ?open {: a u :}  1 ?values  a u field-of
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
 : itself ( -- v ) ?open here-token ;

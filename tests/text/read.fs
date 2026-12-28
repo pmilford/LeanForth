@@ -93,6 +93,7 @@ T{ s" x x + x double add_comm" s" add_comm ( x + x ) ( double x )" valued -> tru
 T{ s" ' double" s" double" valued s" ' double x $" s" double x" valued -> true true }T
 T{ s" x.symm" s" x.symm" valued s" rfl'" s" rfl'" valued s" stranger" s" stranger" valued
    -> true true true }T
+T{ s" x 1 $ 2 named: n $ .g" s" x 1 ( n := 2 ).g" valued  s" x 1 $ .g" s" ( x 1 ).g" valued -> true true }T
 T{ s" x f" s" f x" valued -> true }T   \ in its own body f takes its header's variable
 T{ s" x 1 $ 2 $" s" x 1 2" valued s" x x 1 $ $" s" x ( x 1 )" valued -> true true }T
 T{ s" x x + 1 $" s" ( x + x ) 1" valued -> true }T

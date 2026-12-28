@@ -2272,3 +2272,11 @@ old = '''if dup pair-noted then  ['] pairs-all children-each ;'''
 new = '''if dup pair-noted then  drop ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a term in parentheses whose tree is another without them stays Lean"
+
+[[fault]]
+id = "field-behind-named"
+file = "src/text/read.fs"
+old = '''dup last-part named? if exit then'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "f (n := x).g gets a pair of parentheses that the Lean file has not, and stays Lean"

@@ -126,7 +126,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
-| `NAME.{u}` | as NAME | the name at these universes; one token, so no blank in it: `α Small.{u}` |
+| `NAME.{u, v}` | as NAME | the name at these universes: `α Small.{u}`. All up to the `}` is one word, blanks too, in one line. `theorem NAME.{u, v}` declares NAME with universes of its own, and ends with `end NAME` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $` |
 | `named: x` | `( v "x" -- v )` | an argument by its name: `f 3 named: n $` is Lean's `f (n := 3)` |
 | `..` | `( -- v )` | in the place of an argument: all that are still missing are left to Lean. `f .. $` is Lean's `f ..` |
@@ -140,13 +140,13 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `parens`, `apart` | `( v -- v )` | a pair of parentheses more than Lean needs, which a macro or `(f) x` can tell from none; keeps two `fun` or `∀` from becoming one |
 | `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
 | `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
-| `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)` |
+| `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)`, and `'_ explicit: x` its `(x : _)` |
 | `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`; v can be `by ... by-end`. It does not count among the arguments that a name takes |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
 | `∈: x`, `<: x` and `∉:` `⊆:` `⊂:` `⊇:` `⊃:` `≤:` `>:` `≥:` `≠:` | `( s "x" -- )` | opens x in s, below s: Lean's `∀ x ∈ s, p` is `s ∈: x  p  ∀` |
-| `fun` `∀` `∃` `∃!`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
+| `fun` `∀` `∃` `∃!` `Σ` `Σ'`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
 | `→` `->` `×` `×'` behind an open variable and one value | `( v -- v )` | closes the variable: `A explicit: a  a B $  →` is Lean's `(a : A) → B a` |
 | `theorem` `lemma` `def` `abbrev` `instance`, each with NAME | `( "name" -- )` | begins a declaration; `instance _` has no name and ends with `end instance` |
 | `example`, `variable` | `( -- )` | the same without a name; their ends are `end example` and `end variable`, which has no `:=` |
@@ -195,6 +195,7 @@ end t2
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
+| `e by-using` | behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in (`introv` names the hypotheses only) |
@@ -275,9 +276,22 @@ end first_or
 | `\| p q => v` | | an alternative of a definition, of `by-fact`, of `field`, or inside the next two |
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
 | `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
-| `var: << a b >>` | `( -- )` | opens a and b, the two parts of what the function is given; closed by `fun` |
+| `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; closed by `fun` |
+| `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
+| `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
 The names in the patterns of an alternative do not hide those of the library: write `' NAME` for one that a library function has too. (Those of `var: << a b >>` do.)
+
+```text
+def halvings
+  Nat explicit: n
+  Nat
+:= n 2 < if: _  0  n 2 / halvings 1 +  then-else
+termination-by n
+decreasing-by
+  by-omega
+end halvings
+```
 
 ### Fields
 
@@ -337,10 +351,10 @@ end Even
 | `structure NAME`, `class NAME` | `( "name" -- )` | begins one; `end NAME` ends it, and there is no `:=` |
 | `extends[ P Q ]` | `( T -- )` or `( -- )` | behind the variables and the type: it has the fields of P and Q too |
 | `where` | `( T -- )` or `( -- )` | the fields follow; one without fields may leave it out |
-| `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it |
+| `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it; `@[ simp ]`, `protected` and `private` can stand there too |
 
 The fields behind it can name a field, which takes nothing there: `f 0 $`. Those of P and Q are for the reader names that it does not know, and take nothing either; if the
-library has a function of that name, write `' NAME`. A named constructor (`mk' ::`), fields in parentheses or brackets and attributes of a field have no words yet:
+library has a function of that name, write `' NAME`. A named constructor (`mk' ::`) and fields in parentheses or brackets have no words yet:
 such a structure stands in `lean[ ]lean`.
 
 ### Inductive types
@@ -384,13 +398,15 @@ Mathlib's `⨆ i, f i` and `∑ x ∈ s, f x` are `∀ i, f i` with another sign
 | `⨆ i, f i` | `var: i  f i $  ⨆` |
 | `⨆ i : T, f i` | `T explicit: i  f i $  ⨆` |
 | `∑ i ∈ s, f i` | `s ∈: i  f i $  ∑` |
+| `∑ i ∈ s with p i, f i` | `s ∈: i  p i $  with  f i $  ∑` |
 | `∑ (i ∈ s) (j ∈ t), f i j` | `s ∈: i  t ∈: j  together  f i $ j $  ∑` |
 | `∑' i, f i` | `var: i  f i $  ∑'` |
 | `∀ᶠ x in l, p x` | `l var: x  p x $  ∀ᶠin_` |
 | `∫ x in s, f x ∂μ` | `s μ var: x  f x $  ∫in_∂_` |
 
 The word is Lean's sign without the variable, the comma and what stands behind it, with `_` for each other operand; those operands stand before the variable. The signs come with
-the libraries that a file imports: the reader asks Lean for them. `together` makes one of the two newest variables, for one sign; two signs, `∑ ∑`, are another term of Lean's. `∑ x ∈ s with p` has no words yet.
+the libraries that a file imports: the reader asks Lean for them. `together` makes one of the two newest variables, for one sign; two signs, `∑ ∑`, are another term of Lean's. `with` puts the value before it, a
+condition, behind the newest variable.
 
 A few notations of Mathlib are not named by their pattern in Lean; their words are `IsOpen[_]`, `IsClosed[_]`, `IsClopen[_]`, `closure[_]`, `Continuous[_,_]`, `𝓝[≠]_` (and `≥` `≤` `>` `<`),
 `_=ᶠ[_]_`, `_≤ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`, `≪≫ₗ`: Lean's sign with `_` for an operand, as everywhere.
@@ -422,10 +438,38 @@ end both
 | `T e let: x  body in`, `e let:= x  body in` | `( T e -- v )`, `( e -- v )` | Lean's `let x : T := e; body`, and without the type |
 | the same with `have:`, `haveI:`, `letI:`, each with `:=` too | | a fact inside a term; `_` is no name; a pair `<< a b >>` can stand for the name |
 | `e T show` | `( e T -- v )` | Lean's `show T from e`, or `show T by ...` when e is `by ... by-end` |
+| `e dsimp%` | `( e -- v )` | Mathlib's `dsimp% e` |
 | `T inferInstanceAs` | `( T -- v )` | Lean's `inferInstanceAs <\| T` |
 | `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in |
 | `x \|_\|`, `h mod_cast`, `l 0 _[_]!` | | notations by their pattern, as [above](#the-words): `\|x\|`, `mod_cast h`, `l[0]!` |
 | `e \|>.f`, `e \|>.f[ a b ]` | `( e -- v )` | Lean's pipe: e is all that stands before it in the Lean text |
+
+### Signs of your own
+
+`notation`, `infixl`, `infixr`, `infix`, `prefix`, `postfix` and Mathlib's `notation3` make a new sign, as `:` makes a new word in Forth.
+
+```text
+section _
+local notation "⟪" x ", " y "⟫" := x y + 2 * end notation
+theorem doubled
+  1 2 ⟪_,_⟫ 6 =
+:= rfl
+end doubled
+local infixl :65 " ⊹ " := ' Nat.add end infixl
+theorem joined
+  1 2 ⊹ 3 =
+:= rfl
+end joined
+end _
+```
+
+- **Between the command's name and `:=` stands the picture of the finished line, in Lean's order**: the signs in quotes, with their blanks, a name for each operand, and behind a
+  `:` how tightly it binds. It is Lean's pattern token for token; it does not make the command mixed.
+- **Behind `:=` stand Forth words** with those names as variables, then `end` and the command's name.
+- The new word is the picture without the names, `_` for each operand: `⟪_,_⟫`. A sign between two operands is the sign alone: `⊹`.
+- `local` and `scoped` stand before the command, and so does `scoped[ NAMESPACE ]`, Mathlib's `scoped[NAMESPACE]`, which can also stand before `attribute[`.
+- A sign that looks as a name does, `notation "const" := ...`, is no name any more in the lines behind it, as in Lean, until its section ends.
+- `syntax`, `macro`, `macro_rules` and `elab`, whose values are programs that make Lean text, have no words: they stand between `lean[` and `]lean`.
 
 ### Other commands
 
@@ -434,7 +478,10 @@ end both
 | `C in D` | the command C for the next command D alone: `open Nat in theorem ...` |
 | `alias a := ' b end a`, `alias[ a _ ] := ' b end alias` | another name; two names for the directions of an `↔`, `_` for none (`alias` comes with Mathlib's libraries) |
 | `attribute[ simp ] a b end attribute` | gives a and b the attribute; `-simp` takes it away |
-| `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
+| `open[ A ] only[ b c ]`, `open[ A ] hiding[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)`, `open A hiding b c` and `open scoped A B` |
+| `export[ A ] only[ b c ]` | Lean's `export A (b c)` |
+| `initialize_simps_projections A`, `initialize_simps_projections[[ A (toFun → apply, -inv) ]]` | Mathlib's; between `[[` and `]]` in Lean's order |
+| `#adaptation_note /-- text -/` | Mathlib's |
 | `omit  α Foo instance: _  end omit`, `omit[ h k ]` | Lean's `omit [Foo α]` and `omit h k`; with `in` behind it for one command |
 | `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
 | `/-- text -/ add_decl_doc a` | Lean's: the comment documents a |
@@ -507,8 +554,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
   `Syntax.structEq` for the tokens and names, and the same kinds of parts), with every pair of parentheses: the text has `parens` where the Lean file has a pair that Lean
-  does not need. Five differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
-  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
+  does not need. Six differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
+  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `show T from by ...` for `show T by ...`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
@@ -537,5 +584,4 @@ With `--json` a line has the field `text`: `file`, `written`, and `translatedInF
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps of other shapes than those above, `termination_by`, functions behind `where` in a definition, declarations with universes of their own (`theorem t.{u}`),
-`mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Steps of other shapes than those above, functions behind `where` in a definition, `mutual`, `open A renaming b → c`, `syntax`, `macro`, `elab` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
