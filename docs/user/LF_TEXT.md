@@ -122,7 +122,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | --- | --- | --- |
 | a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, a number | `( -- v )` | itself |
-| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`: only behind a name that is nothing else, neither a variable of the command nor a constant |
+| `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
 | `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
@@ -136,6 +136,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `:` | `( e T -- v )` | e, read at type T: Lean's `(e : T)` |
 | `<< ... >>`, `[ ... ]`, `set[ ... ]`, `tuple[ ... ]` | `( -- v )` | Lean's `⟨a, b⟩`, `[a, b]`, `{a, b}`, `(a, b)`: every value written inside |
 | `_[_]` | `( xs i -- v )` | Lean's `xs[i]` |
+| `![ a b ]`, `K ⟮ x y ⟯` | `( -- v )`, `( K -- v )` | Mathlib's `![a, b]` and `K⟮x, y⟯` |
 | `parens`, `apart` | `( v -- v )` | a pair of parentheses more than Lean needs, which a macro or `(f) x` can tell from none; keeps two `fun` or `∀` from becoming one |
 | `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
 | `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
@@ -197,21 +198,50 @@ end t2
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `by-intro: x`, `by-intro[ x y ]`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]` | names or patterns for what comes in |
-| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or"; `T h by-obtain[ p ]` says first that h is a T |
+| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
-| `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with` | in each case h says that e is that case: Lean's `cases h : e with` |
+| `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with`, `by-match-with`; `a b =  equation: h  by-generalize` | in each case h says that e is that case: Lean's `cases h : e with` |
 | `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end` |
 | `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace`, `haveI`, `letI`, `set` | a fact in one line, with its statement or without; `_` for no name, `'_` for Lean's own `_`. Behind `set` can stand `with[ h ]`, or `with[ <- h ]` for the equation the other way round |
 | `T e by-suffices: h` | it suffices to prove T, since e proves the goal from h; e can be `by ... by-end` |
 | `1 2 → e by-tfae-have: _` | Lean's `tfae_have 1 → 2 := e`; `by-tfae-finish` ends such a proof |
 | `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; e can be `by` and steps |
 | `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
+| `P by-by-contra!: h`, `by-by-contra!: h` | Mathlib's `by_contra! h : P`, and without the P: the goal is false, called h |
+| `P by-wlog: h` | P can be assumed, called h; `generalizing[ x ]` and `with[ H ]` can stand behind it |
+| `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
+| `by-first` | then `\| steps` for each attempt, and `by-end`: the first that works |
+| `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
+| `1 by-ext: x`, `1 by-ext[ x y ]` | the number says how deep: Lean's `ext x : 1` |
+| `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
+| `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps |
+| `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
 | `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |
 | `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-focus` | with steps up to `by-end` |
 | `by-next x =>`, `by-case: NAME x =>` | steps for the next goal, or the one of that name, with names for what it brings; up to `by-end` |
 | `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before |
 | `by-lean[ ... ]lean` | steps in Lean's own text |
+
+Some of these together:
+
+```text
+theorem small
+  Nat explicit: n
+  n 3 < explicit: h
+  n 0 =  n 1 =  n 2 =  ∨ ∨
+:= by
+  n h by-match-with
+  | 0 _ => by-simp
+  | n 1 + h =>
+    n 2 <  by by-omega by-end  by-have: hn
+    by-first
+    | by-omega
+    | by-simp[ 100 setting: maxSteps  disch[ by-assumption ]  hn ]
+    by-end
+  by-end
+end small
+```
 
 ### By cases
 
@@ -243,7 +273,7 @@ end first_or
 | --- | --- | --- |
 | `\| p q => v` | | an alternative of a definition, of `by-fact`, of `field`, or inside the next two |
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
-| `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases |
+| `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
 | `var: << a b >>` | `( -- )` | opens a and b, the two parts of what the function is given; closed by `fun` |
 
 The names in the patterns of an alternative do not hide those of the library: write `' NAME` for one that a library function has too. (Those of `var: << a b >>` do.)
@@ -309,8 +339,40 @@ end Even
 | `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it |
 
 The fields behind it can name a field, which takes nothing there: `f 0 $`. Those of P and Q are for the reader names that it does not know, and take nothing either; if the
-library has a function of that name, write `' NAME`. A named constructor (`mk' ::`), fields in parentheses or brackets, attributes of a field and `deriving` have no words yet:
+library has a function of that name, write `' NAME`. A named constructor (`mk' ::`), fields in parentheses or brackets and attributes of a field have no words yet:
 such a structure stands in `lean[ ]lean`.
+
+### Inductive types
+
+`inductive` has the header of a definition, and then its constructors, each with its variables and its type; a constructor of the type itself needs none. `where` before the
+first is as in Lean, needed or not.
+
+```text
+inductive Tree
+  Type explicit: α
+  Type
+where
+  /-- nothing in it -/
+  constructor leaf  α Tree
+  constructor node  α Tree explicit: l  α explicit: a  α Tree explicit: r  α Tree
+end Tree
+
+inductive Light
+where
+  constructor red
+  constructor green
+deriving[ DecidableEq Repr ]
+end Light
+```
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `inductive NAME` | `( "name" -- )` | begins one; `end NAME` ends it |
+| `constructor NAME x y T` | | Lean's `\| NAME (x : ..) (y : ..) : T`. A `/-- -/` before it documents it |
+| `deriving[ A B ]` | | the last before `end`, behind the constructors, the fields or the value: Lean's `deriving A, B` |
+
+Inside it the type takes the variables of its header (`α Tree`); what its type takes besides, as the number of `Vec : Nat → Type`, is given with `$`. Constructors with a mark of
+their own (`private`, an attribute) and `mutual` have no words yet.
 
 ### Signs that bind a variable
 
@@ -373,6 +435,7 @@ end both
 | `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
 | `omit  α Foo instance: _  end omit`, `omit[ h k ]` | Lean's `omit [Foo α]` and `omit h k`; with `in` behind it for one command |
 | `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
+| `/-- text -/ add_decl_doc a` | Lean's: the comment documents a |
 | `scoped`, `local` | before `instance`, as Lean has them (and before `priority:`) |
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
 
@@ -464,5 +527,5 @@ With `--json` a line has the field `text`: `file`, `written`, and `commands`, `i
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps of other shapes than those above, `match h : x`, `termination_by`, functions behind `where` in a definition, declarations with universes of their own (`theorem t.{u}`),
-`inductive`, `mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Steps of other shapes than those above, `termination_by`, functions behind `where` in a definition, declarations with universes of their own (`theorem t.{u}`),
+`mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

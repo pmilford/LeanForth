@@ -31,7 +31,7 @@ T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] matchAlt
 T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] ] '=> x ] ] ] ]"
    s" match[ x y | x y => x ]" term -> true }T
 T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ h ': ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
-   s" lean[ match h : x with | x => x ]lean" term
+   s" match[ x equation: h | x => x ]" term
    s" match[ 'match null[ g ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
    s" lean[ match g x with | x => x ]lean" term -> true true }T
 

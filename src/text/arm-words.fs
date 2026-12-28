@@ -40,7 +40,7 @@ fun-forms ' fun-arms-out has-words matchAlts
   dup 0 child-of leaves# ?words  1 child-of term-out ;
 : match-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  ['] match-arms say  dup 3 child-of ['] unnamed-out items-each
+  ['] match-arms say  dup 3 child-of ['] named-value-out items-each
   5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
 

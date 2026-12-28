@@ -1,0 +1,36 @@
+\ Inductive types with deriving[ ], and match, first, settings and disch[ ] as steps.
+inductive Tree
+  Type explicit: α
+  Type
+where
+  /-- nothing in it -/
+  constructor leaf  α Tree
+  constructor node  α Tree explicit: l  α explicit: a  α Tree explicit: r  α Tree
+end Tree
+
+inductive Light
+where
+  constructor red
+  constructor green
+deriving[ DecidableEq Repr ]
+end Light
+theorem small
+  Nat explicit: n
+  n 3 < explicit: h
+  n 0 =  n 1 =  n 2 =  ∨ ∨
+:= by
+  n h by-match-with
+  | 0 _ => by-simp
+  | n 1 + h =>
+    n 2 <  by by-omega by-end  by-have: hn
+    by-first
+    | by-omega
+    | by-simp[ 100 setting: maxSteps  disch[ by-assumption ]  hn ]
+    by-end
+  by-end
+end small
+def half
+  Nat explicit: n
+  Nat
+:= match[ n equation: h | 0 => 0 | m 1 + => m ]
+end half
