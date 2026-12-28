@@ -51,6 +51,9 @@ get-current lean-code set-current
 : Lean.NameSet.contains ( set name -- u8 )
   nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
+: Lean.Parser.getTokenTable ( env -- trie ) dec s" const" mk-string ;   \ its one token
+: Lean.Data.Trie.find?._redArg ( trie s -- option )   \ both borrowed
+  string-text rot string-text compare if 0 box else 1 box option-some then ;
 : Lean.privateToUserName ( name -- name ) ;
 : Lean.Syntax.getPos? ( stx canonical -- option ) drop dup 0 token-of drop swap dec box option-some ;
 : Lean.Syntax.getTailPos? ( stx canonical -- option )
@@ -193,6 +196,8 @@ T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
 \ A sign that is a word has a capital in the kind's name: term_Mod_ and termDim.
 5 5 s"  mod " symbol-of 6 cat both infix-descr s" term_Mod_" known   999 s" dim" symbol-of leading s" termDim" known
 T{ s" _mod_" s\" \zmod\z" signs-are  s" dim" s" dim" signs-are  s" _Mod_" s\" \zmod\z" signs-are -> true true true }T
+1024 s" const" symbol-of leading s" termConst_1" known
+T{ s" termConst_1" worded s" const" str= -> true }T
 5 5 s"  nEd " symbol-of 6 cat both infix-descr s" term_NEd_" known
 T{ s" _mOd_" asked-levels s" _mo_" asked-levels s" diM" asked-levels s" _ned_" asked-levels -> false false false false }T
 T{ s" term_Mod_" worded s" _mod_" str=  s" termDim" worded s" dim" str=  s" term‖_‖" worded s" ‖_‖" str=
@@ -219,6 +224,11 @@ T{ bound-once leaked-by bound-once leaked-by -> 0 0 }T
 :noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
 T{ levels-once leaked-by -> 0 }T
 descriptors ! kinds' !
+\ A sign of Lean's grammar now: its token table says so. Outside `asking` nothing is known.
+: sign-now ( c-addr u -- flag ) context ['] token-now? asking ;
+T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }T
+:noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
+T{ asks-signs leaked-by -> 0 }T
 \ `asking` gives back what was asked before, after a THROW too.
 : throws ( n -- ) throw ;
 : asks-inside ( -- code flag ) 1 0 ['] throws ['] asking catch >r 2drop drop r> ak ak-context @ context = ;

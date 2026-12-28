@@ -287,19 +287,20 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   {: level left right :}  closes-one? nip nip if level right binding exit then
   2 ?values level left right signed ;
 \ A field of the value before it, or what its type's names hold: .1, .symm. A name with
-\ .symm behind it would be one longer name, so it goes in parentheses.
+\ .symm behind it would be one longer name, so it goes in parentheses; not x.{u}.
 : field? ( c-addr u -- flag )
   2dup s" ." string-prefix? 0= if 2drop false exit then  1 /string
   2dup decimal-digits? if 2drop true else name? then ;
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false exit then
-  dup first-part if drop false else piece-text s" ·" lfa-token= 0= then ;
+  dup first-part if drop false exit then
+  piece-text 2dup with-universes? if 2drop false else s" ·" lfa-token= 0= then ;
 \ f (n := x).g is a field of all of f (n := x): no argument by name has one.
 : next-if ( p | 0 -- p' | 0 ) dup if next-part then ;
-: named? ( p | 0 -- flag )   \ its parts: ( n := ..
+: by-name? ( p | 0 -- flag )   \ its parts: ( n := ..
   dup if first-part then next-if next-if dup if piece-text s" :=" lfa-token= then ;
 : field-of ( v c-addr u -- p )   \ what the field stands behind, in parentheses or not
-  {: a u :}  dup last-part named? if exit then
+  {: a u :}  dup last-part by-name? if exit then
   dup a u joins-field? if parenthesized else level-max level-max placed then ;
 : field-value ( v c-addr u -- v )
   ?open {: a u :}  1 ?values  a u field-of
@@ -394,6 +395,10 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- One command.
 \ Whether a row of notation.fs has the word, and whether it would be read as a name.
 defer row-word? ( c-addr u -- flag )
+\ Whether Lean's grammar has that text for a sign now: no more behind the section of a
+\ local notation. ask.fs
+defer token-now? ( c-addr u -- flag )
+:noname ( c-addr u -- true ) 2drop true ; is token-now?
 \ Whether a notation of Lean's has that name alone for its sign, now: ℕ. notation.fs
 defer sign-name? ( c-addr u -- flag )
 : name-like? ( c-addr u -- flag )

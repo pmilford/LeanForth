@@ -12,6 +12,7 @@ lf-text order+
 ' takes-double is takes-of
 : sign-double ( c-addr u -- level left right true | false )
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  2dup s" <|" is= if 2drop 10 11 10 true exit then
   s" =" is= if 50 51 51 true else false then ;
 ' sign-double is sign-of
 
@@ -78,6 +79,13 @@ T{ s" def f := 1 a show end f" s" def f := show a from 1" reads
    s" def f := 1 have:= _ b in end f" s" def f := have := 1 ; b" reads
    s" def f := by by-rfl by-end a show end f" s" def f := show a by~ rfl" reads -> true true true }T
 T{ s" def f := 1 2 let: << x y >> x in end f" s" def f := let ⟨ x , y ⟩ : 1 := 2 ; x" reads -> true }T
+T{ s" def f := x a |>.b[ 1 ] <| end f" s" def f := x <| a |>.b 1" reads
+   s" def f := x a <| |>.b end f" s" def f := ( x <| a ) |>.b" reads
+   s" def f := a |>.b[ var: x x fun 1 ] end f" s" def f := a |>.b ( fun x => x ) 1" reads
+   s" def f := a |>.b[ 1 var: x x fun ] end f" s" def f := a |>.b 1 fun x => x" reads
+   s" def f := a |>.b[ var: x x fun ] |>.c end f" s" def f := ( a |>.b fun x => x ) |>.c" reads -> true true true true true }T
+\ A value that is still to be used can stand below a have.
+T{ s" def f := 2 1 a have: h h in = end f" s" def f := 2 = have h : 1 := a ; h" reads -> true }T
 \ |>. takes all that stands before it, but what would read on; · keeps no parentheses of a field.
 T{ s" def f := a |>.b end f" s" def f := a |>.b" reads  s" def f := a |>.b[ 1 a double ] end f" s" def f := a |>.b 1 ( double a )" reads
    s" def f := var: x x fun |>.b |>.c end f" s" def f := ( fun x => x ) |>.b |>.c" reads

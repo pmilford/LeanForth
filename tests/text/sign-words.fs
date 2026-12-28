@@ -61,7 +61,7 @@ T{ s" termΣ_,_[ 'Σ explicitBinders[ unbracketedExplicitBinders[ null[ binderId
 T{ s" fun[ 'fun basicFun[ null[ tuple[ '( null[ y ', null[ anonymousCtor[ '⟨ null[ z ', hole[ '_ ] ] '⟩ ] ] ] ') ] ] null[ ] '=> y ] ]"
    s" var: tuple[ y << z _ >> ] y fun" term
    s" fun[ 'fun basicFun[ null[ tuple[ '( null[ y ', null[ num[ '1 ] ] ] ') ] ] null[ ] '=> y ] ]" s" lean[ fun ( y , 1 ) => y ]lean" term
-   s" fun[ 'fun basicFun[ null[ tuple[ '( null[ ] ') ] ] null[ ] '=> x ] ]" s" lean[ fun ( ) => x ]lean" term -> true true true }T
+   s" fun[ 'fun basicFun[ null[ tuple[ '( null[ ] ') ] ] null[ ] '=> x ] ]" s" var: tuple[ ] x fun" term -> true true true }T
 T{ s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ group[ ': A ] ] ] ] null[ BigOpWith[ 'with null[ ] term_=_[ y '= x ] ] ] ', y ]"
    s" A explicit: y y x = with y ∑" term
    s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ BigOpWith[ 'with null[ h ': ] y ] ] ', y ]"

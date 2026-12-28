@@ -258,6 +258,7 @@ bracket: tuple-signs ( )
 ' shown spelled show
 ' inferred spelled inferInstanceAs
 ' dsimped spelled dsimp%
+' taken-in spelled $(_)
 ' fun-arms spelled fun[
 ' match-arms spelled match[
 ' fields-begun spelled where

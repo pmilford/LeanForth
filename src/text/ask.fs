@@ -35,6 +35,8 @@ import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
+import: token-table Lean.Parser.getTokenTable ( env -- trie )
+import: token-found Lean.Data.Trie.find?._redArg ( trie s -- option )
 text-open
 lf-text set-current
 \ Whether a value of Lean's is an object of that constructor.
@@ -241,6 +243,12 @@ defer operands+ ( descr -- flag )
   >r 2dup r> kind-asked dup if nip nip levels-none levels-asked true then ;
 :noname ( c-addr u -- level true | false )
   ['] levels-in open-first 0= if 2drop levels-none false then ; is levels-of
+
+\ (Lean forgets the tokens of a local notation where its section ends, not its kind.)
+:noname ( c-addr u -- flag )
+  ak ak-context @ 0= if 2drop true exit then
+  msg-new asked-env counted token-table {: s trie :}
+  trie s token-found  dup scalar? 0= swap dec  trie dec s dec ; is token-now?
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )

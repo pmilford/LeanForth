@@ -276,7 +276,7 @@ end first_or
 | `\| p q => v` | | an alternative of a definition, of `by-fact`, of `field`, or inside the next two |
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
 | `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
-| `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; closed by `fun` |
+| `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; `var: tuple[ ]` is `fun ()`; closed by `fun` |
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
@@ -440,7 +440,7 @@ end both
 | `e T show` | `( e T -- v )` | Lean's `show T from e`, or `show T by ...` when e is `by ... by-end` |
 | `e dsimp%` | `( e -- v )` | Mathlib's `dsimp% e` |
 | `T inferInstanceAs` | `( T -- v )` | Lean's `inferInstanceAs <\| T` |
-| `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in |
+| `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in; `h .symm $(_)` is `$(h.symm)` |
 | `x \|_\|`, `h mod_cast`, `l 0 _[_]!` | | notations by their pattern, as [above](#the-words): `\|x\|`, `mod_cast h`, `l[0]!` |
 | `e \|>.f`, `e \|>.f[ a b ]` | `( e -- v )` | Lean's pipe: e is all that stands before it in the Lean text |
 

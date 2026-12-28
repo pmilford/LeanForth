@@ -13,7 +13,7 @@ gives both their verdicts; and same.lf with one word changed is refused, or has 
 
 And bin/leanforth convert on tests/elab/convert (docs/user/LF_TEXT.md, "From Lean to LeanForth"): the texts of kinds.lean, which
 has every kind of command, of words.lean, which has what stands in words, of pairs.lean, whose parentheses change what is
-proved, of steps.lean, which has proofs by steps, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
+proved, of steps.lean, which has proofs by steps, of signs.lean, which defines signs, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
 elaborated, they have the constants that pinned Lean makes of the Lean files; a file with an error, or with a character that
 turns the line, has no text; a list written into a folder has the same texts as each file alone. --write makes the .out files
 again, to be read before they are committed.
@@ -36,7 +36,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "Pack/Named.lean", "exit.lean"]
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),

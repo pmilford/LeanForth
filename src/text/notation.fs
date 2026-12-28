@@ -29,7 +29,9 @@ lf-text set-current
 : kind-of ( c-addr u -- kind-addr kind-u )
   2dup kinds name-table-find ?dup if nip nip row-kind then ;
 lf-text-private set-current
-:noname ( c-addr u -- flag ) kind-of levels-of dup if nip then ; is sign-name?
+:noname ( c-addr u -- flag )
+  2dup token-now? if kind-of levels-of dup if nip then else 2drop false then ;
+is sign-name?
 \ A name that is a sign now: a notation of the file made it one, and is still open.
 : own-sign? ( c-addr u -- flag )
   2dup noted-sign? if sign-name? else 2drop false then ;

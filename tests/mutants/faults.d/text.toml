@@ -1024,8 +1024,8 @@ reason = "show T by ... becomes show T from by ..."
 [[fault]]
 id = "pipe-swallowed"
 file = "src/text/terms.fs"
-old = '''rot 0 0 placed 0 closed'''
-new = '''rot 0 nothing placed 0 closed'''
+old = '''rot 0 level-pipe placed'''
+new = '''rot 0 nothing placed'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "fun x => x |>.f takes the pipe into the function"
 
@@ -2276,7 +2276,73 @@ reason = "a term in parentheses whose tree is another without them stays Lean"
 [[fault]]
 id = "field-behind-named"
 file = "src/text/read.fs"
-old = '''dup last-part named? if exit then'''
+old = '''dup last-part by-name? if exit then'''
 new = ''''''
 test = "$GFORTH tests/text/read.fs"
 reason = "f (n := x).g gets a pair of parentheses that the Lean file has not, and stays Lean"
+
+[[fault]]
+id = "pipe-last-shut"
+file = "src/text/terms.fs"
+old = '''swap i if argument-before else argument then +part'''
+new = '''swap argument-before +part'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a |>.f fun x => y gets a pair of parentheses that the Lean file has not"
+
+[[fault]]
+id = "pipe-level"
+file = "src/text/terms.fs"
+old = '''10 constant level-pipe'''
+new = '''0 constant level-pipe'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "x <| a |>.f gets parentheses that the Lean file has not, and (x <| a) |>.f loses its own"
+
+[[fault]]
+id = "field-behind-universes"
+file = "src/text/read.fs"
+old = '''2dup with-universes? if 2drop false else s" ·"'''
+new = '''false if 2drop false else s" ·"'''
+test = "$GFORTH tests/text/read.fs"
+reason = "x.{u}.f gets parentheses that the Lean file has not"
+
+[[fault]]
+id = "sign-behind-its-section"
+file = "src/text/ask.fs"
+old = '''trie s token-found  dup scalar? 0= swap dec'''
+new = '''trie s token-found  dec true'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the sign of a local notation stays a sign behind its section, where the name means a constant again"
+
+[[fault]]
+id = "token-table-kept"
+file = "src/text/ask.fs"
+old = '''trie dec s dec ; is token-now?'''
+new = '''s dec ; is token-now?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "each question whether a name is a sign keeps a count of Lean's token table"
+
+[[fault]]
+id = "taken-in-open"
+file = "src/text/terms.fs"
+old = '''s" $(" +sign  swap +alone'''
+new = '''s" $ (" +sign  swap +alone'''
+test = "$GFORTH tests/text/read.fs"
+reason = "$ (e), with a blank, applies what stands before it to e"
+
+[[fault]]
+id = "words-notation-numbered"
+file = "src/text/words.fs"
+old = '''word-of without-number ;'''
+new = '''word-of ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the second notation with one sign is written with Lean's number, Const_1, which is no word"
+
+[[fault]]
+id = "have-only-first"
+file = "src/text/terms.fs"
+old = '''{: a u :}  ?open 2 ?values
+  locals#'''
+new = '''{: a u :}  ?open 2 ?values  s" two" 2 ?at-most
+  locals#'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a have that is an argument of another word is refused, and the command stays Lean"

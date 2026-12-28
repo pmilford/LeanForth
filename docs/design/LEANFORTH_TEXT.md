@@ -182,13 +182,23 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `2 by-nth-rw[ h ]` | `( n1 .. nk -- )` | numbers before a step with a list, Lean's `nth_rw 2 [h]` (built 2026-12-28; **the owner's yes is open**, recommended: the rule of `2 by-exacts`: values first) |
 | `inductive NAME`, `constructor NAME x T`, `deriving[ A B ]` | | inductive types: `constructor` stands where a structure has `field` (built 2026-12-28; **the owner's yes is open**, recommended: Lean's bar already begins an alternative by its patterns, and `field` names something else) |
 | `![ a b ]`, `K ⟮ x y ⟯` | `( -- v )`, `( K -- v )` | brackets of Mathlib (built 2026-12-28; **the owner's yes is open**, recommended: the signs are Mathlib's, the values inside as in `[ ]`) |
-| `T inferInstanceAs`, `$h` in `congr(_)`, <code>&#124;_&#124;</code>, `mod_cast`, `fast_instance%`, `_[_]!` | `( v -- v )` | terms of Lean and Mathlib by their own signs (built 2026-12-28; **the owner's yes is open**, recommended: only `$h` is new, and it is Lean's own token) |
+| `T inferInstanceAs`, `$h` and `e $(_)` in `congr(_)`, <code>&#124;_&#124;</code>, `mod_cast`, `fast_instance%`, `_[_]!` | `( v -- v )` | terms of Lean and Mathlib by their own signs (built 2026-12-28; **the owner's yes is open**, recommended: only `$h` is new, and it is Lean's own token) |
 | `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
+| `'_ explicit: k` |  | Lean's `(k : _)`, a type that Lean finds (built 2026-12-28; **the owner's yes is open**, recommended: `'_` is Lean's own `_` already behind `by-have:`; `_` alone says that no type is given) |
+| `s ∈: i  p  with` | `( p -- )` | a condition behind the newest variable, `∑ i ∈ s with p` (built 2026-12-28; **the owner's yes is open**, recommended: Lean's word, behind its value as every word) |
+| `var: tuple[ a b ]` | `( -- )` | the parts of a pair named, `fun (a, b) =>`, as `<< a b >>` is `⟨a, b⟩` (built 2026-12-28; **the owner's yes is open**, recommended: `tuple[ ]` is the word for the value already) |
+| `Σ` `Σ'`, `e dsimp%` | `( v -- v )` | by Lean's own signs (built 2026-12-28; **the owner's yes is open**, recommended: no new idea) |
+| `with[ x hx ]  e by-using` | `( e -- )` | `filter_upwards [h] with x hx using e`: e can name x and hx (built 2026-12-28; **the owner's yes is open**, recommended: a value, then the word; before `with[` the names of e would not be there yet) |
+| `termination-by n`, `termination-by[ x y ] v`, `decreasing-by steps` |  | behind the value of a function that calls itself: what gets smaller, and why (built 2026-12-28; **the owner's yes is open**, recommended: Lean's words, with `-` for `_` as in `by-`) |
+| `theorem NAME.{u, v}`, `NAME.{u, v}` |  | universes, one word up to the `}` (built 2026-12-28; **the owner's yes is open**, recommended: as Lean has it) |
+| `open[ A ] hiding[ b c ]`, `export[ A ] only[ b c ]` |  | as `open[ A ] only[ b c ]` (built 2026-12-28; **the owner's yes is open**, recommended: no new idea) |
+| `initialize_simps_projections[[ A (toFun → apply) ]]`, `#adaptation_note /-- ... -/` |  | commands of Mathlib (built 2026-12-28; **the owner's yes is open**, recommended: between `[[ ]]` stands Lean's order, as for attributes) |
+| `@[ simp ] field x T`, `protected field x T` |  | what stands before a field (built 2026-12-28; **the owner's yes is open**, recommended: as before a declaration) |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
 ### Commands that define a sign
 
-(Written 2026-12-28, before they were built; **the owner's yes is open**.) `notation` and its like are defining words: each makes a word that the text behind it can use.
+(Written 2026-12-28, before they were built; built the same day as it stands here; **the owner's yes is open**.) `notation` and its like are defining words: each makes a word that the text behind it can use.
 Three of Mathlib's, and the word that each one makes:
 
 | Lean | LeanForth | then used as |
@@ -207,6 +217,9 @@ Three of Mathlib's, and the word that each one makes:
 
 Recommendation: yes. The other way, a pattern in Forth words (`"⟪" operand: x ", " operand: y "⟫"`), is longer, says the same, and would have to follow Lean's grammar of
 patterns sign by sign.
+
+A sign that looks as a name does (`notation "const" := ...`, `σ`) is a sign for Lean from then on, whatever library name is spelled so. The reader notes such signs as it reads their
+commands (`rd-own-signs` in `src/text/read.fs`) and asks Lean's grammar at each use whether the notation is still open.
 
 **`syntax`, `macro`, `macro_rules`, `elab` stay Lean text.** Their pattern is in Lean's language for grammars (`(ppSpace colGt term)?`), and what stands behind it is a
 program whose values are pieces of Lean text, `` `(tactic| simp [$h]) ``: Forth words for these pieces would describe Lean's order, not a Forth programmer's. In the 201
@@ -338,7 +351,7 @@ Not in it: what the file declares (an instance, a name that hides another), whic
 
 | Level | Claim | Test |
 | --- | --- | --- |
-| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the five differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the six differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
 | B, a library | A for every command of every file, with the share that is translated | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
 | D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-as-lean-files-and-as-leanforth-files)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
@@ -354,6 +367,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
 | `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
 | `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
+| `show T by ...` or `show T from by ...` | Lean's macro makes the second of the first (`BuiltinNotation.lean`, `expandShow`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |

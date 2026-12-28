@@ -8,6 +8,7 @@
 \       e let:= x  body  in; c-addr u is Lean's word, let or have
 \   let-ended ( body -- v )   the word in
 \   inferred ( T -- v )   inferInstanceAs <| T
+\   taken-in ( e -- v )   $(e)
 \   shown ( e T -- v )   show T from e; and show T by ..., where e is steps
 \
 \ Example (rows.fs has the spellings):
@@ -51,7 +52,7 @@ bracket: let-signs let: in
   begin dup while dup lines? if drop true exit then last-part repeat drop false ;
 : ?semicolon ( p e -- p ) ends-in-steps? if else s" ;" +sign then ;
 : let-begun ( T e c-addr u "x" -- )
-  {: a u :}  ?open s" a type and a value stand before this word" 2 ?at-most 2 ?values
+  {: a u :}  ?open 2 ?values
   locals# {: T e before :}  a u open-headed name-pair-or-none T typed e is-value
   e ?semicolon  before let-signs part-opened ;
 : valued-let-begun ( e c-addr u "x" -- )
@@ -68,21 +69,28 @@ bracket: let-signs let: in
 : inferred ( T -- v )   \ inferInstanceAs
   ?open 1 ?values  s" inferInstanceAs" open-headed s" <|" +sign  swap +alone ;
 
+: taken-in ( e -- v )   \ $(e), a proof that congr( ) takes in: one sign in Lean
+  ?open 1 ?values  level-max closed whole  s" $(" +sign  swap +alone  s" )" +sign ;
+
 : dsimped ( e -- v )   \ dsimp% e
   ?open 1 ?values  s" dsimp%" open-headed  swap +alone ;
 
 \ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
+\ Its level is Lean's minPrec, that of <| too: h <| a |>.f takes no parentheses.
 bracket: pipe-signs |>. ]
+10 constant level-pipe
 : pipe-head ( e c-addr u -- p )   \ the text behind |>.
-  rot 0 0 placed 0 closed whole swap part+  s" |>." +sign  -rot
+  rot 0 level-pipe placed  level-pipe closed whole swap part+  s" |>." +sign  -rot
   here-place token glued part+ ;
 : pipe ( e c-addr u -- | v )
   {: a u :}  ?type  a u 3 /string  2dup s" [" text-ends? 0= if pipe-head exit then
   1- pipe-head pipe-signs list-open ;
+: piped ( v1 .. vn p n -- p' )   \ its arguments, the last of them on top
+  0 ?do swap i if argument-before else argument then +part loop ;
 : pipe-ended? ( i*v -- v true | i*v false )   \ ]
   pipe-signs newest-is? 0= if false exit then
   values 0= s" an argument is missing before this word" ?refuse
-  0 closed whole values 1- 0 ?do swap argument-before +part loop
+  level-pipe closed whole values 1- piped
   newest op-head @ newest-forgotten swap part+ true ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" |>." string-prefix? if pipe true else false then ; is term-token

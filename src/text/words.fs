@@ -175,13 +175,15 @@ defer term-out ( stx -- )
   >r 2dup spelling if rdrop 2drop false exit then
   2dup name-like? if r> if 2drop false else takes-here 0= then exit then
   kind-of levels-of if drop levels# r> = else rdrop false then ;
+\ termConst_1 is the second notation with the sign of termConst: one word for both.
+: kind-word ( kind-addr kind-u -- c-addr u ) word-of without-number ;
 : notation-form? ( stx -- flag )
-  dup kind-text word-of dup 0= if 2drop drop false exit then
+  dup kind-text kind-word dup 0= if 2drop drop false exit then
   rot operand-count known-notation? ;
 : ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
 \ The word that the reader takes for a kind: _mod_ for term_Mod_, as its signs are.
 : notation-word ( kind-addr kind-u -- c-addr u )
-  word-of {: a u :}  a u kind-of levels-of if drop else a u exit then
+  kind-word {: a u :}  a u kind-of levels-of if drop else a u exit then
   binding-word 2dup a u capitals-alike? 0= if 2drop a u then ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
@@ -399,12 +401,14 @@ binder-forms ' of-fun-out has-words typeAscription
 binder-forms ' of-exists-out has-words bracketedExplicitBinders
 \ Variables without a type: names, and pairs of them, << a b >> or tuple[ a b ].
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
-: tuple-pair? ( stx -- flag )
-  dup s" tuple" kind-is? if 1 child-of children# 0<> else drop false then ;
+: tuple-pair? ( stx -- flag ) s" tuple" kind-is? ;
 defer untyped-part ( stx -- )
-: tuple-names-out ( stx -- )   \ (a, b, c): the first, and the list of the others
-  ['] tuple-opened say  1 child-of dup 0 child-of untyped-part
-  2 child-of ['] untyped-part items-each  ['] list-closed say ;
+\ (a, b, c) is the first and the list of the others; () has neither.
+: tuple-parts-out ( stx -- )
+  dup children# if dup 0 child-of untyped-part  2 child-of ['] untyped-part items-each
+  else drop then ;
+: tuple-names-out ( stx -- )
+  ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
 :noname ( stx -- )
   dup tuple-pair? if tuple-names-out exit then
   dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
@@ -418,7 +422,8 @@ is untyped-part
   ['] untyped-all say untyped-each ['] list-closed say ;
 defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
 : odd-tuple? ( stx -- flag )
-  1 child-of dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
+  1 child-of dup children# 0= if drop false exit then
+  dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
 :noname ( stx -- flag )
   dup tuple-pair? if odd-tuple? exit then
   dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
