@@ -1100,8 +1100,8 @@ reason = "set_option is not told"
 [[fault]]
 id = "meaning-kept-over"
 file = "src/text/read.fs"
-old = '''  none-taken  rd rd-acts slab-clear ;'''
-new = '''  none-taken ;'''
+old = '''none-taken  rd rd-acts slab-clear  rd'''
+new = '''none-taken  rd'''
 test = "$GFORTH tests/text/command.fs"
 reason = "what one command changes is told again for each that follows"
 
@@ -1172,3 +1172,75 @@ old = '''  tx tx-acts @ ?dup if ['] act+ array-each then  told+ ;'''
 new = '''  told+ ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a final run says nothing of what changes the words' meaning"
+
+[[fault]]
+id = "met-comma-unseen"
+file = "src/text/met.fs"
+old = '''if k 1+ strange else k from then'''
+new = '''if k 1+ strange else k 1+ strange then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a comma in simp[[ , macro x ]] begins an attribute that nobody is told of"
+
+[[fault]]
+id = "met-attribute-inside"
+file = "src/text/met.fs"
+old = '''dup attribute-node? if swap execute exit then'''
+new = '''dup attribute-node? if 2dup swap execute then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "to_additive[[ ( attr := simp ) ]] is refused: the attribute inside counts as one more"
+
+[[fault]]
+id = "met-erased-uncounted"
+file = "src/text/met.fs"
+old = ''' swap s" eraseAttr" kind-is? or ;'''
+new = ''' nip ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "attribute[ -simp ext ] is refused, or its places are off by one"
+
+[[fault]]
+id = "met-lean-counted"
+file = "src/text/met.fs"
+old = '''if drop false else text-place true then ;'''
+new = '''drop text-place true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an attribute in a Lean text is refused as one that the reader did not read"
+
+[[fault]]
+id = "met-first-strange-lost"
+file = "src/text/met.fs"
+old = '''over 0< 0= if drop exit then  attribute-place'''
+new = '''attribute-place'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the place told is that of a later attribute"
+
+[[fault]]
+id = "met-program-unsaid"
+file = "src/cli/text.fs"
+old = '''dup programs-noted  strange-attribute'''
+new = '''strange-attribute'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "by-run_tac runs a program of the file, and the report has no line for it"
+
+[[fault]]
+id = "met-strange-unasked"
+file = "src/cli/text.fs"
+old = '''strange-attribute if strange-told false else true then'''
+new = '''drop true'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the check of the attributes is not made when a text is read"
+
+[[fault]]
+id = "met-unsorted"
+file = "src/text/read.fs"
+old = '''rd rd-acts slab-data rd rd-act-sorter sort-records ?room  '''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the first place told is not the first in the text"
+
+[[fault]]
+id = "met-order-kept"
+file = "src/text/read.fs"
+old = '''rd rd-acts slab-clear  rd rd-attributes slab-clear ;'''
+new = '''rd rd-acts slab-clear ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the attributes of the command before count as this one's"

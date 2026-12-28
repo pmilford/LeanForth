@@ -78,7 +78,7 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
 - The line before the counts names each word of the file that can change what the words after it mean, how often it stands, and where the first one is (line and
   column, as in Lean's messages): a Lean text; `open`, `open[`, `open-scoped[` and `namespace`, which let names stand for others and can bring notations of the imports;
   `set_option`; and an attribute, unless it is one of the few that change no word (`simp`, `ext`, `to_additive` and such), also one that another attribute gives,
-  `to_additive[[ ( attr := macro ) ]]`. With such an attribute words alone can make `+` a product:
+  `to_additive[[ ( attr := macro ) ]]`; and a word that runs a program of the file, such as `act by-run_tac`. With such an attribute words alone can make `+` a product:
 
 ```text
 add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in this run
@@ -86,7 +86,8 @@ add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in 
 Can change what the words after it mean: attribute macro (1); the first at 11:11
 ```
 
-  Without that line, words mean what this page and the imports say, but for what the file itself declares: an `instance` of the file (then the statement shows every
+  The line goes by a list of words, not by what Lean's own tables hold afterwards: a file that runs a program of its own in a way that is not on the list can change what
+  words mean without a line here. But for that, and without the line, words mean what this page and the imports say, except for what the file itself declares: an `instance` of the file (then the statement shows every
   argument) and a definition with a known name are told below the statement that uses them, not here.
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
   that a `theorem` or `def` of the text itself names so is listed as any other.
@@ -298,7 +299,7 @@ end both
 | `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
 
-An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
+An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
 text has, not a Forth order; `convert` counts it as words all the same.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.

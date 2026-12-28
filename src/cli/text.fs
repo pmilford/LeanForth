@@ -28,6 +28,7 @@ require ./elab.fs
 require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
+require ../text/met.fs
 
 bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
@@ -96,10 +97,15 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
-\ Every word of the text is in the tree, and Lean goes on behind it; else that is told.
+: strange-told ( from -- )
+  s" this begins another attribute: write each one by itself, not in the [[ ]] of one"
+  msg-new swap error-at told ;
+\ Every word of the text is in the tree, each attribute is one that the reader read, and
+\ Lean goes on behind the command; else that is told.
 : whole? ( stx -- flag )
   dup ends-reading? if drop last-told false exit then
-  tree-told unmet ?dup if unmet-told false else true then ;
+  dup tree-told unmet ?dup if unmet-told drop false exit then
+  dup programs-noted  strange-attribute if strange-told false else true then ;
 : command-tree ( -- stx | 0 )
   input-of-made dup parsed {: ictx r :}
   ictx r good? if r hd whole? else false then
@@ -166,8 +172,8 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   tx tx-acts held+ ;
 \ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
 : command-answer ( n -- stx | 0 )
-  lean-parts tx tx-lean +!  ['] act-told acts-each
-  text-command = if command-tree else refusal-told 0 then ;
+  lean-parts tx tx-lean +!
+  text-command = if command-tree else refusal-told 0 then  ['] act-told acts-each ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then

@@ -25,6 +25,7 @@ require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
 require ../text/command-words.fs
+require ../text/met.fs
 
 bridge-open
 import: command-begin Lean.Syntax.getPos? ( stx canonical? -- option )
@@ -61,7 +62,7 @@ end-structure
   input-of-made dup parsed swap dec ;
 : silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
 : each-met? ( stx -- flag )
-  dup ends-reading? if drop false exit then  tree-told unmet 0= ;
+  dup ends-reading? if drop false exit then  all-read? ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
   r hd each-met? if stx r hd same-tree? else false then ;
