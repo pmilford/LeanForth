@@ -133,6 +133,24 @@ def main():
         size = len(files(ours, "One").get("olean", b""))
         expect(f"without it: status 0 ({status}), written, {told}, {wrong}", status == 0 and not wrong and told == [
             {"moduleFile": "One.olean", "written": True, "parts": [{"file": "One.olean", "bytes": size}]}])
+
+        # With --final: the same bytes, told after the report and before what the run rested on.
+        text("Small", "module\npublic theorem small : 1 = 1 := rfl\n")
+        by_lean("Small")
+        status, output = elab("Small", "--final", "--json")
+        lines = report(output)
+        wrong = [line for line in lines if validator.errors(line)]
+        told = [line for line in lines if "moduleFile" in line]
+        theirs, own = files(leans, "Small"), files(ours, "Small")
+        expect(f"--final: status 0 ({status}), Lean's five parts, {wrong}", status == 0 and not wrong
+               and len(theirs) == 5 and own == theirs)
+        expect(f"--final: so said, {told}", told == [{"moduleFile": "Small.olean", "written": True, "parts": [
+            {"file": f"Small.{part}", "bytes": len(own.get(part, b""))} for part in PARTS]}]
+            and lines[-1].get("format") == "leanforth-elab-rested-on")
+        text("Two", UNPROVED)
+        status, output = elab("Two", "--final")
+        expect(f"--final, not proved: status 6 ({status}), no file", status == 6 and not files(ours, "Two")
+               and "module file not written: Two.olean" in output)
         left = [f.name for f in ours.rglob("*.partial")]
         expect(f"no partial is left: {left}", not left)
     print(f"elab_output: {len(failures)} failures")

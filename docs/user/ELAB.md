@@ -634,6 +634,10 @@ a link in an import folder that leads into `DIR` under another module's name.)
 Refused at the start, status 4, before anything is checked: a `DIR` that is a folder of `--lean-path` or lies in one, or below which a file of the list would go
 into one (by any path or link), and one that a link in an import folder leads to under the same module names; two lines of `LIST` for one module; a path outside the current folder; and a folder that cannot be made.
 
+**With `--final`** the module file is the same and is written by the same table; only a file that the final run accepts, so nothing that rests on `sorry` or an
+axiom of its own, has one. The lines about it stand after the report and before what the run rested on. `--rested-on` may not name one of its parts, and `--package NAME`
+is among the options that the list names.
+
 Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`, and for lists `make test-elab-output-all SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
 first place where two module files differ: the part, the constant, or the extension and its entry.
 

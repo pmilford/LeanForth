@@ -103,6 +103,10 @@ def main():
         expect("as text, for each file", status == 1 and "module files written: 1 of 2\n" in output
                and f"  module file written: {top}/text/Plain.olean (1 parts)\n" in output
                and f"  module file not written: {top}/text/Failing.olean: not everything was accepted\n" in output)
+        status, output = elab_all(top / "final", "--final", listed="short")
+        expect(f"--final, each file by a run of its own: {status}", status == 1 and "module files written: 1 of 2\n" in output
+               and files(top / "final", "Plain") == files(leans, "Plain") and not files(top / "final", "Failing")
+               and not list((top / "final").rglob("*.partial")))
         os.symlink(top / "text", top / "link")
         status, output = elab_all(top / "link", listed="short", path=f":{top}/text")
         expect(f"a folder of --lean-path by another path: {status}", status == 4 and "the imports are read" in output)

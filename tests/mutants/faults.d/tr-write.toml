@@ -660,3 +660,44 @@ old = '''st2 stat-which cell-pair@  d= ;'''
 new = '''st2 stat-which cell-pair@  2drop 2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
 reason = "two files are taken for one"
+
+[[fault]]
+id = "final-output-to-nobody"
+file = "src/cli/final-run.fs"
+old = '''  output? packed? 0= and if output-file'''
+new = '''  false if output-file'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a final run with -o leaves the parts as partials and says nothing"
+
+[[fault]]
+id = "final-output-taken-from-list"
+file = "src/cli/final-run.fs"
+old = '''  output? packed? 0= and if output-file'''
+new = '''  output? if output-file'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "the process that a list started places the parts itself, and the list finds none"
+
+[[fault]]
+id = "final-list-over-output"
+file = "src/cli/final-run.fs"
+old = '''output? if part-names el el-rested 2@ output-name? else false then'''
+new = '''false'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "the list of what a final run rested on is written over the module file"
+
+[[fault]]
+id = "final-output-not-told"
+file = "src/cli/final-run.fs"
+old = '''string-of type  it one-placed'''
+new = '''string-of type'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "a final run does not say whether the module file was written"
+
+[[fault]]
+id = "final-package-not-listed"
+file = "src/cli/rested-on.fs"
+old = '''  package? if ."  --package " output-package .text then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+reason = "two final runs with other package names have one number"
