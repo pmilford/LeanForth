@@ -56,7 +56,7 @@ def conversions(folder, lean, run, expect, write):
         made = (folder / text).read_text() if (folder / text).exists() else "no file"
         if write:
             (LEAN_FILES / text).write_text(made)
-        expect(f"{name} is written as {text}", status == 0 and "\nLeanForth text written: " in output
+        expect(f"{name} is written as {text}", status == 0 and "\nLeanForth file written, " in output
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
         subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
         status, output = run("elab", folder, "--compare", "built.olean", str(text))

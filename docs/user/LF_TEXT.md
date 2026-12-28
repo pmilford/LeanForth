@@ -442,7 +442,7 @@ end both
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
 
 An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
-text has, not a Forth order; `convert` counts it as words all the same. A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
+text has, not a Forth order; it does not make a command mixed (see [below](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
@@ -464,7 +464,8 @@ $ bin/leanforth convert small.lean -o small.lf
 ...
 accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
 imported constants: 1457 reached and checked in this run; the other 64515 were not reached and not checked
-LeanForth text written: small.lf, 2 commands: 2 in words, 0 in words with a part in Lean, 0 whole in Lean between lean[ and ]lean; and 1 comments on the module
+LeanForth file written, translated in full: small.lf
+small.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 1 comments on the module
 $ cat small.lf
 import Init.Data.Nat.Basic
 /-! Twice a number. -/
@@ -488,13 +489,20 @@ end double_pos
 \ Made by bin/leanforth convert; SHA-256 of all before this line: SUM
 ```
 
-**What has words is written in words, the rest is Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command.
-(An attribute's arguments between `[[` and `]]` count as words and are in Lean's own order.) The last line counts all three, so that a text says itself how much of it is still
-Lean. In a sample of 201 files from all of Mathlib (28 December 2026) 8,312 of the 8,753 commands (95.0%) are wholly in words, 218 (2.5%) are in words with a part in Lean,
-and 223 (2.5%) are whole in Lean.
+**What has no words yet stays Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command. Such text is not translated,
+and the last lines of the report say how much there is, with three names:
+
+- **translated**: every part of the command stands in Forth words, with nothing between `lean[` and `]lean`;
+- **mixed**: the command stands in Forth words with a Lean part inside;
+- **still Lean**: the whole command stands as Lean text.
+
+A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
+is no command. An attribute's arguments between `[[` and `]]` are in Lean's own order and do not make a command mixed.) In a sample of 201 files from all of Mathlib
+(28 December 2026) 8,312 of the 8,753 commands (95.0%) are translated, 218 (2.5%) are mixed and 223 (2.5%) are still Lean; 92 of the 201 files are translated in full.
+
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
-`convert` is `elab` with the text written beside: the options, the report on the Lean file and the exit status are [`elab`](ELAB.md)'s, and `elab -o FILE.lf FILE.lean` is the
+`convert` is `elab` with the LeanForth file written beside: the options, the report on the Lean file and the exit status are [`elab`](ELAB.md)'s, and `elab -o FILE.lf FILE.lean` is the
 same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl` it is the [older `convert`](CONVERT.md), whose text is another one.)
 
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
@@ -520,9 +528,9 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
-there, once every name of the list was found good; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
+there, once every name of the list was found good; the report ends with these lines for each file, how many files are translated in full, and the sums. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
-With `--json` a line has the field `text`: `file`, `written`, and `commands`, `inWords` (wholly), `inPart` (in words, with a part in Lean), `inLean` (whole), `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`.
+With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
 
 ## Not yet
 

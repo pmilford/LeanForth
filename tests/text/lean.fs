@@ -607,7 +607,7 @@ s" out.lf" el el-out 2!  writing-begun
   while dup r-at swap dec repeat dec 2drop ;
 : written= ( text-addr text-u at c-addr u -- flag )
   2>r file-read text-made 2r> str= dup 0= if text-made type cr then ;
-: tallies ( -- worded lean ended? ) wt wt-worded @ wt wt-lean @ wt wt-ended @ ;
+: tallies ( -- worded lean ended? ) wt wt-translated @ wt wt-lean @ wt wt-ended @ ;
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
@@ -621,7 +621,7 @@ T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" wri
 \ What a command counts as: the reader has read it back, with a Lean text in it or without.
 : counts-as ( c-addr u -- worded? mixed? )
   0 command-read drop  s" a" tree-of dup worded-count swap dec
-  dup wt wt-worded = swap wt wt-mixed = ;
+  dup wt wt-translated = swap wt wt-mixed = ;
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ The column counts characters, and a Lean text of several lines begins there.
@@ -654,17 +654,25 @@ T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
 : heard ( c-addr u -- )   \ as cli/elab-all.fs reads a process's last line
   10 al al-json json-init drop  al al-json json-parse drop  c" text" 0 al al-json json-find drop
   wt wt-why held-go  wt /written erase  al al-json said-read ;
-: numbers ( -- put worded lean comments ) wt wt-put @ wt wt-worded @ wt wt-lean @ wt wt-comments @ ;
+: numbers ( -- put worded lean comments ) wt wt-put @ wt wt-translated @ wt wt-lean @ wt wt-comments @ ;
 s" a . b ." 0 file-read
 T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
-T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0 in words, 0 in words with a part in Lean, 2 whole in Lean between lean[ and ]lean; and 2 comments on the module\n" str= -> true }T
+T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 mixed, 2 still Lean; and 2 comments on the module\nmixed: " string-prefix? -> true }T
+\ Translated in full: no command keeps a Lean part, and none is still Lean.
+: ending ( translated mixed lean -- c-addr u )
+  wt wt-lean ! wt wt-mixed ! wt wt-translated !  ['] .text-end >string-execute ;
+T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
+   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+T{ 2 1 0 ending s" LeanForth file written, not fully translated: " string-prefix?
+   2 0 1 ending s" LeanForth file written, not fully translated: " string-prefix?
+   said-text s\" \"translatedInFull\":false," search nip nip -> true true true }T
 s" BAD ." 0 file-read
 T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this place" why= -> false 0 0 0 true }T
-T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T
+T{ ' .text-end >string-execute s" no LeanForth file was written: at 1:0:" string-prefix? -> true }T
 \ Read in what a process said: a field that is no number, one that is not there.
-T{ s\" {\"text\":{\"inWords\":\"a\",\"inLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
+T{ s\" {\"text\":{\"translated\":\"a\",\"stillLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
 another-run  wt wt-why held-go
-T{ ' .text-end >string-execute s\" no LeanForth text was written: the file was not read to its end\n" str= -> true }T
+T{ ' .text-end >string-execute s\" no LeanForth file was written: the file was not read to its end\n" str= -> true }T
 [then]
 \ The last line of a process: no other line, whatever a file's code prints, is taken for it.
 T{ s\" x\ny\n{\"text\":1}\n" told-cut s\" {\"text\":1}" str= -rot s\" x\ny" str= -> true true }T

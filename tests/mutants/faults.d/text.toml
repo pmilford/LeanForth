@@ -484,10 +484,26 @@ reason = "an indented command cuts the text back to a length that it no longer h
 [[fault]]
 id = "words-part-uncounted"
 file = "src/cli/text-out.fs"
-old = '''lean-parts if wt wt-mixed else wt wt-worded then'''
-new = '''wt wt-worded'''
+old = '''lean-parts if wt wt-mixed else wt wt-translated then'''
+new = '''wt wt-translated'''
 test = "$GFORTH tests/text/lean.fs"
-reason = "a command with Lean text in it counts as wholly in words"
+reason = "a command with Lean text in it counts as translated"
+
+[[fault]]
+id = "text-mixed-called-translated"
+file = "src/cli/text-out.fs"
+old = ''': in-full? ( -- flag ) with-lean# 0= ;'''
+new = ''': in-full? ( -- flag ) wt wt-lean @ 0= ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file with Lean parts inside its commands is called translated in full"
+
+[[fault]]
+id = "text-lean-called-translated"
+file = "src/cli/text-out.fs"
+old = ''': with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;'''
+new = ''': with-lean# ( -- n ) wt wt-mixed @ ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file with commands that are still Lean is called translated in full"
 
 [[fault]]
 id = "words-comment-lost"

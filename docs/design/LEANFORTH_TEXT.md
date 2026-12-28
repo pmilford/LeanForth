@@ -4,7 +4,7 @@ Status: designed, reviewed once ([review and answers](../development/design-revi
 2026-12-27 (sections 1 to 5 and 8 to 11), which nobody has reviewed yet; slice T1a is built on branch `tr-text`, not yet reviewed or merged (plan 9.4.10a). It details slice S3 of
 [TRANSLATION_ROUTE.md](TRANSLATION_ROUTE.md) and replaces its part P5.
 **Order (owner, 2026-12-27):** the conversion comes next, before LeanForth's own compile, and Mathlib is not run again by itself: section by section, each
-file runs once as Lean's text and once as LeanForth text ([section 9](#9-mathlib-by-sections-unchanged-and-converted)).
+file runs once as Lean's text and once as LeanForth text ([section 9](#9-mathlib-by-sections-as-lean-files-and-as-leanforth-files)).
 **Look first at [three real files translated by hand](leanforth-text-examples.md).** Numbers are marked M (measured, appendix A), R (read), E
 (estimated).
 
@@ -186,6 +186,33 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
+### Commands that define a sign
+
+(Written 2026-12-28, before they were built; **the owner's yes is open**.) `notation` and its like are defining words: each makes a word that the text behind it can use.
+Three of Mathlib's, and the word that each one makes:
+
+| Lean | LeanForth | then used as |
+| --- | --- | --- |
+| `local notation "⟪" x ", " y "⟫" => inner 𝕜 x y` | `local notation "⟪" x ", " y "⟫" := 𝕜 x y inner end notation` | `u v ⟪_,_⟫` |
+| `scoped[MvFunctor] infixr:100 " <$$> " => MvFunctor.map` | `scoped[ MvFunctor ] infixr :100 " <$$> " := ' MvFunctor.map end infixr` | `f x <$$>` |
+| `notation3 "⨍⁻ " (...) ", " r:60:(scoped f => f) " ∂" μ:70 => laverage μ r` | `notation3 "⨍⁻ " (...) ", " r:60:(scoped f => f) " ∂" μ:70 := μ r laverage end notation3` | `μ var: x  f x $  ⨍⁻∂_` |
+
+- **Between the name of the command and `:=` stands Lean's own pattern, token for token.** It is a picture of what Lean's parser is to accept: the signs with their blanks
+  in quotes, a name for each operand, and behind a `:` how tightly it binds. It has an order of its own, that of the finished line, and no value is computed in it, so there
+  is nothing to turn round. As with an attribute's arguments in `[[ ]]`, the pattern does not make the command mixed, and the pages say that it is in Lean's order.
+- **Behind `:=` everything is Forth words as anywhere else**, with the pattern's operands as variables; `end` repeats the command's name, as `end alias` does.
+- `scoped[ NAMESPACE ]` stands before such a command, or before `attribute[`, as `local` and `scoped` do.
+- The word that the text uses then is not written in the definition: it follows from the pattern by the rule of section 4, the signs with `_` for each operand. Lean's
+  grammar is asked for it after the command has run, so a wrong pattern is refused where the word is used, or by Lean at its place.
+
+Recommendation: yes. The other way, a pattern in Forth words (`"⟪" operand: x ", " operand: y "⟫"`), is longer, says the same, and would have to follow Lean's grammar of
+patterns sign by sign.
+
+**`syntax`, `macro`, `macro_rules`, `elab` stay Lean text.** Their pattern is in Lean's language for grammars (`(ppSpace colGt term)?`), and what stands behind it is a
+program whose values are pieces of Lean text, `` `(tactic| simp [$h]) ``: Forth words for these pieces would describe Lean's order, not a Forth programmer's. In the 201
+files these are 12 commands (`syntax` 5, `macro_rules` 3, `elab` 3, `macro` 1), in all of Mathlib about 780 lines begin so (`elab` 273, `syntax` 265, `macro` 152,
+`macro_rules` 89; a text count), most of them in `Mathlib/Tactic`.
+
 `_` has four uses: a hole in a term, "no type given" before a binder word, an operand's place in a sign's name, and the unnamed `section _`. `Type`
 takes a value only when that value is a level, `u Type` (today's rule); `Type 1` is written `lean[ Type 1 ]lean`. `;` only records Lean's `;`: who
 writes by hand never needs it.
@@ -312,9 +339,9 @@ Not in it: what the file declares (an instance, a name that hides another), whic
 | Level | Claim | Test |
 | --- | --- | --- |
 | A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the five differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
-| B, a library | A for every command of every file, with the share in words | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
+| B, a library | A for every command of every file, with the share that is translated | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
-| D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-unchanged-and-converted)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
+| D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-as-lean-files-and-as-leanforth-files)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
 
 #### What the comparison does not see
 
@@ -453,7 +480,7 @@ spellings of `src/convert/forms.fs` become rows. State is one context record.
 | regressions | the 702 texts of `tests/front`; the 2,049 theorems of the old `convert` |
 | planted faults | parentheses dropped (a text written by hand has no comparison, so this word gets the most tests); a blank in `xs[i]`; a row's operands swapped; the comparison answering true; a count one off; the ends of a span swapped; `lean[` not counted |
 
-## 9. Mathlib by sections, unchanged and converted
+## 9. Mathlib by sections, as Lean files and as LeanForth files
 
 The owner's wish of 2026-12-27: not another run of all of Mathlib as it is, when the conversion runs it again anyway. So each file of Mathlib runs **as a pair**: the
 Lean file once and its LeanForth text once, side by side, both compared with the constants of Lean's module file. A fault of `elab` shows in both, a fault of the
@@ -462,6 +489,11 @@ conversion in the text alone, and both are repaired where they are found.
 **A section** is a whole folder of Mathlib. The 32 folders right below `Mathlib/` are the sections; the four largest (`Analysis`, `RingTheory`, `Algebra`,
 `CategoryTheory`) go by their subfolders. Sections run in the order in which the library builds on itself, as far as folders have one, so that what much else
 rests on is seen first. That order is for us, not for the verdicts: every file reads the module files that pinned Lean built, never the result of an earlier section.
+
+**Three names, for commands and for files** (owner, 2026-12-28: Lean text inside a file must not be called converted, it misleads). A command is **translated** when every
+part of it stands in Forth words, with nothing between `lean[` and `]lean`; **mixed** when it stands in Forth words with a Lean part inside; **still Lean** when the whole
+command stands as Lean text. A file is **translated in full** only when all its commands are. Reports give the translated share first, for commands and for files. (The
+arguments of an attribute, `simp[[ high ]]`, are in Lean's own order and do not make a command mixed; section 3.)
 
 **What runs for one file:**
 
@@ -504,16 +536,16 @@ part: with 30 to 60 sections E 10 to 30 hours more, unless kept results (branch 
 
 **Measured, the first section (M, 2026-12-27, branch `tr-convert`, plan 9.4.10f, steps 1 and 2 of T1b).** All 47 files of `Mathlib/Logic`, first as Lean files with the text written beside,
 then as those texts, each run with `--all --compare-all`, one copy at a time, in four parts of a dozen: 47 of 47 with status 0 both ways, and all constants Lean's both ways (3,847 equal, none
-different). 505 s and 511 s by the clock, 579 s and 588 s of the processor: 0.32 h for the pair, as estimated. 2,723 commands, all still whole in Lean, and 53 comments on
+different). 505 s and 511 s by the clock, 579 s and 588 s of the processor: 0.32 h for the pair, as estimated. 2,723 commands, all still Lean, and 53 comments on
 the module. So the run says that the carriage is right (reader, places, headers, sections, notations, hygiene), and nothing yet of words. It found one fault, in the printing of statements (it needs the
 task manager), repaired.
 
-**The same section in words (M, 2026-12-27, step 3 of T1b: headers with all binders, application, signs, `fun`, pairs).** Again all 47 files both ways, one copy at a time, in four
+**The same section, step 3 (M, 2026-12-27, step 3 of T1b: headers with all binders, application, signs, `fun`, pairs).** Again all 47 files both ways, one copy at a time, in four
 parts: 47 of 47 with status 0 both ways; as texts 3,625 constants equal, 222 equal but for numbers in names that Lean makes up, none otherwise different; the axioms the same.
 660 s by the clock (733 s of the processor) for the Lean files with the writing, 633 s (708 s) for the texts. (Four of the texts were run a second time, after the comparison had learnt names made up from
-made-up ones.) Of 2,723 commands 1,622 (60%) are wholly in words, 738 (27%) in words with a part in Lean, 363 (13%) whole in Lean. What has no word yet, by number:
+made-up ones.) Of 2,723 commands 1,622 (60%) are translated, 738 (27%) mixed, 363 (13%) still Lean. What has no word yet, by number:
 
-| Inside commands in words: 925 parts | | Whole in Lean: 363 commands | |
+| Lean parts inside mixed commands: 925 | | Still Lean: 363 commands | |
 | --- | --- | --- | --- |
 | `by` | 495 | `... where` (definitions, instances, theorems) | 193 |
 | functions made by `·`, about | 80 | definitions and theorems by equations (<code>&#124;</code>) | 41 |
@@ -528,29 +560,29 @@ So `by` alone, with `where` and equations, holds most of what is left: they come
 **The same section with steps, cases and fields (M, 2026-12-27, branch `tr-convert-2`, commit `ac6d07c87`).** All 47 files both ways, one copy at a time, in four parts, compared with
 Lean's module files: 47 of 47 with status 0 both ways. As Lean files all 3,847 constants are equal; as texts 3,773 are equal and 74 equal but for numbers in names that
 Lean makes up, none otherwise different; the axioms are the same. 1,098 s by the clock (761 s of the processor) for the Lean files with the writing, 1,056 s (751 s) for the texts, on a
-machine that others kept busy; the same run at `29f6b70ee` took 609 s and 644 s. Of 2,723 commands 2,519 (93%) are wholly in words, 150 (6%) in words with a part in Lean, 54 (2%) whole in Lean; 349 of those in words have
+machine that others kept busy; the same run at `29f6b70ee` took 609 s and 644 s. Of 2,723 commands 2,519 (93%) are translated, 150 (6%) mixed, 54 (2%) still Lean; 349 of the translated and mixed ones have
 other signs of the same meaning, and 186 lines hold attribute arguments, which are words in Lean's own order (`simps[[ apply ]]`). Still without words: `structure`, `class`, `inductive`,
 `notation` and its like, `instance (priority := 100)`, variables with a default value, `private` instances, declarations with universes of their own, `⋃` `⋂` `⨆`, `![a, b]`, `match h : x`.
 
 **Twenty-five files from many folders, with structures, inductive types and the later steps (M, 2026-12-28, branch `tr-convert-3`).** Fifteen small ones and ten chosen because they use
 the new words most, so no random sample. Both ways, imports checked, compared with Lean's module files. As Lean files: 25 with status 0, all 1,613 constants equal. As texts: 24 with
 status 0, 1,562 constants equal, 50 equal but for numbers in names that Lean makes up, 1 different (the macro of the notation of `Order/Zorn`, status 7). Of their 842 commands 800 are
-wholly in words, 20 in words with a part in Lean, 22 whole in Lean. The run of the texts took 1,293 s by the clock, most of it for the check of 54,590 imported constants.
+translated, 20 mixed, 22 still Lean. The run of the texts took 1,293 s by the clock, most of it for the check of 54,590 imported constants.
 
-**A sample of all of Mathlib, by conversion alone (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
+**A sample of all of Mathlib, written and read back only (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
 commands. Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.
 
-| the same 201 files | wholly in words | in words, a part in Lean | whole in Lean |
-| --- | --- | --- | --- |
-| before `tr-convert-3` (`4dbf11901`) | 6,929 (79.2%) | 1,240 (14.2%) | 584 (6.7%) |
-| after (`e2beb338b`; 38 of the files with code from just before it) | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) |
+| the same 201 files | commands translated | mixed | still Lean | files translated in full |
+| --- | --- | --- | --- | --- |
+| before `tr-convert-3` (`4dbf11901`) | 6,929 (79.2%) | 1,240 (14.2%) | 584 (6.7%) | 29 of 201 |
+| after (`e2beb338b`; 38 of the files with code from just before it) | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) | 92 of 201 |
 
-No file has fewer commands in words than before. What is left is spread thin: 98 commands whose words are refused or come back as another tree and so stay Lean text, `Σ (a : A), B` (54 places),
+More than half of the files keep some Lean text. No file has fewer translated commands than before. What is left is spread thin: 98 commands whose words are refused or come back as another tree and so stay Lean text, `Σ (a : A), B` (54 places),
 code that makes syntax (28), `do` (21), `dsimp%` (20), `notation`, `macro` and their like (58 commands), `initialize_simps_projections` (14). Five of the files end with status 2, before and
 after: LeanForth does not check some of their declarations with imports on trust; why is not looked into here. Their texts are written.
 
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
-so any file goes through; how much is in words then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
+so any file goes through; how much is translated then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
 to show the gain.
 
 **Which first? `Mathlib/Logic`, not a section of Init.** Its 47 files (12,456 lines) all gave Lean's constants in December, at 11 s a file, so what fails now is
@@ -559,7 +591,7 @@ they define the very notations that the text is written in, so faults of three k
 
 ## 10. Risks
 
-1. **Silent differences** (`xs [i]`; a list whose element changed its count). Converted text is compared; text written by hand has only the printed
+1. **Silent differences** (`xs [i]`; a list whose element changed its count). Text that `convert` wrote is compared; text written by hand has only the printed
    statement.
 2. **The long tail.** Text can be exact and still ugly. Of nine ugly places in the three files, seven have a better second way; long arguments before
    the theorem that takes them stay hard to read.
