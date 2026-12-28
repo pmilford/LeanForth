@@ -55,7 +55,7 @@ T{ s" intro[ 'intro null[ ] ] 'nl intro[ 'intro null[ one ] ] 'nl exact[ 'exact 
 T{ s" intro[ 'intro null[ x hole[ '_ ] ] ]" s"   by-intro[ x _ ]" steps -> true }T
 T{ s" intro[ 'intro null[ app[ f null[ x ] ] ] ]" s"   by-lean[ intro f x ]lean" steps -> true }T
 T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   by-lean[ ext x : 1 ]lean" steps -> true }T
-: pat ( -- c-addr u ) s" rintro[ 'rintro null[ one[ one[ x ] ] one[ clear[ '- ] ] one[ paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ rfl ] ] ] null[ ] ] ', rcasesPatLo[ rcasesPatMed[ null[ one[ b ] '| ignore[ '_ ] ] ] null[ ] ] ] '⟩ ] ] ] null[ ] ] ') ] ] ] null[ ] ]" ;
+: pat ( -- c-addr u ) s" rintro[ 'rintro null[ one[ one[ x ] ] one[ clear[ '- ] ] one[ rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ rfl ] ] ] null[ ] ] ', rcasesPatLo[ rcasesPatMed[ null[ one[ b ] '| ignore[ '_ ] ] ] null[ ] ] ] '⟩ ] ] ] null[ ] ] ') ] ] ] null[ ] ]" ;
 T{ pat s"   by-rintro[ x - a | << rfl b | _ >> ]" steps -> true }T
 T{ s" rintro[ 'rintro null[ binder[ '( null[ x ] ': T ') ] ] null[ ] ]" s"   by-lean[ rintro ( x : T ) ]lean" steps -> true }T
 \ Bars within bars have no words.
@@ -84,7 +84,7 @@ T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ]
 T{ s" tacticNext_=>_[ 'next null[ binderIdent[ x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" s"   by-next x => x by-exact by-end" steps -> true }T
 T{ s" tacticClassical_[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
 \ A proof inside a term.
-T{ s" exact[ 'exact app[ one null[ paren[ '( byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
+T{ s" exact[ 'exact app[ one null[ Term.paren[ '( byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
 
 \ ---- Alternatives.
 : alts ( -- c-addr u ) s" inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] zero ] null[ ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] inductionAlt[ null[ inductionAltLHS[ '| group[ null[ '@ ] ~succ ] null[ one ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ b[ 'b ] 'nl exact[ 'exact one ] ] ] ] ] ] ] ]" ;

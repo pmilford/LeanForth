@@ -15,7 +15,7 @@ lf-text-private order+
 \ A sign of a level between two pieces, each placed as src/text/read.fs does it.
 : infix ( a b c-addr u level left right -- p )
   {: a b sa su level left right :}
-  b right nothing placed {: b' :}  level right b' piece-end min whole
+  b right nothing placed {: b' :}  level right whole
   a left level placed part+  sa su 0 0 token part+  b' part+ ;
 : v ( c -- p ) here c! here 1 1 allot 0 1 token ;
 : plus ( a b -- p ) s" +" 65 65 66 infix ;
@@ -70,6 +70,23 @@ T{ 0 closed whole a part+ b glued part+ c part+ s" ab c" made= -> true }T
 T{ a glued s" a" made= -> true }T
 T{ a 25 open-to piece-end  a 25 open-to 30 open-to piece-end -> 25 25 }T
 T{ a 25 open-to 0 26 placed s" ( a )" made= -> true }T
+\ A function's last argument that reads on (v: x binds as a name and has an open end) stands
+\ as it is, and gets the parentheses itself when something may follow: another argument, a
+\ sign behind the application or behind a sign that ends in it. Not where the sign itself
+\ would read on, or binds too loosely.
+: open-end ( -- p ) level-max 0 whole b part+ ;
+: applied-a ( arg -- p ) level-lead closed whole application a part+ swap part+ ;
+T{ open-end applied-a dup piece-end swap level-max nothing placed s" ( a b )" made= -> 0 true }T
+T{ open-end applied-a level-lead level-max placed s" a ( b )" made= -> true }T
+T{ open-end applied-a level-lead 0 placed dup piece-end closed = swap last-part piece-end closed = -> true true }T
+T{ c open-end applied-a plus 50 51 placed s" c + a ( b )" made= -> true }T
+T{ c open-end applied-a plus 50 66 placed s" ( c + a b )" made= -> true }T
+T{ c open-end plus 50 51 placed s" ( c + b )" made= -> true }T
+T{ c open-end applied-a plus 66 nothing placed s" ( c + a b )" made= -> true }T
+T{ open-end applied-a apart level-lead level-max placed s" a ( b )" made= -> true }T
+\ Of several arguments the last alone; a closed one never.
+T{ level-lead closed whole application a part+ c part+ open-end part+ 0 0 placed s" a c ( b )" made= -> true }T
+T{ b applied-a 0 0 placed s" a b" made= -> true }T
 \ The parts, one behind the other; what stands between the first and the last.
 : listed ( -- p ) 0 closed whole a part+ b part+ c part+ ;
 T{ listed first-part dup piece-text s" a" compare swap next-part dup piece-text s" b" compare
@@ -82,7 +99,8 @@ s\" x\n \xc3\xa9\xc3\xa9 lean[ y\n  z ]lean" pieces-text!
 T{ 0 closed whole a part+ s\" y\n  z" 14 19 lean-token part+ b part+
    s\" a\n          y\n  z\n b" made= -> true }T
 T{ s" y" 0 1 lean-token s\" \ny\n" made= -> true }T
-T{ s" y" 0 1 lean-token level-max nothing placed s\" (\ny\n )" made= -> true }T
+\ (No parentheses go around it: a tree in which it is not one part is refused.)
+T{ s" y" 0 1 lean-token level-max dup placed s\" \ny\n" made= -> true }T
 T{ s" y" 0 1 lean-token 0 nothing placed s\" \ny\n" made= -> true }T
 
 \ ---- Places. The made text is `x\n   ya yb\n z`: x of 0..2, Lean text of 10..15, z of 20..21.

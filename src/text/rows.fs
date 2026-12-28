@@ -92,6 +92,9 @@ lf-text-private set-current
 ' itself spelled _
 ' itself spelled ?_
 ' itself spelled ..
+\ · a + parens is (· + a), a function.
+: function-dot ( -- v ) itself with-dot ;
+' function-dot spelled ·
 ' itself spelled Prop
 ' itself spelled Type*
 ' itself spelled Sort*
@@ -119,7 +122,8 @@ bracket: tuple-signs ( )
   set-signs opened-by? if set-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then  opened-square bracket-closed ;
+  step-list-ended? if exit then
+  opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [

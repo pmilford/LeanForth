@@ -174,7 +174,8 @@ step-forms ' one-or-names has-words revert
 
 \ ---- Patterns.
 : pattern-bare ( stx -- stx' )   \ without what only holds one pattern
-  begin bare dup s" one" kind-is? while 0 child-of repeat ;
+  begin unwrapped-pattern dup pattern-pair? if 1 child-of true else
+    dup s" one" kind-is? if 0 child-of true else false then then while repeat ;
 defer pattern-out ( stx -- )
 : new-name-out ( c-addr u -- )
   2dup no-name? 0= if ?one-name 2dup local+ then word-out ;

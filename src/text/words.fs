@@ -8,12 +8,18 @@
 \ lean[ and ]lean: the smallest such term. A command without words is not written at all.
 \ How many values a name takes is asked as the reader asks it, with the same record of
 \ variables; so what is written is what the reader will count.
+\ The reader puts in the parentheses that Lean needs; where the Lean file has others, the
+\ word for them must stand in the text. Which these are the comparison of the trees finds:
+\ the command is written without them first, and pairs-kept says which to write next time.
 \ A comment inside the command goes on a line of its own, before the line whose text it
 \ stood in or before `end`; one inside a Lean text stays where it is.
 \
 \   command-words ( stx c-addr u -- flag )  the command stx of the Lean file c-addr u is
 \       written with write.fs's words; false: it has no words, and what was begun is the
 \       caller's to take back
+\   pairs-forgotten ( -- )  no parentheses are to be written, but those around a `·`
+\   pairs-kept ( -- flag )  those that same-tree? missed are from now on; false: none that
+\       are not already
 \
 \ Example, inside `asking`:  tree file$ command-words .     \ prints -1
 \
@@ -30,6 +36,7 @@ text-open
 begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
+  /slab +field ww-pairs      \ the places of `(` in the file that the text must have too
 end-structure
 /wording context-record: ww
 -4462 constant no-words
@@ -42,6 +49,20 @@ end-structure
 : lean-between ( from to -- c-addr u )
   2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
 : stx-text ( stx -- c-addr u ) span-of lean-between ;
+
+\ ---- Parentheses that the reader would not put in.
+: pair-at? ( offset k -- offset flag ) ww ww-pairs slab-at @ over = ;
+: pair-kept? ( offset -- flag ) ww ww-pairs slab-count ['] pair-at? any? nip ;
+: kept? ( stx -- flag )   \ of a term in parentheses
+  dup 1 child-of cdot-in? if drop true exit then
+  0 child-of dup scalar? if drop false else leaf-place drop pair-kept? then ;
+: bare ( stx -- stx' ) begin dup pair? if dup kept? 0= else false then while 1 child-of repeat ;
+: pair-added ( flag offset -- flag' )
+  dup pair-kept? if drop else ww ww-pairs slab-push ?room drop true then ;
+lf-text set-current
+: pairs-forgotten ( -- ) 1 cells ww ww-pairs slab-ready  ww ww-pairs slab-clear ;
+: pairs-kept ( -- flag ) false pairs-missing cells bounds ?do i @ pair-added cell +loop ;
+lf-text-private set-current
 
 \ ---- Comments inside the command.
 : comment+ ( from to -- )
@@ -123,6 +144,8 @@ defer term-out ( stx -- )
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup kind-text term-forms name-table-value ?dup if nip else shaped-form then ;
+\ (In words without the parentheses that the reader puts in, as Lean text with them.)
+: form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
 : in-words-or ( stx xt lean-xt -- )
   locals# text-made nip {: stx xt lean-xt names at :}
@@ -130,8 +153,9 @@ defer term-out ( stx -- )
   dup no-words <> if throw then 2drop
   names rd rd-locals slab-cut  at text-back  stx lean-xt execute ;
 : in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
-:noname ( stx -- )
-  bare dup term-form ?dup if in-words-or-lean else lean-out then ; is term-out
+:noname ( stx -- ) ['] form-out in-words-or-lean ; is term-out
+: pair-out ( stx -- ) 1 child-of term-out ['] in-parentheses say ;
+term-forms ' pair-out has-words paren
 \ The items of a list with commas between them.
 : items-each ( stx xt -- )   \ xt ( item -- )
   {: items xt :} items children# 0 ?do items i child-of xt execute 2 +loop ;
@@ -176,6 +200,7 @@ term-forms ' ident-out has-words explicitUniv
   over named? 0= if 2drop 0 exit then
   positional swap name-text 2dup spelling if 2drop drop 0 exit then
   takes-here tuck < over 0< or if drop 0 then ;
+\ (An application as the function always has parentheses: the reader would go on with it.)
 : function-out ( f n -- )
   over named? if swap name-text rot name-out exit then
   drop dup term-out
@@ -190,6 +215,8 @@ term-forms ' ident-out has-words explicitUniv
 term-forms ' applied-out has-words app
 
 \ ---- Other terms.
+: dot-out ( stx -- ) 0 child-of operand? ?words ['] function-dot say ;
+term-forms ' dot-out has-words cdot
 : number-out ( stx -- ) stx-text 2dup decimal-digits? 0= ?words word-out ;
 term-forms ' number-out has-words num
 : angles-out ( stx -- )
@@ -203,7 +230,7 @@ term-forms ' list-out has-words term[_]
   ['] set-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
 term-forms ' set-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
-  1 child-of dup cdot-in? ?words  ['] tuple-opened say
+  1 child-of  ['] tuple-opened say
   dup children# if
     dup 0 child-of term-out  2 child-of ['] term-out items-each else drop then
   ['] list-closed say ;
@@ -215,7 +242,7 @@ term-forms ' indexed-out has-words term__[_]
   stx-text 2dup dot-name? 0= ?words  ['] next-name say word-out ;
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
-  dup 3 child-of children# 0= ?words  dup 1 child-of cdot-in? ?words
+  dup 3 child-of children# 0= ?words
   dup 1 child-of term-out  3 child-of 0 child-of term-out  ['] ascribed say ;
 term-forms ' ascribed-out has-words typeAscription
 : field-out ( stx -- )

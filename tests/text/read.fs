@@ -111,11 +111,26 @@ T{ s" var: y var: z y z = ∃ ∃" s" ∃ y z , y = z" valued
 \ A variable in a set stands alone, and never joins another.
 T{ s" x ∈: y y ∀" s" ∀ y ∈ x , y" valued  s" 0 <: y var: z y ∀ ∀" s" ∀ y < 0 , ∀ z , y" valued
    s" var: y 0 <: z y ∀ ∀" s" ∀ y , ∀ z < 0 , y" valued -> true true true }T
+\ A function as the last argument stands bare, as Lean takes it; a ∀ there and a function
+\ with something behind it do not.
+T{ s" x var: y y fun $ x $" s" x ( fun y => y ) x" valued  s" x var: y y fun $ x =" s" x ( fun y => y ) = x" valued
+   s" x x var: y y fun $ =" s" x = x fun y => y" valued  s" x x var: y y fun $ = parens" s" ( x = x fun y => y )" valued
+   s" x var: y y ∀ $" s" x ( ∀ y , y )" valued  s" x var: y y fun parens $" s" x ( fun y => y )" valued
+   s" x var: y y ¬ fun $ x =" s" x ( fun y => ¬ y ) = x" valued  s" x x ¬ $ x $" s" x ( ¬ x ) x" valued
+   -> true true true true true true true true }T
+\ A · makes a function of the parentheses around it: parens, `:` and tuple[ ] give them. None
+\ are put in around it before that.
+T{ s" · x + parens" s" ( · + x )" valued  s" x · x + parens $ x $" s" x ( · + x ) x" valued
+   s" · x + parens x + x *" s" ( ( · + x ) + x ) * x" valued  s" · x · + parens =" s" · = ( x + · )" valued
+   s" · x + Nat :" s" ( · + x : Nat )" valued  s" tuple[ · x ] x $" s" ( · , x ) x" valued
+   -> true true true true true true }T
+T{ s" def f := · x + x $ end f" s" a sign or an argument goes around this, which has a · that no parentheses close: write parens" refuses
+   s" def f := x · x + $ end f" s" a sign or an argument goes around this" refuses -> 9 true 11 true }T
 \ The variable hides a library name until it is closed.
 T{ s" var: double double fun" s" fun double => double" valued
    s" var: double double fun x double $" s" ( fun double => double ) ( double x )" valued -> true true }T
 \ What is open to the right goes in parentheses wherever something may follow it.
-T{ s" var: y y fun x $" s" ( fun y => y ) x" valued  s" var: y y fun double" s" double ( fun y => y )" valued
+T{ s" var: y y fun x $" s" ( fun y => y ) x" valued  s" var: y y fun double" s" double fun y => y" valued
    s" var: y y ∀ x =" s" ( ∀ y , y ) = x" valued  s" x var: y y ∀ =" s" x = ∀ y , y" valued -> true true true true }T
 \ A sign with one value alone before it closes the variable: (a : A) → B a.
 T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit: y x x -> -> double" s" double ( { y : Nat } -> x -> x )" valued
@@ -193,7 +208,7 @@ T{ s" /-- a doc -/ def f := 1 end f" s\" \n/-- a doc -/\n def f := 1" gives -> t
 T{ s" /-! a /- b -/ -/ def" s\" \n/-! a /- b -/ -/\n" gives read-to -> true 16 }T
 T{ s" lean[ open Nat ]lean x" s\" \n      open Nat\n" gives read-to -> true 20 }T
 T{ s" def f := lean[ a -- b ]lean 1 + end f"
-   s\" def f := (\n               a -- b\n ) + 1" gives -> true }T
+   s\" def f :=\n               a -- b\n + 1" gives -> true }T
 T{ s" def f := lean[ a ]lean end f" s\" def f :=\n               a\n" gives -> true }T
 
 \ ---- The end of a text.

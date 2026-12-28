@@ -107,6 +107,10 @@ end-structure
 : refuse-at ( from -- ) rd rd-why-from ! refused-throw throw ;
 : refuse ( c-addr u -- ) why+ rd rd-from @ refuse-at ;   \ at the last token
 : ?refuse ( flag c-addr u -- ) rot if refuse else 2drop then ;
+:noname ( p -- )
+  s" a sign or an argument goes around this, which has a · that no parentheses close:" why+
+  s"  write parens where its function ends" why+
+  piece-place drop refuse-at ; is dot-open
 
 \ ---- Tokens.
 : read-to! ( offset -- ) rd rd-at ! ;
@@ -168,18 +172,21 @@ $ab constant quote-opens   $bb constant quote-closes
   values 1- pick piece-place drop refuse-at ;
 : ?open ( -- )
   between? s" a command begins with a word like theorem, def, section or lean[" ?refuse ;
-\ A function's argument, and a command's term or type.
-: argument ( p -- p' ) level-max dup placed ;   \ (more arguments may follow)
+\ A function's last argument, one with more behind it, and a command's term or type.
+: argument ( p -- p' ) level-max nothing placed ;
+: argument-before ( p -- p' ) level-max dup placed ;
 : alone ( p -- p' ) 0 nothing placed ;
 : applied ( f arg -- p )
-  level-lead closed whole rot level-lead level-max placed part+ swap argument part+ ;
+  level-lead closed whole application
+  rot level-lead level-max placed part+ swap argument part+ ;
 \ f with the n values below it as its arguments, the first the deepest.
 : applied-to ( v1 .. vn f n -- p )
   dup 0= if drop exit then
-  level-lead closed whole swap 0 ?do rot argument +part loop swap +part ;
+  level-lead closed whole application
+  swap 0 ?do rot i if argument-before else argument then +part loop swap +part ;
 : signed ( a b level left right -- p )
   {: a b level left right :}  b right nothing placed {: b' :}
-  level right b' piece-end min whole
+  level right whole
   a left level placed part+ here-token part+ b' part+ ;
 
 \ ---- Names: which are the command's own, and how many values one takes.
@@ -223,7 +230,7 @@ defer binding-sign? ( c-addr u -- flag )   \ rows.fs
 defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : binding ( b level right -- p )
   {: b level right :}  variable-taken  b right nothing placed {: v b' :}
-  level right b' piece-end min whole  v part+ here-token part+ b' part+ ;
+  level right whole  v part+ here-token part+ b' part+ ;
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if notation-value exit then
   {: level left right :}  closes-one? nip nip if level right binding exit then

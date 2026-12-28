@@ -122,7 +122,9 @@ bracket: square-signs [ ]
 : closed-with ( v sep-addr sep-u joins? -- v )
   if 2drop longer else around then  newest-forgotten ;
 : ?closing ( v -- v ) ?open ?variable-open ?one-value ;
-: arrow-closed ( v -- v ) ?closing dup joins? >r s" =>" r> closed-with ;
+\ (A function binds as a name does: Lean takes f fun x => e.)
+: arrow-closed ( v -- v )
+  ?closing dup joins? >r s" =>" r> closed-with  level-max over piece piece-level ! ;
 : comma-closed ( v -- v ) ?closing dup joins? >r s" ," r> closed-with ;
 \ (After ∃ all variables have parentheses, or none.)
 : in-parentheses? ( p -- flag ) first-part piece-text s" (" lfa-token= ;
@@ -171,11 +173,12 @@ bracket: square-signs [ ]
   r> bracket-open stands-for +part ;
 : bracket-closed ( v1 .. vn bracket -- p )
   ?open dup ?its-own  values 1- swap enclosed  newest-forgotten ;
+: tuple-closed ( v1 .. vn bracket -- v ) bracket-closed dots-closed ;
 
 \ ---- Other words around values.
 : ascribed ( e T -- v )   \ ( e : T )
   ?open 2 ?values >r s" (" stands-for wrapped swap alone part+ r> typed
-  s" )" stands-for part+ ;
+  s" )" stands-for part+ dots-closed ;
 : a-name ( p "name" -- p ) name-token 2drop here-token part+ ;
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+

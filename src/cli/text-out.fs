@@ -37,6 +37,7 @@ begin-structure /written
   field: wt-mixed        \ those in words with a part in Lean,
   field: wt-lean         \ those whole in Lean,
   field: wt-comments     \ and the comments on the module
+  field: wt-alike        \ how many of them differ from Lean's in what means the same
   field: wt-put          \ true: FILE.lf is written
   field: wt-cut          \ true: the Lean file ends at #exit, and something is behind it
   /partial +field wt-partial
@@ -69,12 +70,18 @@ end-structure
   r hd each-met? if stx r hd same-tree? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
-\ In words, if it has some and they come back. (Words begin their line, whatever blanks
-\ the Lean file has before the command: the text is measured without them.)
-: words-tried ( stx -- flag )
-  blanks-cut text-made nip {: stx n k :}
+\ In words, if it has some and they come back; and once more with the parentheses that the
+\ comparison missed, until it misses no others.
+: words-from ( stx k -- flag )
+  {: stx k :}  compared-none
   stx input-text command-words if stx k comes-back? else false then
-  dup 0= if n k blanks-again then ;
+  dup if exit then  pairs-kept if drop  k text-back  stx k recurse then ;
+\ (Words begin their line, whatever blanks the Lean file has before the command: the text
+\ is measured without them.)
+: words-tried ( stx -- flag )
+  blanks-cut text-made nip {: stx n k :}  pairs-forgotten
+  stx k words-from  dup if other-signs? if 1 wt wt-alike +! then exit then
+  n k blanks-again ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
@@ -177,6 +184,8 @@ end-structure
   wt wt-worded @ wt wt-mixed @ wt wt-lean @ .shares
   ."  between lean[ and ]lean; and " wt wt-comments @ .decimal
   ."  comments on the module" cr
+  wt wt-alike @ ?dup if .decimal ."  of the commands in words have other signs of the same"
+    ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr then ;
 : why-unwritten ( -- c-addr u )
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
@@ -187,6 +196,7 @@ end-structure
   commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
   wt wt-mixed @ s" inPart" j-n
   wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
+  wt wt-alike @ s" otherSigns" j-n
   wt wt-cut @ if s" cutAtExit" jw jw-key true jw jw-bool then ;
 : j-text-out ( -- )
   j-open s" text" jw jw-key jw jw-open-object
@@ -223,7 +233,7 @@ is lean-file-parse
   {: o v :}
   c" inWords" o v said-n wt wt-worded !  c" inPart" o v said-n wt wt-mixed !
   c" inLean" o v said-n wt wt-lean !
-  c" comments" o v said-n wt wt-comments ! ;
+  c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
   c" cutAtExit" o v said-true? wt wt-cut !

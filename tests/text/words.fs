@@ -16,12 +16,12 @@ T{ s" app[ one null[ x ] ]" s" x one" term  s" app[ two null[ x y z ] ]" s" x y 
    s" app[ both null[ x ] ]" s" ' both x $" term -> true true true true true }T
 T{ s" app[ two null[ x namedArgument[ '( n ': y ') ] ] ]" s" ' two x $ y named: n $" term -> true }T
 \ Parentheses go, but around a function that has arguments.
-T{ s" app[ one null[ paren[ '( app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term
-   s" app[ paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term
-   s" app[ paren[ '( x ') ] null[ y ] ]" s" x y $" term -> true true true }T
+T{ s" app[ one null[ Term.paren[ '( app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term
+   s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term
+   s" app[ Term.paren[ '( x ') ] null[ y ] ]" s" x y $" term -> true true true }T
 \ A `·` that makes a function stays Lean text, a tactic's bullet of the same name does not count.
-T{ s" paren[ '( term_+_[ cdot[ '· ] '+ x ] ') ]" s" lean[ ( · + x ) ]lean" term
-   s" paren[ '( k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ · x ]lean" term -> true true }T
+T{ s" Term.paren[ '( term_+_[ cdot[ '· ] '+ x ] ') ]" s" · x + parens" term
+   s" Term.paren[ '( k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ ( · x ) ]lean" term -> true true }T
 
 \ ---- Signs, notations, other terms.
 T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y ]" s" lean[ x ? y ]lean" term
@@ -45,11 +45,11 @@ T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" lean[ one.{u , v} ]lean" term -> true true true }T
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
-   s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" lean[ ( · , y ) ]lean" term
+   s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
    s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
-   s" paren[ '( typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" lean[ ( · : x ) ]lean" term -> true true true }T
+   s" Term.paren[ '( typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
 
 \ A notation that reads as a name does, where the library has no such name that takes values.
 T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" term -> true true }T
@@ -145,17 +145,47 @@ T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false
 : fails ( c-addr u -- ) 77 throw ;
 T{ ' fails is takes-of  s" x" example-of ' written catch nip nip  ' takes-double is takes-of -> 77 }T
 
+\ ---- Parentheses: those that the reader puts in itself are left out; the others stand, once
+\ the comparison of the two trees has missed them (here their places in the file are given,
+\ behind the 10 characters of ` example :`).
+: kept-at ( n1 .. nk k -- )   \ those are what the comparison missed
+  compared-none 0 ?do 10 + cp cp-missing slab-push drop loop ;
+: term-with ( n1 .. nk k c-addr1 u1 c-addr2 u2 -- flag )   \ c-addr1 u1 written with them
+  2>r 2>r kept-at pairs-forgotten pairs-kept drop 2r> 2r> term pairs-forgotten ;
+T{ 0 s" app[ Term.paren[ '( one ') ] null[ y ] ]" s" ' one y $" term-with
+   1 1 s" app[ Term.paren[ '( one ') ] null[ y ] ]" s" ' one parens y $" term-with -> true true }T
+T{ 1 1 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens" term-with
+   1 3 2 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens parens" term-with
+   1 1 s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
+\ A Lean text keeps its own, asked for or not.
+T{ 0 s" Term.paren[ '( k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
+\ Whether there is a new one among them: no writing twice for the same.
+T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
+   -> true false true false false }T
+
 \ ---- Which trees say the same.
 variable tree1
 : alike ( c-addr1 u1 c-addr2 u2 -- flag ) 2swap tree-of tree1 ! tree-of tree1 @ swap same-tree? ;
 T{ s" k[ x 'a ]" 2dup alike  s" k[ x ]" s" j[ x ]" alike  s" k[ x ]" s" k[ y ]" alike  s" k[ 'x ]" s" k[ x ]" alike
    s" k[ x ]" s" k[ x x ]" alike  s" k[ 'a ]" s" k[ 'b ]" alike -> true false false false false false }T
-T{ s" k[ paren[ '( x ') ] ]" s" k[ x ]" alike  s" k[ paren[ '( paren[ '( x ') ] ') ] ]" s" k[ x ]" alike
-   s" k[ paren[ '( cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
-   -> true true false false }T
-T{ s" k[ '=> ]" s" k[ '↦ ]" alike  s" k[ '=> ]" s" k[ '→ ]" alike -> true false }T
+T{ s" k[ Term.paren[ '( x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ '( Term.paren[ '( x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
+   s" k[ Term.paren[ '( cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
+   -> false 1 false 2 false false }T
+\ (Where the pairs stand in the first tree's file; one that only the second has is no
+\ missing one, and one that both have is the same. Another node called paren is compared.)
+T{ s" k[ x y ]" s" k[ Term.paren[ '( x ') ] y ]" alike pairs-missing nip
+   s" k[ Term.paren[ '( x ') ] ]" 2dup alike pairs-missing nip  s" k[ Level.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
+   -> false 0 true 0 false 0 }T
+: missed-at ( c-addr1 u1 c-addr2 u2 -- n1 .. nk k )
+  2>r tree-of tree1 ! 2r> tree-of tree1 @ swap same-tree? drop pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
+T{ s" k[ x Term.paren[ '( Term.paren[ '( x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
+\ What means the same is said: the arrow, `;` for a new line, a pattern's parentheses.
+T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[ x ]" alike other-signs?
+   s" k[ rcasesPat.paren[ '( x ') ] ]" 2dup alike other-signs? -> true false true true true false }T
+T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
+T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T
 : ∀1 ( -- c-addr u ) s" forall[ '∀ null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" ;
-T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike
+T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': B ] null[ ] ') ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x z ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', q ]" alike
