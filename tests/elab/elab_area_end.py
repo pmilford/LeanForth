@@ -7,6 +7,9 @@ Lean's tasks wait on stacks of their own (src/lib/area.fs). A THROW that nothing
 Gforth with status 1, which under elab means "refused as Lean refuses". The launcher must make
 status 5 of it, and no declaration may be called accepted: the first task that the file starts is
 made to end so, by a word planted between the loading of src/load/elab.fs and its run.
+
+And the way a user starts elab: on the gforth-fast beside GFORTH, with the launcher's --ss-number=0
+and without it (a processor that the launcher does not know), the same status and the same report.
 """
 import argparse, os, pathlib, shlex, subprocess, sys, tempfile
 
@@ -37,6 +40,14 @@ exec {shlex.quote(gforth)} "${{arguments[@]}}"
     return done.returncode, done.stdout, done.stderr
 
 
+def started(gforth, seeds, folder, machine):
+    """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors."""
+    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
+                          capture_output=True, text=True,
+                          env=dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine))
+    return done.returncode, done.stdout, done.stderr
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -51,7 +62,14 @@ def main():
         status, out, error = run(options.gforth, options.seeds, folder, PLANT)
         if status != 5 or "accepted" in out or "Undefined word" not in error:
             bad.append(f"with the fault: status {status}, not 5, or a verdict, or another end\n{out}{error}")
-    print("\n".join(bad) or "elab area end: status 5 and no verdict")
+        fast = pathlib.Path(options.gforth).with_name("gforth-fast")
+        if fast.exists():
+            ways = [started(fast, options.seeds, folder, machine) for machine in ("x86_64", "another")]
+            if ways[0] != ways[1] or ways[0][0] != 0 or "b: accepted" not in ways[0][1]:
+                bad.append(f"gforth-fast with --ss-number=0 and without: {ways[0]}\n{ways[1]}")
+        else:
+            print(f"elab area end: no {fast}: --ss-number=0 not compared")
+    print("\n".join(bad) or "elab area end: status 5 and no verdict; the same report with --ss-number=0")
     return 1 if bad else 0
 
 

@@ -1,6 +1,6 @@
 # A faster start for one theorem
 
-**Status: design with a private trial (2026-12-28). Nothing is built, nothing is reviewed.**
+**Status: design with a private trial (2026-12-28), not reviewed. Step 1 is built on branch `tr-batch-3` (plan 9.4.9zzza), not merged; steps 2 and 3 are not built.**
 
 **For the owner.** Checking one small theorem over Mathlib (proved by `linarith`, imports trusted) takes about 26 seconds today. About half of the work
 is done before the theorem's first line: starting LeanForth, and bringing in Mathlib's files. Three steps make that part smaller:
@@ -37,7 +37,7 @@ from 1.6 s for 2.5 GB). The last is nothing extra where the run hashes them anyw
 
 `gforth-fast` looks for the best of its ready-made combinations of words for each piece of code it compiles. We compile about 94,000 of Lean's functions for one small theorem.
 With `--ss-number=0` it does not look. `gforth` and Gforth 0.7.3 take the option too. Over 47 files 2.1 % fewer instructions (0.8 % fewer cycles), 2,582 declarations, none different.
-It changes the machine code that the checker runs as, so it gets one full tier.
+It changes the machine code that the checker runs as, so it gets one full tier. `check` does not get it: over three exports it gained 1.8, 0 and 0 %.
 
 ## 2. The record of the walk
 

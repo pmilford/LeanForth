@@ -214,7 +214,8 @@ file. Since a body is compiled at its first use (2026-12-21) the seeds' part is 
 
 ## Sizes and speed
 
-`run` starts Gforth (gforth-fast) with `-m 1G -d 64M -r 128M -l 64M`: the dictionary
+`run` starts Gforth (gforth-fast) with `-m 1G -d 64M -r 128M -l 64M`, and gforth-fast on an x86-64 processor also with
+`--ss-number=0`, which makes it compile faster (2 to 10 % less work for `run`, `elab` and `convert`, the same results): the dictionary
 holds the compiled code of all of Init, Std and Lean (585 MB), the return and locals
 stacks deep recursion of the compiled code (each body's variables are a frame on the
 locals stack), and the data and return stacks the kernel bridge's walks, which recurse

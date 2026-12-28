@@ -510,3 +510,27 @@ old = '''t x export-record const-tuple slot-in'''
 new = '''t x export-record const-tuple !'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "piece-const refused while a handler runs writes into that handler's record"
+
+[[fault]]
+id = "launcher-quick-start-lost"
+file = "scripts/leanforth-run.sh"
+old = '''lf_quick=--ss-number=0 ;;'''
+new = '''lf_quick= ;;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_lean_routes_quick_start"
+reason = "elab, run and convert start gforth-fast without --ss-number=0: slower, and nothing else shows it"
+
+[[fault]]
+id = "launcher-quick-start-any-engine"
+file = "scripts/leanforth-run.sh"
+old = '''    gforth-fast*:x86_64) lf_quick'''
+new = '''    *) lf_quick'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_lean_routes_quick_start"
+reason = "an engine that may not know the option gets it"
+
+[[fault]]
+id = "launcher-quick-start-after-file"
+file = "scripts/leanforth-run.sh"
+old = '''"$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs"'''
+new = '''"$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" ${lf_quick:+"$lf_quick"}'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_lean_routes_quick_start"
+reason = "after the first file Gforth takes an option for a file's name"

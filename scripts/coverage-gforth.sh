@@ -31,7 +31,7 @@ export LEANFORTH_GFORTH
 # Start-up options the caller put first (bin/leanforth passes those of
 # scripts/gforth-options, the stack sizes) stay before the prelude: Gforth
 # reads an option only before its first file, and would load one that
-# follows a file as a file. Each takes one value. The dictionary is made
+# follows a file as a file. Each but the last takes one value. The dictionary is made
 # larger first (Gforth's default is 8 MB): the counters are laid down in it,
 # and tests/core/contexts-main.fs, which copies contexts after loading all of
 # src/main.fs, overflowed it under coverage only (2026-12-21). A caller's own
@@ -40,6 +40,7 @@ options="-m 32M"
 while :; do
   case ${1-} in
   -r | -d | -f | -l | -m) options="$options $1 $2"; shift 2 ;;
+  --ss-number=*) options="$options $1"; shift ;;   # leanforth-run.sh's, one word
   *) break ;;
   esac
 done

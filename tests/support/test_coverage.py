@@ -129,7 +129,7 @@ class EndToEnd(unittest.TestCase):
     def test_start_up_options_before_the_file_stay_before_the_prelude(self):
         # bin/leanforth starts "$GFORTH" with scripts/gforth-options first (-r 1M): after
         # the prelude Gforth would load "-r" as a file (the daily run of 2026-12-13).
-        command = ["sh", "-c", f'"$GFORTH" -r 1M -d 64k {ROOT}/src/lib/outcome.fs -e bye </dev/null']
+        command = ["sh", "-c", f'"$GFORTH" -r 1M --ss-number=0 -d 64k {ROOT}/src/lib/outcome.fs -e bye </dev/null']
         with tempfile.TemporaryDirectory() as folder:
             result = self.run_tool("--baseline", str(Path(folder) / "b.json"), "--update-baseline",
                                    "--reason", "test", "--", *command)

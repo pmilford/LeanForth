@@ -683,3 +683,24 @@ would take most of the first; module files mapped at the address they were saved
 
 **A warning about samples.** On a loaded machine a sample that is weighted by the time or the instructions since the last one can carry a second's work: `erase` and `string-hash` showed
 18 % each that way, in one run of three, and have less than 2 %. Cap the weight of a sample, or count.
+
+## 19. An option of the engine: bodies compiled without looking for ready-made combinations (2026-12-28)
+
+gforth-fast has ready-made machine code for many *combinations* of words ("static superinstructions") and looks for the best of them for each piece of code that it compiles.
+`elab` compiles about 94,000 of Lean's functions for one small theorem, so the search costs more than its result saves. With `--ss-number=0` it does not search.
+
+| gforth-fast, instructions | without | with | |
+|---|---:|---:|---:|
+| an empty file | 26.5 G | 23.1 G | -12.8 % |
+| one small theorem over Mathlib (`linarith`) | 167.5 G | 161.9 G | -3.3 % |
+| `Core.lean`, `List.lean`, `Radon.lean`, each alone, with its import | 146.6, 104.8, 168.4 G | 135.7, 94.8, 159.1 G | -7.4, -9.5, -5.6 % |
+| the 47 files of `Mathlib/Logic`, `--all`, one job | 2,572.1 G | 2,518.8 G | -2.1 % |
+| `check` of the exports `decide`, `simp`, `omega` (`tests/front/*-slice.ndjson`) | 20.19, 44.21, 41.76 G | 19.83, 44.20, 41.72 G | -1.8, 0, -0.1 % |
+
+The first three rows with `--trust-imports`. All reports are equal; of the 47 files 2,582 declarations. Cycles went down less than instructions over the 47 files (0.8 %).
+
+- **Where:** `scripts/leanforth-run.sh`, for `run`, `elab` and `convert`. `elab --all` copies the running process or starts `bin/leanforth` again, so both ways have it. `check`, `replay`
+  and `print` gain nothing and stay as they were.
+- **Only gforth-fast on x86-64,** where it was measured. Plain `gforth` has no such combinations. Gforth 0.7.3's gforth-fast knows the option too.
+- **Kept results** ([ADR 0029](../adr/0029-kept-results.md), K12) need nothing new: their key covers the start script, where the option stands, and the engine's program.
+- **Others looked at:** `--tpa-noequiv` gives nearly as much in instructions and costs time for its tables; `--ss-states=1` makes the theorem 29 % dearer.

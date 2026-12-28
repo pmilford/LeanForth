@@ -177,7 +177,15 @@ if [ -n "$lf_route" ]; then
     LEAN_PATH=$lf_path${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH
   fi
   LEANFORTH_LAUNCHER=$root/bin/leanforth; export LEANFORTH_LAUNCHER   # elab --all --separate starts it
-  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
+  # gforth-fast looks for the best of its ready-made combinations of words for every body it
+  # compiles, and a run compiles 70,000 or more; without them it does 2 to 10 % less work
+  # (docs/development/KERNEL_SPEED.md, section 19). Not for check, which gains nothing by it, nor
+  # for plain gforth, which has none, nor on a processor where it was not measured.
+  case ${GFORTH##*/}:$HOSTTYPE in
+    gforth-fast*:x86_64) lf_quick=--ss-number=0 ;;
+    *) lf_quick= ;;
+  esac
+  "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in

@@ -2162,6 +2162,31 @@ class Engines(unittest.TestCase):
                                   json.loads(result.stdout)["measured"]["engine"],
                                   result.stderr), (0, engine, b""), options)
 
+    def test_lean_routes_quick_start(self):
+        """run, elab and convert start gforth-fast without its ready-made combinations of words
+        (--ss-number=0, before the first file, where Gforth reads options); check does not, nor
+        any other engine or processor."""
+        option = "--ss-number=0"
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth", "myforth"):
+                stub = Path(folder) / name
+                stub.write_text('#!/bin/sh\nfor a; do echo "<$a>"; done\nexit 100\n')
+                stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+            for name, machine, command, given in [
+                    ("gforth-fast", "x86_64", "elab", 1), ("gforth-fast", "x86_64", "run", 1),
+                    ("gforth-fast", "x86_64", "convert", 1), ("gforth-fast-1.0.0", "x86_64", "elab", 1),
+                    ("gforth-fast", "x86_64", "check", 0), ("gforth-fast", "aarch64", "elab", 0),
+                    ("gforth", "x86_64", "elab", 0), ("myforth", "x86_64", "run", 0)]:
+                case = (name, machine, command)
+                done = subprocess.run([str(TOOL), command, "T.lean"], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                      env=dict(os.environ, GFORTH=str(Path(folder) / name), HOSTTYPE=machine),
+                                      capture_output=True, text=True, timeout=TEST_LIMIT)
+                self.assertEqual((done.returncode, done.stderr), (0, ""), case)
+                words = done.stdout.splitlines()
+                self.assertEqual(words.count(f"<{option}>"), given, case)
+                self.assertNotIn("<>", words, case)
+                self.assertEqual(words[0] == f"<{option}>", bool(given), case)
+
     def test_options(self):
         """--fast goes with check, replay and print; it is no file name,
         and the value of --fuel is not the option."""
