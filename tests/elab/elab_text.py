@@ -150,13 +150,13 @@ def main():
 
         # A final run says the same of each declaration, in the words of the file's process.
         mark = ", as the file's process printed it"
-        for name in ("box.lf", "own-names.lf", "wrong.lf"):
-            plain, final = (elab(folder, *more, name) for more in ((), ("--final",)))
+        for text_file in ("box.lf", "own-names.lf", "wrong.lf"):
+            plain, final = (elab(folder, *more, text_file) for more in ((), ("--final",)))
             parts = [re.split("\nimported constants: |\nrested on ", run[1])[0].splitlines() for run in (plain, final)]
             parts[1] = [line.replace(mark, "") for line in parts[1] if not line.startswith("FINAL RUN")]
             told = sum(mark in line for line in final[1].splitlines())
-            expect(f"--final of {name} has the statements and the notes of the plain run",
-                   parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (name != "wrong.lf"), f"{plain}\n{final}")
+            expect(f"--final of {text_file} has the statements and the notes of the plain run",
+                   parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (text_file != "wrong.lf"), f"{plain}\n{final}")
         status, output = elab(folder, "--json", "--final", "box.lf")
         lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
         wrong = [line for line in lines if validator.errors(line)]
@@ -168,8 +168,9 @@ def main():
         expect("a list of both kinds gives each file's verdict",
                status == 1 and "\nbox.lf: accepted: 4 declarations" in f"\n{output}"
                and "\nwrong.lf: Lean reported errors;" in output and "\nsame.lean: accepted: 16 declarations" in output, output)
-        shutil.copytree(LEAN_FILES, pathlib.Path(name, "convert"))
-        conversions(pathlib.Path(name, "convert"), lean, run, expect, options.write)
+        converted = folder.parent / "convert"
+        shutil.copytree(LEAN_FILES, converted)
+        conversions(converted, lean, run, expect, options.write)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 
