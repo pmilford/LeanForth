@@ -598,3 +598,27 @@ old = '''dup ior-no-room = if drop outcome-full exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/core/env-snapshot.fs"
 reason = "a snapshot or store that the memory had no room for is reported as a file that cannot be written"
+
+[[fault]]
+id = "kept-up-from-none"
+file = "src/cli/elab-all.fs"
+old = '''  ?kept-known  ?kept-own  kept-path'''
+new = '''  ?kept-own  kept-path'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "LEANFORTH_KEPT=new/../R with --results R: the folder is made at the end, and the store takes the results' place"
+
+[[fault]]
+id = "same-place-by-file"
+file = "src/lib/folders.fs"
+old = '''a u folder-of b v folder-of same-file? and'''
+new = '''drop false'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a file that is not there yet is taken for another under a second name: store and module file have one place"
+
+[[fault]]
+id = "same-place-any-name"
+file = "src/lib/folders.fs"
+old = '''  a u b v same-last?  a u folder-of'''
+new = '''  true  a u folder-of'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
+reason = "any two files of one folder count as one: -o is refused beside its own Lean file"

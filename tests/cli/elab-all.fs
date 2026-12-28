@@ -284,6 +284,12 @@ T{ s" /A/E.lean" in-out 2dup listed drop kept-at -> 4 true }T
 T{ s" /A/F" in-out ' noop kept-beside -> 0 false }T
 T{ s" /A/B.ir" in-out ' noop kept-beside -> 4 true }T
 T{ s" " ' noop kept-beside nip -> false }T
+\ A part of -o is there after the check only: its folder and its name tell. And a name that
+\ goes up from a folder that is not there yet is no one file's: it could be any of these.
+s" /A/B.ir.sig" in-out delete-file drop
+T{ s" /./A/../A/B.ir.sig" in-out ' noop kept-beside -> 4 true }T
+T{ s" /A/none/../F" in-out ' results-too kept-beside  s" '..' after a folder that is not there" why-has
+   -> 4 false true }T
 \ The one file's own -o is still set after the question.
 T{ s" A/B.lean" with-out  s" /A/F" in-out part-met output-file out-dir compare -> 0 0 }T
 kr-free  s" /A/F" in-out delete-file throw  s" /A/E.lean" in-out delete-file throw

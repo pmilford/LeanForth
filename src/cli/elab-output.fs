@@ -13,7 +13,7 @@
 \   output-refused ( -- c-addr u )  why nothing can be written there, asked before the
 \       run; "" when nothing is known against it. A file that is there under one of the
 \       five names must be a module file's (or empty): no other file is written over
-\   over-part ( c-addr u -- s | 0 )  the part, by its name, that is the same file as this
+\   over-part ( c-addr u -- s | 0 )  the part, by its name, that is the same place as this
 \       one, which the run reads or writes besides
 \   output-there? ( -- flag )  whether a file of that name is there now
 \   output-begin ( module? -- )  from now on what Lean saves under the output's names is
@@ -120,8 +120,6 @@ lf-bridge-private set-current
     string-text 2over compare 0= ;] array-first  nip nip 0<> ;
 
 \ ---- Asked before the run: said now, not minutes after.
-: folder-of ( c-addr u -- c-addr' u' )
-  2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last-char 1+ then ;
 : marker? ( c-addr u -- flag ) dup 0= if nip 0= else olean-marker compare 0= then ;
 : module-file? ( c-addr u -- flag )
   r/o bin open-file if drop false exit then {: | fid head[ 8 ] :} to fid
@@ -132,7 +130,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : over-part ( c-addr u -- s | 0 )
   output? 0= if 2drop 0 exit then  part-names  output out-names @
-  [: >r 2dup r@ string-text same-file? r> and ;] array-first  nip nip ;
+  [: >r 2dup r@ string-text same-place? r> and ;] array-first  nip nip ;
 : output-refused ( -- c-addr u )
   output-file folder? if s" it is a folder" exit then
   output-file folder-of folder? 0= if s" its folder does not exist" exit then

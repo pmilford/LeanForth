@@ -673,8 +673,12 @@ end-structure
 : ?kept-own ( -- )
   kept-path 2dup kept-met? 0= if 2drop exit then
   s" --kept: the run itself reads or writes the file '" exit-malformed cannot ;
+\ (Its folder made, X/../F is F: asked before that, the system knows of no such file.)
+: ?kept-known ( -- )
+  kept-path 2dup up-from-none? 0= if 2drop exit then
+  s" --kept: '..' after a folder that is not there, in '" exit-malformed cannot ;
 : ?kept-place ( -- )
-  ?kept-own  kept-path 2dup kept-place? if 2drop exit then
+  ?kept-known  ?kept-own  kept-path 2dup kept-place? if 2drop exit then
   s" --kept: there is another file '" exit-malformed cannot ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if

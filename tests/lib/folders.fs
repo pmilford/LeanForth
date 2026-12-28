@@ -34,5 +34,25 @@ T{ quicker on  s" /q/r/x" in-top folders-made  quicker off  s" /q/r" there? -> 0
 s" ln -s a " s" /link" in-top quoted s+ shell
 T{ s" /link/new/x" in-top folders-made  s" /a/new" there? -> 0 true }T
 T{ s" /none" there?  s" " folder?  s" /" folder? -> false false true }T
+
+\ ---- A file's folder; one place under two names; a name that goes up from no folder.
+: folder= ( c-addr u c-addr2 u2 -- flag ) 2swap folder-of compare 0= ;
+T{ s" a/b.c" s" a/" folder=  s" b" s" ." folder=  s" /b" s" /" folder=  s" a/b/" s" a/b/" folder=
+   -> true true true true }T
+: same-in-top? ( c-addr u c-addr2 u2 -- flag ) in-top 2swap in-top same-place? ;
+T{ s" x/y" s" x/y" same-place?  s" x" s" y" same-place?  s" /a/x" s" /b/x" same-in-top?
+   -> true false false }T
+[defined] name-stat 0= [if] [else]
+\ (Without the system's answer, Gforth 0.7.3, the text alone tells.)
+: tells? ( -- flag ) s" /a" s" /../" top [char] / after-last-char s+ s" /a" s+ same-in-top? ;
+tells? [if]
+T{ s" /a/none" s" /link/none" same-in-top?  s" /a/none" s" /a/./b/../none" same-in-top?
+   s" /a/none" s" /a/other" same-in-top?  s" /a/none" s" /a/b/none" same-in-top?
+   s" /no/x" s" /./no/x" same-in-top? -> true true false false false }T
+[then] [then]
+: from-none? ( c-addr u -- flag ) in-top up-from-none? ;
+T{ s" /no/../x" from-none?  s" /a/no/../../x" from-none?  s" /no/x" from-none?
+   s" /a/../x" from-none?  s" /no/..x/y" from-none?  s" x" up-from-none?  s" no/../x" up-from-none?
+   -> true true false false false false true }T
 s" rm -r " top quoted s+ shell
 bye

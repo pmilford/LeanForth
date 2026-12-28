@@ -7,6 +7,12 @@
 \   folders-made ( c-addr u -- ior )    every folder on the way to the file c-addr u, from
 \       the first on; 0 when all are there now, else the system's answer for the first
 \       that cannot be, and nothing is made below it
+\   folder-of ( c-addr u -- c-addr' u' )  the folder of a file's name, with the / at its
+\       end; "." for a name without one
+\   same-place? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file, there or
+\       not: process.fs's same-file?, or one last part in one folder
+\   up-from-none? ( c-addr u -- flag )  its folder is not there and the name goes up again
+\       by `..`: which file it will be is known only when that folder is made
 \
 \ Not Gforth's mkdir-parents: that deletes a file which stands where a folder is to be.
 \ Here it stays, and the answer is that something is there. Another process may make the
@@ -17,10 +23,12 @@
 \   s" new-folder/in-it/x.txt" folders-made .  s" new-folder/in-it" folder? .
 \   \ prints: 0 -1
 \
-\ State: none. Requires portability.fs and module.fs.
+\ State: none. Requires portability.fs, bytes.fs, process.fs and module.fs.
 
 base @ decimal
 require ./portability.fs
+require ./bytes.fs       \ before-last-char after-char
+require ./process.fs     \ same-file?
 require ./module.fs
 
 lf-lib-private module-open
@@ -34,5 +42,20 @@ lf-lib set-current
 : folders-made ( c-addr u -- ior )
   0 ?do dup i + c@ [char] / = i 0<> and if   \ (the root is there)
     dup i folder-made ?dup if nip unloop exit then then loop drop 0 ;
+: folder-of ( c-addr u -- c-addr' u' )
+  2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last-char 1+ then ;
+lf-lib-private set-current
+: same-last? ( c-addr u c-addr2 u2 -- flag )
+  {: a u b v :}  a u [char] / after-last-char  b v [char] / after-last-char  compare 0= ;
+: goes-up? ( c-addr u -- flag )   \ one of its parts is ..
+  begin dup while
+    2dup [char] / before-char s" .." compare 0= if 2drop true exit then
+    [char] / after-char repeat  2drop false ;
+lf-lib set-current
+: same-place? ( c-addr u c-addr2 u2 -- flag )
+  {: a u b v :}  a u b v same-file? if true exit then
+  a u b v same-last?  a u folder-of b v folder-of same-file? and ;
+: up-from-none? ( c-addr u -- flag )
+  2dup folder-of folder? if 2drop false else goes-up? then ;
 module-close
 base !

@@ -717,7 +717,7 @@ reason = "a file that is there and one that is not count as one"
 [[fault]]
 id = "write-parts-by-text"
 file = "src/cli/elab-output.fs"
-old = '''r@ string-text same-file? r> and'''
+old = '''r@ string-text same-place? r> and'''
 new = '''r@ string-text compare 0= r> and'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
 reason = "the list of a final run is written over the module file when it is named by another path or a link"
