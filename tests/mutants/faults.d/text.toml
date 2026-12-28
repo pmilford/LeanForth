@@ -673,3 +673,76 @@ old = '''s" [" stands-for glued part+ r>'''
 new = '''s" [" stands-for part+ r>'''
 test = "$GFORTH tests/text/read.fs"
 reason = "xs [i], which Lean reads as xs applied to a list, for xs[i]"
+
+[[fault]]
+id = "piece-glue-lost"
+file = "src/text/piece.fs"
+old = ''': glued ( p -- p ) dup piece piece-glued on ;'''
+new = ''': glued ( p -- p ) ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a blank stands where Lean's grammar allows none, and another term is read"
+
+[[fault]]
+id = "piece-inside-end"
+file = "src/text/piece.fs"
+old = '''  0 over piece piece-last @ piece piece-next ! ;'''
+new = ''' ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the closing sign of a variable stays inside the braces of a set"
+
+[[fault]]
+id = "renumbered-any-name"
+file = "src/bridge/level.fs"
+old = '''2dup ['] made-up? 2each and if false but-numbers?'''
+new = '''true if true but-numbers?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a name's own number (x.1, x.2) taken for one that Lean counts"
+
+[[fault]]
+id = "renumbered-other-text"
+file = "src/bridge/level.fs"
+old = '''2dup ['] name-last 2each string-eq 0= if'''
+new = '''false if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "two variables of other names counted as one"
+
+[[fault]]
+id = "renumbered-kind-lost"
+file = "src/bridge/eq.fs"
+old = '''if a b ['] binding-info kind-fields= else false then'''
+new = ''''''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "(a) for {a} counted as a difference of numbers only"
+
+[[fault]]
+id = "renumbered-staged-kind-lost"
+file = "src/bridge/staged.fs"
+old = '''  2dup ['] head-tag 2each <> if 2drop false exit then
+  ['] head-name'''
+new = '''  ['] head-name'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the same where the constants are lines of an export"
+
+[[fault]]
+id = "renumbered-pairs-kept"
+file = "src/bridge/staged.fs"
+old = '''  sd sd-pairs memo-empty  ['] near? true'''
+new = '''  ['] near? true'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "pairs found alike without their names count with them"
+
+[[fault]]
+id = "renumbered-for-lean"
+file = "src/cli/elab.fs"
+old = '''lf-file? if compared-alike? else compared-same? then'''
+new = '''compared-alike?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a Lean file whose made-up names differ from Lean's counts as Lean's own"
+
+[[fault]]
+id = "renumbered-hides-near"
+file = "src/bridge/compare.fs"
+old = '''i cmp-renumbered <> if i compared# + then'''
+new = '''i cmp-near > if i compared# + then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text whose binders differ counts as Lean's"

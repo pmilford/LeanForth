@@ -287,11 +287,13 @@ checks each library constant once in the run ([ADR 0025](../adr/0025-library-che
 compared, so it is for writing a proof and never for a claim about Mathlib. Keeping what was read and checked from one run to the next is being designed (branch
 `tr-kept`); nothing here depends on it.
 
-*What `--compare` says for a file with `notation`.* Today it would answer status 7, "different", though the text is right: Lean names the helpers it
-makes for `notation` and `initialize` by a number computed from the command's characters (`Lean/Elab/Command.lean`:887), and other blanks give another
-number (M, by the review). T1b adds a comparison that leaves that number out, prints "N constants differ only in the number Lean makes from the source
-text", and counts them as equal. `panic!`, `unreachable!` and `assert!` hold a line and column (155 uses in Init and Mathlib, M) and get a line of
-their own in the same way. Both are printed, never dropped.
+*Names that Lean makes up.* The variable of `fun _`, and those of a macro, get a name `x._@.M.N._hygCtx._hyg.K`: `N` is a hash of the command's
+characters (`Lean/Elab/Command.lean`:889), `K` counts the macros opened so far, and a pair of parentheses is one. A text in words has other characters and
+often other parentheses, so its constants differ from Lean's in these numbers and in nothing else. `--compare` has a class for exactly that ("equal but
+for numbers in names that Lean makes up": `like-name?` of `src/bridge/level.fs`), counts it as Lean's for a `.lf` file only, and prints its number. Two
+things are not covered yet, since those commands stay whole in `lean[ ]lean` and so keep their characters: helpers that are themselves *constants* with
+such a number in their name (`notation`, `initialize`), and `panic!`, `unreachable!` and `assert!`, which hold a line and column (155 uses in Init and
+Mathlib, M). Such constants are reported as different.
 
 ## 6. Each step explained in English
 

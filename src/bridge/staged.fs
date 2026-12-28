@@ -58,6 +58,7 @@ begin-structure /sd
   /memo +field sd-pairs        \ the pairs of expressions found equal but for binders
   /memo +field sd-seen         \ the names given out by staged-uses
   field: sd-cinfos             \ the ConstantInfos being written (borrowed)
+  field: sd-named              \ true: alike? asks of the binders too (renumbered?)
 end-structure
 /sd context-record: sd
 10 constant sd-log2            \ the stage's first table: 2^10 expressions
@@ -158,6 +159,16 @@ lf-bridge-private set-current
 : shape@ ( e -- u ) held-tier expr-head@ node-shape ;
 : pair-known? ( e1 e2 -- flag ) sd sd-pairs memo-at 0<> ;
 : pair! ( e1 e2 -- ) sd sd-pairs memo-claim ?room drop ;
+\ Their binders' kinds are one, and their names but for numbers (level.fs's like-name?).
+: head-name ( head -- name ) head-payload held-tier tier-name ;
+: heads-alike? ( head1 head2 -- flag )
+  2dup = if 2drop true exit then
+  2dup ['] head-tag 2each <> if 2drop false exit then
+  ['] head-name 2each 2dup like-name? >r dec dec r> ;
+: binders-fit? ( e1 e2 -- flag )
+  sd sd-named @ 0= if 2drop true exit then
+  dup shape@ dup lam-node < swap let-node > or if 2drop true exit then
+  [: held-tier expr-head@ ;] 2each heads-alike? ;
 defer alike? ( e1 e2 -- flag )
 : bodies-alike? ( e1 e2 -- flag ) [: held-tier expr-body@ ;] 2each alike? ;
 : parts-alike? ( e1 e2 -- flag )
@@ -169,6 +180,7 @@ defer alike? ( e1 e2 -- flag )
 :noname ( e1 e2 -- flag )
   2dup = if 2drop true exit then
   2dup same-shape? 0= if 2drop false exit then
+  2dup binders-fit? 0= if 2drop false exit then
   2dup pair-known? if 2drop true exit then
   2dup parts-alike? dup if -rot pair! else nip nip then ;
 is alike?
@@ -216,11 +228,17 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : theorem-pair? ( d1 d2 -- flag )
   2dup [: staged-kind kind-thm = ;] 2each and >r
   2dup ['] staged-params@ both@ = >r  ['] staged-more@ both@ =  r> and r> and ;
+\ With their binders asked; the pairs found in one way do not count in the other.
+: renumbered? ( d1 d2 -- flag )
+  2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ =  r> and 0=
+  if 2drop false exit then
+  sd sd-pairs memo-empty  ['] near? true sd sd-named cell-with  sd sd-pairs memo-empty ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
 : staged-how ( d1 d2 -- how )
   2dup same-by-all? if 2drop cmp-equal exit then
+  2dup renumbered? if 2drop cmp-renumbered exit then
   2dup near? if 2drop cmp-near exit then
   2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then
   if cmp-proof else cmp-different then ;

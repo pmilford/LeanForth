@@ -234,7 +234,7 @@ lie{ meant-A meant-hidT t-unit s" a 0 5" +l s" p 0 5" +l   T{ settled-text -> fa
 lie{ meant-A meant-hidT t-unit s" a 0 3" +l          T{ hidT-changed? -> true }T
 lie{ meant-A meant-hidT t-unit s" a 1 3" +l          T{ hidT-changed? -> false }T
 \ ---- The finished file's constants beside those of Lean's module (units-compare.fs).
-: ways ( -- n1 .. n6 same? ) #cmp 0 do i false compared drop loop compared-same? ;
+: ways ( -- n1 .. n6 same? ) cmp-renumbered 0 do i false compared drop loop compared-same? ;
 : beside ( c1 .. cn n -- n1 .. n6 same? ) md-part units-compare 0= abort" not compared" ways ;
 : hidT-proof ( c-addr u -- cinfo ) A s" hidT" cst thm ci ;
 : truth ( -- ) lie{ meant-A meant-hidT t-unit }lie abort" not checked" ;

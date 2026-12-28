@@ -61,6 +61,22 @@ T{ a b plus 66 nothing placed piece-end closed = -> true }T
 T{ 0 closed whole s" a" 7 8 token part+ level-max nothing placed made-text 2drop
    0 text-place 2 text-place 4 text-place -> 7 7 8 }T
 
+\ Asked for by a word: parentheses that no sign needs; a piece that nothing joins; one with no
+\ blank before it; one that ends where a sign as loose as its last operand would read on.
+T{ a parenthesized b plus s" ( a ) + b" made= -> true }T
+T{ a b plus apart dup piece-end 66 = swap first-part first-part piece-text s" a" compare 0= -> true true }T
+T{ a b plus apart c times s" ( a + b ) * c" made= -> true }T
+T{ 0 closed whole a part+ b glued part+ c part+ s" ab c" made= -> true }T
+T{ a glued s" a" made= -> true }T
+T{ a 25 open-to piece-end  a 25 open-to 30 open-to piece-end -> 25 25 }T
+T{ a 25 open-to 0 26 placed s" ( a )" made= -> true }T
+\ The parts, one behind the other; what stands between the first and the last.
+: listed ( -- p ) 0 closed whole a part+ b part+ c part+ ;
+T{ listed first-part dup piece-text s" a" compare swap next-part dup piece-text s" b" compare
+   swap next-part next-part -> 0 0 0 }T
+T{ a first-part -> 0 }T
+T{ 0 closed whole a part+ b part+ b part+ c part+ inside s" b b" made= -> true }T
+
 \ ---- Lean text, kept at its column (in characters, not bytes) on lines of its own.
 s\" x\n \xc3\xa9\xc3\xa9 lean[ y\n  z ]lean" pieces-text!
 T{ 0 closed whole a part+ s\" y\n  z" 14 19 lean-token part+ b part+

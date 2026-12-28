@@ -72,7 +72,6 @@ end-structure
 
 \ ---- The statement of each constant of the file.
 1000000 constant no-width   \ a width that breaks no line
-: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 : cinfo-type ( cinfo -- type ) cinfo-val val-type ;
 \ The options that show of a type all that hidden.fs asks for.
 : options-for ( e -- opts )

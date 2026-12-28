@@ -32,7 +32,7 @@ require ../rt/ir.fs
 bridge-open
 lf-bridge-private set-current
 begin-structure /eq
-  field: eq-binders     \ true: binder names and infos compared (expr-equal)
+  field: eq-binders     \ how binder names compare (an xt; infos too), or 0
   field: eq-count       \ nodes compared past the cache: heartbeats
   /memo +field eq-memo  \ the pairs of shared nodes met (kcells 2, vcells 0)
 end-structure
@@ -99,13 +99,14 @@ defer eq-node ( a b eq root -- flag )
   ['] levels= fields= else 2drop false then ;
 \ With expr-equal, binder names, then infos.
 : names= ( a b eq xt -- flag )
-  swap eq-binders @ 0= if drop 2drop true exit then
-  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;
+  swap eq-binders @ dup 0= if 2drop 2drop true exit then
+  {: a b xt how :}
+  a b xt how fields= if a b ['] binding-info kind-fields= else false then ;
 : binding= ( a b eq -- flag )
   ['] binding-domain sub= 0= if 3drop false exit then
   ['] binding-body sub= 0= if 3drop false exit then ['] binding-name names= ;
 : let-name= ( a b eq -- flag )
-  eq-binders @ if ['] let-name name-fields= else 2drop true then ;
+  eq-binders @ ?dup if ['] let-name swap fields= else 2drop true then ;
 : let= ( a b eq -- flag )
   ['] let-type sub= 0= if 3drop false exit then
   ['] let-value sub= 0= if 3drop false exit then
@@ -155,7 +156,10 @@ defer eq-node ( a b eq root -- flag )
   ['] eq-root ['] eq-free finally 1 and ;
 : eq ( a b binders -- u8 ) >r 2dup decided if nip nip r> drop 1 and exit then r> eq-run ;
 lf-rt set-current
-: expr-eqv ( a b -- u8 ) false eq ;
-: expr-equal ( a b -- u8 ) true eq ;
+: expr-eqv ( a b -- u8 ) 0 eq ;
+: expr-equal ( a b -- u8 ) ['] name= eq ;
+lf-bridge set-current
+\ As expr-equal, but for the numbers in names that Lean made up (level.fs, like-name?).
+: expr-renumbered ( a b -- u8 ) ['] like-name? eq ;
 bridge-close
 base !

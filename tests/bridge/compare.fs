@@ -14,7 +14,7 @@ include module-double.fs
 \ only here, only in Lean's; the names as one text.
 : set ( c1 .. cn n -- cinfos ) exprs ;
 : beside ( own lean -- flag ) mk-empty-array swap 1 md-of compare-data ;
-: ways ( loose? -- n1 .. n6 ) {: l :} #cmp 0 do i l compared drop loop ;
+: ways ( loose? -- n1 .. n6 ) {: l :} cmp-renumbered 0 do i l compared drop loop ;
 : names ( how loose? -- c-addr u )
   compared nip s" " msg-new swap [: ( s name -- s' ) msg-name+ s"  " msg+ ;] array-each string-text ;
 : named ( c-addr u how loose? -- flag ) names compare 0= ;
@@ -54,6 +54,35 @@ T{ A 0 arrow t-of A 1 arrow t-of lone -> 0 1 0 0 0 0 false }T
 T{ 0 box 1 box hints2 1 box 1 box hints2 -> 0 1 0 0 0 0 false 1 0 0 0 0 0 true }T
 T{ 1 regular 2 regular hints2 2 regular 2 regular hints2 -> 0 1 0 0 0 0 false 1 0 0 0 0 0 true }T
 T{ 2 box dup hints2 -> 0 0 0 1 0 0 false }T   \ no hints at all
+\ ---- Names that Lean makes up: x._@.M.N._hygCtx._hyg.K, one but for N and K.
+: hyg ( K N M-addr M-u x-addr x-u -- name )
+  nm s" _@" nm.  -rot nm.  swap nm#  s" _hygCtx" nm.  s" _hyg" nm.  swap nm# ;
+: like? ( n1 n2 -- flag ) 2dup like-name? -rot dec dec ;
+T{ 7 5 s" M" s" x" hyg 7 5 s" M" s" x" hyg like? -> true }T
+T{ 7 5 s" M" s" x" hyg 9 5 s" M" s" x" hyg like? -> true }T
+T{ 7 5 s" M" s" x" hyg 7 6 s" M" s" x" hyg like? -> true }T
+T{ 7 5 s" M" s" x" hyg 9 6 s" M" s" x" hyg like? -> true }T
+T{ 7 5 s" M" s" x" hyg 7 5 s" M" s" y" hyg like? -> false }T      \ another variable
+T{ 7 5 s" M" s" x" hyg 7 5 s" L" s" x" hyg like? -> false }T      \ of another module
+T{ 7 5 s" M" s" x" hyg s" x" nm like?  s" x" nm 7 5 s" M" s" x" hyg like? -> false false }T
+T{ 7 5 s" M" s" x" hyg 2 nm# 7 5 s" M" s" x" hyg like? -> false }T    \ a scope more
+T{ s" x" nm 1 nm# s" x" nm 2 nm# like? -> false }T                 \ not made up: a number is a name's own
+T{ s" x" nm 3 nm# s" _hyg" nm. 1 nm# s" x" nm 4 nm# s" _hyg" nm. 1 nm# like? -> false }T  \ no _hygCtx
+T{ s" x" nm s" _hyg" nm. 1 nm# s" x" nm s" _hyg" nm. s" a" nm. like? -> false }T
+T{ s" x" nm s" x" nm like?  s" x" nm s" y" nm like?  0 box s" y" nm like? -> true false false }T
+: lam-n ( name kind -- e ) >r prop 0 bv r> expr-mk-lambda ;
+: made ( K N -- name ) s" M" s" x" hyg ;
+: under ( e -- cinfo ) >r s" d" r> d-of ;
+: seventh ( c1 c2 -- n n' same? alike? )
+  lone nip nip nip nip nip cmp-renumbered compared# swap compared-alike? ;
+T{ 1 2 made 0 lam-n under 3 4 made 0 lam-n under seventh -> 0 1 false true }T
+T{ s" d " cmp-renumbered false named -> true }T
+T{ 1 2 made 0 lam-n under 1 2 made 0 lam-n under seventh -> 1 0 true true }T
+T{ 1 2 made 0 lam-n under 1 2 made 1 lam-n under seventh -> 0 0 false false }T   \ another kind
+T{ 1 2 made 0 lam-n under s" x" nm 0 lam-n under seventh -> 0 0 false false }T   \ a name of one's own
+: let-n ( name -- e ) prop A 0 bv 0 expr-mk-let ;
+T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
+T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
 \ Universe parameters: other names, another number.
 : with-params ( list -- cinfo )
   s" f" nm swap type0 cval prop 1 regular s" f" nm 0 box list-cons 1 defn-val 1 decl ci ;
