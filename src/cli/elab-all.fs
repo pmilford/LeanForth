@@ -674,7 +674,7 @@ end-structure
 : limits+ ( -- )
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
-: option+ ( flag c-addr u -- ) rot if byte+ else 2drop then ;
+: option+ ( flag c-addr u -- ) {: a u :} if a u byte+ then ;
 : flags+ ( -- )
   json? s" --json " option+  final-run? s" --final " option+
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
