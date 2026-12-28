@@ -14,8 +14,9 @@
 \ What is told, after all else: whether the file is translated in full, how many commands
 \ there are, and how many of them are translated (all in words), mixed (words with a Lean
 \ part inside) or still Lean; Lean text is never called translated or converted (owner,
-\ 2026-12-28). No text is status 2 at least. FILE.lf is written whole beside its place and then renamed into it (lib/partial.fs), so that an old
-\ text survives a full disk; a link there is refused, never followed or replaced.
+\ 2026-12-28). No text is status 2 at least. FILE.lf is written whole beside its place and
+\ then renamed into it (lib/partial.fs), so that an old text survives a full disk; a link
+\ there is refused, never followed or replaced.
 \
 \ State: one record in the task's context, wt.
 
