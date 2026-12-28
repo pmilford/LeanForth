@@ -15,7 +15,8 @@
 \ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
 \ name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
-\ file-rights! process-dumpable! process-dumpable? process-limit! limit-memory
+\ file-rights! process-dumpable! process-dumpable? process-closed?
+\ process-limit! limit-memory
 \ limit-cpu limit-files process-alarm! process-stop oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
@@ -79,6 +80,8 @@
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
+\       process-closed? ( -- flag )  the system says that it is not; false also where
+\       the system does not say
 \   process-limit! ( soft hard limit -- flag )  limit-memory (bytes of address space),
 \       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
 \       limit-files (descriptors); true when the system says it is so now
@@ -352,6 +355,7 @@ lf-lib set-current
 : process-user ( -- u ) nr-geteuid 0 swap call-1 ;
 : file-rights! ( mask -- mask' ) nr-umask call-1 ;
 : process-dumpable? ( -- flag ) pr-get-dumpable nr-prctl call-1 1 = ;
+: process-closed? ( -- flag ) pr-get-dumpable nr-prctl call-1 0= ;
 : process-dumpable! ( flag -- flag' )
   dup 1 and pr-set-dumpable swap nr-prctl call-2 0=  swap 0<> process-dumpable? = and ;
 : process-dies-with-parent ( -- flag )

@@ -140,8 +140,9 @@ T{ polls 0 20 polls-wait -> 0 }T
 
 \ The settings, each in a copy, which says 1 for true.
 : said ( flag -- n ) if 1 else 0 then ;
-T{ :noname false process-dumpable! process-dumpable? 0= and
-   true process-dumpable! process-dumpable? and and said ; copied status-code -> 1 true }T
+T{ :noname false process-dumpable! process-dumpable? 0= and process-closed? and
+   true process-dumpable! process-dumpable? and process-closed? 0= and and said ; copied
+   status-code -> 1 true }T
 \ (A copy begins with the setting of the moment.)
 : inner ( -- n ) process-dumpable? said ;
 T{ :noname false process-dumpable! drop ['] inner copied status-code drop ; copied

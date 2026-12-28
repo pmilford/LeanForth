@@ -142,7 +142,7 @@ reason = "a helper that was stopped from outside is waited for without end (revi
 [[fault]]
 id = "copies-opened-again"
 file = "src/lib/copies.fs"
-old = '''  process-dumpable? 0= if drop true exit then  score-opened'''
+old = '''  process-closed? if drop true exit then  score-opened'''
 new = '''  true process-dumpable! drop  score-opened'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy that makes copies is open to other processes of the user for a moment (review F2)"
@@ -171,3 +171,11 @@ old = '''  2dup counts-before cells /told + 2 pick +'''
 new = '''  /told 2 pick +'''
 test = "$GFORTH tests/core/env-told.fs"
 reason = "the dependencies and look-ups of a finding are read from where its shapes are"
+
+[[fault]]
+id = "copies-unknown-is-closed"
+file = "src/lib/process.fs"
+old = '''pr-get-dumpable nr-prctl call-1 0= ;'''
+new = '''pr-get-dumpable nr-prctl call-1 1 <> ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a system that does not say whether a process is closed is taken to have closed it"

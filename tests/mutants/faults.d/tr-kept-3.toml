@@ -529,7 +529,7 @@ reason = "rows written before X1 was repaired, which lack axioms, are believed"
 [[fault]]
 id = "copy-open-to-others"
 file = "src/lib/copies.fs"
-old = '''process-dumpable? 0= ?set  dup cs-scored @'''
+old = '''process-closed? ?set  dup cs-scored @'''
 new = '''true process-dumpable! ?set  dup cs-scored @'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "another program of the user can open a copy's message pipe (X2)"

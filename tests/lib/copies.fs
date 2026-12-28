@@ -229,7 +229,11 @@ true opens-again drop
 : no-score ( -- 0 ) 0 ;
 ' no-score ' oom-score-open replace-word
 T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T
+\ Nor does one that does not say whether this process is closed: that is no yes.
+: unsaid ( a nr -- r ) 2drop -1 ;
+' unsaid ' call-1 replace-word
+T{ 2 9 cs copies-init  process-closed? -> outcome-unsupported false }T
 [else]
-T{ 2 9 cs copies-init -> outcome-unsupported }T
+T{ 2 9 cs copies-init  process-closed? -> outcome-unsupported false }T
 [then]
 cr .( src/lib/copies.fs: all tests passed) cr bye

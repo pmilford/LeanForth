@@ -145,7 +145,7 @@ lf-lib-private set-current
   {: cs :}  oom-score 0 max cs cs-score-own !  oom-score-open dup cs cs-score !
   0<> dup cs cs-scored ! ;
 : copies-apart ( copies -- flag )
-  process-dumpable? 0= if drop true exit then  score-opened  false process-dumpable! and ;
+  process-closed? if drop true exit then  score-opened  false process-dumpable! and ;
 lf-lib set-current
 : copies-init ( jobs run copies -- outcome )
   {: jobs run cs :}  run cs copies-cleared
@@ -198,7 +198,7 @@ lf-lib-private set-current
   cs-wall @ ?dup if process-alarm! ?set then ;
 \ (Both were so when the copy was made: asked, as the caller relies on them.)
 : apart ( copies -- )
-  process-dumpable? 0= ?set  dup cs-scored @ if oom-score copy-oom-score = ?set then
+  process-closed? ?set  dup cs-scored @ if oom-score copy-oom-score = ?set then
   dup cs-setup @ execute  limited ;
 : sent ( slab copy fd -- )
   {: text c fd :}  c copy-of @ cs-frame {: frame :}
