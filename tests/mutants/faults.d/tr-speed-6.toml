@@ -1,0 +1,35 @@
+# Speed step 8 (branch tr-speed-6): a replay makes the key of a look-up once (kss-keys,
+# src/kernel/env-session.fs), and compares the answer under that key.
+
+[[fault]]
+id = "s8-key-not-kept"
+file = "src/kernel/env-session.fs"
+old = '''  tuck swap kss-key-at !  lf-env-replay'''
+new = '''  nip  lf-env-replay'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "the answer is looked for under a key of an earlier replay"
+
+[[fault]]
+id = "s8-key-as-recorded"
+file = "src/kernel/env-session.fs"
+old = '''  tuck swap kss-key-at !  lf-env-replay'''
+new = '''  2 pick 2 pick swap lf-slot-look drop rot kss-key-at !  lf-env-replay'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the key kept is the recorded one, whose name has another number in this context"
+
+[[fault]]
+id = "s8-keys-one-place"
+file = "src/kernel/env-session.fs"
+old = ''': kss-key-at ( k -- a-addr ) kss-keys slab-at ;'''
+new = ''': kss-key-at ( k -- a-addr ) drop 0 kss-keys slab-at ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "every answer is compared under the last query's key"
+
+[[fault]]
+id = "s8-no-room-asked"
+file = "src/kernel/env-session.fs"
+old = '''  dup kss-looked kss-keys slab-hold ok-then? 0= if nip exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "the keys are written past the room of their array"
