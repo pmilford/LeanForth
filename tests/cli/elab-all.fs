@@ -272,7 +272,7 @@ T{ s" /dev/null" s" a.lean" s" " out-refused -> 0 true }T
 : in-copy ( xt -- status ) process-fork ?dup if nip process-ended else execute process-end then ;
 : got? ( -- flag ) got-lf file-status nip if false exit then  got-lf slurp-file nip 0<> ;
 : come? ( -- flag )   \ the text at the reader's, within 30 s
-  300 0 do got? if true unloop exit then 100 ms loop false ;
+  300 0 do got? if true unloop exit then s" sleep 0.1" sh loop false ;
 T{ s" mkfifo " link-lf s+ s"  && (cat " s+ link-lf s+ s"  > " s+ got-lf s+ s"  &)" s+ sh  ' piped in-copy status-code
    come? got-lf slurp-file s" x" string-prefix? link-lf stream? -> 3 true true true true }T
 got-lf delete-file throw  link-lf delete-file throw

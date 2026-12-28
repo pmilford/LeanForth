@@ -166,7 +166,7 @@ def main():
         for name in ("New.olean", "./New.olean", str(ours / "New.ir.sig"), "l.list"):
             status, output = elab("New", "--final", "--rested-on", name)
             expect(f"--rested-on {name}: status 4 ({status}), no file", status == 4 and not files(ours, "New")
-                   and "the run itself reads or writes the file" in output)
+                   and ("there is another file" if name == "l.list" else "the run itself reads or writes the file") in output)
         expect("the link stays", (ours / "l.list").is_symlink())
         left = [f.name for f in ours.rglob("*.partial")]
         expect(f"no partial is left: {left}", not left)
