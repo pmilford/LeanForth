@@ -99,7 +99,7 @@ end-structure
   0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
   kr kr-sums sums-end if kr kr-sums kept-keys else false then
   kr kr-sums sums-free
-  if rows-read else s" a module file changed while it was read" keeping-off then ;
+  if today kept-day! rows-read else s" a module file changed while it was read" keeping-off then ;
 : keeping-ended ( -- )
   keeping? if kept-path kr kr-own kept-write kr kr-not-kept 2! then ;
 bridge-close

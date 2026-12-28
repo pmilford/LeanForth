@@ -395,7 +395,7 @@ end-structure
 \ What a checking copy of --kept says before its report: the proofs that it checked, and
 \ those that the kernel asked for. (A fault in the first loses no more than them.)
 : rows-said ( slab -- )
-  keeps? 0= if drop exit then  [: today rows-checked ;] catch if rows-none then  rows-told ;
+  keeps? 0= if drop exit then  ['] rows-checked catch if rows-none then  rows-told ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k as-packed
   k this-item dup from-nothing? if library-apart then
@@ -518,9 +518,7 @@ end-structure
   dup it-state @ it-done <> if
     dup it-module @ ?dup if ['] copies-served library-plan drop then then
   true swap it-planned !  copies-served ;
-: library-planned ( -- )
-  keeps? if today ['] copies-served library-doubles then
-  ['] item-planned al al-items slab-each ;
+: library-planned ( -- ) ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
 : limits ( -- memory cpu wall ) al al-megabytes @ 20 lshift  al al-seconds @ dup ;
 : planning-ended ( -- )

@@ -35,8 +35,9 @@
 \       those of all theorems that it rests on; kept-whole# ( -- n )  how many
 \   kept-doubles? ( -- flag )  of each theorem of which the view has two proofs that
 \       differ each has a row
-\   rows-checked ( day -- )  after a check, its session open and the view of that check in
-\       use: its new rows, noted; rows-none ( -- )  none noted
+\   kept-day! ( day -- )  the day that new rows say
+\   rows-checked ( -- )  after a check, its session open and the view of that check in
+\       use: its new rows, noted beside those noted before; rows-none ( -- )  none noted
 \   rows-told ( slab -- )  they, and the theorems whose proof the kernel asked for
 \       (ks-asked-names), at the end of a slab of bytes: a copy's message to its process
 \   rows-heard ( c-addr u -- c-addr' u' true | false )  such a text's rows put, the rest
@@ -47,7 +48,7 @@
 \
 \ Example (cli/elab-all.fs, the process of the library; then a copy after its check):
 \   ... mp-index-all  sums kept-keys if (rows from the store) kept-on then
-\   ... today rows-checked  message rows-told
+\   today kept-day!  ... rows-checked  message rows-told
 \
 \ State: one context record, kp, beside those of module-view.fs and session.fs.
 
@@ -272,8 +273,9 @@ lf-bridge-private set-current
   dup slab-free 2 cells dup slab-limit-max rot slab-init ?room ;
 lf-bridge set-current
 : rows-none ( -- ) kp kp-new pairs-none ;
-: rows-checked ( day -- )
-  kp kp-day !  rows-none
+: kept-day! ( day -- ) kp kp-day ! ;
+: rows-checked ( -- )
+  kp kp-new slab-live? 0= if rows-none then
   kss-open? 0= ks-broken? or ks-assumed# 0<> or kp kp-modules slab-live? 0= or
   if exit then
   lf-env-view drop  reach-made  0 kp kp-homes cells-zeroed
@@ -281,7 +283,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : new-put ( pair -- ) 2@ swap box place-parts rot row-put drop ;
 lf-bridge set-current
-: rows-taken ( -- ) ['] new-put kp kp-new slab-each  rows-none ;
+: rows-taken ( -- ) ['] new-put kp kp-new slab-each ;
 
 \ ---- A copy's word to the process that made it: two counts, the rows, the places.
 lf-bridge-private set-current

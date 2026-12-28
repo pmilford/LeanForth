@@ -336,6 +336,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : mp-find ( name -- cinfo true | false ) place@ dup if swap placed swap then ;
 : mp-found ( name -- cinfo | 0 ) mp-find 0= if 0 then ;
+: mp-lacks? ( name -- flag ) mp-found 0= ;
 : mp-home ( name -- number ) place@ if place-parts nip else -1 then ;
 \ (A name is in two modules only when it is a theorem's made on demand, or by a mistake:
 \ the search is rare.)

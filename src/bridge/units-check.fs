@@ -49,6 +49,7 @@ require ./staged.fs
 require ./units.fs
 require ./module-view.fs
 require ./kept.fs
+require ./kept-doubles.fs
 require ./taken.fs
 
 bridge-open
@@ -240,8 +241,8 @@ lf-bridge-private set-current
 : over-library? ( -- flag ) mp-many? kss-open? and ;
 \ ---- The rows of proofs checked before: not for a file whose imports have two constants
 \ of one name, or that gives a name of a module's constant to one of its own, or whose
-\ code changed what an import is; nor when a theorem has two proofs of which one has no
-\ row: the kernel asked in full could take that one.
+\ code changed what an import is; nor when it uses a theorem of two proofs of which one is
+\ not accepted: the kernel asked in full could take that one (kept-doubles.fs).
 : twin-any? ( -- flag )
   units# [: ( k -- flag ) unit@ unit-twin @ 0<> ;] any? ;
 : clash-any? ( -- flag ) rv rv-clashes memo-count 0<> ;
@@ -249,10 +250,16 @@ lf-bridge-private set-current
   clash-any? if s" its imports have two constants of one name" exit then
   twin-any? if s" it declares a name that a module it reaches has too" exit then
   handed-replaced? handed-unowned array-size 0<> or if
-    s" its code changed constants without the kernel" exit then
-  kept-doubles? if s" " else s" a theorem has two proofs, and one was never checked" then ;
+    s" its code changed constants without the kernel" exit then  s" " ;
 : ?rows-fit ( -- )
   kept-on? 0= if exit then  rows-unfit dup if kept-off else 2drop then ;
+\ (Before the session for the units, since this can need some of its own.)
+: names-needed ( -- ) units# 0 ?do i read-unit read-names @ cl-names loop ;
+: ?doubles ( -- )
+  kept-on? 0= if exit then
+  ['] names-needed doubles-settled 0= if
+    s" a theorem that it uses has two proofs, and one was not accepted" kept-off then
+  mp-closure over-source ;
 
 \ Slot d was made from what this file's imports have for its name. (That it is the slot
 \ noted for the name is asked besides: one name has one slot here, so it is always so.)
@@ -278,7 +285,7 @@ lf-bridge-private set-current
 : session-entered ( -- outcome )
   0 ks-enter dup ok? if twins-found ?rows-fit then ;
 : handed-opened ( -- outcome )
-  ['] kept-proof? ks-stated!  over-library? if library-entered else session-entered then ;
+  ?doubles  ['] kept-proof? ks-stated!  over-library? if library-entered else session-entered then ;
 create handed-source   \ in /source's order
   ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
   ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run , ' handed-opened ,

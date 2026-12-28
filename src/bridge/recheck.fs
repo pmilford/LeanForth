@@ -523,10 +523,11 @@ lf-bridge-private set-current
 create env-source   \ in /source's order
   ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
   ' env-twin , ' env-run , ' env-opened , ' env-main ,
+: over-source ( -- )
+  0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over! ;
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
-  0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!
-  session-opened ;
+  over-source session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then
