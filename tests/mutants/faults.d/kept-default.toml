@@ -48,3 +48,19 @@ old = '''  dup exit-not-leans > if drop exit-fault then ;'''
 new = '''  ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a run that answers instead without a status of elab's, as one that the shell did not find, is passed on as it is"
+
+[[fault]]
+id = "kept-default-names-its-switch"
+file = "src/cli/elab-kept.fs"
+old = '''  kept-goes? dup el el-kept !  list-options? and el el-all @ 0= and without-list ;'''
+new = '''  kept-goes? el el-kept ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a list's option with one file is refused by the name of --kept, which was not given (review L3)"
+
+[[fault]]
+id = "kept-fault-told-as-two-proofs"
+file = "src/cli/elab-kept.fs"
+old = '''  it-alone @ if s" two of its modules'''
+new = '''  drop true if s" two of its modules'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a fault of LeanForth's own in the check of the imports is told as something else (review L4)"

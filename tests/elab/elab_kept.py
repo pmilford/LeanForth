@@ -150,6 +150,9 @@ def default(expect, tree):
     expect("so does a list", run.returncode == 0 and "proofs checked before were believed for 1 files" in run.stdout)
     store = tree.store.read_bytes()
     plain = tree.run("Good.lean")
+    run = tree.run(DEFAULT, "--free", "2", "Good.lean")
+    expect(f"a list's option with one file: status 4 ({run.returncode}), and no word of --kept being given",
+           run.returncode == 4 and "a list's options with --all" in run.stdout + run.stderr and "--kept is not given" not in run.stdout + run.stderr)
     for switch in ("--times", "--trust-imports"):
         run = tree.run(DEFAULT, switch, "Good.lean")
         expect(f"with {switch} it is the plain run: status {run.returncode}", run.returncode == 0 and "kept" not in run.stdout)
@@ -164,6 +167,8 @@ def default(expect, tree):
         plain, run = tree.run(*more, "Two.lean"), tree.run(DEFAULT, *more, "Two.lean")
         expect(f"two proofs over different axioms {more}: the report and status of the plain run ({run.returncode})",
                (run.returncode, run.stdout) == (plain.returncode, plain.stdout) and "g" in run.stdout)
+        expect("and why it was made again is said beside the report",
+               "two of its modules may prove one theorem over different axioms; checking again without kept proofs" in run.stderr)
     for name in ("plain", "default"):
         (tree.folder / name).mkdir()
     plain = tree.run("-o", "plain/Two.olean", "Two.lean")

@@ -29,11 +29,11 @@ lf-bridge-private set-current
   al al-spare @ al al-separate @ or al al-compare @ or
   al al-megabytes @ or al al-seconds @ or
   al al-results 2@ nip or 0<> ;
-\ (The process that ran the file's code checks its imports there: it makes no copies.)
-: (?plain-options) ( -- )
-  al al-jobs @ 0<> list-options? or
+: without-list ( flag -- )   \ true: such an option, or --jobs, where it has no use
   s" --jobs goes with --final, --kept or a list, and a list's options with --all"
   ?malformed ;
+\ (The process that ran the file's code checks its imports there: it makes no copies.)
+: (?plain-options) ( -- ) al al-jobs @ 0<> list-options? or without-list ;
 ' (?plain-options) is ?plain-options
 : unwritable-list ( -- ) s" --rested-on: cannot write '" el el-rested cannot-use ;
 : list-emptied ( -- )

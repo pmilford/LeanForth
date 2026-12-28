@@ -44,12 +44,13 @@ lf-bridge-private set-current
   s" this system makes no copies of a process: --kept cannot be used here"
   ?copies-there ;
 \ What a run without a switch does: as with --kept, where nothing asked for forbids it.
+\ (What is refused then is refused in words that name no switch that was not given.)
 : kept-goes? ( -- flag )
   final-run? el el-trust @ or times? or packed? or el el-convert @ or
   al al-separate @ or  to-lf? el el-all @ 0= and or  0= process-copies? and ;
 : (kept-default) ( -- )
   keeps? el el-no-kept @ or if both-ways? s" --no-kept" ?with exit then
-  kept-goes? el el-kept ! ;
+  kept-goes? dup el el-kept !  list-options? and el el-all @ 0= and without-list ;
 ' (kept-default) is kept-default
 
 \ ---- The run that answers where this one cannot.
@@ -59,12 +60,19 @@ lf-bridge-private set-current
 \ (One that a signal ended, or that has no status of elab's, answered nothing.)
 : answer-status ( wait-status -- n )
   status-code 0= if exit-fault exit then  dup exit-not-leans > if drop exit-fault then ;
-: plain-instead ( -- )   \ its report is printed by itself
-  ?launcher  stdout flush-file drop  plain-command system  $? answer-status
-  dup cli-code!  true el el-ended !  ?dup if elab-stop then ;
 \ (Set apart: two proofs. Not done: the check of the library threw.)
 : unanswered? ( item -- flag )
   dup it-alone @ swap it-state @ it-done <> or ;
+: why-again ( item -- c-addr u )
+  it-alone @ if s" two of its modules may prove one theorem over different axioms"
+  else s" the check of the imports ended in a fault" then ;
+: again-said ( item -- )   \ (not in the report, which is the other run's)
+  s" leanforth elab: " stderr write-file drop  why-again stderr write-file drop
+  s" ; checking again without kept proofs" stderr write-line drop ;
+: plain-instead ( -- )   \ its report is printed by itself
+  ?launcher  0 item again-said  stdout flush-file drop
+  plain-command system  $? answer-status
+  dup cli-code!  true el el-ended !  ?dup if elab-stop then ;
 
 \ ---- After the report: whether there is something for the next run.
 : none-why ( -- c-addr u )   \ why nothing is kept, or an empty text
