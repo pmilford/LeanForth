@@ -377,8 +377,8 @@ reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byt
 [[fault]]
 id = "rt-heap-inline-offset"
 file = "src/rt/heap.fs"
-old = '''  [defined] opt: [if] s" opt: drop ^ heap-compile ;" gen [then] ;'''
-new = '''  [defined] opt: [if] s" opt: drop ^ cell+ heap-compile ;" gen [then] ;'''
+old = '''  [defined] opt: [if] s" opt: drop ^ member-code ;" gen [then] ;'''
+new = '''  [defined] opt: [if] s" opt: drop ^ cell+ member-code ;" gen [then] ;'''
 test = "$GFORTH tests/rt/heap.fs"
 reason = "the field words compiled in place reach the next field: compiled code and the words' own calls disagree"
 quick = true

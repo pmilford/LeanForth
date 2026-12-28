@@ -704,3 +704,22 @@ The first three rows with `--trust-imports`. All reports are equal; of the 47 fi
 - **Only gforth-fast on x86-64,** where it was measured. Plain `gforth` has no such combinations. Gforth 0.7.3's gforth-fast knows the option too.
 - **Kept results** ([ADR 0029](../adr/0029-kept-results.md), K12) need nothing new: their key covers the start script, where the option stands, and the engine's program.
 - **Others looked at:** `--tpa-noequiv` gives nearly as much in instructions and costs time for its tables; `--ss-states=1` makes the theorem 29 % dearer.
+
+## 20. The names of a context's members, compiled in place (2026-12-28)
+
+After sections 13 and 14 the short words of our own still called were counted again, each callee by itself, over two Mathlib files less their import:
+891 million calls for `Core.lean`, 1,075 million for `Radon.lean`, about 15 % of all instructions. A quarter of them went to some 510 words of the same seven cells: the names of the
+members of a check's context (`lf-term-view`, `lf-terms`, `lf-caches` ...), which add an offset to `lf-context @`. `context-record:` and its sisters
+([context.fs](../../src/lib/context.fs)) now give each such name an optimizer, as `macro:` does, so that a use compiles the four words and no call.
+
+| gforth-fast, instructions | before | after | |
+|---|---:|---:|---:|
+| `Core`, `List`, `Radon`, `MulAction`, `SumsProducts`, each alone, with its import | 135.7, 94.8, 159.1, 125.5, 112.7 G | 133.2, 94.3, 155.9, 124.1, 111.5 G | -1.8, -0.6, -2.0, -1.1, -1.1 % |
+| the same less their import | 73.7, 34.1, 79.9, 58.1, 51.8 G | 71.0, 33.4, 76.6, 56.6, 50.4 G | -3.6, -2.1, -4.1, -2.6, -2.6 % |
+| `check` of the exports `decide`, `simp`, `omega` (`tests/front/*-slice.ndjson`) | 21.19, 46.21, 43.89 G | 20.14, 43.30, 41.16 G | -5.0, -6.3, -6.2 % |
+
+The first two rows with `--trust-imports` and `--ss-number=0` on both sides. All reports are equal.
+
+- **Where a use stays a call:** wherever `in-place?` is false (Gforth 0.7.3, gforth-itc, coverage runs).
+- **Tests:** `tests/lib/context.fs` (in place, the same address as the word's own, also after the main context has moved); `tests/core/words-in-place.fs` compares the code of each with the word's own, 1,583 words in place now; two planted faults.
+- **What is left:** calls to words of 12 cells or less are still about one in six of all calls. Taking them all in would save perhaps 2 to 3 % more (estimate).

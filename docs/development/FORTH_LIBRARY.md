@@ -2932,6 +2932,9 @@ left global and a missing set-up word, by the structural checks.
 **Cost.** Each member's name is a colon definition that adds its offset,
 compiled as a literal, to `lf-context @`, a `USER` variable (until
 2026-11-02 a `DOES>` word that fetched the offset from the member record).
+Since 2026-12-28 a use compiles those four words in place, where `in-place?`
+says so ([KERNEL_SPEED.md](KERNEL_SPEED.md), section 20): 5 to 6 % fewer
+instructions for a `check`. The table below is older.
 A fixed checker workload (composition, deep beta, deep inference, a level
 chain and the plain cases, each round: the composition DAG inferred,
 probed and converted; beta of the 18- and 61-lambda twins; inference over
