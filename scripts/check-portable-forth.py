@@ -85,6 +85,7 @@ BYTE_MODULES = {
     "src/syntax/module.fs": "the parser's printer escapes token bytes and splits dotted namespace names",
     "src/convert/convert.fs":
         "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",
+    "src/lib/folders.fs": "looks for the / in the bytes of a file's path",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",
@@ -154,6 +155,8 @@ BYTE_MODULES = {
     "src/rt/region.fs":
         "a module file's header has byte fields (version, flags: module.cpp's olean_header), a "
         "String object ends in its NUL byte, and an errno text's first letter is capitalised",
+    "src/rt/region-write.fs":
+        "a module file's header has byte fields (version, flags: module.cpp's olean_header)",
     "src/lib/hash64.fs":
         "MurmurHash64A reads its input as bytes, least significant first, as Lean's "
         "runtime/hash.cpp does",

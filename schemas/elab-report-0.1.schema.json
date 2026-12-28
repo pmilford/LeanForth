@@ -156,6 +156,40 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "description": "with -o: the module file was written, in these parts",
+      "required": ["moduleFile", "written", "parts"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": true},
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "bytes"],
+            "properties": {"file": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}}
+          }
+        },
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "with -o: no module file was written, and why",
+      "required": ["moduleFile", "written", "reason", "olderThere"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": false},
+        "reason": {"type": "string"},
+        "olderThere": {"type": "boolean", "description": "a file of that name, made before this run, is still there"},
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "description": "only with --final, the last line, and not when the run stopped early: the files that the check rested on and those opened while the file's code ran. The list itself is what --rested-on writes",
       "required": ["format", "version", "files", "filesOpened", "listSha256", "gforth", "gforthProgramSha256", "gforthImageSha256"],
       "properties": {
@@ -209,6 +243,7 @@
           "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
           "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
           "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
+          "cutAtExit": {"const": true, "description": "only when it is so: the Lean file ends at #exit, and what is behind it is not in the text"},
           "reason": {"type": "string", "description": "why there is no text"}
         }
       }

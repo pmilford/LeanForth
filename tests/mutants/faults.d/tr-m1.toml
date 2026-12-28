@@ -8,11 +8,11 @@ id = "tr-m1-key-by-name"
 file = "src/il/program.fs"
 old = ''': code-at ( d -- a-addr | 0 ) 0 program prog-codes memo-at ;
 \ Keep info as d's record; the table counts d.
-: keep-code ( d info -- ) over [rt] inc swap 0 program prog-codes memo! ?room ;'''
+: keep-code ( d info -- ) over [rt] inc swap 0 program prog-codes memo! [rt] ?room ;'''
 new = '''rt-needs string-hash
 : name-key ( d -- u ) decl-name-of 1 [rt] ctor-get [rt] string-hash ;
 : code-at ( d -- a-addr | 0 ) name-key 0 program prog-codes memo-at ;
-: keep-code ( d info -- ) over [rt] inc swap name-key 0 program prog-codes memo! ?room ;'''
+: keep-code ( d info -- ) over [rt] inc swap name-key 0 program prog-codes memo! [rt] ?room ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: a declaration's code is found by its name: one environment runs the code another declares under that name"
 quick = true
@@ -29,8 +29,8 @@ quick = true
 [[fault]]
 id = "tr-m1-names-across-envs"
 file = "src/il/program.fs"
-old = '''  1 1 program prog-names memo-ready ?room ;'''
-new = '''  1 1 program prog-names memo-once ?room ;'''
+old = '''  1 1 program prog-names memo-ready [rt] ?room ;'''
+new = '''  1 1 program prog-names memo-once [rt] ?room ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: a Name object's record of one environment is used in another"
 quick = true

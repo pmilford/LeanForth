@@ -467,6 +467,21 @@ import, not measured; (c) the library's constants cost what they cost from an ex
 - ADR 0024 R1 reads from then on: checked "in the same run", in this process or in the one it was copied from; and the two checks are made in two processes.
 - The verdict version does not change: no check gives another answer.
 
+## Amendment (2026-12-27): the first process takes over written module files
+
+Approval status: proposed 2026-12-27, to be told to the owner with the merge of plan 9.4.9d; gate: none of its own, since no check accepts or refuses anything else by it.
+
+With `elab --all LIST -o DIR` ([ELAB.md](../user/ELAB.md#writing-the-module-file)) the copy that runs a file's code also writes the parts of its module file, under names of this run (`NAME.N.partial`),
+and ends. The first process, which runs no file's code, puts them into place or deletes them when the file's verdict is there.
+So for the first time it handles files that hostile code may have made or changed. What holds:
+
+- It never uses what they hold. It asks for their length and reads the first byte, only to know that each is a file that can be read; then it renames or deletes it. Nothing in them can reach a verdict or another file's check, and the report has only their names and lengths.
+- It places only a set of names that Lean writes: `.olean` alone, the first three, or all five, as many as the partials' names say, none empty.
+- A file's status is settled before its parts are touched. Placing can make a status worse (3, 4 or 5), never better.
+- No verdict of the run rests on them: every import comes from `--lean-path`, and `DIR`, or a file's own folder below it, may not be one of those folders or lie in one. Whoever imports such a file later has it checked again.
+- What stays possible, as with everything a file's code can reach with the user's rights: it can replace its own parts or another file's before they are placed. They are then other data than Lean wrote, and prove nothing in LeanForth.
+  Pinned Lean believes them, as it does every module file; ELAB.md says so to the user.
+
 ## Rejected alternatives
 
 - **The library as the session's base.** It could be checked with `--jobs`, but rules (ii) and (iii) would have to go, for every caller (fact 9).

@@ -10,7 +10,7 @@ wordlist dup order+ set-current
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : is-text ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 : fresh ( -- )
-  al-free  el /el erase  cli-start  true el el-final-run !  s" a/f.lean" el el-file 2! ;
+  al-free  output /output erase  el /el erase  cli-start  true el el-final-run !  s" a/f.lean" el el-file 2! ;
 : refused-with ( xt -- n c-addr u )   \ the status (0: taken) and what is said
   catch dup if status-of-throw then  el el-why @ dup if string-text else 0 then ;
 : says ( xt c-addr u -- n flag ) 2>r refused-with 2r> holds ;
@@ -60,6 +60,24 @@ T{ fresh s" # other" list-written got s" # new" is-text -> true }T
 T{ ' to-full s" --rested-on: cannot write '/dev/full'" says
    ' to-nowhere s" --rested-on: cannot write '" says -> 4 true 4 true }T
 list-file delete-file throw
+
+\ ---- -o: asked before the run, as without --final; and never the list's own file.
+s" final-out.olean" scratch-file 2constant out-file
+: with-out ( -- ) fresh out-file output! ?final-options ;
+: to-nowhere' ( -- ) fresh s" no/such/o.olean" output! ?final-options ;
+: with-both ( c-addr u -- ) fresh el el-rested 2!  out-file output!  ?final-options ;
+: over-itself ( -- ) out-file with-both ;
+: over-part ( -- ) out-file s" .private" s+ with-both ;
+T{ ' with-out refused-with 2drop  ' to-nowhere' s" its folder does not exist" says -> 0 4 true }T
+T{ ' over-itself s" -o: --rested-on writes this file" says  ' over-part s" -o: --rested-on writes this file" says
+   -> 4 true 4 true }T
+\ This process puts the parts into place, by its own number; one that a list started leaves that
+\ to the list, whose number is in the mark.
+T{ with-out one-listed  0 item it-output @ string-text out-file is-text
+   output out-run @ io-process-get-pid = -> true true }T
+: listed-too ( -- ) fresh  s" leanforth-report 88 3" el el-mark 2!  out-file output! ?final-options one-listed ;
+T{ listed-too 0 item it-output @ output out-run @ -> 0 88 }T
+T{ fresh one-listed 0 item it-output @ -> 0 }T
 
 \ ---- Names: below their folder, wherever that is.
 T{ s" /x/lib/A/B.olean" s" /x/lib" below-folder s" A/B.olean" is-text
@@ -121,6 +139,7 @@ T{ ' odd-opened s" no list of a final run can hold it" says -> 4 true }T
 : optioned ( -- c-addr u )
   fresh true el el-json !  s" /p/q.olean" el el-olean 2!  s" /s/seeds" el el-seeds 2!
   s" -Dx=1" define-arg s" " listed ;
+T{ fresh s" p" package!  s" " listed s\" # options: --final --package p\n" holds -> true }T
 T{ optioned s\" # options: --final --json --compare -D x=1\n" holds  optioned s" /" holds -> true false }T
 \ The same bytes under the same name give the same number, other bytes another.
 : number-of ( file-addr file-u c-addr u -- digest-cell )
@@ -198,6 +217,13 @@ T{ false 0 s" 1 accepted" told-as
 T{ true 0 s" 1 accepted" told-as
    s\" said\n\n\nf: a line\n{\"format\":\"leanforth-elab-rested-on\",\"version\":\"0.1\",\"files\":" has
    s\" \"gforthImageSha256\":\"" has  s" FINAL RUN" has -> 0 true true false }T
+\ With -o what became of the module file, after the report and before the last line.
+: ended-out ( json? -- n )
+  0 s" 1 accepted" ended  s" o.olean" msg-new 0 item it-output held!
+  s\" written\n" msg-new 0 item it-told held!  s\" {written}\n" msg-new 0 item it-written held!
+  one-told save-mem said 2! ;
+T{ false ended-out  s\" f: a line\nwritten\nrested on " has -> 0 true }T
+T{ true ended-out  s\" f: a line\n{written}\n{\"format\":\"leanforth-elab-rested-on" has -> 0 true }T
 \ The status is the file's, in the report and in the list.
 T{ false 6 s" 1 NOT PROVED" told-as  rs rs-list slab-data s\" \n# status 6\n" holds -> 6 true }T
 \ A run that stopped: no number, as text one line that says so.

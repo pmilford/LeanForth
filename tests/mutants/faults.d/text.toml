@@ -418,14 +418,6 @@ test = "$GFORTH tests/text/lean.fs"
 reason = "a character that turns the line goes into the text, which the reader then refuses"
 
 [[fault]]
-id = "convert-file-deleted"
-file = "src/cli/text-out.fs"
-old = '''511 =mkdir drop'''
-new = '''511 mkdir-parents drop'''
-test = "$GFORTH tests/cli/elab-all.fs"
-reason = "a user's file that stands where a folder of -o is to be is deleted (Gforth's own word does that)"
-
-[[fault]]
 id = "convert-lost-unsaid"
 file = "src/cli/elab-all.fs"
 old = '''wt wt-put @ 0= if exit-undecided cli-code! then'''
@@ -468,7 +460,7 @@ reason = "convert writes over a text that somebody wrote by hand or changed"
 [[fault]]
 id = "convert-over-late"
 file = "src/cli/text-out.fs"
-old = '''out-file may-replace? 0= if out-file kept-text wt wt-why ! exit then'''
+old = '''text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then'''
 new = ''''''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "a text that somebody wrote while the run took its time is written over"
@@ -746,3 +738,35 @@ old = '''['] each-said ['] tasks-ended finally'''
 new = '''['] each-said ['] drop finally'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's task manager is left running after the statements are printed"
+
+[[fault]]
+id = "text-link-through"
+file = "src/cli/text-out.fs"
+old = '''  link? 0= if exit then'''
+new = '''  2drop exit'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a text goes over a link, or the link is lost: the Lean file behind it can be written over"
+
+[[fault]]
+id = "text-in-place"
+file = "src/cli/text-out.fs"
+old = '''  text-file out-partial partial-filled ?dup if exit then  wt wt-partial partial-place ;'''
+new = '''  text-file w/o bin create-file throw >r r@ write-file r> close-file drop ;'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "the old text is emptied before the new one is there: a full disk loses both"
+
+[[fault]]
+id = "text-read-only-late"
+file = "src/cli/text-out.fs"
+old = '''2dup may-change? 0= if'''
+new = '''false if'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a text that cannot be changed is told only after the whole run"
+
+[[fault]]
+id = "text-exit-untold"
+file = "src/cli/text-out.fs"
+old = '''  true wt wt-ended !  true wt wt-cut ! ;'''
+new = '''  true wt wt-ended ! ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the report does not say that the text lacks what is behind #exit"

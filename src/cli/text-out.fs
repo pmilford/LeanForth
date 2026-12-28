@@ -6,18 +6,23 @@
 \ Each command that Lean's parser read is written by text/write.fs, in words if it has
 \ some and else whole in Lean between lean[ and ]lean, and read back at once: the text's
 \ own reader and Lean's parser must make of it the tree that Lean has of the file's own
-\ command (Lean.Syntax.structEq: all but the places). What does not come back as words
+\ command (text/same.fs says what it passes over). What does not come back as words
 \ stays in Lean; a Lean text that does not come back ends the writing, with the reason and
 \ the place. FILE.lf is written only when every command was: then it holds what the Lean
 \ file does, but for blanks inside a line that Lean does not see.
 \
 \ What is told, after all else: the file, how many commands there are and how many of them
-\ stand in words, whole in Lean, or are comments. No text is status 2 at least.
+\ stand in words, whole in Lean, or are comments. No text is status 2 at least. FILE.lf is
+\ written whole beside its place and then renamed into it (lib/partial.fs), so that an old
+\ text survives a full disk; a link there is refused, never followed or replaced.
 \
 \ State: one record in the task's context, wt.
 
 base @ decimal
 require ./statement.fs
+require ../lib/folders.fs
+require ../lib/partial.fs
+require ../lib/process.fs
 require ../text/step-words.fs
 
 bridge-open
@@ -33,6 +38,8 @@ begin-structure /written
   field: wt-lean         \ those whole in Lean,
   field: wt-comments     \ and the comments on the module
   field: wt-put          \ true: FILE.lf is written
+  field: wt-cut          \ true: the Lean file ends at #exit, and something is behind it
+  /partial +field wt-partial
 end-structure
 /written context-record: wt
 
@@ -89,7 +96,7 @@ end-structure
 \ Lean's loop asks for nothing behind #exit.
 : exit-out ( stx -- )
   command-from gap-out  s\" \n\\ The Lean file ends here, by #exit:" out+
-  s\"  what is behind it is left out.\n" out+  true wt wt-ended ! ;
+  s\"  what is behind it is left out.\n" out+  true wt wt-ended !  true wt wt-cut ! ;
 : tree-out ( stx -- )
   dup s" eoi" kind-is? if drop end-out exit then
   dup s" exit" kind-is? if exit-out exit then
@@ -109,7 +116,9 @@ end-structure
   r context ['] command-noted asking  ictx dec context dec r ;
 
 \ ---- The command line, and the end.
-: out-usage ( c-addr u -- ) exit-malformed fail ;
+: reason! ( c-addr u -- ) msg-new wt wt-why held! ;
+\ (The reason is that of the missing text too, which is told after it.)
+: out-usage ( c-addr u -- ) 2dup reason! exit-malformed fail ;
 : ?out-usage ( c-addr u flag -- ) if 2drop else out-usage then ;
 \ A file that is there is written over only when it is what the converter wrote: not one
 \ of somebody's own, nor one that was changed since. (Unless --write-over is given.)
@@ -124,70 +133,83 @@ end-structure
   s"  (--write-over writes over it)" msg+ ;
 : ?may-replace ( c-addr u -- )
   2dup may-replace? if 2drop else kept-text string-text out-usage then ;
-: creatable? ( c-addr u -- flag )
-  2dup file-status nip 0= if 2drop true exit then
-  2dup w/o create-file if drop 2drop false exit then  close-file drop delete-file 0= ;
+\ A link is not written through (it can lead to the Lean file itself) nor replaced.
+: link? ( c-addr u -- flag )   \ (one that leads nowhere is one too)
+  mk-string {: s | st[ /stat ] :}  s string-text drop st[ false file-stat 0=  s dec
+  if st[ stat-mode stat-link? else false then ;
+: ?no-link ( c-addr u -- )
+  link? 0= if exit then
+  s" -o: the text's name is that of a link; convert writes neither over it nor through it"
+  out-usage ;
+: out-partial ( -- pt )   \ (Two runs that write one name do not mix their bytes.)
+  wt wt-partial  [rt] io-process-get-pid over partial-run! ;
+: may-change? ( c-addr u -- flag )   \ a file that is there
+  r/w open-file if drop false else close-file 0= then ;
+\ Asked before the run: is the folder there and may a file be made in it, and may the one
+\ that is there be changed?
+: text-writable? ( c-addr u -- flag )
+  2dup file-status nip 0= if 2dup may-change? 0= if 2drop false exit then then
+  out-partial partial-open if false else wt wt-partial partial-drop true then ;
 : ?lf-name ( -- )
-  s" -o: the name of a LeanForth text ends in .lf"  out-file s" .lf" text-ends? ?out-usage
+  s" -o: the name of a LeanForth text ends in .lf"  text-file s" .lf" text-ends? ?out-usage
   s" -o writes the text of a Lean file, and this is a LeanForth text"
   lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )
   to-lf? 0= if exit then  ?lf-name
-  out-file ?may-replace
-  s" -o: the file cannot be written"  out-file creatable? ?out-usage ;
-: writing-readied ( -- ) to-lf? if text-new  ['] parse-written is lean-file-parse then ;
-: into-file ( c-addr u -- flag )   \ into FILE.lf
-  out-file w/o bin create-file if drop 2drop false exit then
-  >r r@ write-file 0=  r> close-file 0= and ;
+  text-file 2dup ?no-link ?may-replace
+  s" -o: the file cannot be written"  text-file text-writable? ?out-usage ;
+: writing-readied ( -- ) to-lf? if text-new then ;
+: into-file ( c-addr u -- ior )   \ into FILE.lf, all or nothing
+  text-file out-partial partial-filled ?dup if exit then  wt wt-partial partial-place ;
+: unput ( ior -- s )
+  s" the file cannot be written: " msg-new swap ior-errno strerror msg+ ;
 \ (Asked once more: the run took its time, and somebody may have worked on the file.)
 : text-put ( -- )
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
-  out-file may-replace? 0= if out-file kept-text wt wt-why ! exit then
-  mark-out  text-made into-file if true wt wt-put ! exit then
-  s" the file cannot be written" msg-new wt wt-why ! ;
+  text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
+  mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
 : commands# ( -- n ) wt wt-worded @ wt wt-mixed @ + wt wt-lean @ + ;
 : .shares ( words mixed lean -- )
   rot .decimal ."  in words, " swap .decimal ."  in words with a part in Lean, "
   .decimal ."  whole in Lean" ;
-: t-written ( -- )
-  ." LeanForth text written: " out-file .text ." , " commands# .decimal ."  commands: "
+: t-text-written ( -- )
+  ." LeanForth text written: " text-file .text ." , " commands# .decimal ."  commands: "
   wt wt-worded @ wt wt-mixed @ wt wt-lean @ .shares
   ."  between lean[ and ]lean; and " wt wt-comments @ .decimal
-  ."  comments on the module" cr ;
+  ."  comments on the module" cr
+  wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr then ;
 : why-unwritten ( -- c-addr u )
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
-: t-unwritten ( -- )
+: t-text-unwritten ( -- )
   ." no LeanForth text was written: " why-unwritten .text cr ;
 \ Its fields, but for the first two.
 : j-put ( -- )
   commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
   wt wt-mixed @ s" inPart" j-n
-  wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n ;
+  wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
+  wt wt-cut @ if s" cutAtExit" jw jw-key true jw jw-bool then ;
 : j-text-out ( -- )
   j-open s" text" jw jw-key jw jw-open-object
-  out-file s" file" j-text  s" written" jw jw-key wt wt-put @ 0<> jw jw-bool
+  text-file s" file" j-text  s" written" jw jw-key wt wt-put @ 0<> jw jw-bool
   wt wt-put @ if j-put else why-unwritten s" reason" j-text then
   jw jw-close-object j-close ;
-: .text-end ( -- ) wt wt-put @ if t-written else t-unwritten then ;
+: .text-end ( -- ) wt wt-put @ if t-text-written else t-text-unwritten then ;
 : text-told ( n -- n' )
   to-lf? 0= of-a-list? or if exit then
   ['] j-text-out ['] .text-end reported
   wt wt-put @ if exit then  drop exit-undecided cli-code!  cli-worst @ ;
 \ (On a line of its own, whatever the file's code has printed.)
 : line-told ( -- ) to-lf? of-a-list? and if io-flush-all cr j-text-out then ;
-' ?lf-out is ?out-file   ' writing-readied is writing-begun   ' text-put is text-out
+\ (Without -o Lean's own parser goes through the file as ever.)
+:noname ( ictx pmctx mps log -- r ) to-lf? if parse-written else lean-parse then ;
+is lean-file-parse
+' ?lf-out is ?text-file   ' writing-readied is writing-begun   ' text-put is text-out
 ' text-told is ?text-told   ' line-told is text-line
 
 \ ---- The texts of a list (cli/elab-all.fs): FOLDER/A/B.lf of A/B.lean.
 : lean-file? ( c-addr u -- flag ) s" .lean" text-ends? ;
 : lf-below ( c-addr u folder-addr folder-u -- s )   \ of a Lean file's path
   msg-new s" /" msg+ -rot below-here 5 - msg+ s" .lf" msg+ ;
-\ The folders above a file, those that are not there. (Not Gforth's mkdir-parents: it
-\ deletes a file that stands where a folder is to be. Here nothing is made below one, and
-\ ?creatable refuses the name.)
-: folder-made ( c-addr u -- ) 511 =mkdir drop ;
-: folders-made ( c-addr u -- )
-  0 ?do dup i + c@ [char] / = if dup i folder-made then loop drop ;
 \ What a process printed: its last line, when it is line-told's, and the text before it.
 : told-cut ( c-addr u -- c-addr u' line-addr line-u )
   2dup last-line {: a u l m :}
@@ -197,7 +219,6 @@ end-structure
   dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
-: reason! ( c-addr u -- ) msg-new wt wt-why held! ;
 : counts-read ( object view -- )
   {: o v :}
   c" inWords" o v said-n wt wt-worded !  c" inPart" o v said-n wt wt-mixed !
@@ -205,6 +226,7 @@ end-structure
   c" comments" o v said-n wt wt-comments ! ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
+  c" cutAtExit" o v said-true? wt wt-cut !
   c" reason" o v json-find if v json-text@ reason! then ;
 order- order-
 bridge-close

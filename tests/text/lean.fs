@@ -502,7 +502,7 @@ T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" written= -> true }T
 \ #exit ends the text, with a word on it.
 T{ s" a . EXIT . foo" 0 file-read text-made s\" lean[ a . ]lean \n\\ The Lean file ends here, by #exit" string-prefix?
-   tallies -> true 0 1 true }T
+   tallies wt wt-cut @ -> true 0 1 true true }T
 \ What was read back: another tree, a message, an answer that ends the reading, text left over.
 : as-read ( stx offset log -- flag ) {: stx offset log :} stx  stx counted offset log r-new  as-read? ;
 : silence ( -- log ) mk-empty-array ;   : message ( -- log ) silence 0 box array-push ;
@@ -510,6 +510,7 @@ sum-again T{ sum-tree 9 silence as-read  sum-tree 9 message as-read -> true fals
 sum-again T{ sum-tree 0 silence as-read  eoi 9 silence as-read -> false false }T
 \ No text: an error of Lean's, a character that shows nothing, a tree that comes back otherwise.
 : no-text ( text-addr text-u at c-addr u -- ended? flag ) 2>r file-read wt wt-ended @ 2r> why= ;
+T{ s" a ." 0 file-read wt wt-cut @ -> 0 }T
 T{ s\" a .\n BAD ." 0 s" at 1:3: Lean's parser reports an error behind this place" no-text -> false true }T
 T{ s\" a \x07 ." 0 s" at 1:2: a character that does not show, turns the text or is no UTF-8" no-text -> false true }T
 T{ s"  DIFFERS a ." 0 s" at 1:1: the command does not come back as it was" no-text tallies -> false true 0 0 false }T

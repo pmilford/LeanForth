@@ -6,7 +6,8 @@
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
 old = '''  el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
-  ?no-comparison  ['] j-errors'''
+  ?no-comparison  s" Lean reported errors" ?no-output
+  ['] j-errors'''
 new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's errors give status 0"

@@ -3,6 +3,13 @@
 \ whose process was lost, the command of --separate. Whole runs are tests/elab/elab_all.py's.
 include ../support/tester.fs
 include ../support/scratch.fs
+\ LEAN_PATH as a test sets it: the environment's own while test-path holds nothing.
+2variable test-path   0 0 test-path 2!
+: getenv ( c-addr u -- c-addr2 u2 )
+  2dup s" LEAN_PATH" compare 0= test-path @ 0<> and if 2drop test-path 2@ else getenv then ;
+variable no-pipe   no-pipe off   \ no process can be started
+: open-pipe ( c-addr u fam -- wfileid ior )
+  no-pipe @ if 2drop drop 0 77 else open-pipe then ;
 require ../../src/load/elab.fs
 decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
@@ -230,12 +237,47 @@ T{ new-lf true put-into 0<>  new-lf s" a.lean" s" is kept" out-refused  el el-ov
    -> true 0 false 0 true }T
 new-lf delete-file throw
 T{ new-lf false put-into  new-lf file-status nip 0<>  s" none/such.lf" true put-into
-   why-unwritten s" the file cannot be written" compare -> 0 true 0 0 }T
+   why-unwritten s" the file cannot be written: No such file or directory" compare -> 0 true 0 0 }T
+\ The reason told before the run is the one told of the missing text after it.
+T{ s" x.txt" s" a.lean" s" " out-refused why-unwritten s" -o: the name of a LeanForth text" string-prefix? -> 4 true true }T
+\ A link in the text's place is neither followed nor replaced, wherever it leads and also
+\ with --write-over: the Lean file behind it and the link stay.
+: sh ( c-addr u -- ) system $? 0<> abort" shell" ;
+s" elab-text-link.lf" scratch-file 2constant link-lf
+s" elab-text-source.lean" scratch-file 2constant source$
+: linked ( -- ) s" rm -f " link-lf s+ s"  && ln -s " s+ source$ s+ s"  " s+ link-lf s+ sh ;
+: source-put ( c-addr u -- ) source$ w/o create-file throw dup >r write-file throw r> close-file throw ;
+T{ linked link-lf link?  source$ link?  new-lf link? -> true false false }T
+T{ link-lf s" a.lean" s" is that of a link" out-refused  link-lf link?  source$ file-status nip 0<> -> 4 true true true }T
+s" def a := 1" source-put
+T{ el el-over on  link-lf s" a.lean" s" is that of a link" out-refused  el el-over off
+   link-lf link?  source$ slurp-file s" def a := 1" compare -> 4 true true 0 }T
+link-lf delete-file throw  source$ delete-file throw
+\ A text that cannot be changed is refused before the run; where none can be made beside the
+\ old one, the old one stays whole.
+s" elab-text-folder" scratch-file 2constant shut
+shut s" /x.lf" s+ 2constant shut-lf
+: shut-put ( -- ) s" mkdir -p " shut s+ s"  && printf old > " s+ shut-lf s+ sh ;
+: rights ( c-addr u name-addr name-u -- ) 2swap s" chmod " 2swap s+ s"  " s+ 2swap s+ sh ;
+T{ shut-put  shut-lf text-writable?  s" 400" shut-lf rights  shut-lf text-writable?  s" 600" shut-lf rights -> true false }T
+T{ s" 500" shut rights  el el-over on  shut-lf text-writable?  shut-lf true put-into  el el-over off
+   why-unwritten s" cannot be written: Permission denied" holds  shut-lf slurp-file s" old" compare
+   s" 700" shut rights -> false 0 true 0 }T
+shut-lf delete-file throw  s" rmdir " shut s+ sh
+\ Every name of a list is looked at before a folder is made for any.
+T{ s\" sub/x.lean\n../y.lean" listed drop shut el el-out 2! ?options ' lf-names catch status-of-throw
+   shut file-status nip 0<> -> 4 true }T
+fresh  new-lf el el-out 2!
 \ The end of a run: nothing without -o; with it a line, and status 2 when there is no text.
 : told-end ( put? -- n c-addr u )   \ of a run that would have ended with 0
   wt wt-put !  cli-worst off  [: 0 text-told ;] >string-execute ;
 T{ true told-end s" LeanForth text written: " string-prefix?  false told-end s" no LeanForth text was written: " string-prefix?
    -> 0 true 2 true }T
+\ What #exit cuts off is told.
+T{ true wt wt-cut !  true told-end s" the Lean file ends at #exit" holds nip
+   ' j-text-out >string-execute s\" \"cutAtExit\":true}" holds
+   wt wt-cut off  true told-end s" #exit" holds nip -> true true false }T
+false wt wt-put !
 T{ ' line-told >string-execute nip  s" M" el el-mark 2!  ' line-told >string-execute s\" \n{\"text\":{" string-prefix?
    false told-end nip  0 0 el el-out 2!  false told-end nip  0 0 el el-mark 2! -> 0 true 0 0 0 0 }T
 \ What the file's process said of its text: out of what it printed, into the record, the last
@@ -268,5 +310,146 @@ T{ 0 item said-object -> false }T
 \ Without -o no record speaks of a text.
 T{ s" A.lean" listed drop json-tools-made said-one line-of 0 finished 0 record s\" ,\"text\":" holds
    ' .texts >string-execute nip -> false 0 }T
+fresh
+
+\ ---- -o DIR: each file's module file by its module's name; what is left beside its place
+\ goes there only when the file's status is 0 or 7.
+s" lf-elab-all-out" scratch-file 2constant out-dir
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
+: in-out ( c-addr u -- c-addr' u' ) out-dir 2swap s+ ;
+: put ( c-addr u name-addr name-u -- )   \ a text in a file below DIR
+  in-out w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: at-out? ( c-addr u -- flag ) in-out file-status nip 0= ;
+: with-out ( list-addr list-u -- )   \ the list read, -o DIR given
+  fresh /item 100 al al-items slab-init drop  ['] listed-line lines-each  out-dir output! ;
+: caught ( xt -- n ) catch dup if status-of-throw then ;
+: why-has ( c-addr u -- flag ) el el-why @ dup if string-text else 0 then 2swap holds ;
+T{ s\" ./A/B.lean\nA/C.lean" with-out ' ?outputs caught  output? outputs?
+   0 item it-output @ string-text s" /A/B.olean" in-out compare  s" /A/" at-out?
+   -> 0 false true 0 true }T
+\ A path that is no module's; one module twice; the folder the imports are read from, by
+\ another path; a file there that is no module file; a folder that cannot be made.
+T{ s" ../B.lean" with-out ' ?outputs caught s" no module can have the path '../B.lean'" why-has -> 4 true }T
+T{ s\" A/B.lean\nA/C.lean\n./A/B.lean" with-out ' ?outputs caught
+   s" another file of the list has the module of './A/B.lean'" why-has -> 4 true }T
+s" /r/lib" mk-string constant r-lib
+T{ s" /r/lib" r-lib in-that?  s" /r/lib/A/B" r-lib in-that?  s" /r/library" r-lib in-that?
+   s" /r" r-lib in-that?  s" /q/lib" r-lib in-that? -> true true false false false }T
+\ With the imports in src and in tests, by any spelling; one that is not there is none.
+: into-imports ( list-addr list-u dir-addr dir-u -- status )
+  2>r with-out 2r> output!  s" none:src:./tests/cli/.." test-path 2!
+  ['] ?outputs caught  0 0 test-path 2! ;
+: named-folder? ( c-addr u -- flag )   \ the refusal names that folder
+  s" -o: the imports are read from the folder '" 2swap s+ s" '" s+ why-has ;
+T{ s" A.lean" s" ./src/../tests" into-imports  s" ./src/../tests" named-folder? -> 4 true }T
+\ A folder below one of them is refused too.
+T{ s" A.lean" s" tests/cli" into-imports  s" tests/cli" named-folder? -> 4 true }T
+\ DIR around it, or a link below DIR that leads there: the file's own folder is named, the
+\ last file's too, and a file that stays outside is no reason.
+s" mkdir -p " out-dir s+ s" /in" s+ shell
+s\" ln -s \"$PWD/tests\" " out-dir s+ s" /in/Link" s+ shell
+T{ s\" A.lean\nLink/cli/B.lean" out-dir s" /in" s+ into-imports  out-dir s" /in/Link/cli/" s+ named-folder?
+   -> 4 true }T
+T{ s\" A.lean\nC/B.lean" out-dir s" /in" s+ into-imports -> 0 }T
+\ A link in an import folder that leads to where the list's files go; one that leads elsewhere.
+s" mkdir -p " out-dir s+ s" /imp " s+ out-dir s+ s" /in/M" s+ shell
+s" ln -s ../in/M " out-dir s+ s" /imp/M" s+ shell
+: from-imp ( list-addr list-u -- status )
+  with-out  out-dir s" /in" s+ output!  out-dir s" /imp" s+ test-path 2!
+  ['] ?outputs caught  0 0 test-path 2! ;
+T{ s\" A.lean\nM/Sub/B.lean" from-imp  out-dir s" /in/M/Sub/" s+ named-folder? -> 4 true }T
+T{ s\" A.lean\nN/B.lean" from-imp -> 0 }T
+T{ s" src/A.lean" s" ." into-imports  s" ./src/" named-folder? -> 4 true }T
+s" rm -r " out-dir s+ s" /in" s+ shell
+T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caught
+   s" there is another file, no module file" why-has -> 4 true }T
+s" /A/B.olean" in-out delete-file throw
+T{ s" no module file" s" /A/B.ir" put  s" A/B.lean" with-out ' ?outputs caught
+   s" there is another file, no module file: " why-has  s" /A/B.ir" why-has -> 4 true true }T
+s" /A/B.ir" in-out delete-file throw
+T{ s" " s" /x" put  s" x/B.lean" with-out ' ?outputs caught  s" -o: cannot make the folder '" why-has
+   s" /x/': File exists" why-has -> 4 true true }T
+T{ s" A/B.lean" with-out  no-pipe on  ' ?outputs caught  no-pipe off
+   s" the system refused to start a process" why-has -> 3 true }T
+\ In a copy, the file's own module file is the one that is written.
+T{ s\" A/B.lean\nA/C.lean" with-out ?outputs  output?  1 this-item drop
+   output-file s" /A/C.olean" in-out compare -> false 0 }T
+
+\ The end of a file: its five parts were left by its process.
+: left ( -- )
+  s" olean-1" s" /A/B.olean.5.partial" put  s" olean-server" s" /A/B.olean.server.5.partial" put
+  s" olean-private" s" /A/B.olean.private.5.partial" put  s" olean-sig" s" /A/B.ir.sig.5.partial" put
+  s" olean" s" /A/B.ir.5.partial" put ;
+: left-three ( -- )   \ as with compiler.postponeCompile
+  s" olean-1" s" /A/B.olean.3.partial" put  s" olean-server" s" /A/B.olean.server.3.partial" put
+  s" olean-private" s" /A/B.olean.private.3.partial" put ;
+: ends-with ( status -- status' )
+  s" {}" rot s" short" 0 item item-done  0 item it-status @ ;
+: partials? ( -- flag )
+  s" /A/B.olean.5.partial" at-out? s" /A/B.olean.server.5.partial" at-out? or
+  s" /A/B.olean.private.5.partial" at-out? or s" /A/B.ir.sig.5.partial" at-out? or
+  s" /A/B.ir.5.partial" at-out? or ;
+: files? ( -- olean? ir? ) s" /A/B.olean" at-out?  s" /A/B.ir" at-out? ;
+: recorded? ( c-addr u -- flag ) 0 record 2swap holds ;
+: told? ( c-addr u -- flag ) 0 item it-told @ string-text 2swap holds ;
+: begin-B ( -- ) s" A/B.lean" with-out ?outputs ;
+T{ begin-B left 1 ends-with  files? partials?  s\" \"written\":false,\"reason\":\"not everything was accepted\",\"olderThere\":false}]" recorded?
+   -> 1 false false false true }T
+T{ begin-B left 6 ends-with  files? partials? placed# -> 6 false false false 0 }T
+T{ begin-B left 0 ends-with  files? partials? placed# -> 0 true true false 1 }T
+T{ s\" \"written\":true,\"parts\":[{\"file\":\"" recorded?  s\" /A/B.olean\",\"bytes\":7}," recorded?
+   s\" /A/B.ir\",\"bytes\":5}" recorded?  s" (5 parts)" told? -> true true true true }T
+T{ ' .placed >string-execute s\" module files written: 1 of 1\n" compare -> 0 }T
+T{ ' j-all >string-execute s\" \"moduleFiles\":1," holds -> true }T
+\ An older one stays after a file that is not accepted, and is said to be there.
+T{ begin-B left 2 ends-with  files? partials?  s" (an older one is still there)" told? placed# -> 2 true true false true 0 }T
+T{ begin-B left 7 ends-with  files? partials? placed# -> 7 true true false 1 }T
+\ Accepted, but nothing was left: no module file, and a status that says so.
+T{ begin-B 0 ends-with  partials?  s" its process left none" told? placed# -> 3 false true 0 }T
+\ A part that was left and is lost, empty or cannot be read spoils the set: none is placed,
+\ and an older module file stays whole.
+: not-whole? ( -- flag ) s" its parts are not those that Lean writes" told? ;
+: lost-part ( c-addr u -- status placed# partials? flag )
+  begin-B left in-out delete-file throw  0 ends-with placed# partials? not-whole? ;
+T{ s" /A/B.olean.5.partial" lost-part  s" /A/B.ir.5.partial" lost-part  s" /A/B.olean.server.5.partial" lost-part
+   -> 5 0 false true 5 0 false true 5 0 false true }T
+T{ begin-B left  s" /A/B.ir.5.partial" in-out delete-file throw  s" /A/B.ir.sig.5.partial" in-out delete-file throw
+   0 ends-with placed# partials? not-whole? -> 5 0 false true }T
+T{ begin-B left 0 ends-with drop -> }T
+T{ begin-B left s" " s" /A/B.ir.5.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
+T{ begin-B s" " s" /A/B.olean.5.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
+: folder-left ( -- status placed# )   \ a folder where the first partial was
+  begin-B left  s" /A/B.olean.5.partial" in-out delete-file throw
+  s" mkdir " s" /A/B.olean.5.partial" in-out s+ shell  0 ends-with placed# ;
+T{ folder-left s" cannot write '" told?  s" /A/B.olean.server.5.partial" at-out?  files? -> 4 0 true false true true }T
+s" rmdir " s" /A/B.olean.5.partial" in-out s+ shell
+\ The partials of another run are none of this one: they are neither taken nor touched.
+T{ s" A/B.lean" with-out  77 al al-run !  ?outputs  left  0 ends-with partials?
+   s" its process left none" told? -> 3 true true }T
+T{ begin-B left 0 ends-with drop placed# partials? -> 1 false }T
+\ Two old parts more than the new set: put aside, and told in text and in F.
+T{ begin-B left-three
+   0 ends-with  s" an old part was put aside as " told?  s\" \"putAside\":[\"" recorded?  files?
+   -> 0 true true true false }T
+\ A place that cannot be taken: nothing of the run stays.
+T{ s" /A/B.ir" in-out delete-file drop  begin-B left
+   s" mkdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
+   0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true false false }T
+\ Such a folder is found before anything is checked, when it is there by then.
+T{ s" A/B.lean" with-out  ' ?outputs caught  s" there is another file, no module file: " why-has -> 4 true }T
+s" rmdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
+\ A file whose process was lost.
+T{ begin-B left s" it was lost" msg-new exit-fault 0 item lost  0 item it-status @ files? partials?
+   s" module file not written: " told? -> 5 false false false true }T
+\ No -o: no word of a module file.
+T{ s" A.lean" listed drop 0 ends-with  s" moduleFile" recorded?  0 item it-told @  outputs? -> 0 false 0 false }T
+T{ ' .placed >string-execute nip  ' j-all >string-execute s" moduleFiles" holds -> 0 false }T
+\ The command of --separate names its module file and the package.
+s" /l/leanforth" al al-launcher 2!
+T{ begin-B s" /l/leanforth" al al-launcher 2!  s" ma'th" package!
+   command-of s"  --package 'ma'\''th' " holds  command-of s" /A/B.olean' 'A/B.lean' 2>&1" holds
+   -> true true }T
+output /output erase
+s" rm -r '" out-dir s+ s" '" s+ shell
 fresh
 cr .( tests/cli/elab-all.fs: all tests passed) cr bye

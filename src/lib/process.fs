@@ -12,7 +12,7 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
-\ stat-link?
+\ stat-link? stat-same?
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -53,7 +53,8 @@
 \       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
 \       and stat-modified ( a-addr -- .. ), the last two as seconds and nanoseconds; of
 \       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
-\       file is
+\       file is; stat-same? ( a-addr a-addr2 -- flag )  two records are of one file,
+\       whatever the paths and links that led there
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -259,6 +260,8 @@ lf-lib set-current
 : stat-folder? ( mode -- flag ) 4 of-type? ;
 : stat-plain? ( mode -- flag ) 8 of-type? ;
 : stat-link? ( mode -- flag ) 10 of-type? ;
+: stat-same? ( a-addr a-addr2 -- flag )
+  {: st st2 :}  st stat-which cell-pair@  st2 stat-which cell-pair@  d= ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current

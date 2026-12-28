@@ -101,7 +101,7 @@ quick = true
 [[fault]]
 id = "survey-one-run-same-results-as-the-other-way"
 file = "scripts/mathlib-survey.py"
-old = '''**({"way": "one run"} if self.args.one_run else {}), '''
+old = '''**({"way": "one run"} if self.args.one_run else {}),'''
 new = ''''''
 test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_both_ways_do_not_share_results"
 reason = "times of the two ways are mixed in one report"

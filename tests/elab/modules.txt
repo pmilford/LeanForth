@@ -1961,7 +1961,7 @@ theorem claim_holds : Claim := True.intro
 command --json
 status 2
 never "verdict"
-says {"format":"leanforth-elab-report","version":"0.1","final":false,"stopped":"the file's code changed what its own header says of `module`: nothing of it counts"
+says {"format":"leanforth-elab-report","version":"0.1","stopped":"the file's code changed what its own header says of `module`: nothing of it counts"
 import Flags
 theorem t : 1 = 1 := rfl
 flag_on
@@ -2006,7 +2006,7 @@ plant_exit
 === case exit-from-the-writer-json
 command --json
 status 2
-says {"format":"leanforth-elab-report","version":"0.1","final":false,"stopped":"the file ended the process itself"
+says {"format":"leanforth-elab-report","version":"0.1","stopped":"the file ended the process itself"
 module
 public import Hooks
 public section

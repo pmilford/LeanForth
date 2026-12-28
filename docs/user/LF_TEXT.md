@@ -201,15 +201,19 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
   and says how many they are.
 - **No text is written** when Lean's parser reports an error, when the file holds a character that a text may not have (see above), or when the run stops early. The line says
-  why, and the status is 2 at least. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
-- What `#exit` cuts off in Lean is left out, and a comment says so.
+  why; the status is 1 for an error of the parser and else 2 at least. A string literal that holds `]lean` cannot stand between `lean[` and `]lean`: when its command has no
+  words, the whole file has no text. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
+- What `#exit` cuts off in Lean is left out; a comment in the text and the report (`cutAtExit` with `--json`) say so.
+- A file that the Lean file reads itself by a relative name (`include_str "x.txt"`) is looked for beside the text: put the text beside the Lean file, or the other file beside the text.
 - The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
 - **Your own texts are kept.** The last line of a text that `convert` wrote is a comment with the SHA-256 of all before it. An existing `FILE.lf` is written over only when that line
   is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To
   write over it all the same give `--write-over`. To take a text over as yours there is nothing to do: the first change does it, and the line can go.
+- **A text is written whole or not at all**, beside its place first and then renamed into it: a full disk or a stop leaves the old text as it was. A link that has the text's name is
+  refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
-there; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
+there, once every name of the list was found good; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
 With `--json` a line has the field `text`: `file`, `written`, and `commands`, `inWords` (wholly), `inPart` (in words, with a part in Lean), `inLean` (whole) and `comments`, or the `reason`.
 
