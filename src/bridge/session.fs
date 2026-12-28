@@ -109,9 +109,9 @@
 \       proof is not looked at: the caller knows that it was checked before (kept.fs). It
 \       has a library slot like any other but for ks-stated? ( d -- flag ); its owner is
 \       the theorem
-\   ks-asked-names ( -- names all? )  such theorems whose proof the kernel asked for in a step
-\       of this file that did not end ok (borrowed): with the proof the outcome could be
-\       another. all?: there are more, or a check threw: any can be meant
+\   ks-asked-names ( -- names all? )  such theorems whose proof the kernel asked for in a
+\       step of this file that did not end ok (borrowed): with the proof the outcome
+\       could be another. all?: there are more, or a check threw: any can be meant
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
 \   ks-assumed? ( d -- flag )  slot d was assumed (of a block, asked of its first slot)
 \   ks-ended ( outcome -- outcome' )  how the last declaration or question of the file
@@ -601,11 +601,10 @@ texts-end constant own-base
 : names-freed ( -- ) ks ks-known nmap-free  ks ks-bare nmap-free  ks ks-held held-go ;
 lf-bridge set-current
 : ks-close ( -- )
-  kss-open? if lf-env-current if lf-env-free drop then then
-  kss-close ks ks-base stage-free cl-free  names-freed
+  kss-open? if lf-env-current if lf-env-free drop then then  kss-close cl-free
+  names-freed  ks ks-asked-for held-go  ks ks-before nmap-free  ks ks-base stage-free
   ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free
-  ks ks-asked-for held-go  ks ks-steps-of memo-free
-  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
+  ks ks-steps-of memo-free  ks ks-taken slab-free  ks /ks erase ;
 ' ks-close context-teardown
 : ks-left ( -- ) names-left  ks ks-before /memo erase ;
 lf-bridge-private set-current

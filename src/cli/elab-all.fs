@@ -109,7 +109,7 @@ end-structure
 ' al-free context-teardown
 \ A text made at the end of al-bytes.
 : bytes-new ( -- )
-  al al-bytes slab-free  1 dup slab-limit-max al al-bytes slab-init ?room ;
+  1 al al-bytes units-anew ;
 : byte+ ( c-addr u -- ) al al-bytes slab-append ?room ;
 : bytes$ ( -- c-addr u ) al al-bytes slab-data ;
 : held! ( s a-addr -- ) dup held-go ! ;
@@ -396,10 +396,10 @@ end-structure
 \ those that the kernel asked for. (A fault in the first loses no more than them.)
 : rows-said ( slab -- )
   keeps? 0= if drop exit then  ['] rows-checked catch if rows-none then  rows-told ;
+: proofs-given ( item -- item )
+  dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 : second-copy ( k slab -- )
-  swap {: slab k :}  regions-only-kept  k as-packed
-  k this-item dup from-nothing? if library-apart then
-  dup ?rowless  dup whole-given
+  swap {: slab k :}  regions-only-kept  k as-packed  k this-item proofs-given
   it-units slab-data ['] item-reported printed-text ?apart
   slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
@@ -452,9 +452,9 @@ end-structure
   a u apart-two said? if apart-two exit then
   a u apart-unknown said? apart-unknown and ;
 \ --kept: a report that is not a whole one, of a check in which the kernel asked for the
-\ proof of a theorem that it had by its statement, says nothing (ADR 0029 K6). The check is
-\ made again with these proofs, or, when that does not end or not all of them are known,
-\ with every proof.
+\ proof of a theorem that it had by its statement, says nothing (ADR 0029 K6). The check
+\ is made again with these proofs, or, when that does not end or not all of them are
+\ known, with every proof.
 3 constant looks-most
 : places-added ( item -- )
   it-whole dup slab-live? 0= if 0 over cells-zeroed then

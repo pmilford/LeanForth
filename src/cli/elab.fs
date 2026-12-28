@@ -240,12 +240,13 @@ end-structure
 : option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )
   {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
+: kept-option ( c-addr u -- true | c-addr u false )
+  s" --kept" option-is if true el el-kept ! true else false then ;
 : flag-option ( c-addr u -- true | c-addr u false )
-  s" --json" option-is if true el el-json ! true exit then
+  kept-option if true exit then  s" --json" option-is if true el el-json ! true exit then
   s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
-  s" --kept" option-is if true el el-kept ! true exit then
-  s" --times" option-is if times-on true else false then ;
+  s" --times" option-is dup if times-on then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : file-option ( c-addr u -- true | c-addr u false )
   s" --compare" option-is if value-arg el el-olean 2! true exit then
@@ -448,12 +449,13 @@ defer statements-handed ( -- )  ' noop is statements-handed
   1 el el-proofs +!  ks-owner kept-row row-axioms el el-row-axioms lf-or! ;
 \ (No accepted slot rests on a relaxed one: the kernel's look-up sees to that. One found
 \ here all the same is a fault, and nothing of the file counts.)
+: as-axiom-told ( d -- )   \ if it is one
+  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
 : reached-told ( d -- )
   dup reached? 0= if drop exit then
   dup lf-env-relaxed if axioms-unread throw then
   dup ks-library? if 1 el el-imported +! then
-  dup ks-stated? if proof-reached exit then
-  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
+  dup ks-stated? if proof-reached else as-axiom-told then ;
 : slots-reached ( d -- )
   none-reached reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat ;
@@ -492,7 +494,8 @@ defer statements-handed ( -- )  ' noop is statements-handed
   slots-walked  0 [: ( bits a-addr -- bits' ) @ decl-axioms or ;] el el-axioms slab-each
   invert el el-row-axioms @ and ;
 : row-axioms-each ( d xt -- )   \ xt ( c-addr u -- )
-  {: xt :}  row-bits  8 1 do dup i and ?dup if lf-axiom-name xt execute then i +loop drop ;
+  {: xt :}  row-bits  8 1 do
+    dup i and ?dup if lf-axiom-name xt execute then  i +loop drop ;
 : proved? ( d -- flag )
   dup proofs# if seen-proved? exit then
   dup ['] axioms-under decl-axioms-agree ?listed
@@ -539,12 +542,14 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 \ writes a `sorry` for each error, and those errors were not printed.
 : slot-verdict ( d -- c-addr u )
   proved? cut-short? 0= or if accepted-text else s" not proved" then ;
+: j-imported ( n -- )
+  s" importedConstants" j-n
+  trusting? if believed-reached# s" importedBelieved" j-n then
+  el el-proofs @ ?dup if s" importedKept" j-n then ;
 : j-accepted ( d -- )
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
   s" proved" jw jw-key dup proved? trusting? 0= and jw jw-bool
-  dup j-statement  dup j-axioms imported# s" importedConstants" j-n
-  trusting? if believed-reached# s" importedBelieved" j-n then
-  el el-proofs @ ?dup if s" importedKept" j-n then j-close ;
+  dup j-statement  dup j-axioms imported# j-imported j-close ;
 : j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
@@ -559,16 +564,15 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 : .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;
 : .also-row ( c-addr u -- ) s" ; also on " .before .text ;
 : .none ( -- ) el el-listed @ 0= if ." none" then ;
-: .axioms ( d xt -- ) 0 el el-listed ! axioms-each .none ;
-: .all-axioms ( d -- )
-  0 el el-listed !  dup ['] .axiom axioms-each  ['] .row-axiom row-axioms-each  .none ;
+: .rests ( d xt row-xt -- )   \ the axioms of the slots, then of the rows
+  {: d xt row-xt :}  0 el el-listed !  d xt axioms-each  d row-xt row-axioms-each ;
 : .not-proved ( d -- d )
   ." : " cut-short? 0= if accepted-text type ." ; " then
-  ." NOT PROVED: depends on " dup ['] .unlisted .axioms
-  0 el el-listed !  dup ['] .also axioms-each  dup ['] .also-row row-axioms-each ;
+  ." NOT PROVED: depends on " dup ['] .unlisted ['] 2drop .rests .none
+  dup ['] .also ['] .also-row .rests ;
 : .proved ( d -- d )
   ." : " accepted-text type ." ; axioms" trusting? if ."  seen" then ." : "
-  dup .all-axioms ;
+  dup ['] .axiom ['] .row-axiom .rests  .none ;
 : .some-kept ( -- )
   el el-imported @ el el-proofs @ tuck - .decimal ."  checked in this run, "
   .decimal ."  proofs kept from earlier runs" ;
@@ -874,7 +878,7 @@ texts-end constant cmp-texts
 : kept# ( -- n ) ['] ks-stated? library# ;
 : day-of ( first last d -- first' last' )
   dup ks-stated? 0= if drop exit then
-  ks-owner kept-row row-day tuck max >r min r> ;
+  ks-owner kept-row row-day {: first last day :}  first day min  last day max ;
 : kept-days ( -- first last ) max-n 0 ['] day-of ks-slots-each ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
@@ -934,16 +938,18 @@ texts-end constant cmp-texts
   ." imported constants: " reached# dup .decimal ."  reached; " kept# tuck - .decimal
   ."  checked in this run; of " .decimal ."  theorems the statement was checked now and "
   ." the proof in earlier runs, " kept-days .days t-relaxed# cr ;
-: t-kept ( -- )   \ after the counts
+: t-not-kept ( -- )
   kept-why dup if ." kept proofs not used: " type cr else 2drop then
   kept-whole# ?dup if
-    ." kept proofs that the kernel asked for, checked again: " .decimal cr then
-  kept# ?dup if ." development run: " .decimal ."  kept proofs were believed. "
-    ." For the final check: elab --final FILE" cr then ;
+    ." kept proofs that the kernel asked for, checked again: " .decimal cr then ;
+: t-kept ( -- )   \ after the counts
+  t-not-kept  kept# ?dup if ." development run: " .decimal
+    ."  kept proofs were believed. For the final check: elab --final FILE" cr then ;
+: t-handed ( -- )
+  kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept ;
 \ (How many the file did not reach is not handed over.)
 : t-counts ( -- )
-  el el-handed @ if
-    kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept exit then
+  el el-handed @ if t-handed exit then
   counts drop t-reached  el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then  t-relaxed#
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
@@ -1052,7 +1058,8 @@ defer elab-final ( -- )   \ cli/final-run.fs's
 defer elab-kept ( -- )    \ cli/elab-kept.fs's
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  keeps? if elab-kept exit then  final-one? if elab-final exit then  el el-all @ if elab-all exit then
+  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  el el-all @ if elab-all exit then
   ?olean ['] seeds-loaded part-seeds during elab-file ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of

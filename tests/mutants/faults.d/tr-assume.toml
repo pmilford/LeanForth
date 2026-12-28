@@ -46,8 +46,8 @@ reason = "the mark goes when the slot gets its owner, a moment later"
 [[fault]]
 id = "assume-mark-as-owner"
 file = "src/bridge/session.fs"
-old = '''[ library-bit assumed-bit or invert ] literal and'''
-new = '''[ library-bit invert ] literal and'''
+old = '''library-bit assumed-bit or stated-bit or invert constant'''
+new = '''library-bit stated-bit or invert constant'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "the owner of a marked slot is an address that is no object's"
 

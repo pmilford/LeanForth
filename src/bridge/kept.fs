@@ -22,17 +22,17 @@
 \       those files'
 \   kept-key ( m -- digest | 0 ), module-rows# ( m -- n )  a module's key, 0 when it can
 \       be in no view; how many rows it can have
-\   kept-row@ ( k m -- row ), row-put ( k m row -- flag )  the row of its k-th constant, 0:
-\       none; false: no such constant, or no row
+\   kept-row@ ( k m -- row ), row-put ( k m row -- flag )  the row of its k-th constant,
+\       0: none; false: no such constant, or no row
 \   row-day ( row -- day ), row-axioms ( row -- bits )  the day it was checked, since
 \       1970-01-01, and axiom-allowlist.fs's bits
 \   kept-on ( -- ), kept-off ( c-addr u -- )  the rows may be used; not, and why
 \   kept-on? ( -- flag ), kept-why ( -- c-addr u ), kept-any? ( -- flag )  there is a row
 \   kept-row ( cinfo -- row )  that of this very object in the view, or 0
-\   kept-proof? ( cinfo -- flag )  ks-stated!'s hook: a theorem with a row, and not among those
-\       whose proof is wanted
-\   kept-whole ( place -- )  the proof of the theorem at that place (unboxed) is wanted, and
-\       those of all theorems that it rests on; kept-whole# ( -- n )  how many
+\   kept-proof? ( cinfo -- flag )  ks-stated!'s hook: a theorem with a row, and not among
+\       those whose proof is wanted
+\   kept-whole ( place -- )  the proof of the theorem at that place (unboxed) is wanted,
+\       and those of all theorems that it rests on; kept-whole# ( -- n )  how many
 \   kept-doubles? ( -- flag )  of each theorem of which the view has two proofs that
 \       differ each has a row
 \   kept-day! ( day -- )  the day that new rows say
@@ -41,8 +41,9 @@
 \   rows-told ( slab -- )  they, and the theorems whose proof the kernel asked for
 \       (ks-asked-names), at the end of a slab of bytes: a copy's message to its process
 \   rows-heard ( c-addr u -- c-addr' u' true | false )  such a text's rows put, the rest
-\       of the text returned; asked-places ( -- a-addr n ) the places of the theorems asked
-\       for, asked-any? ( -- flag ) also true when they are not all known. False: malformed
+\       of the text returned; asked-places ( -- a-addr n ) the places of the theorems
+\       asked for, asked-any? ( -- flag ) also true when they are not all known. False:
+\       malformed
 \   rows-taken ( -- )  the rows that rows-checked noted here, put
 \   kept-gone ( -- )
 \
@@ -53,7 +54,6 @@
 \ State: one context record, kp, beside those of module-view.fs and session.fs.
 
 base @ decimal
-require ../core/axiom-allowlist.fs
 require ../lib/bits.fs
 require ../lib/decimal.fs
 require ../lib/file-sums.fs
@@ -138,12 +138,13 @@ lf-bridge-private set-current
 : imports+ ( m -- flag )
   true swap md@ md-imports dup array-shaped?
   if ['] import-key+ array-each else 2drop false then ;
+: name-key+ ( m -- )
+  mp-name@ s" " msg-new swap msg-name+ dup string-text key+ dec  s\" \n" key+ ;
 \ (A module that can be in no view has none, nor one that imports such a one: a module's
 \ number comes after those of its imports.)
 : module-keyed ( sums m -- sums )
   {: m :}  kp kp-text slab-clear  m fit @ 0= if exit then
-  m mp-name@ s" " msg-new swap msg-name+ dup string-text key+ dec  s\" \n" key+
-  m part-sums+  m imports+ if
+  m name-key+  m part-sums+  m imports+ if
     kp kp-text slab-data m kept-module km-key span-sha256
     true m kept-module km-keyed ! then ;
 \ The k-th sum is of the k-th file that the index was read from.
@@ -159,7 +160,7 @@ lf-bridge set-current
 : kept-keys ( sums -- flag )
   kept-gone  dup sums-named? 0= if drop false exit then
   mp-modules /kept-module kp kp-modules units-zeroed  rows-placed
-  1 dup slab-limit-max kp kp-text slab-init ?room
+  1 kp kp-text units-anew
   mp-modules 0 ?do i module-keyed loop drop  true ;
 
 \ ---- Whether they are used.
@@ -269,15 +270,15 @@ lf-bridge-private set-current
   dup info-name ['] home-asked mp-seen-each 2drop ;
 : slot-closed ( d -- )
   dup ks-library? over lf-env-first-of 2 pick = and if step-closed else drop then ;
-: pairs-none ( slab -- )
-  dup slab-free 2 cells dup slab-limit-max rot slab-init ?room ;
+: pairs-none ( slab -- ) 2 cells swap units-anew ;
 lf-bridge set-current
 : rows-none ( -- ) kp kp-new pairs-none ;
 : kept-day! ( day -- ) kp kp-day ! ;
+\ (No session, a broken one or one that took an import unchecked makes no row.)
+: rows-possible? ( -- flag )
+  kss-open? ks-broken? 0= and ks-assumed# 0= and kp kp-modules slab-live? and ;
 : rows-checked ( -- )
-  kp kp-new slab-live? 0= if rows-none then
-  kss-open? 0= ks-broken? or ks-assumed# 0<> or kp kp-modules slab-live? 0= or
-  if exit then
+  kp kp-new slab-live? 0= if rows-none then  rows-possible? 0= if exit then
   lf-env-view drop  reach-made  0 kp kp-homes cells-zeroed
   lf-input-count /closed kp kp-closed units-zeroed  ['] slot-closed ks-slots-each ;
 lf-bridge-private set-current

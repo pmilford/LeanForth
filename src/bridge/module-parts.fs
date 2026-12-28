@@ -143,11 +143,10 @@ lf-bridge-private set-current
 : regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mp-free ( -- )
-  mp mp-states nmap-free mp mp-places nmap-free mp mp-outers cache-free
-  mp mp-firsts memo-free
-  mp mp-files held-go mp mp-folders held-go
-  mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
-  mp mp-regions @ ?dup if regions-free then mp /mp erase ;
+  mp mp-states nmap-free mp mp-places nmap-free
+  mp mp-outers cache-free mp mp-firsts memo-free
+  mp mp-files held-go mp mp-folders held-go mp mp-datas held-go mp mp-mods held-go
+  mp mp-deps held-go  mp mp-regions @ ?dup if regions-free then mp /mp erase ;
 ' mp-free context-teardown
 : mp-left ( -- ) mp /mp erase ;
 : mp-start ( path met clash -- )
@@ -156,7 +155,10 @@ lf-bridge set-current
   mk-empty-array mp mp-datas !  mk-empty-array mp mp-mods ! ;
 : mp-each-read! ( xt -- ) mp mp-after ! ;
 : mp-first-kept ( -- ) true mp mp-first? ! ;
-: mp-modules ( -- n ) mp mp-datas @ ?dup if array-size else 0 then ;
+lf-bridge-private set-current
+: listed# ( list | 0 -- n ) dup if array-size then ;
+lf-bridge set-current
+: mp-modules ( -- n ) mp mp-datas @ listed# ;
 : mp-twins ( -- n ) mp mp-again @ ;
 : mp-name@ ( number -- mod ) mp mp-mods @ swap array-uget-borrowed ;
 : mp-each ( xt -- ) mp mp-datas @ swap ok-each ;
@@ -165,7 +167,7 @@ lf-bridge-private set-current
   mp mp-files @ over array-uget-borrowed
   swap mp mp-folders @ swap array-uget-borrowed unbox ;
 lf-bridge set-current
-: mp-files# ( -- n ) mp mp-files @ ?dup if array-size else 0 then ;
+: mp-files# ( -- n ) mp mp-files @ listed# ;
 : mp-each-file ( x xt -- x' )
   mp-files#
   0 ?do i swap >r file@ r@ execute r> loop drop ;

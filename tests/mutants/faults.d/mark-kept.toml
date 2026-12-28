@@ -3,7 +3,7 @@
 
 [[fault]]
 id = "mark-lost-in-axiom"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/closure.fs"
 old = '''axiom-new swap left-out? axiom-marked'''
 new = '''axiom-new nip'''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -11,7 +11,7 @@ reason = "the axiom that stands for a hidden unsafe or partial constant in the f
 
 [[fault]]
 id = "mark-lost-of-partial"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/closure.fs"
 old = '''swap left-out? axiom-marked'''
 new = '''swap cinfo-unsafe? axiom-marked'''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -51,7 +51,7 @@ reason = "any refused import counts as an unsafe constant under a safe one, so a
 
 [[fault]]
 id = "mark-lost-of-block"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/closure.fs"
 old = '''swap left-out? axiom-marked'''
 new = '''swap dup cinfo-kind simple-kind? if left-out? else drop false then axiom-marked'''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -84,7 +84,7 @@ reason = "an import is blamed for an unsafe constant that the file sees, though 
 
 [[fault]]
 id = "mark-axiom-leaks"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/closure.fs"
 old = '''  dup kind-axiom cinfo-new swap dec ;'''
 new = '''  dup kind-axiom cinfo-new nip ;'''
 test = "$GFORTH tests/bridge/recheck.fs"

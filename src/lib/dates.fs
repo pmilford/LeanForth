@@ -29,7 +29,7 @@ lf-lib-private module-open
 : date-of ( day month -- date ) 153 * 2 + 5 / - 1+ ;
 : month-of ( march-month -- month ) dup 10 < if 3 + else 9 - then ;
 lf-lib set-current
-: today ( -- day ) utime 86400000000 um/mod nip ;
+: today ( -- day ) utime 1000000 um/mod nip 86400 / ;
 : day>date ( day -- year month date )
   days-to-1970 + days-in-400 /mod {: era :}
   dup year-of-day tuck days-before -  dup march-month {: year day month :}

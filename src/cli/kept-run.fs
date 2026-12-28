@@ -1,12 +1,12 @@
 \ Kept proofs in a run of elab (ADR 0029): whose rows may be believed, where the file that
-\ keeps them lies, and when it is read and written. Only the process that runs no code of a
-\ Lean file does either; it reads the file before such code starts.
+\ keeps them lies, and when it is read and written. Only the process that runs no code of
+\ a Lean file does either; it reads the file before such code starts.
 \
-\ Whose rows: one SHA-256 over all that LeanForth is made of, each of its source files that
-\ Gforth has loaded and its start scripts (rested-on.fs), the seeds, and Gforth's program
-\ and image. A file of another LeanForth is not used. When a source file was changed after
-\ this process began, or one of these cannot be read, no rows are read or written: what
-\ was hashed need not be what is running.
+\ Whose rows: one SHA-256 over all that LeanForth is made of, each of its source files
+\ that Gforth has loaded and its start scripts (rested-on.fs), the seeds, and Gforth's
+\ program and image. A file of another LeanForth is not used. When a source file was
+\ changed after this process began, or one of these cannot be read, no rows are read or
+\ written: what was hashed need not be what is running.
 \
 \ Where: the file that LEANFORTH_KEPT names, else leanforth/kept-HASH.bin in
 \ XDG_CACHE_HOME or ~/.cache, HASH the first 12 digits of that number.
@@ -95,11 +95,11 @@ end-structure
 : rows-read ( -- )
   kept-path kr kr-own kept-read dup if kept-off exit then 2drop
   kept-any? if kept-on then ;
+: keyed? ( -- flag ) kr kr-sums sums-end if kr kr-sums kept-keys else false then ;
 : modules-ended ( -- )
   0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
-  kr kr-sums sums-end if kr kr-sums kept-keys else false then
-  kr kr-sums sums-free
-  if today kept-day! rows-read else s" a module file changed while it was read" keeping-off then ;
+  keyed?  kr kr-sums sums-free  if today kept-day! rows-read
+  else s" a module file changed while it was read" keeping-off then ;
 : keeping-ended ( -- )
   keeping? if kept-path kr kr-own kept-write kr kr-not-kept 2! then ;
 bridge-close

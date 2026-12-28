@@ -69,7 +69,7 @@ end-structure
 \ ---- What the system says of a file: sums-stat, or false.
 : stat-asked? ( c-addr u sums -- flag )
   {: a u sums :}  u path-most > if false exit then
-  a sums sums-path u move  0 sums sums-path u + c!
+  sums sums-path path-most 1+ erase  a sums sums-path u move
   sums sums-path sums sums-stat true file-stat 0= ;
 2 constant clock-doubt      \ seconds
 : settled? ( sums -- flag )

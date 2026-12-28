@@ -266,8 +266,8 @@ reason = "an axiom whose recorded bits cannot be read is left out of the names a
 [[fault]]
 id = "elab-allowed-axioms-dropped"
 file = "src/cli/elab.fs"
-old = '''  0 el el-listed !  dup ['] .also axioms-each ;'''
-new = ''';'''
+old = '''  dup ['] .also ['] .also-row .rests ;'''
+new = '''  ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a NOT PROVED line leaves out propext, Classical.choice and Quot.sound, on which the declaration rests as well"
 

@@ -4,8 +4,8 @@
 [[fault]]
 id = "libonce-slot-by-name"
 file = "src/bridge/units-check.fs"
-old = '''swap n ['] handed-real cl-quietly one-declared? and'''
-new = '''swap n ['] handed-real cl-quietly 2drop'''
+old = '''  c real one-declared?  real d'''
+new = '''  true  real d'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "a slot is taken for its name alone: a file rests on another module's constant than it imports"
 quick = true
@@ -173,16 +173,16 @@ reason = "a copy is ended by its clock while its message waits for this process"
 
 [[fault]]
 id = "libonce-other-proof"
-file = "src/bridge/units-check.fs"
-old = '''  2dup theorems? if one-constant? else'''
-new = '''  2dup theorems? if same-theorem? else'''
+file = "src/bridge/compare.fs"
+old = '''  2dup theorems? if one-constant? else 2drop false then ;'''
+new = '''  2dup theorems? if 2drop true else 2drop false then ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "a slot is taken for a theorem of another proof, which nobody checked and which can rest on other axioms"
 quick = true
 
 [[fault]]
 id = "libonce-equal-any-kind"
-file = "src/bridge/units-check.fs"
+file = "src/bridge/compare.fs"
 old = '''  2dup theorems? if one-constant? else 2drop false then ;'''
 new = '''  one-constant? ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
@@ -216,8 +216,8 @@ reason = "a file's code runs in a process with the library's session open"
 [[fault]]
 id = "libonce-again-over-library"
 file = "src/cli/elab-all.fs"
-old = '''dup from-nothing? if ?two-proofs'''
-new = '''final-run? if ?two-proofs'''
+old = '''dup from-nothing? if library-apart'''
+new = '''final-run? if library-apart'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file checked again goes on in the library that the first check was doubted over"
 

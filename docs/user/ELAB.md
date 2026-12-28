@@ -73,6 +73,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   full check: status 6 at best. Not with `--compare`.
 - `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
+- `--kept`: [the proofs of the imports are kept between runs](#kept-proofs), for the time in which you write a proof: the
+  second run is much faster.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
@@ -150,6 +152,51 @@ Gforth's program and its image are named beside the number and are not in it, si
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
 
 `make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
+
+## Kept proofs
+
+`bin/leanforth elab --kept FILE.lean`, with the options of `elab` but `--final`, `--trust-imports` and `--times` (status 4), is for the time in which you write a proof and run its file again and again. An ordinary
+run checks each time every imported theorem that your file rests on. With `--kept` the proof of an imported theorem is checked once and remembered; the next run gives the kernel its *statement* and does not check its proof again.
+Everything else is checked in every run: your own declarations, and the definitions, statements and axioms of the imports.
+
+```
+$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --kept Good.lean     (the second run)
+
+---- LeanForth's report ----
+em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier runs
+accepted: 1 declarations; refused: 0
+imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier runs, 2027-01-03
+development run: 1 kept proofs were believed. For the final check: elab --final FILE
+the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
+```
+
+When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
+
+**How long it takes.** Over Mathlib (2026-12-27, other work on the machine), processor seconds:
+
+| File | imported constants it rests on | first run with `--kept` | next runs | `--final` |
+|---|---|---|---|---|
+KEPT-TABLE
+
+**What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
+outside these files. So if one byte of any of them changes, the proof is checked again; and a file has the same verdict and the same axioms with `--kept` as without it. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
+although not everything was checked *in this run*: the report says how many proofs were believed, and from which days (UTC).
+
+**What it does not protect from.** The file with the kept proofs is an ordinary file of yours. A program that runs under your name, the code of a Lean file among them, could write into it that a false theorem was checked. No check in that file could tell. `--final` never reads it.
+
+**When kept proofs are not used.** Then the run checks everything, as one without the switch, and says why in one line, `kept proofs not used: ...`:
+
+- there is a file, but it is damaged, or another version of LeanForth or other seeds wrote it (each change of LeanForth's source or of the seeds forgets all kept proofs);
+- LeanForth's own source was changed while the run was starting;
+- the imports have two different constants of one name, or your file declares a name that a module it reaches has too, or its code changes constants without the kernel;
+- your file uses a theorem that two modules prove in two ways, and one of these proofs is not accepted;
+- the kernel needed the inside of a kept proof, which is rare. It is then given the proof and asked again, up to three times (`kept proofs that the kernel asked for, checked again: N`), and after that everything is checked.
+
+**Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
+at most 64 MB; delete it whenever you like. When it cannot be written (a full disk, say) the report says so, and the verdict stays. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
+`--all` does not take `--kept` yet, and where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
+
+`make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
 
 ## What each kind of line gives (2026-12-21)
 

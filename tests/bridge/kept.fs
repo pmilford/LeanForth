@@ -124,7 +124,8 @@ T{ session-anew  s" useT" place-of-name kept-whole  kept-whole#
 : rows-back? ( -- flag ) s" idT" row-of 0<> s" useT" row-of 0<> and ;
 : told-rows ( -- )
   all-modules drop  everything s" useT" cst planned drop rows-checked  message  rows-anew ;
-T{ told-rows kept-any?  told$ heard  >r s" the report" compare r> rows-back? asked-any? -> false 0 true true false }T
+: the-report? ( c-addr u flag -- flag ) >r s" the report" compare 0= r> and ;
+T{ told-rows kept-any?  told$ heard the-report? rows-back? asked-any? -> false true true false }T
 \ Cut off anywhere in its first part it is malformed, and so with a count that is too big.
 : cut-refused? ( -- flag )
   true told$ nip s" the report" nip - 0 ?do
@@ -134,7 +135,7 @@ T{ told-rows cut-refused? -> true }T
   told-rows  cells told$ drop + !  told$ heard dup if nip nip then ;
 T{ -1 0 with-cell  1000 0 with-cell  -1 1 with-cell  1000 1 with-cell -> false false false false }T
 \ A place that is none, or a row that is none: refused.
-T{ -1 3 with-cell  1 40 lshift 3 with-cell  1 4 with-cell  0 4 with-cell -> false false false false }T
+T{ -1 3 with-cell  max-n 3 with-cell  1 4 with-cell  0 4 with-cell -> false false false false }T
 \ Places asked for, and that there are more.
 : asked-message ( more -- )
   told slab-free  1 dup slab-limit-max told slab-init throw

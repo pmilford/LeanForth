@@ -333,8 +333,8 @@ reason = "pass 1 looks for the block's own names in the Environment"
 [[fault]]
 id = "k3-mine-hook-lost"
 file = "src/bridge/session.fs"
-old = '''  mine-hook @ ?dup if cl-mine! then ;'''
-new = ''' ;'''
+old = '''  mine-hook @ ?dup if cl-mine! then  ks-over'''
+new = '''  ks-over'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the names a declaration uses are looked up by their text alone"
 

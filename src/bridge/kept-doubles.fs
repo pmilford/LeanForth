@@ -8,9 +8,10 @@
 \ Word (lf-bridge):
 \   doubles-settled ( names -- flag )  names ( -- ) calls cl-names for the names from
 \       which the file reaches something. The proofs without a row are checked, those of a
-\       module in a session of their own, and their rows put; true: none lacks one now. A session that
-\       is open is closed when there is such a proof, and ks-over!'s words are then none's
-\       of the caller's: it says them again. The closure of the caller is gone
+\       module in a session of their own, and their rows put; true: none lacks one now. A
+\       session that is open is closed when there is such a proof, and ks-over!'s words
+\       are then none's of the caller's: it says them again. The closure of the caller is
+\       gone
 \
 \ Untrusted as kept.fs is. State: one context record, ktp.
 

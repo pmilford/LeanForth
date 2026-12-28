@@ -24,7 +24,8 @@
 \ The texts returned stay as they are.
 \
 \ Example (cli/kept-run.fs):
-\   s" k.bin" own-digest kept-read type   ... rows-taken   s" k.bin" own-digest kept-write type
+\   s" k.bin" own-digest kept-read type  ... rows-taken
+\   s" k.bin" own-digest kept-write type
 \
 \ State: one context record, ksf, and kept.fs's.
 
@@ -53,7 +54,9 @@ begin-structure /ksf
   /sections +field st-file
 end-structure
 /ksf context-record: ksf
-: stored-free ( -- ) ksf st-owner slab-free  ksf st-modules slab-free  ksf st-rows slab-free ;
+: parts-each ( xt -- )   \ ( slab -- )
+  {: xt :}  ksf st-owner xt execute  ksf st-modules xt execute  ksf st-rows xt execute ;
+: stored-free ( -- ) ['] slab-free parts-each ;
 : st-free ( -- )
   stored-free  ksf st-known memo-free
   ksf st-modules-out slab-free  ksf st-rows-out slab-free  ksf /ksf erase ;
@@ -156,24 +159,23 @@ lf-bridge-private set-current
 \ One of the file's that this run has not, while there is room.
 : room-for? ( u -- flag )
   ksf st-modules-out slab-count + ksf st-rows-out slab-count + kept-most u> 0= ;
+: entry-out ( k from size -- )
+  {: k from size :}  k stored-key /stored ksf st-modules-out store+
+  from /row * ksf st-rows slab-at size ksf st-rows-out store+ ;
 : other-out ( k from -- )
   over stored-module 0< 0= if 2drop exit then
-  over stored-rows# /row * {: k from size :}
-  size /stored + room-for? 0= size 0= or if exit then
-  k stored-key /stored ksf st-modules-out store+
-  from /row * ksf st-rows slab-at size ksf st-rows-out store+ ;
-: bytes-none ( slab -- ) dup slab-free 1 dup slab-limit-max rot slab-init ?room ;
+  over stored-rows# /row * dup /stored + room-for? over 0<> and
+  if entry-out else 2drop drop then ;
 : all-out ( -- )
-  ksf st-modules-out bytes-none  ksf st-rows-out bytes-none
+  1 ksf st-modules-out units-anew  1 ksf st-rows-out units-anew
   mp-modules 0 ?do i module-out loop  ['] other-out stored-each ;
 : section+ ( addr u unit kind -- outcome )
   {: a u unit kind :}  a unit u unit / kind ksf st-file sections-add ;
 : file-filled ( digest -- outcome )
-  ksf st-file sections-init
-  kept-format 0 ksf st-file sections-field! dup ok? 0= if nip exit then  drop
-  sha-digest-bytes dup owner-kind section+ dup ok? 0= if exit then  drop
-  ksf st-modules-out slab-data /stored modules-kind section+ dup ok? 0= if exit then
-  drop  ksf st-rows-out slab-data /row rows-kind section+ ;
+  ksf st-file sections-init  kept-format 0 ksf st-file sections-field!
+  swap sha-digest-bytes dup owner-kind section+  outcome-and
+  ksf st-modules-out slab-data /stored modules-kind section+  outcome-and
+  ksf st-rows-out slab-data /row rows-kind section+  outcome-and ;
 \ Written under a name with this process's number and then renamed. (sections.fs renames
 \ too, but its own name for the unfinished file is one for all processes.)
 : unfinished-name ( c-addr u -- s ) msg-new s" ." msg+ io-process-get-pid msg-u+ ;

@@ -265,12 +265,12 @@ lf-bridge-private set-current
 \ noted for the name is asked besides: one name has one slot here, so it is always so.)
 : still-kept? ( cinfo|0 d -- flag )
   ks-stated? 0= if drop true exit then  dup if kept-proof? then ;
+: one-with-real? ( cinfo d n -- flag )   \ cinfo, slot d's, is what the file has
+  ['] handed-real cl-quietly {: c d real :}
+  c real one-declared?  real d still-kept? and ;
 : slot-real? ( d -- flag )
   dup slot-lean-name {: d n :}
-  n ks-step-before if
-    d step-of =  swap n ['] handed-real cl-quietly
-    dup d still-kept? >r one-declared? r> and and
-  else false then  n dec ;
+  n ks-step-before if d step-of = swap d n one-with-real? and else false then  n dec ;
 : base-other ( -- outcome )
   s" the file's imports have another Eq or quotient than this run's library" msg-new
   outcome-unsupported tuck cl-refuse ;
@@ -281,11 +281,13 @@ lf-bridge-private set-current
   true ['] take? ks-closure ;
 : library-entered ( -- outcome )
   ks-go-on  0 ks-enter dup ok? 0= if exit then drop
-  twins-found ?rows-fit  ['] slot-real? taking  base-may? if steps-taken else base-other then ;
+  twins-found ?rows-fit  ['] slot-real? taking
+  base-may? if steps-taken else base-other then ;
 : session-entered ( -- outcome )
   0 ks-enter dup ok? if twins-found ?rows-fit then ;
 : handed-opened ( -- outcome )
-  ?doubles  ['] kept-proof? ks-stated!  over-library? if library-entered else session-entered then ;
+  ?doubles  ['] kept-proof? ks-stated!
+  over-library? if library-entered else session-entered then ;
 create handed-source   \ in /source's order
   ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
   ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run , ' handed-opened ,

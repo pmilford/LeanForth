@@ -1,0 +1,79 @@
+\ Unit tests of cli/kept-run.fs and cli/elab-kept.fs without the seeds: which options go with
+\ --kept, whose rows are read, where the file is, and the report's words over kept proofs.
+\ Whole runs are tests/elab/elab_kept.py's.
+include ../support/tester.fs
+include ../support/scratch.fs
+require ../../src/load/elab.fs
+decimal
+lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
+wordlist dup order+ set-current
+: holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
+: is-text ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: fresh ( -- )
+  al-free kr-free  el /el erase  cli-start  true el el-kept !  s" a/f.lean" el el-file 2! ;
+: refused-with ( xt -- n c-addr u )   \ the status (0: taken) and what is said
+  catch dup if status-of-throw then  el el-why @ dup if string-text else 0 then ;
+: says ( xt c-addr u -- n flag ) 2>r refused-with 2r> holds ;
+
+\ ---- The command line.
+T{ fresh ' ?kept-options refused-with keeps? one-file? final-run? -> 0 0 0 true true false }T
+: with-final ( -- ) fresh true el el-final-run ! ?kept-options ;
+: with-trust ( -- ) fresh true el el-trust ! ?kept-options ;
+: with-times ( -- ) fresh times-on ?kept-options ;
+: with-list ( -- ) fresh true el el-all ! ?kept-options ;
+: with-jobs ( -- ) fresh 2 al al-jobs ! ?kept-options ;
+T{ ' with-final s" --kept is not given with --final" says ' with-trust s" with --trust-imports" says
+   ' with-times s" with --times" says -> 4 true 4 true 4 true }T
+false tm tm-on !
+T{ ' with-list s" the options of a list" says ' with-jobs s" the options of a list" says -> 4 true 4 true }T
+
+\ ---- Whose rows. Each file of LeanForth decides the number, the seeds told between do.
+: seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;
+create first sha-digest-bytes allot
+: own ( c-addr u -- )   \ the number with that text as the seed
+  fresh keeping-begun seed-told keeping-ready ;
+: own= ( -- flag ) kr kr-own sha-digest-bytes first over compare 0= ;
+: old-source ( -- ) ;
+T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own own=  s" another" own own=
+   -> true true false }T
+\ A source file changed after the process began, and one that is gone.
+T{ process-second swap 0> -> true true }T
+T{ 0 source-late?  1 40 lshift source-late? -> true false }T
+s" late.txt" scratch-file 2constant late
+: touched ( -- ) late w/o create-file throw close-file throw ;
+touched
+T{ process-second drop late changed-after? nip  1 40 lshift late changed-after? nip -> true false }T
+late delete-file throw
+T{ 1 40 lshift late changed-after? nip -> true }T
+\ Off: nothing is read or written, and both words say why.
+T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-text
+   unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
+   -> false true true true }T
+
+\ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
+T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
+T{ made-path dup 0<> swap dec -> true }T
+T{ path-found kept-path nip 0> keeping? -> true true }T
+T{ kr-free kept-path keeping? -> 0 0 false }T
+
+\ ---- The words of the report.
+: shown ( xt -- c-addr u ) >string-execute ;
+T{ 20814 20814 ' .days shown s" 2026-12-27" is-text -> true }T
+T{ 20814 20817 ' .days shown s" 2026-12-27 to 2026-12-30" is-text -> true }T
+T{ fresh 5 el el-imported ! 2 el el-proofs ! ' .how-checked shown
+   s" 3 checked in this run, 2 proofs kept from earlier runs" holds -> true }T
+T{ fresh 5 el el-imported ! ' .how-checked shown s" kept" holds -> false }T
+T{ s" its file is damaged" kept-off ' t-kept shown s\" kept proofs not used: its file is damaged\n" is-text -> true }T
+T{ kept-gone ' t-kept shown -> 0 0 }T
+\ The axioms of kept proofs, by name, each once.
+: said-axiom ( c-addr u -- ) type space ;
+: axioms-said ( -- ) -1 ['] said-axiom row-axioms-each ;
+: with-bits ( bits -- c-addr u )   \ slot -1 counts as walked
+  fresh el el-row-axioms !  -1 walk-key el el-walked 2!  ['] axioms-said shown ;
+T{ 5 with-bits s" propext Quot.sound " is-text  0 with-bits nip -> true 0 }T
+\ After the report: kept, nothing to keep, or why not.
+T{ fresh kr-free ' t-keeping shown s" no proof of an imported theorem was needed" holds -> true }T
+T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
+   s\" the checked proofs could not be kept: its file could not be written\n" is-text -> true }T
+fresh kr-free
+cr .( tests/cli/elab-kept.fs: all tests passed) cr bye
