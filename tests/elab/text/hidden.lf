@@ -1,0 +1,13 @@
+\ Lean texts that open what another one closes: the words between them would be hidden.
+theorem hidden
+  lean[ True := trivial /- ]lean
+:=  lean[ -/ ]lean
+end hidden
+theorem hidden2
+  lean[ Nat) : True := trivial /- ]lean  explicit: h
+  1 2 =
+:=  lean[ by omega -/ ]lean
+end hidden2
+theorem string  lean[ True := (fun _ : String => trivial) " ]lean  := lean[ " ]lean end string
+theorem inject  lean[ Nat) (h : False ]lean explicit: n   1 2 = := lean[ h.elim ]lean end inject
+theorem two lean[ 1 = 1 := rfl theorem u : 1 = 1 ]lean := rfl end two

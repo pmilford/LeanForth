@@ -337,8 +337,8 @@ no `let`, literal, metadata or projection, each staged by an importer as a
 leaf of `src/core/unsupported-forms.fs`; V1: closed, well-formed terms);
 2 N2 on its name (`lf-env-own-name`); 3 L3 (`lf-env-own-params`); 4 the
 declared type's type, inferred in *environment mode*; 5 that type a `Sort`
-(S1); 6 for a theorem, a proposition (S3); 7 the value's type, after the
-scratch of steps 4–6 is rolled back to the input marks; 8 the value's type
+(S1); 6 for a theorem, a proposition (S3); 7 the value's type, with the
+tables and the scratch of steps 4–6 kept, as Lean's (ADR 0014, Amendment 13); 8 the value's type
 against the declared type (D1–D5). In environment mode
 (`lf-minfer-start-env`, `src/kernel/mixed-infer.fs`) inference asks the
 environment where Lean's kernel asks its own, in Lean's order

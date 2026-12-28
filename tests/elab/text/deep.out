@@ -1,0 +1,8 @@
+
+---- LeanForth's report ----
+deep: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  proved: ∀ (p : Prop), p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p → p
+Lean texts in the file, between lean[ and ]lean: 1; one can change what the words after it mean
+accepted: 1 declarations; refused: 0
+imported constants: 7 reached and checked in this run; the other 65965 were not reached and not checked
+status 0

@@ -1,0 +1,206 @@
+# Planted faults of branch tr-small (2026-12-27): module files relocated by words in place
+# (src/rt/region.fs), the seeds' bodies passed over at the start (src/il/seed-read.fs,
+# src/il/load.fs) and the numbers of fields (src/lib/decimal.fs); read with faults.toml as one
+# list (scripts/mutants.py).
+
+[[fault]]
+id = "small-region-fixed-part-unasked"
+file = "src/rt/region.fs"
+old = ''': fixed-head ( w -- w ) cell head at-obj dup big? if region-head head else drop then ;'''
+new = ''': fixed-head ( w -- w ) cell head ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an array cut after its header is read past the file's end"
+
+[[fault]]
+id = "small-region-header-unasked"
+file = "src/rt/region.fs"
+old = ''': fixed-head ( w -- w ) cell head at-obj'''
+new = ''': fixed-head ( w -- w ) at-obj'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an object's header cut by the file's end is read"
+
+[[fault]]
+id = "small-region-inside-object"
+file = "src/rt/region.fs"
+old = '''macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro'''
+new = '''macro: marked? ( view off -- flag ) 2drop true ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer into the middle of an object is taken for one"
+
+[[fault]]
+id = "small-region-unaligned"
+file = "src/rt/region.fs"
+old = '''  2dup swap view-size @ u< over 7 and 0= and ;macro'''
+new = '''  2dup swap view-size @ u< ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer between two cells is rounded down to an object"
+
+[[fault]]
+id = "small-region-past-end"
+file = "src/rt/region.fs"
+old = '''macro: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;macro'''
+new = '''macro: room ( w bytes -- w bytes ) ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an object that runs past the end of the file is read"
+
+[[fault]]
+id = "small-region-big-unsettled"
+file = "src/rt/region.fs"
+old = '''persistent dup big? if settle-big then over own mark ;'''
+new = '''persistent over own mark ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a string without its end and a big number in GMP's layout go through"
+
+[[fault]]
+id = "small-skim-unknown-letter"
+file = "src/il/seed-read.fs"
+old = '''or 0= ?bad
+  [char] R'''
+new = '''or drop
+  [char] R'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a line of no statement passes for one in a body that is passed over"
+
+[[fault]]
+id = "small-skim-case-count"
+file = "src/il/seed-read.fs"
+old = '''line! amount 1- ;'''
+new = '''line! amount ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a case opens one body too many: the next record is taken into it"
+
+[[fault]]
+id = "small-skim-first-field"
+file = "src/il/seed-read.fs"
+old = '''dup seed-line 2@ field-last line! amount'''
+new = '''dup seed-line 2@ line! amount'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the count of a case's alternatives is read from another field"
+
+[[fault]]
+id = "small-skim-jump-shut"
+file = "src/il/seed-read.fs"
+old = '''dup [char] J = if drop 1 exit then'''
+new = '''dup [char] J = if drop 0 exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a join point's own body ends the function"
+
+[[fault]]
+id = "small-body-unread-passes"
+file = "src/il/load.fs"
+old = '''if drop nip [char] F = else nip body-unread then ;'''
+new = '''if drop nip [char] F = else 2drop drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a body that could not be read is compiled as whatever was read before it"
+
+[[fault]]
+id = "small-body-unread-says-changed"
+file = "src/il/load.fs"
+old = '''if drop nip [char] F = else nip body-unread then ;'''
+new = '''if drop nip [char] F = else 2drop drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a malformed body is told as a text changed since the load, and an X record of it is not refused"
+
+[[fault]]
+id = "small-body-unread-one-text"
+file = "src/il/load.fs"
+old = ''': unread-text ( outcome -- c-addr u ) outcome-invalid = if'''
+new = ''': unread-text ( outcome -- c-addr u ) drop true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "a body nested too deep is told as malformed"
+
+[[fault]]
+id = "small-verbose-skims"
+file = "src/il/load.fs"
+old = '''  ld ld-verbose @ 0= ld ld-seed seed-skim!'''
+new = '''  true ld ld-seed seed-skim!'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "load-verbose compiles a body that was not read"
+
+[[fault]]
+id = "small-never-skims"
+file = "src/il/load.fs"
+old = '''  ld ld-verbose @ 0= ld ld-seed seed-skim!'''
+new = '''  false ld ld-seed seed-skim!'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "every body is read at the start again: the second that this saves is lost unseen"
+
+[[fault]]
+id = "small-run-body-status"
+file = "src/il/run.fs"
+old = '''  seed-thrown if body-status exit then  run-status'''
+new = '''  run-status'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "a seed's malformed body ends run as a fault, status 5"
+
+[[fault]]
+id = "small-elab-body-status"
+file = "src/cli/elab.fs"
+old = '''  seed-thrown if bad-seed exit then  dup rt'''
+new = '''  dup rt'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a seed's malformed body ends elab as an internal fault"
+
+[[fault]]
+id = "small-digits-any-character"
+file = "src/lib/decimal.fs"
+old = '''  bounds ?do i c@ decimal-digit? 0= if unloop false exit then loop true ;'''
+new = '''  bounds ?do loop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/decimal.fs"
+reason = "any text counts as digits"
+
+[[fault]]
+id = "small-after-last-at-start"
+file = "src/lib/bytes.fs"
+old = '''  {: c :} dup if over c@ c = if 1 /string then then ;'''
+new = '''  {: c :} ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/bytes.fs"
+reason = "a mark at the start of a text stays in its last part"
+
+[[fault]]
+id = "small-utf8-first-high-byte"
+file = "src/lib/bytes.fs"
+old = '''over c@ $80 < if 2drop 1 else utf8-length then'''
+new = '''over c@ $c0 < if 2drop 1 else utf8-length then'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a byte that only continues a character passes for one by itself: text that is not UTF-8 is taken as valid"
+
+[[fault]]
+id = "small-skim-alternative-ends"
+file = "src/il/seed-read.fs"
+old = '''  [char] R [char] G [char] Z one-of3? ;'''
+new = '''  [char] R [char] G one-of2? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "an unreachable statement does not end its body: the lines after it are taken into it"
+
+[[fault]]
+id = "small-init-body-status"
+file = "src/il/run.fs"
+old = '''seed-thrown if body-status else drop 5 then ;'''
+new = '''seed-thrown if drop 5 else drop 5 then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "an initialiser that needs a malformed body of the seed ends run and elab as a fault, status 5"
+
+[[fault]]
+id = "small-init-first-code"
+file = "src/il/load.fs"
+old = '''  code over ld-first-code cell-first!'''
+new = '''  code over ld-first-code !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "with --keep-going the status is of the last failure, not of the one that is named"
+
+[[fault]]
+id = "small-skim-head-field"
+file = "src/il/seed-read.fs"
+old = ''': body-skim ( sr -- sr ) line-done 1'''
+new = ''': body-skim ( sr -- sr ) 1'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "an F line with a field too many is refused only when its body is first needed"
+
+[[fault]]
+id = "small-line-ends-in-space"
+file = "src/il/seed-read.fs"
+old = '''  dup seed-line 2@ ends-in-space? ?bad ;'''
+new = ''' ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a C line with a space at its end is taken with --verbose and refused without it"

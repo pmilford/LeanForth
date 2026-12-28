@@ -1,0 +1,11 @@
+
+---- LeanForth's report ----
+two_ones: accepted; axioms: none; uses 37 imported constants, all checked in this run
+  proved: 1 + 1 = 2
+typo: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m is not declared in this header: Lean or a `variable` of the file added it
+Lean texts in the file, between lean[ and ]lean: 1; one can change what the words after it mean
+accepted: 2 declarations; refused: 0
+imported constants: 56 reached and checked in this run, 3 of them hidden from this file; the other 51955 were not reached and not checked
+status 0

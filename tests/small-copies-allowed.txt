@@ -149,3 +149,8 @@ src/rt/sync.fs:unwritten?  a shared lock's state (-1 written), not a line of a r
 src/bridge/add-decl.fs:header-whole  an EnvironmentHeader's importAllModules (field 5), beside the header's other fields: not a count of an inductive type or a recursor
 src/cli/elab-output.fs:output?  whether -o was given, of the record's own text; package? and the front door's cli-steps? and cli-elab? ask the same of other options, each in one word of Forth's own (nip 0<>)
 src/cli/elab-output.fs:package?  whether --package was given, beside output? (-o): two options of one record, each its own reader
+src/text/tree.fs:input-string  a field of Lean's InputContext, the same cell as fields of other Lean structures (as every reader in src/bridge)
+src/text/tree.fs:input-file  a field of Lean's InputContext, the same cell as fields of other Lean structures
+src/text/tree.fs:input-map  a field of Lean's InputContext, the same cell as fields of other Lean structures
+src/cli/text.fs:record-name  a field of what is kept of a declaration of a LeanForth text, not another object's first field
+src/cli/text.fs:record-bound  a field of what is kept of a declaration of a LeanForth text, not another object's third field

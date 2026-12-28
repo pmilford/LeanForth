@@ -1,0 +1,12 @@
+/- A header is Lean's own; words begin behind it. -/
+module
+public import Init.Data.Nat.Basic
+
+lean[ public section ]lean
+theorem two_ones   \ a comment
+  1 1 +  2 =
+:=  rfl
+end two_ones
+theorem typo  Nat explicit: n   m n +  n m +  =
+:=  m n Nat.add_comm
+end typo

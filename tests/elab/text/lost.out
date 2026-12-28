@@ -1,0 +1,4 @@
+
+---- LeanForth's report ----
+error: the text declares Nat.add_comm, but the file made no such constant; nothing of the file counts
+status 5

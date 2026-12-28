@@ -165,16 +165,16 @@ reason = "S1: ByteArray.beq compares the bytes, not only the sizes"
 [[fault]]
 id = "s1-init-failure-ignored"
 file = "src/il/run.fs"
-old = ''': init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;'''
-new = ''': init-check ( rn -- ) rn-ld @ load-failed drop ;'''
+old = '''  rn-ld @ dup load-failed ?dup if swap load-failed-code swap init-stop then drop ;'''
+new = '''  rn-ld @ drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "S1 review H1: a failed initialiser stops the run before NAME (status 5), as Lean's main does, never a value read from the empty cell"
 
 [[fault]]
 id = "s1-first-failed-overwritten"
 file = "src/il/load.fs"
-old = ''': first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;'''
-new = ''': first-failed ( ld info -- ld ) over ld-first-failed ! ;'''
+old = '''info over ld-first-failed cell-first! ;'''
+new = '''info over ld-first-failed ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 review H1: the first failed initialisation is the one run names"
 

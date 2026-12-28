@@ -14,11 +14,15 @@
 \ read in Init's seed). Untrusted.
 \
 \ Bodies are compiled at their first use (stubs.fs): a run reaches some 70,000 of the
-\ 381,000 of Init, Std and Lean, nearly all of them to initialise the modules. An F record
-\ is read whole and checked when its seed is loaded, so a malformed one is refused there,
+\ 381,000 of Init, Std and Lean, nearly all of them to initialise the modules. When a seed
+\ is loaded, an F record's first line is checked and its body passed over by its shape
+\ (seed-read.fs's seed-skim!), so one whose lines do not make up a body is refused there,
 \ at its line; its name, parameters and place in the file are kept, and its body is read
-\ again and compiled when a call, an initialiser or an X record first needs it, from the
-\ file's text, which the loader keeps in memory (a /source). No file stays open: the
+\ and compiled when a call, an initialiser or an X record first needs it, from the
+\ file's text, which the loader keeps in memory (a /source). A malformed line in it, found
+\ then, is said on standard error, and that use and every later one THROWs as the reader
+\ does (il.fs's seed-fail): an X record so refuses the seed, and a program that runs ends.
+\ No file stays open: the
 \ programs that run could write to it, and what becomes of the file later changes nothing.
 \ A body whose record is not the same text again (its hash is kept; the file was written
 \ over between the two readings) is said on standard error, as is any body that does not
@@ -117,6 +121,7 @@ begin-structure /loader
   field: ld-keep-going       \ initialisers run on after a failure (load-keep-going)
   field: ld-init-ok  field: ld-init-failed
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
+  field: ld-first-code       \ and its THROW code
   field: ld-bound            \ the exports bound as runtime words
   field: ld-shadowed         \ the exports whose runtime name lf-rt's own word holds
   field: ld-twice            \ the info of a name declared a second time, or 0
@@ -171,9 +176,10 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : .init-failed ( info code -- ) ." initialisation failed: " swap info-name@ type
   ."  (THROW " dup 0 .r .missing-word ." )" cr ;
 : listed? ( ld -- flag ) ld-verbose cell-pair@ or ;   \ ld-list follows ld-verbose
-: first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;
+: first-failed ( ld info code -- ld ) {: info code :}
+  code over ld-first-code cell-first!  info over ld-first-failed cell-first! ;
 : init-failed ( ld info code -- ld ) 2>r dup listed? if 2r@ .init-failed then
-  2r> drop first-failed 1 over ld-init-failed +! ;
+  2r> first-failed 1 over ld-init-failed +! ;
 \ Initialise one declaration; go? false when it failed: the rest are not run, as
 \ EmitC's emitDeclInit returns at the first error (withErrRet) and Lean's main stops,
 \ unless ld keeps going (load-keep-going).
@@ -216,19 +222,26 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : decl-now ( ld -- ld ) dup ld-em @ over decl-of nip emit-decl
   dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then ;
-\ The body of info read again from src: the F record at its place, of the same text as
-\ when the seed was loaded (a file written over between the two readings has another).
-: same-text? ( info src -- flag ) src-seed seed-hash@ swap info-hash @ = ;
-: body-record? ( src -- flag ) src-seed seed-record ok? swap [char] F = and ;
-: body-read ( info src -- decl true | false ) {: info src :}
-  info info-at 2@ src src-seed seed-seek ok? 0= if false exit then
-  src body-record? 0= if false exit then
-  info src same-text? if src src-seed seed-decl @ true exit then false ;
 \ On standard error: info did not compile during the run, and why (its caller THROWs).
 : .not-compiled ( info c-addr u -- )
   {: info a u :}
   info info-name@ s" leanforth: a function or constant does not compile: " err-labelled
   a u s" leanforth: the reason: " err-labelled ;
+\ The THROW of a body that cannot be read, its outcome the reader's; info's maker stays,
+\ so the next use THROWs too.
+: unread-text ( outcome -- c-addr u ) outcome-invalid = if
+    s" its body in the seed file is malformed" else
+    s" its body in the seed file is nested too deep, or there is no room for it" then ;
+: body-unread ( info outcome -- ) tuck unread-text .not-compiled seed-fail ;
+\ The body of info read from src: the F record at its place, of the same text as
+\ when the seed was loaded (a file written over between the two readings has another).
+: same-text? ( info src -- flag ) src-seed seed-hash@ swap info-hash @ = ;
+: body-record? ( info src -- flag )
+  src-seed seed-record dup ok? if drop nip [char] F = else nip body-unread then ;
+: body-read ( info src -- decl true | false ) {: info src :}
+  info info-at 2@ src src-seed seed-seek ok? 0= if false exit then
+  info src body-record? 0= if false exit then
+  info src same-text? if src src-seed seed-decl @ true exit then false ;
 : body-lost ( info -- ) info-failed over info-kind !
   s" its text in the seed file is not the one that was loaded" .not-compiled ;
 \ The maker of a seed's body: compiled into info, or info made info-failed.
@@ -341,7 +354,12 @@ lf-il set-current
 \ them (run.fs), and load-free, after which a stub could not read its body.
 : load-all ( loader -- )
   ld-decls slab-data cells bounds ?do i @ made drop cell +loop ;
-: load-free ( loader -- ) dup load-all dup sources-free
+\ (A body that cannot be read then has failed: its text goes.)
+: made-or-failed ( info -- ) dup ['] made catch if
+    drop info-failed over info-kind ! 0 swap info-maker ! else 2drop then ;
+: load-free ( loader -- )
+  dup ld-decls slab-data cells bounds ?do i @ made-or-failed cell +loop
+  dup sources-free
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-decls slab-free free drop ;
 \ Run before the seeds compiled so far are initialised: another layer binds its
 \ imports of them there (src/load/run.fs, the kernel bridge's bridge-bind); set
@@ -362,6 +380,7 @@ lf-il-private set-current
 : seed-files ( c-addr u ld -- outcome ) {: ld :}
   2dup placeable? 0= if 2drop outcome-unsupported exit then
   2dup ld ld-arena @ ld ld-seed seed-open dup ok? 0= if nip nip exit then drop
+  ld ld-verbose @ 0= ld ld-seed seed-skim!
   ld source-open dup ok? 0= if ld ld-seed seed-close then ;
 lf-il set-current
 : load-seed ( c-addr u init? loader -- outcome )
@@ -373,6 +392,7 @@ lf-il set-current
 : load-emitter ( loader -- em ) ld-em @ ;
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
 : load-failed ( loader -- info | 0 ) ld-first-failed @ ;
+: load-failed-code ( loader -- code | 0 ) ld-first-code @ ;
 : load-bound ( loader -- n ) ld-bound @ ;
 : load-shadowed ( loader -- n ) ld-shadowed @ ;
 : load-twice ( loader -- info | 0 ) ld-twice @ ;

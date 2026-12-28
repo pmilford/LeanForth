@@ -1,0 +1,33 @@
+/- A wrong twin of box_pos, and one mistake of each kind; the good ones between them are read. -/
+def double  Nat explicit: n   Nat  :=  n n +  end double
+lean[ notation:65 a " ⊞ " b:66 => double a + b ]lean
+
+\ The statement asks for a, the proof is of b: Lean's type mismatch, at the word h.
+theorem box_pos
+  Nat explicit:[ a b ]   0 b <  explicit: h
+  0  a b ⊞  <
+:=  h   a b double Nat.le_add_left   Nat.lt_of_lt_of_le
+end box_pos
+
+\ A value too few, and one too many.
+theorem few   Nat explicit: a  a a =  :=  a Nat.add_comm  end few
+theorem many  Nat explicit: a  a a =  :=  a a Eq.refl  end many
+
+\ Lean's own parser refuses what the words made.
+theorem keyword  Nat explicit: a  a fun =  :=  a Eq.refl  end keyword
+
+\ Lean text: an error inside it, two commands, nothing but a comment.
+lean[ theorem inside : 1 = 1 := by
+        exact foo rfl ]lean
+lean[ def one := 1 def two := 2 ]lean
+lean[ -- nothing
+]lean
+
+\ Words out of place.
+import Init
+theorem skipped  Nat explicit: a  a a =  :=  a Eq.refl  end skipped
+end double
+theorem wrong_end  Nat explicit: a  a a =  :=  a Eq.refl  end other
+theorem glued  Nat explicit: a  a+1 a =  :=  a Eq.refl  end glued
+theorem good  Nat explicit: a  a a =  :=  a Eq.refl  end good
+theorem unclosed  Nat explicit: a  a a =  :=  a Eq.refl

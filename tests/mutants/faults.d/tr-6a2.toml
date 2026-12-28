@@ -112,8 +112,8 @@ reason = "M1: a helper that rests on an axiom gives 6 with no line"
 [[fault]]
 id = "tr6a2-private-hidden"
 file = "src/cli/elab.fs"
-old = '''else counted user-name internal-name? 0<> then ;'''
-new = '''else counted internal-name? 0<> then ;'''
+old = '''  counted user-name internal-name? 0<> ;'''
+new = '''  counted internal-name? 0<> ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M1: a private declaration counted as made by the elaborator"
 

@@ -154,7 +154,7 @@ reason = "converter 1d, review L4: a row added once a context exists is missing 
 [[fault]]
 id = "fconv-before-first-dot"
 file = "src/lib/bytes.fs"
-old = '''  {: b :} begin dup while 1- 2dup chars + c@ b = until then ;'''
-new = '''  {: b :} 2dup b byte-index nip ;'''
+old = ''': dotted-parent ( addr u -- addr u' ) [char] . before-last-char ;'''
+new = ''': dotted-parent ( addr u -- addr u' ) 2dup [char] . byte-index nip ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "converter 1d: dotted-parent cuts at the last dot, not the first"

@@ -88,7 +88,7 @@ Its generated receipt says:
   committed manifest `tests/program/vc/lf-clamp.ndjson.manifest.json` pins
   (SHA-256 `b53290b4…`; `make check` makes it again, byte for byte).
   LeanForth's checker (`bin/leanforth-checker check --jobs 2`, LeanForth
-  0.1.0-dev, verdict version 9) re-checked that export and accepted all
+  0.1.0-dev, verdict version 10) re-checked that export and accepted all
   4,277 declarations: the status is LeanForth's verdict. Each theorem
   lists its axioms as LeanForth reports them (`O1`: propext and
   Quot.sound; the other two also Classical.choice), and `make check`
@@ -282,8 +282,8 @@ The generated clamp receipt (`tests/program/receipts/generated/lf-clamp.json`):
       "name": "python",
       "version": "program_receipt.py 0.3"
     },
-    "createdAt": "2026-11-12",
-    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-11-12 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
+    "createdAt": "2026-12-27",
+    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-12-27 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
   },
   "program": {
     "word": "lf-clamp",
@@ -312,7 +312,7 @@ The generated clamp receipt (`tests/program/receipts/generated/lf-clamp.json`):
     "status": "accepted-by-leanforth",
     "checker": {
       "name": "leanforth",
-      "version": "0.1.0-dev, verdict version 9"
+      "version": "0.1.0-dev, verdict version 10"
     },
     "theorems": [
       {
@@ -458,7 +458,7 @@ The generated clamp receipt (`tests/program/receipts/generated/lf-clamp.json`):
     {
       "id": "A8",
       "kind": "trusted-leanforth",
-      "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 9) checked every declaration of the export correctly: it accepted all 4,277 of them, the contract theorem, its obligations and every definition, inductive type and lemma they use, directly or not, each with its axioms. It follows Lean 4.35.0's kernel rules; it has no tactics and wrote no proof."
+      "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 10) checked every declaration of the export correctly: it accepted all 4,277 of them, the contract theorem, its obligations and every definition, inductive type and lemma they use, directly or not, each with its axioms. It follows Lean 4.35.0's kernel rules; it has no tactics and wrote no proof."
     }
   ],
   "tools": [
@@ -469,7 +469,7 @@ The generated clamp receipt (`tests/program/receipts/generated/lf-clamp.json`):
     },
     {
       "name": "leanforth",
-      "version": "0.1.0-dev, verdict version 9"
+      "version": "0.1.0-dev, verdict version 10"
     },
     {
       "name": "gforth",

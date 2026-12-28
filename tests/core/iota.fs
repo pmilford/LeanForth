@@ -267,4 +267,60 @@ T{ bool-true ' delta-early cs-probed delta-noted -> outcome-invalid 0 -1 outcome
 T{ bool-true ' delta-unsupported cs-probed delta-noted
    -> outcome-unsupported 0 -1 outcome-unsupported }T
 
+\ ---------------------------------------------------------------------------
+\ 1, 7 (ADR 0014 Amendment 13). The head of what a projection projects from
+\ (reduce_proj_core 427, env().get): a constant the environment lacks is
+\ rejected with unknown constant, and so is the whnf of the projection.
+\ Any other head is not this word's to refuse: a constructor, another
+\ accepted constant, no constant, one whose lookup fails otherwise
+\ (lf-iota-ctor answers for that one). A declaration given alone is not in
+\ the environment it is checked in, so its own name is unknown too; the
+\ names a group shows are check-mutual.fs's.
+: missing-node ( -- node ) 0 s" Nowhere" lf-name-str cs-must const-of ;
+: known? ( node -- code outcome ) lf-diag-clear lf-iota-proj-known lf-diag@ nip nip nip swap ;
+: proj-heads ( -- )
+  T{ true-node known? bool-node known? cs-type known?
+     -> 0 outcome-ok 0 outcome-ok 0 outcome-ok }T
+  T{ sort-node known? -> 0 outcome-ok }T
+  T{ absent-node known? -> lf-diag-unknown-constant outcome-rejected }T
+  T{ missing-node known? -> lf-diag-unknown-constant outcome-rejected }T
+  T{ missing-node sort-node lf-term-app cs-must known?   \ applied: Lean's get_app_args
+     -> lf-diag-unknown-constant outcome-rejected }T ;
+' proj-heads in-bool-true
+\ The projection's own field, 1 of a structure Bool is not.
+: proj-of ( e -- node ) bool-name 0 lf-proj-of ok? cs-must ;
+: fields ( -- )
+  T{ missing-node dup proj-of lf-proj-leaf lf-iota-proj-field -> -1 outcome-rejected }T
+  T{ absent-node dup proj-of lf-proj-leaf lf-iota-proj-field -> -1 outcome-rejected }T
+  T{ bool-node dup proj-of lf-proj-leaf lf-iota-proj-field -> -1 outcome-ok }T
+  T{ missing-node proj-of whnf-of -> -1 outcome-rejected }T
+  T{ missing-node sort-node lf-term-app cs-must proj-of whnf-of -> -1 outcome-rejected }T
+  T{ missing-node proj-of sort-node lf-term-app cs-must whnf-of -> -1 outcome-rejected }T
+  T{ true-node proj-of dup whnf-of -rot = -> outcome-ok true }T ;
+' fields in-bool-true
+: rec-node ( -- node ) cs-type lf-whnf-head ;
+: proj-undecided ( -- )
+  outcome-unknown rec-slot lf-slot-outcome !
+  rec-node lf-iota-proj-known cs-note  rec-node proj-of whnf-of cs-note cs-note ;
+T{ bool-true ' proj-undecided cs-probed 0 cs-noted 1 cs-noted 2 cs-noted
+   -> outcome-unknown 0 outcome-ok outcome-unknown -1 }T
+
+\ ---------------------------------------------------------------------------
+\ 1, 3 (ADR 0014 Amendment 13). A projection at the head of an application is
+\ a visit of its own (whnf_core 514): a stuck one is kept under itself (508),
+\ the stuck application is not kept (534-535), the whnf is the application
+\ with its arguments. The iota step itself has no rule for an application
+\ of a projection, and never reads its argument as what is projected from.
+: core-kept ( node -- node' true | false ) lf-cache-whnf-core lf-cache-node@ ;
+variable applied  variable stuck
+: iota-call ( node frames cont -- ... frames next ) ['] lf-iota lf-whnf-open ;
+: iota-of ( node -- node'|-1 outcome ) lf-minfer-frames ['] iota-call frame-through drop ;
+: stuck-head ( -- )
+  cs-plenty lf-minfer-start-env
+  true-node proj-of stuck !  stuck @ sort-node lf-term-app cs-must applied !
+  T{ applied @ lf-minfer-frames lf-whnf-on -> applied @ outcome-ok }T
+  T{ stuck @ core-kept applied @ core-kept -> stuck @ true false }T
+  T{ stuck @ missing-node lf-term-app cs-must iota-of -> lf-whnf-none outcome-ok }T ;
+' stuck-head in-bool-true
+
 bye

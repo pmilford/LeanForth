@@ -89,6 +89,19 @@
 \                  declarations more, 3,647 less, every other field the
 \                  same); verdicts only on ill-typed reducts
 \                  (tests/cli/shared-depths.lean P5).
+\  10  2026-12-27  ADR 0014 Amendment 13: a literal the check computes has
+\                  one place, so equal ones are one node; m_whnf_core
+\                  keeps what Lean's keeps, a projection at the head of an
+\                  application a visit of its own; one set of tables for a
+\                  declaration's type and value; a constant the
+\                  environment lacks at the head of what a projection
+\                  projects from rejects (was: the projection stuck). Fuel
+\                  moves, mostly down, every other field the same (this
+\                  step, 572f87ddb, against main at 191d3baf9: Init
+\                  654,719,715 to 627,894,088 steps, -4.1%, 50,525
+\                  declarations less, 674 more; Mathlib's ZMod export
+\                  503,775,208 to 396,656,428, -21%, 27,298 less, 169
+\                  more); a declaration that ran out may now be decided.
 \
 \ The reach of each step (ADR 0020 Amendment 5; docs/design/
 \ SNAPSHOT_COMPATIBILITY.md R1 and R3; plan step 6.2.5c1). A build takes
@@ -136,7 +149,7 @@
 \ State: none.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-9 constant lf-verdict-version
+10 constant lf-verdict-version
 
 \ The window: a snapshot's format or verdict version is read when at most
 \ this many versions older than the build's (the owner, 2026-11-12).
@@ -167,6 +180,7 @@ create lf-verdict-steps
   7 , reach-block-any , 0 ,
   8 , reach-block-nested , 0 ,
   9 , reach-all , 0 ,
+  10 , reach-all , 0 ,
 here lf-verdict-steps - /lf-vstep / constant lf-verdict-steps#
 : lf-vstep-at ( i -- entry ) /lf-vstep * lf-verdict-steps + ;
 : lf-vstep-version ( entry -- k ) @ ;

@@ -71,7 +71,8 @@
 \ moves while modules load), which owns its heap blocks (the table and
 \ the entries) until memo-free. One memo is single-threaded; separate memos
 \ are independent. Requires portability.fs, bounds.fs, outcome.fs,
-\ u32.fs, hash32.fs, slab.fs, htab.fs and module.fs; helpers are private
+\ u32.fs, hash32.fs, slab.fs, htab.fs, macro.fs, texts.fs and module.fs;
+\ helpers are private
 \ in lf-lib-private (ADR 0010). Loads in decimal whatever BASE is, then
 \ restores it.
 
@@ -143,7 +144,8 @@ lf-lib set-current
   r@ memo-shape! r> memo-make ;
 \ Free the blocks; the record is zero, not live.
 : memo-free ( memo -- ) dup memo-release /memo erase ;
-: memo-live? ( memo -- flag ) dup memo-table htab-live? swap memo-entries slab-live? and ;
+macro: memo-live? ( memo -- flag )
+  dup memo-table htab-live? swap memo-entries slab-live? and ;macro
 \ A memo made once: ok when it is live (its shape and entries kept, unlike
 \ memo-ready's), else memo-init's outcome.
 : memo-once ( kcells vcells memo -- outcome )

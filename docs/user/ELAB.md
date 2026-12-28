@@ -12,10 +12,13 @@ declarations are accepted (status 0) and none is marked NOT PROVED (which keeps 
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
 
+A file whose name ends in `.lf` is LeanForth text, theorems written as Forth words: `elab` reads it by [LF_TEXT.md](LF_TEXT.md), then does all that this
+page says, and prints each declaration's statement below its verdict.
+
 **The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
 (`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
 included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against
-mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust,
+mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. [`elab --final`](#the-final-run) takes the verdict from another process, which ran none of that code. For a file you do not trust,
 build it with Lean in a separate account or container, and check the module file it leaves with
 [`bin/leanforth check --olean`](COMMAND_LINE.md), which runs none of the file's code; read the statements and axioms it reports.
 
@@ -68,6 +71,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--trust-imports`: for a file with a `module` header, [believe what its imports hide](#trusting-the-imports). Much faster, and no
   full check: status 6 at best. Not with `--compare`.
+- `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
+  down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -78,6 +83,76 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
 - `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
+
+## The final run
+
+`bin/leanforth elab --final FILE.lean`, with the options of `elab` but `--trust-imports` and `--times` (status 4), is the safest check that
+LeanForth has of a Lean file. Use it when you think that a theorem is proved, and show others its report and not that of another run:
+
+- the file has a run of its own; its first process loads the seeds and reads the file and every module it imports, and runs none of the file's code;
+- a copy of that process runs Lean's code on the file and hands over what the file declares;
+- another copy, which has run none of the file's code, checks all of that and every imported constant that it rests on, and gives the report;
+- nothing is taken on trust;
+- `--strict-axioms` is on: a proof that still has `sorry`, or rests on an axiom of its own, gives status 6 and not Lean's 0.
+
+```
+$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --final --rested-on good.list Good.lean
+
+---- LeanForth's report ----
+FINAL RUN (--final): each file checked with all that it uses of its imports, in a process that ran no code of the file; nothing taken on trust; the declarations are those that the file's code handed over
+good: accepted; axioms: none; uses 37 imported constants, all checked in this run
+em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported constants, all checked in this run
+accepted: 2 declarations; refused: 0
+imported constants: 157 reached and checked in this run
+rested on 2213 files, and 1306 more that were opened while the file's code ran; SHA-256 of their list: NUMBER (good.list)
+Gforth 1.0.0: program HASH, image HASH
+(The number says something only when a final run on another machine gives the same one over as many files. Which files were opened while the file's code ran is the word of the process that ran it, and they were read after it. What is said of Gforth is of this machine and not in it.)
+```
+
+What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that
+the kernel refused). So read in the report that your theorem is there, with its axioms. `--compare` with a module file that Lean itself built finds such a gap.
+A file that ends its process gets no list of what was accepted before it. Two imported modules that prove one theorem over different axioms end a final run with status 2, as it
+does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)); so does an imported module that keeps LeanForth from finding out whether there are two, one whose module files disagree, say. The report gives the reason. Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
+
+**The exit status counts, not the text.** Code in the file can print a text that looks like a report, and with `> OUT` in the shell it can write one behind the real report ([why](#example)); use `>> OUT` on an empty file.
+No such text changes the exit status.
+
+**How long it takes.** Over Mathlib (2026-12-27, one process, other work on the machine): a short file whose proofs rest on 13,644 imported constants 193 s, 168 s without `--final`; Mathlib's `Data/Nat/Digits/Defs.lean` (5,196 constants) 135 s, 117 s without. Both need
+about 4 GB of memory. The constants are checked again each time, with or without `--final`.
+
+**For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
+
+### What the run rested on
+
+A final run computes the SHA-256 of two groups of files:
+
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds, the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
+   decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
+
+`--rested-on LIST` writes them into `LIST`, a line `HASH  NAME` each as `sha256sum` does, after lines with `#` that hold the versions, the options, the count of the first group, the report and the status; a line with `#` parts the groups. `LIST` is
+written over only when it is empty or an earlier such list. With the switch or without it the report ends with one SHA-256 over that whole list. A run that stopped early has neither, and leaves `LIST` empty.
+
+**What it is good for.** On another machine, run the final check again: the number and the counts of files must be the same. Then every file of the first group is the same, and of the second every one that is in the list. The number does not depend on where the files are: a name is given below its folder of
+`--lean-path`, of the seeds or of LeanForth or of the Lean file. (A file elsewhere that the Lean file's code opens has the name that the code gave.) Or take `LIST` there and let `sha256sum` compare, in each folder in turn:
+
+```
+$ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing /path/to/good.list)
+```
+
+`--ignore-missing` passes over files that are not in that folder; without `--quiet` it names those it found, so count them.
+
+**What it is not good for.** On the machine of the run it proves nothing: a program that can change a module file or LeanForth itself can also make it print any number. Four more limits:
+
+- *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
+- *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
+- *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
+- *The list has no hash of what the theorems say.* Under a declaration of a [LeanForth text](LF_TEXT.md) the report prints it, in the words of the process that ran the file's code. `--compare` with a module file from Lean compares that.
+
+Gforth's program and its image are named beside the number and are not in it, since they differ from
+machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
+
+`make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
 
 ## What each kind of line gives (2026-12-21)
 
@@ -91,6 +166,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. It proves nothing, so what it rests on is not listed: neither an axiom nor a `sorry` behind it is named. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
+| `#exit` | ends the reading, as in Lean: what stands behind it is not read, and neither the counts nor the status say so. In a `.lf` file it is an error ([LF_TEXT.md](LF_TEXT.md)) |
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`, `lcProof`) | `relaxed (unsafe); proves nothing`, as above. The imported constant is checked too, by the same looser rules, and the line of the imported constants says how many are such (`importedRelaxed` in JSON). A theorem or any other safe declaration that uses one is refused, as Lean refuses it |
 | an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. Lean's code then puts an axiom in the place of what LeanForth did not check, so further lines `not supported yet` can follow: for that axiom (`Lean's stand-in for a declaration that LeanForth has not checked`) and for a declaration that does not fit it (`it uses 'X', which LeanForth has not checked`; one that is wrong whatever `X` is still says `rejected`, status 1). Each such line counts in `refused: N`. **Known limit:** a declaration that names only one that does fit it, and is refused because of the axiom further down, still says `rejected`, status 1 |
@@ -237,6 +313,9 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `believed, not checked`: the imported constants of which only the statement was used. An `unsafe` or `partial` one whose body is hidden is not among them, though its body was not checked either: it is counted with those `checked as the file sees them`, as an unsafe axiom, and no accepted declaration rests on it.
 - The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
   2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
+- Where Lean's kernel stops with `unknown constant` at a constant that an import hides, the full check gives status 1 as Lean does, but this run knows the
+  constant's statement and goes on: status 6, `accepted on trust` (cases `hidden-name-projected`, `hidden-name-asked` and `hidden-name-answered` of
+  `tests/elab/modules.txt`). So it can also give another answer than Lean to code of the file that asks the kernel (`isDefEq`, `whnf`).
 - An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
@@ -373,23 +452,19 @@ Three more differences are told with status 2:
   `deepRecursion`. LeanForth accepts the declaration if it is right, and the line has the name `Lean.Environment.addDeclCore`. Lean's own `addDecl` gives
   the option `maxRecDepth` (512 unless it is set, enough for ordinary files); code that calls `addDeclCore` itself can give any number.
 
-Four differences are known that are not in the report, and the status stays 0 (a fifth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
+Three differences are known that are not in the report, and the status stays 0 (a fourth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
 code that looks at them can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file.
 The first is what is left of the limits that code gives to `addDeclCore`: Lean's kernel can also pass the recursion depth while it computes, in a declaration that
 does not nest deep, and LeanForth does not count that; and the time limit is counted otherwise, so one of the two can say
 `deterministicTimeout` where the other accepts. The second: in an exception's local context the
 variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N, since Lean counts all that its check made until then. So
-two exceptions can have the same variable in Lean and two different ones here, or the other way round. The third is of files with a `module` header, where Lean's
-kernel stops with `unknown constant` at a constant that an import hides. LeanForth's does so too, but for one place: a part `s.1` of something `s` that turns out to be such a constant. There it
-goes on. So a declaration can be accepted that Lean refuses for this reason alone (the second check has accepted it over the whole imports: it is no false theorem), and code that catches Lean's error goes
-another way here. No file of Mathlib is known to do it; found with files written for the purpose (plan rows 9.4.9zzi and 9.4.9zzm).
-The fourth is of files *without* a header whose code makes a second environment with another constant of an import's name (`p` with another value) and has the kernel
+two exceptions can have the same variable in Lean and two different ones here, or the other way round.
+The third is of files *without* a header whose code makes a second environment with another constant of an import's name (`p` with another value) and has the kernel
 use it there: a later question (`isDefEq`, `whnf`) in the file's own environment about an import that rests on `p` can be answered by the second one's. A *declaration* is not accepted that way
 (`it uses 'p', which was another constant when it was elaborated`, status 2), and with a `module` header the question is refused too, but not with `--trust-imports`, which can give status 6 so (plan row 9.4.9zzn).
 
-**So these files Lean refuses and `elab` gives status 0** (all that are known from trying, each a case of `tests/elab/modules.txt`; none makes a false theorem count; the first two differences can do the same): one that declares `overFirst = overPair.1`, where both are built on a hidden pair
-(`hidden-name-projected`); one whose code expects an error of `isDefEq` or `whnf` at such a part `s.1`, and goes on by the answer (`hidden-name-asked`, `hidden-name-answered`); and one whose code looks at the names of bound variables
-in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`); all these have a `module` header. And without one, a file that goes on by such an answer over a second
+**So these files Lean refuses and `elab` gives status 0** (all that are known from trying, each a case of `tests/elab/modules.txt`; none makes a false theorem count; the first two differences can do the same): one whose code looks at the names of bound variables
+in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`); it has a `module` header. And without one, a file that goes on by such an answer over a second
 environment's constant (`another-body-no-header`). (Beside these differences, only unsafe
 code can see whether an answer is the same object in memory as another term.)
 
@@ -579,13 +654,14 @@ A `#print axioms` in the file itself runs Lean's own code and prints exactly wha
 proof that was checked.
 
 In a run with `--all`, a file whose imports reach two proofs of one theorem that rest on *different* axioms, however indirectly, is checked by a process of its own, as with `--separate`. A file with a `module` header can reach one
-of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
+of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. So is a file for which that cannot be found out,
+and one that is checked again with all its imports is asked the same. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
 `--separate`; two proofs that rest on the same axioms cost nothing. In all of Mathlib 18 theorems have a second proof in another module, and each time both rest on the same axioms (seen with pinned Lean, 2026-12-24), so there no file is set apart.
 
 ## Many files in one run
 
 ```
-bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [-o DIR] [options of elab]
+bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [-o DIR] [--final] [options of elab]
 ```
 
 `LIST` is a text with the path of a file a line; empty lines and lines that begin with `#` are passed over. Each file gets the
@@ -672,7 +748,7 @@ What is not compared in this run, as declarations are handed over as lines of an
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
    `example`; or the constant is `unsafe` or `partial` and passed Lean's relaxed check (the report says
    `relaxed`, and the summary counts these apart: they prove nothing);
-3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
+3. with `--strict-axioms` or `--final` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
@@ -720,9 +796,9 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
-| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
+| 4 | a malformed command line, no seeds, a seed with a malformed line (of a function's body: found when it is first needed), a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
+| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

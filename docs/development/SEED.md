@@ -27,7 +27,8 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 
 One record a line; fields are separated by one space. A field is bytes: every byte at
 or below space, DEL (0x7F) and `%` is written `%XX` (two hexadecimal digits), and `%`
-alone is the empty text (`src/lib/fields.fs` reads them). The first line is
+alone is the empty text (`src/lib/fields.fs` reads them), so no line ends in a space (one that does is
+refused). The first line is
 `lfseed 2 VERSION GITHASH WHAT` (format 2 since part P3b added `L`; slice 5a added `I`
 and kept the number, the seeds being remade with the reader: an older LeanForth refuses an
 `I` record as malformed; `P` too), the last `end MODULES FDECLS EXTERNS` with the counts
@@ -140,7 +141,14 @@ are reproducible on any machine with the same toolchain. Every extern entry of 4
 one in Init (`IO.stdGenRef`), none in Std.
 
 `bin/leanforth run` compiles a body at its first use (2026-12-21; `src/il/stubs.fs`): it
-reads and checks every record when it loads a seed, and a run on the three seeds compiles
+reads and checks every record when it loads a seed, but passes over the body of an `F`
+record, its statements counted by their letters and hashed (since 2026-12-27; before, every body
+was read whole there and thrown away). A body whose lines do not make up one is refused at its line
+when the seed is loaded (status 4); a malformed field in a line, or a body nested too deep, is found
+when the body is first needed: the declaration is named on standard error with `its body in the seed
+file is malformed`, nothing runs in its place, and `run` and `elab` stop with status 4 (3 for one
+nested too deep, or without room), also when an initialiser needed it. An `X` record needs its function at once, so a bad body there
+refuses the seed. `--verbose` reads every body as it comes. A run on the three seeds compiles
 about 70,600 of the 381,548 bodies to initialise the modules and 2,000 to 7,500 more for a
 `#check`, an import of Init or an `omega` proof. The seeds' texts (231 MB for the three) stay
 in memory for that, and no seed file is open once the seeds are loaded: a program that runs

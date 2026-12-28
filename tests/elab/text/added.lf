@@ -1,0 +1,10 @@
+theorem tick  Nat explicit: n   ' m n + n ' m + =  :=  ' m n Nat.add_comm  end tick
+theorem quoted  Nat explicit: n   «m» n + n «m» + =  :=  «m» n Nat.add_comm  end quoted
+theorem raw  Nat explicit: n   lean[ m + n = n + m ]lean  :=  m n Nat.add_comm  end raw
+theorem _root_.rooted  Nat explicit: n   k n + n k + =  :=  k n Nat.add_comm  end _root_.rooted
+theorem declared  Nat explicit: «q»   q q =  :=  rfl  end declared
+lean[ variable (z : Nat) ]lean
+theorem withvar  z z =  :=  rfl  end withvar
+lean[ variable (hf : False) ]lean
+lean[ include hf ]lean
+theorem hyp  1 2 =  :=  hf False.elim  end hyp

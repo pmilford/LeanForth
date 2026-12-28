@@ -175,7 +175,6 @@ end-structure
 \ The text a parsing word reads is no token (review M1): \ ends the line's
 \ tokens, ( skips to its ), note", ai-note" (words.fs) and s" (a string
 \ literal, front/reader.fs; review statement-cd 5) to their ".
-: lfa-token= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 : lfa-comment? ( c-addr u -- flag ) s" \" lfa-token= ;
 : lfa-note? ( c-addr u -- flag )
   2dup s\" note\"" lfa-token= if 2drop true exit then s\" ai-note\"" lfa-token= ;

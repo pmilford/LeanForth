@@ -255,6 +255,16 @@
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 8
  },
+ "2aafd475eabf": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/tactic-run.fs:lfr-sure",
+   "src/text/piece.fs:?room"
+  ],
+  "reason": "false positive: `ok? 0= if CODE throw then` with each module's own THROW code",
+  "tokens": 6
+ },
  "2ac63943a35a": {
   "copies": 3,
   "kind": "shape",
@@ -989,6 +999,16 @@
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 7
  },
+ "779a303c45fc": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/cli/text.fs:told",
+   "src/front/elab-pending.fs:lf-elab-window{"
+  ],
+  "reason": "false positive: two different steps on a record's field (a message added to a log; a window's start exchanged)",
+  "tokens": 7
+ },
  "7b1d368100da": {
   "copies": 2,
   "kind": "shape",
@@ -1149,6 +1169,16 @@
    "src/kernel/mixed-shift.fs:lf-mixed-shift"
   ],
   "reason": "accepted: ADR 0013's switch between a pass's logged and plain run, `lf-log? if a else b then`; a word taking both as xts is no shorter, and a kernel file may name only the log's protocol words (tests/core/check_log_isolation.py)",
+  "tokens": 6
+ },
+ "89bccbef7fdd": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/lib/context.fs:context-max!",
+   "src/text/piece.fs:most!"
+  ],
+  "reason": "planned: 9.4.10f makes max! and min! library words (lib/bounds.fs) for context.fs, prefix-table.fs, ndjson-count.fs, env-schedule.fs (kernel) and src/text",
   "tokens": 6
  },
  "8a905bbc14b4": {

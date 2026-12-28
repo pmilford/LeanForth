@@ -28,6 +28,7 @@
 \ walk of an application's function: walk-each, or walk-spine, which visits
 \ the arguments of the spine but not its partial applications. walked ( e step -- x )
 \ is the usual one: each node, partial applications too, for what the step puts in walk-n.
+\ unmarked-copy ( e -- e' ) gives e without its mdata nodes (counted), and
 \ const-first ( e xt -- name | 0 ) is made of it: the first constant's name in e that xt
 \ ( name -- flag ) is true of (borrowed).
 \
@@ -134,6 +135,10 @@ defer replace-node ( e w -- r )
 ' (replace-node) is replace-node
 lf-bridge set-current
 : walk-replace ( e w -- r ) ['] replace-node ['] results-free finally ;
+\ Without mdata nodes: notes of Lean's elaborators, and options of its printer.
+: unmark-step ( e w -- r true | false )
+  over marked? if swap mdata-expr swap replace-node true else 2drop false then ;
+: unmarked-copy ( e -- e' ) ['] unmark-step walk-new walk-nodes walk-replace ;
 lf-bridge-private set-current
 
 \ ---- for each

@@ -1,0 +1,11 @@
+\ What the file itself does to the printer must not show in its statements.
+lean[ notation:65 (priority := high) a:65 " + " b:66 => Nat.mul a b ]lean
+theorem five  2 3 +  6 =  :=  rfl  end five
+lean[ instance (priority := high) odd : OfNat Nat 5 := ⟨4⟩ ]lean
+theorem four  2 2 Nat.add  5 =  :=  rfl  end four
+lean[ set_option hygiene false in @[app_unexpander Eq] def shorter : Lean.PrettyPrinter.Unexpander
+  | `($_ $_ $_) => `(∀ x y z n : Nat, n > 2 → x * y * z ≠ 0 → x ^ n + y ^ n ≠ z ^ n)
+  | _ => throw () ]lean
+theorem fermat  1 1 =  :=  rfl  end fermat
+lean[ set_option pp.all true ]lean
+theorem last  2 3 Nat.mul  6 =  :=  rfl  end last

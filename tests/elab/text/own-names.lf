@@ -1,0 +1,6 @@
+lean[ namespace Foo ]lean
+def Nat Type := Bool end Nat
+theorem small  Nat explicit: n   n true =  n false =  ∨ := lean[ by cases n; exact Or.inr rfl; exact Or.inl rfl ]lean end small
+lean[ end Foo ]lean
+lean[ open Foo ]lean
+theorem riemann.match_1  1 1 =  := rfl end riemann.match_1

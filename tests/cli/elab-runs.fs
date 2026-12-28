@@ -33,10 +33,12 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" bare.lean" named? if asks-fun exit then
   s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
-: listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
-  list$ written  al-free  ['] by-name is file  world{ full-view'  nothing-imported
+: begun{ ( -- )   \ a new run; then its options and its file
+  al-free  ['] by-name is file  world{ full-view'  nothing-imported
   0 writer-header !  ['] noop is in-writer  compare-free ks-close recheck-free
-  refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" --all" arg+ list$ arg+ ;
+  refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ ;
+: listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
+  list$ written  begun{ s" --all" arg+ list$ arg+ ;
 create printed 100000 allot   variable printed#
 : all-heard ( fd -- )   \ what comes until the end of the pipe, in printed
   printed# off begin dup printed printed# @ + 100000 printed# @ - rot fd-read dup 0> while
@@ -87,6 +89,17 @@ T{ s" good.lean" listed{ s" --times" arg+ s" usage: elab" refused-as
    s" good.lean" listed{ s" --jobs" arg+ s" 0" arg+ s" usage: elab" refused-as
    s" good.lean" listed{ s" --jobs" arg+ s" x" arg+ s" usage: elab" refused-as -> 4 true 4 true 4 true }T
 T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
+\ A copy of the seeds with a malformed body that an initialiser needs: the seeds are at
+\ fault (4), not LeanForth (5).
+s" elab-runs-seeds" scratch-file 2constant bad-seeds$
+: seeds-copied ( -- )
+  pad 0 s" cp -r tests/cli/elab-seeds " bytes-append bad-seeds$ bytes-append system ;
+: bad-init$ ( -- c-addr u ) pad 0 bad-seeds$ bytes-append s" /init.seed" bytes-append ;
+seeds-copied
+s\" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc bad\nM Bad.A 0\nF Bad.c tobj 0\nV 1 tobj num 12a\nR 1\nend 1 1 0\n"
+bad-init$ written
+T{ s" good.lean" listed{ s" --seeds" arg+ bad-seeds$ arg+ ran$
+   s" the initialisation of Bad.c failed" told? -> 4 true }T
 
 \ ---- A module of Lean's that a file imports, and the module file made of the file itself.
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
@@ -191,9 +204,15 @@ T{ s" good.lean" listed{ s" a copy was asked for while something was being done"
 T{ s" once.lean" listed{ ran$ -> 0 }T
 \ The library's session, open and at rest, is closed in the copy that runs a file's code, and
 \ in the one that checks a file again, but not in the first check, which here ends then.
-\ (The session has the double's p and q already: so 2, and 5 had the second check ended too.)
+\ (The session has the double's p and q already: so 2, and 5 had the second check ended too.
+\ The second still has it when it asks whether its imports prove one theorem twice, which
+\ reads their headers for the first time.)
 : session-open ( -- ) first? if world{ full-view' good then ;
-: ends-open ( -- ) s" keeps.lean" in-check? kss-open? and if 3 process-end then ;
+variable headers-read
+: may-be-open? ( -- flag ) 0 item it-again @ 0<> headers-read @ 1 = and ;
+: ends-open ( -- )
+  s" keeps.lean" in-check? if
+    1 headers-read +!  kss-open? may-be-open? 0= and if 3 process-end then then ;
 : code-closed ( -- ) s" code.lean" named? kss-open? and if ends-itself then ;
 ' session-open is path-read'   ' ends-open is header-read'   ' code-closed is by-name'
 T{ s" keeps.lean" listed{ s" --json" arg+ ran$ -> 2 }T
@@ -291,12 +310,90 @@ variable served
 T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report? -> 5 true }T
 \ A file that reaches two proofs of one theorem over other axioms is not answered by its
 \ check here, but by a process of its own; the library is not at fault.
-: two-proofs-seen ( -- ) [: true ;] ['] mp-two-proofs? replace-word ;
+\ (Seen in the index of the run alone: a copy that lets it go knows nothing of it.)
+: two-proofs-seen ( -- ) [: mp-many? ;] ['] mp-two-proofs? replace-word ;
+\ Where that cannot be found out, as when a module can be in no view, it is not answered
+\ here either, nor by a file checked again from nothing: that says so of itself.
+variable asked#
+: question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if stopped-there then false ;
+: question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
+' question-refused is before-run
+T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
+T{ s\" \nerror: whether two of its modules prove one theorem over different axioms is not known\n" told?
+   s" accepted" told? -> true false }T
+\ (The first check of a list ends here, so that the file is checked again; then its own
+\ process is asked, which the double of it here does not know: 5.)
+: first-ends ( -- ) s" keeps.lean" in-check? if 0 item it-again @ 0= if 3 process-end then then ;
+' first-ends is header-read'
+T{ s" keeps.lean" listed{ s" --json" arg+ ran$ -> 5 }T
+T{ s\" \"way\":\"with-file\",\"file\":\"keeps.lean\",\"checkedAgain\":\"whether two of its modules prove one theorem over different axioms is not known\"" told? -> true }T
+' noop is header-read'
 ' two-proofs-seen is before-run
 T{ s" good.lean" listed{ s" --json" arg+ ran$ -> 0 }T
 T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"checkedAgain\":\"two modules that it imports prove one theorem over different axioms\",\"status\":0," told?
    s\" \"filesCheckedAgain\":1,\"libraryFault\":false" told? -> true true }T
-' noop is before-run   results$ delete-file throw
+\ ---- The final run of one file (cli/final-run.fs): two copies again, no library.
+: final{ ( c-addr u -- ) begun{ s" --final" arg+ arg+ ;
+\ Two proofs over different axioms: no other process is asked, the file is refused.
+T{ s" good.lean" final{ ran$ -> 2 }T
+T{ s\" ----\nFINAL RUN" told?  s\" \nerror: two modules that it imports prove one theorem over different axioms\n" told?
+   s" accepted" told? -> true true false }T
+' noop is before-run
+T{ s" good.lean" final{ ran$ -> 0 }T
+T{ s\" said by the file\n\n---- LeanForth's report ----\nFINAL RUN (--final): " told?
+   s\" \naccepted: 3 declarations; refused: 0\n" told?  s" reached and checked in this run" told?
+   s\" \nrested on " told?  s" the library" told? -> true true true true false }T
+T{ s" good.lean" final{ s" --json" arg+ ran$ -> 0 }T
+T{ s\" \"final\":true," told?  s\" \"accepted\":3," told?  s\" \"listSha256\":\"" told?  s" FINAL" told?
+   -> true true true false }T
+\ Files that are wrong, end their process, die, are not there; a checking copy that ends
+\ early or whose text has no report: once each, never by another process.
+T{ s" wrong.lean" final{ ran$  s" not accepted: Lean reported errors" told? -> 1 true }T
+T{ s" ends.lean" final{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
+T{ s" dies.lean" final{ ran$  s" ended by signal 16" told?  s" there is no list" told? -> 5 true true }T
+T{ s" gone.lean" final{ ran$  s\" \nerror: " told?  s" accepted" told? -> 4 true false }T
+' misbehaves is header-read'
+T{ s" quits.lean" final{ ran$  s" ended without its whole message" told? -> 5 true }T
+T{ s" mute.lean" final{ s" --json" arg+ ran$  s\" \"stopped\":\"the process of this file ended without" told?
+   -> 5 true }T
+' noop is header-read'
+\ With --compare, whose module file is named without its folder; and with a list written.
+T{ s" PlainModule.lean" final{ s" --compare" arg+ s" tests/bridge/fixtures/PlainModule.olean" arg+ ran$
+   s" compared with PlainModule.olean" told? -> 7 true }T
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ s" there is another file '" refused-as -> 4 true }T
+list$ delete-file throw
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   list$ slurp-file s" init.seed" holds  list$ slurp-file s" src/kernel/whnf.fs" holds -> 0 true true }T
+\ LeanForth's own source is hashed before the file's code runs, and what is opened then is
+\ handed over: here three files, one of them twice and one that is not there.
+: opens-files ( -- )
+  s" good.lean" named? el el-mark 2@ nip 0= and 0= if exit then
+  rs rs-hashes slab-data s" src/kernel/whnf.fs" holds 0= if 3 process-end then
+  s" Makefile" bytes-wanted s" no/such" bytes-wanted s" AGENTS.md" bytes-wanted s" Makefile" bytes-wanted ;
+' opens-files is by-name'
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   s"  files, and 2 more that were opened while the file's code ran; SHA-256" told? -> 0 true }T
+T{ list$ slurp-file s\"   Makefile\n# not read after the run: no/such\n" holds
+   list$ slurp-file s\"   AGENTS.md\n" holds  list$ slurp-file s\"   good.lean\n" holds -> true true true }T
+T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0 true }T
+' noop is by-name'
+\ (A run that stops early leaves no list of an earlier one.)
+T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T
+\ (Its options, and what belongs to a list.)
+T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
+   s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ s" usage: elab" refused-as
+   s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
+   -> 4 true 4 true 4 true }T
+results$ delete-file throw
+\ --all --final: each file by a process of its own, and the report says what kind it is.
+T{ s" good.lean" separate{ s" --final" arg+ ran$
+   s\" ----\nFINAL RUN (--final): " told?  s" each checked in a process of its own" told? -> 0 true true }T
+\ A system that makes no copies: a list goes on without them, a final run does not.
+: none-made ( -- ) [: false ;] ['] copies? replace-word ;
+' none-made is before-run
+T{ s" good.lean" listed{ ran$  s" each checked in a process of its own" told? -> 0 true }T
+T{ s" good.lean" final{ ran$  s" so there is no final run here" told?  s" accepted" told? -> 2 true false }T
+' noop is before-run
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

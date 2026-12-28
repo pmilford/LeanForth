@@ -16,8 +16,8 @@ quick = true
 [[fault]]
 id = "tr5a-version-3-read"
 file = "src/rt/region.fs"
-old = '''  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;'''
-new = '''  ;'''
+old = '''  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse  told-it ;'''
+new = '''  told-it ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a version 3 file (closures as code addresses) is walked as version 2"
 quick = true
@@ -162,8 +162,8 @@ quick = true
 [[fault]]
 id = "tr5a-rc-unchecked"
 file = "src/rt/region.fs"
-old = ''': persistent ( o -- o ) dup rc@ 0<> 10 ?refuse ;'''
-new = ''': persistent ( o -- o ) ;'''
+old = '''macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro'''
+new = '''macro: persistent ( o -- o ) ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "review tr-5a H1: an object with a reference count is read; releasing it frees memory inside the region's buffer"
 quick = true

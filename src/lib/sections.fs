@@ -3,8 +3,8 @@
 \ checked. A standalone library for any Forth-2012 system with the File
 \ word set; it needs portability.fs, module.fs, bounds.fs, outcome.fs,
 \ partial.fs (the file written whole or not at all), u32.fs (the
-\ only module that gives 32-bit fields a byte layout), ucell.fs and
-\ sha256.fs. It
+\ only module that gives 32-bit fields a byte layout), ucell.fs,
+\ sha256.fs, macro.fs and texts.fs. It
 \ knows nothing of what the sections hold. Untrusted until reviewed; the
 \ format is described in docs/programming/SECTIONED_FILES.md.
 \

@@ -343,7 +343,8 @@ parameter; payload: the parameter's name; `a`, `b`: children; data: the
   Mathlib has 152,089 distinct lists in 2.9 MB.
 - **Literals**: `natVal` digits and `strVal` UTF-8 bytes in a byte pool,
   interned by content (24,845 in Mathlib, 3.2 MB); big numbers become limbs
-  when the big-number module exists (plan §6.8).
+  when the big-number module exists (plan §6.8). A literal that a check
+  computes has one place per value within that check (ADR 0014, Amendment 13).
 - **Declarations** of the input: 32-byte records (kind, name, parameter
   list, type, value, hint data, recursor rules, next declaration of the
   same name); the environment's slots stay as ADR 0012 E2 defines them.

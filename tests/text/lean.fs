@@ -1,0 +1,414 @@
+\ Unit tests of what joins a LeanForth text to Lean, over doubles of Lean's functions:
+\ src/text/ask.fs (a name's explicit arguments, how a sign binds), src/text/tree.fs (places in
+\ the tree and in messages), src/cli/text.fs (the hook, one command after the other, what is
+\ kept of each) and src/cli/statement.fs (the variables that Lean added; its report lines are
+\ tests/cli/elab.fs's). The
+\ real functions are tests/elab/elab_text.py's. What each word leaves behind is counted.
+include ../support/heap-watch.fs
+include ../bridge/support.fs
+include ../bridge/leaks.fs
+require ../../src/load/elab.fs
+lf-il order+  lf-il-private order+  lf-rt-hooks order+  lf-bridge order+  lf-bridge-private order+
+lf-text order+  lf-text-private order+
+wordlist dup order+ set-current   \ the test's own names first
+
+: str= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: s=? ( s c-addr u -- flag )   \ s taken
+  {: s a u :} s string-text a u str= s dec ;
+: list-of ( x1 .. xn n -- list ) 0 box swap 0 ?do list-cons loop ;
+: name ( c-addr u -- n ) dotted ;
+
+\ ---- Doubles. A FileMap is its text; line 1 and a column is a position. MessageData is a
+\ String, a message log an Array.
+variable meanings'   \ what resolveGlobalName gives, a List
+variable constants'  \ the constants that find? knows, a List of ConstantInfos
+variable kinds'      \ the syntax kinds, a List of names
+get-current lean-code set-current
+: Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
+: Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
+: Lean.stringToMessageData ( s -- data ) ;
+: Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
+: Lean.MessageLog.toArray ( log -- array ) counted ;
+: Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
+  {: s file normalize end :} s file s counted end 0 4 0 ctor-n ;
+: String.toName ( s -- name ) dup string-text dotted swap dec ;
+: Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
+  dec dec dec drop dec  meanings' @ counted ;
+: Lean.Environment.find? ( env name u8 -- option )
+  drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
+  list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
+: Lean.privateToUserName ( name -- name ) ;
+: Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
+set-current
+bridge-bind
+: constant! ( x c-addr u -- )
+  info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
+mk-empty-array s" Lean.MessageLog.empty" constant!
+\ What the interpreter's exports ask: no `sorry`, every name but `lost` a constant of an
+\ object type, whose value is in `descriptors`, pairs (name, value).
+variable descriptors
+:noname ( opts n default -- flag ) >r dec dec r> ; is options-get-bool
+:noname ( n escape -- s ) drop name-last counted ; is image-name
+:noname ( env n -- opt ) dec dec 0 box ; is decl-get-sorry-dep
+: ir-of ( n -- decl ) mk-empty-array 7 box 0 box 0 box 0 5 0 ctor-n ;
+:noname ( env n -- opt )
+  swap dec dup name-last string-text s" term_lost_" str= if dec 0 box else ir-of option-some then ;
+is ir-find-env-decl
+:noname ( env n -- v )
+  nip descriptors @ [: ( n pair -- n pair | n 0 ) 2dup hd name-eq 0= if drop 0 then ;] list-first
+  nip tl ; is code-value
+
+\ ---- A ParserModuleContext: environment, options, namespace N, no opened namespaces.
+0 box 0 box s" N" name 0 box 0 4 0 ctor-n constant context
+: asked-takes ( c-addr u -- n ) context ['] takes-of asking ;
+: asked-sign ( c-addr u -- level left right true | false ) context ['] sign-of asking ;
+
+\ ---- How many explicit arguments a type shows.
+: pi ( info t b -- e ) rot >r s" x" name -rot r> expr-mk-forall ;
+: nat ( -- e ) s" Nat" cst ;
+: marked ( c-addr u -- e ) cst nat app nat app ;   \ optParam Nat Nat
+T{ nat explicit-arguments -> 0 }T
+T{ 0 nat 0 nat nat pi pi explicit-arguments -> 2 }T
+T{ 1 nat 2 nat 3 nat 0 nat nat pi pi pi pi explicit-arguments -> 1 }T
+T{ 0 s" optParam" marked nat pi explicit-arguments 0 s" autoParam" marked nat pi explicit-arguments -> 0 0 }T
+T{ 0 s" Other" marked nat pi explicit-arguments 0 0 bv nat app nat pi explicit-arguments -> 1 1 }T
+\ Under an mdata node too; a definition that hides a forall is not unfolded.
+T{ 0 nat 0 box 0 nat nat pi expr-mk-mdata pi explicit-arguments -> 2 }T
+
+\ ---- What a name means: one constant, several, a field of one, none.
+: constant-new ( c-addr u type -- cinfo )
+  >r name 0 box r> cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
+: meant ( c-addr u -- pair ) name 0 box 0 ctor-2 ;
+: meant-field ( c-addr u -- pair ) name s" x" mk-string 1 list-of 0 ctor-2 ;
+s" one" 0 nat nat pi constant-new  s" M.one" 0 nat nat pi constant-new
+s" two" 0 nat 0 nat nat pi pi constant-new  s" none" nat constant-new  4 list-of constants' !
+: with-meanings ( pairs n -- n' ) list-of meanings' ! s" n" asked-takes ;
+T{ 0 with-meanings -> takes-unknown }T
+T{ s" one" meant 1 with-meanings s" two" meant 1 with-meanings s" none" meant 1 with-meanings -> 1 2 0 }T
+T{ s" one" meant s" M.one" meant 2 with-meanings -> 1 }T
+T{ s" one" meant s" two" meant 2 with-meanings s" two" meant s" one" meant s" M.one" meant 3 with-meanings
+   -> takes-two takes-two }T
+T{ s" two" meant-field 1 with-meanings s" two" meant-field s" one" meant 2 with-meanings -> takes-unknown 1 }T
+:noname s" n" asked-takes drop ; constant asks-once
+T{ asks-once leaked-by -> 0 }T
+
+\ ---- How a sign binds: notations by their nodes' names and descriptors.
+: cat ( n -- descr ) >r s" term" name r> box 7 ctor-2 ;
+: symbol ( -- descr ) s" +" mk-string 5 ctor-1 ;
+: both ( p1 p2 -- descr ) s" andthen" name -rot 2 ctor-3 ;
+: infix-descr ( level left p -- descr ) >r >r >r s" k" name r> box r> box r> 4 4 0 ctor-n ;
+: notation ( descr c-addr u -- pair name ) name dup counted >r swap 0 ctor-2 r> ;
+0 box descriptors !  0 box kinds' !
+: known ( descr c-addr u -- )
+  notation kinds' @ list-cons kinds' ! descriptors @ list-cons descriptors ! ;
+65 65 symbol 66 cat both infix-descr s" term_+_" known
+50 51 symbol symbol both 51 cat both infix-descr s" N.term_=_" known
+35 36 symbol 35 cat both infix-descr s" term_|_" known
+30 20 symbol 40 cat both infix-descr s" M.term_|__1" known
+10 10 symbol infix-descr s" term_!_" known            \ it ends with a sign, not a value
+9 9 0 box infix-descr s" term_?_" known
+symbol s" term_~_" known  0 box s" term_%_" known      \ no trailing notation
+0 box s" term_lost_" known                             \ one that Lean cannot evaluate
+0 box s" other_+_" known  0 box s" term_+-_" known  0 box s" term_++_" known
+0 box s" term_+__x" known  0 box s" term_+x" known  0 box s" term_+_x" known
+kinds' @ s" term" name 3 box name-mk-num swap list-cons 0 box swap list-cons kinds' !
+T{ s" +" asked-sign s" =" asked-sign -> 65 65 66 true 50 51 51 true }T
+\ Two with one sign: the least level, the most of each side.
+T{ s" |" asked-sign -> 30 36 40 true }T
+T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" asked-sign s" -" asked-sign
+   -> false false false false false false }T
+T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
+:noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
+T{ signs-once leaked-by -> 0 }T
+\ `asking` gives back what was asked before, after a THROW too.
+: throws ( n -- ) throw ;
+: asks-inside ( -- code flag ) 1 0 ['] throws ['] asking catch >r 2drop drop r> ak ak-context @ context = ;
+T{ context ' asks-inside asking -> 1 true }T
+T{ ak ak-context @ -> 0 }T
+
+\ ---- Places in the tree (src/text/tree.fs). The text `a b +` makes `a + b`.
+: ictx-new ( file-addr file-u c-addr u -- ictx )
+  mk-string dup string-text nip box {: s end :}  mk-string >r s r> s counted end 0 4 0 ctor-n ;
+s" t.lf" s" a b +" ictx-new constant lf-input
+: sub ( from to -- substring ) >r >r s" made" mk-string r> box r> box 0 ctor-3 ;
+: info ( from to -- info ) {: from to :} 0 from sub from box to 99 sub to box 0 4 0 ctor-n ;
+: atom ( from to -- stx ) info s" t" mk-string 2 ctor-2 ;
+: ident ( from to -- stx ) info 0 0 sub s" x" name 0 box 3 4 0 ctor-n ;
+2 box constant no-info
+: node ( stx1 .. stxn n -- stx )
+  list-of mk-empty-array over [: counted array-push ;] list-each swap dec
+  {: children :} no-info s" k" name children 1 ctor-3 ;
+: span ( stx -- from to ) 0 ctor-get dup 1 ctor-get unbox swap 3 ctor-get unbox ;
+: child ( stx i -- stx' ) swap 2 ctor-get swap array-get-core ;
+: sum-piece ( -- p )
+  pieces-clear  s" a b +" pieces-text!
+  0 closed whole s" a" 0 1 token part+ s" +" 4 5 token part+ s" b" 2 3 token part+ ;
+: in-lf ( i*x xt -- j*x ) lf-input swap placing ;
+: re-placed ( stx -- stx' ) ['] tree-placed in-lf ;
+: sum-tree ( -- stx ) 0 1 ident 2 3 atom 4 5 ident 2 node 2 node ;   \ (a (+ b))
+sum-piece made-text 2drop
+sum-tree re-placed constant sum
+T{ sum span sum 0 child span sum 1 child span -> 0 5 0 1 2 5 }T
+T{ sum 1 child 0 child span sum 1 child 1 child span -> 4 5 2 3 }T
+\ The kind, the texts and the names stay; no blanks around a token; the text is the .lf file's.
+T{ sum 1 ctor-get s" k" name name-eq sum 0 child obj-tag sum 1 child 0 child 1 ctor-get string-text s" t" str=
+   -> 1 3 true }T
+T{ sum 0 child 2 ctor-get s" x" name name-eq sum 0 child ctor-num-objs -> 1 4 }T
+T{ sum 0 child 0 ctor-get dup 0 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
+   rot 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 0 0 1 1 }T
+T{ sum 0 child 0 ctor-get 0 ctor-get 0 ctor-get string-text s" a b +" str= -> true }T
+\ Nothing to place: a missing node, an empty one, a leaf that no token made.
+T{ 0 box re-placed 0 box = 0 node re-placed 0 ctor-get no-info = -> true true }T
+T{ no-info s" t" mk-string 2 ctor-2 re-placed 0 ctor-get no-info = -> true }T
+T{ 0 box 1 box 2 box 1 ctor-3 s" t" mk-string 2 ctor-2 re-placed 0 ctor-get obj-tag -> 1 }T
+T{ 0 box 0 1 ident 2 node re-placed span -> 0 1 }T
+\ Lean text kept as it stood: its nodes stay as Lean's; its tokens are where they were.
+: the-text ( -- c-addr u ) s" xx lean[ p q ]lean" ;
+: raw-made ( -- ) pieces-clear the-text pieces-text! s" p q" 9 12 lean-token made-text 2drop ;   \ LF, 9 blanks, p q, LF
+raw-made
+T{ 10 11 ident 12 13 ident 2 node re-placed dup 0 ctor-get no-info = swap dup 0 child span rot 1 child span
+   -> true 9 10 11 12 }T
+sum-piece made-text 2drop
+: tree-once ( -- ) sum-tree re-placed dec ;
+T{ ' tree-once leaked-by -> 0 }T
+\ What the tree says of the text's words and Lean texts (piece.fs's met places): each word a
+\ token of the tree, each Lean text one node or token of its own.
+: met ( stx -- from | -1 ) tree-told unmet dup if place-from @ else drop -1 then ;
+: sum-again ( -- ) sum-piece made-text 2drop ;
+sum-again T{ sum-tree met -> -1 }T
+sum-again T{ 0 1 ident 2 3 atom 2 node met -> 2 }T     \ b is not in the tree
+sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all three words
+sum-again T{ 0 box met -> 0 }T
+sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
+raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
+\ Beside another word: the two tokens p q have a node of their own, or not.
+: raw-beside ( -- )
+  pieces-clear the-text pieces-text!
+  0 closed whole s" p q" 9 12 lean-token part+ s" c" 16 17 token part+ made-text 2drop ;
+: one-at ( n -- stx ) dup 1+ ident ;
+: p-tree ( -- stx ) 0 place-at place-made @ one-at ;
+: q-tree ( -- stx ) 0 place-at place-made @ 2 + one-at ;
+: c-tree ( -- stx ) max-n place-at place-made @ one-at ;
+raw-beside T{ p-tree q-tree 2 node c-tree 2 node met -> -1 }T
+raw-beside T{ p-tree q-tree c-tree 3 node met -> 9 }T
+raw-beside T{ p-tree q-tree c-tree 2 node 2 node met -> 9 }T
+raw-beside T{ p-tree q-tree 2 node 1 node met -> 16 }T
+raw-made T{ 10 11 ident 12 20 atom 2 node met -> 9 }T  \ a token that goes on behind it
+raw-made T{ 10 11 ident 11 13 atom 2 node 1 node met -> -1 }T
+raw-made T{ 10 13 atom met -> -1 }T
+
+\ ---- What a statement binds first (theorem x (sig) : statement := value, as Lean's trees have it).
+: atom-of ( c-addr u -- stx ) no-info -rot mk-string 2 ctor-2 ;
+: ident-of ( c-addr u -- stx ) 2>r 0 1 ident dup 2 2r> name ctor-set ;
+: some-node ( stx1 .. stxn n c-addr u -- stx )   \ of n children, of that kind
+  2>r node dup 1 2r> name ctor-set ;
+: declared ( statement -- stx )
+  >r s" :" atom-of r> 2 s" typeSpec" some-node  0 s" null" some-node swap 2 s" declSig" some-node
+  s" theorem" atom-of swap 0 s" declId" some-node swap 3 s" theorem" some-node
+  0 s" declModifiers" some-node swap 2 s" declaration" some-node ;
+: undeclared ( -- stx )   \ a def without a type: the signature's second part is empty
+  0 s" null" some-node  0 s" null" some-node 2 s" optDeclSig" some-node
+  s" def" atom-of swap 0 s" declId" some-node swap 3 s" def" some-node
+  0 s" declModifiers" some-node swap 2 s" declaration" some-node ;
+: binds ( stx -- c-addr u ) bound-first dup if name-last string-text else 0 then ;
+: for-all ( c-addr u -- stx ) s" ∀" atom-of -rot ident-of  s" y" ident-of 3 s" forall" some-node ;
+T{ s" x" for-all declared binds s" x" str= -> true }T
+T{ s" (" atom-of s" x" for-all s" )" atom-of 3 s" paren" some-node declared binds s" x" str= -> true }T
+T{ s" (" atom-of s" h" ident-of s" )" atom-of 3 s" explicitBinder" some-node s" y" ident-of
+   2 s" depArrow" some-node declared binds s" h" str= -> true }T
+T{ s" ∀" atom-of s" _" atom-of s" y" ident-of 3 s" forall" some-node declared bound-first -> 0 }T
+T{ s" ∀" atom-of 1 s" forall" some-node declared bound-first -> 0 }T   \ no name at all
+T{ s" x" ident-of declared bound-first undeclared bound-first 0 box bound-first -> 0 0 0 }T
+\ A type given to a def stands one node deeper.
+T{ s" :" atom-of s" z" for-all 2 s" typeSpec" some-node 1 s" null" some-node
+   0 s" null" some-node swap 2 s" optDeclSig" some-node
+   s" def" atom-of swap 0 s" declId" some-node swap 3 s" def" some-node
+   0 s" declModifiers" some-node swap 2 s" declaration" some-node binds s" z" str= -> true }T
+sum-again
+
+\ A deep tree (the command itself runs on a return stack of 128 MB).
+: deep ( n -- stx ) 0 1 ident swap 0 ?do 1 node loop ;
+T{ 100 deep re-placed span -> 0 1 }T
+
+\ ---- Messages.
+: msg-column ( msg -- n ) 1 ctor-get 1 ctor-get unbox ;
+: msg-says ( msg -- c-addr u ) 4 ctor-get dup obj-tag data-compose = if 1 ctor-get then string-text ;
+: wrong-at-3 ( -- msg ) s" wrong" mk-string 3 error-at ;
+T{ ' wrong-at-3 in-lf dup msg-column swap dup msg-says s" wrong" str=
+   swap dup 0 ctor-get string-text s" t.lf" str= swap 5 cells 1+ ctor-get-uint8 -> 3 true true 2 }T
+\ A parser's message, at an offset of the made text.
+s" t.lf" s" a + b" ictx-new constant made-input
+: parse-message ( offset -- msg )
+  [: s" expected" mk-string swap error-at ;] in-lf ;
+: error-moved ( offset -- msg )
+  parse-message dup made-input swap [: error-placed ;] in-lf swap dec ;
+T{ 4 error-moved dup msg-column swap msg-says
+   s\"  \nin the Lean text made from this place: a + b" 1 /string str= -> 2 true }T
+T{ 4 error-moved 4 ctor-get 0 ctor-get string-text s" expected" str= 2 error-moved msg-column -> true 4 }T
+T{ 5 error-moved msg-column -> 3 }T   \ behind the last token: its end
+raw-made
+T{ 12 error-moved dup msg-column swap 4 ctor-get string-text s" expected" str= -> 11 true }T
+\ Of several lines the one of the place alone.
+: lines-made ( -- ) pieces-clear 0 closed whole s" p" 9 10 lean-token part+ s" q" 11 12 token part+ made-text 2drop ;
+lines-made
+T{ 13 error-moved msg-says s\"  \nin the Lean text made from this place:  q" 1 /string str= -> true }T
+sum-piece made-text 2drop
+: message-once ( -- ) 4 error-moved dec ;
+T{ ' message-once leaked-by -> 0 }T
+T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
+
+\ ---- The hook and the commands (src/cli/text.fs). Lean's parser is a double: a text that it
+\ is given makes a token of each of its words, in one node; BAD in it is an error there, HALF
+\ ends the command before it, SWALLOWED is no token, EXIT makes a command that ends Lean's
+\ reading; at the end of a text it says `eoi`.
+0 box meanings' !   \ no name is known
+variable plain   \ how often it was given a text that is not made here
+: found-at ( c-addr u c-addr2 u2 -- offset true | false )   \ where the second begins in the first
+  2over drop >r search if drop r> - true else 2drop r> drop false then ;
+: r-new ( stx offset log -- r ) swap state-at swap 0 ctor-2 0 ctor-2 ;
+: said-bad ( log ictx offset -- log' )
+  swap [: s" BAD" mk-string swap error-at ;] placing array-push ;
+: eoi ( -- stx ) no-info s" eoi" mk-string 2 ctor-2 ;
+: blank? ( c -- flag ) bl 1+ < ;
+: word-end ( c-addr u from -- to )
+  {: a u at :} at begin dup u < while a over + c@ blank? 0= while 1+ repeat then ;
+: word-tree ( n c-addr u from to -- stx n' | n )
+  {: n a u from to :}  a from + to from - s" SWALLOWED" str= if n else from to atom n 1+ then ;
+: words-tree ( c-addr u -- stx )
+  {: a u :} 0 0 begin dup u < while   \ n from
+    a over + c@ blank? if 1+ else
+      a u 2 pick word-end {: from to :} a u from to word-tree to then
+  repeat drop node ;
+: tree-of ( c-addr u -- stx )
+  2dup words-tree -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+: parser ( ictx context mps log -- r )
+  {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
+  1 plain +!  at u = if eoi u log r-new exit then
+  a u s" BAD" found-at if log ictx rot said-bad to log then
+  a u s" HALF" found-at 0= if u then {: end :}  a end tree-of  end log r-new ;
+: parser' ( ictx context mps log -- r )   \ and what it was given is let go
+  {: i c m l :} i c m l parser  i dec c dec m dec ;
+s" Lean.Parser.parseCommand" info-make constant hook-info
+T{ hook-info info-xt @ ' parser' hook-info info-xt !  text-hook  hook-info info-xt @ ' parse-any =  nip -> true }T
+: file-input ( -- file-addr file-u ) s" d.lf" ;
+\ Each a run of its own: what is kept of a text is that text's.
+: another-run ( -- ) tx /tx erase ;
+: next-command ( file-addr file-u text-addr text-u offset -- r )
+  >r ictx-new context counted r> state-at mk-empty-array hook-info info-xt @ execute ;
+: command ( file-addr file-u text-addr text-u offset -- r ) another-run next-command ;
+: r-says ( r k -- c-addr u ) swap tl tl swap array-get-core msg-says ;
+: r-errors ( r -- n ) tl tl array-size ;
+: r-first ( r -- column ) tl tl 0 array-get-core msg-column ;
+: eoi? ( r -- flag ) hd dup ctor-num-objs 2 = if 1 ctor-get string-text s" eoi" str= else drop false then ;
+: outcome ( r -- eoi? errors at ) dup eoi? swap dup r-errors swap r-at ;
+\ Another ending goes to Lean's parser as it stands.
+T{ 0 plain ! s" d.lean" s" abc" 0 command dup hd 0 child span rot r-at plain @ -> 0 3 3 1 }T
+\ One command: its tree at its place in the text, no error, and the place behind it.
+T{ s" d.lf" s"  def f := 1 end f def" 0 command dup outcome 3 roll hd span -> false 0 17 1 11 }T
+T{ s" d.lf" s" def f := 1 end f def g := 2 end g" 16 command dup outcome 3 roll hd span -> false 0 33 17 27 }T
+\ The end of the text, with and without blanks behind the last command.
+T{ s" d.lf" s" def f := 1 end f" 16 command outcome -> true 0 16 }T
+T{ s" d.lf" s" def f := 1 end f  " 16 command outcome s" d.lf" s" " 0 command outcome -> true 0 18 true 0 0 }T
+\ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
+\ command is the answer.
+T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T
+T{ s" d.lf" s" def f := BAD end f def g := 2 end g" 0 command dup outcome 3 roll dup r-first swap 0 r-says
+   s\"  \nin the Lean text made from this place: def f := BAD" 1 /string str= -> false 1 35 9 true }T
+T{ s" d.lf" s" lean[ one HALF ]lean def g := 2 end g" 0 command dup outcome 3 roll dup r-first swap 0 r-says
+   s" one command at a time: this is a second one" str= -> false 1 37 10 true }T
+T{ s" d.lf" s" 1 def f := BAD end f + " 0 command outcome -> true 3 23 }T
+
+\ Nothing is passed over: a word that Lean's tree lacks, a Lean text that holds two terms, a
+\ command that ends the reading. The command is told and gives no tree.
+: d-says ( text-addr text-u -- eoi? errors column c-addr u )   \ of the first command from 0
+  2>r s" d.lf" 2r> 0 command dup outcome drop rot dup r-first swap 0 r-says ;
+T{ s" def f := 1 SWALLOWED $ end f" d-says s" Lean did not read this word as it stands" string-prefix?
+   -> true 1 11 true }T
+T{ s"  lean[ #EXIT ]lean def g := 2 end g" d-says s" this command would end the reading" string-prefix?
+   -> false 1 7 true }T
+T{ s" def f := lean[ a b ]lean end f" d-says s" this Lean text is not whole" string-prefix? -> true 1 15 true }T
+\ A character that does not show closes the whole text; once told.
+T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: a character" string-prefix?
+   -> true 1 19 true }T
+\ (Asked again behind it, nothing is read and nothing told.)
+: closed-text ( -- text-addr text-u ) s\" def f := 1 end f \\ \x07" ;
+T{ s" d.lf" closed-text 0 command drop  s" d.lf" closed-text 0 next-command dup eoi? swap r-errors
+   -> true 0 }T
+
+\ ---- What is kept of each theorem and def, and each of them there at the end.
+: read-all ( text-addr text-u -- r )   \ one command after the other, as Lean's loop asks
+  {: a u :} s" d.lf" a u 0 command
+  begin dup eoi? over r-errors or 0= while r-at >r s" d.lf" a u r> next-command repeat ;
+: end-says ( text-addr text-u -- errors column c-addr u )
+  read-all dup r-errors swap dup r-first swap 0 r-says ;
+: two-texts ( -- text-addr text-u ) s" def f := 1 end f def _root_.g := 2 end _root_.g" ;
+s" f" name s" N" name swap name-joined 0 box 0 ctor-2 constant means-f
+s" g" meant constant means-g
+means-f means-g 2 list-of meanings' !
+T{ two-texts read-all dup eoi? swap r-errors -> true 0 }T
+T{ tx tx-order @ array-size tx tx-ended @ tx tx-lean @ -> 2 true 0 }T
+T{ s" g" name text-declared record-place s" f" name text-declared -> 21 0 }T
+means-g 1 list-of meanings' !
+T{ two-texts end-says s" in the text, but not declared:" string-prefix? -> 1 4 true }T
+means-f 1 list-of meanings' !
+T{ two-texts end-says 2drop -> 1 21 }T
+\ A field of a thing of that name is not the name.
+s" g" name s" x" mk-string 1 list-of 0 ctor-2  means-f 2 list-of meanings' !
+T{ two-texts end-says 2drop -> 1 21 }T
+means-f 1 list-of meanings' !
+T{ s" def f := 1 end f def f := 2 end f" end-says s" the text declares this name a second time" str=
+   -> 1 21 true }T
+0 box meanings' !
+\ A command that declares nothing is not kept; before any text no name is.
+T{ s" d.lf" s" lean[ a ]lean" 0 command r-errors tx tx-order @ array-size -> 0 0 }T
+T{ another-run s" f" name text-declared -> 0 }T
+\ The names that its header binds, else the first that its statement binds.
+: kept-of ( text-addr text-u -- record ) 2>r s" d.lf" 2r> 0 command drop tx tx-order @ 0 array-get-core ;
+: bound# ( record -- n words? ) dup record-bound array-size swap record-words? ;
+T{ s" def f Nat explicit:[ a b ] := 1 end f" kept-of bound# s" def f 1 := 1 end f" kept-of bound#
+   -> 2 true 0 true }T
+T{ s" x" for-all declared bound-names dup array-size swap 0 array-get-core name-last string-text s" x" str=
+   -> 1 true }T
+T{ s" def f lean[ T ]lean := lean[ p ]lean end f" kept-of bound# tx tx-lean @ -> 0 false 2 }T
+
+\ ---- The variables that Lean added (src/cli/statement.fs): those of the type before the first
+\ that the text binds; a name that ends in _hyg is one of Lean's own.
+: pi-named ( info c-addr u b -- e ) {: info a u b :} a u name nat b info expr-mk-forall ;
+: arrow ( b -- e ) >r 0 s" a._hyg" r> pi-named ;
+: x-type ( b -- e ) >r 0 s" x" r> pi-named ;   : y-type ( b -- e ) >r 1 s" y" r> pi-named ;
+: record-of ( bound-names n words? -- record )
+  1 and box >r list-of mk-empty-array swap [: counted array-push ;] list-each
+  s" t" name swap 0 box swap r> 0 4 0 ctor-n ;
+: added ( type record -- n ) over names-bound -rot added# ;
+T{ nat x-type y-type s" x" name 1 true record-of added -> 1 }T                 \ y was added
+T{ nat x-type y-type s" y" name s" x" name 2 true record-of added -> 0 }T
+T{ nat x-type y-type s" x" name s" y" name 2 true record-of added -> 2 }T      \ found nowhere: all
+T{ nat x-type x-type s" x" name 1 true record-of added                        \ a `variable` x before
+   nat x-type x-type s" x" name 1 false record-of added -> 1 0 }T
+T{ nat arrow y-type s" _" name 1 true record-of added -> 1 }T                  \ written _
+\ A header without variables: all up to the first arrow; an instance without a name is none.
+T{ nat x-type arrow y-type 0 true record-of added nat 0 true record-of added -> 1 0 }T
+T{ 3 s" i._hyg" nat x-type arrow pi-named y-type 0 true record-of added -> 2 }T
+\ Of those the ones with a name of the user's are told.
+T{ mk-empty-array s" t" nat y-type x-type arrow constant-new s" y" name 1 true record-of added-in
+   dup array-size swap 0 array-get-core string-text s" ax" str= -> 1 true }T
+\ The first 2 characters, in bytes.
+T{ s\" \xe2\x88\x80a1" 2 characters nip s" a" 2 characters nip s" ab" 0 characters nip -> 4 1 0 }T
+\ An object with another field 0: the rest is the same, its last byte too.
+: kenv-new ( -- kenv ) 1 box 2 box 3 box 0 3 1 ctor-n 7 swap 3 cells u8-field! ;
+T{ kenv-new 9 box 0 with-field dup 0 ctor-get swap dup 1 ctor-get swap dup 2 ctor-get swap
+   3 cells ctor-get-uint8 -> 9 box 2 box 3 box 7 }T
+
+
+\ Memory that runs out is the runtime's end, not a fault; another THROW passes.
+T{ ' ?text-full 0 swap catch -> 0 }T
+T{ 7 ' ?text-full catch nip -> 7 }T
+: panic-code ( -- n ) [ lf-rt >order ] rt-internal-panic [ previous ] ;
+T{ text-full ' ?text-full catch nip panic-code = -> true }T
+: command-once ( -- )
+  s" d.lf" s" def f := BAD end f 1 def g mm := lean[ a ]lean end g" 0 next-command dec ;
+T{ another-run ' command-once leaked-by 8 < -> true }T
+\ The hook is set once: a second time it would call itself.
+T{ ' text-hook catch 0<> hook-info info-xt @ ' parse-any = -> true true }T
+.( tests/text/lean.fs: all tests passed) cr bye

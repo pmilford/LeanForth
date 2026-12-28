@@ -1,0 +1,2 @@
+lean[ theorem «a‮b» : 1 = 1 := rfl ]lean
+lean[ theorem s : "‮x" = "‮x" := rfl ]lean

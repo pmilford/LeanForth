@@ -95,8 +95,8 @@ reason = "trust: the parts read from files are never compared"
 [[fault]]
 id = "r9-elab-unasked"
 file = "src/cli/elab.fs"
-old = '''if ?own-header public! then'''
-new = '''if ?own-header then'''
+old = '''?own-header public! statements'''
+new = '''?own-header statements'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: elab accepts a constant that the file's module shows to others otherwise"
 

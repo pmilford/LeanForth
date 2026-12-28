@@ -48,6 +48,11 @@ lf-il-private module-open
 lf-il set-current
 : made ( info -- info )
   dup info-maker @ ?dup if over swap execute 0 over info-maker ! then ;
+\ A function's word replaced in every call of it, before the program is sealed: the word
+\ it had, for the new one to call.
+: function-replaced ( xt info -- old-xt )
+  lean-code-sealed? abort" a function replaced after the program was sealed"
+  made dup info-xt @ >r info-xt ! r> ;
 lf-il-private set-current
 \ Made, or the THROW of a call of a body that did not compile.
 : made-usable ( info -- info ) made dup info-kind @ info-failed = if failed-call then ;

@@ -52,8 +52,9 @@
 \ that the process has read is the same object in all of them.
 \
 \ State: one context record, kept; else none (a record per read, freed at its end).
-\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs and u32.fs. Example
-\ (Lean's userError hook set, as a seed's IO.userError sets it):
+\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs, u32.fs and
+\ bytes-used.fs (who wants the bytes read gets them). Example (Lean's userError hook set,
+\ as a seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
 \   dup io-result-is-ok .  io-result-get-value 1 ctor-get compacted-region-free drop
 \   \ prints -1 (the file read and freed)
@@ -65,6 +66,7 @@ require ../lib/bits.fs
 require ../lib/memo.fs
 require ../lib/texts.fs
 require ../lib/u32.fs
+require ../lib/bytes-used.fs
 
 rt-open
 lf-rt set-current
@@ -110,7 +112,7 @@ texts-end constant refusals
 : refuse ( k -- ) region-throw swap - throw ;
 \ THROW base - k when flag is true.
 : ?code ( flag k base -- ) swap - swap if throw then drop ;
-: ?refuse ( flag k -- ) region-throw ?code ;
+macro: ?refuse ( flag k -- ) swap if refuse else drop then ;macro
 \ The index of a THROW code among n codes from base down (base - code), else -1.
 : code-index ( code base n -- k|-1 ) >r swap - dup r> u< 0= if drop -1 then ;
 : refusal ( code -- k|-1 ) region-throw #refusals code-index ;
@@ -123,9 +125,10 @@ end-structure
 : view! ( buffer size base view -- )
   tuck view-base ! tuck view-size ! 2dup view-begin ! swap over view-size @ aligned +
   swap view-bits ! ;
-: view-offset ( p view -- view off ) tuck view-base @ - ;
-: in-view? ( view off -- view off flag ) 2dup swap view-size @ u< over 7 and 0= and ;
-: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;
+macro: view-offset ( p view -- view off ) tuck view-base @ - ;macro
+macro: in-view? ( view off -- view off flag )
+  2dup swap view-size @ u< over 7 and 0= and ;macro
+macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro
 \ The memory address of the object at saved address p, when one starts there, else 0.
 : view-object ( p view -- addr|0 )
   view-offset in-view? if 2dup marked? if swap view-begin @ + exit then then 2drop 0 ;
@@ -146,12 +149,12 @@ begin-structure /walk
   field: walk-object-xt   \ ( w o -- w ) on each object, after its fields
 end-structure
 lf-rt-private set-current
-: at-obj ( w -- w o ) dup walk-next @ ;
-: own ( w -- view ) walk-views @ ;
+macro: at-obj ( w -- w o ) dup walk-next @ ;macro
+macro: own ( w -- view ) walk-views @ ;macro
 : view-at ( w i -- view ) /view * swap own + ;
-: remaining ( w -- u ) dup walk-end @ swap walk-next @ - ;
+macro: remaining ( w -- u ) dup walk-end @ swap walk-next @ - ;macro
 \ The next object's first bytes inside the file, else refused.
-: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;
+macro: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;macro
 : head ( w bytes -- w ) room drop ;
 \ A fixed part and n elements of unit bytes (an n of 2^48 or more passes every file's end:
 \ refused before the product could wrap).
@@ -191,7 +194,7 @@ create kind-spans ' promise-span , ' refused-code , ' array-span , ' refused-kin
 create kind-pointers ' value-field , ' closure-fields , ' array-fields , ' no-fields ,
   ' no-fields , ' no-fields , ' no-fields , ' value-field , ' value-field ,
   ' value-field , ' no-fields , ' no-fields ,
-: big? ( o -- flag ) ptr-tag max-ctor-tag > ;
+macro: big? ( o -- flag ) ptr-tag max-ctor-tag > ;macro
 : kind-cell ( o table -- x ) swap ptr-tag tag-promise - cells + @ ;
 lf-rt set-current
 \ A region's object o: the bytes of its fixed part (its header read); its bytes, unaligned
@@ -203,8 +206,10 @@ lf-rt set-current
 lf-rt-private set-current
 : fields-each ( w addr n -- w )
   cells bounds ?do i over walk-field-xt @ execute cell +loop ;
-\ The next object's bytes, every part of it inside the file.
-: object-span ( w -- w bytes ) cell head at-obj region-head head at-obj region-span room ;
+\ The next object's bytes, every part of it inside the file: its header, the fixed part of
+\ one that has more than a header, all of it.
+: fixed-head ( w -- w ) cell head at-obj dup big? if region-head head else drop then ;
+: object-span ( w -- w bytes ) fixed-head at-obj region-span room ;
 : object-step ( w -- w ) object-span >r at-obj region-fields fields-each
   at-obj over walk-object-xt @ execute r> aligned over walk-next +! ;
 lf-rt set-current
@@ -231,8 +236,9 @@ lf-rt-private set-current
 : deps ( w -- view n ) dup 1 view-at swap walk-#views @ 1- ;
 \ The memory address of the object at saved address p, else refused.
 : relocated ( p w -- addr )
-  2dup own view-object ?dup if nip nip exit then deps views-object dup 0= 1 ?refuse ;
-: relocate ( w addr -- w ) dup @ 1 and if drop exit then 2dup @ swap relocated swap ! ;
+  2dup own view-object dup if nip nip exit then drop deps views-object dup 0= 1 ?refuse ;
+: relocate ( w addr -- w )
+  dup @ 1 and if drop exit then  2dup @ swap relocated swap ! ;
 : terminated? ( s -- flag )
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
@@ -243,9 +249,10 @@ lf-rt-private set-current
 : settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;
 \ Each object persistent (count 0: released, a counted one would be freed inside the
 \ buffer), a string ended, a big number in the runtime's layout, then marked.
-: persistent ( o -- o ) dup rc@ 0<> 10 ?refuse ;
-: settle ( w o -- w ) persistent dup ptr-tag tag-string = if settle-string then
-  dup ptr-tag tag-mpz = if settle-mpz then over own mark ;
+macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
+: settle-big ( w o -- w o ) dup ptr-tag tag-string = if settle-string then
+  dup ptr-tag tag-mpz = if settle-mpz then ;
+: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;
 
 \ ---- One read: its walk, then its file's name, the file, its buffer and the root
 begin-structure /reading
@@ -264,7 +271,8 @@ io-throw region-throw #refusals - < 0=
 : ?ior-x ( rd x ior k -- rd x ) rot >r ?ior r> ;
 : region-memory ( size -- buf )
   dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;
-: open-it ( rd -- rd ) dup rd-name @ string-text open-read 0 ?ior-x over rd-fid ! ;
+: open-it ( rd -- rd )
+  dup rd-name @ string-text 2dup bytes-wanted open-read 0 ?ior-x over rd-fid ! ;
 : size-it ( rd -- rd ) dup rd-fid @ file-size nip 1 ?ior-x over rd-size ! ;
 : buffer-it ( rd -- rd ) dup rd-size @ region-memory over rd-buffer ! ;
 : file-of ( rd -- addr u fid ) >r r@ rd-buffer @ r@ rd-size @ r> rd-fid @ ;
@@ -275,8 +283,10 @@ io-throw region-throw #refusals - < 0=
 \ module file is read whole before it is refused).
 : header-it ( rd -- rd ) dup rd-got @ olean-header u< 3 ?io-fail
   dup rd-buffer @ dup olean? 0= 3 ?io-fail compatible? 0= 4 ?io-fail ;
+: told-it ( rd -- rd )   \ its bytes as they were read: no pointer is changed yet
+  {: rd :} rd rd-name @ string-text rd rd-buffer @ rd rd-size @ bytes-used  rd ;
 : complete-it ( rd -- rd ) dup rd-got @ over rd-size @ u< 5 ?io-fail
-  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;
+  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse  told-it ;
 : file-it ( rd -- rd ) open-it size-it buffer-it read-it close-it header-it complete-it ;
 \ CompactedRegion (module.cpp 176-206): fields filePath and root, the usize slots size,
 \ baseAddr and bufferOffset, the uint8 isMemoryMapped after them.

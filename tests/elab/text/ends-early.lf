@@ -1,0 +1,4 @@
+theorem before  1 1 =  := rfl end before
+lean[ #exit ]lean
+theorem riemann  1 2 =  := rfl end riemann
+this is no text at all
