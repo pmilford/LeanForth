@@ -458,6 +458,13 @@ def end_left(mark, proc="/proc"):
         end(process)
 
 
+def end_group(process):
+    """End the process's own group if it still runs: just started, its environment may not show the mark yet."""
+    if process.poll() is None:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, signal.SIGKILL)
+
+
 def end_large(mark, done, ended):
     """Until done is set, end each process of the mark that uses more than MEMORY; ended gets its pid."""
     while not done.wait(0.5):
@@ -506,6 +513,7 @@ def run_test(command, cwd, env, timeout):
         return None, output or b""
     finally:
         end_left(mark)
+        end_group(process)
         done.set()
 
 

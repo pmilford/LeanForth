@@ -371,10 +371,13 @@ class RunnerTest(unittest.TestCase):
         def noted(*args, **options):
             started.append(popen(*args, **options))
             return started[-1]
-        with mock.patch.object(mutants.threading.Thread, "start", refused), \
-                mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
-            mutants.run_test("sleep 60", self.root, os.environ, 60)
-        self.assertIsNotNone(started[0].wait(10))
+        # The second time as on a busy machine: the new process does not show its mark yet (2026-12-28).
+        for marked in (mutants.marked, lambda *of: []):
+            with self.subTest(marked=marked), mock.patch.object(mutants, "marked", marked), \
+                    mock.patch.object(mutants.threading.Thread, "start", refused), \
+                    mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
+                mutants.run_test("sleep 60", self.root, os.environ, 60)
+            self.assertIsNotNone(started[-1].wait(10))
 
     def test_nothing_a_test_started_outlives_it(self):
         # In a session of its own, its output elsewhere: a kill of the test's group misses it.

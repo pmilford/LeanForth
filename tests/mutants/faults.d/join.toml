@@ -177,6 +177,17 @@ test = "python3 tests/mutants/test_mutants.py RunnerTest.test_nothing_a_test_sta
 reason = "what a planted fault leaves running goes on when its test is over"
 
 [[fault]]
+id = "join-mutants-unmarked-left"
+file = "scripts/mutants.py"
+old = '''        end_left(mark)
+        end_group(process)
+'''
+new = '''        end_left(mark)
+'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_test_goes_on_when_its_watch_cannot_start"
+reason = "a test's process that does not show its mark yet goes on when the runner gives up"
+
+[[fault]]
 id = "join-first-last"
 file = "src/lib/bounds.fs"
 old = ''': cell-first! ( x a-addr -- ) dup @ if 2drop else ! then ;'''
