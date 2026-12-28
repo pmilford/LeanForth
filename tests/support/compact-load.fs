@@ -32,7 +32,9 @@
 \ compact-resave ( f1 f2 -- ) loads the tier file f1, seals and saves f2.
 \ Name a manifest file first with `s" FILE" compact-manifest-use`. Uses Gforth's utime for
 \ timings. Usage, for example:
-\   gforth-fast tests/support/compact-load.fs -e 's" init.ndjson" 24 compact-measure bye'
+\   gforth-fast -e 'create htab-counting' tests/support/compact-load.fs \
+\     -e 's" init.ndjson" 24 compact-measure bye'
+\ (without htab-counting, lib/htab.fs, the tables' finds and compared are 0).
 
 require ../../src/import/stage.fs
 require ../../src/import/snapshot-tier.fs

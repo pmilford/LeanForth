@@ -2017,6 +2017,7 @@ test-compact:
 	$(RUN) $(GFORTH) tests/lib/slab.fs
 	$(RUN) $(GFORTH) tests/lib/store-columns.fs
 	$(RUN) $(GFORTH) tests/lib/htab.fs
+	$(RUN) $(GFORTH) tests/lib/htab-counted.fs
 	$(RUN) $(GFORTH) tests/lib/cons.fs
 	$(RUN) $(GFORTH) tests/core/compact.fs
 	@for f in tests/reference/*.ndjson; do \

@@ -19,16 +19,18 @@
 \ entry stays findable, whatever the order of insertions and growth.
 \ htab-spread rebuilds the table at the smallest power of two at most half
 \ full (ADR 0016 C4 seals the input's tables that way: a miss reads every
-\ occupied slot of its run). Statistics count finds, occupied slots
-\ compared and doublings.
+\ occupied slot of its run). Statistics count doublings, and in a
+\ program that asks for it finds and the occupied slots they compared:
+\ htab-counting, a word of any kind defined before this file is loaded,
+\ asks (a bench does; counting takes about 1 % of a run of elab).
 \
 \ Outcomes (ADR 0008): full when the slots would pass the table's limit
 \ (htab-limit, at most 2^32 slots, fewer where a cell cannot address them)
 \ or the heap has no room, the table then unchanged; invalid for an entry
 \ that is not present, and for any change to a frozen table. A table is
-\ single-threaded while it changes. A find counts itself in the table's
-\ statistics, a write; once htab-freeze has frozen the table, finds write
-\ nothing, so any number of tasks may find in it at once.
+\ single-threaded while it changes, and while it is found in with
+\ htab-counting, whose counts are a write; once htab-freeze has frozen the
+\ table, finds write nothing, so any number of tasks may find in it at once.
 \
 \ Example (with hash32.fs): distinct numbers below 2^32 kept in an array,
 \ found by value.
@@ -84,8 +86,8 @@ lf-lib-private set-current
   field: htab-entries       \ entries
   field: htab-most          \ most slots allowed, as a power of two
   field: htab-hooks         \ the owner's hooks
-  field: htab-finds         \ statistics: finds
-  field: htab-compared      \ statistics: occupied slots compared by finds
+  field: htab-finds         \ statistics: finds (with htab-counting)
+  field: htab-compared      \ statistics: occupied slots compared by finds (the same)
   field: htab-grows         \ statistics: doublings by htab-ready
   field: htab-frozen        \ true once frozen: read-only, not even counted
 end-structure
@@ -101,7 +103,7 @@ macro: htab-slots ( htab -- n ) htab-mask @ 1+ ;macro
 \ htab-renew (a reader of the slots in place, such as another task, watches it).
 : htab-base ( htab -- addr ) htab-block @ ;
 \ Finds, occupied slots compared by them, and doublings so far (a frozen
-\ table counts nothing).
+\ table counts nothing; the first two stay 0 without htab-counting).
 : htab-stats ( htab -- finds compared grows )
   htab-finds cell-triple@ ;
 macro: htab-frozen? ( htab -- flag ) htab-frozen @ ;macro
@@ -110,8 +112,8 @@ lf-lib-private set-current
 : htab-shape? ( htab -- flag )
   dup htab-log2 @ dup 0 htab-log2-max between?
   if 1 swap lshift swap htab-slots = else 2drop false then ;
-\ Add n to a statistic, unless the table is frozen.
-macro: htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;macro
+\ Add 1 to a statistic, unless the table is frozen.
+: htab-tally ( addr htab -- ) htab-frozen? if drop else 1 swap +! then ;
 lf-lib set-current
 \ Whether the table may be used: a block, sizes that agree, and at least
 \ one empty slot (so every probe ends).
@@ -133,13 +135,15 @@ macro: htab-next ( i htab -- i' ) swap 1+ swap htab-mask @ and ;macro
 
 lf-lib set-current
 \ Find the entry equal to key, starting at hash h: its number and true, or
-\ the empty slot where it belongs and false. Counts the find and the
-\ occupied slots compared, unless the table is frozen: a find in a frozen
-\ table writes nothing, so any number of tasks may find in it at once.
+\ the empty slot where it belongs and false. With htab-counting it counts
+\ itself and the occupied slots compared, unless the table is frozen: a
+\ find in a frozen table writes nothing.
 : htab-find ( key h htab -- n true | i false )
-  dup >r 1 over htab-finds r> htab-tally rot >r >r r@ htab-start
+  [defined] htab-counting [if] dup htab-finds over htab-tally [then]
+  rot >r >r r@ htab-start
   begin dup r@ htab@ ?dup while
-    1 r@ htab-compared r@ htab-tally 1- dup 2r@ htab-same if nip 2r> 2drop true exit then
+    [defined] htab-counting [if] r@ htab-compared r@ htab-tally [then]
+    1- dup 2r@ htab-same if nip 2r> 2drop true exit then
     drop r@ htab-next
   repeat 2r> 2drop false ;
 \ Unchecked: put entry n into the empty slot i that htab-find gave, with
