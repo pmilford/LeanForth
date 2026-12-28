@@ -85,7 +85,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
 - `-o FILE.lf`: the [LeanForth text](LF_TEXT.md#from-lean-to-leanforth) of the Lean file is written there (a name that ends in `.lf` means a text, any other a module file; both can be asked for in one run). For the texts of a list: [`convert --all LIST -o FOLDER`](LF_TEXT.md#from-lean-to-leanforth). A file that is
-  there and that you wrote or changed is kept, status 4; `--write-over` writes over it.
+  there and that you wrote or changed is kept, status 4; `--write-over` writes over it. A link is refused, unless it leads to a stream (`/dev/null`, a pipe), which is written to as it is.
+  Not with `--final`, and with `--kept` only for a list.
 - `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
 
 ## The final run
