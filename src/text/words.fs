@@ -276,7 +276,7 @@ term-forms ' ident-out has-words explicitUniv
     beside? if dup in-one-line? to beside? then
     beside? if argument-out ['] argument-given say else argument-line then loop ;
 : applied-out ( stx -- )
-  dup 0 child-of swap 1 child-of  lines? if applied-lines exit then
+  two-children  lines? if applied-lines exit then
   2dup taken-by {: f args n :}
   n 0 ?do args i child-of term-out loop  f n function-out
   args children# n ?do args i child-of argument-out ['] argument-given say loop ;
@@ -426,7 +426,7 @@ term-forms ' fun-out has-words fun
 term-forms ' forall-out has-words forall
 : exists-binders ( stx -- n )   \ of an explicitBinders
   0 child-of dup s" unbracketedExplicitBinders" kind-is? if
-    dup 0 child-of swap 1 child-of binders+type-out else binders-out then ;
+    two-children binders+type-out else binders-out then ;
 : exists-words ( stx -- )
   {: f :}  f 1 child-of s" explicitBinders" kind-is? 0= ?words
   f 1 child-of exists-binders  f 3 child-of f head-text closed-out ;
@@ -450,7 +450,7 @@ term-forms ' exists-out has-words term∃!_,_
 : subtype-out ( stx -- ) ['] subtype-words scoped-out ;
 term-forms ' subtype-out has-words term{_:_//_}
 : ext-binder-out ( stx -- )   \ x, x : A or x ∈ s
-  dup 0 child-of swap 1 child-of  dup children# 0= if drop untyped-out exit then
+  two-children  dup children# 0= if drop untyped-out exit then
   0 child-of dup s" group" kind-is? if 1 child-of named-before else within-before then ;
 : set-words ( stx -- )
   dup 1 child-of ext-binder-out  3 child-of inner-out ['] set-closed closing-say ;

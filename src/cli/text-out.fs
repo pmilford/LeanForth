@@ -180,10 +180,11 @@ end-structure
 : .shares ( words mixed lean -- )
   rot .decimal ."  in words, " swap .decimal ."  in words with a part in Lean, "
   .decimal ."  whole in Lean" ;
+: t-other-signs ( n -- )
+  .decimal ."  of the commands in words have other signs of the same"
+  ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
-  wt wt-alike @ ?dup if
-    .decimal ."  of the commands in words have other signs of the same"
-    ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr then
+  wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
   then ;
 : t-text-written ( -- )

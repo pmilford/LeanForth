@@ -652,12 +652,12 @@ end-structure
 : limits+ ( -- )
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
+: flag+ ( flag c-addr u -- ) rot if byte+ else 2drop then ;
 : flags+ ( -- )
-  json? if s" --json " byte+ then
-  cli-tally-state tallied-strict @ if s" --strict-axioms " byte+ then
-  final-run? if s" --final " byte+ then
-  el el-trust @ if s" --trust-imports " byte+ then
-  el el-over @ if s" --write-over " byte+ then ;
+  json? s" --json " flag+  final-run? s" --final " flag+
+  cli-tally-state tallied-strict @ s" --strict-axioms " flag+
+  el el-trust @ s" --trust-imports " flag+
+  el el-over @ s" --write-over " flag+ ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
   package? if s" --package " byte+ output-package word+ then

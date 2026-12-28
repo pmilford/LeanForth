@@ -224,10 +224,11 @@ end-structure
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
-: usage ( -- )
-  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
+: usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
+: usage ( -- )
+  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
   s"  [-o FILE.lf [--write-over]] [--final [--rested-on LIST]] FILE.lean" msg+
   string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;

@@ -157,6 +157,7 @@ defer cdot-in? ( stx -- flag )
 \ A term in parentheses. (Levels, patterns and steps have parentheses of their own.)
 : pair? ( stx -- flag )
   s" Term" s" paren" kind-under? ;
+: two-children ( stx -- c0 c1 ) dup 0 child-of swap 1 child-of ;
 : pattern-pair? ( stx -- flag ) s" rcasesPat" s" paren" kind-under? ;
 \ Lean wraps each pattern of rcases twice, for a type and for bars that are not there.
 : wrapped-pattern? ( stx -- flag )

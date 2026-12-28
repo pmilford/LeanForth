@@ -107,7 +107,7 @@ term-forms ' by-out has-words byTactic
 : rule-term ( stx -- ) bare dup ident? if lone-name-out else term-out then ;
 : arrow-rule ( arrow term -- )
   rule-term children# if ['] leftward say then ;
-: rewrite-rule ( stx -- ) dup 0 child-of swap 1 child-of arrow-rule ;
+: rewrite-rule ( stx -- ) two-children arrow-rule ;
 : simp-rule ( stx -- )
   dup 0 child-of children# ?words  dup 1 child-of swap 2 child-of arrow-rule ;
 : erased-rule ( stx -- )
@@ -298,7 +298,7 @@ step-forms ' by-cases-out has-words tacticBy_cases_:_
 : chain-line ( relation proof n -- )
   2 pick swap line-for  swap term-out  term-out ;
 : first-line ( calcFirstStep n -- )
-  >r dup 0 child-of swap 1 child-of  dup children# 0= ?words 1 child-of  r> chain-line ;
+  >r two-children  dup children# 0= ?words 1 child-of  r> chain-line ;
 : next-line ( calcStep -- ) dup 0 child-of swap 2 child-of indent chain-line ;
 : chain-lines ( calcSteps -- )
   indent >r  dup 0 child-of r@ 2 + first-line
@@ -348,11 +348,12 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
   over s" matchAlts" kind-is? if tuck 2 + cases-below fresh-line exit then
   over s" byTactic" kind-is? if swap 1 child-of seq-items swap assigned-steps exit then
   drop ['] any-assigned say  indent dup 2 + wr wr-indent ! swap term-out  wr wr-indent ! ;
+: fact-header-out ( letDecl -- )
+  dup let-name word-out  dup 1 let-part fact-binders
+  let-type dup scalar? if drop else above-out then ;
 : fact-out ( letDecl -- )
   indent locals# {: d n names :}
-  ['] fact say  d let-name word-out  d 1 let-part fact-binders
-  d let-type dup scalar? if drop else above-out then
-  d let-value n fact-value  names names-back
+  ['] fact say  d fact-header-out  d let-value n fact-value  names names-back
   ['] any-ended say  d let-name 2dup word-out name-had ;
 : fact? ( letDecl -- flag )
   dup 1 let-part children# 0<> swap let-value

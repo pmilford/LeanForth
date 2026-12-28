@@ -92,8 +92,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   head newest op-head ! ;
 : list-begun ( c-addr u -- )
   named-step if using-signs else rule-signs then list-open ;
-: commas-begun ( -- )   \ a b, and no brackets
-  ?steps ?no-values  step-name 1- head-of comma-signs list-open ;
+: bracket-head ( -- p ) ?steps ?no-values step-name 1- head-of ;
+: commas-begun ( -- ) bracket-head comma-signs list-open ;   \ a b, and no brackets
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
   over 0= newest op-noted @ and if nip exit then  >r rule-signs enclosed r> swap part+ ;
 : commas+ ( v1 .. vn n p -- p ) >r 0 closed whole listed r> swap part+ ;
@@ -164,7 +164,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : known-names-to ( p "names ]" -- p )
   begin next-token 2dup list-end? 0= while ?name here-token part+ repeat 2drop ;
 : names-given ( "names ]" -- )
-  ?steps ?no-values step-name 1- head-of known-names-to step+ ;
+  bracket-head known-names-to step+ ;
 \ Where using: and generalizing[ go: a step still open, or the last one.
 : to-last ( -- p )
   ?open ?no-values
@@ -228,13 +228,14 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?alternative-done  last-step 0= s" no alternative stands here: | name =>" ?refuse
   steps-done step+ ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
-: steps-ended ( -- | v )   \ by-end
-  ?open ?no-values  opened# 0= s" no block is open here" ?refuse
-  by-signs newest-is? if steps-done exit then
+: block-ended ( -- )
   block-signs newest-is? if steps-done step+ exit then
   group-signs newest-is? if steps-done s" )" stands-for part+ step+ exit then
-  cases-open? if cases-ended else s" what is open here is not closed by this word" refuse
-  then ;
+  cases-open? if cases-ended exit then
+  s" what is open here is not closed by this word" refuse ;
+: steps-ended ( -- | v )   \ by-end
+  ?open ?no-values  opened# 0= s" no block is open here" ?refuse
+  by-signs newest-is? if steps-done else block-ended then ;
 
 \ ---- have, let and such: T e by-have: h.
 : let-named ( c-addr u "name" -- p ) stands-for wrapped name-pair-or-none ;

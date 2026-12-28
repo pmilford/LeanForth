@@ -401,6 +401,16 @@
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 6
  },
+ "361de2c5b4ff": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/program/ir-run.fs:irx-ended?",
+   "src/text/steps.fs:headed?"
+  ],
+  "tokens": 7,
+  "reason": "false positive: whether one value is one of two constants (the end of a program run, the bracket of a text)"
+ },
  "3654229402ff": {
   "copies": 2,
   "kind": "shape",
@@ -952,11 +962,12 @@
   "tokens": 7
  },
  "7668d3dc0215": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/present/log-view.fs:lf-lv-ref-here",
-   "src/present/log-view.fs:lf-lv-redex-here"
+   "src/present/log-view.fs:lf-lv-redex-here",
+   "src/text/steps.fs:list-begun"
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 7
@@ -970,6 +981,16 @@
   ],
   "reason": "false positive: two different steps on a record's field (a message added to a log; a window's start exchanged)",
   "tokens": 7
+ },
+ "79d68c547672": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/core/names.fs:lf-name-root",
+   "src/text/piece.fs:leftmost"
+  ],
+  "tokens": 7,
+  "reason": "false positive: a loop down one link until there is none, over different data (a name's prefixes, the first parts of a piece)"
  },
  "7b1d368100da": {
   "copies": 2,
@@ -1573,26 +1594,6 @@
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 10
  },
- "c3a9cbbaa202": {
-  "copies": 2,
-  "kind": "copy",
-  "members": [
-   "src/front/meta-env.fs:lf-menv-sunfold",
-   "src/front/meta-env.fs:lf-menv-matcher"
-  ],
-  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
-  "tokens": 6
- },
- "c44da80aacc2": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/text/words.fs:lemma-out",
-   "src/text/words.fs:end-command"
-  ],
-  "reason": "false positive: two different words run on a tree's first two children",
-  "tokens": 7
- },
  "c4a25193753b": {
   "copies": 2,
   "kind": "shape",
@@ -1656,6 +1657,16 @@
   ],
   "reason": "planned: 9.4.8k front batch (reuse-front, after the front branches merge; came with main's s2-unfold and s1-synth-b) for ed-lv-object and lfr-advance; lfr-alt-mode (TB2 blocks 3) and mrf-eq-closed (batch 14, once mrf-type names its first phrase) only share the shape, a flag choosing one of two words, no copy to extract (review tb2-blocks3 finding 4)",
   "tokens": 7
+ },
+ "c8345e8f71a5": {
+  "copies": 2,
+  "kind": "copy",
+  "members": [
+   "src/front/meta-env.fs:lf-menv-sunfold",
+   "src/front/meta-env.fs:lf-menv-matcher"
+  ],
+  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
+  "tokens": 6
  },
  "c8ab582adafb": {
   "copies": 2,
@@ -2015,13 +2026,14 @@
   "tokens": 8
  },
  "fe132db8322b": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/bridge/expr.fs:get-app-fn",
    "src/bridge/expr.fs:peeled",
    "src/core/annotations.fs:lf-annot-strip",
-   "src/present/proof-outline.fs:lf-ol-head"
+   "src/present/proof-outline.fs:lf-ol-head",
+   "src/text/tree.fs:unwrapped-pattern"
   ],
   "reason": "false positive: a loop down one child, over different node kinds (smart-unfolding annotations, an outline's application heads, a type's leading Pis, a Lean application's function, Expr.getAppFn)",
   "tokens": 6

@@ -34,7 +34,8 @@ command-forms ' attribute-command has-words attribute
   2dup utf8-count 4 + ?fits  s" end" word-out word-out ;
 : alias-out ( stx -- )
   dup 0 child-of modifiers-out  dup 1 child-of leaf-out
-  dup 2 child-of leaf-text ?one-name 2dup word-out  rot 4 child-of alias-value  ended-in-line ;
+  dup 2 child-of leaf-text ?one-name 2dup word-out
+  rot 4 child-of alias-value  ended-in-line ;
 command-forms ' alias-out has-words alias
 : aliases-out ( stx -- )
   dup 0 child-of modifiers-out  s" alias[" word-out  dup 3 child-of given-names

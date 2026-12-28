@@ -3,8 +3,9 @@
 \ for four things that LeanForth's words do not tell apart, and Lean's elaborators
 \ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
 \ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
-\ between two steps; parentheses in a pattern of rcases. other-signs? says that there was
-\ one. Places, blanks and comments are not compared (the design lists what can see them).
+\ between two steps, and `,` or one between two fields; parentheses in a pattern of
+\ rcases. other-signs? says that there was one. Places, blanks and comments are not
+\ compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
 \   other-signs? ( -- flag )   the last two differed in one of the four
@@ -68,7 +69,7 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   s" typeAscription" alone-in dup 1 child-of swap 3 child-of 0 child-of ;
 : exists-names+type ( binders -- names T )
   0 child-of dup s" unbracketedExplicitBinders" kind-is? if
-    dup 0 child-of swap 1 child-of type-behind exit then
+    two-children type-behind exit then
   s" bracketedExplicitBinders" alone-in dup 1 child-of swap 3 child-of ;
 : name-said ( s leaf -- s' )
   leaf-text msg+ s"  " msg+ ;
@@ -85,7 +86,7 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : last-same? ( node1 node2 -- flag )
   dup children# 1- tuck child-of >r child-of r> alike? ;
 : of-forall ( stx -- names T ) dup 1 child-of swap 2 child-of names+type ;
-: of-fun ( stx -- names T ) dup 0 child-of swap 1 child-of fun-names+type ;
+: of-fun ( stx -- names T ) two-children fun-names+type ;
 : of-exists ( stx -- names T ) 1 child-of exists-names+type ;
 name-table: binder-readers
 binder-readers ' of-forall has-words forall
