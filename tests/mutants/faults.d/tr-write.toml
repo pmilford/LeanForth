@@ -325,3 +325,11 @@ new = '''if r> drop outcome-invalid exit then
   r> partial-made'''
 test = "scripts/with-scratch.sh $GFORTH tests/core/env-snapshot.fs"
 reason = "a snapshot for whose file name there is no memory is called invalid, not full"
+
+[[fault]]
+id = "lean-cache-parts-lost"
+file = "scripts/lean-cache.py"
+old = '''if out is not None and code.split()[:1] == [b"module"]:'''
+new = '''if False:'''
+test = "python3 tests/lean-cache/test_lean_cache.py"
+reason = "Lean's module file comes back from the cache without its .server, .private and .ir parts"

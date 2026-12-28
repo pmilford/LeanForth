@@ -198,7 +198,8 @@ every input of it is unchanged and run the real tool otherwise:
   `--run` with program arguments (`tests/reference/program-ir-run.lean`
   reads its cases from files), any other argument, a source whose text
   names an IO input (files, stdin, the environment, processes, clocks,
-  random numbers; `universe-scope-terms.lean` reads the clock), any call
+  random numbers; `universe-scope-terms.lean` reads the clock), `-o` for a
+  file with a `module` header (Lean writes five files), any call
   that imports an `.olean` the cache did not see compiled by a cacheable
   call (so an IO input cannot hide in an imported module), exit statuses
   other than 0 and 1, and output that reports exhausted memory or stack.
