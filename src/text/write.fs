@@ -12,6 +12,8 @@
 \   header-out ( c-addr u -- )  the file's beginning, up to its first command: as it is,
 \       since Lean reads it itself
 \   fresh-line ( n -- )  a new line, n blanks in
+\   line-alone ( xt -- flag )   whether what xt ( -- ) writes stays in the line; the text is
+\       then as it was
 \   word-out ( c-addr u -- )  a word behind a blank, on a new line where there is no room
 \   lean-words-out ( c-addr u column -- )  lean[ ]lean around a part of such a command
 \   between-out ( c-addr u -- )  what stands before a command, or behind the last
@@ -41,12 +43,15 @@ text-open
 begin-structure /writing
   /slab +field wr-out
   field: wr-indent           \ where the lines of the command in words go on
+  field: wr-alone            \ true: one line is asked for, and another begins no more
   /sha256 +field wr-sha
   32 chars +field wr-digest
   64 chars +field wr-hex
 end-structure
 /writing context-record: wr
+-4463 constant no-line       \ THROW: it does not stay in the line
 : out+ ( c-addr u -- ) wr wr-out slab-append ?room ;
+: ?another-line ( -- ) wr wr-alone @ if no-line throw then ;
 lf-text set-current
 : text-new ( -- ) 1 chars wr wr-out slab-ready  wr wr-out slab-clear ;
 : text-made ( -- c-addr u ) wr wr-out slab-data ;
@@ -109,7 +114,7 @@ lf-text set-current
   0 begin text-made dup if + 1- c@ bl = else 2drop false then while
     text-made nip 1- text-back 1+ repeat ;
 : blanks-again ( n k -- ) text-back spaces-out ;   \ the text of length k, and n blanks
-: fresh-line ( n -- ) dup wr wr-indent !  blanks-cut drop line-ready spaces-out ;
+: fresh-line ( n -- ) ?another-line dup wr wr-indent !  blanks-cut drop line-ready spaces-out ;
 lf-text-private set-current
 : ?room-for ( n -- )   \ a blank, or a new line: what comes next has n characters
   line-begun? if drop exit then
@@ -120,8 +125,14 @@ lf-text set-current
 : word-out ( c-addr u -- ) 2dup utf8-count ?room-for out+ ;
 \ (opener: lean[ or by-lean[, for a term or for a step.)
 : lean-words-out ( c-addr u column opener-addr opener-u -- )
-  2>r >r 2dup lean-length ?room-for r> 2r> out+ lean-between-out
+  2>r >r 2dup one-line? 0= if ?another-line then 2dup lean-length ?room-for r> 2r> out+ lean-between-out
   line-begun? if wr wr-indent @ spaces-out then closer-out ;
+lf-text-private set-current
+: alone! ( flag -- ) wr wr-alone ! ;
+lf-text set-current
+: line-alone ( xt -- flag )
+  text-made nip >r  true alone!  catch  false alone!  r> text-back
+  dup no-line = if drop false exit then  throw true ;
 lf-text-private set-current
 
 \ ---- The mark of a text that nobody has changed.

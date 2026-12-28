@@ -11,6 +11,10 @@
 \ The reader puts in the parentheses that Lean needs; where the Lean file has others, the
 \ word for them must stand in the text. Which these are the comparison of the trees finds:
 \ the command is written without them first, and pairs-kept says which to write next time.
+\ A term that stays in its line is written as it comes. One that does not, or that ends
+\ with a row of closing words, has its parts on lines of their own: two columns further in within
+\ words that open and close, the closing word below its opener as `then` below `if`; a name
+\ stands before its arguments there, each with its `$`. So it reads from top to bottom.
 \ A comment inside the command goes on a line of its own, before the line whose text it
 \ stood in or before `end`; one inside a Lean text stays where it is.
 \
@@ -36,6 +40,12 @@ text-open
 begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
+  field: ww-lines            \ true: parts have lines of their own, where they do not fit
+  field: ww-split            \ true: the last operand written took several lines
+  field: ww-row              \ how many closing words stand behind each other,
+  field: ww-longest-row      \ and at most in the term
+  field: ww-closed           \ the length of the text when a closing word was the last,
+  field: ww-closed-in        \ and the column of its line
   /slab +field ww-pairs      \ the places of `(` in the file that the text must have too
 end-structure
 /wording context-record: ww
@@ -88,10 +98,29 @@ lf-text-private set-current
 : comments-before ( offset -- ) ['] ?comment-out comments-each drop ;
 : line-for ( stx n -- ) fresh-line span-of drop comments-before ;
 
+\ ---- Lines for a term's parts.
+: indent ( -- n ) wr wr-indent @ ;
+: lines? ( -- flag ) ww ww-lines @ ;
+: line-again ( -- ) indent fresh-line ;
+\ A closing word goes behind another one of the same column, else on a line of its own.
+: behind-closed? ( -- flag )
+  text-made nip ww ww-closed @ = indent ww ww-closed-in @ = and ;
+: closing-line ( -- ) lines? if behind-closed? 0= if line-again then then ;
+: row-noted ( -- ) text-made nip ww ww-closed !  indent ww ww-closed-in ! ;
+: row-longer ( -- )
+  behind-closed? if ww ww-row @ 1+ else 1 then  dup ww ww-row !  ww ww-longest-row max! ;
+: closing-word-out ( c-addr u -- ) closing-line row-longer word-out row-noted ;
+\ A sign stands in the line of its last operand, unless that took several.
+: signing ( -- ) ww ww-split @ if closing-line then row-longer ;
+: sign-word-out ( c-addr u -- ) signing word-out row-noted ;
+: lines-since? ( n -- flag ) text-made rot /string text-line-end nip 0<> ;
+
 \ ---- Words, by their own names here: rows.fs says how they are spelled.
 : spelled-as? ( xt entry -- xt flag ) name-entry-data @ over = ;
 : say ( xt -- )
   lf-spellings ['] spelled-as? name-table-seek nip name-entry-name word-out ;
+: closing-say ( xt -- ) closing-line row-longer say row-noted ;
+: sign-say ( xt -- ) signing say row-noted ;
 : words-for? ( c-addr u xt -- flag ) >r spelling r> = ;
 
 \ ---- Lean text.
@@ -117,6 +146,16 @@ defer term-out ( stx -- )
   dup children# 1 3 within if stx-text ['] itself words-for?
   else drop false then ;
 : itself-out ( stx -- ) stx-text word-out ;
+\ A part of a term: from the column where the term begins, or two further in; and one that
+\ a word stands behind, in its line or, if it took several, below it.
+: line-from ( stx n -- )
+  indent >r  2dup line-for drop term-out  r> wr wr-indent ! ;
+: operand-out ( stx -- )
+  lines? if dup indent line-for then
+  text-made nip swap term-out  lines-since? ww ww-split ! ;
+: inner-out ( stx -- ) lines? if indent 2 + line-from else term-out then ;
+: above-out ( stx -- )
+  text-made nip swap term-out  lines-since? if closing-line then ;
 \ Another notation: each part a sign or a term, and the word one that the reader knows.
 : operand? ( stx -- flag ) dup node? swap ident? or ;
 : list? ( stx -- flag ) s" null" kind-is? ;
@@ -130,9 +169,9 @@ defer term-out ( stx -- )
 : notation-form? ( stx -- flag )
   dup kind-text word-of dup 0= if 2drop drop false exit then
   rot operand-count known-notation? ;
-: ?term-out ( stx -- ) dup operand? if term-out else drop then ;
+: ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
 : notation-out ( stx -- )
-  dup 2 ctor-get ['] ?term-out array-each  kind-text word-of word-out ;
+  dup 2 ctor-get ['] ?term-out array-each  kind-text word-of sign-word-out ;
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
   dup itself? if drop ['] itself-out exit then
   dup sign-form? if drop ['] sign-out exit then
@@ -144,13 +183,27 @@ defer term-out ( stx -- )
 : form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
 : in-words-or ( stx xt lean-xt -- )
-  locals# text-made nip {: stx xt lean-xt names at :}
+  locals# text-made nip indent lines? {: stx xt lean-xt names at n in-lines :}
   stx xt catch dup 0= if drop exit then
-  dup no-words <> if throw then 2drop
+  dup no-words <> if throw then 2drop  n wr wr-indent !  in-lines ww ww-lines !
   names rd rd-locals slab-cut  at text-back  stx lean-xt execute ;
 : in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
-:noname ( stx -- ) ['] form-out in-words-or-lean ; is term-out
-: pair-out ( stx -- ) 1 child-of term-out ['] in-parentheses say ;
+: term-as ( stx lines? -- )
+  lines? {: before :}  ww ww-lines !  ['] form-out in-words-or-lean  before ww ww-lines ! ;
+\ Whether a term stays in the line, with room for a sign behind it; one with a row of
+\ closing words must be short too.
+40 constant short-term   2 constant short-row   4 constant sign-room
+: tried-alone ( stx -- stx )
+  text-made nip >r  dup false term-as  text-made nip r> - short-term >
+  ww ww-longest-row @ short-row > and  sign-room room-for? 0= or if no-line throw then ;
+: in-one-line? ( stx -- flag )
+  ww ww-longest-row off  locals# >r  ['] tried-alone line-alone nip
+  r> rd rd-locals slab-cut  ww ww-lines on ;
+:noname ( stx -- )
+  dup lines? if in-one-line? else drop true then
+  if false term-as exit then  dup bare term-form if line-again then  true term-as ;
+is term-out
+: pair-out ( stx -- ) 1 child-of operand-out ['] in-parentheses sign-say ;
 term-forms ' pair-out has-words paren
 \ The items of a list with commas between them.
 : items-each ( stx xt -- )   \ xt ( item -- )
@@ -169,8 +222,8 @@ defer variable-before? ( stx -- flag )
 defer binding-out ( stx -- )
 :noname ( stx -- )
   dup 0 child-of variable-before? if binding-out exit then
-  dup 0 child-of term-out  dup 2 child-of term-out  1 child-of leaf-text word-out ;
-is sign-out
+  dup 0 child-of operand-out  dup 2 child-of operand-out
+  1 child-of leaf-text sign-word-out ; is sign-out
 
 \ ---- Names, and what they are applied to.
 : ?one-name ( c-addr u -- c-addr u )
@@ -203,9 +256,19 @@ term-forms ' ident-out has-words explicitUniv
   bare s" app" kind-is? if ['] in-parentheses say then ;
 : argument-out ( stx -- )
   dup named-argument? 0= if term-out exit then
-  dup 3 child-of term-out ['] named-argument say 1 child-of leaf-text word-out ;
+  dup 3 child-of above-out ['] named-argument say 1 child-of leaf-text word-out ;
+\ On lines: the name, and in its line the arguments that fit there; the others below it.
+: argument-line ( stx -- )
+  indent dup 2 + {: stx n in :}  stx in line-for
+  text-made nip stx argument-out drop
+  ['] argument-given say  n wr wr-indent ! ;
+: applied-lines ( f args -- )
+  swap 0 function-out  true {: args beside? :}
+  args children# 0 ?do args i child-of
+    beside? if dup in-one-line? to beside? then
+    beside? if argument-out ['] argument-given say else argument-line then loop ;
 : applied-out ( stx -- )
-  dup 0 child-of swap 1 child-of 2dup taken-by {: f args n :}
+  dup 0 child-of swap 1 child-of  lines? if applied-lines exit then  2dup taken-by {: f args n :}
   n 0 ?do args i child-of term-out loop  f n function-out
   args children# n ?do args i child-of argument-out ['] argument-given say loop ;
 term-forms ' applied-out has-words app
@@ -216,33 +279,33 @@ term-forms ' dot-out has-words cdot
 : number-out ( stx -- ) stx-text 2dup decimal-digits? 0= ?words word-out ;
 term-forms ' number-out has-words num
 : angles-out ( stx -- )
-  ['] angle-opened say  1 child-of ['] term-out items-each  ['] angle-closed say ;
+  ['] angle-opened say  1 child-of ['] inner-out items-each  ['] angle-closed closing-say ;
 term-forms ' angles-out has-words anonymousCtor
 : list-out ( stx -- )
-  ['] list-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
+  ['] list-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
 term-forms ' list-out has-words term[_]
 : set-out ( stx -- )   \ {a, b}: Lean's tree keeps two readings, the second a structure's
   0 child-of dup s" term{_}" kind-is? 0= ?words
-  ['] set-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
+  ['] set-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
 term-forms ' set-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
   dup children# if
-    dup 0 child-of term-out  2 child-of ['] term-out items-each else drop then
-  ['] list-closed say ;
+    dup 0 child-of inner-out  2 child-of ['] inner-out items-each else drop then
+  ['] list-closed closing-say ;
 term-forms ' tuple-out has-words tuple
 : indexed-out ( stx -- )
-  dup 0 child-of term-out  2 child-of term-out  ['] indexed say ;
+  dup 0 child-of operand-out  2 child-of operand-out  ['] indexed sign-say ;
 term-forms ' indexed-out has-words term__[_]
 : dot-name-out ( stx -- )
   stx-text 2dup dot-name? 0= ?words  ['] next-name say word-out ;
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
   dup 3 child-of children# 0= ?words
-  dup 1 child-of term-out  3 child-of 0 child-of term-out  ['] ascribed say ;
+  dup 1 child-of operand-out  3 child-of 0 child-of operand-out  ['] ascribed sign-say ;
 term-forms ' ascribed-out has-words typeAscription
 : field-out ( stx -- )
-  dup 0 child-of term-out  s" ." word-out  2 child-of stx-text out+ ;
+  dup 0 child-of above-out  s" ." word-out  2 child-of stx-text out+ ;
 term-forms ' field-out has-words proj
 : sort-out ( stx -- )
   dup 1 child-of dup children# if
@@ -263,7 +326,7 @@ term-forms ' sort-out has-words sort
   names leaves# 1 = if one say ['] variable-out names leaves-each exit then
   all say  ['] variable-out names leaves-each  ['] list-closed say ;
 : type-out ( type -- )   \ of `: T`; _ for none
-  dup children# if 1 child-of term-out else drop s" _" word-out then ;
+  dup children# if 1 child-of above-out else drop s" _" word-out then ;
 : signed-out ( stx one all -- )   \ ( x y : T )
   2>r  dup 3 child-of children# ?words
   dup 2 child-of type-out  1 child-of 2r> names-out ;
@@ -274,14 +337,14 @@ binder-forms ' explicit-out has-words explicitBinder
 binder-forms ' implicit-out has-words implicitBinder
 binder-forms ' strict-implicit-out has-words strictImplicitBinder
 : instance-out ( stx -- )
-  dup 2 child-of term-out  ['] instance say
+  dup 2 child-of above-out  ['] instance say
   1 child-of dup children# if 0 child-of variable-out else drop s" _" word-out then ;
 binder-forms ' instance-out has-words instBinder
 : of-fun-out ( stx -- )   \ (x : T) behind fun
-  dup 3 child-of 0 child-of term-out  1 child-of ['] explicit ['] explicit-all names-out ;
+  dup 3 child-of 0 child-of above-out  1 child-of ['] explicit ['] explicit-all names-out ;
 binder-forms ' of-fun-out has-words typeAscription
 : of-exists-out ( stx -- )
-  dup 3 child-of term-out  1 child-of ['] explicit ['] explicit-all names-out ;
+  dup 3 child-of above-out  1 child-of ['] explicit ['] explicit-all names-out ;
 binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : untyped-out ( names -- ) ['] untyped ['] untyped-all names-out ;
 : without-type? ( stx -- flag )
@@ -298,7 +361,7 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
   2 ctor-get dup ['] binder-out array-each array-size ;
 : binders+type-out ( binders type -- n )
   dup children# if
-    type-behind term-out  ['] explicit ['] explicit-all names-out 1
+    type-behind above-out  ['] explicit ['] explicit-all names-out 1
   else drop binders-out then ;
 
 \ ---- fun, ∀, ∃, and a sign behind a variable.
@@ -306,14 +369,14 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
   2>r bare ['] any-leaf first-leaf ?dup if 2r> atom-is? else 2r> 2drop false then ;
 \ The body, and n times the word that closes one variable.
 : closed-out ( n body c-addr u -- )
-  {: body a u :}  a u spelling 0= ?words  body term-out
-  body a u begins-with? if ['] kept-apart say then
-  0 ?do a u word-out loop ;
+  {: n body a u :}  a u spelling 0= ?words  body inner-out
+  body a u begins-with? if ['] kept-apart closing-say then
+  n 0 ?do a u closing-word-out loop ;
 : head-text ( stx -- c-addr u ) 0 child-of leaf-text ;
 : scoped-out ( stx xt -- )   \ xt ( stx -- ) names variables, which end with it
   locals# >r execute r> rd rd-locals slab-cut ;
 : binding-words ( stx -- )
-  dup 0 child-of binder-out  dup 2 child-of term-out  1 child-of leaf-text word-out ;
+  dup 0 child-of binder-out  dup 2 child-of inner-out  1 child-of leaf-text closing-word-out ;
 :noname ( stx -- ) ['] binding-words scoped-out ; is binding-out
 name-table: arrow-binders
 arrow-binders these-kinds explicitBinder implicitBinder instBinder strictImplicitBinder
@@ -342,23 +405,23 @@ term-forms ' exists-out has-words term∃!_,_
   leaf-text word-out s" :" out+
   text-made bl after-last-char ['] bounded words-for? 0= ?words ;
 : within-before ( binder pred -- )
-  dup 1 child-of term-out  0 child-of within-word  ['] variable-out swap leaves-each ;
+  dup 1 child-of above-out  0 child-of within-word  ['] variable-out swap leaves-each ;
 : within-words ( stx -- )   \ ∀ x ∈ s, p
   {: f :}  f 2 child-of children# 2 <> ?words
   f 1 child-of f 2 child-of within-before  1 f 4 child-of f head-text closed-out ;
 \ {x : A // p} and {x : A | p}
-: named-before ( binder type -- ) term-out ['] explicit ['] explicit-all names-out ;
+: named-before ( binder type -- ) above-out ['] explicit ['] explicit-all names-out ;
 : subtype-words ( stx -- )
   {: f :}  f 2 child-of children# if f 1 child-of f 2 child-of 1 child-of named-before
   else f 1 child-of untyped-out then
-  f 4 child-of term-out ['] subtype-closed say ;
+  f 4 child-of inner-out ['] subtype-closed closing-say ;
 : subtype-out ( stx -- ) ['] subtype-words scoped-out ;
 term-forms ' subtype-out has-words term{_:_//_}
 : ext-binder-out ( stx -- )   \ x, x : A or x ∈ s
   dup 0 child-of swap 1 child-of  dup children# 0= if drop untyped-out exit then
   0 child-of dup s" group" kind-is? if 1 child-of named-before else within-before then ;
 : set-words ( stx -- )
-  dup 1 child-of ext-binder-out  3 child-of term-out ['] set-closed say ;
+  dup 1 child-of ext-binder-out  3 child-of inner-out ['] set-closed closing-say ;
 : set-builder-out ( stx -- ) ['] set-words scoped-out ;
 term-forms ' set-builder-out has-words setBuilder
 : within-out ( stx -- ) ['] within-words scoped-out ;
@@ -468,7 +531,7 @@ command-forms ' comment-command has-words moduleDoc
 : command-written ( stx -- )
   0 fresh-line  dup command-forms form-in execute  max-n comments-before ;
 : wording-ready ( c-addr u -- )
-  ww ww-text 2!  slabs-ready none-taken  2 cells ww ww-comments slab-ready ;
+  ww ww-text 2!  ww ww-lines on  -1 ww ww-closed !  slabs-ready none-taken  2 cells ww ww-comments slab-ready ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )
   wording-ready  dup comments-noted

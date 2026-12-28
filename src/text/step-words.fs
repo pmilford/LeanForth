@@ -34,7 +34,6 @@ defer step-form ( stx -- xt )
 : steps-lines ( items n -- )
   {: items n :} items children# 0 ?do
     items i child-of dup n line-for one-step 2 +loop ;
-: indent ( -- n ) wr wr-indent @ ;
 \ Whether a block stays in the line: one step without steps in it, and short.
 40 constant short-step
 defer holds-steps? ( stx -- flag )
@@ -150,7 +149,7 @@ rule-forms ' grind-rule has-words grindParam
 : value-before ( stx -- using? )   \ its value, and whether it stands behind `using`
   dup ['] term-part? part-seek swap ['] using? part-seek {: term using :}
   term 0<> using 0<> and ?words
-  term if term term-out then  using if using 1 child-of term-out then  using 0<> ;
+  term if term above-out then  using if using 1 child-of above-out then  using 0<> ;
 : generic-out ( stx -- )
   dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
@@ -207,12 +206,12 @@ step-forms ' patterns-alone has-words renameI
   dup children# 1 <> ?words  0 child-of  dup 0 child-of children# ?words  1 child-of ;
 : taken-apart-out ( stx -- )
   dup 2 child-of children# 0= ?words
-  dup 1 child-of ?plain-target term-out  s" by-rcases[" word-out
+  dup 1 child-of ?plain-target above-out  s" by-rcases[" word-out
   2 child-of 1 child-of pattern-out  ['] list-closed say ;
 step-forms ' taken-apart-out has-words rcases
 : obtained-out ( stx -- )
   ?nothing-behind  dup 3 child-of dup children# 0= ?words
-  1 child-of dup children# 1 <> ?words 0 child-of term-out  s" by-obtain[" word-out
+  1 child-of dup children# 1 <> ?words 0 child-of above-out  s" by-obtain[" word-out
   1 child-of dup children# 0= ?words 0 child-of pattern-out  ['] list-closed say ;
 step-forms ' obtained-out has-words obtain
 
@@ -245,7 +244,7 @@ step-forms ' obtained-out has-words obtain
   ['] generalized say  1 child-of dup children# 0 ?do dup i child-of known-name-out loop drop
   ['] list-closed say ;
 : cases-out ( stx k -- )   \ k: the part that has the alternatives
-  over 1 child-of ?plain-target term-out  over tactic-out
+  over 1 child-of ?plain-target above-out  over tactic-out
   2dup child-of children# if s" -with" out+ then
   over 2 child-of eliminator-out
   dup 4 = if over 3 child-of generalized-out then
@@ -291,7 +290,7 @@ step-forms ' rwa-at-out has-words rwaAt
 \ ---- by_cases h : p, and chains.
 : by-cases-out ( stx -- )
   dup 1 child-of dup children# 0= if drop generic-out exit then
-  swap 2 child-of term-out  ['] by-cases-named say 0 child-of leaf-text new-name-out ;
+  swap 2 child-of above-out  ['] by-cases-named say 0 child-of leaf-text new-name-out ;
 step-forms ' by-cases-out has-words tacticBy_cases_:_
 : chain-line ( relation proof n -- )
   2 pick swap line-for  swap term-out  term-out ;
@@ -320,7 +319,7 @@ step-forms ' by-chain-out has-words calcTactic
 : short-let ( letDecl c-addr u -- )   \ T e by-have: h, e by-have:= h; c-addr u is `have`
   {: d a u :}  d 1 let-part children# ?words
   d let-type dup scalar? 0= {: T typed? :}
-  typed? if T term-out then  d let-value term-out
+  typed? if T above-out then  d let-value above-out
   a u by-name-out  typed? if s" :" else s" :=" then out+
   d let-name 2dup word-out name-had ;
 : fact-binders ( binders -- ) dup children# 0 ?do dup i child-of binder-out loop drop ;
@@ -332,7 +331,7 @@ step-forms ' by-chain-out has-words calcTactic
 : fact-out ( letDecl -- )
   indent locals# {: d n names :}
   ['] fact say  d let-name word-out  d 1 let-part fact-binders
-  d let-type dup scalar? if drop else term-out then
+  d let-type dup scalar? if drop else above-out then
   d let-value n fact-value  names rd rd-locals slab-cut
   ['] either-ended say  d let-name 2dup word-out name-had ;
 : fact? ( letDecl -- flag )

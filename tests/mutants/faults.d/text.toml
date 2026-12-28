@@ -532,7 +532,7 @@ reason = "a name that would take values is written without its tick, and takes t
 [[fault]]
 id = "words-apart-lost"
 file = "src/text/words.fs"
-old = '''begins-with? if ['] kept-apart say then'''
+old = '''begins-with? if ['] kept-apart closing-say then'''
 new = '''begins-with? drop'''
 test = "$GFORTH tests/text/words.fs"
 reason = "fun x => fun y => is written as fun x y =>"
@@ -895,3 +895,19 @@ old = '''  term 0<> using 0<> and ?words
 new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "a value and one behind using are written as if both stood behind using"
+
+[[fault]]
+id = "word-lines-names-stay"
+file = "src/text/words.fs"
+old = '''  r> rd rd-locals slab-cut  ww ww-lines on ;'''
+new = '''  r> drop  ww ww-lines on ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a variable of a term tried in one line hides the library name behind that term"
+
+[[fault]]
+id = "word-lines-lost"
+file = "src/text/words.fs"
+old = '''  r> rd rd-locals slab-cut  ww ww-lines on ;'''
+new = '''  r> rd rd-locals slab-cut ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "after the first term that takes several lines all others are written in one again"

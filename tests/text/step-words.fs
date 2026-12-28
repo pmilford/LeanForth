@@ -122,7 +122,7 @@ T{ s" by[ 'by_cases ]" s"   by-by-cases" steps  s" tacticBy_cases_:_[ 'by_cases 
 : steps-of-chain ( -- c-addr u ) s" calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]" ;
 T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]"
    s"   by-calc[~    a b = h~    _ c = k~  ]" steps -> true }T
-T{ s" exact[ 'exact calc[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ ] ] ] ]" s"   calc[~    a b = h~  ] by-exact" steps -> true }T
+T{ s" exact[ 'exact calc[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ ] ] ] ]" s"   calc[~    a b = h~  ]~  by-exact" steps -> true }T
 T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ a null[ ] ] null[ ] ] ]" s"   by-lean[ calc a ]lean" steps -> true }T
 T{ s" exact[ 'exact syntheticHole[ '? ~left ] ] 'nl exact[ 'exact syntheticHole[ '? '~_ ] ]" s"   ?: left by-exact~  ?_ by-exact" steps -> true }T
 

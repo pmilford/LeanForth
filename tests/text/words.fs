@@ -67,7 +67,7 @@ T{ s" fun[ 'fun basicFun[ null[ x y ] null[ typeSpec[ ': A ] ] '=> x ] ]" s" A e
 T{ s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> fun[ 'fun basicFun[ null[ y ] null[ ] '=> x ] ] ] ]" s" var: x var: y x fun apart fun" term
    -> true }T
 T{ s" forall[ '∀ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] instBinder[ '[ null[ ] C '] ] instBinder[ '[ null[ i ': ] D '] ] ] null[ ] ', x ]"
-   s" A implicit: x C instance: _ D instance: i x ∀ ∀ ∀" term
+   s\" A implicit: x C instance: _ D instance: i\n    x\n  ∀ ∀ ∀" term
    s" forall[ '∀ null[ strictImplicitBinder[ '⦃ null[ x y ] null[ ] '⦄ ] ] null[ ] ', x ]" s" _ strict-implicit:[ x y ] x ∀" term
    -> true true }T
 T{ s" term∃_,_[ '∃ explicitBinders[ unbracketedExplicitBinders[ null[ binderIdent[ x ] ] null[ ': A ] ] ] ', x ]" s" A explicit: x x ∃" term
@@ -162,6 +162,30 @@ T{ 0 s" Term.paren[ '( k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> t
 \ Whether there is a new one among them: no writing twice for the same.
 T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
    -> true false true false false }T
+
+\ ---- Lines. A term that does not stay in its line, or ends with a row of three closing words,
+\ has its parts on lines: the closing word below its opener, a sign behind its last operand or
+\ below that where it took several lines, a name before its arguments.
+: long$ ( -- c-addr u ) s" a_name_of_forty_characters_and_not_fewer" ;
+variable bigger   2000 allot
+: bigger+ ( c-addr u -- ) tuck bigger dup @ + cell+ swap move bigger +! ;
+: with-long ( c-addr u -- c-addr' u' )   \ each % of the text is that long name
+  0 bigger !  bounds ?do i c@ [char] % = if long$ else i 1 then bigger+ loop  bigger cell+ bigger @ ;
+: lined ( c-addr1 u1 c-addr2 u2 -- flag )   \ both with the long name for %
+  2>r with-long dup allocate throw swap 2dup 2>r move 2r>  2r> with-long term ;
+T{ s" term_+_[ % '+ term_+_[ % '+ f_and_x_and_y ] ]" s\" %\n  % f_and_x_and_y + +" lined
+   s" term_→_[ x '→ term_→_[ y '→ term_→_[ z '→ term_→_[ % '→ z ] ] ] ]" s\" x\n  y\n  z % z → → → →" lined -> true true }T
+T{ s" term_→_[ forall[ '∀ null[ x ] null[ ] ', app[ % null[ % x ] ] ] '→ y ]" s\" var: x\n    % % $ x $\n  ∀\n  y →" lined
+   s" forall[ '∀ null[ x ] null[ ] ', term_+_[ app[ % null[ % x ] ] '+ % ] ]" s\" var: x\n    % % $ x $\n    % +\n  ∀" lined -> true true }T
+T{ s" app[ f null[ x % % y ] ]" s\" f x $ % $ % $\n    y $" lined
+   s" app[ two null[ app[ f null[ % % ] ] f_and_x ] ]" s\" ' two\n    f % $ % $ $\n    f_and_x $" lined -> true true }T
+T{ s" anonymousCtor[ '⟨ null[ % ', app[ % null[ % ] ] ] '⟩ ]" s\" <<\n    %\n    % % $\n  >>" lined -> true }T
+\ (The variable of a term that took lines hides no library name behind it.)
+T{ s" term_→_[ forall[ '∀ null[ two ] null[ ] ', term_+_[ app[ % null[ % two ] ] '+ % ] ] '→ two ]"
+   s\" var: two\n    % % $ two $\n    % +\n  ∀\n  ' two →" lined -> true }T
+\ A row stays in the line of a short term, and a row of two in that of any.
+T{ s" term_→_[ x '→ term_→_[ y '→ term_→_[ z '→ x ] ] ]" s" x y z x → → →" lined
+   s" term_→_[ x '→ term_→_[ y '→ % ] ]" s" x y % → →" lined -> true true }T
 
 \ ---- Which trees say the same.
 variable tree1
