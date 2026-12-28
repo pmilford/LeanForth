@@ -5,6 +5,9 @@ LeanForth's kernel check what comes out. `bin/leanforth convert FILE.lean -o FIL
 the report and the exit status are those of [ELAB.md](ELAB.md). This page describes what the reader takes today, slices T1a and T1b up to its third step, of the
 [design](../design/LEANFORTH_TEXT.md), which also shows where it is going.
 
+A value is written with its operands first and the word behind them: `n n +` is n + n, and `a b =` says that a and b are equal. In a theorem the statement stands before
+`:=` and the proof behind it.
+
 ## An example
 
 `box.lf`:
@@ -25,12 +28,17 @@ theorem box_pos
 end box_pos
 ```
 
-`bin/leanforth elab box.lf` ends with (lines for `double`, the notation and the counts left out):
+`bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" box.lf` ends with (the lines for `double` and the notation, the line on what the
+notation can change, and the counts are left out):
 
 ```text
 box_pos: accepted; axioms: none; uses 88 imported constants, all checked in this run
   proved: ∀ (a b : Nat), 0 < b → 0 < double a + b
+    uses of this file: double
 ```
+
+The two options are needed for every text, also for one without imports; `LEANFORTH_SEEDS` and `LEAN_PATH` in the environment do the same ([ELAB.md](ELAB.md)). The
+commands below leave them out.
 
 ## What the report says
 
@@ -165,6 +173,8 @@ Inside its own declaration a name takes as many values as its header has explici
 everything else and are Lean's; before them only `/- -/` comments may stand.
 
 ### Steps
+
+A step runs a *tactic*, a command of Lean's that builds a part of the proof and may leave goals for the steps behind it.
 
 Behind `:=` a proof can be `by` and steps up to `end NAME`; as a value inside a term it is `by ... by-end`. Each step is one or more lines; what Lean writes behind a tactic
 stands before the word.
