@@ -136,6 +136,21 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("1 Gforth runs with counts, 0 without", result.stdout)
 
+    def test_each_unit_test_has_a_scratch_folder_of_its_own(self):
+        # Two runs of one test at once could meet in /tmp (likely tests/cli/elab.fs, 2026-12-27). Exit 7: no
+        # folder was given; 8: another run's file is in it.
+        text = (f's" {ROOT}/tests/support/scratch.fs" included\n'
+                's" LF_TEST_SCRATCH" getenv nip 0= [if] 7 (bye) [then]\n'
+                's" mine" scratch-file 2constant mine\n'
+                'mine r/o open-file nip 0= [if] 8 (bye) [then]\n'
+                'mine w/o create-file throw close-file throw bye\n')
+        with tempfile.TemporaryDirectory() as folder:
+            tests = [str(Path(folder) / name) for name in ("a.fs", "b.fs")]
+            for test in tests:
+                Path(test).write_text(text)
+            runs = tool.run_each(tests, GFORTH, set(), jobs=2)
+        self.assertEqual([runs[test].status for test in tests], [0, 0])
+
     def test_a_counted_run_succeeds_and_the_ratchet_works(self):
         command = ["sh", "-c", f'"$GFORTH" {ROOT}/src/lib/outcome.fs -e bye </dev/null']
         with tempfile.TemporaryDirectory() as folder:

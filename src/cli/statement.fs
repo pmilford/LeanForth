@@ -25,18 +25,19 @@
 \ State: one record in the task's context, sy.
 
 base @ decimal
-require ./text.fs
+require ./hidden.fs
 require ../present/name-text.fs
 
 bridge-open
 import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
 import: format-shown Std.Format.pretty ( format width indent column -- s )
 import: env-of-kernel Lean.Environment.ofKernelEnv ( kenv -- env )
-import: constants-used Lean.Expr.getUsedConstants ( e -- names )
 import: macro-scopes? Lean.Name.hasMacroScopes ( name -- u8 )
 begin-structure /statements
   field: sy-env          \ the Environment that prints (owned)
-  field: sy-options      \ its options (owned)
+  field: sy-options      \ its options (owned),
+  field: sy-typed        \ those that show each number's type too,
+  field: sy-full         \ and those that show every argument
   /memo +field sy-said   \ by the constants' names: pairs (statement, own constants used)
 end-structure
 /statements context-record: sy
@@ -44,31 +45,44 @@ end-structure
 2000 constant text-limit     \ characters of a statement in a line of the report
 
 \ ---- The Environment that prints.
-\ A kernel Environment (taken) with other constants (borrowed): its first field is that
-\ map, and one byte stands behind its objects.
-: with-constants ( kenv constants -- kenv' )
-  counted swap dup ctor-num-objs {: kenv n :}
-  n 1 ?do kenv i ctor-get counted loop  kenv obj-tag n 1 ctor-n
-  >r kenv n cells ctor-get-uint8 r> n cells u8-field!  kenv dec ;
+\ An Environment of either kind (taken) with x (borrowed) as its object field k: one byte
+\ stands behind the objects.
+: with-field ( env x k -- env' )
+  {: env x k :}  env ctor-num-objs {: n :}
+  n 0 ?do i k = if x else env i ctor-get then counted loop  env obj-tag n 1 ctor-n
+  >r env n cells ctor-get-uint8 r> n cells u8-field!  env dec ;
+0 constant field-constants      \ Lean.Kernel.Environment.constants
+5 constant field-realizations   \ Lean.Environment.importRealizationCtx?
+\ (Lean's check of a type can ask for equations of the imports, which are kept there.)
 : printing-env ( -- env )
-  tx tx-imports @ counted to-kernel-env  el el-env @ 0 ctor-get  with-constants
-  env-of-kernel ;
+  tx tx-imports @ counted to-kernel-env
+  el el-env @ field-constants ctor-get field-constants with-field
+  env-of-kernel
+  tx tx-imports @ field-realizations ctor-get field-realizations with-field ;
 \ Nothing left out, whatever the command line asks.
 : printing-options ( -- opts )
   options  s" pp.deepTerms=true" msg-new defined  s" pp.proofs=true" msg-new defined
-  s" pp.maxSteps=1000000000" msg-new defined ;
+  s" pp.maxSteps=1000000000" msg-new defined
+  s" pp.coercions.types=true" msg-new defined ;
 : printer-ready ( -- )
   1 1 sy sy-said memo-init ?room
-  printing-env sy sy-env !  printing-options sy sy-options ! ;
+  printing-env sy sy-env !  printing-options sy sy-options !
+  sy sy-options @ counted s" pp.numericTypes=true" msg-new defined sy sy-typed !
+  sy sy-options @ counted s" pp.explicit=true" msg-new defined sy sy-full ! ;
 
 \ ---- The statement of each constant of the file.
 1000000 constant no-width   \ a width that breaks no line
 : lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 : cinfo-type ( cinfo -- type ) cinfo-val val-type ;
-: shown-type ( cinfo -- r )
+\ The options that show of a type all that hidden.fs asks for.
+: options-for ( e -- opts )
+  sy sy-env @ hides case hides-more of sy sy-full endof  hides-types of sy sy-typed endof
+    sy sy-options swap endcase @ ;
+: printed ( e -- r )   \ (e taken)
   >r sy sy-env @ counted s" Lean.instInhabitedMetavarContext" elab-constant counted
-  s" Lean.LocalContext.empty" elab-constant counted  sy sy-options @ counted
-  r> cinfo-type counted io-mk-world expression-shown ;
+  s" Lean.LocalContext.empty" elab-constant counted  r@ options-for counted
+  r> io-mk-world expression-shown ;
+: shown-type ( cinfo -- r ) cinfo-type unmarked-copy printed ;
 : flat-text ( format -- s ) no-width box 0 box 0 box format-shown ;
 \ A character that the report may not hold shows as its number (name-text.fs); the breaks
 \ between Lean's lines are none.
@@ -81,8 +95,6 @@ end-structure
   shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text
   else dec s" (Lean's printer gives an error)" msg-new then ;
 \ The constants of the file itself that the type uses, hidden arguments too.
-: imported? ( name -- flag )
-  counted tx tx-imports @ counted swap 1 constant-found dup scalar? 0= swap dec ;
 : own-name+ ( names name -- names' ) dup imported? if drop else counted array-push then ;
 : own-used ( cinfo -- names )
   cinfo-type counted constants-used {: used :}
@@ -98,9 +110,19 @@ end-structure
 \ the lock behind it.)
 : by-text ( name -- record | 0 ) counted user-name dup text-declared swap dec ;
 : found-own ( n cinfo -- n' ) info-name by-text if 1+ then ;
+\ (A macro of the file can drop a declaration whose name an import has: the reader finds
+\ that constant there.)
+: its-own? ( flag record cinfo -- flag' record )
+  info-name by-text over = rot or swap ;
+: unmade ( record -- record | 0 ) false over ['] its-own? own-each drop if drop 0 then ;
+: unmade-told ( -- )
+  tx tx-order @ ['] unmade array-first ?dup 0= if text-unread throw then
+  s" the text declares " msg-new swap record-name counted user-name spelled msg+
+  s" , but the file made no such constant; nothing of the file counts" msg+
+  string-text exit-fault fail ;
 : ?all-there ( -- )
-  0 ['] found-own own-each  tx tx-order @ array-size =  tx tx-ended @ and
-  0= if text-unread throw then ;
+  tx tx-ended @ 0= if text-unread throw then
+  0 ['] found-own own-each  tx tx-order @ array-size <> if unmade-told then ;
 : all-said ( -- )
   lf-file? if ?all-there  printer-ready  ['] said! own-each then ;
 

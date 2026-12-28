@@ -7,7 +7,7 @@ five: accepted; axioms: none; uses 29 imported constants, all checked in this ru
 odd: accepted; axioms: none; uses 9 imported constants, all checked in this run
   type: OfNat Nat 5
 four: accepted; axioms: none; uses 26 imported constants, all checked in this run
-  proved: Nat.add 2 2 = 5
+  proved: @Eq Nat (Nat.add (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))) (@OfNat.ofNat Nat (nat_lit 5) odd)
     uses of this file: odd
 shorter: accepted; axioms: none; uses 662 imported constants, all checked in this run
   type: Lean.PrettyPrinter.Unexpander

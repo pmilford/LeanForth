@@ -13,7 +13,7 @@
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
 \ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
-\ reading (#exit, an import) is refused; and at the end each theorem and def that was read
+\ reading (#exit) is refused; and at the end each theorem and def that was read
 \ must be there, else its place is told: a macro of the file can make another command
 \ of it.
 \ What each declaration says is told by statement.fs, from what is kept here of each:
@@ -79,9 +79,10 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : good? ( ictx r -- flag )
   tuck errors-told if drop false exit then
   dup more-text? if more-told false else drop true then ;
-\ Lean's loop asks for no command after one of these kinds.
+\ Lean's loop asks for no command after one of these kinds. (Nor after an `import`; but
+\ one behind the header is an error of its parser's.)
 : ends-reading? ( stx -- flag )
-  dup s" exit" kind-is? over s" import" kind-is? or swap s" eoi" kind-is? or ;
+  dup s" exit" kind-is? swap s" eoi" kind-is? or ;
 : unmet-text ( place -- c-addr u )
   place-raw @
   if s" this Lean text is not whole by itself: more than one term, or it goes on"
