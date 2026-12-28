@@ -127,6 +127,34 @@ T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" 
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
 :noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
 T{ signs-once leaked-by -> 0 }T
+
+\ ---- How another notation binds: its own level, and each operand's in order.
+slabs-ready
+kinds' @ descriptors @
+: unary ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: space ( -- descr ) s" ppSpace" name 0 ctor-1 ;
+: other-part ( -- descr ) s" ident" name 8 ctor-1 ;   \ another parser
+: leading ( level p -- descr ) >r >r s" k" name r> box r> 3 ctor-3 ;
+: asked-levels ( c-addr u -- levels.. n level true | false )
+  context [: levels-of dup if >r >r levels# 0 ?do i level-at loop levels# r> r> then ;] asking ;
+1000 symbol 0 cat symbol both both leading s" term‖_‖" known
+75 space 76 cat unary both leading s" N.term-_" known
+1022 1024 symbol infix-descr s" term_⁻¹" known
+1000 0 box leading s" termℵ" known   999 symbol leading s" ω" known
+9 other-part 3 cat both leading s" term◇_" known   9 3 cat other-part both leading s" term□_" known
+symbol s" term△" known   0 box s" term▽" known   0 box s" term_lost_x" known
+5 5 symbol 6 cat both infix-descr s" term_×_" known
+T{ s" ‖_‖" asked-levels  s" -_" asked-levels  s" ⁻¹" asked-levels -> 0 1 1000 true 76 1 75 true 1024 1 1022 true }T
+T{ s" ℵ" asked-levels s" ω" asked-levels -> 0 1000 true 0 999 true }T
+\ None: a part that Lean reads otherwise, first or second; no notation at all; no such kind.
+T{ s" ◇_" asked-levels s" □_" asked-levels s" △" asked-levels s" ▽" asked-levels s" none" asked-levels
+   -> false false false false false }T
+\ One that Lean cannot evaluate. The whole name of the kind, too, and `_×_` only so.
+T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
+T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
+:noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
+T{ levels-once leaked-by -> 0 }T
+descriptors ! kinds' !
 \ `asking` gives back what was asked before, after a THROW too.
 : throws ( n -- ) throw ;
 : asks-inside ( -- code flag ) 1 0 ['] throws ['] asking catch >r 2drop drop r> ak ak-context @ context = ;
@@ -476,6 +504,11 @@ T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" 
 \ #exit ends the text, with a word on it.
 T{ s" a . EXIT . foo" 0 file-read text-made s\" lean[ a . ]lean \n\\ The Lean file ends here, by #exit" string-prefix?
    tallies -> true 0 1 true }T
+\ What was read back: another tree, a message, an answer that ends the reading, text left over.
+: as-read ( stx offset log -- flag ) {: stx offset log :} stx  stx counted offset log r-new  as-read? ;
+: silence ( -- log ) mk-empty-array ;   : message ( -- log ) silence 0 box array-push ;
+sum-again T{ sum-tree 9 silence as-read  sum-tree 9 message as-read -> true false }T
+sum-again T{ sum-tree 0 silence as-read  eoi 9 silence as-read -> false false }T
 \ No text: an error of Lean's, a character that shows nothing, a tree that comes back otherwise.
 : no-text ( text-addr text-u at c-addr u -- ended? flag ) 2>r file-read wt wt-ended @ 2r> why= ;
 T{ s\" a .\n BAD ." 0 s" at 1:3: Lean's parser reports an error behind this place" no-text -> false true }T
@@ -499,6 +532,8 @@ T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0
 s" BAD ." 0 file-read
 T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this place" why= -> false 0 0 0 true }T
 T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T
+\ Read in what a process said: a field that is no number, one that is not there.
+T{ s\" {\"text\":{\"inWords\":\"a\",\"inLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
 another-run  wt wt-why held-go
 T{ ' .text-end >string-execute s\" no LeanForth text was written: the file was not read to its end\n" str= -> true }T
 [then]

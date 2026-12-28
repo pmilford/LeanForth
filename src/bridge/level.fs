@@ -42,9 +42,9 @@ lf-bridge set-current
 \ made up from a made-up one has the counts of both:
 \ x._@.M.N._hygCtx.K.M.N._hygCtx._hyg.K.
 lf-bridge-private set-current
-: last-text? ( name c-addr u -- flag )   \ the name's last part is this text
+: last-text? ( name c-addr u -- flag )   \ of an empty name or one that ends in a text
   {: n a u :}  n scalar? if false exit then
-  n name-str? if n name-last string-text a u compare 0= else false then ;
+  n name-last string-text a u compare 0= ;
 : numbered? ( name -- flag ) dup scalar? if drop false else name-str? 0= then ;
 : unnumbered ( name -- name' ) dup numbered? if 0 ctor-get recurse then ;
 : made-up? ( name -- flag ) unnumbered s" _hyg" last-text? ;   \ Lean's hasMacroScopes

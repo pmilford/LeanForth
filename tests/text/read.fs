@@ -11,7 +11,7 @@ lf-text order+
 
 \ ---- Without Lean every name is unknown and no sign binds.
 T{ s" Nat.add" takes-of -> takes-unknown }T
-T{ s" +" sign-of -> false }T
+T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 
 \ ---- The double: names and the values they take, signs and how they bind.
 : is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
@@ -271,6 +271,10 @@ T{ s" def f := ' x.{u}y end f" s" this is not one name" refuses nip -> true }T
 T{ s" def f := tuple[ 1 2 3 + 4 ] end f" s" def f := ( 1 , 2 + 3 , 4 )" gives -> true }T
 T{ s" def f := tuple[ ] end f" s" def f := ( )" gives -> true }T
 T{ s" def f := tuple[ 1 end f" s" a bracket is not closed" refuses nip -> true }T
+T{ s" def f := Nat explicit: x x {_//_} end f" s" def f := { x : Nat // x }" gives
+   s" def f := var: x x {_|_} end f" s" def f := { x | x }" gives
+   s" def f := 2 ∈: x x {_|_} end f" s" def f := { x ∈ 2 | x }" gives
+   s" def f := set[ 1 2 ] end f" s" def f := { 1 , 2 }" gives -> true true true true }T
 T{ s" def f := x 1 2 + _[_] end f" s" def f := x[ 1 + 2 ]" gives -> true }T
 T{ s" def f := x 1 $ 2 _[_] end f" s" def f := ( x 1 )[ 2 ]" gives -> true }T
 T{ s" def f := 2 _[_] end f" s" a value is missing: '_[_]' takes 2, and 1 stand" refuses nip -> true }T

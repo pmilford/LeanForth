@@ -1782,6 +1782,11 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
+   out-file s" M.lf" compare el el-over @ -> 0 0 true }T
+\ convert is elab with -o, which it needs.
+T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
+   arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T
 T{ arguments{ s" --packed" arg+ s" MARK 1" arg+ s" a.lean" arg+ parsed-code packed? el el-mark 2@ s" MARK 1" compare
    -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ parsed-code compare? times? -> 0 false false }T

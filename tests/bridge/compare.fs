@@ -68,6 +68,10 @@ T{ 7 5 s" M" s" x" hyg s" x" nm like?  s" x" nm 7 5 s" M" s" x" hyg like? -> fal
 T{ 7 5 s" M" s" x" hyg 2 nm# 7 5 s" M" s" x" hyg like? -> false }T    \ a scope more
 T{ s" x" nm 1 nm# s" x" nm 2 nm# like? -> false }T                 \ not made up: a number is a name's own
 T{ s" x" nm 3 nm# s" _hyg" nm. 1 nm# s" x" nm 4 nm# s" _hyg" nm. 1 nm# like? -> false }T  \ no _hygCtx
+\ Behind the made-up part: another beginning, one that has less before it.
+: scoped ( name K -- name' ) >r s" _hyg" nm. r> nm# ;
+T{ s" x" nm 3 nm# 1 scoped s" y" nm 3 nm# 2 scoped like? -> false }T
+T{ s" x" nm 1 scoped s" a" nm s" x" nm. 1 scoped like?  s" a" nm s" x" nm. 1 scoped s" x" nm 2 scoped like? -> false false }T
 \ (One made up from one that was: both have their counts and hashes.)
 : hyg2 ( K' N K -- name )
   >r s" x" nm s" _@" nm. s" M" nm. over nm# s" _hygCtx" nm. r> nm#

@@ -214,6 +214,30 @@ T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  ther
 there delete-file throw
 T{ allowed? s" none/such" may-replace? -> true true }T
 T{ s" src" may-replace? -> false }T   \ a folder
+\ The name of the text, told before anything runs: one that ends otherwise, a text made of a
+\ text, a file that cannot be made; and no name, no question.
+: out-refused ( out-addr out-u file-addr file-u c-addr u -- n flag )
+  2>r el el-file 2! el el-out 2!  ['] ?lf-out catch dup if status-of-throw el el-why @ string-text else s" " then
+  2r> holds ;
+T{ s" x.txt" s" a.lean" s" the name of a LeanForth text ends in .lf" out-refused
+   s" x.lf" s" a.lf" s" this is a LeanForth text" out-refused
+   s" none/such.lf" s" a.lean" s" -o: the file cannot be written" out-refused -> 4 true 4 true 4 true }T
+s" elab-text-new.lf" scratch-file 2constant new-lf
+T{ new-lf s" a.lean" s" " out-refused  new-lf file-status nip 0<>  0 0 s" a.txt" s" " out-refused -> 0 true true 0 true }T
+: put-into ( c-addr u ended? -- put? )   \ into the file c-addr u
+  -rot el el-out 2!  wt wt-why held-go  wt /written erase  wt wt-ended !  text-new s" x" header-out  text-put wt wt-put @ ;
+T{ new-lf true put-into 0<>  new-lf s" a.lean" s" is kept" out-refused  el el-over on  new-lf s" a.lean" s" " out-refused  el el-over off
+   -> true 0 false 0 true }T
+new-lf delete-file throw
+T{ new-lf false put-into  new-lf file-status nip 0<>  s" none/such.lf" true put-into
+   why-unwritten s" the file cannot be written" compare -> 0 true 0 0 }T
+\ The end of a run: nothing without -o; with it a line, and status 2 when there is no text.
+: told-end ( put? -- n c-addr u )   \ of a run that would have ended with 0
+  wt wt-put !  cli-worst off  [: 0 text-told ;] >string-execute ;
+T{ true told-end s" LeanForth text written: " string-prefix?  false told-end s" no LeanForth text was written: " string-prefix?
+   -> 0 true 2 true }T
+T{ ' line-told >string-execute nip  s" M" el el-mark 2!  ' line-told >string-execute s\" \n{\"text\":{" string-prefix?
+   false told-end nip  0 0 el el-out 2!  false told-end nip  0 0 el el-mark 2! -> 0 true 0 0 0 0 }T
 \ What the file's process said of its text: out of what it printed, into the record, the last
 \ lines and the status; and the process of --separate gets the name.
 : line-of ( c-addr u -- ) 0 item printed-kept ;
@@ -238,6 +262,9 @@ s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
 T{ cli-worst off worst-coded cli-worst @ -> 0 }T
 s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
 T{ 0 record s\" \"text\":null," holds texts-written wt wt-worded texts-sum -> true 0 0 }T
+\ A line that is no JSON, though it begins as the line does.
+s\" A/b.lean" names-code drop  json-tools-made  s\" {\"text\":" msg-new 0 item it-said held!
+T{ 0 item said-object -> false }T
 \ Without -o no record speaks of a text.
 T{ s" A.lean" listed drop json-tools-made said-one line-of 0 finished 0 record s\" ,\"text\":" holds
    ' .texts >string-execute nip -> false 0 }T

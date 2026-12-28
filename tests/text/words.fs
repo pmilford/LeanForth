@@ -207,6 +207,20 @@ T{ s" namespace[ 'namespace #a A ]" s\" namespace A\n\\ a\n" becomes -> true }T
 : over-lines ( n xt -- n' ) 0 -rot swap many tree-of text-new 0 fresh-line ['] leaf-out swap leaves-each text-made rot lines-each ;
 T{ 25 ' wider over-lines 25 ' line# over-lines -> 90 3 }T
 
+\ ---- What else has no words: a kind without a name, one whose word is another's or not known,
+\ three terms side by side, a word of the text's own for a sign. A name that is such a word.
+T{ s" [ x ]" s" lean[ x ]lean" term  s" termfun[ 'fun ]" s" lean[ fun ]lean" term
+   s" term@@_[ '@@ x ]" s" lean[ @@ x ]lean" term  s" k[ x y z ]" s" lean[ x y z ]lean" term
+   s" k[ x 'fun y ]" s" lean[ x fun y ]lean" term -> true true true true true }T
+T{ s" app[ fun null[ x ] ]" s" ' fun x $" term -> true }T
+\ `by` alone in its line says nothing of the lines below it.
+T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] ] typeSpec[ ': B ] ] declValSimple[ ': byTactic[ 'by #a x ] suffix[ ] null[ ] ] ] ]"
+   s\" theorem t\n  A implicit: x\n  B\n:= lean[\nby\n--a\n x\n  ]lean\nend t" becomes -> true }T
+T{ s" null[ ]" tree-of s" x" begins-with?  ' leaf-out 0 box leaves-each -> false }T
+\ Another THROW than the writer's own goes on to the caller, out of a term and a command.
+: fails ( c-addr u -- ) 77 throw ;
+T{ ' fails is takes-of  s" x" example-of ' written catch nip nip  ' takes-double is takes-of -> 77 }T
+
 \ ---- Which trees say the same.
 variable tree1
 : alike ( c-addr1 u1 c-addr2 u2 -- flag ) 2swap tree-of tree1 ! tree-of tree1 @ swap same-tree? ;
