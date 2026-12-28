@@ -344,7 +344,7 @@ T{ s" d.lf" s" def f := 1 end f  " 16 command outcome s" d.lf" s" " 0 command ou
 \ What can change what later words mean is kept with its line and column (this file has one line).
 : act-kept ( k -- c-addr u ) tx tx-acts @ swap array-get-core string-text ;
 T{ s" d.lf" s" @[ macro[[ a ]] simp ext x ] def f := 1 end f open A" 0 command drop  tx tx-acts @ array-size
-   0 act-kept s" 1:3 attribute macro" str=  1 act-kept s" 1:26 attribute x" str= -> 2 true true }T
+   0 act-kept s" 1:3 attribute macro" str=  1 act-kept s" 1:25 attribute x" str= -> 2 true true }T
 T{ s" d.lf" s" open A def g := 2 end g" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:0 open" str= -> 1 true }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
