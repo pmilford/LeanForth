@@ -38,6 +38,10 @@ lf-text-private order+
   a u s" term_On_" is= if 2 level+ s" on" sign+ 2 level+ 2 true exit then
   a u s" _≡_[MOD_]" is= if 51 level+ s" ≡" sign+ 51 level+ s" [MOD" sign+ 0 level+ s" ]" sign+ 50 true exit then
   a u s" ℤ_[_]" is= if s" ℤ_[" sign+ 0 level+ s" ]" sign+ 1024 true exit then
+  a u s" ⨆" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
+  a u s" ∫in_∂_" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+ 60 true exit then
+  a u s" ∮in_" is= if s" ∮" sign+ slot+ s" inC(" sign+ 0 level+ s" ," sign+ 0 level+ s" )," sign+ 60 level+ 60 true exit then
+  a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
   a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
   a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
@@ -158,6 +162,24 @@ T{ s" x x 3 _≡_[MOD_]" s" x ≡ x [MOD 3]" valued  s" x x = x 1 -> 3 _≡_[MOD
 \ The signs are Lean's own: an _ in one is no operand.
 T{ s" x ℤ_[_]" s" ℤ_[ x]" valued  s" x ℤ_[_] double" s" double ℤ_[ x]" valued  s" x x 3 ⟪_,_⟫__" s" ⟪ x , x ⟫_ 3" valued -> true true true }T
 T{ s" x [X]" s" x[X]" valued  s" x double [X]" s" ( double x )[X]" valued -> true true }T
+\ Those that bind a variable: it stands behind the other operands, and the body behind it.
+T{ s" var: i i double ⨆" s" ⨆ i , double i" valued  s" Nat explicit: i i ⨆" s" ⨆ i : Nat , i" valued
+   s" 3 ∈: i i ⨆" s" ⨆ i ∈ 3 , i" valued  s" var: i var: j i j + ⨆ ⨆" s" ⨆ i , ⨆ j , i + j" valued
+   s" var: << a b >> a ⨆" s" ⨆ ⟨ a , b ⟩ , a" valued -> true true true true true }T
+T{ s" x 3 var: i i ∫in_∂_" s" ∫ i in x , i ∂ 3" valued  s" x x + 3 = 1 2 + 4 <: i i i = ∫in_∂_" s" ∫ i < 4 in x + x = 3 , ( i = i ) ∂ ( 1 + 2 )" valued
+   s" x var: i i ⨆ + double" s" double ( x + ( ⨆ i , i ) )" valued  s" 1 2 var: i i ∮in_" s" ∮ i inC( 1 , 2 ), i" valued -> true true true true }T
+T{ s" ∅ var: i i ‖_‖ ⨆ =" s" ∅ = ⨆ i , ‖ i‖" valued -> true }T
+T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := var: i ⨆ end f" s" a value is missing: '⨆' takes 1, and 0" refuses
+   s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
+   s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T
+lf-text-private order+
+levels-none T{ binds? -> false }T
+levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ T{ binds? -> false }T   \ no comma: no body
+levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+
+T{ binds? body-place binding-word s" ∫in_∂_" is= -> true 2 true }T
+levels-none 0 level+ s" ," sign+ 0 level+  T{ binds? -> false }T   \ no variable
+order-
+T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
 \ Several notations in one text, each with its own signs.
 T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T
 \ An operand that is open to the right ends only where the notation does.

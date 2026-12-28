@@ -2920,6 +2920,7 @@
   "shuffles": 4,
   "words": 40
  },
+ "src/text/bound-words.fs": {"globals": 1},
  "src/text/command-words.fs": {
   "globals": 1,
   "long lines": 0,

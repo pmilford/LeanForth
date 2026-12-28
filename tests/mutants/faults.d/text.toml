@@ -631,15 +631,15 @@ reason = "‖ x ‖ with a blank before its last sign, which Lean reads as x app
 [[fault]]
 id = "notation-few-values"
 file = "src/text/notation.fs"
-old = '''levels# ?values  level rd'''
-new = '''level rd'''
+old = '''else levels# ?values then'''
+new = '''else then'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a notation takes another number of values than its pattern shows"
 
 [[fault]]
 id = "notation-hole-byte"
 file = "src/text/ask.fs"
-old = '''lfa-trim  2dup hole after-last-char nip over ='''
+old = '''lfa-trim  2dup after-last-mark nip over ='''
 new = '''lfa-trim  true'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that holds the byte of a hole shifts the operands to other places"
@@ -647,8 +647,8 @@ reason = "a sign that holds the byte of a hole shifts the operands to other plac
 [[fault]]
 id = "notation-sign-untrimmed"
 file = "src/text/ask.fs"
-old = '''string-text lfa-trim  2dup hole'''
-new = '''string-text  2dup hole'''
+old = '''string-text lfa-trim  2dup after-last-mark'''
+new = '''string-text  2dup after-last-mark'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the blanks that Lean's printer puts around a sign become part of it"
 
@@ -1339,7 +1339,95 @@ reason = "Type Type → reads the first Type as the universe of the second"
 [[fault]]
 id = "lean-pair-kept"
 file = "src/text/words.fs"
-old = ''': bare-lean-out ( stx -- ) bare lean-out'''
-new = ''': bare-lean-out ( stx -- ) lean-out'''
+old = '''if above-out else bare lean-out then'''
+new = '''if above-out else lean-out then'''
 test = "$GFORTH tests/text/words.fs"
-reason = "Lean text in parentheses gets a second pair, and the command does not come back"
+reason = "Lean text in parentheses gets a second pair before a field, and the command does not come back"
+
+[[fault]]
+id = "bound-body-order"
+file = "src/text/binding.fs"
+old = '''body body-place after# sunk  x'''
+new = '''body x'''
+test = "$GFORTH tests/text/read.fs"
+reason = "∫ x in s, f x ∂μ gets μ as its body"
+
+[[fault]]
+id = "bound-no-values"
+file = "src/text/binding.fs"
+old = '''rd rd-levels slab-count 2 - ?values'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "∫in_∂_ with one value before the variable takes what is not there"
+
+[[fault]]
+id = "bound-pair-kept"
+file = "src/text/binding.fs"
+old = '''newest op-style @ if inside then'''
+new = '''newest op-style @ drop'''
+test = "$GFORTH tests/text/read.fs"
+reason = "∑ (x : T), which is another syntax than ∑ x : T"
+
+[[fault]]
+id = "bound-comma-in-word"
+file = "src/text/binding.fs"
+old = '''unsaid? 0= if'''
+new = '''unsaid? drop true if'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the word of ⨆ is ⨆,_"
+
+[[fault]]
+id = "bound-no-comma"
+file = "src/text/binding.fs"
+old = '''c@ [char] , = and ;'''
+new = '''c@ drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "an operand that is no body is taken for one"
+
+[[fault]]
+id = "bound-optional-part"
+file = "src/text/ask.fs"
+old = '''dup optional? if drop true else'''
+new = '''dup optional? if drop false else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "∑ has no word, as its `with` need not be there"
+
+[[fault]]
+id = "bound-first-char"
+file = "src/text/ask.fs"
+old = '''a u name says-word? name and'''
+new = '''a u name says-word? drop name'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "any notation that binds and begins with the same sign is taken: ∫ for ∫in_∂_"
+
+[[fault]]
+id = "bound-with-left-out"
+file = "src/text/bound-words.fs"
+old = '''binds? if parts# levels# = else'''
+new = '''binds? if drop true else'''
+test = "$GFORTH tests/text/words.fs"
+reason = "∑ x with p x, f x loses its condition"
+
+[[fault]]
+id = "bound-word-a-name"
+file = "src/text/bound-words.fs"
+old = '''2dup name-like? ?words ;'''
+new = ''';'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the word of a notation is read as a name"
+
+[[fault]]
+id = "notation-blank-allowed"
+file = "src/text/notation.fs"
+old = '''over first-part 0= more? and joined? or'''
+new = '''over first-part 0= more? and joined? drop'''
+test = "$GFORTH tests/text/read.fs"
+reason = "x ⟦ 1⟧, where Lean allows no blank, is an application or an error"
+
+[[fault]]
+id = "notation-tight-unasked"
+file = "src/text/ask.fs"
+old = '''s" noWs" last-part?'''
+new = '''s" noBlank" last-part?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Lean's rule that no blank stands before a sign is not seen"

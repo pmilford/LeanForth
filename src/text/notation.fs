@@ -18,7 +18,7 @@
 \ word.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./read.fs
+require ./binding.fs
 
 text-open
 lf-text-private set-current
@@ -58,12 +58,17 @@ lf-text-private set-current
   p  v k level-at first? if level max level-max min level else nothing then placed +part ;
 \ No blank goes before the sign that ends the pattern: in ‖ x ‖ the second one would begin
 \ an argument of x. more?: something stands before it.
+: untight ( c-addr u -- c-addr' u' flag )   \ true: no blank may stand before it
+  over c@ tight = dup if >r 1 /string r> then ;
 : sign-in ( p c-addr u more? -- p' )
-  >r here-place kept-token  over first-part 0= r> and if glued then +part ;
-: ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ hole = else nip then ;
+  {: more? :}  untight {: joined? :}
+  here-place kept-token  over first-part 0= more? and joined? or if glued then +part ;
+: ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
+: after-last-mark ( c-addr u -- c-addr' u' )
+  dup begin dup while 2 pick over + 1- c@ mark? 0= while 1- repeat then /string ;
 \ The pattern's last sign put into p; what is left of the pattern has the length u'.
 : sign-part ( p k c-addr u -- p' u' )
-  {: k a u :}  a u hole after-last-char  u over - >r  r@ k or 0<> sign-in  r> ;
+  {: k a u :}  a u after-last-mark  u over - >r  r@ k or 0<> sign-in  r> ;
 \ Its last part, a sign or the operand k, whichever it is.
 : part-in ( v1 .. vk p level k c-addr u -- v1 .. p' level k' c-addr u' )
   {: level k a u :}
@@ -76,7 +81,7 @@ lf-text-private set-current
   level levels# a u begin dup while part-in repeat 2drop 2drop ;
 :noname ( v1 .. vn c-addr u -- v )
   ?open  2dup kind-of levels-of 0= if refuse-sign then
-  {: level :} 2drop  levels# ?values
+  {: level :} 2drop  binds? if ?closing in-place else levels# ?values then
   level rd rd-signs slab-data put-together ; is notation-value
 text-close
 base !   \ the BASE this file was loaded with

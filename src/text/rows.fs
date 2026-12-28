@@ -255,6 +255,24 @@ kind-row _on_ term_On_
 kind-row ↑_ coeNotation
 kind-row ⇑_ coeFunNotation
 kind-row ↥_ coeSortNotation
+kind-row ∑ bigsum
+kind-row ∏ bigprod
+kind-row 𝔼 bigexpect
+kind-row _⟦_⟧ term__⟦_⟧
+kind-row _=ᶠ[_]_ eventuallyEqStx
+kind-row _≤ᶠ[_]_ eventuallyLEStx
+kind-row ∘ₗ compNotation
+kind-row ≪≫ₗ transNotation
+kind-row 𝓝[≠]_ nhdsNE
+kind-row 𝓝[≥]_ nhdsGE
+kind-row 𝓝[≤]_ nhdsLE
+kind-row 𝓝[>]_ nhdsGT
+kind-row 𝓝[<]_ nhdsLT
+kind-row IsOpen[_] IsOpen_of
+kind-row IsClosed[_] IsClosed_of
+kind-row IsClopen[_] IsClopen_of
+kind-row closure[_] closure_of
+kind-row Continuous[_,_] Continuous_of
 name-table: binding-signs
 s" →" binding-signs name-entry   s" ->" binding-signs name-entry
 s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry

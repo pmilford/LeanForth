@@ -21,7 +21,7 @@ T{ s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f nu
    s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] null[ y ] ]" s" x y $" term -> true true true }T
 \ A `·` that makes a function stays Lean text, a tactic's bullet of the same name does not count.
 T{ s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ cdot[ '· ] '+ x ] ') ]" s" · x + parens" term
-   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ · x ]lean" term -> true true }T
+   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ ( · x ) ]lean" term -> true true }T
 
 \ ---- Signs, notations, other terms.
 T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y ]" s" lean[ x ? y ]lean" term
@@ -53,6 +53,20 @@ T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" t
 
 \ A notation that reads as a name does, where the library has no such name that takes values.
 T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" term -> true true }T
+
+\ ---- Notations that bind a variable: the other operands, the variable, the body, the word.
+T{ s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" var: y y ⨆" term  s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ group[ ': x ] ] ] ] ', y ]" s" x explicit: y y ⨆" term
+   s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ binderPred∈_[ '∈ x ] ] ] ] ', y ]" s" x ∈: y y ⨆" term -> true true true }T
+T{ s" term∫_In_,_∂_[ '∫ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y '∂ num[ '3 ] ]" s" x 3 var: y y ∫in_∂_" term
+   s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ ] ', y ]" s" var: y y ∑" term -> true true }T
+\ Lean text: several variables in parentheses, a part that need not be there, a kind that
+\ nothing is known of, a word that is a name.
+T{ s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ ] ] ') ] ] ] ] ', y ]" s" lean[ ⨆ ( y ) , y ]lean" term
+   s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ with[ 'with x ] ] ', y ]" s" lean[ ∑ y with x , y ]lean" term
+   s" term⨅_,_[ '⨅ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ⨅ y , y ]lean" term
+   s" termℕ_,_[ 'ℕ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ℕ y , y ]lean" term -> true true true true }T
+\ The variable ends with the word: behind it y is Lean's to find.
+T{ s" term_+_[ term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ one ] null[ ] ] ] ', one ] '+ one ]" s" var: one one ⨆ ' one +" term -> true }T
 
 \ ---- Variables: hidden library names inside, not behind.
 T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> one ] ]" s" var: one one fun" term
@@ -183,9 +197,12 @@ T{ 1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienic
    1 1 s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
 \ One whose first sign is missing is asked for by nobody.
 T{ s" Term.paren[ %missing x ]" s" x" term -> true }T
-\ A Lean text has none either but those asked for.
-T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ x y z ]lean" term-with
-   1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ x y z ]lean parens" term-with -> true true }T
+\ A Lean text keeps its own, asked for or not.
+T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
+\ But for one before a field, behind which the reader puts them.
+T{ s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ] '. f ]" s" lean[ x y z ]lean .f" term
+   s" proj[ k[ x y z ] '. f ]" s" lean[ x y z ]lean .f" term
+   s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] '. f ]" s" f x $ .f" term -> true true true }T
 \ Whether there is a new one among them: no writing twice for the same.
 T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
    -> true false true false false }T

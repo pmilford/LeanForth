@@ -124,24 +124,42 @@ lf-text-private set-current
 
 \ ---- How another notation binds: ‖_‖, -_, ⁻¹.
 0 constant descr-const   1 constant descr-unary
+8 constant descr-parser  9 constant descr-named
 3 constant descr-node    5 constant descr-symbol
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another
 \ parser) makes the notation none of these.
+\ The parsers of Lean's libraries for the variable of ⨆ i ∈ s, f i.
+: parser-name ( descr -- name|0 )   \ of a parser with a name; 0 for another part
+  dup scalar? if drop 0 exit then  dup obj-tag
+  dup descr-parser = over descr-node = or if drop 0 ctor-get exit then
+  descr-named = if 1 ctor-get else drop 0 then ;
+: variables? ( descr -- flag )
+  parser-name dup 0= if exit then
+  dup s" extBinders" last-part? swap s" bigOpBinders" last-part? or ;
+\ A part that need not be there has no place in a word: ∑ i ∈ s with p i, f i.
+: optional? ( descr -- flag ) 0 ctor-get s" optional" last-part? ;
 defer operands+ ( descr -- flag )
+: holds-mark? ( c-addr u -- flag )
+  bounds ?do i c@ tight u> 0= if true unloop exit then loop  false ;
 \ A sign, without the blanks that Lean's printer puts around it; not one with the byte
-\ hole in it.
+\ of a mark.
 : sign-read ( descr -- flag )
-  0 ctor-get string-text lfa-trim  2dup hole after-last-char nip over =
-  if sign+ true else 2drop false then ;
+  0 ctor-get string-text lfa-trim  2dup holds-mark? if 2drop false else sign+ true then ;
+\ A part without a text of its own: a rule for the printer, or that no blank stands here.
+: silent-read ( descr -- )
+  0 ctor-get s" noWs" last-part? if s\" \x02" sign+ then ;
 : sign-only? ( descr -- flag )   \ a sign is read
   dup scalar? if drop true exit then
-  dup descr-symbol tagged? if sign-read else descr-const tagged? then ;
+  dup descr-symbol tagged? if sign-read exit then
+  dup descr-const tagged? dup if swap silent-read else nip then ;
 : both-operands+ ( descr -- flag )
   dup 1 ctor-get operands+ if 2 ctor-get operands+ else drop false then ;
+: unary-operands+ ( descr -- flag )
+  dup optional? if drop true else 1 ctor-get operands+ then ;
 :noname ( descr -- flag )
-  dup sign-only? if drop true exit then  dup obj-tag
-  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
-  dup descr-unary = if drop 1 ctor-get operands+ exit then
+  dup sign-only? if drop true exit then  dup variables? if drop slot+ true exit then
+  dup obj-tag  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
+  dup descr-unary = if drop unary-operands+ exit then
   descr-binary = if both-operands+ else drop false then ; is operands+
 : leading-levels ( descr -- level flag )
   dup 1 ctor-get unbox  swap 2 ctor-get operands+ ;
@@ -167,10 +185,25 @@ defer operands+ ( descr -- flag )
 : levels-asked ( name -- level true | false )
   descr-value ?dup 0= if false exit then
   dup >r notation-levels r> dec ;
+\ One that binds a variable has a word made of its signs (binding.fs), so those that begin
+\ as the word does are looked at.
+: bound-part ( name -- c-addr u true | false )   \ of a kind like term⨆_,_
+  dup ends-in-text? if name-last string-text else drop s" " then
+  s" term" behind 0= if false exit then
+  2dup s" ,_" search nip nip if true else 2drop false then ;
+: begins-as? ( c-addr u name -- flag )   \ with the first character of c-addr u
+  {: a u name :}  name bound-part if a a u lean-char nip string-prefix? else false then ;
+: says-word? ( c-addr u name -- flag )
+  levels-none levels-asked dup if nip binds? and then
+  if binding-word compare 0= else 2drop false then ;
+: binding-of ( c-addr u name -- c-addr u name | c-addr u 0 )
+  {: a u name :}  a u  a u name begins-as? if a u name says-word? name and else 0 then ;
+: kind-asked ( c-addr u kinds -- name | 0 )
+  {: a u kinds :}  a u kinds kind-found ?dup if exit then
+  a u kinds ['] binding-of list-first nip nip ;
 :noname ( c-addr u -- level true | false )
-  levels-none
-  asked-env counted syntax-kinds dup >r kind-found
-  dup if levels-asked then  r> dec ; is levels-of
+  asked-env counted syntax-kinds {: kinds :}  kinds kind-asked
+  levels-none  dup if levels-asked then  kinds dec ; is levels-of
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )

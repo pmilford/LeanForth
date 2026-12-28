@@ -179,14 +179,17 @@ defer term-out ( stx -- )
 : ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each  kind-text word-of sign-word-out ;
+defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
+defer bound-out ( stx -- )
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
   dup itself? if drop ['] itself-out exit then
   dup sign-form? if drop ['] sign-out exit then
+  dup binding-form? if drop ['] bound-out exit then
   notation-form? if ['] notation-out else 0 then ;
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup term-forms kind-value ?dup if nip else shaped-form then ;
-\ (Without the parentheses that the reader puts in, as bare-lean-out.)
+\ (In words without the parentheses that the reader puts in, as Lean text with them.)
 : form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
 : in-words-or ( stx xt lean-xt -- )
@@ -195,10 +198,8 @@ defer term-out ( stx -- )
   dup no-words <> if throw then 2drop  n wr wr-indent !  in-lines ww ww-lines !
   names names-back  at text-back  stx lean-xt execute ;
 : in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
-\ (The reader puts parentheses around Lean text where it needs them, too.)
-: bare-lean-out ( stx -- ) bare lean-out ;
 : term-as ( stx lines? -- )
-  lines? {: before :}  ww ww-lines !  ['] form-out ['] bare-lean-out in-words-or
+  lines? {: before :}  ww ww-lines !  ['] form-out in-words-or-lean
   before ww ww-lines ! ;
 \ Whether a term stays in the line, with room for a sign behind it; one with a row of
 \ closing words must be short too.
@@ -316,8 +317,10 @@ term-forms ' dot-name-out has-words dotIdent
   dup 3 child-of children# 0= ?words
   dup 1 child-of operand-out  3 child-of 0 child-of operand-out  ['] ascribed sign-say ;
 term-forms ' ascribed-out has-words typeAscription
+\ (Behind Lean text the reader does put them, where a field follows.)
+: field-base ( stx -- ) dup bare term-form if above-out else bare lean-out then ;
 : field-out ( stx -- )
-  dup 0 child-of above-out  s" ." word-out  2 child-of stx-text out+ ;
+  dup 0 child-of field-base  s" ." word-out  2 child-of stx-text out+ ;
 term-forms ' field-out has-words proj
 : sort-out ( stx -- )
   dup 1 child-of dup children# if

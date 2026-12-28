@@ -145,7 +145,7 @@ T{ signs-once leaked-by -> 0 }T
 \ ---- How another notation binds: its own level, and each operand's in order.
 slabs-ready
 kinds' @ descriptors @
-: unary ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: unary ( p -- descr ) s" group" name swap 1 ctor-2 ;
 : space ( -- descr ) s" ppSpace" name 0 ctor-1 ;
 : other-part ( -- descr ) s" ident" name 8 ctor-1 ;   \ another parser
 : leading ( level p -- descr ) >r >r s" k" name r> box r> 3 ctor-3 ;
@@ -168,10 +168,30 @@ T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
 \ The signs of a notation, a hole for each operand; a sign that holds the hole's byte is none.
 5 s" ℤ_[" symbol-of 0 cat s" ] " symbol-of both both leading s" termℤ_[_]" known
 5 s\" a\zb" symbol-of 0 cat both leading s" terma_" known   5 0 box leading s" termnothing" known
-T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
 : signs-are ( c-addr u c-addr2 u2 -- flag ) 2>r asked-levels if drop 0 ?do drop loop then  rd rd-signs slab-data 2r> str= ;
+5 0 s" noWs" name 0 ctor-1 s" ⟦" symbol-of 7 cat both both infix-descr s" term__⟦_" known
+T{ s" __⟦_" asked-levels s" __⟦_" s\" \z\x02⟦\z" signs-are -> 0 7 2 5 true true }T
+T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
 T{ s" ℤ_[_]" s\" ℤ_[\z]" signs-are  s" term_×_" s\" \z+\z" signs-are  s" nothing" s" " signs-are -> true true true }T
 T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
+\ One that binds a variable: its word is made of its signs, with Lean's parser of the
+\ variable by its kind (tags 3, 8, 9) and a part that need not be there left out.
+: bound-by ( -- descr ) s" extBinder" mk-string s" B.extBinders" name 0 box 9 ctor-3 ;
+: sum-variable ( -- descr ) s" M.bigOpBinders" name 8 ctor-1 ;
+: node-variable ( -- descr ) s" B.extBinders" name 0 box 0 box 3 ctor-3 ;
+: maybe ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: comma ( -- descr ) s" , " symbol-of ;
+60 s" ⨆ " symbol-of bound-by comma 60 cat both both both leading s" M.term⨆_,_" known
+60 s" ∫ " symbol-of bound-by s"  in " symbol-of 0 cat comma 61 cat s"  ∂" symbol-of 70 cat both both both both both both both
+leading s" term∫_In_,_∂_" known
+67 s" ∑ " symbol-of sum-variable s"  with " symbol-of 0 cat both maybe comma 67 cat both both both both leading s" M.bigsum" known
+5 s" ⨅ " symbol-of node-variable 9 cat both both leading s" term⨅_,_" known      \ no comma: it binds nothing
+T{ s" ⨆" asked-levels  s" ∫in_∂_" asked-levels  s" bigsum" asked-levels -> 0 60 2 60 true 0 0 61 70 4 60 true 0 67 2 67 true }T
+T{ s" ⨆_,_" asked-levels s" ∫" asked-levels s" ∫in_" asked-levels s" ⨅" asked-levels s" ⨆x" asked-levels
+   -> 0 60 2 60 true false false false false }T
+T{ s" ∫in_∂_" s\" ∫\x01in\z,\z∂\z" signs-are  s" bigsum" s\" ∑\x01,\z" signs-are -> true true }T
+:noname s" ∫in_∂_" asked-levels drop drop 0 ?do drop loop ; constant bound-once
+T{ bound-once leaked-by bound-once leaked-by -> 0 0 }T
 :noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
 T{ levels-once leaked-by -> 0 }T
 descriptors ! kinds' !
