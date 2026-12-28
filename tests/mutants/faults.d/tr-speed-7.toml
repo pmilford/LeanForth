@@ -330,10 +330,8 @@ reason = "a constructor that the file's end cuts is read into the object map"
 [[fault]]
 id = "region-plain-dependency-left"
 file = "src/rt/region.fs"
-old = '''else 2drop i relocate then
-  cell +loop'''
-new = '''else 2drop then
-  cell +loop'''
+old = '''if i @ over relocated-far i ! then then'''
+new = '''if then then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a pointer into a dependency, or to no object, stays a saved address"
 

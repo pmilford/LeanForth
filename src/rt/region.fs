@@ -241,9 +241,11 @@ lf-rt-private set-current
 : views-object ( p view n -- addr|0 )
   0 ?do 2dup view-object ?dup if nip nip unloop exit then /view + loop 2drop 0 ;
 macro: deps ( w -- view n ) dup 1 view-at swap walk-#views @ 1- ;macro
-\ The memory address of the object at saved address p, else refused.
+\ The memory address of the object at saved address p: in a dependency; there or in the
+\ file; else refused.
+: relocated-far ( p w -- addr ) deps views-object dup 0= 1 ?refuse ;
 : relocated ( p w -- addr )
-  2dup own view-object dup if nip nip exit then drop deps views-object dup 0= 1 ?refuse ;
+  2dup own view-object dup if nip nip else drop relocated-far then ;
 : relocate ( w addr -- w )
   dup @ 1 and if drop exit then  2dup @ swap relocated swap ! ;
 : terminated? ( s -- flag )
@@ -262,12 +264,12 @@ macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
 macro: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;macro
 
 \ ---- The same without calls for constructors, which nearly all objects of a module file
-\ are: object-step with relocate and settle in it, for what is plainly in order. It
-\ refuses nothing. A field that is not in order (a scalar, an object of a dependency, no
-\ object) goes through relocate; an object that is not (another kind, a count, a size that
-\ does not hold its fields or passes the end) is left to object-step, to take or to
-\ refuse. (A base address that is odd would make a scalar pass for an object; the root of
-\ such a file is refused, root-it.)
+\ are: object-step with relocate and settle in it. It refuses nothing itself: a pointer to
+\ no object read before in the file is looked for in the dependencies (relocated-far), and
+\ an object that is not plainly in order (another kind, a count, a size that does not hold
+\ its fields or passes the end) is left to object-step, to take or to refuse. (A base
+\ address that is odd would make a scalar pass for an object; the root of such a file is
+\ refused, root-it.)
 macro: plain? ( o -- flag )   \ a constructor, persistent, its size holding its fields
   dup big? over rc@ or if drop false else
     dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro
@@ -276,7 +278,8 @@ macro: plain-next? ( w -- w flag )
   at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro
 macro: step-over ( w -- w ) at-obj cs-sz aligned over walk-next +! ;macro
 : constructor-read ( w -- w ) at-obj ctor-fields cells bounds ?do
-    i @ over own object-at? if view-address i ! else 2drop i relocate then
+    i @ over own object-at? if view-address i ! else
+      2drop i @ 1 and 0= if i @ over relocated-far i ! then then
   cell +loop  at-obj over own mark step-over ;
 : read-walk ( w -- w ) begin at-obj over walk-end @ u< while
     plain-next? if constructor-read else object-step then repeat ;
