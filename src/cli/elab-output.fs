@@ -260,7 +260,7 @@ lf-bridge-private set-current
 \ Lean's writer saves each part once; a second save is of the file's own code.
 : own-saves? ( -- flag )   \ (a file without a `module` header has one part)
   saves-held-twice?  saves-held# 1 > output out-several @ 0= and  or ;
-: twice-told ( -- s code )
+: own-saves-told ( -- s code )
   s" the file's own code saved a module file of this name" msg-new exit-undecided ;
 : any-adopted? ( n -- flag )   \ those of a set of n parts
   output out-count !  parts-new  output out-names @ ['] part-adopted array-each
@@ -276,11 +276,11 @@ lf-bridge set-current
   ['] parts-placed or-dropped  failed? if ?placed-gone then  ?failure ;
 : output-drop ( -- ) partials-dropped ;
 : output-placed ( -- 0 | s code )
-  own-saves? if twice-told exit then  ['] parts-filled or-dropped output-place ;
+  own-saves? if own-saves-told exit then  ['] parts-filled or-dropped output-place ;
 \ (What this prints is all that the process that adopts the parts can tell of it.)
 : output-left ( -- )
   output-adopt output-drop  parts-new
-  own-saves? if twice-told else ['] parts-filled or-dropped ?failure then
+  own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then
   if dup string-text type cr dec then
   [: part-partial partial-leave ;] output out-parts slab-each ;
 lf-bridge-private set-current

@@ -486,7 +486,7 @@ reason = "a run that is interrupted while it renames leaves partials behind"
 [[fault]]
 id = "write-again-accepted"
 file = "src/cli/elab-output.fs"
-old = '''own-saves? if twice-told exit then'''
+old = '''own-saves? if own-saves-told exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "bytes of the file's own code are called the module file that Lean writes"
@@ -494,7 +494,7 @@ reason = "bytes of the file's own code are called the module file that Lean writ
 [[fault]]
 id = "write-left-again"
 file = "src/cli/elab-output.fs"
-old = '''own-saves? if twice-told else ['] parts-filled or-dropped ?failure then'''
+old = '''own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then'''
 new = '''['] parts-filled or-dropped ?failure'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the same, in a list"
