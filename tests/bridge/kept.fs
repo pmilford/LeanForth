@@ -1,0 +1,153 @@
+\ Unit tests of src/bridge/kept.fs (ADR 0029): which proofs get a row, in which module; what a
+\ row then does in a check; a copy's message about them, whole and damaged.
+include support.fs
+include kept-world.fs
+
+\ ---- A row: the day, that it is one, the axioms.
+T{ 5 100 row-of-day dup row-day swap row-axioms -> 100 5 }T
+T{ 0 100 row-of-day row-good?  100 8 lshift row-good?  0 100 row-of-day 8 or row-good?
+   1 32 lshift 128 or row-good? -> true false false false }T
+
+\ ---- The modules. X has Eq, idT with a right proof, no with a wrong one; Y imports X and rests
+\ on idT, and nope on no; Z imports nothing and rests on X's idT all the same; axT is right by
+\ an axiom of its own.
+: X ( -- a ) s" X" nm 1 imports-of ;
+: X-module ( -- )
+  0 imports-of base s" idT" proof1 by array-push s" no" prop by array-push  s" X" module ;
+: Y-module ( -- )
+  X  s" useT" s" idT" by-name s" nope" s" no" by-name 2 exprs  s" Y" module ;
+: Z-module ( -- ) 0 imports-of s" zT" s" idT" by-name 1 exprs s" Z" module ;
+: A-module ( -- )
+  X  s" axA" PP 0 ax ci  s" axT" s" axA" by-name  2 exprs  s" AA" module ;
+: all-modules ( -- flag ) index-begun X-module Y-module Z-module A-module index-ended ;
+: everything ( -- imports ) s" X" nm s" Y" nm s" Z" nm s" AA" nm 4 imports-of ;
+\ An expression that uses the constants named, each once.
+: use2 ( c-addr u c-addr' u' -- e ) 2>r cst 2r> cst app ;
+
+T{ all-modules  mp-modules  kept-any? -> true 4 false }T
+\ Each module has a key, and no two the same.
+: same-key? ( m m' -- flag ) kept-key sha-digest-bytes rot kept-key sha-digest-bytes compare 0= ;
+T{ 0 kept-key 0<> 3 kept-key 0<>  0 1 same-key? 0 0 same-key? 1 3 same-key? -> true true false true false }T
+\ A module's key changes with that of one it imports: Y over an X with another name.
+create key-before sha-digest-bytes allot
+: Y-over ( c-addr u -- )   \ Y alone over a module of that name
+  2>r index-begun  0 imports-of base 2r@ module
+  2r> nm 1 imports-of 0 exprs s" Y" module  index-ended drop  1 kept-key key-before sha-digest-bytes move ;
+: Y-key-is? ( c-addr u -- flag )
+  s" X" Y-over  key-before sha-digest-bytes pad swap move  Y-over
+  key-before sha-digest-bytes pad over compare 0= ;
+T{ s" X" Y-key-is?  s" X2" Y-key-is? -> true false }T
+\ None for a module that imports one nobody has, nor for one that imports that.
+T{ index-begun  s" Nowhere" nm 1 imports-of 0 exprs s" F" module
+   s" F" nm 1 imports-of 0 exprs s" G" module  index-ended  0 kept-key 1 kept-key -> true 0 0 }T
+\ Sums of files that are not the modules' give no keys.
+: one-sum ( -- ) no-sums sums-free no-sums sums-begin drop
+  s" tests/bridge/kept.fs" 2dup no-sums sums-about  2dup slurp-file no-sums sums+
+  no-sums sums-end drop ;
+T{ index-begun X-module mp-index-all one-sum no-sums kept-keys -> false }T
+
+\ ---- Which proofs get a row. The right ones, at the place that has them and in no other.
+: checked-with ( imports e -- flag ) planned  rows-checked rows-taken ;
+T{ all-modules drop  s" X" nm s" Y" nm 2 imports-of  s" useT" s" nope" use2 checked-with  kept-any?
+   s" idT" day-of-row s" useT" day-of-row s" no" row-of s" nope" row-of -> true true 7 0 7 0 0 0 }T
+\ Only theorems: Eq was accepted and has none.
+T{ s" Eq" row-of  s" idT" 0 row-in  s" useT" 1 row-in 0<> -> 0 7 8 lshift 128 or true }T
+\ Z's own imports do not hold what zT rests on: the kernel accepts it here, and there is no row.
+\ axT rests on an axiom that is not Lean's: no row either.
+T{ all-modules drop  everything s" zT" s" axT" use2 checked-with
+   s" zT" nm ks-library-of 0<> s" zT" row-of s" axT" row-of s" idT" row-of 0<> -> true true 0 0 true }T
+
+\ ---- What closed means (K4). An equal theorem of a module that the user's own module does
+\ not import does not close it; its own does, though the session took the other's.
+: W-module ( -- ) 0 imports-of s" idT" proof1 by 1 exprs s" W" module ;
+: V-module ( -- ) s" W" nm 1 imports-of s" v" s" idT" by-name 1 exprs s" V" module ;
+T{ index-begun X-module W-module V-module index-ended  s" X" nm s" V" nm 2 imports-of  s" v" cst checked-with
+   s" idT" 0 row-in 0<> s" idT" 1 row-in 0<> s" v" 2 row-in 0<> -> true true true true true }T
+\ With another proof in W the one that was taken alone has a row, and v only where that is
+\ what it rests on: the view finds the later module's.
+: W2-module ( -- ) 0 imports-of s" idT" proof2 by 1 exprs s" W" module ;
+: one-of-two ( mods -- idT-in-X idT-in-W v )
+  >r index-begun X-module W2-module V-module index-ended drop  r> s" v" cst checked-with drop
+  s" idT" 0 row-in 0<> s" idT" 1 row-in 0<> s" v" 2 row-in 0<> ;
+T{ s" X" nm s" V" nm 2 imports-of one-of-two -> false true true }T
+T{ s" V" nm s" X" nm 2 imports-of one-of-two -> true false false }T
+\ A block: its theorem's row needs every member at home in the module.
+: Unit ( -- e ) s" Unit" cst ;   : Unit.mk ( -- n ) s" Unit" nm s" mk" nm. ;
+: mk' ( -- e ) Unit.mk none expr-mk-const ;
+: Unit-ind ( -- cinfo ) s" Unit" nm none type0 0 0 Unit.mk 0 box list-cons induct ;
+: Unit-ctor ( -- cinfo ) Unit.mk none Unit s" Unit" nm 0 0 ctor ;
+: motive ( -- e ) Unit u sort all ;
+: Unit-rec ( -- cinfo )
+  s" Unit" nm s" rec" nm. s" u" one  motive 0 bv mk' app Unit 2 bv 0 bv app all all all
+  s" Unit" nm 0 0  Unit.mk 0 motive 0 bv mk' app 0 bv lam lam rule 0 recursor ;
+: Unit-T ( -- e ) Unit PP all ;                      \ Unit -> PP
+: unitT ( -- cinfo ) s" unitT" Unit-T Unit prop 0 bv 0 bv lam lam lam thm ci ;
+: B-module ( -- ) X  Unit-ind Unit-ctor Unit-rec unitT 4 exprs s" B" module ;
+: Bless-module ( -- ) X  unitT 1 exprs s" C" module ;   \ the block is not among its imports
+T{ index-begun X-module B-module index-ended  s" B" nm 1 imports-of s" unitT" cst checked-with  s" unitT" row-of 0<>
+   -> true true true }T
+T{ index-begun X-module B-module Bless-module index-ended
+   s" B" nm s" C" nm 2 imports-of s" unitT" cst checked-with
+   s" unitT" 1 row-in 0<> s" unitT" 2 row-in 0<> -> true true true false }T
+
+\ ---- A row in use. A theorem with one goes to the kernel by its statement, what only its
+\ proof needs is not asked for, and a row made then says what the first one said.
+: with-rows ( -- )   \ X's idT has a row, Y's useT has none
+  all-modules drop  X s" idT" cst checked-with drop  session-anew  kept-on ;
+: stated-of? ( c-addr u -- flag )   \ -1 given by its statement, 0 checked, 1 no slot
+  nm ks-library-of dup 0= if drop 1 exit then  1 [: ( cinfo x d -- cinfo x' )
+    2 pick over ks-owner = if nip ks-stated? else drop then ;] ks-slots-each nip ;
+: slots ( -- n ) lf-input-count kss-base# - ;
+T{ with-rows kept-on? kept-any? -> true true }T
+T{ everything s" useT" cst checked-with  s" idT" stated-of? s" useT" stated-of?  s" useT" day-of-row
+   -> true true false 7 0 }T
+T{ session-anew  everything s" useT" cst planned slots s" idT" nm ks-library-of -> true 1 0 }T
+\ Without a row in use (kept-off) it is checked again, and there is no second row for it.
+T{ session-anew  s" a reason" kept-off  everything s" useT" cst planned  s" idT" stated-of?  kept-on?
+   kept-why s" a reason" compare -> true 0 false 0 }T
+\ The proof that is wanted, and those that it rests on, are given whole.
+: place-of-name ( c-addr u -- u' ) 0 -rot nm [: ( x cinfo place -- x' ) nip nip unbox ;] mp-seen-each ;
+: all-rows ( -- )   \ idT and useT have one
+  with-rows  everything s" useT" cst checked-with drop  session-anew ;
+T{ all-rows everything s" useT" cst planned  s" useT" stated-of? s" idT" stated-of? kept-whole#
+   -> true -1 1 0 }T
+T{ session-anew  s" useT" place-of-name kept-whole  kept-whole#
+   everything s" useT" cst planned  s" useT" stated-of? s" idT" stated-of? -> 2 true 0 0 }T
+
+\ ---- A copy's message, heard by another table of the same modules.
+/slab context-record: told
+: told$ ( -- c-addr u ) told slab-data ;
+: message ( -- ) told slab-free  1 dup slab-limit-max told slab-init throw
+  told rows-told  s" the report" told slab-append throw ;
+: rows-anew ( -- ) no-sums kept-keys drop ;   \ the same keys, no rows
+: heard ( c-addr u -- c-addr u -1 | 0 ) rows-heard ;
+: rows-back? ( -- flag ) s" idT" row-of 0<> s" useT" row-of 0<> and ;
+: told-rows ( -- )
+  all-modules drop  everything s" useT" cst planned drop rows-checked  message  rows-anew ;
+T{ told-rows kept-any?  told$ heard  >r s" the report" compare r> rows-back? asked-any? -> false 0 true true false }T
+\ Cut off anywhere in its first part it is malformed, and so with a count that is too big.
+: cut-refused? ( -- flag )
+  true told$ nip s" the report" nip - 0 ?do
+    rows-anew told$ drop i heard if 2drop drop false then loop ;
+T{ told-rows cut-refused? -> true }T
+: with-cell ( x k -- flag )   \ the message with x as its k-th cell
+  told-rows  cells told$ drop + !  told$ heard dup if nip nip then ;
+T{ -1 0 with-cell  1000 0 with-cell  -1 1 with-cell  1000 1 with-cell -> false false false false }T
+\ A place that is none, or a row that is none: refused.
+T{ -1 3 with-cell  1 40 lshift 3 with-cell  1 4 with-cell  0 4 with-cell -> false false false false }T
+\ Places asked for, and that there are more.
+: asked-message ( more -- )
+  told slab-free  1 dup slab-limit-max told slab-init throw
+  told 0 cell+put 1 cell+put swap cell+put s" idT" place-of-name cell+put drop ;
+T{ with-rows  false asked-message told$ heard nip nip  asked-any? asked-all? asked-places nip
+   -> true true true 1 }T
+T{ asked-places drop @ s" idT" place-of-name = -> true }T
+T{ true asked-message told$ heard nip nip  asked-any? asked-all? -> true true false }T
+
+\ ---- What is not made: no session, a broken one, one that assumed an import, no keys.
+T{ all-modules rows-checked kp kp-new slab-count -> true 0 }T
+kept-gone
+T{ rows-checked  message told$ nip  3 cells s" the report" nip + -> 3 cells 10 + dup }T
+T{ kept-on? -> false }T
+library-close
+cr .( tests/bridge/kept.fs: all tests passed) cr bye

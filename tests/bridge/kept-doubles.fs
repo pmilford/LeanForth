@@ -1,0 +1,56 @@
+\ Unit tests of src/bridge/kept-doubles.fs (ADR 0029 K5): which theorems of two proofs a file
+\ reaches, by whatever way, and that each proof of them has a row afterwards or the answer is no.
+include support.fs
+include kept-world.fs
+
+\ X has idT by proof1. W has it by another proof, given here; V imports W and has v := idT.
+: X-module ( -- ) 0 imports-of base s" idT" proof1 by array-push s" sure" proof1 by array-push  s" X" module ;
+: W-module ( cinfos -- ) 0 imports-of swap s" W" module ;
+: V-module ( -- )
+  s" W" nm 1 imports-of  s" v" s" idT" by-name s" free" proof1 by 2 exprs s" V" module ;
+: world ( cinfos -- )   \ W's constants
+  index-begun X-module W-module V-module index-ended drop
+  s" X" nm s" V" nm 2 imports-of mp-view drop  kept-on ;
+: right-W ( -- ) s" idT" proof2 by 1 exprs world ;
+: wrong-W ( -- ) s" idT" prop by 1 exprs world ;
+: names ( c-addr u -- ) nm mk-empty-array swap array-push cl-names ;
+: from-v ( -- ) s" v" names ;     : from-free ( -- ) s" free" names ;
+: from-own ( -- ) s" v" names s" mine" names ;   \ a name that no module has: the file's own
+: two-rows ( c-addr u -- flag flag ) 2dup 0 row-in 0<> -rot 1 row-in 0<> ;
+
+T{ right-W kept-doubles?  ' from-v doubles-settled  s" idT" two-rows  kept-doubles? kss-open?
+   -> false true true true true false }T
+\ Not reached: nothing is checked, though they lack a row.
+T{ right-W ' from-free doubles-settled  kept-any? s" idT" two-rows -> true false false false }T
+\ A name of the file's own is passed by.
+T{ right-W ' from-own doubles-settled  s" idT" two-rows -> true true true }T
+\ All have one: no more work, and none is looked for.
+: not-asked ( -- ) -4999 throw ;
+T{ right-W ' from-v doubles-settled  ' not-asked doubles-settled -> true true }T
+\ A wrong one has none, and the answer is no; the right one's row stays.
+T{ wrong-W ' from-v doubles-settled  s" idT" two-rows -> false true false }T
+\ Reached through a theorem that has a row itself, whose proof the kernel would not see.
+: v-kept ( -- )
+  s" X" nm s" V" nm 2 imports-of s" v" cst planned drop rows-checked rows-taken  ks-close ;
+T{ right-W v-kept  s" v" 2 row-in 0<>  s" idT" two-rows and  ' from-v doubles-settled s" idT" two-rows
+   -> true false true true true }T
+\ Reached only through the proof that the view does not find first: W's idS := idT, X's idS
+\ by itself; the file uses idS alone.
+: X2-module ( -- )
+  0 imports-of base s" idT" proof1 by array-push s" idS" proof1 by array-push  s" X" module ;
+: S-module ( -- ) 0 imports-of s" idS" proof2 by 1 exprs s" S" module ;
+: chained ( -- )
+  index-begun  X2-module  s" idT" proof2 by s" idS" s" idT" by-name 2 exprs W-module  S-module
+  index-ended drop  s" X" nm s" W" nm s" S" nm 3 imports-of mp-view drop  kept-on ;
+: from-idS ( -- ) s" idS" names ;
+T{ chained ' from-idS doubles-settled  s" idT" two-rows s" idS" two-rows s" idS" 2 row-in 0<>
+   -> true true true true true true }T
+\ A session that was open is closed first; an open one stays when there is nothing to check.
+: planned-v ( -- ) s" X" nm s" V" nm 2 imports-of s" v" cst planned drop ;
+T{ right-W planned-v kss-open? ' from-free doubles-settled kss-open? -> true true true }T
+T{ ' from-v doubles-settled kss-open? -> true false }T
+\ A walk that meets what cannot be read: no.
+: from-refused ( -- ) s" v" names  s" stop" msg-new outcome-invalid cl-refuse ;
+T{ right-W ' from-refused doubles-settled cl-ok? -> false true }T
+library-close
+cr .( tests/bridge/kept-doubles.fs: all tests passed) cr bye

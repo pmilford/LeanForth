@@ -7,8 +7,8 @@
 \
 \ Word (lf-bridge):
 \   doubles-settled ( names -- flag )  names ( -- ) calls cl-names for the names from
-\       which the file reaches something. The proofs without a row are checked, each in a
-\       session of its own, and their rows put; true: none lacks one now. A session that
+\       which the file reaches something. The proofs without a row are checked, those of a
+\       module in a session of their own, and their rows put; true: none lacks one now. A session that
 \       is open is closed when there is such a proof, and ks-over!'s words are then none's
 \       of the caller's: it says them again. The closure of the caller is gone
 \
@@ -21,7 +21,7 @@ require ./kept.fs
 bridge-open
 lf-bridge-private set-current
 begin-structure /ktp
-  field: ktp-round           \ which proof of each is meant
+  field: ktp-round          \ the module whose proofs are meant
   field: ktp-names           \ the names reached, an Array, or 0
 end-structure
 /ktp context-record: ktp
@@ -42,13 +42,17 @@ end-structure
   ['] mp-find ['] none-pass ['] cl-at-once cl-start
   ['] reach-walked cl-had!  ['] any-name cl-bare!  execute ;
 
-\ ---- Their proofs. In round j each name means its j-th.
-: nth-place ( j found cinfo place -- j' found' )
-  nip 2 pick 0= if nip else drop then  swap 1- swap ;
-: in-round ( name -- place | 0 ) ktp ktp-round @ 0 rot ['] nth-place mp-seen-each nip ;
+\ ---- Their proofs. In a module's round each such name means what that module has, or
+\ else one that it imports, directly or not: so its proof is found right, and at home.
+: here-or-under ( place|0 cinfo place' -- place'' )
+  {: p c q :}  q place-module ktp ktp-round @ = if q exit then
+  p if p exit then  ktp ktp-round @ q place-module reaches? if q else 0 then ;
+: round-place ( name -- place | 0 ) 0 swap ['] here-or-under mp-seen-each ;
 : round-finds ( name -- cinfo | 0 )
-  dup of-doubles? if dup in-round ?dup if nip placed exit then then  mp-found ;
-: lacks-proof? ( name -- flag ) in-round dup if place-row 0= then ;
+  dup of-doubles? if dup round-place ?dup if nip placed exit then then  mp-found ;
+: lacks-proof? ( name -- flag )   \ the round's module has it, without a row
+  round-place dup 0= if exit then
+  dup place-module ktp ktp-round @ = swap place-row 0= and ;
 : any-reached? ( xt -- flag )   \ xt ( name -- flag )
   false swap ktp ktp-names @ [: ( flag xt name -- flag' xt )
     over execute rot or swap ;] array-each drop ;
@@ -61,8 +65,8 @@ end-structure
     ktp ktp-names @ ['] proof-asked array-each  rows-checked rows-taken
   else drop then  ks-close ;
 : rounds-made ( -- )
-  0 ktp ktp-round !  begin [: in-round 0<> ;] any-reached? while
-    ['] lacks-proof? any-reached? if round-made then  1 ktp ktp-round +! repeat ;
+  reach-made  mp-modules 0 ?do  i ktp ktp-round !
+    ['] lacks-proof? any-reached? if round-made then loop ;
 : all-proofs? ( -- flag )
   ['] lacks-row ktp ktp-names @ swap array-first 0= ;
 lf-bridge set-current
