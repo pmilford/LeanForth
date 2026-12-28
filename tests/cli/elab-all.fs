@@ -264,6 +264,7 @@ link-lf delete-file throw  source$ delete-file throw
 s" ln -s /dev/null " link-lf s+ sh
 T{ link-lf s" a.lean" s" " out-refused  link-lf true put-into 0<>  link-lf stream? -> 0 true true true }T
 link-lf delete-file throw
+T{ s" /dev/null" s" a.lean" s" " out-refused -> 0 true }T
 : got-lf ( -- c-addr u ) link-lf s" .got" s+ ;
 : piped ( -- n )   \ a bit for each: asked, and written
   process-signals-plain 30 process-alarm! drop

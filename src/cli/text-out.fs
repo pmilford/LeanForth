@@ -156,9 +156,10 @@ end-structure
   2dup stream? if 2drop true exit then
   2dup file-status nip 0= if 2dup may-change? 0= if 2drop false exit then then
   may-make? ;
-: ?lf-name ( -- )
-  s" -o: the name of a LeanForth text ends in .lf"
-  text-file s" .lf" text-ends? ?out-usage
+: text-named? ( c-addr u -- flag )
+  2dup s" .lf" text-ends? if 2drop true else stream? then ;
+: ?lf-name ( -- )   \ (`convert -o /dev/stdout` has no such name)
+  s" -o: the name of a LeanForth text ends in .lf"  text-file text-named? ?out-usage
   s" -o writes the text of a Lean file, and this is a LeanForth text"
   lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )

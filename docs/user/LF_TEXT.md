@@ -375,7 +375,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   write over it all the same give `--write-over`. To take a text over as yours there is nothing to do: the first change does it, and the line can go.
 - **A text is written whole or not at all**, beside its place first and then renamed into it: a full disk or a stop leaves the old text as it was. A link that has the text's name is
   refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one. Only what is no file but a
-  stream is written to as it is: `/dev/null`, a pipe, or a link that leads to one.
+  stream is written to as it is, whatever its name: `convert FILE.lean -o /dev/stdout`, `/dev/null`, a pipe, or a link that leads to one.
 - `-o FILE.lf` does not go with `--final`, and with `--kept` only for a list: `convert --kept --all LIST -o FOLDER` keeps the proofs of the imports for the next run.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not

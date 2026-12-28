@@ -762,3 +762,11 @@ old = '''  2dup stream? if 2drop true exit then
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a pipe is opened and closed before the run: its reader ends without the text"
+
+[[fault]]
+id = "convert-stream-needs-lf"
+file = "src/cli/text-out.fs"
+old = '''text-ends? if 2drop true else stream? then ;'''
+new = '''text-ends? ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert -o /dev/stdout is refused for its name"
