@@ -111,13 +111,16 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `NAME.{u}` | as NAME | the name at these universes; one token, so no blank in it: `α Small.{u}` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $` |
 | `named: x` | `( v "x" -- v )` | an argument by its name: `f 3 named: n $` is Lean's `f (n := 3)` |
+| `f ..` | `( f -- v )` | Lean's `f ..`: every argument still missing is left to Lean |
 | `.1`, `.NAME` | `( v -- v )` | a field of the value before it, or what its type's names hold: `h k $ .symm` |
-| `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them |
+| `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them. (A Lean text among the operands gets none: write its own, `lean[ (fun x => x) ]lean`) |
 | `¬` `⁻¹` `‖_‖` `-_` `↑_` `if_then_else_` `_≡_[MOD_]` and every other notation | `( v1 ... vn -- v )` | named by its pattern, `_` for each operand: `x ‖_‖`. A sign behind its one operand needs no `_`: `x ⁻¹`; nor does `¬` |
 | `:` | `( e T -- v )` | e, read at type T: Lean's `(e : T)` |
 | `<< ... >>`, `[ ... ]`, `set[ ... ]`, `tuple[ ... ]` | `( -- v )` | Lean's `⟨a, b⟩`, `[a, b]`, `{a, b}`, `(a, b)`: every value written inside |
 | `_[_]` | `( xs i -- v )` | Lean's `xs[i]` |
-| `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps two `fun` or `∀` from becoming one |
+| `parens`, `apart` | `( v -- v )` | a pair of parentheses more than Lean needs, which a macro or `(f) x` can tell from none; keeps two `fun` or `∀` from becoming one |
+| `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
+| `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)` |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
@@ -136,12 +139,51 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `\ ...`, `/- ... -/` | | comments, to the end of the line; to the matching `-/` |
 | `/-- ... -/`, `/-! ... -/` | | Lean's doc comments, before a declaration; a comment of its own |
 
+**The words of a term of several lines** stand, as `convert` writes them, like `if` and `then`: a word that opens, what is inside two columns further in, the word that closes
+below its opener. `f x $` with long arguments begins with `f` and has a line for each, ending in its `$`. Layout means nothing to the reader.
+
 **Open variables.** From `Nat explicit: n` on, n can be named, until a word closes it; those that are still open at `:=` are the declaration's own. What stands on the stack
 below an open variable or bracket cannot be taken before it is closed. Words that close stand together: `var: x  var: y  x y =  ∀ ∀` is `∀ x y, x = y`. A variable hides a library
 name while it is open.
 
 Inside its own declaration a name takes as many values as its header has explicit variables. `import`, `module` and `prelude` stand before
 everything else and are Lean's; before them only `/- -/` comments may stand.
+
+### Steps
+
+Behind `:=` a proof can be `by` and steps up to `end NAME`; as a value inside a term it is `by ... by-end`. Each step is one or more lines; what Lean writes behind a tactic
+stands before the word.
+
+```text
+theorem t2
+  Prop explicit:[ p q ]
+  p q ∧ explicit: h
+  q p ∧
+:= by
+  h by-obtain[ << hp hq >> ]
+  by-constructor
+  { hq by-exact }
+  { hp by-exact }
+end t2
+```
+
+| Word | Meaning |
+| --- | --- |
+| `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
+| `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`) |
+| `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
+| `{ ... }` | steps for the next goal: Lean's `·` |
+| `<;>` | the step behind it for every goal that the one before it leaves |
+| `by-intro: x`, `by-intro[ x y ]`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]` | names or patterns for what comes in |
+| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or" |
+| `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end` |
+| `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace` | a fact in one line, with its statement or without |
+| `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; e can be `by` and steps |
+| `P by-cases: h` | P or not P, called h |
+| `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-focus` | with steps up to `by-end` |
+| `by-next x =>`, `by-case: NAME x =>` | steps for the next goal, or the one of that name, with names for what it brings; up to `by-end` |
+| `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before |
+| `by-lean[ ... ]lean` | steps in Lean's own text |
 
 ## When something is wrong
 
@@ -185,8 +227,7 @@ end double_pos
 \ Made by bin/leanforth convert; SHA-256 of all before this line: SUM
 ```
 
-**What has words is written in words, the rest is Lean's own text** between `lean[` and `]lean`: the smallest term that has no word (a proof by steps, `by ...`, so far
-always), or the whole command. The last line counts all three, so that a text says itself how much of it is still Lean. In the 47 files of `Mathlib/Logic` (27 December 2026) 1,622 of the 2,723 commands are wholly in
+**What has words is written in words, the rest is Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command. The last line counts all three, so that a text says itself how much of it is still Lean. In the 47 files of `Mathlib/Logic` (27 December 2026) 1,622 of the 2,723 commands are wholly in
 words, 738 are in words with a part in Lean, and 363 are whole in Lean.
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
@@ -194,8 +235,9 @@ Comments stay: `--` becomes `\`, and one inside a command goes on a line of its 
 same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl` it is the [older `convert`](CONVERT.md), whose text is another one.)
 
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
-  `Syntax.structEq` for the tokens and names, and the same kinds of parts), but for parentheses that only hold a term together, the arrow of `fun` (`=>` or `↦`), and
-  the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`. Words that do not come back so are replaced by Lean's text of the whole
+  `Syntax.structEq` for the tokens and names, and the same kinds of parts), with every pair of parentheses: the text has `parens` where the Lean file has a pair that Lean
+  does not need. Four differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
+  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, `;` or a new line between steps, and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
@@ -215,12 +257,12 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there, once every name of the list was found good; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
-With `--json` a line has the field `text`: `file`, `written`, and `commands`, `inWords` (wholly), `inPart` (in words, with a part in Lean), `inLean` (whole) and `comments`, or the `reason`.
+With `--json` a line has the field `text`: `file`, `written`, and `commands`, `inWords` (wholly), `inPart` (in words, with a part in Lean), `inLean` (whole), `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`.
 
 ## Not yet
 
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps (`by`, `calc`), `have` and `let`, `fun` with patterns, `match`, `where`, definitions by cases, variables with a default value, declarations with universes of their own (`theorem t.{u}`), functions made by `·`, `∑` and
+Steps of other shapes than those above, `have` and `let` in a term, `fun` with patterns, `match`, `where`, definitions by cases, variables with a default value, declarations with universes of their own (`theorem t.{u}`), `∑` and
 `⋃`, `inductive` and `structure`, `... in`, `attribute`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

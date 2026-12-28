@@ -546,6 +546,7 @@ not compared, as in Lean's own `==`. A place that Lean stores as a number is com
 macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of the command and `K` counts the macros opened so far, a pair of
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
 the line says `all Lean's, but for numbers in names that Lean makes up`); for a Lean file they do not (status 7), since the same text must give the same numbers.
+The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the

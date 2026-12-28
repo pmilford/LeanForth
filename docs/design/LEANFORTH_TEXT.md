@@ -205,12 +205,15 @@ writes by hand never needs it.
   (`by-positivity`), one term (`t by-use`), one list (`by-nlinarith[ ... ]`), each with `at[ ... ]`; anything else in Lean's order between double
   brackets, `by-gcongr[[ with x ]]`, a form that is always read.
 - **`lean[ ... ]lean`** stands for one command, one step or one term, and holds exactly one; two commands in it are an error. It ends at the first
-  word `]lean`. The writer takes the smallest piece that will do. So stay, until T2: `conv`, `fun` with patterns, `(· + ·)`, `|>.`. The report counts
+  word `]lean`. The writer takes the smallest piece that will do. So stay, until T2: `conv`, `fun` with patterns, `|>.`. (`(· + ·)` is `· · + parens` since T1b.) The report counts
   commands that hold Lean text *and* the share of tokens in it.
 - **Names** are Lean's bytes (UTF-8), case distinct; `«a b»` is read to its `»`. Characters that only look blank are refused. A name that mixes
   alphabets (a Cyrillic `а` in a Latin word) gets a warning.
 - **Comments:** `--` becomes `\`; `/- -/`, `/-- -/` and `/-! -/` stay, as words that read to their end. Doc comments are part of Lean's tree and come
   back exactly; of the others only the text is kept. Layout means nothing otherwise.
+- **Layout, as `convert` writes it** (review M4). A term stays in its line when it fits and does not end with more than two closing words in a row, or is at
+  most 40 characters long. Else each part has a line: inside words that open and close two columns further in, the closing word below its opener, a sign behind its last
+  operand or, if that took several lines, below it; a name before its arguments, each with its `$`. So a long term reads from top to bottom.
 
 ## 5. The way back: words that make Lean's text
 
@@ -222,10 +225,9 @@ commands, laid out again by one simple rule, gave the same tree in 3,115 cases (
 another tree and no error. So the rows say where no blank may stand, and the writer always compares.
 
 **A value** on the stack is a piece: its tokens, each with its place in the LeanForth text; how tightly it binds; whether its right end is open, as in
-`fun x => x`. **Parentheses** are put in by one word, `needs-parens?`, by Lean's own two rules (`PrettyPrinter/Parenthesizer.lean`:35-55). Pairs that
-Lean would not need, as in `(x / y) % z`, are dropped; the comparison ignores them, and whether `fun` was followed by `=>` or `↦`. It also takes `∀ x y : A, p` and
-`∀ (x y : A), p` for the same (and so for `fun` and `∃`), where the group stands alone: Lean's elaborator makes one binder of both. Nothing else is passed over. Level C below shows
-if that ever changes a constant; `parens` keeps a pair.
+`fun x => x`. **Parentheses** are put in by one word, `needs-parens?`, by Lean's own two rules (`PrettyPrinter/Parenthesizer.lean`:35-55). Raw Lean text gets none.
+A pair that Lean would not need, as in `(x / y) % z`, is written `parens` in the text and compared as everything else (since the review of 2026-12-27; before it such pairs were dropped, and `(f) x`,
+which gives f its default and implicit arguments first, came out as `f x`, another term). [What the comparison does not see](#what-the-comparison-does-not-see) lists the rest.
 
 **The hook.** Lean's loop asks for one command at a time: `Lean.Parser.parseCommand`, called in `Lean/Language/Lean.lean`:601 with the environment,
 namespace and options of that moment. In the seed it is a function of its own, never merged into its callers (R, by the review). Ours is put
@@ -272,10 +274,30 @@ may have made another command of it. Where one of these fails the file is refuse
 
 | Level | Claim | Test |
 | --- | --- | --- |
-| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to needless parentheses, the arrow of `fun` and the parentheses of a single typed group; places and plain comments are not compared | in every `convert` run, for every command |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the four differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
 | B, a library | A for every command of every file, with the share in words | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
 | D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-unchanged-and-converted)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
+
+#### What the comparison does not see
+
+The rule: what the writer leaves out or makes regular either gives the same tree, or is let through by name and counted in the report, or is compared at level C.
+
+| Left out or changed | Why the meaning stays | What shows it if not |
+| --- | --- | --- |
+| parentheses | not let through: exact, since the review's H1 | level A |
+| `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
+| `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
+| `;` or a new line between steps | both are the separator of one list | counted; C |
+| parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
+| places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines) |
+| `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |
+| numbers in made-up names (`x._@...hyg.K`) | made from the command's characters | C: a class of its own, counted |
+| `include_str "x"`, and other programs of the file that read a file or their own text | a relative name is looked for beside the text | an error, or C |
+| `private` names, which hold the module's name | the same when the text is run as the same module | C |
+
+Not in the list, since not left out: `$` and the type of `(x : A)` are nodes of the tree and stay (`<|` and `$ ` are signs of their own), names are written
+as the file has them and never shortened, and a Lean text, whole or inside a command, is compared to the last token.
 
 *B is not quite what `convert` does:* in a finished module every name of the file exists already. Rule 2 above makes the counts agree; on T1b's ten
 files B's text and `convert`'s are compared byte for byte. `convert` as described costs what `elab` costs; over a finished module it needs no proofs
