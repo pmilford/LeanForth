@@ -31,6 +31,9 @@ T{ gone XY read silent? kept-any? -> true false }T            \ no file: no word
 T{ XY-rows write silent?  XY kept-any?  read silent? idT-row useT-row
    -> true false true 20 a-row 21 a-row }T
 T{ XY-rows write 2drop XY-rows write 2drop  XY read silent? idT-row -> true 20 a-row }T
+\ A module that has no key is passed by.
+T{ XY-rows write 2drop  index-begun X-module s" H" nm 0 mp-known index-ended drop
+   read silent? idT-row 1 kept-key -> true 20 a-row 0 }T
 \ Only of modules with the same key: over another X, only X's row does not come back.
 : X-other ( -- ) 0 imports-of base s" idT" proof1 by array-push  s" X'" module ;
 T{ index-begun X-other index-ended drop  read silent? kept-any? -> true false }T
@@ -157,9 +160,14 @@ T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
 : no-section ( addr u unit kind -- outcome ) 2drop 2drop outcome-exhausted ;
 ' no-section ' section+ replace-word
 T{ gone XY-rows write s" its file could not be written" same$  path file-status nip 0= -> true false }T
+: section-refused? ( -- flag )   \ the file is right, and there is no memory for a section
+  ksf st-file sections-init  path ksf st-file sections-open drop
+  0 owner-kind sha-digest-bytes ksf st-owner section-taken 0=  ksf st-file sections-close drop ;
 : no-slab ( unit limit slab -- outcome ) 2drop drop outcome-exhausted ;
 ' no-slab ' slab-init replace-word
 T{ 8 ksf st-rows section-room -> outcome-exhausted }T
+restored
+T{ section-refused? -> true }T
 [then]
 gone library-close
 cr .( tests/bridge/kept-store.fs: all tests passed) cr bye

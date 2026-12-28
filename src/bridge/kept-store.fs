@@ -119,7 +119,7 @@ lf-bridge-private set-current
   ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at same-key?
   else drop false then ;
 : of-format? ( -- flag )
-  0 ksf st-file sections-field@ if kept-format = else false then ;
+  0 ksf st-file sections-field@ dup if drop kept-format = then ;
 : damaged ( -- c-addr u ) s" its file is damaged" ;
 : other-format ( -- c-addr u ) s" its file is of another format" ;
 \ The file open: why its rows cannot be used, or an empty text.

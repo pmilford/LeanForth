@@ -64,6 +64,10 @@ T{ made-path dup 0<> swap dec -> true }T
 T{ path-found kept-path nip 0> keeping? -> true true }T
 T{ kr-free kept-path nip keeping? -> 0 false }T
 
+\ (A command that a list of files starts for one of them takes no --kept.)
+: with-mark ( -- ) fresh s" mark" el el-mark 2! ?kept-options ;
+T{ ' with-mark s" usage: elab" says -> 4 true }T
+
 \ ---- The next look (K6): a check that did not end well, in which the kernel asked for
 \ proofs, is made again with them whole; the third time with every proof.
 : asking ( n -- )   \ for the proofs at the places 0 to n-1
@@ -75,6 +79,12 @@ T{ 2 asking false el el-kept ! 2 ended -> false }T
 T{ 2 asking looked looked looked  0 item it-state @ it-declared =  2 ended -> 2 false 4 false 4 true true false }T
 \ When not all that it asked for is known, at once.
 T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
+
+\ A check with every proof uses no rows, and says why.
+: rowless ( flag -- )
+  fresh one-listed  kept-on  0 item it-rowless !  0 item ?rowless ;
+T{ false rowless kept-on?  true rowless kept-on? kept-why s" the statements alone did not do" is-text
+   -> true false true }T
 
 \ ---- The words of the report.
 : shown ( xt -- c-addr u ) >string-execute ;
@@ -91,6 +101,22 @@ T{ kept-gone ' t-kept shown nip -> 0 }T
 : with-bits ( bits -- c-addr u )   \ slot -1 counts as walked
   fresh el el-row-axioms !  -1 walk-key el el-walked 2!  ['] axioms-said shown ;
 T{ 5 with-bits s" propext Quot.sound " is-text  0 with-bits nip -> true 0 }T
+[defined] replace-word [if]
+: no-slots ( d xt -- ) 2drop ;   \ (slot -1 has none)
+' no-slots ' axioms-each replace-word
+: axioms' ( -- ) -1 ['] .axiom ['] .row-axiom .rests ;
+: also' ( -- ) -1 ['] .also ['] .also-row .rests ;
+: json' ( -- ) json-tools-made j-open -1 j-axioms j-close ;
+T{ 5 with-bits 2drop ' axioms' shown s" propext, Quot.sound" is-text  ' also' shown s" ; also on propext, Quot.sound" is-text
+   ' json' shown s\" \"axioms\":[\"propext\",\"Quot.sound\"]" holds -> true true true }T
+[then]
+\ Proofs that the kernel asked for, checked again; as text and as JSON.
+: asked-one' ( -- ) kept-gone  1 box s" t" dotted kp kp-whole nmap! ;
+: j-kept' ( -- ) json-tools-made j-open j-kept j-close ;
+T{ asked-one' ' t-not-kept shown s\" kept proofs that the kernel asked for, checked again: 1\n" is-text
+   s" a reason" kept-off ' j-kept' shown s\" {\"keptNotUsed\":\"a reason\",\"proofsAskedFor\":1}\n" is-text
+   -> true true }T
+kept-gone
 \ After the report: kept, nothing to keep, or why not.
 T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an imported" holds -> true }T
 T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown

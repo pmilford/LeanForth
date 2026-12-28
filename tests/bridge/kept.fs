@@ -53,11 +53,15 @@ T{ odd-modules reach-made  0 0 reaches? 1 1 reaches? 2 2 reaches? 0 1 reaches? 2
 \ Which files are a module's, by its data: here three parts; none, of data that no file has.
 T{ index-begun  s" RegionFixture" nm s" tests/rt/fixtures/RegionFixture.olean" mk-string file-data
    mp-files-of  no-imports none consts-of 0 md-of mp-files-of -> 0 3 0 0 }T
+\ A constant of a module without a key has no home there.
+T{ odd-modules 0 0 0 place-of homed-at kp kp-homes slab-live? -> false }T
 \ Sums of files that are not the modules' give no keys.
 : one-sum ( -- ) no-sums sums-free no-sums sums-begin drop
   s" tests/bridge/kept.fs" 2dup no-sums sums-about  2dup slurp-file no-sums sums+
   no-sums sums-end drop ;
 T{ index-begun X-module mp-index-all one-sum no-sums kept-keys -> false }T
+T{ index-begun  s" PlainModule" nm s" tests/bridge/fixtures/PlainModule.olean" mk-string file-data drop
+   mp-index-all one-sum  no-sums sums# mp-files# =  no-sums kept-keys -> true false }T
 
 \ ---- Which proofs get a row. The right ones, at the place that has them and in no other.
 : checked-with ( imports e -- flag ) planned  rows-checked rows-taken ;

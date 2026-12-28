@@ -390,13 +390,20 @@ results$ delete-file throw
 \ theorem kept of KeptModule, whose proof the first run checks and the second believes.
 s" elab-runs-kept" scratch-file 2constant store$
 : PP ( -- e ) prop 0 bv 1 bv all all ;
-: kept-theorem ( -- cinfo )   \ in the module file, whose bytes lie where this run has them
+: kept-consts ( -- a )   \ in the module file, whose bytes lie where this run has them
   s" tests/bridge/fixtures/KeptModule.olean" mk-string mk-empty-array compacted-region-read
-  0 ctor-get 0 ctor-get md-constants 0 array-uget-borrowed ;
-: uses-kept ( -- )
-  kept-theorem {: k :}  world{ full-view'
-  s" KeptModule" nm k ref 1 md-part k ref 1 md-part module+
-  s" t" PP s" kept" cst thm add  1 ends-with ;
+  0 ctor-get 0 ctor-get md-constants ;
+: kept-part ( -- md ) no-imports counted kept-consts counted 1 md-of ;
+: with-t ( proof -- )   \ the file: t : PP := proof, over that module
+  world{ full-view'  s" KeptModule" nm kept-part kept-part module+
+  >r s" t" PP r> thm add  1 ends-with ;
+: uses-kept ( -- ) s" kept" cst with-t ;
+\ t := (fun x : Box.rec (fun _ => Prop) (fun _ => PP) box => x) kept: its type is PP only by
+\ the proof of `box`, which the kernel needs.
+: by-box ( -- e )
+  s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
+  s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
+: uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
 : kept{ ( c-addr u -- ) begun{ s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
 \ A run of the file that uses the theorem: its status.
 : using$ ( -- n ) ['] uses-kept is file ran$ ;
@@ -425,6 +432,18 @@ T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab
 T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":1}" told?
    s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
    -> 0 true true true false }T
+\ A proof that the kernel needs is asked for by the check that had only its statement, which
+\ is made again with it and the one that it rests on: the same verdict as of a final run, and the report says so.
+: box$ ( -- n ) ['] uses-box is file ran$ ;
+: t-accepted? ( -- flag ) s\" \nt: accepted; axioms: none; uses " told? ;
+T{ s" t.lean" final{ kept-imports parsed-imports !  box$ t-accepted?
+   t{ box$ t-accepted?  s" that the kernel asked for" told? -> 0 true 0 true false }T
+T{ t{ box$  t-accepted?  s\" \nkept proofs that the kernel asked for, checked again: 2\n" told? -> 0 true true }T
+\ Not all that it asked for known: every proof is checked again.
+: none-told ( -- ) settled [: false ;] ['] asked-all? replace-word ;
+' none-told is before-run
+T{ t{ box$  t-accepted?  s\" \nkept proofs not used: the statements alone did not do\n" told? -> 0 true true }T
+' settled is before-run
 \ A final run beside it believes none of them.
 T{ s" t.lean" final{ kept-imports parsed-imports !  using$  checked-now?  s"  kept" told?
    -> 0 true false }T
@@ -463,6 +482,14 @@ T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false 
 T{ s" a module file changed while it was read" nothing-kept -> true true false }T
 ' no-room is before-run
 T{ s" no memory" nothing-kept -> true true false }T
+\ A check whose message about its proofs is damaged is made again, by itself, and then the
+\ file has no answer. One whose rows cannot be made keeps nothing.
+: garbled ( -- ) settled [: drop ;] ['] rows-told replace-word ;
+' garbled is before-run
+T{ t{ using$ 0<>  s" accepted" told? -> true false }T
+: no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
+' no-rows is before-run   store$ delete-file throw
+T{ s" no proof of an imported theorem was needed" nothing-kept -> true true false }T
 \ A check of the library that ended in a fault leaves the file without an answer; a system
 \ that makes no copies has no such run.
 : none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
@@ -473,7 +500,7 @@ T{ t{ using$  s" the check of the imports ended in a fault; try without --kept" 
 ' copyless is before-run
 T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T
 ' noop is before-run   parsed-imports off
-s" LEANFORTH_KEPT" unsetenv drop   store$ delete-file throw
+s" LEANFORTH_KEPT" unsetenv drop   store$ delete-file drop
 \ --all --final: each file by a process of its own, and the report says what kind it is.
 T{ s" good.lean" separate{ s" --final" arg+ ran$
    s\" ----\nFINAL RUN (--final): " told?  s" each checked in a process of its own" told? -> 0 true true }T

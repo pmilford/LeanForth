@@ -117,6 +117,13 @@ T{ own-name  kept-file s" it declares a name that a module it reaches has too" w
   Q 0 md-part  s" hid" A 0 ax ci 1 md-part module+ ;
 T{ two-hids  kept-file s" its imports have two constants of one name" why-not?
    -> outcome-ok 0 false false true }T
+\ Nor when it uses a theorem of two proofs, of which one is not accepted: that is the one the
+\ view finds here, so the file is refused, as it is without any row.
+: unlike-okTs ( -- )
+  okT {: c :} world{  P c ref 1 md-part  c 1 md-part module+
+  s" okT" PP prop thm ci {: c' :}  Q c' ref 1 md-part  c' 1 md-part module+ ;
+T{ unlike-okTs  kept-file s" a theorem that it uses has two proofs, and one was not accepted" why-not?
+   -> outcome-ok 1 false false true }T
 
 \ ---- A lying process: the file imports P, and its text says that its hidT was X's, an equal
 \ theorem that the run has but the file does not import. Refused, as without a library.
