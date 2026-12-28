@@ -60,8 +60,12 @@ lf-text-private set-current
 \ an argument of x. more?: something stands before it.
 : untight ( c-addr u -- c-addr' u' flag )   \ true: no blank may stand before it
   over c@ tight = dup if >r 1 /string r> then ;
+\ | of |x|: no blank stands behind it either, before what p begins with.
+: tight-behind ( p c-addr u -- p c-addr u' )
+  dup 0= if exit then  2dup + 1- c@ tight <> if exit then
+  1-  2 pick first-part ?dup if leftmost glued drop then ;
 : sign-in ( p c-addr u more? -- p' )
-  {: more? :}  untight {: joined? :}
+  {: more? :}  untight {: joined? :}  tight-behind
   here-place kept-token  over first-part 0= more? and joined? or if glued then +part ;
 : ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
 : after-last-mark ( c-addr u -- c-addr' u' )

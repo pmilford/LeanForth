@@ -164,7 +164,9 @@ defer term-out ( stx -- )
 : above-out ( stx -- )
   text-made nip swap term-out  lines-since? if closing-line then ;
 \ Another notation: each part a sign or a term, and the word one that the reader knows.
-: operand? ( stx -- flag ) dup node? swap ident? or ;
+\ (A group is a sign with what the printer or a blank before it needs: |x|, l[0]!.)
+: operand? ( stx -- flag )
+  dup node? if s" group" kind-is? 0= else ident? then ;
 : list? ( stx -- flag ) s" null" kind-is? ;
 : operand-count ( stx -- n | -1 )   \ -1: a part is a list
   {: stx :}  0 stx children# 0 ?do stx i child-of

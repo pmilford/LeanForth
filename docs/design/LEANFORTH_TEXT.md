@@ -162,6 +162,11 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `var: i  f i $  ⨆`, `s ∈: i  f i $  ∑`, `l var: x  p x $  ∀ᶠin_`, `s μ var: x  f x $  ∫in_∂_` | `( body -- v )` | signs that bind a variable: Lean's sign without variable, comma and body, `_` for each other operand, which stands before the variable (built 2026-12-28; **the owner's yes is open**, recommended: they read as `∀` does, and the word is found by rule, not from a list) |
 | `IsOpen[_]`, `Continuous[_,_]`, `𝓝[≠]_`, `_=ᶠ[_]_`, `_⟦_⟧`, `∘ₗ` | | notations whose name in Lean hides their pattern: a list of rows (built 2026-12-28; **the owner's yes is open**, recommended: each is the sign as Lean prints it) |
 | `p if: h  a b  then-else`, `T e let: x  body in`, `have:`, `e T show`, <code>e &#124;>.f</code> | `( ... -- v )` | Lean's terms of these names; `let:=` and `have:=` without a type; `_` or a pair `<< a b >>` for the name |
+| `T e by-suffices: h`, `T e by-tfae-have: _`, `T e by-set: x`, `by-set:=`, `by-haveI:=`, `by-letI:=`, `T e haveI: x body in` | `( T e "h" -- )` | steps and terms that set something (built 2026-12-28; **the owner's yes is open**, recommended: the rule of `by-have:`, with Lean's word in it) |
+| `'_` | | in the place of a name: Lean's own `_`, where `_` alone says that there is none (built 2026-12-28; **the owner's yes is open**, recommended: as `'*` is Lean's `*`; the two are different trees) |
+| `with[ h ]`, `with[ <- h ]`, `h by-choose[ f hf ]`, `T h by-obtain[ p ]`, `e n by-NAME-using` | | names that a step gives; Lean's `choose`; a type before what is taken apart; a value and one behind `using` (built 2026-12-28; **the owner's yes is open**, recommended: `with[ ]` is one word for all steps, as `at[ ]` is) |
+| `priority: 100 instance NAME`, `scoped`, `local` | `( "n" -- )` | Lean's `instance (priority := 100) NAME` (built 2026-12-28; **the owner's yes is open**, recommended: a word that reads the next one, before the command as the other marks are) |
+| `T inferInstanceAs`, `$h` in `congr(_)`, <code>&#124;_&#124;</code>, `mod_cast`, `fast_instance%`, `_[_]!` | `( v -- v )` | terms of Lean and Mathlib by their own signs (built 2026-12-28; **the owner's yes is open**, recommended: only `$h` is new, and it is Lean's own token) |
 | `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
@@ -290,7 +295,7 @@ Not in it: what the file declares (an instance, a name that hides another), whic
 
 | Level | Claim | Test |
 | --- | --- | --- |
-| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the four differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to the five differences [below](#what-the-comparison-does-not-see); places and plain comments are not compared | in every `convert` run, for every command |
 | B, a library | A for every command of every file, with the share in words | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
 | D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-unchanged-and-converted)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
@@ -305,6 +310,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
 | `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
+| `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |

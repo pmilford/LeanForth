@@ -170,6 +170,11 @@ T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
 5 s\" a\zb" symbol-of 0 cat both leading s" terma_" known   5 0 box leading s" termnothing" known
 : signs-are ( c-addr u c-addr2 u2 -- flag ) 2>r asked-levels if drop 0 ?do drop loop then  rd rd-signs slab-data 2r> str= ;
 5 0 s" noWs" name 0 ctor-1 s" ⟦" symbol-of 7 cat both both infix-descr s" term__⟦_" known
+: tight-part ( -- descr ) s" noWs" name 0 ctor-1 ;
+5 s" ⌈" symbol-of tight-part both 0 cat tight-part s" ⌉" symbol-of tight-part s" !" symbol-of both both both both both
+leading s" term⌈_⌉!" known
+\ (Behind an operand the mark stays; between two signs it goes, and they are one.)
+T{ s" ⌈_⌉!" s\" ⌈\x02\z\x02⌉!" signs-are -> true }T
 T{ s" __⟦_" asked-levels s" __⟦_" s\" \z\x02⟦\z" signs-are -> 0 7 2 5 true true }T
 T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
 T{ s" ℤ_[_]" s\" ℤ_[\z]" signs-are  s" term_×_" s\" \z+\z" signs-are  s" nothing" s" " signs-are -> true true true }T

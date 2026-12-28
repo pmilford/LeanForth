@@ -47,6 +47,12 @@ T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
    s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
+\ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
+T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
+   s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
+   s" inferInstanceAs[ 'inferInstanceAs x ]" s" x inferInstanceAs" term
+   s" antiquot[ '$h ]" s" $h" term  s" antiquot[ '$ '( x ') ]" s" lean[ $ ( x ) ]lean" term
+   -> true true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
    s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
@@ -266,6 +272,8 @@ T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[
 T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T
 : ∀1 ( -- c-addr u ) s" forall[ '∀ null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" ;
+T{ s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i x ]" alike other-signs?
+   s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i y ]" alike  s" k[ 'i '<| x ]" s" k[ 'i x ]" alike -> true true false false }T
 T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': B ] null[ ] ') ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x z ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike

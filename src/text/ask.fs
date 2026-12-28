@@ -141,10 +141,15 @@ lf-text-private set-current
 defer operands+ ( descr -- flag )
 : holds-mark? ( c-addr u -- flag )
   bounds ?do i c@ tight u> 0= if true unloop exit then loop  false ;
+\ ] and ! with no blank between them, of l[0]!, are one sign.
+: ends-tight? ( c-addr u -- flag )   \ rd-signs ends with a sign and the mark `tight`
+  dup 2 < if 2drop false exit then  + 2 - dup c@ tight > swap 1+ c@ tight = and ;
+: sign-joined ( -- ) rd rd-signs slab-data ends-tight? if rd rd-signs slab-drop then ;
 \ A sign, without the blanks that Lean's printer puts around it; not one with the byte
 \ of a mark.
 : sign-read ( descr -- flag )
-  0 ctor-get string-text lfa-trim  2dup holds-mark? if 2drop false else sign+ true then ;
+  0 ctor-get string-text lfa-trim
+  2dup holds-mark? if 2drop false else sign-joined sign+ true then ;
 \ A part without a text of its own: a rule for the printer, or that no blank stands here.
 : silent-read ( descr -- )
   0 ctor-get s" noWs" last-part? if s\" \x02" sign+ then ;

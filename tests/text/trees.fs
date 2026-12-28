@@ -59,6 +59,7 @@ variable left   variable left#
   a u s" bigsum" is= if s" ∑" sign+ slot+ s" ," sign+ 67 level+ 67 true exit then
   a u s" term∫_In_,_∂_" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+ 60 true exit then
   a u s" termℕ_,_" is= if s" ℕ" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
+  a u s" term|___|" is= if 0 level+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
 

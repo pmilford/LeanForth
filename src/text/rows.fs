@@ -211,6 +211,7 @@ bracket: tuple-signs ( )
 :noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
 ' let-ended spelled in
 ' shown spelled show
+' inferred spelled inferInstanceAs
 ' fun-arms spelled fun[
 ' match-arms spelled match[
 ' fields-begun spelled where
@@ -294,6 +295,12 @@ kind-row IsClosed[_] IsClosed_of
 kind-row IsClopen[_] IsClopen_of
 kind-row closure[_] closure_of
 kind-row Continuous[_,_] Continuous_of
+kind-row |_| term|___|
+kind-row _[_]! term__[_]_!
+kind-row _[_]? term__[_]_?
+kind-row mod_cast modCast
+kind-row fast_instance% fastInstance
+kind-row congr(_) termCongr
 name-table: binding-signs
 s" →" binding-signs name-entry   s" ->" binding-signs name-entry
 s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry

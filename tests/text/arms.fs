@@ -128,6 +128,13 @@ T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 
 T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T
 T{ s" def f where field 1 := 1 end f" s" a name must stand here" refused-with -> 18 true }T
 
+\ ---- Small words of terms.
+T{ s" def f := a inferInstanceAs end f" s" def f := inferInstanceAs <| a" reads -> true }T
+T{ s" def f := a double inferInstanceAs a $ end f" s" def f := ( inferInstanceAs <| double a ) a" reads -> true }T
+T{ s" def f := inferInstanceAs end f" s" a value is missing" refused-with -> 9 true }T
+T{ s" def f := $h double end f" s" def f := double $h" reads -> true }T
+T{ s" def f := $1 end f" result -> text-refused }T
+
 \ ---- Structures and classes: the header, what is extended, the fields with their types.
 T{ s" structure C a explicit: x where field one x field y a explicit: n one n = := x end C"
    s" structure C ( x : a ) where~ one : x~ y ( n : a ) : one = n := x" reads -> true }T

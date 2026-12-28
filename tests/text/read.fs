@@ -42,6 +42,7 @@ lf-text-private order+
   a u s" ∫in_∂_" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+ 60 true exit then
   a u s" ∮in_" is= if s" ∮" sign+ slot+ s" inC(" sign+ 0 level+ s" ," sign+ 0 level+ s" )," sign+ 60 level+ 60 true exit then
   a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
+  a u s" term|___|" is= if s\" |\x02" sign+ 0 level+ s\" \x02|" sign+ 1024 true exit then
   a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
   a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
@@ -179,6 +180,9 @@ levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" �
 T{ binds? body-place binding-word s" ∫in_∂_" is= -> true 2 true }T
 levels-none 0 level+ s" ," sign+ 0 level+  T{ binds? -> false }T   \ no variable
 order-
+\ No blank on either side of what |x| holds, nor before a parenthesis in it.
+T{ s" x |_|" s" |x|" valued  s" x 1 + |_|" s" |x + 1|" valued  s" x x + ‖_‖ |_|" s" |‖ x + x‖|" valued
+   -> true true true }T
 T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
 \ Several notations in one text, each with its own signs.
 T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T

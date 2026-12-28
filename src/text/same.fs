@@ -1,14 +1,15 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for four things that LeanForth's words do not tell apart, and Lean's elaborators
+\ for five things that LeanForth's words do not tell apart, and Lean's elaborators
 \ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
 \ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
 \ between two steps, and `,` or one between two fields; parentheses in a pattern of
-\ rcases. other-signs? says that there was one. Places, blanks and comments are not
+\ rcases; and inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes.
+\ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
-\   other-signs? ( -- flag )   the last two differed in one of the four
+\   other-signs? ( -- flag )   the last two differed in one of the five
 \   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
 \       last two has: the n places of the `(`, a cell each. (A writer adds these.)
 \   compared-none ( -- )   nothing compared yet
@@ -95,7 +96,11 @@ binder-readers ' of-fun has-words basicFun
 : binder-reader ( stx -- xt | 0 )
   dup binder-readers kind-value ?dup if nip exit then
   1 child-of s" explicitBinders" kind-is? if ['] of-exists else 0 then ;
+: last-part-of ( stx -- stx' ) dup children# 1- child-of ;
+: same-last-sign? ( node1 node2 -- flag )   \ with <| before its last part, or without
+  last-part-of swap last-part-of swap alike? dup if signs-differ then ;
 : same-but-signs? ( node1 node2 -- flag )
+  dup s" inferInstanceAs" kind-is? if same-last-sign? exit then
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;

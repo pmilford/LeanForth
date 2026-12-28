@@ -188,15 +188,21 @@ end t2
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
 | `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`) |
+| `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
+| `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `by-intro: x`, `by-intro[ x y ]`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]` | names or patterns for what comes in |
-| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or" |
+| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or"; `T h by-obtain[ p ]` says first that h is a T |
+| `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end` |
-| `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace` | a fact in one line, with its statement or without |
+| `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace`, `haveI`, `letI`, `set` | a fact in one line, with its statement or without; `_` for no name, `'_` for Lean's own `_`. Behind `set` can stand `with[ h ]`, or `with[ <- h ]` for the equation the other way round |
+| `T e by-suffices: h` | it suffices to prove T, since e proves the goal from h; e can be `by ... by-end` |
+| `1 2 → e by-tfae-have: _` | Lean's `tfae_have 1 → 2 := e`; `by-tfae-finish` ends such a proof |
 | `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; e can be `by` and steps |
-| `P by-cases: h` | P or not P, called h |
+| `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
+| `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |
 | `by-try` `by-all-goals` `by-any-goals` `by-repeat` `by-focus` | with steps up to `by-end` |
 | `by-next x =>`, `by-case: NAME x =>` | steps for the next goal, or the one of that name, with names for what it brings; up to `by-end` |
 | `calc[ rel proof ... ]`, `by-calc[ rel proof ... ]` | a chain of relations each with its proof; `_` is the right side before |
@@ -345,8 +351,11 @@ end both
 | --- | --- | --- |
 | `p if: h  a b  then-else` | `( p -- v )` | Lean's `if h : p then a else b`; `_` for h where the proof has no name |
 | `T e let: x  body in`, `e let:= x  body in` | `( T e -- v )`, `( e -- v )` | Lean's `let x : T := e; body`, and without the type |
-| the same with `have:` and `have:=` | | a fact inside a term; `_` is no name; a pair `<< a b >>` can stand for the name |
+| the same with `have:`, `haveI:`, `letI:`, each with `:=` too | | a fact inside a term; `_` is no name; a pair `<< a b >>` can stand for the name |
 | `e T show` | `( e T -- v )` | Lean's `show T from e`, or `show T by ...` when e is `by ... by-end` |
+| `T inferInstanceAs` | `( T -- v )` | Lean's `inferInstanceAs <\| T` |
+| `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in |
+| `x \|_\|`, `h mod_cast`, `l 0 _[_]!` | | notations by their pattern, as [above](#the-words): `\|x\|`, `mod_cast h`, `l[0]!` |
 | `e \|>.f`, `e \|>.f[ a b ]` | `( e -- v )` | Lean's pipe: e is all that stands before it in the Lean text |
 
 ### Other commands
@@ -357,10 +366,12 @@ end both
 | `alias a := ' b end a`, `alias[ a _ ] := ' b end alias` | another name; two names for the directions of an `↔`, `_` for none (`alias` comes with Mathlib's libraries) |
 | `attribute[ simp ] a b end attribute` | gives a and b the attribute; `-simp` takes it away |
 | `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
+| `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
+| `scoped`, `local` | before `instance`, as Lean has them (and before `priority:`) |
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
 
 An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
-text has, not a Forth order; `convert` counts it as words all the same.
+text has, not a Forth order; `convert` counts it as words all the same. A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.

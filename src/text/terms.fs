@@ -7,6 +7,7 @@
 \   let-begun valued-let-begun ( T e | e  c-addr u "x" -- )   T e let: x  body  in, and
 \       e let:= x  body  in; c-addr u is Lean's word, let or have
 \   let-ended ( body -- v )   the word in
+\   inferred ( T -- v )   inferInstanceAs <| T
 \   shown ( e T -- v )   show T from e; and show T by ..., where e is steps
 \
 \ Example (rows.fs has the spellings):
@@ -53,6 +54,9 @@ bracket: let-signs let: in
 
 : shown ( e T -- v )   \ show
   ?open 2 ?values {: e T :}  s" show" open-headed T +alone  e from+ ;
+
+: inferred ( T -- v )   \ inferInstanceAs
+  ?open 1 ?values  s" inferInstanceAs" open-headed s" <|" +sign  swap +alone ;
 
 \ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
 bracket: pipe-signs |>. ]

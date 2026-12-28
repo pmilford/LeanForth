@@ -181,7 +181,8 @@ end-structure
 : t-other-signs ( n -- )
   .decimal ."  of the commands in words have other signs of the same"
   ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
-  ."  a new line for ; or , and a pattern's parentheses" cr ;
+  ."  a new line for ; or , inferInstanceAs <| T for (T),"
+  ."  and a pattern's parentheses" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
   wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr

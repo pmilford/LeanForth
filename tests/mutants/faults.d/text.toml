@@ -637,16 +637,18 @@ reason = "a notation takes another number of values than its pattern shows"
 [[fault]]
 id = "notation-hole-byte"
 file = "src/text/ask.fs"
-old = '''2dup holds-mark? if 2drop false else sign+ true then ;'''
-new = '''sign+ true ;'''
+old = '''2dup holds-mark? if 2drop false else sign-joined sign+ true then ;'''
+new = '''sign-joined sign+ true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that holds the byte of a hole shifts the operands to other places"
 
 [[fault]]
 id = "notation-sign-untrimmed"
 file = "src/text/ask.fs"
-old = '''string-text lfa-trim  2dup holds-mark?'''
-new = '''string-text  2dup holds-mark?'''
+old = '''  0 ctor-get string-text lfa-trim
+'''
+new = '''  0 ctor-get string-text
+'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the blanks that Lean's printer puts around a sign become part of it"
 
@@ -1622,3 +1624,35 @@ old = '''while an-argument to last p swap'''
 new = '''while an-argument dup 0< if drop else to last then p swap'''
 test = "$GFORTH tests/text/command.fs"
 reason = "attributes behind a comment inside the arguments are not looked at"
+
+[[fault]]
+id = "notation-blank-behind"
+file = "src/text/notation.fs"
+old = '''2 pick first-part ?dup if leftmost glued drop then ;'''
+new = '''2 pick first-part drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "| x| is written, which Lean does not read"
+
+[[fault]]
+id = "notation-two-signs"
+file = "src/text/ask.fs"
+old = '''if rd rd-signs slab-drop then ;'''
+new = '''if then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the mark stands inside the sign ]!, and goes into the text"
+
+[[fault]]
+id = "words-group-operand"
+file = "src/text/words.fs"
+old = '''dup node? if s" group" kind-is? 0= else ident? then ;'''
+new = '''dup node? swap ident? or ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "|x| is taken for a notation of three operands and stays Lean text"
+
+[[fault]]
+id = "same-inferred-any"
+file = "src/text/same.fs"
+old = '''last-part-of swap last-part-of swap alike? dup if signs-differ then ;'''
+new = '''2drop true dup if signs-differ then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "two inferInstanceAs of different types count as the same"

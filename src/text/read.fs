@@ -362,12 +362,16 @@ defer row-word? ( c-addr u -- flag )
 \ @NAME: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
+\ $NAME, a proof that congr( ) takes in: Lean's own token.
+: taken-in? ( c-addr u -- flag )
+  2dup s" $" string-prefix? if 1 /string one-name? else 2drop false then ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
 defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
-: stands-alone? ( c-addr u -- flag ) 2dup decimal-digits? >r all-explicit? r> or ;
+: stands-alone? ( c-addr u -- flag )
+  {: a u :}  a u decimal-digits?  a u all-explicit? or  a u taken-in? or ;
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
   2dup row-word? if 2drop true else odd-name? then ;
