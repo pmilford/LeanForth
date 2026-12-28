@@ -101,6 +101,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' untyped spelled var:
 ' untyped-all spelled var:[
 \ In a set, below something: the sign with a colon.
+' together spelled together
 ' bounded spelled ∈:
 ' bounded spelled ∉:
 ' bounded spelled ⊆:

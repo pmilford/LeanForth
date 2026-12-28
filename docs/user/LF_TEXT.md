@@ -384,12 +384,13 @@ Mathlib's `⨆ i, f i` and `∑ x ∈ s, f x` are `∀ i, f i` with another sign
 | `⨆ i, f i` | `var: i  f i $  ⨆` |
 | `⨆ i : T, f i` | `T explicit: i  f i $  ⨆` |
 | `∑ i ∈ s, f i` | `s ∈: i  f i $  ∑` |
+| `∑ (i ∈ s) (j ∈ t), f i j` | `s ∈: i  t ∈: j  together  f i $ j $  ∑` |
 | `∑' i, f i` | `var: i  f i $  ∑'` |
 | `∀ᶠ x in l, p x` | `l var: x  p x $  ∀ᶠin_` |
 | `∫ x in s, f x ∂μ` | `s μ var: x  f x $  ∫in_∂_` |
 
 The word is Lean's sign without the variable, the comma and what stands behind it, with `_` for each other operand; those operands stand before the variable. The signs come with
-the libraries that a file imports: the reader asks Lean for them. Several variables in one sign (`⨆ (i) (j)`) and `∑ x ∈ s with p` have no words yet.
+the libraries that a file imports: the reader asks Lean for them. `together` makes one of the two newest variables, for one sign; two signs, `∑ ∑`, are another term of Lean's. `∑ x ∈ s with p` has no words yet.
 
 A few notations of Mathlib are not named by their pattern in Lean; their words are `IsOpen[_]`, `IsClosed[_]`, `IsClopen[_]`, `closure[_]`, `Continuous[_,_]`, `𝓝[≠]_` (and `≥` `≤` `>` `<`),
 `_=ᶠ[_]_`, `_≤ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`, `≪≫ₗ`: Lean's sign with `_` for an operand, as everywhere.

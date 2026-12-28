@@ -71,12 +71,13 @@ T{ s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y 
    s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ binderPred∈_[ '∈ x ] ] ] ] ', y ]" s" x ∈: y y ⨆" term -> true true true }T
 T{ s" term∫_In_,_∂_[ '∫ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y '∂ num[ '3 ] ]" s" x 3 var: y y ∫in_∂_" term
    s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ ] ', y ]" s" var: y y ∑" term -> true true }T
-\ Lean text: several variables in parentheses, a part that need not be there, a kind that
+\ Several variables in parentheses. Lean text: a part that need not be there, a kind that
 \ nothing is known of, a word that is a name.
-T{ s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ ] ] ') ] ] ] ] ', y ]" s" lean[ ⨆ ( y ) , y ]lean" term
+T{ s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ ] ] ') ] ] ] ] ', y ]" s" var: y y ⨆" term
+   s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ group[ ': x ] ] ] ') ] extBinderParenthesized[ '( extBinder[ binderIdent[ one ] null[ ] ] ') ] ] ] ] ', y ]" s" x explicit: y var: one together y ⨆" term
    s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ with[ 'with x ] ] ', y ]" s" lean[ ∑ y with x , y ]lean" term
    s" term⨅_,_[ '⨅ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ⨅ y , y ]lean" term
-   s" termℕ_,_[ 'ℕ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ℕ y , y ]lean" term -> true true true true }T
+   s" termℕ_,_[ 'ℕ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ℕ y , y ]lean" term -> true true true true true }T
 \ The variable ends with the word: behind it y is Lean's to find.
 T{ s" term_+_[ term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ one ] null[ ] ] ] ', one ] '+ one ]" s" var: one one ⨆ ' one +" term -> true }T
 
@@ -281,6 +282,11 @@ T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[
 T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T
 : ∀1 ( -- c-addr u ) s" forall[ '∀ null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" ;
+\ ⨆ (x), of one variable, is ⨆ x; a second variable, or another one, is another tree.
+T{ s" extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( x ') ] ] ] ]" s" extBinders[ x ]" alike other-signs?
+   s" extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( x ') ] ] ] ]" s" extBinders[ y ]" alike
+   s" bigOpBinders[ bigOpBinderCollection[ null[ bigOpBinderParenthesized[ '( x ') ] bigOpBinderParenthesized[ '( y ') ] ] ] ]" s" bigOpBinders[ x ]" alike
+   -> true true false false }T
 T{ s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i x ]" alike other-signs?
    s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i y ]" alike  s" k[ 'i '<| x ]" s" k[ 'i x ]" alike -> true true false false }T
 T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and

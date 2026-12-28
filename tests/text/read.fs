@@ -171,6 +171,15 @@ T{ s" var: i i double ⨆" s" ⨆ i , double i" valued  s" Nat explicit: i i ⨆
 T{ s" x 3 var: i i ∫in_∂_" s" ∫ i in x , i ∂ 3" valued  s" x x + 3 = 1 2 + 4 <: i i i = ∫in_∂_" s" ∫ i < 4 in x + x = 3 , ( i = i ) ∂ ( 1 + 2 )" valued
    s" x var: i i ⨆ + double" s" double ( x + ( ⨆ i , i ) )" valued  s" 1 2 var: i i ∮in_" s" ∮ i inC( 1 , 2 ), i" valued -> true true true true }T
 T{ s" ∅ var: i i ‖_‖ ⨆ =" s" ∅ = ⨆ i , ‖ i‖" valued -> true }T
+\ Several variables behind one sign, each in parentheses; ∀ takes them too.
+T{ s" Nat explicit: i var: j together i j + ⨆" s" ⨆ ( i : Nat ) ( j ) , i + j" valued
+   s" Nat explicit: i 3 <: j together 4 ∈: k together k ⨆" s" ⨆ ( i : Nat ) ( j < 3 ) ( k ∈ 4 ) , k" valued
+   s" x 3 var: i var: j together j ∫in_∂_" s" ∫ ( i ) ( j ) in x , j ∂ 3" valued -> true true true }T
+T{ s" def f := var: i together i fun end f" s" two variables stand before this word" refuses
+   s" def f := Nat implicit: i var: j together i fun end f" s" two variables stand before this word" refuses
+   s" def f := << var: j together end f" s" two variables stand before this word" refuses
+   s" def f := var: i var: j 1 together i fun end f" s" this value is left over: no variable takes it" refuses
+   -> 16 true 32 true 19 true 23 true }T
 T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := var: i ⨆ end f" s" a value is missing: '⨆' takes 1, and 0" refuses
    s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
    s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T

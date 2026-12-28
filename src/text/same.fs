@@ -97,10 +97,22 @@ binder-readers ' of-fun has-words basicFun
   dup binder-readers kind-value ?dup if nip exit then
   1 child-of s" explicitBinders" kind-is? if ['] of-exists else 0 then ;
 : last-part-of ( stx -- stx' ) dup children# 1- child-of ;
-: same-last-sign? ( node1 node2 -- flag )   \ with <| before its last part, or without
-  last-part-of swap last-part-of swap alike? dup if signs-differ then ;
+: alike-but-signs? ( node1 node2 xt -- flag )
+  {: xt :} xt execute swap xt execute swap alike? dup if signs-differ then ;
+name-table: collections
+collections these-names extBinderCollection bigOpBinderCollection
+: collection? ( stx -- flag ) collections kind-value 0<> ;
+\ ⨆ (i : A), of one variable, and ⨆ i : A: Lean's macros take both for the same.
+: only-group ( stx -- stx' )   \ of extBinders: the variable in it, in parentheses or not
+  0 child-of dup collection? if
+    0 child-of dup children# 1 = if 0 child-of 1 child-of then then ;
+\ For each kind the part of it that must be alike: xt ( node -- stx ).
+name-table: said-otherwise
+said-otherwise ' only-group has-words extBinders
+said-otherwise ' only-group has-words bigOpBinders
+said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, or not
 : same-but-signs? ( node1 node2 -- flag )
-  dup s" inferInstanceAs" kind-is? if same-last-sign? exit then
+  dup said-otherwise kind-value ?dup if alike-but-signs? exit then
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;

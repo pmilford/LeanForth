@@ -51,6 +51,7 @@ bracket: round-signs ( )
 bracket: curly-signs { }
 bracket: double-signs ⦃ ⦄
 bracket: square-signs [ ]
+bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
@@ -107,6 +108,25 @@ bracket: square-signs [ ]
   ?type sign-here level-max closed whole one-name  swap part+ swap alone part+
   1 0 0 opened+  newest op-within on ;
 
+\ ---- Two behind one sign: ⨆ (i : A) (j : B).
+: joinable? ( a-addr -- flag )
+  dup op-piece @ 0= if drop false exit then
+  op-style @ dup 0= over round-signs = or swap joined-signs = or ;
+: before-newest ( -- a-addr ) opened# 2 - rd rd-opened slab-at ;
+: two-open? ( -- flag )
+  opened# 2 < if false else newest joinable? before-newest joinable? and then ;
+: ?two-open ( -- )
+  two-open? 0= s" two variables stand before this word, each explicit" ?refuse ;
+: in-signs ( a-addr -- p ) dup op-piece @ swap op-style @ 0= if parenthesized then ;
+: together ( -- )   \ the two newest variables become one that a sign closes
+  ?open ?two-open  s" no variable takes it" 0 ?at-most
+  newest in-signs newest op-takes @ {: p takes :}  rd rd-opened slab-drop
+  newest in-signs level-max closed whole swap part+ p part+  newest op-piece !
+  takes newest op-takes +!  joined-signs newest op-style !  newest op-within on ;
+\ As it stands behind such a sign or in braces: x, x : T or x ∈ s, without parentheses.
+: variable-bare ( -- p )
+  newest op-piece @  newest op-style @ dup 0<> swap joined-signs <> and if inside then ;
+
 \ ---- Closing one.
 :noname ( -- p ) newest op-piece @ newest-forgotten ; is variable-taken
 : variable-open? ( -- flag ) opened# if newest op-piece @ 0<> else false then ;
@@ -145,7 +165,7 @@ bracket: square-signs [ ]
 \ { x : T | p }: the variable without its parentheses, and the value.
 : in-braces ( v sep-addr sep-u -- v )
   2>r  ?closing  s" {" stands-for wrapped
-  newest op-piece @ newest op-style @ if inside then part+
+  variable-bare part+
   2r> stands-for part+  swap alone part+  s" }" stands-for part+  newest-forgotten ;
 : set-closed ( v -- v ) s" |" in-braces ;
 : subtype-closed ( v -- v ) s" //" in-braces ;

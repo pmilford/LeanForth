@@ -1359,9 +1359,9 @@ reason = "∫in_∂_ with one value before the variable takes what is not there"
 
 [[fault]]
 id = "bound-pair-kept"
-file = "src/text/binding.fs"
-old = '''newest op-style @ if inside then'''
-new = '''newest op-style @ drop'''
+file = "src/text/open.fs"
+old = '''dup 0<> swap joined-signs <> and if inside'''
+new = '''dup 0<> swap joined-signs <> and drop false if inside'''
 test = "$GFORTH tests/text/read.fs"
 reason = "∑ (x : T), which is another syntax than ∑ x : T"
 
@@ -1650,7 +1650,7 @@ reason = "|x| is taken for a notation of three operands and stays Lean text"
 [[fault]]
 id = "same-inferred-any"
 file = "src/text/same.fs"
-old = '''last-part-of swap last-part-of swap alike? dup if signs-differ then ;'''
+old = '''xt execute swap xt execute swap alike? dup if signs-differ then ;'''
 new = '''2drop true dup if signs-differ then ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "two inferInstanceAs of different types count as the same"
@@ -2050,3 +2050,35 @@ old = '''over lines? if over lines-off else'''
 new = '''over lines? if else'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a have behind the steps of a have stands in their column, and is read as a step"
+
+[[fault]]
+id = "joined-signs-stripped"
+file = "src/text/open.fs"
+old = '''swap joined-signs <> and if'''
+new = '''swap joined-signs <> or if'''
+test = "$GFORTH tests/text/read.fs"
+reason = "(i : A) (j : B) behind a sign loses its first and last parenthesis"
+
+[[fault]]
+id = "together-with-hidden"
+file = "src/text/open.fs"
+old = '''round-signs = or swap joined-signs = or ;'''
+new = '''round-signs = or swap joined-signs = or drop true ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "{i : A} (j) stands behind a sign that takes explicit variables only"
+
+[[fault]]
+id = "together-forgotten"
+file = "src/text/bound-words.fs"
+old = '''if s" together" word-out then'''
+new = '''drop'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the variables of one sign are left open but for the last"
+
+[[fault]]
+id = "groups-of-two-as-one"
+file = "src/text/same.fs"
+old = '''dup children# 1 = if 0 child-of 1 child-of then then'''
+new = '''0 child-of 1 child-of then'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a sign with two variables passes for one with the first of them"

@@ -33,8 +33,14 @@ variable-parts these-names extBinders bigOpBinders
 : others-out ( stx body -- )
   {: stx body :}  stx parts# 0 ?do  stx i part-at
     dup variable-part? i body = or if drop else operand-out then loop ;
-\ ((i : a) (j : b) has not the two parts of one variable: Lean's text.)
-: one-variable-out ( part -- ) 0 child-of ext-binder-out ;
+\ (i : a) (j : b): from the second on, each with the word that joins it to those before.
+: one-of-group-out ( k group -- )
+  1 child-of ext-binder-out  if s" together" word-out then ;
+: groups-out ( collection -- )
+  0 child-of dup children# 0 ?do
+    i over i child-of one-of-group-out loop drop ;
+: one-variable-out ( part -- )
+  0 child-of dup collection? if groups-out else ext-binder-out then ;
 : variable-behind ( stx -- )
   2 ctor-get [: dup variable-part? if one-variable-out else drop then ;] array-each ;
 : bound-words ( stx -- )

@@ -54,12 +54,9 @@ lf-text-private set-current
 \ The value on the stack goes below the n values under it.
 : sunk ( x1 .. xn x n -- x x1 .. xn ) dup 0 ?do dup >r roll r> loop drop ;
 : after# ( k -- n ) rd rd-levels slab-count 1- swap - ;   \ how many come after the k-th
-\ The variable as it stands behind such a sign: x, x : T or x ∈ s, without parentheses.
-: variable-bare ( -- p )
-  newest op-piece @ newest op-style @ if inside then  newest-forgotten ;
 lf-text set-current
 : in-place ( v1 .. vn body -- x1 .. xm )
-  variable-bare {: body x :}  rd rd-levels slab-count 2 - ?values
+  variable-bare newest-forgotten {: body x :}  rd rd-levels slab-count 2 - ?values
   body body-place after# sunk  x slot-at place-of after# sunk ;
 text-close
 base !   \ the BASE this file was loaded with

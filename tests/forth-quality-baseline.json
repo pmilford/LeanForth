@@ -2947,7 +2947,7 @@
   "words": 22
  },
  "src/text/open.fs": {
-  "globals": 4,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 30,
@@ -2987,7 +2987,7 @@
   "words": 37
  },
  "src/text/same.fs": {
-  "globals": 2,
+  "globals": 4,
   "long lines": 0,
   "long words": 0,
   "rstack": 10,
