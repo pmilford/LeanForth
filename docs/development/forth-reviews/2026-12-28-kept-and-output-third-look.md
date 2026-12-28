@@ -216,3 +216,31 @@ of a text, where the question before it answers). Not run: any suite, 0.7.3, gfo
 V1: repaired. A text of the list that is the file of `--results` or the store is refused, status 4; the question for `--results` is asked where the texts get their names, before the results file is made, so
 nothing is left behind (the reviewer's patch left an empty file). Three cases run by hand, tests in `tests/cli/elab-all.fs`, three planted faults. V3: both cases are tested now, a planted fault each.
 V2 and V4: plan row 9.4.9zzw.
+
+## Fifth look (2026-12-28, 0f0f76a23 and 2b4bc1154 on tr-batch-2-docs)
+
+**1 finding, low; 1 note. GO WITH CHANGES:** W1 is one phrase; as before, only `--write-over` is concerned. V1 is answered but for W1, V3 has its tests and faults.
+
+**W1, low. In a folder that is not there yet, another spelling of a text's name still passes.** `src/cli/elab-all.fs:245` (`lf-names`). `?results-no-text` asks before the folders are made, and `same-place?` cannot
+know then that `t6/` and `./t6/` are one. Run, with no `t6`: `convert --all LIST -o t6 --results ./t6/K.lf --write-over`: status 0, the text is there, the results are lost without a word. In the old
+order this was refused, as F's folder did not exist; now `lf-names` has made it when `?results` opens F. Repair, tried (`repair-fifth-look.patch`): ask once more when the folders are there.
+```forth
+  ['] lf-named al al-items slab-each  ?results-no-text
+  ['] lf-readied al al-items slab-each  ?results-no-text ;
+```
+Then the same command ends with status 4, no results file is made (the empty folder stays), and `tests/cli/elab-all.fs` passes. A test: `./` before a folder that is not there.
+
+**The new order of `list-begun`** is otherwise sound, by reading:
+- `--results` refused after the folders were made (another file, a file of the list, not writable): status 4, nothing written or lost, but the empty folders of the texts stay. Before, they were not made. The comment
+  "No folder is made before every name was looked at" means the texts' names only; say so there.
+- `-o DIR` for module files, `--results` inside a `DIR` that is not there: as before. `?outputs` makes those folders after `list-begun`, so `--results` "cannot write", status 4, nothing made.
+- `--separate`: no difference; the list's process asks everything before the first file's process starts.
+- `--kept`: `?kept-place` comes after all folders are made, so it knows a store by any spelling.
+
+The corpus server's own word list is first in the search order and takes its definitions: right.
+
+Run: two real runs (before and after the repair) and `tests/cli/elab-all.fs` with it. Not run: the corpus server, any suite, planted faults.
+
+### Answer to the fifth look (2026-12-28)
+
+W1 and the comment: plan row 9.4.9zzw, on the next branch, not in this batch.
