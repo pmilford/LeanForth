@@ -169,6 +169,29 @@
           }
         }
       }
+    },
+    {
+      "type": "object",
+      "description": "with -o: what became of the LeanForth text of the file",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "written"],
+        "oneOf": [{"required": ["commands", "inWords", "inLean", "comments"]}, {"required": ["reason"]}],
+        "properties": {
+          "file": {"type": "string", "description": "the LeanForth text's name"},
+          "written": {"type": "boolean"},
+          "commands": {"type": "integer", "minimum": 0},
+          "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
+          "inLean": {"type": "integer", "minimum": 0, "description": "those with Lean text between lean[ and ]lean"},
+          "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
+          "reason": {"type": "string", "description": "why there is no text"}
+        }
+      }
+      }
     }
   ]
 }

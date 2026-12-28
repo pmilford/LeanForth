@@ -9,13 +9,19 @@ header; and the texts of the review of 2026-12-27 that would deceive: words that
 lone-cr, bidi), a statement that the file's own notations, printers and options would print (printed, deep, own-names), variables
 that Lean adds (added). Then what other programs say of it: the constants of same.lf are those that pinned Lean makes of same.lean, by name,
 type, value and binder names; the JSON report follows its schema and has the statements; a list with a .lf and a .lean file
-gives both their verdicts; and same.lf with one word changed is refused, or has another constant. --write makes the .out files
+gives both their verdicts; and same.lf with one word changed is refused, or has another constant.
+
+And bin/leanforth convert on tests/elab/convert (docs/user/LF_TEXT.md, "From Lean to LeanForth"): the texts of kinds.lean, which
+has every kind of command, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
+elaborated, they have the constants that pinned Lean makes of the Lean files; a file with an error, or with a character that
+turns the line, has no text; a list written into a folder has the same texts as each file alone. --write makes the .out files
 again, to be read before they are committed.
 """
 import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEXTS = ROOT / "tests" / "elab" / "text"
+LEAN_FILES = ROOT / "tests" / "elab" / "convert"
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 import schema_subset  # noqa: E402
 
@@ -27,6 +33,48 @@ ALTERED = [
     ("p Prod.snd  p Prod.fst  Prod.mk", "p Prod.snd  p Prod.fst", 1, "this value is left over"),
     ("  Nat explicit:[ a b ]\n  a b ^  2 ^", "  Nat explicit:[ b a ]\n  a b ^  2 ^", 7, "different: 1 (powers)"),
 ]
+
+
+CONVERTED = ["kinds.lean", "Pack/Named.lean", "exit.lean"]
+NO_TEXT = [("broken.lean", 1, "no LeanForth text was written: at 1:29: Lean's parser reports an error behind this place"),
+           ("turned.lean", 2, "no LeanForth text was written: at 1:28: a character that does not show")]
+NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
+             (["-o", "b.lf", "exit.lf"], "this is a LeanForth text"), (["-o", "none/such.lf", "exit.lean"], "cannot be written"),
+             (["--all", "outside", "-o", "out"], "a file that is not below this folder")]
+
+
+def conversions(folder, lean, run, expect, write):
+    """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
+    for name in CONVERTED:
+        text = pathlib.Path(name).with_suffix(".lf")
+        status, output = run("convert", folder, "-o", str(text), name)
+        made = (folder / text).read_text() if (folder / text).exists() else "no file"
+        if write:
+            (LEAN_FILES / text).write_text(made)
+        expect(f"{name} is written as {text}", status == 0 and "\nLeanForth text written: " in output
+               and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
+        subprocess.run([lean, "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+        status, output = run("elab", folder, "--compare", "built.olean", str(text))
+        expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's\n" in output, output)
+    for name, wanted, says in NO_TEXT:
+        status, output = run("convert", folder, "-o", "none.lf", name)
+        expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
+    (folder / "outside").write_text("../exit.lean\n")
+    for arguments, says in NOT_ASKED:
+        status, output = run("convert", folder, *arguments)
+        expect(f"convert {' '.join(arguments)}: {says}", status == 4 and says in output, f"{status}\n{output}")
+
+    (folder / "list").write_text("\n".join(CONVERTED + [name for name, _, _ in NO_TEXT] + ["exit.lf"]) + "\n")
+    status, output = run("convert", folder, "--all", "list", "-o", "out", "--json")
+    lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-all-0.1.schema.json").read_text()))
+    wrong = [validator.errors(line) for line in lines if validator.errors(line)]
+    expect("the lines of a list with texts follow the schema", status == 1 and len(lines) == 7 and not wrong, wrong or output)
+    written = [line["text"] and line["text"]["written"] for line in lines[:-1]]
+    expect("they say which texts were written", written == [True] * 3 + [False] * 2 + [None] and lines[-1]["textsWritten"] == 3, written)
+    made = [(folder / "out" / name).with_suffix(".lf") for name in CONVERTED]
+    expect("the texts of a list are those of each file alone",
+           all(path.exists() and path.read_text() == (folder / name).with_suffix(".lf").read_text() for path, name in zip(made, CONVERTED)))
 
 
 def main():
@@ -45,11 +93,14 @@ def main():
         print(f"{'ok' if passed else 'FAILED'}: {what}" + ("" if passed else f"\n{found}"), flush=True)
         failures.extend([] if passed else [what])
 
-    def elab(folder, *arguments):
+    def run(command, folder, *arguments):
         """The exit status and all that is printed."""
-        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
+        done = subprocess.run([ROOT / "bin" / "leanforth", command, "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
                               *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        return run.returncode, run.stdout
+        return done.returncode, done.stdout
+
+    def elab(folder, *arguments):
+        return run("elab", folder, *arguments)
 
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name, "text")
@@ -89,6 +140,8 @@ def main():
         expect("a list of both kinds gives each file's verdict",
                status == 1 and "\nbox.lf: accepted: 4 declarations" in f"\n{output}"
                and "\nwrong.lf: Lean reported errors;" in output and "\nsame.lean: accepted: 16 declarations" in output, output)
+        shutil.copytree(LEAN_FILES, pathlib.Path(name, "convert"))
+        conversions(pathlib.Path(name, "convert"), lean, run, expect, options.write)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 
