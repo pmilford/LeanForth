@@ -593,16 +593,18 @@ status 0, 1,562 constants equal, 50 equal but for numbers in names that Lean mak
 translated, 20 mixed, 22 still Lean. The run of the texts took 1,293 s by the clock, most of it for the check of 54,590 imported constants.
 
 **A sample of all of Mathlib, written and read back only (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
-commands. Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.
+commands (one more in the last row). Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.
 
-| the same 201 files | commands translated | mixed | still Lean | files translated in full |
+| the files | commands translated | mixed | still Lean | files translated in full |
 | --- | --- | --- | --- | --- |
 | before `tr-convert-3` (`4dbf11901`) | 6,929 (79.2%) | 1,240 (14.2%) | 584 (6.7%) | 29 of 201 |
-| after (`e2beb338b`; 38 of the files with code from just before it) | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) | 92 of 201 |
+| `e2beb338b`, the same day; 38 of the files with code from just before it | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) | 92 of 201 |
+| the same files and one more, 8,800 commands, after the last words of `tr-convert-3` | 8,701 (98.9%) | 58 (0.7%) | 41 (0.5%) | 159 of 202 |
 
-More than half of the files keep some Lean text. No file has fewer translated commands than before. What is left is spread thin: 98 commands whose words are refused or come back as another tree and so stay Lean text, `Σ (a : A), B` (54 places),
-code that makes syntax (28), `do` (21), `dsimp%` (20), `notation`, `macro` and their like (58 commands), `initialize_simps_projections` (14). Five of the files end with status 2, before and
-after: LeanForth does not check some of their declarations with imports on trust; why is not looked into here. Their texts are written.
+The last row is made of two runs: all 202 files with code from a little before the end (`ea420b91f`: 8,694 translated, 154 files in full), and the 48 files that were not in full
+once more with `adc5f4052`; the other 154 were not run again with that. What is left is mostly not mathematics: code that makes or reads syntax and proofs (`do`, quotations), in the files of
+`Mathlib/Tactic`; commands that define grammar (`syntax`, `macro`, `macro_rules`, `elab`, `elab_rules`: 13 of the 41); `grind_pattern` (5); structures with fields in brackets (4); `to_dual_for` (3).
+Five of the files end with status 2, before and after: LeanForth does not check some of their declarations with imports on trust (plan 9.4.9zzu). Their texts are written.
 
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
 so any file goes through; how much is translated then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section

@@ -562,8 +562,8 @@ and the last lines of the report say how much there is, with three names:
 - **still Lean**: the whole command stands as Lean text.
 
 A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
-is no command. An attribute's arguments between `[[` and `]]` are in Lean's own order and do not make a command mixed.) In a sample of 201 files from all of Mathlib
-(28 December 2026) 8,312 of the 8,753 commands (95.0%) are translated, 218 (2.5%) are mixed and 223 (2.5%) are still Lean; 92 of the 201 files are translated in full.
+is no command. An attribute's arguments between `[[` and `]]` are in Lean's own order and do not make a command mixed.) In a sample of 202 files from all of Mathlib
+(28 December 2026) 8,701 of the 8,800 commands (98.9%) are translated, 58 (0.7%) are mixed and 41 (0.5%) are still Lean; 159 of the 202 files are translated in full.
 
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
