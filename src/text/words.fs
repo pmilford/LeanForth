@@ -347,7 +347,13 @@ term-forms ' sort-out has-words sort
 : signed-out ( stx one all -- )   \ ( x y : T )
   2>r  dup 3 child-of children# ?words
   dup 2 child-of type-out  1 child-of 2r> names-out ;
-: explicit-out ( stx -- ) ['] explicit ['] explicit-all signed-out ;
+defer default-value-out ( stx -- )   \ step-words.fs
+: defaulted-out ( stx -- )   \ ( x : T := v )
+  dup 2 child-of type-out  dup 3 child-of 0 child-of default-value-out
+  1 child-of ['] defaulted ['] defaulted-all names-out ;
+: explicit-out ( stx -- )
+  dup 3 child-of children# if defaulted-out else ['] explicit ['] explicit-all signed-out
+  then ;
 : implicit-out ( stx -- ) ['] implicit ['] implicit-all signed-out ;
 : strict-implicit-out ( stx -- ) ['] strict-implicit ['] strict-implicit-all signed-out ;
 binder-forms ' explicit-out has-words explicitBinder
@@ -513,7 +519,8 @@ term-forms ' within-out has-words term∃__,_
   1 child-of dup s" null" kind-is? if 0 child-of then 1 child-of ;
 : explicit# ( binder -- n )
   dup without-type? if drop 1 exit then
-  dup s" explicitBinder" kind-is? if 1 child-of leaves# else drop 0 then ;
+  dup s" explicitBinder" kind-is? 0= if drop 0 exit then
+  dup 3 child-of children# if drop 0 else 1 child-of leaves# then ;
 : variable-line ( stx -- ) dup 2 line-for binder-out ;
 : variables-out ( binders -- )
   dup children# if 2 ctor-get ['] variable-line array-each else drop then ;

@@ -35,6 +35,8 @@ T{ s" @[ to_additive[[ ( attr := simp ) /-- a (b c) d -/ ]] ] def t := 1 end t"
    s" @[ to_additive ( attr := simp ) /-- a (b c) d -/ ] def t := 1" reads -> true }T
 T{ s" @[ to_additive[[ /-- a" s" no -/ ends this comment" refused-with -> 17 true }T
 \ priority: and scoped, local.
+T{ s" omit Nat instance: _ end omit" s" omit [ Nat ]" reads  s" omit[ h k ]" s" omit h k" reads -> true true }T
+T{ s" omit a := 1 end omit" s" ':=' stands once" refused-with -> 7 true }T
 T{ s" priority: 100 instance a Nat := 1 end a" s" instance ( priority := 100 ) a : Nat := 1" reads -> true }T
 T{ s" scoped priority: low instance _ Nat := 1 end instance" s" scoped instance ( priority := low ) : Nat := 1" reads -> true }T
 T{ s" priority: 100 def a := 1 end a" s" the word 'instance' stands behind a priority" refused-with -> 10 true }T

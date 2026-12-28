@@ -29,6 +29,7 @@ lf-text-private set-current
 ' instance-named spelled instance
 ' unnamed spelled example
 ' variables spelled variable
+' variables spelled omit
 ' any-ended spelled end
 ' any-assigned spelled :=
 : doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
@@ -62,6 +63,7 @@ lf-text-private set-current
 ' names-all spelled universe[
 ' names-command spelled include
 ' names-all spelled include[
+' names-all spelled omit[
 \ Attributes that change no word's meaning; the report names any other. And what stands
 \ in the arguments of an attribute, beside attributes: to_additive[[ ( attr := simp ) ]].
 quiet simp simps ext refl symm trans congr gcongr mono norm_cast push_cast grind aesop
@@ -84,6 +86,8 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 \ ---- Variables, and the words that close them.
 ' explicit spelled explicit:
 ' explicit-all spelled explicit:[
+' defaulted spelled default:
+' defaulted-all spelled default:[
 ' implicit spelled implicit:
 ' implicit-all spelled implicit:[
 ' strict-implicit spelled strict-implicit:
@@ -316,7 +320,7 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
-opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener omit  opener omit[  opener universe  opener universe[  opener alias  opener alias[  opener attribute[
 opener structure  opener class
 opener @[  opener /--  opener /-!
 opener scoped  opener local  opener priority:

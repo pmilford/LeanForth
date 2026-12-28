@@ -183,6 +183,8 @@ order-
 \ No blank on either side of what |x| holds, nor before a parenthesis in it.
 T{ s" x |_|" s" |x|" valued  s" x 1 + |_|" s" |x + 1|" valued  s" x x + ‖_‖ |_|" s" |‖ x + x‖|" valued
    -> true true true }T
+\ Its last operand binds as a name does and reads nothing on: no parentheses, f ↑x ↑y.
+T{ s" x 1 2 x ⟪_,_⟫__ $ x $" s" x ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
 \ Several notations in one text, each with its own signs.
 T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T

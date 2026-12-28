@@ -119,6 +119,8 @@ T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instan
 \ A comment in an attribute's arguments, and a choice: one of its readings.
 T{ s" declaration[ declModifiers[ null[ ] null[ attributes[ '@[ null[ attrInstance[ attrKind[ null[ ] ] k[ 'to_add x docComment[ '/-- 'c-/ ] ] ] ] '] ] ] ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
    s\" @[ to_add[[ x\n/-- c-/\n]] ] theorem t\n  B\n:= x\nend t" becomes -> true }T
+T{ s" omit[ 'omit null[ instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  A instance: _\nend omit" becomes
+   s" omit[ 'omit null[ x y ] ]" s" omit[ x y ]" becomes  s" omit[ 'omit null[ x instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  var: x\n  A instance: _\nend omit" becomes -> true true true }T
 \ What has no words: the whole command.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ ] ] suffix[ y ] null[ ] ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ u ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless

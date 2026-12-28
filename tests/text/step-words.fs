@@ -190,6 +190,13 @@ T{ s" linarith[ 'linarith null[ ] linarithArgsRest[ optConfig[ null[ ] ] null[ ]
    s"   by-linarith" steps -> true }T
 T{ s" rintro[ 'rintro null[ one[ clear[ '- ] ] ] null[ ] ]"
    s"   by-rintro[ - ]" steps -> true }T
+T{ s" simpaUsingBang[ 'simpa null[ ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ 'only ] null[ simpArgs[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ] 'using! y ] ]" s"   y by-simpa-only-using![ ' x ]" steps
+   s" simpaUsingBang[ 'simpa null[ '? ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ ] null[ ] 'using! y ] ]" s"   by-lean[ simpa ? using! y ]lean" steps -> true true }T
+\ ---- Variables with a value; its own theorem takes none for them.
+T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderDefault[ ':= y ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
+   s\" theorem t\n  A y default: x\n  B\n:= t y $\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x z ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
+   s\" theorem t\n  A by by-rfl by-end default:[ x z ]\n  B\n:= t y $\nend t" becomes -> true }T
 \ ---- exacts, and a fact by cases.
 T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
 T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"

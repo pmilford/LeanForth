@@ -36,6 +36,7 @@ bracket: cases-signs | by-end         \ alternatives, and the steps of one
 bracket: case-signs | by-end
 bracket: rule-signs [ ]               \ the list of a step, and one with a value behind it
 bracket: using-signs [ ]
+bracket: using!-signs [ ]
 bracket: comma-signs [ ]              \ a step with values and commas between them
 bracket: chain-signs [ ]              \ calc, a value; and a step
 bracket: by-chain-signs [ ]
@@ -68,24 +69,28 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   2dup tactic-name? 0= s" no name of a step stands behind by-" ?refuse ;
 : ending-cut ( c-addr u c-addr' u' -- c-addr u" flag )   \ true: it had that ending
   {: a u e n :}  a  a u e n text-ends? if u n - true else u false then ;
-\ simp-only-using: simp only, and a value behind `using`.
+\ simp-only-using: simp only, and a value behind `using`, or behind Mathlib's `using!`:
+\ using? is the length of that word, or 0.
+: using-cut ( c-addr u -- c-addr u' using? )
+  s" -using!" ending-cut if 6 exit then  s" -using" ending-cut 5 and ;
 : named-step ( c-addr u -- p using? )
-  s" -using" ending-cut >r  s" -only" ending-cut >r
+  using-cut >r  s" -only" ending-cut >r
   ?tactic-name here-place token with-under wrapped
   r> if s" only" stands-for part+ then r> ;
 : step-name ( -- c-addr u ) the-token 3 /string ;   \ behind by-
 : head-of ( c-addr u -- p ) named-step s" no value is behind this word" ?refuse ;
-: using+ ( p v -- p ) s" using" stands-for rot swap part+ swap alone part+ ;
+: using+ ( p v using? -- p )
+  {: v u :}  s" using!" drop u stands-for part+  v alone part+ ;
 
 \ ---- by-NAME, and by-NAME: x.
 : ?one-taken ( | v -- | v ) s" a step takes one value" 1 ?at-most ;
 \ e n by-convert-using: convert e using n.
-: step-using ( | v u p -- p )
-  {: u p :}  s" a step takes one value, and one behind using" 1 ?at-most
-  values if p swap alone part+ else p then  u using+ ;
+: step-using ( | v u p using? -- p )
+  {: u p using? :}  s" a step takes one value, and one behind using" 1 ?at-most
+  values if p swap alone part+ else p then  u using? using+ ;
 : plain-step ( | v | v u c-addr u -- )
   named-step {: p using? :}
-  using? if 1 ?values p step-using step+ exit then  ?one-taken
+  using? if 1 ?values p using? step-using step+ exit then  ?one-taken
   values if p swap alone part+ else p then step+ ;
 : named ( p "name" -- p ) name-token 2dup anonymous? 0= if 2dup local+ then
   2drop here-token part+ ;
@@ -94,8 +99,11 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ ---- by-NAME[ a b ].
 : list-open ( head style -- ) {: head style :} 0 0 0 style opened+
   head newest op-head ! ;
+: using-of ( style -- using? )
+  dup using!-signs = 6 and swap using-signs = 5 and or ;
 : list-begun ( c-addr u -- )
-  named-step if using-signs else rule-signs then list-open ;
+  named-step dup if 6 = if using!-signs else using-signs then else drop rule-signs then
+  list-open ;
 : bracket-head ( -- p ) ?steps ?no-values step-name 1- head-of ;
 : commas-begun ( -- ) bracket-head comma-signs list-open ;   \ a b, and no brackets
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
@@ -103,9 +111,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : commas+ ( v1 .. vn n p -- p ) >r 0 closed whole listed r> swap part+ ;
 : list-ended ( | v v1 .. vn style -- )
   >r values newest op-head @  r@ comma-signs = if commas+ else rules+ then
-  newest-forgotten  r> using-signs = if
-    values 2 <> s" one value stands before a step with using" ?refuse
-    swap using+ else >r ?no-values r> then step+ ;
+  newest-forgotten  r> using-of ?dup if
+    values 3 <> s" one value stands before a step with using" ?refuse
+    rot swap using+ else >r ?no-values r> then step+ ;
 : pairs ( v1 .. vn n -- p )   \ relation and proof, each two a line
   lines-new swap 2/ 0 ?do
     -rot  0 closed whole rot alone part+  s" :=" stands-for part+  swap alone part+
@@ -115,7 +123,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : chain-ended ( v1 .. vn -- p )
   values ?pairs pairs  newest op-head @ swap part+ newest-forgotten ;
 : list-style? ( style -- flag )
-  dup rule-signs = over using-signs = or swap comma-signs = or ;
+  dup rule-signs = over using-of or 0<> swap comma-signs = or ;
 : step-list-ended? ( i*v -- j*v flag )   \ true: the word ] closed something of a step
   opened# 0= if false exit then  newest op-style @ {: style :}
   style chain-signs = if chain-ended true exit then
@@ -126,7 +134,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : by-chain-begun ( -- )
   ?steps ?no-values  s" calc" stands-for wrapped by-chain-signs list-open ;
 \ A setting: +contextual, -zeta, before the list.
-: in-rules? ( -- flag ) rule-signs newest-is? using-signs newest-is? or ;
+: in-rules? ( -- flag )
+  opened# if newest op-style @ dup rule-signs = swap using-of or 0<> else false then ;
 : signed? ( c-addr u -- flag )
   2dup s" +" string-prefix? if 2drop true else s" -" string-prefix? then ;
 : setting? ( c-addr u -- flag )
@@ -161,7 +170,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?value-taken  s" rcases" stands-for wrapped swap alone part+
   s" with" stands-for part+ just-pattern part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
-  ?value-taken step-name 1- head-of patterns-to swap using+ step+ ;
+  ?value-taken step-name 1- head-of patterns-to swap 5 using+ step+ ;
 
 \ ---- Names that are there: by-unfold[ f g ]; and what stands behind a step.
 : known-names-to ( p "names ]" -- p )

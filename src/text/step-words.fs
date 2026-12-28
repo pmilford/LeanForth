@@ -54,6 +54,10 @@ is holds-steps?
 term-forms ' by-out has-words byTactic
 :noname ( stx -- )
   ['] steps-begun say  1 child-of seq-items 2 steps-lines ; is proof-out
+:noname ( stx -- )   \ := by simp, or another value
+  dup s" binderTactic" kind-is? if
+    ['] steps-begun say  2 child-of closed-block exit then
+  dup s" binderDefault" kind-is? 0= ?words  1 child-of above-out ; is default-value-out
 
 \ ---- The parts of a step: those of a list or of a node around settings, each by itself.
 : atom-child? ( stx i c-addr u -- flag )
@@ -70,7 +74,7 @@ name-table: settings   settings these-names posConfigItem negConfigItem
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
 name-table: part-holders     \ what only holds parts
 part-holders these-names null optConfig configItem valConfigItem discharger simpaArgsRest
-part-holders these-names group linarithArgsRest
+part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
 : around? ( part -- flag ) part-holders kind-value 0<> ;
 : one-part? ( part -- flag )
   dup own-part? swap around? 0= or ;
@@ -165,6 +169,12 @@ defer pattern-out ( stx -- )
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx ['] location? part-seek located-out
   stx ['] with? part-seek with-out ;
+\ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part of its own.
+: using!-out ( stx -- )
+  dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of
+  dup 1 child-of leaves# ?words  dup 5 child-of above-out  s" by-simpa" word-out
+  dup 2 child-of leaves# if s" -only" out+ then  s" -using!" out+ lists-out ;
+step-forms ' using!-out has-words simpaUsingBang
 :noname ( stx -- xt )
   dup node? 0= ?words  step-forms kind-value ?dup 0= if ['] generic-out then ;
 is step-form

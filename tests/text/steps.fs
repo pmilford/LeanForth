@@ -52,6 +52,9 @@ T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> t
 T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
 T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
 T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
+T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
+T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T
+T{ s" by-simpa-using![ ' a ]" s" one value stands before a step with using" refused-with -> 21 true }T
 T{ s" h by-simpa-using[ ' a ]" s" ~ simpa [ a ] using h" steps -> true }T
 T{ s" by-rw[ ]" s" ~ rw [ ]" steps -> true }T
 T{ s" by-exists[ a b ]" s" ~ exists a , b" steps -> true }T

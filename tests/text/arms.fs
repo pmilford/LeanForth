@@ -135,6 +135,13 @@ T{ s" def f := inferInstanceAs end f" s" a value is missing" refused-with -> 9 t
 T{ s" def f := $h double end f" s" def f := double $h" reads -> true }T
 T{ s" def f := $1 end f" result -> text-refused }T
 
+\ ---- Variables with a value for calls that leave them out: they count for none.
+T{ s" def f a a default: x a explicit: y a := y f end f" s" def f ( x : a := a ) ( y : a ) : a := f y" reads -> true }T
+T{ s" def f a by by-rfl by-end default:[ x y ] a := x end f" s" def f ( x y : a := by~ rfl ) : a := x" reads -> true }T
+T{ s" def f _ a default: x a := x end f" s" def f ( x := a ) : a := x" reads -> true }T
+T{ s" def f a default: x a := x end f" s" a value is missing" refused-with -> 8 true }T
+T{ s" def f a a default:[ ] a := x end f" s" a name must stand between the brackets" refused-with -> 20 true }T
+
 \ ---- Structures and classes: the header, what is extended, the fields with their types.
 T{ s" structure C a explicit: x where field one x field y a explicit: n one n = := x end C"
    s" structure C ( x : a ) where~ one : x~ y ( n : a ) : one = n := x" reads -> true }T

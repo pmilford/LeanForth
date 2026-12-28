@@ -78,8 +78,10 @@ lf-text-private set-current
   {: level k a u :}
   a u ends-in-operand? if  level k 1- u 1 = operand-in  level k 1- a u 1- exit then
   k a u sign-part >r level k a r> ;
+\ (An operand that binds as a name does reads nothing on: f ↑x ↑y.)
 : last-open ( p v -- p )   \ the pattern ends with its last operand
-  piece-end levels# 1- level-at min open-to ;
+  piece-end levels# 1- level-at dup level-max < if min else drop then
+  dup level-max < if open-to else drop then ;
 : put-together ( v1 .. vn level c-addr u -- p )
   {: level a u :}  level closed whole  a u ends-in-operand? if over last-open then
   level levels# a u begin dup while part-in repeat 2drop 2drop ;

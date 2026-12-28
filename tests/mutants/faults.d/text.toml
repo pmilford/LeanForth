@@ -1656,3 +1656,52 @@ old = '''last-part-of swap last-part-of swap alike? dup if signs-differ then ;''
 new = '''2drop true dup if signs-differ then ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "two inferInstanceAs of different types count as the same"
+
+[[fault]]
+id = "default-counted"
+file = "src/text/open.fs"
+old = '''locals# before - 0 round-signs opened+ ;'''
+new = '''locals# before - dup round-signs opened+ ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a call has to give a value that Lean takes as left out"
+
+[[fault]]
+id = "default-value-lost"
+file = "src/text/open.fs"
+old = '''s" :=" stands-for part+  v alone part+  round-signs'''
+new = '''round-signs'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the value of the variable is dropped: every call has to give it"
+
+[[fault]]
+id = "default-words-counted"
+file = "src/text/words.fs"
+old = '''if drop 0 else 1 child-of leaves# then ;'''
+new = '''if 1 child-of leaves# else 1 child-of leaves# then ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a call of the theorem in its own proof is written with too few values"
+
+[[fault]]
+id = "notation-max-open"
+file = "src/text/notation.fs"
+old = '''level-at dup level-max < if min else drop then
+  dup level-max < if open-to else drop then ;'''
+new = '''level-at min open-to ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "f ↑x ↑y gets a pair of parentheses that Lean does not have"
+
+[[fault]]
+id = "steps-using-bang"
+file = "src/text/steps.fs"
+old = '''s" -using!" ending-cut if 6 exit then'''
+new = '''s" -using!" ending-cut if 5 exit then'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "simpa using! becomes simpa using, another tactic"
+
+[[fault]]
+id = "step-words-using-bang-only"
+file = "src/text/step-words.fs"
+old = '''if s" -only" out+ then  s" -using!" out+'''
+new = '''if then  s" -using!" out+'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "only is left out of simpa only using!"

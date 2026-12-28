@@ -66,6 +66,9 @@ command-forms ' names-command-out has-words assertNotExists
 : variables-command ( stx -- )
   dup 0 child-of leaf-text 2dup word-out  rot 1 child-of variables-out  end-word-out ;
 command-forms ' variables-command has-words variable
+: omit-out ( stx -- )   \ omit [Foo a] is written as variable is, omit h k as include
+  dup 1 child-of ['] node? any-child? if variables-command else names-command-out then ;
+command-forms ' omit-out has-words omit
 \ c in d: c stands before d, whose names are its own.
 : in-command ( stx -- )
   dup 0 child-of ['] command-form in-words-or-lean  s" in" word-out  none-taken

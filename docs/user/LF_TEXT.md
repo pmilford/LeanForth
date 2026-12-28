@@ -139,6 +139,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `·` | `( -- v )` | the open place of a function: `· 1 + parens` is Lean's `(· + 1)`. The function ends at the next `parens`, `:` or `tuple[ ]`; without one the text is refused |
 | `by ... by-end` | `( -- v )` | a proof by [steps](#steps) |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)` |
+| `T v default: x`, `T v default:[ x y ]` | `( T v "x" -- )` | a variable that a call may leave out, and has the value v then: Lean's `(x : T := v)`; v can be `by ... by-end`. It does not count among the arguments that a name takes |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
@@ -188,6 +189,7 @@ end t2
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
 | `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`) |
+| `e by-simpa-using!`, `e by-simpa-using![ a ]` | Mathlib's `simpa [a] using! e` |
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
@@ -366,6 +368,7 @@ end both
 | `alias a := ' b end a`, `alias[ a _ ] := ' b end alias` | another name; two names for the directions of an `↔`, `_` for none (`alias` comes with Mathlib's libraries) |
 | `attribute[ simp ] a b end attribute` | gives a and b the attribute; `-simp` takes it away |
 | `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
+| `omit  α Foo instance: _  end omit`, `omit[ h k ]` | Lean's `omit [Foo α]` and `omit h k`; with `in` behind it for one command |
 | `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
 | `scoped`, `local` | before `instance`, as Lean has them (and before `priority:`) |
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
@@ -458,5 +461,5 @@ With `--json` a line has the field `text`: `file`, `written`, and `commands`, `i
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps of other shapes than those above, `match h : x`, `termination_by`, functions behind `where` in a definition, variables with a default value, declarations with universes of their own (`theorem t.{u}`),
-`inductive`, `omit`, `mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Steps of other shapes than those above, `match h : x`, `termination_by`, functions behind `where` in a definition, declarations with universes of their own (`theorem t.{u}`),
+`inductive`, `mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

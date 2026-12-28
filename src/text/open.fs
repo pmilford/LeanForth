@@ -71,10 +71,11 @@ bracket: square-signs [ ]
 : type+ ( p T n -- p )
   over untyped? if 2drop exit then if typed else alone part+ then ;
 \ xt ( p "names" -- p ) reads the names.
-: group ( T style xt -- p )
+: group-open ( T style xt -- p )
   locals# {: T style xt before :}
-  style bracket-open stands-for wrapped xt execute  T locals# before - type+
-  style bracket-close stands-for part+ ;
+  style bracket-open stands-for wrapped xt execute  T locals# before - type+ ;
+: group ( T style xt -- p )
+  {: style xt :}  style xt group-open  style bracket-close stands-for part+ ;
 : variable-opened ( T style xt takes -- )
   locals# {: style xt takes before :}
   style xt group  locals# before -  dup takes *  style opened+ ;
@@ -87,6 +88,14 @@ bracket: square-signs [ ]
 : strict-implicit-all ( T "names ]" -- )
   ?type double-signs ['] names-to 0 variable-opened ;
 : instance ( T "x" -- ) ?type square-signs ['] name-or-none 0 variable-opened ;
+\ T v default: x is (x : T := v), which a call leaves out: it counts for none.
+: default-opened ( T v xt -- )
+  locals# {: v xt before :}  round-signs xt group-open
+  s" :=" stands-for part+  v alone part+  round-signs bracket-close stands-for part+
+  locals# before - 0 round-signs opened+ ;
+: ?type+value ( T v -- T v ) ?open 2 ?values ;
+: defaulted ( T v "x" -- ) ?type+value ['] one-name default-opened ;
+: defaulted-all ( T v "names ]" -- ) ?type+value ['] names-to default-opened ;
 
 \ ---- A variable without a type, and one in a set or below something.
 : bare-opened ( xt -- )
