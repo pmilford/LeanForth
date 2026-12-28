@@ -142,6 +142,13 @@ T{ 1 7 al al-copies copies-init  0 item begun  0 ' dies copy-made  it-runs 0 sta
    it-done 1 state! it-done 2 state!  soon-served  0 item it-state @ 0 item it-status @
    al al-copies copies-running -> outcome-ok it-done 5 0 }T
 s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !
+\ The rows of --kept are looked after at each step of the library, between two files too.
+[defined] replace-word [if]
+variable looked   looked off
+: looks ( -- ) 1 looked +! ;
+' looks ' ?rows-saved replace-word
+T{ copies-served looked @ -> 1 }T
+[then]
 \ Whether a report stands: with all accepted (or compared and other than Lean's), or when
 \ the file was checked with its imports.
 : stands? ( status -- flag ) pk part-status !  2 item may-stand? ;
@@ -300,16 +307,16 @@ T{ begin-B left 0 ends-with drop placed# partials? -> 1 false }T
 T{ begin-B left-three
    0 ends-with  s" an old part was put aside as " told?  s\" \"putAside\":[\"" recorded?  files?
    -> 0 true true true false }T
-\ A place that cannot be taken: nothing of the run stays.
+\ A place that cannot be taken: nothing of the run stays, and the old FILE.olean does.
 T{ s" /A/B.ir" in-out delete-file drop  begin-B left
    s" mkdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
-   0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true false false }T
+   0 ends-with  s" cannot write '" told?  s" /A/B.olean" at-out? partials? -> 4 true true false }T
 \ Such a folder is found before anything is checked, when it is there by then.
 T{ s" A/B.lean" with-out  ' ?outputs caught  s" there is another file, no module file: " why-has -> 4 true }T
 s" rmdir '" s" /A/B.ir" in-out s+ s" '" s+ shell
-\ A file whose process was lost.
+\ A file whose process was lost. (The old one is still there.)
 T{ begin-B left s" it was lost" msg-new exit-fault 0 item lost  0 item it-status @ files? partials?
-   s" module file not written: " told? -> 5 false false false true }T
+   s" module file not written: " told? -> 5 true false false true }T
 \ No -o: no word of a module file.
 T{ s" A.lean" listed drop 0 ends-with  s" moduleFile" recorded?  0 item it-told @  outputs? -> 0 false 0 false }T
 T{ ' .placed >string-execute nip  ' j-all >string-execute s" moduleFiles" holds -> 0 false }T

@@ -229,11 +229,12 @@ end-structure
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
-: usage ( -- )
+: usage-text ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]" msg+
-  s"  [-o FILE.olean] [--package NAME] [--kept | --final [--rested-on LIST]] FILE.lean" msg+
-  string-text exit-malformed fail ;
+  s"  [-o FILE.olean] [--package NAME]" msg+
+  s"  [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
+: usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define-arg ( c-addr u -- )

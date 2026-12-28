@@ -2,6 +2,7 @@
 \ order, over real files; a file changed between the reading and the end has no sum by the
 \ second way, and one changed just before goes the third.
 include ../support/tester.fs
+include ../support/open-files.fs
 hex require ../../src/lib/file-sums.fs base @ decimal constant base-after-load
 lf-lib-private order+ lf-lib order+
 decimal
@@ -53,10 +54,6 @@ T{ fs sums-begin names-taken 3 all-read fs sums-end  outcome-invalid fs sum-faul
   s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  " rot file$ s+ ;
 : line-for? ( k -- flag ) line-of 0 fs sums-files slab-at fs sum-line? ;
 T{ fs sums-begin 1 all-read  0 line-for? 1 line-for? -> 0 true false }T
-\ The descriptors open in this process.
-: open# ( -- n )
-  s" /proc/self/fd" open-dir throw 0 {: d n :}
-  begin pad 200 d read-dir throw nip while n 1+ to n repeat  d close-dir throw n ;
 
 [defined] replace-word sum-program nip 0<> and process-copies? and [if]
 : none ( sums -- false ) drop false ;

@@ -148,10 +148,10 @@ reason = "a full disk is told as a malformed command"
 [[fault]]
 id = "write-source-overwritten"
 file = "src/cli/elab-output.fs"
-old = '''module-file? 0= then'''
-new = '''2drop false then'''
+old = '''['] module-file? -rot may-place? 0= ;'''
+new = '''2drop false ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "-o over a source file or any other file destroys it"
+reason = "-o over a source file or any other file is not refused before the check"
 
 [[fault]]
 id = "write-written-refused"
@@ -329,21 +329,18 @@ reason = "the run's number is lost with the first name: two runs then mix their 
 [[fault]]
 id = "partial-run-not-named"
 file = "src/lib/partial.fs"
-old = '''dup pt-run @ ?dup 0= if drop exit then
-  s" ."'''
-new = '''dup pt-run @ dup if 2drop exit then drop
-  s" ."'''
+old = '''s" ." 2 pick pt-put  >r n>decimal r> pt-put ;'''
+new = '''2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
-reason = "two runs that write one file write one partial"
+reason = "two runs that write one file have one partial, and the second is refused"
 
 [[fault]]
 id = "partial-through-link"
-file = "src/lib/partial.fs"
-old = '''  dup partial-name delete-file drop
-  dup partial-name w/o'''
-new = '''  dup partial-name w/o'''
+file = "src/lib/process.fs"
+old = '''193 constant write-create-new'''
+new = '''65 constant write-create-new'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
-reason = "a link that lies at the partial's place is written through: another file of the user's is lost"
+reason = "a link or file of the user's that lies at the partial's place is written through"
 
 [[fault]]
 id = "partial-folder-none"
@@ -638,10 +635,9 @@ reason = "when a rename fails, old parts that were not replaced are deleted too"
 
 [[fault]]
 id = "write-own-saves-unnumbered"
-file = "src/rt/region-write.fs"
-old = '''  process-id saves save-file partial-run!
-'''
-new = ''''''
+file = "src/lib/partial.fs"
+old = '''if drop pt pt-others then'''
+new = '''if drop 0 then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
 reason = "two runs whose Lean code saves one file mix their bytes"
 

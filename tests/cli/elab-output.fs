@@ -162,9 +162,23 @@ T{ 1 full-at !  ' good s" module file not written: " said there# partials# -> 3 
 : no-folder ( c-addr u -- ) out+ s" rmdir " 2swap s+ shell ;
 T{ s" .ir.sig" folder-at ' good s" cannot write '" said partials# s" .ir.sig" no-folder there#
    -> 4 true 0 0 }T
+\ (With an old module file there: that stays whole, but for the part that the folder took.)
 T{ ' good runs-with 2drop s" .ir" remove s" .ir" folder-at
-   ' good s" cannot write '" said partials# s" .ir" no-folder there# -> 0 4 true 0 0 }T
+   ' good s" cannot write '" said partials# s" .ir" no-folder there# -> 0 4 true 0 4 }T
+all-gone
 
+\ A text that comes under a part's name while the file runs stays, and nothing is written.
+: text-at ( c-addr u -- ) out+ w/o create-file throw >r s" my notes" r@ write-file throw r> close-file throw ;
+: five-and-text ( -- ) five-parts s" .olean.server" text-at ;
+' five-and-text is writes
+T{ ' good s" cannot write '" said partials# there#  s" .olean.server" out+ slurp-file s" my notes" compare
+   -> 4 true 0 1 0 }T
+\ A link too, where a module file would go; and one at the name of a part not yet whole.
+: link-at ( c-addr u -- ) out+ s" ln -s none " 2swap s+ shell ;
+: five-and-link ( -- ) five-parts s" .ir" link-at ;
+' five-and-link is writes  all-gone
+T{ ' good s" cannot write '" said partials# there# s" .ir" remove -> 4 true 0 0 }T
+' five-parts is writes
 \ The old FILE.olean cannot be taken away (a folder has come under its name meanwhile).
 : five-and-folder ( -- ) five-parts s" .olean" folder-at ;
 ' five-and-folder is writes   all-gone
@@ -306,6 +320,8 @@ T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ plain-olean arg+ s
    s" --compare reads this file" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" tests/cli" arg+ s" a.lean" arg+ s" it is a folder" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" none/x.olean" arg+ s" a.lean" arg+ s" its folder does not exist" refused-run -> 4 true }T
+T{ all-gone s" .ir" link-at  arguments{ s" -o" arg+ out arg+ s" a.lean" arg+
+   s" there is another file, no module file" refused-run  s" .ir" remove -> 4 true }T
 T{ arguments{ s" -o" arg+ s" Makefile" arg+ s" a.lean" arg+ s" there is another file, no module file" refused-run -> 4 true }T
 \ Another file under the name of one of its parts: that is named.
 T{ s" .ir" out+ w/o create-file throw close-file throw  out output! output-refused nip

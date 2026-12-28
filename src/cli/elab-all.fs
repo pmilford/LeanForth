@@ -300,7 +300,7 @@ end-structure
   2dup real-folder if dup import-folder? else false then swap dec
   if imports-in else 2drop then ;
 \ The other way round: a link in an import folder that leads to where its modules go here.
-: stat-of ( s a-addr -- flag ) swap string-text drop swap true file-stat 0= ;
+: stat-of ( s a-addr -- flag ) >r string-text r> true name-stat 0= ;
 : same-folder? ( s s2 -- flag )
   {: s s2 | st[ /stat ] st2[ /stat ] :}
   s st[ stat-of  s2 st2[ stat-of  and if st[ st2[ stat-same? else false then ;
@@ -497,7 +497,7 @@ end-structure
 \ Asked of the run's index before library-left lets it go. A module that no view can have
 \ (module-view.fs), as its parts differ, say, hides the answer: then it is not known.
 : ?two-proofs ( -- )
-  [: ['] item-imports catch 0<> cl-ok? 0= or
+  [: ['] item-imports caught cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
   one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;

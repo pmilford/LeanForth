@@ -23,6 +23,10 @@ include ../bridge/support.fs
   2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 
+\ The system's rename that replaces nothing, by the one above.
+: placed-here ( c-addr u c-addr2 u2 -- errno | 0 )
+  2dup file-status nip 0= if 2drop 2drop 17 else rename-file dup if -512 swap - then then ;
+lf-lib order+  ' placed-here ' name-placed replace-word  previous
 lf-bridge-private order+  lf-il order+
 wordlist dup order+ set-current   \ the doubles' names, then the test's own first
 include ../bridge/module-double.fs

@@ -28,8 +28,8 @@ lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 \ ---- Files and answers
 s" rt-write.olean" scratch-file 2constant out
 create partial-of-out /partial allot   partial-of-out partial-init
-process-id partial-of-out partial-run!   out partial-of-out partial-named drop
-partial-of-out partial-name 2constant out-partial   \ this process's own
+out partial-of-out partial-named drop
+partial-of-out partial-name 2constant out-partial
 s" rt-write-b.olean" scratch-file 2constant out-b
 s" rt-write-none/x.olean" scratch-file 2constant out-none
 : gone? ( c-addr u -- flag ) r/o open-file if drop true else close-file drop false then ;
@@ -196,7 +196,7 @@ T{ io-refused-clear hi none out-none save-as why s" failed to create file" compa
 : kind-saved ( tag -- c-addr u ) 0 16 alloc-small save why ;
 T{ tag-struct-array kind-saved tag-reserved kind-saved 2over compare -rot s" an object of a kind no module file holds" compare
    -> 0 0 }T
-T{ hi saved  renamed-from count out-partial compare -> 0 }T   \ its name has this process's number
+T{ hi saved  renamed-from count out-partial compare -> 0 }T
 T{ true no-rename ! hi save why false no-rename ! s" 2 No such file or directory" compare out-partial gone?
    -> 0 true }T
 

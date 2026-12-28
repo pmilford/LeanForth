@@ -73,9 +73,11 @@ T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-tex
    -> false true true true }T
 
 \ The rows of a run that goes on are written once a minute; never when nothing is kept.
-: saved-ago ( seconds -- ) s" a seed" own  epoch-seconds swap - kr kr-saved ! ;
+: saved-ago ( seconds -- ) s" a seed" own  1000000 * steady-us swap - kr kr-saved ! ;
 T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off saving-due?
    -> false true false }T
+\ A minute from the last writing, not from the first.
+T{ 70 saved-ago keeping-ended saving-due? -> false }T
 
 \ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
 T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
@@ -143,4 +145,19 @@ T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an i
 T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
    s\" no checked proof is kept: its file could not be written\n" is-text -> true }T
 fresh kr-free
+[defined] replace-word [if]
+\ A copy whose rows cannot be made says that it has none; Ctrl-C there ends it.
+variable code
+: stops ( -- ) code @ throw ;
+: said-none ( slab -- ) drop kp kp-new slab-count abort" rows were made" ;
+' stops ' rows-checked replace-word   ' said-none ' rows-told replace-word
+T{ fresh  -1 code !  0 rows-said  -28 code !  0 ' rows-said catch nip -> -28 }T
+\ Of a library that broke no row is taken.
+variable broken   variable taken   taken off
+: broken-now ( -- flag ) broken @ ;
+' broken-now ' library-broken? replace-word
+: takes ( -- ) 1 taken +! ;
+' takes ' rows-kept-here replace-word
+T{ broken on library-rows taken @  broken off library-rows taken @ -> 0 1 }T
+[then]
 cr .( tests/cli/elab-kept.fs: all tests passed) cr bye

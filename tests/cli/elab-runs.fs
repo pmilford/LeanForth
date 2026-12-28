@@ -316,7 +316,7 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 \ Where that cannot be found out, as when a module can be in no view, it is not answered
 \ here either, nor by a file checked again from nothing: that says so of itself.
 variable asked#
-: question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if stopped-there then false ;
+: question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if -9 throw then false ;
 : question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
 ' question-refused is before-run
 T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
@@ -535,11 +535,14 @@ T{ two{ s" --json" arg+ using$  s\" \"filesOverKept\":2," told?  s\" \"importedK
 T{ two{ box$  s" files: 2; with status 0: 2;" told? -> 0 true }T
 T{ two{ s" --separate" arg+ s" --kept is not given with --separate" refused-as -> 4 true }T
 \ What the library believed is told of apart.
-: one-stated ( -- ) settled [: 1 ;] ['] library-stated# replace-word ;
+: one-stated ( -- )
+  settled [: 1 ;] ['] library-stated# replace-word  [: 3 ;] ['] library-taken# replace-word ;
 ' one-stated is before-run
 T{ two{ using$
    s\" \ntheorems whose statement was checked once for all files, and the proof before that: 1\n" told?
-   two{ s" --json" arg+ using$  s\" \"libraryKept\":1," told? -> 0 true 0 true }T
+   s\" \nimported constants checked once for all files: 2;" told?
+   two{ s" --json" arg+ using$  s\" \"libraryConstants\":2," told?  s\" \"libraryKept\":1," told?
+   -> 0 true true 0 true true }T
 \ Nothing can be kept: the same verdicts, and the reason once, at the end.
 ' changed-own is before-run
 T{ two{ using$  none-over? written?  s\" \nno checked proof is kept: LeanForth's own source was changed" told?

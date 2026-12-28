@@ -97,10 +97,6 @@ end-structure
 lf-bridge set-current
 \ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
 : ?room ( outcome -- ) ok? 0= if out-of-memory then ;
-\ Whether xt ended by a THROW; what lay on the stack before it is then as deep as it was.
-\ (Not Ctrl-C, which Gforth throws: that is the user's, and goes on.)
--28 constant user-interrupt
-: caught ( i*x xt -- j*x flag ) catch dup user-interrupt = if throw then 0<> ;
 \ A slab made anew, empty, for units of a size (what it had is let go).
 : units-anew ( unit slab -- )
   {: slab :}  slab slab-free  dup slab-limit-max slab slab-init ?room ;

@@ -306,7 +306,6 @@ lf-rt-private set-current
   fname why string-text unwritten  why dec ;
 : part-written ( fname c-addr u -- r | 0 )
   {: fname a u :}
-  process-id saves save-file partial-run!
   a u fname string-text saves save-file partial-filled if fname not-made exit then
   saves save-file partial-place ?dup if fname swap not-placed else 0 then ;
 : kept-or-written ( fname o start -- r | 0 )

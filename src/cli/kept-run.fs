@@ -40,7 +40,7 @@ begin-structure /kr
   /sums +field kr-sums      \ of the module files
   field: kr-path            \ a String, or 0
   2 cells +field kr-not-kept
-  field: kr-saved           \ when they were written last, in seconds
+  field: kr-saved           \ when they were written last, by steady-us
 end-structure
 /kr context-record: kr
 : kr-free ( -- ) kr kr-sums sums-free  kr kr-path held-go  kr /kr erase ;
@@ -51,13 +51,15 @@ end-structure
 \ This run neither reads nor writes rows.
 : keeping-off ( c-addr u -- ) false kr kr-known !  2dup kr kr-not-kept 2!  kept-off ;
 
+: saved-now ( -- ) steady-us kr kr-saved ! ;
+
 \ ---- Whose rows.
 2 constant start-doubt        \ seconds
 \ The second in which this process began, by the clock of the files' times, or false.
 : process-second ( -- sec true | false )
   process-age dup if drop epoch-seconds swap - start-doubt - true then ;
 : changed-after? ( sec c-addr u -- sec flag )   \ also one that the system does not know
-  msg-new {: s | st[ /stat ] :}  s string-cstr st[ true file-stat  s dec
+  {: | st[ /stat ] :}  st[ true name-stat
   if true else dup st[ stat-changed drop > 0= then ;
 : source-late? ( sec -- flag )
   false swap [: ( flag sec c-addr u -- flag' sec )
@@ -103,13 +105,13 @@ end-structure
 : keyed? ( -- flag ) kr kr-sums sums-end if kr kr-sums kept-keys else false then ;
 : modules-ended ( -- )
   0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
-  keyed?  kr kr-sums sums-free  epoch-seconds kr kr-saved !  if today kept-day! rows-read
+  keyed?  kr kr-sums sums-free  saved-now  if today kept-day! rows-read
   else s" a module file changed while it was read" keeping-off then ;
 : keeping-ended ( -- )
   keeping? 0= if exit then
-  kept-path kr kr-own kept-write kr kr-not-kept 2!  epoch-seconds kr kr-saved ! ;
-60 constant save-every        \ seconds
+  kept-path kr kr-own kept-write kr kr-not-kept 2!  saved-now ;
+60000000 constant save-every  \ microseconds
 : saving-due? ( -- flag )
-  keeping? if epoch-seconds kr kr-saved @ - save-every < 0= else false then ;
+  keeping? if steady-us kr kr-saved @ - save-every < 0= else false then ;
 bridge-close
 base !

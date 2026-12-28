@@ -35,13 +35,30 @@ T{ s" one" path pt partial-filled -> 0 }T
 T{ path gone? path-partial gone? -> true false }T
 T{ pt partial-name path-partial compare pt partial-final path compare -> 0 0 }T
 T{ pt partial-place s" one" text? clean? -> 0 true true }T
-\ In pieces, a longer partial of an earlier run emptied, the old file replaced.
+\ In pieces, the old file replaced. A partial that is there, of an earlier run or
+\ anybody's, stays: another name is taken.
 : leftover ( -- )
   path-partial w/o create-file throw >r s" a longer text" r@ write-file throw r> close-file throw ;
 T{ leftover path pt partial-open -> 0 }T
 T{ s" tw" pt partial-write s" o" pt partial-write s" " pt partial-write -> 0 0 0 }T
 T{ s" one" text? pt partial-close pt partial-place -> true 0 0 }T
-T{ s" two" text? clean? -> true true }T
+: exists-ior ( -- ior ) -512 17 - ;
+: at ( c-addr u -- c-addr' u' ) path 2swap s+ ;   \ a name that begins with the path
+: gone-at? ( c-addr u -- flag ) at gone? ;
+T{ s" two" text? empty?  path-partial slurp-file s" a longer text" compare  s" .1.partial" gone-at?
+   -> true true 0 true }T
+\ With a run's number only that name will do: another process looks for it.
+: taken ( c-addr u -- ) at w/o create-file throw close-file throw ;
+T{ s" .7.partial" taken  7 pt partial-run!  s" x" path pt partial-filled  s" .7.partial" at delete-file
+   s" two" text?  0 pt partial-run!  empty? -> exists-ior 0 true true }T
+\ All hundred names taken: none is written over.
+: numbered ( n -- c-addr u ) s" ." rot n>decimal s+ s" .partial" s+ ;
+: hundred ( xt -- ) {: xt :} 100 1 do i numbered xt execute loop ;
+T{ ' taken hundred  path pt partial-open  empty?  s" .100.partial" gone-at? -> exists-ior true true }T
+T{ s" .99.partial" at delete-file  s" last" path pt partial-filled
+   pt partial-name s" .99.partial" at compare  pt partial-drop  s" .99.partial" gone-at? -> 0 0 0 true }T
+: not-there ( c-addr u -- ) at delete-file drop ;
+T{ ' not-there hundred  path-partial delete-file  clean? -> 0 true }T
 \ Empty, and bytes that are no text.
 T{ s" " path pt partial-filled pt partial-place text nip -> 0 0 0 }T
 create raw 0 c, 10 c, 13 c, 255 c,
@@ -92,14 +109,84 @@ T{ -1 1 rshift pt partial-run!  s" big" path pt partial-filled  pt partial-place
 0 pt partial-run!  0 pt2 partial-run!
 T{ clean? -> true }T
 
-\ ---- A link at the partial's place is not written through: its file stays as it was.
+\ ---- A link at the partial's place is not written through: its file stays as it was, and
+\ so does the link, also one that leads nowhere (where the system can be asked).
 s" lf-partial-victim" scratch-file 2constant victim
 : victim? ( c-addr u -- flag )
   victim r/o open-file throw >r got 64 r@ read-file throw got swap r> close-file throw compare 0= ;
-T{ s" mine" victim pt partial-filled  pt partial-place
-   s" ln -s '" victim s+ s" ' '" s+ path-partial s+ s" '" s+ system
+: link-to-victim ( c-addr u -- )   \ the link's name
+  s" ln -s '" victim s+ s" ' '" s+ 2swap s+ s" '" s+ system $? throw ;
+: link-there? ( c-addr u -- flag ) s" test -L '" 2swap s+ s" '" s+ system $? 0= ;
+T{ s" mine" victim pt partial-filled  pt partial-place  path-partial link-to-victim
    s" new" path pt partial-filled  pt partial-place  s" new" text?  s" mine" victim?
-   victim delete-file -> 0 0 0 0 true true 0 }T
+   path-partial link-there? -> 0 0 0 0 true true true }T
+process-copies? [if]
+T{ victim delete-file  s" newer" path pt partial-filled  victim gone?  pt partial-place
+   path-partial link-there?  path-partial delete-file -> 0 0 true 0 true 0 }T
+[else]  victim delete-file throw  path-partial delete-file throw  [then]
+
+\ ---- Placed only over what the caller lets go.
+s" yes" 2constant ours   variable asked#
+: ours? ( c-addr u -- flag ) 1 asked# +!  slurp-file ours compare 0= ;
+: put ( c-addr u -- ) path pt partial-filled throw  pt partial-place throw ;
+: over? ( c-addr u -- ior ) path pt partial-filled throw  ['] ours? pt partial-place-if ;
+: may? ( -- flag ) ['] ours? path may-place? ;
+T{ path delete-file  asked# off  may?  ours over?  ours text? clean? asked# @ -> 0 true 0 true true 0 }T
+T{ may?  s" yes!" over?  s" yes!" text? clean? asked# @ -> true 0 true true 2 }T
+T{ may?  s" no" over?  s" yes!" text? clean? -> false exists-ior true true }T
+process-copies? [if]
+\ A link, a folder and a pipe are never replaced, nor even asked for.
+: stays? ( -- ior flag ) asked# off  may? throw  s" no" over?  asked# @ 0= clean? and ;
+T{ path delete-file  ours victim pt partial-filled  pt partial-place  path link-to-victim
+   stays?  path link-there?  ours victim?  victim delete-file -> 0 0 0 exists-ior true true true 0 }T
+T{ stays?  path link-there?  victim gone?  path delete-file -> exists-ior true true true 0 }T
+: with-path ( c-addr u -- ) s"  '" s+ path s+ s" '" s+ system $? throw ;
+T{ s" mkdir" with-path stays? s" rmdir" with-path  s" mkfifo" with-path stays? path delete-file
+   -> exists-ior true exists-ior true 0 }T
+[then]
+\ What comes under the name after the caller asked stays: it is asked for again.
+T{ path delete-file drop  may?  s" new" path pt partial-filled  s" a text" path pt2 partial-filled
+   pt2 partial-place  ' ours? pt partial-place-if  s" a text" text?  clean?
+   -> true 0 0 0 exists-ior true true }T
+\ A name that nothing can have, and one of which nothing is known.
+s" lf-partial-unit/x" scratch-file 2constant path-under   \ below a file
+path delete-file drop  s" a text" put
+T{ ' ours? path-under may-place?  ' ours? path-none may-place? -> true true }T
+create long 5000 allot  long 5000 char a fill
+T{ s" x" long 5000 pt partial-filled 0<>  empty? -> true true }T
+process-copies? [if]
+T{ ' ours? long 5000 may-place?  no-room on  may?  all-on -> false false }T
+[then]
+process-copies? [if]
+\ The rename refused for another reason: the ior is the system's, nothing is left.
+T{ s" x" path pt partial-filled  path-partial delete-file  ' ours? pt partial-place-if
+   s" a text" text? clean? -> 0 0 -512 2 - true true }T
+[then]
+
+
+\ ---- A host that makes no system call, or a disk without such a rename: the same rules,
+\ asked with the File words.
+[defined] replace-word [if]
+variable the-errno
+: no-claim ( c-addr u -- errno ) 2drop errno-no-call ;
+: no-stat ( c-addr u a-addr follow? -- errno ) 2drop 2drop errno-no-call ;
+: no-placing ( c-addr u c-addr2 u2 -- errno ) 2drop 2drop the-errno @ ;
+: without-calls ( -- )
+  ['] no-claim ['] name-claimed replace-word  ['] no-placing ['] name-placed replace-word ;
+: rules? ( -- flag )   \ nothing there; ours; a text; the partial's name taken
+  path delete-file drop  ours over? 0=  ours over? 0= and  ours put  s" no!" over? 0= and
+  s" no" over? exists-ior = and  leftover s" yes" over? exists-ior = and
+  s" no!" text? and  path-partial delete-file 0= and  clean? and ;
+without-calls
+T{ 22 the-errno !  rules?  5 the-errno !  s" x" over?  clean? -> true -512 5 - true }T
+' no-stat ' name-stat replace-word
+T{ errno-no-call the-errno !  rules? -> true }T
+[then]
+
+\ ---- A file renamed, but over nothing.
+T{ ours put  path victim rename-new  path gone?  victim path rename-new  s" no" victim pt partial-filled
+   pt partial-place  victim path rename-new  ours text?  victim delete-file
+   -> 0 true 0 0 0 exists-ior true 0 }T
 
 \ ---- Two records at once, for two names.
 s" lf-partial-unit2" scratch-file 2constant path2

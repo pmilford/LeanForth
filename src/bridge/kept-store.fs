@@ -38,11 +38,12 @@
 base @ decimal
 require ../lib/bounds.fs
 require ../lib/memo.fs
-require ../lib/process.fs   \ file-stat
+require ../lib/folders.fs
+require ../lib/partial.fs
+require ../lib/process.fs   \ name-stat
 require ../lib/sections.fs
 require ../lib/slab.fs
 require ../lib/u32.fs
-require ../rt/io.fs     \ io-process-get-pid
 require ./kept.fs
 
 bridge-open
@@ -113,8 +114,6 @@ lf-bridge-private set-current
   dup if drop n ['] row-sound? all? then ;
 
 \ ---- What is in the file's place.
-: file-told ( c-addr u a-addr -- flag )   \ what the system says of it, or false
-  {: st :}  msg-new dup string-cstr st true file-stat 0= swap dec ;
 18 constant others-write      \ octal 022: the group, and everybody
 : mine-alone? ( a-addr -- flag )
   dup stat-owner process-user =  swap stat-mode others-write and 0= and ;
@@ -128,8 +127,7 @@ lf-bridge-private set-current
   head[ dup head-most fid read-file 0<> -  fid close-file drop  head-ours? ;
 lf-bridge set-current
 : kept-place? ( path-addr path-u -- flag )
-  {: | st[ /stat ] :}  2dup st[ file-told 0= if 2drop true exit then
-  st[ stat-mode stat-plain? if begins-ours? else 2drop false then ;
+  ['] begins-ours? -rot may-place? ;
 lf-bridge-private set-current
 
 \ ---- Reading.
@@ -164,7 +162,7 @@ lf-bridge-private set-current
 : others'-file ( -- c-addr u ) s" its file is another user's, or others can write it" ;
 \ True: a file to read; else why not, or an empty text when nothing is there.
 : may-read ( path-addr path-u -- true | c-addr u false )
-  {: | st[ /stat ] :}  st[ file-told 0= if s" " false exit then
+  {: | st[ /stat ] :}  st[ true name-stat if s" " false exit then
   st[ stat-mode stat-plain? 0= if damaged false exit then
   st[ mine-alone? dup 0= if others'-file rot then ;
 : rows-of-file ( path-addr path-u digest -- c-addr u )
@@ -230,26 +228,11 @@ lf-bridge-private set-current
   head-filled  swap sha-digest-bytes dup owner-kind section+  outcome-and
   ksf st-modules-out slab-data /stored modules-kind section+  outcome-and
   ksf st-rows-out slab-data /row rows-kind section+  outcome-and ;
-\ Written under a name with this process's number and then renamed. (sections.fs renames
-\ too, but its own name for the unfinished file is one for all processes.)
-: unfinished-name ( c-addr u -- s ) msg-new s" ." msg+ io-process-get-pid msg-u+ ;
-: renamed ( from-addr from-u path-addr path-u -- outcome )
-  2over 2swap rename-file if delete-file drop outcome-invalid
-  else 2drop outcome-ok then ;
-: file-written ( path-addr path-u -- outcome )
-  2dup unfinished-name {: s :}  s string-text ksf st-file sections-write dup ok?
-  if drop s string-text 2swap renamed else nip nip then  s dec ;
-\ The folders on the way, each that is not there yet, for the user alone (octal 700).
-\ (Never by Gforth's mkdir-parents: it deletes a file that is where a folder should be.
-\ Here that file stays, and the writing fails.)
-: make-folder ( c-addr u -- )   \ (Gforth 1.0's; else none is made)
-  [defined] =mkdir [if] 448 =mkdir drop [else] 2drop [then] ;
-: folder-made ( path-addr path-u -- )
-  [char] / before-last-char  dup if 2dup recurse make-folder else 2drop then ;
 : put-out ( path-addr path-u digest -- outcome )
-  {: digest :}  2dup folder-made  digest file-filled dup ok?
-  if drop file-written else nip nip then ;
-\ The file for this user alone, else no later run would believe it.
+  {: digest :}  2dup folders-made if 2drop outcome-invalid exit then
+  digest file-filled dup ok? 0= if nip nip exit then  drop
+  ['] begins-ours? -rot ksf st-file sections-write-if ;
+\ File and folders for this user alone, else no later run would believe the file.
 63 constant mine-only         \ octal 077: no rights for the group and for others
 : put-mine ( path-addr path-u digest -- outcome )
   mine-only file-rights! >r  ['] put-out catch  r> file-rights! drop  throw ;

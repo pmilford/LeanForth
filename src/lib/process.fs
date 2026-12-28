@@ -12,7 +12,8 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? stat-same? stat-unchanged? process-user file-rights!
+\ stat-plain? stat-link? stat-same? stat-unchanged? name-stat name-claimed name-placed
+\ errno-none errno-there errno-no-call process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -57,6 +58,14 @@
 \       the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of one file,
 \       whatever the paths and links that led there; stat-unchanged? ( the same )  and
 \       it was not changed in between
+\   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
+\   name-claimed ( c-addr u -- errno | 0 )  an empty file of that name made, new and this
+\       process's own; errno-there when anything has the name already, also a link,
+\       which is not followed. The rights are the system's default (umask)
+\   name-placed ( c-addr u c-addr2 u2 -- errno | 0 )  the file c-addr u renamed to the
+\       second name, never over anything: errno-there when anything has that name. (22:
+\       this disk's kind of file system cannot do it so.) errno-none: there is no such
+\       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -129,7 +138,7 @@ end-code
 : call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
-4 constant nr-stat  6 constant nr-lstat
+4 constant nr-stat  6 constant nr-lstat  2 constant nr-open  316 constant nr-renameat2
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
@@ -253,6 +262,34 @@ lf-lib set-current
 /stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
+2 constant errno-none  17 constant errno-there  38 constant errno-no-call
+lf-lib-private set-current
+12 constant errno-no-room
+\ The characters and a 0 after them, in memory of its own (0: there is none).
+: z-new ( c-addr u -- z-addr | 0 )
+  {: a u :}  u 1+ allocate if drop 0 exit then  a over u move  0 over u + c! ;
+193 constant write-create-new   \ O_WRONLY, O_CREAT and O_EXCL
+438 constant rights-default     \ octal 666, less the umask
+: file-claimed ( z-addr -- errno | 0 )
+  write-create-new rights-default nr-open again-3
+  dup 0< if negate else fd-close 0 then ;
+-100 constant working-folder    \ AT_FDCWD
+1 constant replace-nothing      \ RENAME_NOREPLACE
+: file-placed ( z-addr z-addr2 -- errno | 0 )
+  {: z z2 :}  working-folder z working-folder z2 replace-nothing nr-renameat2
+  system-call negate ;
+: both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
+lf-lib set-current
+: name-stat ( c-addr u a-addr follow? -- errno | 0 )
+  {: a u st follow? :}  a u z-new {: z :}
+  z if z st follow? file-stat else errno-no-room then
+  z free drop ;
+: name-claimed ( c-addr u -- errno | 0 )
+  z-new {: z :}  z if z file-claimed else errno-no-room then  z free drop ;
+: name-placed ( c-addr u c-addr2 u2 -- errno | 0 )
+  {: a u b v :}  a u z-new b v z-new {: z z2 :}
+  z z2 both-there? if z z2 file-placed else errno-no-room then
+  z free drop  z2 free drop ;
 : stat-links ( a-addr -- u ) stat-link-count @ ;
 : stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
 : stat-owner ( a-addr -- u ) stat-mode-half @ 32 rshift low-32 and ;   \ a user's number

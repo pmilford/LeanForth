@@ -123,8 +123,7 @@ lf-bridge-private set-current
 : module-file? ( c-addr u -- flag )
   r/o bin open-file if drop false exit then {: | fid head[ 8 ] :} to fid
   head[ 5 fid read-file if drop 1 then  fid close-file drop  head[ swap marker? ;
-: other-file? ( c-addr u -- flag )
-  2dup file-status nip if 2drop false else module-file? 0= then ;
+: other-file? ( c-addr u -- flag ) ['] module-file? -rot may-place? 0= ;
 : another-file ( -- s | 0 )   \ one that has the name of a part
   output out-names @ [: dup string-text other-file? if else drop 0 then ;] array-first ;
 lf-bridge set-current
@@ -183,10 +182,13 @@ lf-bridge-private set-current
   parts# whole-number?  parts# output out-count @ = and 0= if false exit then
   parts# 0 ?do i part-named? 0= if false unloop exit then loop true ;
 
-\ ---- Into place: FILE.olean away first and there last, when it is not alone.
+\ ---- Into place: FILE.olean away first and there last, when it is not alone. (The run
+\ took its time: what has the names now is asked for again, all before the first step and
+\ each directly before its own.)
 : place-or-tell ( part -- )
   failed? if drop exit then
-  dup part-partial partial-place ?dup 0= if true swap part-placed ! exit then
+  ['] module-file? over part-partial partial-place-if
+  ?dup 0= if true swap part-placed ! exit then
   swap part-fname @ swap part-failed ;
 : file-itself? ( part -- flag ) part-fname @ string-text output-file compare 0= ;
 : placed-when ( part flag -- ) if place-or-tell else drop then ;
@@ -204,7 +206,7 @@ lf-bridge-private set-current
   output out-olds {: a :}  a @ 0= if mk-empty-array a ! then  a held+ ;
 : aside ( k -- )
   output out-names @ swap array-get-core dup old-name {: fname old :}
-  fname string-text old string-text rename-file ?dup if
+  fname string-text old string-text rename-new ?dup if
     fname swap part-failed  old dec exit then
   old old-noted ;
 : ?old-gone ( -- )
@@ -213,8 +215,11 @@ lf-bridge-private set-current
 : ?olds-aside ( -- )
   output out-names @ array-size 0 ?do
     failed? 0= if i old-part? if i aside then then loop ;
+: ?still-ours ( -- )   \ (17: a file of that name exists)
+  another-file ?dup if -512 errno-there - part-failed then ;
 : parts-placed ( -- )
-  ?old-gone  failed? if exit then  ?olds-aside  failed? if exit then
+  ?still-ours  failed? if exit then  ?old-gone  failed? if exit then
+  ?olds-aside  failed? if exit then
   ['] beside-placed output out-parts slab-each
   ['] itself-placed output out-parts slab-each ;
 \ (After FILE.olean went: what this run had placed is of no use alone. An old part that
@@ -234,7 +239,6 @@ lf-bridge-private set-current
 : ?failure ( -- 0 | s code ) failed? if partials-dropped failure else 0 then ;
 \ A partial that another process left is a part of this output. Only one that is not there
 \ is none: any other that cannot be read spoils the set.
-2 constant errno-none
 -512 22 - constant ior-invalid   \ "Invalid argument"
 : not-adopted ( ior part -- )
   {: ior part :}
@@ -242,7 +246,7 @@ lf-bridge-private set-current
   part part-fname @ ior part-failed
   part part-fname @ string-text part part-partial partial-named drop ;
 : odd-file? ( s -- flag )   \ neither a file nor a folder, which can be opened
-  {: s | st[ /stat ] :}  s string-text drop st[ true file-stat if false exit then
+  {: | st[ /stat ] :}  string-text st[ true name-stat if false exit then
   st[ stat-mode dup stat-plain? swap stat-folder? or 0= ;
 \ (A pipe is never opened: that would wait for its other end. When the name has no room
 \ it is empty, which names no file; partial-adopt then says so.)

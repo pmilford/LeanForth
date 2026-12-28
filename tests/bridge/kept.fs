@@ -144,6 +144,8 @@ T{ session-anew  everything s" useT" cst planned library-stated#  s" a reason" k
 \ Without a row in use (kept-off) it is checked again, and there is no second row for it.
 T{ session-anew  s" a reason" kept-off  everything s" useT" cst planned  s" idT" stated-of?  kept-on?
    kept-why s" a reason" compare -> true 0 false 0 }T
+\ In use again: no reason is told any more.
+T{ session-anew  s" a reason" kept-off  kept-on  kept-on? kept-why nip -> true 0 }T
 \ And checked again its row stays as it was made, with that day.
 T{ with-rows  8 kept-day!  s" a reason" kept-off  everything s" useT" cst checked-with
    s" idT" day-of-row s" useT" day-of-row -> true 7 0 8 0 }T

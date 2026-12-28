@@ -625,6 +625,12 @@ T{ 3 outcome-sane 6 outcome-sane 7 outcome-sane -1 outcome-sane true outcome-san
 T{ outcome-full ok? outcome-exhausted ok? -> false false }T
 T{ outcome-ok ok? outcome-unknown ok? -> true false }T
 T{ true flag>outcome false flag>outcome -> outcome-ok outcome-invalid }T
+\ Whether a word threw, its stack depth kept; Ctrl-C goes on to whoever runs it all.
+: thrown-by ( x code -- x ) throw ;
+: caught-by ( x code -- x' flag ) ['] thrown-by caught ;
+T{ 7 0 caught-by -> 7 false }T
+T{ 7 5 caught-by nip nip -> true }T
+T{ 7 user-interrupt ' caught-by catch nip nip -> user-interrupt }T
 \ room>outcome: only a true flag is room.
 T{ true room>outcome false room>outcome 1 room>outcome -> outcome-ok outcome-full 6 }T
 \ unsupported-if: any true flag is unsupported, false ok.

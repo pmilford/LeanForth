@@ -141,6 +141,8 @@ gone
 \ ---- Writing. Nothing kept writes no file; a folder is made, for the user alone; what cannot
 \ be written says so, and leaves the old file and no unfinished one.
 T{ gone XY write silent? path file-status nip 0= -> true false }T
+\ A reading that had no memory once does not stop a later writing.
+T{ true ksf st-short !  XY-rows write silent?  gone -> true }T
 : deep ( -- c-addr u ) scratch s" /a/b/k.bin" s+ ;
 T{ XY-rows deep me kept-write silent?  XY deep me kept-read silent? kept-any? -> true true true }T
 : for-me-alone? ( -- flag )
@@ -161,16 +163,14 @@ T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put dro
 \ A folder of the file's name is in the way: it stays, and no unfinished file is left.
 : taken-place ( -- c-addr u ) scratch s" /a" s+ ;
 T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
-   taken-place unfinished-name string-text file-status nip 0= -> true true false }T
+   taken-place s" .partial" s+ file-status nip 0= -> true true false }T
 \ (A folder that comes there only after the question what is in the place: the same.)
 T{ XY-rows keys-known all-out  taken-place me put-mine ok?  st-free
-   taken-place unfinished-name string-text file-status nip 0= -> false false }T
+   taken-place s" .partial" s+ file-status nip 0= -> false false }T
 \ No memory: for a section that is read, for one that is written.
 gone XY-rows write 2drop whole
 \ No descriptor stays open after a reading, whatever the file is.
-: open# ( -- n )
-  s" /proc/self/fd" open-dir throw 0 {: d n :}
-  begin pad 200 d read-dir throw nip while n 1+ to n repeat  d close-dir throw n ;
+include ../support/open-files.fs
 : reads-alike? ( -- flag )
   open#  XY read 2drop  text @ text# @ 2 / put XY read 2drop  text @ 5000 put XY read 2drop
   restored  open# = ;
@@ -188,6 +188,26 @@ T{ other-file put place?  XY-rows write s" there is another file in its place" s
 \ One that this user may not read (root may) is left alone too.
 restored  s" chmod 000 '" s" '" sh
 T{ place?  process-user 0= = -> true }T
+\ So does a text that comes there after the question, while the file is made.
+T{ gone place?  XY-rows keys-known all-out  other-file put  path me put-mine ok?  st-free
+   path slurp-file other-file same$  path s" .partial" s+ file-status nip 0= -> true false true false }T
+\ A link is not written through, neither in the place (also when it leads to a store, or
+\ to nothing) nor at the unfinished file's name; it and what it leads to stay.
+: precious ( -- c-addr u ) scratch s" /precious.txt" s+ ;
+: link ( c-addr u -- )   \ at that path, to it
+  s" ln -s '" precious s+ s" ' '" s+ 2swap s+ s" '" s+ system $? throw ;
+: link? ( c-addr u -- flag ) pad false name-stat 0= pad stat-mode stat-link? and ;
+: written-at ( c-addr u c-addr' u' -- ) w/o create-file throw >r r@ write-file throw r> close-file throw ;
+process-copies? [if]
+T{ gone  text @ text# @ precious written-at  path link  place?  XY-rows write nip 0<>
+   path link?  precious slurp-file text @ text# @ same$ -> false true true true }T
+T{ precious delete-file  place?  XY-rows write nip 0<>  path link?  precious file-status nip 0=
+   -> 0 false true true false }T
+T{ gone  s" mine" precious written-at  path s" .partial" s+ link  XY-rows write silent?
+   path link?  XY read silent?  path s" .partial" s+ link?  precious slurp-file s" mine" same$
+   -> true false true true true }T
+path s" .partial" s+ delete-file throw  precious delete-file throw
+[then]
 \ A folder, and a pipe, for which nobody waits.
 T{ scratch s" /a" s+ kept-place? -> false }T
 gone  s" mkfifo '" s" '" sh
@@ -198,13 +218,13 @@ gone
 restored  s" chmod 622 '" s" '" sh
 : others'? ( c-addr u -- flag ) s" its file is another user's, or others can write it" same$ ;
 T{ place?  XY read others'?  kept-any? -> true true false }T
-: rights ( -- mode ) path pad file-told drop pad stat-mode 511 and ;
+: rights ( -- mode ) path pad true name-stat drop pad stat-mode 511 and ;
 T{ 0 file-rights!  XY 0 1 21 a-row row-put drop write silent?  swap file-rights!  rights
    XY read silent? idT-row useT-row -> true 0 384 true 0 21 a-row }T
 restored  s" chmod 620 '" s" '" sh
 T{ XY read others'? -> true }T
 create a-stat /stat allot
-T{ path a-stat file-told  a-stat stat-owner process-user =  a-stat mine-alone? -> true true false }T
+T{ path a-stat true name-stat 0=  a-stat stat-owner process-user =  a-stat mine-alone? -> true true false }T
 restored  s" chmod 600 '" s" '" sh
 [defined] replace-word [if]
 \ Another user's: nothing of it. (This process is not root, so it can make none.)

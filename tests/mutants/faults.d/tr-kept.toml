@@ -195,9 +195,9 @@ quick = true
 [[fault]]
 id = "final-refused-question-dropped"
 file = "src/cli/elab-all.fs"
-old = '''  [: ['] item-imports catch 0<> cl-ok? 0= or
+old = '''  [: ['] item-imports caught cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;'''
-new = '''  [: ['] item-imports catch drop ;] cl-quietly ;'''
+new = '''  [: ['] item-imports caught drop ;] cl-quietly ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a module that no view can have hides that the file reaches two proofs, and an axiom that Lean names is missing (E1)"
 
@@ -589,18 +589,10 @@ test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "the file grows for ever"
 
 [[fault]]
-id = "kept-store-deletes-a-file"
-file = "src/bridge/kept-store.fs"
-old = '''  [defined] =mkdir [if] 448 =mkdir drop'''
-new = '''  [defined] =mkdir [if] 448 mkdir-parents drop'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
-reason = "a file of the user's that is where a folder should be is deleted"
-
-[[fault]]
 id = "kept-store-half-written"
-file = "src/bridge/kept-store.fs"
-old = '''  2over 2swap rename-file if'''
-new = '''  2over 2swap 2drop 2drop -1 if'''
+file = "src/lib/sections.fs"
+old = '''if swap partial-place-if else'''
+new = '''if 2drop 0 else'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "what was written is never put in its place"
 
