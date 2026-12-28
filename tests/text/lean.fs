@@ -114,7 +114,8 @@ T{ asks-once leaked-by -> 0 }T
 
 \ ---- How a sign binds: notations by their nodes' names and descriptors.
 : cat ( n -- descr ) >r s" term" name r> box 7 ctor-2 ;
-: symbol ( -- descr ) s" +" mk-string 5 ctor-1 ;
+: symbol-of ( c-addr u -- descr ) mk-string 5 ctor-1 ;
+: symbol ( -- descr ) s"  + " symbol-of ;
 : both ( p1 p2 -- descr ) s" andthen" name -rot 2 ctor-3 ;
 : infix-descr ( level left p -- descr ) >r >r >r s" k" name r> box r> box r> 4 4 0 ctor-n ;
 : notation ( descr c-addr u -- pair name ) name dup counted >r swap 0 ctor-2 r> ;
@@ -164,6 +165,12 @@ T{ s" ◇_" asked-levels s" □_" asked-levels s" △" asked-levels s" ▽" aske
    -> false false false false false }T
 \ One that Lean cannot evaluate. The whole name of the kind, too, and `_×_` only so.
 T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
+\ The signs of a notation, a hole for each operand; a sign that holds the hole's byte is none.
+5 s" ℤ_[" symbol-of 0 cat s" ] " symbol-of both both leading s" termℤ_[_]" known
+5 s\" a\zb" symbol-of 0 cat both leading s" terma_" known   5 0 box leading s" termnothing" known
+T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
+: signs-are ( c-addr u c-addr2 u2 -- flag ) 2>r asked-levels if drop 0 ?do drop loop then  rd rd-signs slab-data 2r> str= ;
+T{ s" ℤ_[_]" s\" ℤ_[\z]" signs-are  s" term_×_" s\" \z+\z" signs-are  s" nothing" s" " signs-are -> true true true }T
 T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
 :noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
 T{ levels-once leaked-by -> 0 }T

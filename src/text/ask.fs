@@ -128,8 +128,14 @@ lf-text-private set-current
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another
 \ parser) makes the notation none of these.
 defer operands+ ( descr -- flag )
-: sign-only? ( descr -- flag )
-  dup scalar? if drop true exit then  obj-tag dup descr-const = swap descr-symbol = or ;
+\ A sign, without the blanks that Lean's printer puts around it; not one with the byte
+\ hole in it.
+: sign-read ( descr -- flag )
+  0 ctor-get string-text lfa-trim  2dup hole after-last-char nip over =
+  if sign+ true else 2drop false then ;
+: sign-only? ( descr -- flag )   \ a sign is read
+  dup scalar? if drop true exit then
+  dup descr-symbol tagged? if sign-read else descr-const tagged? then ;
 : both-operands+ ( descr -- flag )
   dup 1 ctor-get operands+ if 2 ctor-get operands+ else drop false then ;
 :noname ( descr -- flag )
@@ -162,7 +168,7 @@ defer operands+ ( descr -- flag )
   descr-value ?dup 0= if false exit then
   dup >r notation-levels r> dec ;
 :noname ( c-addr u -- level true | false )
-  rd rd-levels slab-clear
+  levels-none
   asked-env counted syntax-kinds dup >r kind-found
   dup if levels-asked then  r> dec ; is levels-of
 

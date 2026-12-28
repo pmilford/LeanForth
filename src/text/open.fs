@@ -188,10 +188,10 @@ bracket: square-signs [ ]
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type parenthesized ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
-\ of nothing else.
+\ of nothing else. (In Type Type → both are types.)
 : universe-name? ( p -- flag )
   piece-text dup 0= if nip exit then
-  2dup name? 0= if 2drop false exit then
+  2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
   2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
 : universe-given? ( | u -- | u flag ) values if dup universe-name? else false then ;
 : sort-word ( | u -- v )

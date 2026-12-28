@@ -21,7 +21,7 @@ T{ s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f nu
    s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] null[ y ] ]" s" x y $" term -> true true true }T
 \ A `·` that makes a function stays Lean text, a tactic's bullet of the same name does not count.
 T{ s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ cdot[ '· ] '+ x ] ') ]" s" · x + parens" term
-   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ ( · x ) ]lean" term -> true true }T
+   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ · x ]lean" term -> true true }T
 
 \ ---- Signs, notations, other terms.
 T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y ]" s" lean[ x ? y ]lean" term
@@ -183,8 +183,9 @@ T{ 1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienic
    1 1 s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
 \ One whose first sign is missing is asked for by nobody.
 T{ s" Term.paren[ %missing x ]" s" x" term -> true }T
-\ A Lean text keeps its own, asked for or not.
-T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
+\ A Lean text has none either but those asked for.
+T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ x y z ]lean" term-with
+   1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ x y z ]lean parens" term-with -> true true }T
 \ Whether there is a new one among them: no writing twice for the same.
 T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
    -> true false true false false }T

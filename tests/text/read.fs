@@ -29,12 +29,17 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 \ The double of levels-of: what it is asked is in the table's own words.
 lf-text-private order+
 : levels-double ( c-addr u -- level true | false ) {: a u :}
-  rd rd-levels slab-clear
-  a u s" term¬_" is= if 40 level+ 1024 true exit then   a u s" ‖_‖" is= if 0 level+ 1024 true exit then
-  a u s" -_" is= if 75 level+ 75 true exit then   a u s" ⁻¹" is= if 1024 level+ 1024 true exit then
-  a u s" ∅" is= if 1024 true exit then   a u s" term_On_" is= if 2 level+ 2 level+ 2 true exit then
-  a u s" _≡_[MOD_]" is= if 51 level+ 51 level+ 0 level+ 50 true exit then
-  a u s" -_bad" is= if 1 level+ 1 level+ 9 true exit then  false ;
+  levels-none
+  a u s" term¬_" is= if s" ¬" sign+ 40 level+ 1024 true exit then
+  a u s" ‖_‖" is= if s" ‖" sign+ 0 level+ s" ‖" sign+ 1024 true exit then
+  a u s" -_" is= if s" -" sign+ 75 level+ 75 true exit then
+  a u s" ⁻¹" is= if 1024 level+ s" ⁻¹" sign+ 1024 true exit then
+  a u s" ∅" is= if s" ∅" sign+ 1024 true exit then
+  a u s" term_On_" is= if 2 level+ s" on" sign+ 2 level+ 2 true exit then
+  a u s" _≡_[MOD_]" is= if 51 level+ s" ≡" sign+ 51 level+ s" [MOD" sign+ 0 level+ s" ]" sign+ 50 true exit then
+  a u s" ℤ_[_]" is= if s" ℤ_[" sign+ 0 level+ s" ]" sign+ 1024 true exit then
+  a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
+  a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
 order-
 T{ s" ->" sign-row? s" →" sign-row? -> 25 0 25 true 25 0 25 true }T
@@ -150,11 +155,16 @@ T{ s" x ⁻¹" s" x⁻¹" valued  s" x double ⁻¹" s" ( double x )⁻¹" value
 T{ s" x ¬" s" ¬ x" valued  s" x x = ¬" s" ¬ x = x" valued  s" x x _on_" s" x on x" valued -> true true true }T
 T{ s" x x 3 _≡_[MOD_]" s" x ≡ x [MOD 3]" valued  s" x x = x 1 -> 3 _≡_[MOD_]" s" ( x = x ) ≡ ( x -> 1 ) [MOD 3]" valued
    -> true true }T
+\ The signs are Lean's own: an _ in one is no operand.
+T{ s" x ℤ_[_]" s" ℤ_[ x]" valued  s" x ℤ_[_] double" s" double ℤ_[ x]" valued  s" x x 3 ⟪_,_⟫__" s" ⟪ x , x ⟫_ 3" valued -> true true true }T
+T{ s" x [X]" s" x[X]" valued  s" x double [X]" s" ( double x )[X]" valued -> true true }T
+\ Several notations in one text, each with its own signs.
+T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T
 \ An operand that is open to the right ends only where the notation does.
 T{ s" x var: y y fun ‖_‖ +" s" x + ‖ fun y => y‖" valued  s" var: y y fun ⁻¹" s" ( fun y => y )⁻¹" valued
    s" var: y y ∀ ¬ x =" s" ( ¬ ∀ y , y ) = x" valued -> true true true }T
-T{ s" def f := 1 -_bad end f" s" '-_bad' is no word" refuses  s" def f := ‖_‖ end f" s" a value is missing: '‖_‖' takes 1, and 0" refuses
-   s" def f := 1 _+_+_ end f" s" this is not one name" refuses -> 11 true 9 true 11 true }T
+T{ s" def f := 1 -_bad end f" s" '-_bad' is no word" refuses  s" def f := ℤ_[_] end f" s" a value is missing: 'ℤ_[_]' takes 1, and 0" refuses  s" def f := ‖_‖ end f" s" a value is missing: '‖_‖' takes 1, and 0" refuses
+   s" def f := 1 _+_+_ end f" s" this is not one name" refuses -> 11 true 9 true 9 true 11 true }T
 T{ s" term_⁻¹" word-of s" ⁻¹" is=  s" term‖_‖" word-of s" ‖_‖" is=  s" term¬_" word-of s" ¬" is=  s" term_+_" word-of s" _+_" is=
    s" coeNotation" word-of s" ↑_" is=  s" app" word-of nip  s" " word-of nip -> true true true true true 0 0 }T
 \ @NAME takes nothing: `$` gives it all its arguments.
@@ -178,6 +188,7 @@ T{ s" x .1" s" x.1" valued  s" x double .symm" s" ( double x ).symm" valued  s" 
 T{ s" def f := .symm end f" s" a value is missing" refuses  s" def f := x .+ end f" s" '.+' is no word" refuses
    -> 9 true 11 true }T
 \ A universe is a name that nothing else has.
+T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" valued -> true true }T
 T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
 T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
    s" x 1 Type $ $" s" x ( 1 Type )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T

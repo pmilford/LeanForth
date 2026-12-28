@@ -52,7 +52,7 @@ variable left   variable left#
   a u s" →" is= if 25 0 25 true exit then  a u s" ×" is= if 35 36 35 true exit then  false ;
 ' sign-double is sign-of
 : levels-double ( c-addr u -- level true | false ) {: a u :}
-  rd rd-levels slab-clear
+  levels-none
   a u s" ‖_‖" is= a u s" term¬_" is= or a u s" ⁻¹" is= or if 0 level+ 99 true exit then
   a u s" ∅" is= a u s" one" is= or if 99 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;

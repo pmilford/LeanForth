@@ -631,10 +631,26 @@ reason = "‖ x ‖ with a blank before its last sign, which Lean reads as x app
 [[fault]]
 id = "notation-few-values"
 file = "src/text/notation.fs"
-old = '''levels# over = swap 0= levels# 1 = and or'''
-new = '''2drop true'''
+old = '''levels# ?values  level rd'''
+new = '''level rd'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a notation takes another number of values than its pattern shows"
+
+[[fault]]
+id = "notation-hole-byte"
+file = "src/text/ask.fs"
+old = '''lfa-trim  2dup hole after-last-char nip over ='''
+new = '''lfa-trim  true'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a sign that holds the byte of a hole shifts the operands to other places"
+
+[[fault]]
+id = "notation-sign-untrimmed"
+file = "src/text/ask.fs"
+old = '''string-text lfa-trim  2dup hole'''
+new = '''string-text  2dup hole'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the blanks that Lean's printer puts around a sign become part of it"
 
 [[fault]]
 id = "words-any-part-a-term"
@@ -1294,3 +1310,36 @@ old = '''dup s" end" kind-is? acts# 0<> or if'''
 new = '''acts# 0<> if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "each `end` of a section with a local notation is told as a change of meaning"
+
+[[fault]]
+id = "notation-sign-by-address"
+file = "src/text/notation.fs"
+old = '''here-place kept-token'''
+new = '''here-place token'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the signs of a notation become those of the next one in the command: ⊥ ≤ ⊤ is ⊥ ≤ ⊥"
+
+[[fault]]
+id = "notation-level-9000"
+file = "src/text/notation.fs"
+old = '''level max level-max min level'''
+new = '''level max level'''
+test = "$GFORTH tests/text/read.fs"
+reason = "R[X], a notation of level 9000, puts its R in parentheses"
+
+[[fault]]
+id = "type-as-universe"
+file = "src/text/open.fs"
+old = '''2dup spelling if 2drop false exit then
+  2dup variable?'''
+new = '''2dup variable?'''
+test = "$GFORTH tests/text/read.fs"
+reason = "Type Type → reads the first Type as the universe of the second"
+
+[[fault]]
+id = "lean-pair-kept"
+file = "src/text/words.fs"
+old = ''': bare-lean-out ( stx -- ) bare lean-out'''
+new = ''': bare-lean-out ( stx -- ) lean-out'''
+test = "$GFORTH tests/text/words.fs"
+reason = "Lean text in parentheses gets a second pair, and the command does not come back"

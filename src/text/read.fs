@@ -55,7 +55,8 @@ name-table: lf-spellings
 defer takes-of ( c-addr u -- n )
 :noname ( c-addr u -- n ) 2drop takes-unknown ; is takes-of
 \ How a notation binds that is no sign between two values: its level is left, and in
-\ rd-levels the least of each of its operands, in order (level+). c-addr u is the last
+\ rd-levels the least of each of its operands, in order (level+); in rd-signs its signs
+\ (sign+), with a hole for each operand. c-addr u is the last
 \ part of the name of its kind, without `term` before it; without `term_` when no other _
 \ is in it: ‖_‖ ⁻¹.
 defer levels-of ( c-addr u -- level true | false )
@@ -88,6 +89,7 @@ begin-structure /reading
   /sorter +field rd-act-sorter  \ puts them in the text's order
   /slab +field rd-attributes    \ where each attribute in words begins
   /slab +field rd-levels        \ what the operands of a notation need at least
+  /slab +field rd-signs         \ its signs in a row, the byte hole for each operand
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
 end-structure
@@ -225,7 +227,10 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  write its full name" refuse ;
 : own-name? ( c-addr u -- flag ) rd rd-name 2@ lfa-token= ;
 \ (h.symm of a variable h is Lean's to read: it takes nothing either.)
-: level+ ( n -- ) rd rd-levels slab-push ?room ;
+0 constant hole   \ no sign of Lean's holds this byte
+: sign+ ( c-addr u -- ) rd rd-signs slab-append ?room ;
+: level+ ( n -- ) rd rd-levels slab-push ?room  s\" \z" sign+ ;
+: levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
 : variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
 : name-part ( c-addr u -- c-addr u' )   \ without the universes
@@ -409,7 +414,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
   /opened rd rd-opened slab-ready  cell rd rd-levels slab-ready
-  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  1 chars rd rd-signs slab-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !

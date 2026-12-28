@@ -249,12 +249,12 @@ name-table: sign-rows
 75 0 75 sign-row ▸
 
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
-pattern-row ¬ ¬_ term¬_
-pattern-row if_then_else_ if_then_else_ termIfThenElse
-pattern-row _on_ _on_ term_On_
-pattern-row ↑_ ↑_ coeNotation
-pattern-row ⇑_ ⇑_ coeFunNotation
-pattern-row ↥_ ↥_ coeSortNotation
+kind-row ¬ term¬_
+kind-row if_then_else_ termIfThenElse
+kind-row _on_ term_On_
+kind-row ↑_ coeNotation
+kind-row ⇑_ coeFunNotation
+kind-row ↥_ coeSortNotation
 name-table: binding-signs
 s" →" binding-signs name-entry   s" ->" binding-signs name-entry
 s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry

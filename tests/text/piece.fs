@@ -99,6 +99,11 @@ s\" x\n \xc3\xa9\xc3\xa9 lean[ y\n  z ]lean" pieces-text!
 T{ 0 closed whole a part+ s\" y\n  z" 14 19 lean-token part+ b part+
    s\" a\n          y\n  z\n b" made= -> true }T
 T{ s" y" 0 1 lean-token s\" \ny\n" made= -> true }T
+\ The text of a kept token is a copy, also when the copies move to a larger place.
+create passing 8 allot
+: passing! ( c-addr u -- c-addr' u ) tuck passing swap move passing swap ;
+: many-kept ( -- ) 3000 0 do s" more" passing! 0 4 kept-token drop loop ;
+T{ s" one" passing! 0 3 kept-token s" two" passing! 4 7 kept-token many-kept  0 closed whole rot part+ swap part+ s" one two" made= -> true }T
 \ (No parentheses go around it: a tree in which it is not one part is refused.)
 T{ s" y" 0 1 lean-token level-max dup placed s\" \ny\n" made= -> true }T
 T{ s" y" 0 1 lean-token 0 nothing placed s\" \ny\n" made= -> true }T
@@ -145,8 +150,8 @@ variable granted   \ how many requests are granted before one is refused; -1: al
   granted !  ['] one-command catch  -1 granted !
   dup 0= if nip exit then  text-full <> abort" another THROW" true ;
 : until-granted ( -- n ) 0 begin dup refused? while 1+ repeat ;
-\ (3 slabs, 4 pieces, 2 blanks, and the bytes and a place for each of the 3 tokens.)
-T{ until-granted one-command -> 15 5 }T
+\ (4 slabs, 4 pieces, 2 blanks, and the bytes and a place for each of the 3 tokens.)
+T{ until-granted one-command -> 16 5 }T
 [then]
 pieces-free
 \ ---- source.fs's words for a text's blanks and lines, which the pieces use.

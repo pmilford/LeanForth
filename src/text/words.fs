@@ -172,7 +172,7 @@ defer term-out ( stx -- )
 : known-notation? ( c-addr u n -- flag )
   >r 2dup spelling if rdrop 2drop false exit then
   2dup name-like? if r> if 2drop false else takes-here 0= then exit then
-  pattern-of levels-of if drop 2drop levels# r> = else rdrop 2drop false then ;
+  kind-of levels-of if drop levels# r> = else rdrop false then ;
 : notation-form? ( stx -- flag )
   dup kind-text word-of dup 0= if 2drop drop false exit then
   rot operand-count known-notation? ;
@@ -186,7 +186,7 @@ defer term-out ( stx -- )
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup term-forms kind-value ?dup if nip else shaped-form then ;
-\ (In words without the parentheses that the reader puts in, as Lean text with them.)
+\ (Without the parentheses that the reader puts in, as bare-lean-out.)
 : form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
 : in-words-or ( stx xt lean-xt -- )
@@ -195,8 +195,10 @@ defer term-out ( stx -- )
   dup no-words <> if throw then 2drop  n wr wr-indent !  in-lines ww ww-lines !
   names names-back  at text-back  stx lean-xt execute ;
 : in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
+\ (The reader puts parentheses around Lean text where it needs them, too.)
+: bare-lean-out ( stx -- ) bare lean-out ;
 : term-as ( stx lines? -- )
-  lines? {: before :}  ww ww-lines !  ['] form-out in-words-or-lean
+  lines? {: before :}  ww ww-lines !  ['] form-out ['] bare-lean-out in-words-or
   before ww ww-lines ! ;
 \ Whether a term stays in the line, with room for a sign behind it; one with a row of
 \ closing words must be short too.
