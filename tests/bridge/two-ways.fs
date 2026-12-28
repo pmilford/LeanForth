@@ -75,31 +75,31 @@ base-stage /stage erase  12 base-stage stage-init must  base-stage any-version
 : x-prop ( -- n t ) s" x" nm prop ;
 : with-levels ( list -- e ) >r s" c" nm 0 box expr-mk-const dup 1 r> ctor-set ;
 : levels-e ( n -- e ) >r 0 box r> 0 ?do zero swap list-cons loop with-levels ;
-T{ [: prop v1 ;] both -> outcome-ok true true }T
-T{ [: s" a" nm 5 box name-mk-num s" b" mk-string name-mk-str cst-of v1 ;] both
+T{ :noname prop v1 ; both -> outcome-ok true true }T
+T{ :noname s" a" nm 5 box name-mk-num s" b" mk-string name-mk-str cst-of v1 ; both
    -> outcome-ok true true }T
-T{ [: uv succ level-mk-max sort v1 ;] both -> outcome-ok true true }T
-T{ [: uv succ level-mk-imax sort v1 ;] both -> outcome-ok true true }T
-T{ [: x-prop type0 1 expr-mk-lambda v1 ;] both -> outcome-ok true true }T
-T{ [: x-prop type0 2 expr-mk-lambda v1 ;] both -> outcome-ok true true }T
-T{ [: x-prop type0 3 expr-mk-forall v1 ;] both -> outcome-ok true true }T
-T{ [: s" x" nm type0 prop s" a" cst 0 expr-mk-let v1 ;] both -> outcome-ok true true }T
-T{ [: s" S" nm 2 box s" a" cst expr-mk-proj v1 ;] both -> outcome-ok true true }T
-T{ [: s" f" cst s" a" cst app s" b" cst app v1 ;] both -> outcome-ok true true }T
-T{ [: 7 nat-lit s" abc" str-lit app v1 ;] both -> outcome-ok true true }T
-T{ [: uv 0 box list-cons list-cons with-levels v1 ;] both -> outcome-ok true true }T
-T{ [: 3000 levels-e v1 ;] both -> outcome-ok true true }T
-T{ [: anon prop prop 0 expr-mk-lambda v1 ;] both -> outcome-ok true true }T
-T{ [: 1048574 bv v1 ;] both -> outcome-ok true true }T
-T{ [: s" S" nm 32 big-1 proj-e v1 ;] both -> outcome-ok true true }T
-T{ [: s" a" nm 32 big-1 name-mk-num cst-of v1 ;] both -> outcome-ok true true }T
+T{ :noname uv succ level-mk-max sort v1 ; both -> outcome-ok true true }T
+T{ :noname uv succ level-mk-imax sort v1 ; both -> outcome-ok true true }T
+T{ :noname x-prop type0 1 expr-mk-lambda v1 ; both -> outcome-ok true true }T
+T{ :noname x-prop type0 2 expr-mk-lambda v1 ; both -> outcome-ok true true }T
+T{ :noname x-prop type0 3 expr-mk-forall v1 ; both -> outcome-ok true true }T
+T{ :noname s" x" nm type0 prop s" a" cst 0 expr-mk-let v1 ; both -> outcome-ok true true }T
+T{ :noname s" S" nm 2 box s" a" cst expr-mk-proj v1 ; both -> outcome-ok true true }T
+T{ :noname s" f" cst s" a" cst app s" b" cst app v1 ; both -> outcome-ok true true }T
+T{ :noname 7 nat-lit s" abc" str-lit app v1 ; both -> outcome-ok true true }T
+T{ :noname uv 0 box list-cons list-cons with-levels v1 ; both -> outcome-ok true true }T
+T{ :noname 3000 levels-e v1 ; both -> outcome-ok true true }T
+T{ :noname anon prop prop 0 expr-mk-lambda v1 ; both -> outcome-ok true true }T
+T{ :noname 1048574 bv v1 ; both -> outcome-ok true true }T
+T{ :noname s" S" nm 32 big-1 proj-e v1 ; both -> outcome-ok true true }T
+T{ :noname s" a" nm 32 big-1 name-mk-num cst-of v1 ; both -> outcome-ok true true }T
 \ Texts: every byte that Lean's writer escapes, the empty one; numbers of any size.
-T{ [: s\" a\z\r\n\q\\\e\x7f\xef\xbb\xbf\xe2\x80\xa8" str-e v1 ;] both
+T{ :noname s\" a\z\r\n\q\\\e\x7f\xef\xbb\xbf\xe2\x80\xa8" str-e v1 ; both
    -> outcome-ok true true }T
-T{ [: s\" a\zb" raw-nm cst-of v1 ;] both -> outcome-ok true true }T
-T{ [: s" " raw-nm cst-of v1 ;] both  [: s" " str-e v1 ;] both
+T{ :noname s\" a\zb" raw-nm cst-of v1 ; both -> outcome-ok true true }T
+T{ :noname s" " raw-nm cst-of v1 ; both  :noname s" " str-e v1 ; both
    -> outcome-ok true true outcome-ok true true }T
-T{ [: 0 nat-lit v1 ;] both  [: 5000 big 0 raw-lit v1 ;] both
+T{ :noname 0 nat-lit v1 ; both  :noname 5000 big 0 raw-lit v1 ; both
    -> outcome-ok true true outcome-ok true true }T
 \ Constants that share pieces, the last one twice; an mdata node is what it holds.
 : shared ( -- cinfos )
@@ -107,47 +107,47 @@ T{ [: 0 nat-lit v1 ;] both  [: 5000 big 0 raw-lit v1 ;] both
   s" d" type0 e ref 1 def ci  s" e" type0 e ref 1 def ci
   s" f" type0 e e ref app 1 def ci  3 exprs ;
 T{ ' shared both -> outcome-ok true true }T
-T{ [: prop 0 box swap expr-mk-mdata v1 ;] both -> outcome-ok true true }T
+T{ :noname prop 0 box swap expr-mk-mdata v1 ; both -> outcome-ok true true }T
 
 \ ---- Damaged ones: the same refusal, and nothing of them left in the stage.
 \ A reference to the anonymous name where a name must be, in each of the three places.
-T{ [: anon cst-of v1 ;] s" bad reference" refused-as
+T{ :noname anon cst-of v1 ; s" bad reference" refused-as
    -> outcome-invalid true true true }T
-T{ [: anon 'param execute sort v1 ;] s" bad reference" refused-as
+T{ :noname anon 'param execute sort v1 ; s" bad reference" refused-as
    -> outcome-invalid true true true }T
-T{ [: anon 0 box proj-e v1 ;] s" bad reference" refused-as
+T{ :noname anon 0 box proj-e v1 ; s" bad reference" refused-as
    -> outcome-invalid true true true }T
 \ Not UTF-8: a lone continuation byte, a surrogate, an overlong NUL, too large, cut off.
-T{ [: s\" \x80" raw-nm cst-of v1 ;] both -> outcome-invalid true true }T
-T{ [: s\" \xed\xa0\x80" raw-nm cst-of v1 ;] both -> outcome-invalid true true }T
-T{ [: s\" \xc0\x80" raw-nm prop prop 0 expr-mk-lambda v1 ;] both
+T{ :noname s\" \x80" raw-nm cst-of v1 ; both -> outcome-invalid true true }T
+T{ :noname s\" \xed\xa0\x80" raw-nm cst-of v1 ; both -> outcome-invalid true true }T
+T{ :noname s\" \xc0\x80" raw-nm prop prop 0 expr-mk-lambda v1 ; both
    -> outcome-invalid true true }T
-T{ [: s\" \xf4\x90\x80\x80" str-e v1 ;] both -> outcome-invalid true true }T
-T{ [: s\" ab\xe2\x82" str-e v1 ;] both -> outcome-invalid true true }T
+T{ :noname s\" \xf4\x90\x80\x80" str-e v1 ; both -> outcome-invalid true true }T
+T{ :noname s\" ab\xe2\x82" str-e v1 ; both -> outcome-invalid true true }T
 \ Numbers beyond what a field holds (the stage refuses), and beyond a cell (the walk).
-T{ [: 32 big idx-e v1 ;] both  [: 62 big idx-e v1 ;] both
+T{ :noname 32 big idx-e v1 ; both  :noname 62 big idx-e v1 ; both
    -> outcome-invalid true true outcome-invalid true true }T
-T{ [: s" S" nm 32 big proj-e v1 ;] s" number beyond 32 bits" refused-as
+T{ :noname s" S" nm 32 big proj-e v1 ; s" number beyond 32 bits" refused-as
    -> outcome-full true true true }T
-T{ [: s" a" nm 32 big name-mk-num cst-of v1 ;] s" number beyond 32 bits" refused-as
+T{ :noname s" a" nm 32 big name-mk-num cst-of v1 ; s" number beyond 32 bits" refused-as
    -> outcome-full true true true }T
-T{ [: 70 big idx-e v1 ;] both -> outcome-unsupported true true }T
-T{ [: s" S" nm 70 big proj-e v1 ;] both -> outcome-unsupported true true }T
-T{ [: s" a" nm 70 big name-mk-num cst-of v1 ;] both -> outcome-unsupported true true }T
+T{ :noname 70 big idx-e v1 ; both -> outcome-unsupported true true }T
+T{ :noname s" S" nm 70 big proj-e v1 ; both -> outcome-unsupported true true }T
+T{ :noname s" a" nm 70 big name-mk-num cst-of v1 ; both -> outcome-unsupported true true }T
 \ Objects of a wrong shape: the walk refuses them, before either end.
 : byte-3! ( e v -- e ) >r dup 3 past-data r> ctor-set-uint8 ;
-T{ [: x-prop prop 0 expr-mk-lambda 4 byte-3! v1 ;] both
-   [: x-prop prop 0 expr-mk-forall 255 byte-3! v1 ;] both
+T{ :noname x-prop prop 0 expr-mk-lambda 4 byte-3! v1 ; both
+   :noname x-prop prop 0 expr-mk-forall 255 byte-3! v1 ; both
    -> outcome-invalid true true outcome-invalid true true }T
 : level-mvar ( -- l ) 5 1 8 alloc-ctor dup 0 s" u" nm ctor-set ;
 : sort-raw ( l -- e ) >r prop dup 0 r> ctor-set ;
-T{ [: level-mvar sort-raw v1 ;] both  [: s" x" fv v1 ;] both
+T{ :noname level-mvar sort-raw v1 ; both  :noname s" x" fv v1 ; both
    -> outcome-unsupported true true outcome-unsupported true true }T
-T{ [: 5 box v1 ;] both  [: 7 box with-levels v1 ;] both
+T{ :noname 5 box v1 ; both  :noname 7 box with-levels v1 ; both
    -> outcome-invalid true true outcome-invalid true true }T
-T{ [: 9 box 0 box list-cons with-levels v1 ;] both -> outcome-invalid true true }T
+T{ :noname 9 box 0 box list-cons with-levels v1 ; both -> outcome-invalid true true }T
 \ The first of two refusals is the one that is told; nothing is given after it.
-T{ [: anon cst-of  s" S" nm 32 big proj-e  app v1 ;] s" bad reference" refused-as
+T{ :noname anon cst-of  s" S" nm 32 big proj-e  app v1 ; s" bad reference" refused-as
    -> outcome-invalid true true true }T
 \ A piece before the metadata, and one given while a handler runs, as a line would be.
 : a-sort ( -- outcome ) 0 0 st piece-sort ;
@@ -164,10 +164,10 @@ T{ st /stage erase fresh  ' unknown-part st stage-produce  s" bad reference" why
    st stage-free -> outcome-invalid true }T
 \ The one difference (ADR 0030): a line has room for 65,536 tokens, and the direct way has
 \ no line.
-T{ [: 66000 levels-e v1 ;] both -> outcome-full false false }T
+T{ :noname 66000 levels-e v1 ; both -> outcome-full false false }T
 T{ 1 outcome-at @ -> outcome-ok }T
 \ A sound one after all that; the taker is let go by the end of a run and after a THROW.
-T{ [: prop v1 ;] both  bx bx-taker @ line-taker =  bx bx-stage @
+T{ :noname prop v1 ; both  bx bx-taker @ line-taker =  bx bx-stage @
    -> outcome-ok true true true 0 }T
 T{ st bx-direct bx-let-go  bx bx-taker @ line-taker =  bx bx-stage @ -> true 0 }T
 
