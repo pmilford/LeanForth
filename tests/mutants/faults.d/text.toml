@@ -376,3 +376,11 @@ old = '''  env-of-kernel
 new = '''  env-of-kernel ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's check of a type cannot use the imports' equations, and good statements are printed with every argument"
+
+[[fault]]
+id = "text-bound-type-hidden"
+file = "src/cli/statement.fs"
+old = '''  s" pp.funBinderTypes=true" msg-new defined'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the type of a variable under an exists sign is left out of the statement"

@@ -56,11 +56,14 @@ Lean texts in the file, between lean[ and ]lean: 1; one can change what the word
   - The statement is written with **every argument** (`@HAdd.hAdd Nat Nat Nat (@HAdd.mk ...) ...`, long and hard to read) when it holds an instance that the imports
     do not declare as one, or a number for which the file made the instance, or when its types agree only after a definition is unfolded (the order of another name
     of `Nat`, on numbers of `Nat`). Something is then not what its sign says: read which instance or type stands there. It can be harmless.
+  - A variable under `∃` or `fun` shows its type, which Lean leaves out: `¬∃ (x : Empty), x = x`.
   - A number that is no `Nat` makes all numbers show their type: `(2 : Fin (5 : Nat)) * (3 : Fin (5 : Nat)) = (1 : Fin (5 : Nat))`. A value taken into another type shows
     that one: `(↑n : Int)`.
-- What you still have to look at yourself: what the file's own constants are; what the imports' notations and definitions mean; and, where the imports declare two
-  instances of one class for one type, which of them it is, since both are taken as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows
-  everything of every statement.
+- What you still have to look at yourself:
+  - What the file's own constants are. An instance to which the file gives a name is only named, not shown: with `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a
+    notation for `+`, the line is `proved: 2 + 2 = 5`, and the next one says `uses of this file: plus5`.
+  - What the imports' notations and definitions mean; and, where the imports declare two instances of one class for one type, which of them it is: both are taken
+    as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows everything of every statement.
 - A variable that the header does not declare is told, whatever way it came in: a name that nothing declares, which Lean makes a variable, or a `variable` of
   the file:
 
