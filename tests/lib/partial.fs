@@ -5,6 +5,9 @@ include ../support/tester.fs
 include ../support/scratch.fs
 \ The File words, each refused with 77 when its flag is set.
 variable no-write  variable no-flush  variable no-close  variable no-rename  variable no-room
+variable no-create
+: create-file ( c-addr u fam -- fid ior )
+  no-create @ if drop 2drop 0 77 else create-file then ;
 : write-file ( c-addr u fid -- ior ) no-write @ if 2drop drop 77 else write-file then ;
 : flush-file ( fid -- ior ) flush-file no-flush @ if drop 77 then ;
 : close-file ( fid -- ior ) close-file no-close @ if drop 77 then ;
@@ -26,7 +29,8 @@ create pt /partial allot  pt partial-init
 create pt2 /partial allot  pt2 partial-init
 : empty? ( -- flag ) true /partial 0 ?do pt i + c@ 0= and loop ;
 : clean? ( -- flag ) empty? path-partial gone? and ;
-: all-on ( -- ) no-write off no-flush off no-close off no-rename off no-room off ;
+: all-on ( -- ) no-write off no-flush off no-close off no-rename off no-room off
+  no-create off ;
 all-on
 
 \ ---- Whole: nothing under the name before it is placed.
@@ -167,6 +171,10 @@ T{ s" x" path pt partial-filled  path-partial delete-file  ' ours? pt partial-pl
 \ ---- A host that makes no system call, or a disk without such a rename: the same rules,
 \ asked with the File words.
 [defined] replace-word [if]
+\ The new name is ours and yet not opened: it goes again. No memory for a name: said so.
+T{ no-create on  path pt partial-open  no-create off  path-partial gone?  empty? -> 77 true true }T
+T{ ours put  no-room on  path victim rename-new  no-room off  ours text?  victim gone?
+   -> -512 12 - true true }T
 variable the-errno
 : no-claim ( c-addr u -- errno ) 2drop errno-no-call ;
 : no-stat ( c-addr u a-addr follow? -- errno ) 2drop 2drop errno-no-call ;

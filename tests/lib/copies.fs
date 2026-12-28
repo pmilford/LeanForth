@@ -177,6 +177,10 @@ T{ 1 ' long start 2500 ms next-is -> 1 300000 false }T
 cs copies-free
 : init-and-free ( -- outcome ) 1 9 cs copies-init cs copies-free ;
 T{ next-fd init-and-free init-and-free rot next-fd = -> 0 0 true }T
+\ A system that gives no way to the score makes no copies: it could stop this process first.
+: no-score ( -- 0 ) 0 ;
+' no-score ' oom-score-open replace-word
+T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T
 [else]
 T{ 2 9 cs copies-init -> outcome-unsupported }T
 [then]

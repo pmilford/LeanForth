@@ -184,6 +184,19 @@ T{ ' good s" cannot write '" said partials# there# s" .ir" remove -> 4 true 0 0 
 ' five-and-folder is writes   all-gone
 T{ ' good s" cannot write '" said partials# s" .olean" no-folder there# -> 4 true 0 0 }T
 ' five-parts is writes
+\ Its folder lets nothing go (closed meanwhile): the old file stays, and nothing is placed.
+s" lf-elab-shut" scratch-file 2constant shut-dir
+: in-shut ( -- c-addr u ) shut-dir s" /x.olean" s+ ;
+: shut-with ( c-addr u -- ) s" chmod " 2swap s+ s"  " s+ shut-dir s+ shell ;
+: five-and-shut ( -- ) five-parts s" 555" shut-with ;
+: ran-in-shut ( xt -- n flag )
+  fresh  output /output erase  in-shut output!  ['] ran >string-execute
+  s" cannot write '" holds ;
+s" mkdir " shut-dir s+ shell   in-shut w/o create-file throw close-file throw
+' five-and-shut is writes
+T{ ' good ran-in-shut  s" 755" shut-with  in-shut slurp-file nip
+   in-shut s" .server" s+ file-status nip 0= -> 4 true 0 false }T
+' five-parts is writes
 \ What cannot be read is no module file: a file closed to us, a folder.
 : closed ( -- ) s" .olean" out+ w/o create-file throw close-file throw
   s" chmod 000 " s" .olean" out+ s+ shell ;
