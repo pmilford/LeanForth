@@ -37,7 +37,9 @@ A second final run on another machine, over the same files, must give the same n
 - *Somebody writes a false line into the list.* Any program that you run can write any of your files, and a Lean file can contain a program. I tried it: a module with a false theorem and a list forged to say "checked" gave `False: accepted`, status 0. Both are needed: a forged list over an honest Mathlib only says
   what is true anyway. The full check rejected the same file. This is why the final run exists, and why only a final run should be shown to others.
 - *A mistake of ours is remembered.* If a faulty LeanForth accepted a wrong proof, the list keeps it, but only for that LeanForth: any change of its source starts a new list. The price is one full run after each change. A final run never sees the list.
-- *Your own file damages the list by mistake.* Its code cannot open, rename or remove the list through LeanForth's words. That is a guard against accidents, not against a file made to deceive.
+  **The code of any Lean file that you run can do it, also in a run without the list,** and the effect lasts: every later run in the default way can be spoilt, until you delete the list or until LeanForth or the modules change. `--final` is not touched by it.
+- *Status 0 can rest on an earlier day.* In the default way it means: accepted, with proofs believed that were checked before. Only the text of the report (or `importedKept`) tells such a run from a full check.
+- *Your own file damages the list by mistake.* The next run then does not use it, or stops and names the file when it is no list any more. (Planned, not built: that the file's code cannot open the list through LeanForth's words, K10.)
 - *A damaged, cut-off or old list, or one of another Mathlib.* It is not used, one line says so, and the proofs are checked again. I tried a cut-off list and a changed module.
 
 **What is recommended.** Build it, with proofs alone on the list. Keeping definitions as well would save E 4 more seconds, but much more would then rest on the list. What was decided on 2026-12-27 is at the end.
@@ -266,6 +268,29 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 7. **K11, the folder.** Folders on the way are made one by one, for the user alone. Gforth's own `mkdir-parents` deletes a file that is where a folder should be; it is not used.
 8. **K19.** `keptFile` is not in the summary but in a line of its own at the end (`leanforth-elab-kept`), with why nothing was written: the store is written after the report.
 9. **Open until slice 4.** With `--kept` one file has no other process to ask. Two proofs over different axioms, and a fault while the imports are checked for it, end the run (undecided, or a fault) and name the plain run. Before the default is turned over they must fall back by themselves.
+
+### After the reviews of slice 2 (2026-12-27)
+
+10. **K5: the walk goes through whole blocks (V1).** It went from an inductive type to its own constructors, not to the other types of its mutual block, while the kernel checks a block whole. A wrong second proof of a theorem that only the sibling's constructor names was not asked for: `G2.lean`, status 0 with `--kept` and 1 with `--final`. The same walk answers the question of slice 1, whether two proofs rest on
+    different axioms, so a final run could miss an axiom that stands there (`H1.lean`, now status 2).
+
+    **Why the walk is complete.** It must meet every constant that a full check of the file would take. Both begin with the same names (`read-names`: those that the file's declarations use, and `Nat`, `Char.ofNat`, `String.ofList` where a literal stands). From a constant on, a full check goes where `closure.fs` goes, which has one word for each kind; the walk goes at least as far:
+
+    | Kind | What the full check takes | The walk |
+    |---|---|---|
+    | axiom, definition, opaque constant, theorem | what its type and value use, literals too; a theorem given by its statement: only the type | type and value always, also of a kept theorem, and also where the kernel would not unfold the value |
+    | inductive type | all types of `all`, their constructors, and the recursors with their rules | the types and constructors. The kernel makes the recursors itself from these and refuses a block that has others; so in a block that was ever accepted they use nothing else |
+    | nested block | the kernel looks into the types that it is nested in | the constructors name them, so they are met as types themselves, with their whole blocks |
+    | constructor, recursor | its type; the types of its block | the same words, `ctor` and `rec` |
+    | quotient | `Eq` and the four constants | its type. `Eq` is in the base that every run checks, and names no theorem |
+    | projection | nothing beside the term it is applied to, whose type names the structure | the same: one word, `cl-deps`, collects the names for both |
+    | theorem with several proofs | the one that the view finds | every one of them, each with its own type and value |
+
+    The kernel looks up a few names by itself (`Nat.add` and others, for numbers); it finds them only when the closure brought them. What cannot be followed (a malformed list, a name with two constants) makes the answer "not known", and no row is used. *Planted faults:* one for each step.
+11. **K15: only a store is ever written over (V2, K1).** The file has a mark, in header field 1. Where something else is in the store's place (a text, a folder, a pipe), the run ends before a check, status 4, and names it; nothing is changed. One that the file's own code put there while the run went on stays too, and nothing is kept.
+12. **Owner and rights (V4).** Rows are read only from a plain file that belongs to this user and that neither the group nor others can write; the store is written with rights 0600 whatever the umask, new folders 0700. Rows of another's file are not joined at a writing either.
+13. **Failures of the store never touch the report (K2, K3).** What throws while it is read or written, a lack of memory above all, is one more reason (`kept proofs not used`, `no checked proof is kept`); Ctrl-C ends the run as ever. When there is no memory to read it, it is not called damaged, and it is not written over.
+14. **The verdict version stays 10.** The kernel's note (`lf-whnf-asked+`) changes no answer and is read by the bridge alone.
 
 ## Amendments of slice 3, as built (2026-12-27; `elab --kept --all LIST`)
 

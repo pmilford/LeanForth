@@ -165,7 +165,7 @@ $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean"
 ---- LeanForth's report ----
 em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier checks
 accepted: 1 declarations; refused: 0
-imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03
+imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03 (UTC)
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
@@ -186,20 +186,24 @@ What is left of the next runs is the file's own work: Lean's elaborator on the f
 
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
-although not everything was checked *in this run*: the report says how many proofs were believed, and from which days (UTC).
+although not everything was checked *in this run*: such a status can rest on proofs that were checked days ago. The report says how many proofs were believed, and from which days (UTC, so in the evening it can be tomorrow's); with `--json` it is `importedKept`.
 
-**What it does not protect from.** The file with the kept proofs is an ordinary file of yours. A program that runs under your name, the code of a Lean file among them, could write into it that a false theorem was checked. No check in that file could tell. `--final` never reads it.
+**What it does not protect from.** The file with the kept proofs is an ordinary file of yours. A program that runs under your name could write into it that a false theorem was checked, and no check in that file could tell.
+**The code of any Lean file that you run can do that, also in a run without `--kept`.** One run of a bad file can so spoil all later runs with `--kept`, until you delete the file with the kept proofs, or until LeanForth or the modules change. `--final` never reads it and is not touched by it. So use `--kept` for your own work and for files whose authors you trust, and `--final` before you
+show a result to others.
 
 **When kept proofs are not used.** Then the run checks everything, as one without the switch, and says why in one line, `kept proofs not used: ...`:
 
 - there is a file, but it is damaged, or another version of LeanForth or other seeds wrote it (each change of LeanForth's source or of the seeds forgets all kept proofs);
 - LeanForth's own source was changed while the run was starting;
+- the file belongs to another user, or others can write it; or it cannot be read, for want of memory, say;
 - the imports have two different constants of one name, or your file declares a name that a module it reaches has too, or its code changes constants without the kernel;
 - your file uses a theorem that two modules prove in two ways, and one of these proofs is not accepted;
 - the kernel needed the inside of a kept proof, which is rare. It is then given the proof and asked again, up to three times (`kept proofs that the kernel asked for, checked again: N`), and after that everything is checked.
 
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
-at most 64 MB; delete it whenever you like. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
+at most 64 MB; delete it whenever you like. Only you can read and write it. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays.
+If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over: the run ends at once with status 4 and names it. A run that is killed while it writes can leave an unfinished file beside it (`NAME.NUMBER` or `NAME.NUMBER.partial`), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
 Where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
@@ -210,6 +214,7 @@ Where the system makes no copies of a process (anything but Linux on x86-64) the
   the last time; run it again and it goes on from there. (`--results F` shows which files were done.)
 - Two lists at the same time: each joins its proofs with those that the store has when it writes. If both write at the same moment, one's proofs can be missing from the store until its next write, and only the proofs of a last write can be lost; they are then checked again some day.
 - The end of the report says how many theorems the library took by their statement, for how many files proofs were believed (`"libraryKept"`, `"filesOverKept"` with `--json`), where the store is, and, if none was used or written, why.
+- **How much it saves.** Less than for one file, since a list checks each imported constant once for all its files anyway, and that part alone becomes shorter. The 47 files of `Mathlib/Logic` (2026-12-27, one at a time, other work on the machine): 584 s the first time, 453 s the second, 554 s without `--kept`; of processor time 621, 404 and 585 s. The rest is the files' own work.
 - A file that this way cannot answer (two proofs of one theorem over different axioms, a fault in the check of the library) is checked by a process of its own, which believes nothing kept.
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
