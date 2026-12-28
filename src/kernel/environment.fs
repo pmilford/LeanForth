@@ -790,6 +790,19 @@ macro: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;macro
   dup lf-env-length swap lf-env-snap! outcome-ok ;
 \ End the check with its outcome; the stamp is dropped.
 : lf-env-finish ( outcome -- ) outcome-sane lf-env-cand lf-cand-outcome ! lf-env-unhold ;
+\ The stamp outside a check (KERNEL_VALIDITY_CHECKS.md, slice 1b): run xt
+\ ( i*x -- j*x ), which only reads slots in this context's snapshot, a
+\ view's or a replay's, with one full check before it in place of one for
+\ each slot. The stamp is held for xt alone: dropped when xt ends or
+\ throws, and by any begin, view or clear inside. Where a stamp is held
+\ already the one who set it drops it; where the full check fails there is
+\ none, and each read asks and is refused as before. xt must not run
+\ Lean's code, end a view's input or make a slot: the callers and what
+\ they run are listed there.
+: lf-env-let-go ( xt -- ) drop lf-env-unhold ;
+: lf-env-steady ( i*x xt -- j*x )
+  lf-env lf-env-held? if execute exit then
+  lf-env-ours if lf-env-hold ['] execute ['] lf-env-let-go finally else execute then ;
 
 \ Reading slots in the snapshot. lf-env-readable gives slot d when the
 \ snapshot may read it (d below its declaration, slot d final, and in

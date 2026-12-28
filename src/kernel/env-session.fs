@@ -310,7 +310,8 @@ end-structure
     dup kss-looked ['] kss-answer lf-looks-same nip then ;
 : kss-same ( d vset -- outcome )
   over lf-env-first-of swap lf-env-replaying ok-then? 0= if exit then
-  lf-env lf-env-slot kss-replayed lf-env-clear lf-input-rollback outcome-and ;
+  lf-env lf-env-slot ['] kss-replayed lf-env-steady
+  lf-env-clear lf-input-rollback outcome-and ;
 \ Every rule, of slot d when the set holds it.
 : kss-rules-of ( d vset -- outcome )
   2dup kss-bit bit@ 0= if 2drop outcome-ok exit then

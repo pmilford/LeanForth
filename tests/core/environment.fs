@@ -419,7 +419,54 @@ env-s env-s-bytes heap-keep  env-t lf-env-free drop env-free
 8 fresh-env
 T{ lf-env env-s = lf-env-held@ env-s = ours? -> true true false }T
 T{ 3 lf-env-begin lf-env-held@ lf-env = -> outcome-ok true }T
-lf-env-clear env-free
+lf-env-clear
+
+\ The stamp outside a check (slice 1b): lf-env-steady holds it for the word it
+\ runs, in a view as in a replay, and for that alone, also when it throws.
+: held? ( -- flag ) lf-env-held@ 0<> ;
+T{ lf-env-view held?  ' held? lf-env-steady  held? -> outcome-ok false true false }T
+T{ 5 7 ' - lf-env-steady -> -2 }T
+: held-throw ( -- ) held? if -79 else -80 then throw ;
+T{ ' held-throw ' lf-env-steady catch nip held? -> -79 false }T
+\ Inside, the stamp answers; a fact that breaks there is seen by the first
+\ question after the end. Broken before, no stamp is held at all, and each
+\ question is asked in full and refused.
+: left-broken ( xt -- inside? ) execute ours? ;
+: broken-in ( xt -- inside? after? mended? )
+  dup >r ['] left-broken lf-env-steady ours? r> execute ours? ;
+T{ ' term-seal-flip broken-in  ' serial-flip broken-in  ' pool-flip broken-in
+   -> true false true true false true true false true }T
+: broken-before ( xt -- held? ours? )
+  dup >r execute ['] held? lf-env-steady ['] ours? lf-env-steady r> execute ;
+T{ ' term-seal-flip broken-before  ' serial-flip broken-before  ' pool-flip broken-before
+   -> false false false false false false }T
+\ A clear, another view and a whole check inside drop it: what follows
+\ there is asked in full, and nothing is held after.
+: cleared ( -- held? ours? ) lf-env-clear held? ours? ;
+: viewed ( -- outcome held? ours? ) lf-env-view held? ours? ;
+: checked ( -- outcome held? held? ours? )
+  3 lf-env-begin held? outcome-ok lf-env-finish held? ours? ;
+T{ ' cleared lf-env-steady held?  lf-env-view -> false false false outcome-ok }T
+T{ ' viewed lf-env-steady held? -> outcome-ok false true false }T
+T{ ' checked lf-env-steady held?  lf-env-view -> outcome-ok true false true false outcome-ok }T
+\ Another environment, or another identity, is not the one held.
+8 lf-env-new drop constant env-u
+lf-env constant env-v   env-v lf-envh-identity @ constant id-v
+: used ( -- outcome ours? outcome ) env-u lf-env-use ours? env-v lf-env-use ;
+: renamed ( -- ours? ) 0 env-v lf-envh-identity ! ours? id-v env-v lf-envh-identity ! ;
+T{ ' used lf-env-steady ours? -> outcome-ok false outcome-ok true }T
+T{ ' renamed lf-env-steady ours? -> false true }T
+\ In a check, and in another bracket, the stamp is the outer one's: it stays
+\ until that ends.
+: nested ( -- held? held? ) ['] held? lf-env-steady held? ;
+: nested-throw ( -- n held? ) ['] held-throw ['] lf-env-steady catch nip held? ;
+T{ ' nested lf-env-steady held?  ' nested-throw lf-env-steady held? -> true true false -79 true false }T
+T{ 3 lf-env-begin nested outcome-ok lf-env-finish held? -> outcome-ok true true false }T
+\ The input reset inside: another fingerprint, so no stamp.
+: reset ( -- ours? ) lf-input-reset ours? ;
+T{ lf-env-view ' reset lf-env-steady held? -> outcome-ok false false }T
+main-input
+env-u lf-env-free drop env-free
 
 \ ---------------------------------------------------------------------------
 \ Row 6: atomicity. Fuel: declaration 23 needs 5 units (audit, own name,

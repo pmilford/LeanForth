@@ -391,6 +391,30 @@ T{ 6 all-seen lf-env-replaying slot-6 0 kss-answer nip -> outcome-ok outcome-inv
 lf-env-clear
 : same-in-job ( -- outcome ) 6 base-set kss-same ;
 T{ ' same-in-job in-job -> outcome-invalid }T
+\ A replay holds the stamp of lf-env-steady only while it asks. replay-by puts
+\ xt' ( name -- ) in place of the word that asks slot 6's first query again,
+\ which the-asker still is.
+require ../support/store-faults.fs
+: held? ( -- flag ) lf-env-held@ 0<> ;
+: replays-cell ( -- a-addr ) 0 key-cell @ lf-look-kinds 1- and cells lf-replays + ;
+replays-cell @ constant the-asker
+: replay-by ( i*x xt xt' -- j*x )
+  replays-cell ! catch the-asker replays-cell ! throw ;
+all-seen value the-set   \ asked for now: making it replays slot 6 too
+: same-6 ( -- outcome ) 6 the-set kss-same ;
+variable asked-held
+: notes ( name -- ) held? asked-held !  the-asker execute ;
+T{ ' same-6 ' notes replay-by asked-held @ held? -> outcome-ok true false }T
+\ The input broken in the middle: every query still answers as recorded, the
+\ rollback after the replay sees the break, and nothing is held.
+: break-once ( -- ) lf-input-intact? if term-seal-flip then ;   \ slot 6 asks twice so
+: breaks ( name -- ) break-once the-asker execute ;
+T{ ' same-6 ' breaks replay-by held? term-seal-flip same-6
+   -> outcome-invalid false outcome-ok }T
+\ A THROW out of the replay leaves no stamp.
+: throws ( name -- ) drop -79 throw ;
+T{ ' same-6 ' throws ' replay-by catch nip nip held? -> -79 false }T
+lf-env-clear
 
 \ ---- A set with the heap refusing each request: full, never admitted
 \ nor called invalid, nothing kept.

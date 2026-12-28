@@ -12,6 +12,7 @@ include ../bridge/support.fs
 : getenv ( c-addr u -- c-addr' u' )
   2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
+require ../support/store-faults.fs
 
 lf-bridge-private order+  lf-il order+
 wordlist dup order+ set-current   \ the doubles' names, then the test's own first
@@ -421,6 +422,16 @@ T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0
   walked-key  ['] imports elab-of 2drop drop  el el-walked 2!  99 el el-imported !  0 imported# ;
 T{ ' imports elab-of 2drop drop  0 imported#  other-session = -> true }T
 T{ walked-key el el-walked 2!  99 el el-imported !  0 imported# -> 99 }T
+\ The walk holds the kernel's stamp (lf-env-steady) for itself alone: nothing is held after
+\ it, also when it throws, and an input broken then is seen by the next question.
+: viewed-after ( xt -- outcome ) elab-of 2drop drop  lf-env-view ;
+: walk-thrown ( d -- code ) ['] slots-walk catch nip ;
+: axioms-asked ( d -- outcome ) ['] drop axioms-under ;
+T{ ' imports viewed-after  0 slots-walk lf-env-held@ -> outcome-ok 0 }T
+T{ 0 slots-walk  0 axioms-asked  term-seal-flip 0 axioms-asked term-seal-flip  0 axioms-asked
+   -> outcome-ok outcome-invalid outcome-ok }T
+T{ ' imports-loosened viewed-after  kss-base# 1+ walk-thrown lf-env-held@
+   -> outcome-ok axioms-unread 0 }T
 \ Two axioms: both named, in the order met.
 : by-two ( -- )
   ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
