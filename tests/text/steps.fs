@@ -154,6 +154,7 @@ T{ s" by-simp" s" a command begins with a word" alone -> true }T
 T{ s" theorem t by-simp" s" a step stands in a block" alone -> true }T
 T{ s" theorem t by-end" s" no block is open here" alone -> true }T
 T{ s" theorem t {" s" a step stands in a block" alone -> true }T
+T{ s" theorem t ]" result -> text-refused }T
 \ After a refusal inside a fact reading goes on behind the end of the theorem.
 : after-refusal ( -- c-addr u ) s" theorem t := by by-fact h a a := a end h by-rfl end t def u := a end u" ;
 T{ after-refusal 0 command-read  after-refusal read-to command-read  command-text s" def u := a" is=

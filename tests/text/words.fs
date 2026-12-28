@@ -177,6 +177,8 @@ T{ 0 s" app[ Term.paren[ '( one ') ] null[ y ] ]" s" ' one y $" term-with
 T{ 1 1 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens" term-with
    1 3 2 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens parens" term-with
    1 1 s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
+\ One whose first sign is missing is asked for by nobody.
+T{ s" Term.paren[ %missing x ]" s" x" term -> true }T
 \ A Lean text keeps its own, asked for or not.
 T{ 0 s" Term.paren[ '( k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
 \ Whether there is a new one among them: no writing twice for the same.

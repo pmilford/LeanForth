@@ -260,6 +260,7 @@ shut s" /x.lf" s+ 2constant shut-lf
 : shut-put ( -- ) s" mkdir -p " shut s+ s"  && printf old > " s+ shut-lf s+ sh ;
 : rights ( c-addr u name-addr name-u -- ) 2swap s" chmod " 2swap s+ s"  " s+ 2swap s+ sh ;
 T{ shut-put  shut-lf text-writable?  s" 400" shut-lf rights  shut-lf text-writable?  s" 600" shut-lf rights -> true false }T
+T{ s" 400" shut-lf rights  shut-lf ' ?text-writable catch status-of-throw nip nip  s" 600" shut-lf rights -> 4 }T
 T{ s" 500" shut rights  el el-over on  shut-lf text-writable?  shut-lf true put-into  el el-over off
    why-unwritten s" cannot be written: Permission denied" holds  shut-lf slurp-file s" old" compare
    s" 700" shut rights -> false 0 true 0 }T

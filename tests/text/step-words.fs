@@ -95,6 +95,8 @@ T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ cdot[ cdotTk[ '·
 T{ s" exact[ 'exact term[_][ '[ null[ x ] '] ] ]" s"   [ x ] by-exact" steps -> true }T
 T{ s" split[ 'split %missing ]" s"   by-split" steps -> true }T
 T{ s" simp[ 'simp null[ '[ null[ y ] '] ] ]" s"   by-simp[ ' y ]" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ a_name_of_forty_eight_characters_and_not_one_fewer ', a_name_of_forty_eight_characters_and_not_one_fewer ] '] ] ]"
+   s"   by-simp[ ' a_name_of_forty_eight_characters_and_not_one_fewer~  ' a_name_of_forty_eight_characters_and_not_one_fewer ]" steps -> true }T
 T{ s" intro[ 'intro null[ one ] ] 'nl simp[ 'simp null[ '[ null[ simpLemma[ null[ ] null[ ] one ] ] '] ] ]" s"   by-intro: one~  by-simp[ one ]" steps -> true }T
 T{ s" simp[ 'simp null[ location[ 'at locationHyp[ null[ h ] %missing ] ] ] ]" s"   by-simp at[ h ]" steps -> true }T
 
