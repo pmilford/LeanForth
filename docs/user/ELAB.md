@@ -109,7 +109,7 @@ Gforth 1.0.0: program HASH, image HASH
 What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that
 the kernel refused). So read in the report that your theorem is there, with its axioms. `--compare` with a module file that Lean itself built finds such a gap.
 A file that ends its process gets no list of what was accepted before it. Two imported modules that prove one theorem over different axioms end a final run with status 2, as it
-does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)); so does an imported module that keeps LeanForth from finding out whether there are two, one whose module files disagree, say. The report gives the reason. Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
+does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)); so does an imported module that keeps LeanForth from finding out whether there are two, one whose module files disagree, say. The report gives the reason. One case is still missed: when the axiom in which the two proofs differ is reached only through *another* type of a `mutual` block, the question is not asked and the status can be 0; the axioms named are those of the proof that was checked. Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
 
 **The exit status counts, not the text.** Code in the file can print a text that looks like a report, and with `> OUT` in the shell it can write one behind the real report ([why](#example)); use `>> OUT` on an empty file.
 No such text changes the exit status.
