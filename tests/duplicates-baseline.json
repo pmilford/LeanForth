@@ -1297,13 +1297,14 @@
   "tokens": 7
  },
  "9f2b5e2a7f90": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-same-file?",
-   "src/front/tactics/change.fs:tch-unified?"
+   "src/front/tactics/change.fs:tch-unified?",
+   "src/text/read.fs:sign-word?"
   ],
-  "reason": "false positive: `2dup p if 2drop true else q then`, one test or another (two files the same, a pattern unified with or without opaque goals assignable)",
+  "reason": "false positive: `2dup p if 2drop true else q then`, one test or another (two files the same, a pattern unified with or without opaque goals assignable, a sign by a row or by Lean)",
   "tokens": 8
  },
  "9f563b7c6bf9": {
