@@ -55,10 +55,28 @@ name-table: programs
   begin lfa-next-token dup while quiet-option? 0= if 2drop false exit then repeat
   2drop 2drop true ;
 
+\ ---- A string: one token, whatever stands in it.
+\ c-addr' is where the quote stands that closes the one at the beginning of c-addr u;
+\ false: none does in this line.
+: past-escape ( c-addr u -- c-addr' u' )   \ \" ends no string
+  2dup s" \" string-prefix? if 2 else 1 then over min /string ;
+: string-ends? ( c-addr u -- flag )
+  dup 0= if 2drop true exit then
+  2dup s\" \"" string-prefix? if 2drop true else s\" \n" string-prefix? then ;
+: string-end ( c-addr u -- c-addr' flag )
+  1 /string  begin 2dup string-ends? 0= while past-escape repeat
+  2dup s\" \"" string-prefix? nip ;
+: string-token ( c-addr u -- c-addr u' )   \ all of a string that begins there
+  drop dup rd rd-text 2@ + over - string-end
+  0= s" no quote ends this text" ?refuse
+  1+ over -  2dup token! 2dup ?shown ;
+: string-token? ( c-addr u -- flag ) s\" \"" string-prefix? ;
+
 \ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own
 \ parser reads, in Lean's order. A comment can stand there, /-- ... -/.
 : an-argument ( c-addr u -- p from | p -1 )   \ from: where it begins, of a comment
   here-place drop {: from :}
+  2dup string-token? if string-token 2drop here-token -1 exit then
   s" /--" lfa-token= if comment-piece from else here-token -1 then ;
 \ to: where the arguments end that can hold attributes: before a comment at their end.
 : arguments-to ( p "tokens ]]" -- p to )

@@ -1056,8 +1056,8 @@ reason = "private before the alternatives of a field is lost"
 [[fault]]
 id = "words-argument-apart"
 file = "src/text/words.fs"
-old = '''?one-token  from to = if out+ else word-out then  to' ;'''
-new = '''?one-token  word-out  to' ;'''
+old = '''?argument  from to = if out+ else word-out then  to' ;'''
+new = '''?argument  word-out  to' ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "+simpRhs of an attribute falls into two words, which Lean does not read, and the command stays Lean text"
 
@@ -2124,7 +2124,7 @@ reason = "a line outside any block is written with 2^64 - 1 blanks: convert ends
 
 [[fault]]
 id = "sign-escape-ends-string"
-file = "src/text/signs.fs"
+file = "src/text/command.fs"
 old = '''string-prefix? if 2 else 1 then over min /string ;'''
 new = '''string-prefix? if 1 else 1 then over min /string ;'''
 test = "$GFORTH tests/text/signs.fs"
@@ -2558,3 +2558,27 @@ old = '''( null -- ) dup children# 1 = ?words'''
 new = '''( null -- )'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "(add simp [a]) is written as (add simp a), another tree, and the whole command becomes Lean text"
+
+[[fault]]
+id = "hole-with-steps-behind"
+file = "src/text/steps.fs"
+old = '''lfa-token-of case-over? else'''
+new = '''2drop true else'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "| a => ?_ by-exact is read as a case left open, and its step is refused"
+
+[[fault]]
+id = "rcases-second-lost"
+file = "src/text/step-words.fs"
+old = '''dup 1 child-of ['] named-value-out items-each  s" by-rcases[" word-out'''
+new = '''dup 1 child-of 0 child-of named-value-out  s" by-rcases[" word-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "rcases h, k with p is written with h alone"
+
+[[fault]]
+id = "replace-variables-lost"
+file = "src/text/step-words.fs"
+old = '''dup fact? if ['] fact-again fact-out else'''
+new = '''dup fact? if ['] fact fact-out else'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "replace h (x : a) := y is written as have: the old h stays"

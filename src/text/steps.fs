@@ -200,8 +200,8 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 \ e equation: h, what is taken apart: h says that e is the case.
 : equation ( v "name" -- v )
   ?open 1 ?values  0 closed whole named  s" :" stands-for part+  swap alone part+ ;
-: taken-apart ( v "pattern ]" -- )   \ by-rcases[
-  ?value-taken  s" rcases" stands-for wrapped swap alone part+
+: taken-apart ( v1 .. vn "pattern ]" -- )   \ by-rcases[ : rcases a, b with p
+  ?steps 1 ?values  values s" rcases" stands-for wrapped commas+
   s" with" stands-for part+ just-pattern part+ step+ ;
 : chosen ( v "names ]" -- )   \ by-choose[ by-choose![
   ?value-taken step-name 1- head-of patterns-to swap 5 using+ step+ ;
@@ -287,13 +287,21 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 : cases-ended ( -- )
   ?alternative-done  last-step 0= s" no alternative stands here: | ..." ?refuse
   steps-done step+ ;
+\ | a x => ?_ leaves the goal: Lean wants no steps there, but only when nothing follows.
+: case-over? ( c-addr u -- flag )
+  2dup s" |" lfa-token= if 2drop true else s" by-end" lfa-token= then ;
+: hole-alone? ( -- flag )
+  rest lfa-next-token s" ?_" lfa-token= if lfa-token-of case-over? else 2drop false then ;
+: ?hole-case ( -- )
+  hole-alone? 0= if exit then
+  next-token 2drop  newest op-head @ here-token part+ newest-forgotten line+ ;
 \ The last one can stand without => and steps: they come behind by-end, and see its names.
 : cases-ended-early ( p n -- )
   drop line+  locals# newest op-locals !  cases-ended ;
 : alternative ( "tag names =>" -- )   \ |
   ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
   here-token wrapped tag+ names-to-end
-  arrow-read? if arrow+ case-signs block-opened else cases-ended-early then ;
+  arrow-read? if arrow+ case-signs block-opened ?hole-case else cases-ended-early then ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
 : alternatives-open? ( -- flag )
   cases-open? match-steps-signs newest-is? or first-signs newest-is? or ;
@@ -347,6 +355,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   head fact-signs list-open  a u newest op-word 2! ;
 : headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
 : fact ( "name" -- ) s" have" fact-named ;
+: fact-again ( "name" -- ) s" replace" fact-named ;   \ by-replace
 : local-def ( "name" -- ) s" let" fact-named ;   \ by-def f x T := v end f
 \ The fact or field whose header is being read: only variables are open above it.
 : fact-header ( -- k true | false )

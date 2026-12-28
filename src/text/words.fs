@@ -542,13 +542,15 @@ term-forms ' within-out has-words term∃__,_
 : raw-out ( c-addr u -- ) 0 fresh-line out+ 0 fresh-line ;
 : ?one-token ( c-addr u -- c-addr u )   \ (a string can hold a blank)
   2dup lfa-token-of 2over lfa-token= 0= ?words ;
+: ?argument ( c-addr u -- c-addr u )   \ one token, or a string in one line
+  2dup string-token? 0= if ?one-token exit then  2dup 10 byte-scan nip ?words ;
 \ An attribute of one word; one with arguments, simp[[ high ]], with blanks where the file
 \ has them, simps[[ +simpRhs ]]. (to: where the leaf before ends; -1 for the first, which
 \ is the name and written already.)
 : argument-word ( to leaf -- to' )
   over 0< if 2drop 0 exit then
   dup leaf-place {: to leaf from to' :}
-  leaf leaf-text ?one-token  from to = if out+ else word-out then  to' ;
+  leaf leaf-text ?argument  from to = if out+ else word-out then  to' ;
 \ (Where Lean reads a text in two ways, a choice, one of them is written.)
 : comment-argument ( to stx -- to' ) nip dup stx-text raw-out span-of nip ;
 : argument-part ( to stx -- to' )

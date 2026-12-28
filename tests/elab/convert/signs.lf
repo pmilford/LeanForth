@@ -224,6 +224,18 @@ where
   field point := true
   field same := private rfl parens
 end instance
+theorem left_open
+  Nat explicit: n
+  n n = explicit: h
+  n n =
+:= by
+  by-replace h Nat explicit: m m m = := by by-rfl end h
+  n by-cases-with
+  | zero => ?_
+  | succ m => by-rfl
+  by-end
+  h _ $ by-exact
+end left_open
 def types.{u, v}
   u 1 + v 1 + max parens Type List
 := [ u Type v Type × ]
@@ -253,4 +265,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: b910306ff2e3e06adb288bb6b47a965c210934ccd1dfd721564f89510c81a60a
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 73dc63a327a1072fbc8c345fb3df038d34c2c5587c54784457ae7079f8fc538e

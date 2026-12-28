@@ -29,21 +29,6 @@ text-open
 lf-text-private set-current
 
 \ ---- The tokens of a pattern.
-\ c-addr' is where the quote stands that closes the one at the beginning of c-addr u;
-\ false: none does in this line.
-: past-escape ( c-addr u -- c-addr' u' )   \ \" ends no string
-  2dup s" \" string-prefix? if 2 else 1 then over min /string ;
-: string-ends? ( c-addr u -- flag )
-  dup 0= if 2drop true exit then
-  2dup s\" \"" string-prefix? if 2drop true else s\" \n" string-prefix? then ;
-: string-end ( c-addr u -- c-addr' flag )
-  1 /string  begin 2dup string-ends? 0= while past-escape repeat
-  over -rot s\" \"" string-prefix? ;
-: string-token ( c-addr u -- c-addr u' )   \ all of a string that begins there
-  drop dup rd rd-text 2@ + over - string-end
-  0= s" no quote ends this text of a sign" ?refuse
-  1+ over -  2dup token! 2dup ?shown ;
-: string-token? ( c-addr u -- flag ) s\" \"" string-prefix? ;
 \ A sign alone in its quotes that is a name otherwise.
 : inside-quotes ( c-addr u -- c-addr' u' ) 1- 1 /string lfa-trim ;
 : ?sign-noted ( c-addr u -- )

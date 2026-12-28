@@ -195,12 +195,13 @@ end t2
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
+| `\| a x => ?_` | in `by-cases-with` and `by-induction-with`: a case left open; its goal waits behind `by-end` |
 | `e by-using` | behind `by-induction-with` or `by-cases-with`: the eliminator, where it is more than a name (`using:`): `U by-induction-with S cover $ by-using | ...`. Behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in (`introv` names the hypotheses only) |
-| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T |
+| `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; `a b by-rcases[ << p q >> ]` takes several apart |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T, also behind `var:` and `let:`: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
 | `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with`, `by-match-with`; `a b =  equation: h  by-generalize` | in each case h says that e is that case: Lean's `cases h : e with` |
@@ -208,6 +209,7 @@ end t2
 | `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace`, `haveI`, `letI`, `set` | a fact in one line, with its statement or without; `_` for no name, `'_` for Lean's own `_`. Behind `set` can stand `with[ h ]`, or `with[ <- h ]` for the equation the other way round |
 | `T e by-suffices: h` | it suffices to prove T, since e proves the goal from h; e can be `by ... by-end` |
 | `1 2 → e by-tfae-have: _` | Lean's `tfae_have 1 → 2 := e`; `by-tfae-finish` ends such a proof |
+| `by-replace NAME T := e end NAME` | `by-fact` for a name that is there already: Lean's `replace` |
 | `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; it can have variables, and e can be `by` and steps |
 | `by-def NAME T := e end NAME` | the same for a value, which steps can unfold: `by-def next  Nat explicit: n  Nat  := n 1 +  end next` is Lean's `let next (n : Nat) : Nat := n + 1` |
 | `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
@@ -493,7 +495,7 @@ end _
 | `scoped`, `local` | before `instance`, as Lean has them (and before `priority:`) |
 | `set_option a.b true`, `assert_not_exists[ A B ]`, `assert_not_imported[ A B ]` | Lean's |
 
-An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
+An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`, `stacks[[ 09G3 "first part" ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
 text has, not a Forth order; it does not make a command mixed (see [below](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.

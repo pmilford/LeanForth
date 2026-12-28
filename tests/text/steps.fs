@@ -64,6 +64,7 @@ T{ s" by-rintro[ of[ a ] ]" s" this is not one name" refused-with -> 11 true }T
 T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> true }T
 T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
    s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
+T{ s" a h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a , e : h x with ⟨ b , c ⟩" steps -> true }T
 T{ s" equation: e by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
 T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T
@@ -188,6 +189,10 @@ T{ s" h by-rcases[ a b ]" s" one pattern stands here, up to ']'" refused-with ->
 T{ s" h by-rcases[ a | ]" s" a name must stand here" refused-with -> 17 true }T
 T{ s" h by-rcases[ << a ]" s" a name must stand here" refused-with -> 18 true }T
 T{ s" | a =>" s" no alternatives are open here" refused-with -> 0 true }T
+T{ s" h by-cases-with | a x => ?_ | b => ?_ by-end by-rfl" s" ~ cases h with~  | a x => ?_~  | b => ?_~ rfl" steps -> true }T
+T{ s" h by-cases-with | a => ?_ by-exact by-end" s" ~ cases h with~  | a =>~   exact ?_" steps -> true }T
+T{ s" h by-cases-with | a => b by-end" s" this value is left over" refused-with nip -> true }T
+T{ s" by-replace h a explicit: x a := x end h" s" ~ replace h ( x : a ) : a := x" steps -> true }T
 T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
 T{ s" by-calc[ a _ c = ' k ]" s" ~ calc~  a~  _ = c := k" steps -> true }T

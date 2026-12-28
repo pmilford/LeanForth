@@ -92,6 +92,12 @@ instance pointed : Pointed Nat where
 instance : Pointed Bool where
   point := true
   same := private (rfl)
+theorem left_open (n : Nat) (h : n = n) : n = n := by
+  replace h (m : Nat) : m = m := by rfl
+  cases n with
+  | zero => ?_
+  | succ m => rfl
+  exact h _
 def types.{u, v} : List (Type (max (u + 1) (v + 1))) := [Type u × Type v]
 def second : Type 1 := Type
 theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by

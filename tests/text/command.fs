@@ -80,6 +80,8 @@ T{ s" in theorem t := 1 end t" result nip nip -> text-refused }T
 T{ s" set_option a.b 100" s" set_option a.b 100" reads -> true }T
 T{ s" set_option a.b" s" a value stands behind the option's name" refused-with -> 14 true }T
 T{ s" open[ A ] only[ b c ]" s" open A ( b c )" reads  s" open-scoped[ A B ]" s" open scoped A B" reads -> true true }T
+T{ s\" @[ stacks[[ 0A \"b ] c\" ]] simp ] theorem t a := b end t" s\" @[ stacks 0A \"b ] c\" , simp ] theorem t : a := b" reads
+   s\" @[ stacks[[ 0A \"b ]] ] theorem t a := b end t" s" no quote ends this text" refused-with nip -> true true }T
 T{ s" assert_not_exists[ A B ]" s" assert_not_exists A B" reads
    s" assert_not_imported A.B" s" assert_not_imported A.B" reads  s" assert_not_imported[ A B.C ]" s" assert_not_imported A B.C" reads -> true true true }T
 T{ s" open[ A ] only[ ]" s" a name must stand between the brackets" refused-with nip -> true }T

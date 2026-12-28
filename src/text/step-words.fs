@@ -310,8 +310,8 @@ step-forms ' patterns-alone has-words renameI
   dup 1 child-of above-out  0 child-of equation-out ;
 : target-out ( targets -- ) sole-child named-value-out ;
 : taken-apart-out ( stx -- )
-  dup 1 child-of target-out
-  dup 2 child-of children# 0= if tactic-out exit then  s" by-rcases[" word-out
+  dup 2 child-of children# 0= if dup 1 child-of target-out tactic-out exit then
+  dup 1 child-of ['] named-value-out items-each  s" by-rcases[" word-out
   2 child-of 1 child-of pattern-out  ['] list-closed say ;
 step-forms ' taken-apart-out has-words rcases
 : type-before ( null -- )   \ T of `: T`, if it is there
@@ -338,9 +338,13 @@ step-forms ' chosen-out has-words choose
 : tag-and-names ( stx -- ) dup 1 child-of tag-out  2 child-of names-of-case ;
 : case-begins ( tags -- )   \ | a x | b y =>
   dup children# 0 ?do ['] arm say  dup i child-of tag-and-names loop drop ;
+: case-steps-or-hole ( stx -- )   \ ?_ leaves the goal
+  dup 1 child-of dup s" syntheticHole" kind-is? if
+    nip stx-text 2dup s" ?_" compare ?words word-out
+  else drop ?steps-behind indent case-steps-out then ;
 : alternative-out ( stx n -- )
   over swap line-for  locals# >r  dup 0 child-of case-begins
-  s" =>" word-out  1 child-of ?steps-behind indent case-steps-out  r> names-back ;
+  s" =>" word-out  1 child-of case-steps-or-hole  r> names-back ;
 \ The last one can stand without => and steps; its names stay.
 : last-alternative-out ( stx n -- )
   over 1 child-of leaves# if alternative-out exit then
@@ -502,7 +506,8 @@ step-forms ' have-out has-words tacticHave__
 step-forms ' let-or-def-out has-words tacticLet__
 step-forms ' let-out has-words tacticHaveI__
 step-forms ' let-out has-words tacticLetI__
-: replace-out ( stx -- ) 1 child-of s" replace" short-let ;
+: replace-out ( stx -- )
+  1 child-of dup fact? if ['] fact-again fact-out else s" replace" short-let then ;
 step-forms ' replace-out has-words replace
 
 \ ---- suffices, set, tfae_have.

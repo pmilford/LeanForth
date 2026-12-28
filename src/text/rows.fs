@@ -336,6 +336,7 @@ bracket: tuple-signs ( )
 ' chosen spelled by-choose[
 ' chosen spelled by-choose![
 ' fact spelled by-fact
+' fact-again spelled by-replace
 ' local-def spelled by-def
 \ Items of a list.
 ' leftward spelled <-

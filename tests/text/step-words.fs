@@ -67,8 +67,9 @@ T{ s" rintro[ 'rintro null[ one[ rcasesPatMed[ null[ a '| rcasesPatMed[ null[ b 
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| one[ one ] ] ] null[ ] ] ] ] 'nl exact[ 'exact one ]"
    s"   h by-rcases[ a | one ]~  one by-exact" steps -> true }T
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   h equation: e by-rcases[ x ]" steps
-   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'with x ] ]" s"   by-lean[ rcases h , k with x ]lean" steps
-   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   h by-rcases" steps -> true true true }T
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'with x ] ]" s"   h k by-rcases[ x ]" steps
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ ] ]" s"   by-lean[ rcases h , k ]lean" steps
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   h by-rcases" steps -> true true true true }T
 \ A pattern with its type.
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ b ] ] ] null[ ': x ] ] ') ] ] ] null[ ] ] ] ]" s"   h by-rcases[ a | b of[ x ] ]" steps
    s" intro[ 'intro null[ typeAscription[ '( a ': null[ x ] ') ] ] ]" s"   by-intro[ a of[ x ] ]" steps
@@ -93,6 +94,10 @@ T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[
 T{ s" rule[ f[ p[ 'safe ] ] rule[ f[ b[ 'apply ] ] rule[ i[ a ] ] ] ] ', rule[ f[ q[ '50% ] ] '[ null[ rule[ i[ a ] ] ', rule[ i[ x ] ] ] '] ]" aesop-with
    s"   by-aesop add[ safe apply a 50% a x ]" steps -> true }T
 T{ s" rule[ f[ 'simp ] '[ null[ rule[ i[ a ] ] ] '] ]" aesop-with s"   by-lean[ aesop ( add simp [ a ] ) ]lean" steps -> true }T
+T{ s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ explicitBinder[ '( null[ y ] null[ ': a ] null[ ] ') ] ] null[ ] ': y ] ] ]" s"   by-replace x a explicit: y := y end x" steps -> true }T
+: hole-alts ( c-addr u -- c-addr' u' )   \ of cases h, with this hole in its one alternative
+  s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] zero ] null[ x ] ] ] null[ '=> " msg-new -rot msg+ s"  ] ] ] ] ] ]" msg+ string-text ;
+T{ s" syntheticHole[ '?_ ]" hole-alts s"   h by-cases-with~  | zero x => ?_~  by-end" steps -> true }T
 T{ s" seq_focus[ split[ 'split ] '<;> '[ null[ skip[ 'skip ] '; tacticRfl[ 'rfl ] ] '] ]" s"   by-split <;>[~    by-skip~    by-rfl~  ]" steps -> true }T
 T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
