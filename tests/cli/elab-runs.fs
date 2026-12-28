@@ -368,7 +368,7 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
 \ handed over: here three files, one of them twice and one that is not there.
 : opens-files ( -- )
   s" good.lean" named? el el-mark 2@ nip 0= and 0= if exit then
-  rested# 0= if 3 process-end then
+  rs rs-hashes slab-data s" src/kernel/whnf.fs" holds 0= if 3 process-end then
   s" Makefile" bytes-wanted s" no/such" bytes-wanted s" AGENTS.md" bytes-wanted s" Makefile" bytes-wanted ;
 ' opens-files is by-name'
 T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$

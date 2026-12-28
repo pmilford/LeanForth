@@ -101,9 +101,9 @@ good: accepted; axioms: none; uses 37 imported constants, all checked in this ru
 em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported constants, all checked in this run
 accepted: 2 declarations; refused: 0
 imported constants: 157 reached and checked in this run
-rested on 2204 files; SHA-256 of their list: NUMBER (good.list)
+rested on 2213 files, and 1306 more that were opened while the file's code ran; SHA-256 of their list: NUMBER (good.list)
 Gforth 1.0.0: program HASH, image HASH
-(The number says something only when a final run on another machine gives the same one over as many files. What is said of Gforth is of this machine and not in it.)
+(The number says something only when a final run on another machine gives the same one over as many files. Which files were opened while the file's code ran is the word of the process that ran it, and they were read after it. What is said of Gforth is of this machine and not in it.)
 ```
 
 What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that

@@ -1371,18 +1371,19 @@ T{ ' proves-t s\" \n  proved, as the file's process printed it: a \\\"b\\\"\\nc\
 T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
 \ What the first process made, read as the second reads it: the same again.
 : handed-in ( texts -- )   \ taken
-  un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !  all-handed ;
-: its ( letter -- c-addr u )   \ the last text of t with that letter
-  s" t" nm texts-of swap [: 2nip ;] {: texts letter xt :}  s" none" texts letter xt said-each ;
+  un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !
+  0 tx tx-order !  all-handed ;   \ (that process has read no text)
+: its ( kind-addr kind-u -- c-addr u )   \ the last text of t of that kind
+  {: k ku :}  s" none"  s" t" nm texts-of k ku [: 2nip ;] said-each ;
 ' binds-x is lf-records
-T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  char s its s\" a \"b\"\nc" compare
-   char u its s" ours" compare  char a its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
+T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \"b\"\nc" compare
+   s" u" its s" ours" compare  s" a" its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
    -> 0 true 0 0 0 true false 3 }T
 \ Its texts are only its word: one that would turn the line round shows, one that it kept
 \ back is said to be, and a count that is none stops the report.
 : pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
 : texts ( c-addr u -- texts ) mk-string mk-empty-array swap array-push ;
-T{ s" t" nm s\" sa\xe2\x80\xaeb" texts pair handed-in  char s its s" a\u{202E}b" compare -> 0 }T
+T{ s" t" nm s\" sa\xe2\x80\xaeb" texts pair handed-in  s" s" its s" a\u{202E}b" compare -> 0 }T
 : counts ( texts -- code ) 0 box swap pair ['] handed-in catch dup if nip then ;
 T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
    -> 0 12 text-unread text-unread text-unread }T

@@ -21,7 +21,8 @@
 \       (borrowed), each with a letter first that tells what it is: s the statement, u a
 \       constant of the file in it, a a variable that Lean added, d that the text
 \       declares the constant itself
-\   said-each ( i*x texts letter xt -- j*x )  xt ( i*x c-addr u -- j*x ) on each such one
+\   said-each ( i*x texts kind-addr kind-u xt -- j*x )  xt ( i*x c-addr u -- j*x ) on
+\       each of such a letter, given as a text
 \   t-said, j-said ( d -- )  the lines, the JSON fields
 \   t-noted, j-noted ( -- )  what the whole file says
 \
@@ -96,12 +97,12 @@ end-structure
   mk-empty-array used ['] own-name+ array-each  used dec ;
 
 \ ---- What is said of a constant.
-: said+ ( texts c-addr u letter -- texts' )
-  pad c! {: a u :}  pad 1 msg-new a u msg+ array-push ;
-: said-each ( i*x texts letter xt -- j*x )
-  {: texts letter xt :}  texts array-size 0 ?do
-    texts i array-get-core string-text over c@ letter = if 1 /string xt execute
-    else 2drop then loop ;
+: said+ ( texts c-addr u kind-addr kind-u -- texts' )
+  msg-new {: a u s :}  s a u msg+ array-push ;
+: said-each ( i*x texts kind-addr kind-u xt -- j*x )
+  {: texts k ku xt :}  texts array-size 0 ?do
+    texts i array-get-core string-text 2dup k ku string-prefix?
+    if ku /string xt execute else 2drop then loop ;
 : texts-of ( name -- texts | 0 )
   sy sy-said memo-live? if sy sy-said nmap-of else drop 0 then ;
 : said-of ( d -- texts | 0 )
@@ -114,7 +115,7 @@ end-structure
 : by-text ( name -- record | 0 ) counted user-name dup text-declared swap dec ;
 : yes ( flag c-addr u -- true ) 2drop drop true ;
 : said-declared? ( name -- flag )
-  false swap texts-of ?dup if [char] d ['] yes said-each then ;
+  false swap texts-of ?dup if s" d" ['] yes said-each then ;
 : found-own ( n cinfo -- n' ) info-name by-text if 1+ then ;
 : ?all-there ( -- )
   0 ['] found-own own-each  tx tx-order @ array-size =  tx tx-ended @ and
@@ -147,7 +148,7 @@ end-structure
   rot swap dup record-bound swap record-words? place-in
   dup 0< if drop lead# else nip then ;
 : added-one ( texts name -- texts' )
-  dup unnamed? if drop else spelled [char] a said+ then ;
+  dup unnamed? if drop else spelled s" a" said+ then ;
 : added-in ( texts cinfo record -- texts' )
   >r cinfo-type dup names-bound {: names :}  names swap r> added#
   0 ?do names i array-get-core added-one loop  names dec ;
@@ -156,11 +157,11 @@ end-structure
 
 \ ---- All that is said, made here or by the process that ran the file's code.
 : statement+ ( texts cinfo -- texts' )
-  statement-of {: s :}  s string-text [char] s said+  s dec ;
-: used-one+ ( texts name -- texts' ) spelled [char] u said+ ;
+  statement-of {: s :}  s string-text s" s" said+  s dec ;
+: used-one+ ( texts name -- texts' ) spelled s" u" said+ ;
 : used+ ( texts cinfo -- texts' )
   own-used {: names :}  names ['] used-one+ array-each  names dec ;
-: itself+ ( texts cinfo -- texts' ) info-name by-text if s" " [char] d said+ then ;
+: itself+ ( texts cinfo -- texts' ) info-name by-text if s" " s" d" said+ then ;
 : texts-made ( cinfo -- texts )
   {: cinfo :}  mk-empty-array
   cinfo statement+  cinfo used+  cinfo added+  cinfo itself+ ;
@@ -208,7 +209,7 @@ end-structure
   s" ⋯" search nip nip if ."     Lean's printer leaves out what stands as ⋯" cr then ;
 : .own-one ( flag c-addr u -- true )
   rot if ." , " else ."     uses of this file: " then .text true ;
-: .own ( texts -- ) false swap [char] u ['] .own-one said-each if cr then ;
+: .own ( texts -- ) false swap s" u" ['] .own-one said-each if cr then ;
 : .statement-line ( c-addr u -- ) 2dup .limited ?.left-out ;
 : .added ( c-addr u -- )
   ."     " .text ."  is not declared in this header:"
@@ -219,16 +220,16 @@ end-structure
     ."   the file's process gave no statement" cr then ;
 : t-said ( d -- )
   dup said-of dup 0= if drop .none-said exit then
-  swap .said-as  dup [char] s ['] .statement-line said-each
-  dup .own  [char] a ['] .added said-each ;
+  swap .said-as  dup s" s" ['] .statement-line said-each
+  dup .own  s" a" ['] .added said-each ;
 : j-string ( c-addr u -- ) jw jw-string ;
-: j-texts ( texts letter key-addr key-u -- )
+: j-texts ( texts kind-addr kind-u key-addr key-u -- )
   jw jw-key jw jw-open-array ['] j-string said-each jw jw-close-array ;
 : j-said ( d -- )
   said-of dup 0= if drop exit then
-  dup [char] s [: s" statement" j-text ;] said-each
+  dup s" s" [: s" statement" j-text ;] said-each
   handed? if s" statementHandedOver" jw jw-key true jw jw-bool then
-  dup [char] u s" ofThisFile" j-texts  [char] a s" addedVariables" j-texts ;
+  dup s" u" s" ofThisFile" j-texts  s" a" s" addedVariables" j-texts ;
 : t-noted ( -- )
   lf-file? if tx tx-lean @ ?dup if
     ." Lean texts in the file, between lean[ and ]lean: " .decimal

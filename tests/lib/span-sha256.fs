@@ -38,7 +38,10 @@ T{ next-fd 10 many-times drop next-fd = -> true }T
 [then]
 d1 32 erase
 : refused-often ( n -- flag ) false swap 0 ?do s" abc" d1 system-sha256 or loop ;
-T{ next-fd 10 refused-often swap next-fd = -> false true }T   \ (and the socket is closed then)
+here? [if]   \ (next-fd's hasher is refused here, so a pipe's number tells)
+  : free-fd ( -- fd ) pipe-open drop fd-close dup fd-close ;
+  T{ free-fd 10 refused-often swap free-fd = -> false true }T
+[then]
 T{ s" abc" d1 system-sha256
    s" abc" spanned s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" compare
    -> false 0 }T

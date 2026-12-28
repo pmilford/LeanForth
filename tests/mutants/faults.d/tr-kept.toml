@@ -265,9 +265,8 @@ reason = "a file that is read a thousand times is listed as often"
 [[fault]]
 id = "final-opened-device-read"
 file = "src/cli/rested-on.fs"
-old = '''  2dup plain-file? 0= if no-file+ exit then
-  2dup ['] slurp-file'''
-new = '''  2dup ['] slurp-file'''
+old = '''if st[ stat-mode stat-plain? else false then ;'''
+new = '''if true else false then ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a code that opened a pipe or /dev/zero keeps the final run reading for ever"
 
@@ -355,7 +354,7 @@ reason = "a process that keeps a statement back is not told of"
 [[fault]]
 id = "text-handed-helper-hidden"
 file = "src/cli/statement.fs"
-old = '''if s" " [char] d said+ then'''
+old = '''if s" " s" d" said+ then'''
 new = '''drop'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a declaration of the text with a helper's name is only counted in a final run"

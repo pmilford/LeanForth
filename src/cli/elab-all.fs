@@ -166,8 +166,8 @@ end-structure
 \ list, whatever path names it.
 : record-start ( -- c-addr u ) s\" {\"format\":\"leanforth-elab-file\"" ;
 : starts-with? ( file-addr file-u c-addr u -- flag )   \ or empty
-  {: file n a u | head[ 64 ] :}
-  file n r/o open-file if drop false exit then {: fid :}
+  {: file n a u | fid head[ 64 ] :}
+  file n r/o open-file if drop false exit then to fid
   head[ 64 fid read-file if drop 1 then  fid close-file drop
   dup 0= if drop true exit then  head[ swap a u string-prefix? ;
 : replaceable? ( file-addr file-u c-addr u -- flag )

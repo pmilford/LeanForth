@@ -105,6 +105,8 @@ s" abc" opened-file put-in
 T{ with-opened s\" # opened while the file's code ran, as its process says:\nba7816bf8f01cfea" holds
    with-opened s\" 015ad  opened-file\n# no file after the run: no/such\n# no file after the run: /dev/zero\n" holds
    with-opened s\" # files 1\n" holds  rested# rested-opened# -> true true true 1 1 }T
+T{ opened-file plain-file?  s" /dev/zero" plain-file?  s" src" plain-file?  s" no/such" plain-file?
+   -> true false false false }T
 opened-file delete-file throw
 \ A name that no list can hold is refused there too.
 : odd-opened ( -- )
