@@ -5,7 +5,8 @@ empty folder of its own, passes COMMAND's exit status on and removes the
 folder afterwards, also after a failure and when stopped by SIGTERM (make's
 timeout), SIGINT or SIGHUP; two runs at once get two folders.
 tests/support/scratch.fs's scratch-file puts a file name in that folder, or
-in /tmp when LF_TEST_SCRATCH is unset or empty; its stack effect is checked.
+in /tmp when LF_TEST_SCRATCH is unset or empty; scratch-own-file gives a name that no other run
+has; their stack effects are checked.
 
 Usage (from the repository root): GFORTH=... python3 tests/scripts/test_with_scratch.py
 """
@@ -27,14 +28,14 @@ def wrapped(*command, env=None):
                           stdin=subprocess.DEVNULL, env=env)
 
 
-def scratch_name(value):
-    """scratch-file of "a.bin" in Gforth, LF_TEST_SCRATCH set to value (None: unset), and
+def scratch_name(value, word="scratch-file"):
+    """WORD of "a.bin" in Gforth, LF_TEST_SCRATCH set to value (None: unset), and
     the depth after it."""
     env = {k: v for k, v in os.environ.items() if k != "LF_TEST_SCRATCH"}
     if value is not None:
         env["LF_TEST_SCRATCH"] = value
     done = subprocess.run([GFORTH, "tests/support/scratch.fs", "-e",
-                           's" a.bin" scratch-file type cr depth . cr bye'], cwd=ROOT, env=env,
+                           f's" a.bin" {word} type cr depth . cr bye'], cwd=ROOT, env=env,
                           capture_output=True, text=True, timeout=LIMIT, stdin=subprocess.DEVNULL)
     return [line.strip() for line in done.stdout.split("\n")[:2]]
 
@@ -83,6 +84,15 @@ class ScratchFile(unittest.TestCase):
         self.assertEqual(scratch_name("/some/folder"), ["/some/folder/a.bin", "0"])
         self.assertEqual(scratch_name(None), ["/tmp/a.bin", "0"])
         self.assertEqual(scratch_name(""), ["/tmp/a.bin", "0"])
+
+    def test_a_name_of_the_run_alone(self):
+        names = []
+        for folder, start in ((None, "/tmp"), (None, "/tmp"), ("/some/folder", "/some/folder")):
+            name, depth = scratch_name(folder, "scratch-own-file")
+            self.assertRegex(name, f"^{start}/[0-9]+-a[.]bin$")
+            self.assertEqual(depth, "0")
+            names.append(name)
+        self.assertNotEqual(names[0], names[1])
 
 
 if __name__ == "__main__":
