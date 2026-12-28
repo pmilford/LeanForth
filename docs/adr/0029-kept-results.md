@@ -267,6 +267,19 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 8. **K19.** `keptFile` is not in the summary but in a line of its own at the end (`leanforth-elab-kept`), with why nothing was written: the store is written after the report.
 9. **Open until slice 4.** With `--kept` one file has no other process to ask. Two proofs over different axioms, and a fault while the imports are checked for it, end the run (undecided, or a fault) and name the plain run. Before the default is turned over they must fall back by themselves.
 
+## Amendments of slice 3, as built (2026-12-27; `elab --kept --all LIST`)
+
+1. **One reader, one writer.** The list's own process reads the store, before the first file's code, and alone writes it. The checking copies hand it their rows and the names of proofs asked for in their message, as with one file.
+2. **A write believes nothing (K8, made sharper).** A list writes while files' code runs, and any of that code could have written the store in between. So `kept-write` joins the rows it finds there only into the new file, never into the table that this run believes from. (In slice 2 it joined them into both, which did no harm: the run was over.) *Planted fault:* the
+   rows found on a write believed.
+3. **K15, every minute, not every ten.** A write takes the time of reading and writing a few hundred KB. It is made between two files, when the last one is a minute ago, and at the end. A list that is stopped loses what was checked after the last write.
+4. **Rows of this run are used in this run.** What the checking copy of one file accepted is believed for the next. A list whose files have no built module (a list of LeanForth texts) has no library to check their imports once, so without this each file would check them again. The words of the report are therefore "kept from earlier *checks*", not *runs*. K1 to K6 hold
+   for these rows as for stored ones: they come from a clean process, by the same keys.
+5. **The library.** After the plan of each file the list's process makes rows of what its own session accepted, in the view of that plan (closedness, K4, is asked of a view). A theorem with a row goes into the library by its statement. It is not counted in "imported constants checked once" but told apart.
+6. **A second look (K6b)** in a list leaves the library's session, which has the wanted theorem by its statement alone, and keeps the rows: the copy checks what the file rests on itself, with the wanted proofs whole and the others by their statements. A file that no copy answers goes to a process of its own, started without `--kept`.
+7. **Two lists at once.** Each write reads the store, joins, writes a file of its own beside it and puts it in place. There is no lock: a write between another's reading and its putting in place is lost from the file, until that list writes again. Only rows of a last write can be lost for good, which costs time, never a verdict.
+8. **Still open:** K10, the guard against a file's code that opens the store by accident (a defence against accidents only: K9 says openly that it is none against intent; within a list, amendment 2 covers it), and the command `leanforth kept`.
+
 ## Rejected alternatives
 
 - **Definitions kept too (A, B).** 4 s less for `New2`. The process that gives the verdict would then hold slots that no kernel judged in this run, with shapes of inductive types and flags taken from the file and without their uses. If lists show that definitions are a large part, this can be asked again.

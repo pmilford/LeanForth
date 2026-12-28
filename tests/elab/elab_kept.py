@@ -13,6 +13,7 @@ import os
 import pathlib
 import resource
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -61,9 +62,9 @@ class Kept(elab_final.Tree):
         (self.folder / file).write_text(text)
 
     def begun(self, *arguments):
-        """A run that goes on beside this script; what it says is not kept."""
+        """A run that goes on beside this script, a group of processes of its own; what it says is not kept."""
         return subprocess.Popen(self.command(*arguments), cwd=self.folder, env=self.settings(), stdin=subprocess.DEVNULL,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
     def command(self, *arguments):
         return [self.program / "bin" / "leanforth", "elab", "--seeds", str(self.folder / "seeds"), "--lean-path",
@@ -326,7 +327,7 @@ def lists(expect, tree, schemas):
     for seconds in (2, 6, 10):
         process = tree.begun("--json", "--kept", "--all", "LIST")
         time.sleep(seconds)
-        process.kill()
+        os.killpg(process.pid, signal.SIGKILL)   # (the start script, LeanForth and its copies)
         process.wait()
     _, last, now, said = files_of(tree, "--kept", "--all", "LIST")
     expect(f"after three lists were killed: status {status} ({now}), the same verdicts, proofs believed",

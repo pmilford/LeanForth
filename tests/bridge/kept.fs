@@ -138,6 +138,9 @@ T{ with-rows kept-on? kept-any? -> true true }T
 T{ everything s" useT" cst checked-with  s" idT" stated-of? s" useT" stated-of?  s" useT" day-of-row
    -> true true false 7 0 }T
 T{ session-anew  everything s" useT" cst planned slots s" idT" nm ks-library-of -> true 1 0 }T
+\ (Of a library's session it is counted apart.)
+T{ session-anew  everything s" useT" cst planned library-stated#  s" a reason" kept-off
+   session-anew  everything s" useT" cst planned library-stated#  kept-on -> true 1 true 0 }T
 \ Without a row in use (kept-off) it is checked again, and there is no second row for it.
 T{ session-anew  s" a reason" kept-off  everything s" useT" cst planned  s" idT" stated-of?  kept-on?
    kept-why s" a reason" compare -> true 0 false 0 }T

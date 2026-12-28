@@ -60,6 +60,11 @@ T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-tex
    unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text
    -> false true true true }T
 
+\ The rows of a run that goes on are written once a minute; never when nothing is kept.
+: saved-ago ( seconds -- ) s" a seed" own  epoch-seconds swap - kr kr-saved ! ;
+T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off saving-due?
+   -> false true false }T
+
 \ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
 T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T
 T{ made-path dup 0<> swap dec -> true }T
@@ -79,6 +84,8 @@ T{ ' with-mark s" usage: elab" says -> 4 true }T
 T{ 2 asking 2 ended 3 ended 0 ended  0 asking 2 ended -> true true false false }T
 T{ 2 asking false el el-kept ! 2 ended -> false }T
 T{ 2 asking looked looked looked  0 item it-state @ it-declared =  2 ended -> 2 false 4 false 4 true true false }T
+\ That look takes nothing of a library's session, where they stand by their statements.
+T{ 2 asking 0 item from-nothing? looked 2drop 0 item from-nothing? -> false true }T
 \ When not all that it asked for is known, at once.
 T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
 

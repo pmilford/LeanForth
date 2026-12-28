@@ -382,7 +382,9 @@ end-structure
   library-left  final-one? if ['] file-opened bytes-wanted! then
   swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
-: from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;
+\ (--kept: a file looked at again too, as the library has the theorem whose proof the kernel
+\ asked for by its statement alone.)
+: from-nothing? ( item -- flag ) dup it-again @ swap it-looks @ or 0<> final-run? or ;
 \ ... and its report is one of a check that took nothing from the library's session.
 : session-its-own? ( item -- flag ) from-nothing? keeps? kss-open? 0= and or ;
 \ Asked of the run's index before library-left lets it go. A module that no view can have

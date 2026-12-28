@@ -4,16 +4,16 @@
 [[fault]]
 id = "final-believes-the-library"
 file = "src/cli/elab-all.fs"
-old = ''': from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;'''
-new = ''': from-nothing? ( item -- flag ) it-again @ 0<> ;'''
+old = '''dup it-again @ swap it-looks @ or 0<> final-run? or ;'''
+new = '''dup it-again @ swap it-looks @ or 0<> ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run's checking copy takes imports as checked that nobody checked for it"
 
 [[fault]]
 id = "final-asks-another-process"
 file = "src/cli/elab-all.fs"
-old = '''  keeps? final-run? or if exit-undecided it lost'''
-new = '''  keeps? if exit-undecided it lost'''
+old = '''  one-file? if exit-undecided it lost'''
+new = '''  one-file? keeps? and if exit-undecided it lost'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 

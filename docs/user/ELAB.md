@@ -200,7 +200,18 @@ although not everything was checked *in this run*: the report says how many proo
 
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
 at most 64 MB; delete it whenever you like. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
-`--all` does not take `--kept` yet, and where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
+Where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
+
+**A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
+
+- What was kept by earlier runs is read once, before the code of any file of the list runs. So nothing that a file's code writes into the store is believed by another file *of this list*.
+- A proof that was checked for one file of the list is believed for the next ones. That is why the report says `kept from earlier checks`: the check can have been made a minute ago in the same run.
+- Only the list's own process writes the store; the processes that check the files (`--jobs`) hand their results to it. It writes about once a minute while the list runs, between two files, and at the end. A list that you stop (Ctrl-C), or that is killed, loses at most what was checked since
+  the last time; run it again and it goes on from there. (`--results F` shows which files were done.)
+- Two lists at the same time: each joins its proofs with those that the store has when it writes. If both write at the same moment, one's proofs can be missing from the store until its next write, and only the proofs of a last write can be lost; they are then checked again some day.
+- The end of the report says how many theorems the library took by their statement, for how many files proofs were believed (`"libraryKept"`, `"filesOverKept"` with `--json`), where the store is, and, if none was used or written, why.
+- A file that this way cannot answer (two proofs of one theorem over different axioms, a fault in the check of the library) is checked by a process of its own, which believes nothing kept.
+- `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
 
