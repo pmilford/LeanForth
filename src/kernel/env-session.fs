@@ -169,7 +169,6 @@ begin-structure /kss
 end-structure
 1 cells context-record: kss-at
 1 cells context-record: kss-set-last   \ the last set's number; never set back
-1 cells context-slab: kss-keys   \ a replay's keys, by the look-up's number (rule iv)
 : kss ( -- kss|0 ) kss-at @ ;
 : kss-open? ( -- flag ) kss 0<> ;
 : kss-base# ( -- n ) kss ?dup 0= if 0 exit then kss-base-count @ ;
@@ -285,9 +284,7 @@ end-structure
 \ environment.fs's seal) names the same name in this context first
 \ (lf-look-outside, whose name was not kept, stays: no replay knows it); a
 \ name the session's tier does not hold is made above its mark, and
-\ given back with the replay's scratch. So a key is made once, when its
-\ query is asked, and kept in kss-keys for the comparison: it means nothing
-\ after the replay that made it. No slot a replay reads is open:
+\ given back with the replay's scratch. No slot a replay reads is open:
 \ the base's are final (kss-ready), a set's accepted.
 : kss-key-named? ( key -- flag )   \ a key of a name the base has not
   dup lf-look-outside <> swap lf-look-name lf-look-input# u< 0= and ;
@@ -295,10 +292,8 @@ end-structure
   dup kss-key-named? 0= if outcome-ok exit then dup lf-look-name
   lf-env-outer ?dup 0= if 2drop lf-look-outside outcome-ok exit then
   lf-name-tier name-copy ok-then? 0= if exit then lf-look-renumber outcome-ok ;
-: kss-key-at ( k -- a-addr ) kss-keys slab-at ;
 : kss-ask ( slot k -- slot outcome )
-  2dup swap lf-slot-look drop kss-key ok-then? 0= if nip exit then
-  tuck swap kss-key-at !  lf-env-replay flag>outcome ;
+  over lf-slot-look drop kss-key ok-then? if lf-env-replay flag>outcome then ;
 \ The new answer against the recorded one: another is invalid, or full
 \ when the query had no room to answer.
 : kss-alike ( new recorded -- outcome )
@@ -307,11 +302,10 @@ end-structure
 : kss-found ( key -- answer true | false )
   lf-look-place tuck lf-look-has? if lf-look-at cell+ @ true else drop false then ;
 : kss-answer ( slot k -- slot outcome )
-  2dup swap lf-slot-look nip swap kss-key-at @
-  kss-found if swap kss-alike else drop outcome-invalid then ;
+  over lf-slot-look >r kss-key ok-then? 0= if r> drop exit then
+  kss-found if r> kss-alike else r> drop outcome-invalid then ;
 : kss-looked ( slot -- n ) lf-slot-looked @ ;
 : kss-replayed ( slot -- outcome )
-  dup kss-looked kss-keys slab-hold ok-then? 0= if exit then
   dup kss-looked ['] kss-ask ok-each ok-then? if
     dup kss-looked ['] kss-answer lf-looks-same nip then ;
 \ After the replay, whose stamp stood for the full check: the environment

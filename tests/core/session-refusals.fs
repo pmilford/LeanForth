@@ -387,7 +387,6 @@ T{ 0 answer-cell @ 1+ 0 answer-cell set-with -> 0 outcome-invalid }T
 T{ twice-over -> 0 outcome-invalid }T
 T{ 6 set-of nip -> outcome-ok }T
 \ An answer no replay gave, and no replay inside a check.
-0 key-cell @ 0 kss-key-at !
 T{ 6 all-seen lf-env-replaying slot-6 0 kss-answer nip -> outcome-ok outcome-invalid }T
 lf-env-clear
 : same-in-job ( -- outcome ) 6 base-set kss-same ;
@@ -445,8 +444,7 @@ fresh s" one" every add 2drop drop  6 slots ! 7 slots cell+ !
   0 fulls ! 0 bads ! whole-shape
   1 begin dup set-one while 1+ repeat ." a set: " . ." runs, " fulls @ . ." refused" cr ;
 \ The session's names closed to new ones: One.rec cannot be made, so its
-\ lookup is not asked again. The comparison makes no name: it takes the key
-\ that the query was asked with (kss-keys), and no other.
+\ lookup is neither asked again nor compared.
 6 lf-env lf-env-slot constant one-slot
 : closed ( xt -- i*x )
   lf-name-tier tier-names cons-sealed dup @ swap 2>r true r@ ! execute 2r> ! ;
@@ -455,18 +453,8 @@ fresh s" one" every add 2drop drop  6 slots ! 7 slots cell+ !
     if i unloop exit then loop true abort" no such lookup" ;
 : ask-rec ( -- outcome ) one-slot rec-lookup kss-ask nip ;
 : compare-rec ( -- outcome ) one-slot rec-lookup kss-answer nip ;
-: key-rec ( -- a-addr ) rec-lookup kss-key-at ;
-: compare-other ( -- outcome )
-  key-rec @ >r lf-look-outside key-rec ! compare-rec r> key-rec ! ;
-T{ 6 every kss-admitted lf-env-replaying ' ask-rec closed ok?
-   ask-rec ' compare-rec closed compare-other compare-rec
-   -> outcome-ok false outcome-ok outcome-ok outcome-invalid outcome-ok }T
-lf-env-clear
-\ More look-ups than the kept keys can have room for: full, and none is asked.
-: replay-many ( -- outcome )
-  one-slot lf-slot-looked dup @ >r 1 62 lshift over !
-  one-slot kss-replayed r> rot ! ;
-T{ 6 all-seen lf-env-replaying replay-many -> outcome-ok outcome-full }T
+T{ 6 every kss-admitted lf-env-replaying ' ask-rec closed ok? ' compare-rec closed ok?
+   ask-rec compare-rec -> outcome-ok false false outcome-ok outcome-ok }T
 lf-env-clear
 T{ lf-input-rollback -> outcome-ok }T
 set-sweep
