@@ -1073,9 +1073,9 @@ reason = "an infer-only type answers a checking inference, which then skips its 
 [[fault]]
 id = "cache-never-emptied"
 file = "src/kernel/caches.fs"
-old = ''': lf-caches-clear ( -- ) ['] lf-cache-empty'''
-new = ''': lf-caches-clear ( -- ) lf-cache-memo lf-cache-table htab-live? if exit then
-  ['] lf-cache-empty'''
+old = '''  lf-term-serial @ lf-caches lf-caches-floor !  ['] lf-cache-empty lf-caches-each ;'''
+new = '''  lf-term-serial @ lf-caches lf-caches-floor !
+  lf-cache-memo lf-cache-table memo-live? if exit then  ['] lf-cache-empty lf-caches-each ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "entries outlive their check and their job's local context"
 

@@ -165,6 +165,7 @@ end-structure
 begin-structure /lf-caches
   field: lf-caches-off            \ true when a test turned the caches off
   field: lf-caches-sp             \ cells on lf-caches-stack
+  field: lf-caches-floor          \ the last term identity when they were emptied
   /lf-cache lf-caches# * +field lf-caches-tables
 end-structure
 /lf-caches context-record: lf-caches
@@ -208,7 +209,8 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 : lf-cache-empty ( cache -- )
   dup lf-cache-table memo-live? if lf-cache-table memo-empty else lf-cache-make then ;
 \ Empty every table (a check begins, an inference job starts).
-: lf-caches-clear ( -- ) ['] lf-cache-empty lf-caches-each ;
+: lf-caches-clear ( -- )
+  lf-term-serial @ lf-caches lf-caches-floor !  ['] lf-cache-empty lf-caches-each ;
 \ The entries the tables hold now, for a check's memory limit.
 : lf-caches-entries ( -- n )
   0 lf-caches# 0 ?do i lf-cache-nth lf-cache-table memo-count + loop ;
@@ -254,21 +256,41 @@ macro: lf-ts-sp ( -- addr ) lf-caches lf-caches-sp ;macro
 : lf-ts-push ( node -- flag ) lf-ts-sp lf-caches-stack lf-sk-push ;
 : lf-ts-pop ( flag -- flag ) lf-ts-sp lf-sk-pop ;
 
-\ The free-variable memo: whether every free variable in a node whose
-\ word has the bit is live, kept per node with its identity, found once
-\ from its children's on a growable stack. A child without the bit has
-\ none; a free-variable leaf is live when its own entry is
+\ Whether every free variable in a node whose word has the bit is live,
+\ found once from its children's on a growable stack. A child without the
+\ bit has none; a free-variable leaf is live when its own entry is
 \ (local-context.fs). Within a job an entry goes only with its node (a
 \ scratch rollback), so a live node's answer stays.
+\ The answer "live" is kept beside the node, as the node's identity in a
+\ column of the term store: one read, for the many questions after the
+\ first. It holds for a node made since the tables were last emptied (its
+\ identity is above lf-caches-floor): a new job's answers never come from
+\ an older one. Every other answer is kept in the memo, with the node's
+\ identity: a dead node's, an older node's.
+/slab context-record: lf-live-column
+1 cells ' lf-live-column lf-term-columns column-add
+macro: lf-live-cell ( node -- addr ) lf-term-base - lf-live-column column-at ;macro
+\ A node made since then, with its identity. An input node (its identity is
+\ negative) is none.
+macro: lf-live-young ( node -- node id true | false )
+  dup lf-term-identity if
+    dup lf-caches lf-caches-floor @ > dup 0= if nip nip then
+  else drop false then ;macro
+macro: lf-live-seen? ( node -- flag )
+  lf-live-young if swap lf-live-cell @ = else false then ;macro
+: lf-live-see ( node -- flag ) lf-live-young if swap lf-live-cell ! true else false then ;
 macro: lf-fvmemo-key ( node -- node id true | false )
   dup lf-term-identity if true else drop false then ;macro
 macro: lf-live@ ( node -- flag true | false )
-  lf-fvmemo-key if lf-cache-memo lf-cache-table memo@ else false then ;macro
+  dup lf-live-seen? if drop true true else
+    lf-fvmemo-key if lf-cache-memo lf-cache-table memo@ else false then then ;macro
 \ Keep node's answer, then take it off the stack: false when the memo
 \ cannot keep it (no heap), which ends the walk.
+: lf-live-memo! ( node flag -- flag )
+  swap lf-fvmemo-key if lf-cache-memo lf-cache-table memo! ok? else drop false then ;
 : lf-live! ( node flag -- flag )
-  swap lf-fvmemo-key if lf-cache-memo lf-cache-table memo! ok? else drop false then
-  lf-ts-pop ;
+  2dup if lf-live-see else drop false then
+  if 2drop true else lf-live-memo! then lf-ts-pop ;
 : lf-fv-known ( child -- flag true | false )
   dup lf-term-data-word lf-data-fvar? 0= if drop true true exit then lf-live@ ;
 : lf-fv-binary ( node -- flag )
@@ -293,6 +315,7 @@ macro: lf-live@ ( node -- flag true | false )
 : lf-term-facts ( node -- id bits true | false )
   dup lf-term-data@ 0= if drop false exit then
   dup lf-data-fvar? 0= if lf-word-facts exit then
+  over lf-live-seen? if lf-word-facts exit then
   over lf-fvars-live? if if lf-word-facts exit then then 2drop false ;
 
 \ Lean's cached node data where Lean reads it. whnf.fs's scans:

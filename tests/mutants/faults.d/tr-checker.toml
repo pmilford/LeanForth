@@ -224,3 +224,39 @@ old = '''  0 lf-lsubst-reached !  dup lf-lsubst-ready? if'''
 new = '''  dup lf-lsubst-ready? if'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "a level's walk builds the levels of before again: new nodes, and work that grows with the term's levels"
+
+# ---- C: "are its free variables live", the answer kept beside the node.
+
+[[fault]]
+id = "tc-live-floor-stays"
+file = "src/kernel/caches.fs"
+old = '''  lf-term-serial @ lf-caches lf-caches-floor !  ['] lf-cache-empty'''
+new = '''  ['] lf-cache-empty'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "the answers beside the nodes outlive the job: a dead variable passes as live"
+
+[[fault]]
+id = "tc-live-any-identity"
+file = "src/kernel/caches.fs"
+old = '''  lf-live-young if swap lf-live-cell @ = else false then ;macro'''
+new = '''  lf-live-young if drop lf-live-cell @ 0<> else false then ;macro'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node at a place given back has the answer of the node before it"
+
+[[fault]]
+id = "tc-live-dead-too"
+file = "src/kernel/caches.fs"
+old = '''  2dup if lf-live-see else drop false then
+'''
+new = '''  over lf-live-see
+'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node with a dead variable is kept as live"
+
+[[fault]]
+id = "tc-live-older-too"
+file = "src/kernel/caches.fs"
+old = '''    dup lf-caches lf-caches-floor @ > dup 0= if nip nip then'''
+new = '''    true'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node made before the tables were emptied keeps its answer"
