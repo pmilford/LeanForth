@@ -1,6 +1,6 @@
 # ADR 0030: constants go from Lean's data to the kernel without being written as text
 
-Approval status: proposed 2026-12-28, rewritten the same day after an independent design review (verdict on the first draft: change first). Nothing of it is built in the product; trials were made on private copies and counted. Gate: import (how the checker gets what it checks). It needs a second look by the reviewer and the owner's yes before any code is written for `main`.
+Approval status: proposed 2026-12-28, rewritten the same day after an independent design review (verdict on the first draft: change first). The second look says: build, once its points S1 to S4 stand in this page (worked in, same day) and the owner has said yes. Nothing of it is built in the product; trials were made on private copies and counted. Gate: import (how the checker gets what it checks). It needs the owner's yes before any code of it is written.
 
 ## For the owner, in plain words
 
@@ -13,7 +13,7 @@ Then, in the same process, our reader of export files takes that line apart, fil
 
 **What you can still rely on.** The kernel checks everything as before; no rule of it changes. What changes is how it is told *what* to check. A mistake here could not make a false statement true for the kernel, but it could make the kernel check *another* statement than Lean has. That is the danger, and most of this page is about it.
 
-**What is recommended.** Build it in this form, with the text way kept for `--final`, and with a standing test that compares what the two ways give the kernel byte for byte. If you would rather have one way only, leave it as it is: nothing is wrong today, it is only slower.
+**What is recommended.** Build it in this form, with the text way kept for `--final`, and with a standing test that compares what the two ways give the kernel byte for byte. The first step after your yes is a count, not the finished code: if the gain is below 5 %, we stop there ("The count that decides"). If you would rather have one way only, leave it as it is: nothing is wrong today, it is only slower.
 
 ## Decisions proposed
 
@@ -24,9 +24,14 @@ Then, in the same process, our reader of export files takes that line apart, fil
 - **D4 One walk, two ends.** `export.fs` gives each piece to a *taker*, the line writer or the stage. The taker is chosen once, when a run starts, from a table with a word for each kind of piece; no word asks for itself which way it is. It is let go when the run ends, after a THROW too. The words that fill the record live beside the reader in `src/import/`, one for each kind, and give an outcome.
 - **D5 A constant's levels.** In the record they are a list inside the JSON text, which the direct way does not have. The record gets one more field, the finished list of levels (a tuple of the stage), which the text way leaves unset; `put-const` takes it when it is there and else makes it from the JSON, by the same checked words (`tuple-add?`).
   So constants also pass their handler. *This form is not tried yet:* in the trials a constant went past the handler to the store word.
+  - *Order:* first all pieces of the levels are handed over, then the list is made, then the record is filled in one go, then the handler runs. A set of the stage builds only one tuple at a time, and pieces handed over in between use the same record. For all 16 kinds a record is filled only after its last part has been handed over.
+  - *Unset is -1*, as `record-unset` leaves every field; `put-const` compares with that. (0 is the number of a list.) No member of the JSON writes the field, so a text cannot set it.
+  - *The words that fill the record take a stage*, not any reader: `ndjson-count.fs`, `ndjson-emit.fs` and `checker-input.fs` read a constant's levels from the JSON and must never get such a record.
 - **D6 Each piece counts as a line** (`line-counted`), as its text does today. Then a declaration's kept line number should be the same in both ways too (expected, not tried; in the trials it differed).
+  There is one shared entry in `ndjson.fs` for a filled record. It asks what the reader asks before a line of text: that no handler is running (`export-idle`), and that the metadata came first. It counts the line, which also moves the record's generation; nothing else may move that a second time.
 - **D7 Declarations stay lines.** They are few, their checks are the many ones, and their references are looked up in the maps that both ways fill.
 - **D8 Only the kernel session's step goes direct at first.** `staged-cinfos` (`src/bridge/staged.fs`), the second user of the walk, stays text. It is on the trust boundary for two other answers (which constants a declaration names, and that it equals Lean's), and it holds only a file's own constants, so it can gain little.
+  The session's *base* (`base-line` in `src/bridge/session.fs`: the quotient's constants and `Eq`), a third user of the walk, stays text too; it is written once for a session.
 - **D9 The text way stays built in:** for `--final`, for what one process hands to another, for exports, and behind a switch for tests.
 - **D10 The two ways must give the same bytes and the same refusals.** See "The standing test".
 
@@ -37,7 +42,9 @@ The text does not check the walk through Lean's data (`src/bridge/export.fs`): b
 | Today | In the direct way |
 |---|---|
 | a reference to a piece not given yet is refused | the same question, shared (D2) |
-| a piece given twice, or under another number than its own | the same map, with the walk's number (D3) |
+| a piece given twice | as with the text: the map takes the later number, which means the same piece, so the term is right and one record too many is counted |
+| a piece under another number than its own | the same map, with the walk's number (D3) |
+| a record read while a handler runs, or before the metadata | the same two questions, in the shared entry (D6) |
 | the anonymous name as a constant, a level parameter or the type of a projection is refused | the same question, shared (D2). The first trial forgot it, and *no test noticed* |
 | text that is not UTF-8, in a name or a string, is refused | **must be asked anew**, by the same word (`utf8-valid?`) |
 | a natural number's digits are in their one proper form | not asked: they always come from our own `nat>decimal`. A test holds this |
@@ -58,12 +65,13 @@ The text does not check the walk through Lean's data (`src/bridge/export.fs`): b
 
 ## The standing test
 
-It is part of the first slice, and the tests of refusals are written before the code.
+It is part of the first slice. The order: the count that decides, on a trial; then the tests of refusals; then the finished code.
 
-1. **Bytes.** After each step everything that the stage holds is compared between the two ways: names, levels, expressions, lists, literals, maps, declarations, and also the lines, the table by name, the count of metadata and the reader's counters. What must differ is named in the test with its reason; with D6 nothing should.
-2. **On two kinds of stage:** a fresh one, and one that *stands on a base*, as a session's step does. The reviewer's first version had wrong numbers in constants; made objects in a fresh stage were all equal, and the first real run refused `Nat`.
+1. **Bytes.** After each step everything that the stage holds is compared between the two ways: names, levels, expressions, lists, literals, maps, declarations, and also the lines, the table by name, the count of metadata and the reader's counters. With D6 no difference is expected. If one is found, either its reason is found and written here and in the test, or the step stops; it is never added to a list quietly.
+2. **On two kinds of stage:** a fresh one, and one that *stands on a base*, as a session's step does. The reviewer's first version had wrong numbers in constants; made objects in a fresh stage were all equal, and the first real run refused `Nat`. As `staged-cinfos` and the session's base stay text (D8), the test makes a fresh stage of its own and reaches it by the switch of D9.
 3. **Refusals.** For made objects, sound and damaged, the outcome and the reason are equal in both ways: every row of the table above, one test for each place where the anonymous name is refused, and the one known difference (the token limit) stated as such. Mathlib cannot show any of this.
-4. **Planted faults** in `tests/mutants/`: one for each of the 16 kinds of record (function and argument exchanged, `lam` for `forallE`, a dropped level, a lost binder kind, ...), one for a piece handed over twice, one for a wrong number, and one for each check asked anew.
+4. **Planted faults** in `tests/mutants/`: one for each of the 16 kinds of record (function and argument exchanged, `lam` for `forallE`, a dropped level, a lost binder kind, ...), one for a wrong number, one for each check asked anew, and one for a piece handed over twice.
+   That last one gives the right term and no refusal, so no verdict and no refusal can show it. What finds it is the comparison of the reader's counters and lines (item 1).
 5. **Where it runs:** over the pinned fixtures in the tier, and each night over some files of Mathlib, one command for each. Under `--all` what a process begins with depends on timing, so there the bytes of two runs differ even without a change.
 6. **What it cannot show:** a fault in the walk, which both ways share. The test's own text says so. The walk is tested as today, against `lean4export` and pinned Lean.
 
@@ -99,10 +107,19 @@ The kernel's input was equal byte for byte in all 3,531 steps of the small theor
 - The reports of the 67 files (3,744 declarations, all status 0) are equal but for times and memory; the memory of each of the 67 processes is the same within 1 MB.
 - **Bytes of that form:** equal in all 652 steps of `List.lean` and all 3,531 of the small theorem with its imports checked. Hashes of 32 bits for each part, so equality is strong evidence and no proof. Over the 47 files with `--all`, 51,250 of 53,318 steps were equal and 2,068 not decided: in 22 of 95 processes the file's process began over a library that held some constants more or fewer, which depends on timing; the text way run twice differs from itself so, in 20 of 95.
 - **Verdicts are not enough.** A planted fault that loses the binder kind of every `forall` left the whole printed result for `List.lean` as it was, word for word. The comparison of bytes showed it in all 652 steps.
-- **Why the first draft's form is not proposed.** It wrote the handlers a second time, and lost a check so. And it dropped the walk's number. With a fault planted in the walk's end that hands each application over twice, the constant `((f a) b) c` became `(f a) (f a)`: another term, and no refusal. The reviewer's form refused it.
+- **Why the first draft's form is not proposed.** It wrote the handlers a second time, and lost a check so. And it dropped the walk's number. With a fault planted in the walk's end that hands each application over twice, the constant `((f a) b) c` became `(f a) (f a)`: another term, and no refusal. The reviewer's form refused it, but only because of that trial's shortcut for constants, which counted past the map. With D5 the map gives the right term, as with the text (the second look, by reading; not run).
 - **Damaged objects** (the reviewer's cases: names, levels, bound variables, binder kinds, strings, numbers, cycles, memory limits, refused heap requests): the text and both forms gave the same outcomes, but for the token limit. The objects were made in memory; no module file was forged. The reviewer ran D1's form on them before a one-line repair of constants, and not again after it.
 
 **Not tried:** D5, D6 and D8 as written here; D1 with `--kept`, with `--all`, and on the steps of `Core.lean`; `--final`, more than one job, a forged module file, Physlib, Gforth 0.7.3, all of Mathlib, the project's test suites on D1.
+
+## The count that decides
+
+It comes **first**, after the owner's yes and before the tests and the finished code are written, so that a step that gains too little costs little.
+
+- **What is counted:** a trial on a private copy that has D1 to D8 as written here, against the text way on the same commit. gforth-fast, one job, instructions, the 47 files of `Mathlib/Logic` and the 20 others of the table above, run as there (`--all --compare-all`).
+- **The number that decides:** the sum over all 67 files. Below 5 % less, the step is left out. The first draft's form gave 7.7 % (13,276.0 to 12,251.6 G). The reviewer expects 6.5 to 7 %; that is an estimate.
+- **Beside it, in the summary for the owner:** the same 67 files with kept proofs (`--kept`, the second run). It will be lower: over kept proofs the first draft's form gave 2.4 % for one file of Mathlib and 10.1 % for the small theorem.
+  [ADR 0029](0029-kept-results.md) makes kept proofs the default way of `elab`. If they are the default when the count is made, the owner decides on this second number, and the 5 % decides nothing by itself.
 
 ## What could go wrong
 
@@ -110,7 +127,7 @@ The kernel's input was equal byte for byte in all 3,531 steps of the small theor
 - *A form that Mathlib does not have* (a damaged object made by a file's own code). The tests of refusals with made objects, through both ways.
 - *A number out of step.* The walk's number goes into the map (D3), and the first refusal ends the step, which is rolled back whole, as today.
 - *Something left in the record from the piece before.* `record-unset` clears it before each piece, as the reader does before each line, and the generation of the record moves on, so that no list of an earlier line can be read.
-- *The gain is smaller than counted.* It is counted again on the same 67 files before the merge. If it is below 5 %, the step is left out.
+- *The gain is smaller than counted.* The next section.
 
 ## Alternatives
 
