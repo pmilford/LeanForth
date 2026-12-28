@@ -64,8 +64,8 @@ lf-text-private set-current
 ' opened-one spelled open
 ' opened-all spelled open[
 ' scoped-all spelled open-scoped[
-' names-command spelled assert_not_exists
-' names-all spelled assert_not_exists[
+' names-command spelled assert_not_exists   ' names-command spelled assert_not_imported
+' names-all spelled assert_not_imported[   ' names-all spelled assert_not_exists[
 ' opened-all spelled export[
 ' names-command spelled add_decl_doc
 ' option-set spelled set_option
@@ -322,7 +322,7 @@ bracket: tuple-signs ( )
 ' lifted spelled by-lift-using
 ' patterned spelled by-ext1[
 ' patterned spelled by-introv[
-' depth-named spelled by-ext:
+' depth-named spelled by-ext:   ' depth-alone spelled by-ext
 ' depth-patterned spelled by-ext[
 ' cleared-except spelled by-clear-except[
 ' setting-given spelled setting:

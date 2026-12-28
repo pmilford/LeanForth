@@ -57,6 +57,7 @@ T{ s" clear[ 'clear null[ x k[ y ] ] ]" s"   by-lean[ clear x y ]lean" steps -> 
 T{ s" intro[ 'intro null[ ] ] 'nl intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ]" s"   by-intro~  by-intro: one~  one by-exact" steps -> true }T
 T{ s" intro[ 'intro null[ x hole[ '_ ] ] ]" s"   by-intro[ x _ ]" steps -> true }T
 T{ s" intro[ 'intro null[ app[ f null[ x ] ] ] ]" s"   by-lean[ intro f x ]lean" steps -> true }T
+T{ s" ext[ 'ext null[ ] null[ ': num[ '1 ] ] ]" s"   1 by-ext" steps  s" ext[ 'ext null[ ] null[ ] ]" s"   by-ext" steps -> true true }T
 T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   1 by-ext: x" steps -> true }T
 : pat ( -- c-addr u ) s" rintro[ 'rintro null[ one[ one[ x ] ] one[ clear[ '- ] ] one[ rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ rfl ] ] ] null[ ] ] ', rcasesPatLo[ rcasesPatMed[ null[ one[ b ] '| ignore[ '_ ] ] ] null[ ] ] ] '⟩ ] ] ] null[ ] ] ') ] ] ] null[ ] ]" ;
 T{ pat s"   by-rintro[ x - a | << rfl b | _ >> ]" steps -> true }T

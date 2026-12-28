@@ -86,7 +86,8 @@ step-forms ' wlog!-out has-words wlog!
 step-forms ' by-contra-out has-words byContra
 step-forms ' by-contra!-out has-words byContra!
 : ext-out ( stx -- )   \ ext x : 1
-  dup 2 child-of type-before all-patterns ;
+  dup 2 child-of type-before
+  dup 1 child-of children# if all-patterns else tactic-out then ;
 step-forms ' ext-out has-words ext
 : generalize-out ( stx -- )   \ generalize h : e = x
   dup 1 child-of sole-child {: arg :}  arg 1 child-of operand-out

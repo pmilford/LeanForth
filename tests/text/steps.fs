@@ -212,6 +212,7 @@ T{ s" by-conv-rhs by-rw[ a ] 1 by-arg by-enter[ 1 x 2 ] by-end" s" ~ conv_rhs =>
    s" by-conv-lhs-at: h by-rfl by-end" s" ~ conv_lhs at h =>~  rfl" steps
    s" x by-conv-in by-rfl by-end" s" ~ conv in x =>~  rfl" steps -> true true true }T
 T{ s" n a by-lift with[ m hm ] n a h by-lift-using" s" ~ lift n to a with m hm~ lift n to a using h" steps -> true }T
+T{ s" 1 by-ext by-ext" s" ~ ext : 1~ ext" steps -> true }T
 T{ s" 1 by-ext: x by-ext: y 2 by-ext[ x y ]" s" ~ ext x : 1~ ext y~ ext x y : 2" steps -> true }T
 T{ s" a by-by-contra!: h by-by-contra: h by-by-contra![ << a b >> ]" s" ~ by_contra! h : a~ by_contra h~ by_contra! ⟨ a , b ⟩" steps -> true }T
 T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x with H" steps -> true }T

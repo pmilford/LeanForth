@@ -165,8 +165,9 @@ T{ s" open[ 'open openSimple[ null[ A ] ] ]" s" open A" becomes  s" open[ 'open 
 
 T{ s" set_option[ 'set_option a.b null[ ] 'true ]" s" set_option a.b true" becomes  s" set_option[ 'set_option a.b null[ x ] 'true ]" wordless
    s" assertNotExists[ 'assert_not_exists null[ A B ] ]" s" assert_not_exists[ A B ]" becomes
+   s" assertNotImported[ 'assert_not_imported null[ A ] ]" s" assert_not_imported A" becomes
    s" open[ 'open openOnly[ A '( null[ b c ] ') ] ]" s" open[ A ] only[ b c ]" becomes
-   s" open[ 'open openRenaming[ A 'renaming null[ b ] ] ]" wordless -> true true true true true }T
+   s" open[ 'open openRenaming[ A 'renaming null[ b ] ] ]" wordless -> true true true true true true }T
 T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c" becomes
    s" aliasLR[ declModifiers[ ] 'alias '⟨ binderIdent[ a ] ', binderIdent[ hole[ '_ ] ] '⟩ ': x ]" s" alias[ a _ ] := ' x end alias" becomes
    s" attribute[ 'attribute '[ null[ attrInstance[ attrKind[ null[ 'local ] ] simp[ 'simp ] ] ', eraseAttr[ '- ~foo ] ] '] null[ a b ] ]"

@@ -2472,9 +2472,17 @@ reason = "of two readings the one without words is written, so the part stays Le
 [[fault]]
 id = "type-left-out-lost"
 file = "src/text/open.fs"
-old = '''s\" :\" stands-for part+  s\" )\" stands-for part+ dots-closed ;
+old = '''s" :" stands-for part+  s" )" stands-for part+ dots-closed ;
 : a-name'''
-new = '''s\" )\" stands-for part+ dots-closed ;
+new = '''s" )" stands-for part+ dots-closed ;
 : a-name'''
 test = "$GFORTH tests/text/read.fs"
 reason = "(e :) becomes (e), another term"
+
+[[fault]]
+id = "ext-depth-alone-lost"
+file = "src/text/blocks.fs"
+old = '''s" ext" stands-for wrapped depth-behind step+ ;'''
+new = '''s" ext" stands-for wrapped step+ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "1 by-ext goes as deep as it can, and its number is left on the stack"

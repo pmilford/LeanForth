@@ -74,6 +74,7 @@ command-forms ' names-command-out has-words universe
 command-forms ' decl-doc-out has-words addDocString
 command-forms ' names-command-out has-words include
 command-forms ' names-command-out has-words assertNotExists
+command-forms ' names-command-out has-words assertNotImported
 : variables-command ( stx -- )
   dup 0 child-of leaf-text 2dup word-out  rot 1 child-of variables-out  end-word-out ;
 command-forms ' variables-command has-words variable

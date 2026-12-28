@@ -70,6 +70,7 @@ bracket: discharger-signs disch[ ]
   values 1 > if s" :" stands-for part+ swap alone part+ then ;
 : ?depth ( | n -- | n ) ?steps s" one number stands before this step" 1 ?at-most ;
 : depth-named ( | n "x" -- ) ?depth s" ext" stands-for wrapped named depth-behind step+ ;
+: depth-alone ( | n -- ) ?depth s" ext" stands-for wrapped depth-behind step+ ;
 : depth-patterned ( | n "patterns ]" -- )
   ?depth s" ext" stands-for wrapped patterns-to depth-behind step+ ;
 

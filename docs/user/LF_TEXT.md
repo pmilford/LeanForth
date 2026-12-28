@@ -215,7 +215,7 @@ end t2
 | `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
 | `by-first` | then `\| steps` for each attempt, and `by-end`: the first that works |
 | `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
-| `1 by-ext: x`, `1 by-ext[ x y ]` | the number says how deep: Lean's `ext x : 1` |
+| `1 by-ext: x`, `1 by-ext[ x y ]`, `1 by-ext` | the number says how deep: Lean's `ext x : 1` |
 | `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
 | `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps, and `discharger[ ]` is the same with Lean's longer word |
 | `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
@@ -489,7 +489,7 @@ end _
 | `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
 | `/-- text -/ add_decl_doc a` | Lean's: the comment documents a |
 | `scoped`, `local` | before `instance`, as Lean has them (and before `priority:`) |
-| `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
+| `set_option a.b true`, `assert_not_exists[ A B ]`, `assert_not_imported[ A B ]` | Lean's |
 
 An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
 text has, not a Forth order; it does not make a command mixed (see [below](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
