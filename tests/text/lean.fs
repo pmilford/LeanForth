@@ -366,6 +366,12 @@ T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup
 T{ s" d.lf" s" @[ A_simp[[ , A_a , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 1 14 }T
 T{ s" d.lf" s" @[ A_a[[ x ]] lean[ A_b ]lean A_c N_d ] def f := 1 end f" 0 command dup outcome 3 roll drop -> false 0 56 }T
 T{ s" d.lf" s" attribute[ E_a A_b ] x end attribute" 0 command dup outcome 3 roll drop -> false 0 36 }T
+\ The converter asks the same of what it wrote; and a leaf that no text has is at no place.
+: tree-read? ( c-addr u -- flag )
+  context [: 0 command-read drop command-text tree-of all-read? ;] asking ;
+T{ s" @[ A_a A_b ] def f := 1 end f" tree-read?  s" @[ A_a[[ , A_b ]] ] def f := 1 end f" tree-read?
+   s" def f := SWALLOWED end f" tree-read? -> true false false }T
+T{ no-info s" run_tac" mk-string 2 ctor-2 own-place -> false }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T
