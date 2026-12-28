@@ -262,8 +262,7 @@ lf-text-private set-current
 : leftmost ( p -- p' ) begin dup first-part ?dup while nip repeat ;
 : spans-lines? ( p -- flag )
   dup piece piece-raw @ if piece-text text-line-end nip 0<> else drop false then ;
-: line-column ( n p -- n' )
-  dup piece piece-line @ 0= if drop exit then
+: line-column ( n p -- n' )   \ (each part of a block begins a line)
   leftmost dup spans-lines? if own-column max else drop then ;
 : block-column ( p -- n )
   past-block 1 max swap first-part

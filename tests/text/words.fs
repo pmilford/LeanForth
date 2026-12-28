@@ -206,6 +206,8 @@ T{ s" term_=_[ fun[ 'fun basicFun[ null[ two explicitBinder[ '( null[ x ] null[ 
 \ (The variable of a term that took lines hides no library name behind it.)
 T{ s" term_→_[ forall[ '∀ null[ two ] null[ ] ', term_+_[ app[ % null[ % two ] ] '+ % ] ] '→ two ]"
    s\" var: two\n    % % $ two $\n    % +\n  ∀\n  ' two →" lined -> true }T
+\ A tick and its name stay together: both go to the next line.
+T{ s" app[ x null[ % two ] ]" s\" x % $ ' two $" lined -> true }T
 \ A row stays in the line of a short term, and a row of two in that of any.
 T{ s" term_→_[ x '→ term_→_[ y '→ term_→_[ z '→ x ] ] ]" s" x y z x → → →" lined
    s" term_→_[ x '→ term_→_[ y '→ % ] ]" s" x y % → →" lined -> true true }T
@@ -226,6 +228,8 @@ T{ s" k[ x y ]" s" k[ Term.paren[ '( x ') ] y ]" alike pairs-missing nip
 : missed-at ( c-addr1 u1 c-addr2 u2 -- n1 .. nk k )
   2>r tree-of tree1 ! 2r> tree-of tree1 @ swap same-tree? drop pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
 T{ s" k[ x Term.paren[ '( Term.paren[ '( x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
+\ A pair whose signs are missing is no place to remember.
+T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true 0 }T
 \ What means the same is said: the arrow, `;` for a new line, a pattern's parentheses.
 T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[ x ]" alike other-signs?
    s" k[ rcasesPat.paren[ '( x ') ] ]" 2dup alike other-signs? -> true false true true true false }T
@@ -248,4 +252,30 @@ T{ 0 box 0 box same-tree? 0 box s" x" tree-of same-tree? -> true false }T
 \ ---- The variables and brackets of one command are not the next one's.
 T{ s" declaration[ declModifiers[ ] example[ 'example optDeclSig[ null[ one ] null[ typeSpec[ ': one ] ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ]"
    s\" example\n  var: one\n  one\n:= one\nend example" becomes  s" one" s" ' one" term -> true true }T
+\ ---- A whole command, there and back (src/cli/text-out.fs): the words are read, Lean's parser
+\ (a double, which knows one tree for each text) reads what they made, and the trees are compared.
+: example-tree ( value-addr value-u -- stx )
+  0 buffer# !  s" declaration[ declModifiers[ ] example[ '~example optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] declValSimple[ ':= " buffer+
+  buffer+  s"  suffix[ ] null[ ] ] ] ]" buffer+  buffer buffer# @ tree-of ;
+mk-empty-array s" Lean.MessageLog.empty" constant!
+defer value-of-made ( made-addr made-u -- value-addr value-u )
+: parser-double ( ictx context mps log -- r )
+  {: ictx context mps log :}  ictx input-string string-text 2dup value-of-made example-tree
+  -rot nip state-at log 0 ctor-2 0 ctor-2  context dec mps dec ;
+' parser-double is lean-parse   0 box tx tx-context !
+: there-and-back ( value-addr value-u -- words-addr words-u flag )
+  example-tree  file$ mk-string dup string-text nip box
+  {: s end :}  s" a.lean" mk-string s s counted end 0 4 0 ctor-n tx tx-input !
+  text-new  0 wt wt-alike !  words-tried >r text-made r> ;
+: brackets-seen ( c-addr u -- c-addr' u' )
+  s" (" search nip nip if s" Term.paren[ '( x ') ]" else s" x" then ;
+' brackets-seen is value-of-made
+T{ s" x" there-and-back -rot s\" example\n  A\n:= x\nend example" is= wt wt-alike @ -> true true 0 }T
+\ A pair of parentheses that the first text misses is in the second.
+T{ s" Term.paren[ '( x ') ]" there-and-back -rot s\" example\n  A\n:= x parens\nend example" is= wt wt-alike @ -> true true 0 }T
+\ An arrow of another look is counted; another name is no way back.
+: double-arrow ( c-addr u -- c-addr' u' ) 2drop s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> x ] ]" ;
+' double-arrow is value-of-made
+T{ s" fun[ 'fun basicFun[ null[ x ] null[ ] '↦ x ] ]" there-and-back -rot s\" example\n  A\n:= var: x x fun\nend example" is= wt wt-alike @
+   s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> y ] ]" there-and-back rot drop -> true true 1 0 false }T
 .( tests/text/words.fs: all tests passed) cr bye

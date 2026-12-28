@@ -165,10 +165,11 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   begin next-token 2dup list-end? 0= while ?name here-token part+ repeat 2drop ;
 : names-given ( "names ]" -- )
   bracket-head known-names-to step+ ;
-\ Where using: and generalizing[ go: a step still open, or the last one.
+\ Where using: and generalizing[ go: a step still open (with no alternative yet, since one
+\ behind another is itself what is open), or the last one.
 : to-last ( -- p )
   ?open ?no-values
-  cases-signs newest-is? if last-step 0= if newest op-head @ exit then then
+  cases-signs newest-is? if newest op-head @ exit then
   ?steps last-step dup 0= s" no step stands before this word" ?refuse ;
 : place? ( c-addr u -- flag )
   2dup s" *" lfa-token= >r 2dup s" ⊢" lfa-token= >r s" |-" lfa-token= 2r> or or ;

@@ -31,9 +31,6 @@ get-current lean-code set-current
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
 : Lean.stringToMessageData ( s -- data ) ;
 : Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
-: Lean.MessageLog.toArray ( log -- array ) counted ;
-: Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
-  {: s file normalize end :} s file s counted end 0 4 0 ctor-n ;
 : String.toName ( s -- name ) dup string-text dotted swap dec ;
 : Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
   dec dec dec drop dec  meanings' @ counted ;
@@ -48,8 +45,6 @@ get-current lean-code set-current
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
 set-current
 bridge-bind
-: constant! ( x c-addr u -- )
-  info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
 mk-empty-array s" Lean.MessageLog.empty" constant!
 \ What the interpreter's exports ask: no `sorry`, every name but `lost` a constant of an
 \ object type, whose value is in `descriptors`, pairs (name, value).

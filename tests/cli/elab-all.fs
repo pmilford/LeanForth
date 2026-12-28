@@ -263,6 +263,8 @@ T{ shut-put  shut-lf text-writable?  s" 400" shut-lf rights  shut-lf text-writab
 T{ s" 500" shut rights  el el-over on  shut-lf text-writable?  shut-lf true put-into  el el-over off
    why-unwritten s" cannot be written: Permission denied" holds  shut-lf slurp-file s" old" compare
    s" 700" shut rights -> false 0 true 0 }T
+\ No folder can be made where a file stands.
+T{ shut-lf s" /y.lf" s+ ' ?text-writable catch status-of-throw nip nip -> 4 }T
 shut-lf delete-file throw  s" rmdir " shut s+ sh
 \ Every name of a list is looked at before a folder is made for any.
 T{ s\" sub/x.lean\n../y.lean" listed drop shut el el-out 2! ?options ' lf-names catch status-of-throw
@@ -273,6 +275,9 @@ fresh  new-lf el el-out 2!
   wt wt-put !  cli-worst off  [: 0 text-told ;] >string-execute ;
 T{ true told-end s" LeanForth text written: " string-prefix?  false told-end s" no LeanForth text was written: " string-prefix?
    -> 0 true 2 true }T
+\ Signs of the same meaning are told.
+T{ true 3 wt wt-alike ! told-end s" 3 of the commands in words have other signs of the same meaning" holds nip
+   0 wt wt-alike !  true told-end s" other signs" holds nip -> true false }T
 \ What #exit cuts off is told.
 T{ true wt wt-cut !  true told-end s" the Lean file ends at #exit" holds nip
    ' j-text-out >string-execute s\" \"cutAtExit\":true}" holds

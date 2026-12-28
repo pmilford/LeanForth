@@ -63,6 +63,7 @@ T{ s" def f := struct[ field a := 1 b ] end f" s" this value is left over: one v
 T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-with nip -> true }T
 
 \ ---- if:, let:, have:, show; the name is known behind them, and no more after the closing word.
+T{ s" def f := struct[ field a := by by-rfl ] end f" s" def f := {~ a := by~  rfl }" reads -> true }T
 T{ s" def f := a if: h h b then-else end f" s" def f := if h : a then h else b" reads -> true }T
 T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h1 else b ) = 1" reads -> true }T
 T{ s" def f := 1 let:= h1 h1 in a h1 = end f" s" def f := ( let h1 := 1 ; h1 ) = h1 a" reads -> true }T

@@ -64,7 +64,9 @@ T{ s" show[ 'show A fromTerm[ 'from x ] ]" s" x A show" term
    s" show[ 'show A k[ x ] ]" s" lean[ show A x ]lean" term -> true true true }T
 T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] x ] ] ] ', structInstField[ structInstLVal[ b null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
    s" struct[ s t field a := x field b ]" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a_name_of_forty_characters_and_not_fewer ] ] ] ', structInstField[ structInstLVal[ a_name_of_forty_characters_and_not_fewer null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
+   s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n  ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" lean[ { .. } ]lean" term
-   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true }T
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
 order-
 .( tests/text/arm-words.fs: all tests passed) cr bye

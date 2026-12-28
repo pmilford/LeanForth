@@ -95,6 +95,8 @@ T{ s" n by-induction using: r" s" ~ induction n using r" steps -> true }T
 T{ s" a a = h by-have: h1 h1 by-exact" s" ~ have h1 : a = a := h~ exact h1" steps -> true }T
 T{ s" a a = h by-have: _ h by-have h by-have:= k a by-let:= _"
    s" ~ have : a = a := h~ have := h~ have k := h~ let := a" steps -> true }T
+T{ s" a h by-haveI: _ a h by-let: x a h by-letI: y a h by-replace: h h by-replace:= h"
+   s" ~ haveI : a := h~ let x : a := h~ letI y : a := h~ replace h : a := h~ replace h := h" steps -> true }T
 T{ s" a a = by-cases: h1 h1 by-exact" s" ~ by_cases h1 : a = a~ exact h1" steps -> true }T
 T{ s" by-fact h1 a explicit: x x x = := by by-rfl end h1 h1 by-exact"
    s" ~ have h1 ( x : a ) : x = x := by~  rfl~ exact h1" steps -> true }T

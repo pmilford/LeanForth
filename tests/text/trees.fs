@@ -10,7 +10,7 @@ bridge-bind
 : is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 
 \ ---- A tree written as text: kind[ child ... ], 'x for the atom x, and any other word an
-\ identifier. #x is a comment --x on a line of its own: it stands in the file and not in the
+\ identifier; %missing is Lean's Syntax.missing, no tree. #x is a comment --x on a line of its own: it stands in the file and not in the
 \ tree. The file is the leaves with a blank between them; `~` before a leaf leaves the blank out.
 create file 4000 allot   variable file#
 : file+ ( c-addr u -- ) tuck file file# @ + swap move file# +! ;
@@ -34,6 +34,7 @@ variable left   variable left#
   token$ {: a u :}
   u 0= abort" the tree ends early"
   a u s" ]" is= if 0 exit then
+  a u s" %missing" is= if 0 box exit then
   a u s" #" string-prefix? if s\" \n--" file+ a 1+ u 1- file+ s\" \n" file+ recurse exit then
   a u s" '" string-prefix? if a 1+ u 1- atom-of exit then
   a u s" [" text-ends? 0= if a u ident-of exit then

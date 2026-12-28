@@ -86,6 +86,18 @@ T{ s" tacticClassical_[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 
 \ A proof inside a term.
 T{ s" exact[ 'exact app[ one null[ Term.paren[ '( byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
 
+\ One step with steps in it does not.
+T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] ] ] ]"
+   s"   {~    { by-a }~  }" steps -> true }T
+
+\ ---- What a part of a step can be: a list for a value, nothing at all, a rule of no known kind;
+\ a name that the proof brought has no tick.
+T{ s" exact[ 'exact term[_][ '[ null[ x ] '] ] ]" s"   [ x ] by-exact" steps -> true }T
+T{ s" split[ 'split %missing ]" s"   by-split" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ y ] '] ] ]" s"   by-simp[ ' y ]" steps -> true }T
+T{ s" intro[ 'intro null[ one ] ] 'nl simp[ 'simp null[ '[ null[ simpLemma[ null[ ] null[ ] one ] ] '] ] ]" s"   by-intro: one~  by-simp[ one ]" steps -> true }T
+T{ s" simp[ 'simp null[ location[ 'at locationHyp[ null[ h ] %missing ] ] ] ]" s"   by-simp at[ h ]" steps -> true }T
+
 \ ---- Alternatives.
 : alts ( -- c-addr u ) s" inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] zero ] null[ ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] inductionAlt[ null[ inductionAltLHS[ '| group[ null[ '@ ] ~succ ] null[ one ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ b[ 'b ] 'nl exact[ 'exact one ] ] ] ] ] ] ] ]" ;
 create joined 4000 allot   variable joined#
@@ -95,6 +107,8 @@ T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ " with-alts
    s"   h by-cases-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ 'using r ] null[ 'generalizing null[ x y ] ] null[ " with-alts
    s"   h by-induction-with using: r generalizing[ x y ]~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null[ " with-alts
+   s"   h by-induction-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] ]" s"   h by-cases" steps -> true }T
 T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ a[ 'a ] ] null[ ] ] ] ]" s"   by-lean[ cases h with a ]lean" steps
    s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] x ] null[ ] ] ] null[ '=> syntheticHole[ '? '_ ] ] ] ] ] ] ]"
@@ -141,4 +155,6 @@ T{ s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ ] ] ]" s" k[ x ]" alike  s
 T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
 T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"
    s"   by-fact h A~    | x => x~  end h" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"
+   s"   by-fact _ A~    | x => x~  end _" steps -> true }T
 .( tests/text/step-words.fs: all tests passed) cr bye
