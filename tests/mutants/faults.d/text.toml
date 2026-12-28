@@ -1424,8 +1424,8 @@ reason = "∑ x with p x, f x loses its condition"
 [[fault]]
 id = "bound-word-a-name"
 file = "src/text/bound-words.fs"
-old = '''2dup name-like? ?words ;'''
-new = ''';'''
+old = '''binding-word name-like? ?words'''
+new = '''binding-word 2drop'''
 test = "$GFORTH tests/text/words.fs"
 reason = "the word of a notation is read as a name"
 
@@ -2486,3 +2486,11 @@ old = '''s" ext" stands-for wrapped depth-behind step+ ;'''
 new = '''s" ext" stands-for wrapped step+ ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "1 by-ext goes as deep as it can, and its number is left on the stack"
+
+[[fault]]
+id = "bound-word-not-asked-again"
+file = "src/text/bound-words.fs"
+old = '''  described? drop binding-word ;'''
+new = '''  drop rd rd-word slab-data ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "⨍ x in s, f x is written with the word of another notation, ⨍⁻∂_"

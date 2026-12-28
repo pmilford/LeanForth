@@ -80,6 +80,7 @@ T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" 
 \ ---- Notations that bind a variable: the other operands, the variable, the body, the word.
 T{ s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" var: y y ⨆" term  s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ group[ ': x ] ] ] ] ', y ]" s" x explicit: y y ⨆" term
    s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ binderPred∈_[ '∈ x ] ] ] ] ', y ]" s" x ∈: y y ⨆" term -> true true true }T
+T{ s" termΘ_In_,_[ 'Θ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y ]" s" x var: y y Θin_" term -> true }T
 T{ s" term∫_In_,_∂_[ '∫ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y '∂ num[ '3 ] ]" s" x 3 var: y y ∫in_∂_" term
    s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ ] ', y ]" s" var: y y ∑" term -> true true }T
 \ Several variables in parentheses. Lean text: a part that need not be there, a kind that

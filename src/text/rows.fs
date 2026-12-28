@@ -356,6 +356,7 @@ name-table: sign-rows
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
 kind-row ¬ term¬_
 kind-row if_then_else_ termIfThenElse
+kind-row bif_then_else_ boolIfThenElse
 kind-row _on_ term_On_
 kind-row ↑_ coeNotation
 kind-row ⇑_ coeFunNotation

@@ -157,6 +157,42 @@ where
   field one α
   field two β
 end Marked
+def chosen
+  Bool explicit: b
+  Nat
+:= b 1 2 bif_then_else_
+end chosen
+theorem by_type
+  Nat explicit: n
+  n 1 = explicit: h
+  n 1 =
+:= by
+  h :) by-exact
+end by_type
+theorem taken_alone
+  Prop explicit:[ p q ]
+  p q ∧ explicit: h
+  p
+:= by
+  h by-rcases
+  by-assumption
+end taken_alone
+theorem extended
+  Nat Nat Nat → → explicit:[ f g ]
+  var: a f a $ g a $ = ∀ explicit: h
+  f g =
+:= by
+  1 by-ext: a
+  h a $ by-exact
+end extended
+theorem extended_all
+  Nat Nat → explicit:[ f g ]
+  var: a f a $ g a $ = ∀ explicit: h
+  f g =
+:= by
+  1 by-ext
+  h _ $ by-exact
+end extended_all
 def types.{u, v}
   u 1 + v 1 + max parens Type List
 := [ u Type v Type × ]
@@ -186,4 +222,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: ad0bd9f813e4c9026799143bedffd8b4161ed37a70b973ff1eb29c6bceb70f4d
+\ Made by bin/leanforth convert; SHA-256 of all before this line: f55960a238a6c0ea0281293b56008ab46b9ab8f7c780b290d01c06f1990c0b5d

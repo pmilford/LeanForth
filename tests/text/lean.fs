@@ -218,10 +218,16 @@ T{ s" term_Mod_" worded s" _mod_" str=  s" termDim" worded s" dim" str=  s" term
 60 s" ⨆ " symbol-of bound-by comma 60 cat both both both leading s" M.term⨆_,_" known
 60 s" ∫ " symbol-of bound-by s"  in " symbol-of 0 cat comma 61 cat s"  ∂" symbol-of 70 cat both both both both both both both
 leading s" term∫_In_,_∂_" known
+60 s" ∫⁻ " symbol-of bound-by s"  in " symbol-of 0 cat comma 61 cat s"  ∂" symbol-of 70 cat both both both both both both both
+leading s" term∫⁻_In_,_∂_" known
 67 s" ∑ " symbol-of sum-variable s"  with " symbol-of 0 cat both maybe comma 67 cat both both both both leading s" M.bigsum" known
 5 s" ⨅ " symbol-of node-variable 9 cat both both leading s" term⨅_,_" known      \ no comma: it binds nothing
 T{ 0 box parser-name -> 0 }T   \ a parser without parts has no name
 T{ s" ⨆" asked-levels  s" ∫in_∂_" asked-levels  s" bigsum" asked-levels -> 0 60 2 60 true 0 0 61 70 4 60 true 0 67 2 67 true }T
+\ Whether a word is a name's is known without a question to Lean that would lose it.
+: word-kept ( kind-addr kind-u -- c-addr u )
+  context [: levels-of 2drop binding-word 2dup name-like? drop ;] asking ;
+T{ s" term∫_In_,_∂_" word-kept s" ∫in_∂_" str= -> true }T
 T{ s" ⨆_,_" asked-levels s" ∫" asked-levels s" ∫in_" asked-levels s" ⨅" asked-levels s" ⨆x" asked-levels
    -> 0 60 2 60 true false false false false }T
 T{ s" ∫in_∂_" s\" ∫\x01in\z,\z∂\z" signs-are  s" bigsum" s\" ∑\x01,\z" signs-are -> true true }T

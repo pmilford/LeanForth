@@ -31,9 +31,11 @@ variable-parts these-names extBinders bigOpBinders
   dup ['] variable-part? any-child? 0= if drop false exit then
   dup described? 0= if drop false exit then
   binds? if parts# levels# = else drop false then ; is binding-form?
+\ (name-like? can ask Lean for other notations, and the word is lost with that.)
 : bound-word ( stx -- c-addr u )
   dup kind-text row-of ?dup if nip name-entry-name exit then
-  described? 0= ?words  binding-word  2dup name-like? ?words ;
+  dup described? 0= ?words  binding-word name-like? ?words
+  described? drop binding-word ;
 : others-out ( stx body -- )
   {: stx body :}  stx parts# 0 ?do  stx i part-at
     dup variable-part? i body = or if drop else operand-out then loop ;

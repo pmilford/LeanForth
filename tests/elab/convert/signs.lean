@@ -68,6 +68,17 @@ structure Marked.{u, v} (α : Type u) (β : Type v) : Type max u v where
   mark ::
   one : α
   two : β
+def chosen (b : Bool) : Nat := bif b then 1 else 2
+theorem by_type (n : Nat) (h : n = 1) : n = 1 := by exact (h :)
+theorem taken_alone (p q : Prop) (h : p ∧ q) : p := by
+  rcases h
+  assumption
+theorem extended (f g : Nat → Nat → Nat) (h : ∀ a, f a = g a) : f = g := by
+  ext a : 1
+  exact h a
+theorem extended_all (f g : Nat → Nat) (h : ∀ a, f a = g a) : f = g := by
+  ext : 1
+  exact h _
 def types.{u, v} : List (Type (max (u + 1) (v + 1))) := [Type u × Type v]
 def second : Type 1 := Type
 theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by

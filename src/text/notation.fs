@@ -33,6 +33,7 @@ lf-text-private set-current
   2dup token-now? if kind-of levels-of dup if nip then else 2drop false then ;
 is sign-name?
 :noname ( c-addr u -- flag )
+  2dup name? 0= if 2drop false exit then
   2dup s" _" text-ends? 0= if 2drop false exit then
   {: a u :}  a u variable?  a u takes-of takes-unknown <>  or if false exit then
   a u kind-of levels-of dup if nip then ;
