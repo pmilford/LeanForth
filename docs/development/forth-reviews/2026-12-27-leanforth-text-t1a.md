@@ -229,3 +229,20 @@ By the author; not looked at again. The cases are texts of `tests/elab/text` wit
 - **S3**: the page says what is shown and what a reader must still look at; a coercion shows its type (`pp.coercions.types`).
 - **S4**: plan row 9.4.10g. **S5**: `import` is out of `ends-reading?`; the other is equal in effect and stays.
 - *A dropped theorem with an import's name*: status 5 as before, and the message names the theorem (case `lost`). **L4**: plan row 9.4.10g.
+
+## Third look (2026-12-27, commit `32e1bad2f` alone)
+
+Same reviewer, private copy. Verdict: **GO WITH CHANGES**, two small ones, both for the printed line or the page (T1, T2); neither touches a verdict. S1 and S2 are closed: `2 2 + 5 =`, `3 < 2`, `3 ≤ 2`, `Fin 3`, `Fin 5` and the option in the term were run again and all show what they are.
+
+1. **The third rule** (`plainly-typed?`, `Lean.Meta.check` at level 5, which is `implicit` in Init/MetaTypes.lean): right. My two rules cannot see an instance of the file for another name of `Nat`. It can hide nothing: it only chooses between the short line and `pp.explicit`, and any error of the check, a limit too, gives the full line.
+   New texts that are shown in full: `NatCast.mk fun _ => 0` behind `↑n`, `id (LT.mk ...)`.
+2. **T1 (medium): the type of a variable under `∃` or `fun` is hidden.** `lean[ ¬ ∃ x : Empty, x = x ]lean` prints `proved: ¬∃ x, x = x`; `∃ x : Unit, ∀ y, y = x` prints `∃ x, ∀ (y : Unit), y = x`. Same kind as S2, by Lean's custom alone, and the page's list of what to look at yourself has no word of it.
+   Repair, run: one line more in `printing-options`, `s" pp.funBinderTypes=true" msg-new defined`: `¬∃ (x : Empty), x = x`. `printed`, `same`, `box`, `own-names` unchanged; `signs.out` changes in two lines (`fun (x y : Nat) => ...`); the option list and count in `tests/cli/elab.fs` change; add the text as a case.
+3. **`unmarked-copy`**: the same words moved; `inductive.fs` keeps its `lx-keep`. `tests/bridge/inductive.fs` prints the same, byte for byte, on `53e57578d` and here, exit 0. `check-duplicates.py` and `check-lib-callers.py`: nothing new.
+4. **T2 (low, the page).** The sentence on two declared instances is true. The one before it is not quite: "with every argument when it holds an instance that the imports do not declare as one". An instance that the file gives a name is one, and is only named: `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a notation prints
+   `proved: 2 + 2 = 5` and below it `uses of this file: plus5`. The code is a fair choice (a file with classes of its own would be unreadable); the page must say it, with this example. `none = none` hides its type too; harmless.
+
+## Answers to the third look (2026-12-27)
+
+By the coordinating agent, as the review proposes. **T1**: `pp.funBinderTypes=true` in `printing-options`; case `none_in_empty` of `signs.lf`, the option list in `tests/cli/elab.fs`, fault
+`text-bound-type-hidden`. `signs.out` changed in the lines that the review names, and by the new case. **T2**: LF_TEXT.md says it, with the example `plus5`. The reviewer asked for no fourth look.

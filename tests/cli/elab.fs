@@ -1368,8 +1368,9 @@ T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el
 \ (And what the imports' Environment realized.)
 T{ printing-env' @ 5 ctor-get unbox  printing-env' @ base-of printing' @ = -> 77 true }T
 T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare swap tl dup
+   hd string-text s" pp.funBinderTypes=true" compare swap tl dup
    hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
-   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 }T
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
 
 \ The constants of the file that the type uses, those of the imports not.
 mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
@@ -1392,19 +1393,19 @@ mk-empty-array used-names' !
 : numbers ( -- e ) s" OfNat" cst prop app ;
 \ Nothing: no constant, one that gives no class, a declared instance (after arguments and
 \ behind mdata too), the number of Nat.
-T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 4 }T
-T{ prop s" p" true printed-one option# -> 4 }T
-T{ C-of s" ok" true printed-one option# -> 4 }T
-T{ numbers s" instOfNatNat" true printed-one option# -> 4 }T
+T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
+T{ prop s" p" true printed-one option# -> 5 }T
+T{ C-of s" ok" true printed-one option# -> 5 }T
+T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
 \ An instance of the imports that nobody declared: every argument is shown.
-T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 5 }T
+T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
 T{ prop C-of all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 T{ prop C-of 0 box swap expr-mk-mdata all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 \ One of the file's own is named in the report; but not when a number stands for it.
-T{ C-of s" c" false printed-one option# -> 4 }T
+T{ C-of s" c" false printed-one option# -> 5 }T
 T{ numbers s" five" false printed-one s" pp.explicit=true" last-is? -> true }T
 \ A number of another type shows its type.
-T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 5 }T
+T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 6 }T
 \ Types that agree only when a definition is unfolded.
 mistyped' on
 T{ prop s" p" true printed-one s" pp.explicit=true" last-is? -> true }T

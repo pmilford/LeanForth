@@ -7,6 +7,8 @@ lean[ theorem in_fin_5 : (2 : Fin 5) * 3 = 1 := rfl ]lean
 theorem sum_of_integers  Int explicit: a   a 1 +  a 1 +  =  :=  rfl  end sum_of_integers
 theorem coerced  Nat explicit: n   lean[ (n : Int) = n ]lean  :=  rfl  end coerced
 
+theorem none_in_empty  lean[ ¬ ∃ x : Empty, x = x ]lean  :=  lean[ fun h => h.elim fun x _ => x.elim ]lean  end none_in_empty
+
 \ An order for another name of Nat, on numbers of Nat.
 lean[ def Dual (α : Type) := α ]lean
 lean[ instance turned : LE (Dual Nat) := ⟨fun a b => Nat.le b a⟩ ]lean
