@@ -299,10 +299,19 @@ term-forms ' angles-out has-words anonymousCtor
 : list-out ( stx -- )
   ['] list-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
 term-forms ' list-out has-words term[_]
-: set-out ( stx -- )   \ {a, b}: Lean's tree keeps two readings, the second a structure's
-  0 child-of dup s" term{_}" kind-is? 0= ?words
+: set-out ( stx -- )   \ {a, b}
   ['] set-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
-term-forms ' set-out has-words choice
+\ Lean's tree keeps every reading of a text: {a, b} is also a structure's, and a sign can
+\ have two notations. One is written, and is read back as all of them: the first whose
+\ kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.
+: numbered? ( stx -- flag )
+  kind-text [char] _ after-last-char decimal-digits? ;
+: chosen-reading ( stx -- stx' )
+  dup children# 0 ?do dup i child-of numbered? 0= if i child-of unloop exit then loop
+  0 child-of ;
+: choice-out ( stx -- )
+  chosen-reading dup s" term{_}" kind-is? if set-out else form-out then ;
+term-forms ' choice-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
   dup children# if

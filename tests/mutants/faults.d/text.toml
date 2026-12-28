@@ -1705,3 +1705,11 @@ old = '''if s" -only" out+ then  s" -using!" out+'''
 new = '''if then  s" -using!" out+'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "only is left out of simpa only using!"
+
+[[fault]]
+id = "words-choice-numbered"
+file = "src/text/words.fs"
+old = '''i child-of numbered? 0= if i child-of unloop exit then loop'''
+new = '''i child-of numbered? if i child-of unloop exit then loop'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a word like _⁻¹_1 is written, which nobody types"

@@ -320,7 +320,8 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
-opener omit  opener omit[  opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener omit  opener omit[
+opener universe  opener universe[  opener alias  opener alias[  opener attribute[
 opener structure  opener class
 opener @[  opener /--  opener /-!
 opener scoped  opener local  opener priority:

@@ -169,7 +169,7 @@ defer pattern-out ( stx -- )
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx ['] location? part-seek located-out
   stx ['] with? part-seek with-out ;
-\ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part of its own.
+\ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part.
 : using!-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of
   dup 1 child-of leaves# ?words  dup 5 child-of above-out  s" by-simpa" word-out
