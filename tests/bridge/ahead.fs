@@ -92,7 +92,8 @@ T{ right 1 5 by-copies 2drop  ahead-told# -> true 0 }T   \ (one processor: no co
 \ for that, as the unsafe constant does.
 : links-walk ( -- ) links 1- link ks-need cl-again ;
 : slots-open ( -- n ) 0 lf-input-count 0 ?do i slot-open? 1 and + loop ;
-T{ right 2 100 ' noop ahead-for  [: ['] links-walk ahead-over ;] walked  slots-open
+: links-ahead ( -- ) ['] links-walk ahead-over ;
+T{ right 2 100 ' noop ahead-for  ' links-ahead walked  slots-open
    -> false links kss-base# 5 + links + 0 }T
 
 \ ---- A wrong constant: closed unread is what was written after it, and the second walk,

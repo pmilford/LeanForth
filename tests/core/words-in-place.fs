@@ -4,7 +4,8 @@
 \ src/bridge (review of tr-fast, L4: the other tests see a fault of the code in place by its
 \ results alone, and coverage runs and Gforth 0.7.3 compile calls). This file's own words come
 \ first, so that none of theirs is taken for one. Gforth 1.0 keeps a word's code as cells only with
-\ --no-dynamic, which this test's line of the Makefile gives. A branch's cell is an address in
+\ --no-dynamic, which this test's line of the Makefile gives (and -m 32M: the whole program and
+\ this test's copies do not fit the 8 MB that Gforth takes by itself). A branch's cell is an address in
 \ its word, so it is compared as a distance from the word's start. Where a use is a call
 \ nothing is compared.
 include ../support/tester.fs

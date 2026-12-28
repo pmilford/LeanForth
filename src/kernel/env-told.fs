@@ -46,7 +46,7 @@ begin-structure /told
   field: told-print
   field: told-span          \ what the candidate has, by the names of /lf-cand
   field: told-recipe
-  field: told-shaped
+  field: told-shaped         \ (the three counts in this order: told-part)
   field: told-count
   field: told-looked
 end-structure
@@ -108,16 +108,17 @@ end-structure
 : shape-filled ( a-addr k -- a-addr outcome ) 2dup cells + @ swap lf-env-shape! ;
 : dep-filled ( a-addr k -- a-addr outcome ) over swap cells + @ lf-env-depend ;
 : look-filled ( a-addr k -- a-addr ok ) 2* cells over + 2@ lf-env-look! outcome-ok ;
-: told-shapes ( told -- a-addr n ) dup /told + swap told-shaped @ ;
-: told-deps ( told -- a-addr n ) dup told-shapes cells + swap told-count @ ;
-: told-looks ( told -- a-addr n ) dup told-deps cells + swap told-looked @ ;
+: counts-before ( told k -- n ) 0 swap 0 ?do over told-shaped i cells + @ + loop nip ;
+\ Part k behind the record: 0 the shapes, 1 the dependencies, 2 the look-ups.
+: told-part ( told k -- a-addr n )
+  2dup counts-before cells /told + 2 pick +  -rot cells swap told-shaped + @ ;
 : head-filled ( told -- )
   dup told-span @ lf-env-span!  told-recipe @ lf-env-recipe!
   lf-recheck-own lf-env-axiom! ;
 : told-filled ( told -- outcome )
-  dup head-filled  dup told-shapes ['] shape-filled ok-each nip
-  over told-deps ['] dep-filled ok-each nip outcome-and
-  swap told-looks ['] look-filled ok-each nip outcome-and ;
+  dup head-filled  dup 0 told-part ['] shape-filled ok-each nip
+  over 1 told-part ['] dep-filled ok-each nip outcome-and
+  swap 2 told-part ['] look-filled ok-each nip outcome-and ;
 : told-fits? ( seed told -- flag )   \ filled in, and the same candidate as there
   dup told-filled lf-env-finish  plainly-accepted?
   if told-print @ swap candidate-print = else 2drop false then ;

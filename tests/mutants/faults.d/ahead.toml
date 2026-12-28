@@ -163,3 +163,11 @@ old = '''  dup [: copy-pid @ process-stop drop ;] swap copies-each
 new = ''''''
 test = "timeout 60 $GFORTH tests/lib/copies.fs"
 reason = "helpers go on after a refusal, and the run waits for them"
+
+[[fault]]
+id = "told-parts-over-each-other"
+file = "src/kernel/env-told.fs"
+old = '''  2dup counts-before cells /told + 2 pick +'''
+new = '''  /told 2 pick +'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "the dependencies and look-ups of a finding are read from where its shapes are"

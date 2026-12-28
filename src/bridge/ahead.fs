@@ -50,7 +50,7 @@ lf-bridge-private set-current
 : helper-seconds ( -- n ) 600 ;   \ by the clock; a copy that takes longer is given up,
 1 32 lshift constant helper-bytes  \ as is one that takes more memory of its own
 begin-structure /ahead-step
-  field: ahs-first   field: ahs-slots
+  field: ahs-slots   field: ahs-first   \ (in this order: step-slots)
   field: ahs-owner           \ whose slots they are (session.fs's unit-owner)
 end-structure
 0 constant chunk-out   1 constant chunk-back
@@ -81,7 +81,7 @@ end-structure
 : written# ( -- n ) ah ah-steps slab-count ;
 : refused! ( -- ) true ah ah-refused ! ;
 : ahead-refused? ( -- flag ) ah ah-refused @ ;
-: step-slots ( step -- first n ) dup ahs-first @ swap ahs-slots @ ;
+: step-slots ( step -- first n ) ahs-slots 2@ ;
 : slot-taken? ( first k -- first flag ) over + lf-env lf-env-slot lf-slot-accepted? ;
 : step-accepted? ( step -- flag )   \ every slot of it, without a warning
   step-slots 2dup ['] slot-taken? all? nip -rot unwarned? and ;

@@ -73,7 +73,9 @@ BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
                   "src/bridge/staged.fs": {"src/import/stage.fs"},
                   # tier-name, a name of a tier as Lean's: session.fs and staged.fs ask it, and both load compare.fs.
                   "src/bridge/compare.fs": {"src/core/compact-names.fs"},
-                  "src/bridge/read-back.fs": {"src/kernel/mixed-infer.fs"}}
+                  "src/bridge/read-back.fs": {"src/kernel/mixed-infer.fs"},
+                  # ADR 0031: what a copy of the process found is told and published by the kernel's own words.
+                  "src/bridge/ahead.fs": {"src/kernel/env-told.fs"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,
 # src/load/cli.fs with a LeanForth text).
