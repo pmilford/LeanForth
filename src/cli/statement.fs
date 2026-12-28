@@ -195,9 +195,13 @@ end-structure
 \ (How many Lean texts the file has is said of no name.)
 : leans+ ( -- )
   0 box  mk-empty-array tx tx-lean @ u>decimal msg-new array-push  told+ ;
+\ (The task manager runs again meanwhile: Lean's check of a type may make a promise, for
+\ an equation of the imports that nothing used before.)
+: tasks-ended ( n -- ) drop [rt] finalize-task-manager ;
+: each-said ( n -- ) drop  [rt] init-task-manager  printer-ready  ['] said! own-each ;
 : all-said ( -- )
-  lf-file? 0= if exit then  ?all-there  printer-ready  mk-empty-array sy sy-told !
-  ['] said! own-each  sy sy-told @ ['] said-kept array-each
+  lf-file? 0= if exit then  ?all-there  mk-empty-array sy sy-told !
+  0 ['] each-said ['] tasks-ended finally  sy sy-told @ ['] said-kept array-each
   leans+  sy sy-told cell-take texts-told ;
 \ What another process hands over is only its word: no character of it may hide the rest.
 : plain-texts ( texts -- texts' )
