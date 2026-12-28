@@ -136,8 +136,9 @@ lf-lib-private set-current
     dup ok?  k sums sums# < and  sums sums-command slab-count command-most < and
   while k sums asked? if drop k sums file-word+ then  k 1+ to k repeat
   k swap ;
+: pipe-from ( c-addr u -- fid ior ) r/o open-pipe ;
 : answer ( sums -- c-addr u )   \ a new text; an empty one when nothing can be asked
-  sums-command slab-data r/o open-pipe if drop 0 allocate throw 0 exit then
+  sums-command slab-data pipe-from if drop 0 allocate throw 0 exit then
   {: fid :}  fid slurp-fid  fid close-pipe 2drop ;
 \ (A name that sha256sum writes otherwise, or a file it could not read, has no line.)
 : sum-line? ( c-addr u sum sums -- flag )

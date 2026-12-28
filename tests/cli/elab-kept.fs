@@ -37,11 +37,17 @@ T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own
    -> true true false }T
 \ A source file changed after the process began, and one that is gone.
 T{ process-second swap 0> -> true true }T
-T{ 0 true source-unsure?  max-n true source-unsure?  false source-unsure? -> true false true }T
+T{ max-n true source-unsure?  false source-unsure? -> false true }T
+[defined] $[]# [if]   \ (Gforth 0.7.3, where no elab starts, does not tell the files loaded)
+T{ 0 true source-unsure? -> true }T
+[then]
 s" late.txt" scratch-file 2constant late
 : touched ( -- ) late w/o create-file throw close-file throw ;
 touched
-T{ process-second drop late changed-after? nip  1 40 lshift late changed-after? nip -> true false }T
+T{ process-second drop late changed-after? nip -> true }T
+[defined] $[]# [if]   \ (nor is a file's time known there: each counts as changed)
+T{ 1 40 lshift late changed-after? nip -> false }T
+[then]
 late delete-file throw
 T{ 1 40 lshift late changed-after? nip -> true }T
 \ So right after a change of the source nothing is kept, and only then.

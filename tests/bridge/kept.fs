@@ -40,6 +40,19 @@ T{ s" X" Y-key-is?  s" X2" Y-key-is? -> true false }T
 \ None for a module that imports one nobody has, nor for one that imports that.
 T{ index-begun  s" Nowhere" nm 1 imports-of 0 exprs s" F" module
    s" F" nm 1 imports-of 0 exprs s" G" module  index-ended  0 kept-key 1 kept-key -> true 0 0 }T
+\ Odd modules: one that imports two that nobody has, one whose imports are no Array, one
+\ without data. None has a key, no constant of theirs has a row, and nothing reaches through.
+: odd-modules ( -- )
+  index-begun  s" No" nm s" Nor" nm 2 imports-of s" f" proof1 by 1 exprs s" F" module
+  0 box s" g" proof1 by 1 exprs s" G" module  s" H" nm 0 mp-known
+  s" F" nm s" G" nm 2 imports-of 0 exprs s" J" module  index-ended drop ;
+T{ odd-modules 0 kept-key 1 kept-key 2 kept-key 3 kept-key  2 module-rows#  0 0 150 128 or row-put
+   -> 0 0 0 0 0 false }T
+T{ odd-modules reach-made  0 0 reaches? 1 1 reaches? 2 2 reaches? 0 1 reaches? 2 3 reaches? kept-any?
+   -> true true false false false false }T
+\ Which files are a module's, by its data: here three parts; none, of data that no file has.
+T{ index-begun  s" RegionFixture" nm s" tests/rt/fixtures/RegionFixture.olean" mk-string file-data
+   mp-files-of  no-imports none consts-of 0 md-of mp-files-of -> 0 3 0 0 }T
 \ Sums of files that are not the modules' give no keys.
 : one-sum ( -- ) no-sums sums-free no-sums sums-begin drop
   s" tests/bridge/kept.fs" 2dup no-sums sums-about  2dup slurp-file no-sums sums+
@@ -76,6 +89,10 @@ T{ index-begun X-module W-module V-module index-ended  s" X" nm s" V" nm 2 impor
   s" idT" 0 row-in 0<> s" idT" 1 row-in 0<> s" v" 2 row-in 0<> ;
 T{ s" X" nm s" V" nm 2 imports-of one-of-two -> false true true }T
 T{ s" V" nm s" X" nm 2 imports-of one-of-two -> true false false }T
+\ Two proofs of which the view sees one: nothing is missing though neither has a row.
+: seen-alone ( imports -- flag )
+  index-begun X-module W2-module V-module index-ended drop  mp-view drop kept-doubles? ;
+T{ s" X" nm 1 imports-of seen-alone  s" X" nm s" V" nm 2 imports-of seen-alone -> true false }T
 \ A block: its theorem's row needs every member at home in the module.
 : Unit ( -- e ) s" Unit" cst ;   : Unit.mk ( -- n ) s" Unit" nm s" mk" nm. ;
 : mk' ( -- e ) Unit.mk none expr-mk-const ;
@@ -120,6 +137,9 @@ T{ session-anew  everything s" useT" cst planned slots s" idT" nm ks-library-of 
 \ Without a row in use (kept-off) it is checked again, and there is no second row for it.
 T{ session-anew  s" a reason" kept-off  everything s" useT" cst planned  s" idT" stated-of?  kept-on?
    kept-why s" a reason" compare -> true 0 false 0 }T
+\ And checked again its row stays as it was made, with that day.
+T{ with-rows  8 kept-day!  s" a reason" kept-off  everything s" useT" cst checked-with
+   s" idT" day-of-row s" useT" day-of-row -> true 7 0 8 0 }T
 \ The proof that is wanted, and those that it rests on, are given whole.
 : place-of-name ( c-addr u -- u' ) 0 -rot nm [: ( x cinfo place -- x' ) nip nip unbox ;] mp-seen-each ;
 : all-rows ( -- )   \ idT and useT have one
@@ -195,6 +215,10 @@ T{ session-anew  s" thmB" place-of-name kept-whole  useB-planned s" thmB" stated
   lf-whnf-asked-most 1+ lf-whnf-state lf-whnfrec-asked ! ;
 T{ needing useB-planned crowded asked-noted message  asked-any? asked-all? asked-places nip
    -> true false 1 }T
+\ A name asked for twice is said once; one whose constant has no row is not said at all.
+T{ needing useB-planned  s" thmB" nm asked-note  message asked-places nip -> 1 }T
+T{ asked-none s" useB" nm name-asked kp kp-asked slab-count  s" thmB" nm name-asked kp kp-asked slab-count
+   -> 0 1 }T
 \ The note itself: each number once, as many as there is room for, and that there were more.
 : asked-70 ( -- ) lf-whnf-asked-none 70 0 do i 100 + dup lf-whnf-asked+ lf-whnf-asked+ loop ;
 T{ asked-70 lf-whnf-asked# lf-whnf-asked-most >  0 lf-whnf-asked@  lf-whnf-asked-most 1- lf-whnf-asked@
@@ -206,5 +230,24 @@ T{ all-modules rows-checked kp kp-new slab-count -> true 0 }T
 kept-gone
 T{ rows-checked  message told$ nip  3 cells s" the report" nip + -> 3 cells 10 + dup }T
 T{ kept-on? -> false }T
+\ Nor for what the session cannot vouch for: a theorem whose axioms cannot be told, one that
+\ was not accepted, one that no module's constant stands for. (Slot 7 is idT, of module 0;
+\ a use within its own block says nothing.)
+: checked-again ( -- flag ) all-modules drop  s" X" nm 1 imports-of s" idT" cst checked-with ;
+T{ checked-again  7 0 true 7 member-asked  7 0 true 7 use-asked -> true 7 0 true 7 0 true }T
+[defined] replace-word [if]
+: untold ( d -- 0 outcome ) drop 0 outcome-invalid ;
+' untold ' lf-env-axioms replace-word
+: axA-slot ( -- d )
+  s" axA" nm ks-library-of  -1 [: ( c d x -- c d' ) dup ks-owner 3 pick = if nip else drop then ;]
+  ks-slots-each nip ;
+T{ all-modules drop s" AA" nm 1 imports-of s" axT" cst checked-with  0 axA-slot slot-axioms
+   -> true other-axiom }T
+: never ( d -- false ) drop false ;
+' never ' ks-accepted? replace-word
+T{ 7 0 true 7 member-asked -> 7 0 false }T
+' never ' slot-object replace-word
+T{ 0 7 same-there?  checked-again kept-any? -> false true false }T
+[then]
 library-close
 cr .( tests/bridge/kept.fs: all tests passed) cr bye

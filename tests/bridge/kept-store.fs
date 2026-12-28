@@ -96,7 +96,36 @@ T{ ' noop read-changed silent? kept-any? -> true true }T
 T{ ' format-7 read-changed s" its file is of another format" same$ kept-any? -> true false }T
 T{ ' row-unsound read-changed none? ' more-rows read-changed none? ' moved-rows read-changed none? ' huge-count read-changed none?
    -> true true true true }T
-
+\ A module whose key only begins as X's does is another; an owner's number of another length,
+\ sections of another kind, one that is missing, a file without a format.
+: twin-key ( -- ) 0 ksf st-modules-out slab-at 20 + dup c@ 1 xor swap c! ;
+T{ ' twin-key read-changed silent? idT-row useT-row -> true 0 21 a-row }T
+: of-kinds ( owner-u kind n -- )   \ n sections, the second of that kind
+  {: u kind n :}  ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
+  me u dup owner-kind section+ drop
+  ksf st-modules-out slab-data /stored kind section+ drop
+  n 3 = if ksf st-rows-out slab-data /row rows-kind section+ drop then ;
+: short-owner ( -- ) 16 modules-kind 3 of-kinds ;
+: other-kind ( -- ) sha-digest-bytes rows-kind 3 of-kinds ;
+: two-only ( -- ) sha-digest-bytes modules-kind 2 of-kinds ;
+: damaged? ( c-addr u -- flag ) damaged same$ kept-any? 0= and ;
+T{ ' short-owner read-changed damaged? ' other-kind read-changed damaged? ' two-only read-changed damaged?
+   -> true true true }T
+: two-owners ( -- )
+  sha-digest-bytes 2* allocate throw {: a :}  me a sha-digest-bytes move
+  ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
+  a sha-digest-bytes 2* sha-digest-bytes owner-kind section+ drop
+  ksf st-modules-out slab-data /stored modules-kind section+ drop
+  ksf st-rows-out slab-data /row rows-kind section+ drop ;
+T{ ' two-owners read-changed of-other? kept-any? -> true false }T
+\ A file of a later sections.fs, whole and with the right sum of its head.
+get-order lf-lib-private order+  0 head-version 0 head-sum 2>r set-order 2r>
+constant head-sum'  constant head-version'
+: later-head ( -- )
+  whole  text @ {: a :}  9 a head-version' + u32-le!  a head-sum' 2dup + forth-sha256  restored ;
+T{ XY-rows write 2drop  later-head  XY read s" its file is of another format" same$
+   -> true }T
+gone
 \ (k.bin/x is no folder that can be made: the file k.bin is in the way, and it stays. Gforth's
 \ mkdir-parents would delete it.)
 \ ---- Writing. Nothing kept writes no file; a folder is made, for the user alone; what cannot
@@ -119,5 +148,18 @@ T{ files# -> 1 }T
 \ The limit: this run's rows always, another module's only while there is room.
 T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put drop write silent?
    XY read silent? idT-row useT-row  proof1 X-L read silent? 0 1 kept-row@ -> true true 20 a-row 0 true 30 a-row }T
+\ A folder of the file's name is in the way: it stays, and no unfinished file is left.
+: taken-place ( -- c-addr u ) scratch s" /a" s+ ;
+T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
+   taken-place unfinished-name string-text file-status nip 0= -> true true false }T
+\ No memory: for a section that is read, for one that is written.
+[defined] replace-word [if]
+: no-section ( addr u unit kind -- outcome ) 2drop 2drop outcome-exhausted ;
+' no-section ' section+ replace-word
+T{ gone XY-rows write s" its file could not be written" same$  path file-status nip 0= -> true false }T
+: no-slab ( unit limit slab -- outcome ) 2drop drop outcome-exhausted ;
+' no-slab ' slab-init replace-word
+T{ 8 ksf st-rows section-room -> outcome-exhausted }T
+[then]
 gone library-close
 cr .( tests/bridge/kept-store.fs: all tests passed) cr bye

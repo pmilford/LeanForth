@@ -52,6 +52,9 @@ T{ chained ' from-idS doubles-settled  s" idT" two-rows s" idS" two-rows s" idS"
   index-ended drop  s" X" nm s" T" nm 2 imports-of mp-view drop  kept-on ;
 T{ beside ' from-idS doubles-settled  s" idT" 0 row-in 0<> s" idT" 2 row-in 0<>
    s" idS" 1 row-in 0<> s" idS" 2 row-in 0<>  -> true true true true true }T
+\ In a module that has no such theorem and imports none a name means what the view finds.
+T{ beside  ' from-idS doubles-settled  1 ktp ktp-round !  s" idT" nm round-finds 0<>
+   0 ktp ktp-round !  s" idS" nm round-place s" idS" nm round-finds 0<> -> true true 0 true }T
 \ A session that was open is closed first; an open one stays when there is nothing to check.
 : planned-v ( -- ) s" X" nm s" V" nm 2 imports-of s" v" cst planned drop ;
 T{ right-W planned-v kss-open? ' from-free doubles-settled kss-open? -> true true true }T
@@ -59,5 +62,11 @@ T{ ' from-v doubles-settled kss-open? -> true false }T
 \ A walk that meets what cannot be read: no.
 : from-refused ( -- ) s" v" names  s" stop" msg-new outcome-invalid cl-refuse ;
 T{ right-W ' from-refused doubles-settled cl-ok? -> false true }T
+\ A session that cannot be opened: no.
+[defined] replace-word [if]
+: not-entered ( x -- x outcome ) outcome-exhausted ;
+' not-entered ' ks-enter replace-word
+T{ right-W ' from-v doubles-settled kept-any? -> false false }T
+[then]
 library-close
 cr .( tests/bridge/kept-doubles.fs: all tests passed) cr bye
