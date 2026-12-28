@@ -285,6 +285,7 @@ bracket: tuple-signs ( )
 ' patterned spelled by-by-contra![
 ' lifted spelled by-lift
 ' lifted spelled by-lift-using
+' patterned spelled by-ext1[
 ' depth-named spelled by-ext:
 ' depth-patterned spelled by-ext[
 ' cleared-except spelled by-clear-except[

@@ -147,8 +147,10 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   opened# if newest op-style @ dup rule-signs = swap using-of or 0<> else false then ;
 : signed? ( c-addr u -- flag )
   2dup s" +" string-prefix? if 2drop true else s" -" string-prefix? then ;
+: begins-as-setting? ( c-addr u -- flag )   \ with a small letter: not -_, a sign
+  over c@ [char] a [char] z 1+ within >r one-name? r> and ;
 : setting? ( c-addr u -- flag )
-  2dup signed? if 1 /string one-name? in-rules? and else 2drop false then ;
+  2dup signed? if 1 /string begins-as-setting? in-rules? and else 2drop false then ;
 : head-longer ( p -- )   \ a setting, before the list
   newest op-head @ swap part+ drop  newest op-noted on ;
 : setting+ ( c-addr u -- )

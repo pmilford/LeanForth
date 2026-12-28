@@ -51,6 +51,7 @@ T{ s" by-rw[ ' a b <- ]" s" ~ rw [ a , ← b ]" steps -> true }T
 T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> true }T
 T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
 T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
+T{ s" by-rw[ a -_ ]" s" '-_' is no word" refused-with -> 9 true }T   \ and no setting _ of Lean
 T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
 T{ s" h by-rcases[ << y hx of[ x 1 = ] >> | c of[ a ] ]" s" ~ rcases h with ⟨ y , ( hx : x = 1 ) ⟩ | ( c : a )" steps -> true }T
 T{ s" by-rintro[ hx of[ a a ] ]" s" this value is left over: one type" refused-with -> 18 true }T

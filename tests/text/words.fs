@@ -243,6 +243,7 @@ T{ s" term_→_[ forall[ '∀ null[ x ] null[ ] ', app[ % null[ % x ] ] ] '→ y
    s" forall[ '∀ null[ x ] null[ ] ', term_+_[ app[ % null[ % x ] ] '+ % ] ]" s\" var: x\n    % % $ x $\n    % +\n  ∀" lined -> true true }T
 T{ s" app[ f null[ x % % y ] ]" s\" f x $ % $ % $\n    y $" lined
    s" app[ two null[ app[ f null[ % % ] ] f_and_x ] ]" s\" ' two\n    f % $ % $ $\n    f_and_x $" lined -> true true }T
+T{ s" app[ f null[ namedArgument[ '( h ': % ') ] x ] ]" s\" f % named: h $ x $" lined -> true }T
 T{ s" anonymousCtor[ '⟨ null[ % ', app[ % null[ % ] ] ] '⟩ ]" s\" <<\n    %\n    % % $\n  >>" lined -> true }T
 \ (Nor does one of a term that became Lean text after it had named the variable.)
 T{ s" term_=_[ fun[ 'fun basicFun[ null[ two explicitBinder[ '( null[ x ] null[ ': A ] null[ ':= y ] ') ] ] null[ ] '=> x ] ] '= two ]"

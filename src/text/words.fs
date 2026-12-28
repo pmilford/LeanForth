@@ -279,10 +279,12 @@ term-forms ' ident-out has-words explicitUniv
   indent dup 2 + {: stx n in :}  stx in line-for
   text-made nip stx argument-out drop
   ['] argument-given say  n wr wr-indent ! ;
+: in-its-line? ( arg -- flag )   \ of one with a name, its value
+  dup named-argument? if 3 child-of then in-one-line? ;
 : applied-lines ( f args -- )
   swap 0 function-out  true {: args beside? :}
   args children# 0 ?do args i child-of
-    beside? if dup in-one-line? to beside? then
+    beside? if dup in-its-line? to beside? then
     beside? if argument-out ['] argument-given say else argument-line then loop ;
 : applied-out ( stx -- )
   two-children  lines? if applied-lines exit then
