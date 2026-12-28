@@ -3,7 +3,7 @@
 Foo.Nat: accepted; axioms: none; uses 4 imported constants, all checked in this run
   type: Type
 Foo.small: accepted; axioms: none; uses 15 imported constants, all checked in this run
-  proved: ∀ (n : Foo.Nat), n = true ∨ n = false
+  proved: ∀ (n : Foo.Nat), Or (@Eq Foo.Nat n true) (@Eq Foo.Nat n false)
     uses of this file: Foo.Nat
 riemann.match_1: accepted; axioms: none; uses 13 imported constants, all checked in this run
   proved: 1 = 1

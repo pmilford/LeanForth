@@ -1,0 +1,9 @@
+import Lean.Elab.ElabRules
+\ An option of the printer that code of the file leaves in the statement itself.
+lean[
+open Lean Elab Term in
+elab "quiet " t:term : term => do
+  let e ← elabTerm t none
+  return .mdata (KVMap.empty.setBool `pp.piBinderTypes false) e
+]lean
+theorem none_equal  lean[ quiet (∀ x y : Empty, x ≠ y) ]lean  :=  lean[ fun x => nomatch x ]lean  end none_equal

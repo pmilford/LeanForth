@@ -234,16 +234,24 @@ reason = "a byte that is no UTF-8 is read as another character"
 [[fault]]
 id = "text-lock-off"
 file = "src/cli/statement.fs"
-old = '''0= if text-unread throw then ;'''
-new = '''0= drop ;'''
+old = '''array-size <> if unmade-told then ;'''
+new = '''array-size 2drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
-reason = "a report counts a text that was not read to its end, or lacks one of its theorems"
+reason = "a report lacks a theorem of the text, and does not say so"
+
+[[fault]]
+id = "text-end-lock-off"
+file = "src/cli/statement.fs"
+old = '''  tx tx-ended @ 0= if text-unread throw then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a report counts a text that was not read to its end"
 
 [[fault]]
 id = "text-own-notation-prints"
 file = "src/cli/statement.fs"
-old = '''  tx tx-imports @ counted to-kernel-env  el'''
-new = '''  el el-final @ counted to-kernel-env  el'''
+old = '''  tx tx-imports @ counted to-kernel-env'''
+new = '''  el el-final @ counted to-kernel-env'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the file's own notations and printers act on the statement that is shown"
 
@@ -319,3 +327,52 @@ old = '''  lean-code-sealed? abort" a function replaced after the program was se
 new = ''''''
 test = "$GFORTH tests/il/il.fs"
 reason = "a function is replaced in a program that is sealed, where part of the calls keep the old one"
+
+[[fault]]
+id = "text-by-hand-unseen"
+file = "src/cli/hidden.fs"
+old = '''if ['] declared-instance? hn-asks 0= else'''
+new = '''if drop false else'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an addition made by hand in a notation is hidden: proved: 2 + 2 = 5"
+
+[[fault]]
+id = "text-own-number-unseen"
+file = "src/cli/hidden.fs"
+old = '''dup imported? 0= if ['] number-class? with-type exit then'''
+new = '''dup imported? 0= if drop false exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the file's own meaning of a number is hidden: proved: Nat.add 2 2 = 5"
+
+[[fault]]
+id = "text-number-type-hidden"
+file = "src/cli/hidden.fs"
+old = '''if hides-types else hides-none then'''
+new = '''if hides-none else hides-none then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a number of Fin 5 looks as one of Nat: proved: 2 * 3 = 1"
+
+[[fault]]
+id = "text-unfolded-type-hidden"
+file = "src/cli/hidden.fs"
+old = '''e plainly-typed? 0= if'''
+new = '''e plainly-typed? drop false if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the order of another name of Nat, on numbers of Nat, looks as theirs: proved: n <= 0"
+
+[[fault]]
+id = "text-options-in-term"
+file = "src/cli/statement.fs"
+old = '''cinfo-type unmarked-copy printed ;'''
+new = '''cinfo-type counted printed ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an option of the printer that the file's code left in the statement acts on it: the type of a variable is gone"
+
+[[fault]]
+id = "text-realized-lost"
+file = "src/cli/statement.fs"
+old = '''  env-of-kernel
+  tx tx-imports @ field-realizations ctor-get field-realizations with-field ;'''
+new = '''  env-of-kernel ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "Lean's check of a type cannot use the imports' equations, and good statements are printed with every argument"

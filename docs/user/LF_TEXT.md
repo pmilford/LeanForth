@@ -49,8 +49,18 @@ Lean texts in the file, between lean[ and ]lean: 1; one can change what the word
 - Lean's printer writes it with the notations of the *imports* alone. No notation, macro, printer or option of the file itself acts on it. (The imports' do: a
   file is as clear as what it imports.)
 - Nothing is left out for its depth or as a proof. A statement of more than 2,000 characters is cut in this line, which says so and how long it is; `--json` has
-  it whole. Lean's custom hides implicit arguments and instances. If the file made one of them itself, or any other constant that the statement uses, the line
-  below names it: `uses of this file: odd`. Look at those before you believe the statement.
+  it whole. Each constant of the file itself that the statement uses, also where Lean's custom hides it, is named in the line below: `uses of this file: odd`.
+  Look at those before you believe the statement.
+- Lean writes a sign without the instance that gives it its meaning, and leaves out implicit arguments; its own `#check` does so for every term. A notation of a
+  file can use that: with an addition made for it, `2 2 +  5 =` holds. So this line shows more than `#check` does:
+  - The statement is written with **every argument** (`@HAdd.hAdd Nat Nat Nat (@HAdd.mk ...) ...`, long and hard to read) when it holds an instance that the imports
+    do not declare as one, or a number for which the file made the instance, or when its types agree only after a definition is unfolded (the order of another name
+    of `Nat`, on numbers of `Nat`). Something is then not what its sign says: read which instance or type stands there. It can be harmless.
+  - A number that is no `Nat` makes all numbers show their type: `(2 : Fin (5 : Nat)) * (3 : Fin (5 : Nat)) = (1 : Fin (5 : Nat))`. A value taken into another type shows
+    that one: `(↑n : Int)`.
+- What you still have to look at yourself: what the file's own constants are; what the imports' notations and definitions mean; and, where the imports declare two
+  instances of one class for one type, which of them it is, since both are taken as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows
+  everything of every statement.
 - A variable that the header does not declare is told, whatever way it came in: a name that nothing declares, which Lean makes a variable, or a `variable` of
   the file:
 
@@ -74,7 +84,7 @@ statement that was proved; then also run the file without `--final`, read its `.
 **Nothing of the file is passed over.** Each word is read, or the file is refused with its place:
 
 - Each `theorem` and `def` of the text must be a constant at the end and stand in the report; else: *in the text, but not declared*. (A macro can make another
-  command of it.) No name is declared twice.
+  command of it.) If that name is an import's, the run ends with status 5 and *the text declares NAME, but the file made no such constant*. No name is declared twice.
 - A Lean text is whole by itself: a bracket, string or comment that it leaves open is an error, and so are two terms in one. A command that ends Lean's reading
   (`#exit`) is refused, as nothing behind it would be read.
 - A character that does not show or that turns the line round (control characters, bidirectional marks, U+FEFF, bytes that are not UTF-8) refuses the file,
@@ -117,7 +127,7 @@ Messages have the line and column of your text, and reading goes on behind the `
 ## Not yet
 
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
-60,000 nested signs ends with status 5, and nothing of the file counts. Numbers nested deep in signs are slow in Lean itself.
+60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
 Other binders (`implicit:`, `fun`, `∀`), lists, steps (`by`), and all other commands are written between `lean[` and `]lean` until slice T1b. There is no
 `convert` to this text yet. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

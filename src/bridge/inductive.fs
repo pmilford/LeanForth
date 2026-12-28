@@ -172,9 +172,7 @@ lf-bridge-private set-current
 : mark-step ( e w -- flag ) swap marked? swap met ;
 : stop-at ( e -- )
   ['] mark-step walked if why-marked else why-hidden then stop ;
-: unmark-step ( e w -- r true | false )
-  over marked? if swap mdata-expr swap replace-node true else 2drop false then ;
-: unmarked ( e -- e' ) ['] unmark-step walk-new walk-nodes walk-replace lx-keep ;
+: unmarked ( e -- e' ) unmarked-copy lx-keep ;
 \ An mdata node on e's spine, or e an argument on it.
 : marked-spine? ( e -- flag )
   begin dup app? while dup app-arg marked? if drop true exit then app-fn repeat marked? ;

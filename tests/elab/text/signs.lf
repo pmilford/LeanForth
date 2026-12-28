@@ -1,0 +1,17 @@
+\ What a notation of the file can hide in a sign, a number or a variable's type: each of
+\ these holds, and its printed statement must show why.
+lean[ theorem less : @LT.lt Nat (LT.mk fun x y => Nat.lt y x) 3 2 := (Nat.lt_succ_self 2) ]lean
+lean[ theorem at_most : @LE.le Nat (LE.opposite instLENat) 3 2 := by unfold LE.opposite; exact Nat.le_succ 2 ]lean
+lean[ theorem in_fin_3 : (1 : Fin 3) - 2 = 2 := rfl ]lean
+lean[ theorem in_fin_5 : (2 : Fin 5) * 3 = 1 := rfl ]lean
+theorem sum_of_integers  Int explicit: a   a 1 +  a 1 +  =  :=  rfl  end sum_of_integers
+theorem coerced  Nat explicit: n   lean[ (n : Int) = n ]lean  :=  rfl  end coerced
+
+\ An order for another name of Nat, on numbers of Nat.
+lean[ def Dual (α : Type) := α ]lean
+lean[ instance turned : LE (Dual Nat) := ⟨fun a b => Nat.le b a⟩ ]lean
+lean[ notation:50 (priority := high) a:50 " ≤ " b:51 => @LE.le (Dual Nat) turned (a : Nat) (b : Nat) ]lean
+theorem all_at_most_zero  Nat explicit: n   n 0 ≤  :=  n Nat.zero_le  end all_at_most_zero
+
+lean[ notation:65 (priority := high) a:65 " + " b:66 => @HAdd.hAdd Nat Nat Nat (HAdd.mk fun _ _ => 5) a b ]lean
+theorem two_and_two  2 2 +  5 =  :=  rfl  end two_and_two
