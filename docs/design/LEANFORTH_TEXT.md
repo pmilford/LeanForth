@@ -532,6 +532,23 @@ machine that others kept busy; the same run at `29f6b70ee` took 609 s and 644 s.
 other signs of the same meaning, and 186 lines hold attribute arguments, which are words in Lean's own order (`simps[[ apply ]]`). Still without words: `structure`, `class`, `inductive`,
 `notation` and its like, `instance (priority := 100)`, variables with a default value, `private` instances, declarations with universes of their own, `⋃` `⋂` `⨆`, `![a, b]`, `match h : x`.
 
+**Twenty-five files from many folders, with structures, inductive types and the later steps (M, 2026-12-28, branch `tr-convert-3`).** Fifteen small ones and ten chosen because they use
+the new words most, so no random sample. Both ways, imports checked, compared with Lean's module files. As Lean files: 25 with status 0, all 1,613 constants equal. As texts: 24 with
+status 0, 1,562 constants equal, 50 equal but for numbers in names that Lean makes up, 1 different (the macro of the notation of `Order/Zorn`, status 7). Of their 842 commands 800 are
+wholly in words, 20 in words with a part in Lean, 22 whole in Lean. The run of the texts took 1,293 s by the clock, most of it for the check of 54,590 imported constants.
+
+**A sample of all of Mathlib, by conversion alone (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
+commands. Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.
+
+| the same 201 files | wholly in words | in words, a part in Lean | whole in Lean |
+| --- | --- | --- | --- |
+| before `tr-convert-3` (`4dbf11901`) | 6,929 (79.2%) | 1,240 (14.2%) | 584 (6.7%) |
+| after (`e2beb338b`; 38 of the files with code from just before it) | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) |
+
+No file has fewer commands in words than before. What is left is spread thin: 98 commands whose words are refused or come back as another tree and so stay Lean text, `Σ (a : A), B` (54 places),
+code that makes syntax (28), `do` (21), `dsimp%` (20), `notation`, `macro` and their like (58 commands), `initialize_simps_projections` (14). Five of the files end with status 2, before and
+after: LeanForth does not check some of their declarations with imports on trust; why is not looked into here. Their texts are written.
+
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
 so any file goes through; how much is in words then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
 to show the gain.
