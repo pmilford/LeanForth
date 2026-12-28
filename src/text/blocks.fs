@@ -1,0 +1,86 @@
+\ Further steps of a proof that hold others, and what stands in a step's list or behind
+\ its name (docs/user/LF_TEXT.md, "Steps"). Untrusted, as read.fs, whose words these are.
+\
+\   match-begun ( v1 .. vn -- )   x h by-match-with | 0 _ => steps | n 1 + h => ... by-end
+\   first-begun ( -- )            by-first | steps | steps by-end
+\   among? ( signs -- flag )      whether | is the next alternative of these
+\   conv-begun ( | v "name" -- )  by-conv by-conv-rhs p by-conv-in by-conv-at: h
+\   lifted ( n T | n T h -- )     by-lift by-lift-using
+\   depth-named depth-patterned ( | n -- )   1 by-ext: x, 1 by-ext[ x y ]: Lean's : 1
+\   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
+\   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
+\   discharger-begun ( -- )       disch[ steps ], there too, up to its ]
+\
+\ Example (rows.fs has the spellings):
+\   s" def f a := by by-first | by-rfl | by-simp by-end end f" 0 command-read drop
+\   command-text type         \ prints first, and | rfl and | simp on lines below it
+\
+\ State: rd-opened of read.fs's record.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./steps.fs
+
+text-open
+lf-text-private set-current
+bracket: discharger-signs disch[ ]
+
+\ ---- Alternatives of a match and of first. The patterns of a match are values, each of
+\ its cases is that of by-cases-with from its => on.
+: match-begun ( v1 .. vn -- )
+  ?steps  values 0= s" a value to match is missing before this word" ?refuse
+  values 0 closed whole listed {: discriminants :}
+  s" match" stands-for wrapped discriminants part+ s" with" stands-for part+
+  0 match-steps-signs block-opened  newest op-only on ;
+: first-begun ( -- )
+  ?steps ?no-values  s" first" stands-for wrapped 0 first-signs block-opened
+  newest op-only on ;
+\ Whether the newest open thing has these signs, or is a case of what has them.
+: outside? ( signs -- flag )
+  opened# 2 - dup 0< if 2drop false else opened-at op-style @ = then ;
+: among? ( signs -- flag )
+  dup newest-is? if drop true exit then
+  case-signs newest-is? if outside? else drop false then ;
+: case-next ( -- ) ?open ?no-values  ?alternative-done ;
+: first-next ( -- ) case-next  here-token wrapped 0 case-signs block-opened ;
+
+\ ---- Steps on a part of a goal.
+: conv-head ( | v c-addr u -- p )   \ conv, or conv in v
+  s" -in" ending-cut {: a u in? :}
+  in? 0= if ?no-values a u head-of exit then  ?one-taken 1 ?values
+  s" in" stands-for wrapped swap alone part+  a u head-of swap part+ ;
+: conv-begun ( | v "name" -- )   \ by-conv, p by-conv-in, by-conv-at: h
+  ?steps  step-name s" -at:" ending-cut >r  conv-head
+  r> if s" at" stands-for part+ a-name then
+  s" =>" stands-for part+  0 block-signs block-opened ;
+
+\ ---- Values with a word of Lean's between them.
+: ?lifted ( n T | n T h using? -- n T | n T h )
+  1 and 2 + >r  s" what is lifted, its new type and a proof stand before this word"
+  r@ ?at-most  r> ?values ;
+: lift-head ( n T -- p )   \ lift n to T
+  >r  s" lift" stands-for wrapped swap alone part+  s" to" stands-for part+
+  r> alone part+ ;
+: lifted ( n T | n T h "name" -- )
+  ?steps  step-name s" -using" text-ends? {: using? :}  using? ?lifted
+  using? if -rot lift-head swap 5 using+ else lift-head then  step+ ;
+: named-of-type ( | T c-addr u "name" -- )
+  values 2 > if by-cases-named else naming-step then ;
+: depth-behind ( | n p -- | p' )
+  values 1 > if s" :" stands-for part+ swap alone part+ then ;
+: ?depth ( | n -- | n ) ?steps s" one number stands before this step" 1 ?at-most ;
+: depth-named ( | n "x" -- ) ?depth s" ext" stands-for wrapped named depth-behind step+ ;
+: depth-patterned ( | n "patterns ]" -- )
+  ?depth s" ext" stands-for wrapped patterns-to depth-behind step+ ;
+
+\ ---- Settings of a step with a value: (maxSteps := 100), (disch := simp).
+: ?in-list ( -- )
+  ?open in-rules? 0= s" a setting stands in the list of a step, by-simp[ ... ]" ?refuse ;
+: setting-given ( v "name" -- ) ?in-list named-argument head-longer ;
+: discharger-begun ( -- )
+  ?in-list  s" (" stands-for wrapped s" disch" stands-for part+ s" :=" stands-for part+
+  0 discharger-signs block-opened ;
+:noname ( -- flag )
+  discharger-signs newest-is? 0= if false exit then
+  steps-done s" )" stands-for part+ head-longer  true ; is discharger-ended?
+text-close
+base !   \ the BASE this file was loaded with

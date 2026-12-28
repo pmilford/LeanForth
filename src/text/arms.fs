@@ -19,6 +19,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./terms.fs
+require ./blocks.fs
 
 text-open
 lf-text-private set-current
@@ -41,10 +42,13 @@ bracket: struct-signs { }
 : patterns-taken ( v1 .. vn -- )
   values 0= s" a pattern is missing before this word" ?refuse
   values 0 closed whole listed head+ ;
+: case-opened ( -- )   \ steps behind the => of a match that is a step
+  newest op-head @ newest-forgotten  0 case-signs block-opened ;
 : arm-assigned ( v1 .. vn -- )   \ =>
   ?open arm-open? arm-valued? 0= and 0=
   s" '=>' stands behind the patterns of an alternative, | p => v" ?refuse
-  patterns-taken here-token head+ newest op-noted on ;
+  patterns-taken here-token head+
+  match-steps-signs outside? if case-opened else newest op-noted on then ;
 
 \ ---- What the alternatives belong to.
 : arms-opened ( head style -- ) 0 swap block-opened newest op-only on ;
@@ -65,13 +69,14 @@ bracket: struct-signs { }
   match-signs newest-is? if first-arm? if matched then exit then
   fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
   header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
+: arm-of-steps ( i*v "|" -- j*v flag )   \ true: it began an alternative of steps
+  match-steps-signs among? if case-next arm-begun true exit then
+  first-signs among? if first-next true exit then
+  cases-open? dup if drop alternative true then ;
 : arm ( i*v "|" -- )   \ |
-  ?open  cases-open? if alternative exit then
+  ?open  arm-of-steps if exit then
   arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
   ?arms-open arm-begun ;
-\ Whether what is open around the newest open thing has these signs.
-: outside? ( signs -- flag )
-  opened# 2 - dup 0< if 2drop false else opened-at op-style @ = then ;
 : arms-ended? ( i*v -- v true | i*v false )   \ ]
   arm-open? if equation-signs outside? 0= else false then
   dup if drop arm-done steps-done true then ;

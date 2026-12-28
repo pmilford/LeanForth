@@ -193,10 +193,44 @@ T{ s" theorem t ]" result -> text-refused }T
 T{ after-refusal 0 command-read  after-refusal read-to command-read  command-text s" def u := a" is=
    -> text-refused text-command true }T
 
+\ ---- match, first, conv, lift, wlog, by_contra!, ext and settings (blocks.fs).
+T{ s" x h by-match-with | 0 _ => by-rfl | n h | 2 _ => by-simp h by-exact by-end" s" ~ match x , h with~  | 0 , _ =>~   rfl~  | n , h | 2 , _ =>~   simp~   exact h" steps
+   s" x equation: h by-match-with | 0 => by-rfl by-end by-rfl" s" ~ match h : x with~  | 0 =>~   rfl~ rfl" steps
+   s" x by-match-with | 0 => { by-rfl } | 1 => h by-cases-with | c => by-rfl by-end by-end" s" ~ match x with~  | 0 =>~   ·~    rfl~  | 1 =>~   cases h with~    | c =>~     rfl" steps -> true true true }T
+T{ s" by-first | by-rfl | by-simp by-rfl by-end" s" ~ first~  |~   rfl~  |~   simp~   rfl" steps -> true }T
+T{ s" by-conv-rhs by-rw[ a ] 1 by-arg by-enter[ 1 x 2 ] by-end" s" ~ conv_rhs =>~  rw [ a ]~  arg 1~  enter [ 1 , x , 2 ]" steps
+   s" by-conv-lhs-at: h by-rfl by-end" s" ~ conv_lhs at h =>~  rfl" steps
+   s" x by-conv-in by-rfl by-end" s" ~ conv in x =>~  rfl" steps -> true true true }T
+T{ s" n a by-lift with[ m hm ] n a h by-lift-using" s" ~ lift n to a with m hm~ lift n to a using h" steps -> true }T
+T{ s" 1 by-ext: x by-ext: y 2 by-ext[ x y ]" s" ~ ext x : 1~ ext y~ ext x y : 2" steps -> true }T
+T{ s" a by-by-contra!: h by-by-contra: h by-by-contra![ << a b >> ]" s" ~ by_contra! h : a~ by_contra h~ by_contra! ⟨ a , b ⟩" steps -> true }T
+T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x with H" steps -> true }T
+T{ s" by-simp-only[ +zeta 100 setting: maxSteps disch[ by-rfl by-simp ] a ]" s" ~ simp +zeta ( maxSteps := 100 ) ( disch :=~  rfl~  simp ) only [ a ]" steps
+   s" by-simp[ 100 setting: maxSteps ]" s" ~ simp ( maxSteps := 100 )" steps -> true true }T
+T{ s" h by-rcases[ ( a | b ) | << c ( d | e ) >> ]" s" ~ rcases h with ( a | b ) | ⟨ c , ( d | e ) ⟩" steps -> true }T
+T{ s" by-match-with | 0 => by-end" s" a value to match is missing" refused-with -> 0 true }T
+T{ s" x by-match-with by-end" s" no alternative stands here" refused-with -> 16 true }T
+T{ s" x by-match-with | => by-rfl by-end" s" a pattern is missing" refused-with -> 18 true }T
+T{ s" x by-match-with | 0 by-end" s" this value is left over" refused-with -> 18 true }T
+T{ s" by-first by-rfl by-end" s" a step stands in a block" refused-with -> 9 true }T
+T{ s" by-first by-end" s" no alternative stands here" refused-with -> 9 true }T
+T{ s" h by-conv by-end" s" this value is left over" refused-with -> 0 true }T
+T{ s" by-conv-in by-end" s" a value is missing" refused-with -> 0 true }T
+T{ s" n by-lift" s" a value is missing: 'by-lift' takes 2" refused-with -> 2 true }T
+T{ s" a n x by-lift" s" this value is left over: what is lifted" refused-with -> 0 true }T
+T{ s" 1 2 by-ext: x" s" this value is left over: one number" refused-with -> 0 true }T
+T{ s" 100 setting: maxSteps" s" a setting stands in the list of a step" refused-with -> 4 true }T
+T{ s" disch[ by-rfl ]" s" a setting stands in the list of a step" refused-with -> 0 true }T
+T{ s" by-simp[ disch[ by-rfl by-end ]" s" what is open here is not closed by this word" refused-with -> 23 true }T
+T{ s" h by-rcases[ ( a | b ]" s" ')' stands behind these patterns" refused-with -> 21 true }T
+T{ s" h by-rcases[ ( ]" s" a name must stand here" refused-with -> 15 true }T
+
 \ ---- A text cut at every place never ends otherwise than with one of the three answers.
 : cut-anywhere ( c-addr u -- flag )
   true -rot 0 ?do dup i 0 command-read text-ended text-refused 1+ within rot and swap loop drop ;
 T{ s" theorem t 0 0 = := by h by-rcases[ << a b >> | c ] n by-induction-with | z => { by-simp[ +x ' a ] } by-end end t"
+   cut-anywhere -> true }T
+T{ s" theorem t 0 0 = := by x h by-match-with | 0 ( a | b ) => by-first | by-conv-at: h by-rfl by-end | by-simp[ 1 setting: m disch[ by-rfl ] ' a ] by-end by-end end t"
    cut-anywhere -> true }T
 T{ depth base @ -> 0 decimal 10 }T
 pieces-free

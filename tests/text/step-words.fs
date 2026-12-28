@@ -43,7 +43,7 @@ T{ s" k[ 'a-b ]" s"   by-lean[ a-b ]lean" steps  s" k[ 'a_only ]" s"   by-lean[ 
    s" k[ '? ]" s"   by-lean[ ? ]lean" steps -> true true true }T
 \ (A step that is no node of Lean's tree: all of the proof stays Lean's.)
 T{ s" x" proof-of s\" example\n  p\n:= lean[ by x ]lean\nend example" becomes -> true }T
-T{ s" simp[ 'simp optConfig[ null[ configItem[ valConfigItem[ '( x ': y ') ] ] ] ] ]" s"   by-lean[ simp ( x : y ) ]lean" steps -> true }T
+T{ s" simp[ 'simp optConfig[ null[ configItem[ valConfigItem[ '( x ':= y ') ] ] ] ] ]" s"   by-simp[ y setting: x ]" steps -> true }T
 T{ s" simp[ 'simp null[ location[ 'at locationHyp[ null[ app[ f null[ x ] ] ] null[ ] ] ] ] ]" s"   by-lean[ simp at f x ]lean" steps -> true }T
 T{ s" simp[ 'simp null[ '[ null[ simpErase[ '- app[ f null[ x ] ] ] ] '] ] ]" s"   by-simp[ lean[ - f x ]lean ]" steps -> true }T
 
@@ -54,12 +54,12 @@ T{ s" clear[ 'clear null[ x k[ y ] ] ]" s"   by-lean[ clear x y ]lean" steps -> 
 T{ s" intro[ 'intro null[ ] ] 'nl intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ]" s"   by-intro~  by-intro: one~  one by-exact" steps -> true }T
 T{ s" intro[ 'intro null[ x hole[ '_ ] ] ]" s"   by-intro[ x _ ]" steps -> true }T
 T{ s" intro[ 'intro null[ app[ f null[ x ] ] ] ]" s"   by-lean[ intro f x ]lean" steps -> true }T
-T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   by-lean[ ext x : 1 ]lean" steps -> true }T
+T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   1 by-ext: x" steps -> true }T
 : pat ( -- c-addr u ) s" rintro[ 'rintro null[ one[ one[ x ] ] one[ clear[ '- ] ] one[ rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ rfl ] ] ] null[ ] ] ', rcasesPatLo[ rcasesPatMed[ null[ one[ b ] '| ignore[ '_ ] ] ] null[ ] ] ] '⟩ ] ] ] null[ ] ] ') ] ] ] null[ ] ]" ;
 T{ pat s"   by-rintro[ x - a | << rfl b | _ >> ]" steps -> true }T
 T{ s" rintro[ 'rintro null[ binder[ '( null[ x ] ': T ') ] ] null[ ] ]" s"   by-lean[ rintro ( x : T ) ]lean" steps -> true }T
 \ Bars within bars have no words.
-T{ s" rintro[ 'rintro null[ one[ rcasesPatMed[ null[ a '| rcasesPatMed[ null[ b '| c ] ] ] ] ] ] null[ ] ]" s"   by-lean[ rintro a | b | c ]lean" steps -> true }T
+T{ s" rintro[ 'rintro null[ one[ rcasesPatMed[ null[ a '| rcasesPatMed[ null[ b '| c ] ] ] ] ] ] null[ ] ]" s"   by-rintro[ a | ( b | c ) ]" steps -> true }T
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| one[ one ] ] ] null[ ] ] ] ] 'nl exact[ 'exact one ]"
    s"   h by-rcases[ a | one ]~  one by-exact" steps -> true }T
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   h equation: e by-rcases[ x ]" steps
@@ -197,6 +197,32 @@ T{ s" rintro[ 'rintro null[ one[ clear[ '- ] ] ] null[ ] ]"
    s"   by-rintro[ - ]" steps -> true }T
 T{ s" simpaUsingBang[ 'simpa null[ ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ 'only ] null[ simpArgs[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ] 'using! y ] ]" s"   y by-simpa-only-using![ ' x ]" steps
    s" simpaUsingBang[ 'simpa null[ '? ] null[ ] simpaUsingBangArgsRest[ optConfig[ null[ ] ] null[ ] null[ ] null[ ] 'using! y ] ]" s"   by-lean[ simpa ? using! y ]lean" steps -> true true }T
+\ ---- Steps with others in them: match, first, conv; and those with a word between values.
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ e ': ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] '| null[ y ', x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ] ] ]"
+   s"   x equation: e y by-match-with~  | x y | y x => by-rfl~  by-end" steps
+   s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> hole[ '_ ] ] ] ] ]" s"   by-lean[ match x with | x => _ ]lean" steps
+   s" match[ 'match null[ ] null[ x ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ ] ] ]" s"   by-lean[ match x x with ]lean" steps -> true true true }T
+T{ s" first[ 'first null[ group[ '| tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] group[ '| tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] '; tacticRfl[ 'rfl ] ] ] ] ] ] ]"
+   s"   by-first~  | by-rfl~  |~    by-rfl~    by-rfl~  by-end" steps -> true }T
+T{ s" convRHS[ 'conv_rhs null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ arg[ 'arg argArg[ null[ ] null[ ] num[ '1 ] ] ] '; enter[ 'enter '[ null[ enterArg[ argArg[ null[ ] null[ ] num[ '1 ] ] ] ', enterArg[ binderIdent[ x ] ] ] '] ] ] ] ] ]"
+   s"   by-conv-rhs~    1 by-arg~    by-enter[ 1 x ]~  by-end" steps
+   s" conv[ 'conv null[ 'at h ] null[ ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   by-conv-at: h by-lhs by-end" steps
+   s" conv[ 'conv null[ ] null[ 'in null[ ] x ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   x by-conv-in by-lhs by-end" steps
+   s" conv[ 'conv null[ 'at h ] null[ 'in null[ ] x ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   by-lean[ conv at h in x => lhs ]lean" steps
+   s" conv[ 'conv null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ arg[ 'arg argArg[ null[ '@ ] null[ ] num[ '1 ] ] ] ] ] ] ]" s"   by-conv by-lean[ arg @ 1 ]lean by-end" steps
+   -> true true true true true }T
+T{ s" lift[ 'lift x 'to y null[ 'using h ] null[ 'with m null[ k ] null[ ] ] ]" s"   x y h by-lift-using with[ m k ]" steps
+   s" lift[ 'lift x 'to y null[ ] null[ ] ]" s"   x y by-lift" steps -> true true }T
+T{ s" wlog[ 'wlog binderIdent[ e ] ': x null[ 'generalizing null[ y ] ] null[ 'with binderIdent[ k ] ] ]" s"   x by-wlog: e generalizing[ y ] with[ k ]" steps
+   s" wlog[ 'wlog binderIdent[ e ] ': x null[ ] null[ ] ]" s"   x by-wlog: e" steps -> true true }T
+T{ s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ one[ e ] ] null[ ': x ] ]" s"   x by-by-contra!: e" steps
+   s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ ] null[ ] ]" s"   by-by-contra!" steps
+   s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ tuple[ '⟨ null[ e ', k ] '⟩ ] ] null[ ] ]" s"   by-by-contra![ << e k >> ]" steps -> true true true }T
+T{ s" byContra![ 'by_contra! optConfig[ null[ configItem[ posConfigItem[ '+ ~k ] ] ] ] null[ one[ e ] ] null[ ] ]" s"   by-lean[ by_contra! +k e ]lean" steps -> true }T
+T{ s" generalize[ 'generalize null[ generalizeArg[ null[ e ': ] x '= k ] ] null[ location[ 'at locationHyp[ null[ h ] ] ] ] ]" s"   x k = equation: e by-generalize at[ h ]" steps
+   s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   x k = by-generalize" steps
+   s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ', generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   by-lean[ generalize x = k , x = k ]lean" steps -> true true true }T
+T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'disch ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp-only[ disch[ by-rfl ] ' x ]" steps -> true }T
 \ ---- Variables with a value; its own theorem takes none for them.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderDefault[ ':= y ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A y default: x\n  B\n:= t y $\nend t" becomes -> true }T

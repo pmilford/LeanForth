@@ -7,7 +7,7 @@
 \ State: the record of words.fs, and what `levels-of` leaves in read.fs's.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./arm-words.fs
+require ./block-words.fs
 
 bridge-open
 text-open

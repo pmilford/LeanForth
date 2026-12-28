@@ -1840,3 +1840,101 @@ old = '''swap set-has 0<> ;'''
 new = '''swap set-has 0= ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the notations of the namespaces that are not open go first"
+
+[[fault]]
+id = "match-in-its-case"
+file = "src/text/blocks.fs"
+old = '''case-signs newest-is? if outside? else'''
+new = '''case-signs newest-is? if drop false else'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the second alternative of a match has no place"
+
+[[fault]]
+id = "match-values-turned"
+file = "src/text/blocks.fs"
+old = '''values 0 closed whole listed {: discriminants :}'''
+new = '''values drop 1 0 closed whole listed {: discriminants :}'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a match of two values takes one of them"
+
+[[fault]]
+id = "lift-turned"
+file = "src/text/blocks.fs"
+old = '''using? if -rot lift-head swap'''
+new = '''using? if rot lift-head swap'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the proof behind lift is taken for its new type"
+
+[[fault]]
+id = "depth-unlimited"
+file = "src/text/blocks.fs"
+old = '''1 ?at-most ;
+: depth-named'''
+new = '''2 ?at-most ;
+: depth-named'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a second number before ext is lost"
+
+[[fault]]
+id = "setting-anywhere"
+file = "src/text/blocks.fs"
+old = '''?open in-rules? 0= s'''
+new = '''?open false s'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a setting outside the list of a step stops the reader"
+
+[[fault]]
+id = "discharger-open"
+file = "src/text/blocks.fs"
+old = '''steps-done s" )" stands-for'''
+new = '''steps-done s" " stands-for'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the steps behind disch have no end"
+
+[[fault]]
+id = "pattern-group-open"
+file = "src/text/patterns.fs"
+old = '''next-token one-pattern s" )" lfa-token= 0='''
+new = '''next-token one-pattern s" )" lfa-token= 0= 0 and'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "( a | b ] is taken for a whole pattern"
+
+[[fault]]
+id = "only-lost"
+file = "src/text/steps.fs"
+old = '''only? newest op-only ! ;'''
+new = '''only? drop ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "simp only [ a ] becomes simp [ a ]"
+
+[[fault]]
+id = "bars-bare"
+file = "src/text/step-words.fs"
+old = '''s" (" word-out pattern-out s" )" word-out'''
+new = '''pattern-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "(a | b) | c is written without its parentheses"
+
+[[fault]]
+id = "conv-in-and-at"
+file = "src/text/block-words.fs"
+old = '''leaves# 0<> and ?words'''
+new = '''leaves# 0<> and drop'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "conv at h in x is written without its x"
+
+[[fault]]
+id = "contra-settings"
+file = "src/text/block-words.fs"
+old = '''dup 1 child-of leaves# ?words  dup 3 child-of type-before'''
+new = '''dup 3 child-of type-before'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the settings of by_contra! are lost"
+
+[[fault]]
+id = "generalize-second"
+file = "src/text/block-words.fs"
+old = '''dup 1 child-of sole-child {: arg :}'''
+new = '''dup 1 child-of 0 child-of {: arg :}'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "generalize of two values is written with one"

@@ -294,7 +294,8 @@ term-forms ' applied-out has-words app
 \ ---- Other terms.
 : dot-out ( stx -- ) 0 child-of operand? ?words ['] function-dot say ;
 term-forms ' dot-out has-words cdot
-: number-out ( stx -- ) stx-text 2dup decimal-digits? 0= ?words word-out ;
+: number-out ( stx -- )   \ digits alone
+  stx-text 2dup decimal-digits? 0= ?words word-out ;
 term-forms ' number-out has-words num
 : angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] inner-out items-each
@@ -316,6 +317,8 @@ term-forms ' list-out has-words term[_]
 : choice-out ( stx -- ) chosen-reading form-out ;
 term-forms ' choice-out has-words choice
 term-forms ' set-out has-words term{_}
+: vector-out ( stx -- ) ['] vector-opened items-out ;   \ ![a, b]
+term-forms ' vector-out has-words vecNotation
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
   dup children# if

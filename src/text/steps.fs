@@ -34,6 +34,8 @@ bracket: group-signs ( )              \ steps as one
 bracket: goal-signs { }
 bracket: cases-signs | by-end         \ alternatives, and the steps of one
 bracket: case-signs | by-end
+bracket: match-steps-signs match by-end
+bracket: first-signs first by-end
 bracket: rule-signs [ ]               \ the list of a step, and one with a value behind it
 bracket: using-signs [ ]
 bracket: using!-signs [ ]
@@ -73,10 +75,11 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ using? is the length of that word, or 0.
 : using-cut ( c-addr u -- c-addr u' using? )
   s" -using!" ending-cut if 6 exit then  s" -using" ending-cut 5 and ;
-: named-step ( c-addr u -- p using? )
-  using-cut >r  s" -only" ending-cut >r
-  ?tactic-name here-place token with-under wrapped
-  r> if s" only" stands-for part+ then r> ;
+: name-cut ( c-addr u -- p only? using? )
+  using-cut {: using? :}  s" -only" ending-cut {: only? :}
+  ?tactic-name here-place token with-under wrapped  only? using? ;
+: only+ ( p only? -- p ) if s" only" stands-for part+ then ;
+: named-step ( c-addr u -- p using? ) name-cut >r only+ r> ;
 : step-name ( -- c-addr u ) the-token 3 /string ;   \ behind by-
 : head-of ( c-addr u -- p ) named-step s" no value is behind this word" ?refuse ;
 : using+ ( p v using? -- p )
@@ -101,19 +104,23 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   head newest op-head ! ;
 : using-of ( style -- using? )
   dup using!-signs = 6 and swap using-signs = 5 and or ;
+: style-for ( using? -- style )
+  dup 6 = if drop using!-signs exit then  if using-signs else rule-signs then ;
+\ (`only` stands behind the settings, so it waits for the end of the list.)
 : list-begun ( c-addr u -- )
-  named-step dup if 6 = if using!-signs else using-signs then else drop rule-signs then
-  list-open ;
+  name-cut style-for swap {: only? :}  list-open  only? newest op-only ! ;
 : bracket-head ( -- p ) ?steps ?no-values step-name 1- head-of ;
 : commas-begun ( -- ) bracket-head comma-signs list-open ;   \ a b, and no brackets
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
   over 0= newest op-noted @ and if nip exit then  >r rule-signs enclosed r> swap part+ ;
 : commas+ ( v1 .. vn n p -- p ) >r 0 closed whole listed r> swap part+ ;
+: list-head ( -- p ) newest op-head @ newest op-only @ only+ ;
+: list-using ( | v p using? -- p )   \ and the value before the list
+  values 3 <> s" one value stands before a step with using" ?refuse  rot swap using+ ;
 : list-ended ( | v v1 .. vn style -- )
-  >r values newest op-head @  r@ comma-signs = if commas+ else rules+ then
-  newest-forgotten  r> using-of ?dup if
-    values 3 <> s" one value stands before a step with using" ?refuse
-    rot swap using+ else >r ?no-values r> then step+ ;
+  {: style :}  values list-head  style comma-signs = if commas+ else rules+ then
+  newest-forgotten  style using-of ?dup if list-using else >r ?no-values r> then
+  step+ ;
 : pairs ( v1 .. vn n -- p )   \ relation and proof, each two a line
   lines-new swap 2/ 0 ?do
     -rot  0 closed whole rot alone part+  s" :=" stands-for part+  swap alone part+
@@ -124,8 +131,10 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   values ?pairs pairs  newest op-head @ swap part+ newest-forgotten ;
 : list-style? ( style -- flag )
   dup rule-signs = over using-of or 0<> swap comma-signs = or ;
+defer discharger-ended? ( -- flag )   \ blocks.fs
+: newest-style ( -- style | 0 ) opened# if newest op-style @ else 0 then ;
 : step-list-ended? ( i*v -- j*v flag )   \ true: the word ] closed something of a step
-  opened# 0= if false exit then  newest op-style @ {: style :}
+  discharger-ended? if true exit then  newest-style {: style :}
   style chain-signs = if chain-ended true exit then
   style by-chain-signs = if chain-ended step+ true exit then
   style list-style? dup if drop style list-ended true then ;
@@ -140,9 +149,11 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   2dup s" +" string-prefix? if 2drop true else s" -" string-prefix? then ;
 : setting? ( c-addr u -- flag )
   2dup signed? if 1 /string one-name? in-rules? and else 2drop false then ;
+: head-longer ( p -- )   \ a setting, before the list
+  newest op-head @ swap part+ drop  newest op-noted on ;
 : setting+ ( c-addr u -- )
   over 1 here-place token -rot 1 /string here-place token glued
-  >r newest op-head @ swap part+ r> part+ drop  newest op-noted on ;
+  >r head-longer r> head-longer ;
 
 \ ---- What a word by- does.
 : step-word ( i*v c-addr u -- j*v )
@@ -244,13 +255,15 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
   here-token wrapped tag+ names-to-arrow  case-signs block-opened ;
 : cases-ended ( -- )
-  ?alternative-done  last-step 0= s" no alternative stands here: | name =>" ?refuse
+  ?alternative-done  last-step 0= s" no alternative stands here: | ..." ?refuse
   steps-done step+ ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
+: alternatives-open? ( -- flag )
+  cases-open? match-steps-signs newest-is? or first-signs newest-is? or ;
 : block-ended ( -- )
   block-signs newest-is? if steps-done step+ exit then
   group-signs newest-is? if steps-done s" )" stands-for part+ step+ exit then
-  cases-open? if cases-ended exit then
+  alternatives-open? if cases-ended exit then
   s" what is open here is not closed by this word" refuse ;
 : steps-ended ( -- | v )   \ by-end
   ?open ?no-values  opened# 0= s" no block is open here" ?refuse

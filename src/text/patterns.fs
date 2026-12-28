@@ -51,8 +51,12 @@ defer pattern ( c-addr u -- p )
   repeat 2drop  p s" ⟩" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
+: alternatives ( -- p )   \ ( p | q ) in another pattern
+  here-token wrapped  next-token one-pattern s" )" lfa-token= 0=
+  s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;
 :noname ( c-addr u -- p )
-  2dup tuple-begins? if 2drop tuple-pattern else pattern-name then ; is pattern
+  2dup tuple-begins? if 2drop tuple-pattern exit then
+  s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
 : list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
 : patterns-to ( p "patterns ]" -- p )
   next-token begin 2dup list-end? 0= while

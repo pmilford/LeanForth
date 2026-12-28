@@ -26,7 +26,8 @@ name-table: step-forms
 
 \ ---- Blocks.
 : seq-items ( tacticSeq -- items )   \ step, separator, step ..
-  0 child-of dup s" tacticSeq1Indented" kind-is? 0= ?words  0 child-of ;
+  0 child-of dup s" tacticSeq1Indented" kind-is? over s" convSeq1Indented" kind-is? or
+  0= ?words  0 child-of ;
 : lean-step-out ( stx -- ) step-opener lean-behind ;
 : step-out ( stx xt -- ) ['] lean-step-out in-words-or ;
 defer step-form ( stx -- xt )
@@ -38,7 +39,8 @@ defer step-form ( stx -- xt )
 40 constant short-step
 defer holds-steps? ( stx -- flag )
 :noname ( stx -- flag )
-  dup s" tacticSeq" kind-is? if drop true exit then ['] holds-steps? any-child? ;
+  dup s" tacticSeq" kind-is? over s" convSeq" kind-is? or if drop true exit then
+  ['] holds-steps? any-child? ;
 is holds-steps?
 : in-line? ( items -- flag )
   dup children# 1 <> if drop false exit then  0 child-of
@@ -49,6 +51,9 @@ is holds-steps?
   items in-line? if items 0 child-of one-step
   else items n 2 + steps-lines  n fresh-line then
   names names-back ;
+: case-steps-out ( tacticSeq n -- )   \ behind the => of column n, or below it
+  locals# {: seq n names :}  n wr wr-indent !  seq seq-items
+  dup in-line? if 0 child-of one-step else n 2 + steps-lines then  names names-back ;
 : closed-block ( tacticSeq -- ) block-out ['] steps-ended say ;
 : by-out ( stx -- ) ['] steps-begun say  1 child-of closed-block ;
 term-forms ' by-out has-words byTactic
@@ -71,9 +76,10 @@ term-forms ' by-out has-words byTactic
 : own-part? ( part -- flag )
   dup rules? over using? or over with? or swap location? or ;
 name-table: settings   settings these-names posConfigItem negConfigItem
+settings these-names valConfigItem discharger
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
 name-table: part-holders     \ what only holds parts
-part-holders these-names null optConfig configItem valConfigItem discharger simpaArgsRest
+part-holders these-names null optConfig configItem simpaArgsRest
 part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
 : around? ( part -- flag ) part-holders kind-value 0<> ;
 : one-part? ( part -- flag )
@@ -149,7 +155,14 @@ rule-forms ' grind-rule has-words grindParam
 
 \ ---- A step by its parts.
 \ (+contextual is written as it stands.)
-: setting-out ( part -- ) dup setting-part? if stx-text word-out else drop then ;
+: valued-setting-out ( part -- )   \ (maxSteps := 100)
+  dup 3 child-of above-out  ['] setting-given say  1 child-of leading-text word-out ;
+: discharger-out ( part -- )   \ (disch := simp)
+  ['] discharger-begun say  3 child-of block-out  ['] list-closed say ;
+: setting-out ( part -- )
+  dup setting-part? 0= if drop exit then
+  dup s" valConfigItem" kind-is? if valued-setting-out exit then
+  dup s" discharger" kind-is? if discharger-out else stx-text word-out then ;
 : lists-out ( stx -- )   \ `[`, settings and rules, `]`; nothing where it has neither
   dup ['] rules? part-seek over ['] setting-part? part-seek {: stx rules setting :}
   rules setting or 0= if exit then
@@ -209,12 +222,15 @@ step-forms ' one-or-names has-words revert
   2dup no-name? 0= if ?one-name 2dup local+ then word-out ;
 : fields-out ( items -- ) s" <<" word-out ['] pattern-out items-each s" >>" word-out ;
 : bars? ( stx -- flag ) s" rcasesPatMed" kind-is? ;
+: tight-pattern-out ( stx -- )   \ ( a | b ) where bars are inside another pattern's
+  pattern-bare dup bars? if s" (" word-out pattern-out s" )" word-out
+  else pattern-out then ;
 : bars-out ( items -- )
   dup children# 0 ?do i if s" |" word-out then
-    dup i child-of pattern-bare dup bars? ?words pattern-out 2 +loop drop ;
+    dup i child-of tight-pattern-out 2 +loop drop ;
 name-table: pattern-forms   \ xt ( stx -- )
 : of-type-out ( pattern type -- )   \ hx of[ T ]
-  swap pattern-bare dup bars? ?words pattern-out  s" of[" word-out
+  swap tight-pattern-out  s" of[" word-out
   above-out  s" ]" word-out ;
 \ (Any other of this kind has no type and is unwrapped.)
 : typed-out ( stx -- ) two-children 1 child-of of-type-out ;
@@ -245,13 +261,13 @@ is pattern-out
 step-forms ' patterns-alone has-words intro
 step-forms ' patterns-alone has-words intros
 step-forms ' patterns-alone has-words rintro
-step-forms ' patterns-alone has-words ext
 step-forms ' patterns-alone has-words tacticFunext___
 step-forms ' patterns-alone has-words renameI
-: target-out ( targets -- )   \ one: e, or e equation: h
-  sole-child  dup 1 child-of above-out  0 child-of
-  dup children# if ['] equation say  0 child-of leading-text new-name-out
-  else drop then ;
+: equation-out ( null -- )   \ of h : e, if it is there
+  dup children# if ['] equation say  0 child-of leading-text new-name-out else drop then ;
+: named-value-out ( stx -- )   \ e, or e equation: h
+  dup 1 child-of above-out  0 child-of equation-out ;
+: target-out ( targets -- ) sole-child named-value-out ;
 : taken-apart-out ( stx -- )
   dup 2 child-of children# 0= ?words
   dup 1 child-of target-out  s" by-rcases[" word-out
@@ -284,8 +300,7 @@ step-forms ' chosen-out has-words choose
 \ (More than one of `| a | b =>` has no words yet.)
 : alternative-out ( stx n -- )
   over swap line-for  locals# >r
-  dup 0 child-of case-begins  1 child-of ?steps-behind seq-items
-  dup in-line? if 0 child-of one-step else indent 2 + steps-lines then
+  dup 0 child-of case-begins  1 child-of ?steps-behind indent case-steps-out
   r> names-back ;
 : alternatives-out ( inductionAlts -- )   \ and by-end
   dup 1 child-of leaves# ?words  indent {: alts n :}

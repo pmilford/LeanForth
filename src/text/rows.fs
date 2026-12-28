@@ -146,10 +146,13 @@ bracket: list-signs [ ]
 : list-opened ( -- ) list-signs bracket-opened ;
 bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
+bracket: vector-signs ![ ]
+: vector-opened ( -- ) vector-signs bracket-opened ;
 bracket: tuple-signs ( )
 : tuple-opened ( -- ) tuple-signs bracket-opened ;
 : opened-square ( -- bracket )   \ which of those that ] closes is open
   set-signs opened-by? if set-signs exit then
+  vector-signs opened-by? if vector-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
   step-list-ended? if exit then  arms-ended? if exit then
@@ -160,6 +163,7 @@ bracket: tuple-signs ( )
 ' list-opened spelled [
 ' list-closed spelled ]
 ' set-opened spelled set[
+' vector-opened spelled ![
 ' tuple-opened spelled tuple[
 
 \ ---- Comments.
@@ -188,7 +192,6 @@ bracket: tuple-signs ( )
 ' patterned spelled by-intro[
 ' patterned spelled by-intros[
 ' patterned spelled by-rintro[
-' patterned spelled by-ext[
 ' patterned spelled by-funext[
 ' patterned spelled by-rename-i[
 \ ( "names ]" -- ): names that are there.
@@ -232,6 +235,17 @@ bracket: tuple-signs ( )
 ' block-begun spelled by-focus
 ' block-begun spelled by-iterate
 ' group-begun spelled by-group
+' match-begun spelled by-match-with
+' first-begun spelled by-first
+' conv-begun spelled by-conv
+' conv-begun spelled by-conv-lhs
+' conv-begun spelled by-conv-rhs
+' conv-begun spelled by-conv-at:
+' conv-begun spelled by-conv-lhs-at:
+' conv-begun spelled by-conv-rhs-at:
+' conv-begun spelled by-conv-in
+' conv-begun spelled by-conv-lhs-in
+' conv-begun spelled by-conv-rhs-in
 ' case-begun spelled by-case:
 ' next-begun spelled by-next
 ' cases-begun spelled by-cases-with
@@ -254,6 +268,16 @@ bracket: tuple-signs ( )
 ' this-had spelled by-have
 :noname ( p "x" -- ) s" by_cases" by-cases-named ; spelled by-cases:
 :noname ( p "x" -- ) s" by_cases!" by-cases-named ; spelled by-cases!:
+:noname ( | T "x" -- ) s" by_contra" named-of-type ; spelled by-by-contra:
+:noname ( | T "x" -- ) s" by_contra!" named-of-type ; spelled by-by-contra!:
+:noname ( P "x" -- ) s" wlog" by-cases-named ; spelled by-wlog:
+' patterned spelled by-by-contra![
+' lifted spelled by-lift
+' lifted spelled by-lift-using
+' depth-named spelled by-ext:
+' depth-patterned spelled by-ext[
+' setting-given spelled setting:
+' discharger-begun spelled disch[
 ' sufficed spelled by-suffices:
 ' tfae-step spelled by-tfae-have:
 ' chosen spelled by-choose[
