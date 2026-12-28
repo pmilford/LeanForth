@@ -46,7 +46,8 @@
 \
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
-\ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-more?
+\ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-held
+\ reader-pass reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
 \ minus? before-last-char after-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed

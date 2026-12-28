@@ -128,7 +128,6 @@ macro: htab@ ( i htab -- v ) htab-slot u32@ ;macro
 macro: htab-start ( h htab -- i ) htab-mask @ and ;macro
 macro: htab-next ( i htab -- i' ) swap 1+ swap htab-mask @ and ;macro
 : htab-rehash ( n htab -- h ) dup htab-hooks @ hook-rehash @ execute ;
-: htab-same ( n key htab -- flag ) dup htab-hooks @ hook-same @ execute ;
 \ The first empty slot from h's start.
 : htab-empty ( h htab -- i )
   >r r@ htab-start begin dup r@ htab@ while r@ htab-next repeat r> drop ;
@@ -143,7 +142,7 @@ lf-lib set-current
   rot >r >r r@ htab-start
   begin dup r@ htab@ ?dup while
     [defined] htab-counting [if] r@ htab-compared r@ htab-tally [then]
-    1- dup 2r@ htab-same if nip 2r> 2drop true exit then
+    1- dup 2r@ dup htab-hooks @ hook-same @ execute if nip 2r> 2drop true exit then
     drop r@ htab-next
   repeat 2r> 2drop false ;
 \ Unchecked: put entry n into the empty slot i that htab-find gave, with

@@ -12,8 +12,8 @@
 [[fault]]
 id = "kr1-valid-no-range"
 file = "src/core/terms.fs"
-old = '''  lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;'''
-new = '''  lf-term-base 2dup u< if drop lf-tin-valid? exit then 2drop true ;'''
+old = '''  lf-term-base 2dup u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro'''
+new = '''  lf-term-base 2dup u< if drop lf-tin-valid? else 2drop true then ;macro'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "the fused lf-term-valid? without store-at?: a number past the store's records reads as a node"
 quick = true
@@ -21,16 +21,16 @@ quick = true
 [[fault]]
 id = "kr1-valid-no-dispatch"
 file = "src/core/terms.fs"
-old = '''  lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;'''
-new = '''  lf-term-base - lf-terms store-at? ;'''
+old = '''  lf-term-base 2dup u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro'''
+new = '''  lf-term-base - lf-terms store-at? ;macro'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the fused lf-term-valid? without the input test: every input node is taken for a store index below 0 and refused"
 
 [[fault]]
 id = "kr1-valid-input-unchecked"
 file = "src/core/terms.fs"
-old = '''  lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;'''
-new = '''  lf-term-base 2dup u< if 2drop true exit then - lf-terms store-at? ;'''
+old = '''  lf-term-base 2dup u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro'''
+new = '''  lf-term-base 2dup u< if 2drop true else - lf-terms store-at? then ;macro'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the fused lf-term-valid? without lf-tin-valid?: an input number that names no term (an even one carrying nothing, a leaf without its entry) is valid"
 
@@ -127,8 +127,8 @@ quick = true
 [[fault]]
 id = "kr1-valid-boundary"
 file = "src/core/terms.fs"
-old = '''  lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;'''
-new = '''  lf-term-base 2dup 1+ u< if drop lf-tin-valid? exit then - lf-terms store-at? ;'''
+old = '''  lf-term-base 2dup u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro'''
+new = '''  lf-term-base 2dup 1+ u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the fused lf-term-valid? splits the tiers one late: the base's own number, the store's first node, is read as an input node"
 quick = true
@@ -186,8 +186,8 @@ quick = true
 [[fault]]
 id = "kr1-data-word-field"
 file = "src/core/terms.fs"
-old = '''  - lf-term-at lf-term-data-at + u32@ ;'''
-new = '''  - lf-term-at lf-term-second-at + u32@ ;'''
+old = '''  else - lf-term-at lf-term-data-at + u32@ then ;macro'''
+new = '''  else - lf-term-at lf-term-second-at + u32@ then ;macro'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "lf-term-data-word reads a store node's second field, not its data word"
 quick = true
