@@ -399,7 +399,7 @@ def twins(expect, tree):
                    verdicts == {"t": ("accepted", ("propext",))} and summary.get("importedKept", 0) > 0)
 
 
-def output(expect, tree):
+def output(expect, tree, schemas):
     """--kept beside -o: the module files of a run without it, in a first and in a second run, alone and in a list."""
     texts = {"One": "theorem one (a b : Nat) : a + b = b + a := Nat.add_comm a b\n",
              "Two": "module\npublic theorem two (p : Prop) : p ∨ ¬p := Classical.em p\n"}
@@ -417,7 +417,11 @@ def output(expect, tree):
                and f"{name}.olean" in made("plain", name))
     for folder in ("first", "second"):
         for name in texts:
-            _, status, summary, verdicts = tree.told("--kept", "-o", f"{folder}/{name}.olean", f"{name}.lean")
+            lines, status, summary, verdicts = tree.told("--kept", "-o", f"{folder}/{name}.olean", f"{name}.lean")
+            about = next((line for line in lines if "moduleFile" in line), {})
+            expect(f"{name}, {folder} run: the module file's line says whether kept proofs were believed {about.get('overKept')}",
+                   "moduleFile" in about and about.get("overKept", False) == ("importedKept" in summary)
+                   and not schemas["elab-report-0.1.schema.json"].errors(about))
             expect(f"{name}, {folder} run with --kept: status 0 ({status}), the same files {sorted(made(folder, name))}",
                    status == 0 and made(folder, name) == made("plain", name))
     expect(f"second run: proofs kept before are believed {summary}", summary.get("importedKept", 0) > 0)
@@ -455,7 +459,7 @@ def main():
         parts = {"same": lambda tree: same(expect, tree, schemas), "modules": lambda tree: modules(expect, tree),
                  "store": lambda tree: store(expect, tree, options, folder / "away"),
                  "list": lambda tree: lists(expect, tree, schemas), "twins": lambda tree: twins(expect, tree),
-                 "output": lambda tree: output(expect, tree)}
+                 "output": lambda tree: output(expect, tree, schemas)}
         for part in [options.part] if options.part else parts:
             parts[part](Kept(folder / part, options))
     print(f"elab_kept: {len(failures)} failures")

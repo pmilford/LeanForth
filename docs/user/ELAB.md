@@ -681,7 +681,7 @@ imports it with LeanForth has every constant that is used checked again by the k
 **Lean believes such a file without a check. If you did not write the source, check what the module file holds with
 [`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**
 
-With `--json` a line has `moduleFile` and `written`, then `parts` (each `file` and its `bytes`), or `reason` and `olderThere`;
+With `--json` a line has `moduleFile` and `written`, then `overKept` (true, only in a run with `--kept` that believed proofs checked earlier for this file) and `parts` (each `file` and its `bytes`), or `reason` and `olderThere`;
 `putAside`, when there were old parts to put aside, has their new names.
 
 **For many files: `--all LIST -o DIR`.** The module file of `Mathlib/Logic/Basic.lean` is `DIR/Mathlib/Logic/Basic.olean`, by the file's path below the

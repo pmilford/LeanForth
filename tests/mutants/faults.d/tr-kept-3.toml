@@ -622,3 +622,11 @@ old = '''  a u b v same-last?  a u folder-of'''
 new = '''  true  a u folder-of'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
 reason = "any two files of one folder count as one: -o is refused beside its own Lean file"
+
+[[fault]]
+id = "output-over-kept-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''  >r 2dup says-kept? el el-over-kept ! r>'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a tool that reads the line of the module file does not see that proofs of an earlier run were believed"

@@ -180,6 +180,7 @@ begin-structure /el
   2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
   field: el-imported        \ how many of them are the imports'
   /slab +field el-axioms    \ those of them that are axioms, in slot order
+  field: el-over-kept       \ true: the module file told of rests on kept proofs
   field: el-proofs          \ those whose proof was checked earlier (kept.fs)
   field: el-row-axioms      \ and the axioms that these use, axiom-allowlist.fs's bits
 end-structure
@@ -926,7 +927,8 @@ texts-end constant cmp-texts
 : t-olds ( -- )
   output-olds [: ."   an old part was put aside as " string-text .text cr ;] held-each ;
 : j-written ( -- )
-  true j-output  s" parts" jw jw-key jw jw-open-array
+  true j-output  el el-over-kept @ if s" overKept" jw jw-key true jw jw-bool then
+  s" parts" jw jw-key jw jw-open-array
   ['] j-part output-each  jw jw-close-array  j-olds j-close ;
 \ (As `lean` leaves it, an older file of that name stays: said, as it can be taken for
 \ new.)

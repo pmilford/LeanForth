@@ -186,6 +186,7 @@
       "properties": {
         "moduleFile": {"type": "string"},
         "written": {"const": true},
+        "overKept": {"const": true, "description": "only with --kept, when the check of this file believed proofs that an earlier run checked: a development run's file"},
         "parts": {
           "type": "array",
           "minItems": 1,

@@ -324,6 +324,11 @@ T{ s\" \"written\":true,\"parts\":[{\"file\":\"" recorded?  s\" /A/B.olean\",\"b
 T{ ' .placed >string-execute s\" module files written: 1 of 1\n" compare -> 0 }T
 T{ ' j-all >string-execute s\" \"moduleFiles\":1," holds -> true }T
 \ An older one stays after a file that is not accepted, and is said to be there.
+\ The line of a file whose check believed kept proofs says so; the next file's does not.
+: ends-over-kept ( status -- status' )
+  s\" {\"importedKept\":2}" rot s" short" 0 item item-done  0 item it-status @ ;
+T{ begin-B left 0 ends-over-kept  s\" \"written\":true,\"overKept\":true,\"parts\":[" recorded?
+   0 item over-kept?  begin-B left 0 ends-with  s" overKept" recorded? -> 0 true true 0 false }T
 T{ begin-B left 2 ends-with  files? partials?  s" (an older one is still there)" told? placed# -> 2 true true false true 0 }T
 T{ begin-B left 7 ends-with  files? partials? placed# -> 7 true true false 1 }T
 \ Accepted, but nothing was left: no module file, and a status that says so.

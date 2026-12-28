@@ -388,8 +388,10 @@ end-structure
 \ (A final run of one file still reads there which files its code opened, and places the
 \ module file last: final-run.fs.)
 : ?units-gone ( item -- ) final-one? if drop else it-units slab-free then ;
+\ Whether a JSON report's check believed a proof that was checked before (--kept).
+: says-kept? ( report-addr report-u -- flag ) s\" \"importedKept\":" search nip nip ;
 : item-done ( report-addr report-u status short-addr short-u item -- )
-  {: it :}  msg-new it it-short held!
+  {: it :}  msg-new it it-short held!  >r 2dup says-kept? el el-over-kept ! r>
   final-one? 0= if it output-settled then  it it-status !  it report-kept
   it-done it it-state !  it ?units-gone  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
@@ -752,8 +754,7 @@ end-structure
   ['] to-begin? items-with if with-file then ;
 
 \ --kept: the files whose checks believed a proof that was checked before.
-: over-kept? ( item -- flag )
-  it-record @ string-of s\" \"importedKept\":" search nip nip ;
+: over-kept? ( item -- flag ) it-record @ string-of says-kept? ;
 : over-kept# ( -- n ) ['] over-kept? items-with ;
 
 \ ---- The end of the run.
