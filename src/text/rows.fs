@@ -299,6 +299,8 @@ bracket: tuple-signs ( )
 ' numbered-begun spelled by-on-goal
 ' numbered-begun spelled by-slice-lhs
 ' numbered-begun spelled by-slice-rhs
+' values-step spelled by-cases
+' values-step spelled by-induction
 ' cases-begun spelled by-cases-with
 ' cases-begun spelled by-induction-with
 ' arm spelled |

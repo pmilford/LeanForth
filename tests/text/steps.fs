@@ -196,6 +196,8 @@ T{ s" h by-cases-with | a x => ?_ | b => ?_ by-end by-rfl" s" ~ cases h with~  |
 T{ s" h by-cases-with | a => ?_ by-exact by-end" s" ~ cases h with~  | a =>~   exact ?_" steps -> true }T
 T{ s" h by-cases-with | a => b by-end" s" this value is left over" refused-with nip -> true }T
 T{ s" by-replace h a explicit: x a := x end h" s" ~ replace h ( x : a ) : a := x" steps -> true }T
+T{ s" a h x $ by-induction using: P a b by-cases-with | c d => by-rfl by-end h by-cases" s" ~ induction a , h x using P~ cases a , b with~  | c d =>~   rfl~ cases h" steps -> true }T
+T{ s" by-induction" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
 T{ s" by-calc[ a _ c = ' k ]" s" ~ calc~  a~  _ = c := k" steps -> true }T

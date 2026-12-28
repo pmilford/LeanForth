@@ -101,6 +101,7 @@ T{ s" syntheticHole[ '?_ ]" hole-alts s"   h by-cases-with~  | zero x => ?_~  by
 T{ s" sliceLHS[ 'slice_lhs num[ '2 ] num[ '4 ] '=> convSeq[ convSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   2 4 by-slice-lhs by-rfl by-end" steps
    s" tacticOn_goal_=>_[ 'on_goal null[ goalNum[ null[ ] num[ '2 ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   2 by-on-goal by-rfl by-end" steps
    s" tacticOn_goal_=>_[ 'on_goal null[ goalNum[ null[ '- ] num[ '2 ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-lean[ on_goal - 2 => rfl ]lean" steps -> true true true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'using r ] null[ ] null[ ] ]" s"   h k by-induction using: r" steps -> true }T
 T{ s" seq_focus[ split[ 'split ] '<;> '[ null[ skip[ 'skip ] '; tacticRfl[ 'rfl ] ] '] ]" s"   by-split <;>[~    by-skip~    by-rfl~  ]" steps -> true }T
 T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"

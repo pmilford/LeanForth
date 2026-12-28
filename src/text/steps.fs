@@ -276,9 +276,12 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   ?steps ?no-values s" next" stands-for wrapped names-to-arrow block-signs block-opened ;
 
 \ ---- Alternatives: h by-cases-with | inl a => ... | inr b => ... by-end
-: cases-begun ( v -- )
-  ?value-taken  step-name s" -with" ending-cut drop head-of swap alone part+
-  0 cases-signs block-opened  newest op-only on ;
+\ Several values are taken apart together: a b by-induction-with using: P.
+: over-values ( | v1 .. vn -- p )
+  ?steps 1 ?values  values step-name s" -with" ending-cut drop head-of commas+ ;
+: values-step ( | v1 .. vn -- ) over-values step+ ;   \ without alternatives
+: cases-begun ( | v1 .. vn -- )
+  over-values  0 cases-signs block-opened  newest op-only on ;
 : alternative-done ( -- ) steps-done line+ ;
 : ?alternative-done ( -- )
   case-signs newest-is? if alternative-done then ;

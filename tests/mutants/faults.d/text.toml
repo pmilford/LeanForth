@@ -2606,3 +2606,11 @@ old = '''leaf-text 2dup decimal-digits? 0= ?words word-out ;'''
 new = '''leaf-text 2dup decimal-digits? if word-out else 2drop then ;'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "on_goal -2, from the last goal on, is written as 2 by-on-goal"
+
+[[fault]]
+id = "induction-second-lost"
+file = "src/text/step-words.fs"
+old = '''over 1 child-of ['] named-value-out items-each  over tactic-out'''
+new = '''over 1 child-of 0 child-of named-value-out  over tactic-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "induction h, k using r is written with h alone"

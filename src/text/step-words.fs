@@ -366,7 +366,7 @@ step-forms ' chosen!-out has-words tacticChoose!___Using_
   ['] generalized say  1 child-of ['] known-name-out children-each
   ['] list-closed say ;
 : cases-out ( stx k -- )   \ k: the part that has the alternatives
-  over 1 child-of target-out  over tactic-out
+  over 1 child-of ['] named-value-out items-each  over tactic-out
   2dup child-of children# if s" -with" out+ then  over 2 child-of eliminator-out
   dup 4 = if over 3 child-of generalized-out then
   child-of dup children# if 0 child-of alternatives-out else drop then ;
