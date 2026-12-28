@@ -42,13 +42,13 @@ bridge-open
 : expr-flags ( fv em lm lp -- u )
   43 lshift swap 42 lshift + swap 41 lshift + swap 40 lshift + ;
 : expr-range ( x -- n ) 1048575 s" too many bound variables" small-nat ;
-: approx-depth ( u -- n ) 32 rshift 255 and ;
-: bvar-range ( u -- n ) 44 rshift ;
-: app-depth ( fdata adata -- n ) approx-depth swap approx-depth max 1+ 255 min ;
-: app-range ( fdata adata -- n ) bvar-range swap bvar-range max ;
-: app-hash ( fdata adata -- u ) uint64-mix-hash u32-mask and ;
+macro: approx-depth ( u -- n ) 32 rshift 255 and ;macro
+macro: bvar-range ( u -- n ) 44 rshift ;macro
+macro: app-depth ( fdata adata -- n ) approx-depth swap approx-depth max 1+ 255 min ;macro
+macro: app-range ( fdata adata -- n ) bvar-range swap bvar-range max ;macro
+macro: app-hash ( fdata adata -- u ) uint64-mix-hash u32-mask and ;macro
 \ (fData | aData) & (15 << 40): the four flags of either.
-: app-flags ( fdata adata -- u ) or 15 40 lshift and ;
+macro: app-flags ( fdata adata -- u ) or 15 40 lshift and ;macro
 lf-rt set-current
 : expr-mk-data ( h range depth fv em lm lp -- u )
   expr-flags >r 255 min 32 lshift >r expr-range 44 lshift

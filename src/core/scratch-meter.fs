@@ -98,7 +98,7 @@ defer lf-meter-used ( -- u )
 : lf-meter-charge ( u -- flag )
   lf-meter lf-meter-credit 2dup @ swap - dup 0< if 2drop lf-meter-read exit then
   swap ! drop true ;
-: lf-meter-term? ( -- flag ) lf-meter-term-bytes lf-meter-charge ;
+macro: lf-meter-term? ( -- flag ) lf-meter-term-bytes lf-meter-charge ;macro
 : lf-meter-level? ( -- flag ) lf-meter-level-bytes lf-meter-charge ;
 : lf-meter-entry? ( -- flag ) lf-meter-entry-bytes lf-meter-charge ;
 \ The admit hook (lib/memo.fs) of a table whose entries are the check's.

@@ -111,7 +111,7 @@ begin-structure /mp
   field: mp-datas           \ by number: a module's ModuleData (its private part's, or
                             \ the only one's), or box 0
   field: mp-mods            \ and its name, or box 0
-  /memo +field mp-outers    \ private part's data -> an Array of the other two parts' data
+  /duo +field mp-outers     \ private part's data -> an Array of the other two parts' data
   /memo +field mp-firsts    \ a module's data -> 1 + the number of its first file
   /memo +field mp-states    \ module name -> box 1 (being read) or box 2 (known)
   /memo +field mp-places    \ constant name -> its place, boxed
@@ -252,9 +252,9 @@ lf-bridge-private set-current
 lf-bridge set-current
 : mp-files-of ( md -- k n )
   dup 0 mp mp-firsts memo-or-0 ?dup 0= if drop 0 0 exit then 1-
-  swap 0 mp mp-outers memo@ if array-size 1+ else 1 then ;
+  swap 0 mp mp-outers duo@ if array-size 1+ else 1 then ;
 : outer-each ( i*x md xt -- i*x )
-  swap 0 mp mp-outers memo@ 0= if drop exit then {: xt a :}
+  swap 0 mp mp-outers duo@ 0= if drop exit then {: xt a :}
   a array-size 0 ?do cl-ok? 0= ?leave a i array-uget-borrowed xt execute loop ;
 : mp-in-path ( mod c-addr u -- s ) {: mod a u :}
   a u begin dup while
@@ -324,7 +324,7 @@ lf-bridge set-current
 : md@ ( number -- md ) mp mp-datas @ swap array-uget-borrowed ;
 \ (The main part is the first of the outer ones, outers!.)
 : mp-main ( number -- md )
-  md@ dup 0 mp mp-outers memo@ if nip 0 array-uget-borrowed then ;
+  md@ dup 0 mp mp-outers duo@ if nip 0 array-uget-borrowed then ;
 lf-bridge-private set-current
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
 lf-bridge set-current

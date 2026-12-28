@@ -436,8 +436,8 @@ reason = "the big paths' result is read by the operand converter: every big resu
 [[fault]]
 id = "lib-cell-exchange-one-way"
 file = "src/lib/bounds.fs"
-old = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;'''
-new = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! 2drop ;'''
+old = '''macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;macro'''
+new = '''macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! 2drop ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's Euclid step lose a value"
 

@@ -1,6 +1,7 @@
 # Validity checks out of the kernel's inner walks
 
-Status (2026-11-25): **designed, not reviewed; no code.** The owner approved starting the speed work with
+Status (2026-12-28): slice 1 is built (2026-11), slice 1b (the last section) is built on branch `tr-speed-5`, its review owed. The text up to there is of 2026-11-25, when it was
+**designed, not reviewed; no code.** The owner approved starting the speed work with
 the kernel's own validity checks "as a short design with review first" (2026-11-25). Plan: the Later
 list's "Parallel running and speed", item 4 (a), candidate 1 of the kernel speed measurement
 (the development folder's KERNEL_SPEED.md on branch `kernel-speed-measure`, not on main yet). Every number is
@@ -379,3 +380,50 @@ From the independent review, [2026-11-25-kernel-validity-checks.md](../developme
    813-818 s, about 21.2 times Lean. The fast path measured 4.4 ns a call in a micro-benchmark.
 10. **Size and cost**: about 15-20 Forth lines, 70-100 test lines; one before/after timing pair of Init at
     `--jobs 1` and one after at `--jobs 4`, the profile optional; about 0.4-0.6 M tokens (estimate).
+
+## Slice 1b: the stamp outside a check (2026-12-28)
+
+Slice 1 left "every view" with the full check at each read (section 1). In `elab` two walks read slots outside a check, hundreds of them for one declaration:
+the walk from a declaration to the axioms it rests on (`slots-walk`, `src/cli/elab.fs`) and the replay of a slot's recorded look-ups when a visible set is asked for
+(`kss-same`, `src/kernel/env-session.fs`). The full check was 6 % of the instructions of a file's own part ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 15).
+
+**The word.** `lf-env-steady ( i*x xt -- j*x )` (`src/kernel/environment.fs`) runs xt with one full check before it and the stamp held for xt alone, through `finally`: the stamp
+falls when xt returns and when it throws. It is set inside `finally`, so an interrupt (Ctrl-C) before xt starts cannot leave it; one of the few instructions between xt's
+end and `finally`'s release still can, as for every user of `finally`. In `elab` an interrupt ends the run, and the next clear drops the stamp. No other word outside a check sets the stamp, and no flag is left to a caller to clear. When the full check fails, no stamp is
+held and every read inside asks and is refused, as before. Inside a check or another `lf-env-steady` the stamp is the outer one's, which drops it.
+
+**What the full check reads, and what could change it between two questions.** It reads the current environment (address, identity, length, two pools) and the input (fingerprint, the marks of
+its stores and slabs, the name bytes, the session's mark). For each event: the stamp falls, or nothing in the two brackets can cause it.
+
+| Event | In the replay (`kss-replayed`) | In the walk (`slots-told`) | If it happened all the same |
+| --- | --- | --- | --- |
+| Lean's code runs (a printer, a question of the file's code) | no: only the kernel's look-up words by the table `lf-replays` | no: the statement and the names are printed by the callers, after the walk | - |
+| a nested check, a view, another replay, a clear | no | no | each starts with `lf-env-clear`, which drops the stamp; what follows asks in full |
+| another environment chosen, freed, or made at the same address | no word reached does so | the same | address, identity or fingerprint differs from the stamp's: the full check runs |
+| the input reset or a new one loaded, a step opened or taken back | no | no | a reset or an added step changes the fingerprint: the full check runs. A step only opened is not seen until the end |
+| a rollback of the stores | no: `lf-input-rollback` comes after the bracket and runs the full check itself | no | a rollback to the marks breaks nothing; one below them is seen at the end |
+| a store broken or poisoned | names are added above the session's mark, which the full check allows; no level, term or reference is made | no store is written | not seen inside; seen at the end: the replay's rollback says invalid, the walk's caller asks again |
+| the staged reader writes | no | no | as a step opened |
+| memory freed and used again | only the candidate's list of look-ups and the name tables grow; neither is read by the full check but through its own header | only `elab`'s own tables grow | - |
+| a THROW | dropped by `finally`, passed on | the same (an internal fault: the report ends) | - |
+| a copy of the process | no | no | the copy has the stamp and the same memory; it ends with the bracket there too |
+| another thread | the stamp is in the context's own candidate, and a replay is refused inside a job | the same record | - |
+
+"No word reached" was computed, not only read: of the 582 words that `kss-replayed` can reach and the 241 of `slots-told`, by their source texts and with every xt they name, none is
+or calls `store-clear`, `store-rollback`, `store-poison`, `tier-rollback`, a word that resets, opens, ends or rolls back the input, or one that chooses, frees, begins or publishes an environment.
+Four of the xts are given at run time: the look-up words of `lf-replays`, the tables' hash and compare hooks, and the walk's own two words; their bodies are in the count.
+
+**The question at the end.** The full check has two halves, and each bracket asks for both afterwards. After the replay `kss-back` asks whether the environment is still live (its
+pools, length and identity, `lf-env-live?`), then `lf-input-rollback` runs the full check of the input; a break of either makes the slot's replay invalid and the set is refused.
+After the walk the report compares the axioms listed with the kernel's own bits (`decl-axioms-agree`), a read with the full check, before the verdict is told; a slot that
+cannot be read then is an internal fault (`decl-axioms`, `src/cli/tally.fs`), never "no axioms". So no verdict rests on the stamp alone. (The first version asked for the
+input alone after a replay, and took an unreadable slot for one without axioms: [review](../development/forth-reviews/2026-12-28-speed-steps-5.md), M2 and M3.)
+
+**Who may use it.** A new caller adds a column to the table above, shows the question at its end, and plants "held too long" for its place. `lf-env-view` itself holds nothing, on purpose: `elab`'s view
+lasts for the whole report, in which Lean's code runs.
+
+**Tests.** `tests/core/environment.fs`: held inside only, and not after a return or a THROW; three facts broken inside (answered inside, seen after) and before (no stamp, refused); a clear, a view, a
+whole check, another environment, another identity and a reset inside; nested brackets and a bracket in a check. `tests/core/session-refusals.fs`: a query of the replay replaced by one that looks at
+the stamp, one that breaks the input, the environment's pool or its serial, and one that throws; no snapshot left. `tests/cli/elab.fs`: the walk, its THROW, an input broken after it, and the three breaks before the axioms are compared. Faults `st-*` (`tests/mutants/faults.d/tr-speed-5.toml`).
+
+**What stays the same.** No verdict, number of steps or message. The first diagnostic could name a later step if a store broke inside a bracket; no input can cause that (section 0).

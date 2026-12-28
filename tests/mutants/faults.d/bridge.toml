@@ -370,7 +370,7 @@ reason = "lift_fn's redirect: the origin lifted by the lift's amount alone, not 
 [[fault]]
 id = "bridge-mvars-origin-overwritten"
 file = "src/bridge/mvars.fs"
-old = '''  r 0 m mv-origin memo-at if exit then
+old = '''  r 0 m mv-origin duo-find if exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/inner.fs"

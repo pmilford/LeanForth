@@ -1046,3 +1046,19 @@ gave status 2 and gives 5 now. No Lean function that the bridge calls inside a c
 
 **Rejected alternatives.** Records saved and given back around each task (a session cannot be); a refusal of the inner add (it
 is a right declaration, and Lean accepts it); the count alone (it tells of the harm after it was done).
+
+## Amendment 6 (2026-12-28): one question for a walk that only reads slots (plan 9.4.9zzr)
+
+Approval status: proposed; built on branch `tr-speed-5`. No change of what is accepted, so no approval gate; the owner is told with the slice
+
+**What changes.** A slot is read only in an environment that is live and whose input is intact (Amendment 1, item 4). Outside a check, each read asked that anew. Two walks
+that only read slots now ask once before and once after: the replay of a slot's recorded look-ups, and `elab`'s walk from a declaration to its axioms. Between the two
+questions a stamp in the candidate stands for the answer, compared with the environment's address, its identity and the input's fingerprint at each read.
+
+**The rule.** *The stamp is held by `lf-env-steady` for one word alone and falls when that word ends or throws; no word run under it may run Lean's code, change the input or make a
+slot; and what a broken input or environment could have spoiled is asked for again before anything rests on it.* The events, one by one, and why each is harmless:
+[KERNEL_VALIDITY_CHECKS.md](../design/KERNEL_VALIDITY_CHECKS.md), slice 1b.
+
+**What it does not change.** No verdict, count of steps or message. A store of ours broken in the middle of such a walk is found at its end, not at the next read.
+
+**Rejected alternatives.** The stamp for a whole view (`elab`'s view lasts for the report, in which Lean's code runs); a flag that a caller sets and clears (a THROW would leave it).

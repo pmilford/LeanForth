@@ -133,7 +133,7 @@ begin-structure /feed
   /lf-tview-mark +field feed-view-mark   \ and the term view's mark
 end-structure
 
-: feed-tier ( feed -- tier ) feed-stage @ stage-tier ;
+macro: feed-tier ( feed -- tier ) feed-stage @ stage-tier ;macro
 : feed-at ( feed -- n ) feed-where @ ;
 : feed-free ( feed -- )
   dup feed-levels slab-free dup feed-dirty slab-free

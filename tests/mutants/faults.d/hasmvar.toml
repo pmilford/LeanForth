@@ -20,8 +20,8 @@ reason = "a node's flags are its first child's only: a metavariable or parameter
 [[fault]]
 id = "hasmvar-depth-unsaturated"
 file = "src/core/expr-data.fs"
-old = ''': lf-data-deeper ( d -- d' ) dup lf-data-depth lf-data-depth-max u< if 1+ then ;'''
-new = ''': lf-data-deeper ( d -- d' ) 1+ ;'''
+old = '''macro: lf-data-deeper ( d -- d' ) dup lf-data-depth lf-data-depth-max u< if 1+ then ;macro'''
+new = '''macro: lf-data-deeper ( d -- d' ) 1+ ;macro'''
 test = "$GFORTH tests/core/expr-data.fs"
 reason = "the depth is not saturated at 255: past it the depth carries into the flags"
 

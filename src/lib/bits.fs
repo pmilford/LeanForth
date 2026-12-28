@@ -67,7 +67,7 @@ macro: bit-cell ( i a-addr -- a-addr' mask )
 lf-lib set-current
 \ Bit i of the set at a-addr: read, set, clear.
 macro: bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;macro
-: bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;
+macro: bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;macro
 : bit-off ( i a-addr -- ) bit-cell invert over @ and swap ! ;
 lf-lib-private set-current
 \ The lowest set bit of u, which is not 0.

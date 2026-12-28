@@ -89,7 +89,7 @@ as automatic verdicts.
   each module.
 - Define a word with `macro:` (`src/lib/macro.fs`: its body compiled in place of each call) only
   when a count of calls shows it among a run's hottest and its body is a few words; its header
-  says what a body may hold, [KERNEL_SPEED.md](KERNEL_SPEED.md), section 13, how to count.
+  says what a body may hold, [KERNEL_SPEED.md](KERNEL_SPEED.md), section 14, which words are taken and how to count.
 - Bounds are checked in the accessor or constructor, once, not re-derived at
   every use.
 - Name a record's fields `record-field` with hyphens (`node-tag`,

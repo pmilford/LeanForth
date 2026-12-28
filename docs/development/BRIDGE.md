@@ -61,9 +61,37 @@ pointer as well as structurally:
 - Its `lift_fn` keeps an origin map.
 - `scope_cache.h` checks generations and walks down after a scope is re-entered.
 
-Pointer-keyed caches live on `lib/memo.fs`. Their keys are kept alive until the end of the
-call, as the C++'s `m_saved` keeps them. No result depends on address order: the memo goes
-through its entries in insertion order.
+The caches of the walks over terms live on `lib/duo.fs` (until 2026-12-27 on `lib/memo.fs`),
+one table in each call's own record, or in a context's (`alike`, the read-back, the module's
+parts): empty when the call begins, given back when it ends, also on a THROW (`finally`). No
+entry outlives the object whose address is its key:
+
+| Cache | Key | What holds the key's objects while the table lives |
+|---|---|---|
+| replace, for each (`replace.fs`) | node, binders above it | they lie below the term walked, which the caller holds |
+| equality (`eq.fs`) | the two nodes | they lie below the two terms, which the caller holds |
+| levels, pass 1, resolvable (`mvars.fs`) | node, 0 | they lie below the input, the first pass's result or an assignment; an assignment written over is kept in `mv-saved` |
+| lift (`mvars.fs`) | node, cutoff and amount | the node is kept in `mv-saved` |
+| a lift's origin (`mvars.fs`) | the lift, 0 | it is a counted value of the lift table |
+| scope cache (`scope.fs`) | node, binders crossed | as pass 1's |
+| patterns alike (`mdata.fs`) | the two nodes | emptied after each answer, also on a THROW |
+| a module's private part (`module-parts.fs`) | its data, 0 | it lies in the file's region, which goes after the table |
+
+Each value is counted by its table. `read-back.fs` and the pairs of `staged.fs` have numbers for
+keys; the pairs are emptied with the stage whose numbers they are.
+
+Tables that live longer than a walk are memos (`lib/memo.fs`), and also have an address as key:
+
+| Table | Key | What holds the key's object |
+|---|---|---|
+| `ks-set`, `ks-steps-of` (`session.fs`) | a ConstantInfo | `ks-held`, an array that goes when the session does |
+| `cl-marks` (`closure.fs`) | a ConstantInfo | the caller, as long as the closure is open (its header asks for it) |
+| `rv-homes` (`recheck.fs`) | a ConstantInfo of the file | its unit's `unit-cinfos` |
+| `el-met` (`cli/elab.fs`) | a ConstantInfo of the final environment | that environment; the table lives for one loop |
+| `prog-codes` (`il/program.fs`) | a Decl object | the table: `keep-code` counts it |
+
+No result depends on
+address order: the values are let go in insertion order, as with a memo.
 
 ## Recursion
 

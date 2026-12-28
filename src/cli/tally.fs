@@ -70,14 +70,17 @@ verdict-kinds relaxed 1+ <>
 \ and an ok outcome on a slot that is not final reads invalid (review N1).
 : decl-outcome ( d -- outcome ) lf-env-outcome ;
 \ The axiom set of declaration d: its slot's when d is accepted, 0 when
-\ it is not. An accepted declaration's set is always readable:
-\ lf-env-axioms reads it under decl-accepted?'s own test (environment.fs
+\ a sound environment says that it is not. An accepted declaration's set is always
+\ readable: lf-env-axioms reads it under decl-accepted?'s own test (environment.fs
 \ lf-env-accepted@). One that is not is an internal fault, thrown
 \ (axioms-unread; exit 5 through the command line's THROW handler), so no
 \ report ever shows axioms that are not known (review F2: no report
-\ schema has a value for them).
+\ schema has a value for them). So is a slot of an environment that this
+\ context cannot read (none, or it or the input broken): 0 would say "rests
+\ on no axiom", and then "proved", of a slot nobody read (review 2026-12-28).
 -4135 constant axioms-unread   \ THROW code: an accepted declaration's axioms unread
-: decl-unread ( d -- 0 ) decl-accepted? if axioms-unread throw then 0 ;
+: slots-unread? ( -- flag ) lf-env-ours if drop false else true then ;
+: decl-unread ( d -- 0 ) decl-accepted? slots-unread? or if axioms-unread throw then 0 ;
 : decl-axioms ( d -- bits ) dup lf-env-axioms ok? if nip else drop decl-unread then ;
 \ Declaration d's verdict, read from its slot (kernel/environment.fs):
 \ relaxed or skipped, else its outcome.

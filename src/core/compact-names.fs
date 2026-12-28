@@ -45,7 +45,7 @@ require ./compact-tier.fs
 
 /quad payload-limit cons-class: name-class
 
-: name-record ( n tier -- addr ) tier-names cons-at ;
+macro: name-record ( n tier -- addr ) tier-names cons-at ;macro
 \ Unchecked accessors: give them valid names.
 : name-tag@ ( n tier -- tag ) name-record quad-head u32@ head-tag ;
 : name-prefix@ ( n tier -- prefix ) name-record quad-a u32@ ;
@@ -55,7 +55,7 @@ require ./compact-tier.fs
   2dup cons-at dup quad-b u32@ swap quad-head u32@ head-payload >r -rot cons-text-at r> ;
 : name-text@ ( n tier -- addr u ) tier-names name-text-of ;
 \ Whether n is a name of the tier (or of the input tier under it).
-: name-valid? ( n tier -- flag ) tier-names cons-in? ;
+macro: name-valid? ( n tier -- flag ) tier-names cons-in? ;macro
 
 \ The class's hooks. Two names are equal when tag, length, prefix and
 \ hash agree and then the strings, or the numbers, do.
@@ -74,7 +74,7 @@ require ./compact-tier.fs
 
 
 \ Building the candidate.
-: name-cand ( tier -- addr ) tier-names cons-top ;
+macro: name-cand ( tier -- addr ) tier-names cons-top ;macro
 \ Room for a candidate with bytes of text, its prefix checked.
 : name-room ( prefix bytes tier -- outcome )
   rot over name-valid? 0= if 2drop outcome-invalid exit then 1 -rot tier-names cons-room ;

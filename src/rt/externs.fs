@@ -113,7 +113,7 @@ lf-rt set-current
 : runtime-first-marked ( -- o | 0 ) first-marked @ ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;
-: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
+macro: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;macro
 : state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;
 
 \ ---- initialisation

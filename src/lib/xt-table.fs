@@ -30,6 +30,7 @@
 \ xt-table:, written only while loading.
 
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./module.fs
 
@@ -41,8 +42,8 @@ begin-structure /xt-table
   field: xt-table-default    \ the xt of every entry not set, and of any other index
 end-structure
 lf-lib-private set-current
-: xt-table-at ( i table -- addr ) /xt-table + swap cells + ;
-: xt-table-in? ( i table -- flag ) xt-table-size @ index? ;
+macro: xt-table-at ( i table -- addr ) /xt-table + swap cells + ;macro
+macro: xt-table-in? ( i table -- flag ) xt-table-size @ index? ;macro
 : xt-table-fill ( table -- )
   dup xt-table-size @ 0 ?do dup xt-table-default @ over i swap xt-table-at ! loop drop ;
 : xt-table-room ( n -- n ) dup 1 max-n 1 cells / within 0= abort" xt-table: bad size" ;
@@ -52,8 +53,8 @@ lf-lib set-current
   swap xt-table-room create here >r dup , swap , cells allot r> xt-table-fill ;
 : xt-table! ( xt i table -- )
   2dup xt-table-in? 0= abort" xt-table!: index outside the table" xt-table-at ! ;
-: xt-table@ ( i table -- xt )
-  2dup xt-table-in? if xt-table-at @ else nip xt-table-default @ then ;
+macro: xt-table@ ( i table -- xt )
+  2dup xt-table-in? if xt-table-at @ else nip xt-table-default @ then ;macro
 \ Run the xt, or nothing for 0: an optional hook (snapshot renumbering, a
 \ scheduler tick, a caller's note).
 : ?execute ( i*x xt|0 -- j*x ) ?dup if execute then ;

@@ -72,7 +72,7 @@ lf-bridge-private order+
 T{ collided notes memo-count a0 0 notes noted-at a0 lost? b0 lost? -> 2 2 true true true }T
 \ Terms with shared parts (n + 1 is n applied to n) take time as graphs: each pair once.
 : shared ( n -- e ) a0 swap 0 ?do dup dup inc swap app loop ;
-T{ 18 shared md fa marks-of 18 shared false notes lost-in? alike memo-count free-alike -> 1 true 19 }T
+T{ 18 shared md fa marks-of 18 shared false notes lost-in? alike duo-count free-alike -> 1 true 19 }T
 T{ 60 shared md fa marks-of 60 shared lost? 59 shared fa lost? alike memo-live? -> 1 true false false }T
 \ Nothing stays after a THROW: an argument alike, then a function too deep.
 : tower ( n -- e ) a0 swap 0 ?do fa loop ;

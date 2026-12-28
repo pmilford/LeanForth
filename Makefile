@@ -397,6 +397,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/sort.fs
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
+	$(RUN) $(GFORTH) tests/lib/duo.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/area.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
@@ -2045,6 +2046,7 @@ test-compact:
 	$(RUN) $(GFORTH) tests/lib/slab.fs
 	$(RUN) $(GFORTH) tests/lib/store-columns.fs
 	$(RUN) $(GFORTH) tests/lib/htab.fs
+	$(RUN) $(GFORTH) tests/lib/htab-counted.fs
 	$(RUN) $(GFORTH) tests/lib/cons.fs
 	$(RUN) $(GFORTH) tests/core/compact.fs
 	@for f in tests/reference/*.ndjson; do \

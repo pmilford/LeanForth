@@ -136,9 +136,9 @@ create lf-level-hooks /htab-hooks allot
 \ is checked at a pass's root (lf-level-count-valid?, lf-level-root?,
 \ lf-level-pair-valid? or a handle), and every read after that only
 \ checks that the index is allocated (store-at?).
-: lf-level-count-valid? ( -- flag ) lf-levels store-count-valid? ;
+macro: lf-level-count-valid? ( -- flag ) lf-levels store-count-valid? ;macro
 : lf-level-root? ( index -- flag ) lf-levels store-valid? ;
-: lf-level-valid? ( index -- flag ) lf-levels store-at? ;
+macro: lf-level-valid? ( index -- flag ) lf-levels store-at? ;macro
 \ A live node's identity, including the zero level's; never repeats.
 : lf-level-identity ( index -- identity true | false )
   dup lf-level-valid? if lf-levels store-identity @ true else drop false then ;
@@ -226,7 +226,8 @@ create lf-level-hooks /htab-hooks allot
 \ or asserting any equality. The tag range relies on imax = max + 1.
 lf-level-tag-imax lf-level-tag-max 1+ <>
 [if] .( levels.fs: max and imax tags must be consecutive) cr abort [then]
-: lf-level-binary-tag? ( tag -- flag ) lf-level-tag-max lf-level-tag-imax 1+ within ;
+macro: lf-level-binary-tag? ( tag -- flag )
+  lf-level-tag-max lf-level-tag-imax 1+ within ;macro
 \ Two checked roots with one header check (and a new node's children).
 : lf-level-pair-valid? ( left right -- flag ) lf-levels store-pair-valid? ;
 : lf-level-binary ( left right tag -- index true | false )

@@ -53,8 +53,8 @@ require ../core/terms.fs
 \ A fresh node is ok; a failed allocation is full: the term store has no
 \ free record or its identity serial is spent (the children are results
 \ of earlier visits, so they are live).
-: lf-rebuild-allocated ( node true | false -- node outcome )
-  if outcome-ok else lf-rebuild-full then ;
+macro: lf-rebuild-allocated ( node true | false -- node outcome )
+  if outcome-ok else lf-rebuild-full then ;macro
 
 \ Binary nodes, whose fields were read in this visit and are fetched again
 \ unchecked. The second child of a lambda or Pi lies under one more binder,
@@ -68,13 +68,13 @@ require ../core/terms.fs
 \ visit (lf-rebuild-first), then each child's continuation
 \ (lf-rebuild-next, lf-rebuild-joined), shared with mixed-open.fs.
 macro: lf-rebuild-binder? ( node -- flag ) lf-term-tag@ lf-term-binder-tag? ;macro
-: lf-rebuild-stuck? ( node frames -- flag )
-  frame-context @ max-n = swap lf-rebuild-binder? and ;
+macro: lf-rebuild-stuck? ( node frames -- flag )
+  frame-context @ max-n = swap lf-rebuild-binder? and ;macro
 : lf-rebuild-site ( -- site ) c" mixed-rebuild lf-rebuild-binary" ;
 : lf-rebuild-deep ( -- -1 outcome )
   max-n dup lf-rebuild-site lf-diag-binders-full lf-diag-note lf-rebuild-full ;
-: lf-rebuild-build ( r1 node r2 -- result outcome )
-  swap lf-term-tag@ lf-term-binary lf-rebuild-allocated ;
+macro: lf-rebuild-build ( r1 node r2 -- result outcome )
+  swap lf-term-tag@ lf-term-binary lf-rebuild-allocated ;macro
 \ A failed child: its ( -1 outcome ) is the visit's, the n cells the
 \ visit kept dropped.
 : lf-rebuild-failed ( -1 outcome frames n -- -1 outcome frames 0 )

@@ -142,13 +142,11 @@ lf-lib-private order+
 : high ( i -- x ) 16 lshift 16 lshift ;
 : cells-wide? ( -- flag ) 1 high 0<> ;
 : spread ( n memo -- ) swap 0 ?do i i high 7 + 0 3 pick memo! made loop drop ;
-: compared ( memo -- n ) memo-table htab-stats drop nip ;
 1 1 m memo-init made
 cells-wide? [if]
 T{ 500 m spread m memo-count -> 500 }T
 T{ 7 0 m memo@ 9 high 7 + 0 m memo@ 500 high 7 + 0 m memo@ -> 0 true 9 true false }T
-\ 500 finds of the puts plus 3: a few slots compared each, not hundreds.
-T{ m compared 3000 < -> true }T
+\ (How few slots each find compares: tests/lib/htab-counted.fs.)
 [then]
 order-
 m memo-free

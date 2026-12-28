@@ -191,9 +191,9 @@ macro: sort-key ( a-addr sorter -- x ) sorter-fetch @ ?dup if sort-fetched then 
   2dup sorter-lo ! 2dup sorter-left ! tuck sort-cut
   2dup swap sorter-mid ! 2dup swap sorter-right ! over sort-cut swap sorter-stop ! ;
 : sort-paired? ( sorter -- flag ) dup sorter-mid @ swap sorter-stop @ u< ;
-: sort-both? ( sorter -- flag )
+macro: sort-both? ( sorter -- flag )
   dup sorter-left @ over sorter-mid @ u<
-  swap dup sorter-right @ swap sorter-stop @ u< and ;
+  swap dup sorter-right @ swap sorter-stop @ u< and ;macro
 : sort-right-first? ( sorter -- flag )
   dup sorter-left @ over sorter-right @ rot sort-after? ;
 : sort-cursor ( sorter -- field )

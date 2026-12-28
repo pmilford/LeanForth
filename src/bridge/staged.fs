@@ -41,6 +41,7 @@
 
 base @ decimal
 require ../lib/memo.fs
+require ../lib/duo.fs
 require ../lib/slab.fs
 require ../import/stage.fs
 require ./export.fs
@@ -55,7 +56,7 @@ set-order
 begin-structure /sd
   /stage +field sd-stage
   /tier-mark +field sd-start   \ the empty stage's tier
-  /memo +field sd-pairs        \ the pairs of expressions found equal but for binders
+  /duo +field sd-pairs         \ the pairs of expressions found equal but for binders
   /memo +field sd-seen         \ the names given out by staged-uses
   field: sd-cinfos             \ the ConstantInfos being written (borrowed)
 end-structure
@@ -66,7 +67,7 @@ end-structure
 
 lf-bridge set-current
 : staged-free ( -- )
-  held-stage stage-free sd sd-pairs memo-free sd sd-seen memo-free sd /sd erase ;
+  held-stage stage-free sd sd-pairs duo-free sd sd-seen memo-free sd /sd erase ;
 ' staged-free context-teardown
 lf-bridge-private set-current
 : stage-there? ( -- flag ) held-stage stage-state @ staging-blank <> ;
@@ -74,11 +75,11 @@ lf-bridge-private set-current
   stage-there? if exit then
   sd-log2 held-stage stage-init ?room  true held-stage stage-any-version!
   held-stage stage-start sd sd-start /tier-mark move
-  2 0 sd sd-pairs memo-init ?room  1 0 sd sd-seen memo-init ?room ;
+  1 0 sd sd-seen memo-init ?room ;
 \ (Back to the mark of the empty stage: a later read took marks of its own.)
 : stage-emptied ( -- )
   sd sd-start held-stage stage-start /tier-mark move  held-stage stage-rollback ?room
-  sd sd-pairs memo-empty ;
+  sd sd-pairs duo-free ;
 lf-bridge set-current
 : staged-new ( -- ) stage-made stage-emptied ;
 : staged# ( -- n ) held-stage stage-decls ;
@@ -156,8 +157,8 @@ lf-bridge-private set-current
   dup tag-app = if 2drop app-node exit then
   tag-proj = and ;
 : shape@ ( e -- u ) held-tier expr-head@ node-shape ;
-: pair-known? ( e1 e2 -- flag ) sd sd-pairs memo-at 0<> ;
-: pair! ( e1 e2 -- ) sd sd-pairs memo-claim ?room drop ;
+: pair-known? ( e1 e2 -- flag ) sd sd-pairs duo-find 0<> ;
+: pair! ( e1 e2 -- ) sd sd-pairs duo-claim ?room drop ;
 defer alike? ( e1 e2 -- flag )
 : bodies-alike? ( e1 e2 -- flag ) [: held-tier expr-body@ ;] 2each alike? ;
 : parts-alike? ( e1 e2 -- flag )

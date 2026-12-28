@@ -85,7 +85,7 @@ macro: store-records ( store -- addr )
   dup store-identities swap store-capacity @ cells + ;macro
 \ Unchecked: addresses for an already validated index.
 macro: store-slot ( index store -- addr ) tuck store-width @ * swap store-records + ;macro
-: store-identity ( index store -- addr ) store-identities swap cells + ;
+macro: store-identity ( index store -- addr ) store-identities swap cells + ;macro
 
 \ Shape and seal: the seal is the shape's three fields xor'ed and inverted,
 \ and covers the block and the limit too. These words run on every
@@ -172,8 +172,8 @@ macro: store-at? ( index store -- flag )
 
 \ Allocation. store-new fails, changing nothing, on an invalid store, a full
 \ store or a spent serial.
-: store-room? ( store -- flag ) dup store-count @ swap store-capacity @ < ;
-: store-spent? ( store -- flag ) store-serial @ max-n = ;
+macro: store-room? ( store -- flag ) dup store-count @ swap store-capacity @ < ;macro
+macro: store-spent? ( store -- flag ) store-serial @ max-n = ;macro
 
 \ Allocation-failure injection (plan task 1.4.6), for tests only. A
 \ program that defines store-fault-hooks before this file loads gets
@@ -197,16 +197,18 @@ defer store-refuse? ( store -- flag )
 \ The hook is also asked before a heap store's block grows (store-grow).
 : store-grow-refused? ( store -- flag ) store-refuse? ;
 [else]
-: store-open? ( store -- flag )
-  dup store-count-valid? over store-room? and swap store-spent? 0= and ;
+macro: store-open? ( store -- flag )
+  dup store-count-valid? over store-room? and swap store-spent? 0= and ;macro
 : store-grow-refused? ( store -- false ) drop false ;
 [then]
 \ Unchecked: the caller has established store-open?. The count advances
 \ before the caller writes the record, so a failure between the two must
 \ roll the count back.
-: store-serial+ ( store -- serial ) store-serial 1 over +! @ ;
-: store-stamp ( store -- ) dup store-serial+ over store-count @ rot store-identity ! ;
-: store-claim ( store -- index ) dup store-stamp dup store-count @ 1 rot store-count +! ;
+macro: store-serial+ ( store -- serial ) store-serial 1 over +! @ ;macro
+macro: store-stamp ( store -- )
+  dup store-serial+ over store-count @ rot store-identity ! ;macro
+macro: store-claim ( store -- index )
+  dup store-stamp dup store-count @ 1 rot store-count +! ;macro
 : store-new ( store -- index true | false )
   dup store-open? if store-claim true else drop false then ;
 : store-new-slot ( store -- addr index true | false )
@@ -281,7 +283,7 @@ lf-lib set-current
 \ has reached the capacity, else ok without any check, for callers whose
 \ allocation (store-new, store-open?) checks the store anyway. Same
 \ outcome of the allocation as store-grow first.
-: store-filled? ( store -- flag ) dup store-count @ swap store-capacity @ < 0= ;
+macro: store-filled? ( store -- flag ) dup store-count @ swap store-capacity @ < 0= ;macro
 : store-ready ( store -- outcome )
   dup store-filled? if store-grow else drop outcome-ok then ;
 \ Set a live heap store's limit, at least its count and a sound size;
@@ -321,9 +323,9 @@ begin-structure /store-mark
   field: mark-count         \ its count then
 end-structure
 
-: mark-set ( store mark -- )
+macro: mark-set ( store mark -- )
   2dup mark-store ! over store-generation @ over mark-generation !
-  over store-serial @ over mark-serial ! swap store-count @ swap mark-count ! ;
+  over store-serial @ over mark-serial ! swap store-count @ swap mark-count ! ;macro
 \ Record a valid store's allocation point: ok; or invalid, with a mark
 \ that every rollback refuses.
 : store-mark ( mark store -- outcome )

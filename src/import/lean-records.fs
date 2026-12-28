@@ -79,7 +79,7 @@ begin-structure /lrw
   lrw-depth lrw-key-room jw-size +field lrw-writer
 end-structure
 /lrw context-record: lrw
-: lrw-w ( -- writer ) lrw lrw-writer ;
+macro: lrw-w ( -- writer ) lrw lrw-writer ;macro
 \ Lean's key order and string escapes (review S7); the line buffer.
 : lrw-setup ( -- )
   lrw-depth lrw-key-room lrw-w jw-init drop 1 max-n lrw lrw-line slab-init drop
@@ -97,9 +97,9 @@ end-structure
 \ ---- A line: one JSON text into the line buffer, which grows, then to the
 \ sink, unless something was refused.
 \ Room for u bytes more, asked of the heap only when the line is short of it.
-: lrw-room ( u -- outcome )
+macro: lrw-room ( u -- outcome )
   lrw lrw-line 2dup dup slab-capacity swap slab-count - u>
-  if slab-room else 2drop outcome-ok then ;
+  if slab-room else 2drop outcome-ok then ;macro
 : lrw-append ( c-addr u -- )
   dup lrw-room dup ok? 0= if lrw-refuse 2drop exit then drop
   tuck lrw lrw-line slab-top swap move lrw lrw-line slab-commit ;
@@ -110,7 +110,7 @@ end-structure
 \ ---- JSON values and members.
 : lrw-open ( -- ) lrw-w jw-open-object ;
 : lrw-close ( -- ) lrw-w jw-close-object ;
-: lrw-key ( c-addr u -- ) lrw-w jw-key ;
+macro: lrw-key ( c-addr u -- ) lrw-w jw-key ;macro
 : lrw-u ( u -- ) lrw-w jw-u ;
 : lrw-string ( c-addr u -- ) lrw-w jw-string ;
 : lrw-member ( u c-addr u -- ) lrw-key lrw-u ;

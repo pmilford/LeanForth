@@ -37,9 +37,9 @@ lf-level-walk-room context-walk: lf-lscope-walk
 \ The context's fields under their established names (other modules read
 \ the count and generation; tests corrupt them). lf-lscope-context is the
 \ first ID's address, valid while the list does not grow.
-: lf-lscope-context ( -- addr ) lf-lscope-ids slab-base ;
+macro: lf-lscope-context ( -- addr ) lf-lscope-ids slab-base ;macro
 macro: lf-lscope-context-count ( -- addr ) lf-lscope-state lf-lsctx-count ;macro
-: lf-lscope-generation ( -- addr ) lf-lscope-state lf-lsctx-generation ;
+macro: lf-lscope-generation ( -- addr ) lf-lscope-state lf-lsctx-generation ;macro
 
 \ Fuel left after a check, under its established name; level-value,
 \ level-compare, level-substitute and constant-term-boundary read it.
@@ -49,9 +49,9 @@ macro: lf-lscope-context-count ( -- addr ) lf-lscope-state lf-lsctx-count ;macro
 \ that captured the old one become stale; saturation poisons the context.
 : lf-lscope-advance ( -- ) lf-lscope-generation dup @ epoch+ swap ! ;
 : lf-lscope-context-reset ( -- ) 0 lf-lscope-context-count ! lf-lscope-advance ;
-: lf-lscope-count-valid? ( -- flag )
+macro: lf-lscope-count-valid? ( -- flag )
   lf-lscope-context-count @ lf-lscope-ids slab-capacity upto?
-  lf-lscope-generation @ 0< 0= and ;
+  lf-lscope-generation @ 0< 0= and ;macro
 : lf-lscope-slot ( i -- addr ) cells lf-lscope-context + ;
 : lf-lscope-id@ ( i -- id ) lf-lscope-slot @ ;
 \ Search the first n entries; the caller has validated n.
@@ -102,13 +102,15 @@ macro: lf-lscope-context-count ( -- addr ) lf-lscope-state lf-lsctx-count ;macro
 \ before the compared range is formed, as the entries' count was against
 \ theirs, so a corrupted count never reads beyond the copy: it goes to the
 \ audit (review rvPF1 3).
-: lf-lscope-entries ( -- addr u ) lf-lscope-context lf-lscope-context-count @ cells ;
-: lf-lscope-passed ( -- addr ) lf-lscope-state lf-lsctx-passed ;
-: lf-lscope-copied ( -- n ) lf-lscope-passed @ 1- ;
-: lf-lscope-copy ( -- addr u ) lf-lscope-audited slab-base lf-lscope-copied cells ;
-: lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;
-: lf-lscope-copy-fits? ( -- flag )
-  lf-lscope-copied dup lf-lscope-held? swap lf-lscope-context-count @ = and ;
+macro: lf-lscope-entries ( -- addr u )
+  lf-lscope-context lf-lscope-context-count @ cells ;macro
+macro: lf-lscope-passed ( -- addr ) lf-lscope-state lf-lsctx-passed ;macro
+macro: lf-lscope-copied ( -- n ) lf-lscope-passed @ 1- ;macro
+macro: lf-lscope-copy ( -- addr u )
+  lf-lscope-audited slab-base lf-lscope-copied cells ;macro
+macro: lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;macro
+macro: lf-lscope-copy-fits? ( -- flag )
+  lf-lscope-copied dup lf-lscope-held? swap lf-lscope-context-count @ = and ;macro
 \ COMPARE orders cells by their bytes, an order that depends on the host;
 \ only its 0= is used here, equal or not, which does not.
 : lf-lscope-passed? ( -- flag )

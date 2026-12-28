@@ -17,8 +17,8 @@ reason = "B2: Nat's 2 - 5 is 0 (truncated), not 2^64 - 3"
 [[fault]]
 id = "b2-div-zero-kept"
 file = "src/lib/ucell.fs"
-old = ''': u/? ( a b -- v true ) ?dup if 0 swap um/mod nip else drop 0 then true ;'''
-new = ''': u/? ( a b -- v true ) ?dup if 0 swap um/mod nip then true ;'''
+old = '''macro: u/? ( a b -- v true ) ?dup if 0 swap um/mod nip else drop 0 then true ;macro'''
+new = '''macro: u/? ( a b -- v true ) ?dup if 0 swap um/mod nip then true ;macro'''
 test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: Nat's 7 / 0 is 0, not 7"
 
@@ -33,8 +33,8 @@ reason = "B2: Nat's 7 % 0 is 7, not 0"
 [[fault]]
 id = "b2-mul-wraps"
 file = "src/lib/ucell.fs"
-old = ''': u*? ( a b -- v flag ) um* 0= ;'''
-new = ''': u*? ( a b -- v flag ) um* drop true ;'''
+old = '''macro: u*? ( a b -- v flag ) um* 0= ;macro'''
+new = '''macro: u*? ( a b -- v flag ) um* drop true ;macro'''
 test = "$GFORTH tests/lib/ucell.fs && $GFORTH tests/front/defeq.fs"
 reason = "B2: a product past a cell wraps instead of answering unsupported"
 

@@ -510,7 +510,10 @@ defer statements-handed ( -- )  ' noop is statements-handed
 : slots-reached ( d -- )
   none-reached reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat ;
-: slots-walk ( d -- ) slots-reached  ['] reached-told ks-slots-each ;
+\ (The walk only reads the kernel's slots and fills this module's tables, so one full
+\ check of the input serves it: lf-env-steady.)
+: slots-told ( d -- ) slots-reached  ['] reached-told ks-slots-each ;
+: slots-walk ( d -- ) ['] slots-told lf-env-steady ;
 \ (A declaration's line asks several things of one slot: one walk is for all.)
 : walk-key ( d -- d+1 id ) 1+ lf-env-id ;
 : slots-walked ( d -- )

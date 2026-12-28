@@ -69,7 +69,7 @@ end-structure
 
 : walk-stack ( walk -- addr ) dup walk-heap @ ?dup if nip exit then walk-header + ;
 : walk-bytes ( cells -- u ) cells walk-header + ;
-: walk-paired? ( walk -- flag ) walk-width @ 2 = ;
+macro: walk-paired? ( walk -- flag ) walk-width @ 2 = ;macro
 \ The context cell of the node being visited, 0 in a walk that is not
 \ paired (for a visitor or a diagnostic that serves both kinds).
 : walk-context? ( walk -- x|0 ) dup walk-paired? if walk-context @ else drop 0 then ;
@@ -99,13 +99,14 @@ end-structure
 : walk2: ( capacity "name" -- ) 2 walk-sized ;
 
 \ Set the budget for a walk; a negative fuel is refused and stores nothing.
-: walk-budget ( fuel walk -- flag ) over 0< if 2drop false else walk-fuel ! true then ;
+macro: walk-budget ( fuel walk -- flag )
+  over 0< if 2drop false else walk-fuel ! true then ;macro
 
 \ The work stack. A push fails, changing nothing, when the stack is full
 \ (and the walk is not growable, or the heap refuses) or its count or
 \ capacity is out of range; signed comparisons only.
-: walk-fits? ( n walk -- flag )
-  dup walk-pending @ swap walk-capacity @ rot - 0 swap between? ;
+macro: walk-fits? ( n walk -- flag )
+  dup walk-pending @ swap walk-capacity @ rot - 0 swap between? ;macro
 \ At least n more cells, double the capacity, at most the cells a cell
 \ counts in address units (doubling past that would wrap).
 max-n 1 cells / constant walk-most-cells
@@ -134,16 +135,17 @@ max-n 1 cells / constant walk-most-cells
 : walk-free ( walk -- )
   dup walk-heap @ ?dup if free drop then 0 over walk-heap ! 0 over walk-pending !
   dup walk-room @ swap walk-capacity ! ;
-: walk-room? ( walk -- flag ) 1 swap walk-room-for? ;
+macro: walk-room? ( walk -- flag ) 1 swap walk-room-for? ;macro
 macro: walk-top ( walk -- addr ) dup walk-pending @ cells swap walk-stack + ;macro
-: walk-push ( index walk -- flag )
-  dup walk-room? if tuck walk-top ! 1 swap walk-pending +! true else 2drop false then ;
+macro: walk-push ( index walk -- flag )
+  dup walk-room? if tuck walk-top ! 1 swap walk-pending +! true
+  else 2drop false then ;macro
 : walk-push-pair ( node context walk -- flag )
   2 over walk-room-for? if dup >r walk-top 2! 2 r> walk-pending +! true
   else drop 2drop false then ;
 \ Unchecked: width <= pending <= capacity, and pending is a multiple of the
 \ width (walk-loop only pops a nonempty stack).
-: walk-pop ( walk -- index ) -1 over walk-pending +! walk-top @ ;
+macro: walk-pop ( walk -- index ) -1 over walk-pending +! walk-top @ ;macro
 : walk-pop-pair ( walk -- node context ) -2 over walk-pending +! walk-top 2@ ;
 
 \ Pushing children from a visitor. walk-child and walk-children require an
@@ -164,7 +166,7 @@ macro: walk-top ( walk -- addr ) dup walk-pending @ cells swap walk-stack + ;mac
 \ itself) empties the work stack, so the walk ends ok after this visit,
 \ its fuel as that visit left it. Any walk, paired or not.
 : walk-drain ( walk -- outcome ) 0 swap walk-pending ! outcome-ok ;
-: walk-child? ( index walk -- flag ) walk-node @ index? ;
+macro: walk-child? ( index walk -- flag ) walk-node @ index? ;macro
 : walk-child ( index walk -- outcome )
   2dup walk-child? if walk-push-outcome else 2drop outcome-invalid then ;
 lf-lib-private set-current
@@ -187,8 +189,8 @@ lf-lib set-current
 \ Visiting: read the current node of a store of tagged nodes, then dispatch
 \ on its tag with ( first second walk tag -- outcome ); an unreadable node is
 \ invalid. The default arm of a dispatch CASE reports an unknown tag.
-: walk-read ( walk store -- first second walk tag true | false )
-  over walk-node @ swap node-read if 2swap true else drop false then ;
+macro: walk-read ( walk store -- first second walk tag true | false )
+  over walk-node @ swap node-read if 2swap true else drop false then ;macro
 : walk-visit ( walk store xt -- outcome )
   >r walk-read if r> execute else r> drop outcome-invalid then ;
 : walk-bad-tag ( first second walk tag -- outcome tag ) >r drop 2drop outcome-invalid r> ;
@@ -197,14 +199,14 @@ lf-lib set-current
 \ pushed (only a corrupted capacity) is invalid, spending nothing. A walk
 \ starts with an empty work stack and no node being visited (-1), so a
 \ walk that ends before its first visit names no node of an earlier one.
-: walk-spend? ( walk -- flag )
-  walk-fuel dup @ 0= if drop false else -1 swap +! true then ;
+macro: walk-spend? ( walk -- flag )
+  walk-fuel dup @ 0= if drop false else -1 swap +! true then ;macro
 : walk-take-pair ( walk -- ) dup walk-pop-pair rot tuck walk-context ! walk-node ! ;
-: walk-take ( walk -- )
-  dup walk-paired? if walk-take-pair else dup walk-pop swap walk-node ! then ;
+macro: walk-take ( walk -- )
+  dup walk-paired? if walk-take-pair else dup walk-pop swap walk-node ! then ;macro
 : walk-next ( xt walk -- outcome ) dup walk-take swap execute outcome-sane ;
-: walk-step ( xt walk -- outcome )
-  dup walk-spend? if walk-next else 2drop outcome-exhausted then ;
+macro: walk-step ( xt walk -- outcome )
+  dup walk-spend? if walk-next else 2drop outcome-exhausted then ;macro
 : walk-loop ( xt walk -- outcome )
   begin dup walk-pending @ 0> while
     2dup walk-step ok-then2? 0= if exit then

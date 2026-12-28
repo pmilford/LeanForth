@@ -151,7 +151,8 @@ macro: memo-live? ( memo -- flag )
 : memo-once ( kcells vcells memo -- outcome )
   dup memo-live? if drop 2drop outcome-ok else memo-init then ;
 \ Entries held (0 when not live), and address units held.
-: memo-count ( memo -- n ) dup memo-live? if memo-entries slab-count else drop 0 then ;
+macro: memo-count ( memo -- n )
+  dup memo-live? if memo-entries slab-count else drop 0 then ;macro
 : memo-bytes ( memo -- u )
   dup memo-live? 0= if drop 0 exit then
   dup memo-table htab-slots u32s swap memo-entries slab-bytes + ;
@@ -164,8 +165,8 @@ lf-lib-private set-current
 macro: memo-look ( key memo -- n true | i false )
   2dup memo-hash swap memo-table htab-find ;macro
 : memo-valid? ( a-addr memo -- flag ) memo-check @ ?dup if execute else drop true then ;
-: memo-found ( n memo -- a-addr | 0 )
-  tuck memo-value-at tuck swap memo-valid? 0= if drop 0 then ;
+macro: memo-found ( n memo -- a-addr | 0 )
+  tuck memo-value-at tuck swap memo-valid? 0= if drop 0 then ;macro
 lf-lib set-current
 \ The value cells of the entry of the key at key (kcells cells), or 0 for
 \ none, a value the check hook refuses, or a memo that is not live.
@@ -177,8 +178,8 @@ lf-lib-private set-current
 \ ---- Putting. A new entry n at the table's empty slot i: the key copied,
 \ the value cells zero.
 : memo-admitted? ( memo -- flag ) dup memo-admit @ ?dup if execute else drop true then ;
-: memo-key! ( key n memo -- ) tuck memo-entry swap memo-kcells @ cells move ;
-: memo-blank ( n memo -- ) tuck memo-value-at swap memo-vcells @ cells erase ;
+macro: memo-key! ( key n memo -- ) tuck memo-entry swap memo-kcells @ cells move ;macro
+macro: memo-blank ( n memo -- ) tuck memo-value-at swap memo-vcells @ cells erase ;macro
 : memo-enter ( key i n memo -- a-addr )
   >r tuck swap r@ memo-table htab-put dup r@ memo-blank tuck r@ memo-key!
   r> memo-value-at ;
@@ -186,8 +187,8 @@ lf-lib-private set-current
   dup memo-admitted? 0= if drop 2drop 0 outcome-full exit then
   1 over memo-entries slab-claim ok-then? 0= if >r drop 2drop 0 r> exit then
   swap memo-enter outcome-ok ;
-: memo-place ( key memo -- a-addr outcome )
-  2dup memo-look if swap memo-value-at nip outcome-ok else swap memo-add then ;
+macro: memo-place ( key memo -- a-addr outcome )
+  2dup memo-look if swap memo-value-at nip outcome-ok else swap memo-add then ;macro
 lf-lib set-current
 \ The value cells of key's entry, found (whatever the check hook says) or
 \ added, for the caller to write: a-addr and ok; or 0 and full (no room,
@@ -204,11 +205,11 @@ lf-lib-private set-current
 macro: memo-probe? ( k1 k2 memo -- key memo true | false )
   dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro
 lf-lib set-current
-: memo-at ( k1 k2 memo -- a-addr | 0 ) memo-probe? if memo-find else 0 then ;
-: memo-claim ( k1 k2 memo -- a-addr outcome )
-  memo-probe? if memo-put else 0 outcome-invalid then ;
+macro: memo-at ( k1 k2 memo -- a-addr | 0 ) memo-probe? if memo-find else 0 then ;macro
+macro: memo-claim ( k1 k2 memo -- a-addr outcome )
+  memo-probe? if memo-put else 0 outcome-invalid then ;macro
 \ A memo with at least one value cell: the first value cell of (k1 k2).
-: memo@ ( k1 k2 memo -- x true | false ) memo-at dup if @ true then ;
+macro: memo@ ( k1 k2 memo -- x true | false ) memo-at dup if @ true then ;macro
 : memo-or-0 ( k1 k2 memo -- x | 0 ) memo-at dup if @ then ;
 : memo! ( x k1 k2 memo -- outcome ) memo-claim ok-store ;
 lf-lib-private set-current

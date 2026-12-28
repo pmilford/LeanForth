@@ -46,10 +46,11 @@ macro: ok? ( outcome -- flag ) outcome-ok = ;macro
 macro: outcome-sane ( n -- outcome ) dup outcome? 0= if drop outcome-invalid then ;macro
 \ A validity flag as an outcome: only a true flag (all bits set) is ok;
 \ false, or a status passed by mistake, is invalid.
-: flag>outcome ( flag -- outcome ) true = if outcome-ok else outcome-invalid then ;
+macro: flag>outcome ( flag -- outcome )
+  true = if outcome-ok else outcome-invalid then ;macro
 \ A room flag as an outcome: only a true flag is ok; false, or a status
 \ passed by mistake, is full.
-: room>outcome ( flag -- outcome ) true = if outcome-ok else outcome-full then ;
+macro: room>outcome ( flag -- outcome ) true = if outcome-ok else outcome-full then ;macro
 \ A hit as an outcome: any true (nonzero) flag is unsupported, false ok
 \ (a walk's step that stops at what it looks for; a check that meets
 \ what it does not support).
@@ -59,8 +60,8 @@ macro: outcome-sane ( n -- outcome ) dup outcome? 0= if drop outcome-invalid the
 macro: ok-then? ( x outcome -- x true | outcome false )
   dup ok? if drop true else nip false then ;macro
 \ The same with two values kept, and with three.
-: ok-then2? ( x1 x2 outcome -- x1 x2 true | outcome false )
-  dup ok? if drop true else nip nip false then ;
+macro: ok-then2? ( x1 x2 outcome -- x1 x2 true | outcome false )
+  dup ok? if drop true else nip nip false then ;macro
 : ok-then3? ( x1 x2 x3 outcome -- x1 x2 x3 true | outcome false )
   dup ok? if drop true else nip nip nip false then ;
 \ Two outcomes as one: the first that is not ok, else ok (the same code
@@ -90,7 +91,7 @@ macro: ok-then? ( x outcome -- x true | outcome false )
 \ A step ( x -- outcome ) that accepts any x: a table's entry for a value
 \ with nothing to check, a part with nothing to print. Example:
 \ `' drop-ok , ' size-ok , 0 ,` as outcome-steps' list.
-: drop-ok ( x -- outcome ) drop outcome-ok ;
+macro: drop-ok ( x -- outcome ) drop outcome-ok ;macro
 \ The same for a step that gives a result, with one or two values kept
 \ below it for the next step: keep them and give true, or drop them, keep
 \ the result beside the failing outcome and give false.
@@ -221,7 +222,8 @@ macro: ok-then? ( x outcome -- x true | outcome false )
 \ any other outcome x is dropped and the cell left as it was, so a failure
 \ never stores a half-made value. Example, a field set from a reader:
 \ `json read-size rec size-field swap ok-store`.
-: ok-store ( x a-addr outcome -- outcome ) ok-then? if ! outcome-ok else nip then ;
+macro: ok-store ( x a-addr outcome -- outcome )
+  ok-then? if ! outcome-ok else nip then ;macro
 \ The outcome's name, as diagnostics write it. A value outside the
 \ vocabulary is named "invalid", as outcome-sane reads it, and so is any
 \ value the CASE does not list. One arm per outcome, two to a line: seven

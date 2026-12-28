@@ -144,7 +144,7 @@ end-structure
 1 cells context-slab: lf-mark-pages   \ the directory: per page, its block or 0
 1 cells context-slab: lf-mark-made    \ the pages made since the last release
 /lf-unit context-record: lf-mark-spare
-: lf-mark-page ( p -- addr ) lf-mark-pages slab-at ;
+macro: lf-mark-page ( p -- addr ) lf-mark-pages slab-at ;macro
 : lf-mark-page-bytes ( -- u ) 1 lf-mark-page-bits lshift /lf-unit * ;
 \ Every page made given back, its directory cell emptied (also the
 \ teardown: a context's pages are freed with it).
@@ -172,8 +172,9 @@ end-structure
   lf-mark-page-bytes allocate0 if 2drop 0 exit then tuck swap lf-mark-page ! ;
 : lf-mark-listed ( p -- addr|0 )
   dup lf-mark-made slab-push ok? 0= if drop 0 exit then lf-mark-zeroed ;
-: lf-mark-paged ( p -- addr|0 ) dup lf-mark-page @ ?dup if nip else lf-mark-listed then ;
-: lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-unit * + ;
+macro: lf-mark-paged ( p -- addr|0 )
+  dup lf-mark-page @ ?dup if nip else lf-mark-listed then ;macro
+macro: lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-unit * + ;macro
 : lf-input-mark-at ( node -- unit )
   lf-term-input-unit 0= if lf-mark-spared exit then
   dup lf-mark-page-bits rshift dup lf-mark-pages slab-capacity u<
@@ -351,7 +352,7 @@ end-structure
   lf-audit-state lf-aud-mode @ dup lf-memo-auto = if drop lf-audit-checking? exit then
   lf-memo-on = ;
 : lf-audit-fact ( i -- n ) 1+ cells lf-audit-facts + @ execute ;
-: lf-audit-gen ( i -- addr ) cells lf-audit-state lf-aud-gens + ;
+macro: lf-audit-gen ( i -- addr ) cells lf-audit-state lf-aud-gens + ;macro
 : lf-audit-same? ( -- flag )
   lf-audit-facts @ 0 ?do
     i lf-audit-fact i lf-audit-gen @ <> if false unloop exit then loop true ;
@@ -388,8 +389,9 @@ end-structure
 \ Unchecked: the node is allocated.
 : lf-audit-same-node? ( node unit -- flag )
   lf-unit-kept @ swap lf-term-identity if = else drop false then ;
-: lf-audit-unit? ( node epoch -- flag )
-  over lf-mark-at tuck lf-unit-stamp @ = if lf-audit-same-node? else 2drop false then ;
+macro: lf-audit-unit? ( node epoch -- flag )
+  over lf-mark-at tuck lf-unit-stamp @ =
+  if lf-audit-same-node? else 2drop false then ;macro
 \ Whether the memo holds node as checked in its epoch. It does not ask
 \ whether the memo is on; its callers do: lf-audited? (below) whether the
 \ current audit uses the memo, and kernel/check-declaration.fs's
@@ -406,7 +408,7 @@ end-structure
 \ column of the level store with its identity and today's closed epoch.
 /slab context-record: lf-level-reach
 2 cells ' lf-level-reach lf-level-columns column-add
-: lf-level-reach-unit ( level -- addr ) lf-level-reach column-at ;
+macro: lf-level-reach-unit ( level -- addr ) lf-level-reach column-at ;macro
 : lf-audit-level-mark ( level -- )
   lf-audit-on? 0= if drop exit then
   dup lf-level-identity 0= if drop exit then over lf-level-reach-unit !
@@ -444,7 +446,7 @@ end-structure
   dup lf-audit-cref-epoch? 0= if drop false exit then
   dup lf-cref-reach-unit @ swap lf-cref-current = ;
 \ A node the current run checks, kept on the list for lf-audit-keep.
-: lf-audit-slot ( i -- addr ) lf-audit-reached slab-at ;
+macro: lf-audit-slot ( i -- addr ) lf-audit-reached slab-at ;macro
 : lf-audit-add ( node count -- )
   tuck lf-audit-slot ! 1+ lf-audit-state lf-aud-count ! ;
 : lf-audit-reach ( node -- )
