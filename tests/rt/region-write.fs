@@ -9,12 +9,14 @@ include ../support/checks.fs
 \ The k-th allocation refused (refuse-at), by ALLOCATE or RESIZE; a rename refused; how
 \ many blocks live.
 variable allocs  variable refuse-at  variable no-rename  variable live
+create renamed-from 256 allot   \ the last partial that was renamed
 : refused-now? ( -- flag ) 1 allocs +!  allocs @ refuse-at @ = ;
 : allocate ( u -- addr ior )
   refused-now? if drop 0 -1 else allocate dup 0= if 1 live +! then then ;
 : free ( addr -- ior ) dup if -1 live +! then free ;
 : resize ( addr u -- addr' ior ) refused-now? if drop -1 else resize then ;
 : rename-file ( c-addr u c-addr2 u2 -- ior )
+  2over renamed-from place
   no-rename @ if 2drop 2drop -513 1- else rename-file then ;
 require ../../src/rt/region-write.fs
 require ../../src/rt/nat.fs
@@ -194,6 +196,7 @@ T{ io-refused-clear hi none out-none save-as why s" failed to create file" compa
 : kind-saved ( tag -- c-addr u ) 0 16 alloc-small save why ;
 T{ tag-struct-array kind-saved tag-reserved kind-saved 2over compare -rot s" an object of a kind no module file holds" compare
    -> 0 0 }T
+T{ hi saved  renamed-from count out-partial compare -> 0 }T   \ its name has this process's number
 T{ true no-rename ! hi save why false no-rename ! s" 2 No such file or directory" compare out-partial gone?
    -> 0 true }T
 

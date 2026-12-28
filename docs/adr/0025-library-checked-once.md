@@ -476,7 +476,7 @@ and ends. The first process, which runs no file's code, puts them into place or 
 So for the first time it handles files that hostile code may have made or changed. What holds:
 
 - It never uses what they hold. It asks for their length and reads the first byte, only to know that each is a file that can be read; then it renames or deletes it. Nothing in them can reach a verdict or another file's check, and the report has only their names and lengths.
-- It places only a set of names that Lean writes: `.olean` alone, the first three, or all five, none empty.
+- It places only a set of names that Lean writes: `.olean` alone, the first three, or all five, as many as the partials' names say, none empty.
 - A file's status is settled before its parts are touched. Placing can make a status worse (3, 4 or 5), never better.
 - No verdict of the run rests on them: every import comes from `--lean-path`, and `DIR`, or a file's own folder below it, may not be one of those folders or lie in one. Whoever imports such a file later has it checked again.
 - What stays possible, as with everything a file's code can reach with the user's rights: it can replace its own parts or another file's before they are placed. They are then other data than Lean wrote, and prove nothing in LeanForth.

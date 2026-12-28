@@ -220,6 +220,14 @@ s\" ln -s \"$PWD/tests\" " out-dir s+ s" /in/Link" s+ shell
 T{ s\" A.lean\nLink/cli/B.lean" out-dir s" /in" s+ into-imports  out-dir s" /in/Link/cli/" s+ named-folder?
    -> 4 true }T
 T{ s\" A.lean\nC/B.lean" out-dir s" /in" s+ into-imports -> 0 }T
+\ A link in an import folder that leads to where the list's files go; one that leads elsewhere.
+s" mkdir -p " out-dir s+ s" /imp " s+ out-dir s+ s" /in/M" s+ shell
+s" ln -s ../in/M " out-dir s+ s" /imp/M" s+ shell
+: from-imp ( list-addr list-u -- status )
+  with-out  out-dir s" /in" s+ output!  out-dir s" /imp" s+ test-path 2!
+  ['] ?outputs caught  0 0 test-path 2! ;
+T{ s\" A.lean\nM/Sub/B.lean" from-imp  out-dir s" /in/M/Sub/" s+ named-folder? -> 4 true }T
+T{ s\" A.lean\nN/B.lean" from-imp -> 0 }T
 T{ s" src/A.lean" s" ." into-imports  s" ./src/" named-folder? -> 4 true }T
 s" rm -r " out-dir s+ s" /in" s+ shell
 T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caught
@@ -238,15 +246,18 @@ T{ s\" A/B.lean\nA/C.lean" with-out ?outputs  output?  1 this-item drop
 
 \ The end of a file: its five parts were left by its process.
 : left ( -- )
-  s" olean-1" s" /A/B.olean.partial" put  s" olean-server" s" /A/B.olean.server.partial" put
-  s" olean-private" s" /A/B.olean.private.partial" put  s" olean-sig" s" /A/B.ir.sig.partial" put
-  s" olean" s" /A/B.ir.partial" put ;
+  s" olean-1" s" /A/B.olean.5.partial" put  s" olean-server" s" /A/B.olean.server.5.partial" put
+  s" olean-private" s" /A/B.olean.private.5.partial" put  s" olean-sig" s" /A/B.ir.sig.5.partial" put
+  s" olean" s" /A/B.ir.5.partial" put ;
+: left-three ( -- )   \ as with compiler.postponeCompile
+  s" olean-1" s" /A/B.olean.3.partial" put  s" olean-server" s" /A/B.olean.server.3.partial" put
+  s" olean-private" s" /A/B.olean.private.3.partial" put ;
 : ends-with ( status -- status' )
   s" {}" rot s" short" 0 item item-done  0 item it-status @ ;
 : partials? ( -- flag )
-  s" /A/B.olean.partial" at-out? s" /A/B.olean.server.partial" at-out? or
-  s" /A/B.olean.private.partial" at-out? or s" /A/B.ir.sig.partial" at-out? or
-  s" /A/B.ir.partial" at-out? or ;
+  s" /A/B.olean.5.partial" at-out? s" /A/B.olean.server.5.partial" at-out? or
+  s" /A/B.olean.private.5.partial" at-out? or s" /A/B.ir.sig.5.partial" at-out? or
+  s" /A/B.ir.5.partial" at-out? or ;
 : files? ( -- olean? ir? ) s" /A/B.olean" at-out?  s" /A/B.ir" at-out? ;
 : recorded? ( c-addr u -- flag ) 0 record 2swap holds ;
 : told? ( c-addr u -- flag ) 0 item it-told @ string-text 2swap holds ;
@@ -269,24 +280,24 @@ T{ begin-B 0 ends-with  partials?  s" its process left none" told? placed# -> 3 
 : not-whole? ( -- flag ) s" its parts are not those that Lean writes" told? ;
 : lost-part ( c-addr u -- status placed# partials? flag )
   begin-B left in-out delete-file throw  0 ends-with placed# partials? not-whole? ;
-T{ s" /A/B.olean.partial" lost-part  s" /A/B.ir.partial" lost-part  s" /A/B.olean.server.partial" lost-part
+T{ s" /A/B.olean.5.partial" lost-part  s" /A/B.ir.5.partial" lost-part  s" /A/B.olean.server.5.partial" lost-part
    -> 5 0 false true 5 0 false true 5 0 false true }T
-T{ begin-B left  s" /A/B.ir.partial" in-out delete-file throw  s" /A/B.ir.sig.partial" in-out delete-file throw
-   0 ends-with placed# partials? not-whole? -> 0 1 false false }T
+T{ begin-B left  s" /A/B.ir.5.partial" in-out delete-file throw  s" /A/B.ir.sig.5.partial" in-out delete-file throw
+   0 ends-with placed# partials? not-whole? -> 5 0 false true }T
 T{ begin-B left 0 ends-with drop -> }T
-T{ begin-B left s" " s" /A/B.ir.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
-T{ begin-B s" " s" /A/B.olean.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
+T{ begin-B left s" " s" /A/B.ir.5.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
+T{ begin-B s" " s" /A/B.olean.5.partial" put 0 ends-with placed# partials? not-whole? -> 5 0 false true }T
 : folder-left ( -- status placed# )   \ a folder where the first partial was
-  begin-B left  s" /A/B.olean.partial" in-out delete-file throw
-  s" mkdir " s" /A/B.olean.partial" in-out s+ shell  0 ends-with placed# ;
-T{ folder-left s" cannot write '" told?  s" /A/B.olean.server.partial" at-out?  files? -> 4 0 true false true true }T
-s" rmdir " s" /A/B.olean.partial" in-out s+ shell
+  begin-B left  s" /A/B.olean.5.partial" in-out delete-file throw
+  s" mkdir " s" /A/B.olean.5.partial" in-out s+ shell  0 ends-with placed# ;
+T{ folder-left s" cannot write '" told?  s" /A/B.olean.server.5.partial" at-out?  files? -> 4 0 true false true true }T
+s" rmdir " s" /A/B.olean.5.partial" in-out s+ shell
 \ The partials of another run are none of this one: they are neither taken nor touched.
 T{ s" A/B.lean" with-out  77 al al-run !  ?outputs  left  0 ends-with partials?
    s" its process left none" told? -> 3 true true }T
 T{ begin-B left 0 ends-with drop placed# partials? -> 1 false }T
 \ Two old parts more than the new set: put aside, and told in text and in F.
-T{ begin-B left  s" /A/B.ir.partial" in-out delete-file throw  s" /A/B.ir.sig.partial" in-out delete-file throw
+T{ begin-B left-three
    0 ends-with  s" an old part was put aside as " told?  s\" \"putAside\":[\"" recorded?  files?
    -> 0 true true true false }T
 \ A place that cannot be taken: nothing of the run stays.

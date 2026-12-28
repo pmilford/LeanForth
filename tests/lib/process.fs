@@ -62,6 +62,11 @@ T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? 
 T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
 T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
 T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
+create st2 /stat allot
+: same? ( z-addr z-addr2 -- flag )   \ one file, through links and dots
+  st2 true file-stat drop  st true file-stat drop  st st2 stat-same? ;
+T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z" drop s\" src/lib\z" drop same?
+   s\" /proc/self/cwd/tests/lib/process.fs\z" drop s\" tests/lib/process.fs\z" drop same? -> true false true }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T
 
 \ A copy has the memory of the moment; what either writes the other never sees.

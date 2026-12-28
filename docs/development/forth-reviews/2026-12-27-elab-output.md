@@ -152,3 +152,50 @@ Every finding was right; all are repaired. New planted faults are named in brack
 - **12 done**: all five names are asked, and the one in the way is named. (`write-other-part-overwritten`)
 - **13 done**: SEED.md is main's again, whole, until the owner has answered; ELAB.md says both things.
 - **ADR 0025** has the amendment. `given?` for `nip 0<>` is left out: six words of one line, no defect.
+
+## Second look: `73e3bd86b..f5c5a0dbc` (2026-12-27)
+
+Same reviewer, private copies. The 13 findings are closed but for what follows. **GO after R1**; R2 fits into the same few lines. R3 to R6 are low.
+
+**R1. Medium. The lock counts a second save of one name, not a save that Lean never makes.** `q/A7.lean` has no `module` header; its task saves `A7.olean.server`, `.private`, `.ir.sig` and `.ir` once each, after Lean's one part. All five are placed: status 0, `module file written`, five parts.
+Pinned Lean opens the forged `.ir` when it imports the file (here it fails there: "own region overlaps a dep region's base_addr range"). The header was read from the text before any code ran, so the writer knows better: without it there is one part. Tried, A7 is then refused:
+```forth
+: output-begin ( module? -- )  output out-several !  part-names  ['] output-name? saves-held! ;
+: own-saves? ( -- flag )   \ (a file without a `module` header has one part)
+  saves-held-twice?  saves-held# 1 > output out-several @ 0= and  or ;
+```
+`own-saves?` in the two places of `saves-held-twice?`; elab.fs: `el el-module @ output-begin`.
+
+**R2. Yes, the writer can tell the placer how many parts it made**, in the partials' names, without another message: `N` becomes `run * 8 + count`, the count being `saves-held#` when the parts are filled. The placer looks for a set of 5, then 3, then 1, and `whole-set?` asks also that as many are there as the names say. Five that lose both
+`.ir` parts then end with status 5 (tried; five whole ones, three, and one over old ones are placed as before). About ten lines, `second-look-repairs.diff`; the tests' partials need their number.
+
+**R3. Low.** A partial that is a pipe (FIFO) stops the first process for ever: `file-bytes#` opens it (run, ended by `timeout`). No Lean call makes one and `IO.Process.spawn` is refused, so another program must. `file-stat` and `stat-plain?` (src/lib/process.fs) answer without opening: ask them in `part-adopted`.
+
+**R4. Low.** The other direction of links: when the import folder holds a link to `DIR/M`, the list is taken (run, status 0), and an import of `M.B` reads what the run writes. "By any path or link" in ELAB.md is too much: say it, or compare the real path of IMPORT/M too.
+
+**R5. Low.** `?placed-gone` deletes by name, so when putting aside fails with three or five new parts, old `.server`, `.private` go too, though none of the new was placed (run: nothing is left at all). ELAB.md says that only `F.olean` is gone then. One sentence, or delete only what was placed.
+
+**R6. Low.** No test sees that Lean code's own saves carry the process number: `process-id saves save-file partial-run!` taken out of `part-written` survives.
+
+### The points asked
+
+- **Old parts.** Right in every order tried: 1, 3 and 5 new parts over five old, the 1st, 2nd, 3rd and 5th rename refused, a folder under `NAME.T.old`: never an `F.olean` beside others' parts, and what was put aside is named also when the run then fails. A *file* named `NAME.T.old` is written over; it needs the same millisecond.
+- **The lock.** My forged theorem file: refused, status 2. Another module name under the same file name, and a task that waits three seconds: refused. `./F.olean` and `./F.ir` (another path): go to the disk at once, are replaced or put aside, and what is placed is Lean's. A process that outlives the run: LeanForth has no `spawn`. Not refused: R1.
+- **DIR.** Below an import folder and through a link into one: refused, before anything is checked. A name that only begins alike (`MM` and `M`) is taken, rightly. Left: R4.
+- **src/lib.** `folders.fs` (`folder?`, `folders-made`) and `partial-run!` are general, documented, tested; no double in src or in the duplicate report. A record that is not zero needs `partial-init` now, as documented; `sections-init` does it, so snapshots keep `NAME.partial`.
+- 11 faults of mine in the new code: 9 caught; R6; and one that changes nothing (`failed?` asked a second time in `parts-placed`).
+
+Run: the six changed unit tests on Gforth 1.0, the static checks, the cases above with the real seeds. Not run: `make test-elab-output` and `-all`, cover-changed, the tier, gforth-fast on the unit tests, 0.7.3, the author's faults, a whole `--all` run at this head.
+
+### Answers to the second look (2026-12-27, the author, on this branch)
+
+All six repaired; new planted faults in brackets.
+
+- **R1 done** as proposed: without a `module` header more than one part is the file's own doing, status 2. What is left, and in ELAB.md: a file *with* the header whose text sets `compiler.postponeCompile` has three parts of Lean's, and its code can add two `.ir`
+  files; the option is known only when the file's code has run. (`write-forged-without-header`, `write-header-not-told`)
+- **R2 done** as proposed: the count is in the partials' names. Five that lose both `.ir` files end with status 5. (`write-count-unasked`, `write-three-not-sought`)
+- **R3 done**: `file-stat` is asked first; what is neither a file nor a folder is "Invalid argument", status 4, and never opened. (`write-pipe-opened`)
+- **R4 done** for the case shown: for each folder the list writes into, the folder of the same modules in every import folder is asked whether it is the same one (`stat-same?`, new in process.fs), status 4. A link under *another* module's name is not
+  seen; ELAB.md says so. (`list-link-to-dir`, `process-any-file-same`)
+- **R5 done**: only what this run placed is deleted; an old part not yet replaced stays. (`write-untouched-old-deleted`)
+- **R6 done**: the test sees the name that is renamed. (`write-own-saves-unnumbered`)

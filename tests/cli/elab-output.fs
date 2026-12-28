@@ -18,8 +18,11 @@ create named 300 allot
   s" .ir.sig" xt execute s" .ir" xt execute ;
 : all-gone ( -- ) ['] remove endings-each ;
 : there# ( -- n ) 0 [: there? if 1+ then ;] endings-each ;
-: partial? ( c-addr u -- flag ) s" .partial" s+ there? ;
-: partials# ( -- n ) 0 [: partial? if 1+ then ;] endings-each ;
+\ The partials of run 0: their number is how many parts there were.
+: of-set ( c-addr u n -- c-addr' u' ) 0 <# [char] . hold #s [char] . hold #> s+ s" partial" s+ ;
+: partial? ( c-addr u -- n )
+  {: a u :}  0 6 1 do a u i of-set there? if 1+ then loop ;
+: partials# ( -- n ) 0 [: partial? + ;] endings-each ;
 
 \ ---- What Lean's writer does: a part of a module file, a text.
 : part-saved ( opt c-addr u fname -- opt' )
@@ -34,11 +37,14 @@ create named 300 allot
 : ending ( c-addr u -- s )   \ for olean
   olean-name {: a u s :}  s string-text dotted-parent s" ." s+ a u s+ mk-string  s dec ;
 : one-part ( -- ) olean @ scalar? ?exit  0 box s" constants" olean-name part-saved dec ;
-: five-parts ( -- )
+\ (The double's files have no header. These are as of one that has.)
+: headed ( -- ) true output out-several ! ;
+: five-saved ( -- )
   olean @ scalar? ?exit
   0 box s" constants" olean-name part-saved  s" for servers" s" server" added part-saved
   s" private ones" s" private" added part-saved dec
   0 box s" signatures" s" ir.sig" ending part-saved s" code" s" ir" ending part-saved dec ;
+: five-parts ( -- ) headed five-saved ;
 : with-o ( -- ) output /output erase  out output! ;
 : runs-with ( xt -- n c-addr u ) fresh with-o ['] ran >string-execute ;
 : said ( xt c-addr u -- n flag ) 2>r runs-with 2r> holds ;
@@ -96,11 +102,11 @@ T{ s" .olean.server" base-of-file s" .olean" base-of-file - region-align
 
 \ Three, as with compiler.postponeCompile; a set that Lean never writes is no module file.
 : three-parts ( -- )
-  olean @ scalar? ?exit
+  olean @ scalar? ?exit  headed
   0 box s" constants" olean-name part-saved  s" for servers" s" server" added part-saved
   s" private ones" s" private" added part-saved dec ;
 : two-parts ( -- )
-  olean @ scalar? ?exit
+  olean @ scalar? ?exit  headed
   0 box s" constants" olean-name part-saved  s" for servers" s" server" added part-saved dec ;
 : no-first ( -- )
   olean @ scalar? ?exit  0 box s" for servers" s" server" added part-saved dec ;
@@ -134,6 +140,15 @@ T{ ' good s" put aside" said there# olds -> 0 false 1 0 }T
 ' one-part is writes
 T{ 3 stuck-at !  ' good s" cannot write '" said  s" .olean" there? s" .ir.sig" there? s" .ir" there?
    olds partials# -> 4 true false true true 2 0 }T
+\ With more parts than one: the old ones that were not replaced yet stay too, and nothing of
+\ this run's does.
+all-gone  ' five-parts is writes  T{ ' good runs-with 2drop -> 0 }T
+' three-parts is writes
+T{ 2 stuck-at !  ' good s" cannot write '" said  s" .olean" there? s" .olean.server" there?
+   s" .olean.private" there? s" .ir" there?  olds partials# -> 4 true false true true true 1 0 }T
+all-gone  ' five-parts is writes  T{ ' good runs-with 2drop -> 0 }T
+T{ 2 stuck-at !  ' good s" cannot write '" said  s" .olean.server" there? s" .olean.private" there? s" .ir" there?
+   -> 4 true false true true }T
 all-gone  ' five-parts is writes
 T{ ' good runs-with 2drop there# -> 0 5 }T
 
@@ -176,6 +191,12 @@ T{ ' errors-only s" Lean reported errors" said there# -> 1 true 0 }T
 ' five-parts is writes
 T{ ' good twice$ said there# -> 0 false 5 }T
 all-gone
+\ A file without a `module` header has one part: more are of its code, each name once or not.
+' five-saved is writes
+T{ ' good twice$ said there# partials# -> 2 true 0 0 }T
+\ With the header they are Lean's.
+T{ 1 header !  ' good-module s" module file written: " said there# partials#  0 header ! -> 0 true 5 0 }T
+all-gone  ' five-parts is writes
 
 \ ---- Another process gives the verdict (--packed): the parts are left as partials,
 \ whatever this one thinks of the file, and nothing is said of them.
@@ -197,26 +218,41 @@ T{ 5 full-at !  ' good s" cannot write '" packed-with there# partials# -> 0 true
 T{ 2 broken-at !  ' good s" x" packed-with drop 0<> there# partials# -> true 0 0 }T
 ' saved-again is writes
 T{ ' good twice$ packed-with there# partials# -> 0 true 0 0 }T
+' five-saved is writes
+T{ ' good twice$ packed-with there# partials# -> 0 true 0 0 }T
 ' five-parts is writes
 \ One of the five that cannot be read there: no smaller module file is made of the others.
-: closed-part ( c-addr u -- ) s" .partial" s+ out+ s" chmod 000 " 2swap s+ shell ;
+: closed-part ( c-addr u -- ) 5 of-set out+ s" chmod 000 " 2swap s+ shell ;
 : unread ( c-addr u -- n there# partials# )
   ['] good s" x" packed-with 2drop  closed-part
   adopted drop output-place dup if nip then there# partials# ;
 T{ s" .olean.private" unread  s" .olean" unread  s" .ir" unread -> 4 0 0 4 0 0 4 0 0 }T
 \ One that is lost; one that is empty; the first; a folder.
-: lost-part ( c-addr u -- ) s" .partial" s+ remove ;
+: lost-part ( c-addr u -- ) 5 of-set remove ;
 : without ( c-addr u -- n there# partials# )
   ['] good s" x" packed-with 2drop  lost-part
   adopted drop output-place dup if nip then there# partials# ;
 T{ s" .olean.server" without  s" .olean" without  s" .ir" without -> 5 0 0 5 0 0 5 0 0 }T
-T{ ' good s" x" packed-with 2drop  s" .ir.partial" out+ w/o create-file throw close-file throw
+T{ ' good s" x" packed-with 2drop  s" .ir" 5 of-set out+ w/o create-file throw close-file throw
    adopted output-place nip there# partials# -> 5 5 0 0 }T
+\ Both of the last two lost: the other three are no set of three. (Their numbers say five.)
+: both-lost ( -- n there# partials# )
+  ['] good s" x" packed-with 2drop  s" .ir.sig" lost-part  s" .ir" lost-part
+  adopted drop output-place nip there# partials# ;
+T{ both-lost -> 5 0 0 }T
+' three-parts is writes  T{ ' good s" x" packed-with 2drop  adopted output-place there# -> 3 0 3 }T  all-gone
+' one-part is writes     T{ ' good s" x" packed-with 2drop  adopted output-place there# -> 1 0 1 }T  all-gone
+' five-parts is writes
+\ A pipe is no part, and is not opened: that would wait for ever.
+: piped ( c-addr u -- )
+  2dup lost-part 5 of-set out+ s" mkfifo " 2swap s+ shell ;
+T{ ' good s" x" packed-with 2drop  s" .olean.server" piped  adopted drop
+   output-place swap string-text s" Invalid argument" holds  there# partials# -> 4 true 0 0 }T
 \ Two runs that write one file: each has its own partials, and none takes the other's.
 : run-left ( n -- )
   ['] good fresh with-o output-run!  s" MARK" el el-mark 2!  ['] ran >string-execute 2drop drop ;
 : run-adopted ( n -- parts )  output /output erase output-run! adopted ;
-: numbered ( c-addr u -- c-addr' u' ) s" .4711.partial" s+ ;
+: numbered ( c-addr u -- c-addr' u' ) 4711 8 * 5 + of-set ;
 T{ 4711 run-left  s" .olean" numbered there?  s" .ir" numbered there?  partials#  -> true true 0 }T
 T{ 4712 run-left  4711 run-adopted output-place  s" .olean" numbered there?  there# -> 5 0 false 5 }T
 T{ 4712 run-adopted output-drop  4711 run-adopted  there# -> 5 0 5 }T

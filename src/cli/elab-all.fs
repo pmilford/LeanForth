@@ -268,9 +268,23 @@ end-structure
   string-text al al-imports @ [: >r 2dup r> in-that? ;] array-first nip nip ;
 \ (Every file reads the modules that Lean built, never one that this run writes. So asked
 \ of each folder that a file goes to: a link can lead there, or DIR lie around it.)
-: ?apart-from-imports ( c-addr u -- )
-  2dup real-folder if dup import-folder? else false then swap dec 0= if 2drop exit then
+: imports-in ( c-addr u -- )
   s" -o: the imports are read from the folder '" exit-malformed cannot ;
+: ?apart-from-imports ( c-addr u -- )
+  2dup real-folder if dup import-folder? else false then swap dec
+  if imports-in else 2drop then ;
+\ The other way round: a link in an import folder that leads to where its modules go here.
+: stat-of ( s a-addr -- flag ) swap string-text drop swap true file-stat 0= ;
+: same-folder? ( s s2 -- flag )
+  {: s s2 | st[ /stat ] st2[ /stat ] :}
+  s st[ stat-of  s2 st2[ stat-of  and if st[ st2[ stat-same? else false then ;
+: seen-in? ( c-addr u s -- flag )   \ DIR/REL c-addr u is what s/REL leads to
+  {: a u s :}  a u mk-string
+  s string-text msg-new s" /" msg+ a u al al-output 2@ nip /string msg+ {: here there :}
+  here there same-folder?  here dec there dec ;
+: ?not-seen ( c-addr u -- )
+  al al-imports @ [: >r 2dup r@ seen-in? r> and ;] array-first
+  if imports-in else 2drop then ;
 : output-named ( item -- )
   {: it :}  it it-file @ string-text el el-file 2!  main-name ?dup 0= if
     s" -o: no module can have the path '" it it-file cannot-name then
@@ -281,7 +295,8 @@ end-structure
   {: k :}  k item k ['] same-output? find-index 0= if exit then
   drop s" -o: another file of the list has the module of '" k item it-file cannot-name ;
 : folders-readied ( c-addr u -- )   \ those above the module file c-addr u
-  2dup folders-made ?dup 0= if folder-of ?apart-from-imports exit then
+  2dup folders-made ?dup 0= if
+    folder-of 2dup ?apart-from-imports ?not-seen exit then
   -rot folder-of s" -o: cannot make the folder '" msg-new -rot msg+ s" ': " msg+
   swap ior-errno strerror msg+ exit-malformed status-fail ;
 : output-ready ( item -- )   \ (Most files go to the folder of the one before.)

@@ -486,7 +486,7 @@ reason = "a run that is interrupted while it renames leaves partials behind"
 [[fault]]
 id = "write-again-accepted"
 file = "src/cli/elab-output.fs"
-old = '''saves-held-twice? if twice-told exit then'''
+old = '''own-saves? if twice-told exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "bytes of the file's own code are called the module file that Lean writes"
@@ -494,7 +494,7 @@ reason = "bytes of the file's own code are called the module file that Lean writ
 [[fault]]
 id = "write-left-again"
 file = "src/cli/elab-output.fs"
-old = '''saves-held-twice? if twice-told else ['] parts-filled or-dropped ?failure then'''
+old = '''own-saves? if twice-told else ['] parts-filled or-dropped ?failure then'''
 new = '''['] parts-filled or-dropped ?failure'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the same, in a list"
@@ -526,8 +526,8 @@ reason = "two runs that write one file mix their bytes"
 [[fault]]
 id = "list-into-imports"
 file = "src/cli/elab-all.fs"
-old = '''?dup 0= if folder-of ?apart-from-imports exit then'''
-new = '''?dup 0= if 2drop exit then'''
+old = '''folder-of 2dup ?apart-from-imports ?not-seen exit'''
+new = '''folder-of ?not-seen exit'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a list writes over the modules that its files import, through a link"
 
@@ -586,3 +586,77 @@ old = '''['] t-part output-each  t-olds ;'''
 new = '''['] t-part output-each ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the user is not told where the old parts are"
+
+[[fault]]
+id = "write-forged-without-header"
+file = "src/cli/elab-output.fs"
+old = '''saves-held-twice?  saves-held# 1 > output out-several @ 0= and  or ;'''
+new = '''saves-held-twice? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "parts that a task of a file without a module header saved are placed as Lean's, a forged .ir too"
+
+[[fault]]
+id = "write-header-not-told"
+file = "src/cli/elab.fs"
+old = '''el el-module @ output-begin'''
+new = '''true output-begin'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the same: the writer is not told that the file has no header"
+
+[[fault]]
+id = "write-count-unasked"
+file = "src/cli/elab-output.fs"
+old = '''  parts# output out-count @ = and 0= if'''
+new = '''  0= if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "five parts that lose the two .ir files are placed as three"
+
+[[fault]]
+id = "write-three-not-sought"
+file = "src/cli/elab-output.fs"
+old = '''  3 any-adopted? ?exit'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the parts of a file built with compiler.postponeCompile are not found by the process that places them"
+
+[[fault]]
+id = "write-pipe-opened"
+file = "src/cli/elab-output.fs"
+old = '''  2dup odd-partial? if 2drop 0 ior-invalid exit then
+'''
+new = ''''''
+test = "timeout 60 scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a pipe under a partial's name stops the first process for ever"
+
+[[fault]]
+id = "write-untouched-old-deleted"
+file = "src/cli/elab-output.fs"
+old = '''dup part-placed @ if'''
+new = '''true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "when a rename fails, old parts that were not replaced are deleted too"
+
+[[fault]]
+id = "write-own-saves-unnumbered"
+file = "src/rt/region-write.fs"
+old = '''  process-id saves save-file partial-run!
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "two runs whose Lean code saves one file mix their bytes"
+
+[[fault]]
+id = "list-link-to-dir"
+file = "src/cli/elab-all.fs"
+old = '''2dup ?apart-from-imports ?not-seen exit'''
+new = '''?apart-from-imports exit'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "through a link in an import folder a file imports what the run writes"
+
+[[fault]]
+id = "process-any-file-same"
+file = "src/lib/process.fs"
+old = '''st2 stat-which cell-pair@  d= ;'''
+new = '''st2 stat-which cell-pair@  2drop 2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "two files are taken for one"

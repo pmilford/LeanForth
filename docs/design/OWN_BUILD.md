@@ -254,11 +254,11 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 - *Tests.* Pass: re-save Init; an own fixture with every kind of object, big numbers and shared ones included. Fail: closure, folder missing, disk full, no write permission, error in the source (no file), status 2 (no file). Malformed: the file we wrote, cut at each 8 bytes, is refused by our reader. Interface: pinned Lean imports it; `elab` imports it; `--json`. Resources:
   memory refused at each growth. State: two files in one process, the second equal to one written alone; an old output stays when the run fails; a thunk whose code writes a file itself; a very long list. `--trust-imports` with `-o`: status 4. Planted faults: content sharing for big numbers, children in the wrong order, capacity not cut, second part's start, temporary file left.
 
-**Lists (slice 1b), as built.** With `--all` two copies of the library process share a file: one runs its code, the other checks and reports. The first writes the parts as `NAME.N.partial` (`N` the run's number) under
+**Lists (slice 1b), as built.** With `--all` two copies of the library process share a file: one runs its code, the other checks and reports. The first writes the parts as `NAME.N.partial` (`N` = 8 times the run's number + how many parts there are) under
 `DIR` and closes them (`output-left`). Not the second copy but the *first process*, which runs no file's code, puts them into place or deletes them when the file's verdict is there (`output-adopt`, `output-place`, `output-drop`): so there is one
 place for every ending, a copy that died, passed a limit or was checked again included. With `--separate` the file's process has `--packed` and does the same: it leaves the partials, and the first process decides. The parts' names are made in Forth
 (Lean's `withExtension` and `addExtension` need the seeds, which the first process does not load with `--separate`). Partials of another run have another number: they are neither taken nor deleted. The first process places only a set that Lean writes (1, 3 or 5 parts by their names,
-none empty, none unreadable), and never reads what they hold.
+as many as their numbers say, none empty, none unreadable), and never reads what they hold.
 Imports are read by `--lean-path` alone: a `DIR` that is one of its folders or lies in one, by whatever path, is refused, and so is each file's own folder; so are two lines for one module.
 
 **Slices 1 and 2: what was measured** (2026-12-27, branch `tr-write`, `T/bin/lean` 4.35.0).
