@@ -57,6 +57,27 @@ T{ s" by-rw[ ]" s" ~ rw [ ]" steps -> true }T
 T{ s" by-exists[ a b ]" s" ~ exists a , b" steps -> true }T
 T{ s" by-rw[ a a = ' a ] at[ |- ]" s" ~ rw [ a = a , a ] at |-" steps -> true }T
 
+\ ---- suffices, set, tfae-have, choose; names behind a step; Lean's own _ for a name.
+T{ s" a a by-suffices: double double by-exact" s" ~ suffices double : a from a~ exact double" steps -> true }T
+T{ s" a by by-rfl by-end by-suffices: _" s" ~ suffices a by~  rfl" steps -> true }T
+T{ s" a a by-tfae-have: _ a a by-tfae-have: h h by-exact" s" ~ tfae_have a := a~ tfae_have h : a := a~ exact h" steps -> true }T
+T{ s" a a by-set: x with[ h ] h by-set:= y with[ <- z ] z by-exact" s" ~ set x : a := a with h~ set y := h with ← z~ exact z" steps -> true }T
+T{ s" a a by-letI: '_ a by-let:= '_ a by-letI:= _ a by-haveI:= x x by-exact" s" ~ letI _ : a := a~ let _ := a~ letI := a~ haveI x := a~ exact x" steps -> true }T
+T{ s" a by-choose[ x y ] x by-choose![ z ] z by-exact" s" ~ choose x y using a~ choose! z using x~ exact z" steps -> true }T
+T{ s" a a by-obtain[ x | y ] x by-exact" s" ~ obtain x | y : a := a~ exact x" steps -> true }T
+T{ s" a a by-convert-using with[ x << y z >> ] y by-exact" s" ~ convert a using a with x ⟨ y , z ⟩~ exact y" steps -> true }T
+T{ s" a by-cases!: h h by-exact" s" ~ by_cases! h : a~ exact h" steps -> true }T
+T{ s" a by-suffices: h" s" a value is missing" refused-with -> 2 true }T
+T{ s" a a a by-suffices: h" s" this value is left over: a statement and one value" refused-with -> 0 true }T
+T{ s" a a by-suffices: 1" s" a name must stand here" refused-with -> 17 true }T
+T{ s" by-choose[ x ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" a a a by-obtain[ x ]" s" this value is left over: its type and what is taken apart" refused-with -> 0 true }T
+T{ s" by-obtain[ x ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" a a a by-convert-using" s" this value is left over: a step takes one value, and one behind using" refused-with -> 0 true }T
+T{ s" by-convert-using" s" a value is missing" refused-with -> 0 true }T
+T{ s" with[ h ]" s" no step stands before this word" refused-with -> 0 true }T
+T{ s" by-rfl a with[ h ]" s" this value is left over" refused-with -> 7 true }T
+
 \ ---- Patterns; a name in one is a name from there on: h1 takes no value then.
 T{ s" by-rintro[ x << a b >> _ - ]" s" ~ rintro x ⟨ a , b ⟩ _ -" steps -> true }T
 T{ s" by-rintro[ a | b c ]" s" ~ rintro ( a | b ) c" steps -> true }T

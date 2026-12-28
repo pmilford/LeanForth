@@ -107,15 +107,21 @@ T{ s" lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ]
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ declId[ i null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance i\n  B\n:= x\nend i" becomes
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance _\n  B\n:= x\nend instance" becomes
    -> true true true }T
+T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'scoped ] ] 'instance null[ namedPrio[ '( 'priority ': num[ '100 ] ') ] ] null[ declId[ t null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
+   s\" scoped priority: 100 instance t\n  B\n:= x\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instance null[ namedPrio[ '( 'priority ': k[ num[ '1 ] num[ '2 ] ] ') ] ] null[ declId[ t null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless -> true }T
+\ A comment in an attribute's arguments, and a choice: one of its readings.
+T{ s" declaration[ declModifiers[ null[ ] null[ attributes[ '@[ null[ attrInstance[ attrKind[ null[ ] ] k[ 'to_add x docComment[ '/-- 'c-/ ] ] ] ] '] ] ] ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
+   s\" @[ to_add[[ x\n/-- c-/\n]] ] theorem t\n  B\n:= x\nend t" becomes -> true }T
 \ What has no words: the whole command.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ ] ] suffix[ y ] null[ ] ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ u ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ y ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] declValSimple[ ': x suffix[ ] null[ ] ] null[ z ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ':= y ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
-   s" declaration[ declModifiers[ null[ ] null[ ] null[ k[ 'local ] ] ] theorem[ x ] ]" wordless
+   s" declaration[ declModifiers[ null[ ] null[ ] null[ k[ 'macro ] ] ] theorem[ x ] ]" wordless
    s" declaration[ declModifiers[ ] structure[ x ] ]" wordless  s" macro[ x ]" wordless
-   s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
+   s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'macro ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
    -> true true true true true true true true true }T
 
 \ ---- Other commands.

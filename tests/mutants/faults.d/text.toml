@@ -906,11 +906,10 @@ reason = "a step with two values is written with the first alone"
 [[fault]]
 id = "step-words-using-and-value"
 file = "src/text/step-words.fs"
-old = '''  term 0<> using 0<> and ?words
-'''
-new = ''''''
+old = '''term if term above-out then  using if'''
+new = '''term using 0= and if term above-out then  using if'''
 test = "$GFORTH tests/text/step-words.fs"
-reason = "a value and one behind using are written as if both stood behind using"
+reason = "a value is dropped when another stands behind using"
 
 [[fault]]
 id = "word-lines-names-stay"
@@ -998,9 +997,9 @@ reason = "the name of let: is known behind its in"
 
 [[fault]]
 id = "show-by-from"
-file = "src/text/terms.fs"
-old = '''  e steps? 0= if s" from" +sign then'''
-new = '''  s" from" +sign'''
+file = "src/text/steps.fs"
+old = '''e steps? 0= if s" from" stands-for part+ then'''
+new = '''s" from" stands-for part+'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "show T by ... becomes show T from by ..."
 
@@ -1520,3 +1519,106 @@ old = '''  dup leaves# over 0 child-of leaves# <> ?words
 new = ''''''
 test = "$GFORTH tests/text/arm-words.fs"
 reason = "the attribute of a field is left out of the words"
+
+[[fault]]
+id = "steps-suffices-from-lost"
+file = "src/text/steps.fs"
+old = '''e steps? 0= if s" from" stands-for part+ then'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the word from is missing: Lean refuses the text"
+
+[[fault]]
+id = "steps-colon-name-unknown"
+file = "src/text/steps.fs"
+old = '''2dup ?name 2dup local+
+  2drop here-token part+ s" :"'''
+new = '''2dup ?name
+  2drop here-token part+ s" :"'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the fact of suffices is no name for the steps behind it"
+
+[[fault]]
+id = "steps-blank-is-none"
+file = "src/text/patterns.fs"
+old = '''if 2drop s" _" stands-for part+ else names-or-pattern then ;'''
+new = '''if 2drop else names-or-pattern then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "'_ gives a fact without a name, which `this` then names"
+
+[[fault]]
+id = "steps-obtain-type-lost"
+file = "src/text/steps.fs"
+old = '''typed? if swap p swap typed else p then'''
+new = '''typed? if nip p else p then'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the type before by-obtain[ is dropped"
+
+[[fault]]
+id = "steps-with-arrow-lost"
+file = "src/text/steps.fs"
+old = '''s" <-" ahead? if s" ←" stands-for part+ then
+  patterns-to'''
+new = '''s" <-" ahead? drop
+  patterns-to'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "with[ <- h ] states the equation the other way round"
+
+[[fault]]
+id = "step-words-blank-as-none"
+file = "src/text/step-words.fs"
+old = '''if drop blank-name$ word-out exit then'''
+new = '''if drop s" _" word-out exit then'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "Lean's own _ is written as no name"
+
+[[fault]]
+id = "step-words-set-bang-lost"
+file = "src/text/step-words.fs"
+old = '''  dup 1 child-of children# ?words  2 child-of
+  dup 1 child-of dup type-before'''
+new = '''  2 child-of
+  dup 1 child-of dup type-before'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "set! is written as set"
+
+[[fault]]
+id = "step-words-tfae-arrow"
+file = "src/text/step-words.fs"
+old = '''stx-text 2dup s" ←" compare 0= ?words word-out ;'''
+new = '''stx-text word-out ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "1 ← 2 is written with a word that the reader does not have for it"
+
+[[fault]]
+id = "step-words-dash-alone"
+file = "src/text/step-words.fs"
+old = '''leaf-text one-name? else drop false then ;'''
+new = '''leaf-text 2drop true else drop false then ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "by-rintro: - is written, which the reader refuses"
+
+[[fault]]
+id = "priority-lost"
+file = "src/text/command.fs"
+old = '''  unnamed command+ instance-name ;'''
+new = '''  unnamed drop instance-name ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "the priority is read and dropped"
+
+[[fault]]
+id = "priority-words-lost"
+file = "src/text/words.fs"
+old = '''dup 2 child-of priority-out
+'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "the priority is left out of the words"
+
+[[fault]]
+id = "argument-middle-comment"
+file = "src/text/command.fs"
+old = '''while an-argument to last p swap'''
+new = '''while an-argument dup 0< if drop else to last then p swap'''
+test = "$GFORTH tests/text/command.fs"
+reason = "attributes behind a comment inside the arguments are not looked at"

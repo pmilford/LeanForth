@@ -56,14 +56,19 @@ name-table: programs
   2drop 2drop true ;
 
 \ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own
-\ parser reads, in Lean's order.
-: with-arguments ( c-addr u "tokens ]]" -- p )
-  here-place 2 - token wrapped
+\ parser reads, in Lean's order. A comment can stand there, /-- ... -/.
+: an-argument ( c-addr u -- p from | p -1 )   \ from: where it begins, of a comment
+  here-place drop {: from :}
+  s" /--" lfa-token= if comment-piece from else here-token -1 then ;
+\ to: where the arguments end that can hold attributes: before a comment at their end.
+: with-arguments ( c-addr u "tokens ]]" -- p to )
+  here-place 2 - token wrapped -1 {: p last :}
   begin next-token dup 0= s" no ]] ends this list" ?refuse
-    s" ]]" lfa-token= 0= while here-token part+ repeat ;
+    2dup s" ]]" lfa-token= 0= while an-argument to last p swap part+ to p repeat
+  2drop p  last 0< if here-place drop else last then ;
 : argued ( c-addr u "tokens ]]" -- p )
   here-place {: a u from to :}  a u with-arguments
-  to here-place drop span quiet-arguments?  a u quiet? and 0= if from true act-at then ;
+  to swap span quiet-arguments?  a u quiet? and 0= if from true act-at then ;
 : ?loud ( c-addr u -- )   \ the last token's attribute
   quiet? 0= if rd rd-from @ true act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
@@ -94,8 +99,18 @@ name-table: programs
   own-name! rd rd-declares on  here-token command+  in-header rd rd-phase ! ;
 : declaration ( "name" -- ) heading name-token declaring ;
 : unnamed ( -- ) heading the-token own-name! in-header rd rd-phase ! ;
-: instance-named ( "name" -- )
-  unnamed name-token 2dup anonymous? if 2drop else declaring then ;
+: instance-name ( "name" -- )
+  name-token 2dup anonymous? if 2drop else declaring then ;
+: instance-named ( "name" -- ) unnamed instance-name ;
+\ priority: 100 instance foo is instance (priority := 100) foo; low and high are names.
+: priority-piece ( "priority" -- p )
+  ?closed s" (" stands-for wrapped  s" priority" stands-for part+  s" :=" stands-for part+
+  next-token 2dup decimal-digits? 0= if ?name else 2drop then
+  here-token part+  s" )" stands-for part+ ;
+: priority-given ( "priority" "instance" "name" -- )
+  priority-piece  s" instance" ahead? 0=
+  s" the word 'instance' stands behind a priority" ?refuse
+  unnamed command+ instance-name ;
 : variables ( -- ) unnamed in-variables rd rd-phase ! ;
 : ?header ( -- )
   ?open in-header? 0= s" ':=' stands once, behind a declaration's statement" ?refuse ;

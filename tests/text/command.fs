@@ -30,6 +30,16 @@ create one-line 4000 allot   variable one-line#
 T{ s" @[ simp ext lean[ a b ]lean ] theorem t := 1 end t" s" @[ simp , ext , a b ] theorem t := 1" reads -> true }T
 T{ s" @[ simp[[ high ]] simps! ] def t := 1 end t" s" @[ simp high , simps! ] def t := 1" reads -> true }T
 T{ s" @[ to_additive[[ ( attr := simp ) foo ]] ] def t := 1 end t" s" @[ to_additive ( attr := simp ) foo ] def t := 1" reads -> true }T
+\ A comment in the arguments; what stands in it is no attribute, but behind it can be one.
+T{ s" @[ to_additive[[ ( attr := simp ) /-- a (b c) d -/ ]] ] def t := 1 end t"
+   s" @[ to_additive ( attr := simp ) /-- a (b c) d -/ ] def t := 1" reads -> true }T
+T{ s" @[ to_additive[[ /-- a" s" no -/ ends this comment" refused-with -> 17 true }T
+\ priority: and scoped, local.
+T{ s" priority: 100 instance a Nat := 1 end a" s" instance ( priority := 100 ) a : Nat := 1" reads -> true }T
+T{ s" scoped priority: low instance _ Nat := 1 end instance" s" scoped instance ( priority := low ) : Nat := 1" reads -> true }T
+T{ s" priority: 100 def a := 1 end a" s" the word 'instance' stands behind a priority" refused-with -> 10 true }T
+T{ s" priority: ] instance a := 1 end a" s" a name must stand here" refused-with -> 10 true }T
+T{ s" def a priority: 1 instance b" s" 'a' is not closed" refused-with -> 6 true }T
 T{ s" @[ simp[[ high ] theorem t := 1 end t" s" no ]] ends this list" refused-with -> 37 true }T
 T{ s" @[ =[[ high ]] ] theorem t := 1 end t" s" this is not one name" refused-with -> 3 true }T
 T{ s" @[ -= ] theorem t := 1 end t" s" this is not one name" refused-with -> 3 true }T
@@ -59,6 +69,8 @@ T{ s" @[ simp ext ] theorem t := 1 end t" s" " acts-are  s" @[ simp macro ] theo
    -> true true true true true }T
 \ An attribute that its neighbour gives, with blanks around the signs or none; a name behind the
 \ brackets is none, and where no bracket ends them all are looked at.
+T{ s" @[ to_additive[[ ( attr := simp ) /-- a ( evil ) -/ ]] ] def t := 1 end t" s" " acts-are
+   s" @[ to_additive[[ ( attr := simp /-- a -/ , evil ) ]] ] def t := 1 end t" s" 3A " acts-are -> true true }T
 T{ s" @[ to_additive[[ ( attr := simp , norm_cast ) foo ]] ] def t := 1 end t" s" " acts-are
    s" @[ to_additive[[ (attr := simp↓, instance) foo ]] ] def t := 1 end t" s" 3A " acts-are
    s" @[ to_additive[[ (attr:=macro) ]] ] def t := 1 end t" s" 3A " acts-are

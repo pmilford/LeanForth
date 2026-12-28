@@ -45,6 +45,9 @@ lf-text-private set-current
 ' marked spelled meta
 ' marked spelled partial
 ' marked spelled unsafe
+' marked spelled scoped
+' marked spelled local
+' priority-given spelled priority:
 ' attributes spelled @[
 ' namespace-named spelled namespace
 ' block-named spelled section
@@ -174,6 +177,7 @@ bracket: tuple-signs ( )
 ' located spelled at[
 ' using-name spelled using:
 ' generalized spelled generalizing[
+' with-names spelled with[
 \ ( "patterns ]" -- ): the names in them are new.
 ' patterned spelled by-intro[
 ' patterned spelled by-intros[
@@ -199,7 +203,11 @@ bracket: tuple-signs ( )
 ' if-ended spelled then-else
 :noname ( T e "x" -- ) s" let" let-begun ; spelled let:
 :noname ( T e "x" -- ) s" have" let-begun ; spelled have:
+:noname ( T e "x" -- ) s" letI" let-begun ; spelled letI:
+:noname ( T e "x" -- ) s" haveI" let-begun ; spelled haveI:
 :noname ( e "x" -- ) s" let" valued-let-begun ; spelled let:=
+:noname ( e "x" -- ) s" letI" valued-let-begun ; spelled letI:=
+:noname ( e "x" -- ) s" haveI" valued-let-begun ; spelled haveI:=
 :noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
 ' let-ended spelled in
 ' shown spelled show
@@ -227,12 +235,21 @@ bracket: tuple-signs ( )
 :noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:
 :noname ( T e "x" -- ) s" let" typed-step ; spelled by-let:
 :noname ( T e "x" -- ) s" letI" typed-step ; spelled by-letI:
+:noname ( T e "x" -- ) s" set" typed-step ; spelled by-set:
 :noname ( T e "x" -- ) s" replace" typed-step ; spelled by-replace:
 :noname ( e "x" -- ) s" have" valued-step ; spelled by-have:=
 :noname ( e "x" -- ) s" let" valued-step ; spelled by-let:=
+:noname ( e "x" -- ) s" haveI" valued-step ; spelled by-haveI:=
+:noname ( e "x" -- ) s" letI" valued-step ; spelled by-letI:=
+:noname ( e "x" -- ) s" set" valued-step ; spelled by-set:=
 :noname ( e "x" -- ) s" replace" valued-step ; spelled by-replace:=
 ' this-had spelled by-have
-' by-cases-named spelled by-cases:
+:noname ( p "x" -- ) s" by_cases" by-cases-named ; spelled by-cases:
+:noname ( p "x" -- ) s" by_cases!" by-cases-named ; spelled by-cases!:
+' sufficed spelled by-suffices:
+' tfae-step spelled by-tfae-have:
+' chosen spelled by-choose[
+' chosen spelled by-choose![
 ' fact spelled by-fact
 \ Items of a list.
 ' leftward spelled <-
@@ -295,6 +312,7 @@ opener namespace  opener section  opener open  opener open[  opener variable
 opener universe  opener universe[  opener alias  opener alias[  opener attribute[
 opener structure  opener class
 opener @[  opener /--  opener /-!
+opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )
   2dup lean-opener lfa-token= if 2drop between? exit then

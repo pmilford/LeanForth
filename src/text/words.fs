@@ -476,7 +476,14 @@ term-forms ' within-out has-words term∃__,_
   over 0< if 2drop 0 exit then
   dup leaf-place {: to leaf from to' :}
   leaf leaf-text ?one-token  from to = if out+ else word-out then  to' ;
-: argument-words ( stx -- ) {: stx :}  -1 ['] argument-word stx leaves-each drop ;
+\ (Where Lean reads a text in two ways, a choice, one of them is written.)
+: comment-argument ( to stx -- to' ) nip dup stx-text raw-out span-of nip ;
+: argument-part ( to stx -- to' )
+  dup s" docComment" kind-is? if comment-argument exit then
+  dup node? 0= if argument-word exit then
+  dup s" choice" kind-is? if 0 child-of recurse exit then
+  {: stx :}  stx children# 0 ?do stx i child-of recurse loop ;
+: argument-words ( stx -- ) -1 swap argument-part drop ;
 : with-arguments-out ( stx -- )
   dup ['] any-leaf first-leaf leaf-text 2dup tactic-name? 0= ?words
   word-out s" [[" out+  argument-words s" ]]" word-out ;
@@ -537,8 +544,12 @@ value-forms ' simple-value-out has-words declValSimple
   dup 3 child-of children# if
     3 child-of 0 child-of dup named-out 0 child-of leaf-text
   else 1 child-of leaf-text s" _" word-out then ;
+: priority-out ( null -- )   \ of ( priority := 100 )
+  dup children# 0= if drop exit then
+  0 child-of 3 child-of dup leaves# 1 <> ?words
+  s" priority:" word-out stx-text word-out ;
 : instance-command ( stx -- )
-  dup 0 child-of leaves# over 2 child-of leaves# or ?words
+  ['] marked-out over 0 child-of leaves-each  dup 2 child-of priority-out
   dup 1 child-of leaf-text word-out  dup instance-named-out 2>r
   4 signature+value-out 2r> end-word-out ;
 : example-command ( stx -- )

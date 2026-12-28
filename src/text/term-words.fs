@@ -26,11 +26,12 @@ term-forms ' if-out has-words termDepIfThenElse
 : let-term-out ( stx -- ) ['] let-words scoped-out ;
 term-forms ' let-term-out has-words let
 term-forms ' let-term-out has-words have
+term-forms ' let-term-out has-words letI
+term-forms ' let-term-out has-words haveI
 
 \ ---- show T from e, show T by ...
 : show-out ( stx -- )
-  dup 2 child-of dup s" fromTerm" kind-is? if 1 child-of operand-out else
-    dup s" byTactic'" kind-is? 0= ?words by-out then
+  dup 2 child-of ['] operand-out from-or-by-out
   1 child-of operand-out  ['] shown sign-say ;
 term-forms ' show-out has-words show
 

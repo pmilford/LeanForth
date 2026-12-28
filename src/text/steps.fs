@@ -79,9 +79,13 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 
 \ ---- by-NAME, and by-NAME: x.
 : ?one-taken ( | v -- | v ) s" a step takes one value" 1 ?at-most ;
-: plain-step ( | v c-addr u -- )
-  named-step {: p using? :}  ?one-taken
-  using? if 1 ?values p swap using+ step+ exit then
+\ e n by-convert-using: convert e using n.
+: step-using ( | v u p -- p )
+  {: u p :}  s" a step takes one value, and one behind using" 1 ?at-most
+  values if p swap alone part+ else p then  u using+ ;
+: plain-step ( | v | v u c-addr u -- )
+  named-step {: p using? :}
+  using? if 1 ?values p step-using step+ exit then  ?one-taken
   values if p swap alone part+ else p then step+ ;
 : named ( p "name" -- p ) name-token 2dup anonymous? 0= if 2dup local+ then
   2drop here-token part+ ;
@@ -156,9 +160,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : taken-apart ( v "pattern ]" -- )   \ by-rcases[
   ?value-taken  s" rcases" stands-for wrapped swap alone part+
   s" with" stands-for part+ just-pattern part+ step+ ;
-: obtained ( v "pattern ]" -- )   \ by-obtain[
-  ?value-taken  s" obtain" stands-for wrapped just-pattern part+
-  s" :=" stands-for part+ swap alone part+ step+ ;
+: chosen ( v "names ]" -- )   \ by-choose[ by-choose![
+  ?value-taken step-name 1- head-of patterns-to swap using+ step+ ;
 
 \ ---- Names that are there: by-unfold[ f g ]; and what stands behind a step.
 : known-names-to ( p "names ]" -- p )
@@ -179,6 +182,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
     2dup place? if 2drop else ?name then here-token part+ repeat 2drop drop ;
 : using-name ( "name" -- )   \ using:
   to-last s" using" stands-for part+ a-name drop ;
+: with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
+  to-last s" with" stands-for part+  s" <-" ahead? if s" ←" stands-for part+ then
+  patterns-to drop ;
 : generalized ( "names ]" -- )   \ generalizing[
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>
@@ -241,15 +247,36 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 \ ---- have, let and such: T e by-have: h.
 : let-named ( c-addr u "name" -- p ) stands-for wrapped name-pair-or-none ;
 : is-value ( p v -- p ) s" :=" stands-for rot swap part+ swap alone part+ ;
+: valued+ ( v p -- ) swap is-value step+ ;
 : typed-step ( T e c-addr u "name" -- )
   {: a u :}  ?steps s" a type and a value stand before this word" 2 ?at-most 2 ?values
-  a u let-named rot typed swap is-value step+ ;
+  a u let-named rot typed valued+ ;
 : valued-step ( e c-addr u "name" -- )
-  {: a u :}  ?value-taken a u let-named swap is-value step+ ;
-: this-had ( e -- ) ?value-taken s" have" stands-for wrapped swap is-value step+ ;
-: by-cases-named ( p "name" -- )   \ by-cases:
-  ?value-taken s" by_cases" stands-for wrapped named s" :" stands-for part+
+  {: a u :}  ?value-taken a u let-named valued+ ;
+\ v by-obtain[ p ], T v by-obtain[ p ]: obtain p := v, obtain p : T := v.
+: obtained ( v | T v "pattern ]" -- )
+  ?steps s" its type and what is taken apart stand before this word" 2 ?at-most
+  1 ?values  values 1 > {: typed? :}  s" obtain" stands-for wrapped just-pattern part+
+  {: p :}  typed? if swap p swap typed else p then  valued+ ;
+: this-had ( e -- ) ?value-taken s" have" stands-for wrapped valued+ ;
+: by-cases-named ( p c-addr u "name" -- )   \ by-cases: and by-cases!:
+  2>r ?value-taken 2r> stands-for wrapped named s" :" stands-for part+
   swap alone part+ step+ ;
+
+\ T e by-suffices: h is suffices h : T from e, or by ... where e is steps. by-tfae-have:
+\ has its name in this way too. (Without a name Lean has no colon.)
+: steps? ( v -- flag ) first-part dup if piece-text s" by" lfa-token= then ;
+: colon-named ( p "x" -- p )
+  next-token 2dup anonymous? if 2drop exit then  2dup ?name 2dup local+
+  2drop here-token part+ s" :" stands-for part+ ;
+: from+ ( p e -- p )
+  {: e :}  e steps? 0= if s" from" stands-for part+ then e alone part+ ;
+: colon-step ( T e c-addr u "x" -- e p )   \ the word, the name and T
+  {: a u :}
+  ?steps s" a statement and one value stand before this word" 2 ?at-most 2 ?values
+  {: T e :}  e  a u stands-for wrapped colon-named T alone part+ ;
+: sufficed ( T e "x" -- ) s" suffices" colon-step swap from+ step+ ;
+: tfae-step ( T e "x" -- ) s" tfae_have" colon-step valued+ ;
 
 \ ---- by-fact h  T := e end h
 : fact ( "name" -- )

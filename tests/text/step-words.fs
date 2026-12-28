@@ -36,9 +36,9 @@ T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ ] x ] ] ', grin
 T{ s" rwaAt[ 'rwa rwRuleSeq[ '[ null[ rwRule[ null[ ] x ] ] '] ] 'at h ]" s"   by-rwa[ ' x ] at[ h ]" steps -> true }T
 T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ lean[ ↓ x ]lean ]" steps -> true }T
 \ What no word can say is one Lean text: another word in it, two values, a value and `using`.
-T{ s" k[ 'injection x null[ 'with null[ a ] ] ]" s"   by-lean[ injection x with a ]lean" steps -> true }T
+T{ s" k[ 'injection x null[ 'with null[ a ] ] ]" s"   x by-injection with[ a ]" steps -> true }T
 T{ s" k[ 'convert x y ]" s"   by-lean[ convert x y ]lean" steps -> true }T
-T{ s" k[ 'convert x null[ 'using y ] ]" s"   by-lean[ convert x using y ]lean" steps -> true }T
+T{ s" k[ 'convert x null[ 'using y ] ]" s"   x y by-convert-using" steps -> true }T
 T{ s" k[ 'a-b ]" s"   by-lean[ a-b ]lean" steps  s" k[ 'a_only ]" s"   by-lean[ a_only ]lean" steps
    s" k[ '? ]" s"   by-lean[ ? ]lean" steps -> true true true }T
 \ (A step that is no node of Lean's tree: all of the proof stays Lean's.)
@@ -67,7 +67,7 @@ T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 
    s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   by-lean[ rcases h ]lean" steps -> true true true }T
 T{ s" obtain[ 'obtain null[ rcasesPatMed[ null[ tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ a ] ] ] null[ ] ] ] '⟩ ] ] ] ] null[ ] null[ ': null[ h ] ] ]"
    s"   h by-obtain[ << a >> ]" steps -> true }T
-T{ s" obtain[ 'obtain null[ a ] null[ ': T ] null[ ': null[ h ] ] ]" s"   by-lean[ obtain a : T : h ]lean" steps
+T{ s" obtain[ 'obtain null[ a ] null[ ': T ] null[ ': null[ h ] ] ]" s"   T h by-obtain[ a ]" steps
    s" obtain[ 'obtain null[ a ] null[ ] null[ ] ]" s"   by-lean[ obtain a ]lean" steps -> true true }T
 
 \ ---- Blocks: one short step stays in the line; names end with their block.
@@ -124,7 +124,7 @@ T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[
 T{ s" letId[ one ] null[ ] null[ typeSpec[ ': T ] ] ': e" have-of s"   T e by-have: one~  one by-exact" steps -> true }T
 T{ s" letId[ one ] null[ ] null[ ] ': e" have-of s"   e by-have:= one~  one by-exact" steps -> true }T
 T{ s" letId[ hygieneInfo[ x ] ] null[ ] null[ ] ': e" have-of s"   e by-have:= _~  ' one by-exact" steps -> true }T
-T{ s" letId[ hole[ '_ ] ] null[ ] null[ ] ': e" have-of s"   by-lean[ have _ : e ]lean~  ' one by-exact" steps -> true }T
+T{ s" letId[ hole[ '_ ] ] null[ ] null[ ] ': e" have-of s"   e by-have:= '_~  ' one by-exact" steps -> true }T
 T{ s" letId[ one ] null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] ] null[ typeSpec[ ': T ] ] ': x" have-of
    s"   by-fact one A explicit: x T := x end one~  one by-exact" steps -> true }T
 T{ s" letId[ one ] null[ ] null[ ] ': byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ]" have-of
@@ -157,6 +157,39 @@ T{ s" null[ a '; b ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] b ]" s" 
    s" null[ a ': b ]" s" null[ a null[ ] b ]" alike -> true true false true false }T
 T{ s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ ] ] ]" s" k[ x ]" alike  s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ T ] ] ]" s" k[ x ]" alike
    s" k[ rcasesPatMed[ null[ x '| y ] ] ]" s" k[ x ]" alike -> true false false }T
+\ ---- suffices, set, tfae_have, choose; names behind a step; one is a library name before.
+T{ s" tacticSuffices_[ 'suffices sufficesDecl[ group[ one ': ] A fromTerm[ 'from x ] ] ] 'nl exact[ 'exact one ]"
+   s"   A x by-suffices: one~  one by-exact" steps -> true }T
+T{ s" tacticSuffices_[ 'suffices sufficesDecl[ hygieneInfo[ ~ ] A byTactic'[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   A by by-rfl by-end by-suffices: _~  ' one by-exact" steps -> true }T
+T{ s" tfaeHave[ 'tfae_have tfaeHaveDecl[ tfaeHaveIdDecl[ tfaeHaveIdLhs[ binder[ one ': ] tfaeType[ num[ '1 ] impArrow[ impTo[ '→ ] ] num[ '2 ] ] ] ':= x ] ] ] 'nl exact[ 'exact one ]"
+   s"   1 2 → x by-tfae-have: one~  one by-exact" steps -> true }T
+T{ s" tfaeHave[ 'tfae_have tfaeHaveDecl[ tfaeHaveIdDecl[ tfaeHaveIdLhs[ hygieneInfo[ ~ ] tfaeType[ num[ '1 ] impArrow[ impFrom[ '← ] ] num[ '2 ] ] ] ':= x ] ] ]"
+   s"   by-lean[ tfae_have 1 ← 2 := x ]lean" steps -> true }T
+T{ s" setTactic[ 'set null[ ] setArgsRest[ binderIdent[ x ] null[ ': A ] ':= y null[ 'with null[ '← ] binderIdent[ one ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   A y by-set: x with[ <- one ]~  one by-exact" steps -> true }T
+T{ s" setTactic[ 'set null[ ] setArgsRest[ binderIdent[ x ] null[ ] ':= y null[ 'with null[ ] binderIdent[ one ] ] ] ] 'nl setTactic[ 'set null[ ] setArgsRest[ binderIdent[ x ] null[ ] ':= y null[ ] ] ]"
+   s"   y by-set:= x with[ one ]~  y by-set:= x" steps -> true }T
+T{ s" setTactic[ 'set null[ '! ] setArgsRest[ binderIdent[ x ] null[ ] ':= y null[ ] ] ]"
+   s"   by-lean[ set ! x := y ]lean" steps -> true }T
+T{ s" choose[ 'choose null[ ] null[ chooseBinder[ binderIdent[ x ] ] chooseBinder[ binderIdent[ one ] ] ] null[ 'using h ] ] 'nl exact[ 'exact one ]"
+   s"   h by-choose[ x one ]~  one by-exact" steps -> true }T
+T{ s" choose[ 'choose null[ ] null[ chooseBinder[ binderIdent[ x ] ] ] null[ ] ]"
+   s"   by-lean[ choose x ]lean" steps -> true }T
+T{ s" splitIfs[ 'split_ifs null[ ] null[ 'with null[ binderIdent[ one ] binderIdent[ hole[ '_ ] ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   by-split-ifs with[ one _ ]~  one by-exact" steps -> true }T
+T{ s" contrapose[ 'contrapose null[ h null[ 'with one ] ] ] 'nl exact[ 'exact one ]"
+   s"   h by-contrapose with[ one ]~  one by-exact" steps -> true }T
+T{ s" byCases![ 'by_cases! optConfig[ null[ ] ] null[ one ': ] A ] 'nl exact[ 'exact one ]"
+   s"   A by-cases!: one~  one by-exact" steps -> true }T
+T{ s" byCases![ 'by_cases! optConfig[ null[ ] ] null[ ] A ]"
+   s"   by-lean[ by_cases! A ]lean" steps -> true }T
+T{ s" useSyntax[ 'use null[ ] group[ ] null[ x ', one ] ] 'nl useSyntax[ 'use null[ ] group[ ] null[ x ] ]"
+   s"   by-use[ ' x ' one ]~  x by-use" steps -> true }T
+T{ s" linarith[ 'linarith null[ ] linarithArgsRest[ optConfig[ null[ ] ] null[ ] null[ ] ] ]"
+   s"   by-linarith" steps -> true }T
+T{ s" rintro[ 'rintro null[ one[ clear[ '- ] ] ] null[ ] ]"
+   s"   by-rintro[ - ]" steps -> true }T
 \ ---- exacts, and a fact by cases.
 T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
 T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"

@@ -52,8 +52,11 @@ defer pattern ( c-addr u -- p )
   2drop  n 0= s" a name must stand between the brackets" ?refuse ;
 : untyped ( "x" -- ) ['] one-untyped bare-opened ;
 : untyped-all ( "names ]" -- ) ['] untyped-to bare-opened ;
-\ The name of have and let: a pair can have its place, and _ stands for none.
+\ The name of have and let: a pair can have its place, _ stands for none, and '_ for
+\ Lean's own _, which is a name that nothing can say.
+: blank-name$ ( -- c-addr u ) s" '_" ;
 : name-pair-or-none ( p "x" -- p )
-  next-token 2dup anonymous? if 2drop else names-or-pattern then ;
+  next-token 2dup anonymous? if 2drop exit then
+  2dup blank-name$ lfa-token= if 2drop s" _" stands-for part+ else names-or-pattern then ;
 text-close
 base !   \ the BASE this file was loaded with

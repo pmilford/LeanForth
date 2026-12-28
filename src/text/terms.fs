@@ -51,10 +51,8 @@ bracket: let-signs let: in
   ?open let-signs ?its-own  s" one value stands before this word" 1 ?at-most 1 ?values
   newest op-head @ newest-forgotten swap +alone ;
 
-: steps? ( v -- flag ) first-part dup if piece-text s" by" lfa-token= then ;
 : shown ( e T -- v )   \ show
-  ?open 2 ?values {: e T :}  s" show" open-headed T +alone
-  e steps? 0= if s" from" +sign then  e +alone ;
+  ?open 2 ?values {: e T :}  s" show" open-headed T +alone  e from+ ;
 
 \ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
 bracket: pipe-signs |>. ]

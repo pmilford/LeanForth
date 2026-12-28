@@ -53,8 +53,8 @@ T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] nu
    s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ': x ] ] '; one ]" s" x have:= one one in" term
    s" let[ 'let letConfig[ null[ ] ] letDecl[ letPatDecl[ anonymousCtor[ '⟨ null[ x ', y ] '⟩ ] null[ ] null[ ] ': z ] ] '; y ]" s" z let:= << x y >> y in" term
    s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x have:= _ y in" term -> true true true true }T
-\ The name `_` is not none; one with variables, and one with a setting, have no words.
-T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let _ : x ; y ]lean" term
+\ The name `_` is not none, but '_ ; one with variables, and one with a setting, have no words.
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x let:= '_ y in" term
    s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ f ] null[ a ] null[ ] ': x ] ] '; y ]" s" lean[ let f a : x ; y ]lean" term
    s" let[ 'let letConfig[ k ] letDecl[ letIdDecl[ letId[ f ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let k f : x ; y ]lean" term -> true true true }T
 T{ s" pipeProj[ x '|>. f null[ ] null[ ] ]" s" x |>.f" term  s" pipeProj[ x '|>. f null[ ] null[ y app[ one null[ x ] ] ] ]" s" x |>.f[ y x one ]" term
