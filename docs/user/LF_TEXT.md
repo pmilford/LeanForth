@@ -82,7 +82,8 @@ With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, 
 **In a final run (`--final`) and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
 line then says whose word it is, `proved, as the file's process printed it: ...`, and `--json` has `"statementHandedOver": true`. For a file that you wrote it is the same statement. Code made to deceive could hand over another text than the
 statement that was proved; then also run the file without `--final`, read its `.lf` text, or use [`--compare`](ELAB.md#the-same-constants-as-leans). When no text came for a declaration the report says
-`the file's process gave no statement`. A list shows statements only with `--json`.
+`the file's process gave no statement`. The lines below the statement (`uses of this file`, `is not declared in this header`), and that one is missing, are that
+process's word too. A list shows statements only with `--json`.
 
 **Nothing of the file is passed over.** Each word is read, or the file is refused with its place:
 

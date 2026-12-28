@@ -205,8 +205,12 @@ end-structure
 : count-handed ( texts -- )
   dup array-size 1 <> if text-unread throw then
   0 array-get-core string-text field-number 0= if text-unread throw then  tx tx-lean ! ;
+\ (A second one would stand in the report as a line of its own form.)
+: ?one-statement ( texts -- )
+  0 swap s" s" [: ( n c-addr u -- n' ) 2drop 1+ ;] said-each 1 <> if text-unread throw then ;
 : pair-handed ( pair -- )
   dup hd scalar? if tl count-handed exit then
+  dup tl ?one-statement
   dup tl plain-texts swap hd sy sy-said nmap! ;
 : all-handed ( -- )
   lf-file? 0= if exit then

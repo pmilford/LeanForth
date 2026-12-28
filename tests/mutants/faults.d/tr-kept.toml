@@ -366,3 +366,12 @@ old = '''  texts-lines  units-written'''
 new = '''  units-written'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "the statements of a LeanForth text do not reach a final run's report"
+
+[[fault]]
+id = "final-statement-forged"
+file = "src/cli/statement.fs"
+old = '''  dup tl ?one-statement
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the process that ran the file's code hands over a second statement, which stands in the final run's report as a line of its own"

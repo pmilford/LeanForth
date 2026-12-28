@@ -373,7 +373,7 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
 ' opens-files is by-name'
 T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
    s"  files, and 2 more that were opened while the file's code ran; SHA-256" told? -> 0 true }T
-T{ list$ slurp-file s\"   Makefile\n# no file after the run: no/such\n" holds
+T{ list$ slurp-file s\"   Makefile\n# not read after the run: no/such\n" holds
    list$ slurp-file s\"   AGENTS.md\n" holds  list$ slurp-file s\"   good.lean\n" holds -> true true true }T
 T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0 true }T
 ' noop is by-name'

@@ -1403,7 +1403,12 @@ T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \
 : pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
 : texts ( c-addr u -- texts ) mk-string mk-empty-array swap array-push ;
 T{ s" t" nm s\" sa\xe2\x80\xaeb" texts pair handed-in  s" s" its s" a\u{202E}b" compare -> 0 }T
-: counts ( texts -- code ) 0 box swap pair ['] handed-in catch dup if nip then ;
+\ A constant has one statement: with two, the second would stand as a line of the report's own.
+: handed ( name texts -- code ) pair ['] handed-in catch dup if nip then ;
+: said-once ( texts -- code ) s" t" nm swap handed ;
+T{ s" sfine" texts s" sforged: accepted" mk-string array-push said-once  s" uours" texts said-once
+   mk-empty-array said-once  s" sfine" texts said-once -> text-unread text-unread text-unread 0 }T
+: counts ( texts -- code ) 0 box swap handed ;
 T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
    -> 0 12 text-unread text-unread text-unread }T
 :noname ( -- ) lf-file? if all-said sy sy-said memo-free then ; is statements-made
