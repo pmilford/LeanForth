@@ -69,16 +69,16 @@ reason = "the copy that runs a file without a header checks every import for a v
 [[fault]]
 id = "rested-on-writes-over-a-file"
 file = "src/cli/final-run.fs"
-old = '''list-start replaceable? if list-made'''
-new = '''list-start replaceable? drop true if list-made'''
+old = '''list-start replaceable? 0= if'''
+new = '''list-start replaceable? drop false if'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--rested-on empties a file that is no list, the Lean file itself among them"
 
 [[fault]]
 id = "rested-on-old-list-stays"
 file = "src/cli/final-run.fs"
-old = '''if list-made close-file drop exit then'''
-new = '''if exit then'''
+old = '''list-made close-file drop  made?'''
+new = '''made?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after a run that stopped early the list of an earlier run is still there, with its status 0"
 
@@ -228,8 +228,8 @@ reason = "errors that Lean reported are hidden by a question about proofs"
 [[fault]]
 id = "final-own-source-late"
 file = "src/cli/final-run.fs"
-old = '''rested-begin rested-own in-this-run  0 item one-reported ;'''
-new = '''rested-begin in-this-run rested-own  0 item one-reported ;'''
+old = '''rested-own ['] in-this-run or-none-left'''
+new = '''['] in-this-run or-none-left rested-own'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "LeanForth's source is hashed after the file's code ran, so another one can be listed"
 

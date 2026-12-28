@@ -188,8 +188,8 @@ end-structure
   /item dup slab-limit-max al al-items slab-init ?room
   list-text 2dup ['] listed-line lines-each drop free throw
   items# 0= if s" no file is named in '" al al-list cannot-use then ;
-\ F is written over only when it is empty or an earlier run's: so never a file of the
-\ list, whatever path names it.
+\ F is written over only when it is empty or an earlier run's, and is no file that the run
+\ reads or writes besides, whatever path names it.
 : record-start ( -- c-addr u ) s\" {\"format\":\"leanforth-elab-file\"" ;
 : starts-with? ( file-addr file-u c-addr u -- flag )   \ or empty
   {: file n a u | fid head[ 64 ] :}
@@ -201,12 +201,6 @@ end-structure
 : writable? ( c-addr u -- flag ) record-start replaceable? ;
 : ?replaceable ( c-addr u -- )
   writable? 0= if s" --results: there is another file '" al al-results cannot-use then ;
-: ?results ( -- )
-  al al-results 2@ dup 0= if 2drop exit then
-  2dup ?replaceable
-  w/o create-file if s" --results: cannot write '" al al-results cannot-use then
-  al al-file ! ;
-
 \ --compare-all: the module file that Lean made of a list's file, where LEAN_PATH has one:
 \ by the module's name, which is the file's path below the current folder.
 : lossy ( c-addr u -- s ) mk-string-from-bytes ;   \ any bytes, as Lean reads a text
@@ -328,14 +322,10 @@ end-structure
   2dup real-folder if dup import-folder? else false then swap dec
   if imports-in else 2drop then ;
 \ The other way round: a link in an import folder that leads to where its modules go here.
-: stat-of ( s a-addr -- flag ) swap string-text drop swap true file-stat 0= ;
-: same-folder? ( s s2 -- flag )
-  {: s s2 | st[ /stat ] st2[ /stat ] :}
-  s st[ stat-of  s2 st2[ stat-of  and if st[ st2[ stat-same? else false then ;
 : seen-in? ( c-addr u s -- flag )   \ DIR/REL c-addr u is what s/REL leads to
-  {: a u s :}  a u mk-string
-  s string-text msg-new s" /" msg+ a u al al-output 2@ nip /string msg+ {: here there :}
-  here there same-folder?  here dec there dec ;
+  {: a u s :}
+  s string-text msg-new s" /" msg+ a u al al-output 2@ nip /string msg+ {: there :}
+  a u there string-text same-file?  there dec ;
 : ?not-seen ( c-addr u -- )
   al al-imports @ [: >r 2dup r@ seen-in? r> and ;] array-first
   if imports-in else 2drop then ;
@@ -348,6 +338,37 @@ end-structure
 : ?own-output ( k -- )   \ (Two spellings of one path are one module.)
   {: k :}  k item k ['] same-output? find-index 0= if exit then
   drop s" -o: another file of the list has the module of '" k item it-file cannot-name ;
+\ Before anything is made: where each file's module file goes.
+: ?outputs-named ( -- )
+  output? 0= if exit then  output-file al al-output 2!  al al-run @ output-run!
+  ['] output-named al al-items slab-each  items# 0 ?do i ?own-output loop  0 0 output! ;
+: outputs? ( -- flag ) al al-output 2@ nip 0<> ;
+
+\ --results, asked when its file is there, so that the system can say which file it is.
+: absent? ( c-addr u -- flag ) file-status nip 0<> ;
+\ A run that is refused leaves no file that it made, by either name; a link stays.
+: plain-gone ( c-addr u -- )
+  {: a u | st[ /stat ] :}  a u st[ false name-stat if exit then
+  st[ stat-mode stat-plain? if a u delete-file drop then ;
+: made-gone ( made? c-addr u s -- )
+  string-text {: made? a u b v :}  made? if a u plain-gone b v plain-gone then ;
+: results-part ( -- s | 0 )
+  outputs? 0= if 0 exit then
+  0 items# 0 ?do drop  i item it-output @ string-text output!
+    al al-results 2@ over-part dup if leave then loop  0 0 output! ;
+: results-met ( -- )
+  s" --results: the run itself reads or writes the file '" al al-results cannot-use ;
+: listed? ( x k -- x flag ) item it-file @ string-text al al-results 2@ same-file? ;
+: ?results-listed ( -- ) 0 items# ['] listed? count-index if results-met then ;
+: results-opened ( -- )
+  al al-results 2@ 2dup ?replaceable
+  w/o create-file if s" --results: cannot write '" al al-results cannot-use then
+  al al-file ! ;
+: ?results ( -- )
+  al al-results 2@ nip 0= if exit then  ?results-listed
+  al al-results 2@ absent?  results-opened
+  results-part ?dup 0= if drop exit then
+  al al-results 2@ rot made-gone results-met ;
 : folders-readied ( c-addr u -- )   \ those above the module file c-addr u
   2dup folders-made ?dup 0= if
     folder-of 2dup ?apart-from-imports ?not-seen exit then
@@ -359,8 +380,7 @@ end-structure
     2dup folders-readied 2dup folder-of al al-ready 2! then
   2drop ?output ;
 : ?outputs ( -- )
-  output? 0= if exit then  output-file al al-output 2!  al al-run @ output-run!
-  ['] output-named al al-items slab-each  items# 0 ?do i ?own-output loop
+  outputs? 0= if exit then
   imports-found  al al-output 2@ ?apart-from-imports
   ['] output-ready al al-items slab-each  0 0 output! ;
 : t-placed ( -- )
@@ -390,10 +410,12 @@ end-structure
 \ (The report of --final's one file stays as its check printed it.)
 : report-kept ( report-addr report-u item -- )
   final-one? if >r msg-new r> it-record held! else recorded then ;
-\ (A final run of one file still reads there which files its code opened.)
+\ (A final run of one file still reads there which files its code opened, and places the
+\ module file last: final-run.fs.)
 : ?units-gone ( item -- ) final-one? if drop else it-units slab-free then ;
 : item-done ( report-addr report-u status short-addr short-u item -- )
-  {: it :}  msg-new it it-short held!  it output-settled it it-status !  it report-kept
+  {: it :}  msg-new it it-short held!
+  final-one? 0= if it output-settled then  it it-status !  it report-kept
   it-done it it-state !  it ?units-gone  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
 : t-lost ( -- ) ." error: " stop-text .text cr ;
@@ -745,7 +767,6 @@ end-structure
     ." not compared with a module file of Lean's: "
     .decimal ."  files" cr then ;
 : placed# ( -- n ) [: it-placed @ ;] items-with ;
-: outputs? ( -- flag ) al al-output 2@ nip 0<> ;
 : .placed ( -- )
   outputs? 0= if exit then
   ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
@@ -791,7 +812,7 @@ end-structure
 : run-numbered ( -- ) utime 1000 um/mod nip al al-run ! ;
 : (elab-all) ( -- )
   ?options  run-numbered  json-tools-made
-  list-read ?results lf-names ?copies built-found ?outputs
+  list-read ?outputs-named ?results lf-names ?copies built-found ?outputs
   al al-separate @ if with-file else in-this-run ?rest-alone then  all-reported ;
 ' (elab-all) is elab-all
 bridge-close

@@ -602,7 +602,7 @@ import then reads the old `F.ir` and `F.ir.sig` together with the new `F.olean`.
 
 Refused before the file is read, status 4: `-o` with `--trust-imports` (nothing would vouch for the file),
 with the file that `--compare` reads, in a folder that does not exist, and over a file that is not a module file, `F.olean` or
-any of the other four names.
+any of the other four names. "The file" is asked of the system: `./F.olean`, an absolute path, a symbolic link or a second name (hard link) of the same file count as the same.
 
 A function in an extension's state cannot be written: the run ends as `lean` does, with its text and status 1.
 
@@ -637,13 +637,15 @@ The process that runs a file's code leaves the parts as `NAME.N.partial`; the fi
 once it has the file's verdict. When the parts cannot be written, what the file's process printed names the cause, and a file that was accepted
 has status 3; when they cannot be put into place the status is 3 or 4 as above.
 **No file of the run imports what the run writes**: imports come from `--lean-path` alone, so every file reads what Lean built. (One way round that is not seen:
-a link in an import folder that leads into `DIR` under another module's name.)
+a link in an import folder that leads into `DIR` under another module's name, or a link there to the module file itself, not to its folder.)
 Refused at the start, status 4, before anything is checked: a `DIR` that is a folder of `--lean-path` or lies in one, or below which a file of the list would go
 into one (by any path or link), and one that a link in an import folder leads to under the same module names; two lines of `LIST` for one module; a path outside the current folder; and a folder that cannot be made.
 
 **With `--final`** the module file is the same and is written by the same table; only a file that the final run accepts, so nothing that rests on `sorry` or an
-axiom of its own, has one. The lines about it stand after the report and before what the run rested on. `--rested-on` may not name one of its parts, and `--package NAME`
-is among the options that the list names.
+axiom of its own, has one. It is put into place last of all, when the check has accepted the file and what the run rested on is known and written to `LIST`: a run that ends with status 4 because
+there can be no such list (a file name with a backslash, a full disk) leaves no new module file. So the line about it is the last one, and the `# status` in the list is that of the check, also when the module file then
+cannot be put into place (status 3 or 4 of the run). With `--all --final` the status of each file decides for that file, as without `--final`.
+`--rested-on` may not name one of its parts or the Lean file, by any path or link: status 4 before anything is checked, and no file is left by that. `--package NAME` is among the options that the list names.
 
 Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`, and for lists `make test-elab-output-all SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
 first place where two module files differ: the part, the constant, or the extension and its entry.
@@ -741,7 +743,7 @@ The status is the most severe of the files'. Two ways of working, and the report
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
 
 Options: `-o DIR` [writes the module files](#writing-the-module-file) of the files that are accepted. `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line (in it `cpuMs` is the processor time of the copies made for that file, without the library's, and `ownMB` the most memory that one of them had to itself), and says how far the run
-is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
+is; only an empty file or an earlier run's is written over, and `F` may not be a file of the list or a part of a module file of `-o DIR`, by any path or link (status 4 before anything is checked). A file's code could write into `F` too, so the report at the end, which the first process prints from its
 own memory after the last file, is the one to believe. `--trust-imports` is taken only together with `--separate`, and never with `--compare-all`; the command is refused otherwise,
 status 4: in this run every file is checked over the real constants of its imports. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
 current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--free MB` begins no further file, nor its check, while the machine has less memory left than that (one always runs; not for the files that get a process of their own): with several at once give it, as the system else ends the largest. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes

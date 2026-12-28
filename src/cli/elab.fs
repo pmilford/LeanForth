@@ -278,11 +278,15 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed
   el el-convert @ to-lf? 0= and
   s" convert needs -o FILE.lf, or -o FOLDER with --all" ?malformed ;
-\ What believes its imports is no check: it writes no module file.
+: ?no-part ( c-addr u why-addr why-u -- )
+  {: a u why n :}  a u over-part 0<> why n ?malformed ;
+\ What believes its imports is no check: it writes no module file. (A file of a list is
+\ asked about there: elab-all.fs's ?outputs.)
 : ?-o ( -- )
   el el-trust @
   s" -o is not given with --trust-imports: the file would not be fully checked" ?malformed
-  output-file el el-olean 2@ compare 0= s" -o: --compare reads this file" ?malformed ;
+  packed? ?exit  el el-olean 2@ s" -o: --compare reads this file" ?no-part
+  el el-file 2@ s" -o: this is the Lean file itself" ?no-part ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf

@@ -28,6 +28,10 @@ def report(output):
     return [json.loads(line) for line in output.rpartition("\n\n")[2].splitlines()]
 
 
+# Accepted, but a file name with a backslash is in no list of a final run. (Lean reads it only for a path with a folder.)
+ODD = 'def t : String := include_str "a\\\\b.txt"\ntheorem odd : 1 = 1 := rfl\n'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -134,7 +138,7 @@ def main():
         expect(f"without it: status 0 ({status}), written, {told}, {wrong}", status == 0 and not wrong and told == [
             {"moduleFile": "One.olean", "written": True, "parts": [{"file": "One.olean", "bytes": size}]}])
 
-        # With --final: the same bytes, told after the report and before what the run rested on.
+        # With --final: the same bytes, told last, after what the run rested on.
         text("Small", "module\npublic theorem small : 1 = 1 := rfl\n")
         by_lean("Small")
         status, output = elab("Small", "--final", "--json")
@@ -146,11 +150,24 @@ def main():
                and len(theirs) == 5 and own == theirs)
         expect(f"--final: so said, {told}", told == [{"moduleFile": "Small.olean", "written": True, "parts": [
             {"file": f"Small.{part}", "bytes": len(own.get(part, b""))} for part in PARTS]}]
-            and lines[-1].get("format") == "leanforth-elab-rested-on")
+            and lines[-2].get("format") == "leanforth-elab-rested-on" and "moduleFile" in lines[-1])
         text("Two", UNPROVED)
         status, output = elab("Two", "--final")
         expect(f"--final, not proved: status 6 ({status}), no file", status == 6 and not files(ours, "Two")
                and "module file not written: Two.olean" in output)
+        # No list of what the run rested on, no module file; and the list is no part of it, whatever it is called.
+        (ours / "a\\b.txt").write_text("t")
+        text("Odd", ODD)
+        status, output = elab("./Odd", "--final")
+        expect(f"--final, no list can be made: status 4 ({status}), no file", status == 4 and not files(ours, "Odd")
+               and "module file not written: ./Odd.olean: the run stopped early" in output)
+        text("New", "theorem new : 1 = 1 := rfl\n")
+        (ours / "l.list").symlink_to("New.olean")
+        for name in ("New.olean", "./New.olean", str(ours / "New.ir.sig"), "l.list"):
+            status, output = elab("New", "--final", "--rested-on", name)
+            expect(f"--rested-on {name}: status 4 ({status}), no file", status == 4 and not files(ours, "New")
+                   and "the run itself reads or writes the file" in output)
+        expect("the link stays", (ours / "l.list").is_symlink())
         left = [f.name for f in ours.rglob("*.partial")]
         expect(f"no partial is left: {left}", not left)
     print(f"elab_output: {len(failures)} failures")
