@@ -1385,6 +1385,7 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
+	$(RUN) $(GFORTH) tests/text/command.fs
 	$(RUN) $(GFORTH) tests/text/steps.fs
 	$(RUN) $(GFORTH) tests/text/arms.fs
 	$(RUN) $(GFORTH) tests/text/words.fs

@@ -88,7 +88,7 @@ T{ s" term{_:_//_}[ '{ x null[ ] '// x '} ]" s" var: x x {_//_}" term  s" term{_
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] y ] typeSpec[ ': B ] ] declValSimple[ ': t suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A explicit: x\n  var: y\n  B\n:= ' t\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ null[ docComment[ '/-- 'd-/ ] ] null[ attributes[ '@[ null[ simp ', k[ a b ] ] '] ] ] null[ private[ 'private ] ] ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] declValSimple[ ': x suffix[ ] null[ ] ] null[ ] ] ]"
-   s\" /-- d-/\n@[ simp lean[ a b ]lean ] private def t\n:= x\nend t" becomes -> true }T
+   s\" /-- d-/\n@[ simp a[[ b ]] ] private def t\n:= x\nend t" becomes -> true }T
 T{ s" lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" lemma t\n  B\n:= x\nend t" becomes
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ declId[ i null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance i\n  B\n:= x\nend i" becomes
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance _\n  B\n:= x\nend instance" becomes
@@ -109,9 +109,24 @@ T{ s" namespace[ 'namespace A.B ]" s" namespace A.B" becomes  s" section[ sectio
    s" section[ sectionHeader[ null[ 'public ] ] 'section null[ s ] ]" s" public section s" becomes  s" end[ 'end null[ ] ]" s" end _" becomes
    s" end[ 'end null[ A ] ]" s" end A" becomes -> true true true true true }T
 T{ s" open[ 'open openSimple[ null[ A ] ] ]" s" open A" becomes  s" open[ 'open openSimple[ null[ A B ] ] ]" s" open[ A B ]" becomes
-   s" open[ 'open openScoped[ 'scoped null[ A ] ] ]" wordless  s" universe[ 'universe null[ u v ] ]" s" universe[ u v ]" becomes
+   s" open[ 'open openScoped[ 'scoped null[ A ] ] ]" s" open-scoped[ A ]" becomes  s" universe[ 'universe null[ u v ] ]" s" universe[ u v ]" becomes
    s" variable[ 'variable null[ explicitBinder[ '( null[ x ] null[ ] null[ ] ') ] ] ]" s\" variable\n  _ explicit: x\nend variable" becomes
    -> true true true true true }T
+
+T{ s" set_option[ 'set_option a.b null[ ] 'true ]" s" set_option a.b true" becomes  s" set_option[ 'set_option a.b null[ x ] 'true ]" wordless
+   s" assertNotExists[ 'assert_not_exists null[ A B ] ]" s" assert_not_exists[ A B ]" becomes
+   s" open[ 'open openOnly[ A '( null[ b c ] ') ] ]" s" open[ A ] only[ b c ]" becomes
+   s" open[ 'open openHiding[ A 'hiding null[ b ] ] ]" wordless -> true true true true true }T
+T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c" becomes
+   s" aliasLR[ declModifiers[ ] 'alias '⟨ binderIdent[ a ] ', binderIdent[ hole[ '_ ] ] '⟩ ': x ]" s" alias[ a _ ] := ' x end alias" becomes
+   s" attribute[ 'attribute '[ null[ attrInstance[ attrKind[ null[ 'local ] ] simp[ 'simp ] ] ', eraseAttr[ '- ~foo ] ] '] null[ a b ] ]"
+   s" attribute[ local[[ simp ]] -foo ] a b end attribute" becomes -> true true true }T
+\ A command before another; one without words is Lean's text there. An attribute with a string of
+\ two words is Lean's too, and one whose name is none.
+T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\" open A in\nend A" becomes
+   s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
+   s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true true true }T
+T{ s" attribute[ 'attribute '[ null[ k[ '= x ] ] '] null[ a ] ]" s" attribute[ lean[ = x ]lean ] a end attribute" becomes -> true }T
 
 \ ---- Comments: before the line whose text they stood in or after, or in the Lean text.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] #a declSig[ null[ y ] typeSpec[ ': #b B ] ] declValSimple[ ': #c term_+_[ x '+ #d y ] suffix[ ] null[ ] ] ] ]"
