@@ -44,8 +44,8 @@ reason = "--final --trust-imports runs, with the imports believed"
 [[fault]]
 id = "final-sorry-is-0"
 file = "src/cli/elab-all.fs"
-old = '''true el el-final-run ! true cli-strict-axioms! then'''
-new = '''true el el-final-run ! then'''
+old = '''true cli-strict-axioms! true ks-text! then'''
+new = '''true ks-text! then'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run with a sorry left ends with status 0"
 

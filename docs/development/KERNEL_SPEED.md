@@ -630,3 +630,16 @@ but for times and memory, the steps of each check included. Counted before the r
 The replay of a slot's look-ups renumbers each recorded name twice, once to ask and once to compare. Keeping the number between the two (commits 70c0e7b55 and d378174ab, taken back)
 gained 0.2 to 0.5 % of the instructions (the 47 files of `Mathlib/Logic` 2,909.2 to 2,897.6 G, 20 other files 10,430.3 to 10,378.4 G), all reports equal.
 Too little for a change of kernel code, so it was left out; 2 to 2.5 % had been expected from a sample of one file.
+
+## 17. Constants handed to the kernel without text (2026-12-28)
+
+`elab` wrote each constant of Lean's memory as the lines of an export and read them back. Now names, levels and expressions fill the reader's record directly
+([ADR 0030](../adr/0030-constants-without-text.md)); a declaration's own record stays a line, and `--final` still writes all of it.
+
+| Instructions, gforth-fast, one process | Before (54e122b47) | Without text | |
+|---|---:|---:|---:|
+| the 47 files of `Mathlib/Logic`, `--all --compare-all`, one job | 2,907.6 G | 2,737.0 G | -5.9 % |
+| 20 other files of Mathlib, the same way | 10,417.1 G | 9,662.1 G | -7.2 % |
+| a small theorem over Mathlib, `--trust-imports` | 201.3 G | 185.8 G | -7.7 % |
+
+The reports are equal but for times and memory. Seconds were not compared: the machine was shared.

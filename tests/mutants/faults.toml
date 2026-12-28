@@ -1762,8 +1762,8 @@ reason = "check-command run directly (cli-check, as the Forth interface does) wr
 [[fault]]
 id = "ndjson-anonymous-name"
 file = "src/import/ndjson.fs"
-old = '''  tuck name-of 2dup anonymous? if 2drop bad-ref else rot drop then ;'''
-new = '''  tuck name-of false if 2drop bad-ref else rot drop then ;'''
+old = '''  2dup anonymous? if 2drop bad-ref else rot drop then ;'''
+new = '''  false if 2drop bad-ref else rot drop then ;'''
 test = "$GFORTH tests/core/ndjson.fs"
 reason = "the anonymous name is accepted where a declaration or constant needs a name"
 

@@ -696,7 +696,7 @@ each other).
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
   (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`,
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
-  `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
+  `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-modules`, `-store`, `-list`, `-twins`, `-output`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both

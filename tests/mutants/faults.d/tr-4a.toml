@@ -36,33 +36,33 @@ reason = "Lean's binder information codes 1 and 2 swapped (implicit written stri
 [[fault]]
 id = "tr4a-writer-app-swapped"
 file = "src/bridge/export.fs"
-old = '''e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie f a lrw-app ie ;'''
-new = '''e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie a f lrw-app ie ;'''
+old = '''  ie f a taker tk-app perform ie ;'''
+new = '''  ie a f taker tk-app perform ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "an application written with its function and argument swapped"
 
 [[fault]]
 id = "tr4a-writer-binder-body-type"
 file = "src/bridge/export.fs"
-old = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member'''
-new = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info t s" body" lrw-member'''
-test = "$GFORTH tests/bridge/add-decl.fs"
+old = '''lrw-binder-info b s" body" lrw-member'''
+new = '''lrw-binder-info t s" body" lrw-member'''
+test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "a binder's body written as its domain (forall x : A, B as forall x : A, A)"
 
 [[fault]]
 id = "tr4a-writer-let-nondep-true"
 file = "src/bridge/export.fs"
-old = '''  false e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
-new = '''  true e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
-test = "$GFORTH tests/bridge/add-decl.fs"
+old = '''lrw-member false s" nondep"'''
+new = '''lrw-member true s" nondep"'''
+test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "a let written nondep true (Lean's kernel then may not unfold it)"
 
 [[fault]]
 id = "tr4a-writer-levels-dropped"
 file = "src/bridge/export.fs"
-old = '''  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;'''
-new = '''  s" us" lrw-list lrw-list-end lrw-expr-close ie ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
+old = '''  s" us" lrw-list ['] level, list-each lrw-list-end lrw-expr-close ;'''
+new = '''  s" us" lrw-list drop lrw-list-end lrw-expr-close ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "a constant's universe levels not written (P.{1} written as P)"
 
 [[fault]]
@@ -310,9 +310,9 @@ reason = "F3 of the review: a string literal cut at its first NUL"
 [[fault]]
 id = "tr4a-writer-levels-rotated"
 file = "src/bridge/export.fs"
-old = '''  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;'''
-new = '''  s" us" lrw-list e const-levels dup scalar? 0= if dup tl ['] level, list-each hd level, else drop then lrw-list-end lrw-expr-close ie ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
+old = '''  s" us" lrw-list ['] level, list-each lrw-list-end lrw-expr-close ;'''
+new = '''  s" us" lrw-list dup scalar? 0= if dup 1 ctor-get ['] level, list-each 0 ctor-get level, else drop then lrw-list-end lrw-expr-close ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "F2 of the review: a constant's universe levels written in another order (reversed for two)"
 
 [[fault]]
@@ -326,16 +326,16 @@ reason = "F4 of the review: a declaration's universe parameters written in anoth
 [[fault]]
 id = "tr4a-writer-name-str-empty"
 file = "src/bridge/export.fs"
-old = '''  dup name-str? if name-last string-text lrw-name-str exit then'''
-new = '''  dup name-str? if name-last string-text drop 0 lrw-name-str exit then'''
+old = '''name-last string-text taker tk-name-str perform'''
+new = '''name-last string-text drop 0 taker tk-name-str perform'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name part's text written empty"
 
 [[fault]]
 id = "tr4a-writer-name-num-zero"
 file = "src/bridge/export.fs"
-old = '''  name-last small lrw-name-num ;'''
-new = '''  name-last small drop 0 lrw-name-num ;'''
+old = '''  name-last small taker tk-name-num perform ;'''
+new = '''  name-last small drop 0 taker tk-name-num perform ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name's number part written 0"
 
@@ -350,88 +350,88 @@ reason = "a name part's prefix written anonymous"
 [[fault]]
 id = "tr4a-writer-succ-zero"
 file = "src/bridge/export.fs"
-old = ''': level-succ ( l -- il ) dup level-arg level# swap level-new tuck swap lrw-succ ;'''
-new = ''': level-succ ( l -- il ) dup level-arg level# drop 0 swap level-new tuck swap lrw-succ ;'''
+old = '''dup level-arg level# taker tk-succ @ level-given ;'''
+new = '''dup level-arg level# drop 0 taker tk-succ @ level-given ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a succ level's argument written zero"
 
 [[fault]]
 id = "tr4a-writer-param-zero"
 file = "src/bridge/export.fs"
-old = ''': level-param ( l -- il ) dup level-arg name# swap level-new tuck swap lrw-param ;'''
-new = ''': level-param ( l -- il ) dup level-arg name# drop 0 swap level-new tuck swap lrw-param ;'''
+old = '''dup level-arg name# taker tk-param @ level-given ;'''
+new = '''dup level-arg name# drop 0 taker tk-param @ level-given ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a universe parameter level's name written anonymous"
 
 [[fault]]
 id = "tr4a-writer-max-imax-swapped"
 file = "src/bridge/export.fs"
-old = '''  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;'''
-new = '''  il a b l level-kind l-max = if lrw-imax else lrw-max then il ;'''
+old = '''  il a b taker l level-kind l-max = if tk-max else tk-imax then perform il ;'''
+new = '''  il a b taker l level-kind l-max = if tk-imax else tk-max then perform il ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "max written as imax and imax as max"
 
 [[fault]]
 id = "tr4a-writer-pair-reversed"
 file = "src/bridge/export.fs"
-old = '''  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;'''
-new = '''  il b a l level-kind l-max = if lrw-max else lrw-imax then il ;'''
+old = '''  il a b taker l level-kind l-max = if tk-max else tk-imax then perform il ;'''
+new = '''  il b a taker l level-kind l-max = if tk-max else tk-imax then perform il ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a max or imax level's arguments written in reverse"
 
 [[fault]]
 id = "tr4a-writer-bvar-zero"
 file = "src/bridge/export.fs"
-old = ''': bvar-line ( e -- ie ) dup bvar-idx small swap expr-new tuck swap lrw-bvar ;'''
-new = ''': bvar-line ( e -- ie ) dup bvar-idx small drop 0 swap expr-new tuck swap lrw-bvar ;'''
+old = '''dup bvar-idx small taker tk-bvar @ expr-given ;'''
+new = '''dup bvar-idx small drop 0 taker tk-bvar @ expr-given ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a bound variable's index written 0"
 
 [[fault]]
 id = "tr4a-writer-sort-zero"
 file = "src/bridge/export.fs"
-old = ''': sort-line ( e -- ie ) dup sort-level level# swap expr-new tuck swap lrw-sort ;'''
-new = ''': sort-line ( e -- ie ) dup sort-level level# drop 0 swap expr-new tuck swap lrw-sort ;'''
+old = '''dup sort-level level# taker tk-sort @ expr-given ;'''
+new = '''dup sort-level level# drop 0 taker tk-sort @ expr-given ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every Sort written as Prop"
 
 [[fault]]
 id = "tr4a-writer-const-name-off"
 file = "src/bridge/export.fs"
-old = '''  ie s" const" lrw-expr-open n s" name" lrw-member'''
-new = '''  ie s" const" lrw-expr-open n 1+ s" name" lrw-member'''
+old = '''  ie n e const-levels taker tk-const perform ie ;'''
+new = '''  ie n 1+ e const-levels taker tk-const perform ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant's name written as the next name record"
 
 [[fault]]
 id = "tr4a-writer-binder-default"
 file = "src/bridge/export.fs"
-old = '''  ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member'''
-new = '''  ie key ku lrw-expr-open 0 lrw-binder-info b s" body" lrw-member'''
+old = '''  {: n t b ie :} ie e binding-info n t b xt execute ie ;'''
+new = '''  {: n t b ie :} ie 0 n t b xt execute ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every binder written default"
 
 [[fault]]
 id = "tr4a-writer-binder-name-off"
 file = "src/bridge/export.fs"
-old = '''  n s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;'''
-new = '''  n 1+ s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;'''
+old = '''  {: n t b ie :} ie e binding-info n t b xt execute ie ;'''
+new = '''  {: n t b ie :} ie e binding-info n 1+ t b xt execute ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a binder's name written as the next name record"
 
 [[fault]]
 id = "tr4a-writer-let-type-value-swapped"
 file = "src/bridge/export.fs"
-old = '''  2r> swap s" type" lrw-member s" value" lrw-member ;'''
-new = '''  2r> s" type" lrw-member s" value" lrw-member ;'''
+old = '''  {: n t v b ie :} ie n t v b taker tk-let perform ie ;'''
+new = '''  {: n t v b ie :} ie n v t b taker tk-let perform ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a let's type and value written swapped"
 
 [[fault]]
 id = "tr4a-writer-lit-kind-swapped"
 file = "src/bridge/export.fs"
-old = '''  e lit-value obj-tag if lrw-str else lrw-nat then ie ;'''
-new = '''  e lit-value obj-tag if lrw-nat else lrw-str then ie ;'''
+old = '''obj-tag if tk-str else tk-nat then perform ie ;'''
+new = '''obj-tag if tk-nat else tk-str then perform ie ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a string literal written as a Nat and a Nat as a string"
 

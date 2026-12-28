@@ -1,6 +1,6 @@
 # ADR 0030: constants go from Lean's data to the kernel without being written as text
 
-Approval status: proposed 2026-12-28; **building approved by the owner, 2026-12-28; the merge needs a yes of its own**. Rewritten the same day after an independent design review (verdict on the first draft: change first). The second look says: build, once its points S1 to S4 stand in this page (worked in, same day) and the owner has said yes. Nothing of it is built in the product; trials were made on private copies and counted. Gate: import (how the checker gets what it checks).
+Approval status: proposed 2026-12-28; **building approved by the owner, 2026-12-28; the merge needs a yes of its own**. Rewritten the same day after an independent design review (verdict on the first draft: change first). The second look says: build, once its points S1 to S4 stand in this page (worked in, same day) and the owner has said yes. The count that decides was made the same day (6.9 % less, below), and the step is built on branch `tr-speed-7`, not merged. Gate: import (how the checker gets what it checks).
 
 ## For the owner, in plain words
 
@@ -23,11 +23,11 @@ Then, in the same process, our reader of export files takes that line apart, fil
 - **D3 The walk's own number is given, never assumed.** The reader's map takes the number that the walk gave the piece, as it takes the one in the text. So a later reference means the piece of that number, or is refused.
 - **D4 One walk, two ends.** `export.fs` gives each piece to a *taker*, the line writer or the stage. The taker is chosen once, when a run starts, from a table with a word for each kind of piece; no word asks for itself which way it is. It is let go when the run ends, after a THROW too. The words that fill the record live beside the reader in `src/import/`, one for each kind, and give an outcome.
 - **D5 A constant's levels.** In the record they are a list inside the JSON text, which the direct way does not have. The record gets one more field, the finished list of levels (a tuple of the stage), which the text way leaves unset; `put-const` takes it when it is there and else makes it from the JSON, by the same checked words (`tuple-add?`).
-  So constants also pass their handler. *This form is not tried yet:* in the trials a constant went past the handler to the store word.
+  So constants also pass their handler. (In the first trials a constant went past the handler to the store word; the count that decided and the finished code have this form.)
   - *Order:* first all pieces of the levels are handed over, then the list is made, then the record is filled in one go, then the handler runs. A set of the stage builds only one tuple at a time, and pieces handed over in between use the same record. For all 16 kinds a record is filled only after its last part has been handed over.
   - *Unset is -1*, as `record-unset` leaves every field; `put-const` compares with that. (0 is the number of a list.) No member of the JSON writes the field, so a text cannot set it.
   - *The words that fill the record take a stage*, not any reader: `ndjson-count.fs`, `ndjson-emit.fs` and `checker-input.fs` read a constant's levels from the JSON and must never get such a record.
-- **D6 Each piece counts as a line** (`line-counted`), as its text does today. Then a declaration's kept line number should be the same in both ways too (expected, not tried; in the trials it differed).
+- **D6 Each piece counts as a line** (`line-counted`), as its text does today. Then a declaration's kept line number is the same in both ways too (it differed in the first trials; compared since, below).
   There is one shared entry in `ndjson.fs` for a filled record. It asks what the reader asks before a line of text: that no handler is running (`export-idle`), and that the metadata came first. It counts the line, which also moves the record's generation; nothing else may move that a second time.
 - **D7 Declarations stay lines.** They are few, their checks are the many ones, and their references are looked up in the maps that both ways fill.
 - **D8 Only the kernel session's step goes direct at first.** `staged-cinfos` (`src/bridge/staged.fs`), the second user of the walk, stays text. It is on the trust boundary for two other answers (which constants a declaration names, and that it equals Lean's), and it holds only a file's own constants, so it can gain little.
@@ -75,7 +75,25 @@ It is part of the first slice. The order: the count that decides, on a trial; th
 5. **Where it runs:** over the pinned fixtures in the tier, and each night over some files of Mathlib, one command for each. Under `--all` what a process begins with depends on timing, so there the bytes of two runs differ even without a change.
 6. **What it cannot show:** a fault in the walk, which both ways share. The test's own text says so. The walk is tested as today, against `lean4export` and pinned Lean.
 
-## Evidence so far
+## As built (branch `tr-speed-7`)
+
+- `src/import/pieces.fs`: a word for each kind of piece, which fills the reader's record and hands it over (`record-begin`, `record-given` in `ndjson.fs`; the shared look-ups are `ref-in` and `name+`). `src/bridge/export.fs`: the two takers, `line-taker` and `stage-taker`; `bx-direct` chooses the second for one run, `bx-end` and, after a THROW, `bx-let-go` let it go.
+- `src/bridge/session.fs`: the kernel session's step goes direct, unless `ks-text!` was given `true`; `elab --final` gives it.
+- **The count that decided** (instructions, gforth-fast, one job, `--all --compare-all`, both sides on 54e122b47, the trial with D1 to D8; the finished code takes the same for the small theorem, 185.8 G):
+
+| Instructions | text | without text | |
+|---|---:|---:|---:|
+| the 47 files of `Mathlib/Logic` | 2,907.6 G | 2,737.0 G | -5.9 % |
+| the 20 other files | 10,417.1 G | 9,662.1 G | -7.2 % |
+| **all 67 files** | **13,324.7 G** | **12,399.1 G** | **-6.9 %** |
+| the small theorem, `--trust-imports` | 201.3 G | 185.8 G | -7.7 % |
+
+  The reports of the 67 files are equal but for times and memory.
+- **The standing test** has two parts. `tests/bridge/two-ways.fs` gives made objects, sound and damaged, both ways to a fresh stage and to a step on a base. `tests/elab/two_ways.py` (`make test-two-ways`; for Mathlib `make two-ways-mathlib`) runs whole files and stages *every step twice in the same process*, without text, then given back and as text. So both begin with the same stage, and what a process holds when it begins no longer matters under `--all`. Both compare exact bytes and not hashes: records, texts, maps, declarations, lines, the table by name, counters, and the reason of a refusal.
+- The only difference found is the one stated above, the line's room for tokens. A text that is not UTF-8 is refused without a reason in both ways, as the writer of the text refuses it, not the reader.
+- 36 planted faults (`tests/mutants/faults.d/tr-speed-7.toml`), at least one for each of the 16 kinds; all are caught.
+
+## Evidence before the building
 
 All of 2026-12-28, gforth-fast, one job, other work on the machine, so instructions were counted and no seconds. None of the trials is code to merge.
 
@@ -110,7 +128,7 @@ The kernel's input was equal byte for byte in all 3,531 steps of the small theor
 - **Why the first draft's form is not proposed.** It wrote the handlers a second time, and lost a check so. And it dropped the walk's number. With a fault planted in the walk's end that hands each application over twice, the constant `((f a) b) c` became `(f a) (f a)`: another term, and no refusal. The reviewer's form refused it, but only because of that trial's shortcut for constants, which counted past the map. With D5 the map gives the right term, as with the text (the second look, by reading; not run).
 - **Damaged objects** (the reviewer's cases: names, levels, bound variables, binder kinds, strings, numbers, cycles, memory limits, refused heap requests): the text and both forms gave the same outcomes, but for the token limit. The objects were made in memory; no module file was forged. The reviewer ran D1's form on them before a one-line repair of constants, and not again after it.
 
-**Not tried:** D5, D6 and D8 as written here; D1 with `--kept`, with `--all`, and on the steps of `Core.lean`; `--final`, more than one job, a forged module file, Physlib, Gforth 0.7.3, all of Mathlib, the project's test suites on D1.
+**Not tried at that time:** D5, D6 and D8 as written here; D1 with `--kept`, with `--all`, and on the steps of `Core.lean`; `--final`, more than one job, a forged module file, Physlib, Gforth 0.7.3, all of Mathlib, the project's test suites on D1.
 
 ## The count that decides
 

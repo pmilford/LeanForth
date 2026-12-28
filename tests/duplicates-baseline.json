@@ -145,6 +145,16 @@
   "reason": "accepted: a log mark's two operands, each kept from its own pair of fields with the kind its rule gives it; a word for both would take the fields and the kind and be no shorter (derivation-log.fs names only its own words, ADR 0013 L5)",
   "tokens": 11
  },
+ "120122ef7083": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/bridge/export.fs:level-given",
+   "src/bridge/export.fs:expr-given"
+  ],
+  "reason": "accepted: a piece of one member under a level's and under an expression's new number; the word for the number as an xt would be no shorter",
+  "tokens": 7
+ },
  "121ecb6d5576": {
   "copies": 2,
   "kind": "shape",
@@ -206,6 +216,16 @@
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 8
+ },
+ "1c5d13253218": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/bridge/export.fs:bx-direct",
+   "src/front/meta-tactic/assert.fs:mat-let-fill"
+  ],
+  "reason": "false positive: two fields of a record set, over different records",
+  "tokens": 7
  },
  "20086de961a5": {
   "copies": 2,
@@ -1574,6 +1594,16 @@
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 8
  },
+ "c1af28d5f4e5": {
+  "copies": 2,
+  "kind": "copy",
+  "members": [
+   "src/front/meta-env.fs:lf-menv-sunfold",
+   "src/front/meta-env.fs:lf-menv-matcher"
+  ],
+  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
+  "tokens": 6
+ },
  "c24c8ecb19c0": {
   "copies": 2,
   "kind": "shape",
@@ -1603,6 +1633,16 @@
   ],
   "reason": "false positive: an outcome chain of different steps on outcome.fs's ok-with/ok-and/ok-then?, already the shared words",
   "tokens": 20
+ },
+ "c5001180fb90": {
+  "copies": 2,
+  "kind": "copy",
+  "members": [
+   "src/bridge/export.fs:level-succ",
+   "src/bridge/export.fs:sort-line"
+  ],
+  "reason": "accepted: one line each: the member of its kind numbered, then the taker's word of its kind",
+  "tokens": 7
  },
  "c5b7e9ae11eb": {
   "copies": 2,
@@ -1658,16 +1698,6 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after the front branches merge; came with main's s2-unfold and s1-synth-b) for ed-lv-object and lfr-advance; lfr-alt-mode (TB2 blocks 3) and mrf-eq-closed (batch 14, once mrf-type names its first phrase) only share the shape, a flag choosing one of two words, no copy to extract (review tb2-blocks3 finding 4)",
   "tokens": 7
  },
- "c1af28d5f4e5": {
-  "copies": 2,
-  "kind": "copy",
-  "members": [
-   "src/front/meta-env.fs:lf-menv-sunfold",
-   "src/front/meta-env.fs:lf-menv-matcher"
-  ],
-  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
-  "tokens": 6
- },
  "c8ab582adafb": {
   "copies": 2,
   "kind": "shape",
@@ -1721,6 +1751,16 @@
   ],
   "reason": "false positive: an optional hook of a record run on the word's argument, 0 without one, over different records and hooks",
   "tokens": 10
+ },
+ "cc6eea0a4e17": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/bridge/export.fs:level-succ",
+   "src/bridge/export.fs:level-param"
+  ],
+  "reason": "accepted: one line each: the member of its kind numbered, then the taker's word of its kind",
+  "tokens": 7
  },
  "ce6289a7e339": {
   "copies": 4,

@@ -618,7 +618,10 @@ class DataOutsideGit(unittest.TestCase):
             **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
             "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
-            "test-elab-final-lists": "SEED", "test-il-mathlib": "MATHLIB",
+            "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED", "test-elab-output": "SEED",
+            "test-elab-output-all": "SEED", "test-elab-kept-same": "SEED", "test-elab-kept-modules": "SEED",
+            "test-elab-kept-store": "SEED", "test-elab-kept-list": "SEED", "test-elab-kept-twins": "SEED",
+            "test-elab-kept-output": "SEED", "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 
     def make(self, target, missing, required):

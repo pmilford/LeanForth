@@ -98,6 +98,8 @@
 \       and ask mine ( name -- flag ) of each name it uses itself (closure.fs's cl-mine!);
 \       a 0 for the rule above again (bridge/recheck.fs's check of a finished file). No
 \       import is assumed until ks-assumes! says so again
+\   ks-text! ( flag -- )  true: from now on names, levels and expressions reach the kernel
+\       as the lines of an export; false, as at first: without text (ADR 0030)
 \   ks-assumes! ( flag -- )  true: from now on every import is assumed, as Lean's kernel
 \       takes it (ADR 0024, the amendment "the first check takes imports as Lean does").
 \       It gets a slot that later checks use after the kernel's structural audit alone: no
@@ -230,6 +232,7 @@ begin-structure /over
   field: over-find   field: over-visible   field: over-mine   \ ks-over!'s hooks, or 0
   field: over-assumes       \ the flag of ks-assumes!
   field: over-stated        \ ks-stated!'s hook, or 0
+  field: over-text          \ true: constants reach the kernel as text (ks-text!)
 end-structure
 /over context-record: ks-over
 begin-structure /apart
@@ -279,6 +282,7 @@ lf-bridge set-current
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
 : ks-assumes! ( flag -- ) ks-over over-assumes ! ;
 : ks-assumes? ( -- flag ) ks-over over-assumes @ ;
+: ks-text! ( flag -- ) ks-over over-text ! ;
 : ks-assumed# ( -- n ) ks ks-assumed @ ;
 : ks-over! ( find visible mine -- )
   false ks-assumes!  0 ks-over over-stated !
@@ -311,8 +315,10 @@ lf-bridge-private set-current
 \ (The first set over the library's own is judged from where the two differ.)
 \ The step whose lines xt ( -- outcome ) writes, checked over a set:
 \ made ( -- set outcome ) makes that set.
+: step-added ( xt set -- first n outcome )   \ no taker stays after a THROW
+  ['] kss-add catch bx-let-go throw ;
 : (stepped) ( xt made -- first n outcome )
-  step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
+  step-set step-in ok-then? if step-added else nip -1 0 rot then ;
 \ The statements whose proof the kernel asked for, noted when the step did not end ok.
 : asked-note ( name -- )
   ks ks-asked-for dup @ 0= if mk-empty-array over ! then  2dup @ named-in?
@@ -327,7 +333,8 @@ lf-bridge-private set-current
   dup ok? 0= if asked-noted then ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
-  true kss-session-stage stage-any-version! ['] step-line bx-start ;
+  true kss-session-stage stage-any-version! ['] step-line bx-start
+  ks-over over-text @ 0= if kss-session-stage bx-direct then ;
 \ One slot or block for one declaration line, all accepted (or as taken-as has it): ok.
 : one-line ( first n outcome -- first n outcome' )
   over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;

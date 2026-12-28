@@ -124,6 +124,7 @@ No such text changes the exit status.
 
 **How long it takes.** Over Mathlib (2026-12-27, one process, other work on the machine): a short file whose proofs rest on 13,644 imported constants 193 s, 168 s without `--final`; Mathlib's `Data/Nat/Digits/Defs.lean` (5,196 constants) 135 s, 117 s without. Both need
 about 4 GB of memory. The constants are checked again each time, with or without `--final`.
+A final run also hands each constant to the kernel in another way, as the text of a Lean export; an ordinary run leaves the text out, which is faster.
 
 **For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
 

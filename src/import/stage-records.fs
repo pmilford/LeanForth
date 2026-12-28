@@ -247,9 +247,13 @@ here meta-fields - cell / constant #meta
   dup record>stage >r bvar-index @ r@ stage-tier expr-bvar r> exprs-kept ;
 : put-sort ( record -- outcome )
   dup record>stage >r sort-level @ r@ export>level r@ stage-tier expr-sort r> exprs-kept ;
+\ A constant's levels: the list already made, or the one that the text names.
+: const-list ( record -- t outcome )
+  dup const-tuple @ -1 <> if const-tuple @ outcome-ok exit then
+  dup const-levels @ swap levels>tuple ;
 : put-const ( record -- outcome )
-  dup record>stage >r dup const-name @ r@ export>name swap dup const-levels @ swap
-  levels>tuple ok-then? if r@ stage-tier expr-const else nip no-result then
+  dup record>stage >r dup const-name @ r@ export>name swap const-list ok-then?
+  if r@ stage-tier expr-const else nip no-result then
   r> exprs-kept ;
 \ The constant names of a read that continues a tier (stage-continue): a
 \ bitset of 32-bit fields, one bit per name number, grown as names come;

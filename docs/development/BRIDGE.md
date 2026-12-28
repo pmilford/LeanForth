@@ -146,8 +146,10 @@ The add path, for a declaration `d` on the environment `env`:
    every declaration that needs it is refused by name
    (`LeanForth: 'd' is not checked: it uses the imported 'c', which LeanForth's kernel rejected`).
    The session's base is `Eq` and the quotient, written from `env`.
-3. **The step** (`export.fs`, `kernel/env-session.fs`): `d` is written as lean4export 3.1.0
-   lines and checked over a set the kernel admitted (`kss-set`): the library slots and the user
+3. **The step** (`export.fs`, `kernel/env-session.fs`): `d`'s names, levels and expressions
+   are handed to the session's stage piece by piece (`import/pieces.fs`,
+   [ADR 0030](../adr/0030-constants-without-text.md)), its own record as a line of lean4export
+   3.1.0's; with `--final` all of it as such lines. It is then checked over a set the kernel admitted (`kss-set`): the library slots and the user
    slots visible to `d`, those whose very ConstantInfo object `env`'s kernel map finds. A library
    constant is checked over the library slots alone. Nothing is checked again.
 4. **The insert:** on acceptance the very objects written are inserted
