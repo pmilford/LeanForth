@@ -36,7 +36,9 @@ lf-text-private set-current
 : doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
 : attributes-here ( "attributes ]" -- )
   fields-open? if field-attributes else attributes then ;
-: mark-here ( -- ) fields-open? if field-marked else marked then ;
+: mark-here ( -- )
+  value-awaited? if field-private exit then
+  fields-open? if field-marked else marked then ;
 ' doc-here spelled /--
 ' structure-named spelled structure
 ' structure-named spelled class

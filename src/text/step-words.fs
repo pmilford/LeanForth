@@ -450,10 +450,12 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
     drop ['] any-assigned say ['] steps-begun say 0 child-of one-step exit then
   dup fresh-line ['] any-assigned say ['] steps-begun say
   tuck 2 + steps-lines fresh-line ;
+: value-behind ( stx -- )   \ behind := in its line
+  indent dup 2 + wr wr-indent ! swap term-out  wr wr-indent ! ;
 : fact-value ( stx n -- )
   over s" matchAlts" kind-is? if tuck 2 + cases-below fresh-line exit then
   over s" byTactic" kind-is? if swap 1 child-of seq-items swap assigned-steps exit then
-  drop ['] any-assigned say  indent dup 2 + wr wr-indent ! swap term-out  wr wr-indent ! ;
+  drop ['] any-assigned say value-behind ;
 : fact-header-out ( letDecl -- )
   dup let-name word-out  dup 1 let-part fact-binders
   let-type dup scalar? if drop else above-out then ;

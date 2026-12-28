@@ -41,9 +41,11 @@ T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structIns
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]"
    s\" def t\n  B\nwhere\n  field x\n    | x => x\nend t" valued -> true }T
 T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
-\ Without words: an abbreviated field, a private one, one of a field, one more where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x := private y\nend t" valued -> true }T
+\ Without words: an abbreviated field, private alternatives, one of a field, one more where.
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" valueless
-   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ 'private ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
 

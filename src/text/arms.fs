@@ -160,6 +160,11 @@ bracket: struct-signs { }
   before-field  s" @[" stands-for wrapped attributes-to line+ ;
 : field-marked ( | T -- ) before-field here-token line+ ;
 
+\ field dist_self f := private e: Lean's, for a value whose names no other file sees.
+: value-awaited? ( -- flag )
+  values 0= field-signs newest-is? and if newest op-noted @ else false then ;
+: field-private ( -- ) here-token head+ ;
+
 \ ---- := and end.
 : any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
 \ (`:= by` has no by-end: `end NAME` closes both.)

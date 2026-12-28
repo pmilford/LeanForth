@@ -316,7 +316,7 @@ end later
 | Word | Stack | Meaning |
 | --- | --- | --- |
 | `where` | `( T -- )` | in the place of `:=`: fields follow, up to `end NAME` |
-| `field NAME x y T := v` | | a field, with the variables of its value as in a header (`var: n`, `Nat explicit: n`) and its type, if they are there; alternatives can stand in the place of `:= v` |
+| `field NAME x y T := v` | | a field, with the variables of its value as in a header (`var: n`, `Nat explicit: n`) and its type, if they are there; alternatives can stand in the place of `:= v`; `:= private v` is Lean's, for a value whose names no other file sees |
 | `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s every field is given, but one that has a default may be left out and has it, which nothing tells; `field b` alone takes the value of the variable b |
 
 ### Structures and classes

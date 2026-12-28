@@ -128,6 +128,8 @@ T{ s" def f := match[ | a => 1 ] end f" s" a value to match is missing before '|
 T{ s" def f := fun[ | a => 1 end f" s" a bracket is not closed before this word" refused-with -> 23 true }T
 T{ s" def f := fun[ | a => by-rfl ] end f" s" a step stands in a block" refused-with -> 21 true }T
 T{ s" def f | a => 1 ] end f" s" what is open here" refused-with -> 15 true }T
+T{ s" def f where field a := private 1 field b := private by by-rfl by-end end f" s" def f where~ a := private 1~ b := private by~  rfl" reads -> true }T
+T{ s" def f where field a := 1 private end f" s" 'f' is not closed" refused-with -> 25 true }T
 T{ s" def f where field a field b := 1 end f" s" ':=' and a value are missing" refused-with -> 20 true }T
 T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 true }T
 T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T

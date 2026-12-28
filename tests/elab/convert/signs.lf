@@ -206,6 +206,24 @@ theorem asked
     by-simp[ discharger[ by-rfl ] h ]
   }
 end asked
+class Pointed
+  Type explicit: α
+where
+  field point α
+  field same point point =
+end Pointed
+instance pointed
+  Nat Pointed
+where
+  field point := 3
+  field same := private by by-rfl by-end
+end pointed
+instance _
+  Bool Pointed
+where
+  field point := true
+  field same := private rfl parens
+end instance
 def types.{u, v}
   u 1 + v 1 + max parens Type List
 := [ u Type v Type × ]
@@ -235,4 +253,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 5b38db005c71b0d0ed9ef8bf44c8ff2675fcfeea67b51559c80d884487e59d67
+\ Made by bin/leanforth convert; SHA-256 of all before this line: b910306ff2e3e06adb288bb6b47a965c210934ccd1dfd721564f89510c81a60a

@@ -2502,3 +2502,19 @@ old = '''dup 1 child-of leading-text s" disch"'''
 new = '''dup 1 child-of leaf-text s" disch"'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "(disch := simp) is written as (discharger := simp), another tree"
+
+[[fault]]
+id = "private-value-lost"
+file = "src/text/arm-words.fs"
+old = '''if drop 2 child-of private-value else'''
+new = '''if swap 2 child-of swap fact-value else'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "field a := private v is written without private"
+
+[[fault]]
+id = "private-behind-a-value"
+file = "src/text/arms.fs"
+old = '''  values 0= field-signs newest-is? and if'''
+new = '''  field-signs newest-is? if'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "field a := 1 private is read as field a := private 1"

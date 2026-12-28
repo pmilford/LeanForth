@@ -64,9 +64,13 @@ term-forms ' match-out has-words match
   dup 0 child-of 2 arms-out  1 child-of suffix-out ;
 value-forms ' equations-out has-words declValEqns
 \ A field: its name, its variables, its type, and := and its value or alternatives.
+: private-value ( stx -- )
+  ['] any-assigned say  s" private" word-out  value-behind ;
+: field-value-out ( structInstFieldDef n -- )
+  over 1 child-of leaves#
+  if drop 2 child-of private-value else swap 2 child-of swap fact-value then ;
 : field-assigned-out ( stx n -- )
-  over s" structInstFieldDef" kind-is? if
-    over 1 child-of leaves# ?words  swap 2 child-of swap fact-value exit then
+  over s" structInstFieldDef" kind-is? if field-value-out exit then
   over s" structInstFieldEqns" kind-is? 0= ?words
   over 0 child-of leaves# ?words  swap 1 child-of swap 2 + arms-out ;
 : field-type ( null -- ) dup children# if 0 child-of 1 child-of above-out else drop then ;

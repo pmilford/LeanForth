@@ -83,6 +83,15 @@ theorem asked (f : Nat → Nat) (h : ∀ n, n = n → f n = 0) : f 1 = 0 ∧ f 2
   constructor
   · simp (disch := rfl) [h]
   · simp (discharger := rfl) [h]
+class Pointed (α : Type) where
+  point : α
+  same : point = point
+instance pointed : Pointed Nat where
+  point := 3
+  same := private by rfl
+instance : Pointed Bool where
+  point := true
+  same := private (rfl)
 def types.{u, v} : List (Type (max (u + 1) (v + 1))) := [Type u × Type v]
 def second : Type 1 := Type
 theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by
