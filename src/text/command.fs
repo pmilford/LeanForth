@@ -40,7 +40,7 @@ defer lean-opener? ( c-addr u -- flag )
 : attribute-here ( c-addr u -- p )
   2dup lean-opener? if 2drop lean-part exit then
   2dup s" [[" text-ends? if 2 - 2dup tactic-name? if with-arguments exit then then
-  over c@ [char] - = if 2dup 1 /string one-name? if taken-off exit then then
+  2dup s" -" string-prefix? if 2dup 1 /string one-name? if taken-off exit then then
   ?all-name here-token ;
 : attribute+ ( c-addr u p n -- p )   \ n: how many there are before it
   if comma part+ then -rot attribute-here part+ ;

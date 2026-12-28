@@ -123,19 +123,19 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?steps ?no-values  s" calc" stands-for wrapped by-chain-signs list-open ;
 \ A setting: +contextual, -zeta, before the list.
 : in-rules? ( -- flag ) rule-signs newest-is? using-signs newest-is? or ;
+: signed? ( c-addr u -- flag )
+  2dup s" +" string-prefix? if 2drop true else s" -" string-prefix? then ;
 : setting? ( c-addr u -- flag )
-  dup 2 < if 2drop false exit then  over c@ dup [char] + = swap [char] - = or 0= if
-  2drop false exit then  1 /string one-name? in-rules? and ;
+  2dup signed? if 1 /string one-name? in-rules? and else 2drop false then ;
 : setting+ ( c-addr u -- )
   over 1 here-place token -rot 1 /string here-place token glued
   >r newest op-head @ swap part+ r> part+ drop  newest op-noted on ;
 
 \ ---- What a word by- does.
-: last-char? ( c-addr u char -- flag ) >r + 1- c@ r> = ;
 : step-word ( i*v c-addr u -- j*v )
   2>r ?steps 2r>  3 /string  dup 0= s" no name of a step stands behind by-" ?refuse
-  2dup [char] [ last-char? if 1- list-begun exit then
-  2dup [char] : last-char? if 1- naming-step else plain-step then ;
+  2dup s" [" text-ends? if 1- list-begun exit then
+  2dup s" :" text-ends? if 1- naming-step else plain-step then ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" by-" string-prefix? if step-word true exit then
   2dup setting? if setting+ true else false then ; is step-token

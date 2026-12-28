@@ -283,8 +283,8 @@ end both
 | `open[ A ] only[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)` and `open scoped A B` |
 | `set_option a.b true`, `assert_not_exists[ A B ]` | Lean's |
 
-An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. **What stands between `[[` and `]]` is Lean's own order of signs**, with blanks between
-them, not a Forth order; `convert` counts it as words all the same.
+An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
+text has, not a Forth order; `convert` counts it as words all the same.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
