@@ -28,9 +28,13 @@ defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable printer-fails   \ Lean's printer gives an error
 variable printed-text    \ what it gives else, a String
-variable printing'   variable printing-options'   \ its Environment, its options
+variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
+variable printing-options'   \ its options
 variable used-names'     \ the constants of every type, an Array of names
 variable imported'       \ the constants that the imports' Environment has, a List of names
+variable typed'          \ the type of each constant that an Environment has, or 0: Prop
+variable mistyped'       \ true: Lean's check of a term gives an error
+variable printed'        \ the kind of the expression that Lean's printer got last
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -87,13 +91,23 @@ get-current lean-code set-current
   dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
 \ Lean's printer (of LeanForth texts, src/cli/statement.fs): one text for all, or an error; the
 \ Environment that it gets and its options are kept.
-: Lean.Environment.ofKernelEnv ( kenv -- env ) dup printing' ! ;
+: Lean.Environment.ofKernelEnv ( kenv -- env ) dup printing' !  0 box whole-env ;
+\ (The Environment that prints has every constant.)
 : Lean.Environment.find? ( env name u8 -- option )
-  drop nip imported' @ [: ( n m -- n m | n 0 ) 2dup name-eq 0= if drop 0 then ;] list-first nip
-  if 0 box option-some else 0 box then ;
+  drop swap tx tx-imports @ <> if drop true else imported' @
+  [: ( n m -- n m | n 0 ) 2dup name-eq 0= if drop 0 then ;] list-first nip then
+  if s" x" typed' @ ?dup if counted else prop then 0 ax ci option-some else 0 box then ;
+\ A class is a constant C, or Lean's OfNat; declared instances are ok and instOfNatNat.
+: Lean.isClass ( env name -- u8 )
+  nip dup s" C" last-part? swap s" OfNat" last-part? or 1 and ;
+: Lean.Meta.isInstanceCore ( env name -- u8 )
+  nip dup s" ok" last-part? swap s" instOfNatNat" last-part? or 1 and ;
+: Lean.Meta.check._boxed ( e level context state core cstate w -- r ) abort" not run here" ;
+: Lean.PPContext.runMetaM._redArg ( context action w -- r )
+  drop dec drop  mistyped' @ if s" no" mk-string 18 ctor-1 1 ctor-1 else 0 box 0 ctor-1 then ;
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
-  drop dec printing-options' ! 3 0 do dec loop  printer-fails @
+  drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @
   if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
@@ -1311,7 +1325,7 @@ get-order  lf-text-private order+  lf-text order+
   r> r> swap >r 0 box rot r> 0 4 0 ctor-n record-kept ;
 : text-read ( -- )   \ a text that was read to its end, with 3 Lean texts
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
-  0 box env @ 0 environment as-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
+  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
 : read-short ( -- ) false tx tx-ended ! ;
 set-order
 \ (The records are made when the front end has run, before the report.)
@@ -1342,7 +1356,8 @@ T{ ' proves-t s" is not declared in this header" lf-says -> 0 false }T
 \ A theorem or def of the text that is no constant, a text that was not read to its end: no
 \ report calls that accepted.
 : one-more ( -- ) binds-first  0 true s" lost" nm declares ;   ' one-more is lf-records
-T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 false 5 true }T
+T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" error: the text declares lost, but the file made no such constant; nothing of the file counts" lf-says
+   -> 5 false 5 true }T
 ' read-short is lf-records  T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
 ' noop is lf-records
 
@@ -1350,8 +1365,11 @@ T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" internal fault; nothing of t
 \ Environment; and the options that leave nothing out come last.
 T{ ' proves-t s" t: accepted" lf-says  printing' @ 0 ctor-get el el-env @ 0 ctor-get = -> 0 true true }T
 T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el-env @ = -> true false }T
-T{ printing-options' @ dup hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
-   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 }T
+\ (And what the imports' Environment realized.)
+T{ printing-env' @ 5 ctor-get unbox  printing-env' @ base-of printing' @ = -> 77 true }T
+T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare swap tl dup
+   hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 }T
 
 \ The constants of the file that the type uses, those of the imports not.
 mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
@@ -1359,6 +1377,43 @@ s" imp" nm 1 names imported' !
 T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
    ' proves-t s\" \"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
 mk-empty-array used-names' !
+
+\ ---- What a statement hides (src/cli/hidden.fs) chooses how it is printed.
+: option# ( -- n ) printing-options' @ list-length ;
+: last-option ( -- c-addr u ) printing-options' @ hd string-text ;
+: last-is? ( c-addr u -- flag ) last-option compare 0= ;
+\ The one constant of the statement, its type, and whether the imports have it.
+: uses-one ( type name-addr name-u imports? -- )
+  >r nm {: name :}  typed' !  mk-empty-array name counted array-push used-names' !
+  r> if name 0 box list-cons else 0 box then imported' ! ;
+: printed-one ( type name-addr name-u imports? -- )
+  uses-one  ['] proves-t s" t: accepted" lf-says true <> swap 0<> or abort" not accepted" ;
+: C-of ( -- e ) s" C" cst prop app ;
+: numbers ( -- e ) s" OfNat" cst prop app ;
+\ Nothing: no constant, one that gives no class, a declared instance (after arguments and
+\ behind mdata too), the number of Nat.
+T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 4 }T
+T{ prop s" p" true printed-one option# -> 4 }T
+T{ C-of s" ok" true printed-one option# -> 4 }T
+T{ numbers s" instOfNatNat" true printed-one option# -> 4 }T
+\ An instance of the imports that nobody declared: every argument is shown.
+T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 5 }T
+T{ prop C-of all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
+T{ prop C-of 0 box swap expr-mk-mdata all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
+\ One of the file's own is named in the report; but not when a number stands for it.
+T{ C-of s" c" false printed-one option# -> 4 }T
+T{ numbers s" five" false printed-one s" pp.explicit=true" last-is? -> true }T
+\ A number of another type shows its type.
+T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 5 }T
+\ Types that agree only when a definition is unfolded.
+mistyped' on
+T{ prop s" p" true printed-one s" pp.explicit=true" last-is? -> true }T
+mistyped' off
+mk-empty-array used-names' !  0 box imported' !  0 typed' !
+\ An option that code of the file left in the statement does not come to the printer.
+: noted-t ( -- )   \ t: mdata (forall x : Prop, x -> x)
+  s" t"  0 box prop 0 bv 1 bv all all expr-mk-mdata  prop 0 bv 0 bv lam lam  thm add 0 ends ;
+T{ ' noted-t s" t: accepted" lf-says printed' @ k-pi = -> 0 true true }T
 
 \ A statement of 2,000 characters is whole; a longer one is cut and says so, and JSON has it
 \ all. One that Lean's printer shortens says that too.

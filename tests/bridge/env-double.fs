@@ -18,7 +18,10 @@ variable forged   variable forged-as
 \ An elaboration Environment as far as it is read as an object: its base, two views, which
 \ are the kernel's Environment twice (counted). Elsewhere the kernel's stands for it.
 : as-env ( kenv -- env ) dup inc dup inc dup 0 ctor-2 1 ctor-1 ;
-: as-env? ( x -- flag ) dup scalar? if drop false else dup ctor-num-objs 1 = swap obj-tag 1 = and then ;
+: as-env? ( x -- flag ) dup scalar? if drop false else dup ctor-num-objs dup 1 = swap 8 = or swap obj-tag 1 = and then ;
+\ The same with all of an Environment's fields: x is what it realized of the imports.
+: whole-env ( kenv x -- env )
+  {: x :}  as-env 0 ctor-get  0 box 0 box 0 box 0 box x 0 box 0 box  1 8 1 ctor-n  0 swap 8 cells u8-field! ;
 : base-of ( env -- kenv ) 0 ctor-get 0 ctor-get ;
 get-current lean-code set-current
 : Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
