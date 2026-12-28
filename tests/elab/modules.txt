@@ -2087,6 +2087,7 @@ theorem apart : True := trivial
 status 1
 says bad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected
 never Lean does not check imports
+listed-says bad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
 import Needs
 theorem bad : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
 theorem apart : True := trivial
@@ -2683,11 +2684,13 @@ run_cmd liftCoreM do
 theorem isTrue : answer = true := rfl
 === case another-body-no-header
 lean 1
+listed-status 2
+listed-says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
 import NoBody
 import Others
 import Lean
 open Lean Elab Command
-/- a known difference (plan row 9.4.9zzn): without the header the kernel answers over the other Environment's body -/
+/- a known difference (plan row 9.4.9zzn): without the header the kernel answers over the other Environment's body; in a list, whose first process takes the imports unchecked, it does not answer -/
 theorem apart : True := trivial
 set_option Elab.async false in
 run_cmd liftCoreM do

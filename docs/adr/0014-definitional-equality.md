@@ -2797,11 +2797,11 @@ switch that is off by default; that this one is on is for the owner to agree to.
 - *Cheap head reductions kept as well* (83 % of them are repeated). Alone 167 to 115 million steps; nothing on top of failed pairs.
 - *Names of bound variables by position instead of variables* (no opening at all). A different kernel, not a port of Lean's.
 
-## Amendment 13: the kernel's tables as Lean's (plan 9.4.9zzo, 2026-12-26, proposed)
+## Amendment 13: the kernel's tables as Lean's (plan 9.4.9zzo, 2026-12-26, accepted 2026-12-27)
 
-Approval status: proposed
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The kernel's tables, the text reader and the final run merged")
 
-Status: proposed [kernel]. Building and testing on a branch of its own (`tr-kernel`) was approved on 2026-12-27; the merge is asked again, with the
+Status: accepted [kernel]. Built and tested on a branch of its own (`tr-kernel`), then merged with the owner's yes to the
 results. Code: `src/core/literals.fs`, `src/core/scratch-meter.fs`, `src/kernel/{caches,whnf,iota,check-declaration,check-mutual,verdict-version}.fs`.
 Lean's lines are those of `src/kernel/type_checker.cpp` 4.35.0 unless another file is named.
 

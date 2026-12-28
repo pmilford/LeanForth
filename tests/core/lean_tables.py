@@ -13,7 +13,8 @@ committed files are that run: NAME.ndjson, and expected.tsv (file, declaration, 
   lean_tables.py --lean   pinned Lean again: the committed files are what it gives now
   lean_tables.py --write  write them
 
-Needs GFORTH; LEAN for the last two. Test-only."""
+Needs GFORTH; LEAN for the last two, LEANEXPORT in place of the leanexport beside it (the
+Makefile sets both to scripts that keep Lean's answers). Test-only."""
 import json
 import os
 import subprocess
@@ -56,15 +57,18 @@ def run(command, **more):
 def lean_files():
     lean = os.path.abspath(os.environ["LEAN"])
     files, rows = {}, []
+    tools = os.path.join(run([lean, "--print-prefix"]).strip(), "bin")
     with tempfile.TemporaryDirectory() as folder:
         # leanexport runs the lean it finds in PATH.
         path = dict(os.environ, LEAN_PATH=folder,
-                    PATH=os.path.dirname(lean) + ":" + os.environ["PATH"])
+                    PATH=tools + ":" + os.environ["PATH"])
         for name in NAMES:
-            said = run([lean, "-j2", "-o", f"{folder}/{name}.olean", f"{FOLDER}/{name}.lean"], env=path)
+            # Private names hold the file's path below the folder that Lean runs in.
+            said = run([lean, "-j2", "-o", f"{folder}/{name}.olean", f"{os.path.basename(FOLDER)}/{name}.lean"],
+                       env=path, cwd=os.path.dirname(FOLDER))
             given = [line.split()[1:3] for line in said.splitlines() if line.startswith("M ")]
             rows += [f"{name}\t{one}\t{verdict}\n" for one, verdict in given]
-            exporter = os.path.join(os.path.dirname(lean), "leanexport")
+            exporter = os.environ.get("LEANEXPORT") or os.path.join(tools, "leanexport")
             files[name + ".ndjson"] = marked(
                 run([exporter, name, "--"] + [one for one, _ in given], env=path))
     files["expected.tsv"] = "".join(rows)
