@@ -13,6 +13,9 @@
 \       goal shows; the report's statements are printed without them), aliases (`export`),
 \       defaults (the instances that Lean takes unasked)
 \
+\   notations-open? ( env name -- flag )   both borrowed: whether the notations that this
+\       namespace has for those who open it are in force
+\
 \ Example:  env1 tables-of env2 tables-of table-changed if type then   \ prints macros
 \
 \ State: none after loading.
@@ -24,6 +27,7 @@ require ../lib/texts.fs
 bridge-open
 \ ( default ext env mode name -- state )
 import: extension-state Lean.PersistentEnvExtension.getState._redArg
+import: set-has Lean.NameSet.contains ( set name -- u8 )
 \ A table's constant, its word, and where its extension is: in field 1 of the constant, a
 \ scoped extension; in that of field 2, an attribute's; or it is the constant itself.
 texts-begin
@@ -36,17 +40,23 @@ texts-end constant table-constants
 texts-begin texts+ macros elaborators elaborators elaborators printers printers syntax
 texts+ aliases defaults
 texts-end constant table-words
-6 constant scoped-table   7 constant #scoped   9 constant #tables
+6 constant scoped-table   \ the first that is no attribute: the parsers
+7 constant #scoped   9 constant #tables
 \ Lean.EnvExtension.AsyncMode.local: what this Environment itself holds.
 1 constant mode-local
 : extension-of ( k -- ext )   \ borrowed
   dup table-constants texts-at elab-constant
   over scoped-table < if 2 ctor-get then  swap #scoped < if 1 ctor-get then ;
-\ A scoped extension keeps a stack, one table for each open section, the newest first.
-: newest-table ( stack -- table ) dup 0 ctor-get hd 0 ctor-get counted swap dec ;
+: extension-state-of ( env k -- state )
+  extension-of swap counted {: ext env :}
+  0 box ext env mode-local box 0 box extension-state ;
+\ A scoped extension keeps a stack, one state for each open section, the newest first; in
+\ a state the table is field 0, the set of the open namespaces field 1.
+: newest-field ( stack k -- x ) over 0 ctor-get hd swap ctor-get counted swap dec ;
 : table-of ( env k -- table )
-  tuck extension-of swap counted {: k ext env :}
-  0 box ext env mode-local box 0 box extension-state  k #scoped < if newest-table then ;
+  tuck extension-state-of swap #scoped < if 0 newest-field then ;
+: notations-open? ( env name -- flag )
+  counted swap scoped-table extension-state-of 1 newest-field swap set-has 0<> ;
 : tables-of ( env -- tables )
   mk-empty-array #tables 0 do over i table-of array-push loop nip ;
 : table-changed ( tables1 tables2 -- c-addr u true | false )

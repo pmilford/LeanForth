@@ -53,6 +53,7 @@ begin-structure /tx
   /memo +field tx-by-name   \ the same by their full names
 end-structure
 /tx context-record: tx
+:noname ( name -- flag ) asked-env swap notations-open? ; is scope-open?
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 \ That of a Lean file (cli/text-out.fs's, when its LeanForth text is written).
 defer lean-file-parse ( ictx pmctx mps log -- r )

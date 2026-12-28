@@ -80,7 +80,8 @@ lf-text set-current
 max-n constant closed          \ piece-right of a piece whose right end is not open
 -1 constant nothing            \ the level of the sign that follows, when none does
 1024 constant level-max        \ Lean's `max`: what binds as a name does
-1023 constant level-lead       \ `lead`: a function applied to its arguments
+1023 constant level-arg        \ `arg`: what each argument of a function asks
+1022 constant level-lead       \ `lead`: a function applied to its arguments
 
 begin-structure /place
   field: place-made   \ the token's first byte in Lean's text

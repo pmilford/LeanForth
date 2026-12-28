@@ -156,7 +156,6 @@ lf-bridge set-current
 \ ---- Names.
 : example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current
-: private? ( name -- flag ) name-root s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
 : home ( name -- number | -1 ) 0 source-home source perform ;
 \ (Lean code can write any number there: one that is no module's names none.)

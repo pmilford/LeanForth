@@ -1394,8 +1394,8 @@ reason = "∑ has no word, as its `with` need not be there"
 [[fault]]
 id = "bound-first-char"
 file = "src/text/ask.fs"
-old = '''a u name says-word? name and'''
-new = '''a u name says-word? drop name'''
+old = '''if a u name says-word? name counts? and name and else'''
+new = '''if name counts? name and else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "any notation that binds and begins with the same sign is taken: ∫ for ∫in_∂_"
 
@@ -1683,10 +1683,9 @@ reason = "a call of the theorem in its own proof is written with too few values"
 
 [[fault]]
 id = "notation-max-open"
-file = "src/text/notation.fs"
-old = '''level-at dup level-max < if min else drop then
-  dup level-max < if open-to else drop then ;'''
-new = '''level-at min open-to ;'''
+file = "src/text/read.fs"
+old = '''level-arg level-lead placed ;'''
+new = '''level-arg level-max placed ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "f ↑x ↑y gets a pair of parentheses that Lean does not have"
 
@@ -1785,3 +1784,59 @@ old = '''capitals-alike? 0= if 2drop a u then ;'''
 new = '''2drop 2drop a u ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the word for `dim` is written Dim, which Lean does not know"
+
+[[fault]]
+id = "argument-of-max"
+file = "src/text/read.fs"
+old = '''level-arg nothing placed ;'''
+new = '''level-max nothing placed ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "f #s gets a pair of parentheses that Lean does not have"
+
+[[fault]]
+id = "application-as-operand"
+file = "src/text/piece.fs"
+old = '''1022 constant level-lead'''
+new = '''1023 constant level-lead'''
+test = "$GFORTH tests/text/read.fs"
+reason = "#(f x) is written # f x, which Lean does not read"
+
+[[fault]]
+id = "head-open"
+file = "src/text/read.fs"
+old = '''if level-lead else level-max then level-lead placed'''
+new = '''if level-lead else level-lead then level-lead placed'''
+test = "$GFORTH tests/text/read.fs"
+reason = "(#s) x is written # s x, which Lean does not read"
+
+[[fault]]
+id = "scope-unasked"
+file = "src/text/ask.fs"
+old = '''  ak ak-all off  kinds xt'''
+new = '''  ak ak-all on  kinds xt'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an unopened notation of the same sign decides the parentheses: f ≫ (g ≫ h)"
+
+[[fault]]
+id = "scope-closed-lost"
+file = "src/text/ask.fs"
+old = '''if drop ak ak-all on  kinds xt execute then'''
+new = '''if drop 0 then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a notation that Lean has for everyone but declared in a namespace is unknown"
+
+[[fault]]
+id = "scope-private"
+file = "src/text/ask.fs"
+old = '''dup private? if drop true else scope-open? then'''
+new = '''scope-open?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the file's own local notation gives way to one that is not open"
+
+[[fault]]
+id = "scope-inverted"
+file = "src/cli/lean-tables.fs"
+old = '''swap set-has 0<> ;'''
+new = '''swap set-has 0= ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the notations of the namespaces that are not open go first"

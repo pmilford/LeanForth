@@ -44,6 +44,7 @@ lf-text-private order+
   a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
   a u s" term|___|" is= if s\" |\x02" sign+ 0 level+ s\" \x02|" sign+ 1024 true exit then
   a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
+  a u s" #_" is= if s" #" sign+ 1023 level+ 1023 true exit then
   a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
 order-
@@ -184,6 +185,9 @@ order-
 T{ s" x |_|" s" |x|" valued  s" x 1 + |_|" s" |x + 1|" valued  s" x x + ‖_‖ |_|" s" |‖ x + x‖|" valued
    -> true true true }T
 \ Its last operand binds as a name does and reads nothing on: no parentheses, f ↑x ↑y.
+\ Lean's `arg`, which a function applied does not meet: f #x, but #(f x) and (#f) x.
+T{ s" x x #_ $ x $" s" x # x x" valued  s" x x $ #_" s" # ( x x )" valued  s" x #_ x $ x $" s" ( # x ) x x" valued -> true true true }T
+T{ s" 1 2 x ⟪_,_⟫__ x add_comm" s" add_comm ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 2 x ⟪_,_⟫__ $ x $" s" x ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
 \ Several notations in one text, each with its own signs.

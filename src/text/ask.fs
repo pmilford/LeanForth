@@ -45,6 +45,7 @@ begin-structure /asked
   field: ak-level        \ the sign asked for: what the notations found so far need
   field: ak-left
   field: ak-right
+  field: ak-all          \ true: notations count too whose namespace is not open
 end-structure
 /asked context-record: ak
 : asked ( i -- x ) ak ak-context @ swap ctor-get ;   \ a field of the context, borrowed
@@ -111,12 +112,26 @@ lf-text-private set-current
 : names-sign? ( sign-addr sign-u name -- flag )
   dup ends-in-text? 0= if drop 2drop false exit then
   name-last string-text 2swap kind-of? ;
+\ Lean lists the scoped notations of every import, open or not. One in an open namespace
+\ goes before the others: X ≫ Y of an unopened one binds otherwise.
+defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
+' 0<> is scope-open?
+: counts? ( name -- flag )
+  ak ak-all @ if drop true exit then
+  name-pre dup scalar? if drop true exit then
+  dup private? if drop true else scope-open? then ;
+\ xt ( i*x kinds -- j*x true | i*x false ) with the open ones, and then with all.
+: open-first ( i*x xt -- j*x true | i*x false )
+  asked-env counted syntax-kinds {: xt kinds :}
+  ak ak-all off  kinds xt execute dup 0= if drop ak ak-all on  kinds xt execute then
+  kinds dec ;
 : kind-tried ( c-addr u name -- c-addr u )
-  3dup names-sign? if notation-noted else drop then ;
+  3dup names-sign? if dup counts? if notation-noted exit then then drop ;
+: notations-in ( c-addr u kinds -- c-addr u flag )
+  ['] kind-tried list-each  ak ak-level @ max-n <> ;
 : notations-asked ( c-addr u -- )
   max-n ak ak-level !  0 ak ak-left !  0 ak ak-right !
-  asked-env counted syntax-kinds {: kinds :}
-  kinds ['] kind-tried list-each 2drop  kinds dec ;
+  ['] notations-in open-first drop 2drop ;
 :noname ( c-addr u -- level left right true | false )
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
   notations-asked  ak ak-level @ dup max-n = if drop false exit then
@@ -190,7 +205,8 @@ defer operands+ ( descr -- flag )
   {: a u k n :}  a u k n compare 0= if true exit then
   k n s" term" behind if {: r s :} a u r s in-kind? else false then ;
 : of-that-kind? ( c-addr u name -- c-addr u flag )
-  dup ends-in-text? if name-last string-text 2over 2swap writes? else drop false then ;
+  {: a u name :}  a u  name ends-in-text? 0= if false exit then
+  a u name name-last string-text writes? if name counts? else false then ;
 \ The first notation of that kind: its name, borrowed from the list.
 : kind-found ( c-addr u kinds -- name | 0 )
   begin dup scalar? 0= while
@@ -211,13 +227,15 @@ defer operands+ ( descr -- flag )
   levels-none levels-asked dup if nip binds? and then
   if binding-word compare 0= else 2drop false then ;
 : binding-of ( c-addr u name -- c-addr u name | c-addr u 0 )
-  {: a u name :}  a u  a u name begins-as? if a u name says-word? name and else 0 then ;
+  {: a u name :}  a u  a u name begins-as? 
+  if a u name says-word? name counts? and name and else 0 then ;
 : kind-asked ( c-addr u kinds -- name | 0 )
   {: a u kinds :}  a u kinds kind-found ?dup if exit then
   a u kinds ['] binding-of list-first nip nip ;
+: levels-in ( c-addr u kinds -- level true true | false true | c-addr u false )
+  >r 2dup r> kind-asked dup if nip nip levels-none levels-asked true then ;
 :noname ( c-addr u -- level true | false )
-  asked-env counted syntax-kinds {: kinds :}  kinds kind-asked
-  levels-none  dup if levels-asked then  kinds dec ; is levels-of
+  ['] levels-in open-first 0= if 2drop levels-none false then ; is levels-of
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )

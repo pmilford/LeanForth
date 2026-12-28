@@ -313,9 +313,9 @@ term-forms ' list-out has-words term[_]
 : chosen-reading ( stx -- stx' )
   dup children# 0 ?do dup i child-of numbered? 0= if i child-of unloop exit then loop
   0 child-of ;
-: choice-out ( stx -- )
-  chosen-reading dup s" term{_}" kind-is? if set-out else form-out then ;
+: choice-out ( stx -- ) chosen-reading form-out ;
 term-forms ' choice-out has-words choice
+term-forms ' set-out has-words term{_}
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
   dup children# if

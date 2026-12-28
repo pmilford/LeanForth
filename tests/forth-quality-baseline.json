@@ -423,7 +423,7 @@
   "shuffles": 9,
   "words": 527
  },
- "src/cli/lean-tables.fs": {"globals": 1},
+ "src/cli/lean-tables.fs": {"globals": 2},
  "src/cli/print-lf.fs": {
   "globals": 1,
   "long lines": 2,

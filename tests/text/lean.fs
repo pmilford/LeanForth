@@ -30,7 +30,8 @@ include ./same-leaf.fs
 \ tables'. The constants of an attribute, a scoped extension and a plain one differ in shape.
 create tables' 9 cells allot
 : table! ( k -- ) 0 box 0 1 0 ctor-n swap cells tables' + ! ;   \ another object
-: in-stack ( table -- stack ) 0 1 0 ctor-n  0 box 1 ctor-2  0 1 0 ctor-n ;
+: in-stack ( table -- stack ) 0 box 0 ctor-2  0 box 1 ctor-2  0 1 0 ctor-n ;
+2variable open-scope   s" " open-scope 2!   \ the one namespace that is open
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
 : scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
 : attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
@@ -47,6 +48,8 @@ get-current lean-code set-current
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.NameSet.contains ( set name -- u8 )
+  nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
 : Lean.privateToUserName ( name -- name ) ;
 : Lean.Syntax.getPos? ( stx canonical -- option ) drop dup 0 token-of drop swap dec box option-some ;
@@ -134,8 +137,9 @@ symbol s" term_~_" known  0 box s" term_%_" known      \ no trailing notation
 0 box s" term_+__x" known  0 box s" term_+x" known  0 box s" term_+_x" known
 kinds' @ s" term" name 3 box name-mk-num swap list-cons 0 box swap list-cons kinds' !
 T{ s" +" asked-sign s" =" asked-sign -> 65 65 66 true 50 51 51 true }T
-\ Two with one sign: the least level, the most of each side.
-T{ s" |" asked-sign -> 30 36 40 true }T
+\ Two with one sign: that of an open namespace, or of none, goes before the other; of two
+\ such the least level, the most of each side. One of no open namespace serves alone.
+T{ s" |" asked-sign  s" M" open-scope 2!  s" |" asked-sign  s" " open-scope 2! -> 35 36 35 true 30 36 40 true }T
 T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" asked-sign s" -" asked-sign
    -> false false false false false false }T
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
@@ -163,6 +167,12 @@ T{ s" ℵ" asked-levels s" ω" asked-levels -> 0 1000 true 0 999 true }T
 \ None: a part that Lean reads otherwise, first or second; no notation at all; no such kind.
 T{ s" ◇_" asked-levels s" □_" asked-levels s" △" asked-levels s" ▽" asked-levels s" none" asked-levels
    -> false false false false false }T
+\ Of two of one kind the one that is open, though the other stands first; a private one is.
+8 8 symbol leading s" S.term♯" known   9 9 symbol leading s" S.term♭" known  7 7 symbol leading s" R.term♭" known
+T{ s" ♯" asked-levels  s" S" open-scope 2!  s" ♭" asked-levels  s" " open-scope 2!  s" ♭" asked-levels
+   -> 0 8 true 0 9 true 0 7 true }T
+5 5 symbol leading s" _private.S.term♮" known   6 6 symbol leading s" R.term♮" known
+T{ s" ♮" asked-levels -> 0 5 true }T
 \ One that Lean cannot evaluate. The whole name of the kind, too, and `_×_` only so.
 T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
 \ The signs of a notation, a hole for each operand; a sign that holds the hole's byte is none.

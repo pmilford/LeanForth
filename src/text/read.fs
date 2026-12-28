@@ -203,12 +203,15 @@ $ab constant quote-opens   $bb constant quote-closes
 : ?open ( -- )
   between? s" a command begins with a word like theorem, def, section or lean[" ?refuse ;
 \ A function's last argument, one with more behind it, and a command's term or type.
-: argument ( p -- p' ) level-max nothing placed ;
-: argument-before ( p -- p' ) level-max dup placed ;
+: argument ( p -- p' ) level-arg nothing placed ;
+: argument-before ( p -- p' ) level-arg level-lead placed ;
+\ (What is applied binds as a name does, but f x applied to y is f x y.)
+: head ( f -- f' )
+  dup piece piece-applied @ if level-lead else level-max then level-lead placed ;
 : alone ( p -- p' ) 0 nothing placed ;
 : applied ( f arg -- p )
   level-lead closed whole application
-  rot level-lead level-max placed part+ swap argument part+ ;
+  rot head part+ swap argument part+ ;
 \ f with the n values below it as its arguments, the first the deepest.
 : applied-to ( v1 .. vn f n -- p )
   dup 0= if drop exit then
