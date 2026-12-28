@@ -102,13 +102,16 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`: only behind a name that is nothing else, neither a variable of the command nor a constant |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `@NAME` | `( -- v )` | Lean's `@NAME`, whose every argument is given with `$` |
+| `' .NAME` | `( -- v )` | Lean's `.NAME`, a name whose first part Lean finds from the type: `' .refl x $` |
+| `NAME.{u}` | as NAME | the name at these universes; one token, so no blank in it: `α Small.{u}` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $` |
 | `named: x` | `( v "x" -- v )` | an argument by its name: `f 3 named: n $` is Lean's `f (n := 3)` |
 | `.1`, `.NAME` | `( v -- v )` | a field of the value before it, or what its type's names hold: `h k $ .symm` |
 | `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them |
 | `¬` `⁻¹` `‖_‖` `-_` `↑_` `if_then_else_` `_≡_[MOD_]` and every other notation | `( v1 ... vn -- v )` | named by its pattern, `_` for each operand: `x ‖_‖`. A sign behind its one operand needs no `_`: `x ⁻¹`; nor does `¬` |
 | `:` | `( e T -- v )` | e, read at type T: Lean's `(e : T)` |
-| `<< ... >>`, `[ ... ]`, `set[ ... ]` | `( -- v )` | Lean's `⟨a, b⟩`, `[a, b]`, `{a, b}`: every value written inside |
+| `<< ... >>`, `[ ... ]`, `set[ ... ]`, `tuple[ ... ]` | `( -- v )` | Lean's `⟨a, b⟩`, `[a, b]`, `{a, b}`, `(a, b)`: every value written inside |
+| `_[_]` | `( xs i -- v )` | Lean's `xs[i]` |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps two `fun` or `∀` from becoming one |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | opens a variable x of type T; `_ explicit: x` is Lean's `(x)` |
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
@@ -207,5 +210,5 @@ With `--json` a line has the field `text`: `file`, `written`, and `commands`, `i
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps (`by`, `calc`), `have` and `let`, `fun` with patterns, `match`, `where`, definitions by cases, variables with a default value, names with universes (`t.{u}`), `∑` and
+Steps (`by`, `calc`), `have` and `let`, `fun` with patterns, `match`, `where`, definitions by cases, variables with a default value, declarations with universes of their own (`theorem t.{u}`), functions made by `·`, `∑` and
 `⋃`, `inductive` and `structure`, `... in`, `attribute`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

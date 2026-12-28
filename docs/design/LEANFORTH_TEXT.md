@@ -151,7 +151,8 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `{_\|_}` `{_//_}` | `( body -- v )` | closes it as `{x \| p}`, `{x // p}` |
 | `named: x` | `( v "x" -- v )` | an argument by its name, taken by the `$` behind it |
 | `:=` | `( statement -- )` | all variables still open are the declaration's own |
-| `[ ... ]` `<< ... >>` `set[ ... ]` | `( -- v )` | takes every value written inside |
+| `[ ... ]` `<< ... >>` `set[ ... ]` `tuple[ ... ]` | `( -- v )` | takes every value written inside |
+| `xs i _[_]`, `' .refl`, `Small.{u}` | | `xs[i]`; `.refl`, whose first part Lean finds; a name at its universes, one token (chosen in T1b, by the counts of `Mathlib/Logic`) |
 | `by ... by-end` | `( -- v )` | a proof by steps |
 | `t by-exact`, `T e by-have: h` | `( t -- )`, `( T e "h" -- )` | a step |
 | `by-fact NAME T := e end NAME` | `( "name" -- )` | a step over several lines, written as a theorem is; `by-have:` stays for one line |
@@ -192,7 +193,7 @@ writes by hand never needs it.
 
 **Terms and steps**
 
-- **What stands open** (settled in T1b): a binder word leaves the stack below it out of reach until its closer; so do `[`, `set[` and `<<`. A sign that
+- **What stands open** (settled in T1b): a binder word leaves the stack below it out of reach until its closer; so do `[`, `set[`, `tuple[` and `<<`. A sign that
   finds one value there and an open variable below it is a dependent arrow; with two values it is the ordinary one.
 - **Signs.** A sign between or after its operands is its own word: `a b +`, `x ⁻¹`, `n !`. Every other notation is named by its pattern, `_` for each
   operand: `x -_`, `b !_`, `x ‖_‖`, `a b n _≡_[MOD_]`, `xs i _[_]`; `¬` stays as today. The pattern form always works; it is used when a sign has two
