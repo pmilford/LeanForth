@@ -184,19 +184,6 @@ T{ ' good s" cannot write '" said partials# there# s" .ir" remove -> 4 true 0 0 
 ' five-and-folder is writes   all-gone
 T{ ' good s" cannot write '" said partials# s" .olean" no-folder there# -> 4 true 0 0 }T
 ' five-parts is writes
-\ Its folder lets nothing go (closed meanwhile): the old file stays, and nothing is placed.
-s" lf-elab-shut" scratch-file 2constant shut-dir
-: in-shut ( -- c-addr u ) shut-dir s" /x.olean" s+ ;
-: shut-with ( c-addr u -- ) s" chmod " 2swap s+ s"  " s+ shut-dir s+ shell ;
-: five-and-shut ( -- ) five-parts s" 555" shut-with ;
-: ran-in-shut ( xt -- n flag )
-  fresh  output /output erase  in-shut output!  ['] ran >string-execute
-  s" cannot write '" holds ;
-s" mkdir " shut-dir s+ shell   in-shut w/o create-file throw close-file throw
-' five-and-shut is writes
-T{ ' good ran-in-shut  s" 755" shut-with  in-shut slurp-file nip
-   in-shut s" .server" s+ file-status nip 0= -> 4 true 0 false }T
-' five-parts is writes
 \ What cannot be read is no module file: a file closed to us, a folder.
 : closed ( -- ) s" .olean" out+ w/o create-file throw close-file throw
   s" chmod 000 " s" .olean" out+ s+ shell ;
@@ -248,6 +235,21 @@ T{ ' good twice$ packed-with there# partials# -> 0 true 0 0 }T
 ' five-saved is writes
 T{ ' good twice$ packed-with there# partials# -> 0 true 0 0 }T
 ' five-parts is writes
+\ The folder lets nothing go (closed meanwhile): the old file stays, and nothing is placed.
+s" lf-elab-shut" scratch-file 2constant shut-dir
+: in-shut ( -- c-addr u ) shut-dir s" /x.olean" s+ ;
+: shut-with ( c-addr u -- ) s" chmod " 2swap s+ s"  " s+ shut-dir s+ shell ;
+: left-in-shut ( -- )   \ five partials there, taken over
+  ['] good fresh  output /output erase  in-shut output!  s" MARK" el el-mark 2!
+  ['] ran >string-execute 2drop drop
+  output /output erase  in-shut output!  output-adopt ;
+s" mkdir " shut-dir s+ shell   in-shut w/o create-file throw close-file throw
+T{ left-in-shut output-parts#  s" 555" shut-with  output-place  s" 755" shut-with
+   swap string-text s" cannot write '" holds  in-shut slurp-file nip
+   in-shut s" .server" s+ file-status nip 0= -> 5 4 true 0 false }T
+\ With the folder open again they go into place.
+T{ left-in-shut output-place  in-shut slurp-file nip 0<>
+   in-shut s" .server" s+ file-status nip 0= -> 0 true true }T
 \ One of the five that cannot be read there: no smaller module file is made of the others.
 : closed-part ( c-addr u -- ) 5 of-set out+ s" chmod 000 " 2swap s+ shell ;
 : unread ( c-addr u -- n there# partials# )
