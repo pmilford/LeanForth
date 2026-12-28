@@ -165,8 +165,7 @@ lf-bridge-private set-current
   2dup = if 2drop true exit then
   2dup ['] head-tag 2each <> if 2drop false exit then
   ['] head-name 2each 2dup like-name? >r dec dec r> ;
-: binders-fit? ( e1 e2 -- flag )
-  sd sd-named @ 0= if 2drop true exit then
+: names-fit? ( e1 e2 -- flag )
   dup shape@ dup lam-node < swap let-node > or if 2drop true exit then
   [: held-tier expr-head@ ;] 2each heads-alike? ;
 defer alike? ( e1 e2 -- flag )
@@ -178,7 +177,8 @@ defer alike? ( e1 e2 -- flag )
   dup tag@ let-tag? if bodies-alike? else 2drop true then ;
 : same-shape? ( e1 e2 -- flag ) ['] shape@ 2each over 0<> -rot = and ;
 : heads-fit? ( e1 e2 -- flag )
-  2dup same-shape? if binders-fit? else 2drop false then ;
+  2dup same-shape? 0= if 2drop false exit then
+  sd sd-named @ if names-fit? else 2drop true then ;
 :noname ( e1 e2 -- flag )
   2dup = if 2drop true exit then
   2dup heads-fit? 0= if 2drop false exit then
@@ -239,13 +239,13 @@ lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
 lf-bridge-private set-current
-: same-statement? ( d1 d2 -- flag )   \ of two theorems
+: one-statement? ( d1 d2 -- flag )   \ of two theorems
   2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then ;
 lf-bridge set-current
 : staged-how ( d1 d2 -- how )
   2dup same-by-all? if 2drop cmp-equal exit then
   2dup renumbered? if 2drop cmp-renumbered exit then
   2dup near? if 2drop cmp-near exit then
-  same-statement? if cmp-proof else cmp-different then ;
+  one-statement? if cmp-proof else cmp-different then ;
 bridge-close
 base !

@@ -247,7 +247,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 \ -o writes the LeanForth text of a Lean file (cli/text-out.fs); with --all, those of a
 \ list below that folder.
 : out-file ( -- c-addr u ) el el-out 2@ ;
-: to-lf? ( -- flag ) out-file nip 0<> ;
+: to-lf? ( -- flag ) el el-out @ 0<> ;   \ the name's length
 : ?to-lf ( -- )
   el el-convert @ 0= to-lf? or if exit then
   s" convert needs -o FILE.lf, or -o FOLDER with --all" exit-malformed fail ;

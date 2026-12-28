@@ -46,18 +46,17 @@ lf-bridge-private set-current
   {: n a u :}  n scalar? if false exit then
   n name-str? if n name-last string-text a u compare 0= else false then ;
 : numbered? ( name -- flag ) dup scalar? if drop false else name-str? 0= then ;
-: prefix-of ( name -- name' ) 0 ctor-get ;
-: unnumbered ( name -- name' ) begin dup numbered? while prefix-of repeat ;
+: unnumbered ( name -- name' ) dup numbered? if 0 ctor-get recurse then ;
 : made-up? ( name -- flag ) unnumbered s" _hyg" last-text? ;   \ Lean's hasMacroScopes
 : count? ( name -- flag )   \ its last part is a K
   unnumbered dup s" _hyg" last-text? swap s" _hygCtx" last-text? or ;
 defer but-numbers? ( n1 n2 hash? -- flag )   \ hash?: `_hygCtx` stands behind them
 : texts-alike? ( n1 n2 -- flag )
   2dup ['] name-last 2each string-eq 0= if 2drop false exit then
-  dup s" _hygCtx" last-text? {: hash? :}  ['] prefix-of 2each hash? but-numbers? ;
+  dup s" _hygCtx" last-text? {: hash? :}  [: 0 ctor-get ;] 2each hash? but-numbers? ;
 : numbers-alike? ( n1 n2 hash? -- flag )
   over count? or 0= if 2dup ['] name-last 2each nat-eq 0= if 2drop false exit then then
-  ['] prefix-of 2each false but-numbers? ;
+  [: 0 ctor-get ;] 2each false but-numbers? ;
 : one-sort? ( n1 n2 -- flag )   \ both end in a text, or both in a number
   2dup scalar? swap scalar? or if 2drop false else ['] name-str? 2each = then ;
 :noname ( n1 n2 hash? -- flag )
