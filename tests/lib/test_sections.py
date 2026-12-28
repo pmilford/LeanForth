@@ -39,10 +39,10 @@ if "/" in GFORTH:
 DRIVER = ROOT / "tests" / "lib" / "sections-driver.fs"
 LIB = ROOT / "src" / "lib"
 LIBRARY = LIB / "sections.fs"
-NEEDED = ["sections.fs", "portability.fs", "macro.fs", "texts.fs", "module.fs", "outcome.fs", "partial.fs", "u32.fs", "ucell.fs", "sha256.fs",
+NEEDED = ["sections.fs", "portability.fs", "macro.fs", "texts.fs", "module.fs", "outcome.fs", "partial.fs", "process.fs", "u32.fs", "ucell.fs", "sha256.fs",
           "bits.fs", "decimal.fs", "bounds.fs"]
 PUBLIC = {"/sections", "sections:", "sections-init", "sections-field!", "sections-field@",
-          "sections-add", "sections-write", "sections-open", "sections-count",
+          "sections-add", "sections-write", "sections-write-if", "sections-open", "sections-count",
           "sections-info", "sections-read", "sections-close", "sections-align",
           "sections-max", "sections-suffix"}
 OK, INVALID, REJECTED = "0", "1", "4"

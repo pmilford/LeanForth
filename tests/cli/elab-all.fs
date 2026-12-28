@@ -461,6 +461,8 @@ T{ s" /A/none/../F" in-out ' results-too kept-beside  s" '..' after a folder tha
    -> 4 false true }T
 \ The one file's own -o is still set after the question.
 T{ s" A/B.lean" with-out ?outputs-named  s" /A/F" in-out part-met output? -> 0 false }T
+s" /A/own.olean" in-out output!
+T{ s" /A/F" in-out part-met  output-file s" /A/own.olean" in-out compare -> 0 0 }T   0 0 output!
 kr-free  s" /A/F" in-out delete-file throw  s" /A/E.lean" in-out delete-file throw
 \ In a copy, the file's own module file is the one that is written.
 T{ s\" A/B.lean\nA/C.lean" with-out readied  output?  1 this-item drop

@@ -21361,8 +21361,8 @@ reason = "cleanup-families-2 (triple-field family): a table's compared and grows
 [[fault]]
 id = "cf2-sought-store-turned"
 file = "src/core/terms.fs"
-old = '''  lf-sought-tag cell-triple! ;'''
-new = '''  >r swap r> lf-sought-tag cell-triple! ;'''
+old = '''  lf-sought-tag cell-triple! ;macro'''
+new = '''  -rot swap rot lf-sought-tag cell-triple! ;macro'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "cleanup-families-2 (group bf71): the node sought is stored with its first and second fields crosswise"
 

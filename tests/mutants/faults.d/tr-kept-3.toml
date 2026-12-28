@@ -351,7 +351,7 @@ reason = "the last day of 400 years is one of the next"
 id = "dates-day-length"
 file = "src/lib/dates.fs"
 old = '''epoch-seconds 86400 / ;'''
-new = '''epoch-seconds 86401 / ;'''
+new = '''epoch-seconds 86000 / ;'''
 test = "$GFORTH tests/lib/dates.fs"
 reason = "the day told is not the day"
 
