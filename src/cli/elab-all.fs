@@ -536,7 +536,7 @@ end-structure
 \ --kept: a file in the store's place that is none stays, and the run ends before a check.
 : ?kept-place ( -- )
   kept-path 2dup kept-place? if 2drop exit then
-  s" --kept: there is another file '" 2swap exit-malformed cannot ;
+  s" --kept: there is another file '" exit-malformed cannot ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then

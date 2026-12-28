@@ -454,7 +454,9 @@ cut-off
 T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
 T{ t{ using$  believed? -> 0 true }T
 s" not a store" store$ written
-T{ t{ using$  s" --kept: there is another file '" told? store$ told? and  s" accepted" told?
+: place-told? ( -- flag )
+  s" --kept: there is another file '" msg-new store$ msg+ s" '" msg+ string-text told? ;
+T{ t{ using$  place-told?  s" accepted" told?
    store$ slurp-file s" not a store" compare -> 4 true false 0 }T
 store$ delete-file throw
 T{ t{ using$  checked-now? -> 0 true }T
