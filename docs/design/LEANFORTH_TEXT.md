@@ -158,6 +158,9 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `by-fact NAME T := e end NAME` | `( "name" -- )` | a step over several lines, written as a theorem is; `by-have:` stays for one line |
 | <code>&#124; p q => v</code>, `fun[ ... ]`, `match[ x ... ]` | | alternatives: of a definition or fact in the place of `:=`, of a function, of values |
 | `where`, `field NAME x := v`, `struct[ s field a := 1 ]` | | the fields of an instance or structure; `{ s with a := 1 }` |
+| `structure NAME`, `class NAME`, `extends[ P Q ]`, `field NAME x T := v` | | structures: the header of a definition, then the fields with their types (built 2026-12-28; **the owner's yes is open**, recommended: no new idea, `field` is the word of `where`, and `extends[ ]` takes values as every bracket does) |
+| `var: i  f i $  ⨆`, `s ∈: i  f i $  ∑`, `l var: x  p x $  ∀ᶠin_`, `s μ var: x  f x $  ∫in_∂_` | `( body -- v )` | signs that bind a variable: Lean's sign without variable, comma and body, `_` for each other operand, which stands before the variable (built 2026-12-28; **the owner's yes is open**, recommended: they read as `∀` does, and the word is found by rule, not from a list) |
+| `IsOpen[_]`, `Continuous[_,_]`, `𝓝[≠]_`, `_=ᶠ[_]_`, `_⟦_⟧`, `∘ₗ` | | notations whose name in Lean hides their pattern: a list of rows (built 2026-12-28; **the owner's yes is open**, recommended: each is the sign as Lean prints it) |
 | `p if: h  a b  then-else`, `T e let: x  body in`, `have:`, `e T show`, <code>e &#124;>.f</code> | `( ... -- v )` | Lean's terms of these names; `let:=` and `have:=` without a type; `_` or a pair `<< a b >>` for the name |
 | `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
@@ -396,6 +399,8 @@ lines of the other slices as up to twice as many.
 | `src/text/open.fs` | what stands open: variables and the words that close them, brackets, braces, `:`, `named:` | - | 139 (M) |
 | `src/text/command.fs` | the commands: modifiers, attributes, declarations, those of one line | - | 55 (M) |
 | `src/text/notation.fs` | any notation by its pattern, `_` for each operand, asked of the grammar | - | 55 (M) |
+| `src/text/binding.fs`, `src/text/bound-words.fs` | signs that bind a variable, read and written: `in-place`, `binding-word`; `bound-out` | - | 90 (M) |
+| `src/text/structure.fs`, `src/text/structure-words.fs` | structures and classes, read and written: `parents-begun`; `structure-out` | - | 65 (M) |
 | `src/text/same.fs` | `same-tree? ( stx1 stx2 -- flag )`, level A | - | 66 (M) |
 | `src/text/words.fs` | `command-words ( stx c-addr u -- flag )`: a command's tree as words, whole or with its smallest wordless terms in Lean | - | 359 (M), before `by` blocks |
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of`, `levels-of` | 91 (M) | 131 (M) |

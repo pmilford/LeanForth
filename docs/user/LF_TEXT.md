@@ -262,6 +262,64 @@ end later
 | `field NAME x y T := v` | | a field, with the variables of its value as in a header (`var: n`, `Nat explicit: n`) and its type, if they are there; alternatives can stand in the place of `:= v` |
 | `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s every field is given, but one that has a default may be left out and has it, which nothing tells; `field b` alone takes the value of the variable b |
 
+### Structures and classes
+
+`structure` and `class` have the header of a definition; their fields are written with `field`, each with its type.
+
+```text
+structure Rule
+  Type explicit: α
+where
+  /-- where it begins -/
+  field start α
+  field next α explicit: a  α := a
+end Rule
+
+class Steady
+  Type explicit: α   α Inhabited instance: _
+  extends[ α Rule ]
+where
+  field stays  start default =
+end Steady
+
+structure Even
+  Nat explicit: n
+  Prop
+where
+  field half  var: k  k k +  n =  ∃
+end Even
+```
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `structure NAME`, `class NAME` | `( "name" -- )` | begins one; `end NAME` ends it, and there is no `:=` |
+| `extends[ P Q ]` | `( T -- )` or `( -- )` | behind the variables and the type: it has the fields of P and Q too |
+| `where` | `( T -- )` or `( -- )` | the fields follow; one without fields may leave it out |
+| `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it |
+
+The fields behind it can name a field, which takes nothing there: `f 0 $`. Those of P and Q are for the reader names that it does not know, and take nothing either; if the
+library has a function of that name, write `' NAME`. A named constructor (`mk' ::`), fields in parentheses or brackets, attributes of a field and `deriving` have no words yet:
+such a structure stands in `lean[ ]lean`.
+
+### Signs that bind a variable
+
+Mathlib's `⨆ i, f i` and `∑ x ∈ s, f x` are `∀ i, f i` with another sign, and are written like it: a word opens the variable, and the sign closes it.
+
+| Lean | LeanForth |
+| --- | --- |
+| `⨆ i, f i` | `var: i  f i $  ⨆` |
+| `⨆ i : T, f i` | `T explicit: i  f i $  ⨆` |
+| `∑ i ∈ s, f i` | `s ∈: i  f i $  ∑` |
+| `∑' i, f i` | `var: i  f i $  ∑'` |
+| `∀ᶠ x in l, p x` | `l var: x  p x $  ∀ᶠin_` |
+| `∫ x in s, f x ∂μ` | `s μ var: x  f x $  ∫in_∂_` |
+
+The word is Lean's sign without the variable, the comma and what stands behind it, with `_` for each other operand; those operands stand before the variable. The signs come with
+the libraries that a file imports: the reader asks Lean for them. Several variables in one sign (`⨆ (i) (j)`) and `∑ x ∈ s with p` have no words yet.
+
+A few notations of Mathlib are not named by their pattern in Lean; their words are `IsOpen[_]`, `IsClosed[_]`, `IsClopen[_]`, `closure[_]`, `Continuous[_,_]`, `𝓝[≠]_` (and `≥` `≤` `>` `<`),
+`_=ᶠ[_]_`, `_≤ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`, `≪≫ₗ`: Lean's sign with `_` for an operand, as everywhere.
+
 ### Names inside a term
 
 ```text
@@ -389,5 +447,5 @@ With `--json` a line has the field `text`: `file`, `written`, and `commands`, `i
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps of other shapes than those above, `match h : x`, `termination_by`, functions behind `where` in a definition, variables with a default value, declarations with universes of their own (`theorem t.{u}`), `∑` and
-`⋃`, `inductive`, `structure` and `class`, `omit`, `mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Steps of other shapes than those above, `match h : x`, `termination_by`, functions behind `where` in a definition, variables with a default value, declarations with universes of their own (`theorem t.{u}`),
+`inductive`, `omit`, `mutual`, `notation` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
