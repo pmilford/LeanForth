@@ -151,8 +151,8 @@ reason = "files read after the run are taken for files that it rested on"
 [[fault]]
 id = "region-tells-changed-bytes"
 file = "src/rt/region.fs"
-old = '''walk-set region-walk root-it ;'''
-new = '''walk-set region-walk root-it told-it ;'''
+old = '''walk-set read-walk root-it ;'''
+new = '''walk-set read-walk root-it told-it ;'''
 test = "$GFORTH tests/rt/region.fs"
 reason = "the hash of a module file is taken after its pointers were moved: another one in each run"
 

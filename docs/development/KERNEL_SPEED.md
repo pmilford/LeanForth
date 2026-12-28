@@ -643,3 +643,21 @@ Too little for a change of kernel code, so it was left out; 2 to 2.5 % had been 
 | a small theorem over Mathlib, `--trust-imports` | 201.3 G | 185.8 G | -7.7 % |
 
 The reports are equal but for times and memory. Seconds were not compared: the machine was shared.
+
+## 18. The hot words counted again, and the reading of module files (2026-12-28)
+
+Every call was counted again with constants handed over without text, for the own part of section 14's
+three files and for a small theorem over Mathlib, most of which is the library's part. Two results:
+
+- The short words that section 14's rule still allows in place have 2.3 to 2.5 % of all calls in a file's own part and 1.1 % in the
+  library's, together. That way of saving is worked out.
+- The words that are hot by the work in them (each block's count times its words) are the reader of module files, `src/rt/region.fs`:
+  30 % of the work of LeanForth's own words for the small theorem, 51 % for a small file. It runs once for a process, so it is
+  a large part of one theorem and a small one of a long list.
+
+`read-walk` takes a constructor that is plainly in order without a call, and leaves everything else to the words there were
+([MODULE_FILES.md](MODULE_FILES.md)).
+
+| Instructions, gforth-fast, one process | Before | After | |
+|---|---:|---:|---:|
+| a small theorem over Mathlib, `--trust-imports` | 185.8 G | 175.8 G | -5.4 % |

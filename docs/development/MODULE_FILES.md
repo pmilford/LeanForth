@@ -66,7 +66,11 @@ tasks and references (their value). Closures, external objects and struct arrays
 a version 2 module file holds none. One walk, `region-walk` on a `/walk` record, runs a
 caller's two actions on each object in file order: one on each pointer field's cell, one on
 the object after its fields. The reader's actions relocate each pointer to the object's
-address in memory and check and mark each object.
+address in memory and check and mark each object. The reader itself runs `read-walk`, which
+does the same faster: a constructor that is plainly in order (nearly every object) is taken
+without calls, and every other object, and every pointer that is not to an object of the same
+file, by the words of `region-walk`. Only those words refuse, so there is one set of refusals.
+`tests/rt/region.fs` reads the fixture's parts both ways and compares every cell.
 
 Big numbers are stored in GMP's layout (header, int32 alloc, int32 signed size, the saved
 address of the limbs, the limbs). The reader rewrites each in place to the runtime's layout

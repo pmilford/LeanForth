@@ -125,6 +125,25 @@ T{ main-part walk-file 2! main-read region-of region-buffer walk-prepare a-walk 
 T{ private-part copy swap move private-part walk-file 2! copy walk-prepare a-walk region-walk
    walked-to-end? bigs @ 0> bigs @ bigs-same @ = -> true true true }T
 
+\ ---- The reader's walk (read-walk) against the general one with the same actions
+\ (region-walk), on the real parts: every cell of the two buffers the same, or an address in
+\ the one and the same place in the other; the two object maps the same.
+: reading-of ( c-addr u deps xt -- rd ) >r >r mk-string r> new-reading
+  file-it views-it walk-set r> execute root-it ;
+: same-cell? ( x1 x2 delta -- flag ) >r 2dup = -rot swap - r> = or ;
+: buffers-differ ( rd1 rd2 -- n ) {: a b :} 0  b rd-buffer @ a rd-buffer @ - {: delta :}
+  a rd-size @ aligned 0 ?do a rd-buffer @ i + @ b rd-buffer @ i + @ delta same-cell? 1+ +
+  cell +loop ;
+: maps-same? ( rd1 rd2 -- flag ) {: a b :} a own view-bits @ a rd-size @ map-bytes
+  b own view-bits @ over compare 0= ;
+: both-ways ( c-addr u deps -- cells-that-differ maps-same? ) {: name len deps :}
+  name len deps ['] read-walk reading-of name len deps ['] region-walk reading-of
+  2dup buffers-differ -rot maps-same? ;
+: earlier-parts ( -- deps ) main-path read-alone mk-empty-array swap deps+
+  server-path 2 pick read-with deps+ ;
+T{ main-path mk-empty-array both-ways -> 0 true }T
+T{ private-path earlier-parts both-ways -> 0 true }T
+
 \ ---- Made regions: a header, the root's slot, then objects, each at a saved address
 $3c8b3000000 constant img-base
 create img 4096 allot  variable img#
@@ -192,6 +211,9 @@ T{ tag-closure 0 1 lone 4 refused? -> true }T
 T{ tag-external 0 1 lone 2 refused? -> true }T
 T{ tag-struct-array 0 1 lone 2 refused? -> true }T
 T{ tag-reserved 0 1 lone 2 refused? -> true }T
+\ The same kinds with a constructor's size in the header: the kind is still what is refused.
+T{ tag-closure 0 8 lone 4 refused? tag-external 0 8 lone 2 refused? -> true true }T
+T{ tag-struct-array 0 8 lone 2 refused? tag-reserved 0 8 lone 2 refused? -> true true }T
 T{ img-reset tag-thunk 0 1 obj root! 1 cell, 8 cell, 4 refused? -> true }T
 T{ img-reset tag-task 0 1 obj root! 1 cell, 8 cell, 4 refused? -> true }T
 \ Sizes that do not hold their fields.
@@ -204,6 +226,11 @@ T{ img-reset tag-string 0 1 obj root! 0 cell, 0 cell, 0 cell, 3 refused? -> true
 T{ img-reset 5 7 0 big, root! 5 refused? -> true }T
 T{ img-reset tag-mpz 0 1 obj root! 1 1 gmp-cell cell, img-base cell, 5 cell, 5 refused? -> true }T
 T{ img-reset 5 0 2 big, root! 5 refused? -> true }T
+\ A constructor whose size is no multiple of 8: the next object is at the next cell. One
+\ that points to a constructor and to a scalar: the one's address, the scalar as it was.
+: after-odd-size ( -- ) img-reset 0 0 12 obj drop 0 cell, leaf, 0 2 ctor-start root!
+  cell, 7 cell, ;
+T{ after-odd-size img-root dup 0 ctor-get ptr-tag swap 1 ctor-get -> 0 7 }T
 \ Pointers out of place: forward, into an object, not aligned, one past the end, outside.
 : points ( p -- ) 0 1 ctor-start root! cell, ;
 T{ img-reset saved 16 + points leaf, drop 1 refused? -> true }T

@@ -19,7 +19,7 @@
 \ parents (the compactor's order); a pointer is a saved address: the file's base address
 \ (the header's) plus the object's offset in the file, or an address in a dependency's
 \ range. The reader always relocates (no mmap at the base address yet): one walk
-\ (region-walk) over the objects rewrites each pointer to the object's address in memory
+\ (read-walk) over the objects rewrites each pointer to the object's address in memory
 \ and each big number from GMP's layout to the runtime's (reversibly: mpz-from-gmp,
 \ mpz-to-gmp). A malformed file is a userError ("failed to read 'F': malformed region:
 \ ..."), never a crash or a wrong object: every object inside the file and of a kind a
@@ -35,7 +35,8 @@
 \ The format's facts a writer needs too are here once: the header's fields (olean-header),
 \ the base address of a module (region-base) and of its next part (part-base), each kind's
 \ fixed part, size and pointer fields (region-head, region-span, region-fields) and the
-\ walk that runs a caller's actions on them (region-walk, on a /walk record).
+\ walk that runs a caller's actions on them (region-walk, on a /walk record). read-walk
+\ does the same with the reader's actions, faster; the tests compare the two.
 \
 \ The region object (module.cpp 176-206): constructor 0, fields filePath and root, usize
 \ size, baseAddr, bufferOffset, a uint8 isMemoryMapped (0). Its buffer: the file's bytes,
@@ -130,9 +131,11 @@ macro: in-view? ( view off -- view off flag )
   2dup swap view-size @ u< over 7 and 0= and ;macro
 macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro
 \ The memory address of the object at saved address p, when one starts there, else 0.
-: view-object ( p view -- addr|0 )
-  view-offset in-view? if 2dup marked? if swap view-begin @ + exit then then 2drop 0 ;
-: mark ( addr view -- ) tuck view-begin @ - 3 rshift swap view-bits @ bit-on ;
+macro: object-at? ( p view -- view off flag )
+  view-offset in-view? if 2dup marked? else false then ;macro
+macro: view-address ( view off -- addr ) swap view-begin @ + ;macro
+: view-object ( p view -- addr|0 ) object-at? if view-address else 2drop 0 then ;
+macro: mark ( addr view -- ) tuck view-begin @ - 3 rshift swap view-bits @ bit-on ;macro
 \ A range as compact.cpp compares them: a dependency's whole file, the own data section.
 : span ( view -- lo hi ) dup view-base @ swap view-size @ over + ;
 : data-span ( view -- lo hi ) span swap olean-header + swap ;
@@ -258,6 +261,26 @@ macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
   dup ptr-tag tag-mpz = if settle-mpz then ;
 macro: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;macro
 
+\ ---- The same without calls for constructors, which nearly all objects of a module file
+\ are: object-step with relocate and settle in it, for what is plainly in order. It
+\ refuses nothing. A field that is not in order (a scalar, an object of a dependency, no
+\ object) goes through relocate; an object that is not (another kind, a count, a size that
+\ does not hold its fields or passes the end) is left to object-step, to take or to
+\ refuse. (A base address that is odd would make a scalar pass for an object; the root of
+\ such a file is refused, root-it.)
+macro: plain? ( o -- flag )   \ a constructor, persistent, its size holding its fields
+  dup big? over rc@ or if drop false else
+    dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro
+\ At the file's end the header looked at is the object map's first cell, in the buffer.
+macro: plain-next? ( w -- w flag )
+  at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro
+macro: step-over ( w -- w ) at-obj cs-sz aligned over walk-next +! ;macro
+: constructor-read ( w -- w ) at-obj ctor-fields cells bounds ?do
+    i @ over own object-at? if view-address i ! else 2drop i relocate then
+  cell +loop  at-obj over own mark step-over ;
+: read-walk ( w -- w ) begin at-obj over walk-end @ u< while
+    plain-next? if constructor-read else object-step then repeat ;
+
 \ ---- One read: its walk, then its file's name, the file, its buffer and the root
 begin-structure /reading
   /walk +field rd-walk   \ first: a reading is its walk record
@@ -325,7 +348,7 @@ io-throw region-throw #refusals - < 0=
 : walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
-: read-parts ( rd -- rd ) file-it views-it walk-set region-walk root-it ;
+: read-parts ( rd -- rd ) file-it views-it walk-set read-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;

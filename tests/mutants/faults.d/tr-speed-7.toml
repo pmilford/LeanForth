@@ -294,3 +294,61 @@ old = '''  ['] kss-add catch bx-let-go throw ;'''
 new = '''  ['] kss-add catch throw ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "after a THROW in a step the next writer's pieces would go to that step's stage"
+
+[[fault]]
+id = "region-plain-any-kind"
+file = "src/rt/region.fs"
+old = '''  dup big? over rc@ or if drop false else'''
+new = '''  dup rc@ if drop false else'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a closure or an external object whose header gives a constructor's size is read as a constructor"
+
+[[fault]]
+id = "region-plain-counted"
+file = "src/rt/region.fs"
+old = '''  dup big? over rc@ or if drop false else'''
+new = '''  dup big? if drop false else'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a counted object of a module file would be freed inside the buffer"
+
+[[fault]]
+id = "region-plain-size-unasked"
+file = "src/rt/region.fs"
+old = '''    dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro'''
+new = '''    drop true then ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a constructor whose size does not hold its fields is read over the next object"
+
+[[fault]]
+id = "region-plain-end-unasked"
+file = "src/rt/region.fs"
+old = '''  at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro'''
+new = '''  at-obj plain? ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a constructor that the file's end cuts is read into the object map"
+
+[[fault]]
+id = "region-plain-dependency-left"
+file = "src/rt/region.fs"
+old = '''else 2drop i relocate then
+  cell +loop'''
+new = '''else 2drop then
+  cell +loop'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer into a dependency, or to no object, stays a saved address"
+
+[[fault]]
+id = "region-plain-unmarked"
+file = "src/rt/region.fs"
+old = '''  cell +loop  at-obj over own mark step-over ;'''
+new = '''  cell +loop  step-over ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer to a constructor read before is refused"
+
+[[fault]]
+id = "region-plain-step-unaligned"
+file = "src/rt/region.fs"
+old = '''at-obj cs-sz aligned over walk-next +! ;macro'''
+new = '''at-obj cs-sz over walk-next +! ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the object after a constructor of 12 bytes is read from its middle"
