@@ -71,7 +71,7 @@ T{ s\" ; refused: 0; Lean.Kernel.check: answered without binder names: its binde
 s" elab-runs-texts" scratch-file 2constant texts$
 :noname ( -- ) true el el-convert ! ; is before-run   \ (the command `convert`)
 T{ s" good.lean" listed{ s" -o" arg+ texts$ arg+ ran$
-   s" no LeanForth text was written: the file was not read to its end" told? -> 2 true }T
+   s" no LeanForth file was written: the file was not read to its end" told? -> 2 true }T
 ' noop is before-run
 \ A limit ends one file, and its record says so; as JSON, and shown in F.
 : shown-good? ( -- flag )
