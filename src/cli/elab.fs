@@ -239,12 +239,12 @@ end-structure
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --times" option-is if times-on true else false then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
-: file-option ( c-addr u -- true | c-addr u false )
+: path-option ( c-addr u -- true | c-addr u false )
   s" --compare" option-is if value-arg el el-olean 2! true exit then
   s" --rested-on" option-is if value-arg el el-rested 2! true exit then
   s" -o" option-is if value-arg output! true else false then ;
 : value-option ( c-addr u -- true | c-addr u false )
-  file-option if true exit then
+  path-option if true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
 : one-option ( c-addr u -- )
