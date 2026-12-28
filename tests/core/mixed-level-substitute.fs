@@ -313,6 +313,11 @@ T{ 500 run-substitution outcome-of -> outcome-ok }T
 no-data-app drop h 2constant far-app
 : far-run ( -- outcome ) far-app substituted outcome-of ;
 T{ far-run  1 far-app drop lf-term-second@ term-second! far-run -> outcome-ok outcome-invalid }T
+\ A level that is none, a parameter's node with a second part, and a node
+\ whose reference is none are each refused where they are met.
+T{ -1 lf-mls-new-sort  -1 lf-lsubst-reach  11 1 0 lf-lsubst-param
+   -> 0 outcome-invalid outcome-invalid outcome-invalid }T
+T{ far-app drop lf-term-second@ lf-mls-rebuilt -> 0 outcome-invalid }T
 \ A full reference store: the constant, whose levels change, needs a new
 \ reference, and there is no room for it. That is full, and every count
 \ is restored.

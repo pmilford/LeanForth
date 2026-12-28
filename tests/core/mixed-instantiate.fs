@@ -294,6 +294,11 @@ T{ second-leaf second-leaf = -> true }T
 T{ x 1 lf-term-app -> lf-term-count @ 1- true }T
 T{ lf-term-count @ 1- subst cell+ 1 1000 lf-open-fuel ! lf-abstract drop fields
   -> lf-tag-app x 1 }T
+\ A bound variable too far out for a data word tells the look nothing: it is
+\ visited, one step, and stays.
+lf-data-ranges 1- lf-term-bvar drop constant far-bvar
+T{ far-bvar lf-term-data-word lf-data-known?  far-bvar 2 abstracted lf-open-fuel @
+   -> false far-bvar outcome-ok 999 }T
 \ Malformed: abstract over a node that is no live free variable, a dead
 \ free variable met in the term, or a negative n. Any n the heap can copy
 \ is taken (plan task 6.2.0): a copy it refuses is full.
@@ -522,6 +527,16 @@ T{ 0 v-call 0 v-keep outcome-ok v-end  lf-rmemo-stamps 1- v-rmemo lf-rmemo-calls
 T{ 7 v-call 0 v-keep outcome-ok v-end  twice-0 7 v-rmemo lf-rmemo-recall -> n11 true }T
 T{ twice-0 8 v-rmemo lf-rmemo-recall  n11 7 v-rmemo lf-rmemo-recall
    twice-0 0 v-rmemo lf-rmemo-recall  twice-0 -1 v-rmemo lf-rmemo-recall -> false false false false }T
+\ A number that names no node is neither kept nor found in a stamp's table,
+\ and a heap that refuses that table's growth keeps nothing.
+T{ 7 v-call v-rmemo lf-rmemo-count  n11 -1 0 v-rmemo lf-rmemo!  v-rmemo lf-rmemo-count =
+   -1 0 v-rmemo lf-rmemo@ outcome-ok v-end -> true false }T
+v-rmemo lf-rmemo-release
+T{ 7 v-call 0 v-refused heap-refusals @ 0 v-keep 0 v-find outcome-ok v-end -> false 0 true }T
+\ A stamp's table over its most entries is emptied when the next call begins.
+: v-filled ( n -- ) 0 ?do i 5 v-rmemo lf-rmemo-table duo-claim drop drop loop ;
+T{ lf-rmemo-cap 1- v-filled  7 v-call 0 v-find outcome-ok v-end -> true }T
+T{ lf-rmemo-cap v-filled  7 v-call v-rmemo lf-rmemo-count 0 v-find outcome-ok v-end -> 0 false }T
 v-rmemo lf-rmemo-release
 \ A stamped result is given only while its node is the one that was kept,
 \ and only for the node that had it: both given back to the store and

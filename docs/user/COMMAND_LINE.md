@@ -1558,7 +1558,7 @@ Two.first: accepted (from snapshot, not re-checked in this run); axioms: none
 ...
 6 declarations: 6 accepted
 accepted: 6; axioms: none
-snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 6 results taken from it, not re-checked in this run
+snapshot: two.lfsnap (sha256 d8e13691…), export sha256 5c14b3b4…, verdict version 11, written by LeanForth 990733d3…: 6 results taken from it, not re-checked in this run
 note: development and research mode: a final run re-checks everything from the
 note: export and reads no snapshot; only its results support a claim
 ```
@@ -1705,8 +1705,8 @@ The report names each layer loaded, after the snapshot's line (and in
 JSON in `snapshot.layers`):
 
 ```text
-snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 13 results taken from it and its layers, not re-checked in this run
-layer: dep.lfsnap (sha256 42d025d6…), export sha256 0a286479…, verdict version 10, on the snapshot above
+snapshot: two.lfsnap (sha256 d8e13691…), export sha256 5c14b3b4…, verdict version 11, written by LeanForth 990733d3…: 13 results taken from it and its layers, not re-checked in this run
+layer: dep.lfsnap (sha256 18805f0a…), export sha256 0a286479…, verdict version 11, on the snapshot above
 ```
 
 Refused (status 4, nothing listed): a layer written on another base
@@ -1741,21 +1741,21 @@ text report says how many it will check again and why ("at most" while
 some wait for their turn):
 
 ```text
-carry: a snapshot of verdict version 9, this build's 10: 0 results carried; to check again: 2 (2 inside the reach of verdict version 10's change)
-Implies: accepted (checked in this run: inside the reach of verdict version 10's change); axioms: none
+carry: a snapshot of verdict version 10, this build's 11: 0 results carried; to check again: 2 (2 inside the reach of verdict version 11's change)
+Implies: accepted (checked in this run: inside the reach of verdict version 11's change); axioms: none
 ...
-snapshot: unfold.lfsnap (sha256 5b977398…), export sha256 99b7bfa6…, verdict version 9 (this build: 10), written by LeanForth 025f4ebb…: 0 results carried from it, not re-checked in this run
+snapshot: unfold.lfsnap (sha256 05635db8…), export sha256 99b7bfa6…, verdict version 10 (this build: 11), written by LeanForth d26ee82b…: 0 results carried from it, not re-checked in this run
 carried: this build's changes since that verdict version cannot affect them
-checked again: 2 (2 inside the reach of verdict version 10's change)
+checked again: 2 (2 inside the reach of verdict version 11's change)
 ```
 
-A carried result reads `accepted (from snapshot of verdict version 9,
+A carried result reads `accepted (from snapshot of verdict version 10,
 carried: this build's changes since cannot affect it; not re-checked in
 this run)`; in JSON it is `provenance` `snapshot`, with
 `snapshot.verdictVersion` the file's (the report's members for the
 carried and checked-again counts come with its next version, a [format]
-decision). Today's steps 10 and 9 (and 3-5) reach every declaration, so a
-snapshot of version 8 or 9 is checked again whole, as the tests show on
+decision). Today's steps 11, 10 and 9 (and 3-5) reach every declaration, so a
+snapshot of version 9 or 10 is checked again whole, as the tests show on
 the fixtures in `tests/snapshots/` (every result equal to a fresh
 check's); narrower steps carry more. With an export (`check --snapshot
 OLD EXPORT`) the same rule decides what the import pass takes.
