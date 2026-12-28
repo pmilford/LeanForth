@@ -67,7 +67,7 @@ def even : Nat → Bool | 0 => true | n + 1 => odd n
 def odd : Nat → Bool | 0 => false | n + 1 => even n
 end
 ]lean
-lean[ notation:65 a " +++ " b => Nat.add a (Nat.succ b) ]lean
+notation :65 a " +++ " b := a b Nat.succ Nat.add end notation
 lean[ macro "seven" : term => `(7) ]lean
 theorem six
   3 2 +++ 6 =
@@ -78,7 +78,7 @@ example
 := rfl
 end example   \ hygiene: its made-up names hold a hash of the command's text
 abbrev «odd name»
-:= lean[ "\\ -- /- lean[" ]lean lean[ s!"{1 + 1}" ]lean ++
+:= lean[ "\\ -- /- lean[" ]lean lean[ "{1 + 1}" ]lean s!_ ++
 end «odd name»
 attribute[ local[[ simp ]] ] six end attribute in
 theorem use_six
@@ -89,4 +89,4 @@ end use_six
 end Kinds
 lean[ #check Kinds.six ]lean
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a78db1e06c81d98ecf3c61a7400b639a859991a00f8c7e3647dfd7fe99435659
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e29e9f699445ef57e1b8d38c9ecd17385305f37aa37de33bf4cf3daedc31ceaf

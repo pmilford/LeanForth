@@ -597,6 +597,15 @@ the new words most, so no random sample. Both ways, imports checked, compared wi
 status 0, 1,562 constants equal, 50 equal but for numbers in names that Lean makes up, 1 different (the macro of the notation of `Order/Zorn`, status 7). Of their 842 commands 800 are
 translated, 20 mixed, 22 still Lean. The run of the texts took 1,293 s by the clock, most of it for the check of 54,590 imported constants.
 
+**Fifty-seven files from all folders of the sample, both ways (M, the same day, `adc5f4052`).** Imports checked, compared with Lean's module files, in two processes side by side. As Lean
+files: 57 with status 0, all 3,034 constants equal. As texts: 56 with status 0, 2,911 constants equal, 122 equal but for numbers in names that Lean makes up, 1 different (`Order/Zorn` again). Of
+their 1,880 commands 1,855 are translated, 17 mixed, 8 still Lean; 48 files are translated in full. The texts took as long as the Lean files (6,571 s and 6,521 s, the times of the files added up).
+
+**`Mathlib/Logic` once more, both ways (M, the same day, `adc5f4052`).** Of its 2,723 commands 2,699 (99.1%) are translated, 19 (0.7%) mixed, 5 (0.2%) still Lean; 34 of the 47 files are translated in
+full. Imports checked, compared with Lean's module files: as Lean files all 3,847 constants equal; as texts 3,752 equal and 95 equal but for made-up numbers, none different. At first two were
+different, the default steps of two fields of `Equiv`, which Lean keeps as data with their `;`; the comparison takes the signs exactly there since `0635d2ec5`. After that repair the
+files with such steps or with signs of their own ran again: 7 of `Mathlib/Logic` and 8 of the 57 both ways, and 31 of the sample, whose figures stayed as they were.
+
 **A sample of all of Mathlib, written and read back only (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
 commands (one more in the last row). Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.
 
