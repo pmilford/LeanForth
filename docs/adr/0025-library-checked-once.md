@@ -513,6 +513,8 @@ of 15 to 23. One run a file, three files; `PosLog` with the larger room of fact 
 
 ## Amendment (2026-12-27): a copy is closed to others from its first moment
 
+Approval status: proposed 2026-12-27, to be told to the owner with the merge of the kept proofs; gate: none of its own, since no check accepts or refuses anything else by it.
+
 D9 and risk 2 say that dumpable 0 closes a copy's pipes to other programs of the same user. As built, each copy opened itself again for a moment, to raise its `oom_score_adj`, which Linux lets a process do only while it is dumpable; it ran the caller's set-up in that time too. The trust reviewer of ADR 0029 opened the message pipe of
 four copies of one list so, from a program that did nothing but look (it wrote nothing; whether a forged message would have got through was not tried). Now the library process opens its own `/proc/self/oom_score_adj` once, before there is a pipe or a copy, closes itself, and raises its score by that open file just before each `fork` and lowers it after. The copy begins with the raised score and is never dumpable; it asks for
 both before its work and ends without a message if either is not so. *What remains:* the library process itself is dumpable from its start until the first copy is made, as every process is; a program of the same user that opened its memory in that time keeps it. And the superuser is not stopped.

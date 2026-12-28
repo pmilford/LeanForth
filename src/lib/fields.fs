@@ -32,7 +32,8 @@
 \ field-append ( c-addr u slab -- outcome ) writes a text as a field, escaped, at the end
 \ of a slab of bytes, without the space or line feed after it (slab.fs's outcomes).
 \
-\ Interface: field-next field-last field-decode field-number field-append.
+\ Interface: field-next field-last field-decode field-number field-append
+\ hex>bytes.
 \ State: none, but for the 3 bytes of an escape being written. Requires
 \ macro.fs, texts.fs and module.fs,
 \ outcome.fs, bytes.fs, slab.fs and decimal.fs.

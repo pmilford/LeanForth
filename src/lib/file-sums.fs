@@ -13,7 +13,8 @@
 \      way 3; one that does not pass after has no sum;
 \   3. of the bytes in memory, by sha256.fs: 65 to 75 MB a second.
 \
-\ Interface (lf-lib), with a /sums record of zero bytes:
+\ Interface (lf-lib):
+\   /sums ( -- bytes )  the record of the words below, of zero bytes at first
 \   sums-begin ( sums -- outcome )  no file yet. Then for each file, in this order
 \   sums-about ( name-addr name-u sums -- )  it is about to be opened (bytes-wanted!);
 \   sums+ ( name-addr name-u c-addr u sums -- )  its bytes, just read (bytes-used!); they
