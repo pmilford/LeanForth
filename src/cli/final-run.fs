@@ -42,8 +42,9 @@ lf-bridge-private set-current
 : one-listed ( -- )
   /item dup slab-limit-max al al-items slab-init ?room
   el el-file 2@ item+  compare? if el el-olean 2@ msg-new 0 item it-built ! then ;
-: ?copies-made ( c-addr u -- )   \ else why there is no such run
-  1 al al-jobs !  copies? if 2drop exit then  exit-undecided fail ;
+: ?copies-there ( c-addr u -- )   \ else why there is no such run
+  copies? if 2drop else exit-undecided fail then ;
+: ?copies-made ( c-addr u -- ) 1 al al-jobs !  ?copies-there ;
 : ?final-copies ( -- )
   s" this system makes no copies of a process, so there is no final run here"
   ?copies-made ;

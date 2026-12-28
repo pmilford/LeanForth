@@ -17,7 +17,8 @@
 \   kept-write ( path-addr path-u digest -- why-addr why-u )  the rows of this run's
 \       modules, joined with those that the file has now, written beside it and put in its
 \       place at once; its folder made if need be, for this user alone. Why it was not
-\       done, or an empty text. Rows of other modules stay until the file would pass
+\       done, or an empty text. Nothing that the file has now is believed in this run: a
+\       Lean file's own code could have written it since kept-read. Rows of other modules stay until the file would pass
 \       kept-most bytes. Of two runs that write at once the later one's file stays: at
 \       worst rows of the other are lost
 \   kept-most! ( u -- )  that limit, 64 MB at first
@@ -49,6 +50,7 @@ begin-structure /ksf
   /slab +field st-rows
   /memo +field st-known     \ the first two cells of a module's key -> its number
   2 cells +field st-key
+  /slab +field st-found     \ by module of this run: its first row in the file, and 1; 0
   /slab +field st-modules-out   /slab +field st-rows-out
   field: st-most            \ kept-most!'s, or 0
   /sections +field st-file
@@ -58,7 +60,7 @@ end-structure
   {: xt :}  ksf st-owner xt execute  ksf st-modules xt execute  ksf st-rows xt execute ;
 : stored-free ( -- ) ['] slab-free parts-each ;
 : st-free ( -- )
-  stored-free  ksf st-known memo-free
+  stored-free  ksf st-known memo-free  ksf st-found slab-free
   ksf st-modules-out slab-free  ksf st-rows-out slab-free  ksf /ksf erase ;
 ' st-free context-teardown
 lf-bridge set-current
@@ -149,13 +151,22 @@ lf-bridge-private set-current
 : store+ ( c-addr u slab -- ) slab-append ?room ;
 : number-out ( u slab -- )
   swap ksf st-key u32-le!  ksf st-key 4 chars rot store+ ;
+: found-at ( m -- a-addr ) ksf st-found slab-at ;
+: module-found ( k from -- )
+  1+ swap stored-module dup 0< if 2drop else found-at ! then ;
+: modules-found ( -- )
+  mp-modules ksf st-found cells-zeroed  ['] module-found stored-each ;
+\ This run's row, or else the file's.
+: joined-row ( k m -- row )
+  2dup kept-row@ ?dup if nip nip exit then
+  found-at @ ?dup if 1- + stored-row else drop 0 then ;
 : any-row? ( m -- flag )
-  false over module-rows# 0 ?do over i swap kept-row@ 0<> or loop nip ;
+  false over module-rows# 0 ?do over i swap joined-row 0<> or loop nip ;
 : module-out ( m -- )
   {: m :}  m any-row? 0= if exit then
   m kept-key sha-digest-bytes ksf st-modules-out store+
   m module-rows# ksf st-modules-out number-out
-  m module-rows# 0 ?do i m kept-row@ ksf st-rows-out number-out loop ;
+  m module-rows# 0 ?do i m joined-row ksf st-rows-out number-out loop ;
 \ One of the file's that this run has not, while there is room.
 : room-for? ( u -- flag )
   ksf st-modules-out slab-count + ksf st-rows-out slab-count + kept-most u> 0= ;
@@ -168,7 +179,7 @@ lf-bridge-private set-current
   if entry-out else 2drop drop then ;
 : all-out ( -- )
   1 ksf st-modules-out units-anew  1 ksf st-rows-out units-anew
-  mp-modules 0 ?do i module-out loop  ['] other-out stored-each ;
+  modules-found  mp-modules 0 ?do i module-out loop  ['] other-out stored-each ;
 : section+ ( addr u unit kind -- outcome )
   {: a u unit kind :}  a unit u unit / kind ksf st-file sections-add ;
 : file-filled ( digest -- outcome )
@@ -197,7 +208,7 @@ lf-bridge-private set-current
   if drop file-written else nip nip then ;
 lf-bridge set-current
 : kept-write ( path-addr path-u digest -- why-addr why-u )
-  {: digest :}  2dup digest rows-joined 2drop  all-out
+  {: digest :}  keys-known  2dup digest file-read 2drop  all-out
   ksf st-rows-out slab-count 0= if 2drop outcome-ok else digest put-out then
   st-free  ok? if s" " else s" its file could not be written" then ;
 bridge-close

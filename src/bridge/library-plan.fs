@@ -23,7 +23,9 @@
 \       process, nor may a copy made from now on go on from it
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
-\   library-taken# ( -- n )  the constants it has accepted, those of the base with them
+\   library-taken# ( -- n )  the constants it has accepted, those of the base with them;
+\       library-stated# ( -- n )  those of them that are theorems given by their statement,
+\       whose proof was checked before (kept.fs)
 \   library-session-left ( -- )  library-left, but the index stays
 \   library-close ( -- )  the session closed, the index let go
 \   library-left ( -- )  the same in a copy of the process that ends soon: nothing of
@@ -52,6 +54,9 @@ end-structure
 lf-bridge set-current
 : library-refused# ( -- n ) lp lp-refused @ ;
 : library-taken# ( -- n ) ks-accepted# ;
+: library-stated# ( -- n )
+  0 kss-open? if lf-input-count [: ( d -- flag )
+    dup ks-stated? swap ks-accepted? and ;] count-index then ;
 : library-broken? ( -- flag )
   lp lp-fault @ if true exit then  kss-open? if kss-ready? 0= else lf-env-spent? then ;
 : library-close ( -- )

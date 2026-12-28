@@ -35,6 +35,7 @@ base @ decimal
 require ./portability.fs
 require ./outcome.fs
 require ./bytes.fs
+require ./dates.fs
 require ./slab.fs
 require ./process.fs
 require ./shell-word.fs
@@ -101,7 +102,7 @@ lf-lib set-current
   /sums erase ;
 : sums-begin ( sums -- outcome )
   {: sums :}  sums sums-free  sums way-chosen
-  utime 1000000 um/mod nip sums sums-since !
+  epoch-seconds sums sums-since !
   1 sums sums-names whole-slab ?dup if exit then
   1 sums sums-command whole-slab ?dup if exit then  /sum sums sums-files whole-slab ;
 : sums-about ( name-addr name-u sums -- )

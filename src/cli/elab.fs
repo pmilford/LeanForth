@@ -189,7 +189,7 @@ end-structure
 : final-one? ( -- flag ) final-run? el el-all @ 0= and ;
 \ --kept, and one file whose own report is printed as its check made it.
 : keeps? ( -- flag ) el el-kept @ ;
-: one-file? ( -- flag ) final-one? keeps? or ;
+: one-file? ( -- flag ) el el-all @ 0= final-run? keeps? or and ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
 \ What the report says of --trust-imports, before anything else.
 : .trusted ( -- )

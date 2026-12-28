@@ -21,11 +21,13 @@ T{ fresh ' ?kept-options refused-with keeps? one-file? final-run? -> 0 0 0 true 
 : with-trust ( -- ) fresh true el el-trust ! ?kept-options ;
 : with-times ( -- ) fresh times-on ?kept-options ;
 : with-list ( -- ) fresh true el el-all ! ?kept-options ;
+T{ ' with-list refused-with one-file? -> 0 0 0 false }T
 : with-jobs ( -- ) fresh 2 al al-jobs ! ?kept-options ;
 T{ ' with-final s" --kept is not given with --final" says ' with-trust s" with --trust-imports" says
    ' with-times s" with --times" says -> 4 true 4 true 4 true }T
 false tm tm-on !
-T{ ' with-list s" the options of a list" says ' with-jobs s" the options of a list" says -> 4 true 4 true }T
+: with-apart ( -- ) fresh true el el-all ! true al al-separate ! ?kept-options ;
+T{ ' with-apart s" --kept is not given with --separate" says ' with-jobs s" the options of a list" says -> 4 true 4 true }T
 
 \ ---- Whose rows. Each file of LeanForth decides the number, the seeds told between do.
 : seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;

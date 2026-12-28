@@ -23,12 +23,14 @@ lf-bridge-private set-current
   exit-malformed fail ;
 : ?with ( flag c-addr u -- ) rot if refused-with-kept else 2drop then ;
 : ?kept-options ( -- )
-  list-options? el el-all @ or s" the options of a list of files" ?with
+  list-options? el el-all @ 0= and s" the options of a list of files" ?with
+  al al-separate @ s" --separate" ?with
   final-run? s" --final, which believes nothing of an earlier run" ?with
   el el-trust @ s" --trust-imports" ?with  times? s" --times" ?with
   packed? if usage then  ?olean ;
 : ?kept-copies ( -- )
-  s" this system makes no copies of a process: --kept cannot be used here" ?copies-made ;
+  s" this system makes no copies of a process: --kept cannot be used here"
+  ?copies-there ;
 \ (A check of the library that threw leaves no process to go on from.)
 : ?one-done ( item -- )
   dup it-state @ it-done = if drop exit then
@@ -46,10 +48,14 @@ lf-bridge-private set-current
 : t-keeping ( -- )
   none-why dup if ." no checked proof is kept: " type cr exit then  2drop
   ." the checked proofs are kept for the next run in " kept-path .text cr ;
-: (elab-kept) ( -- )
-  ?kept-options  run-numbered json-tools-made  one-listed ?kept-copies
-  in-this-run  0 item ?one-done  0 item one-told
-  keeping-ended  ['] j-keeping ['] t-keeping reported  0 item one-ended ;
+: kept-told ( -- ) keeping-ended  ['] j-keeping ['] t-keeping reported ;
+: one-kept ( -- )
+  run-numbered json-tools-made  one-listed  1 al al-jobs !  ?kept-copies
+  in-this-run  0 item ?one-done  0 item one-told  kept-told  0 item one-ended ;
+: all-kept ( -- )
+  ?options list-begun ?kept-copies built-found
+  in-this-run ?rest-alone  all-told  kept-told  all-ended ;
+: (elab-kept) ( -- ) ?kept-options  el el-all @ if all-kept else one-kept then ;
 ' (elab-kept) is elab-kept
 bridge-close
 base !

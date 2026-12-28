@@ -45,6 +45,8 @@
 \       asked for, asked-any? ( -- flag ) also true when they are not all known. False:
 \       malformed
 \   rows-taken ( -- )  the rows that rows-checked noted here, put
+\   rows-kept-here ( -- )  both, for a process that goes on: what it checked itself so far
+\       has its rows, none is noted any more, and rows are used from now on
 \   kept-gone ( -- )
 \
 \ Example (cli/elab-all.fs, the process of the library; then a copy after its check):
@@ -164,7 +166,7 @@ lf-bridge set-current
   mp-modules 0 ?do i module-keyed loop drop  true ;
 
 \ ---- Whether they are used.
-: kept-on ( -- ) true kp kp-on ! ;
+: kept-on ( -- ) true kp kp-on !  s" " kp kp-why 2! ;
 : kept-on? ( -- flag ) kp kp-on @ ;
 : kept-off ( c-addr u -- ) false kp kp-on !  kp kp-why 2! ;
 : kept-why ( -- c-addr u ) kp kp-why 2@ ;
@@ -285,6 +287,9 @@ lf-bridge-private set-current
 : new-put ( pair -- ) 2@ swap box place-parts rot row-put drop ;
 lf-bridge set-current
 : rows-taken ( -- ) ['] new-put kp kp-new slab-each ;
+: ?kept-on ( -- ) kept-on? 0= if kept-any? if kept-on then then ;
+: rows-kept-here ( -- )
+  ['] rows-checked catch 0= if rows-taken then  rows-none  ?kept-on ;
 
 \ ---- A copy's word to the process that made it: two counts, the rows, the places.
 lf-bridge-private set-current

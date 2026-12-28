@@ -28,6 +28,11 @@
 \ With --final each file is checked by a process of its own that is started anew and does
 \ what cli/final-run.fs says: the two copies above for one file, no library.
 \
+\ With --kept (cli/elab-kept.fs) proofs of the imports that were checked before are
+\ believed, by the library as by the checks of the files: those of earlier runs, read
+\ before any file's code runs, and those of this one, from this process and the checking
+\ copies. Only this process keeps them, about once a minute and at the end.
+\
 \ Entry: elab.fs's elab-all, for a command line with --all.
 \ State: one context record, al, and elab.fs's.
 
@@ -443,7 +448,7 @@ end-structure
 \ (A run of one file has no other process to ask: it does not know which proof Lean has.)
 : set-apart ( why item -- )
   {: why it :}  why apart-why msg-new
-  keeps? final-run? or if exit-undecided it lost else it again-begun it left-alone then ;
+  one-file? if exit-undecided it lost else it again-begun it left-alone then ;
 \ Why a check's message says that its file is set apart, or 0. (A report begins with an
 \ empty line, so none is one of these texts.)
 : said? ( c-addr u why -- flag ) apart-why compare 0= ;
@@ -467,7 +472,7 @@ end-structure
   it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;
 \ A checking copy's report, without what --kept has before it; false: no whole message.
 : checker-said ( copy -- c-addr u true | false )
-  copy-message drop keeps? if rows-heard else true then ;
+  copy-message drop keeps? if rows-heard ?kept-on else true then ;
 : report-heard ( c-addr u copy -- )
   {: copy :}  2dup apart-of ?dup if nip nip copy copy-item item set-apart exit then
   copy copy-item packed-parts 0= if copy copy-lost exit then
@@ -508,15 +513,20 @@ end-structure
   al al-copies copies-room? 0= if false exit then
   al al-copies copies-running 0= memory-free? or ;
 : copies-filled ( -- ) begin copy-room? if next-begun else false then while repeat ;
+\ --kept: what the library has accepted so far, for the view of its last plan; and all rows
+\ written, now and then: a list that is stopped loses the proofs of the last minute.
+: library-rows ( -- ) keeps? library-broken? 0= and if rows-kept-here then ;
+: ?rows-saved ( -- ) keeps? if saving-due? if library-rows keeping-ended then then ;
 : all-copied ( -- )
-  begin copies-filled al al-copies copies-next ?dup while copy-ended repeat ;
+  begin copies-filled al al-copies copies-next ?dup while copy-ended ?rows-saved repeat ;
 \ The library, file after file, while the copies run; they are looked after between two
 \ steps of it.
 : copies-served ( -- )
-  begin copies-filled al al-copies copies-now ?dup while copy-ended repeat ;
+  begin copies-filled al al-copies copies-now ?dup while copy-ended repeat
+  ?rows-saved ;
 : item-planned ( item -- )
   dup it-state @ it-done <> if
-    dup it-module @ ?dup if ['] copies-served library-plan drop then then
+    dup it-module @ ?dup if ['] copies-served library-plan drop library-rows then then
   true swap it-planned !  copies-served ;
 : library-planned ( -- ) ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
@@ -593,6 +603,10 @@ end-structure
   library-broken? if ['] left-alone al al-items slab-each then
   ['] to-begin? items-with if with-file then ;
 
+\ --kept: the files whose checks believed a proof that was checked before.
+: over-kept? ( item -- flag ) it-record @ string-of s\" \"importedKept\":" search nip nip ;
+: over-kept# ( -- n ) ['] over-kept? items-with ;
+
 \ ---- The end of the run.
 : worst-coded ( -- ) [: it-status @ cli-code! ;] al al-items slab-each ;
 : with-status ( n -- u )
@@ -607,9 +621,16 @@ end-structure
 : .fault ( -- )
   ." the check of the library ended in a fault: the files after it were checked each in "
   ." a process of its own" cr ;
+: library-checked# ( -- n ) library-taken# library-stated# - ;
+: .stated ( -- )
+  library-stated# ?dup if ." theorems whose statement was checked once for all files, and "
+    ." the proof before that: " .decimal cr then ;
+: .over-kept ( -- )
+  over-kept# ?dup if ." development run: proofs checked before were believed for "
+    .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
 : .library ( -- )
   al al-separate @ if exit then
-  ." imported constants checked once for all files: " library-taken# .decimal
+  ." imported constants checked once for all files: " library-checked# .decimal
   ." ; files checked again with all their imports: " again# .decimal cr
   library-broken? if .fault then ;
 : uncompared# ( -- n ) [: it-compared @ 0= ;] items-with ;
@@ -624,10 +645,12 @@ end-structure
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .library .handed ;
+  .checked .library .stated .handed .over-kept ;
 : j-library ( -- )
   al al-separate @ if exit then
-  library-taken# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
+  library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
+  library-stated# ?dup if s" libraryKept" j-n then
+  over-kept# ?dup if s" filesOverKept" j-n then
   again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
 : j-counts-all ( -- )
@@ -650,14 +673,13 @@ end-structure
 \ code of a later file can read.)
 : ?copies ( -- )
   al al-separate @ if exit then  copies? 0= if no-copies then ;
-: all-reported ( -- )
-  worst-coded  true el el-ended !  ['] j-all ['] t-all reported
-  cli-worst @ ?dup if elab-stop then ;
+: all-told ( -- ) worst-coded  true el el-ended !  ['] j-all ['] t-all reported ;
+: all-ended ( -- ) cli-worst @ ?dup if elab-stop then ;
 : run-numbered ( -- ) utime 1000 um/mod nip al al-run ! ;
+: list-begun ( -- ) run-numbered json-tools-made  list-read ?results ;
 : (elab-all) ( -- )
-  ?options  run-numbered  json-tools-made
-  list-read ?results ?copies built-found
-  al al-separate @ if with-file else in-this-run ?rest-alone then  all-reported ;
+  ?options list-begun ?copies built-found
+  al al-separate @ if with-file else in-this-run ?rest-alone then  all-told all-ended ;
 ' (elab-all) is elab-all
 bridge-close
 base !
