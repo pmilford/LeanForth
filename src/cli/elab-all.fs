@@ -670,11 +670,11 @@ end-structure
   {: a u :}  u 0= if false exit then
   a u listed? if true exit then  a u part-met if true exit then
   a u al al-results 2@ same-file?  a u el el-olean 2@ same-file? or ;
+: ?kept-own ( -- )
+  kept-path 2dup kept-met? 0= if 2drop exit then
+  s" --kept: the run itself reads or writes the file '" exit-malformed cannot ;
 : ?kept-place ( -- )
-  kept-path 2dup kept-met? if
-    s" --kept: the run itself reads or writes the file '" exit-malformed cannot then
-  2drop
-  kept-path 2dup kept-place? if 2drop exit then
+  ?kept-own  kept-path 2dup kept-place? if 2drop exit then
   s" --kept: there is another file '" exit-malformed cannot ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if

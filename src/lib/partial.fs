@@ -106,6 +106,7 @@ lf-lib-private set-current
   a u pt pt-put  u pt pt-length !  pt pt-run @ pt pt-numbered  0 ;
 : pt-shut ( pt -- ior ) pt-fid cell-take ?dup if close-file else 0 then ;
 : errno>ior ( errno -- ior ) -512 swap - ;   \ as Gforth's File words give it
+errno-no-room errno>ior constant ior-no-room   \ no memory for a copy of the name
 \ The answer of a host without the calls is asked for with the File words.
 : named-there ( c-addr u -- errno | 0 ) file-status nip if 0 else errno-there then ;
 : pt-claimed ( pt -- errno | 0 )

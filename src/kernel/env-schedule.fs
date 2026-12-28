@@ -201,15 +201,14 @@ create lf-sch-cell-slabs
   ' lf-sch-named , ' lf-sch-dseen , ' lf-sch-stack , ' lf-sch-builtins ,
 here lf-sch-cell-slabs - 1 cells / constant lf-sch-cell-slabs#
 : lf-sch-slab ( k -- slab ) cells lf-sch-cell-slabs + @ lf-sched swap execute ;
-: lf-sch-slab-init ( unit slab -- outcome ) over slab-limit-max swap slab-init ;
 : lf-sch-queues-init ( -- outcome )
   ['] sort-signed lf-sched lf-sch-ready pq-init
   ['] sort-signed lf-sched lf-sch-laters pq-init outcome-and ;
 \ Two outcomes are made one with outcome-and (lib/outcome.fs): the first
 \ that is not ok (review FRK F6: OR-ing them made an invalid slab full).
 : lf-sch-slabs-init ( -- outcome )
-  1 u32s lf-sched lf-sch-seen lf-sch-slab-init
-  lf-sch-cell-slabs# 0 ?do 1 cells i lf-sch-slab lf-sch-slab-init outcome-and loop
+  1 u32s lf-sched lf-sch-seen slab-open
+  lf-sch-cell-slabs# 0 ?do 1 cells i lf-sch-slab slab-open outcome-and loop
   lf-sch-queues-init outcome-and ;
 : lf-sch-slabs-free ( -- )
   lf-sch-cell-slabs# 0 ?do i lf-sch-slab slab-free loop lf-sched lf-sch-seen slab-free

@@ -210,7 +210,8 @@ end-structure
   dup sec-header erase dup sec-pack-head ['] sec-pack-one over sec-each sec-seal ;
 
 \ ---- writing
-: sec-ior ( ior -- outcome ) if outcome-invalid else outcome-ok then ;
+: sec-ior ( ior -- outcome )
+  dup ior-no-room = if drop outcome-full exit then  if outcome-invalid else outcome-ok then ;
 : sec-start ( c-addr u sf -- outcome )
   over sec-path-room u> if drop 2drop outcome-full exit then
   sec-partial dup >r partial-named if r> drop outcome-full exit then

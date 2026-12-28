@@ -590,3 +590,11 @@ old = '''loop  was n output! ;'''
 new = '''loop  0 0 output! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "one file with --kept and -o writes no module file, and says nothing"
+
+[[fault]]
+id = "sections-no-room-invalid"
+file = "src/lib/sections.fs"
+old = '''dup ior-no-room = if drop outcome-full exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/core/env-snapshot.fs"
+reason = "a snapshot or store that the memory had no room for is reported as a file that cannot be written"

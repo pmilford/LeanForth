@@ -95,8 +95,6 @@ end-structure
   parse-name counted, parse-name counted, align
   r> set-current does> import-call ;
 lf-bridge set-current
-\ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
-: ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 \ A slab made anew, empty, for units of a size (what it had is let go).
 : units-anew ( unit slab -- )
   {: slab :}  slab slab-free  slab slab-open ?room ;
