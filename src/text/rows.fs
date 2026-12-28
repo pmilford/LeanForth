@@ -39,8 +39,8 @@ lf-text-private set-current
 ' marked spelled partial
 ' marked spelled unsafe
 ' attributes spelled @[
-' scope spelled namespace
-' scope spelled section
+' block-named spelled namespace
+' block-named spelled section
 ' names-command spelled open
 ' names-all spelled open[
 ' names-command spelled universe
@@ -67,17 +67,17 @@ lf-text-private set-current
 ' untyped spelled var:
 ' untyped-all spelled var:[
 \ In a set, below something: the sign with a colon.
-' within spelled ∈:
-' within spelled ∉:
-' within spelled ⊆:
-' within spelled ⊂:
-' within spelled ⊇:
-' within spelled ⊃:
-' within spelled <:
-' within spelled ≤:
-' within spelled >:
-' within spelled ≥:
-' within spelled ≠:
+' bounded spelled ∈:
+' bounded spelled ∉:
+' bounded spelled ⊆:
+' bounded spelled ⊂:
+' bounded spelled ⊇:
+' bounded spelled ⊃:
+' bounded spelled <:
+' bounded spelled ≤:
+' bounded spelled >:
+' bounded spelled ≥:
+' bounded spelled ≠:
 ' arrow-closed spelled fun
 ' comma-closed spelled ∀
 ' exists-closed spelled ∃
@@ -87,6 +87,7 @@ lf-text-private set-current
 : next-name ( "name" -- v ) ?open name-token 2drop here-token ;
 ' next-name spelled '
 ' itself spelled _
+' itself spelled ?_
 ' itself spelled Prop
 ' itself spelled Type*
 ' itself spelled Sort*

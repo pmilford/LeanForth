@@ -8,7 +8,7 @@
 \   declaration ( "name" -- )  theorem, def and their like; instance-named: `_` is no name
 \   unnamed ( -- )  example: its `end` repeats the word; variables, for `variable`
 \   assigned ( | T -- )  the word :=   ended ( | v "name" -- )  the word end
-\   scope ( "name" -- )  namespace, section and such; `_` is no name
+\   block-named ( "name" -- )  namespace, section and such; `_` is no name
 \   names-command names-all ( "names" -- )  open A, open[ A B ]
 \   marked ( -- )  a word before a declaration   attributes ( "attributes ]" -- )
 \
@@ -70,7 +70,7 @@ defer lean-opener? ( c-addr u -- flag )
 \ ---- Commands of one line.
 : name-or-none+ ( "name" -- )
   name-token anonymous? 0= if here-token command+ then ;
-: scope ( "name" -- ) heading name-or-none+ command-done ;
+: block-named ( "name" -- ) heading name-or-none+ command-done ;
 : names-heading ( c-addr u -- ) ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
 : names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
@@ -80,6 +80,6 @@ defer lean-opener? ( c-addr u -- flag )
   true rd rd-closing !  ?in-body
   rd rd-phase @ in-variables = if variables-taken ?no-value else value-taken then
   name-token ?own-end command-done ;
-: ended ( | v "name" -- ) between? if scope else declaration-ended then ;   \ end
+: ended ( | v "name" -- ) between? if block-named else declaration-ended then ;   \ end
 text-close
 base !   \ the BASE this file was loaded with

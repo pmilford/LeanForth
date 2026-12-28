@@ -83,9 +83,10 @@ lf-text set-current
 \ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
-: leaf-told ( stx -- from to )
+: leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
   0 ctor-get dup original? 0= if drop max-n 0 exit then
-  dup 1 ctor-get unbox swap 3 ctor-get unbox  2dup token-met ;
+  dup 1 ctor-get unbox swap 3 ctor-get unbox ;
+: leaf-told ( stx -- from to ) leaf-place dup if 2dup token-met then ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
 : node-told ( stx -- from to )
   max-n 0 rot 2 ctor-get ['] child-told array-each ;
@@ -115,7 +116,29 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   {: leaf a u :}  leaf obj-tag stx-ident = if false exit then
   leaf 1 ctor-get string-text a u compare 0= ;
 : any-leaf ( leaf -- true ) drop true ;
+\ xt ( i*x leaf -- j*x ) on each leaf, in order.
+: leaves-each ( i*x xt stx -- j*x )
+  dup scalar? if 2drop exit then  dup node? 0= if swap execute exit then
+  2 ctor-get {: xt children :}
+  children array-size 0 ?do xt children i array-get-core recurse loop ;
+: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
+: ident? ( stx -- flag ) stx-ident tagged? ;
+: substring-text ( substring -- c-addr u )
+  dup 0 ctor-get string-text drop over 1 ctor-get unbox +
+  swap dup 2 ctor-get unbox swap 1 ctor-get unbox - ;
+: leaf-text ( leaf -- c-addr u )
+  dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
+\ Whether a term holds a `·` that the parentheses around it make a function of.
+: cdot-in? ( stx -- flag )
+  dup s" cdot" kind-is? if drop true exit then
+  dup s" paren" kind-is? over children# 0= or if drop false exit then
+  2 ctor-get {: children :}
+  children array-size 0 ?do children i array-get-core recurse if true unloop exit then loop
+  false ;
+: needless? ( stx -- flag )   \ parentheses that only hold together
+  dup s" paren" kind-is? if 1 child-of cdot-in? 0= else drop false then ;
+: bare ( stx -- stx' ) begin dup needless? while 1 child-of repeat ;
 : unwrapped ( stx -- stx' ) begin dup s" paren" kind-is? while 1 child-of repeat ;
 : binds-first? ( stx -- flag )
   dup s" depArrow" kind-is? if drop true exit then

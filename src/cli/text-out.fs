@@ -18,12 +18,11 @@
 
 base @ decimal
 require ./statement.fs
-require ../text/write.fs
+require ../text/words.fs
 
 bridge-open
 import: command-begin Lean.Syntax.getPos? ( stx canonical? -- option )
 import: command-end Lean.Syntax.getTailPos? ( stx canonical? -- option )
-import: one-tree? Lean.Syntax.structEq ( stx1 stx2 -- u8 )
 lf-text order+ lf-text-private order+
 begin-structure /written
   field: wt-at           \ the Lean file is written up to here
@@ -49,7 +48,7 @@ end-structure
 : offset-of ( option -- offset ) option-take unbox ;
 : command-from ( stx -- offset ) counted 0 command-begin offset-of ;
 : command-to ( stx -- offset ) counted 0 command-end offset-of ;
-: lean-between ( from to -- c-addr u ) over - input-text drop rot + swap ;
+: input-between ( from to -- c-addr u ) over - input-text drop rot + swap ;
 \ What the text says from the place k on: Lean's tree of it, in its answer r, or 0.
 : read-back ( k -- r | 0 )
   text-made rot command-read text-command <> if 0 exit then
@@ -59,32 +58,30 @@ end-structure
   dup ends-reading? if drop false exit then  tree-told unmet 0= ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
-  r hd each-met? if stx r hd one-tree? 0<> else false then ;
+  r hd each-met? if stx r hd same-tree? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
 \ In words, if it has some and they come back.
-: words-tried ( stx c-addr u -- flag )
-  text-made nip {: stx a u k :}
-  a u in-words 0= if false exit then
-  stx k comes-back? dup 0= if k text-back then ;
+: words-tried ( stx -- flag )
+  text-made nip {: stx k :}
+  stx input-text command-words if stx k comes-back? else false then
+  dup 0= if k text-back then ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
-: column-of ( from -- n )
-  input-text drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
 : counted-as ( stx worded? -- )
   0= if drop 1 wt wt-lean +! exit then
   1 swap comment? if wt wt-comments else wt wt-worded then +! ;
 : command-out ( stx from to -- )
-  {: stx from to :}  from to lean-between {: a u :}  to wt wt-at !
-  stx a u words-tried if stx true counted-as exit then
-  stx a u from column-of lean-tried if stx false counted-as exit then
+  {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
+  stx words-tried if stx true counted-as exit then
+  stx a u from input-text drop column-in lean-tried if stx false counted-as exit then
   s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.
 \ Up to the first command Lean read the text itself; behind it stand comments and blanks.
 : gap-out ( from -- )
-  wt wt-at @ swap lean-between  wt wt-at @ if between-out else header-out then ;
+  wt wt-at @ swap input-between  wt wt-at @ if between-out else header-out then ;
 : end-out ( -- ) input-text nip gap-out  true wt wt-ended ! ;
 \ Lean's loop asks for nothing behind #exit.
 : exit-out ( stx -- )

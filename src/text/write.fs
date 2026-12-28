@@ -11,6 +11,9 @@
 \   text-new ( -- )  an empty text; text-made ( -- c-addr u ) what was written so far
 \   header-out ( c-addr u -- )  the file's beginning, up to its first command: as it is,
 \       since Lean reads it itself
+\   fresh-line ( n -- )  a new line, n blanks in; word-out ( c-addr u -- )  a word behind a
+\       blank, on a line of its own when the last has no room
+\   lean-words-out ( c-addr u column -- )  lean[ ]lean around a part of such a command
 \   between-out ( c-addr u -- )  what stands before a command, or behind the last
 \   in-words ( c-addr u -- flag )  the command written as words; false, nothing written:
 \       it has none
@@ -35,6 +38,7 @@ require ../lib/sha256.fs
 text-open
 begin-structure /writing
   /slab +field wr-out
+  field: wr-indent           \ where the lines of the command in words go on
   /sha256 +field wr-sha
   32 chars +field wr-digest
   64 chars +field wr-hex
@@ -70,9 +74,9 @@ lf-text-private set-current
   2dup s" --" string-prefix? if line-comment exit then
   2dup s" /-" string-prefix? if block-comment else byte-out then ;
 lf-text set-current
+: comments-out ( c-addr u -- ) begin dup while between-step repeat 2drop ;
 : between-out ( c-addr u -- )
-  2dup white-first? 0= if s"  " out+ then
-  begin dup while between-step repeat 2drop ;
+  2dup white-first? 0= if s"  " out+ then comments-out ;
 lf-text-private set-current
 
 \ ---- A command.
@@ -82,16 +86,38 @@ lf-text-private set-current
 : spaces-out ( n -- ) 0 ?do s"  " out+ loop ;
 : opener-out ( -- ) lean-opener out+ ;
 : closer-out ( -- ) lean-closer out+ ;
+: lean-between-out ( c-addr u column -- )
+  >r 2dup one-line?
+  if rdrop s"  " out+ out+ s"  " out+ else out-newline r> spaces-out out+ out-newline then ;
 lf-text set-current
-: in-lean ( c-addr u column -- )
-  line-ready opener-out  >r 2dup one-line?
-  if rdrop s"  " out+ out+ s"  " out+ else out-newline r> spaces-out out+ out-newline then
-  closer-out ;
+: in-lean ( c-addr u column -- ) line-ready opener-out lean-between-out closer-out ;
 \ A comment on the module, /-! ... -/, has a word of its own.
 : in-words ( c-addr u -- flag )
   2dup s" /-!" string-prefix? 0= if 2drop false exit then
   2dup 3 /string white-first? 0= if 2drop false exit then
   line-ready out+ true ;
+lf-text-private set-current
+
+\ ---- The lines of a command in words.
+96 constant line-width
+: line-length ( -- n ) text-made 10 after-last-char utf8-count ;
+: room-for? ( n -- flag ) line-length + 1+ line-width > 0= ;
+: blanks-cut ( -- )
+  begin text-made dup if + 1- c@ bl = else 2drop false then while
+    text-made nip 1- text-back repeat ;
+lf-text set-current
+: fresh-line ( n -- ) dup wr wr-indent !  blanks-cut line-ready spaces-out ;
+lf-text-private set-current
+: ?room-for ( n -- )   \ a blank, or a new line: what comes next has n characters
+  line-begun? if drop exit then
+  room-for? if s"  " out+ else wr wr-indent @ fresh-line then ;
+\ (Lean text over several lines leaves the line of its closer; so do long ones.)
+: lean-length ( c-addr u -- n ) 2dup one-line? if utf8-count 12 + else 2drop 5 then ;
+lf-text set-current
+: word-out ( c-addr u -- ) 2dup utf8-count ?room-for out+ ;
+: lean-words-out ( c-addr u column -- )
+  >r 2dup lean-length ?room-for opener-out r> lean-between-out
+  line-begun? if wr wr-indent @ spaces-out then closer-out ;
 lf-text-private set-current
 
 \ ---- The mark of a text that nobody has changed.

@@ -10,7 +10,7 @@
 \
 \   explicit implicit strict-implicit instance ( T "x" -- )  and the same words with -all
 \       ( T "names ]" -- ): a variable, or some of one type; untyped, untyped-all: no type
-\   within ( s "x" -- )  a variable x in s: the word is the sign with a colon, `∈:`
+\   bounded ( s "x" -- )  a variable x in s: the word is the sign with a colon, `∈:`
 \   arrow-closed comma-closed exists-closed ( v -- v )  the word itself begins the term
 \   variables-taken ( -- )  all that are open are the declaration's
 \   bracket: ( "name" "open" "close" -- )  signs of Lean's; bracket-opened, bracket-closed
@@ -94,7 +94,7 @@ bracket: square-signs [ ]
 : untyped-all ( "names ]" -- ) ['] names-to bare-opened ;
 : sign-here ( -- p )   \ the word without its colon
   the-token 1- here-place 1- token ;
-: within ( s "x" -- )
+: bounded ( s "x" -- )
   ?type sign-here level-max closed whole one-name  swap part+ swap alone part+
   1 0 0 opened+  newest op-within on ;
 

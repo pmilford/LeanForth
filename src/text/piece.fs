@@ -165,8 +165,11 @@ lf-text-private set-current
 : blanks+ ( n -- ) 0 ?do s"  " made+ loop ;
 : newline+ ( -- ) s\" \n" made+ ;
 \ The column of a place, in characters from the start of its line.
-: column ( from -- n )
-  pc pc-text 2@ drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+lf-text set-current
+: column-in ( from c-addr -- n )   \ in the text that begins at c-addr
+  swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+lf-text-private set-current
+: column ( from -- n ) pc pc-text 2@ drop column-in ;
 : place-new ( place -- )   \ nothing of the tree seen in it
   dup place-met off  max-n over place-first !  0 over place-last !  place-one off ;
 : place+ ( p -- )   \ of a token whose text comes next
