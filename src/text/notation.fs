@@ -32,6 +32,11 @@ lf-text-private set-current
 :noname ( c-addr u -- flag )
   2dup token-now? if kind-of levels-of dup if nip then else 2drop false then ;
 is sign-name?
+:noname ( c-addr u -- flag )
+  2dup s" _" text-ends? 0= if 2drop false exit then
+  {: a u :}  a u variable?  a u takes-of takes-unknown <>  or if false exit then
+  a u kind-of levels-of dup if nip then ;
+is holed-sign?
 \ A name that is a sign now: a notation of the file made it one, and is still open.
 : own-sign? ( c-addr u -- flag )
   2dup noted-sign? if sign-name? else 2drop false then ;

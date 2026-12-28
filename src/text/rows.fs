@@ -135,6 +135,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' bounded spelled ≠:
 ' arrow-closed spelled fun
 ' comma-closed spelled ∀
+' comma-closed spelled Π
 ' exists-closed spelled ∃
 ' exists-closed spelled ∃!
 ' exists-closed spelled Σ
@@ -315,6 +316,7 @@ bracket: tuple-signs ( )
 :noname ( | T "x" -- ) s" by_contra" named-of-type ; spelled by-by-contra:
 :noname ( | T "x" -- ) s" by_contra!" named-of-type ; spelled by-by-contra!:
 :noname ( P "x" -- ) s" wlog" by-cases-named ; spelled by-wlog:
+:noname ( P "x" -- ) s" wlog!" by-cases-named ; spelled by-wlog!:
 ' patterned spelled by-by-contra![
 ' lifted spelled by-lift
 ' lifted spelled by-lift-using

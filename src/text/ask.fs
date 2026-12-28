@@ -201,12 +201,25 @@ defer operands+ ( descr -- flag )
 : capitals-alike? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  u n <> if false exit then
   u 0 ?do a i + c@ k i + c@ i k capital-of? 0= if false unloop exit then loop true ;
+\ A blank before a value is a _ of its own in some kinds: MDiff f has termMDiff__.
+: next-alike? ( char j kind-addr kind-u -- flag )
+  {: c j k n :}  j n < if c  k j + c@  j k capital-of? else false then ;
+: hole-skipped ( char j kind-addr kind-u -- j' )   \ behind a _ of the word one more goes
+  {: c j k n :}  c [char] _ =  j n < and if k j + c@ [char] _ = else false then
+  if j 1+ else j then ;
+: with-blanks-alike? ( c-addr u kind-addr kind-u -- flag )
+  0 {: k n j :}  bounds ?do
+    i c@ j k n next-alike? 0= if false unloop exit then
+    i c@ j 1+ k n hole-skipped to j loop  j n = ;
+: kinds-alike? ( c-addr u kind-addr kind-u -- flag )
+  {: a u k n :}  a u k n capitals-alike?
+  if true else u n < if a u k n with-blanks-alike? else false then then ;
 \ Lean numbers a second notation with the signs of another: termConst_1.
 : without-number ( c-addr u -- c-addr u' )
   2dup [char] _ after-last-char {: a u d n :}
   a u d n decimal-digits? if n - 1- 0 max then ;
 : in-kind? ( c-addr u rest-addr rest-u -- flag )   \ the kind's name behind `term`
-  {: a u k n :}  a u k n without-number capitals-alike? if true exit then
+  {: a u k n :}  a u k n without-number kinds-alike? if true exit then
   k n s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
 : writes? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  a u k n compare 0= if true exit then

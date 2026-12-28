@@ -62,11 +62,15 @@ step-forms ' enter-out has-words enter
   dup 1 child-of above-out  dup 3 child-of above-out
   dup 4 child-of lift-proof-out  5 child-of lift-names-out ;
 step-forms ' lift-out has-words lift
-: wlog-out ( stx -- )   \ wlog h : P generalizing x with H
-  dup 3 child-of above-out  s" by-wlog:" word-out  dup 1 child-of pattern-out
-  dup 4 child-of generalized-out
-  5 child-of dup children# if with-out else drop then ;
+: wlog-as ( stx k c-addr u -- )   \ h : P generalizing x with H, from its k-th child on
+  {: stx k a u :}  stx k 2 + child-of above-out  a u word-out  stx k child-of pattern-out
+  stx k 3 + child-of generalized-out
+  stx k 4 + child-of dup children# if with-out else drop then ;
+: wlog-out ( stx -- ) 1 s" by-wlog:" wlog-as ;
 step-forms ' wlog-out has-words wlog
+: wlog!-out ( stx -- )   \ without settings
+  dup 1 child-of leaves# ?words  2 s" by-wlog!:" wlog-as ;
+step-forms ' wlog!-out has-words wlog!
 : one-name-of? ( null -- flag )   \ one pattern, a name
   dup children# 1 = if 0 child-of pattern-bare sole-name? else drop false then ;
 : contra-names-out ( stx patterns -- )   \ by_contra! h, or by_contra! with patterns

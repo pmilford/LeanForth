@@ -401,8 +401,11 @@ defer token-now? ( c-addr u -- flag )
 :noname ( c-addr u -- true ) 2drop true ; is token-now?
 \ Whether a notation of Lean's has that name alone for its sign, now: ℕ. notation.fs
 defer sign-name? ( c-addr u -- flag )
+\ MDiff_ is a sign, where Lean has a notation MDiff x and nothing has that name.
+defer holed-sign? ( c-addr u -- flag )
+: sign-word? ( c-addr u -- flag ) 2dup row-word? if 2drop true else holed-sign? then ;
 : name-like? ( c-addr u -- flag )
-  2dup row-word? if 2drop false else one-name? then ;
+  2dup sign-word? if 2drop false else one-name? then ;
 \ _≡_[MOD_] and ℕ+ begin as names do.
 : odd-name? ( c-addr u -- flag ) 2dup name? if all-name? 0= else 2drop false then ;
 \ @NAME: Lean's name with all its arguments, which `$` gives.
@@ -416,11 +419,15 @@ defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
 defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
+\ 2 and 2.5
+: numeral? ( c-addr u -- flag )
+  2dup [char] . byte-scan {: a u b n :}  n 0= if a u decimal-digits? exit then
+  a u n - decimal-digits?  b n 1 /string decimal-digits? and ;
 : stands-alone? ( c-addr u -- flag )
-  {: a u :}  a u decimal-digits?  a u all-explicit? or  a u taken-in? or ;
+  {: a u :}  a u numeral?  a u all-explicit? or  a u taken-in? or ;
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
-  2dup row-word? if 2drop true else odd-name? then ;
+  2dup sign-word? if 2drop true else odd-name? then ;
 : other-value ( i*v c-addr u -- j*v )
   step-token if exit then  term-token if exit then
   2dup stands-alone? if 2drop itself exit then

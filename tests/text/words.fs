@@ -45,6 +45,7 @@ T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv
    s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
 T{ s" explicitUniv[ one '~.{ '~u #c '~} ]" s\" lean[\n           one.{u\n--c\n}\n  ]lean" term -> true }T
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
+T{ s" scientific[ '2.5 ]" s" 2.5" term  s" scientific[ '1e5 ]" s" lean[ 1e5 ]lean" term -> true true }T
 T{ s" type[ 'Type null[ max[ 'max null[ u addLit[ u '+ num[ '1 ] ] ] ] ] ]" s" u u 1 + max Type" term
    s" type[ 'Type null[ paren[ '( addLit[ u '+ num[ '1 ] ] ') ] ] ]" s" u 1 + parens Type" term
    s" type[ 'Type null[ max[ 'max null[ u u u ] ] ] ]" s" lean[ max u u u ]lean Type" term
@@ -113,6 +114,8 @@ T{ s" forall[ '∀ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] instBind
 T{ s" term∃_,_[ '∃ explicitBinders[ unbracketedExplicitBinders[ null[ binderIdent[ x ] ] null[ ': A ] ] ] ', x ]" s" A explicit: x x ∃" term
    s" term∃_,_[ '∃ explicitBinders[ null[ bracketedExplicitBinders[ '( null[ binderIdent[ x ] ] ': A ') ] bracketedExplicitBinders[ '( null[ binderIdent[ y ] ] ': B ') ] ] ] ', x ]"
    s" A explicit: x B explicit: y x ∃ ∃" term  s" term∃_,_[ '∃ x ', x ]" s" lean[ ∃ x , x ]lean" term -> true true true }T
+T{ s" piNotation[ 'Π null[ x ] null[ ] ', x ]" s" var: x x Π" term  s" termΠ__,_[ 'Π binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x Π" term
+   s" piNotation[ 'Π null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" s" piNotation[ 'Π null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and -> true true true }T
 T{ s" term∀__,_[ '∀ binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x ∀" term
    s" term∀__,_[ '∀ binderIdent[ x ] binderPred?_[ '? s ] ', x ]" s" lean[ ∀ x ? s , x ]lean" term -> true true }T
 T{ s" arrow[ x '→ y ]" s" x y →" term  s" depArrow[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] '→ x ]" s" A explicit: x x →" term

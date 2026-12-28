@@ -184,7 +184,7 @@ defer term-out ( stx -- )
 \ The word that the reader takes for a kind: _mod_ for term_Mod_, as its signs are.
 : notation-word ( kind-addr kind-u -- c-addr u )
   kind-word {: a u :}  a u kind-of levels-of if drop else a u exit then
-  binding-word 2dup a u capitals-alike? 0= if 2drop a u then ;
+  binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
@@ -296,9 +296,10 @@ term-forms ' applied-out has-words app
 \ ---- Other terms.
 : dot-out ( stx -- ) 0 child-of operand? ?words ['] function-dot say ;
 term-forms ' dot-out has-words cdot
-: number-out ( stx -- )   \ digits alone
-  stx-text 2dup decimal-digits? 0= ?words word-out ;
+: number-out ( stx -- )   \ 2, 2.5
+  stx-text 2dup numeral? 0= ?words word-out ;
 term-forms ' number-out has-words num
+term-forms ' number-out has-words scientific
 : angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] inner-out items-each
   ['] angle-closed closing-say ;
@@ -495,6 +496,7 @@ term-forms ' fun-out has-words fun
   f 4 child-of f head-text closed-out ;
 : forall-out ( stx -- ) ['] forall-words scoped-out ;
 term-forms ' forall-out has-words forall
+term-forms ' forall-out has-words piNotation
 : exists-binders ( stx -- n )   \ of an explicitBinders
   0 child-of dup s" unbracketedExplicitBinders" kind-is? if
     two-children binders+type-out else binders-out then ;
@@ -531,6 +533,7 @@ term-forms ' subtype-out has-words term{_:_//_}
 term-forms ' set-builder-out has-words setBuilder
 : within-out ( stx -- ) ['] within-words scoped-out ;
 term-forms ' within-out has-words term∀__,_
+term-forms ' within-out has-words termΠ__,_
 term-forms ' within-out has-words term∃__,_
 
 \ ---- What stands before a declaration.

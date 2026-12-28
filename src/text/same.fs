@@ -93,6 +93,7 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : of-exists ( stx -- names T ) 1 child-of exists-names+type ;
 name-table: binder-readers
 binder-readers ' of-forall has-words forall
+binder-readers ' of-forall has-words piNotation   \ Mathlib's Π, a macro for ∀
 binder-readers ' of-fun has-words basicFun
 \ (Of ∃ and what is written like it: the kind of its variables tells it.)
 : binder-reader ( stx -- xt | 0 )

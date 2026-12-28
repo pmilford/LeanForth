@@ -146,7 +146,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
 | `∈: x`, `<: x` and `∉:` `⊆:` `⊂:` `⊇:` `⊃:` `≤:` `>:` `≥:` `≠:` | `( s "x" -- )` | opens x in s, below s: Lean's `∀ x ∈ s, p` is `s ∈: x  p  ∀` |
-| `fun` `∀` `∃` `∃!` `Σ` `Σ'`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
+| `fun` `∀` `∃` `∃!` `Σ` `Σ'` `Π`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
 | `→` `->` `×` `×'` behind an open variable and one value | `( v -- v )` | closes the variable: `A explicit: a  a B $  →` is Lean's `(a : A) → B a` |
 | `theorem` `lemma` `def` `abbrev` `instance`, each with NAME | `( "name" -- )` | begins a declaration; `instance _` has no name and ends with `end instance` |
 | `example`, `variable` | `( -- )` | the same without a name; their ends are `end example` and `end variable`, which has no `:=` |
@@ -211,7 +211,7 @@ end t2
 | `by-def NAME T := e end NAME` | the same for a value, which steps can unfold: `by-def next  Nat explicit: n  Nat  := n 1 +  end next` is Lean's `let next (n : Nat) : Nat := n + 1` |
 | `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
 | `P by-by-contra: h`, `by-by-contra: h`, the same with `by-by-contra!:` | Mathlib's `by_contra h : P`, and without the P: the goal is false, called h |
-| `P by-wlog: h` | P can be assumed, called h; `generalizing[ x ]` and `with[ H ]` can stand behind it |
+| `P by-wlog: h`, `P by-wlog!: h` | P can be assumed, called h; `generalizing[ x ]` and `with[ H ]` can stand behind it |
 | `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
 | `by-first` | then `\| steps` for each attempt, and `by-end`: the first that works |
 | `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
@@ -442,6 +442,7 @@ end both
 | `e dsimp%` | `( e -- v )` | Mathlib's `dsimp% e` |
 | `T inferInstanceAs` | `( T -- v )` | Lean's `inferInstanceAs <\| T` |
 | `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in; `h .symm $(_)` is `$(h.symm)` |
+| `f MDiff_`, `n f CMDiff__` | `( v1 .. vk -- v )` | a notation of Lean that looks as a name does, with a `_` for each value: `MDiff f`, `CMDiff n f` |
 | `x \|_\|`, `h mod_cast`, `l 0 _[_]!` | | notations by their pattern, as [above](#the-words): `\|x\|`, `mod_cast h`, `l[0]!` |
 | `e \|>.f`, `e \|>.f[ a b ]` | `( e -- v )` | Lean's pipe: e is all that stands before it in the Lean text |
 

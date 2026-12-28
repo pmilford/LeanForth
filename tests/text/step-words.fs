@@ -229,6 +229,12 @@ T{ s" clearExceptTactic[ 'clear '* '- null[ x y ] ]" s"   by-clear-except[ x y ]
    s" clearExceptTactic[ 'clear '* '- null[ ] ]" s"   by-clear-except[ ]" steps -> true true }T
 T{ s" lift[ 'lift x 'to y null[ 'using h ] null[ 'with m null[ k ] null[ ] ] ]" s"   x y h by-lift-using with[ m k ]" steps
    s" lift[ 'lift x 'to y null[ ] null[ ] ]" s"   x y by-lift" steps -> true true }T
+T{ s" wlog![ 'wlog! optConfig[ null[ ] ] binderIdent[ e ] ': x null[ ] null[ ] ]" s"   x by-wlog!: e" steps
+   s" wlog![ 'wlog! optConfig[ null[ '+x ] ] binderIdent[ e ] ': x null[ ] null[ ] ]" s"   by-lean[ wlog! +x e : x ]lean" steps -> true true }T
+T{ s" congrConfigWith[ 'congr null[ ] null[ num[ '1 ] ] 'with null[ one[ a ] one[ b ] ] null[ ] ]" s"   1 by-congr with[ a b ]" steps
+   s" congrConfigWith[ 'congr null[ ] null[ ] 'with null[ one[ a ] ] null[ ] ]" s"   by-congr with[ a ]" steps
+   s" congrConfigWith[ 'congr null[ ] null[ ] 'with null[ one[ a ] ] null[ ': num[ '1 ] ] ]" s"   by-lean[ congr with a : 1 ]lean" steps -> true true true }T
+T{ s" tacticApply_At_[ 'apply h 'at k ]" s"   h by-apply at[ k ]" steps -> true }T
 T{ s" wlog[ 'wlog binderIdent[ e ] ': x null[ 'generalizing null[ y ] ] null[ 'with binderIdent[ k ] ] ]" s"   x by-wlog: e generalizing[ y ] with[ k ]" steps
    s" wlog[ 'wlog binderIdent[ e ] ': x null[ ] null[ ] ]" s"   x by-wlog: e" steps -> true true }T
 T{ s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ one[ e ] ] null[ ': x ] ]" s"   x by-by-contra!: e" steps

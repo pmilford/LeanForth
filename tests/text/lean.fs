@@ -197,6 +197,12 @@ T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
 5 5 s"  mod " symbol-of 6 cat both infix-descr s" term_Mod_" known   999 s" dim" symbol-of leading s" termDim" known
 T{ s" _mod_" s\" \zmod\z" signs-are  s" dim" s" dim" signs-are  s" _Mod_" s\" \zmod\z" signs-are -> true true true }T
 1024 s" const" symbol-of leading s" termConst_1" known
+\ A kind that has a _ for the blank before each value, too.
+1024 s" MDiff" symbol-of 1023 cat both leading s" termMDiff__" known
+1024 s" CMDiff" symbol-of 1023 cat 1023 cat both both leading s" termCMDiff____" known
+T{ s" termMDiff__" worded s" MDiff_" str=  s" termCMDiff____" worded s" CMDiff__" str= -> true true }T
+T{ s" MDiff_" s\" MDiff\z" signs-are  s" CMDiff__" s\" CMDiff\z\z" signs-are  s" CMDiff_" asked-levels  s" MDif_" asked-levels
+   -> true true false false }T
 T{ s" termConst_1" worded s" const" str= -> true }T
 5 5 s"  nEd " symbol-of 6 cat both infix-descr s" term_NEd_" known
 T{ s" _mOd_" asked-levels s" _mo_" asked-levels s" diM" asked-levels s" _ned_" asked-levels -> false false false false }T

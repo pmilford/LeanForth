@@ -192,6 +192,17 @@ defer pattern-out ( stx -- )
   dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx behind-out ;
+\ congr 1 with x hx, without settings and a second number; apply h x at k.
+: congr-with-out ( stx -- )
+  dup 1 child-of children# over 5 child-of children# or ?words
+  dup 2 child-of dup children# if 0 child-of above-out else drop then
+  dup tactic-out  ['] with-names say
+  4 child-of ['] pattern-out children-each  ['] list-closed say ;
+step-forms ' congr-with-out has-words congrConfigWith
+: apply-at-out ( stx -- )
+  dup 1 child-of above-out  dup tactic-out  ['] located say
+  3 child-of leaf-out  ['] list-closed say ;
+step-forms ' apply-at-out has-words tacticApply_At_
 \ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part.
 : using!-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of
