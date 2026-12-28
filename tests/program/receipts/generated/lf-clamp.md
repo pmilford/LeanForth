@@ -11,7 +11,7 @@ Contract  lf-clamp/0: For integers v, l, u in the cell range: if l ≤ u the wor
           l and r = u when v > u; if l > u it consumes its three inputs and returns false.
           Cells below are kept.
 
-CHECK     accepted-by-leanforth, by leanforth 0.1.0-dev, verdict version 10. Lean 4.35.0
+CHECK     accepted-by-leanforth, by leanforth 0.1.0-dev, verdict version 11. Lean 4.35.0
           wrote the proofs of ProgramVC.LfClamp0.contract and its path obligations, from
           the tactic scripts of the untrusted generator, and its exporter wrote them with
           every declaration they use, 4,277 in all, to the export with SHA-256
@@ -76,7 +76,7 @@ Assumptions
       against the IR semantics copied verbatim from tests/reference/program-ir.lean, and
       Lean prints the generated program back equal to the IR file.
   A8  trusted-leanforth: LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev,
-      verdict version 10) checked every declaration of the export correctly: it accepted
+      verdict version 11) checked every declaration of the export correctly: it accepted
       all 4,277 of them, the contract theorem, its obligations and every definition,
       inductive type and lemma they use, directly or not, each with its axioms. It follows
       Lean 4.35.0's kernel rules; it has no tactics and wrote no proof.

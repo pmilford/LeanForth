@@ -7,8 +7,8 @@
       "name": "python",
       "version": "program_receipt.py 0.3"
     },
-    "createdAt": "2026-12-27",
-    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-12-27 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
+    "createdAt": "2026-12-28",
+    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-12-28 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
   },
   "program": {
     "word": "lf-clamp",
@@ -37,7 +37,7 @@
     "status": "accepted-by-leanforth",
     "checker": {
       "name": "leanforth",
-      "version": "0.1.0-dev, verdict version 10"
+      "version": "0.1.0-dev, verdict version 11"
     },
     "theorems": [
       {
@@ -183,7 +183,7 @@
     {
       "id": "A8",
       "kind": "trusted-leanforth",
-      "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 10) checked every declaration of the export correctly: it accepted all 4,277 of them, the contract theorem, its obligations and every definition, inductive type and lemma they use, directly or not, each with its axioms. It follows Lean 4.35.0's kernel rules; it has no tactics and wrote no proof."
+      "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 11) checked every declaration of the export correctly: it accepted all 4,277 of them, the contract theorem, its obligations and every definition, inductive type and lemma they use, directly or not, each with its axioms. It follows Lean 4.35.0's kernel rules; it has no tactics and wrote no proof."
     }
   ],
   "tools": [
@@ -194,7 +194,7 @@
     },
     {
       "name": "leanforth",
-      "version": "0.1.0-dev, verdict version 10"
+      "version": "0.1.0-dev, verdict version 11"
     },
     {
       "name": "gforth",
