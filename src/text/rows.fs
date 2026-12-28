@@ -191,7 +191,7 @@ bracket: tuple-signs ( )
   vector-signs opened-by? if vector-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then  arms-ended? if exit then
+  step-list-ended? if exit then  each-ended? if exit then  arms-ended? if exit then
   struct-ended? if exit then  parents-ended? if exit then  pipe-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
@@ -222,6 +222,7 @@ bracket: tuple-signs ( )
 ' goal-begun spelled {
 ' goal-ended spelled }
 ' then-step spelled <;>
+' each-begun spelled <;>[
 ' located spelled at[
 ' using-name spelled using:
 ' generalized spelled generalizing[

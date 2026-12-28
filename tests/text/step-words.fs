@@ -87,6 +87,7 @@ T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro nul
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-all-goals by-rfl by-end" steps -> true }T
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeqBracketed[ '{ null[ x ] '} ] ] ]" s"   by-lean[ all_goals { x } ]lean" steps -> true }T
 T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-parens by-rfl by-end" steps -> true }T
+T{ s" seq_focus[ split[ 'split ] '<;> '[ null[ skip[ 'skip ] '; tacticRfl[ 'rfl ] ] '] ]" s"   by-split <;>[~    by-skip~    by-rfl~  ]" steps -> true }T
 T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
    s"   by-case: a one => one by-exact by-end~  ' one by-exact" steps -> true }T

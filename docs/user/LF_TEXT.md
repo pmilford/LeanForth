@@ -198,6 +198,7 @@ end t2
 | `e by-using` | behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
+| `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in (`introv` names the hypotheses only) |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |

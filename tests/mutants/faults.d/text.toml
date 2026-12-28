@@ -882,7 +882,7 @@ reason = "a value that no step takes is left out of the proof without a word"
 [[fault]]
 id = "steps-then-as-line"
 file = "src/text/steps.fs"
-old = '''newest op-noted @ if last-step+ newest op-noted off else line+ then ;'''
+old = '''newest op-noted @ if last-step+ newest op-noted off else ?parted line+ then ;'''
 new = '''line+ ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a step behind <;> becomes one of its own: it runs on one goal, not on all"
@@ -2518,3 +2518,19 @@ old = '''  values 0= field-signs newest-is? and if'''
 new = '''  field-signs newest-is? if'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "field a := 1 private is read as field a := private 1"
+
+[[fault]]
+id = "each-without-separator"
+file = "src/text/steps.fs"
+old = '''s" ;" stands-for last-step+ then ;'''
+new = '''then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "Lean reads the steps of <;>[ ] as one step with arguments, or refuses them"
+
+[[fault]]
+id = "each-one-step-less"
+file = "src/text/step-words.fs"
+old = '''3 child-of n 2 + steps-lines'''
+new = '''4 child-of n 2 + steps-lines'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the steps for each goal are not written"

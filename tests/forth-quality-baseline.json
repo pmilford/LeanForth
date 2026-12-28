@@ -3003,7 +3003,7 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 16,
+  "globals": 17,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,

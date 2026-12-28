@@ -112,6 +112,8 @@ T{ s" { by-simp } { by-simp by-rfl }" s" ~ ·~  simp~ ·~  simp~  rfl" steps -> 
 T{ s" by-try by-simp by-end by-rfl" s" ~ try~  simp~ rfl" steps -> true }T
 T{ s" 2 by-iterate by-simp by-end" s" ~ iterate 2~  simp" steps -> true }T
 T{ s" by-split <;> by-simp <;> h by-exact" s" ~ split <;> simp <;> exact h" steps -> true }T
+T{ s" by-split <;>[ by-skip by-simp <;> by-rfl h by-exact ] <;> by-rfl by-skip" s" ~ split <;> [~  skip ;~  simp <;> rfl ;~  exact h ] <;> rfl~ skip" steps -> true }T
+T{ s" by-split <;>[ by-try by-skip by-end by-rfl ]" s" ~ split <;> [~  try~   skip ;~  rfl ]" steps -> true }T
 T{ s" by-split <;> by-parens by-simp by-rfl by-end by-rfl"
    s" ~ split <;> (~  simp~  rfl )~ rfl" steps -> true }T
 T{ s" by-case: a h1 => h1 by-exact by-end" s" ~ case a h1 =>~  exact h1" steps -> true }T
@@ -165,6 +167,9 @@ T{ s" by-simpa-using[ b ]" s" one value stands before a step with using" refused
 T{ s" a at[ h ]" s" this value is left over" refused-with -> 0 true }T
 T{ s" at[ h ]" s" no step stands before this word" refused-with -> 0 true }T
 T{ s" by-simp at[ + ]" s" a name must stand here" refused-with -> 12 true }T
+T{ s" <;>[ by-simp ]" s" no step stands before <;>" refused-with -> 0 true }T
+T{ s" by-simp <;>[ h ]" s" this value is left over: no word behind it takes it" refused-with nip -> true }T
+T{ s" by-simp <;>[ by-rfl <;> ]" s" no step stands behind <;>" refused-with nip -> true }T
 T{ s" <;> by-simp" s" no step stands before <;>" refused-with -> 0 true }T
 T{ s" by-simp <;>" s" no step stands behind <;>" refused-with -> 12 true }T
 T{ s" by-simp <;> <;>" s" no step stands before <;>" refused-with -> 12 true }T

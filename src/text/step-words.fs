@@ -378,6 +378,10 @@ step-forms ' next-out has-words tacticNext_=>_
   dup 0 child-of one-step  ['] then-step say
   2 child-of dup s" tactic_<;>_" kind-is? ?words one-step ;
 step-forms ' then-out has-words tactic_<;>_
+: each-out ( stx -- )   \ s <;> [t; u]
+  dup 0 child-of one-step  ['] each-begun say  indent {: n :}
+  3 child-of n 2 + steps-lines  n fresh-line ['] list-closed say ;
+step-forms ' each-out has-words seq_focus
 \ (All steps behind `classical` are its own, in Lean's tree.)
 : classical-out ( stx -- )
   dup tactic-out  1 child-of seq-items indent steps-lines ;

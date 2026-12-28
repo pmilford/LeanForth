@@ -10,6 +10,7 @@
 \       by-simp-only[ a b ], e by-simpa-using, by-intro: x
 \   patterned names-given ( "items ]" -- )  by-rintro[ x << a b >> ], by-unfold[ f g ]
 \   located using-name generalized ( "text" -- )  at[ h ] and such, behind a step
+\   each-begun ( -- )  <;>[ step step ], one for each goal, up to its ]
 \   steps-begun block-begun steps-ended ( ... )  by, by-try and such, by-end
 \   cases-begun alternative ( ... )  h by-cases-with | inl a => ... by-end
 \   fact ( "name" -- )  a step over several lines, written as a theorem is
@@ -39,6 +40,7 @@ bracket: first-signs first by-end
 bracket: rule-signs [ ]               \ the list of a step, and one with a value behind it
 bracket: using-signs [ ]
 bracket: using!-signs [ ]
+bracket: each-signs <;>[ ]            \ a step for each goal
 bracket: comma-signs [ ]              \ a step with values and commas between them
 bracket: chain-signs [ ]              \ calc, a value; and a step
 bracket: by-chain-signs [ ]
@@ -53,10 +55,13 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : line+ ( p -- ) as-line newest op-steps @ swap part+ drop ;
 : last-step ( -- p | 0 ) newest op-steps @ last-part ;
 : last-step+ ( p -- ) newest op-steps @ over widen  last-step swap part+ drop ;
-\ A finished step; the one behind <;> joins the one before it.
-: step+ ( p -- )
-  newest op-noted @ if last-step+ newest op-noted off else line+ then ;
+\ A finished step; the one behind <;> joins the one before it. Those of <;>[ have a ;
+\ between them in Lean.
 : newest-is? ( style -- flag ) opened# if newest op-style @ = else drop false then ;
+: ?parted ( -- )
+  each-signs newest-is? last-step 0<> and if s" ;" stands-for last-step+ then ;
+: step+ ( p -- )
+  newest op-noted @ if last-step+ newest op-noted off else ?parted line+ then ;
 : steps-open? ( -- flag )
   opened# 0= if false exit then
   newest op-steps @ 0<> newest op-only @ 0= and ;
@@ -230,7 +235,13 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   to-last s" generalizing" stands-for part+ known-names-to drop ;
 : then-step ( -- )   \ <;>
   ?steps ?no-values  last-step 0= newest op-noted @ or
-  s" no step stands before <;>" ?refuse  here-token last-step+  newest op-noted on ;
+  s" no step stands before <;>" ?refuse
+  s" <;>" stands-for last-step+  newest op-noted on ;
+: each-begun ( -- )   \ <;>[ a step for each goal ]
+  then-step  s" [" stands-for wrapped 0 each-signs block-opened ;
+: each-ended? ( -- flag )   \ true: the word ] ended it
+  each-signs newest-is? 0= if false exit then
+  steps-done s" ]" stands-for part+ step+ true ;
 
 \ ---- Steps with steps in them.
 : steps-begun ( -- )   \ by
