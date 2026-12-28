@@ -86,20 +86,19 @@ T{ 2 -1 lf-href-check -> outcome-invalid }T
 T{ 2 term-app-id 1+ 30 lf-hterm-check -> outcome-invalid }T
 
 \ Mixed substitution of parameter 1 by zero in term 2 (app of the Sort
-\ over level 2 = succ 1, and bvar 0), all passes sharing one budget: the
-\ actual's scope 1 unit, the graph check 3 term and 2 level visits, the
-\ source audit 4 (the app, the Sort and its 2 levels: bvar 0 has no
-\ universe parameter, so it is neither visited nor rebuilt, Lean's
-\ has_param_univ test, plan step S4; 5 before), then the Sort's level
-\ substitution 3 (actual 1, source 2): 13 units. mixed-signature-audit
+\ over level 2 = succ 1, and bvar 0), all on one budget: the actual's
+\ scope 1 unit, then one walk (ADR 0033): the app, the Sort, its 2 levels,
+\ and bvar 0, which has no universe parameter and comes back at once
+\ (Lean's has_param_univ test): 6 units (13 with the graph check, the
+\ source audit and the second scope check of before). mixed-signature-audit
 \ runs the audit alone: 4 units.
 create mls-formals 1 ,
 create mls-actuals 0 , 0 lf-level-identity drop ,
 T{ 2 term-app-id @ mls-formals mls-actuals 1 30 lf-mixed-level-substitute
-   rot drop lf-mls-fuel @ -> term-serial outcome-ok 17 }T
-T{ 2 term-app-id @ mls-formals mls-actuals 1 13 lf-mixed-level-substitute
+   rot drop lf-mls-fuel @ -> term-serial outcome-ok 24 }T
+T{ 2 term-app-id @ mls-formals mls-actuals 1 6 lf-mixed-level-substitute
    rot drop lf-mls-fuel @ -> term-serial outcome-ok 0 }T
-T{ 2 term-app-id @ mls-formals mls-actuals 1 12 lf-mixed-level-substitute
+T{ 2 term-app-id @ mls-formals mls-actuals 1 5 lf-mixed-level-substitute
    lf-mls-fuel @ -> outcome-exhausted 0 }T
 T{ 2 term-app-id @ mls-formals mls-actuals 1 30 ' lf-mixed-level-substitute rs-checked
    rot drop -> term-serial outcome-ok }T

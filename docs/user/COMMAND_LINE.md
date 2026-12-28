@@ -1432,8 +1432,14 @@ A LeanForth text is checked one declaration at a time under the default, so
 waited about 40% of the run (measured 2026-11-24: 1.89 s against 4.13 s at
 `--jobs 1`), because close dependencies leave fewer declarations ready at once.
 
-**Fuel**, a check's unit of work, is read from the checker's own counters
-after each check. For an accepted declaration it is exact: with a budget
+**Fuel**, a check's unit of work, is one *step*: one visit of a node of a
+term or of a universe level by a walk of the checker (a node that a walk
+meets again costs its visit, not its parts). A declaration's number is the
+same on every machine, in every run and with any `--jobs`. It is
+LeanForth's own count, not Lean's, and moves with the verdict version:
+since version 11 (2026-12-28) putting universe levels into a term is one
+walk, so most checks report fewer steps than before for the same work.
+The number is read from the checker's own counters after each check. For an accepted declaration it is exact: with a budget
 of exactly that much (`--fuel N`) it is accepted, with one less it is not
 (`make test` checks this on the fixtures). An exhausted check used the
 whole budget, and the text and JSON reports both say so, wherever in the

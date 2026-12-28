@@ -102,6 +102,15 @@
 \                  declarations less, 674 more; Mathlib's ZMod export
 \                  503,775,208 to 396,656,428, -21%, 27,298 less, 169
 \                  more); a declaration that ran out may now be decided.
+\  11  2026-12-28  ADR 0033 A: universe levels are put into a term by one
+\                  walk, without the audits before it, whose visits are no
+\                  longer counted. Fuel moves, mostly down, every other
+\                  field of the report the same (against 7276bd1cc: Init
+\                  627,894,088 to 586,226,281 steps, -6.6%, 56,250
+\                  declarations less, 44 more, at worst 1.13 times; 980
+\                  small exports, every one under tests/ and the
+\                  arena's: no verdict differs). Where a check that fails
+\                  ran out, and a node's number in a diagnostic, can move.
 \
 \ The reach of each step (ADR 0020 Amendment 5; docs/design/
 \ SNAPSHOT_COMPATIBILITY.md R1 and R3; plan step 6.2.5c1). A build takes
@@ -149,7 +158,7 @@
 \ State: none.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-10 constant lf-verdict-version
+11 constant lf-verdict-version
 
 \ The window: a snapshot's format or verdict version is read when at most
 \ this many versions older than the build's (the owner, 2026-11-12).
@@ -181,6 +190,7 @@ create lf-verdict-steps
   8 , reach-block-nested , 0 ,
   9 , reach-all , 0 ,
   10 , reach-all , 0 ,
+  11 , reach-all , 0 ,
 here lf-verdict-steps - /lf-vstep / constant lf-verdict-steps#
 : lf-vstep-at ( i -- entry ) /lf-vstep * lf-verdict-steps + ;
 : lf-vstep-version ( entry -- k ) @ ;

@@ -75,8 +75,9 @@ T{ token 1+ candidate actuals 2 500 lf-msp-specialize -> outcome-invalid }T
 \ Formal IDs are copied. The nested repeated constants and sort all specialize.
 99 formals ! 99 formals cell+ !
 T{ 2 500 specialize -> 7 term-serial outcome-ok }T
-T{ 7 lf-term-read -> lf-tag-app 6 5 true }T
-T{ 6 lf-term-read -> lf-tag-app 4 4 true }T
+\ (Made depth first: the constant 4, app C C 5, the Sort 6; ADR 0033.)
+T{ 7 lf-term-read -> lf-tag-app 5 6 true }T
+T{ 5 lf-term-read -> lf-tag-app 4 4 true }T
 T{ 4 lf-term-read -> lf-tag-constant 1 0 true }T
 T{ 1 lf-cref-serial @ 0 lf-cref-level -> 5 level-serial true }T
 T{ 5 lf-level-read -> lf-level-tag-max 2 3 true }T
@@ -88,10 +89,11 @@ good-id actuals cell+ !
 \ also the fuel the substitution left, which mixed-infer continues with
 \ (463 before the level substitution's audit checked the repeated
 \ constant's levels once, agent FX7; 459 before its structural audit
-\ checked the repeated constant once).
+\ checked the repeated constant once; 467 before it was one walk, ADR 0033:
+\ 12 units, 2 for the actuals' scope, 5 for the terms met, 5 for the levels).
 lf-term-count @ constant spec-terms
 T{ token candidate actuals 2 500 lf-msp-specialize-fuel rot drop
-   -> spec-terms 3 + 467 outcome-ok }T
+   -> spec-terms 3 + 488 outcome-ok }T
 T{ token candidate actuals 2 500 lf-msp-specialize-fuel 2swap 2drop
    -> lf-mls-fuel @ outcome-ok }T
 T{ token second actuals 2 500 lf-msp-specialize-fuel -> outcome-unknown }T

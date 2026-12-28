@@ -47,8 +47,9 @@ setup
   >r fixture-root @ root-id @ formals actuals 2 r> lf-mixed-level-substitute ;
 T{ 500 run-substitution -> 7 term-serial outcome-ok }T
 T{ 7 term-serial 500 lf-cterm-check -> outcome-ok }T
-T{ 7 lf-term-read -> lf-tag-app 6 5 true }T
-T{ 6 lf-term-read -> lf-tag-app 4 4 true }T
+\ Made depth first, as the walk returns: the constant 4, app C C 5, the Sort 6.
+T{ 7 lf-term-read -> lf-tag-app 5 6 true }T
+T{ 5 lf-term-read -> lf-tag-app 4 4 true }T
 T{ 4 lf-term-read -> lf-tag-constant 1 0 true }T
 T{ 1 lf-cref-serial @ 0 lf-cref-level -> 5 level-serial true }T
 T{ 5 lf-level-read -> lf-level-tag-max 2 3 true }T
@@ -134,7 +135,7 @@ out-of-scope dup lf-level-identity drop lf-hterm-sort drop
 variable bad-id variable bad-root bad-id ! bad-root !
 T{ bad-root @ bad-id @ formals actuals 2 500 lf-mixed-level-substitute -> outcome-invalid }T
 11 formals !
-\ Invalid source references are rejected before any arena allocation.
+\ Invalid source references are rejected, and nothing made is kept.
 lf-term-count @ variable audit-terms audit-terms !
 lf-level-count @ variable audit-levels audit-levels !
 lf-cref-count @ variable audit-crefs audit-crefs !
@@ -144,7 +145,8 @@ T{ 500 run-substitution -> outcome-invalid }T
 T{ lf-term-count @ lf-level-count @ lf-cref-count @ -> audit-terms @ audit-levels @ audit-crefs @ }T
 saved-stamp @ 0 lf-term-own-stamp !
 \ A later constant uses session parameter 33, absent from the formal list.
-\ An earlier sibling would allocate if building began before the full audit.
+\ Its earlier sibling is rebuilt before the walk meets it (ADR 0033): every
+\ store has its count back, and the identities spent do not come back.
 variable bad-constant-root variable bad-constant-id
 variable before-term-serial variable before-level-serial variable before-cref-serial
 : make-bad-constant-fixture ( -- )
@@ -159,7 +161,8 @@ term-serial before-term-serial ! level-serial before-level-serial !
 lf-cref-serial @ before-cref-serial !
 T{ bad-constant-root @ bad-constant-id @ formals actuals 2 500 lf-mixed-level-substitute -> outcome-invalid }T
 T{ lf-term-count @ lf-level-count @ lf-cref-count @ -> audit-terms @ audit-levels @ audit-crefs @ }T
-T{ term-serial level-serial lf-cref-serial @ -> before-term-serial @ before-level-serial @ before-cref-serial @ }T
+T{ term-serial before-term-serial @ > level-serial before-level-serial @ >
+   lf-cref-serial @ before-cref-serial @ > -> true true true }T
 \ Sweep the shared fuel budget across audit and build. Every exhausted call
 \ restores all counts, including when it consumed allocation identities.
 variable saw-partial variable sweep-fuel
@@ -180,25 +183,22 @@ variable saw-partial variable sweep-fuel
     then
   loop false ;
 T{ fuel-sweep -> true }T
-\ The reached set (plan task 6.5.5; compact-store plan step S3): an audit
-\ enters the terms it reaches in a hash set of the call, empty again when
-\ the audit ends, and keeps nothing per index of the term store. An
-\ unchanged substitution leaves the root as its own image; then the set
-\ is given every term, as if an audit had left them there (a THROW out
-\ of it), and the changing substitution still rebuilds the term (term
-\ 7, as above), not the root's earlier image: the next audit starts by
-\ emptying the set.
+\ No image outlives its call: a substitution that changes nothing leaves
+\ the root as its own image, and the next, with other levels, rebuilds it.
 setup
 1 actuals pair! 2 actuals 2 cells + pair!
 T{ 500 run-substitution -> fixture-root @ root-id @ outcome-ok }T
-T{ lf-mls-set htab-count lf-mls-reached @ -> 0 4 }T
 2 actuals pair! 3 actuals 2 cells + pair!
+T{ 500 run-substitution -> 7 term-serial outcome-ok }T
+\ The reached set (plan task 6.5.5; compact-store plan step S3): the audit
+\ alone enters the terms it reaches in a hash set of the call, empty again
+\ when it ends. The set given every term, as if an audit had left them
+\ there (a THROW out of it), the next audit starts by emptying it.
+T{ 3 formals 2 100 lf-mls-audit-formals -> 90 outcome-ok }T
 : stale-set ( -- )
   lf-mls-reached @ 0 ?do i lf-mls-node lf-mls-find drop i swap lf-mls-set htab-put loop ;
 stale-set
 T{ lf-mls-set htab-count -> 4 }T
-T{ 500 run-substitution -> 7 term-serial outcome-ok }T
-T{ lf-mls-set htab-count lf-mls-reached @ -> 0 4 }T
 \ The audit alone lists each reached term once (term 3, then 2, 1 and 0;
 \ the repeated edges to term 0 add nothing), with the set empty after.
 T{ 3 formals 2 100 lf-mls-audit-formals -> 90 outcome-ok }T
@@ -239,12 +239,10 @@ T{ var-u drop lf-term-data@ app-u drop lf-term-data@ -> false false }T
 T{ var-u substituted -> var-u outcome-ok }T
 T{ app-u substituted nip swap halves lf-term-read
    -> outcome-ok app-u drop lf-term-second@ lf-tag-symbolic-sort 2 0 true }T
-T{ lf-mls-set htab-count lf-mls-reached @ -> 0 3 }T
 \ The heap refusing to grow the replacements' array (trimmed first): full
 \ with no diagnostic, every count as before; the next call grows it.
-\ (Refusals of the set of reached terms, the reached list and the images,
-\ which leave the stack wrong, are in
-\ tests/core/mixed-level-substitute-crowded.fs, out of make test.)
+\ (Refusals of the audit's set and list, the memo, the walk's room and the
+\ new level pairs are in tests/core/mixed-level-substitute-crowded.fs.)
 : outcome-of ( index id 0 | status -- outcome ) dup ok? if nip nip then ;
 : refused ( -- outcome diag reached? )
   lf-diag-clear 1 heap-refusals ! app-u substituted outcome-of
@@ -257,6 +255,64 @@ create counted 3 cells allot
   counts! lf-mls-actual-cells slab-trim drop refused ;
 T{ actuals-refused kept? -> outcome-full 0 true true }T
 T{ app-u substituted outcome-of -> outcome-ok }T
+\ ---- One walk (ADR 0033): it checks each node it meets and builds on its
+\ way back. The fuel spent of 1,000 is counted. The stores get room first.
+lf-term-capacity constant term-room  lf-level-capacity constant level-room
+T{ 500000 lf-term-capacity! 1000 lf-level-capacity! -> outcome-ok outcome-ok }T
+setup
+: h ( node -- index id ) dup lf-term-identity 0= abort" stamp" ;
+: made ( index id true | false -- index ) 0= abort" made" drop ;
+: app ( n1 n2 -- n ) >r h r> h lf-hterm-app made ;
+: spent ( n -- outcome units )
+  h formals actuals 2 1000 lf-mixed-level-substitute outcome-of 1000 lf-mls-fuel @ - ;
+\ 40 applications, each to one node twice (2^40 paths): 2 units for the
+\ actuals' scope, the root's visit, 2 for each application, 1 for the level.
+: doubled ( n k -- n' ) 0 ?do dup app loop ;
+T{ result @ 40 doubled spent -> outcome-ok 84 }T
+\ The same for one level of 2^40 paths, under one Sort.
+: level-doubled ( level k -- level' ) 0 ?do dup lf-level-max 0= abort" max" loop ;
+: sort-of ( level -- n ) dup lf-level-identity 0= abort" id" lf-hterm-sort made ;
+T{ 1 40 level-doubled sort-of spent -> outcome-ok 84 }T
+\ A level met again costs its one unit: app (Sort (max p q)) (Sort (max p q))
+\ over two Sort nodes spends 2, 3 terms, 3 levels and 1.
+T{ 4 sort-of 4 sort-of 2dup = -rot app spent -> false outcome-ok 9 }T
+\ With 8 units it runs out at that last visit, and none is owed.
+T{ 4 sort-of 4 sort-of app h formals actuals 2 8 lf-mixed-level-substitute lf-mls-fuel @
+   -> outcome-exhausted 0 }T
+\ Each level is built once: max p q and max q p under two Sorts make two levels.
+T{ 4 sort-of 2 1 lf-level-max drop sort-of app lf-level-count @ swap spent
+   rot lf-level-count @ swap - -> outcome-ok 11 2 }T
+\ A deep term, 100,000 applications down its first side: the walk keeps its
+\ place on the heap, not on the return stack, and the image is as deep.
+: deep ( n k -- n' ) 0 ?do result @ app loop ;
+: first-depth ( n -- k ) 0 swap begin dup lf-term-tag@ lf-tag-app = while lf-term-first@ swap 1+ swap repeat drop ;
+result @ 100000 deep constant deep-root
+T{ deep-root h formals actuals 2 1000000 lf-mixed-level-substitute rot first-depth rot drop
+   -> outcome-ok 100000 }T
+\ With one unit too little it is exhausted, and every store has its count back.
+: deep-units ( -- n ) 1000000 lf-mls-fuel @ - ;
+deep-units constant deep-cost   counts@ 2constant deep-levels constant deep-terms
+T{ deep-root h formals actuals 2 deep-cost 1- lf-mixed-level-substitute counts@
+   -> outcome-exhausted deep-terms deep-levels }T
+T{ lf-term-reset lf-level-reset term-room lf-term-capacity! level-room lf-level-capacity!
+   -> outcome-ok outcome-ok }T
+\ A node the walk meets below the root is asked what the root is asked: a
+\ child that is not older than its parent, a tag that is none, a Sort or a
+\ constant without its own stamp, and a bound variable with a second field
+\ are refused; nothing made stays.
+setup
+: refuses ( -- flag ) counts! 500 run-substitution outcome-invalid = kept? and ;
+: kept-field ( xt@ xt! i x -- flag ) {: xt@ xt! i x :}
+  i xt@ execute x i xt! execute refuses swap i xt! execute ;
+T{ ' lf-term-first@ ' term-first! 2 2 kept-field -> true }T
+T{ ' lf-term-second@ ' term-second! 2 3 kept-field -> true }T
+T{ ' lf-term-tag@ ' term-tag! 1 99 kept-field -> true }T
+T{ ' lf-term-second@ ' term-second! 0 1 kept-field -> true }T
+T{ 1 lf-term-own-stamp @ 0 1 lf-term-own-stamp ! refuses swap 1 lf-term-own-stamp ! -> true }T
+T{ 500 run-substitution outcome-of -> outcome-ok }T
+no-data-app drop h 2constant far-app
+: far-run ( -- outcome ) far-app substituted outcome-of ;
+T{ far-run  1 far-app drop lf-term-second@ term-second! far-run -> outcome-ok outcome-invalid }T
 \ A full reference store: the constant, whose levels change, needs a new
 \ reference, and there is no room for it. That is full, and every count
 \ is restored.

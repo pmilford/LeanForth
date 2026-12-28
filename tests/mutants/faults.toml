@@ -1029,18 +1029,10 @@ test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
 reason = "B2: a reached list the heap cannot grow leaves its count twice"
 
 [[fault]]
-id = "mls-image-room-extra-cell"
-file = "src/kernel/mixed-level-substitute.fs"
-old = '''    lf-mls-reached @ lf-mls-image-cells slab-capacity lf-mls-site'''
-new = '''    lf-mls-reached @ dup lf-mls-image-cells slab-capacity lf-mls-site'''
-test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
-reason = "B3: images the heap cannot hold leave the reached count, reported as the build's status"
-
-[[fault]]
 id = "mls-arg-room-nip"
 file = "src/kernel/mixed-level-substitute.fs"
-old = '''  lf-cref-pairs lf-mls-arg-room ok-then? 0= if nip false swap exit then'''
-new = '''  lf-cref-pairs lf-mls-arg-room ok-then? 0= if nip nip false swap exit then'''
+old = '''  lf-mls-arg-room ok-then? 0= if nip false swap exit then'''
+new = '''  lf-mls-arg-room ok-then? 0= if nip nip false swap exit then'''
 test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
 reason = "B5: a constant's new level pairs the heap cannot hold drop a cell of the caller"
 
@@ -7709,14 +7701,6 @@ test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S0/S3: a listed term is never entered in the set, so a term is listed once per occurrence"
 
 [[fault]]
-id = "s0-mls-build-unsorted"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-ready ( -- outcome ) lf-mls-image-room ['] lf-mls-sorted ok-and ;'''
-new = ''': lf-mls-ready ( -- outcome ) lf-mls-image-room ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "S0: the build follows the audit's order, so a parent is built before its children"
-
-[[fault]]
 id = "s0-lsubst-stamp-not-bumped"
 file = "src/kernel/level-substitute.fs"
 old = '''  1 lf-lsubst-stamp +! 0 lf-lsubst-reached ! ;'''
@@ -8179,8 +8163,7 @@ reason = "S2: the free-variable bit of the data word read as the parameter bit (
 # Review rvPSE M1 (agent FX7): the level passes check and push a shared node's
 # children only the first time a walk reaches it.
 # (Since 93f21729, 2026-11-11, the audit asks lf-mls-skip?, which also skips a term
-# without universe parameters; lf-mls-again? is called by nothing, so the two faults
-# below, planted there until 2026-11-20, changed nothing: they plant in lf-mls-skip?.)
+# without universe parameters. Since ADR 0033 the substitution itself has no audit.)
 
 [[fault]]
 id = "fx7-mls-every-path"
@@ -8193,10 +8176,11 @@ reason = "FX7: a term reached again is checked again and its children pushed, so
 [[fault]]
 id = "fx7-mls-every-path-cli"
 file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-skip? ( walk -- flag ) walk-node @ dup lf-mls-reached? swap lf-mls-closed? or ;'''
-new = ''': lf-mls-skip? ( walk -- flag ) walk-node @ lf-mls-closed? ;'''
+old = '''  dup 0 lf-mls-memo lf-rmemo@ if nip outcome-ok true exit then
+'''
+new = ''''''
 test = "python3 tests/cli/test_leanforth.py ExitCodes.test_1_shared_universe"
-reason = "FX7: the audit walks the 2^40 paths of sharedAndU's type, so useU runs out of fuel where Lean accepts"
+reason = "FX7: the substitution walks the 2^40 paths of sharedAndU's type, so useU runs out of fuel where Lean accepts (re-targeted 2026-12-28, ADR 0033: the audit before the walk is gone)"
 
 [[fault]]
 id = "fx7-mls-again-any-stamp"
@@ -8295,14 +8279,6 @@ old = '''  lf-mls-unseen ok-then? if lf-mls-walk lf-mls-forget then ;'''
 new = '''  lf-mls-unseen ok-then? if lf-mls-walk then ;'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S3: the reached set keeps its entries after an audit"
-
-[[fault]]
-id = "s3-mls-search-past"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;'''
-new = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over <= ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "S3: a child's image is read one place past it in the sorted list"
 
 # --- audits once per node per check (compact-store plan step S6 (c):
 # src/core/constant-term-boundary.fs's memo, the data-word V1 and U2) -------
@@ -8826,14 +8802,6 @@ old = '''macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro'''
 new = '''macro: lf-mls-closed? ( node -- flag ) drop true ;macro'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S4: universe substitution skips every term, parameters or not"
-
-[[fault]]
-id = "s4-mls-image-unlisted"
-file = "src/kernel/mixed-level-substitute.fs"
-old = '''  if nip lf-mls-image-cell @ else drop then ;'''
-new = '''  drop nip lf-mls-image-cell @ ;'''
-test = "$GFORTH tests/core/check-declaration.fs"
-reason = "S4: a term the audit skipped takes the image of the term listed where it would be"
 
 [[fault]]
 id = "s4-lcmp-memo-no-generation"
@@ -17904,7 +17872,6 @@ new = '''  false ;'''
 test = "python3 tests/front/check_elab.py"
 reason = "a text of only #check lines ends with error 49 (exit 4), not Lean's exit 0"
 
-
 # ---- s1-elab review fixes (H1's surviving faults F1-F9, M1-M3, L; the
 # run mode, slab-remove's callers, the delta trace hook).
 
@@ -18943,14 +18910,6 @@ old = '''  over + swap >r lf-whnf-arg-open? r> -rot ;'''
 new = '''  over + 1+ swap >r lf-whnf-arg-open? r> -rot ;'''
 test = "$GFORTH tests/core/whnf.fs"
 reason = "review reuse-out M1: the open-argument test reads each argument's right-hand neighbour"
-
-[[fault]]
-id = "mls-below-upper-bound"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;'''
-new = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over 1+ < ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "review reuse-out M1: the search finds the first reached term above the node, so a reached term's image is never found"
 
 [[fault]]
 id = "axd-bit-next"
