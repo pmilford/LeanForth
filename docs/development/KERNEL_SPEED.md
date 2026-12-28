@@ -651,7 +651,7 @@ which is the library's part. What is hot now:
 
 - **Short words still called:** those that section 14's rule still allows in place have 2.3 to 2.5 % of all calls in a file's own part and 1.1 % in the library's, together.
   That way of saving is nearly worked out. What was left are words that left with EXIT; the term reads below took ELSE in its place.
-- **Words hot by their work** (each block's count times its words): the reader of module files, `src/rt/region.fs`, 30 % of the work of LeanForth's own words for the small theorem and
+- **Words hot by their work** (each block's count times its words, [work.py](measurements/words-in-place-2026-12-27/tools/work.py)): the reader of module files, `src/rt/region.fs`, 30 % of the work of LeanForth's own words for the small theorem and
   51 % for a small file; and the reading of the seeds, 26 to 29 G instructions for a file with nothing in it. Both are once for a process, so they are a large part of one
   theorem and a small one of a long list. In the checker's part the reads of a term (`src/core/terms.fs`) are 29 %, tables 9 %, memos 8 %, the stores' guards 6 %.
 - **Functions of Lean:** none has 0.5 % of a run of `Radon.lean`. There is nothing to gain function by function.

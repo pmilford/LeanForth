@@ -1045,7 +1045,7 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
 	$(RUN) $(GFORTH) tests/core/environment.fs
-	$(RUN) $(GFORTH) --no-dynamic tests/core/words-in-place.fs
+	$(RUN) $(GFORTH) -m 16M --no-dynamic tests/core/words-in-place.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
