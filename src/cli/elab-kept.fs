@@ -56,9 +56,11 @@ lf-bridge-private set-current
 : plain-command ( -- c-addr u )
   bytes-new al al-launcher 2@ word+ s"  elab --no-kept " byte+  options+
   0 item dup its-own+ it-file @ string-text word+ bytes$ ;
+\ (One that a signal ended, or that has no status of elab's, answered nothing.)
+: answer-status ( wait-status -- n )
+  status-code 0= if exit-fault exit then  dup exit-not-leans > if drop exit-fault then ;
 : plain-instead ( -- )   \ its report is printed by itself
-  ?launcher  stdout flush-file drop  plain-command system
-  $? status-code 0= if exit-fault then
+  ?launcher  stdout flush-file drop  plain-command system  $? answer-status
   dup cli-code!  true el el-ended !  ?dup if elab-stop then ;
 \ (Set apart: two proofs. Not done: the check of the library threw.)
 : unanswered? ( item -- flag )

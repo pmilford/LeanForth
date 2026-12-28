@@ -601,6 +601,8 @@ T{ t{ using$  s\" plain run: --seeds tests/cli/elab-seeds t.lean\n" told?
    s" accepted" told? -> 3 true false }T
 T{ t{ s" --json" arg+ s" -D" arg+ s" a=b" arg+ using$  s" -D a=b t.lean" told?  s" --json" told?
    -> 3 true true }T
+T{ t{ s" -D" arg+ s" fine=1" arg+ using$   t{ s" -D" arg+ s" gone=1" arg+ using$ -> 0 5 }T
+T{ 0 answer-status  6 8 lshift answer-status  9 answer-status -> 0 6 5 }T
 : copyless ( -- ) [: false ;] ['] copies? replace-word ;
 ' copyless is before-run
 T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T

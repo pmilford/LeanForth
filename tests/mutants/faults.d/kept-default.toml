@@ -36,7 +36,15 @@ reason = "a file that the way with kept proofs cannot answer has no answer"
 [[fault]]
 id = "kept-other-status-lost"
 file = "src/cli/elab-kept.fs"
-old = '''  $? status-code 0= if exit-fault then'''
+old = '''  $? answer-status'''
 new = '''  0'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the status of the run that answers instead is lost: 0 for a file that is refused"
+
+[[fault]]
+id = "kept-foreign-status-passed"
+file = "src/cli/elab-kept.fs"
+old = '''  dup exit-not-leans > if drop exit-fault then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a run that answers instead without a status of elab's, as one that the shell did not find, is passed on as it is"
