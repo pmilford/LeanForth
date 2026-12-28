@@ -12,7 +12,7 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./read.fs
+require ./command.fs
 
 text-open
 lf-text-private set-current
@@ -21,10 +21,32 @@ lf-text-private set-current
 \ ---- Commands.
 ' declaration spelled theorem
 ' declaration spelled def
+' declaration spelled lemma
+' declaration spelled abbrev
+' instance-named spelled instance
+' unnamed spelled example
+' variables spelled variable
 ' ended spelled end
 ' assigned spelled :=
 ' doc-comment spelled /--
 ' module-comment spelled /-!
+' marked spelled protected
+' marked spelled private
+' marked spelled public
+' marked spelled noncomputable
+' marked spelled nonrec
+' marked spelled meta
+' marked spelled partial
+' marked spelled unsafe
+' attributes spelled @[
+' scope spelled namespace
+' scope spelled section
+' names-command spelled open
+' names-all spelled open[
+' names-command spelled universe
+' names-all spelled universe[
+' names-command spelled include
+' names-all spelled include[
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+
@@ -34,25 +56,61 @@ lf-text-private set-current
 ' late-import spelled module
 ' late-import spelled prelude
 
-\ ---- Variables of a declaration.
-' binder spelled explicit:
-' binders spelled explicit:[
-\ Without a type: short for _ explicit: x.
-: no-type ( -- T ) s" _" stands-for ;
-: untyped ( "name" -- ) no-type binder ;
-: untyped-all ( "names ]" -- ) no-type binders ;
+\ ---- Variables, and the words that close them.
+' explicit spelled explicit:
+' explicit-all spelled explicit:[
+' implicit spelled implicit:
+' implicit-all spelled implicit:[
+' strict-implicit spelled strict-implicit:
+' strict-implicit-all spelled strict-implicit:[
+' instance spelled instance:
 ' untyped spelled var:
 ' untyped-all spelled var:[
+\ In a set, below something: the sign with a colon.
+' within spelled ∈:
+' within spelled ∉:
+' within spelled ⊆:
+' within spelled ⊂:
+' within spelled ⊇:
+' within spelled ⊃:
+' within spelled <:
+' within spelled ≤:
+' within spelled >:
+' within spelled ≥:
+' within spelled ≠:
+' arrow-closed spelled fun
+' comma-closed spelled ∀
+' exists-closed spelled ∃
+' exists-closed spelled ∃!
 
 \ ---- Values.
 : next-name ( "name" -- v ) ?open name-token 2drop here-token ;
 ' next-name spelled '
 ' itself spelled _
 ' itself spelled Prop
-' itself spelled Type
+' itself spelled Type*
+' itself spelled Sort*
+' sort-word spelled Type
+' sort-word spelled Sort
 \ A variable's arguments, one by one.
 : argument-given ( f arg -- v ) ?open 2 ?values applied ;
 ' argument-given spelled $
+' named-argument spelled named:
+' ascribed spelled :
+' kept-apart spelled apart
+' in-parentheses spelled parens
+
+\ ---- Brackets.
+bracket: angle-signs ⟨ ⟩
+bracket: list-signs [ ]
+: angle-opened ( -- ) angle-signs bracket-opened ;
+: angle-closed ( v1 .. vn -- v ) angle-signs bracket-closed ;
+: list-opened ( -- ) list-signs bracket-opened ;
+: list-closed ( v1 .. vn -- v ) list-signs bracket-closed ;
+' angle-opened spelled <<
+' angle-closed spelled >>
+' list-opened spelled [
+' list-closed spelled ]
 
 \ ---- Comments.
 ' line-skipped spelled \
@@ -63,6 +121,8 @@ lf-text-private set-current
 : lean-closer ( -- c-addr u ) s" ]lean" ;
 : lean-piece ( "text ]lean" -- | v ) lean-closer lean-text ;
 ' lean-piece spelled lean[
+:noname ( "text" -- p ) 1 rd rd-lean +! lean-closer lean-to ; is lean-part
+:noname ( c-addr u -- flag ) lean-opener lfa-token= ; is lean-opener?
 
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.
@@ -81,7 +141,10 @@ lf-text-private set-current
 \ ---- Where reading goes on after a refusal: at the words that begin a command.
 name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
-opener theorem   opener def   opener /--   opener /-!
+opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
+opener namespace  opener section  opener open  opener open[  opener variable
+opener universe  opener universe[  opener @[  opener /--  opener /-!
+opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )
   2dup lean-opener lfa-token= if 2drop between? exit then
   openers name-table-find 0<> ; is command-begins?

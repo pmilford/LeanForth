@@ -1,0 +1,181 @@
+\ Variables and brackets of a LeanForth text: words that stay open until another closes
+\ them (docs/design/LEANFORTH_TEXT.md, sections 3 and 4; docs/user/LF_TEXT.md). Untrusted,
+\ as read.fs, whose words these are.
+\
+\ T explicit: x opens the variable x of type T, and from there on x can be named. `fun`,
+\ `∀` and `∃` close the newest one that is open, around the one value that stands behind
+\ it. Those still open at a declaration's `:=` are its own. `<< a b >>` takes every value
+\ written inside. Values below an open variable or bracket cannot be taken before it is
+\ closed: the stack's floor is raised.
+\
+\   explicit implicit strict-implicit instance ( T "x" -- )  and the same words with -all
+\       ( T "names ]" -- ): a variable, or some of one type; untyped, untyped-all: no type
+\   within ( s "x" -- )  a variable x in s: the word is the sign with a colon, `∈:`
+\   arrow-closed comma-closed exists-closed ( v -- v )  the word itself begins the term
+\   variables-taken ( -- )  all that are open are the declaration's
+\   bracket: ( "name" "open" "close" -- )  signs of Lean's; bracket-opened, bracket-closed
+\       ( bracket -- | v )
+\
+\ Example (rows.fs has the spellings):
+\   s" def f := Nat explicit: x  x x +  fun  end f" 0 command-read drop command-text type
+\                              \ prints def f := fun ( x : Nat ) => x + x
+\
+\ State: rd-opened of read.fs's record. The brackets are constant after loading.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./read.fs
+
+text-open
+lf-text-private set-current
+
+\ ---- What is open.
+: opened# ( -- n ) rd rd-opened slab-count ;
+: newest ( -- a-addr ) rd rd-opened slab-last ;
+\ The last of what these words take from the stack: the floor is where they leave it.
+: opened+ ( piece names takes style -- )
+  rd rd-opened slab-claim-one ?room >r  r@ op-within off
+  r@ op-style ! r@ op-takes ! r@ op-names ! r@ op-piece !
+  rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
+: newest-forgotten ( -- )
+  newest op-floor @ rd rd-floor !
+  rd rd-locals slab-count newest op-names @ - rd rd-locals slab-cut
+  rd rd-opened slab-drop ;
+
+\ ---- Signs around some values: Lean's, laid down one behind the other.
+: bracket: ( "name" "open" "close" -- ) create parse-name counted, parse-name counted, ;
+: bracket-open ( bracket -- c-addr u ) count ;
+: bracket-close ( bracket -- c-addr u ) counted-next count ;
+bracket: round-signs ( )
+bracket: curly-signs { }
+bracket: double-signs ⦃ ⦄
+bracket: square-signs [ ]
+
+\ ---- A variable, or some of one type: a piece ( x y : T ).
+: wrapped ( p -- p' ) level-max closed whole swap part+ ;
+: locals# ( -- n ) rd rd-locals slab-count ;
+: local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
+: name+ ( p c-addr u -- p ) local+ here-token part+ ;
+: one-name ( p "name" -- p ) name-token name+ ;
+: anonymous? ( c-addr u -- flag ) s" _" lfa-token= ;
+: name-or-none ( p "name" -- p ) name-token 2dup anonymous? if 2drop else name+ then ;
+: names-to ( p "names ]" -- p )
+  locals# >r
+  begin next-token 2dup s" ]" lfa-token= 0= while
+    2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name name+
+  repeat 2drop  r> locals# = s" a name must stand between the brackets" ?refuse ;
+: untyped? ( T -- flag ) piece-text anonymous? ;
+\ (Nothing stands for the colon: it has the place of the type.)
+: typed ( p T -- p ) >r s" :" r@ piece-place drop dup token part+ r> alone part+ ;
+\ The type behind n names: Lean writes no colon where there is no name.
+: type+ ( p T n -- p )
+  over untyped? if 2drop exit then if typed else alone part+ then ;
+\ xt ( p "names" -- p ) reads the names.
+: group ( T style xt -- p )
+  locals# {: T style xt before :}
+  style bracket-open stands-for wrapped xt execute  T locals# before - type+
+  style bracket-close stands-for part+ ;
+: variable-opened ( T style xt takes -- )
+  locals# {: takes before :}  group  locals# before -  dup takes *  0 opened+ ;
+: ?type ( T -- T ) ?open 1 ?values ;
+: explicit ( T "x" -- ) ?type round-signs ['] one-name 1 variable-opened ;
+: explicit-all ( T "names ]" -- ) ?type round-signs ['] names-to 1 variable-opened ;
+: implicit ( T "x" -- ) ?type curly-signs ['] one-name 0 variable-opened ;
+: implicit-all ( T "names ]" -- ) ?type curly-signs ['] names-to 0 variable-opened ;
+: strict-implicit ( T "x" -- ) ?type double-signs ['] one-name 0 variable-opened ;
+: strict-implicit-all ( T "names ]" -- )
+  ?type double-signs ['] names-to 0 variable-opened ;
+: instance ( T "x" -- ) ?type square-signs ['] name-or-none 0 variable-opened ;
+
+\ ---- A variable without a type, and one in a set or below something.
+: bare-opened ( xt -- )
+  ?open locals# {: before :}  level-max closed whole swap execute
+  locals# before -  dup 0 opened+ ;
+: untyped ( "x" -- ) ['] one-name bare-opened ;
+: untyped-all ( "names ]" -- ) ['] names-to bare-opened ;
+: sign-here ( -- p )   \ the word without its colon
+  the-token 1- here-place 1- token ;
+: within ( s "x" -- )
+  ?type sign-here level-max closed whole one-name  swap part+ swap alone part+
+  1 0 0 opened+  newest op-within on ;
+
+\ ---- Closing one.
+: ?variable-open ( -- )
+  opened# if newest op-piece @ else 0 then
+  0= s" no variable is open here for this word to close" ?refuse ;
+: ?one-value ( v -- v )
+  s" one value stands behind a variable" 1 ?at-most 1 ?values ;
+\ Lean's text of `∀ x, ∀ y, p` is `∀ x y, p`, unless `apart` keeps them.
+: begins-alike? ( v -- flag )
+  first-part dup if piece-text the-token lfa-token= then ;
+: joins? ( v -- flag ) newest op-within @ if drop false else begins-alike? then ;
+: longer ( v -- v )   \ the newest variable goes before those of v
+  dup first-part next-part newest op-piece @ +part drop
+  dup here-token widen ;
+: around ( v sep-addr sep-u -- v )
+  2>r level-lead 0 whole here-token part+
+  level-max closed whole newest op-piece @ part+ part+
+  2r> stands-for part+  swap alone part+
+  newest op-within @ if apart then ;
+: closed-with ( v sep-addr sep-u joins? -- v )
+  if 2drop longer else around then  newest-forgotten ;
+: ?closing ( v -- v ) ?open ?variable-open ?one-value ;
+: arrow-closed ( v -- v ) ?closing dup joins? >r s" =>" r> closed-with ;
+: comma-closed ( v -- v ) ?closing dup joins? >r s" ," r> closed-with ;
+\ (After ∃ all variables have parentheses, or none.)
+: in-parentheses? ( p -- flag ) first-part piece-text s" (" lfa-token= ;
+: as-the-others? ( v -- flag )
+  first-part next-part first-part in-parentheses?
+  newest op-piece @ in-parentheses? = ;
+: exists-closed ( v -- v )
+  ?closing dup joins? if dup as-the-others? else false then
+  >r s" ," r> closed-with ;
+
+\ ---- A declaration's own.
+: ?all-variables ( a-addr -- )
+  op-piece @ 0= s" a bracket is not closed before this word" ?refuse ;
+: taken ( a-addr -- )
+  dup ?all-variables  dup op-piece @ command+  op-takes @ rd rd-explicit +! ;
+: variables-taken ( -- )
+  opened# 0= if exit then
+  0 rd rd-opened slab-at op-floor @ rd rd-floor !
+  ['] taken rd rd-opened slab-each  rd rd-opened slab-clear ;
+: ?none-open ( -- )
+  opened# 0= if exit then  newest ?all-variables
+  s" a variable is open that no word like fun or ∀ has closed" refuse ;
+
+\ ---- Brackets.
+: bracket-opened ( bracket -- ) ?open >r 0 0 0 r> opened+ ;
+: ?its-own ( bracket -- )
+  opened# if newest op-style @ else 0 then <>
+  s" what is open here is not closed by this word" ?refuse ;
+: comma ( -- p ) s" ," stands-for ;
+\ v1 .. vn between the signs, and commas between them: from the last to the first.
+: enclosed ( v1 .. vn n bracket -- p )
+  {: n bracket :}  bracket bracket-close stands-for wrapped
+  n 0 ?do i if comma +part then swap alone +part loop
+  bracket bracket-open stands-for +part ;
+: bracket-closed ( v1 .. vn bracket -- p )
+  ?open dup ?its-own  values 1- swap enclosed  newest-forgotten ;
+
+\ ---- Other words around values.
+: ascribed ( e T -- v )   \ ( e : T )
+  ?open 2 ?values >r s" (" stands-for wrapped swap alone part+ r> typed
+  s" )" stands-for part+ ;
+: a-name ( p "name" -- p ) name-token 2drop here-token part+ ;
+: named-argument ( v "x" -- v )   \ ( x := v )
+  ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+
+  s" )" stands-for part+ ;
+: kept-apart ( v -- v ) ?type apart ;
+: in-parentheses ( v -- v ) ?type parenthesized ;
+\ Type and Sort take a universe that has a name: one that stands right before them, a name
+\ of nothing else.
+: universe-name? ( p -- flag )
+  piece-text dup 0= if nip exit then
+  2dup name? 0= if 2drop false exit then
+  2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
+: universe-given? ( | u -- | u flag ) values if dup universe-name? else false then ;
+: sort-word ( | u -- v )
+  ?open universe-given? 0= if here-token exit then
+  level-lead closed whole here-token part+ swap part+ ;
+text-close
+base !   \ the BASE this file was loaded with

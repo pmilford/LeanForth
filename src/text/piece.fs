@@ -86,6 +86,7 @@ begin-structure /piece
   field: piece-level
   field: piece-right
   field: piece-raw
+  field: piece-glued          \ true: no blank stands before it in Lean's text
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
   field: piece-next
@@ -141,8 +142,16 @@ lf-text-private set-current
 \ In parentheses, whose places are the piece's two ends, no byte long.
 : opening ( p -- p' ) s" (" rot piece-place drop dup token ;
 : closing ( p -- p' ) s" )" rot piece-place nip dup token ;
+lf-text set-current
 : parenthesized ( p -- p' )
   >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ ;
+\ A piece of its own around p, which binds as p does: nothing is put into p after it.
+: apart ( p -- p' ) dup piece piece-level @ over piece-end whole swap part+ ;
+\ The parts of a piece, 0 where there is none.
+: first-part ( p -- p' | 0 ) piece piece-first @ ;
+: next-part ( p -- p' | 0 ) piece piece-next @ ;
+: glued ( p -- p ) dup piece piece-glued on ;
+lf-text-private set-current
 : needs-parens? ( p least after -- flag )
   >r over piece piece-level @ > swap piece piece-right @ r> > 0= or ;
 lf-text set-current
@@ -167,7 +176,8 @@ lf-text-private set-current
   piece-raw @ r@ place-raw !  r> place-new ;
 : placed+ ( p -- ) dup place+ piece-text made+ ;
 : lean+ ( p -- ) newline+ dup piece-place drop column blanks+ placed+ newline+ ;
-: plain+ ( p -- ) made# 0<> 1 and blanks+ placed+ ;
+: plain+ ( p -- )
+  made# 0<> over piece piece-glued @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;
 : piece+ ( p -- )
   dup piece piece-first @ ?dup 0= if token+ exit then nip
