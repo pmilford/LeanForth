@@ -434,6 +434,8 @@ s" elab-runs-kept" scratch-file 2constant store$
   written? ;
 s" LEANFORTH_KEPT" store$ 1 setenv drop
 ' settled is before-run
+\ With a copy that checks the import beside the process that gives the verdict.
+T{ s" t.lean" final{ s" --jobs" arg+ s" 2" arg+ using$ checked-now? -> 0 true }T
 \ A file that needs no proof of an import leaves nothing for the next run.
 T{ s" good.lean" kept{ ran$
    s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? -> 0 true }T

@@ -217,6 +217,12 @@ T{ 1 ' counts start next-is 2drop drop kept$ here place
 T{ 1 ' stops start next-is cs copies-next -> 1 -1 true 0 }T
 0 0 0 cs copies-limits!  cs copies-free
 2 9 cs copies-init drop
+\ One over its time whose message has come, but is not read yet, is waited for.
+variable late   0 0 1 cs copies-limits!
+: long-ago ( copy -- ) 0 0 2 pick copy-since 2!  dup ?stopped copy-late @ late ! ;
+T{ 6 ' square start  300 ms  ' long-ago cs copies-each  late @  next-is
+   -> false 6 2 false }T
+0 0 0 cs copies-limits!
 \ All of them ended at once, whatever they do: long before they would end.
 : sleeps ( n slab -- ) 2drop 20000 ms ;
 : seconds-to-stop ( -- n ) steady-us cs copies-stop steady-us swap - 1000000 / ;

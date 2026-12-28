@@ -189,6 +189,32 @@ T{ right 2 5 by-copies ahead-again# -> true links kss-base# 5 + links + 1 }T
   else over step-yours swap cell-told then ; ' candidate-told replace-word
 ' work is goes-wrong
 T{ right 2 100 by-copies ahead-again# -> true links kss-base# 5 + links + 1 }T
+
+\ ---- What was said to be told stays so, though the step is then not accepted here.
+create said /slab allot   1 said slab-open throw
+: said-of ( x -- x' ) said slab-clear  said cell-told  said 0 refused-told  0 said slab-at @ ;
+T{ step-told said-of  step-yours said-of -> step-told step-refused }T
+\ A step whose slot has its verdict is not checked again.
+create decided /ahead-step allot   0 decided ahs-first !  1 decided ahs-slots !
+variable checked-twice
+: twice ( -- ) walk  decided checked-here? checked-twice ! ;
+T{ right ' twice walked  checked-twice @ -> true links kss-base# 5 + links + false }T
+
+\ ---- The system refuses a copy, and then all copies: the first process checks all.
+: no-copy ( n xt copies -- outcome ) 2drop drop outcome-full ;
+' no-copy ' copy-start replace-word
+T{ right 2 5 by-copies  session-hash right-hash =  ahead-told# ahead-again#
+   -> true links kss-base# 5 + links + true 0 0 }T
+T{ middle-wrong 2 5 same-refusal? -> true }T
+: no-copies ( jobs run copies -- outcome ) 2drop drop outcome-unsupported ;
+' no-copies ' copies-init replace-word
+T{ right 2 5 by-copies  session-hash right-hash =  ahead-told#
+   -> true links kss-base# 5 + links + true 0 }T
+\ No room for a set of the library's slots: the step is refused.
+: no-set ( -- 0 outcome ) 0 outcome-full ;
+' no-set ' library-set replace-word
+T{ library-set?  false ah ah-refused !  written-ahead  ahead-refused?
+   -> 0 outcome-unsupported true }T
 [then]
 T{ ahead-refused?  ah ah-copies copies-running -> true 0 }T
 [then]

@@ -1039,8 +1039,8 @@
   },
   "src/lib/process.fs": {
    "blocks": 108,
-   "never_run": 1,
-   "reason": "unreachable: for the counter alone: process.fs:138, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
+   "never_run": 2,
+   "reason": "unreachable: for the counter alone: process.fs:138, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before); process.fs:194, process-stop for a number that is no copy's: its callers in lib/copies.fs give a copy that is not let go, above 0 (copy-start), and no test gives another, since with 0 or -1 a fault in this very guard would end the caller's group or every process of the user"
   },
   "src/lib/runs.fs": {
    "blocks": 141,

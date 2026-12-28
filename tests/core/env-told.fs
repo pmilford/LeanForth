@@ -118,6 +118,23 @@ T{ 7 same-facts? there 3 cells + @ -> true outcome-ok }T
 T{ 9 checked 9 slot-accepted? 9 open? -> false false }T
 cs copies-free
 [then]
+\ ---- What the session refuses, or has no room for.
+process-copies? [if]
+\ (A slot that has its verdict is told nothing, and nothing runs.)
+T{ ' throw 6 seen @ kss-telling -> false }T
+[defined] replace-word [if]
+create told-slab /slab allot
+T{ 1 told-slab slab-open  1 heap-refusals !  told-seed told-slab candidate-tell ok?
+   0 heap-refusals ! -> outcome-ok false }T
+\ An input that cannot be put back ends the session: the finding counts for nothing.
+T{ s" c1" open-step -> 10 1 outcome-ok }T
+1 5 cs copies-init drop  10 asked  cs copies-free
+: not-back ( -- outcome ) outcome-invalid ;
+' not-back ' lf-input-rollback replace-word
+T{ told-seed 10 publish  kss kss-broken @ 0<> -> false true }T
+T{ told-seed 10 publish  kss kss-broken @ 0<> -> false true }T
+[then]
+[then]
 T{ kss-close -> }T
 .( env-told: passed) cr
 bye
