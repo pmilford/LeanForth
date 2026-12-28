@@ -6,6 +6,8 @@
 \ between two steps, and `,` or one between two fields; parentheses in a pattern of
 \ rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
 \ show T by ... or show T from by ..., which Lean's macro makes of the first.
+\ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
+\ variable or a field has when none are given, and the right side of a sign of one's own.
 \ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
@@ -130,6 +132,14 @@ said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, o
 : same-node? ( node1 node2 -- flag )
   2dup one-kind? 0= if shown-alike? exit then
   2dup same-children? if 2drop true else same-but-signs? then ;
+\ What Lean keeps as data has the signs in it, so they must be the same ones.
+name-table: kept-as-data
+kept-as-data these-names binderTactic notation mixfix notation3
+: same-to-the-sign? ( node1 node2 -- flag )
+  cp cp-signs @ {: before :}  cp cp-signs off
+  same-node? cp cp-signs @ 0= and  before cp cp-signs ! ;
+: nodes-alike? ( node1 node2 -- flag )
+  dup kept-as-data kind-value if same-to-the-sign? else same-node? then ;
 \ ---- Parentheses.
 : pair-noted ( stx -- )
   pair-place dup 0< if drop exit then  cp cp-missing slab-push ?room ;
@@ -159,7 +169,7 @@ lf-text-private set-current
   patterns-apart pairs-apart
   over scalar? over scalar? or if = exit then
   over obj-tag over obj-tag <> if separates-alike? exit then
-  dup node? if same-node? else same-leaf? then ; is alike?
+  dup node? if nodes-alike? else same-leaf? then ; is alike?
 lf-text set-current
 : same-tree? ( stx1 stx2 -- flag )
   compared-none alike?  pairs-missing nip 0=  cp cp-extra @ 0= and and ;

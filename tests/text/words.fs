@@ -307,6 +307,11 @@ T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true
 T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[ x ]" alike other-signs?
    s" k[ rcasesPat.paren[ '( x ') ] ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
+\ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
+T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
+   s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
+T{ s" binderTactic[ '; ]" 2dup alike other-signs?  s" k[ '=> binderTactic[ '; ] ]" s" k[ '↦ binderTactic[ '; ] ]" alike other-signs?
+   s" k[ binderTactic[ '; ] '=> ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T
 : ∀1 ( -- c-addr u ) s" forall[ '∀ null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" ;
 \ ⨆ (x), of one variable, is ⨆ x; a second variable, or another one, is another tree.

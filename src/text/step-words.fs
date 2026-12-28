@@ -59,8 +59,14 @@ is holds-steps?
 term-forms ' by-out has-words byTactic
 :noname ( stx -- )
   ['] steps-begun say  1 child-of seq-items 2 steps-lines ; is proof-out
+\ := by a; b of a variable or a field. Lean keeps the steps as data, with the `;`, and in
+\ words they stand on lines: such steps stay Lean text.
+: +semicolon ( n leaf -- n' ) s" ;" atom-is? - ;
+: semicolons? ( stx -- flag ) >r 0 ['] +semicolon r> leaves-each 0<> ;
+: kept-steps-out ( binderTactic -- ) ['] steps-begun say  2 child-of lean-step-out ;
 :noname ( stx -- )   \ := by simp, or another value
   dup s" binderTactic" kind-is? if
+    dup semicolons? if kept-steps-out ['] steps-ended say exit then
     ['] steps-begun say  2 child-of closed-block exit then
   dup s" binderDefault" kind-is? 0= ?words  1 child-of above-out ; is default-value-out
 

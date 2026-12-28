@@ -2614,3 +2614,35 @@ old = '''over 1 child-of ['] named-value-out items-each  over tactic-out'''
 new = '''over 1 child-of 0 child-of named-value-out  over tactic-out'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "induction h, k using r is written with h alone"
+
+[[fault]]
+id = "same-data-any-sign"
+file = "src/text/same.fs"
+old = '''dup kept-as-data kind-value if same-to-the-sign?'''
+new = '''dup kept-as-data kind-value if same-node?'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a field's steps kept as data come back with other signs, and the constant differs from Lean's (Equiv.left_inv)"
+
+[[fault]]
+id = "same-data-signs-forgotten"
+file = "src/text/same.fs"
+old = '''0= and  before cp cp-signs ! ;'''
+new = '''0= and  before drop ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "another sign before the data is not told"
+
+[[fault]]
+id = "field-steps-on-lines"
+file = "src/text/structure-words.fs"
+old = '''dup semicolons? if'''
+new = '''false if'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "a; b of a field is written on two lines, comes back as other data, and the whole command stays Lean"
+
+[[fault]]
+id = "default-steps-on-lines"
+file = "src/text/step-words.fs"
+old = '''dup semicolons? if kept-steps-out ['] steps-ended say exit then'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the same for a variable"

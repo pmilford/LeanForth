@@ -82,6 +82,9 @@ T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[
    s\" class t\nwhere\n  field one A\n  field y B := x\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
    s\" class t\nwhere\n  field y B := by by-a\nend t" becomes -> true }T
+\ Lean keeps such steps as data, with the `;` between two of them.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] '; tacticA[ 'a ] ] ] ] ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  field y B := by by-lean[ a ; a ]lean\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ docComment[ '/-- 'd-/ ] ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
    s\" class t\nwhere\n  /-- d-/\n  field y B\nend t" becomes -> true }T
 \ inductive, its constructors, and deriving behind any declaration.
