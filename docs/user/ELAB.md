@@ -504,23 +504,37 @@ So `sorry` without `--strict-axioms` writes the file, as Lean does (status 0, NO
 status or the line, not at whether the file is there. A stop after the file was written (a full disk under the report itself) can still end the
 run with 5; the file was accepted all the same.
 
-Each part goes to `NAME.partial` first, and only when all are complete are they renamed: with several parts the old `F.olean` is
-removed first and the new one put in place last, so there is never an `F.olean` beside parts of another run. When a part cannot be written,
-none of this run's is left, and the status is 3 for a full disk, else 4, with the system's text. If that happens while the parts are renamed, the
-old `F.olean` is gone too. A run that is killed can leave `*.partial` files, which nothing reads.
+Each part goes to `NAME.N.partial` first (`N` is the run's number, so two runs that write one file do not mix their bytes: the one that ends last
+wins), and only when all are complete are they renamed. The old `F.olean` is removed first when there are several parts, and the new one is put in
+place last. They must be a set that Lean writes, `.olean` alone, the first three or all five: when one was lost on the way, none is put
+into place, status 5. When a part cannot be written, none of this run's is left, and the status is 3 for a full disk, else 4, with the system's
+text. If that happens while the parts are renamed, the old `F.olean` is gone too. A run that is killed can leave `*.partial` files, which nothing
+reads and no later run removes; so can a limit on the size of a file (`ulimit -f`), which ends the run at once with status 5. After a
+power failure a file just written may be incomplete: the system is not asked to put it on the disk at once.
+
+**Old parts that the new file does not have** (its `module` header was taken out, or it is now built with
+`compiler.postponeCompile`) are put aside: `F.ir` becomes `F.ir.T.old`, `T` the time in milliseconds, and a line says
+`an old part was put aside as F.ir.T.old`. Delete them when you do not need them. `lean -o` leaves such files where they are, and an
+import then reads the old `F.ir` and `F.ir.sig` together with the new `F.olean`. So beside an `F.olean` that `elab` wrote there are only its own parts.
 
 Refused before the file is read, status 4: `-o` with `--trust-imports` (nothing would vouch for the file),
-with the file that `--compare` reads, in a folder that does not exist, and over a file that is not a module file.
+with the file that `--compare` reads, in a folder that does not exist, and over a file that is not a module file, `F.olean` or
+any of the other four names.
 
 A function in an extension's state cannot be written: the run ends as `lean` does, with its text and status 1.
 
 **What a file's own code can do to it.** The code of the file (macros, `#eval`) runs in the process that writes, before the writing. It can put
 what it likes into the module's data, as in Lean: entries of extensions, constants past the kernel (those are found and give status 2, so nothing is
-written), or a save of its own under the same name, which then is what is written. It can also write, replace or delete files itself with your
-rights, `F.olean` too, whatever the status. So a written module file is data, like one that Lean made, and proves nothing: whoever imports it with
-LeanForth has every constant that is used checked again by the kernel.
+written), or a theorem that no kernel has seen. When it saves a module file under the same name itself, nothing is written, status 2 (3 in a list): `the
+file's own code saved a module file of this name`. That stops the simplest way, not every way: code that changes the data before Lean saves it is not
+noticed. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status, and with `--all`
+the parts of *another* file of the list before they are put into place. So a written module file is data, like one that Lean made, and proves nothing: whoever
+imports it with LeanForth has every constant that is used checked again by the kernel.
+**Lean believes such a file without a check. If you did not write the source, check what the module file holds with
+[`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**
 
-With `--json` a line has `moduleFile` and `written`, then `parts` (each `file` and its `bytes`), or `reason` and `olderThere`.
+With `--json` a line has `moduleFile` and `written`, then `parts` (each `file` and its `bytes`), or `reason` and `olderThere`;
+`putAside`, when there were old parts to put aside, has their new names.
 
 **For many files: `--all LIST -o DIR`.** The module file of `Mathlib/Logic/Basic.lean` is `DIR/Mathlib/Logic/Basic.olean`, by the file's path below the
 current folder; folders are made as needed. Each file's own status decides, whatever becomes of the others, by the table above, and the report says for each
@@ -536,11 +550,12 @@ module files written: 1 of 2
 ```
 
 With `--json` the line with `moduleFile` is the last of the file's `report`, and the totals have `moduleFiles`.
-The process that runs a file's code leaves the parts as `NAME.partial`; the first process, which runs no file's code, puts them into place or deletes them
+The process that runs a file's code leaves the parts as `NAME.N.partial`; the first process, which runs no file's code, puts them into place or deletes them
 once it has the file's verdict. When the parts cannot be written, what the file's process printed names the cause, and a file that was accepted
 has status 3; when they cannot be put into place the status is 3 or 4 as above.
 **No file of the run imports what the run writes**: imports come from `--lean-path` alone, so every file reads what Lean built.
-Refused at the start, status 4: a `DIR` that is a folder of `--lean-path` (by any path or link), two lines of `LIST` for one module, and a path outside the current folder.
+Refused at the start, status 4, before anything is checked: a `DIR` that is a folder of `--lean-path` or lies in one, or below which a file of the list would go
+into one (by any path or link); two lines of `LIST` for one module; a path outside the current folder; and a folder that cannot be made.
 
 Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`, and for lists `make test-elab-output-all SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
 first place where two module files differ: the part, the constant, or the extension and its entry.

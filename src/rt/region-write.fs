@@ -31,12 +31,15 @@
 \ An object that holds itself (only through a reference) is refused, where C++ recurses
 \ until its stack ends.
 \
-\ The file: FNAME.partial, flushed and renamed (lib/partial.fs); Lean's is FNAME.tmp.PID.
+\ The file: FNAME.PID.partial, flushed and renamed (lib/partial.fs); Lean's is
+\ FNAME.tmp.PID.
 \ Saves held back, for a caller that must know more before a file may exist
 \ (cli/elab-output.fs):
 \   saves-held! ( xt | 0 -- )  xt ( c-addr u -- flag ): from now on, in this context, a
 \       save to a name of which that is true writes nothing; its bytes stay in memory.
 \       What an earlier saves-held! held is let go
+\   saves-held-twice? ( -- flag )  a name was saved to again: Lean's writeModule saves
+\       each once, so code of the file did
 \   saves-held-each ( i*x xt -- j*x )  xt ( i*x fname c-addr u -- j*x ) on the bytes of
 \       each name, those last saved under it
 \   saves-held# ( -- n )  how many
@@ -185,22 +188,28 @@ texts-end constant write-refusals
 : children+ ( o cp -- )
   {: cp :} region-fields {: a n :} n 0 ?do a n 1- i - cells + @ cp child+ loop ;
 : opened ( o cp -- )
-  {: o cp :}  o made-ready  o 1 or cp todo+  o cp children+ ;
+  {: o cp :}  o made-ready  being-written o cp placed!  o 1 or cp todo+  o cp children+ ;
 : open-object ( o cp -- )
   {: o cp :}  o 0 cp cp-places memo-claim ?room {: place :}
   place @ if place @ being-written = 3 ?unwritable exit then
   o cp in-deps ?dup if place ! exit then
-  being-written place !  o cp opened ;
+  o cp opened ;
 : do-next ( cp -- )
   dup cp-todo slab-pop dup 1 and if 1- swap write-object else swap open-object then ;
 \ The saved address of x, written now with all it reaches (a scalar: itself).
 : write-tree ( x cp -- p )
   2dup child+  begin dup cp-todo slab-count while dup do-next repeat placed ;
+\ After a refusal: what was opened and is not written has no place, as in C++'s table, so
+\ that the next part of this Compactor is Lean's again.
+: todo-forgotten ( x cp -- ) over 1 and if 0 -rot swap 1- swap placed! else 2drop then ;
+: begun-forgotten ( cp -- )
+  begin dup cp-todo slab-count while
+    dup cp-todo slab-pop over todo-forgotten repeat drop ;
 
 \ ---- One part: to the next 64 KiB, the header, the root's place, the objects
 : padded ( cp -- ) dup written# negate region-align 1- and swap claim drop ;
 : header-texts! ( buffer -- )
-  {: buf :}  s" olean" buf hdr-marker swap move
+  {: buf :}  olean-marker buf hdr-marker swap move
   lean-version-text buf hdr-lean-version swap move
   lean-githash buf hdr-githash swap move ;
 : header! ( base buffer -- )
@@ -248,6 +257,7 @@ begin-structure /saves
   /slab +field held-parts   \ of /held-save
   /partial +field save-file \ the file being written
   field: save-failed        \ true: one to be held back could not be made
+  field: save-again         \ true: a name was saved to twice
 end-structure
 /saves context-record: saves
 : held-save-go ( hs -- ) dup hs-name held-go hs-by held-go ;
@@ -257,10 +267,12 @@ end-structure
   saves hold-xt @ ?dup if swap string-text rot execute else drop false then ;
 : held-name? ( fname hs -- flag ) hs-name @ string-text rot string-text compare 0= ;
 \ The record of a name: the one it has, let go, or a new one.
+\ (Saved again: Lean's writer saves a name once, so it was code of the file.)
+: record-again ( hs -- hs ) dup held-save-go  true saves save-again ! ;
 : held-record ( fname -- hs )
   saves held-parts {: fname parts :}
   parts slab-count 0 ?do
-    fname i parts slab-at held-name? if i parts slab-at dup held-save-go unloop exit then
+    fname i parts slab-at held-name? if i parts slab-at record-again unloop exit then
   loop  parts slab-claim-one ?room ;
 : held-back ( fname o start -- )
   {: fname o start :}  fname held-record {: hs :}
@@ -270,10 +282,11 @@ end-structure
   dup hs-start @ over hs-by @ get-external-data at swap hs-size @ ;
 lf-rt set-current
 : saves-held! ( xt | 0 -- )
-  held-free  saves hold-xt !  false saves save-failed !
+  held-free  saves hold-xt !  false saves save-failed !  false saves save-again !
   /held-save dup slab-limit-max saves held-parts slab-init ?room ;
 : saves-held# ( -- n ) saves held-parts slab-count ;
 : saves-held-failed? ( -- flag ) saves save-failed @ ;
+: saves-held-twice? ( -- flag ) saves save-again @ ;
 : saves-held-each ( i*x xt -- j*x )
   saves held-parts {: xt parts :}
   parts slab-count 0 ?do
@@ -293,6 +306,7 @@ lf-rt-private set-current
   fname why string-text unwritten  why dec ;
 : part-written ( fname c-addr u -- r | 0 )
   {: fname a u :}
+  process-id saves save-file partial-run!
   a u fname string-text saves save-file partial-filled if fname not-made exit then
   saves save-file partial-place ?dup if fname swap not-placed else 0 then ;
 : kept-or-written ( fname o start -- r | 0 )
@@ -302,7 +316,7 @@ lf-rt-private set-current
 : write-refusal ( code -- k|-1 ) write-throw #write-refusals code-index ;
 \ An object that cannot be written: Lean's error; any other THROW goes on.
 : not-saved ( fname o code -- r )
-  {: fname o code :}  o dec
+  {: fname o code :}  o get-external-data begun-forgotten  o dec
   code write-refusal dup 0< if code throw then
   fname hold? if true saves save-failed ! then
   fname swap write-refusals texts-at unwritten ;

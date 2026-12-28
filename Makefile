@@ -1383,6 +1383,7 @@ test-sha256:
 # the project (tests/lib/test_sections.py).
 test-sections:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/folders.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py

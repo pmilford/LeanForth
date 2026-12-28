@@ -6,6 +6,16 @@
 \ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
 include ../support/scratch.fs
 include ../support/heap-watch.fs
+\ The n-th flush of a file (stdout's do not count) finds a full disk, or is interrupted by a
+\ THROW; the same of a rename: refused, or interrupted.
+variable full-at  variable broken-at  variable stuck-at  variable cut-at
+full-at off  broken-at off  stuck-at off  cut-at off
+: due? ( a-addr -- flag ) dup @ 0= if drop false exit then  -1 over +!  @ 0= ;
+: flush-file ( fid -- ior )
+  dup 0= over stdout = or if flush-file exit then
+  full-at due? if drop -540 exit then  broken-at due? -28 and throw  flush-file ;
+: rename-file ( c-addr u c-addr2 u2 -- ior )
+  stuck-at due? if 2drop 2drop -513 exit then  cut-at due? -28 and throw  rename-file ;
 include ../bridge/support.fs
 \ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
 2variable shell-size   0 0 shell-size 2!

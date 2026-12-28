@@ -8,9 +8,11 @@
 \ Interface:
 \   output! ( c-addr u -- )   package! ( c-addr u -- )   -o and --package
 \   output? ( -- flag )   output-file ( -- c-addr u )   -o given or not; its name
+\   output-run! ( n -- )  this run's number, in the names of its partials: two runs that
+\       write one file do not mix their bytes
 \   output-refused ( -- c-addr u )  why nothing can be written there, asked before the
-\       run; "" when nothing is known against it. A file that is there must be a module
-\       file (or empty): `-o` with the name of a source by mistake destroys nothing
+\       run; "" when nothing is known against it. A file that is there under one of the
+\       five names must be a module file's (or empty): no other file is written over
 \   output-there? ( -- flag )  whether a file of that name is there now
 \   output-begin ( -- )  from now on what Lean saves under the output's names is held back
 \   output-option ( -- opt )  runFrontend's oleanFileName?
@@ -19,32 +21,41 @@
 \       borrowed) with that main module (consumed) and the package
 \   output-placed ( -- 0 | s code )  all written and in place; or why not, a String, and
 \       the status to end with: then no file of this run is there
+\   output-none? ( -- flag )  no part was saved, or left there to adopt
 \   output-parts# ( -- n )   how many parts were written, or adopted
+\   output-olds ( -- a-addr )  the new names of old parts put aside, an Array or 0
 \   output-each ( i*x xt -- j*x )  xt ( i*x n c-addr u -- j*x ) on each part's
 \       size and name
 \ For a file whose verdict another process gives (elab --all):
-\   output-left ( -- )   all written as NAME.partial and left there; when that fails none
-\       is, and why is printed
+\   output-left ( -- )   all written as NAME.N.partial and left there; when that fails
+\       none is, and why is printed
 \   output-adopt ( -- )  in the other process: the partials that are there are its own
 \   output-place ( -- 0 | s code )  as output-placed, of them;  output-drop ( -- )  or
 \       none is kept
 \
 \ The parts of a file with a `module` header belong together (a later one points into an
-\ earlier one). All are written as NAME.partial and closed first, so that a full disk
-\ shows before any is in place. Then the old FILE.olean goes, the other parts are renamed
-\ into place, and FILE.olean last: at every moment a FILE.olean that is there has its own
-\ parts beside it, also when the machine stops between two renames.
+\ earlier one). All are written as partials and closed first, so that a full disk shows
+\ before any is in place, and nothing is placed unless they are a set that Lean writes: a
+\ part that is lost on the way is no smaller module file. Then the old FILE.olean goes,
+\ the other parts are renamed into place, and FILE.olean last. An old part that the new
+\ set does not have (the `module` header was taken out) is put aside as NAME.T.old, T the
+\ time: Lean leaves it, and its import reads an old .ir with the new FILE.olean. So a
+\ FILE.olean that is there has its own parts beside it and no others, also when the
+\ machine stops between two renames.
 \
-\ State: one context record, output. Requires slab.fs, partial.fs, bytes.fs, exit-code.fs,
-\ array.fs, io.fs, region-write.fs and kexc.fs.
+\ State: one context record, output. Requires slab.fs, partial.fs, folders.fs, bytes.fs,
+\ exit-code.fs, find.fs, array.fs, io.fs, region.fs, region-write.fs and kexc.fs.
 
 base @ decimal
 require ../lib/slab.fs
 require ../lib/partial.fs
+require ../lib/folders.fs
 require ../lib/bytes.fs
 require ../lib/exit-code.fs
+require ../lib/find.fs
 require ../rt/array.fs
 require ../rt/io.fs
+require ../rt/region.fs
 require ../rt/region-write.fs
 require ../bridge/kexc.fs
 
@@ -58,14 +69,17 @@ end-structure
 begin-structure /output
   2 cells +field out-file      \ -o
   2 cells +field out-package   \ --package
+  field: out-run               \ this run's number, or 0
   field: out-names             \ the names of all parts, an Array of Strings
   /slab +field out-parts       \ of /part
+  field: out-olds              \ the new names of old parts put aside, an Array, or 0
   2 cells +field out-failure   \ the first: its ior or 0, and its name, a String
 end-structure
 /output context-record: output
 lf-bridge set-current
 : output! ( c-addr u -- ) output out-file 2! ;
 : package! ( c-addr u -- ) output out-package 2! ;
+: output-run! ( n -- ) output out-run ! ;
 : output-file ( -- c-addr u ) output out-file 2@ ;
 : output? ( -- flag ) output-file nip 0<> ;
 : output-package ( -- c-addr u ) output out-package 2@ ;
@@ -100,18 +114,20 @@ lf-bridge-private set-current
 \ ---- Asked before the run: said now, not minutes after.
 : folder-of ( c-addr u -- c-addr' u' )
   2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last-char 1+ then ;
-: folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
-: marker? ( c-addr u -- flag ) dup 0= if nip 0= else s" olean" compare 0= then ;
+: marker? ( c-addr u -- flag ) dup 0= if nip 0= else olean-marker compare 0= then ;
 : module-file? ( c-addr u -- flag )
   r/o bin open-file if drop false exit then {: | fid head[ 8 ] :} to fid
   head[ 5 fid read-file if drop 1 then  fid close-file drop  head[ swap marker? ;
 : other-file? ( c-addr u -- flag )
   2dup file-status nip if 2drop false else module-file? 0= then ;
+: another-file ( -- s | 0 )   \ one that has the name of a part
+  output out-names @ [: dup string-text other-file? if else drop 0 then ;] array-first ;
 lf-bridge set-current
 : output-refused ( -- c-addr u )
   output-file folder? if s" it is a folder" exit then
   output-file folder-of folder? 0= if s" its folder does not exist" exit then
-  output-file other-file? if s" there is another file, no module file" else 0 0 then ;
+  part-names  another-file ?dup 0= if 0 0 exit then
+  s" there is another file, no module file: " msg-new swap string-text msg+ string-text ;
 : output-begin ( -- ) part-names  ['] output-name? saves-held! ;
 : output-option ( -- opt ) output? if file-string option-some else 0 box then ;
 lf-bridge-private set-current
@@ -132,9 +148,11 @@ lf-bridge-private set-current
 : part-go ( part -- ) dup part-partial partial-drop  part-fname held-go ;
 : parts-go ( -- ) ['] part-go output out-parts slab-free-each ;
 : parts-new ( -- )
-  parts-go  /part dup slab-limit-max output out-parts slab-init ?room  0 0 part-failed ;
+  parts-go  /part dup slab-limit-max output out-parts slab-init ?room  0 0 part-failed
+  output out-olds held-go ;
 : part-new ( fname -- part )
-  output out-parts slab-claim-one ?room  dup /part erase  tuck part-fname held! ;
+  output out-parts slab-claim-one ?room {: part :}  part /part erase
+  output out-run @ part part-partial partial-run!  part part-fname held!  part ;
 : part-filled ( fname c-addr u -- )
   failed? if 2drop drop exit then
   {: fname a u :}  fname counted part-new {: part :}  u part part-bytes !
@@ -142,8 +160,19 @@ lf-bridge-private set-current
   ?dup if fname swap part-failed then ;
 : partials-dropped ( -- )
   [: part-partial partial-drop ;] output out-parts slab-each ;
-
+: or-dropped ( xt -- )   \ run; a THROW leaves no partial there
+  catch ?dup if partials-dropped throw then ;
 : parts-filled ( -- ) parts-new  ['] part-filled saves-held-each ;
+
+: parts# ( -- n ) output out-parts slab-count ;
+\ Lean writes FILE.olean alone, the first three (compiler.postponeCompile) or all five.
+: whole-number? ( n -- flag ) dup 1 = over 3 = or swap 5 = or ;
+: part-named? ( k -- flag )   \ part k has bytes and the k-th name
+  dup output out-parts slab-at {: k part :}  part part-bytes @ 0<>
+  part part-fname @ output out-names @ k array-get-core string-eq and ;
+: whole-set? ( -- flag )
+  parts# whole-number? 0= if false exit then
+  parts# 0 ?do i part-named? 0= if false unloop exit then loop true ;
 
 \ ---- Into place: FILE.olean away first and there last, when it is not alone.
 : place-or-tell ( part -- )
@@ -154,12 +183,29 @@ lf-bridge-private set-current
 : placed-when ( part flag -- ) if place-or-tell else drop then ;
 : beside-placed ( part -- ) dup file-itself? 0= placed-when ;
 : itself-placed ( part -- ) dup file-itself? placed-when ;
-: parts# ( -- n ) output out-parts slab-count ;
+\ An old part that this output has none of: those of the new set are its first names.
+: old-part? ( k -- flag )
+  dup parts# < if drop false exit then
+  output out-names @ swap array-get-core string-text file-status nip 0= ;
+: old-parts? ( -- flag )
+  0 output out-names @ array-size ['] old-part? find-index dup if nip then ;
+: old-name ( fname -- s )
+  string-text msg-new s" ." msg+ utime 1000 um/mod nip msg-u+ s" .old" msg+ ;
+: old-noted ( s -- )
+  output out-olds {: a :}  a @ 0= if mk-empty-array a ! then  a held+ ;
+: aside ( k -- )
+  output out-names @ swap array-get-core dup old-name {: fname old :}
+  fname string-text old string-text rename-file ?dup if
+    fname swap part-failed  old dec exit then
+  old old-noted ;
 : ?old-gone ( -- )
-  parts# 1 > output-there? and 0= if exit then
+  parts# 1 > old-parts? or output-there? and 0= if exit then
   output-file delete-file ?dup if file-string swap part-failed then ;
+: ?olds-aside ( -- )
+  output out-names @ array-size 0 ?do
+    failed? 0= if i old-part? if i aside then then loop ;
 : parts-placed ( -- )
-  ?old-gone  failed? if exit then
+  ?old-gone  failed? if exit then  ?olds-aside  failed? if exit then
   ['] beside-placed output out-parts slab-each
   ['] itself-placed output out-parts slab-each ;
 \ (After FILE.olean went: what this run had placed is of no use alone.)
@@ -175,23 +221,40 @@ lf-bridge-private set-current
   s" cannot write '" msg-new fname string-text msg+ s" ': " msg+
   ior ior-errno strerror msg+  ior ior-errno failure-code ;
 : ?failure ( -- 0 | s code ) failed? if partials-dropped failure else 0 then ;
-\ A partial that another process left is a part of this output. (One of no bytes is none.)
+\ A partial that another process left is a part of this output. Only one that is not there
+\ is none: any other that cannot be read spoils the set.
+2 constant errno-none
+: not-adopted ( ior part -- )
+  {: ior part :}
+  ior ior-errno errno-none = if part part-go  output out-parts slab-drop exit then
+  part part-fname @ ior part-failed
+  part part-fname @ string-text part part-partial partial-named drop ;
 : part-adopted ( fname -- )
   dup counted part-new {: part :}
-  string-text part part-partial partial-adopt drop dup part part-bytes !
-  0= if part part-go  output out-parts slab-drop then ;
+  string-text part part-partial partial-adopt swap part part-bytes !
+  ?dup if part not-adopted then ;
+: not-whole ( -- s code )
+  partials-dropped s" its parts are not those that Lean writes" msg-new exit-fault ;
+\ Lean's writer saves each part once; a second save is of the file's own code.
+: twice-told ( -- s code )
+  s" the file's own code saved a module file of this name" msg-new exit-undecided ;
 lf-bridge set-current
 : output-parts# ( -- n ) parts# ;
+: output-none? ( -- flag ) parts# 0= failed? 0= and ;
+: output-olds ( -- a-addr ) output out-olds ;
 : output-adopt ( -- )
   part-names  parts-new  output out-names @ ['] part-adopted array-each ;
 : output-place ( -- 0 | s code )
-  failed? 0= if parts-placed failed? if ?placed-gone then then  ?failure ;
+  failed? if ?failure exit then  whole-set? 0= if not-whole exit then
+  ['] parts-placed or-dropped  failed? if ?placed-gone then  ?failure ;
 : output-drop ( -- ) partials-dropped ;
-: output-placed ( -- 0 | s code ) parts-filled output-place ;
+: output-placed ( -- 0 | s code )
+  saves-held-twice? if twice-told exit then  ['] parts-filled or-dropped output-place ;
 \ (What this prints is all that the process that adopts the parts can tell of it.)
 : output-left ( -- )
-  output-adopt output-drop  parts-filled
-  ?failure if dup string-text type cr dec then
+  output-adopt output-drop  parts-new
+  saves-held-twice? if twice-told else ['] parts-filled or-dropped ?failure then
+  if dup string-text type cr dec then
   [: part-partial partial-leave ;] output out-parts slab-each ;
 lf-bridge-private set-current
 : part-given ( i*x xt part -- j*x xt )

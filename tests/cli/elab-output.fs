@@ -94,14 +94,54 @@ T{ s" .olean.private" size-of s" .ir" size-of > -> true }T
 T{ s" .olean.server" base-of-file s" .olean" base-of-file - region-align
    s" .ir.sig" base-of-file s" .olean" base-of-file = -> region-align dup true }T
 
-\ ---- The disk refuses: nothing of the run is left, the old files stay or are gone as said.
+\ Three, as with compiler.postponeCompile; a set that Lean never writes is no module file.
+: three-parts ( -- )
+  olean @ scalar? ?exit
+  0 box s" constants" olean-name part-saved  s" for servers" s" server" added part-saved
+  s" private ones" s" private" added part-saved dec ;
+: two-parts ( -- )
+  olean @ scalar? ?exit
+  0 box s" constants" olean-name part-saved  s" for servers" s" server" added part-saved dec ;
+: no-first ( -- )
+  olean @ scalar? ?exit  0 box s" for servers" s" server" added part-saved dec ;
+all-gone  ' three-parts is writes
+T{ ' good s" .olean.private: " said there# partials# -> 0 true 3 0 }T
+all-gone  ' two-parts is writes
+T{ ' good s" : its parts are not those that Lean writes" said there# partials# -> 5 true 0 0 }T
+' no-first is writes
+T{ ' good s" : its parts are not those that Lean writes" said there# partials# -> 5 true 0 0 }T
+' noop is writes
+T{ ' good s" : its parts are not those that Lean writes" said there# -> 5 true 0 }T
+
+\ Old parts that the new file has none of (its `module` header went): put aside under a new
+\ name, which is told, so that no import finds them beside it.
 : shell ( c-addr u -- ) system $? 0<> abort" shell" ;
-: linked ( c-addr u -- )   \ the partial of an ending is /dev/full
-  s" .partial" s+ out+ s" ln -s /dev/full " 2swap s+ shell ;
+: olds ( -- n )   \ how many were put aside; they are deleted
+  s" ls " stem s+ s" .*.old 2>/dev/null | wc -l" s+ r/o open-pipe throw
+  dup slurp-fid rot close-pipe 2drop  1- field-number 0= if -1 then
+  s" rm -f " stem s+ s" .*.old" s+ shell ;
+' five-parts is writes
+T{ ' good runs-with 2drop  there# olds -> 0 5 0 }T
+' one-part is writes
+T{ ' good s" an old part was put aside as " said there# olds partials# -> 0 true 1 4 0 }T
+T{ ' good s" put aside" said there# olds -> 0 false 1 0 }T
+\ Three parts over five: the two of the code's; one over three.
+' five-parts is writes   T{ ' good runs-with 2drop -> 0 }T
+' three-parts is writes  T{ ' good s" .ir." said there# olds -> 0 true 3 2 }T
+' one-part is writes     T{ ' good s" .olean.server." said there# olds -> 0 true 1 2 }T
+\ One that cannot be renamed: nothing of the run is there, and what was put aside is told.
+' five-parts is writes   T{ ' good runs-with 2drop -> 0 }T
+' one-part is writes
+T{ 3 stuck-at !  ' good s" cannot write '" said  s" .olean" there? s" .ir.sig" there? s" .ir" there?
+   olds partials# -> 4 true false true true 2 0 }T
+all-gone  ' five-parts is writes
+T{ ' good runs-with 2drop there# -> 0 5 }T
+
+\ ---- The disk refuses: nothing of the run is left, the old files stay or are gone as said.
 \ A full disk at the last part: the old five stay, whole.
-T{ s" .ir" linked ' good s" No space left on device" said there# partials# -> 3 true 5 0 }T
+T{ 5 full-at !  ' good s" No space left on device" said there# partials# -> 3 true 5 0 }T
 all-gone
-T{ s" .olean" linked ' good s" module file not written: " said there# partials# -> 3 true 0 0 }T
+T{ 1 full-at !  ' good s" module file not written: " said there# partials# -> 3 true 0 0 }T
 \ A part cannot be put into place (a folder has its name): nothing of the run is left.
 : folder-at ( c-addr u -- ) out+ s" mkdir " 2swap s+ shell ;
 : no-folder ( c-addr u -- ) out+ s" rmdir " 2swap s+ shell ;
@@ -120,6 +160,23 @@ T{ ' good s" cannot write '" said partials# s" .olean" no-folder there# -> 4 tru
   s" chmod 000 " s" .olean" out+ s+ shell ;
 T{ closed out module-file?  s" src" module-file?  s" .olean" remove -> false false }T
 
+\ Interrupted (a THROW) while the third part is written, or the second put into place.
+all-gone
+T{ 3 broken-at !  ' good runs-with 2drop 0<> there# partials# -> true 0 0 }T
+T{ 2 cut-at !  ' good runs-with 2drop 0<> s" .olean" there? partials# -> true false 0 }T
+all-gone
+
+\ ---- The file's own code saves under the module file's name too: Lean's writer saves each
+\ name once, so which bytes are Lean's is not known, and none is written.
+: saved-again ( -- ) five-parts  0 box s" forged" s" private" added part-saved dec ;
+' saved-again is writes
+: twice$ ( -- c-addr u ) s" the file's own code saved a module file of this name" ;
+T{ ' good twice$ said there# partials# -> 2 true 0 0 }T
+T{ ' errors-only s" Lean reported errors" said there# -> 1 true 0 }T
+' five-parts is writes
+T{ ' good twice$ said there# -> 0 false 5 }T
+all-gone
+
 \ ---- Another process gives the verdict (--packed): the parts are left as partials,
 \ whatever this one thinks of the file, and nothing is said of them.
 : packed-with ( xt c-addr u -- n flag )
@@ -136,7 +193,34 @@ T{ ' good s" x" packed-with 2drop  output /output erase  adopted output-place th
 all-gone
 T{ ' good s" x" packed-with 2drop  adopted output-drop there# partials#  adopted -> 5 0 0 0 }T
 \ One that cannot be written: none is left, and why is printed.
-T{ s" .ir" linked ' good s" cannot write '" packed-with there# partials# -> 0 true 0 0 }T
+T{ 5 full-at !  ' good s" cannot write '" packed-with there# partials# -> 0 true 0 0 }T
+T{ 2 broken-at !  ' good s" x" packed-with drop 0<> there# partials# -> true 0 0 }T
+' saved-again is writes
+T{ ' good twice$ packed-with there# partials# -> 0 true 0 0 }T
+' five-parts is writes
+\ One of the five that cannot be read there: no smaller module file is made of the others.
+: closed-part ( c-addr u -- ) s" .partial" s+ out+ s" chmod 000 " 2swap s+ shell ;
+: unread ( c-addr u -- n there# partials# )
+  ['] good s" x" packed-with 2drop  closed-part
+  adopted drop output-place dup if nip then there# partials# ;
+T{ s" .olean.private" unread  s" .olean" unread  s" .ir" unread -> 4 0 0 4 0 0 4 0 0 }T
+\ One that is lost; one that is empty; the first; a folder.
+: lost-part ( c-addr u -- ) s" .partial" s+ remove ;
+: without ( c-addr u -- n there# partials# )
+  ['] good s" x" packed-with 2drop  lost-part
+  adopted drop output-place dup if nip then there# partials# ;
+T{ s" .olean.server" without  s" .olean" without  s" .ir" without -> 5 0 0 5 0 0 5 0 0 }T
+T{ ' good s" x" packed-with 2drop  s" .ir.partial" out+ w/o create-file throw close-file throw
+   adopted output-place nip there# partials# -> 5 5 0 0 }T
+\ Two runs that write one file: each has its own partials, and none takes the other's.
+: run-left ( n -- )
+  ['] good fresh with-o output-run!  s" MARK" el el-mark 2!  ['] ran >string-execute 2drop drop ;
+: run-adopted ( n -- parts )  output /output erase output-run! adopted ;
+: numbered ( c-addr u -- c-addr' u' ) s" .4711.partial" s+ ;
+T{ 4711 run-left  s" .olean" numbered there?  s" .ir" numbered there?  partials#  -> true true 0 }T
+T{ 4712 run-left  4711 run-adopted output-place  s" .olean" numbered there?  there# -> 5 0 false 5 }T
+T{ 4712 run-adopted output-drop  4711 run-adopted  there# -> 5 0 5 }T
+all-gone
 
 \ ---- A function in an extension's state: Lean's error, status 1 as `lean` ends.
 : function-saved ( -- )
@@ -155,6 +239,10 @@ T{ ' good s\" .ir\",\"bytes\":136}]}" json-with -> 0 true }T
 T{ ' errors-only s\" \"written\":false,\"reason\":\"Lean reported errors\",\"olderThere\":true}" json-with -> 1 true }T
 all-gone
 T{ ' errors-only s\" \"olderThere\":false}" json-with -> 1 true }T
+T{ ' good s" putAside" json-with -> 0 false }T
+' one-part is writes
+T{ ' good s\" \"bytes\":144}],\"putAside\":[\"" json-with olds -> 0 true 4 }T
+all-gone  ' five-parts is writes
 
 \ ---- --package: a ModuleSetup with the main module's name and the package.
 : a-setup ( -- x )   \ (Lean's default: seven fields and a Bool)
@@ -183,6 +271,15 @@ T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ plain-olean arg+ s
 T{ arguments{ s" -o" arg+ s" tests/cli" arg+ s" a.lean" arg+ s" it is a folder" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" none/x.olean" arg+ s" a.lean" arg+ s" its folder does not exist" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" Makefile" arg+ s" a.lean" arg+ s" there is another file, no module file" refused-run -> 4 true }T
+\ Another file under the name of one of its parts: that is named.
+T{ s" .ir" out+ w/o create-file throw close-file throw  out output! output-refused nip
+   s" echo a text > " s" .ir" out+ s+ shell  output-refused  s" no module file: " search nip nip
+   output-refused s" .ir" out+ holds  s" .ir" remove -> 0 true true }T
+\ This run's number: that of the process, or of the one that started it.
+: numbered-as ( c-addr u -- n ) el el-mark 2! output-numbered output out-run @ ;
+T{ 0 0 numbered-as io-process-get-pid =  s" leanforth-report 1766 3 " numbered-as  s" MARK" numbered-as
+   s" leanforth-report x 3 " numbered-as -> true 1766 0 0 }T
+0 0 el el-mark 2!
 \ Over an empty file, a module file, and in this folder: nothing against it.
 : against ( c-addr u -- u ) output /output erase output! output-refused nip ;
 : empty-file ( -- ) out w/o create-file throw close-file throw ;

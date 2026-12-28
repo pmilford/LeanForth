@@ -12,15 +12,14 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **development input and a test oracle**: the bodies LeanForth compiles to
   Forth words (`src/il/`) and the reference that LeanForth's own translation must
   reproduce later.
-- It is **not shipped today**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
+- It is **never shipped**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
   not yet the present: `elab` needs these seeds and the module files of a Lean toolchain;
   the seed files of Std and Lean are large (15 MB and 192 MB) and are not committed.
   Only the dumper (`scripts/dump_ir.lean`), a small fixture made by it
   (`tests/il/fixtures/`) and this page are in the repository.
-- It is **needed for good**, and becomes our own: when LeanForth has built Lean's source and the
-  dump of that build has the same SHA-256, anyone can make the seed again without Lean
-  ([OWN_BUILD.md](../design/OWN_BUILD.md), sections 2 and 3). A first copy is always needed to start, so users
-  must get one; whether as a download is a question to the owner there.
+- It is **discarded** when LeanForth's translated compiler produces the same IR from
+  Lean's source (plan of the translation route, stage 8): from then on the seed is
+  only a regression oracle, and then not even that.
 - It is **untrusted**. Compiled code is never evidence for a proof; a wrong seed makes
   a program wrong, never a theorem accepted.
 

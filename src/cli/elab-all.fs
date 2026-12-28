@@ -41,6 +41,7 @@ require ../lib/json.fs
 require ../lib/json-write.fs
 require ../lib/copies.fs
 require ../lib/shell-word.fs
+require ../lib/folders.fs
 require ../rt/region.fs
 require ./elab.fs
 require ../bridge/library-plan.fs
@@ -79,6 +80,8 @@ begin-structure /al
   2 cells +field al-list    \ LIST
   2 cells +field al-results \ F
   2 cells +field al-output  \ -o: DIR
+  2 cells +field al-ready   \ the folder last made for module files
+  field: al-imports         \ the folders of LEAN_PATH, their real paths, an Array, or 0
   field: al-jobs
   field: al-separate        \ true: --separate
   2 cells +field al-launcher   \ bin/leanforth, which it starts
@@ -105,7 +108,7 @@ end-structure
   dup it-output held-go dup it-written held-go dup it-told held-go  it-units slab-free ;
 : al-free ( -- )
   ['] item-free al al-items slab-free-each  al al-bytes slab-free
-  seen-json json-free  al /al erase ;
+  seen-json json-free  al al-imports held-go  al /al erase ;
 ' al-free context-teardown
 \ A text made at the end of al-bytes.
 : bytes-new ( -- )
@@ -250,17 +253,24 @@ end-structure
   fid slurp-fid 2dup lossy -rot drop free throw  fid close-pipe drop 0= ;
 \ The path of a folder without links and dots; false for one that is not there.
 : real-folder ( c-addr u -- s flag )
-  bytes-new s" CDPATH= cd -- " byte+ word+ s" 2>/dev/null && pwd -P" byte+ shell-said ;
-: the-folder? ( s c-addr u -- flag )   \ whether that folder is s
-  real-folder {: own s there? :}  own s string-eq 0<> there? and  s dec ;
+  bytes-new s" CDPATH= cd -- " byte+ word+
+  s\" 2>/dev/null && p=$(pwd -P; echo /) && printf %s \"${p%??}\"" byte+ shell-said ;
+: import+ ( c-addr u -- )
+  real-folder if al al-imports held+ else dec then ;
+: imports-found ( -- )
+  mk-empty-array al al-imports held!  s" LEAN_PATH" getenv begin dup while
+    2dup [char] : before-char import+  [char] : after-char repeat 2drop ;
+\ Whether the folder of that real path is the folder s or below it.
+: in-that? ( c-addr u s -- flag )
+  string-text {: a u b v :}  a u b v string-prefix? 0= if false exit then
+  a u v /string  dup 0= if 2drop true exit then  s" /" string-prefix? ;
 : import-folder? ( s -- flag )
-  {: own :}  s" LEAN_PATH" getenv begin dup while
-    2dup [char] : before-char own -rot the-folder? if 2drop true exit then
-    [char] : after-char repeat nip 0<> ;
-\ (Every file reads the modules that Lean built, never one that this run writes.)
-: ?apart-from-imports ( -- )
-  al al-output 2@ real-folder if dup import-folder? else false then swap dec
-  if s" -o: the imports are read from the folder '" al al-output cannot-use then ;
+  string-text al al-imports @ [: >r 2dup r> in-that? ;] array-first nip nip ;
+\ (Every file reads the modules that Lean built, never one that this run writes. So asked
+\ of each folder that a file goes to: a link can lead there, or DIR lie around it.)
+: ?apart-from-imports ( c-addr u -- )
+  2dup real-folder if dup import-folder? else false then swap dec 0= if 2drop exit then
+  s" -o: the imports are read from the folder '" exit-malformed cannot ;
 : output-named ( item -- )
   {: it :}  it it-file @ string-text el el-file 2!  main-name ?dup 0= if
     s" -o: no module can have the path '" it it-file cannot-name then
@@ -270,21 +280,23 @@ end-structure
 : ?own-output ( k -- )   \ (Two spellings of one path are one module.)
   {: k :}  k item k ['] same-output? find-index 0= if exit then
   drop s" -o: another file of the list has the module of '" k item it-file cannot-name ;
-: folder-made ( c-addr u -- )
-  2dup folder? if 2drop exit then
-  bytes-new s" mkdir -p -- " byte+ word+ s" 2>&1" byte+ shell-said if dec exit then
-  s" -o: " msg-new swap string-text msg+ exit-malformed status-fail ;
-\ (A partial that is there is of a run that was stopped.)
-: output-ready ( item -- )
-  it-output @ string-text 2dup output!  folder-of folder-made
-  output-refused nip if ?output then  output-adopt output-drop ;
+: folders-readied ( c-addr u -- )   \ those above the module file c-addr u
+  2dup folders-made ?dup 0= if folder-of ?apart-from-imports exit then
+  -rot folder-of s" -o: cannot make the folder '" msg-new -rot msg+ s" ': " msg+
+  swap ior-errno strerror msg+ exit-malformed status-fail ;
+: output-ready ( item -- )   \ (Most files go to the folder of the one before.)
+  it-output @ string-text 2dup output!
+  2dup folder-of al al-ready 2@ compare if
+    2dup folders-readied 2dup folder-of al al-ready 2! then
+  2drop ?output ;
 : ?outputs ( -- )
-  output? 0= if exit then  output-file al al-output 2!
+  output? 0= if exit then  output-file al al-output 2!  al al-run @ output-run!
   ['] output-named al al-items slab-each  items# 0 ?do i ?own-output loop
-  ?apart-from-imports  ['] output-ready al al-items slab-each  0 0 output! ;
+  imports-found  al al-output 2@ ?apart-from-imports
+  ['] output-ready al al-items slab-each  0 0 output! ;
 : t-placed ( -- )
   ."   module file written: " output-file .text
-  ."  (" output-parts# .decimal ."  parts)" cr ;
+  ."  (" output-parts# .decimal ."  parts)" cr  t-olds ;
 : t-unplaced ( c-addr u -- ) ."   " t-unwritten ;
 : placed-told ( item -- )
   {: it :}  ['] j-written printed-text msg-new it it-written held!
@@ -299,7 +311,7 @@ end-structure
 : output-judged ( status item -- status' )
   {: st it :}  st whole-status? 0= if
     output-drop  s" not everything was accepted" it unplaced-told  st exit then
-  output-parts# if st it output-kept exit then
+  output-none? 0= if st it output-kept exit then
   s" its process left none (what that printed can say why)" it unplaced-told  exit-limit ;
 \ This process, which ran no code of the file, decides; the status is worse when nothing
 \ could be written.
@@ -333,8 +345,6 @@ end-structure
     over a - to last  2dup 10 before-char ma mu compare 0= if
       rot drop last -rot  last mu + 1+ to after then
     10 after-char repeat 2drop after last ;
-: number-after ( c-addr u -- c-addr' u' n flag )   \ "N REST"
-  2dup bl after-char 2swap bl before-char field-number dup 0= if 0 swap then ;
 \ The last line: the mark, the status and the report in a few words.
 : end-read ( c-addr u mark-addr mark-u -- flag )
   {: l lu ma mu :}  l lu mu 1+ lu min /string number-after >r

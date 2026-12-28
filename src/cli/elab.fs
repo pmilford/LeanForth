@@ -260,6 +260,15 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" -o: cannot write " msg-new output-file msg+ s" : " msg+ output-refused msg+
   string-text exit-malformed fail ;
 
+\ The number that a text's second word is, and what follows it: a process that another one
+\ started has that one's run number in its mark (elab-all.fs's item-mark), any other its
+\ own process's.
+: number-after ( c-addr u -- c-addr' u' n flag )   \ "N REST"
+  {: a u :}  a u bl after-char  a u bl before-char field-number dup 0= if 0 swap then ;
+: marked-run ( -- n ) el el-mark 2@ bl after-char number-after and nip nip ;
+: output-numbered ( -- ) packed? if marked-run else [rt] io-process-get-pid then
+  output-run! ;
+
 \ ---- The seeds.
 texts-begin texts+ /init.seed /std.seed /lean.seed
 texts-end constant seed-files
@@ -815,20 +824,26 @@ texts-end constant cmp-texts
   j-open output-file s" moduleFile" j-text  s" written" jw jw-key jw jw-bool ;
 : j-part ( n c-addr u -- )
   jw jw-open-object  s" file" j-text  s" bytes" j-n  jw jw-close-object ;
+\ Old parts that were put aside: their new names.
+: j-olds ( -- )
+  output-olds @ 0= if exit then  s" putAside" jw jw-key jw jw-open-array
+  output-olds [: string-text jw jw-string ;] held-each  jw jw-close-array ;
+: t-olds ( -- )
+  output-olds [: ."   an old part was put aside as " string-text .text cr ;] held-each ;
 : j-written ( -- )
   true j-output  s" parts" jw jw-key jw jw-open-array
-  ['] j-part output-each  jw jw-close-array j-close ;
+  ['] j-part output-each  jw jw-close-array  j-olds j-close ;
 \ (As `lean` leaves it, an older file of that name stays: said, as it can be taken for
 \ new.)
 : j-unwritten ( c-addr u -- )
   false j-output  s" reason" j-text  s" olderThere" jw jw-key output-there? jw jw-bool
-  j-close ;
+  j-olds j-close ;
 : t-part ( n c-addr u -- ) ."   " .text ." : " .decimal ."  bytes" cr ;
 : t-written ( -- )
-  ." module file written: " output-file .text cr  ['] t-part output-each ;
+  ." module file written: " output-file .text cr  ['] t-part output-each  t-olds ;
 : t-unwritten ( c-addr u -- )
   ." module file not written: " output-file .text ." : " .text
-  output-there? if ."  (an older one is still there)" then cr ;
+  output-there? if ."  (an older one is still there)" then cr  t-olds ;
 : not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
 : ?no-output ( c-addr u -- ) output-here? if not-written exit then  2drop ;
 \ The statuses that a finished check may end with and still write: all accepted, also when
@@ -1008,7 +1023,7 @@ defer elab-all ( -- )
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   el el-all @ if elab-all exit then
-  ?olean ?output ['] seeds-loaded part-seeds during elab-file ;
+  ?olean output-numbered ?output ['] seeds-loaded part-seeds during elab-file ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
 \ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception

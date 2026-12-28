@@ -308,7 +308,7 @@ file; the writer walks memory, with a stack of its own. Compact.cpp's rules, whi
 
 Other than Lean: each part's data is held until the `Compactor` goes, since an object made later at the address of one that was
 let go would be taken for it (C++ leaves that to the caller); an object that holds itself is refused (C++ recurses
-until its stack ends); `allowClosures := true` (version 3) is refused and gives status 2; the file goes to `NAME.partial`, Lean's to
+until its stack ends); `allowClosures := true` (version 3) is refused and gives status 2; the file goes to `NAME.PID.partial`, Lean's to
 `NAME.tmp.PID`. `elab -o` has the parts held back in memory (`saves-held!`) until the file's verdicts are known.
 
 Tests: `tests/rt/region-write.fs` (the three parts of `RegionFixture` written again byte for byte, every kind, every refusal,

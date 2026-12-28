@@ -72,6 +72,35 @@ T{ no-room on  path pt partial-adopt  all-on  clean? -> 0 77 true }T
 T{ path pt partial-adopt nip 0<>  empty?  leftover  pt partial-drop  path-partial gone?
    path-partial delete-file -> true true false 0 }T
 
+\ One that is there and cannot be read (a folder) is told from none.
+s" lf-partial-folder" scratch-file 2constant path-folder
+: with-folder ( c-addr u -- )   \ mkdir or rmdir of its partial
+  path-folder s+ s" .partial" s+ system ;
+: none? ( ior -- flag ) path-none r/o open-file nip = ;
+T{ s" mkdir " with-folder  path-folder pt partial-adopt nip dup 0<> swap none?  empty?
+   s" rmdir " with-folder -> true false true }T
+
+\ ---- A run's number in the partial's name: two runs that write one file.
+T{ 77 pt partial-run!  s" one" path pt partial-filled  pt partial-name path s" .77.partial" s+ compare
+   path-partial gone? -> 0 0 true }T
+T{ 78 pt2 partial-run!  s" the other" path pt2 partial-filled  pt partial-place  s" one" text?
+   pt2 partial-place  s" the other" text? -> 0 0 true 0 true }T
+\ The number stays for the next name, until it is taken away; another process adopts by it.
+T{ s" left" path pt partial-filled  pt partial-leave  path pt2 partial-adopt nip 0<>
+   path pt partial-adopt  pt partial-place  s" left" text? -> 0 true 4 0 0 true }T
+T{ -1 1 rshift pt partial-run!  s" big" path pt partial-filled  pt partial-place  s" big" text? -> 0 0 true }T
+0 pt partial-run!  0 pt2 partial-run!
+T{ clean? -> true }T
+
+\ ---- A link at the partial's place is not written through: its file stays as it was.
+s" lf-partial-victim" scratch-file 2constant victim
+: victim? ( c-addr u -- flag )
+  victim r/o open-file throw >r got 64 r@ read-file throw got swap r> close-file throw compare 0= ;
+T{ s" mine" victim pt partial-filled  pt partial-place
+   s" ln -s '" victim s+ s" ' '" s+ path-partial s+ s" '" s+ system
+   s" new" path pt partial-filled  pt partial-place  s" new" text?  s" mine" victim?
+   victim delete-file -> 0 0 0 0 true true 0 }T
+
 \ ---- Two records at once, for two names.
 s" lf-partial-unit2" scratch-file 2constant path2
 T{ s" a" path pt partial-filled s" b" path2 pt2 partial-filled -> 0 0 }T

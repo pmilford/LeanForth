@@ -206,22 +206,6 @@ test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "the partials of a refused file stay beside its place"
 
 [[fault]]
-id = "list-old-partial-kept"
-file = "src/cli/elab-all.fs"
-old = '''if ?output then  output-adopt output-drop ;'''
-new = '''if ?output then ;'''
-test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
-reason = "what a stopped run left is taken for this run's"
-
-[[fault]]
-id = "list-into-imports"
-file = "src/cli/elab-all.fs"
-old = '''  ?apart-from-imports  ['] output-ready'''
-new = '''  ['] output-ready'''
-test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
-reason = "a list writes over the modules that its files import"
-
-[[fault]]
 id = "list-one-module-twice"
 file = "src/cli/elab-all.fs"
 old = '''items# 0 ?do i ?own-output loop'''
@@ -264,9 +248,9 @@ reason = "parts left for another process are deleted by the next output"
 [[fault]]
 id = "write-left-beside-others"
 file = "src/cli/elab-output.fs"
-old = '''  output-adopt output-drop  parts-filled
+old = '''  output-adopt output-drop  parts-new
 '''
-new = '''  parts-filled
+new = '''  parts-new
 '''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "parts of an earlier try are taken for this one's"
@@ -333,3 +317,272 @@ old = '''if out is not None and code.split()[:1] == [b"module"]:'''
 new = '''if False:'''
 test = "python3 tests/lean-cache/test_lean_cache.py"
 reason = "Lean's module file comes back from the cache without its .server, .private and .ir parts"
+
+[[fault]]
+id = "partial-run-forgotten"
+file = "src/lib/partial.fs"
+old = '''dup pt-run @ over partial-init swap partial-run! ;'''
+new = '''partial-init ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "the run's number is lost with the first name: two runs then mix their bytes in one partial"
+
+[[fault]]
+id = "partial-run-not-named"
+file = "src/lib/partial.fs"
+old = '''dup pt-run @ ?dup 0= if drop exit then
+  s" ."'''
+new = '''dup pt-run @ dup if 2drop exit then drop
+  s" ."'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "two runs that write one file write one partial"
+
+[[fault]]
+id = "partial-through-link"
+file = "src/lib/partial.fs"
+old = '''  dup partial-name delete-file drop
+  dup partial-name w/o'''
+new = '''  dup partial-name w/o'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a link that lies at the partial's place is written through: another file of the user's is lost"
+
+[[fault]]
+id = "partial-folder-none"
+file = "src/lib/partial.fs"
+old = '''pad 1 fid read-file nip  fid close-file'''
+new = '''0  fid close-file'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a partial that cannot be read is adopted as one of no bytes"
+
+[[fault]]
+id = "folders-refusal-ignored"
+file = "src/lib/folders.fs"
+old = '''folder-made ?dup if nip unloop exit then then'''
+new = '''folder-made drop then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
+reason = "a folder that could not be made is reported as there"
+
+[[fault]]
+id = "folders-file-in-way"
+file = "src/lib/folders.fs"
+old = '''a u folder? 0= and ;'''
+new = '''2drop 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
+reason = "a plain file in the way is taken for a folder"
+
+[[fault]]
+id = "write-again-silent"
+file = "src/rt/region-write.fs"
+old = '''dup held-save-go  true saves save-again ! ;'''
+new = '''dup held-save-go ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "the file's own code puts its bytes in place of Lean's, and nobody is told"
+
+[[fault]]
+id = "write-again-for-ever"
+file = "src/rt/region-write.fs"
+old = '''  false saves save-again !
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "after one such file no later one of the process is ever written"
+
+[[fault]]
+id = "write-begun-kept"
+file = "src/rt/region-write.fs"
+old = '''o get-external-data begun-forgotten  o dec'''
+new = '''o dec'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "after a refusal the next part of this Compactor points to objects that were never written"
+
+[[fault]]
+id = "write-refusal-leaks"
+file = "src/rt/region-write.fs"
+old = '''o get-external-data begun-forgotten  o dec'''
+new = '''o get-external-data begun-forgotten'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "each refused part leaves its Compactor behind"
+
+[[fault]]
+id = "write-again-leaks"
+file = "src/rt/region-write.fs"
+old = '''dup held-save-go  true'''
+new = '''true'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "a part that is saved again leaves the earlier one's Compactor behind"
+
+[[fault]]
+id = "write-compactor-leaks"
+file = "src/rt/region-write.fs"
+old = '''dup cp-out slab-free'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "each file written leaves its buffer behind"
+
+[[fault]]
+id = "write-task-not-waited"
+file = "src/rt/region-write.fs"
+old = '''tag-task of task-waited endof'''
+new = '''tag-task of drop endof'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
+reason = "a task that has not begun is written without its value"
+
+[[fault]]
+id = "write-any-set"
+file = "src/cli/elab-output.fs"
+old = '''whole-set? 0= if not-whole exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a set that lost a part on the way is called written"
+
+[[fault]]
+id = "write-set-names-unasked"
+file = "src/cli/elab-output.fs"
+old = '''array-get-core string-eq and ;'''
+new = '''array-get-core 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "parts of the wrong names pass for a module file"
+
+[[fault]]
+id = "write-unread-is-none"
+file = "src/cli/elab-output.fs"
+old = '''ior ior-errno errno-none = if'''
+new = '''true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a part that is there and cannot be read counts as one that Lean did not write"
+
+[[fault]]
+id = "write-olds-beside"
+file = "src/cli/elab-output.fs"
+old = '''  ?olds-aside  failed? if exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "parts of an earlier set stay beside the new FILE.olean, and an import reads them with it"
+
+[[fault]]
+id = "write-olds-before-olean"
+file = "src/cli/elab-output.fs"
+old = '''parts# 1 > old-parts? or output-there?'''
+new = '''parts# 1 > output-there?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the old FILE.olean stands without its parts while they are put aside"
+
+[[fault]]
+id = "write-throw-leaves-partials"
+file = "src/cli/elab-output.fs"
+old = '''['] parts-filled or-dropped output-place'''
+new = '''parts-filled output-place'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a run that is interrupted while it writes leaves partials behind"
+
+[[fault]]
+id = "write-throw-while-placed"
+file = "src/cli/elab-output.fs"
+old = '''['] parts-placed or-dropped'''
+new = '''parts-placed'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a run that is interrupted while it renames leaves partials behind"
+
+[[fault]]
+id = "write-again-accepted"
+file = "src/cli/elab-output.fs"
+old = '''saves-held-twice? if twice-told exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "bytes of the file's own code are called the module file that Lean writes"
+
+[[fault]]
+id = "write-left-again"
+file = "src/cli/elab-output.fs"
+old = '''saves-held-twice? if twice-told else ['] parts-filled or-dropped ?failure then'''
+new = '''['] parts-filled or-dropped ?failure'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the same, in a list"
+
+[[fault]]
+id = "write-other-part-overwritten"
+file = "src/cli/elab-output.fs"
+old = '''part-names  another-file ?dup 0= if'''
+new = '''part-names  output-file other-file? if file-string else 0 then ?dup 0= if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a user's file under the name of a part is written over"
+
+[[fault]]
+id = "elab-run-of-mark-lost"
+file = "src/cli/elab.fs"
+old = '''packed? if marked-run else'''
+new = '''packed? if 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the process that writes and the one that places have different names for a partial"
+
+[[fault]]
+id = "elab-run-not-own"
+file = "src/cli/elab.fs"
+old = '''else [rt] io-process-get-pid then'''
+new = '''else 0 then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "two runs that write one file mix their bytes"
+
+[[fault]]
+id = "list-into-imports"
+file = "src/cli/elab-all.fs"
+old = '''?dup 0= if folder-of ?apart-from-imports exit then'''
+new = '''?dup 0= if 2drop exit then'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a list writes over the modules that its files import, through a link"
+
+[[fault]]
+id = "list-dir-in-imports"
+file = "src/cli/elab-all.fs"
+old = '''imports-found  al al-output 2@ ?apart-from-imports'''
+new = '''imports-found'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "DIR is an imports folder, and folders are made in it before that is said"
+
+[[fault]]
+id = "list-below-imports"
+file = "src/cli/elab-all.fs"
+old = '''s" /" string-prefix? ;'''
+new = '''2drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a folder below an imports folder is not known for one"
+
+[[fault]]
+id = "list-imports-prefix"
+file = "src/cli/elab-all.fs"
+old = '''s" /" string-prefix? ;'''
+new = '''2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "/r/library is taken for a folder in /r/lib"
+
+[[fault]]
+id = "list-folder-not-made"
+file = "src/cli/elab-all.fs"
+old = '''2dup folders-made ?dup 0= if'''
+new = '''2dup folders-made drop 0 ?dup 0= if'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a folder that cannot be made is found only after the file is checked"
+
+[[fault]]
+id = "list-first-folder-only"
+file = "src/cli/elab-all.fs"
+old = '''al al-ready 2@ compare if'''
+new = '''2drop al al-ready @ 0= if'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "only the first file's folder is made and asked about"
+
+[[fault]]
+id = "list-run-not-named"
+file = "src/cli/elab-all.fs"
+old = '''al al-run @ output-run!'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "the partials of two lists that write into one folder are mixed"
+
+[[fault]]
+id = "write-olds-silent"
+file = "src/cli/elab.fs"
+old = '''['] t-part output-each  t-olds ;'''
+new = '''['] t-part output-each ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the user is not told where the old parts are"

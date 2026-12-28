@@ -159,7 +159,8 @@
             "required": ["file", "bytes"],
             "properties": {"file": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}}
           }
-        }
+        },
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
       }
     },
     {
@@ -171,7 +172,8 @@
         "moduleFile": {"type": "string"},
         "written": {"const": false},
         "reason": {"type": "string"},
-        "olderThere": {"type": "boolean", "description": "a file of that name, made before this run, is still there"}
+        "olderThere": {"type": "boolean", "description": "a file of that name, made before this run, is still there"},
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
       }
     },
     {
