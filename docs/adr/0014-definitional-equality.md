@@ -2530,7 +2530,7 @@ the review, not done).
 
 Approval status: proposed
 
-Status: **put off, not to be built as it stands** (2026-12-25) [kernel]; no code. Alone it makes all of Mathlib about 3 % dearer (section (d)), and the
+Status: **set aside (2026-12-26): claims no verdict version; version 10 is Amendment 13's.** Before: put off, not to be built as it stands (2026-12-25) [kernel]; no code. Alone it makes all of Mathlib about 3 % dearer (section (d)), and the
 theorems it shortens pass under the limit of 1,000,000,000 steps. To be decided with the figures of the finished Mathlib run, together with the reuse
 of variables (section (i)): built both or neither. The first text was reviewed (2026-12-25: nothing of high severity, five medium
 points, repaired). Since then the order was changed to Lean's way first and the reuse of variables was put off (section (i)); **the order below has
@@ -2702,7 +2702,7 @@ after 30 million steps". To wait for the whole limit instead (1,000 million step
 - **Epochs:** the table is a member of the caches' record, emptied with the others when a run or an inference job begins (Q10 rule 3), and a value
   counts only while its node has the identity kept with it.
 - **Parallel runs:** table, switch and flag are per context. A verdict and its steps depend on the declaration alone, as now.
-- **Recorded results: one verdict version, 10.** Results change only for declarations of more than `T` steps. So its reach need not be `reach-all`:
+- **Recorded results: one verdict version** (10 when this was written; Amendment 13 has that number now). Results change only for declarations of more than `T` steps. So its reach need not be `reach-all`:
   a new bit `reach-dear`, decided from the stored steps alone (more than 30,000,000, or not known). Of the Mathlib snapshot 37 checks would be made
   again and the rest carried; seeds of the Lean library stay as they are. Exhausted results are never carried, as now. `T` and `R` are part of the
   version: to change one is a new version. The two marks need two more bits of the slot's stored marks; an older build refuses version 10 before it
@@ -2796,6 +2796,58 @@ switch that is off by default; that this one is on is for the owner to agree to.
 - *Failed pairs in `m_failure`.* Its meaning is weaker, and reading it as an answer of `is_def_eq` would refuse equal terms.
 - *Cheap head reductions kept as well* (83 % of them are repeated). Alone 167 to 115 million steps; nothing on top of failed pairs.
 - *Names of bound variables by position instead of variables* (no opening at all). A different kernel, not a port of Lean's.
+
+## Amendment 13: the kernel's tables as Lean's (plan 9.4.9zzo, 2026-12-26, proposed)
+
+Approval status: proposed
+
+Status: proposed [kernel]. Building and testing on a branch of its own (`tr-kernel`) was approved on 2026-12-27; the merge is asked again, with the
+results. Code: `src/core/literals.fs`, `src/core/scratch-meter.fs`, `src/kernel/{caches,whnf,iota,check-declaration,check-mutual,verdict-version}.fs`.
+Lean's lines are those of `src/kernel/type_checker.cpp` 4.35.0 unless another file is named.
+
+**For the owner, in short.**
+
+- *What it does.* Four places where our kernel kept or looked up less than Lean's now do what Lean's do: a number that the kernel computes is
+  recognised when it is computed again; the table of head normal forms keeps what Lean's keeps; a declaration's type and its value are
+  checked with one set of tables; and the kernel says `unknown constant` where Lean's does, at the head of a projection.
+- *What it gains.* Computations with numbers whose work doubled with each step no longer double: `zd8` of `tests/core/lean-tables/` takes 14,020
+  steps in place of 103,261. One file of Physlib that stopped at the step limit (`Units/Exponent`) is accepted.
+- *What can go wrong.* A wrong hit in a table could make a wrong term pass. The text below says why there is none; each risky word has a planted fault.
+- *What it costs.* The verdict version is 10, so every saved library is checked again once.
+
+**Finding.** Lean compares the keys of its tables by structure, and literals by value. LeanForth compares nodes, and a computed literal got a new
+place, hence a new node, each time. `m_whnf_core` was filled by another rule than 547-549: results of let variables and of recursor and
+quotient steps were kept, stuck projections and projections at the head of an application were not. All tables were emptied between type and value,
+against Q10 rule 3. And a missing constant at the head of a projection was taken for one that is no constructor.
+
+**Decision.**
+
+1. *Literals.* Within one check the limbs of a literal have one place. A table in the context, from limbs to place, holds the literals that the
+   check computed or audited. A hit counts only after the limbs at the place are compared. The table is emptied when a check begins. An entry whose
+   place was given back is found stale by its bounds and replaced.
+2. *Head normal forms.* `m_whnf_core` keeps nothing for a free variable, for an application whose head is a constant, for a stuck application, or in
+   a cheap visit, and everything else, a stuck projection included. A projection at the head of an application is a visit of its own (514). Two
+   conditions of LeanForth's stay: only outcome *ok*, and no open key whose pass typed under the scope.
+3. *One set of tables.* A theorem, a definition and an opaque declaration are checked with one set of tables and one scratch: type, value and last
+   comparison (`environment.cpp` 181-186, 196-206, 215-220). The header and the body of an `unsafe` definition, and the two phases of a group, start
+   anew, since the environment changes (167/172, 236/260). Between the members of a group ours also start anew and Lean's do not: that only loses hits.
+4. *The head of a projection.* `reduce_proj_core` asks `env().get` (427), which throws `unknown constant`; ours ends with *rejected*, naming the constant. It is the
+   repair that [ADR 0024](0024-two-checks-of-a-module-file.md) names under "What remains".
+
+**Why nothing false can pass.** The place of a literal is older than any node that names it and is given back only together with the terms. A place
+is taken again only when its limbs equal the wanted ones. An entry of `m_whnf_core` is a full result or a definite "stuck". Where a rule goes on after
+`is_prop` said *no* (`infer_proj` 274-289, structure eta), that *no* comes from a real Sort, since `ensure_sort` refuses a stuck type. A declaration
+is not in its own environment, so a table shared by its type and its value holds nothing that rests on the declaration. The fourth
+change only turns answers into *rejected*, where Lean refuses too.
+
+**Consequences.** No typing or conversion rule changes. Verdict version 10, `reach-all`. Amendment 12 is set aside and claims no version. The number of
+steps changes, mostly downward. A check's scratch lives to its end, so a limit given with `--memory-per-check` may be reached earlier. Amendment
+5's sentence that "two literals of one value" are two keys holds only for an input literal that the check has not audited. "Scratch between the type
+and the value" of ADR 0011 is withdrawn but for groups.
+
+**Tests.** `tests/core/{literal-places,iota,whnf,check-declaration,check-mutual}.fs`; `make test-lean-tables`: 1,981 declarations, wrong ones
+among them, each with pinned Lean's verdict; planted faults in `tests/mutants/faults.d/lean-tables.toml`; cases `hidden-name-*` of
+`tests/elab/modules.txt`.
 
 ## Note: the projection steps (plan task 5.2.2, 2026-11-10)
 

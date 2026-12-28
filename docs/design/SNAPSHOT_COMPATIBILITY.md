@@ -530,8 +530,9 @@ its commit's diff.
 | 7 | C1 walks each (node, depth) pair once (agent FXK) | `reach-block-any` | goldens: none moved (b74a04d to 7301204); `Init`: one declaration, 4 units |
 | 8 | nested blocks' passes keep a memo (review MO) | `reach-block-nested` | goldens: 3 moved (7301204 to 2ad871e), all with auxiliary types (recipe 256 or 512); `Init`: `Lean.Syntax`, 2 units |
 | 9 | aside typing as Lean's infer-only mode (agent CK) | `reach-all` | goldens: 1 moved (2ad871e to a468abf), `unfold`'s `impliesSelf`, a definition, fuel 65 to 68; `Init`: 9,520 declarations' fuel moved |
+| 10 | the kernel's tables as Lean's: computed literals shared, what `m_whnf_core` keeps, one set of tables for type and value; `unknown constant` at the head of a projection (ADR 0014, Amendment 13) | `reach-all` | goldens: 74 slots' fuel moved, 73 of them down |
 
-So with the window of two, today's build (version 9) would take files of
+So with the window of two, the build of version 9 would take files of
 versions 7 and 8, and both need step 9's `reach-all`: a full re-check.
 The Mathlib snapshot planned for tonight's run (verdict version 9,
 OWNER_DECISIONS.md "Tonight's run") would be the first one the next bumps

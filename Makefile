@@ -133,7 +133,7 @@ DIFFERENTIAL_TARGETS := \
 	test-doc-examples-lean \
 	reference reference-export reference-first-checker reference-binder-domains \
 	reference-definitional-equality test-definitional-equality-differential \
-	reference-inductive reference-relaxed \
+	reference-inductive reference-relaxed reference-lean-tables \
 	test-name-differential \
 	test-level-differential \
 	test-level-assignment-differential test-level-compare-differential \
@@ -1073,6 +1073,17 @@ reference-relaxed:
 .PHONY: test-relaxed reference-relaxed
 test: test-relaxed
 
+# The kernel's tables (ADR 0014 Amendment 13): LeanForth on 1,981 right and wrong declarations
+# about numbers and projections against the committed verdicts of pinned Lean, and the most steps
+# four of them may take; reference-lean-tables runs pinned Lean again.
+test-lean-tables:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/core/lean_tables.py
+reference-lean-tables:
+	python3 scripts/lean_pin.py check '$(LEAN)'
+	LEAN=$(LEAN) $(RUN) python3 tests/core/lean_tables.py --lean
+.PHONY: test-lean-tables reference-lean-tables
+test: test-lean-tables
+
 .PHONY: test-environment
 test: test-environment
 DOC_EXAMPLE_PAGES += docs/programming/CHECKED_ENVIRONMENT.md
@@ -1098,12 +1109,13 @@ DOC_EXAMPLE_PAGES += docs/user/FIRST_CHECK.md
 # section 3), on cases of check-block-cases/ (tests/support/case-sweeps.fs):
 # the stack effects and outcomes of their words, run inside a check, and
 # fuel, refused allocations and crowded stores inside each pass -- iota and
-# projections, projection inference, quotients, Nat literals, the
+# projections, the places of computed literals (no case), projection inference, quotients, Nat literals, the
 # environment's answers to inference, Lean's generated recursor, heads and
 # the rebuild helpers; then sampled sweeps of whole block checks for the
 # block, recursor and nested passes. Gforth only; about 9 s on one core.
 test-kernel-reduction:
 	$(RUN) $(GFORTH) tests/core/iota.fs
+	$(RUN) $(GFORTH) tests/core/literal-places.fs
 	$(RUN) $(GFORTH) tests/core/reduce-nat.fs
 	$(RUN) $(GFORTH) tests/core/nat-ops.fs
 	$(RUN) $(GFORTH) tests/core/quot.fs
@@ -1324,7 +1336,6 @@ test-cli-elab:
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
 $(ELAB_PARTS): RUN := timeout 3600
 # 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
-test-elab-modules: RUN := timeout 7200
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
@@ -1332,10 +1343,16 @@ $(ELAB_PARTS):
 test-fork-server:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/elab/test_fork_server.py
 # Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
-# --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
-test-elab-modules:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+# In parts that can run side by side; each compiles the modules for itself.
+MODULE_PARTS := test-elab-modules-1 test-elab-modules-2 test-elab-modules-3 test-elab-modules-4
+$(MODULE_PARTS): RUN := timeout 5400
+test-elab-modules: $(MODULE_PARTS) test-elab-compare
+$(MODULE_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-modules-%=%)/$(words $(MODULE_PARTS))
+# --compare through bin/leanforth, beside module files of pinned Lean and altered ones; and what happens at the end of an area.
+test-elab-compare: RUN := timeout 5400
+test-elab-compare:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
@@ -1345,8 +1362,21 @@ test-elab-assumed:
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
 test-elab-all: RUN := timeout 7200
 test-elab-all:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The cases of modules.txt as lists of elab --all, in parts.
+LISTED_PARTS := test-elab-listed-1 test-elab-listed-2 test-elab-listed-3
+$(LISTED_PARTS): RUN := timeout 5400
+$(LISTED_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
+# LeanForth texts (docs/user/LF_TEXT.md): the words that make Lean's text, what joins them to Lean over
+# doubles of its functions, and .lf files through the command, beside pinned Lean.
+test-text:
+	$(RUN) $(GFORTH) tests/text/piece.fs
+	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) tests/text/lean.fs
+test-elab-text: RUN := timeout 3600
+test-elab-text:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --final, the final run of a file, in three parts: about 5 minutes each.
 ELAB_FINAL_PARTS := test-elab-final-verdicts test-elab-final-number test-elab-final-lists
 $(ELAB_FINAL_PARTS): RUN := timeout 3600
@@ -1354,9 +1384,9 @@ test-elab-final: $(ELAB_FINAL_PARTS)
 $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all test-fork-server
-test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all $(ELAB_FINAL_PARTS)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+test: test-cli-elab test-fork-server test-text
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS)
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

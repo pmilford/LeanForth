@@ -1,0 +1,16 @@
+
+---- LeanForth's report ----
+double: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Nat → Nat
+term_⊞_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+box_pos: accepted; axioms: none; uses 88 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), 0 < b → 0 < double a + b
+    uses of this file: double
+typo: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m is not declared in this header: Lean or a `variable` of the file added it
+Lean texts in the file, between lean[ and ]lean: 1; one can change what the words after it mean
+accepted: 4 declarations and 1 more the elaborator made for them; refused: 0
+imported constants: 808 reached and checked in this run; the other 65164 were not reached and not checked
+status 0

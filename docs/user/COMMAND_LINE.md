@@ -435,7 +435,7 @@ wrong word builds a different term, which the checker checks as it is.
 | `check [--no-manifest] [--fuel N] [--checked] [--strict-axioms] --record RECORD EXPORT` | Check a small export (read straight into the checker's stores) and also write its [run record](#run-records-and-replay) |
 | `replay [--no-manifest] [--fuel N] [--checked] EXPORT RECORD` | Check the export again and compare the new run record with RECORD; print the replay report |
 | `print [--no-manifest] [--fuel N] [--checked] [--detail] [--name NAME] [--latex] [--statement FORMS] [--kernel] [--any-lean-version] EXPORT`, or `print --lf [--no-manifest] [--fuel N] [--checked] [--any-lean-version] EXPORT` | Check the export and print each accepted declaration's [readable proof](#printing-a-readable-proof), or with `--detail` every step of the checker's log; `--name` prints one declaration; `--lf` writes the whole export as one [LeanForth text](#writing-an-export-as-leanforth-text) |
-| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [--final [--rested-on LIST]] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's, 6 at best with `--trust-imports` (for a file with a `module` header), which believes what the imports hide. `--final` is [the final run](ELAB.md#the-final-run) of a finished proof: checked by a process that ran none of the file's code, status 6 with a `sorry` left, and one SHA-256 over all files it rested on (`--rested-on` writes their list). `bin/leanforth` only. The manual is [ELAB.md](ELAB.md) |
+| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [--final [--rested-on LIST]] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's, 6 at best with `--trust-imports` (for a file with a `module` header), which believes what the imports hide. `--final` is [the final run](ELAB.md#the-final-run) of a finished proof: checked by a process that ran none of the file's code, status 6 with a `sorry` left, and one SHA-256 over the list of the files it rested on (`--rested-on` writes it). `bin/leanforth` only. The manual is [ELAB.md](ELAB.md) |
 | `elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [--final] [options of elab]` | The same for every file that `LIST` names, one path a line, in one run that reads Lean's module files once and checks each library constant that they need once; with `--separate` each file is checked from nothing by a process of its own, with `--final` by a final run of its own. A file that crashes or passes a limit costs only itself; one that never ends needs `--max-seconds`. The status is the most severe of the files'. `bin/leanforth` only. [Many files in one run](ELAB.md#many-files-in-one-run) |
 | `parse FILE.lean --syntax SYNTAX.ndjson [--all]` | Print Lean's syntax tree of each theorem command of a Lean source file (every command with `--all`), node for node as pinned Lean parses it, from the [syntax data](../programming/SYNTAX_DATA.md) SYNTAX; errors with Lean's line and column, exit 4; forms not parsed yet exit 2. `bin/leanforth` only. The manual is [PARSE.md](PARSE.md) |
 | `convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT \| --snapshot SNAP) [--elab-data ELAB] [-o FILE.lf] [--decl NAME]` | Write each theorem of a Lean source file as LeanForth text for `check`, from the syntax data and the library; a theorem it cannot write is a comment line and a line on standard error naming why, the form and where (exit 2), never a guess. `bin/leanforth` only. The manual is [CONVERT.md](CONVERT.md) |
@@ -1356,9 +1356,9 @@ accepted: 6; axioms: none
 resources:
   time (s)     wall      cpu
   input: 6 declarations, 92 term nodes, 3 levels, 5 constant references, 31 names
-  fuel: 415 steps in all, at most 100000000 per declaration
+  fuel: 412 steps in all, at most 100000000 per declaration
   most fuel used:
-          244 Two.cases (accepted)
+          241 Two.cases (accepted)
           113 Two.swap (accepted)
            58 Two (accepted)
 ```
@@ -1458,7 +1458,7 @@ member is cut off:
 
 ```console
 $ bin/leanforth check --json tests/cli/unfold.ndjson | sed "s/,\"measured\":.*/}/"; echo "exit status ${PIPESTATUS[0]}"
-{"schema":"leanforth-check-report","schemaVersion":"0.4","export":"tests/cli/unfold.ndjson","manifest":"checked","settings":{"fuel":100000000,"dependencyPool":65536,"strictAxioms":false},"read":{"outcome":"ok","phase":null,"line":null,"field":null,"reason":null,"at":null},"run":"ok","stopped":false,"declarations":[{"index":0,"name":"Implies","verdict":"accepted","axiomBits":0,"notProved":false,"fuel":34},{"index":1,"name":"impliesSelf","verdict":"accepted","axiomBits":0,"notProved":false,"fuel":68}],"counts":{"declarations":2,"accepted":2,"skipped":0,"rejected":0,"unknown":0,"unsupported":0,"invalid":0,"exhausted":0,"full":0,"notChecked":0,"notProved":0},"fuel":{"perDeclaration":100000000,"total":102,"unknown":0,"top":[{"index":1,"name":"impliesSelf","fuel":68,"verdict":"accepted"},{"index":0,"name":"Implies","fuel":34,"verdict":"accepted"}]},"input":{"declarations":2,"terms":28,"levels":1,"references":1,"names":10},"exitStatus":0}
+{"schema":"leanforth-check-report","schemaVersion":"0.4","export":"tests/cli/unfold.ndjson","manifest":"checked","settings":{"fuel":100000000,"dependencyPool":65536,"strictAxioms":false},"read":{"outcome":"ok","phase":null,"line":null,"field":null,"reason":null,"at":null},"run":"ok","stopped":false,"declarations":[{"index":0,"name":"Implies","verdict":"accepted","axiomBits":0,"notProved":false,"fuel":33},{"index":1,"name":"impliesSelf","verdict":"accepted","axiomBits":0,"notProved":false,"fuel":67}],"counts":{"declarations":2,"accepted":2,"skipped":0,"rejected":0,"unknown":0,"unsupported":0,"invalid":0,"exhausted":0,"full":0,"notChecked":0,"notProved":0},"fuel":{"perDeclaration":100000000,"total":100,"unknown":0,"top":[{"index":1,"name":"impliesSelf","fuel":67,"verdict":"accepted"},{"index":0,"name":"Implies","fuel":33,"verdict":"accepted"}]},"input":{"declarations":2,"terms":28,"levels":1,"references":1,"names":10},"exitStatus":0}
 exit status 0
 ```
 
@@ -1550,7 +1550,7 @@ Two.first: accepted (from snapshot, not re-checked in this run); axioms: none
 ...
 6 declarations: 6 accepted
 accepted: 6; axioms: none
-snapshot: two.lfsnap (sha256 9aa54473…), export sha256 5c14b3b4…, verdict version 9, written by LeanForth 03c68bd2…: 6 results taken from it, not re-checked in this run
+snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 6 results taken from it, not re-checked in this run
 note: development and research mode: a final run re-checks everything from the
 note: export and reads no snapshot; only its results support a claim
 ```
@@ -1697,8 +1697,8 @@ The report names each layer loaded, after the snapshot's line (and in
 JSON in `snapshot.layers`):
 
 ```text
-snapshot: two.lfsnap (sha256 9aa54473…), export sha256 5c14b3b4…, verdict version 9, written by LeanForth 03c68bd2…: 13 results taken from it and its layers, not re-checked in this run
-layer: dep.lfsnap (sha256 2e727cd4…), export sha256 0a286479…, verdict version 9, on the snapshot above
+snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 13 results taken from it and its layers, not re-checked in this run
+layer: dep.lfsnap (sha256 42d025d6…), export sha256 0a286479…, verdict version 10, on the snapshot above
 ```
 
 Refused (status 4, nothing listed): a layer written on another base
@@ -1733,21 +1733,21 @@ text report says how many it will check again and why ("at most" while
 some wait for their turn):
 
 ```text
-carry: a snapshot of verdict version 8, this build's 9: 0 results carried; to check again: 2 (2 inside the reach of verdict version 9's change)
-Implies: accepted (checked in this run: inside the reach of verdict version 9's change); axioms: none
+carry: a snapshot of verdict version 9, this build's 10: 0 results carried; to check again: 2 (2 inside the reach of verdict version 10's change)
+Implies: accepted (checked in this run: inside the reach of verdict version 10's change); axioms: none
 ...
-snapshot: unfold.lfsnap (sha256 86623af8…), export sha256 99b7bfa6…, verdict version 8 (this build: 9), written by LeanForth 2ad871ec…: 0 results carried from it, not re-checked in this run
+snapshot: unfold.lfsnap (sha256 5b977398…), export sha256 99b7bfa6…, verdict version 9 (this build: 10), written by LeanForth 025f4ebb…: 0 results carried from it, not re-checked in this run
 carried: this build's changes since that verdict version cannot affect them
-checked again: 2 (2 inside the reach of verdict version 9's change)
+checked again: 2 (2 inside the reach of verdict version 10's change)
 ```
 
-A carried result reads `accepted (from snapshot of verdict version 8,
+A carried result reads `accepted (from snapshot of verdict version 9,
 carried: this build's changes since cannot affect it; not re-checked in
 this run)`; in JSON it is `provenance` `snapshot`, with
 `snapshot.verdictVersion` the file's (the report's members for the
 carried and checked-again counts come with its next version, a [format]
-decision). Today's steps 9 (and 3-5) reach every declaration, so a
-snapshot of version 7 or 8 is checked again whole, as the tests show on
+decision). Today's steps 10 and 9 (and 3-5) reach every declaration, so a
+snapshot of version 8 or 9 is checked again whole, as the tests show on
 the fixtures in `tests/snapshots/` (every result equal to a fresh
 check's); narrower steps carry more. With an export (`check --snapshot
 OLD EXPORT`) the same rule decides what the import pass takes.

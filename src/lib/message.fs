@@ -13,7 +13,7 @@
 \ into the pipe and knows the numbers can write a message.
 \
 \ Interface: message-into message-from. Requires portability.fs, bytes.fs,
-\ decimal.fs, slab.fs and module.fs.
+\ decimal.fs, slab.fs, macro.fs, texts.fs and module.fs.
 \   message-into ( c-addr u run item copy slab -- outcome )  the text in its frame, at the
 \       end of a slab of bytes (slab.fs's outcomes)
 \   message-from ( c-addr u run item copy -- c-addr' u' true | false )  the text (it lies

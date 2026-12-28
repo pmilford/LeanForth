@@ -9,9 +9,9 @@
 \       middle of its work
 \   bytes-used ( name-addr name-u c-addr u -- )  told by a reader
 \   bytes-wanted! ( xt | 0 -- )  xt ( name-addr name-u -- ) gets the name of each file
-\       that is about to be opened: for a listener that asks the system about it before
-\       and after. The same rules
-\   bytes-wanted ( name-addr name-u -- )  told by a reader, before it opens the file
+\       that is about to be opened, to be read or written: for a listener that asks the
+\       system about it before and after, or that lists the files. The same rules
+\   bytes-wanted ( name-addr name-u -- )  told by who opens it, before that
 \
 \ Example:
 \   : seen ( name-addr name-u c-addr u -- ) nip -rot type ."  has " . ;

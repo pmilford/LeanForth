@@ -30,7 +30,8 @@
 \
 \ Interface: heap-claim heap-release allocate0 block-zeroed block-resize
 \ block-reused block-free. State:
-\ none. Requires outcome.fs and module.fs; no helpers: every word is
+\ none. Requires outcome.fs, macro.fs, texts.fs and module.fs; no helpers:
+\ every word is
 \ public, in lf-lib.
 
 require ./outcome.fs

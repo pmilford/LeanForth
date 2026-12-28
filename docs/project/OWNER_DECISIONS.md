@@ -2582,3 +2582,20 @@ fastest execution mode, testing them as we develop, then when we think it is pro
 - On the next run of Mathlib: "I'd really like to avoid rerunning mathlib when we are about to run it yet again with the conversion work. perhaps each conversion could also run the relevant matlib section
   unchanged and changed?" So there is no separate run of Mathlib in its present form. Each section is run as the Lean file and as the converted text, and faults of either kind are repaired there.
 - The conversion to LeanForth text therefore comes next, and LeanForth's own compile after it. (On 2026-12-24 the order was the other way round.)
+
+## The conversion comes next, and runs beside Mathlib (2026-12-27)
+
+Said by the owner on 2026-12-27; written down by the agent that brings the text's design up to date, from the words that the coordinating agent passed on: "can we
+sensibly run the conversion work alongside the rerunning of the mathlib -- I'd really like to avoid rerunning mathlib when we are about to run it yet again
+with the conversion work. perhaps each conversion could also run the relevant mathlib section unchanged and changed? perhaps we don't need to run the mathlib
+again in current form, but will fix any problems we find in the convert?"
+
+- The conversion to LeanForth text comes before LeanForth's own compile. This changes the order written down on 2026-12-24.
+- No separate rerun of all of Mathlib. Each section of it runs once as the Lean files and once as the converted text, both compared with Lean's module files, and
+  faults of either kind are repaired there ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 9).
+- Questions 2, 3 and 4 of that design were asked again, and the owner said yes to its three recommendations on the same day, passed on by the coordinating agent:
+  a local function takes its arguments by `$` (`f 0 $`, which replaces `0 f` of 2026-12-12); what has no words yet stays Lean text between `lean[` and `]lean`,
+  counted; `var: i` for a variable without a type and `by-fact NAME  T := e  end NAME` for a step over more than one line.
+- Later that day (about 12:20) the owner asked why the conversion and LeanForth's own compile are not one task. So the first two slices of the own compile
+  ([plan 9.4.9d](PLAN_DRAFT.md): `elab FILE.lean -o FILE.olean`, with Lean's bytes) come before the first section: one run of a section then tests the Lean file, the text and the
+  module file. Building Lean's own library files stays a run of its own.

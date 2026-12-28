@@ -593,8 +593,8 @@ reason = "a name given twice in a group is not refused as Lean refuses it"
 [[fault]]
 id = "relaxed-group-fuel-each"
 file = "src/kernel/check-mutual.fs"
-old = '''dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-check-restart then ;'''
-new = '''dup ok? if drop lf-check-restart then ;'''
+old = '''dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-mut-restart then ;'''
+new = '''dup ok? if drop lf-mut-restart then ;'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "each type of a group gets the whole budget (review L2)"
 

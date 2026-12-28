@@ -12,8 +12,8 @@ reason = "a final run's checking copy takes imports as checked that nobody check
 [[fault]]
 id = "final-asks-another-process"
 file = "src/cli/elab-all.fs"
-old = '''  final-run? if exit-undecided rot lost else over again-begun left-alone then ;'''
-new = '''  over again-begun left-alone ;'''
+old = '''  final-run? if exit-undecided it lost else it again-begun it left-alone then ;'''
+new = '''  it again-begun it left-alone ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 
@@ -191,3 +191,187 @@ new = '''if execute then ;'''
 test = "$GFORTH tests/lib/bytes-used.fs"
 reason = "with nobody told, each file read leaves four cells on its reader's stack"
 quick = true
+
+[[fault]]
+id = "final-refused-question-dropped"
+file = "src/cli/elab-all.fs"
+old = '''  [: ['] item-imports catch 0<> cl-ok? 0= or
+    if apart-unknown al al-apart ! then ;] cl-quietly ;'''
+new = '''  [: ['] item-imports catch drop ;] cl-quietly ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a module that no view can have hides that the file reaches two proofs, and an axiom that Lean names is missing (E1)"
+
+[[fault]]
+id = "final-two-proofs-in-lists-dropped"
+file = "src/cli/elab-all.fs"
+old = '''if ?two-proofs library-left then'''
+new = '''if final-run? if ?two-proofs then library-left then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file of a list that is checked again answers with one of two proofs"
+
+[[fault]]
+id = "final-unknown-hides-stop"
+file = "src/cli/elab-all.fs"
+old = '''why 0= why apart-unknown = cut-short? and or'''
+new = '''why 0='''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a module that is missing is told as a question about proofs"
+
+[[fault]]
+id = "final-apart-over-leans-errors"
+file = "src/cli/elab-all.fs"
+old = '''  handed-finished? al al-apart @ and {: why :}'''
+new = '''  al al-apart @ {: why :}'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "errors that Lean reported are hidden by a question about proofs"
+
+[[fault]]
+id = "final-own-source-late"
+file = "src/cli/final-run.fs"
+old = '''rested-begin rested-own in-this-run  0 item one-reported ;'''
+new = '''rested-begin in-this-run rested-own  0 item one-reported ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "LeanForth's source is hashed after the file's code ran, so another one can be listed"
+
+[[fault]]
+id = "final-opened-not-told"
+file = "src/rt/io.fs"
+old = '''  over string-text 2dup bytes-wanted
+'''
+new = '''  over string-text
+'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a file that the Lean file's own code reads is in no list"
+
+[[fault]]
+id = "final-opened-from-parent"
+file = "src/cli/elab-all.fs"
+old = '''  library-left  final-one? if ['] file-opened bytes-wanted! then
+'''
+new = '''  library-left
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "nothing that was opened while the file's code ran is handed over"
+
+[[fault]]
+id = "final-opened-twice"
+file = "src/bridge/units.fs"
+old = '''  2dup fn-new? 0= if 2drop exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "a file that is read a thousand times is listed as often"
+
+[[fault]]
+id = "final-opened-device-read"
+file = "src/cli/rested-on.fs"
+old = '''if st[ stat-mode stat-plain? else false then ;'''
+new = '''if true else false then ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a code that opened a pipe or /dev/zero keeps the final run reading for ever"
+
+[[fault]]
+id = "sha-part-taken-whole"
+file = "src/lib/span-sha256.fs"
+old = '''fd a u nr-write again-3 u = ;'''
+new = '''fd a u nr-write again-3 0< 0= ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "the hash of the first part of a file over 2 GB is given out as the file's"
+
+[[fault]]
+id = "sha-part-given-whole"
+file = "src/lib/span-sha256.fs"
+old = '''swap fd-read sha-digest-bytes = ;'''
+new = '''swap fd-read 0> ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a hash that the system cut off is taken"
+
+[[fault]]
+id = "final-status-not-listed"
+file = "src/cli/rested-on.fs"
+old = '''  status ['] .status remarked'''
+new = '''  0 ['] .status remarked'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the list of a final run that failed says status 0"
+
+[[fault]]
+id = "final-lean-file-not-told"
+file = "src/cli/elab.fs"
+old = '''  el el-file 2@ bytes sarray-cptr bytes sarray-size bytes-used  '''
+new = '''  '''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the Lean file is not in the list"
+
+[[fault]]
+id = "final-seconds-with-one-file"
+file = "src/cli/final-run.fs"
+old = '''  al al-megabytes @ or al al-seconds @ or
+'''
+new = ''''''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a limit that one file does not have is silently ignored"
+
+[[fault]]
+id = "sha-socket-left-open"
+file = "src/lib/span-sha256.fs"
+old = '''if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;'''
+new = '''if fd 0 0 nr-accept call-3 fd fd-close else -1 then ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a system without SHA-256 loses a descriptor with each file"
+
+[[fault]]
+id = "text-handed-unmarked"
+file = "src/cli/statement.fs"
+old = '''  handed? if ." , as the file's process printed it" then ." : " ;'''
+new = '''  ." : " ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement that the kernel did not see is printed as if this process had made it"
+
+[[fault]]
+id = "text-handed-not-plain"
+file = "src/cli/statement.fs"
+old = '''counted plain-text array-push'''
+new = '''counted array-push'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement handed over can turn the line round and read as another one"
+
+[[fault]]
+id = "text-handed-count-guessed"
+file = "src/cli/statement.fs"
+old = '''field-number 0= if text-unread throw then'''
+new = '''field-number 0= if 0 then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a count of Lean texts that cannot be read is told as none"
+
+[[fault]]
+id = "text-kept-back-silent"
+file = "src/cli/statement.fs"
+old = '''if drop .none-said exit then'''
+new = '''if 2drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a process that keeps a statement back is not told of"
+
+[[fault]]
+id = "text-handed-helper-hidden"
+file = "src/cli/statement.fs"
+old = '''if s" " s" d" said+ then'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration of the text with a helper's name is only counted in a final run"
+
+[[fault]]
+id = "texts-told-dropped"
+file = "src/bridge/units.fs"
+old = '''  texts-lines  units-written'''
+new = '''  units-written'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the statements of a LeanForth text do not reach a final run's report"
+
+[[fault]]
+id = "final-statement-forged"
+file = "src/cli/statement.fs"
+old = '''  dup tl ?one-statement
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the process that ran the file's code hands over a second statement, which stands in the final run's report as a line of its own"

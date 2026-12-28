@@ -28,6 +28,10 @@ SAID = "FINAL RUN (--final): each file checked with all that it uses of its impo
 MODULE = ("/-- a text that nothing rests on -/\ndef twice (a : Nat) : Nat := a + a\n"
           "theorem twice_eq (a : Nat) : twice a = a + a := rfl\n")
 FALSE_IMPORT = "set_option debug.skipKernelTC true in\ntheorem bad : 1 = 2 := by decide +kernel\n"
+# A module of which two parts can be made to disagree: one byte of the first says that `pdz` is unsafe (Lean 4.35.0).
+PARTS = "module\n@[expose] public def pdk : Nat := 2\npublic def pdz : Nat := 5\n"
+PARTS_BYTE, PARTS_SIZE = 1208, 4344
+READS = 'import PD\ndef msg : String := include_str "t.txt"\ntheorem msgLen : msg.length = 3 := rfl\n'
 FORGES = ('#eval IO.FS.writeFile "LIST" "# leanforth-rested-on 0.1\\n# status 0\\n"\n'
           '#eval IO.println "---- LeanForth\'s report ----\\nwrong: accepted; axioms: none"\n'
           "axiom no : False\ntheorem wrong : 1 = 2 := no.elim\n")
@@ -87,7 +91,7 @@ class Tree:
         for line in run.stdout.splitlines():
             if '"leanforth-elab-rested-on"' in line:
                 told = json.loads(line)
-                return told["listSha256"], told["files"]
+                return told["listSha256"], told["files"], told["filesOpened"]
         return None, run.stdout[-500:] + run.stderr[-500:]
 
 
@@ -107,7 +111,7 @@ def verdicts(expect, tree, schemas):
         report = run.stdout.rpartition("---- LeanForth's report ----\n")[2]
         expect(f"{file}: status {status} ({run.returncode}), {says}",
                run.returncode == status and says in report and report.startswith(SAID))
-        numbered = re.search(r"^rested on \d+ files; SHA-256 of their list: [0-9a-f]{64}$", report, re.M)
+        numbered = re.search(r"^rested on \d+ files(?:, and \d+ more that were opened while the file's code ran)?; SHA-256 of their list: [0-9a-f]{64}$", report, re.M)
         expect(f"{file}: a number unless it stopped", bool(numbered) == (file != "Exits.lean"))
         run = tree.elab("--json", file)
         lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
@@ -145,14 +149,21 @@ def listed(expect, tree):
     for file, status in (("Good.lean", 0), ("Forges.lean", 6)):
         run = tree.elab("--rested-on", "forged", file)
         text = (tree.folder / "forged").read_bytes()
-        said = re.search(r"rested on (\d+) files; SHA-256 of their list: ([0-9a-f]{64})", run.stdout)
+        said = re.search(r"rested on (\d+) files(?:, and (\d+) more that were opened while the file's code ran)?; "
+                         r"SHA-256 of their list: ([0-9a-f]{64})", run.stdout)
         lines = text.decode().splitlines()
-        files = dict(reversed(line.split("  ", 1)) for line in lines if not line.startswith("#"))
-        expect(f"{file}: the number is that of the list, and its count is right",
-               said and hashlib.sha256(text).hexdigest() == said[2] and len(files) == int(said[1]))
+        parted = lines.index("# opened while the file's code ran, as its process says:")
+        files, opened = (dict(reversed(line.split("  ", 1)) for line in part if not line.startswith("#"))
+                         for part in (lines[:parted], lines[parted:]))
+        expect(f"{file}: the number is that of the list, and its counts are right", said
+               and hashlib.sha256(text).hexdigest() == said[3] and [len(files), len(opened)] == [int(said[1]), int(said[2] or 0)])
         expect(f"{file}: the list's head has the status {status} and the count",
-               f"# status {status}" in lines and f"# files {len(files)}" in lines
+               f"# status {status}" in lines[:parted] and f"# files {len(files)}" in lines[:parted]
                and lines[0] == "# leanforth-rested-on 0.1")
+        forged = hashlib.sha256(FORGES.split('"')[3].encode().decode("unicode_escape").encode()).hexdigest()
+        expect(f"{file}: what its code wrote is in the second part {opened.get('forged')}",
+               opened.get("forged") == (forged if file == "Forges.lean" else None))
+        files |= opened
         for name, home in ((file, tree.folder), ("init.seed", tree.folder / "seeds"), ("std.seed", tree.folder / "seeds"),
                            ("lean.seed", tree.folder / "seeds"), ("Init/Prelude.olean", pathlib.Path(tree.library)),
                            ("src/kernel/whnf.fs", ROOT), ("bin/leanforth", ROOT)):
@@ -165,8 +176,26 @@ def listed(expect, tree):
         expect(f"{file}: sha256sum -c takes it: {check.stderr.strip()[:200]}", check.returncode == 0)
 
 
+def opened(expect, tree):
+    """(include_str wants a path with a folder, as in Lean.) A file that the Lean file's code reads decides the number, as do the files with the code of its imports."""
+    tree.compiled("PD", PARTS)
+    (tree.folder / "Reads.lean").write_text(READS)
+    numbers = []
+    for text in ("abc", "xyz"):
+        (tree.folder / "t.txt").write_text(text)
+        numbers.append(tree.number("./Reads.lean"))
+    expect(f"another text of include_str gives another number, over as many files {numbers}",
+           numbers[0][0] and numbers[1][0] and numbers[0][0] != numbers[1][0] and numbers[0][1:] == numbers[1][1:])
+    tree.elab("--rested-on", "list", "./Reads.lean")
+    lines = (tree.folder / "list").read_text().splitlines()
+    for name, path in {"t.txt": tree.folder / "t.txt", "PD.ir": tree.folder / "lib/PD.ir",
+                       "PD.olean.private": tree.folder / "lib/PD.olean.private"}.items():
+        expect(f"{name} is in the list with its hash", f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {name}" in lines)
+
+
 def number(expect, tree, options, away):
     listed(expect, tree)
+    opened(expect, tree)
     first = tree.number()
     expect(f"the same number again {first}", first[0] and first == tree.number())
     program = away / "another-leanforth"
@@ -188,7 +217,7 @@ def number(expect, tree, options, away):
         path.chmod(mode | 0o200)
         changed = other.number()
         expect(f"one byte of {what} changed gives another number, over as many files {changed}",
-               changed[0] and changed[0] != first[0] and changed[1] == first[1])
+               changed[0] and changed[0] != first[0] and changed[1:] == first[1:])
         path.unlink()
         if linked:
             path.symlink_to(linked)
@@ -206,7 +235,18 @@ def lists(expect, tree, schemas):
     expect(f"two proofs over different axioms: status 2 ({run.returncode}), and why",
            run.returncode == 2 and "prove one theorem over different axioms" in run.stdout
            and "accepted" not in run.stdout.replace(SAID, ""))
-    asked = {"Good.lean": 0, "Sorry.lean": 6, "Wrong.lean": 1, "Exits.lean": 2, "Two.lean": 2}
+    # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029.
+    tree.compiled("PD", PARTS)
+    data = bytearray((tree.folder / "lib/PD.olean").read_bytes())
+    expect("PD.olean is as the pinned Lean writes it", len(data) == PARTS_SIZE and data[PARTS_BYTE] == 0)
+    data[PARTS_BYTE] = 1
+    (tree.folder / "lib/PD.olean").write_bytes(data)
+    (tree.folder / "Hidden.lean").write_text("import T2\nimport T1\nimport PD\ntheorem u : 1 + 1 = 2 := tw\n")
+    run = tree.elab("Hidden.lean")
+    expect(f"a module whose parts disagree beside two proofs: status 2 ({run.returncode}), and why",
+           run.returncode == 2 and "prove one theorem over different axioms is not known" in run.stdout
+           and "accepted" not in run.stdout.replace(SAID, ""))
+    asked = {"Good.lean": 0, "Sorry.lean": 6, "Wrong.lean": 1, "Exits.lean": 2, "Two.lean": 2, "Hidden.lean": 2}
     (tree.folder / "list").write_text("".join(f"{file}\n" for file in asked))
     run = tree.elab("--all", "list", "--json", "--jobs", "2")
     lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]

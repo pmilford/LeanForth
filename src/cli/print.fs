@@ -146,7 +146,7 @@ lf-form-leanforth s" leanforth" pr-form,
 lf-forms-all s" all" pr-form,
 \ The bit of the form named c-addr u, or 0.
 : pr-form-bit ( c-addr u -- bit )
-  pr-form-names name-table-find dup if name-entry-data @ then ;
+  pr-form-names name-table-value ;
 \ The first name of a comma-separated list: the rest, then the name. The
 \ list c u cut at its first comma, at c2 u2.
 : pr-cut ( c u c2 u2 -- rest-addr rest-u c u' ) rot over - >r 1 /string rot r> ;

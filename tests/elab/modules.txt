@@ -12,8 +12,8 @@
 # it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 # The first check takes every import unchecked, and a constant that the file does not see is a name there (ADR 0024, the amendment "the
-# first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*, another-*. hidden-name-projected, -asked and -answered hold a
-# known difference from Lean (plan row 9.4.9zzi), and so do binder-name-asked, another-body-no-header and another-bare-first (9.4.9zzn).
+# first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*, another-*. binder-name-asked, another-body-no-header
+# and another-bare-first hold a known difference from Lean (plan row 9.4.9zzn).
 === module A
 module
 public section
@@ -2321,15 +2321,15 @@ run_cmd do
     setEnv (before.updateBaseAfterKernelAdd (Lean.Kernel.Environment.add before.toKernelEnv bad) (thm `bad))
 === case hidden-names
 prints unknown: [overQ, overPair, overFirst, overInst, overProof]
-prints reduced: [overQ, overProj, overUnused, overPair, overFirst, overInst, overTy, overProof, overNone]
+prints reduced: [overQ, overProj, overUnused, overPair, overTy, overProof, overNone]
 trusted 2
 says apart: accepted; axioms: none
 module
 import Hides
 public meta import Lean
 open Lean Elab Command
-/- Lean's kernel stops at a constant that the file does not see, in the body of one that it sees. The first line is Lean's; the
-   second is not: Lean reduces neither overFirst nor overInst (the head of a projection: plan row 9.4.9zzm) -/
+/- Lean's kernel stops at a constant that the file does not see, in the body of one that it sees: when it
+   infers its type, and when it is at the head of what a projection projects from (overFirst, overInst) -/
 run_cmd
   let env ← getEnv
   let all := [`overQ, `overProj, `overUnused, `overPair, `overFirst, `overInst, `overTy, `overProof, `overNone]
@@ -2363,7 +2363,10 @@ run_cmd liftCoreM do
 theorem isFalse : answer = false := rfl
 === case hidden-name-projected
 lean 1
-says t: accepted; axioms: none
+status 1
+never t: accepted
+prints unknown constant '_private.Hides.0.qpair'
+trusted 6
 module
 import Hides
 public meta import Lean
@@ -2376,6 +2379,9 @@ run_cmd liftCoreM do
 theorem apart : True := trivial
 === case hidden-name-asked
 lean 1
+status 1
+prints the kernel has no answer
+trusted 6
 module
 import Hides
 public meta import Lean
@@ -2389,7 +2395,9 @@ run_cmd do
 theorem apart : True := trivial
 === case hidden-name-answered
 lean 1
-says isTrue: accepted; axioms: none
+status 1
+never isTrue: accepted
+trusted 6
 module
 import Hides
 public meta import Lean

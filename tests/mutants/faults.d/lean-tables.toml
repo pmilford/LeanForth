@@ -1,0 +1,355 @@
+# Faults of ADR 0014 Amendment 13 (tr-kernel, 2026-12-27): the places of computed literals,
+# what m_whnf_core keeps, one set of tables for a type and its value, the head of a projection.
+
+[[fault]]
+id = "lit-at-no-limbs"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  swap lf-lit-span? nip ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: a place in the slab counts whatever number lies there; two numbers of one hash are one node"
+
+[[fault]]
+id = "lit-at-no-bound"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: a place given back still counts, until another number lies there"
+
+[[fault]]
+id = "lit-at-first-bound"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop'''
+new = '''  dup lf-lit-limbs slab-count < 0= if 2drop drop'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: a number whose upper limbs were given back still counts"
+
+[[fault]]
+id = "lit-at-first-limb"
+file = "src/core/literals.fs"
+old = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;
+: lf-lit-find'''
+new = '''  lf-lit-limbs slab-at swap drop 1 lf-lit-limbs= ;
+: lf-lit-find'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: numbers with one lowest limb and one hash are one node"
+
+[[fault]]
+id = "lit-at-but-last"
+file = "src/core/literals.fs"
+old = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;
+: lf-lit-find'''
+new = '''  lf-lit-limbs slab-at swap 1- 1 max lf-lit-limbs= ;
+: lf-lit-find'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: numbers that differ in the top limb and share a place are one node"
+
+[[fault]]
+id = "lit-span-negative"
+file = "src/core/literals.fs"
+old = '''  over 0< if 2drop false exit then
+  + lf-lit-limbs'''
+new = '''  + lf-lit-limbs'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a place outside the slab counts as inside"
+
+[[fault]]
+id = "lit-key-no-count"
+file = "src/core/literals.fs"
+old = '''['] fnv-step cells-each swap then ;'''
+new = '''['] fnv-step cells-each swap then drop 0 ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a one-limb number and the longer one with its hash push each other out of the table"
+
+[[fault]]
+id = "lit-note-kept"
+file = "src/core/literals.fs"
+old = '''lf-lit-placed lf-lit-key lf-lit-table memo! drop ;'''
+new = '''lf-lit-placed
+  lf-lit-key 2dup lf-lit-table memo-at if 2drop drop exit then lf-lit-table memo! drop ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a stale entry is not written over, so that number is never shared again"
+
+[[fault]]
+id = "lit-shared-next-place"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-note nip'''
+new = '''  2dup 1+ swap lf-lit-note nip'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "the place noted is not the one taken: no literal is shared"
+
+[[fault]]
+id = "lit-enter-missing"
+file = "src/core/literals.fs"
+old = '''if lf-lit-enter outcome-ok'''
+new = '''if 2drop outcome-ok'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "the audit does not enter input literals, so a computed one equal to one is another node"
+
+[[fault]]
+id = "lit-enter-unsound"
+file = "src/core/literals.fs"
+old = '''  drop 2dup lf-lit-fields? if'''
+new = '''  drop 2dup lf-lit-enter 2dup lf-lit-fields? if'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a malformed leaf is entered before it is refused"
+
+[[fault]]
+id = "lit-enter-over-known"
+file = "src/core/literals.fs"
+old = '''lf-lit-placed lf-lit-find if 2drop drop else'''
+new = '''lf-lit-placed lf-lit-find if drop false then if else'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "an input literal takes the place of an equal one computed before it, whose nodes are then others"
+
+[[fault]]
+id = "lit-importer-shares"
+file = "src/core/literals.fs"
+old = '''big-vector tuck lf-lit-input'''
+new = '''big-vector tuck lf-lit-first'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "an input literal takes a place a check's table names, so steps depend on what was checked before"
+
+[[fault]]
+id = "lit-entries-uncounted"
+file = "src/kernel/check-declaration.fs"
+old = '''lf-caches-entries lf-lit-entries +'''
+new = '''lf-caches-entries'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "the table's entries are missing from a check's memory count"
+
+[[fault]]
+id = "meter-admit-uncharged"
+file = "src/core/scratch-meter.fs"
+old = ''': lf-meter-admit ( memo -- flag ) drop lf-meter-entry? ;'''
+new = ''': lf-meter-admit ( memo -- flag ) drop true ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a table's entries are not charged to the check's memory limit"
+
+[[fault]]
+id = "lit-forget-missing"
+file = "src/kernel/check-declaration.fs"
+old = '''lf-caches-clear lf-lit-forget lf-audit-afresh'''
+new = '''lf-caches-clear lf-audit-afresh'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a check begins with the last one's literals, so its steps and bytes depend on the declarations before it"
+
+[[fault]]
+id = "cwc-keeps-let-variable"
+file = "src/kernel/caches.fs"
+old = '''  dup lf-whnf-fvar? if 2drop false exit then
+  dup lf-term-app?'''
+new = '''  dup lf-term-app?'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a let variable's result is kept under the variable, which Lean (503) does not"
+
+[[fault]]
+id = "cwc-keeps-recursor"
+file = "src/kernel/caches.fs"
+old = '''lf-whnf-const? if 2drop false else'''
+new = '''lf-whnf-const? if <> else'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a recursor's reduct is kept under the application, which Lean (533) does not"
+
+[[fault]]
+id = "cwc-keeps-stuck-app"
+file = "src/kernel/caches.fs"
+old = '''if 2drop false else <> then'''
+new = '''if 2drop false else 2drop true then'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a stuck application is kept, which Lean (534) does not"
+
+[[fault]]
+id = "cwc-drops-stuck-proj"
+file = "src/kernel/caches.fs"
+old = '''else 2drop true then ;
+\ Never one'''
+new = '''else <> then ;
+\ Never one'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a stuck projection is not kept, which Lean (508, 547) does"
+
+[[fault]]
+id = "cwc-keeps-failure"
+file = "src/kernel/caches.fs"
+old = '''0= 2 pick ok? 0= or lf-whnf-cheap? or if'''
+new = '''0= lf-whnf-cheap? or if'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "the node of a visit that failed is kept as a result"
+
+[[fault]]
+id = "wc-proj-head-plain"
+file = "src/kernel/whnf.fs"
+old = '''dup lf-let? over lf-proj? or if'''
+new = '''dup lf-let? if'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "a projection at the head of an application is not visited: its application never reduces"
+
+[[fault]]
+id = "wc-stuck-proj-to-hook"
+file = "src/kernel/whnf.fs"
+old = '''  over lf-proj? if nip lf-whnf-keep else lf-wc-iota then ;'''
+new = '''  lf-wc-iota ;'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "a stuck projection at the head goes to the iota hook"
+equivalent = "lf-iota tests the node, finds no quotient or recursor rule at a projection and answers none: the same node, one step dearer"
+
+[[fault]]
+id = "iota-asks-head"
+file = "src/kernel/iota.fs"
+old = '''  over lf-proj? if lf-iota-proj exit then'''
+new = '''  over lf-whnf-head lf-proj? if lf-iota-proj exit then'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "an application of a projection is taken for the projection: its argument is reduced in place of the structure"
+
+[[fault]]
+id = "iota-proj-head-unasked"
+file = "src/kernel/iota.fs"
+old = '''  over lf-iota-proj-known ok-then? 0= if nip no-result exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/iota.fs"
+reason = "a projection of a constant the environment lacks is stuck, where Lean (427) stops with unknown constant"
+
+[[fault]]
+id = "iota-proj-head-forgiven"
+file = "src/kernel/iota.fs"
+old = '''  lf-env-lookup-pass dup outcome-rejected = if nip else 2drop outcome-ok then ;'''
+new = '''  lf-env-lookup-pass 2drop outcome-ok ;'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "the unknown constant at a projection's head is asked for and its refusal dropped"
+
+[[fault]]
+id = "iota-proj-head-own"
+file = "src/kernel/iota.fs"
+old = '''  lf-const-name dup lf-envsig-local if 2drop outcome-ok exit then
+  lf-env-lookup-pass dup outcome-rejected'''
+new = '''  lf-const-name
+  lf-env-lookup-pass dup outcome-rejected'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a name its group shows, at a projection's head, is told unknown"
+
+[[fault]]
+id = "lt-tables-emptied"
+file = "src/kernel/check-declaration.fs"
+old = ''': lf-check-value ( -- outcome ) '''
+new = ''': lf-check-value ( -- outcome ) lf-caches-clear '''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "the tables of a declaration's type are not there for its value (Lean's one type checker)"
+
+[[fault]]
+id = "lt-scratch-rolled-back"
+file = "src/kernel/check-declaration.fs"
+old = ''': lf-check-value ( -- outcome ) '''
+new = ''': lf-check-value ( -- outcome )
+  lf-minfer-fuel @ lf-input-rollback ok? 0= abort" back" lf-minfer-start-env
+  '''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "step 7 starts anew, as before Amendment 13: 1,680 bytes at most for composition, not 1,744"
+
+[[fault]]
+id = "lit-lean-no-limbs"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  swap lf-lit-span? nip ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "UNSOUND: as lit-at-no-limbs, against pinned Lean: wrong theorems of collisions.lean are accepted"
+
+[[fault]]
+id = "lit-lean-first-limb"
+file = "src/core/literals.fs"
+old = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;
+: lf-lit-find'''
+new = '''  lf-lit-limbs slab-at swap drop 1 lf-lit-limbs= ;
+: lf-lit-find'''
+test = "python3 tests/core/lean_tables.py"
+reason = "UNSOUND: as lit-at-first-limb, against pinned Lean: wrong theorems of collisions.lean are accepted"
+
+[[fault]]
+id = "lit-lean-no-bound"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "as lit-at-no-bound, against pinned Lean: wrong unsafe definitions of collisions.lean are relaxed"
+
+[[fault]]
+id = "lit-unshared"
+file = "src/core/literals.fs"
+old = '''['] lf-lit-shared lf-lit-field ;'''
+new = '''['] lf-lit-kept lf-lit-field ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "a computed literal always takes a new place: zd8 and zi8 of recursion.lean take five times their steps"
+
+[[fault]]
+id = "lit-kept-no-room"
+file = "src/core/literals.fs"
+old = '''if nip nip no-result exit then
+  dup >r lf-lit-limbs'''
+new = '''if drop 2drop 0 outcome-ok exit then
+  dup >r lf-lit-limbs'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: a literal for which the heap has no room takes place 0, another number's"
+
+[[fault]]
+id = "mut-restart-lost"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env outcome-ok then ;'''
+new = '''  outcome-ok ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "after a member's header neither the scratch nor the inference job starts anew, though the environment changes"
+
+[[fault]]
+id = "mut-restart-no-rollback"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env'''
+new = '''  lf-minfer-fuel @ outcome-ok ok-then? if lf-minfer-start-env'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the scratch of a member's header stays through the bodies of the group"
+
+[[fault]]
+id = "mut-member-keeps-tables"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-caches-clear dup lf-env-member!'''
+new = '''  dup lf-env-member!'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a member's steps find what the member before it kept, made under other universe parameters"
+
+[[fault]]
+id = "lit-span-signed"
+file = "src/core/literals.fs"
+old = '''  + lf-lit-limbs slab-count 2dup u> if'''
+new = '''  + lf-lit-limbs slab-count 2dup > if'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a place and a count whose sum wraps lie in the slab: limbs outside it are read"
+
+[[fault]]
+id = "iota-proj-head-applied"
+file = "src/kernel/iota.fs"
+old = '''  lf-whnf-head dup lf-whnf-const? 0= if drop outcome-ok exit then
+  lf-const-name dup'''
+new = '''  dup lf-whnf-const? 0= if drop outcome-ok exit then
+  lf-const-name dup'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "an unknown constant applied to arguments at a projection's head is stuck, where Lean stops"
+
+[[fault]]
+id = "lit-span-top-limb"
+file = "src/core/literals.fs"
+old = '''  drop 1- lf-lit-limbs slab-at @ 0<> ;'''
+new = '''  drop 1- lf-lit-limbs slab-at @ drop true ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a number written with a leading limb of 0 passes, and is entered in the table: one number in two nodes"
+
+[[fault]]
+id = "lit-table-teardown"
+file = "src/core/literals.fs"
+old = ''':noname ( -- ) lf-lit-table memo-free ; context-teardown'''
+new = ''':noname ( -- ) ; context-teardown'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "each freed context leaves the blocks of its table of literals"

@@ -1,0 +1,34 @@
+
+---- LeanForth's report ----
+less: accepted; axioms: none; uses 51 imported constants, all checked in this run
+  proved: @LT.lt Nat (@LT.mk Nat fun (x y : Nat) => y.lt x) (@OfNat.ofNat Nat (nat_lit 3) (instOfNatNat (nat_lit 3))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))
+at_most: accepted; axioms: none; uses 21 imported constants, all checked in this run
+  proved: @LE.le Nat (@LE.opposite Nat instLENat) (@OfNat.ofNat Nat (nat_lit 3) (instOfNatNat (nat_lit 3))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))
+in_fin_3: accepted; axioms: propext; uses 270 imported constants, all checked in this run
+  proved: (1 : Fin (3 : Nat)) - (2 : Fin (3 : Nat)) = (2 : Fin (3 : Nat))
+in_fin_5: accepted; axioms: propext; uses 282 imported constants, all checked in this run
+  proved: (2 : Fin (5 : Nat)) * (3 : Fin (5 : Nat)) = (1 : Fin (5 : Nat))
+sum_of_integers: accepted; axioms: none; uses 65 imported constants, all checked in this run
+  proved: ∀ (a : Int), a + (1 : Int) = a + (1 : Int)
+coerced: accepted; axioms: none; uses 18 imported constants, all checked in this run
+  proved: ∀ (n : Nat), (↑n : Int) = (↑n : Int)
+none_in_empty: accepted; axioms: none; uses 15 imported constants, all checked in this run
+  proved: ¬∃ (x : Empty), x = x
+Dual: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Type → Type
+turned: accepted; axioms: none; uses 11 imported constants, all checked in this run
+  type: LE (Dual Nat)
+    uses of this file: Dual
+term_≤__1: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+all_at_most_zero: accepted; axioms: none; uses 33 imported constants, all checked in this run
+  proved: ∀ (n : Nat), @LE.le (Dual Nat) turned n (@OfNat.ofNat Nat (nat_lit 0) (instOfNatNat (nat_lit 0)))
+    uses of this file: Dual, turned
+term_+__1: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+two_and_two: accepted; axioms: none; uses 18 imported constants, all checked in this run
+  proved: @Eq Nat (@HAdd.hAdd Nat Nat Nat (@HAdd.mk Nat Nat Nat fun (x x_1 : Nat) => @OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))) (@OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5)))
+Lean texts in the file, between lean[ and ]lean: 11; one can change what the words after it mean
+accepted: 13 declarations and 2 more the elaborator made for them; refused: 0
+imported constants: 873 reached and checked in this run; the other 65099 were not reached and not checked
+status 0

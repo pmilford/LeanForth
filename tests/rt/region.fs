@@ -8,9 +8,9 @@
 include ../support/tester.fs
 include ../support/checks.fs
 \ Test ALLOCATE and FILE-SIZE: the k-th allocation refused (refuse-at), memory handed back
-\ as an earlier use left it (dirty: every byte $FF), a stat refused or larger than the file.
+\ as an earlier use left it (dirty: every byte its low one, true $FF), a stat refused or larger than the file.
 variable allocs  variable refuse-at  variable dirty
-: soiled ( u addr ior -- addr ior ) dup 0= dirty @ and if >r tuck swap $ff fill r> exit then
+: soiled ( u addr ior -- addr ior ) dup 0= dirty @ 0<> and if >r tuck swap dirty @ 255 and fill r> exit then
   rot drop ;
 : allocate ( u -- addr ior ) 1 allocs +! allocs @ refuse-at @ = if drop 0 -1 exit then
   dup allocate soiled ;
@@ -218,6 +218,16 @@ T{ img-reset olean-header 2 + img# ! 6 refused? -> true }T
 \ An object cut by the file's end: its header, its fields; a count past every file.
 T{ img-reset 0 0 64 obj root! 0 refused? -> true }T
 T{ img-reset 4 img# +! 0 refused? -> true }T
+\ The fixed part of each kind with more than a header, cut after its header: refused before
+\ a cell of it is read (a big number's second cell, a scalar array's capacity).
+: headed ( tag -- ) img-reset 0 1 obj root! ;
+T{ 256 dirty ! img-reset 4 img# +! 0 refused? false dirty ! -> true }T   \ (over zeros)
+T{ tag-array headed 0 refused? tag-sarray headed 0 refused? tag-string headed 0 refused?
+   -> true true true }T
+T{ tag-mpz headed 0 refused? tag-thunk headed 0 refused? tag-task headed 0 refused?
+   -> true true true }T
+T{ tag-ref headed 0 refused? tag-promise headed 0 refused? -> true true }T
+T{ tag-sarray headed 1 cell, 0 refused? tag-mpz headed 1 1 gmp-cell cell, 0 refused? -> true true }T
 T{ img-reset tag-array 0 1 obj root! 1 cell, 1 48 lshift cell, 0 refused? -> true }T
 \ Capacities whose bytes wrap a cell (2^61 cells, 2^64-1 bytes, 2^61 8-byte elements):
 \ refused before the product is formed, never read as a small object (review tr-5a M1).

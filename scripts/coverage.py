@@ -589,7 +589,8 @@ Run = collections.namedtuple("Run", "status counted empty blocks")
 def run_each(tests, gforth, wanted, root=ROOT, jobs=4, timeout=1800):
     """{test: Run(exit status, Gforth runs with counts, runs without, {(file, line, column): count}
     of the files WANTED)} of each Forth test file run on its own under the counting wrapper in
-    ROOT, JOBS at a time (each run is a wrapper, the strict wrapper and Gforth: three processes)."""
+    ROOT, JOBS at a time (each run is a wrapper, the strict wrapper and Gforth: three processes), with
+    a scratch folder of its own as make gives it (LF_TEST_SCRATCH; tests/support/scratch.fs)."""
     env = {k: v for k, v in os.environ.items() if k not in MAKE_VARIABLES + ("LF_MAKE_TARGET",)}
     env.update(LF_COVERAGE_GFORTH=gforth)
     directory = Path(tempfile.mkdtemp(prefix="leanforth-cover-"))
@@ -598,14 +599,17 @@ def run_each(tests, gforth, wanted, root=ROOT, jobs=4, timeout=1800):
         number, test = numbered
         own = directory / str(number)
         own.mkdir()
+        scratch = directory / f"scratch{number}"
+        scratch.mkdir()
         try:
             status = parallel_runs.patient_run(
-                [str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own)),
+                [str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own), LF_TEST_SCRATCH=str(scratch)),
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             status = "timeout"
         blocks, counted, empty = read_runs(own, root=root)
         shutil.rmtree(own, ignore_errors=True)
+        shutil.rmtree(scratch, ignore_errors=True)
         return Run(status, counted, empty, {b: c for b, c in blocks.items() if b[0] in wanted})
     try:
         with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:

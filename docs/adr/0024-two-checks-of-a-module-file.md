@@ -226,7 +226,7 @@ Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([
 3. **The risk.** If the rule were ever on where a verdict is given, a false theorem could be accepted. Two independent locks stand before every line that says "accepted" or "relaxed"; each alone gives status 5, an internal
    fault. Both were tried alone, with the mistake put in on purpose (`make test-elab-assumed`).
 4. **What a user sees.** Files with a `module` header are checked faster (processor work: 5 % less for 20 files of Mathlib, 17 % for 17 dear ones). Some statuses change, below.
-5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`), and one whose code looks at the names of bound
+5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`; repaired with ADR 0014, Amendment 13, not merged yet), and one whose code looks at the names of bound
    variables in a kernel's answer (`binder-name-asked`, told by a line of the report); and, older than this change and without a `module` header, one that asks the kernel after its code used another constant of an import's name
    in a second Environment (`another-body-no-header`, plan row 9.4.9zzn). A file whose code makes a second Environment that holds a hidden constant can get "not supported", status 2, also where Lean accepts it.
    A hostile import can still keep `elab` busy.
@@ -268,7 +268,7 @@ The code: `new-unit`, `judge-assumed`, `unseen?`, `strays-noted`, `ks-ended` (`s
 ### What remains
 
 - **An answer where Lean stops, in one place.** To reduce `s.1` where `s` unfolds to a hidden constant, pinned Lean stops with `unknown constant`; ours takes the missing constant for one that does not reduce and goes on.
-  So `hidden-name-projected`, `-asked` and `-answered` get 0 where Lean gives 1. What is accepted is checked by pass 2. The repair is one look-up in the kernel (plan row 9.4.9zzm; 9.4.9zzi is narrowed to it). An older way to the same status: `whnf`
+  So `hidden-name-projected`, `-asked` and `-answered` get 0 where Lean gives 1. What is accepted is checked by pass 2. The repair is one look-up in the kernel (plan row 9.4.9zzm; 9.4.9zzi is narrowed to it). *Repaired on branch `tr-kernel` (2026-12-27; ADR 0014, Amendment 13, proposed): the three cases get 1 there.* An older way to the same status: `whnf`
   gives a function without the names of its bound variables, and the report says so (`binder-name-asked`; [ELAB.md](../user/ELAB.md)); over a hidden name it can now be met too.
 - **A hostile import can still keep `elab` busy.** In pass 1 an endless one costs one full number of steps, then a tenth for each further declaration. In pass 2 each well-typed dear import has its full number (about
   half an hour each, by estimate), and in a list `--max-seconds` does not end that (row 9.4.9zzl). A term that grows as it runs (`fun x => x x x` applied to itself) is ended by no number of steps (row 9.4.9zzh).

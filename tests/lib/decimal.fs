@@ -96,6 +96,9 @@ T{ hex s" 19af" decimal>number decimal 2 = swap c@ char a = -> 19 0 true true }T
 T{ 2 base ! s" 99" decimal>number decimal nip -> 99 0 0 }T
 T{ s" " decimal>number nip s" x1" decimal>number nip -> 0 0 0 0 0 2 }T
 T{ s" 0" decimal-digits? s" 0123456789" decimal-digits? s" 007" decimal-digits? -> true true true }T
+T{ s" /" decimal-digits? s" :" decimal-digits? s" 1/2" decimal-digits? s" 1:" decimal-digits?
+   -> false false false false }T
+T{ s" 99999999999999999999999999" decimal-digits? s" 12" drop -1 decimal-digits? -> true false }T
 T{ s" " decimal-digits? s" 12a" decimal-digits? s" -1" decimal-digits? s" 1 " decimal-digits?
    -> false false false false }T
 T{ hex s" ab" decimal-digits? s" 12" decimal-digits? decimal -> false true }T

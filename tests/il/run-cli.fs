@@ -79,13 +79,13 @@ s" il-run2.seed" scratch-file 2constant cli-seed2
 s" M Cli.B 0" l+ s" F Cli.two tobj 0" l+
 s" V 1 tobj num 2" l+ s" R 1" l+ s" end 1 1 0" l+ cli-seed2 written
 T{ line{ s" --seed" arg+ cli-seed2 arg+ }line -> 0 }T
-\ A seed whose function nests jumps past the reader's depth limit (257 levels): full, status 3
-\ ("no room for the seed"), before any name runs.
+\ A seed whose function opens 257 bodies and ends one: refused when it is loaded (a body
+\ nested too deep that is whole is refused at its first use: Cli.pit below).
 s" il-run5.seed" scratch-file 2constant cli-seed5
 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.E 0" l+ s" F Cli.deep tobj 1 1 1 tobj" l+
 : nest ( -- ) 257 0 do s" J 1 0" l+ loop ; nest s" R 1" l+ s" end 1 1 0" l+ cli-seed5 written
-T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 3 }T
+T{ line{ s" --seed" arg+ cli-seed5 arg+ }line -> 4 }T
 \ A UInt64 constant whose initialiser THROWs (it calls a runtime word not written
 \ yet): the run stops with status 5 before NAME, as Lean's main does, never a
 \ result made from the constant's empty cell with status 0 (review tr-s1 H1);
@@ -127,6 +127,36 @@ s" il-run7.seed" scratch-file 2constant cli-seed7
 s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" end 1 1 0" l+ cli-seed7 written
 T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
+\ Whether standard error holds a text.
+: err-has? ( c-addr u -- flag ) err-fid flush-file drop err-name slurp-file 2swap search nip nip ;
+\ A body that cannot be read, met first by a call (the end of this file) or by a report on
+\ every body (--stats, a seed of its own).
+s" il-run10.seed" scratch-file 2constant cli-seed10
+x-head s" M Cli.S 0" l+ s" F Cli.spoiled tobj 1 1 1 tobj" l+ s" V 2 tobj num 12a" l+ s" R 2" l+
+s" Y Cli.spoiled 1 Nat Nat" l+ s" F Cli.pit tobj 1 1 1 tobj" l+
+: pit ( n -- ) dup 0 ?do s" J 2 0" l+ loop 1+ 0 ?do s" R 1" l+ loop ;
+257 pit s" Y Cli.pit 1 Nat Nat" l+ s" end 1 2 0" l+ cli-seed10 written
+T{ line{ s" --seed" arg+ cli-seed10 arg+ }line -> 0 }T
+x-head s" M Cli.T 0" l+ s" F Cli.spoiled2 tobj 1 1 1 tobj" l+ s" R 1 1" l+ s" end 1 1 0" l+
+cli-seed8 written
+T{ line{ s" --stats" arg+ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+\ A body that cannot be read and that an initialiser needs: the status of a malformed seed
+\ (4), or 3 for one nested too deep, not that of an initialiser that failed (5). The
+\ initialiser's own body, one that it calls, and with --keep-going the first failure's.
+s" il-run11.seed" scratch-file 2constant cli-seed11
+: init-seed ( -- n ) s" end 1 1 0" l+ cli-seed11 written
+  line{ s" --seed" arg+ cli-seed11 arg+ }line ;
+T{ x-head s" M Cli.I1 0" l+ s" F Cli.i1 tobj 0" l+ s" V 1 tobj num 12a" l+ s" R 1" l+
+   init-seed -> 4 }T
+T{ s" does not compile: Cli.i1" err-has? -> true }T
+T{ x-head s" M Cli.I2 0" l+ s" F Cli.i2 tobj 0" l+ 257 pit init-seed -> 3 }T
+x-head s" M Cli.I3 0" l+ s" F Cli.i3 tobj 1 1 1 tobj" l+ s" R 1 1" l+
+s" F Cli.i4 tobj 0" l+ s" V 1 tobj num 1" l+ s" V 2 tobj fap Cli.i3 1 1" l+ s" R 2" l+
+s" end 1 2 0" l+ cli-seed11 written
+T{ line{ s" --seed" arg+ cli-seed11 arg+ }line -> 4 }T
+x-head s" M Cli.I5 0" l+ s" F Cli.i5 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" F Cli.i6 tobj 0" l+ s" V 1 tobj num 12a" l+ s" R 1" l+ s" end 1 2 0" l+ cli-seed11 written
+T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed11 arg+ }line -> 5 }T
 \ A pipe as a seed: refused with the reason (status 4).
 s" il-fifo2" scratch-file 2constant cli-fifo
 : fifo-make ( -- ) pad 0 s" mkfifo " bytes-append cli-fifo bytes-append
@@ -221,7 +251,6 @@ T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0
 T{ s" --missing Cli.callGone 1" run$ -> 5 }T
 \ An exception that nothing catches: Lean's text on standard error, not the THROW's number
 \ (re-check of M1, R1); the text is taken, so the next one is its own.
-: err-has? ( c-addr u -- flag ) err-fid flush-file drop err-name slurp-file 2swap search nip nip ;
 T{ s" Cli.callRaise 1" ' run$ >string-execute nip s" uncaught exception: (interpreter) IR of 'MM.g'" err-has?
    -> 5 0 true }T
 lf-il-private order+
@@ -256,4 +285,11 @@ T{ line{ s" --seed" arg+ cli-seed3 arg+ }line s" Cli.three" info-find -> 4 0 }T
 T{ 1 s" sumTo 1" refused -> 3 }T
 : seed-refusals ( -- n ) 0 8 2 do i s" --seed tests/il/fixtures/run.seed" refused 3 = - loop ;
 T{ seed-refusals 0> -> true }T
+\ A body of the seed that cannot be read (cli-seed10), met by the run's first call of it: the
+\ reason on standard error, and the status of a seed refused when it is loaded (4), or 3 for
+\ one nested too deep.
+T{ line{ s" Cli.spoiled" arg+ s" 5" arg+ }line
+   s" does not compile: Cli.spoiled" err-has? s" its body in the seed file is malformed" err-has?
+   -> 4 true true }T
+T{ line{ s" Cli.pit" arg+ s" 5" arg+ }line  s" is nested too deep" err-has? -> 3 true }T
 bye

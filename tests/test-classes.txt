@@ -94,9 +94,18 @@ test-elab-3                        e2e     the same, the third part of its files
 test-elab-4                        e2e     the same, the fourth part of its files
 test-elab-5                        e2e     the same, the fifth part of its files
 test-fork-server                   unit    tests/elab/test_fork_server.py: the server of test-elab without its seeds: each run's status, no ended process left, the time limit
-test-elab-modules                  e2e     tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered; bin/leanforth elab --compare beside Lean's module files and altered ones (tests/elab/elab_compare.py)
+test-elab-modules-1                e2e     a fourth of tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered
+test-elab-modules-2                e2e     the same, the second part of its cases
+test-elab-modules-3                e2e     the same, the third part of its cases
+test-elab-modules-4                e2e     the same, the fourth part of its cases
+test-elab-compare                  e2e     bin/leanforth elab --compare beside Lean's module files and altered ones (tests/elab/elab_compare.py), and the end of an area (tests/elab/elab_area_end.py) (SEED=DIR)
 test-elab-assumed                  e2e     tests/elab/elab_assumed.py: in copies of the tree the rule by which the first check takes its imports unchecked is put into the second check, --trust-imports, and the processes of a list; with each of the two locks alone no false theorem is told, with none it is (SEED=DIR)
-test-elab-all                      e2e     tests/elab/elab_all.py: bin/leanforth elab --all over files that pass, fail, end their process or never end, in one run and with --separate (SEED=DIR): the same verdicts, axioms, constants and comparisons with module files of pinned Lean; what is told of the kernel's answers, and Ctrl-C while files sleep; and the cases of modules.txt so (tests/elab/elab_modules.py --all)
+test-elab-all                      e2e     tests/elab/elab_all.py: bin/leanforth elab --all over files that pass, fail, end their process or never end, in one run and with --separate (SEED=DIR): the same verdicts, axioms, constants and comparisons with module files of pinned Lean; what is told of the kernel's answers, and Ctrl-C while files sleep
+test-elab-listed-1                 e2e     a third of the cases of tests/elab/modules.txt as lists of elab --all, in one run and with --separate (SEED=DIR)
+test-elab-listed-2                 e2e     the same, the second part of its cases
+test-elab-listed-3                 e2e     the same, the third part of its cases
+test-text                          unit    tests/text/*.fs: the words of a LeanForth text (src/text), and src/cli/text.fs over doubles of Lean's functions
+test-elab-text                     e2e     tests/elab/elab_text.py: .lf files through bin/leanforth elab (SEED=DIR): verdicts, statements and the places of errors; the constants of one those of pinned Lean's twin of it; planted changes refused
 test-elab-final-verdicts           e2e     tests/elab/elab_final.py: bin/leanforth elab --final over files that pass, fail, rest on an axiom, end their process, forge a report or a list, or spoil a module file, in text and JSON (SEED=DIR); nothing taken on trust; which options go with it
 test-elab-final-number             e2e     the same script: the list of what the run rested on, by sha256sum; the same number from another folder and another copy of LeanForth, another when a byte of the file, a module file, a seed or LeanForth's source changed
 test-elab-final-lists              e2e     the same script: --all --final, and two proofs of one theorem over different axioms
@@ -166,6 +175,8 @@ test-inductive-table               e2e
 reference-inductive                e2e
 test-relaxed                       e2e     Lean's relaxed mode (ADR 0023): the kernel's verdicts against pinned Lean's committed ones, and the command line's reports
 reference-relaxed                  e2e     pinned Lean again on the cases of tests/core/relaxed/
+test-lean-tables                   e2e     the kernel's tables (ADR 0014 Amendment 13): 1,981 declarations against pinned Lean's committed verdicts, and step ceilings
+reference-lean-tables              e2e     pinned Lean again on tests/core/lean-tables/*.lean
 reference-cli                      e2e
 test-doc-examples-lean             e2e
 test-depth-differential            e2e

@@ -81,7 +81,7 @@ begin-structure /al
   field: al-megabytes  field: al-seconds   \ the limits of a file's process
   field: al-spare           \ --free: MB free before another copy is begun, or 0
   field: al-run             \ this run's number
-  field: al-apart           \ in a checking copy, true: its file is to be set apart
+  field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
@@ -166,9 +166,10 @@ end-structure
 \ list, whatever path names it.
 : record-start ( -- c-addr u ) s\" {\"format\":\"leanforth-elab-file\"" ;
 : starts-with? ( file-addr file-u c-addr u -- flag )   \ or empty
-  2>r r/o open-file if drop 2r> 2drop false exit then {: | fid head[ 64 ] :} to fid
+  {: file n a u | fid head[ 64 ] :}
+  file n r/o open-file if drop false exit then to fid
   head[ 64 fid read-file if drop 1 then  fid close-file drop
-  dup 0= if drop 2r> 2drop true exit then  head[ swap 2r> string-prefix? ;
+  dup 0= if drop true exit then  head[ swap a u string-prefix? ;
 : replaceable? ( file-addr file-u c-addr u -- flag )
   2over file-status nip if 2drop 2drop true else starts-with? then ;
 : writable? ( c-addr u -- flag ) record-start replaceable? ;
@@ -242,9 +243,11 @@ end-structure
 \ (The report of --final's one file stays as its check printed it.)
 : report-kept ( report-addr report-u item -- )
   final-one? if >r msg-new r> it-record held! else recorded then ;
+\ (A final run of one file still reads there which files its code opened.)
+: ?units-gone ( item -- ) final-one? if drop else it-units slab-free then ;
 : item-done ( report-addr report-u status short-addr short-u item -- )
   {: it :}  msg-new it it-short held!  it it-status !  it report-kept
-  it-done it it-state !  it it-units slab-free  it it-text held-go ;
+  it-done it it-state !  it ?units-gone  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
 : t-lost ( -- ) ." error: " stop-text .text cr ;
 : lost-report ( -- c-addr u )
@@ -344,24 +347,36 @@ end-structure
     2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
-  0 bytes-used!
+  0 bytes-used!  0 bytes-wanted!
   al al-file @ ?dup if close-file drop then ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then ;
 \ A file that reaches two proofs of one theorem over other axioms is not answered here:
-\ which of them Lean has for it, the process of its own finds out. Its check's message is
-\ then empty, whatever the check said.
-: item-imports ( -- ) elab-imports  mp-two-proofs? if true al al-apart ! then ;
-: ?apart ( c-addr u -- c-addr u' ) al al-apart @ if drop 0 then ;
+\ which of them Lean has for it, the process of its own finds out. Nor is a file of which
+\ that is not known. Its check's message is then only why, whatever the check said; but
+\ errors that Lean reported are told as ever, and a check that stopped, on a module that
+\ cannot be read, say, tells that itself: neither names an axiom.
+1 constant apart-two   2 constant apart-unknown
+: apart-why ( u -- c-addr u )
+  apart-two = if s" two modules that it imports prove one theorem over different axioms"
+  else s" whether two of its modules prove one theorem over different axioms is not known"
+  then ;
+: item-imports ( -- ) elab-imports  mp-two-proofs? if apart-two al al-apart ! then ;
+: ?apart ( c-addr u -- c-addr' u' )
+  handed-finished? al al-apart @ and {: why :}
+  why 0= why apart-unknown = cut-short? and or if exit then  2drop why apart-why ;
 \ (The first copy needs nothing of the library, nor does one that checks a file again.)
-: first-copy ( k slab -- ) library-left  swap this-item drop elab-first-half ;
+: first-copy ( k slab -- )
+  library-left  final-one? if ['] file-opened bytes-wanted! then
+  swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
 : from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;
-\ (A final run asks it of the run's index first, which library-left lets go. What cannot
-\ be read here is told by the check itself.)
+\ Asked of the run's index before library-left lets it go. A module that no view can have
+\ (module-view.fs), as its parts differ, say, hides the answer: then it is not known.
 : ?two-proofs ( -- )
-  final-run? if [: ['] item-imports catch drop ;] cl-quietly then ;
+  [: ['] item-imports catch 0<> cl-ok? 0= or
+    if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's final run as text keeps the text of its report)
   final-one? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
 : second-copy ( k slab -- )
@@ -407,11 +422,18 @@ end-structure
   dup it-state @ it-done = if drop exit then
   true over it-alone !  it-waits swap it-state ! ;
 \ (A final run has no other process to ask: it does not know which proof Lean has.)
-: set-apart ( item -- )
-  s" two modules that it imports prove one theorem over different axioms" msg-new
-  final-run? if exit-undecided rot lost else over again-begun left-alone then ;
+: set-apart ( why item -- )
+  {: why it :}  why apart-why msg-new
+  final-run? if exit-undecided it lost else it again-begun it left-alone then ;
+\ Why a check's message says that its file is set apart, or 0. (A report begins with an
+\ empty line, so none is one of these texts.)
+: said? ( c-addr u why -- flag ) apart-why compare 0= ;
+: apart-of ( copy -- why | 0 )
+  copy-message drop {: a u :}
+  a u apart-two said? if apart-two exit then
+  a u apart-unknown said? apart-unknown and ;
 : checked ( copy -- )
-  dup copy-message drop nip 0= if copy-item item set-apart exit then
+  dup apart-of ?dup if swap copy-item item set-apart exit then
   dup copy-message drop 2 pick copy-item packed-parts 0= if copy-lost exit then
   copy-item item dup may-stand? if reported-parts else doubted then ;
 : copy-heard ( copy -- )   \ its message came

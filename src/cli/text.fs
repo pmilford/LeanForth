@@ -1,0 +1,191 @@
+\ LeanForth texts for `elab` (docs/design/LEANFORTH_TEXT.md, section 5;
+\ docs/user/LF_TEXT.md): a file whose name ends in .lf goes through Lean's own front end
+\ as a Lean file does, but each of its commands is read by src/text/read.fs first.
+\ Untrusted: the kernel checks what Lean makes of it, and the statement printed after each
+\ verdict comes from the constant that was judged.
+\
+\ The hook. Lean's loop calls Lean.Parser.parseCommand for each command. text-hook ( -- ),
+\ run when the seeds are bound and before they are sealed, puts parse-any in its place and
+\ keeps Lean's as lean-parse; a file with another ending goes straight there. For a .lf
+\ file Lean's text of one command is parsed by lean-parse as a text of its own, by the
+\ grammar in force; its tree gets the places of the .lf file. A command that has an error
+\ is told and left out, and reading goes on behind it.
+\ Nothing of a text is passed over: a character that does not show, or that turns the text
+\ round, refuses the file (bad-place); Lean's tree of a command must have each of its
+\ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
+\ reading (#exit) is refused; and at the end each theorem and def that was read
+\ must be there, else its place is told: a macro of the file can make another command
+\ of it.
+\ What each declaration says is told by statement.fs, from what is kept here of each:
+\ text-declared ( name -- record | 0 ) and its fields.
+\
+\ Example:  bin/leanforth elab box.lf      \ docs/user/LF_TEXT.md
+\
+\ State: one record in the task's context, tx, for one text in a run.
+
+base @ decimal
+require ./elab.fs
+require ../lib/text-run.fs
+require ../text/ask.fs
+require ../text/tree.fs
+
+bridge-open
+import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
+import: log-add Lean.MessageLog.add ( msg log -- log' )
+import: log-messages Lean.MessageLog.toArray ( log -- array )
+import: name-joined Lean.Name.append ( n1 n2 -- n )
+lf-text order+ lf-text-private order+
+begin-structure /tx
+  field: tx-input        \ the InputContext of the .lf file (borrowed), during a command
+  field: tx-context      \ the ParserModuleContext (borrowed)
+  field: tx-log          \ the MessageLog (owned)
+  field: tx-imports      \ the Environment before the first command (owned), or 0
+  field: tx-closed       \ true: the text is refused as a whole, nothing more is read
+  field: tx-ended        \ true: the reading came to the text's end
+  field: tx-lean         \ how many lean[ ]lean were read
+  field: tx-order        \ the records of the theorems and defs read, an Array
+  /memo +field tx-by-name   \ the same by their full names
+end-structure
+/tx context-record: tx
+defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
+
+\ ---- One command.
+: log-empty ( -- log ) s" Lean.MessageLog.empty" elab-constant counted ;
+\ ModuleParserState: a place, not recovering from an error, no doc comment before it.
+: state-at ( offset -- mps )
+  box 0 1 2 ctor-n  0 swap 1 cells u8-field!  0 swap 1 cells 1+ u8-field! ;
+: told ( msg -- ) tx tx-log @ log-add tx tx-log ! ;
+: refusal-told ( -- ) refusal >r msg-new r> error-at told ;
+: input-of-made ( -- ictx )
+  command-text msg-new dup string-text nip box {: s end :}
+  s tx tx-input @ input-file counted 1 end input-of-text ;
+: parsed ( ictx -- r )   \ of the made text: (syntax, (state, log)); ictx borrowed
+  counted tx tx-context @ counted 0 state-at log-empty lean-parse ;
+: r-at ( r -- offset ) tl hd hd unbox ;
+: r-messages ( r -- array ) tl tl log-messages ;
+: errors-told ( ictx r -- n )
+  r-messages {: messages :}
+  messages [: ( ictx msg -- ictx ) over swap error-placed told ;] array-each drop
+  messages array-size  messages dec ;
+\ Lean read one command: is anything of the text behind it?
+: more-text? ( r -- flag ) r-at command-text nip < ;
+: more-told ( r -- )
+  s" one command at a time: this is a second one" msg-new
+  swap r-at text-place error-at told ;
+\ The tree of the command that was read, or 0: its errors are told.
+: good? ( ictx r -- flag )
+  tuck errors-told if drop false exit then
+  dup more-text? if more-told false else drop true then ;
+\ Lean's loop asks for no command after one of these kinds. (Nor after an `import`; but
+\ one behind the header is an error of its parser's.)
+: ends-reading? ( stx -- flag )
+  dup s" exit" kind-is? swap s" eoi" kind-is? or ;
+: unmet-text ( place -- c-addr u )
+  place-raw @
+  if s" this Lean text is not whole by itself: more than one term, or it goes on"
+  else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
+: unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
+: last-told ( -- )
+  s" this command would end the reading: the rest of the text would not be read" msg-new
+  0 place-at place-from @ error-at told ;
+\ Every word of the text is in the tree, and Lean goes on behind it; else that is told.
+: whole? ( stx -- flag )
+  dup ends-reading? if drop last-told false exit then
+  tree-told unmet ?dup if unmet-told false else true then ;
+: command-tree ( -- stx | 0 )
+  input-of-made dup parsed {: ictx r :}
+  ictx r good? if r hd whole? else false then
+  if r hd counted tree-placed else 0 then  r dec ictx dec ;
+: input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
+\ The first command: what is kept of the text begins, and its bytes are looked at.
+: records-ready ( -- )
+  mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init ?room
+  asked-env counted tx tx-imports ! ;
+: text-begun ( -- )
+  tx tx-order @ if exit then  records-ready
+  input-text bad-place dup 0< if drop exit then
+  s" the file is refused: a character that does not show, turns the text or is no UTF-8"
+  msg-new swap error-at told  true tx tx-closed ! ;
+
+\ ---- What is kept of each theorem and def: its full name, its place, the names that its
+\ header binds, else the first of its statement, and whether the header has words alone.
+: record-name ( record -- name ) 0 ctor-get ;
+: record-place ( record -- from ) 1 ctor-get unbox ;
+: record-bound ( record -- names ) 2 ctor-get ;
+: record-words? ( record -- flag ) 3 ctor-get unbox 0<> ;
+\ (_root_.x is x, whatever namespace is open.)
+: full-name ( c-addr u -- name )
+  2dup s" _root_." string-prefix? if 7 /string msg-new name-of-text exit then
+  msg-new name-of-text  2 asked counted swap name-joined ;
+: variable+ ( names a-addr -- names' ) 2@ msg-new name-of-text array-push ;
+: bound-names ( stx -- names )
+  mk-empty-array ['] variable+ variables-each  dup array-size if nip exit then
+  swap bound-first ?dup if counted array-push then ;
+: record-new ( stx -- record )
+  >r command-name full-name  command-place box  r> bound-names
+  header-lean? 0= 1 and box  0 4 0 ctor-n ;
+: text-declared ( name -- record | 0 )
+  tx tx-order @ if tx tx-by-name nmap-of else drop 0 then ;
+: record-kept ( record -- )
+  dup counted over record-name tx tx-by-name nmap!  tx tx-order held+ ;
+: twice-told ( record -- )
+  s" the text declares this name a second time" msg-new
+  over record-place error-at told  dec ;
+: declared+ ( stx -- )
+  command-name nip 0= if drop exit then
+  record-new dup record-name text-declared if twice-told else record-kept then ;
+\ Whether a constant has the name: a private one too, whose name shows as that.
+: meant-is? ( name flag pair -- name flag' )
+  dup tl scalar? if
+    hd counted user-name dup >r 2 pick name-eq r> dec 0<> or
+  else drop then ;
+: is-there? ( name -- flag )
+  asked-env counted asked-options 0 box 0 box 4 pick counted names-meant
+  dup >r false swap ['] meant-is? list-each nip r> dec ;
+: ?there ( record -- )
+  dup record-name is-there? if drop exit then
+  s" in the text, but not declared: at its end there is no constant of this name" msg-new
+  swap record-place error-at told ;
+
+\ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
+: command-answer ( n -- stx | 0 )
+  lean-parts tx tx-lean +!  text-command = if command-tree else refusal-told 0 then ;
+\ The next command's tree, or 0 at the end of the text; and where reading goes on.
+: next-tree ( offset -- offset' stx | offset 0 )
+  tx tx-closed @ if 0 exit then
+  begin input-text 2 pick command-read dup text-ended <> while
+    nip command-answer read-to swap ?dup if dup declared+ exit then
+  repeat drop 0 ;
+: log-taken ( -- log ) tx tx-log cell-take ;
+\ Behind the last byte Lean's parser itself says that the text has ended.
+: all-there ( -- ) tx tx-closed @ 0= if tx tx-order @ ['] ?there array-each then ;
+: ended-by-lean ( -- r )
+  true tx tx-ended !  all-there
+  tx tx-input @ counted tx tx-context @ counted input-text nip state-at log-taken
+  lean-parse ;
+: command-of-text ( mps -- r )
+  text-begun  0 ctor-get unbox next-tree dup 0= if 2drop ended-by-lean exit then
+  swap state-at log-taken 0 ctor-2 0 ctor-2 ;
+: parse-text ( ictx pmctx mps log -- r )
+  {: ictx context mps log :}
+  ictx tx tx-input !  context tx tx-context !  log tx tx-log !
+  mps ictx [: tx tx-context @ ['] command-of-text asking ;] placing
+  ictx dec context dec mps dec ;
+: lf-name? ( s -- flag ) string-text s" .lf" text-ends? ;
+\ (No memory for a command is the runtime's own end for that: a resource limit.)
+: ?text-full ( code -- ) dup text-full = if drop out-of-memory then throw ;
+: parse-any ( ictx pmctx mps log -- r )
+  3 pick input-file lf-name? if ['] parse-text catch ?text-full else lean-parse then ;
+
+\ ---- The hook, when the seeds are bound.
+order- order-
+lf-il order+ lf-il-private order+
+\ (Seeds without that function hold no front end, so nothing asks for it.)
+: text-hook ( -- )
+  s" Lean.Parser.parseCommand" info-find dup 0= if drop exit then
+  ['] parse-any swap function-replaced
+  dup ['] parse-any = abort" the hook of LeanForth texts is set twice"  is lean-parse ;
+:noname ( -- ) bridge-bind text-hook ; is load-bind
+order- order-
+bridge-close
+base !

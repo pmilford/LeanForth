@@ -57,26 +57,34 @@ lf-bridge-private set-current
   false gforth-file s" gforthImageSha256" j-text ;
 : j-rested ( hash-addr hash-u -- )
   j-open s" leanforth-elab-rested-on" s" format" j-text s" 0.1" s" version" j-text
-  rested# s" files" j-n  s" listSha256" j-text  j-gforth j-close ;
+  rested# s" files" j-n  rested-opened# s" filesOpened" j-n  s" listSha256" j-text
+  j-gforth j-close ;
 : t-gforth ( -- )
   ." Gforth " version-string type ." : program " true gforth-file type
   ." , image " false gforth-file type cr ;
 : t-meaning ( -- )
   ." (The number says something only when a final run on another machine gives the same "
-  ." one over as many files. What is said of Gforth is of this machine and not in it.)"
-  cr ;
+  ." one over as many files. Which files were opened while the file's code ran is the "
+  ." word of the process that ran it, and they were read after it. What is said of "
+  ." Gforth is of this machine and not in it.)" cr ;
+: t-opened# ( -- )
+  rested-opened# ?dup if
+    ." , and " .decimal ."  more that were opened while the file's code ran" then ;
 : t-rested ( hash-addr hash-u -- )
-  ." rested on " rested# .decimal ."  files; SHA-256 of their list: " type
+  ." rested on " rested# .decimal ."  files" t-opened#
+  ." ; SHA-256 of their list: " type
   el el-rested 2@ dup if ."  (" .text ." )" else 2drop then cr  t-gforth t-meaning ;
 \ (A run that stopped has no verdict on the file, and its reason can name a path: it has
 \ no list.)
-: stopped-short? ( c-addr u -- flag ) s" stopped: " string-prefix? ;
+: stopped-short? ( c-addr u -- flag ) stopped-mark string-prefix? ;
 : t-no-list ( -- )
   ." the run stopped early: there is no list of what it rested on" cr ;
+: no-more ( item -- )   \ all that the list names is known now
+  rested-end  it-units slab-data rested-opened ;
 : rested-reported ( item -- )
   dup it-short @ string-text stopped-short? if
     drop json? 0= if t-no-list then exit then
-  rested-end rested-own  dup it-record @ string-of rot it-status @ rested-list
+  dup no-more  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin
@@ -88,7 +96,7 @@ lf-bridge-private set-current
   it it-short @ counted el el-short !  it rested-reported  it one-ended ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
-  rested-begin in-this-run  0 item one-reported ;
+  rested-begin rested-own in-this-run  0 item one-reported ;
 ' (elab-final) is elab-final
 bridge-close
 base !

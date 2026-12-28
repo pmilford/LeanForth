@@ -1,6 +1,16 @@
-\ What a final run of elab rested on (ADR 0029 K17a): each file that it used, with the
-\ SHA-256 of its bytes, a line each in the form of sha256sum, and one SHA-256 over that
-\ list. What it says is worth something only beside the list or the number of another
+\ What a final run of elab rested on (ADR 0029 K17a): a list of files with the SHA-256 of
+\ their bytes, a line each in the form of sha256sum, and one SHA-256 over that list. It
+\ has two parts:
+\   - what the check rested on: LeanForth's own source and start scripts, the seeds, the
+\     Lean file and the parts of every module (.olean, .olean.server, .olean.private);
+\   - what the process that ran the file's code opened beside these: the .ir and .ir.sig
+\     files, which hold the code of imported macros and tactics, and what the file's own
+\     code read or wrote (include_str). They decide what the declarations say. Their names
+\     are that process's word, which a file made to deceive can change, and they are read
+\     here after the run.
+\ Not in it: what that code asked of the system without opening a file (the time, the
+\ environment, whether a file is there), and what was declared, for which --compare is.
+\ What it says is worth something only beside the list or the number of another
 \ machine: a LeanForth that somebody changed can print any number.
 \
 \ The list, a text of lines:
@@ -10,22 +20,30 @@
 \   # files N
 \   # ...                     the report, a line each
 \   # status N
-\   HASH  NAME                the files in the order they were read: the seeds, the Lean
-\                             file, the modules, then LeanForth's own source
+\   HASH  NAME                the first part, in the order they were read: LeanForth's own
+\                             source, the seeds, the Lean file, the modules
+\   # opened while the file's code ran, as its process says:
+\   HASH  NAME                the second
+\   # not read after the run: NAME    one that was removed since, cannot be read, or is a
+\                             device
 \ sha256sum -c passes over the lines with #. A name is below the folder it was found in
-\ (of LEAN_PATH, of the seeds, of LeanForth), and the Lean file has no folder, so that the
-\ list is the same on every machine that has the same files, wherever they are.
-\ The bytes are those that the readers used (lib/bytes-used.fs), but for LeanForth's own
-\ source and start scripts, which are read again for this, and Gforth's program and image,
+\ (of LEAN_PATH, of the seeds, of LeanForth, of the Lean file), so that the list is
+\ the same on every machine that has the same files, wherever they are.
+\ The bytes of the first part are those that the readers used (lib/bytes-used.fs), but for
+\ LeanForth's own source and start scripts, which are read again before any code of the
+\ file runs; of a seed its second reading is hashed (il/load.fs reads it twice, the
+\ records and the bodies). Gforth's program and image are not in it,
 \ which differ from machine to machine as they were built there: of them the list has the
 \ version alone, and the report names their hashes apart.
 \
 \ Words (lf-bridge-private, for cli/final-run.fs):
 \   rested-begin ( -- )  the list empty; from now on each file read is added
-\   rested-end ( -- )  no more; then
 \   rested-own ( -- )  LeanForth's own source is added
+\   rested-end ( -- )  no more; then
+\   rested-opened ( c-addr u -- )  the second part, from the text that the file's process
+\       handed over (units-files); rested-opened# ( -- n )  how many files that has
 \   rested-list ( report-addr report-u status -- c-addr u )  the whole list
-\   rested# ( -- n )  how many files it has
+\   rested# ( -- n )  how many files its first part has
 \   digest$ ( c-addr u -- c-addr' u' )  the SHA-256 of a text in hexadecimal digits, valid
 \       until the next
 \   gforth-file ( program? -- c-addr u )  the same of Gforth's program, or of its image;
@@ -35,23 +53,28 @@
 base @ decimal
 require ../lib/span-sha256.fs
 require ../lib/bytes-used.fs
+require ../lib/process.fs
 require ../lib/slab.fs
 require ../lib/texts.fs
 require ./elab.fs
 
 bridge-open
 lf-bridge-private set-current
-2 32 * constant hex-digits
+2 sha-digest-bytes * constant hex-digits
 begin-structure /rs
   /slab +field rs-hashes      \ the lines HASH  NAME
   /slab +field rs-list        \ the whole list
   field: rs-files             \ how many
+  field: rs-opened            \ and how many beside them the file's process opened
   field: rs-fault             \ why the list is not whole: an outcome, or 0
-  32 +field rs-digest
+  sha-digest-bytes +field rs-digest
   hex-digits +field rs-hex
 end-structure
 /rs context-record: rs
+: rested-free ( -- ) rs rs-hashes slab-free  rs rs-list slab-free ;
+' rested-free context-teardown
 : rested# ( -- n ) rs rs-files @ ;
+: rested-opened# ( -- n ) rs rs-opened @ ;
 : digest$ ( c-addr u -- c-addr' u' )
   rs rs-digest span-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 
@@ -70,25 +93,30 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   {: a u f n :}  a u begin n while
     a u f n folder-first below-folder shorter
     f n [char] : after-char to n to f repeat ;
+: file-folder ( -- c-addr u ) el el-file 2@ [char] / before-last-char ;
 : short-name ( c-addr u -- c-addr' u' )
   {: a u :}  a u el el-file 2@ compare 0= if a u file-part exit then  a u
   s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
-  a u own-folder below shorter ;
+  a u own-folder below shorter  a u file-folder below-folder shorter ;
 \ One that sha256sum would write otherwise: it could also begin a line of its own.
 : odd-name? ( c-addr u -- flag )
   2dup 10 byte-scan nip >r  2dup 13 byte-scan nip >r
   [char] \ byte-scan nip r> or r> or 0<> ;
 
-\ ---- A file more. (Told in the middle of a reading: nothing is thrown here.)
+\ ---- A file more. (Told in the middle of a reading, so what is wrong with it is noted
+\ and told at the end. Only a lack of memory is thrown: the reader lets go of its file and
+\ throws on, and the run ends without a verdict.)
 : rested-fault ( outcome -- ) rs rs-fault @ 0= if rs rs-fault ! else drop then ;
 : hash+ ( c-addr u -- ) rs rs-hashes slab-append ?dup if rested-fault then ;
+: list-name+ ( c-addr u -- )   \ the line's end with it
+  short-name  2dup odd-name? if outcome-invalid rested-fault then
+  hash+ s\" \n" hash+ ;
 : rested+ ( name-addr name-u c-addr u -- )
-  digest$ hash+ s"   " hash+  short-name
-  2dup odd-name? if outcome-invalid rested-fault then
-  hash+ s\" \n" hash+  1 rs rs-files +! ;
+  digest$ hash+ s"   " hash+  list-name+  1 rs rs-files +! ;
 : text-slab ( slab -- ) dup slab-free 1 dup slab-limit-max rot slab-init ?room ;
 : rested-begin ( -- )
-  rs rs-hashes text-slab  0 rs rs-files !  0 rs rs-fault !  ['] rested+ bytes-used! ;
+  rs rs-hashes text-slab  0 rs rs-files !  0 rs rs-opened !
+  0 rs rs-fault !  ['] rested+ bytes-used! ;
 : rested-end ( -- ) 0 bytes-used! ;
 
 \ ---- LeanForth's own source: each file of its folder src that Gforth has loaded
@@ -124,6 +152,20 @@ texts-end constant start-scripts
   s" gforth.fi" fpath open-path-file if s" " exit then  rot close-file drop ;
 : gforth-file ( program? -- c-addr u )
   if s" /proc/self/exe" else image-path then hashed-file ;
+
+\ ---- The second part: what the process that ran the file's code opened.
+: plain-file? ( c-addr u -- flag )   \ no device or pipe, whose reading may never end
+  msg-new {: s | st[ /stat ] :}  s string-cstr st[ true file-stat 0= s dec
+  if st[ stat-mode stat-plain? else false then ;
+: no-file+ ( c-addr u -- )
+  s" # not read after the run: " hash+  list-name+ ;
+: read-after+ ( c-addr u -- )
+  2dup plain-file? 0= if no-file+ exit then
+  2dup ['] slurp-file catch if 2drop no-file+ exit then
+  {: a u :}  a u rested+  a free throw ;
+: rested-opened ( c-addr u -- )
+  rested# {: n :}  s\" # opened while the file's code ran, as its process says:\n" hash+
+  ['] read-after+ units-files  rested# n - rs rs-opened !  n rs rs-files ! ;
 
 \ ---- The list.
 : odd-refused ( -- )

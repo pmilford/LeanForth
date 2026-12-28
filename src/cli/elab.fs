@@ -100,6 +100,7 @@ lf-il-private order+
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
 : elab-stop ( n -- ) stop ;
+: elab-body-status ( outcome -- n ) body-status ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 8 within if nip true else drop false then ;
 : missing-word? ( code -- flag ) rt-missing-throw = ;
@@ -303,8 +304,7 @@ texts-end constant seed-files
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
   {: a u :} a u [char] / after-char  a u [char] / before-char ;
-: file-part ( c-addr u -- c-addr' u' )   \ a path's file name
-  begin 2dup [char] / byte-scan dup while 1 /string 2nip repeat 2drop ;
+: file-part ( c-addr u -- c-addr' u' ) [char] / after-last-char ;   \ a path's file name
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
@@ -364,10 +364,17 @@ texts-end constant seed-files
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;
+\ What Lean's printer makes of each declaration, for the report: it runs the file's code
+\ too. (Of a LeanForth text: cli/statement.fs.)
+defer statements-made ( -- )  ' noop is statements-made
+\ In a process that reports what another one declared: the statements that this one made
+\ and gave to texts-told are handed-texts now (bridge/units.fs).
+defer statements-handed ( -- )  ' noop is statements-handed
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits ;
+  finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
+  ?none-waits ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -468,9 +475,12 @@ texts-end constant seed-files
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.
 : spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
+\ Whether a LeanForth text declares the name itself (cli/statement.fs).
+defer user-named? ( name -- flag )
 \ Lean's own names for helpers (foo.match_1); a private name is the user's.
 : made? ( name -- flag )
-  dup example? if drop false else counted user-name internal-name? 0<> then ;
+  dup example? over user-named? or if drop false exit then
+  counted user-name internal-name? 0<> ;
 : shown ( name -- c-addr u )
   dup example? if drop s" example" else counted user-name spelled then ;
 : slot-name ( d -- c-addr u )
@@ -488,6 +498,12 @@ texts-end constant seed-files
 : j-axioms ( d -- )
   trusting? if s" axiomsSeen" else s" axioms" then jw jw-key
   jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
+\ What the declaration says, after its verdict (cli/statement.fs): a line, or fields.
+defer .statement ( d -- )  ' drop is .statement
+defer j-statement ( d -- )  ' drop is j-statement
+\ What the whole file says beside its declarations, before the counts.
+defer .text-notes ( -- )  ' noop is .text-notes
+defer j-text-notes ( -- )  ' noop is j-text-notes
 \ What the kernel took, in the words of the run: never a bare "accepted" for one that
 \ trusted its imports.
 : accepted-text ( -- c-addr u )
@@ -499,7 +515,7 @@ texts-end constant seed-files
 : j-accepted ( d -- )
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
   s" proved" jw jw-key dup proved? trusting? 0= and jw jw-bool
-  dup j-axioms imported# s" importedConstants" j-n
+  dup j-statement  dup j-axioms imported# s" importedConstants" j-n
   trusting? if believed-reached# s" importedBelieved" j-n then j-close ;
 : j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
@@ -526,7 +542,8 @@ texts-end constant seed-files
   else ." all checked in this run" then ;
 : t-accepted ( d -- )
   dup slot-name .text  dup proved? if .proved else .not-proved then
-  ." ; uses " imported# .decimal ."  imported constants, " .how-checked cr ;
+  ." ; uses " dup imported# .decimal ."  imported constants, " .how-checked cr
+  .statement ;
 : j-relaxed ( class d -- )
   j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
   lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;
@@ -838,7 +855,8 @@ texts-end constant cmp-texts
   s" final" jw jw-key final-run? jw jw-bool
   el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
-  j-report s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
+  j-report s" leanErrors" jw jw-key dup jw jw-bool
+  j-text-notes  j-totals 0= if j-counts then
   cli-worst @ s" status" j-n j-close  true el el-ended ! ;
 : t-made# ( -- )
   el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
@@ -870,7 +888,7 @@ texts-end constant cmp-texts
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
-  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .text-notes  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -999,6 +1017,11 @@ defer elab-final ( -- )   \ cli/final-run.fs's
 : uncounted ( -- )
   0 el el-shown !  0 el el-made !  0 el el-relaxed !  0 el el-refused !
   0 el el-noted !  0 cli-not-proved ! ;
+\ A body of the seeds that cannot be read, found when the run first needed it (il/load.fs
+\ names it on standard error): the seeds are at fault, and nothing of the file counts.
+: bad-seed ( outcome -- n )
+  s" a seed file has a body that is malformed or too large; nothing of the file counts"
+  msg-new why!  elab-body-status ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
   s" ; nothing of the file counts" msg+ why! exit-fault ;
@@ -1014,7 +1037,7 @@ defer elab-final ( -- )   \ cli/final-run.fs's
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
-  dup rt-exception = if uncaught else drop fault then ;
+  seed-thrown if bad-seed exit then  dup rt-exception = if uncaught else drop fault then ;
 \ A disturbed check goes before all others: its records are not to be read.
 : status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its
@@ -1065,7 +1088,8 @@ defer elab-final ( -- )   \ cli/final-run.fs's
   ['] .stop catch if drop fault .stop then  cli-worst @ ;
 \ ---- A report for another process: the line of --packed, the report's JSON lines, and
 \ last that line's text again with the status and the report in a few words.
-: .stopped ( -- ) ." stopped: " stop-text .text ;
+: stopped-mark ( -- c-addr u ) s" stopped: " ;   \ final-run.fs knows such a run by it
+: .stopped ( -- ) stopped-mark type stop-text .text ;
 : .not-leans ( -- )   \ the lines that alone can make the status 2
   el el-operations @ ?dup if
     ." ; not supported, or can differ from Lean: " .decimal
@@ -1111,7 +1135,7 @@ lf-bridge-private set-current
   handed-stop dup 0= if 2drop exit then
   swap counted why! handed-told? el el-told ! elab-stop ;
 : handed-report ( c-addr u xt -- )
-  {: xt :}  ?handed  handed-notes!  true el el-elaborating !
+  {: xt :}  ?handed  handed-notes!  statements-handed  true el el-elaborating !
   ?handed-stop  file-text module-header? el el-module !  true el el-told !
   handed-finished? if xt handed-checked then  ?text-imports
   report  cli-worst @ ?dup if elab-stop then ;

@@ -83,9 +83,11 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   does not compile; `--stats`, `--missing`, `--no-init` and `--trace-stop` compile every
   function of the seeds first (about 20 s and 2 GB for Init, Std and Lean), and `--verbose`
   each one of the seeds named after it. A function or constant that does not compile when
-  the run needs it is named on standard error with the reason. Do not write over a seed file
+  the run needs it is named on standard error with the reason. So is one whose text in the
+  seed is malformed inside a line (status 4) or nested too deep (status 3): the seed is
+  loaded without reading its functions' statements, which are read when they are first needed. Do not write over a seed file
   while a run uses it: a function whose text there is no longer the one that was loaded (a
-  hash of it is kept) is reported and not run. A seed must be a file, not a pipe, since its
+  hash of it is kept) is reported, as changed or as malformed, and not run. A seed must be a file, not a pipe, since its
   functions are read again.
 - `--trace-stop` is a development aid: when NAME's run stops (a runtime word not written
   yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
@@ -106,7 +108,8 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
 Exit status: 0 the result printed (or, with no NAME, the seeds loaded), 2 a type or value
 run cannot read or print, 3 a resource limit, 4 a malformed command line, seed or
 argument, or a NAME without a signature, 5 the run stopped (a runtime word not written
-yet, a panic, a fault) or an initialiser failed. As Lean's `main` stops before any user
+yet, a panic, a fault) or an initialiser failed (4 or 3 when it needed a function whose text
+in the seed is malformed or nested too deep). As Lean's `main` stops before any user
 code when a module's initialiser fails, `run` stops before NAME (and with no NAME, after
 loading) when a constant's or an `initialize` declaration's initialisation failed,
 printing its name (`--verbose` also prints the reason). The initialisation stops at that

@@ -1,0 +1,6 @@
+\ A macro drops a theorem whose name an import has: a constant of that name is there, but not the file's.
+lean[ open Lean in
+macro_rules
+  | `(command| theorem $n:ident : $_ := $_) => if n.getId == `Nat.add_comm then `(section end) else Macro.throwUnsupported ]lean
+theorem other  1 1 =  := rfl end other
+theorem Nat.add_comm  1 2 =  := rfl end Nat.add_comm

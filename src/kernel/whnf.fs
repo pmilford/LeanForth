@@ -207,10 +207,10 @@ end-structure
 : lf-whnf-fvar? ( node -- flag ) lf-term-tag@ lf-tag-fvar = ;
 : lf-whnf-let? ( node -- flag ) dup lf-fvar-live? if lf-fvar-let? else drop false then ;
 : lf-whnf-const? ( node -- flag ) lf-term-tag@ lf-tag-constant = ;
-\ A head whnf_core need not visit: anything but a let term or a free
-\ variable, or a live free variable that is no let variable.
+\ A head whnf_core need not visit: anything but a projection, a let term
+\ or a free variable, or a live free variable that is no let variable.
 : lf-whnf-plain-head? ( head -- flag )
-  dup lf-let? if drop false exit then
+  dup lf-let? over lf-proj? or if drop false exit then
   dup lf-whnf-fvar? if dup lf-fvar-live? swap lf-whnf-let? 0= and else drop true then ;
 
 \ ---------------------------------------------------------------------------
@@ -505,9 +505,10 @@ defer lf-wc-entry ( node frames -- ... frames next )
 : lf-wc-call ( node frames cont -- ... frames next ) ['] lf-wc-entry lf-whnf-open ;
 
 \ The head f of node's spine, whnf_core'd: a lambda contracts (beta); f
-\ the head itself goes to the iota hook, node saved across its visit; any
-\ other f is applied to the arguments again. Each case goes on with the
-\ result.
+\ the head itself goes to the iota hook, node saved across its visit, but
+\ for a projection: it is stuck, and Lean's 526 looks for a recursor or
+\ quotient constant; any other f is applied to the arguments again. Each
+\ case but the stuck one goes on with the result.
 : lf-wc-beta ( node f frames -- ... frames next )
   >r swap lf-whnf-spine-args ok-then? 0= if nip r> lf-whnf-failed exit then
   r@ lf-whnf-beta r> lf-wc-then ;
@@ -522,10 +523,12 @@ defer lf-wc-entry ( node frames -- ... frames next )
   nip 2dup frame-save ['] lf-wc-iota-back ['] lf-whnf-iota-step lf-whnf-open ;
 : lf-wc-head ( node f frames -- ... frames next )
   over lf-whnf-lam? if lf-wc-beta exit then
-  >r 2dup swap lf-whnf-head = r> swap if lf-wc-iota else lf-wc-rebuild then ;
-\ An application: its head is visited first only when it is a let term
-\ or a let variable (or no live variable), as Lean's whnf_core reduces
-\ the head first (514), node saved across that visit.
+  >r 2dup swap lf-whnf-head = r> swap 0= if lf-wc-rebuild exit then
+  over lf-proj? if nip lf-whnf-keep else lf-wc-iota then ;
+\ An application: its head is visited first when it is a projection, a
+\ let term or a let variable (or no live variable), as Lean's whnf_core
+\ reduces the head first (514), node saved across that visit. Any other
+\ head is a visit that would return it unchanged.
 : lf-wc-invalid ( node frames -- -1 outcome frames 0 )
   nip outcome-invalid swap lf-whnf-failed ;
 : lf-wc-headed ( f outcome frames -- ... frames next )
@@ -533,8 +536,7 @@ defer lf-wc-entry ( node frames -- ... frames next )
 : lf-wc-app ( node frames -- ... frames next )
   over lf-whnf-head dup lf-whnf-plain-head? if swap lf-wc-head exit then
   -rot tuck frame-save ['] lf-wc-headed lf-wc-call ;
-\ A projection alone (reduce_proj, 504-510) goes to the iota hook as a
-\ spine of no arguments whose head is itself, as one applied does.
+\ A projection (reduce_proj, 504-510) goes to the iota hook.
 : lf-wc-proj ( node frames -- ... frames next ) >r dup r> lf-wc-iota ;
 \ Zeta (542-544): a let term (core/let-terms.fs) is its body with its
 \ value put for the bound variable, Lean's instantiate on the frames'
