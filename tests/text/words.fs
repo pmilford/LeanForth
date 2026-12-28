@@ -57,7 +57,7 @@ variable left   variable left#
 : levels-double ( c-addr u -- level true | false ) {: a u :}
   rd rd-levels slab-clear
   a u s" ‖_‖" is= a u s" term¬_" is= or a u s" ⁻¹" is= or if 0 level+ 99 true exit then
-  a u s" ∅" is= if 99 true exit then
+  a u s" ∅" is= a u s" one" is= or if 99 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
 
@@ -116,6 +116,19 @@ T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymou
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
 T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" lean[ ( x : ) ]lean" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
+
+T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
+   s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" lean[ one.{u , v} ]lean" term -> true true true }T
+T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
+T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
+   s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" lean[ ( · , y ) ]lean" term
+   s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
+\ A sign's word stands between two terms, else it is another form's.
+T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
+   s" paren[ '( typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" lean[ ( · : x ) ]lean" term -> true true true }T
+
+\ A notation that reads as a name does, where the library has no such name that takes values.
+T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" term -> true true }T
 
 \ ---- Variables: hidden library names inside, not behind.
 T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> one ] ]" s" var: one one fun" term

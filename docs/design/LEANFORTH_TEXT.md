@@ -144,9 +144,12 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `.NAME` | `( v -- v )` | a field or a function of the value's type: `w List α : .length` |
 | `:` | `( e T -- v )` | e, read at type T |
 | `explicit: x`, `implicit: x`, `instance: x` | `( T "x" -- )` | opens a variable x of type T; with `[ x y ]` a group |
-| `var: x` | `( "x" -- )` | opens x without a type, as `fun x =>` does: short for `_ explicit: x`; `var:[ x y ]` a group |
+| `var: x` | `( "x" -- )` | opens x without a type, as `fun x =>` does; `var:[ x y ]` a group. (`_ explicit: x` is `fun (x) =>`, another tree) |
 | `∈: x`, `<: x` | `( s "x" -- )` | opens x in s, x below s |
-| `fun` `∀` `∃` `∑` | `( body -- v )` | closes the newest open variable or group |
+| `fun` `∀` `∃` `∑` | `( body -- v )` | closes the newest open variable or group; closers side by side make one sign of Lean's |
+| `→` `×`, one value behind an open variable | `( body -- v )` | closes it too: `A explicit: a  a B $  →` is `(a : A) → B a` |
+| `{_\|_}` `{_//_}` | `( body -- v )` | closes it as `{x \| p}`, `{x // p}` |
+| `named: x` | `( v "x" -- v )` | an argument by its name, taken by the `$` behind it |
 | `:=` | `( statement -- )` | all variables still open are the declaration's own |
 | `[ ... ]` `<< ... >>` `set[ ... ]` | `( -- v )` | takes every value written inside |
 | `by ... by-end` | `( -- v )` | a proof by steps |
@@ -189,6 +192,8 @@ writes by hand never needs it.
 
 **Terms and steps**
 
+- **What stands open** (settled in T1b): a binder word leaves the stack below it out of reach until its closer; so do `[`, `set[` and `<<`. A sign that
+  finds one value there and an open variable below it is a dependent arrow; with two values it is the ordinary one.
 - **Signs.** A sign between or after its operands is its own word: `a b +`, `x ⁻¹`, `n !`. Every other notation is named by its pattern, `_` for each
   operand: `x -_`, `b !_`, `x ‖_‖`, `a b n _≡_[MOD_]`, `xs i _[_]`; `¬` stays as today. The pattern form always works; it is used when a sign has two
   readings in the file, or is a word of LeanForth's text (`\ $ | ' : ;`): `s t _\_`. All come from the grammar, not from a list we keep.
@@ -217,7 +222,8 @@ another tree and no error. So the rows say where no blank may stand, and the wri
 
 **A value** on the stack is a piece: its tokens, each with its place in the LeanForth text; how tightly it binds; whether its right end is open, as in
 `fun x => x`. **Parentheses** are put in by one word, `needs-parens?`, by Lean's own two rules (`PrettyPrinter/Parenthesizer.lean`:35-55). Pairs that
-Lean would not need, as in `(x / y) % z`, are dropped; the comparison ignores them, and whether `fun` was followed by `=>` or `↦`. Level C below shows
+Lean would not need, as in `(x / y) % z`, are dropped; the comparison ignores them, and whether `fun` was followed by `=>` or `↦`. It also takes `∀ x y : A, p` and
+`∀ (x y : A), p` for the same (and so for `fun` and `∃`), where the group stands alone: Lean's elaborator makes one binder of both. Nothing else is passed over. Level C below shows
 if that ever changes a constant; `parens` keeps a pair.
 
 **The hook.** Lean's loop asks for one command at a time: `Lean.Parser.parseCommand`, called in `Lean/Language/Lean.lean`:601 with the environment,
@@ -265,7 +271,7 @@ may have made another command of it. Where one of these fails the file is refuse
 
 | Level | Claim | Test |
 | --- | --- | --- |
-| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`Syntax.structEq`), up to needless parentheses and the arrow of `fun`; places and plain comments are not compared | in every `convert` run, for every command |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`src/text/same.fs`; `Syntax.structEq` for each token and name), up to needless parentheses, the arrow of `fun` and the parentheses of a single typed group; places and plain comments are not compared | in every `convert` run, for every command |
 | B, a library | A for every command of every file, with the share in words | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
 | C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
 | D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-unchanged-and-converted)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
@@ -346,14 +352,19 @@ lines of the other slices as up to twice as many.
 
 | New module | Main words | T1a | T1b |
 | --- | --- | --- | --- |
-| `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 190 |
-| `src/text/rows.fs` | the one table of spellings (`lib/name-table.fs`); in T1b `row: WORD KIND SHAPE`, read both ways | 63 (M) | 160 |
-| `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 262 (M) | 330 |
-| `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 91 (M) | - |
-| `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 132 (M) | - |
-| `src/text/write.fs` | so far `between-out` `in-lean` `in-words`; to come `tree-write ( stx -- )` | - | 60 (M, so far; E 400) |
+| `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 166 (M) |
+| `src/text/rows.fs` | the one table of spellings (`lib/name-table.fs`) that the reader runs; the writer has its own three, by the kind of a node, in `words.fs` | 63 (M) | 141 (M) |
+| `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 262 (M) | 280 (M) |
+| `src/text/open.fs` | what stands open: variables and the words that close them, brackets, braces, `:`, `named:` | - | 139 (M) |
+| `src/text/command.fs` | the commands: modifiers, attributes, declarations, those of one line | - | 55 (M) |
+| `src/text/notation.fs` | any notation by its pattern, `_` for each operand, asked of the grammar | - | 55 (M) |
+| `src/text/same.fs` | `same-tree? ( stx1 stx2 -- flag )`, level A | - | 66 (M) |
+| `src/text/words.fs` | `command-words ( stx c-addr u -- flag )`: a command's tree as words, whole or with its smallest wordless terms in Lean | - | 359 (M), before `by` blocks |
+| `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of`, `levels-of` | 91 (M) | 131 (M) |
+| `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed`; the leaves of a tree | 132 (M) | 153 (M) |
+| `src/text/write.fs` | the text written: `between-out` `in-lean` `fresh-line` `word-out`, the last line with its hash | - | 94 (M) |
 | `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 143 (M) | 120 |
-| `src/cli/text-out.fs` | `-o`: each command written, read back, compared; what is told; the texts of a list | - | 150 (M, so far) |
+| `src/cli/text-out.fs` | `-o`: each command written, read back, compared; what is told; the texts of a list | - | 164 (M) |
 | `src/cli/statement.fs` | the statement, the Environment that prints it, the variables that Lean added | 135 (M) | - |
 
 Used as they are: positions and tokens (`src/author/source.fs`); not the line runner and its groups (`runner.fs`, `groups.fs`), which keep an author's

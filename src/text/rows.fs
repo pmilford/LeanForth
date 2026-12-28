@@ -87,7 +87,7 @@ lf-text-private set-current
 ' subtype-closed spelled {_//_}
 
 \ ---- Values.
-: next-name ( "name" -- v ) ?open name-token 2drop here-token ;
+: next-name ( "name" -- v ) ?open next-token ?tickable here-token ;
 ' next-name spelled '
 ' itself spelled _
 ' itself spelled ?_
@@ -104,6 +104,7 @@ lf-text-private set-current
 ' ascribed spelled :
 ' kept-apart spelled apart
 ' in-parentheses spelled parens
+' indexed spelled _[_]
 
 \ ---- Brackets.
 bracket: angle-signs ⟨ ⟩
@@ -113,13 +114,18 @@ bracket: list-signs [ ]
 : list-opened ( -- ) list-signs bracket-opened ;
 bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
-: list-closed ( v1 .. vn -- v )
-  set-signs opened-by? if set-signs else list-signs then bracket-closed ;
+bracket: tuple-signs ( )
+: tuple-opened ( -- ) tuple-signs bracket-opened ;
+: opened-square ( -- bracket )   \ which of those that ] closes is open
+  set-signs opened-by? if set-signs exit then
+  tuple-signs opened-by? if tuple-signs else list-signs then ;
+: list-closed ( v1 .. vn -- v ) opened-square bracket-closed ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
 ' list-closed spelled ]
 ' set-opened spelled set[
+' tuple-opened spelled tuple[
 
 \ ---- Comments.
 ' line-skipped spelled \

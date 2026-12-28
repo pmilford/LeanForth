@@ -104,7 +104,8 @@ defer term-out ( stx -- )
   {: stx :}  0 stx children# 0 ?do stx i child-of
     dup list? if 2drop -1 unloop exit then  operand? if 1+ then loop ;
 : known-notation? ( c-addr u n -- flag )
-  >r 2dup spelling >r 2dup name-like? r> or if rdrop 2drop false exit then
+  >r 2dup spelling if rdrop 2drop false exit then
+  2dup name-like? if r> if 2drop false else takes-here 0= then exit then
   pattern-of levels-of if drop 2drop levels# r> = else rdrop 2drop false then ;
 : notation-form? ( stx -- flag )
   dup kind-text word-of dup 0= if 2drop drop false exit then
@@ -133,7 +134,8 @@ defer term-out ( stx -- )
 \ ---- Signs between two terms.
 :noname ( stx -- flag )
   dup children# 3 <> if drop false exit then
-  1 child-of dup node? over ident? or over scalar? or if drop false exit then
+  dup 0 child-of operand? over 2 child-of operand? and 0= if drop false exit then
+  1 child-of dup operand? over scalar? or if drop false exit then
   leaf-text 2dup spelling if 2drop false exit then
   sign-of dup if >r 2drop drop r> then ; is sign-form?
 \ (a : A) → B a: the sign closes the variable.
@@ -146,23 +148,29 @@ is sign-out
 
 \ ---- Names, and what they are applied to.
 : ?one-name ( c-addr u -- c-addr u )
-  2dup name? 0= ?words  2dup all-name? 0= ?words ;
+  2dup one-name? 0= ?words ;
 \ Whether a name written alone takes just those n values.
 : takes-just? ( c-addr u n -- flag )
   >r 2dup spelling if rdrop 2drop false else takes-here r> = then ;
+\ A name, or one with its universes: Small.{u}, one word as long as it has no blank.
+: named? ( stx -- flag ) dup ident? swap s" explicitUniv" kind-is? or ;
+: name-text ( stx -- c-addr u ) dup ident? if leaf-text else stx-text then ;
+: ?name-word ( c-addr u -- c-addr u )
+  2dup with-universes? if 2dup bl byte-scan nip ?words else ?one-name then ;
 : name-out ( c-addr u n -- )   \ behind n values that it takes
-  >r ?one-name 2dup r> takes-just? 0= if ['] next-name say then word-out ;
-:noname ( stx -- ) leaf-text 0 name-out ; is ident-out
+  >r ?name-word 2dup r> takes-just? 0= if ['] next-name say then word-out ;
+:noname ( stx -- ) name-text 0 name-out ; is ident-out
+term-forms ' ident-out has-words explicitUniv
 : named-argument? ( stx -- flag ) s" namedArgument" kind-is? ;
 : positional ( args -- n )   \ how many stand before the first with a name
   {: args :} args children# 0 ?do args i child-of named-argument? if i unloop exit then loop
   args children# ;
 : taken-by ( f args -- n )   \ how many of its arguments stand before it
-  over ident? 0= if 2drop 0 exit then
-  positional swap leaf-text 2dup spelling if 2drop drop 0 exit then
+  over named? 0= if 2drop 0 exit then
+  positional swap name-text 2dup spelling if 2drop drop 0 exit then
   takes-here tuck < over 0< or if drop 0 then ;
 : function-out ( f n -- )
-  over ident? if swap leaf-text rot name-out exit then
+  over named? if swap name-text rot name-out exit then
   drop dup term-out
   bare s" app" kind-is? if ['] in-parentheses say then ;
 : argument-out ( stx -- )
@@ -187,6 +195,17 @@ term-forms ' list-out has-words term[_]
   0 child-of dup s" term{_}" kind-is? 0= ?words
   ['] set-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
 term-forms ' set-out has-words choice
+: tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
+  1 child-of dup cdot-in? ?words  ['] tuple-opened say
+  dup children# if dup 0 child-of term-out 2 child-of ['] term-out items-each else drop then
+  ['] list-closed say ;
+term-forms ' tuple-out has-words tuple
+: indexed-out ( stx -- )
+  dup 0 child-of term-out  2 child-of term-out  ['] indexed say ;
+term-forms ' indexed-out has-words term__[_]
+: dot-name-out ( stx -- )
+  stx-text 2dup dot-name? 0= ?words  ['] next-name say word-out ;
+term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
   dup 3 child-of children# 0= ?words  dup 1 child-of cdot-in? ?words
   dup 1 child-of term-out  3 child-of 0 child-of term-out  ['] ascribed say ;
@@ -314,8 +333,7 @@ term-forms ' within-out has-words term∃__,_
 \ ---- What stands before a declaration.
 : raw-out ( c-addr u -- ) 0 fresh-line out+ 0 fresh-line ;
 : attribute-out ( stx -- )
-  dup stx-text 2dup name? if all-name? else 2drop false then
-  if stx-text word-out else lean-out then ;
+  dup stx-text one-name? if stx-text word-out else lean-out then ;
 : attributes-out ( stx -- )
   s" @[" word-out  1 child-of ['] attribute-out items-each  s" ]" word-out ;
 : marked-out ( leaf -- ) leaf-text 2dup ['] marked words-for? 0= ?words word-out ;

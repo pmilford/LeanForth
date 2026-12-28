@@ -260,7 +260,20 @@ T{ s" explicit: x" s" a command begins with" refuses -> 0 true }T
 T{ s" def f := 1 := end f" s" ':=' stands once" refuses nip -> true }T
 T{ s" def f := 1 #x end f" s" '#x' is no word of a LeanForth text" refuses -> 11 true }T
 T{ s" def f := x+1 end f" s" this is not one name" refuses -> 9 true }T
-T{ s" def f := x.{u} end f" s" this is not one name" refuses -> 9 true }T
+T{ s" def f := x.{u end f" s" this is not one name" refuses -> 9 true }T
+\ A name with its universes takes what the name takes; behind a tick, nothing. .NAME stands there too.
+T{ s" def f := 1 2 add_comm.{u} end f" s" def f := add_comm.{u} 1 2" gives -> true }T
+T{ s" def f := ' add_comm.{u,v} 1 $ end f" s" def f := add_comm.{u,v} 1" gives -> true }T
+T{ s" def f := ' .refl 1 $ end f" s" def f := .refl 1" gives -> true }T
+T{ s" def f := ' .1 end f" s" a name must stand here" refuses nip -> true }T
+T{ s" def f := ' x.{u}y end f" s" this is not one name" refuses nip -> true }T
+\ (a, b), (), and xs[i], before whose bracket no blank stands.
+T{ s" def f := tuple[ 1 2 3 + 4 ] end f" s" def f := ( 1 , 2 + 3 , 4 )" gives -> true }T
+T{ s" def f := tuple[ ] end f" s" def f := ( )" gives -> true }T
+T{ s" def f := tuple[ 1 end f" s" a bracket is not closed" refuses nip -> true }T
+T{ s" def f := x 1 2 + _[_] end f" s" def f := x[ 1 + 2 ]" gives -> true }T
+T{ s" def f := x 1 $ 2 _[_] end f" s" def f := ( x 1 )[ 2 ]" gives -> true }T
+T{ s" def f := 2 _[_] end f" s" a value is missing: '_[_]' takes 2, and 1 stand" refuses nip -> true }T
 T{ s" def f+g := 1 end f" s" this is not one name" refuses -> 4 true }T
 T{ s" def f := two end f" s" two opened namespaces" refuses -> 9 true }T
 T{ s" def f := import end f" s" imports stand before all else" refuses -> 9 true }T

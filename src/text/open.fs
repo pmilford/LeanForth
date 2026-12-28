@@ -175,6 +175,9 @@ bracket: square-signs [ ]
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+
   s" )" stands-for part+ ;
+: indexed ( v i -- v )   \ v[i], where no blank may stand
+  ?open 2 ?values >r level-max level-max placed level-max closed whole swap part+
+  s" [" stands-for glued part+ r> alone part+  s" ]" stands-for part+ ;
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type parenthesized ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name

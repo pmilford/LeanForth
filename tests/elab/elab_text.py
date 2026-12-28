@@ -12,7 +12,7 @@ type, value and binder names; the JSON report follows its schema and has the sta
 gives both their verdicts; and same.lf with one word changed is refused, or has another constant.
 
 And bin/leanforth convert on tests/elab/convert (docs/user/LF_TEXT.md, "From Lean to LeanForth"): the texts of kinds.lean, which
-has every kind of command, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
+has every kind of command, of words.lean, which has what stands in words, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
 elaborated, they have the constants that pinned Lean makes of the Lean files; a file with an error, or with a character that
 turns the line, has no text; a list written into a folder has the same texts as each file alone. --write makes the .out files
 again, to be read before they are committed.
@@ -35,7 +35,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["kinds.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["kinds.lean", "words.lean", "Pack/Named.lean", "exit.lean"]
 NO_TEXT = [("broken.lean", 1, "no LeanForth text was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth text was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
@@ -77,9 +77,10 @@ def conversions(folder, lean, run, expect, write):
     lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
     validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-all-0.1.schema.json").read_text()))
     wrong = [validator.errors(line) for line in lines if validator.errors(line)]
-    expect("the lines of a list with texts follow the schema", status == 1 and len(lines) == 7 and not wrong, wrong or output)
+    expect("the lines of a list with texts follow the schema", status == 1 and len(lines) == len(CONVERTED) + len(NO_TEXT) + 2 and not wrong, wrong or output)
     written = [line["text"] and line["text"]["written"] for line in lines[:-1]]
-    expect("they say which texts were written", written == [True] * 3 + [False] * 2 + [None] and lines[-1]["textsWritten"] == 3, written)
+    expect("they say which texts were written", written == [True] * len(CONVERTED) + [False] * len(NO_TEXT) + [None]
+           and lines[-1]["textsWritten"] == len(CONVERTED), written)
     made = [(folder / "out" / name).with_suffix(".lf") for name in CONVERTED]
     expect("the texts of a list are those of each file alone",
            all(path.exists() and path.read_text() == (folder / name).with_suffix(".lf").read_text() for path, name in zip(made, CONVERTED)))

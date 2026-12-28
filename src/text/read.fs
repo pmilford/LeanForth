@@ -140,6 +140,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : all-name? ( c-addr u -- flag )
   false begin over while >r 2dup lean-char swap r> swap name-step 0= if
     2drop 2drop false exit then >r /string r> repeat 2drop drop true ;
+: one-name? ( c-addr u -- flag ) 2dup name? if all-name? else 2drop false then ;
 : ?all-name ( c-addr u -- )
   all-name? if exit then
   s" this is not one name: put blanks between names and signs," why+
@@ -188,9 +189,17 @@ $ab constant quote-opens   $bb constant quote-closes
 \ (h.symm of a variable h is Lean's to read: it takes nothing either.)
 : level+ ( n -- ) rd rd-levels slab-push ?room ;
 : variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
+\ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
+: name-part ( c-addr u -- c-addr u' )   \ without the universes
+  2dup s" .{" search if nip - else 2drop then ;
+: with-universes? ( c-addr u -- flag )
+  2dup name-part nip {: a u n :}
+  u n = if false exit then
+  a u s" }" text-ends? 0= if false exit then
+  a n one-name? ;
 \ (One that nobody knows takes none; takes-two when it is not one count.)
 : takes-here ( c-addr u -- n )
-  2dup variable? if 2drop 0 exit then
+  name-part  2dup variable? if 2drop 0 exit then
   2dup own-name? if 2drop rd rd-explicit @ exit then
   takes-of dup takes-unknown = if drop 0 then ;
 : takes ( c-addr u -- n ) takes-here ?one-count ;
@@ -226,8 +235,15 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
 : itself ( -- v ) ?open here-token ;
-: name-token ( "name" -- c-addr u )
-  next-token 2dup name? 0= s" a name must stand here" ?refuse  2dup ?all-name ;
+: ?name ( c-addr u -- )
+  2dup name? 0= s" a name must stand here" ?refuse  ?all-name ;
+: name-token ( "name" -- c-addr u ) next-token 2dup ?name ;
+\ What may stand behind a tick: a name, one with its universes, or .NAME, whose first part
+\ Lean finds from the type.
+: dot-name? ( c-addr u -- flag )
+  2dup s" ." string-prefix? if 1 /string one-name? else 2drop false then ;
+: ?tickable ( c-addr u -- )
+  2dup with-universes? if 2drop exit then  2dup dot-name? if 2drop else ?name then ;
 
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
@@ -289,19 +305,18 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ Whether a row of notation.fs has the word, and whether it would be read as a name.
 defer row-word? ( c-addr u -- flag )
 : name-like? ( c-addr u -- flag )
-  2dup row-word? if 2drop false exit then
-  2dup name? if all-name? else 2drop false then ;
+  2dup row-word? if 2drop false else one-name? then ;
 \ _≡_[MOD_] and ℕ+ begin as names do.
 : odd-name? ( c-addr u -- flag ) 2dup name? if all-name? 0= else 2drop false then ;
 \ @NAME: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
-  2dup s" @" string-prefix? 0= if 2drop false exit then
-  1 /string 2dup name? if all-name? else 2drop false then ;
+  2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 : token-run ( i*v c-addr u -- j*v )
   2dup spelling ?dup if nip nip execute exit then
   2dup decimal-digits? if 2drop itself exit then
   2dup row-word? if notation-value exit then
+  2dup with-universes? if name-value exit then
   2dup odd-name? if notation-value exit then
   2dup all-explicit? if 2drop itself exit then
   2dup name? if name-value exit then
