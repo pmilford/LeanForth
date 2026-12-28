@@ -127,8 +127,9 @@ create told-slab /slab allot
 T{ 1 told-slab slab-open  1 heap-refusals !  told-seed told-slab candidate-tell ok?
    0 heap-refusals ! -> outcome-ok false }T
 \ An input that cannot be put back ends the session: the finding counts for nothing.
-T{ s" c1" open-step -> 10 1 outcome-ok }T
+T{ s" sa-p" open-step -> 10 1 outcome-ok }T
 1 5 cs copies-init drop  10 asked  cs copies-free
+T{ text @ last-cell 10 open? -> true true true }T   \ (it is a finding)
 : not-back ( -- outcome ) outcome-invalid ;
 ' not-back ' lf-input-rollback replace-word
 T{ told-seed 10 publish  kss kss-broken @ 0<> -> false true }T
