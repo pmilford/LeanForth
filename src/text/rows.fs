@@ -296,6 +296,9 @@ bracket: tuple-signs ( )
 ' conv-begun spelled by-conv-rhs-in
 ' case-begun spelled by-case:
 ' next-begun spelled by-next
+' numbered-begun spelled by-on-goal
+' numbered-begun spelled by-slice-lhs
+' numbered-begun spelled by-slice-rhs
 ' cases-begun spelled by-cases-with
 ' cases-begun spelled by-induction-with
 ' arm spelled |

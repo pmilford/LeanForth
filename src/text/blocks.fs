@@ -55,6 +55,12 @@ bracket: discharger-signs disch[ ]
   r> if s" at" stands-for part+ a-name then
   s" =>" stands-for part+  0 block-signs block-opened ;
 
+\ 2 by-on-goal and 2 4 by-slice-lhs: numbers that Lean has behind the word, and steps.
+: numbered-begun ( | n1 .. nk -- )
+  ?steps 1 ?values  values numbers? 0= s" numbers stand before this step" ?refuse
+  step-name head-of values 1- numbers+  s" =>" stands-for part+
+  0 block-signs block-opened ;
+
 \ ---- Values with a word of Lean's between them.
 : ?lifted ( n T | n T h using? -- n T | n T h )
   1 and 2 + >r  s" what is lifted, its new type and a proof stand before this word"

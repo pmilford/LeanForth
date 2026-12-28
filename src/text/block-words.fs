@@ -42,6 +42,15 @@ step-forms ' first-out has-words first
 step-forms ' conv-out has-words conv
 step-forms ' conv-out has-words convLHS
 step-forms ' conv-out has-words convRHS
+\ on_goal 2 => steps, slice_lhs 2 4 => steps: the numbers, the word, the steps.
+: digits-out ( leaf -- ) leaf-text 2dup decimal-digits? 0= ?words word-out ;
+: numbered-steps ( stx -- )   \ (what is no number has no words: on_goal -1)
+  dup children# 2 - {: stx k :}
+  k 1 ?do stx i child-of ['] digits-out swap leaves-each loop
+  stx tactic-out  stx k 1+ child-of closed-block ;
+step-forms ' numbered-steps has-words tacticOn_goal_=>_
+step-forms ' numbered-steps has-words sliceLHS
+step-forms ' numbered-steps has-words sliceRHS
 : arg-out ( stx -- ) dup 1 child-of number-out tactic-out ;   \ arg 1
 step-forms ' arg-out has-words arg
 : entered-out ( enterArg -- )   \ a place, or a name for a variable

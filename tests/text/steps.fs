@@ -101,6 +101,9 @@ T{ s" by-aesop add[ simp ]" s" a rule's names stand behind what it is" refused-w
 T{ s" by-aesop add[ simp 5 ]" s" a name must stand here" refused-with nip -> true }T
 T{ s" by-aesop add[ simp a" s" a name must stand here" refused-with nip -> true }T
 T{ s" add[ simp a ]" s" no step stands before this word" refused-with -> 0 true }T
+T{ s" 2 4 by-slice-lhs h by-exact by-end 1 by-on-goal by-rfl by-skip by-end" s" ~ slice_lhs 2 4 =>~  exact h~ on_goal 1 =>~  rfl~  skip" steps -> true }T
+T{ s" by-on-goal by-rfl by-end" s" a value is missing" refused-with -> 0 true }T
+T{ s" h by-on-goal by-rfl by-end" s" numbers stand before this step" refused-with nip -> true }T
 T{ s" a by-using" s" no step stands before this word" refused-with -> 2 true }T
 T{ s" by-rfl by-using" s" a value is missing: 'by-using' takes 1" refused-with -> 7 true }T
 T{ s" by-rfl a a by-using" s" this value is left over: a step takes one value" refused-with nip -> true }T

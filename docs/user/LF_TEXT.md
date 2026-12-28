@@ -218,6 +218,7 @@ end t2
 | `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
 | `by-first` | then `\| steps` for each attempt, and `by-end`: the first that works |
 | `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
+| `2 by-on-goal ... by-end`, `2 4 by-slice-lhs ... by-end`, `by-slice-rhs` | steps for the second goal alone, as by `on_goal 2 =>`; steps on the second to the fourth arrow of a composition, as by `slice_lhs 2 4 =>` |
 | `1 by-ext: x`, `1 by-ext[ x y ]`, `1 by-ext` | the number says how deep: Lean's `ext x : 1` |
 | `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
 | `add[ simp a b ]`, `erase[ simp a ]` | behind `by-aesop`: rules for this step, Lean's `(add simp [a, b])`. Words say what a rule is (`safe`, `norm`, `unsafe`, `simp`, `apply`, `unfold`, `forward`, `cases`, `50%` and the others of aesop), its names follow; where such a word stands behind a name, the next rule begins: `add[ 50% apply h safe And.intro ]` |
