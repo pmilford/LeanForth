@@ -300,7 +300,7 @@ macro: lf-live@ ( node -- flag true | false )
 \ variable counts too (lf-whnf-free-visit). mixed-open.fs's passes keep a
 \ node unchanged without visiting it as Lean's replace does
 \ (instantiate.cpp 103: no loose bound variable at or beyond the offset;
-\ abstract.cpp 19: no free variable). defeq.fs's ==: one node. Each
+\ abstract reads the data word itself). defeq.fs's ==: one node. Each
 \ record keeps these facts in its data word (core/terms.fs, since plan
 \ step S3); a node whose word names a free variable is asked of the
 \ free-variable memo, which knows a free variable only while it is live
@@ -312,10 +312,7 @@ macro: lf-live@ ( node -- flag true | false )
   swap ['] lf-whnf-scan-visit = if lf-bits-loose 0<> else lf-bits-open? then true ;
 ' lf-cs-known is lf-whnf-known
 : lf-co-unchanged? ( node frames -- flag )
-  lf-caches-on? 0= if 2drop false exit then
-  swap lf-cs-facts 0= if drop false exit then
-  over lf-open-abstract? if nip lf-bits-fvar 0= exit then
-  lf-bits-loose swap frame-context @ > 0= ;
+  drop lf-caches-on? if lf-cs-facts dup if nip then else drop false then ;
 ' lf-co-unchanged? is lf-open-unchanged?
 \ mixed-infer.fs's scan of how many of the scope's variables a term
 \ names: its loose_bvar_range (expr.cpp 102-103).

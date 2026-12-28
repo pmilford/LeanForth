@@ -432,13 +432,12 @@ T{ inst-pair inst1 drop halves nip fields nip nip fields -> lf-tag-app 2 0 }T
 s" ab" lf-str-new ok? drop drop constant str-ab
 2 lit-five lf-term-app drop str-ab lf-term-app drop constant lit-term
 T{ lit-term inst1 drop halves swap halves -> str-ab 0 lit-five }T
-\ A replace memo that cannot keep a result (lf-rmemo-kept, cell-pair!
-\ since cleanup-families-2): memo-put refused by the heap keeps nothing
-\ and leaves the stack clean; with room the result is kept.
+\ A replace memo that cannot keep a result: a table the heap refuses to
+\ make keeps nothing and leaves the stack clean; with room it is kept.
 create t-rmemo /lf-rmemo allot  t-rmemo /lf-rmemo erase
 0 t-rmemo lf-rmemo-begin
-T{ 1 heap-refusals ! 7 8 t-rmemo lf-rmemo-kept t-rmemo lf-rmemo-count heap-refusals @ -> 0 0 }T
-T{ 7 8 t-rmemo lf-rmemo-kept t-rmemo lf-rmemo-count -> 1 }T
+T{ 1 heap-refusals ! n11 twice-0 0 t-rmemo lf-rmemo! t-rmemo lf-rmemo-count heap-refusals @ -> 0 0 }T
+T{ n11 twice-0 0 t-rmemo lf-rmemo! t-rmemo lf-rmemo-count -> 1 }T
 t-rmemo lf-rmemo-release
 \ The scratch memo (group kernel-speed-3): an unstamped call's entries are
 \ found within the call and by no other call, whether it ended, failed or
@@ -466,42 +465,79 @@ T{ 7 u-rmemo lf-rmemo-begin 5 u-find 0 u-find outcome-ok u-end -> false true }T
 : u-many ( -- ) 600 0 do i u-keep loop ;
 : u-all? ( -- flag ) true 600 0 do i u-find and loop ;
 T{ u-call u-many u-all? u-rmemo lf-rmemo-unheld outcome-ok u-end -> true 600 }T
-T{ u-call u-rmemo lf-rmemo-scratch memo-count u-rmemo lf-rmemo-stamp @ 0 u-find -> 0 -1 false }T
+T{ u-call u-rmemo lf-rmemo-scratch duo-count u-rmemo lf-rmemo-stamp @ 0 u-find -> 0 -1 false }T
 T{ outcome-ok u-end 7 u-rmemo lf-rmemo-begin 0 u-find outcome-ok u-end -> true }T
 \ Below the threshold the scratch memo is kept: two entries stay there,
 \ unreachable, after the next call begins.
-T{ u-call 0 u-keep 1 u-keep outcome-ok u-end u-call u-rmemo lf-rmemo-scratch memo-count -> 2 }T
+T{ u-call 0 u-keep 1 u-keep outcome-ok u-end u-call u-rmemo lf-rmemo-scratch duo-count -> 2 }T
 T{ u-rmemo lf-rmemo-empty u-rmemo lf-rmemo-count 7 u-rmemo lf-rmemo-begin 0 u-find -> 0 false }T
 \ A negative stamp is taken as 0 (stamps are >= 0): the call is numbered
 \ and never finds the entries of the scratch call whose number it names.
 T{ outcome-ok u-end u-call 0 u-keep outcome-ok u-end u-rmemo lf-rmemo-stamp @ u-rmemo lf-rmemo-begin
    0 u-find u-rmemo lf-rmemo-scratch? -> false true }T
 outcome-ok u-end
+\ Nor do two calls of one negative stamp find each other's.
+T{ -5 u-rmemo lf-rmemo-begin 0 u-keep outcome-ok u-end
+   -5 u-rmemo lf-rmemo-begin 0 u-find outcome-ok u-end -> false }T
 u-rmemo lf-rmemo-release
-\ A refused memo: the heap refuses the scratch memo, made second. The
-\ table is made, and a stamped call keeps, finds and, failing, has its
-\ entries cut as before; an unstamped call keeps nothing (a miss). The
-\ next call makes the scratch memo alone, the table's entries kept.
+\ Each mode looks its own way: abstract gives a node without a free variable
+\ back for one unit, loose bound variables or not; instantiate visits it.
+T{ 100 lf-open-fuel ! twice-0 subst 1 lf-abstract lf-open-fuel @ -> twice-0 outcome-ok 99 }T
+T{ 100 lf-open-fuel ! twice-0 subst 1 lf-instantiate nip lf-open-fuel @ -> outcome-ok 97 }T
+\ The heap refuses one of the two tables its first block: that call keeps
+\ nothing and finds nothing, the other table's entries stay, and the next
+\ entry makes the refused table.
 create v-rmemo /lf-rmemo allot  v-rmemo /lf-rmemo erase
-: v-made ( -- n ) live-blocks @ 0 v-rmemo lf-rmemo-begin live-blocks @ swap - ;
-v-made 2/ constant memo-blocks  v-rmemo lf-rmemo-release
-: v-refused-at ( stamp k -- ) v-rmemo lf-rmemo-release heap-refusals ! v-rmemo lf-rmemo-begin ;
-: v-refused ( stamp -- ) memo-blocks 1+ v-refused-at ;
-: v-live ( -- table? scratch? ) v-rmemo lf-rmemo-table memo-live? v-rmemo lf-rmemo-scratch memo-live? ;
+: v-call ( stamp -- ) v-rmemo lf-rmemo-begin ;
 : v-keep ( offset -- ) n11 twice-0 rot v-rmemo lf-rmemo! ;
 : v-find ( offset -- flag ) twice-0 swap v-rmemo lf-rmemo@ dup if nip then ;
 : v-end ( outcome -- ) v-rmemo lf-rmemo-end ;
-T{ memo-blocks 0> 7 v-refused v-live heap-refusals @ -> true true false 0 }T
-T{ 0 v-keep 0 v-find outcome-ok v-end 7 v-rmemo lf-rmemo-begin v-live 0 v-find -> true true true true }T
-outcome-ok v-end
-T{ 7 v-refused 5 v-keep 5 v-find outcome-invalid v-end 7 v-rmemo lf-rmemo-begin 5 v-find -> true false }T
-outcome-ok v-end
-T{ 0 v-refused 0 v-keep 0 v-find outcome-ok v-end v-rmemo lf-rmemo-count -> false 0 }T
-\ The table refused (made first): the scratch memo is made, and kept by
-\ the next call, which makes the table alone and numbers on, so that it
-\ finds none of the last call's entries.
-T{ 0 1 v-refused-at v-live 0 v-keep 0 v-find outcome-ok v-end -> false true true }T
-T{ 0 v-rmemo lf-rmemo-begin v-live 0 v-find outcome-ok v-end -> true true false }T
+: v-refused ( offset -- flag ) 1 heap-refusals ! dup v-keep v-find ;
+T{ 0 v-call 3 v-keep outcome-ok v-end  7 v-call 0 v-refused heap-refusals @ -> false 0 }T
+T{ 0 v-keep 0 v-find outcome-ok v-end -> true }T
+v-rmemo lf-rmemo-release
+T{ 7 v-call 5 v-keep outcome-ok v-end  0 v-call 0 v-refused -> false }T
+T{ 0 v-keep 0 v-find outcome-ok v-end  7 v-call 5 v-find outcome-ok v-end -> true true }T
+\ The offset's part of a key: the largest offset kept is found in its call
+\ and is no entry of the next call or the next stamp; one beyond it is not
+\ kept, in either table.
+lf-rmemo-offsets 1- constant far
+T{ 0 v-call far v-keep far v-find 0 v-find outcome-ok v-end  0 v-call far v-find 0 v-find
+   outcome-ok v-end -> true false false false }T
+T{ 7 v-call far v-keep far v-find outcome-ok v-end  8 v-call 0 v-find far v-find outcome-ok v-end
+   -> true false false }T
+T{ 0 v-call far 1+ v-keep far 1+ v-find max-n v-keep max-n v-find outcome-ok v-end
+   -> false false }T
+T{ 9 v-call far 1+ v-keep far 1+ v-find outcome-ok v-end  10 v-call 0 v-find outcome-ok v-end
+   -> false false }T
+\ The largest stamp a key holds is one; the next larger is taken as 0.
+T{ lf-rmemo-stamps 1- v-call v-rmemo lf-rmemo-scratch? outcome-ok v-end
+   lf-rmemo-stamps v-call v-rmemo lf-rmemo-scratch? outcome-ok v-end -> false true }T
+\ Numbers that run out: the scratch table is emptied and they begin again.
+T{ 0 v-call 0 v-keep outcome-ok v-end  lf-rmemo-stamps 1- v-rmemo lf-rmemo-calls !
+   0 v-call v-rmemo lf-rmemo-stamp @ v-rmemo lf-rmemo-scratch duo-count 0 v-find outcome-ok v-end
+   -> -1 0 false }T
+\ lf-rmemo-recall: a stamp's result at offset 0 with no call begun; none of
+\ another stamp, another offset, or no stamp.
+T{ 7 v-call 0 v-keep outcome-ok v-end  twice-0 7 v-rmemo lf-rmemo-recall -> n11 true }T
+T{ twice-0 8 v-rmemo lf-rmemo-recall  n11 7 v-rmemo lf-rmemo-recall
+   twice-0 0 v-rmemo lf-rmemo-recall  twice-0 -1 v-rmemo lf-rmemo-recall -> false false false false }T
+v-rmemo lf-rmemo-release
+\ A stamped result is given only while its node is the one that was kept,
+\ and only for the node that had it: both given back to the store and
+\ their numbers taken by other nodes, it is a miss.
+create gone-mark /lf-scratch allot
+: made-app ( a b -- node ) lf-term-app 0= abort" app" ;
+T{ gone-mark lf-scratch-mark -> outcome-ok }T
+twice-0 n11 made-app constant gone-result
+T{ 7 v-call gone-result twice-0 0 v-rmemo lf-rmemo! 0 v-find outcome-ok v-end
+   gone-mark lf-scratch-rollback -> true outcome-ok }T
+n11 twice-0 made-app constant taker
+T{ taker gone-result = 7 v-call 0 v-find -> true false }T
+T{ n11 taker 0 v-rmemo lf-rmemo! outcome-ok v-end gone-mark lf-scratch-rollback -> outcome-ok }T
+twice-0 n11 made-app constant second-taker
+T{ second-taker taker = 7 v-call second-taker 0 v-rmemo lf-rmemo@ outcome-ok v-end
+   -> true false }T
 v-rmemo lf-rmemo-release
 
 \ ---------------------------------------------------------------------------
@@ -516,13 +552,11 @@ create walk-log 64 cells allot  variable walk-n
 : stub-look ( x frames -- r outcome true | x false )
   dup frame-fuel @ log, frame-context @ log, dup log,
   dup lf-term-tag@ lf-term-binary-tag? if false else outcome-ok true then ;
+\ A client's own record, with its two steps.
 : stub-join ( r1 node r2 -- result outcome ) drop nip -1 log, outcome-ok ;
-' noop frames: tf
-: stubbed ( x frames -- r outcome frames )
-  ['] lf-walk-look defer@ >r ['] lf-walk-join defer@ >r
-  ['] stub-look is lf-walk-look ['] stub-join is lf-walk-join
-  0 walk-n ! lf-walk-node r> is lf-walk-join r> is lf-walk-look ;
-: walk-with ( x fuel -- r outcome ) tf frame-fuel ! tf stubbed drop ;
+create tf /lf-walker allot
+' stub-look ' stub-join ' lf-walk-enter tf lf-walker-init
+: walk-with ( x fuel -- r outcome ) 0 walk-n !  tf frame-fuel ! tf lf-walk-node drop ;
 2 3 lf-term-app drop constant ab
 ab 2 lf-term-app drop constant ab-c
 T{ ab-c 100 walk-with walk-n @ tf frame-used @ -> ab-c outcome-ok 17 0 }T
@@ -588,7 +622,7 @@ T{ lf-crefs closed-without -> -1 outcome-invalid 5 }T
 \ A closed root under a scope makes the memo call its pass makes: the
 \ memo stamped with x's identity plus one, its base the table's count.
 : x-stamp ( -- stamp ) x lf-term-identity drop 1+ ;
-: memo-based? ( -- flag ) lf-open-memo dup lf-rmemo-base @ swap lf-rmemo-table memo-count = ;
+: memo-based? ( -- flag ) lf-open-memo dup lf-rmemo-base @ swap lf-rmemo-table duo-count = ;
 max-n lf-open-memo lf-rmemo-base !
 T{ 5 lf-open-fuel ! closed-11 subst scoped lf-open-fuel @ lf-open-memo lf-rmemo-stamp @ x-stamp =
    memo-based? -> closed-11 outcome-ok 4 true true }T

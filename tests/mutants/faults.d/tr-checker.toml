@@ -1,0 +1,97 @@
+# Planted faults of the cheaper kernel steps (ADR 0033, 2026-12-28).
+# Read with tests/mutants/faults.toml as one list.
+
+# ---- B: the replace memo on lib/duo.fs, one walk for all modes.
+
+[[fault]]
+id = "tc-duo-cut-keeps-slots"
+file = "src/lib/duo.fs"
+old = '''  n duo duo-entries slab-cut  duo duo-refill ;'''
+new = '''  n duo duo-entries slab-cut ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a cut leaves the slots of the entries it took out: a search finds an entry that is gone"
+
+[[fault]]
+id = "tc-duo-empty-keeps-large"
+file = "src/lib/duo.fs"
+old = '''  dup duo-slots duo-small > if duo-free else 0 swap duo-cut then ;'''
+new = '''  0 swap duo-cut ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a large table never gives its memory back when it is emptied"
+
+[[fault]]
+id = "tc-duo-wide-not-zero"
+file = "src/lib/duo.fs"
+old = '''  0 entry duo-value !  entry duo duo-rest0
+'''
+new = '''  0 entry duo-value !
+'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a wide new value shows what the memory held before"
+
+[[fault]]
+id = "tc-duo-free-forgets-width"
+file = "src/lib/duo.fs"
+old = '''  dup duo-more @ over /duo erase swap duo-more ! ;'''
+new = '''  /duo erase ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a freed table's next entries are too narrow: values run into each other"
+
+[[fault]]
+id = "tc-rmemo-far-kept"
+file = "src/kernel/replace-memo.fs"
+old = '''macro: lf-rmemo-far? ( offset -- flag ) lf-rmemo-offsets u< 0= ;macro'''
+new = '''macro: lf-rmemo-far? ( offset -- flag ) drop false ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "an offset too large for its part of the key names the next call or stamp"
+
+[[fault]]
+id = "tc-rmemo-stamp-too-large"
+file = "src/kernel/replace-memo.fs"
+old = '''macro: lf-rmemo-stamp? ( x -- flag ) 1 lf-rmemo-stamps within ;macro'''
+new = '''macro: lf-rmemo-stamp? ( x -- flag ) 0> ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a stamp too large for its part of the key names another stamp"
+
+[[fault]]
+id = "tc-rmemo-numbers-run-out"
+file = "src/kernel/replace-memo.fs"
+old = '''  swap lf-rmemo-calls @ 1+ lf-rmemo-stamps = or ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "the numbers of unstamped calls run past their part of the key"
+
+[[fault]]
+id = "tc-rmemo-result-gone"
+file = "src/kernel/replace-memo.fs"
+old = '''    dup lf-kept-node? if @ true else drop false then then ;'''
+new = '''    @ true then ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a kept result is given although its node is gone and another has its number"
+
+[[fault]]
+id = "tc-rmemo-key-is-index"
+file = "src/kernel/replace-memo.fs"
+old = '''  rot lf-term-identity 0= if 2drop false exit then
+  -rot lf-rmemo-table duo-find'''
+new = '''  rot dup lf-term-identity 0= if drop 2drop false exit then drop
+  -rot lf-rmemo-table duo-find'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a stamped result is looked up by the node's number, which another node may have now"
+
+[[fault]]
+id = "tc-walk-children-unchecked"
+file = "src/kernel/mixed-open.fs"
+old = '''  over lf-walk-children? 0= if lf-rebuild-bad true exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a node whose child is not older than itself is walked"
+
+[[fault]]
+id = "tc-open-look-stays"
+file = "src/kernel/mixed-open.fs"
+old = '''  dup lf-open-look! dup lf-open-job lf-openjob-mode !'''
+new = '''  dup lf-open-job lf-openjob-mode !'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "abstract runs with instantiate's look: a node with free variables is given back unvisited"

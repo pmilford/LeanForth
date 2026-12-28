@@ -391,6 +391,11 @@ third, P2, was landed, measured on Init and dropped; P4 was left out.
   pass's own checks of the substitution (`lf-open-ready`, as before) and the checks its visit would make (the
   stores' counts, the frames sound, fuel left), its data word read first; the scope mode makes its memo call as
   the pass would (a crowded memo is emptied at the same call).
+- **Since 2026-12-28 (ADR 0033, branch `tr-checker`)** both tables of a replace memo are `src/lib/duo.fs` tables, made
+  when the first entry comes; a key is the node and, in one cell, the call's stamp or number with 20 bits of offset
+  (a larger offset is not kept). Abstract goes through the walk too: a mode is a *look* word, and the walker's
+  record (`/lf-walker`) holds the look and the join in place of two global DEFERs. The root alone is asked whether
+  the pass may read it; its children are older, which the look checks. Visits, their order and the fuel are unchanged.
 - **P2, stored hashes: dropped.** Landed first (a slot of `src/lib/htab.fs` two 32-bit fields, the entry number
   and the low 32 bits of its hash; a find asking the owner's `same` only of an equal stored hash; growth and
   Algorithm R moving the hash, never rehashing), it took Init's check phase at one thread from 656.5 s to
