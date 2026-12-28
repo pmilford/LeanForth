@@ -14,14 +14,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 sys.path.insert(0, str(ROOT / "tests" / "elab"))
 import schema_subset  # noqa: E402
-from elab_output import FILES, PARTS, PLAIN, UNPROVED, WRONG, report  # noqa: E402
+from elab_output import FILES, PARTS, PLAIN, WRONG, report  # noqa: E402
 
+# NOT PROVED without a warning, which -DwarningAsError=true would make an error of pinned Lean's (as for sorry).
+BY_AXIOM = "axiom open' : 1 = 2\ntheorem one : 1 = 2 := open'\n"
 DYING = "theorem before : 1 = 1 := rfl\n#eval (IO.Process.exit 0 : IO Unit)\n"
 # Its own code writes beside the place of Failing's module file, which must not become one.
 PLANTS = ("import Lean.Elab.Command\ntheorem plants : 1 = 1 := rfl\n"
           "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
           "  IO.FS.writeFile (out ++ \"/Failing.olean.partial\") \"planted\"\n")
-SOURCES = {"Plain": PLAIN, "Sub/Rich": None, "Failing": WRONG, "Dying": DYING, "One": UNPROVED, "Plants": PLANTS}
+SOURCES = {"Plain": PLAIN, "Sub/Rich": None, "Failing": WRONG, "Dying": DYING, "One": BY_AXIOM, "Plants": PLANTS}
 STATUS = {"Plain": 0, "Sub/Rich": 0, "Failing": 1, "Dying": 2, "One": 0, "Plants": 0}
 
 
