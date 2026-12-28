@@ -2534,3 +2534,11 @@ old = '''3 child-of n 2 + steps-lines'''
 new = '''4 child-of n 2 + steps-lines'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "the steps for each goal are not written"
+
+[[fault]]
+id = "eliminator-arguments-lost"
+file = "src/text/step-words.fs"
+old = '''1 child-of bare dup ident? if ['] using-name say'''
+new = '''1 child-of bare dup drop true if ['] using-name say'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "induction x using f y is written with the name alone, or left as Lean text"

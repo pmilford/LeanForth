@@ -334,7 +334,8 @@ step-forms ' chosen-out has-words choose
   n fresh-line  ['] steps-ended say ;
 : eliminator-out ( null -- )
   dup children# 0= if drop exit then
-  ['] using-name say  1 child-of known-name-out ;
+  1 child-of bare dup ident? if ['] using-name say known-name-out exit then
+  above-out  ['] using-given say ;
 : generalized-out ( null -- )
   dup children# 0= if drop exit then
   ['] generalized say  1 child-of ['] known-name-out children-each

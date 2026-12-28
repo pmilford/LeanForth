@@ -195,7 +195,7 @@ end t2
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
-| `e by-using` | behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
+| `e by-using` | behind `by-induction-with` or `by-cases-with`: the eliminator, where it is more than a name (`using:`): `U by-induction-with S cover $ by-using | ...`. Behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |

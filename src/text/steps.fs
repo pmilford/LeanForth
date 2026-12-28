@@ -227,7 +227,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   to-last s" using" stands-for part+ a-name drop ;
 \ by-filter-upwards[ h ] with[ x hx ]  e by-using: e can name x and hx.
 : using-given ( | v -- )   \ by-using
-  ?value-taken {: v :}  to-last v 5 using+ drop ;
+  ?open ?one-taken 1 ?values {: v :}  to-last v 5 using+ drop ;
 : with-names ( "patterns ]" -- )   \ with[ ; Lean's `with ← h` has the arrow too
   to-last s" with" stands-for part+  s" <-" ahead? if s" ←" stands-for part+ then
   patterns-to drop ;

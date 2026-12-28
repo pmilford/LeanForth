@@ -119,6 +119,8 @@ T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ " with-alts
    s"   h by-cases-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ 'using r ] null[ 'generalizing null[ x y ] ] null[ " with-alts
    s"   h by-induction-with using: r generalizing[ x y ]~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ 'using app[ f null[ x ] ] ] null[ ] null[ " with-alts
+   s"   h by-induction-with f x $ by-using~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null[ " with-alts
    s"   h by-induction-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 \ (Two tags for one alternative have no words.)
