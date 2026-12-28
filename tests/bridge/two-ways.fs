@@ -197,7 +197,8 @@ create kept-record /record allot
   0 77 st piece-bvar drop  a-sort drop  0 0 0 st piece-app drop
   0 2 0 0 0 st piece-lam drop  0 0 0 0 0 st piece-let drop
   0 0 77 0 st piece-proj drop  0 s" 5" st piece-nat drop  0 s" s" st piece-str drop
-  0 0 st piece-const drop ;
+  st piece-list drop  0 0 st piece-const drop
+  1 0 0 st piece-imax drop  0 2 0 0 0 st piece-forall drop ;
 T{ st /stage erase fresh  a-record 171 fill  a-record kept-record swap move
    true st stage-export export-busy !  all-pieces  record-kept?
    false st stage-export export-busy !  st stage-free -> true }T

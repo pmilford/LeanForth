@@ -88,3 +88,34 @@ By the author, in the commit after this review on tr-batch-3, which no reviewer 
 - **L2** taken in a small form (`tests/bridge/two-ways.fs`, together under a second): 12 limits on each kind of stage, both ways equal, some ok and some full; each of the first 39 heap requests refused, each way ok or full. Why the two surviving faults cannot matter stands in ADR 0030, "The standing test".
 - **L3**: not only said but repaired, with L1 of the Forth review (`slot-in`, `pair-in`).
 - **L4** stays as it is, named in the ADR and in the test.
+
+## Second look, 2026-12-28: 67ff12dc9 on `tr-batch-3`, for trust and Forth
+
+**GO.** Every finding of both reviews is closed, and nothing in the change opens a new way in. One low remark on a test (N1). The owner's yes for the merge is still needed.
+
+| Finding | Answer | |
+|---|---|---|
+| Trust M1, binder kind | `info-in` asks `u<` 4 before the write; the header names the condition; tests with 3, 4 and -1 | closed |
+| Trust L1, fault for the walk | `walk-binder-kind-unasked`, with a test that asks `expr-shaped?` itself | closed |
+| Trust L2, limits and heap | 12 limits on both kinds of stage, 39 refused requests in a fresh one, with proof that some end ok and some full; the two harmless faults explained in the ADR | closed |
+| Trust L3, Forth L1, a running handler's record | `slot-in` and `pair-in` write only after an ok; compared byte for byte | closed, see N1 |
+| Trust L4, 65,000 levels | stays, named | as agreed |
+| Forth L2, empty comparisons on the base | the base has the constants, and `both` asks that the base gives the fresh stage's outcome | closed |
+| Forth L3, L4, L5 | one cell short; keys that differ in the second cell; the library page | closed |
+
+**New words.** `slot-in`, `pair-in` and `info-in` keep the first refusal and leave one outcome, by reading and by the faults. They are three lines at most, with stack comments and no new state. The longest word of the file has five lines. `info-in` gives no reason of its own, as the header says of it.
+
+**Can the tests fail?** Yes. The 8 new faults and the 6 aimed again are all caught, with the unchanged files passing. Of 5 more of mine 4 are caught (a signed comparison, a wrong kind forgotten, the projection's number written after a refusal, `piece-forall` cutting the kind to 0 to 3).
+
+- **N1 (low).** The fifth survives: `const-tuple` written with a plain `!` after a refusal. `all-pieces` calls `piece-const` with no list begun, so it ends before it comes to the record; and `piece-imax` and `piece-forall` are not called. So "all 16 kinds" in the answer to Forth L1 is 14 called and 13 that reach the record. The source is right. For the test, in place of its last line:
+
+      st piece-list drop  0 0 st piece-const drop
+      1 0 0 st piece-imax drop  0 2 0 0 0 st piece-forall drop ;
+
+  Tried: it passes, and my fault is then caught. It need not hold up the merge.
+
+**The join c6886079f lost nothing of `src/`.** Its `src/` is, byte for byte, git's own three-way merge of 548ca18ea and a393dcf5a, which has no conflict there; every line that either side added is present. Conflicts were only in `PLAN_DRAFT.md`, `PROJECT_PROGRESS.md` and `tests/scripts/test_tested_tree.py`, whose resolution I did not judge.
+
+Run, in a private clone, one process at a time: `two-ways.fs` on gforth, gforth-fast and 0.7.3; `tests/rt/region.fs` and `tests/lib/htab-counted.fs` on gforth; the 19 faults; `forth-metrics.py`. Not run: `make test-two-ways`, `elab` on any file, the duplicate and portability checks, the suites.
+
+N1 answered 2026-12-28: the three calls are in `all-pieces`, and the fault is planted as `direct-const-while-running`.

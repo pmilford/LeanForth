@@ -502,3 +502,11 @@ old = '''bounds ?do i @ memo-mix cell +loop ;'''
 new = '''bounds ?do i @ memo-mix 2 cells +loop ;'''
 test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "keys that share their first cell all collide: right answers, slowly"
+
+[[fault]]
+id = "direct-const-while-running"
+file = "src/import/pieces.fs"
+old = '''t x export-record const-tuple slot-in'''
+new = '''t x export-record const-tuple !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "piece-const refused while a handler runs writes into that handler's record"
