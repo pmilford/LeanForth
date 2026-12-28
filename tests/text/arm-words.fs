@@ -46,5 +46,23 @@ T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structIns
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
+
+\ ---- if:, let:, have:, show and struct[ (term-words.fs).
+T{ s" termDepIfThenElse[ 'if binderIdent[ one ] ': p 'then one 'else x ]" s" p if: one one x then-else" term -> true }T
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ typeSpec[ ': A ] ] ': x ] ] '; one ]" s" A x let: one one in" term
+   s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ': x ] ] '; one ]" s" x have:= one one in" term
+   s" let[ 'let letConfig[ null[ ] ] letDecl[ letPatDecl[ anonymousCtor[ '⟨ null[ x ', y ] '⟩ ] null[ ] null[ ] ': z ] ] '; y ]" s" z let:= << x y >> y in" term
+   s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x have:= _ y in" term -> true true true true }T
+\ The name `_` is not none; one with variables, and one with a setting, have no words.
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let _ : x ; y ]lean" term
+   s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ f ] null[ a ] null[ ] ': x ] ] '; y ]" s" lean[ let f a : x ; y ]lean" term
+   s" let[ 'let letConfig[ k ] letDecl[ letIdDecl[ letId[ f ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let k f : x ; y ]lean" term -> true true true }T
+T{ s" show[ 'show A fromTerm[ 'from x ] ]" s" x A show" term
+   s" show[ 'show A byTactic'[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ]" s" by by-rfl by-end A show" term
+   s" show[ 'show A k[ x ] ]" s" lean[ show A x ]lean" term -> true true true }T
+T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] x ] ] ] ', structInstField[ structInstLVal[ b null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
+   s" struct[ s t field a := x field b ]" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" lean[ { .. } ]lean" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true }T
 order-
 .( tests/text/arm-words.fs: all tests passed) cr bye

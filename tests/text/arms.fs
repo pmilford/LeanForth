@@ -54,6 +54,30 @@ T{ s" def d a where end d" s" def d : a where " reads -> true }T
 T{ s" def d a where field f | 0 => 1 | n => n field g a := by by-rfl field h := by by-rfl end d"
    s" def d : a where~ f~  | 0 => 1~  | n => n~ g : a := by~  rfl~ h := by~  rfl" reads -> true }T
 
+\ ---- struct[
+T{ s" def f := struct[ field a := 1 field b ] end f" s" def f := {~ a := 1 ,~ b }" reads -> true }T
+T{ s" def f := struct[ a b field a := 1 ] double end f" s" def f := double { a , b with~ a := 1 }" reads -> true }T
+T{ s" def f := struct[ ] end f" s" def f := {  }" reads  s" def f := struct[ field f var: x := x ] end f" s" def f := {~ f x := x }" reads -> true true }T
+T{ s" def f := struct[ field f var: x field a := 1 ] end f" s" ':=' and a value are missing" refused-with -> 32 true }T
+T{ s" def f := struct[ field a := 1 b ] end f" s" this value is left over: one value stands behind a field" refused-with -> 28 true }T
+T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-with nip -> true }T
+
+\ ---- if:, let:, have:, show; the name is known behind them, and no more after the closing word.
+T{ s" def f := a if: h h b then-else end f" s" def f := if h : a then h else b" reads -> true }T
+T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h1 else b ) = 1" reads -> true }T
+T{ s" def f := a 1 let: x x b = in end f" s" def f := let x : a := 1 ; x = b" reads
+   s" def f := 1 let:= << h1 y >> h1 in end f" s" def f := let ⟨ h1 , y ⟩ := 1 ; h1" reads -> true true }T
+T{ s" def f := a 1 have: _ b in end f" s" def f := have : a := 1 ; b" reads  s" def f := 1 have:= x x in end f" s" def f := have x := 1 ; x" reads -> true true }T
+T{ s" def f := 1 a show end f" s" def f := show a from 1" reads
+   s" def f := 1 have:= _ b in end f" s" def f := have := 1 ; b" reads
+   s" def f := by by-rfl by-end a show end f" s" def f := show a by~ rfl" reads -> true true true }T
+T{ s" def f := a if: h b then-else end f" s" a value is missing" refused-with -> 19 true }T
+T{ s" def f := a if: h b c d then-else end f" s" this value is left over: two values stand" refused-with -> 17 true }T
+T{ s" def f := 1 let: x x in end f" s" a value is missing" refused-with -> 11 true }T
+T{ s" def f := 1 let:= x x x in end f" s" this value is left over: one value stands" refused-with -> 19 true }T
+T{ s" def f := 1 in end f" s" what is open here" refused-with  s" def f := 1 2 then-else end f" s" what is open here" refused-with -> 11 true 13 true }T
+T{ s" def f := 1 let:= x x end f" s" a bracket is not closed" refused-with nip -> true }T
+
 \ ---- A fact by cases; and the alternatives of steps are what they were.
 T{ s" theorem t a := by by-fact h a a → | 0 => 1 end h h by-exact end t"
    s" theorem t : a := by~ have h : a → a~  | 0 => 1~ exact h" reads -> true }T
@@ -88,7 +112,7 @@ T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 tr
 T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T
 T{ s" def f where 1 field a := 1 end f" s" this value is left over: this value stands before no word" refused-with -> 12 true }T
 T{ s" def f where 1 end f" s" this value is left over: this value stands before no word" refused-with -> 12 true }T
-T{ s" def f := field a := 1 end f" s" a field stands behind where" refused-with -> 9 true }T
+T{ s" def f := field a := 1 end f" s" a field stands behind where or in struct[" refused-with -> 9 true }T
 T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 true }T
 T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T
 T{ s" def f where field 1 := 1 end f" s" a name must stand here" refused-with -> 18 true }T

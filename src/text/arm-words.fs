@@ -28,6 +28,7 @@ lf-text-private set-current
 \ (Two and more never stand in one line.)
 : arms-out ( matchAlts n -- )
   {: n :}  0 child-of dup children# 1 > if ?another-line then  dup children# 0 ?do dup i child-of n arm-out loop drop ;
+' arms-out is cases-below
 : inner-arms-out ( matchAlts -- )   \ up to the word that closes them
   indent {: n :}  n 2 + arms-out  n wr wr-indent !  ['] list-closed closing-say ;
 

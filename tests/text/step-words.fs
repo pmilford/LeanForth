@@ -133,7 +133,12 @@ T{ s" a[ 'a ] #one 'nl b[ 'b ]" s"   by-a~  \ one~  by-b" steps -> true }T
 variable tree1
 : alike ( c-addr1 u1 c-addr2 u2 -- flag ) 2swap tree-of tree1 ! tree-of tree1 @ swap same-tree? ;
 T{ s" null[ a '; b ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] b ]" s" null[ a '; b ]" alike
-   s" null[ a '; b ]" s" null[ a null[ c ] b ]" alike  s" null[ a ', b ]" s" null[ a null[ ] b ]" alike -> true true false false }T
+   s" null[ a '; b ]" s" null[ a null[ c ] b ]" alike  s" null[ a ', b ]" s" null[ a null[ ] b ]" alike
+   s" null[ a ': b ]" s" null[ a null[ ] b ]" alike -> true true false true false }T
 T{ s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ ] ] ]" s" k[ x ]" alike  s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ T ] ] ]" s" k[ x ]" alike
    s" k[ rcasesPatMed[ null[ x '| y ] ] ]" s" k[ x ]" alike -> true false false }T
+\ ---- exacts, and a fact by cases.
+T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ x ' two x one ]" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"
+   s"   by-fact h A~    | x => x~  end h" steps -> true }T
 .( tests/text/step-words.fs: all tests passed) cr bye

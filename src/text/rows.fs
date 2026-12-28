@@ -130,6 +130,7 @@ bracket: tuple-signs ( )
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
   step-list-ended? if exit then  arms-ended? if exit then
+  struct-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
@@ -179,6 +180,15 @@ bracket: tuple-signs ( )
 ' commas-begun spelled by-exists[
 ' commas-begun spelled by-use[
 ' chain-begun spelled calc[
+' struct-begun spelled struct[
+' if-begun spelled if:
+' if-ended spelled then-else
+:noname ( T e "x" -- ) s" let" let-begun ; spelled let:
+:noname ( T e "x" -- ) s" have" let-begun ; spelled have:
+:noname ( e "x" -- ) s" let" valued-let-begun ; spelled let:=
+:noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
+' let-ended spelled in
+' shown spelled show
 ' fun-arms spelled fun[
 ' match-arms spelled match[
 ' fields-begun spelled where

@@ -7,6 +7,7 @@
 \   arm-assigned ( v1 .. vn -- )   the word => behind the patterns
 \   fun-arms match-arms ( -- )   fun[ | p => v ], match[ x y | p q => v ]
 \   arms-ended? ( i*v -- v true | i*v false )   the word ] , where it ends alternatives
+\   struct-begun struct-ended? ( ... )   struct[ s field a := 1 field b ], and its ]
 \   fields-begun ( | T -- )   where   field-begun ( "name" -- )   field NAME x T := v
 \   any-assigned any-ended ( ... )   := and end, of all that can be open
 \
@@ -17,7 +18,7 @@
 \ State: rd-opened of read.fs's record.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./steps.fs
+require ./terms.fs
 
 text-open
 lf-text-private set-current
@@ -26,6 +27,7 @@ bracket: fun-signs [ ]
 bracket: match-signs [ ]
 bracket: arm-signs => |               \ one of them
 bracket: fields-signs where end
+bracket: struct-signs { }
 
 \ ---- One alternative: op-head is what it has so far, op-noted that its => was read.
 : head+ ( p -- ) newest op-head @ swap part+ drop ;
@@ -77,15 +79,37 @@ bracket: fields-signs where end
   ?header statement-taken here-token command+ in-body rd rd-phase !
   0 closed whole fields-signs arms-opened ;
 : steps-ended-here ( -- | v ) by-signs newest-is? if steps-done then ;
+\ struct[ s field a := 1 field b ]: { s with a := 1 , b }.
+: struct-begun ( -- ) ?open s" {" stands-for wrapped struct-signs arms-opened ;
+: in-struct? ( -- flag ) opened# 2 - opened-at op-style @ struct-signs = ;
+: sources-taken ( | s1 .. sn -- )   \ what stands before the first field
+  values 0= last-step 0<> or if exit then
+  values 0 closed whole listed head+  s" with" stands-for head+ ;
+: field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
+  struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
+: field-closed ( -- ) newest op-head @ newest-forgotten field+ ;
+: field-named ( -- )   \ field b, whose value has its name
+  ?no-values  newest op-head @ first-part next-part
+  s" ':=' and a value are missing before this word" ?refuse  field-closed ;
 : ?field-done ( | v -- )
   steps-ended-here ?equations-done
   field-signs newest-is? 0= if exit then
+  newest op-noted @ 0= in-struct? and if field-named exit then
   newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
   s" one value stands behind a field" 1 ?at-most 1 ?values
-  alone head+  newest op-head @ newest-forgotten line+ ;
+  alone head+  field-closed ;
+: steps-of-field? ( -- flag )
+  by-signs newest-is? if opened# 2 - opened-at op-style @ field-signs = else false then ;
+: struct-ended? ( i*v -- v true | i*v false )   \ ]
+  steps-of-field? if steps-done then
+  field-signs newest-is? if ?field-done then
+  struct-signs newest-is? 0= if false exit then
+  sources-taken steps-done s" }" stands-for part+ true ;
 : field-begun ( | v "name" -- )   \ field
-  ?open  ?field-done
-  fields-signs newest-is? 0= s" a field stands behind where" ?refuse  ?no-values
+  ?open  variable-open? s" ':=' and a value are missing before this word" ?refuse
+  ?field-done  struct-signs newest-is? if sources-taken then
+  fields-signs newest-is? struct-signs newest-is? or 0=
+  s" a field stands behind where or in struct[" ?refuse  ?no-values
   name-token 2drop here-token wrapped field-signs list-open ;
 
 \ ---- := and end.

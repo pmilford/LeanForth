@@ -42,10 +42,11 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   2dup one-leaf? if 2drop true exit then
   arrow? swap arrow? and  dup if signs-differ then ;
 : no-separator? ( stx -- flag ) dup s" null" kind-is? swap children# 0= and ;
-: semicolon? ( stx -- flag )
-  dup scalar? over node? or if drop false else s" ;" atom-is? then ;
-: separates-alike? ( stx1 stx2 -- flag )   \ `;` and a new line
-  2dup semicolon? swap no-separator? and -rot no-separator? swap semicolon? and or
+: separator? ( stx -- flag )
+  dup scalar? over node? or if drop false exit then
+  dup s" ;" atom-is? swap s" ," atom-is? or ;
+: separates-alike? ( stx1 stx2 -- flag )   \ `;`, or `,` of fields, and a new line
+  2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
 : same-children? ( node1 node2 -- flag )

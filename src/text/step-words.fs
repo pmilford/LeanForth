@@ -163,6 +163,9 @@ is step-form
 : names-listed ( stx -- )
   dup names-begun  dup 1 child-of dup children# 0 ?do dup i child-of known-name-out loop
   drop ['] list-closed say  ['] location? part-seek located-out ;
+: exacts-out ( stx -- )
+  dup names-begun  2 child-of ['] rule-term items-each  ['] list-closed say ;
+step-forms ' exacts-out has-words exacts
 step-forms ' names-listed has-words unfold
 step-forms ' names-listed has-words delta
 : one-or-names ( stx -- )
@@ -308,13 +311,14 @@ step-forms ' by-chain-out has-words calcTactic
 
 \ ---- have, let and such.
 : let-name ( letDecl -- c-addr u )   \ _ where there is none
-  0 child-of dup s" letIdDecl" kind-is? 0= ?words
+  0 child-of dup s" letIdDecl" kind-is? over s" letEqnsDecl" kind-is? or 0= ?words
   0 child-of 0 child-of dup ident? if leaf-text ?one-name exit then
   s" hygieneInfo" kind-is? 0= ?words s" _" ;
 : let-part ( letDecl i -- stx ) swap 0 child-of swap child-of ;
 : let-type ( letDecl -- T | missing )
   2 let-part dup children# if 0 child-of then 1 child-of ;
-: let-value ( letDecl -- stx ) 4 let-part ;
+: let-value ( letDecl -- stx ) 0 child-of dup children# 1- child-of ;   \ or its cases
+defer cases-below ( matchAlts n -- )   \ arm-words.fs
 : name-had ( c-addr u -- ) 2dup anonymous? if 2drop else local+ then ;
 : short-let ( letDecl c-addr u -- )   \ T e by-have: h, e by-have:= h; c-addr u is `have`
   {: d a u :}  d 1 let-part children# ?words
@@ -324,6 +328,7 @@ step-forms ' by-chain-out has-words calcTactic
   d let-name 2dup word-out name-had ;
 : fact-binders ( binders -- ) dup children# 0 ?do dup i child-of binder-out loop drop ;
 : fact-value ( stx n -- )
+  over s" matchAlts" kind-is? if 2 + cases-below exit then
   over s" byTactic" kind-is? 0= if drop ['] any-assigned say term-out exit then
   {: v n :}  v 1 child-of seq-items  dup in-line? 0= if n fresh-line then
   ['] any-assigned say ['] steps-begun say
@@ -335,7 +340,8 @@ step-forms ' by-chain-out has-words calcTactic
   d let-value n fact-value  names rd rd-locals slab-cut
   ['] any-ended say  d let-name 2dup word-out name-had ;
 : fact? ( letDecl -- flag )
-  dup 1 let-part children# 0<> swap let-value s" byTactic" kind-is? or ;
+  dup 1 let-part children# 0<> swap let-value
+  dup s" byTactic" kind-is? swap s" matchAlts" kind-is? or or ;
 : have-out ( stx -- )
   dup 1 child-of leaves# ?words  2 child-of
   dup fact? if fact-out else s" have" short-let then ;

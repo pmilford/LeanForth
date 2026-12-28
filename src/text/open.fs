@@ -100,9 +100,9 @@ bracket: square-signs [ ]
 
 \ ---- Closing one.
 :noname ( -- p ) newest op-piece @ newest-forgotten ; is variable-taken
+: variable-open? ( -- flag ) opened# if newest op-piece @ 0<> else false then ;
 : ?variable-open ( -- )
-  opened# if newest op-piece @ else 0 then
-  0= s" no variable is open here for this word to close" ?refuse ;
+  variable-open? 0= s" no variable is open here for this word to close" ?refuse ;
 : ?one-value ( v -- v )
   s" one value stands behind a variable" 1 ?at-most 1 ?values ;
 \ Lean's text of `∀ x, ∀ y, p` is `∀ x y, p`, unless `apart` keeps them.
