@@ -2582,3 +2582,11 @@ old = '''dup fact? if ['] fact-again fact-out else'''
 new = '''dup fact? if ['] fact fact-out else'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "replace h (x : a) := y is written as have: the old h stays"
+
+[[fault]]
+id = "choose-part-shifted"
+file = "src/text/step-words.fs"
+old = ''': chosen!-out ( stx -- ) 1 names-chosen ;'''
+new = ''': chosen!-out ( stx -- ) 0 names-chosen ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "choose! x using h keeps Lean text: its parts stand one place earlier than those of choose"

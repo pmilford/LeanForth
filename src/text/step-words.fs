@@ -321,10 +321,13 @@ step-forms ' taken-apart-out has-words rcases
   1 child-of sole-child above-out  s" by-obtain[" word-out
   1 child-of dup children# 0= ?words 0 child-of pattern-out  ['] list-closed say ;
 step-forms ' obtained-out has-words obtain
-: chosen-out ( stx -- )   \ h by-choose[ x hx ]
-  dup 3 child-of dup using? 0= ?words  1 child-of above-out
-  dup names-begun  2 child-of ['] pattern-out children-each  ['] list-closed say ;
+: names-chosen ( stx k -- )   \ k: the part with the names; `using` is behind it
+  2dup 1+ child-of dup using? 0= ?words  1 child-of above-out
+  over names-begun  child-of ['] pattern-out children-each  ['] list-closed say ;
+: chosen-out ( stx -- ) 2 names-chosen ;   \ h by-choose[ x hx ]
+: chosen!-out ( stx -- ) 1 names-chosen ;   \ of a kind of its own
 step-forms ' chosen-out has-words choose
+step-forms ' chosen!-out has-words tacticChoose!___Using_
 
 \ ---- Alternatives.
 : tag-out ( group -- )   \ inl, @inl, _

@@ -200,6 +200,8 @@ T{ s" setTactic[ 'set null[ '! ] setArgsRest[ binderIdent[ x ] null[ ] ':= y nul
    s"   by-lean[ set ! x := y ]lean" steps -> true }T
 T{ s" choose[ 'choose null[ ] null[ chooseBinder[ binderIdent[ x ] ] chooseBinder[ binderIdent[ one ] ] ] null[ 'using h ] ] 'nl exact[ 'exact one ]"
    s"   h by-choose[ x one ]~  one by-exact" steps -> true }T
+T{ s" tacticChoose!___Using_[ 'choose! null[ chooseBinder[ binderIdent[ x ] ] ] null[ 'using h ] ]" s"   h by-choose![ x ]" steps
+   s" tacticChoose!___Using_[ 'choose! null[ chooseBinder[ binderIdent[ x ] ] ] null[ ] ]" s"   by-lean[ choose! x ]lean" steps -> true true }T
 T{ s" choose[ 'choose null[ ] null[ chooseBinder[ binderIdent[ x ] ] ] null[ ] ]"
    s"   by-lean[ choose x ]lean" steps -> true }T
 T{ s" splitIfs[ 'split_ifs null[ ] null[ 'with null[ binderIdent[ one ] binderIdent[ hole[ '_ ] ] ] ] ] 'nl exact[ 'exact one ]"
