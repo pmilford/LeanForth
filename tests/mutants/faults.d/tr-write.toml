@@ -709,8 +709,8 @@ reason = "another path to a file is taken for another file"
 [[fault]]
 id = "process-same-one-absent"
 file = "src/lib/process.fs"
-old = '''true name-stat  or if false'''
-new = '''true name-stat  2drop false if false'''
+old = '''stat-other true name-stat  or 0= ;'''
+new = '''stat-other true name-stat  and 0= ;'''
 test = "$GFORTH tests/lib/process.fs"
 reason = "a file that is there and one that is not count as one"
 

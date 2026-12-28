@@ -332,13 +332,22 @@ lf-lib set-current
 : stat-link? ( mode -- flag ) 10 of-type? ;
 : stat-stream? ( mode -- flag ) dup 2 of-type? swap 1 of-type? or ;
 lf-lib-private set-current
-begin-structure /stat-pair  /stat +field stat-one  /stat +field stat-other  end-structure
+begin-structure /stat-pair
+  /stat +field stat-one
+  /stat +field stat-other
+end-structure
+\ Both files' records, into a /stat-pair: true when there are two.
+: both-stat? ( c-addr u c-addr2 u2 a-addr -- flag )
+  {: a u b v st :}  a u st stat-one true name-stat
+  b v st stat-other true name-stat  or 0= ;
 lf-lib set-current
-\ (One buffer for both: Gforth 0.7.3 reads its size as names of locals, and warns of a name
-\ given twice. No harm is done there, as name-stat writes nothing where no call can be made.)
+\ (One buffer for both: Gforth 0.7.3 reads its size as names of locals and
+\ warns of a name given twice. It does no harm there: name-stat writes
+\ nothing where no call can be made.)
 : same-file? ( c-addr u c-addr2 u2 -- flag )
-  {: a u b v | st[ /stat-pair ] :}  a u b v compare 0= if true exit then
-  a u st[ stat-one true name-stat  b v st[ stat-other true name-stat  or if false exit then
+  {: a u b v | st[ /stat-pair ] :}
+  a u b v compare 0= if true exit then
+  a u b v st[ both-stat? 0= if false exit then
   st[ stat-one st[ stat-other stat-same? ;
 
 \ ---- What a process says of itself.
