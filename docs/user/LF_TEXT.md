@@ -197,7 +197,7 @@ end t2
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
-| `by-intro: x`, `by-intro[ x y ]`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]` | names or patterns for what comes in |
+| `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in (`introv` names the hypotheses only) |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
@@ -499,8 +499,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
   `Syntax.structEq` for the tokens and names, and the same kinds of parts), with every pair of parentheses: the text has `parens` where the Lean file has a pair that Lean
-  does not need. Four differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
-  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
+  does not need. Five differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
+  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
