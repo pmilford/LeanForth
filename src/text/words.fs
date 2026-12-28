@@ -333,7 +333,8 @@ term-forms ' choice-out has-words choice
 term-forms ' tuple-out has-words tuple
 \ x[i], and μ[X] of Mathlib, which has one more child before its bracket.
 : indexed-out ( stx -- )
-  dup 0 child-of operand-out  dup children# 2 - child-of operand-out  ['] indexed sign-say ;
+  dup 0 child-of operand-out  dup children# 2 - child-of operand-out
+  ['] indexed sign-say ;
 term-forms ' indexed-out has-words term__[_]
 : adjoined-out ( stx -- )   \ K⟮x, y⟯
   dup 0 child-of operand-out  ['] adjoined-begun say

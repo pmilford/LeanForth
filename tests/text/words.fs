@@ -47,7 +47,7 @@ T{ s" explicitUniv[ one '~.{ '~u #c '~} ]" s\" lean[\n           one.{u\n--c\n}\
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
 T{ s" type[ 'Type null[ max[ 'max null[ u addLit[ u '+ num[ '1 ] ] ] ] ] ]" s" u u 1 + max Type" term
    s" type[ 'Type null[ paren[ '( addLit[ u '+ num[ '1 ] ] ') ] ] ]" s" u 1 + parens Type" term
-   s" type[ 'Type null[ max[ 'max null[ u u u ] ] ] ]" s" lean[ Type max u u u ]lean" term
+   s" type[ 'Type null[ max[ 'max null[ u u u ] ] ] ]" s" lean[ max u u u ]lean Type" term
    s" type[ 'Type null[ imax[ 'imax null[ u u ] ] ] ]" s" lean[ imax u u ]lean Type" term -> true true true true }T
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
@@ -138,7 +138,7 @@ T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instan
 T{ s" declaration[ declModifiers[ null[ ] null[ attributes[ '@[ null[ attrInstance[ attrKind[ null[ ] ] k[ 'to_add x docComment[ '/-- 'c-/ ] ] ] ] '] ] ] ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
    s\" @[ to_add[[ x\n/-- c-/\n]] ] theorem t\n  B\n:= x\nend t" becomes -> true }T
 T{ s" omit[ 'omit null[ instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  A instance: _\nend omit" becomes
-   s" omit[ 'omit null[ x y ] ]" s" omit[ x y ]" becomes  s" omit[ 'omit null[ x instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  var: x\n  A instance: _\nend omit" becomes -> true true true }T
+   s" omit[ 'omit null[ x y ] ]" s" omit[ x y ]" becomes  s" omit[ 'omit null[ x ] ]" s" omit[ x ]" becomes  s" omit[ 'omit null[ x instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  var: x\n  A instance: _\nend omit" becomes -> true true true true }T
 \ What has no words: the whole command.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ ] ] suffix[ y ] null[ ] ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ u ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless

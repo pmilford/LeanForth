@@ -2410,3 +2410,11 @@ old = '''the-token 1- here-place token ;'''
 new = '''s" disch" here-place token ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "discharger[ writes Lean's other word, another tree"
+
+[[fault]]
+id = "omit-one-unbracketed"
+file = "src/text/command-words.fs"
+old = '''else 1 s" omit[" names-at-out then'''
+new = '''else names-command-out then'''
+test = "$GFORTH tests/text/words.fs"
+reason = "omit h is written with the word that reads variables, and the command stays Lean"
