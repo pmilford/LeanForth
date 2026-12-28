@@ -4,3 +4,5 @@
 tests/cli/elab.fs 073 the test captures output with >string-execute, a word of Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/elab-all.fs 073 the reports of its files are captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/final-run.fs 073 its report is captured, and there is no final run there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
+tests/cli/elab-kept.fs 073 its reports are captured, and there is no --kept there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
+tests/bridge/kept-store.fs 073 the system tells nothing of a file there (no system call), so no store is believed; and no process is copied, so --kept is refused before it

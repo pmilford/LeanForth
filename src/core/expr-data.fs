@@ -59,10 +59,10 @@ lf-data-ranges 1- lf-data-range-shift lshift constant lf-data-unknown
 \ Readers.
 macro: lf-data-loose ( data -- range )
   lf-data-range-shift rshift lf-data-ranges 1- and ;macro
-: lf-data-depth ( data -- depth ) lf-data-depth-max and ;
+macro: lf-data-depth ( data -- depth ) lf-data-depth-max and ;macro
 macro: lf-data-known? ( data -- flag ) lf-data-loose lf-data-ranges 1- <> ;macro
 macro: lf-data-fvar? ( data -- flag ) lf-data-fvar-bit and 0<> ;macro
-: lf-data-params? ( data -- flag ) lf-data-param-bit and 0<> ;
+macro: lf-data-params? ( data -- flag ) lf-data-param-bit and 0<> ;macro
 : lf-data-expr-mvar? ( data -- flag ) lf-data-expr-mvar-bit and 0<> ;
 : lf-data-level-mvar? ( data -- flag ) lf-data-level-mvar-bit and 0<> ;
 : lf-data-mvar? ( data -- flag ) lf-data-mvar-bits and 0<> ;
@@ -76,21 +76,21 @@ macro: lf-data-fvar? ( data -- flag ) lf-data-fvar-bit and 0<> ;macro
   dup lf-data-ranges 2 - u< if 1+ 0 lf-data else drop lf-data-unknown then ;
 \ Two known words as one: the larger range, either's flags, the larger
 \ depth (Lean's mkAppData without the hash and the extra level).
-: lf-data-ranges-max ( d1 d2 -- bits )
-  lf-data-loose swap lf-data-loose max lf-data-range-shift lshift ;
-: lf-data-depths-max ( d1 d2 -- depth ) lf-data-depth swap lf-data-depth max ;
+macro: lf-data-ranges-max ( d1 d2 -- bits )
+  lf-data-loose swap lf-data-loose max lf-data-range-shift lshift ;macro
+macro: lf-data-depths-max ( d1 d2 -- depth ) lf-data-depth swap lf-data-depth max ;macro
 : lf-data-merge ( d1 d2 -- d )
   2dup or lf-data-flags and >r 2dup lf-data-depths-max >r lf-data-ranges-max r> or r> or ;
 \ One level deeper, saturating at 255; one level shallower (a depth of 0
 \ stays 0); a binder's body seen from outside it (its range less one,
 \ never below 0). Each of a known word.
-: lf-data-deeper ( d -- d' ) dup lf-data-depth lf-data-depth-max u< if 1+ then ;
+macro: lf-data-deeper ( d -- d' ) dup lf-data-depth lf-data-depth-max u< if 1+ then ;macro
 : lf-data-shallower ( d -- d' ) dup lf-data-depth if 1- then ;
 : lf-data-lower ( d -- d' )
   dup lf-data-loose if 1 lf-data-range-shift lshift - then ;
 \ A binary node's word from its children's (the second a binder's body
 \ when binder? is true): no data when either has none.
-: lf-data-both-known? ( d1 d2 -- flag ) lf-data-known? swap lf-data-known? and ;
+macro: lf-data-both-known? ( d1 d2 -- flag ) lf-data-known? swap lf-data-known? and ;macro
 : lf-data-pair ( d1 d2 binder? -- data )
   >r 2dup lf-data-both-known? 0= if 2drop r> drop lf-data-unknown exit then
   r> if lf-data-lower then lf-data-merge lf-data-deeper ;

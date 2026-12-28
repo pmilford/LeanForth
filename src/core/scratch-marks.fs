@@ -70,14 +70,15 @@ begin-structure /lf-scratch
   lf-scratch-families /store-mark * +field lf-scratch-parts
 end-structure
 : lf-scratch-store ( k -- store ) cells lf-scratch-stores + @ execute ;
-: lf-scratch-part ( scratch k -- mark ) /store-mark * swap lf-scratch-parts + ;
-: lf-scratch-pair ( scratch k -- mark store ) tuck lf-scratch-part swap lf-scratch-store ;
+macro: lf-scratch-part ( scratch k -- mark ) /store-mark * swap lf-scratch-parts + ;macro
+macro: lf-scratch-pair ( scratch k -- mark store )
+  tuck lf-scratch-part swap lf-scratch-store ;macro
 
 \ Mark every family: ok; or invalid when a store's count is not valid,
 \ the record then refused by every rollback.
 : lf-scratch-refused ( scratch -- outcome ) /lf-scratch erase outcome-invalid ;
-: lf-scratch-mark-one ( scratch k -- scratch outcome )
-  over swap lf-scratch-pair store-mark ;
+macro: lf-scratch-mark-one ( scratch k -- scratch outcome )
+  over swap lf-scratch-pair store-mark ;macro
 : lf-scratch-mark ( scratch -- outcome )
   lf-scratch-families ['] lf-scratch-mark-one ok-each
   ok? if drop outcome-ok else lf-scratch-refused then ;
@@ -130,11 +131,11 @@ begin-structure /lf-sstate
 end-structure
 /lf-scratch-entry context-slab: lf-scratch-stack
 /lf-sstate context-record: lf-scratch-state
-: lf-scratch-depth ( -- addr ) lf-scratch-state lf-sstate-depth ;
-: lf-scratch-number ( -- addr ) lf-scratch-state lf-sstate-number ;
+macro: lf-scratch-depth ( -- addr ) lf-scratch-state lf-sstate-depth ;macro
+macro: lf-scratch-number ( -- addr ) lf-scratch-state lf-sstate-number ;macro
 \ Entry k's address, valid until the stack next grows (lf-scratch-push).
-: lf-scratch-entry ( k -- entry ) lf-scratch-stack slab-at ;
-: lf-scratch-newest ( -- entry ) lf-scratch-depth @ 1- lf-scratch-entry ;
+macro: lf-scratch-entry ( k -- entry ) lf-scratch-stack slab-at ;macro
+macro: lf-scratch-newest ( -- entry ) lf-scratch-depth @ 1- lf-scratch-entry ;macro
 \ The marks on the stack and the room it has (for a full stack's record).
 : lf-scratch-size ( -- depth room ) lf-scratch-depth @ lf-scratch-stack slab-capacity ;
 \ Empty the stack: every mark on it is refused from then on.

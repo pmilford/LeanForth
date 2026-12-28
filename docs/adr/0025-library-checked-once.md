@@ -467,6 +467,21 @@ import, not measured; (c) the library's constants cost what they cost from an ex
 - ADR 0024 R1 reads from then on: checked "in the same run", in this process or in the one it was copied from; and the two checks are made in two processes.
 - The verdict version does not change: no check gives another answer.
 
+## Amendment (2026-12-27): the first process takes over written module files
+
+Approval status: proposed 2026-12-27, **accepted** with the merge of 2026-12-28 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Kept proofs, module files, the converter and faster runs merged (2026-12-28)"); gate: none of its own, since no check accepts or refuses anything else by it.
+
+With `elab --all LIST -o DIR` ([ELAB.md](../user/ELAB.md#writing-the-module-file)) the copy that runs a file's code also writes the parts of its module file, under names of this run (`NAME.N.partial`),
+and ends. The first process, which runs no file's code, puts them into place or deletes them when the file's verdict is there.
+So for the first time it handles files that hostile code may have made or changed. What holds:
+
+- It never uses what they hold. It asks for their length and reads the first byte, only to know that each is a file that can be read; then it renames or deletes it. Nothing in them can reach a verdict or another file's check, and the report has only their names and lengths.
+- It places only a set of names that Lean writes: `.olean` alone, the first three, or all five, as many as the partials' names say, none empty.
+- A file's status is settled before its parts are touched. Placing can make a status worse (3, 4 or 5), never better.
+- No verdict of the run rests on them: every import comes from `--lean-path`, and `DIR`, or a file's own folder below it, may not be one of those folders or lie in one. Whoever imports such a file later has it checked again.
+- What stays possible, as with everything a file's code can reach with the user's rights: it can replace its own parts or another file's before they are placed. They are then other data than Lean wrote, and prove nothing in LeanForth.
+  Pinned Lean believes them, as it does every module file; ELAB.md says so to the user.
+
 ## Rejected alternatives
 
 - **The library as the session's base.** It could be checked with `--jobs`, but rules (ii) and (iii) would have to go, for every caller (fact 9).
@@ -495,3 +510,11 @@ The answers of 2026-12-22: **1 yes**, a verdict may rest on library constants th
 `gforth-fast` 1.0, tr-s2 at 36912551, a copy of its source outside the repository with clock reads around the set, the lines and the check of each step, a
 second `kss-set` over all library slots with nothing to grow from, and a `fork()` after the second check, whose memory is read from `/proc/PID/smaps_rollup`. Processor time; the machine had a load
 of 15 to 23. One run a file, three files; `PosLog` with the larger room of fact 6. The copies were made at the end of a whole `elab`, not in a process that only holds a library: the memory of an import in a copy is not measured.
+
+## Amendment (2026-12-27): a copy is closed to others from its first moment
+
+Approval status: proposed 2026-12-27, **accepted** with the merge of 2026-12-28 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Kept proofs, module files, the converter and faster runs merged (2026-12-28)"); gate: none of its own, since no check accepts or refuses anything else by it.
+
+D9 and risk 2 say that dumpable 0 closes a copy's pipes to other programs of the same user. As built, each copy opened itself again for a moment, to raise its `oom_score_adj`, which Linux lets a process do only while it is dumpable; it ran the caller's set-up in that time too. The trust reviewer of ADR 0029 opened the message pipe of
+four copies of one list so, from a program that did nothing but look (it wrote nothing; whether a forged message would have got through was not tried). Now the library process opens its own `/proc/self/oom_score_adj` once, before there is a pipe or a copy, closes itself, and raises its score by that open file just before each `fork` and lowers it after. The copy begins with the raised score and is never dumpable; it asks for
+both before its work and ends without a message if either is not so. *What remains:* the library process itself is dumpable from its start until the first copy is made, as every process is; a program of the same user that opened its memory in that time keeps it. And the superuser is not stopped.

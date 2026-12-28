@@ -43,7 +43,8 @@ T{ small-block 0<> small-block t htab-block @ = -> true true }T
 T{ 44 key-add t htab-slots 45 key-add t htab-slots t htab-count -> 2 4 3 8 4 }T
 T{ t htab-base t htab-block @ = -> true }T
 T{ 42 key-find 45 key-find -> 0 true 3 true }T
-T{ t htab-stats nip nip -> 1 }T
+\ The doublings are counted; finds are not (tests/lib/htab-counted.fs).
+T{ t htab-stats -> 0 0 1 }T
 
 \ The limit: at most 2^3 slots, so 6 entries fit and the 7th is full.
 T{ 3 t htab-limit 46 key-add 47 key-add t htab-ready -> 4 5 outcome-full }T

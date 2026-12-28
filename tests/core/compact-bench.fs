@@ -11,6 +11,7 @@
 \ The scratch tier is emptied every 2^18 new expressions, as a check would
 \ be. Usage (gforth-fast for timings):
 \   gforth-fast tests/core/compact-bench.fs -e 's" init.ndjson" 16 compact-bench bye'
+create htab-counting   \ the tables count their finds (lib/htab.fs)
 require ../support/compact-load.fs
 
 : scratch-ready ( -- )

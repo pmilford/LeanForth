@@ -75,8 +75,10 @@ reason = "trust: the JSON summary does not say that the imports were believed"
 [[fault]]
 id = "trust-compared"
 file = "src/cli/elab.fs"
-old = '''usage then  compare? ?untrusted'''
-new = '''usage then'''
+old = '''  compare? ?untrusted  ?to-lf
+'''
+new = '''  ?to-lf
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: all constants are Lean's, beside imports that nobody checked"
 
@@ -107,8 +109,8 @@ reason = "trust: what Lean code of the file put in place of an import is not not
 [[fault]]
 id = "trust-stopped-silent"
 file = "src/cli/elab.fs"
-old = '''all-refused stop-uncompared then  dup ?trust-stopped'''
-new = '''all-refused stop-uncompared then'''
+old = '''  dup ?trust-stopped  partial?'''
+new = '''  partial?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run cut short does not say so"
 
@@ -325,8 +327,9 @@ reason = "trust: files compared with Lean's module files beside imports that nob
 [[fault]]
 id = "trust-not-passed-on"
 file = "src/cli/elab-all.fs"
-old = '''  el el-trust @ if s" --trust-imports " byte+ then ;'''
-new = ''' ;'''
+old = '''  el el-trust @ s" --trust-imports " option+
+'''
+new = ''''''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "--separate drops --trust-imports without a word"
 

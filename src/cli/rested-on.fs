@@ -113,9 +113,8 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   hash+ s\" \n" hash+ ;
 : rested+ ( name-addr name-u c-addr u -- )
   digest$ hash+ s"   " hash+  list-name+  1 rs rs-files +! ;
-: text-slab ( slab -- ) dup slab-free 1 dup slab-limit-max rot slab-init ?room ;
 : rested-begin ( -- )
-  rs rs-hashes text-slab  0 rs rs-files !  0 rs rs-opened !
+  1 rs rs-hashes units-anew  0 rs rs-files !  0 rs rs-opened !
   0 rs rs-fault !  ['] rested+ bytes-used! ;
 : rested-end ( -- ) 0 bytes-used! ;
 
@@ -139,8 +138,8 @@ texts-end constant start-scripts
 [else]
 : loaded-each ( xt -- ) drop ;
 [then]
-: ?own-file+ ( c-addr u -- )
-  2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
+: below-own? ( c-addr u -- flag ) own-folder below s" src/" string-prefix? ;
+: ?own-file+ ( c-addr u -- ) 2dup below-own? if own-file+ else 2drop then ;
 : script+ ( k -- )
   own-folder msg-new swap start-scripts texts-at msg+ dup string-text own-file+ dec ;
 : rested-own ( -- )
@@ -155,7 +154,7 @@ texts-end constant start-scripts
 
 \ ---- The second part: what the process that ran the file's code opened.
 : plain-file? ( c-addr u -- flag )   \ no device or pipe, whose reading may never end
-  msg-new {: s | st[ /stat ] :}  s string-cstr st[ true file-stat 0= s dec
+  {: | st[ /stat ] :}  st[ true name-stat 0=
   if st[ stat-mode stat-plain? else false then ;
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
@@ -179,6 +178,7 @@ texts-end constant start-scripts
 : .options ( -- )
   ." options: --final" el el-json @ if ."  --json" then
   el el-olean 2@ nip if ."  --compare" then
+  package? if ."  --package " output-package .text then
   el el-defines @ ?dup if [: ."  -D " string-text .text ;] array-each then ;
 : .number ( object -- ) unbox .decimal ;
 : .versions ( -- )
@@ -192,7 +192,7 @@ texts-end constant start-scripts
   s" leanforth-rested-on 0.1" remark
   ['] .versions remarked  ['] .options remarked  ['] .files remarked ;
 : rested-list ( report-addr report-u status -- c-addr u )
-  {: status :}  ?rested-whole  rs rs-list text-slab  list-head
+  {: status :}  ?rested-whole  1 rs rs-list units-anew  list-head
   ['] remark lines-each  status ['] .status remarked
   rs rs-hashes slab-data list+  rs rs-list slab-data ;
 : list-start ( -- c-addr u ) s" # leanforth-rested-on " ;

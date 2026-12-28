@@ -6,13 +6,28 @@
 \ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
 include ../support/scratch.fs
 include ../support/heap-watch.fs
+\ The n-th flush of a file (stdout's do not count) finds a full disk, or is interrupted by a
+\ THROW; the same of a rename: refused, or interrupted.
+variable full-at  variable broken-at  variable stuck-at  variable cut-at
+full-at off  broken-at off  stuck-at off  cut-at off
+: due? ( a-addr -- flag ) dup @ 0= if drop false exit then  -1 over +!  @ 0= ;
+: flush-file ( fid -- ior )
+  dup 0= over stdout = or if flush-file exit then
+  full-at due? if drop -540 exit then  broken-at due? -28 and throw  flush-file ;
+: rename-file ( c-addr u c-addr2 u2 -- ior )
+  stuck-at due? if 2drop 2drop -513 exit then  cut-at due? -28 and throw  rename-file ;
 include ../bridge/support.fs
 \ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
 2variable shell-size   0 0 shell-size 2!
 : getenv ( c-addr u -- c-addr' u' )
   2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
+require ../support/store-faults.fs
 
+\ The system's rename that replaces nothing, by the one above.
+: placed-here ( c-addr u c-addr2 u2 -- errno | 0 )
+  2dup file-status nip 0= if 2drop 2drop 17 else rename-file dup if -512 swap - then then ;
+lf-lib order+  ' placed-here ' name-placed replace-word  previous
 lf-bridge-private order+  lf-il order+
 wordlist dup order+ set-current   \ the doubles' names, then the test's own first
 include ../bridge/module-double.fs
@@ -26,6 +41,8 @@ variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
 defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
+variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
+defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
 variable printer-fails   \ Lean's printer gives an error
 variable printed-text    \ what it gives else, a String
 variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
@@ -76,7 +93,8 @@ get-current lean-code set-current
 \ (The import of the file's text: it ends before the file begins; here what `file` makes
 \ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
-  12 0 do drop loop  main ! drop opts ! drop  file text-imported final @ 0 ctor-1 ;
+  drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
+  main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -421,10 +439,35 @@ T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0
   walked-key  ['] imports elab-of 2drop drop  el el-walked 2!  99 el el-imported !  0 imported# ;
 T{ ' imports elab-of 2drop drop  0 imported#  other-session = -> true }T
 T{ walked-key el el-walked 2!  99 el el-imported !  0 imported# -> 99 }T
+\ The walk holds the kernel's stamp (lf-env-steady) for itself alone: nothing is held after
+\ it, also when it throws, and an input broken then is seen by the next question.
+: viewed-after ( xt -- outcome ) elab-of 2drop drop  lf-env-view ;
+: walk-thrown ( d -- code ) ['] slots-walk catch nip ;
+: axioms-asked ( d -- outcome ) ['] drop axioms-under ;
+T{ ' imports viewed-after  0 slots-walk lf-env-held@ -> outcome-ok 0 }T
+T{ 0 slots-walk  0 axioms-asked  term-seal-flip 0 axioms-asked term-seal-flip  0 axioms-asked
+   -> outcome-ok outcome-invalid outcome-ok }T
+T{ ' imports-loosened viewed-after  kss-base# 1+ walk-thrown lf-env-held@
+   -> outcome-ok axioms-unread 0 }T
 \ Two axioms: both named, in the order met.
 : by-two ( -- )
   ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
 T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
+\ Its slot unreadable once its axioms are listed (the input, the environment's pool or its
+\ serial broken): the question that compares the list with the slot's own bits throws. It
+\ took them for 0, "no axiom", which an empty list agrees with, and 0 is "proved".
+: last-slot ( -- d ) lf-input-count 1- ;
+: pool-flip ( -- ) lf-env lf-env-pool seal-flip ;
+: serial-flip ( -- ) lf-env-serial dup @ invert swap ! ;
+variable breaks
+: none-listed ( d xt -- outcome ) 2drop breaks @ execute outcome-ok ;
+: agree-broken ( xt -- code )   \ xt breaks, and mends when run again
+  breaks !  last-slot ['] none-listed ['] decl-axioms-agree catch nip nip breaks @ execute ;
+T{ ' by-two viewed-after last-slot proved? -> outcome-ok false }T
+T{ ' term-seal-flip agree-broken  ' pool-flip agree-broken  ' serial-flip agree-broken
+   -> axioms-unread axioms-unread axioms-unread }T
+T{ last-slot ' none-listed ' noop breaks ! decl-axioms-agree  last-slot proved?
+   -> outcome-invalid false }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
 T{ ' twice s" is not one this command can check" says  ' twice s" p: accepted" says -> 5 true 5 false }T
@@ -819,6 +862,19 @@ T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file
 T{ ' plain-abbrev s" not all Lean's" compared-says
    ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
    -> 7 true 7 true }T
+\ Constants equal but for the numbers in names that Lean makes up: Lean's for a .lf file, and
+\ not for a Lean file; one that differs more is not Lean's in either.
+: tallied ( how c-addr u -- )   \ one constant h that compares so, of file c-addr u
+  plain-olean el el-olean 2!  el el-file 2!  tallies-new
+  s" h" nm dup rot false swap tally-name+ dec ;
+: tallied-says ( how c-addr u c-addr2 u2 -- flag leans? )
+  2>r tallied ['] t-compared >string-execute 2r> holds leans? ;
+T{ cmp-renumbered s" a.lf" s\" are all Lean's, but for numbers in names that Lean makes up\n" tallied-says
+   cmp-renumbered s" a.lf" s\" ; only in Lean's: 0; equal but for numbers in names that Lean makes up: 1 (h)\n" tallied-says
+   cmp-renumbered s" a.lean" s" are not all Lean's" tallied-says
+   cmp-near s" a.lf" s" are not all Lean's" tallied-says
+   cmp-equal s" a.lf" s\" are all Lean's\n" tallied-says
+   -> true true true true true false true false true true }T
 \ Of more names than are kept, "..." says so.
 : some-names ( n -- c-addr u )
   mk-empty-array s" p" nm array-push s" q" nm array-push
@@ -832,7 +888,7 @@ T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: L
 T{ ' good s" compared with" says -> 0 false }T
 : json-beside ( xt c-addr u -- n flag )
   2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
-T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}}}\n" json-beside
+T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
 T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
@@ -1326,7 +1382,9 @@ get-order  lf-text-private order+  lf-text order+
   r> r> swap >r 0 box rot r> 0 4 0 ctor-n record-kept ;
 : text-read ( -- )   \ a text that was read to its end, with 3 Lean texts
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
-  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
+  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records
+  mk-empty-array s" 2:0 lean[" msg-new array-push s" 4:3 attribute macro" msg-new array-push
+  s" 9:0 lean[" msg-new array-push tx tx-acts ! ;
 : read-short ( -- ) false tx tx-ended ! ;
 : read-twice ( -- )   \ the one record of the text stands in its list twice
   tx tx-order @ dup 0 array-get-core counted array-push tx tx-order ! ;
@@ -1341,15 +1399,15 @@ set-order
 : proves-t ( -- )   \ forall x : Prop, x -> x
   s" t"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
 T{ ' good s\" all checked in this run\n  type: a \\\"b\\\"\\nc\n" lf-says -> 0 true }T
-T{ ' good s" type: " says ' good s" statement" by-json ' good s" Lean texts" says -> 0 false 0 false 0 false }T
-T{ ' good s\" \nLean texts in the file, between lean[ and ]lean: 3; one can change what the words after it mean\naccepted: " lf-says
+T{ ' good s" type: " says ' good s" statement" by-json ' good s" Can change" says -> 0 false 0 false 0 false }T
+T{ ' good s\" \nCan change what the words after it mean: lean[ (2), attribute macro (1); the first at 2:0\naccepted: " lf-says
    -> 0 true }T
-T{ ' good s\" \"leanTexts\":3" lf-by-json -> 0 true }T
+T{ ' good s\" \"leanTexts\":3,\"changesMeaning\":[{\"at\":\"2:0\",\"word\":\"lean[\"},{\"at\":\"4:3\",\"word\":\"attribute macro\"},{\"at\":\"9:0\",\"word\":\"lean[\"}]" lf-by-json -> 0 true }T
 
 \ The variables that Lean added: here all of the type's before the last x.
 : binds-x ( -- ) s" x" nm 1 true s" t" nm declares ;
 ' binds-x is lf-records
-T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x is not declared in this header: Lean or a `variable` of the file added it\nLean texts" lf-says
+T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x is not declared in this header: Lean or a `variable` of the file added it\nCan change" lf-says
    -> 0 true }T
 T{ ' proves-t s\" \"statement\":\"a \\\"b\\\"\\nc\",\"ofThisFile\":[],\"addedVariables\":[\"x\"],\"axioms\":[]" lf-by-json
    -> 0 true }T
@@ -1401,13 +1459,14 @@ T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
 \ What the first process made, read as the second reads it: the same again.
 : handed-in ( texts -- )   \ taken
   un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !
-  0 tx tx-order !  all-handed ;   \ (that process has read no text)
+  0 tx tx-order !  0 tx tx-acts !  all-handed ;   \ (that process has read no text)
 : its ( kind-addr kind-u -- c-addr u )   \ the last text of t of that kind
   {: k ku :}  s" none"  s" t" nm texts-of k ku [: 2nip ;] said-each ;
 ' binds-x is lf-records
 T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \"b\"\nc" compare
    s" u" its s" ours" compare  s" a" its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
-   -> 0 true 0 0 0 true false 3 }T
+   acts#  2 act-place s" 9:0" compare  1 act-name s" attribute macro" compare
+   -> 0 true 0 0 0 true false 3 3 0 0 }T
 \ Its texts are only its word: one that would turn the line round shows, one that it kept
 \ back is said to be, and a count that is none stops the report.
 : pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
@@ -1421,10 +1480,14 @@ T{ s" sfine" texts s" sforged: accepted" mk-string array-push said-once  s" uour
 : counts ( texts -- code ) 0 box swap handed ;
 T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
    -> 0 12 text-unread text-unread text-unread }T
+\ So are the words that can change a meaning: a place, a blank and the word.
+: with-act ( c-addr u -- texts ) 2>r s" 1" texts 2r> mk-string array-push ;
+T{ s" 4:3 lean[" with-act counts  0 act-name s" lean[" compare  s" 4:3" with-act counts
+   s\" 4:3 lean[\nt: accepted" with-act counts -> 0 0 text-unread text-unread }T
 :noname ( -- ) lf-file? if all-said sy sy-said memo-free then ; is statements-made
-T{ ' proves-t s\" this run\n  the file's process gave no statement\nLean texts" lf-says -> 0 true }T
+T{ ' proves-t s\" this run\n  the file's process gave no statement\nCan change" lf-says -> 0 true }T
 ' noop is lf-records
-T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nLean texts" lf-says
+T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nCan change" lf-says
    -> 0 true }T
 ' all-said is statements-made   ' t-said is .statement
 mk-empty-array used-names' !
@@ -1819,6 +1882,14 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
+   text-file s" M.lf" compare el el-over @ -> 0 0 true }T
+\ A final run writes nothing beside its report.
+T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
+   >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
+\ convert is elab with -o, which it needs.
+T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
+   arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T
 T{ arguments{ s" --packed" arg+ s" MARK 1" arg+ s" a.lean" arg+ parsed-code packed? el el-mark 2@ s" MARK 1" compare
    -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ parsed-code compare? times? -> 0 false false }T
@@ -1867,6 +1938,7 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
    ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file

@@ -4,7 +4,7 @@
 \ bounded writers compare a length unsigned, so a length with the top bit
 \ set (a negative u) never fits. No state.
 \ Interface: cell-pair@ cell-pair! cell-triple@ cell-triple! cell-exchange cell-take
-\ between? upto?
+\ max! min! between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-first! cell-spend? epoch+ d+! d-floor
@@ -37,6 +37,7 @@
 \   7 5 7 one-of2?  6 5 7 one-of2?  3 1 2 3 one-of3?    \ true false true
 \   2variable spent  0 0 spent 2!  5 0 spent d+!  -1 0 spent d+!  spent 2@
 \                                     \ 4 1: added across the low cell
+\   variable most  3 most !  7 most max!  5 most max!  most @  4 most min!  most @   \ 7 4
 \   7 0 3 0 d-floor  3 0 7 0 d-floor  \ 4 0  0 0: a difference, never below 0
 \   ' noop ' utime timed               \ ud: the microseconds noop took
 \   create clock /steady allot  clock /steady erase
@@ -68,11 +69,14 @@ macro: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;macro
 \ The same for three adjacent cells, x1 at addr: a record's three
 \ neighbouring fields.
 macro: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;macro
-: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
+macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;macro
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
-: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
+macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;macro
 \ The cell at addr, 0 left in its place (a closure taken from its record to be run once).
 : cell-take ( addr -- x ) dup @ swap 0 swap ! ;
+\ The cell at addr raised to n when it is below n, or lowered to n when it is above it.
+: max! ( n addr -- ) tuck @ max swap ! ;
+: min! ( n addr -- ) tuck @ min swap ! ;
 \ Whether lo <= x <= hi for one of the n pairs (lo, hi) of cells from
 \ a-addr (a table of ranges, such as a character class); n <= 0 holds
 \ none. range-at gives pair k; in-range-at? is in-ranges?'s test of it.
@@ -94,13 +98,13 @@ lf-lib set-current
   2drop true ;
 \ True when 0 <= i < n, i an index into n items; false whenever n <= 0
 \ (`0 n within` would take every i >= 0 for a negative n).
-: index? ( i n -- flag ) over 0< if 2drop false else < then ;
+macro: index? ( i n -- flag ) over 0< if 2drop false else < then ;macro
 \ The first index i < n whose cell, in the n cells from addr, holds x,
 \ and true; or false. n <= 0 reads nothing.
 : cells-index ( x addr n -- i true | false )
   0 max 0 ?do 2dup i cells + @ = if 2drop i true unloop exit then loop 2drop false ;
 \ Whether one of the n cells from addr holds x.
-: cells-has? ( x addr n -- flag ) cells-index dup if nip then ;
+macro: cells-has? ( x addr n -- flag ) cells-index dup if nip then ;macro
 \ Run xt ( i*x x -- i*x ) on each of the n cells from a-addr in order,
 \ the first first; n <= 0 runs none. The values below a-addr are the
 \ steps' to read and replace, keeping their number (a step that changes
@@ -218,7 +222,7 @@ lf-lib set-current
 \ address after the count and the count, as COUNT gives a counted
 \ string's (unchecked: addr holds such a record).
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
-: cell-count ( addr -- addr' n ) dup cell+ swap @ ;
+macro: cell-count ( addr -- addr' n ) dup cell+ swap @ ;macro
 \ A cell-counted text laid down from pieces, for a text longer than one S" (a message,
 \ a list of flags): counted{ starts an empty one at HERE, counted+ appends a piece and
 \ counts it, }counted aligns HERE after it; the address is the text's, as for

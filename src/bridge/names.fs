@@ -21,6 +21,7 @@
 \ State: none (each map is its caller's record). Requires replace.fs.
 
 base @ decimal
+require ../lib/memo.fs
 require ./replace.fs
 
 bridge-open
@@ -41,7 +42,8 @@ lf-bridge set-current
 : nmap! ( x name map -- ) {: x name map :}
   name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then
   name dup inc x 0 ctor-2  name map bucket 1 ctor-2 map bucket! ;
-: nmap-free ( map -- ) cache-free ;
+: nmap-free ( map -- )
+  dup memo-live? 0= if drop exit then ['] let-go over memo-each memo-free ;
 \ (Kept as one more than it in a box: box 0 is no entry.)
 : number-put! ( k name map -- ) 2>r 1+ box 2r> nmap! ;
 : number-in ( name map -- k | -1 ) nmap-number 1- ;

@@ -213,6 +213,12 @@ T{ two-cells cell-pair@ two-cells 2@ -> 5 7 7 5 }T
 T{ 1 some-cells pair-at cell-pair@ 0 some-cells pair-at cell-pair@ -> 9 -1 4 -1 }T
 T{ -1 0 two-cells ' cell-pair! rs-checked two-cells ' cell-pair@ rs-checked -> -1 0 }T
 T{ two-cells @ two-cells cell+ @ -> -1 0 }T
+\ max! and min!: the cell keeps the greater, or the lesser, signed; an equal value leaves it.
+variable a-most
+: most-of ( n1 n2 n3 -- n ) a-most ! a-most max! a-most max! a-most @ ;
+: least-of ( n1 n2 n3 -- n ) a-most ! a-most min! a-most min! a-most @ ;
+T{ 5 7 3 most-of  7 5 3 most-of  3 3 3 most-of  -9 -1 -5 most-of -> 7 7 3 -1 }T
+T{ 5 2 3 least-of  2 5 3 least-of  3 3 3 least-of  1 -9 -5 least-of -> 2 2 3 -9 }T
 \ cell-exchange (the runtime review H1): two cells exchanged; one cell with itself unchanged.
 T{ two-cells dup cell+ cell-exchange two-cells cell-pair@ -> 0 -1 }T
 T{ two-cells dup cell-exchange two-cells cell-pair@ -> 0 -1 }T
@@ -625,6 +631,12 @@ T{ 3 outcome-sane 6 outcome-sane 7 outcome-sane -1 outcome-sane true outcome-san
 T{ outcome-full ok? outcome-exhausted ok? -> false false }T
 T{ outcome-ok ok? outcome-unknown ok? -> true false }T
 T{ true flag>outcome false flag>outcome -> outcome-ok outcome-invalid }T
+\ Whether a word threw, its stack depth kept; Ctrl-C goes on to whoever runs it all.
+: thrown-by ( x code -- x ) throw ;
+: caught-by ( x code -- x' flag ) ['] thrown-by catches? ;
+T{ 7 0 caught-by -> 7 false }T
+T{ 7 5 caught-by nip nip -> true }T
+T{ 7 user-interrupt ' caught-by catch nip nip -> user-interrupt }T
 \ room>outcome: only a true flag is room.
 T{ true room>outcome false room>outcome 1 room>outcome -> outcome-ok outcome-full 6 }T
 \ unsupported-if: any true flag is unsupported, false ok.

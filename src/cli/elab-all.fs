@@ -1,6 +1,6 @@
 \ bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all]
-\ [--max-memory MB] [--max-seconds S] [--free MB] [the options of elab]: many Lean files
-\ in one run (ADR 0025; docs/user/ELAB.md). LIST has a path a line; an empty
+\ [--max-memory MB] [--max-seconds S] [--free MB] [-o DIR] [the options of elab]: many
+\ Lean files in one run (ADR 0025; docs/user/ELAB.md). LIST has a path a line; an empty
 \ line and one that begins with # are passed over. Each file gets the verdict and the
 \ report of `elab FILE.lean`, in one of two ways:
 \   - in this run: this process loads the seeds and reads every module file the list's
@@ -16,9 +16,14 @@
 \     more in a third copy, imports and all, as if nothing had been checked before;
 \   - with the file (--separate, or where the system has no copies): `elab FILE.lean` in a
 \     process of its own, started anew, which shares nothing with any other.
+\ -o FOLDER: the LeanForth text of each Lean file A/B.lean is written as FOLDER/A/B.lf, by
+\ the first copy (cli/text-out.fs), whose last line says what became of it.
 \ --compare-all: each file that has a module file made by Lean in LEAN_PATH is compared
 \ with it, as by --compare; no verdict rests on that. The report says so only of a file
 \ whose comparison was made: not when Lean reported errors or the run stopped.
+\ -o DIR: the module file of each file below DIR, by the module's name. The process that
+\ runs a file's code leaves the parts beside their places (cli/elab-output.fs); this one,
+\ which runs none, puts them there when the file's status is 0 or 7, or deletes them.
 \ A file whose process dies or passes a limit has a report that says so, and the others go
 \ on. The reports are kept in this process and printed when the last file is done; F gets
 \ each as it is done, a JSON object a line (schemas/elab-all-0.1.schema.json), and only
@@ -27,6 +32,11 @@
 \
 \ With --final each file is checked by a process of its own that is started anew and does
 \ what cli/final-run.fs says: the two copies above for one file, no library.
+\
+\ With --kept (cli/elab-kept.fs) proofs of the imports that were checked before are
+\ believed, by the library as by the checks of the files: those of earlier runs, read
+\ before any file's code runs, and those of this one, from this process and the checking
+\ copies. Only this process keeps them, about once a minute and at the end.
 \
 \ Entry: elab.fs's elab-all, for a command line with --all.
 \ State: one context record, al, and elab.fs's.
@@ -41,8 +51,12 @@ require ../lib/json.fs
 require ../lib/json-write.fs
 require ../lib/copies.fs
 require ../lib/shell-word.fs
+require ../lib/folders.fs
 require ../rt/region.fs
 require ./elab.fs
+require ./kept-run.fs
+require ../bridge/kept.fs
+require ./text-out.fs
 require ../bridge/library-plan.fs
 
 bridge-open
@@ -54,12 +68,17 @@ begin-structure /item
   field: it-state
   field: it-file            \ its path, a String
   field: it-built           \ --compare-all: Lean's module file of it, a String, or 0
+  field: it-lf              \ -o: the LeanForth text to write of it, a String, or 0
+  field: it-said            \ what its process said of that text, a line of JSON, or 0
   field: it-text            \ its text, a String, read once before any file's code; or 0
   field: it-printed         \ what its process printed, a String, or 0
   field: it-module          \ the data of the module Lean built of it (borrowed), or 0
   field: it-planned         \ true: what it needs was checked, or could not be planned
   field: it-again           \ why it is checked once more, a String, or 0
   field: it-alone           \ true: in a process of its own, started anew
+  field: it-looks           \ --kept: how often its check was made with more proofs whole
+  field: it-rowless         \ true: no proof of an earlier run is believed for it
+  /slab +field it-whole     \ the places of the theorems whose proofs it is given
   /slab +field it-units     \ what it declares (units.fs)
   field: it-compared        \ true: its constants were compared with it-built's
   field: it-status
@@ -68,12 +87,20 @@ begin-structure /item
   2 cells +field it-begun   \ when it began, in microseconds
   field: it-spent           \ the processor time of its copies, in microseconds
   field: it-own             \ the most memory that one of them had to itself, in bytes
+  field: it-output          \ -o: its module file's name, a String, or 0
+  field: it-written         \ what became of that, a line of JSON, a String, or 0
+  field: it-told            \ and as text
+  field: it-placed          \ true: the module file is there
   field: it-pipe            \ --separate: its process's output, a fileid
 end-structure
 10 constant json-depth   \ of a line of a report
 begin-structure /al
   2 cells +field al-list    \ LIST
   2 cells +field al-results \ F
+  2 cells +field al-texts   \ -o's FOLDER, or nothing
+  2 cells +field al-output  \ -o: DIR
+  2 cells +field al-ready   \ the folder last made for module files
+  field: al-imports         \ the folders of LEAN_PATH, their real paths, an Array, or 0
   field: al-jobs
   field: al-separate        \ true: --separate
   2 cells +field al-launcher   \ bin/leanforth, which it starts
@@ -96,19 +123,25 @@ end-structure
 : items# ( -- n ) al al-items slab-count ;
 : item-free ( item -- )
   dup it-file held-go dup it-built held-go dup it-text held-go dup it-printed held-go
-  dup it-short held-go dup it-record held-go dup it-again held-go it-units slab-free ;
+  dup it-lf held-go dup it-said held-go dup it-short held-go dup it-record held-go
+  dup it-again held-go dup it-output held-go dup it-written held-go dup it-told held-go
+  dup it-whole slab-free  it-units slab-free ;
 : al-free ( -- )
   ['] item-free al al-items slab-free-each  al al-bytes slab-free
-  seen-json json-free  al /al erase ;
+  seen-json json-free  al al-imports held-go  al /al erase ;
 ' al-free context-teardown
 \ A text made at the end of al-bytes.
 : bytes-new ( -- )
-  al al-bytes slab-free  1 dup slab-limit-max al al-bytes slab-init ?room ;
+  1 al al-bytes units-anew ;
 : byte+ ( c-addr u -- ) al al-bytes slab-append ?room ;
 : bytes$ ( -- c-addr u ) al al-bytes slab-data ;
-: held! ( s a-addr -- ) dup held-go ! ;
+\ The same as a word of a command of the shell; a number.
+: word+ ( c-addr u -- )
+  al al-bytes shell-word ?dup if
+    drop s" a zero byte in an argument" exit-malformed fail then s"  " byte+ ;
+: count+ ( u -- ) u>decimal byte+ ;
 : begun ( item -- ) utime rot it-begun 2! ;
-: status-fail ( s n -- ) >r why! r> elab-stop ;
+: status-fail ( s n -- ) swap why! elab-stop ;
 
 \ ---- The command line.
 : number-arg ( -- u )
@@ -140,10 +173,12 @@ end-structure
     exit-malformed fail then
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
+\ -o FOLDER is the list's: each file gets a name of its own from it.
+: texts-folder ( -- ) text-file al al-texts 2!  0 0 el el-out 2! ;
 : ?options ( -- )
   ?final  times? compare? or packed? or if usage then
   al al-compare @ ?untrusted  ?trust-apart
-  al al-jobs @ 0= if 1 al al-jobs ! then ;
+  al al-jobs @ 0= if 1 al al-jobs ! then  texts-folder ;
 
 \ ---- The files.
 : item+ ( c-addr u -- )
@@ -155,40 +190,66 @@ end-structure
 : cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
 \ The same of a file that the command line names; a-addr holds its name.
 : cannot-use ( c-addr u a-addr -- ) 2@ 2swap exit-malformed cannot ;
+: cannot-name ( c-addr u a-addr -- ) @ string-text 2swap exit-malformed cannot ;
 : list-text ( -- c-addr u )
   al al-list 2@ ['] slurp-file catch if
     s" cannot read the list '" al al-list cannot-use then ;
 : list-read ( -- )
-  /item dup slab-limit-max al al-items slab-init ?room
+  /item al al-items slab-open ?room
   list-text 2dup ['] listed-line lines-each drop free throw
   items# 0= if s" no file is named in '" al al-list cannot-use then ;
-\ F is written over only when it is empty or an earlier run's: so never a file of the
-\ list, whatever path names it.
+\ F is written over only when it is empty or an earlier run's, and is no file that the run
+\ reads or writes besides, whatever path names it.
 : record-start ( -- c-addr u ) s\" {\"format\":\"leanforth-elab-file\"" ;
 : starts-with? ( file-addr file-u c-addr u -- flag )   \ or empty
   {: file n a u | fid head[ 64 ] :}
   file n r/o open-file if drop false exit then to fid
   head[ 64 fid read-file if drop 1 then  fid close-file drop
   dup 0= if drop true exit then  head[ swap a u string-prefix? ;
-: replaceable? ( file-addr file-u c-addr u -- flag )
-  2over file-status nip if 2drop 2drop true else starts-with? then ;
-: writable? ( c-addr u -- flag ) record-start replaceable? ;
+: earlier-results? ( c-addr u -- flag ) record-start starts-with? ;
 : ?replaceable ( c-addr u -- )
-  writable? 0= if s" --results: there is another file '" al al-results cannot-use then ;
-: ?results ( -- )
-  al al-results 2@ dup 0= if 2drop exit then
-  2dup ?replaceable
-  w/o create-file if s" --results: cannot write '" al al-results cannot-use then
-  al al-file ! ;
-
+  ['] earlier-results? -rot may-write? 0= if
+    s" --results: there is another file '" al al-results cannot-use then ;
 \ --compare-all: the module file that Lean made of a list's file, where LEAN_PATH has one:
 \ by the module's name, which is the file's path below the current folder.
+: lossy ( c-addr u -- s ) mk-string-from-bytes ;   \ any bytes, as Lean reads a text
 : built-of ( item -- s | 0 )
   it-file @ string-text el el-file 2!  main-name dup 0= if exit then
   dup s" LEAN_PATH" getenv mp-in-path swap dec
   dup string-text file-status nip if dec 0 then ;
 : built-found ( -- )
   al al-compare @ if [: dup built-of swap it-built ! ;] al al-items slab-each then ;
+
+\ ---- -o: the names of the texts, their folders made; before any file is run.
+: texts? ( -- flag ) al al-texts 2@ nip 0<> ;
+: ?below ( item -- )
+  it-file @ string-text below-here path-name ?dup if dec exit then
+  s" -o FOLDER: the list has a file that is not below this folder" out-usage ;
+: ?text-writable ( c-addr u -- )
+  2dup folders-made 0= if text-writable? if exit then else 2drop then
+  s" -o FOLDER: a text cannot be written there" out-usage ;
+: lf-named ( item -- )
+  dup it-file @ string-text lean-file? 0= if drop exit then  dup ?below
+  dup it-file @ string-text al al-texts 2@ lf-below tuck swap it-lf !
+  string-text 2dup ?no-link ?may-replace ;
+: lf-readied ( item -- ) it-lf @ ?dup if string-text ?text-writable then ;
+: list-text? ( c-addr u -- flag )   \ the name of a text that -o FOLDER writes
+  {: a u :}  false items# 0 ?do drop
+    i item it-lf @ ?dup if string-text a u same-place? else false then
+    dup if leave then loop ;
+: results-met ( -- )
+  s" --results: the run itself reads or writes the file '" al al-results cannot-use ;
+: ?results-no-text ( -- )
+  al al-results 2@ dup 0= if 2drop exit then  list-text? if results-met then ;
+\ (No folder is made before every name was looked at.)
+: lf-names ( -- )
+  texts? 0= if exit then
+  ['] lf-named al al-items slab-each  ?results-no-text
+  ['] lf-readied al al-items slab-each ;
+\ What a file's process printed, kept without the line about its text.
+: printed-kept ( c-addr u item -- )
+  {: it :}  it it-lf @ if told-cut dup if 2dup msg-new it it-said held! then 2drop then
+  lossy it it-printed held! ;
 
 \ ---- A file's report done: kept, and shown in F.
 : json-tools-made ( -- )
@@ -204,7 +265,6 @@ end-structure
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
 : ms-since ( ud -- n ) utime 2swap d- 1000 um/mod nip ;
-: lossy ( c-addr u -- s ) mk-string-from-bytes ;   \ any bytes, as Lean reads a text
 : string-of ( s|0 -- c-addr u ) ?dup if string-text else s" " then ;
 \ What stands for the list of a file's declarations being the whole one: the word of the
 \ process that ran its code, unless they were compared with a module file of Lean's.
@@ -227,10 +287,21 @@ end-structure
 : record-built ( item -- )
   al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
   it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
+\ (0, too, of a file that has none to write.)
+: said-object ( item -- object true | false )
+  it-said @ ?dup 0= if false exit then  string-text seen-json json-parse ok?
+  if c" text" 0 seen-json json-find else false then ;
+: record-text ( item -- )
+  texts? 0= if drop exit then  s" text" jl jw-key
+  said-object if seen-json jl jw-copy else jl jw-null then ;
+: record-made ( item -- ) dup record-built record-text ;
+: lines-of ( report-addr report-u item -- )
+  {: it :}  false -rot ['] line-copied lines-each
+  it it-written @ string-of line-copied  it it-compared ! ;
 : record-of ( report-addr report-u item -- )
-  {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-built
+  {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-made
   s" report" jl jw-key jl jw-open-array
-  false -rot ['] line-copied lines-each it it-compared !  jl jw-close-array  it record-way
+  it lines-of  jl jw-close-array  it record-way
   it it-printed @ string-of s" printed" jl-text  jl jw-close-object ;
 : shown-in-file ( c-addr u -- )
   al al-file @ ?dup 0= if 2drop exit then
@@ -240,18 +311,137 @@ end-structure
   {: it :}  bytes-new it record-of  jl jw-end ok? 0= if
     it it-file @ string-text s" no JSON text is the report of '" exit-fault cannot then
   bytes$ msg-new it it-record held!  bytes$ shown-in-file ;
-\ (The report of --final's one file stays as its check printed it.)
+\ ---- -o DIR: where each file's module file goes, and what becomes of it.
+\ What the command in al-bytes prints, a String, and whether it ended well.
+: shell-said ( -- s flag )
+  bytes$ r/o open-pipe if
+    drop s" the system refused to start a process" exit-limit fail then {: fid :}
+  fid slurp-fid 2dup lossy -rot drop free throw  fid close-pipe drop 0= ;
+\ The path of a folder without links and dots; false for one that is not there.
+: real-folder ( c-addr u -- s flag )
+  bytes-new s" CDPATH= cd -- " byte+ word+
+  s\" 2>/dev/null && p=$(pwd -P; echo /) && printf %s \"${p%??}\"" byte+ shell-said ;
+: import+ ( c-addr u -- )
+  real-folder if al al-imports held+ else dec then ;
+: imports-found ( -- )
+  mk-empty-array al al-imports held!  s" LEAN_PATH" getenv begin dup while
+    2dup [char] : before-char import+  [char] : after-char repeat 2drop ;
+\ Whether the folder of that real path is the folder s or below it.
+: in-that? ( c-addr u s -- flag )
+  string-text {: a u b v :}  a u b v string-prefix? 0= if false exit then
+  a u v /string  dup 0= if 2drop true exit then  s" /" string-prefix? ;
+: import-folder? ( s -- flag )
+  string-text al al-imports @ [: >r 2dup r> in-that? ;] array-first nip nip ;
+\ (Every file reads the modules that Lean built, never one that this run writes. So asked
+\ of each folder that a file goes to: a link can lead there, or DIR lie around it.)
+: imports-in ( c-addr u -- )
+  s" -o: the imports are read from the folder '" exit-malformed cannot ;
+: ?apart-from-imports ( c-addr u -- )
+  2dup real-folder if dup import-folder? else false then swap dec
+  if imports-in else 2drop then ;
+\ The other way round: a link in an import folder that leads to where its modules go here.
+: seen-in? ( c-addr u s -- flag )   \ DIR/REL c-addr u is what s/REL leads to
+  {: a u s :}
+  s string-text msg-new s" /" msg+ a u al al-output 2@ nip /string msg+ {: there :}
+  a u there string-text same-file?  there dec ;
+: ?not-seen ( c-addr u -- )
+  al al-imports @ [: >r 2dup r@ seen-in? r> and ;] array-first
+  if imports-in else 2drop then ;
+: output-named ( item -- )
+  {: it :}  it it-file @ string-text el el-file 2!  main-name ?dup 0= if
+    s" -o: no module can have the path '" it it-file cannot-name then
+  dup al al-output 2@ in-folder it it-output held!  dec ;
+: same-output? ( item k -- item flag )
+  over it-output @ swap item it-output @ string-eq 0<> ;
+: ?own-output ( k -- )   \ (Two spellings of one path are one module.)
+  {: k :}  k item k ['] same-output? find-index 0= if exit then
+  drop s" -o: another file of the list has the module of '" k item it-file cannot-name ;
+\ Before anything is made: where each file's module file goes.
+: ?outputs-named ( -- )
+  output? 0= if exit then  output-file al al-output 2!  al al-run @ output-run!
+  ['] output-named al al-items slab-each  items# 0 ?do i ?own-output loop  0 0 output! ;
+: outputs? ( -- flag ) al al-output 2@ nip 0<> ;
+
+\ --results, asked when its file is there, so that the system can say which file it is.
+: absent? ( c-addr u -- flag ) file-status nip 0<> ;
+\ A run that is refused leaves no file that it made, by either name; a link stays.
+: plain-gone ( c-addr u -- )
+  {: a u | st[ /stat ] :}  a u st[ false name-stat if exit then
+  st[ stat-mode stat-plain? if a u delete-file drop then ;
+: made-gone ( made? c-addr u s -- )
+  string-text {: made? a u b v :}  made? if a u plain-gone b v plain-gone then ;
+\ Whether a file that the run writes is one that it has already, by any path: a part of a
+\ module file, or a Lean file of the list.
+: part-met ( c-addr u -- s | 0 )
+  output-file {: a u was n :}
+  0 items# 0 ?do drop  i item it-output @ ?dup if string-text output! then
+    a u over-part dup if leave then loop  was n output! ;
+: listed? ( c-addr u -- flag )
+  {: a u :}  false items# 0 ?do drop  i item it-file @ string-text a u same-file?
+    dup if leave then loop ;
+: results-opened ( -- )
+  al al-results 2@ 2dup ?replaceable
+  w/o create-file if s" --results: cannot write '" al al-results cannot-use then
+  al al-file ! ;
+: ?results ( -- )
+  al al-results 2@ nip 0= if exit then  al al-results 2@ listed? if results-met then
+  al al-results 2@ absent?  results-opened
+  al al-results 2@ part-met ?dup 0= if drop exit then
+  al al-results 2@ rot made-gone results-met ;
+: folders-readied ( c-addr u -- )   \ those above the module file c-addr u
+  2dup folders-made ?dup 0= if
+    folder-of 2dup ?apart-from-imports ?not-seen exit then
+  -rot folder-of s" -o: cannot make the folder '" msg-new -rot msg+ s" ': " msg+
+  swap ior-errno strerror msg+ exit-malformed status-fail ;
+: output-ready ( item -- )   \ (Most files go to the folder of the one before.)
+  it-output @ string-text 2dup output!
+  2dup folder-of al al-ready 2@ compare if
+    2dup folders-readied 2dup folder-of al al-ready 2! then
+  2drop ?output ;
+: ?outputs ( -- )
+  outputs? 0= if exit then
+  imports-found  al al-output 2@ ?apart-from-imports
+  ['] output-ready al al-items slab-each  0 0 output! ;
+: t-placed ( -- )
+  ."   module file written: " output-file .text
+  ."  (" output-parts# .decimal ."  parts)" cr  t-olds ;
+: t-unplaced ( c-addr u -- ) ."   " t-unwritten ;
+: placed-told ( item -- )
+  {: it :}  ['] j-written printed-text msg-new it it-written held!
+  ['] t-placed printed-text msg-new it it-told held!  true it it-placed ! ;
+: unplaced-told ( c-addr u item -- )
+  {: a u it :}  a u ['] j-unwritten printed-text msg-new it it-written held!
+  a u ['] t-unplaced printed-text msg-new it it-told held! ;
+: whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
+: output-kept ( status item -- status' )
+  {: st it :}  output-place ?dup 0= if it placed-told st exit then
+  {: s code :}  s string-text it unplaced-told  s dec code ;
+: output-judged ( status item -- status' )
+  {: st it :}  st whole-status? 0= if
+    output-drop  s" not everything was accepted" it unplaced-told  st exit then
+  output-none? 0= if st it output-kept exit then
+  s" its process left none (what that printed can say why)" it unplaced-told  exit-limit ;
+\ This process, which ran no code of the file, decides; the status is worse when nothing
+\ could be written.
+: output-settled ( status item -- status' )
+  dup it-output @ ?dup 0= if drop exit then
+  string-text output!  output-adopt  output-judged  0 0 output! ;
+\ (The report of --final's or --kept's one file stays as its check printed it.)
 : report-kept ( report-addr report-u item -- )
-  final-one? if >r msg-new r> it-record held! else recorded then ;
-\ (A final run of one file still reads there which files its code opened.)
+  one-file? if >r msg-new r> it-record held! else recorded then ;
+\ (A final run of one file still reads there which files its code opened, and places the
+\ module file last: final-run.fs.)
 : ?units-gone ( item -- ) final-one? if drop else it-units slab-free then ;
+\ Whether a JSON report's check believed a proof that was checked before (--kept).
+: says-kept? ( report-addr report-u -- flag ) s\" \"importedKept\":" search nip nip ;
 : item-done ( report-addr report-u status short-addr short-u item -- )
-  {: it :}  msg-new it it-short held!  it it-status !  it report-kept
+  {: it :}  msg-new it it-short held!  >r 2dup says-kept? el el-over-kept ! r>
+  final-one? 0= if it output-settled then  it it-status !  it report-kept
   it-done it it-state !  it ?units-gone  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
 : t-lost ( -- ) ." error: " stop-text .text cr ;
 : lost-report ( -- c-addr u )
-  final-one? json? 0= and if ['] t-lost else [: false j-stopped ;] then printed-text ;
+  one-file? json? 0= and if ['] t-lost else [: false j-stopped ;] then printed-text ;
 \ (This process keeps no status of a file: its copies would begin with it.)
 : lost ( s status item -- )
   {: st it :}  why!  st cli-code!  lost-report  cli-worst off
@@ -274,8 +464,6 @@ end-structure
     over a - to last  2dup 10 before-char ma mu compare 0= if
       rot drop last -rot  last mu + 1+ to after then
     10 after-char repeat 2drop after last ;
-: number-after ( c-addr u -- c-addr' u' n flag )   \ "N REST"
-  2dup bl after-char 2swap bl before-char field-number dup 0= if 0 swap then ;
 \ The last line: the mark, the status and the report in a few words.
 : end-read ( c-addr u mark-addr mark-u -- flag )
   {: l lu ma mu :}  l lu mu 1+ lu min /string number-after >r
@@ -351,7 +539,8 @@ end-structure
   al al-file @ ?dup if close-file drop then ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
-  dup it-built @ ?dup if string-text el el-olean 2! then ;
+  dup it-built @ ?dup if string-text el el-olean 2! then
+  dup it-output @ ?dup if string-text output! then ;
 \ A file that reaches two proofs of one theorem over other axioms is not answered here:
 \ which of them Lean has for it, the process of its own finds out. Nor is a file of which
 \ that is not known. Its check's message is then only why, whatever the check said; but
@@ -369,21 +558,36 @@ end-structure
 \ (The first copy needs nothing of the library, nor does one that checks a file again.)
 : first-copy ( k slab -- )
   library-left  final-one? if ['] file-opened bytes-wanted! then
-  swap this-item drop elab-first-half ;
+  swap this-item it-lf @ ?dup if string-text el el-out 2! then
+  elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
-: from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;
+\ (--kept: a file looked at again too, as the library has the theorem whose proof the
+\ kernel asked for by its statement alone.)
+: from-nothing? ( item -- flag ) dup it-again @ swap it-looks @ or 0<> final-run? or ;
+\ ... and its report is one of a check that took nothing from the library's session.
+: session-its-own? ( item -- flag ) from-nothing? keeps? kss-open? 0= and or ;
 \ Asked of the run's index before library-left lets it go. A module that no view can have
 \ (module-view.fs), as its parts differ, say, hides the answer: then it is not known.
 : ?two-proofs ( -- )
-  [: ['] item-imports catch 0<> cl-ok? 0= or
+  [: ['] item-imports catches? cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;
-: as-packed ( k -- )   \ (one file's final run as text keeps the text of its report)
-  final-one? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
+: as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
+  one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
+\ (With --kept the index stays, which says what the rows are of.)
+: library-apart ( -- ) keeps? if library-session-left else ?two-proofs library-left then ;
+: whole-given ( item -- ) [: @ kept-whole ;] swap it-whole slab-each ;
+: ?rowless ( item -- )
+  it-rowless @ kept-on? and if s" the statements alone did not do" kept-off then ;
+\ What a checking copy of --kept says before its report: the proofs that it checked, and
+\ those that the kernel asked for. (A fault in the first loses no more than them.)
+: rows-said ( slab -- )
+  keeps? 0= if drop exit then  ['] rows-checked catches? if rows-none then  rows-told ;
+: proofs-given ( item -- item )
+  dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 : second-copy ( k slab -- )
-  swap {: slab k :}  regions-only-kept  k as-packed
-  k this-item dup from-nothing? if ?two-proofs library-left then
+  swap {: slab k :}  regions-only-kept  k as-packed  k this-item proofs-given
   it-units slab-data ['] item-reported printed-text ?apart
-  slab slab-append ?room ;
+  slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
 : check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
@@ -402,47 +606,66 @@ end-structure
   swap copy-over? 0= and ;
 : again-begun ( s item -- ) {: it :}  it it-again held!  it-declared it it-state ! ;
 : copy-lost ( copy -- )
+  true over copy-item item it-rowless !
   dup once-more? if dup copy-status died swap copy-item item again-begun exit then
   dup loss rot copy-item item lost ;
 : has-declared ( copy -- )
   dup copy-item item {: it :}
-  copy-message drop  1 dup slab-limit-max it it-units slab-init ?room
+  copy-message drop  1 it it-units slab-open ?room
   it it-units slab-append ?room  it-declared it it-state ! ;
 : reported-parts ( item -- )
   {: it :}  pk part-report 2@ pk part-status @ pk part-short 2@ it item-done ;
 \ A report over the library's constants is one only when all of the file was accepted
 \ (and, if it was asked for, compared); else the file is checked again without them.
-: whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
 \ (So does any that was checked with all its imports.)
-: may-stand? ( item -- flag ) from-nothing?  pk part-status @ whole-status? or ;
+: may-stand? ( item -- flag ) session-its-own?  pk part-status @ whole-status? or ;
 : doubted ( item -- )
   s" over the constants checked before it: " msg-new pk part-short 2@ msg+
   swap again-begun ;
 : left-alone ( item -- )
   dup it-state @ it-done = if drop exit then
   true over it-alone !  it-waits swap it-state ! ;
-\ (A final run has no other process to ask: it does not know which proof Lean has.)
+\ (A run of one file has no other process to ask: it does not know which proof Lean has.)
 : set-apart ( why item -- )
   {: why it :}  why apart-why msg-new
-  final-run? if exit-undecided it lost else it again-begun it left-alone then ;
+  one-file? if exit-undecided it lost else it again-begun it left-alone then ;
 \ Why a check's message says that its file is set apart, or 0. (A report begins with an
 \ empty line, so none is one of these texts.)
 : said? ( c-addr u why -- flag ) apart-why compare 0= ;
-: apart-of ( copy -- why | 0 )
-  copy-message drop {: a u :}
+: apart-of ( c-addr u -- why | 0 )
+  {: a u :}
   a u apart-two said? if apart-two exit then
   a u apart-unknown said? apart-unknown and ;
-: checked ( copy -- )
-  dup apart-of ?dup if swap copy-item item set-apart exit then
-  dup copy-message drop 2 pick copy-item packed-parts 0= if copy-lost exit then
-  copy-item item dup may-stand? if reported-parts else doubted then ;
+\ --kept: a report that is not a whole one, of a check in which the kernel asked for the
+\ proof of a theorem that it had by its statement, says nothing (ADR 0029 K6). The check
+\ is made again with these proofs, or, when that does not end or not all of them are
+\ known, with every proof.
+3 constant looks-most
+: places-added ( item -- )
+  it-whole dup slab-live? 0= if 0 over cells-zeroed then
+  asked-places 0 ?do 2dup i cells + @ swap slab-push ?room loop 2drop ;
+: look-again ( item -- )
+  {: it :}  1 it it-looks +!
+  asked-all? it it-looks @ looks-most < and if it places-added
+  else true it it-rowless ! then  it-declared it it-state ! ;
+: asked-for? ( item -- flag )
+  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;
+\ A checking copy's report, without what --kept has before it; false: no whole message.
+: checker-said ( copy -- c-addr u true | false )
+  copy-message drop keeps? if rows-heard ?kept-on else true then ;
+: report-heard ( c-addr u copy -- )
+  {: copy :}  2dup apart-of ?dup if nip nip copy copy-item item set-apart exit then
+  copy copy-item packed-parts 0= if copy copy-lost exit then
+  copy copy-item item dup asked-for? if look-again exit then
+  dup may-stand? if reported-parts else doubted then ;
+: checked ( copy -- ) dup checker-said if rot report-heard else copy-lost then ;
 : copy-heard ( copy -- )   \ its message came
   dup copy-item item it-state @ it-runs = if has-declared else checked then ;
 : measured ( copy item -- )
   {: it :} dup copy-spent it it-spent +!  copy-own it it-own @ max it it-own ! ;
 : copy-ended ( copy -- )
   dup copy-item item {: it :}  dup it measured
-  it it-state @ it-runs = if dup copy-printed lossy it it-printed held! then
+  it it-state @ it-runs = if dup copy-printed it printed-kept then
   dup copy-message if 2drop dup copy-heard else dup copy-lost then copy-done ;
 \ The next copy to make: the check of a file that has declared all, once the library has
 \ what it needs, else the next file. No more files wait for their check than twice the
@@ -470,23 +693,46 @@ end-structure
   al al-copies copies-room? 0= if false exit then
   al al-copies copies-running 0= memory-free? or ;
 : copies-filled ( -- ) begin copy-room? if next-begun else false then while repeat ;
+\ --kept: what the library has accepted so far, for the view of its last plan; and all
+\ rows written, now and then: a list that is stopped loses the proofs of the last minute.
+: library-rows ( -- ) keeps? library-broken? 0= and if rows-kept-here then ;
+: ?rows-saved ( -- ) keeps? if saving-due? if library-rows keeping-ended then then ;
 : all-copied ( -- )
-  begin copies-filled al al-copies copies-next ?dup while copy-ended repeat ;
+  begin copies-filled al al-copies copies-next ?dup while copy-ended ?rows-saved repeat ;
 \ The library, file after file, while the copies run; they are looked after between two
 \ steps of it.
 : copies-served ( -- )
-  begin copies-filled al al-copies copies-now ?dup while copy-ended repeat ;
+  begin copies-filled al al-copies copies-now ?dup while copy-ended repeat
+  ?rows-saved ;
 : item-planned ( item -- )
   dup it-state @ it-done <> if
-    dup it-module @ ?dup if ['] copies-served library-plan drop then then
+    dup it-module @ ?dup if ['] copies-served library-plan drop library-rows then then
   true swap it-planned !  copies-served ;
 : library-planned ( -- ) ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
 : limits ( -- memory cpu wall ) al al-megabytes @ 20 lshift  al al-seconds @ dup ;
+\ --kept: a file in the store's place that is none stays, and the run ends before a check.
+\ So does one that the run has for something else, though it is empty now (--results).
+: kept-met? ( c-addr u -- flag )
+  {: a u :}  u 0= if false exit then
+  a u listed? if true exit then  a u part-met if true exit then
+  a u list-text? if true exit then
+  a u al al-results 2@ same-file?  a u el el-olean 2@ same-file? or ;
+: ?kept-own ( -- )
+  kept-path 2dup kept-met? 0= if 2drop exit then
+  s" --kept: the run itself reads or writes the file '" exit-malformed cannot ;
+\ (Its folder made, X/../F is F: asked before that, the system knows of no such file.)
+: ?kept-known ( -- )
+  kept-path 2dup up-from-none? 0= if 2drop exit then
+  s" --kept: '..' after a folder that is not there, in '" exit-malformed cannot ;
+: ?kept-place ( -- )
+  ?kept-known  ?kept-own  kept-path 2dup kept-place? if 2drop exit then
+  s" --kept: there is another file '" exit-malformed cannot ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep modules-kept  ['] built-kept al al-items slab-each  copy-done ;
+  true regions-keep  keeps? if modules-begun ?kept-place then  modules-kept
+  keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of
 \ Mathlib, 2026-12-22, gforth-fast), so a short list is quicker without it.
@@ -494,7 +740,8 @@ end-structure
 : bodies-pay? ( files -- flag ) bodies-pay-from < 0= ;
 : ?bodies-made ( -- ) items# bodies-pay? if el el-loader @ elab-bodies-made then ;
 : in-this-run ( -- )
-  ['] seeds-loaded part-seeds during  ?bodies-made  search-path  texts-read
+  keeps? if keeping-begun then  ['] seeds-loaded part-seeds during
+  keeps? if keeping-ready then  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
   0 ['] planned copy-made planning-ended  library-planned all-copied ;
 
@@ -503,25 +750,28 @@ end-structure
   s" LEANFORTH_LAUNCHER" getenv dup 0= if
     s" LEANFORTH_LAUNCHER does not name bin/leanforth" exit-malformed fail then
   al al-launcher 2! ;
-: word+ ( c-addr u -- )
-  al al-bytes shell-word ?dup if
-    drop s" a zero byte in an argument" exit-malformed fail then s"  " byte+ ;
-: count+ ( u -- ) u>decimal byte+ ;
 : limits+ ( -- )
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
+: option+ ( flag c-addr u -- ) {: a u :} if a u byte+ then ;
 : flags+ ( -- )
-  json? if s" --json " byte+ then
-  cli-tally-state tallied-strict @ if s" --strict-axioms " byte+ then
-  final-run? if s" --final " byte+ then
-  el el-trust @ if s" --trust-imports " byte+ then ;
+  json? s" --json " option+  final-run? s" --final " option+
+  cli-tally-state tallied-strict @ s" --strict-axioms " option+
+  el el-trust @ s" --trust-imports " option+
+  el el-over @ s" --write-over " option+ ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
+  package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
+: file-option ( s|0 c-addr u -- )
+  2 pick if byte+ string-text word+ else 2drop drop then ;
+: its-own+ ( item -- )   \ those that one file has
+  dup it-built @ s" --compare " file-option  dup it-output @ s" -o " file-option
+  it-lf @ s" -o " file-option ;
 : command ( k -- c-addr u )
   bytes-new limits+ al al-launcher 2@ word+ s" elab --packed " byte+
   dup item-mark dup string-text word+ dec  options+
-  item dup it-built @ ?dup if s" --compare " byte+ string-text word+ then
+  item dup its-own+
   it-file @ string-text word+ s" 2>&1 </dev/null" byte+ bytes$ ;
 : process-begun ( k -- )
   dup item {: it :}  it begun  command r/o open-pipe
@@ -536,8 +786,8 @@ end-structure
 : process-heard ( k -- )
   dup item {: k it :}  it it-pipe @ dup slurp-fid {: a u :}  close-pipe drop {: st :}
   a u k packed-parts if
-    pk part-printed 2@ lossy it it-printed held!  it reported-parts
-  else a u lossy it it-printed held!  st process-loss it lost then  a free throw ;
+    pk part-printed 2@ it printed-kept  it reported-parts
+  else a u it printed-kept  st process-loss it lost then  a free throw ;
 \ The next one begun, when fewer than --jobs run from the oldest on.
 : one-more? ( oldest -- flag )
   al al-jobs @ +  ['] to-begin? first-item tuck >  over 0< 0= and
@@ -553,13 +803,34 @@ end-structure
   library-broken? if ['] left-alone al al-items slab-each then
   ['] to-begin? items-with if with-file then ;
 
+\ --kept: the files whose checks believed a proof that was checked before.
+: over-kept? ( item -- flag ) it-record @ string-of says-kept? ;
+: over-kept# ( -- n ) ['] over-kept? items-with ;
+
 \ ---- The end of the run.
-: worst-coded ( -- ) [: it-status @ cli-code! ;] al al-items slab-each ;
+\ wt as in the file's process, and the text's name.
+: text-seen ( item -- )
+  wt /written erase  dup it-lf @ string-text el el-out 2!
+  said-object if seen-json said-read else
+    s" the file's process did not say that it was" reason! then ;
+: with-texts ( i*x xt -- j*x )   \ xt ( i*x -- j*x ), for each file with a text to write
+  [: ( xt item -- xt ) dup it-lf @ if text-seen dup >r execute r> else drop then ;]
+  al al-items slab-each drop ;
+: text-coded ( -- ) wt wt-put @ 0= if exit-undecided cli-code! then ;
+: worst-coded ( -- )
+  [: it-status @ cli-code! ;] al al-items slab-each  ['] text-coded with-texts ;
 : with-status ( n -- u )
   items# [: ( n k -- n flag ) item it-status @ over = ;] count-index ;
 : t-file ( item -- )
   {: it :}  it it-file @ string-text .text ." : " it it-short @ string-text type
-  ."  (status " it it-status @ .decimal ." )" cr ;
+  ."  (status " it it-status @ .decimal ." )" cr  it it-told @ string-of type ;
+\ How many texts there are, and the sum of a field of wt over them.
+: texts-written ( -- n ) 0 [: wt wt-put @ 0<> - ;] with-texts ;
+: texts-sum ( addr -- n ) 0 [: wt wt-put @ if over @ + then ;] with-texts nip ;
+: .texts ( -- )
+  texts? 0= if exit then  [: ."   " .text-end ;] with-texts
+  ." LeanForth texts written: " texts-written .decimal  ." ; of their commands "
+  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum .shares cr ;
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
@@ -567,9 +838,17 @@ end-structure
 : .fault ( -- )
   ." the check of the library ended in a fault: the files after it were checked each in "
   ." a process of its own" cr ;
+: library-checked# ( -- n ) library-taken# library-stated# - ;
+: .stated ( -- )
+  library-stated# ?dup if
+    ." theorems whose statement was checked once for all files, and "
+    ." the proof before that: " .decimal cr then ;
+: .over-kept ( -- )
+  over-kept# ?dup if ." development run: proofs checked before were believed for "
+    .decimal ."  files. For the final check: elab --final --all LIST" cr then ;
 : .library ( -- )
   al al-separate @ if exit then
-  ." imported constants checked once for all files: " library-taken# .decimal
+  ." imported constants checked once for all files: " library-checked# .decimal
   ." ; files checked again with all their imports: " again# .decimal cr
   library-broken? if .fault then ;
 : uncompared# ( -- n ) [: it-compared @ 0= ;] items-with ;
@@ -578,21 +857,32 @@ end-structure
     ." declarations checked as the file's code handed them over, "
     ." not compared with a module file of Lean's: "
     .decimal ."  files" cr then ;
+: placed# ( -- n ) [: it-placed @ ;] items-with ;
+: .placed ( -- )
+  outputs? 0= if exit then
+  ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
 : .report-begins ( -- )
   cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .library .handed ;
+  .checked .texts .placed .library .stated .handed .over-kept ;
+: j-believed ( -- )   \ --kept
+  library-stated# ?dup if s" libraryKept" j-n then
+  over-kept# ?dup if s" filesOverKept" j-n then ;
 : j-library ( -- )
   al al-separate @ if exit then
-  library-taken# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
-  again# s" filesCheckedAgain" j-n
+  library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
+  j-believed  again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
+: j-lf-texts ( -- )
+  texts-written s" textsWritten" j-n  wt wt-worded texts-sum s" inWords" j-n
+  wt wt-mixed texts-sum s" inPart" j-n  wt wt-lean texts-sum s" inLean" j-n ;
 : j-counts-all ( -- )
-  j-library  items# s" files" j-n  0 with-status s" status0" j-n
-  cli-worst @ s" status" j-n ;
+  j-library  outputs? if placed# s" moduleFiles" j-n then
+  items# s" files" j-n  0 with-status s" status0" j-n
+  texts? if j-lf-texts then  cli-worst @ s" status" j-n ;
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)
 : j-way ( -- )
@@ -610,14 +900,14 @@ end-structure
 \ code of a later file can read.)
 : ?copies ( -- )
   al al-separate @ if exit then  copies? 0= if no-copies then ;
-: all-reported ( -- )
-  worst-coded  true el el-ended !  ['] j-all ['] t-all reported
-  cli-worst @ ?dup if elab-stop then ;
+: all-told ( -- ) worst-coded  true el el-ended !  ['] j-all ['] t-all reported ;
+: all-ended ( -- ) cli-worst @ ?dup if elab-stop then ;
 : run-numbered ( -- ) utime 1000 um/mod nip al al-run ! ;
+: list-begun ( -- )
+  run-numbered json-tools-made  list-read ?outputs-named lf-names ?results ;
 : (elab-all) ( -- )
-  ?options  run-numbered  json-tools-made
-  list-read ?results ?copies built-found
-  al al-separate @ if with-file else in-this-run ?rest-alone then  all-reported ;
+  ?options list-begun ?copies built-found ?outputs
+  al al-separate @ if with-file else in-this-run ?rest-alone then  all-told all-ended ;
 ' (elab-all) is elab-all
 bridge-close
 base !

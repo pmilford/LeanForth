@@ -47,6 +47,7 @@ require ./outcome.fs
 require ./slab.fs
 require ./htab.fs
 require ./hash32.fs
+require ./bounds.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -70,9 +71,8 @@ create pt-hooks /htab-hooks allot
   >r r@ pt-key 2! r@ pt-key 2@ hash-bytes r@ pt-key swap r> pt-table htab-find ;
 
 \ Making a table: its slabs and hash table (prefix-new gives the record).
-: pt-slab ( unit slab -- outcome ) over slab-limit-max swap slab-init ;
 : pt-made ( t -- t outcome )
-  /pt-record over pt-records pt-slab  1 chars 2 pick pt-bytes pt-slab outcome-and
+  /pt-record over pt-records slab-open  1 chars 2 pick pt-bytes slab-open outcome-and
   dup ok? if drop 4 pt-hooks 2 pick pt-table htab-init then ;
 \ Adding the token pt-key holds: its bytes, then its record (the bytes
 \ given back when there is no room for it), then its entry in slot i.
@@ -83,12 +83,11 @@ create pt-hooks /htab-hooks allot
 : pt-keep-record ( offset u id t -- n outcome )
   pt-records >r r@ slab-claim-one dup ok? 0= if nip pt-fail3 r> drop exit then
   drop tuck 2 cells + ! 2! r> slab-count 1- outcome-ok ;
-: pt-longer ( u t -- ) pt-longest dup @ rot max swap ! ;
 : pt-insert ( i id t -- outcome )
   >r r@ pt-key 2@ r@ pt-keep-bytes dup ok? 0= if nip nip nip r> drop exit then drop
   tuck r@ pt-key @ rot r@ pt-keep-record
   dup ok? 0= if nip swap r> pt-bytes slab-cut nip exit then drop
-  nip r@ pt-key @ r@ pt-longer swap r> pt-table htab-put outcome-ok ;
+  nip r@ pt-key @ r@ pt-longest max! swap r> pt-table htab-put outcome-ok ;
 
 lf-lib set-current
 : prefix-free ( t -- )

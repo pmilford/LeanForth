@@ -63,6 +63,10 @@ BYTE_MODULES = {
     "src/lib/message.fs": "the line feeds of a text are counted",
     "src/lib/shell-word.fs": "a text is quoted for the shell a byte at a time",
     "src/lib/process.fs": "the machine code of the system's calls (x86-64, Linux)",
+    "src/text/notation.fs": "a pattern's operands are the characters _ of a kind's name",
+    "src/text/piece.fs": "the - of a step's name is Lean's _, changed in place in the text made",
+    "src/text/write.fs": "the last character of the text made: a blank, a line feed",
+    "src/cli/text-out.fs": "the slashes of a file's name, folder by folder",
     "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
     "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
@@ -82,6 +86,7 @@ BYTE_MODULES = {
     "src/syntax/module.fs": "the parser's printer escapes token bytes and splits dotted namespace names",
     "src/convert/convert.fs":
         "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",
+    "src/lib/folders.fs": "looks for the / in the bytes of a file's path",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",
@@ -151,6 +156,8 @@ BYTE_MODULES = {
     "src/rt/region.fs":
         "a module file's header has byte fields (version, flags: module.cpp's olean_header), a "
         "String object ends in its NUL byte, and an errno text's first letter is capitalised",
+    "src/rt/region-write.fs":
+        "a module file's header has byte fields (version, flags: module.cpp's olean_header)",
     "src/lib/hash64.fs":
         "MurmurHash64A reads its input as bytes, least significant first, as Lean's "
         "runtime/hash.cpp does",
@@ -172,7 +179,8 @@ COMPILE_ONLY = {
 }
 
 
-NAMING = {"[undefined]", "[defined]"}   # the next word is named, not used
+# The next word is named, not used. (has-words of src/text/tree.fs takes the name of a kind.)
+NAMING = {"[undefined]", "[defined]", "has-words"}
 # Words that take the next word as a character or a name, so that it never
 # starts a comment or a string: [char] \ is the character \, not a comment.
 PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
@@ -419,6 +427,7 @@ STRIP_CASES = {
     "[char] \\ c@ \\ a comment": ["[char]", "_", "c@"],
     "char ( c@ ( a comment ) postpone \\ cell":
         ["char", "_", "c@", "postpone", "_", "cell"],
+    "forms ' a has-words case \\ c@": ["forms", "'", "a", "has-words", "case"],
     ': a ( -- ) ." c@" ; \\ c@': [":", "a", ";"],
     ": a char ( c@ ) [ char \\ ] ' \\ c@": [":", "a", "char", "[", "char", "_", "]", "'"],
 }

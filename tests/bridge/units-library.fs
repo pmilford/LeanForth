@@ -86,6 +86,45 @@ T{ world{ Q-cheating+ P-hidT+ P-or-Q s" hidT" 1 in-module# = taken# same-alone?
 T{ world{ P-hidT+ Q-cheating+ P-or-Q X's-hidT @ = taken# same-alone?   \ (A and cheat)
    -> outcome-ok 0 true true 2 true }T
 
+\ ---- Proofs that an earlier run checked (kept.fs), in a file's own check. okT, of P, is
+\ right; the file has t := okT. As of that run okT has a row, and is given by its statement.
+/sums context-record: no-sums   \ of no file: these modules have none
+: rows-kept ( -- )
+  no-sums sums-free no-sums sums-begin drop  no-sums sums-end drop
+  no-sums kept-keys drop  7 kept-day!  P-planned rows-checked rows-taken  ks-close  kept-on ;
+: PP ( -- e ) prop 0 bv 1 bv all all ;
+: okT ( -- cinfo ) s" okT" PP prop 0 bv 0 bv lam lam thm ci ;
+: okT-in ( mod -- ) okT {: c :} c ref 1 md-part  c 1 md-part module+ ;
+: by-okT ( c-addr u -- decl ) PP s" okT" cst thm ;
+: stated? ( c-addr u -- flag ) nm false [: ( name x d -- name x' )
+    dup ks-stated? 0= if drop exit then
+    slot-lean-name dup 3 pick name-eq 0<> swap dec or ;] ks-slots-each nip ;
+: why-not? ( c-addr u -- flag ) kept-why compare 0= ;
+: kept-file ( -- outcome code stated? on? )
+  stood? drop  s" t" by-okT adds  ends s" t" verdict  s" okT" stated? kept-on? ;
+' noop ' rows-kept run-of
+T{ world{ P okT-in  kept-file stood? s" " why-not? -> outcome-ok 0 true true true true }T
+\ Not in a file that has a theorem of a hidden import's name, nor when two imports have two
+\ constants of one name: then every proof is checked. (Nor when its code changed one: units.fs.)
+T{ world{ P okT-in  s" okT2" by-okT adds  kept-file s" " why-not? -> outcome-ok 0 true true true }T
+: own-name ( -- )   \ hid is P's, which the file does not see, and the file's own
+  okT {: c :} world{ P c ref 1 md-part  c s" hid" by-okT ci 2 md-part module+
+  s" hid" by-okT adds ;
+T{ own-name  kept-file s" it declares a name that a module it reaches has too" why-not?
+   -> outcome-ok 0 false false true }T
+: two-hids ( -- )   \ P's hid is a theorem, Q's an axiom: each hidden
+  okT {: c :} world{  P c ref 1 md-part  c s" hid" by-okT ci 2 md-part module+
+  Q 0 md-part  s" hid" A 0 ax ci 1 md-part module+ ;
+T{ two-hids  kept-file s" its imports have two constants of one name" why-not?
+   -> outcome-ok 0 false false true }T
+\ Nor when it uses a theorem of two proofs, of which one is not accepted: that is the one the
+\ view finds here, so the file is refused, as it is without any row.
+: unlike-okTs ( -- )
+  okT {: c :} world{  P c ref 1 md-part  c 1 md-part module+
+  s" okT" PP prop thm ci {: c' :}  Q c' ref 1 md-part  c' 1 md-part module+ ;
+T{ unlike-okTs  kept-file s" a theorem that it uses has two proofs, and one was not accepted" why-not?
+   -> outcome-ok 1 false false true }T
+
 \ ---- A lying process: the file imports P, and its text says that its hidT was X's, an equal
 \ theorem that the run has but the file does not import. Refused, as without a library.
 /slab context-record: lie

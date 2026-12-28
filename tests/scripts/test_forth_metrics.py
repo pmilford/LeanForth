@@ -71,6 +71,13 @@ class Analyse(unittest.TestCase):
         self.assertEqual([(d["name"], d["lines"], d["words"], d["shuffles"], d["comment"]) for d in defs],
                          [("w", 2, 2, 2, True), ("real", 1, 0, 0, True)])
 
+    def test_the_definition_after_a_macro_is_seen(self):
+        path = pathlib.Path(self.tmp) / "after.fs"
+        path.write_text("macro: w ( -- ) ;macro\n: next ( -- ) ;\nmacro: v ( -- ) ;macro\nvariable cell-of\n")
+        defs, stats = fm.analyse(path, frozenset(), frozenset({"macro:", "variable"}))
+        self.assertEqual([d["name"] for d in defs], ["w", "next", "v"])
+        self.assertEqual(stats["globals"], 1)
+
     def test_the_definition_of_macro_names_no_word(self):
         path = pathlib.Path(self.tmp) / "macro.fs"
         path.write_text(": macro: ( -- ) read ;\n: table ( -- ) create ;\nmacro: w ( -- ) table ;macro\n")

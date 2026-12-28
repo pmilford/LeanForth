@@ -2,8 +2,8 @@
 \ /proc/self/status, such as its memory and its threads. A general tool with no Lean
 \ knowledge; untrusted.
 \
-\ Interface: proc-status proc-status-bytes resident-bytes peak-bytes available-bytes.
-\ Requires portability.fs and module.fs.
+\ Interface: proc-status proc-status-bytes resident-bytes peak-bytes available-bytes
+\ process-age. Requires portability.fs, bytes.fs and module.fs.
 \   proc-status ( key-addr key-u -- u true | false )  the number of the line that begins
 \       with the key, colon included; false where the host has no such file, line or
 \       number
@@ -13,6 +13,8 @@
 \   peak-bytes ( -- u true | false )       the most it ever held
 \   available-bytes ( -- u true | false )  what the machine has left for programs, by the
 \       system's own estimate (MemAvailable of /proc/meminfo)
+\   process-age ( -- seconds true | false )  how long ago the process began, by the
+\       system's clock since its start, which nobody sets; a second more at most
 \
 \ Example (the process's memory now, and how many threads it has):
 \   s" VmRSS:" proc-status-bytes [if] 0> . [then]   s" Threads:" proc-status [if] . [then]
@@ -23,6 +25,7 @@
 
 base @ decimal
 require ./portability.fs
+require ./bytes.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -53,5 +56,24 @@ lf-lib set-current
 : peak-bytes ( -- u true | false ) s" VmHWM:" proc-status-bytes ;
 : available-bytes ( -- u true | false )
   s" MemAvailable:" s" /proc/meminfo" ps-of-file ps-bytes ;
+lf-lib-private set-current
+\ /proc/self/stat is one line of fields: the second, the program's name in parentheses,
+\ can hold anything; the 22nd is when the process began, in hundredths of a second after
+\ the system did.
+100 constant ps-ticks
+: ps-begun ( c-addr u -- u' true | false )   \ of that line
+  [char] ) after-last-char  20 0 do bl after-char loop  bl before-char ps-number ;
+: ps-first-number ( c-addr u -- u' true | false ) [char] . before-char ps-number ;
+\ xt ( c-addr u -- u' true | false ) on the first bytes of a file.
+: ps-text-of ( name-addr name-u xt -- u' true | false )
+  >r r/o open-file if r> 2drop false exit then
+  1024 allocate throw {: fid text :}
+  text 1024 fid read-file if drop 0 then  fid close-file drop
+  text swap r> execute  text free throw ;
+lf-lib set-current
+: process-age ( -- seconds true | false )
+  s" /proc/uptime" ['] ps-first-number ps-text-of 0= if false exit then
+  s" /proc/self/stat" ['] ps-begun ps-text-of 0= if drop false exit then
+  ps-ticks / - true ;
 module-close
 base !

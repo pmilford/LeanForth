@@ -618,7 +618,9 @@ class DataOutsideGit(unittest.TestCase):
             **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
             "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
-            "test-elab-final-lists": "SEED", "test-il-mathlib": "MATHLIB",
+            "test-elab-final-lists": "SEED", "test-elab-output": "SEED", "test-elab-output-all": "SEED",
+            **{f"test-elab-kept-{part}": "SEED" for part in ("same", "modules", "store", "list", "twins", "output")},
+            "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 
     def make(self, target, missing, required):
@@ -629,7 +631,7 @@ class DataOutsideGit(unittest.TestCase):
                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
 
     def test_every_target_that_needs_data_is_listed(self):
-        rules, targets, text = set(), [], (ROOT / "Makefile").read_text()
+        rules, targets, text = set(), [], (ROOT / "Makefile").read_text().replace("\\\n", " ")
         parts = {f"$({name})": made.split() for name, made in re.findall(r"^(\w+_PARTS) := (.*)$", text, re.M)}
         for line in text.splitlines():
             if not line.startswith("\t"):

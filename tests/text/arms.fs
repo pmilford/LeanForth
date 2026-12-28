@@ -1,0 +1,132 @@
+\ Unit tests of src/text/arms.fs and patterns.fs, without Lean: definitions by cases, fun[ and
+\ match[, where and its fields, var: with a pattern, and every refusal.
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/text/rows.fs
+lf-text order+
+
+\ ---- The double: names and the values they take, signs and how they bind.
+: is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: takes-double ( c-addr u -- n )
+  2dup s" double" is= >r s" h1" is= r> or if 1 else takes-unknown then ;
+' takes-double is takes-of
+: sign-double ( c-addr u -- level left right true | false )
+  2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  s" =" is= if 50 51 51 true else false then ;
+' sign-double is sign-of
+
+\ A ~ in the texts below is a line end of Lean's text; a block's lines begin a column further in.
+create made 4000 allot   variable made#
+: kept ( c-addr u -- )
+  dup made# ! made swap move  made made# @ bounds ?do i c@ 10 = if [char] ~ i c! then loop ;
+: result ( c-addr u -- n )
+  0 command-read dup text-command = if command-text kept else
+  dup text-refused = if refusal drop kept then then ;
+: reads ( c-addr u c-addr2 u2 -- flag )
+  2>r result text-command = made made# @ 2r> is= and  dup 0= if cr made made# @ type cr then ;
+: refused-with ( c-addr u c-addr2 u2 -- from flag )
+  2>r result text-refused = refusal nip nip swap
+  made made# @ 2r@ nip min 2r> is= and  dup 0= if cr made made# @ type cr then ;
+
+\ ---- Definitions by cases.
+T{ s" def f a a → | 0 => 1 | n => n end f" s" def f : a → a~ | 0 => 1~ | n => n" reads -> true }T
+T{ s" def f a explicit: x a a → | 0 b | c 1 => 1 end f"
+   s" def f ( x : a ) : a → a~ | 0 , b | c , 1 => 1" reads -> true }T
+T{ s" def f a | << x y >> => x end f" s" def f : a~ | ⟨ x , y ⟩ => x" reads -> true }T
+T{ s" theorem t a | 0 => by by-rfl by-end | n => by by-simp by-rfl end t"
+   s" theorem t : a~ | 0 => by~  rfl~ | n => by~  simp~  rfl" reads -> true }T
+T{ s" example a | 0 => 1 end example" s" example : a~ | 0 => 1" reads -> true }T
+
+\ ---- fun[ and match[; the value goes on around them.
+T{ s" def f := fun[ | 0 => 1 | n => n ] end f" s" def f := fun~ | 0 => 1~ | n => n" reads -> true }T
+T{ s" def f := fun[ | a => a ] double end f" s" def f := double fun~ | a => a" reads -> true }T
+T{ s" def f := match[ a b | 0 1 => 2 | _ _ => 3 ] end f"
+   s" def f := match a , b with~ | 0 , 1 => 2~ | _ , _ => 3" reads -> true }T
+T{ s" def f := match[ a | 0 => 1 ] double end f"
+   s" def f := double ( match a with~ | 0 => 1 )" reads -> true }T
+T{ s" def f := fun[ | a => fun[ | b => a ] | c => [ c ] ] end f"
+   s" def f := fun~ | a => fun~  | b => a~ | c => [ c ]" reads -> true }T
+
+\ ---- where.
+T{ s" instance i a where field x := 1 field f var: y b explicit: z a := y end i"
+   s" instance i : a where~ x := 1~ f y ( z : b ) : a := y" reads -> true }T
+T{ s" def d a where end d" s" def d : a where" reads -> true }T
+T{ s" def d a where field f | 0 => 1 | n => n field g a := by by-rfl field h := by by-rfl end d"
+   s" def d : a where~ f~  | 0 => 1~  | n => n~ g : a := by~  rfl~ h := by~  rfl" reads -> true }T
+
+\ ---- struct[
+T{ s" def f := struct[ field a := 1 field b ] end f" s" def f := {~ a := 1 ,~ b }" reads -> true }T
+T{ s" def f := struct[ a b field a := 1 ] double end f" s" def f := double { a , b with~ a := 1 }" reads -> true }T
+T{ s" def f := struct[ ] end f" s" def f := { }" reads  s" def f := struct[ field f var: x := x ] end f" s" def f := {~ f x := x }" reads -> true true }T
+T{ s" def f := struct[ field f var: x field a := 1 ] end f" s" ':=' and a value are missing" refused-with -> 32 true }T
+T{ s" def f := struct[ field a := 1 b ] end f" s" this value is left over: one value stands behind a field" refused-with -> 28 true }T
+T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-with nip -> true }T
+
+\ ---- if:, let:, have:, show; the name is known behind them, and no more after the closing word.
+T{ s" def f := struct[ field a := by by-rfl ] end f" s" def f := {~ a := by~  rfl }" reads -> true }T
+\ (A ] with one thing open: no field is around it.)
+T{ s" theorem t a := by a ]" s" what is open here is not closed" refused-with nip -> true }T
+T{ s" def f := a if: h h b then-else end f" s" def f := if h : a then h else b" reads -> true }T
+T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h1 else b ) = 1" reads -> true }T
+T{ s" def f := 1 let:= h1 h1 in a h1 = end f" s" def f := ( let h1 := 1 ; h1 ) = h1 a" reads -> true }T
+T{ s" def f := a 1 let: x x b = in end f" s" def f := let x : a := 1 ; x = b" reads
+   s" def f := 1 let:= << h1 y >> h1 in end f" s" def f := let ⟨ h1 , y ⟩ := 1 ; h1" reads -> true true }T
+T{ s" def f := a 1 have: _ b in end f" s" def f := have : a := 1 ; b" reads  s" def f := 1 have:= x x in end f" s" def f := have x := 1 ; x" reads -> true true }T
+T{ s" def f := 1 a show end f" s" def f := show a from 1" reads
+   s" def f := 1 have:= _ b in end f" s" def f := have := 1 ; b" reads
+   s" def f := by by-rfl by-end a show end f" s" def f := show a by~ rfl" reads -> true true true }T
+T{ s" def f := 1 2 let: << x y >> x in end f" s" def f := let ⟨ x , y ⟩ : 1 := 2 ; x" reads -> true }T
+\ |>. takes all that stands before it, but what would read on; · keeps no parentheses of a field.
+T{ s" def f := a |>.b end f" s" def f := a |>.b" reads  s" def f := a |>.b[ 1 a double ] end f" s" def f := a |>.b 1 ( double a )" reads
+   s" def f := var: x x fun |>.b |>.c end f" s" def f := ( fun x => x ) |>.b |>.c" reads
+   s" def f := a |>.b double end f" s" def f := double ( a |>.b )" reads -> true true true true }T
+T{ s" def f := · .a parens end f" s" def f := ( ·.a )" reads -> true }T
+T{ s" def f := |>.b end f" s" a value is missing" refused-with  s" def f := a |>.b[ ] end f" s" an argument is missing" refused-with -> 9 true 17 true }T
+T{ s" def f := a if: h b then-else end f" s" a value is missing" refused-with -> 19 true }T
+T{ s" def f := a if: h b c d then-else end f" s" this value is left over: two values stand" refused-with -> 17 true }T
+T{ s" def f := 1 let: x x in end f" s" a value is missing" refused-with -> 11 true }T
+T{ s" def f := 1 let:= x x x in end f" s" this value is left over: one value stands" refused-with -> 19 true }T
+T{ s" def f := 1 in end f" s" what is open here" refused-with  s" def f := 1 2 then-else end f" s" what is open here" refused-with -> 11 true 13 true }T
+T{ s" def f := 1 let:= x x end f" s" a bracket is not closed" refused-with nip -> true }T
+
+\ ---- A fact by cases; and the alternatives of steps are what they were.
+T{ s" theorem t a := by by-fact h a a → | 0 => 1 end h h by-exact end t"
+   s" theorem t : a := by~ have h : a → a~  | 0 => 1~ exact h" reads -> true }T
+T{ s" theorem t a := by a by-cases-with | inl b => by-rfl by-end end t"
+   s" theorem t : a := by~ cases a with~  | inl b =>~   rfl" reads -> true }T
+
+\ ---- var: with a pattern; its names take nothing from there on.
+T{ s" def f := var: << h1 _ >> h1 fun end f" s" def f := fun ⟨ h1 , _ ⟩ => h1" reads -> true }T
+T{ s" def f := var:[ x << y << z rfl >> >> ] z fun end f"
+   s" def f := fun x ⟨ y , ⟨ z , rfl ⟩ ⟩ => z" reads -> true }T
+T{ s" def f := var:[ ] a fun end f" s" a name must stand between the brackets" refused-with -> 15 true }T
+T{ s" def f := var: = a fun end f" s" a name must stand here" refused-with -> 14 true }T
+
+\ ---- Refusals.
+T{ s" def f | => 1 end f" s" a pattern is missing before this word" refused-with -> 8 true }T
+T{ s" def f | a | => 1 end f" s" a pattern is missing before this word" refused-with -> 12 true }T
+T{ s" def f | a => end f" s" a value is missing" refused-with -> 13 true }T
+T{ s" def f | a => 1 2 end f" s" this value is left over: one value stands behind '=>'" refused-with -> 13 true }T
+T{ s" def f | a 1 end f" s" '=>' and a value are missing" refused-with -> 12 true }T
+T{ s" def f | a => 1 => 2 end f" s" '=>' stands behind the patterns" refused-with -> 15 true }T
+T{ s" def f a => 1 end f" s" '=>' stands behind the patterns" refused-with -> 8 true }T
+T{ s" def f a b | 0 => 1 end f" s" this value is left over: one statement at most" refused-with -> 6 true }T
+T{ s" def f := | a => 1 end f" s" no alternatives are open here" refused-with -> 9 true }T
+T{ s" def f := fun[ a | b => 1 ] end f" s" this value is left over: no word behind it takes it" refused-with -> 14 true }T
+T{ s" def f := fun[ ] end f" s" what is open here is not closed by this word" refused-with -> 14 true }T
+T{ s" def f := match[ | a => 1 ] end f" s" a value to match is missing before '|'" refused-with -> 16 true }T
+T{ s" def f := fun[ | a => 1 end f" s" a bracket is not closed before this word" refused-with -> 23 true }T
+T{ s" def f := fun[ | a => by-rfl ] end f" s" a step stands in a block" refused-with -> 21 true }T
+T{ s" def f | a => 1 ] end f" s" what is open here" refused-with -> 15 true }T
+T{ s" def f where field a field b := 1 end f" s" ':=' and a value are missing" refused-with -> 20 true }T
+T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 true }T
+T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T
+T{ s" def f where 1 field a := 1 end f" s" this value is left over: no word behind it takes it" refused-with -> 12 true }T
+T{ s" def f where 1 end f" s" this value is left over: no word behind it takes it" refused-with -> 12 true }T
+T{ s" def f := field a := 1 end f" s" a field stands behind where or in struct[" refused-with -> 9 true }T
+T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 true }T
+T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T
+T{ s" def f where field 1 := 1 end f" s" a name must stand here" refused-with -> 18 true }T
+
+order-
+.( tests/text/arms.fs: all tests passed) cr bye

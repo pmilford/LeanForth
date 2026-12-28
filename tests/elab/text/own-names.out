@@ -7,7 +7,7 @@ Foo.small: accepted; axioms: none; uses 15 imported constants, all checked in th
     uses of this file: Foo.Nat
 riemann.match_1: accepted; axioms: none; uses 13 imported constants, all checked in this run
   proved: 1 = 1
-Lean texts in the file, between lean[ and ]lean: 4; one can change what the words after it mean
+Can change what the words after it mean: lean[ (4); the first at 1:0
 accepted: 3 declarations; refused: 0
 imported constants: 28 reached and checked in this run; the other 65944 were not reached and not checked
 status 0

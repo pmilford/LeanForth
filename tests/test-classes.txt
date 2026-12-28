@@ -66,7 +66,7 @@ test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: 
 test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
 test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
-test-mathlib-survey-unit           unit    tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py, of Mathlib and of another library, over a fake elab; tests/scripts/test_survey_one_run.py: its way --one-run
+test-mathlib-survey-unit           unit    tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py, of Mathlib and of another library, over a fake elab; tests/scripts/test_survey_one_run.py: its way --one-run; tests/scripts/test_olean_diff.py: scripts/olean-diff.py names where two module files differ
 test-program-verify                unit
 test-program-ir-run                unit
 test-program-verify-driver         unit    the verify driver with stand-ins for Lean, the exporter and the checker
@@ -94,6 +94,8 @@ test-elab-3                        e2e     the same, the third part of its files
 test-elab-4                        e2e     the same, the fourth part of its files
 test-elab-5                        e2e     the same, the fifth part of its files
 test-fork-server                   unit    tests/elab/test_fork_server.py: the server of test-elab without its seeds: each run's status, no ended process left, the time limit
+test-elab-output                   e2e     tests/elab/elab_output.py: bin/leanforth elab -o (SEED=DIR): every byte of the module files, with and without a `module` header and with a package's name, against pinned Lean's `lean -o`; a value of every kind that a file's own code saves; no file for an error; our file imported by pinned Lean and by elab
+test-elab-output-all               e2e     tests/elab/elab_output_all.py: bin/leanforth elab --all LIST -o DIR (SEED=DIR): the module files of a list, with --jobs 1 and 2 and with --separate, are pinned Lean's bytes for each accepted file and are not there for any other
 test-elab-modules-1                e2e     a fourth of tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered
 test-elab-modules-2                e2e     the same, the second part of its cases
 test-elab-modules-3                e2e     the same, the third part of its cases
@@ -105,10 +107,16 @@ test-elab-listed-1                 e2e     a third of the cases of tests/elab/mo
 test-elab-listed-2                 e2e     the same, the second part of its cases
 test-elab-listed-3                 e2e     the same, the third part of its cases
 test-text                          unit    tests/text/*.fs: the words of a LeanForth text (src/text), and src/cli/text.fs over doubles of Lean's functions
-test-elab-text                     e2e     tests/elab/elab_text.py: .lf files through bin/leanforth elab (SEED=DIR): verdicts, statements and the places of errors; the constants of one those of pinned Lean's twin of it; planted changes refused
+test-elab-text                     e2e     tests/elab/elab_text.py: .lf files through bin/leanforth elab (SEED=DIR): verdicts, statements and the places of errors; the constants of one those of pinned Lean's twin of it; planted changes refused; Lean files through convert, alone and as a list, and their texts
 test-elab-final-verdicts           e2e     tests/elab/elab_final.py: bin/leanforth elab --final over files that pass, fail, rest on an axiom, end their process, forge a report or a list, or spoil a module file, in text and JSON (SEED=DIR); nothing taken on trust; which options go with it
 test-elab-final-number             e2e     the same script: the list of what the run rested on, by sha256sum; the same number from another folder and another copy of LeanForth, another when a byte of the file, a module file, a seed or LeanForth's source changed
 test-elab-final-lists              e2e     the same script: --all --final, and two proofs of one theorem over different axioms
+test-elab-kept-same                e2e     tests/elab/elab_kept.py: bin/leanforth elab --kept over files that pass, fail, rest on an axiom, end their process, or need the proofs of imports in the kernel: verdicts, axioms and status of a plain run in the first and the second run, the JSON by its schema; which options go with it (SEED=DIR)
+test-elab-kept-modules             e2e     the same script: the attack files of ADR 0029: a right and a wrong proof of one theorem, a constant from beside a module's imports, a module changed or exchanged after its proofs were kept, axioms and `sorry` through kept proofs
+test-elab-kept-store               e2e     the same script: a store that is damaged, of another copy of LeanForth, or written over by the file's code; LeanForth's source changed at the start; where the store is, and a path where none can be
+test-elab-kept-list                e2e     the same script: elab --all --kept: the verdicts, axioms and status of a plain list in the first and the next runs, one and two files at a time, over modules and without; a file whose code writes the store; two lists at once; lists that are killed
+test-elab-kept-twins               e2e     the same script: one theorem in two modules, the files of a list reaching one each: every file is told its axioms and a real day, and so is a later run
+test-elab-kept-output              e2e     the same script: -o beside --kept, alone and in a list: the module files of a run without it, byte for byte; another file in their place stays
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
 reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again

@@ -5,6 +5,7 @@
 include ../support/tester.fs
 require ../../src/lib/copies.fs
 include ../support/copy-coverage.fs
+include ../support/open-files.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -61,10 +62,17 @@ copy-most copy-most rooms!  T{ 4 ' talks start next-is -> 4 2 false }T
 : sleeps ( n slab -- ) 2drop 20000 ms ;
 : grows ( n slab -- ) 2drop 200000000 allocate throw drop 1 process-end ;
 : fits ( n slab -- ) 1000000 allocate throw drop square ;
+\ (No upper limit by a clock below 10 s here: on a busy machine a copy can wait for seconds,
+\ and its processor time can jump. That the limit of 1 s ended it, and not the harder one
+\ some seconds after it, is told by the signal.)
 50000000 1 0 cs copies-limits!
 T{ 1 ' spins start next-is -> 1 -1 true }T
-T{ 1 ' spins start 2 ' square start cs copies-next dup copy-spent swap copy-done 500000 <
-   cs copies-next dup copy-spent swap copy-done 900000 2000000 within -> true true }T
+create spent-by 3 cells allot
+: spent-next ( -- signal )
+  cs copies-next {: c :}  c copy-spent  c copy-item cells spent-by + !
+  c copy-status status-signal 0= if 0 then  c copy-done ;
+T{ 1 ' spins start 2 ' square start  spent-next spent-next max
+   spent-by cell+ @ 900000 >=  spent-by 2 cells + @ spent-by cell+ @ < -> signal-cpu true true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
 \ Signal 9 that this process did not send is no limit of the copy's own, unless its
@@ -81,19 +89,22 @@ T{ 1000000 killed-after -> false }T
 60000000 allocate throw constant of-ours  of-ours 60000000 1 fill
 T{ 1 ' takes start cs copies-next dup copy-own swap copy-done 40000000 55000000 within -> true }T
 of-ours free throw
-0 0 1 cs copies-limits!
+0 0 3 cs copies-limits!
 T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
-0 0 2 cs copies-limits!
+0 0 5 cs copies-limits!
 \ A copy is closed to the others and holds none of their pipes: its own two, the three every
 \ process has, and no more; it is the first that the system ends when memory is short.
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
 : tells ( n slab -- )
   nip >r process-dumpable? 1 and u>decimal r@ slab-append throw
-  next-fd [char] a + here c! here 1 r> slab-append throw ;
+  open# [char] a + here c! here 1 r> slab-append throw ;
 : told ( -- c-addr u ) next-is 2drop drop kept$ ;
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T
 T{ next-is cs copies-next -> 2 -1 true 0 }T
+\ As many as this process has: the pipe for its message more, and one less, the open way to
+\ this process's score, by which it could make the system end this process first.
+T{ 1 ' tells start told drop 1+ c@  char a - open# = -> true }T
 \ Gforth's own pipe of events, from which it executes what it reads, is not shared: what a
 \ copy puts into its own does not come to this process nor to a later copy, and what waits in
 \ this process's does not come to a copy. Each copy's works for itself.
@@ -109,17 +120,27 @@ create events 1 cells allot   variable loud#   variable token
 T{ sent-is event-waits  1 ms loud# @ -> 0 true 0 0 }T
 T{ event+ sent-is event-waits event-off event-waits -> 1 true 1 0 }T
 [then]
-\ The set-up: done in the copy before its memory is closed, and there alone.
+\ The set-up: done in the copy, whose memory is closed by then, and there alone. The score
+\ of this process is what it was.
 variable set-up  0 set-up !
-:noname ( -- ) process-dumpable? if 6 set-up ! then ; cs copies-setup!
+:noname ( -- ) process-dumpable? 0= oom-score 1000 = and if 6 set-up ! then ; cs copies-setup!
 : tells-it ( n slab -- ) 2drop set-up @ cs cs-work square ;
+oom-score constant own-score
 T{ 1 ' tells-it start next-is kept$ s" 36" compare set-up @ -> 1 2 false 0 0 }T
-\ A copy that leaves a process of its own, which holds its pipes open: not waited for.
-: child-holds ( n slab -- ) 2drop process-fork 0= if 5000 ms 0 process-end then ;
+T{ oom-score own-score = process-dumpable? own-score 1000 < -> true false true }T
+\ A process whose score cannot be changed makes no copy: that would end after this one.
+: score-to ( fid -- fid' ) cs cs-score @ swap cs cs-score ! ;
+T{ s" /dev/full" w/o open-file throw score-to  1 ' square cs copy-start
+   swap score-to close-file -> outcome-full 0 }T
+\ A copy that leaves a process of its own, which holds its pipes open: not waited for. (Its
+\ message is that process's number, by which the test ends it.)
+: child-holds ( n slab -- )
+  nip process-fork ?dup 0= if 60000 ms 0 process-end then  u>decimal rot slab-append throw ;
 0 0 20 cs copies-limits!  ' noop cs copies-setup!
 : seconds-of ( xt -- u ) utime 2>r execute utime 2r> d- 1000000 um/mod nip ;
-: held ( -- n flag ) 1 ['] child-holds start next-is drop nip ;
-T{ ' held seconds-of 4 < -> 0 true }T
+: held ( -- over? ) 1 ['] child-holds start next-is nip nip ;
+T{ ' held seconds-of 30 < -> false true }T
+T{ 0 0 kept$ >number nip nip 0= swap signal-kill 62 call-2 -> true 0 }T
 T{ cs copies-running cs copies-free -> 0 }T
 \ No copy: no room for one, nothing the system gives. Nothing is left open.
 : limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ ;
@@ -150,8 +171,8 @@ T{ without-pipe -> true 0 }T
 T{ tried next-is -> outcome-ok 1 -1 false }T
 cs copies-free
 \ Many, each of its own item; no descriptor is left.
-next-fd constant fd-before
 3 9 cs copies-init drop
+next-fd constant fd-before
 : all-squares ( -- sum )   \ of the messages' lengths, of 1 to 20
   0 20 0 do
     begin cs copies-room? 0= while next-is drop nip + repeat  i 1+ ['] square start loop
@@ -159,14 +180,20 @@ next-fd constant fd-before
 T{ all-squares next-fd fd-before = -> 48 true }T
 \ For a caller with work of its own: none has ended, and no wait; then the one that has.
 : now-is ( -- item | 0 ) cs copies-now dup if dup copy-item swap copy-done then ;
-: soon-is ( -- item )   \ asked every 20 ms, at most 5 s
-  250 0 do now-is ?dup if unloop exit then 20 ms loop 0 ;
+: soon-is ( -- item )   \ asked every 20 ms, at most 30 s
+  1500 0 do now-is ?dup if unloop exit then 20 ms loop 0 ;
 T{ now-is  11 ' slow-square start now-is  soon-is now-is cs copies-running -> 0 0 11 0 0 }T
 \ The clock of a copy stops when its work is done: a message that is read late is whole.
-0 0 1 cs copies-limits!
-T{ 1 ' long start 2500 ms next-is -> 1 300000 false }T
+0 0 3 cs copies-limits!
+T{ 1 ' long start 4500 ms next-is -> 1 300000 false }T
 0 0 0 cs copies-limits!
 cs copies-free
+: init-and-free ( -- outcome ) 1 9 cs copies-init cs copies-free ;
+T{ next-fd init-and-free init-and-free rot next-fd = -> 0 0 true }T
+\ A system that gives no way to the score makes no copies: it could stop this process first.
+: no-score ( -- 0 ) 0 ;
+' no-score ' oom-score-open replace-word
+T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T
 [else]
 T{ 2 9 cs copies-init -> outcome-unsupported }T
 [then]

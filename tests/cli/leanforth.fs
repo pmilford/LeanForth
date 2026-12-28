@@ -34,6 +34,7 @@ require ../support/alloc-fail.fs
 \ The parallel scheduler's planted faults (kernel/env-schedule.fs).
 : lf-sched-fault-hooks ( -- ) ;
 require ../../src/load/cli.fs   \ the command line, LeanForth text included
+require ../support/store-faults.fs
 decimal
 
 : composition ( -- c-addr u ) s" tests/reference/composition.ndjson" ;
@@ -683,6 +684,18 @@ T{ false planted-run 0 decl-accepted? 0 decl-outcome 0 decl-axioms rr-release
 T{ unread-caught -> axioms-unread }T
 T{ unfinal-run 0 decl-unread rr-release -> 0 }T
 [defined] >string-execute [if]
+\ So with check --json, when a declaration cannot be read any more after its verdict (the
+\ input, the environment's pool or its serial broken): it is no "invalid" one without a
+\ diagnostic, and the run does not end with status 0.
+: pool-flip ( -- ) lf-env lf-env-pool seal-flip ;
+: serial-flip ( -- ) lf-env-serial dup @ invert swap ! ;
+: detail-json ( -- ) ['] type cj-writer jw-start cj-object 0 cj-detail ;
+: detail-broken ( xt -- code )   \ xt breaks, and mends when run again
+  >r false planted-run  r@ execute
+  [: ['] detail-json catch throw ;] ['] >string-execute catch ?dup if nip else 2drop 0 then
+  r> execute rr-release ;
+T{ ' term-seal-flip detail-broken  ' pool-flip detail-broken  ' serial-flip detail-broken  ' noop detail-broken
+   -> axioms-unread axioms-unread axioms-unread 0 }T
 T{ axioms-unread ' cli-thrown >string-execute
   s\" internal fault: a Forth exception (THROW -4135)\n" compare -> 5 0 }T
 [then]

@@ -61,9 +61,37 @@ pointer as well as structurally:
 - Its `lift_fn` keeps an origin map.
 - `scope_cache.h` checks generations and walks down after a scope is re-entered.
 
-Pointer-keyed caches live on `lib/memo.fs`. Their keys are kept alive until the end of the
-call, as the C++'s `m_saved` keeps them. No result depends on address order: the memo goes
-through its entries in insertion order.
+The caches of the walks over terms live on `lib/duo.fs` (until 2026-12-27 on `lib/memo.fs`),
+one table in each call's own record, or in a context's (`alike`, the read-back, the module's
+parts): empty when the call begins, given back when it ends, also on a THROW (`finally`). No
+entry outlives the object whose address is its key:
+
+| Cache | Key | What holds the key's objects while the table lives |
+|---|---|---|
+| replace, for each (`replace.fs`) | node, binders above it | they lie below the term walked, which the caller holds |
+| equality (`eq.fs`) | the two nodes | they lie below the two terms, which the caller holds |
+| levels, pass 1, resolvable (`mvars.fs`) | node, 0 | they lie below the input, the first pass's result or an assignment; an assignment written over is kept in `mv-saved` |
+| lift (`mvars.fs`) | node, cutoff and amount | the node is kept in `mv-saved` |
+| a lift's origin (`mvars.fs`) | the lift, 0 | it is a counted value of the lift table |
+| scope cache (`scope.fs`) | node, binders crossed | as pass 1's |
+| patterns alike (`mdata.fs`) | the two nodes | emptied after each answer, also on a THROW |
+| a module's private part (`module-parts.fs`) | its data, 0 | it lies in the file's region, which goes after the table |
+
+Each value is counted by its table. `read-back.fs` and the pairs of `staged.fs` have numbers for
+keys; the pairs are emptied with the stage whose numbers they are.
+
+Tables that live longer than a walk are memos (`lib/memo.fs`), and also have an address as key:
+
+| Table | Key | What holds the key's object |
+|---|---|---|
+| `ks-set`, `ks-steps-of` (`session.fs`) | a ConstantInfo | `ks-held`, an array that goes when the session does |
+| `cl-marks` (`closure.fs`) | a ConstantInfo | the caller, as long as the closure is open (its header asks for it) |
+| `rv-homes` (`recheck.fs`) | a ConstantInfo of the file | its unit's `unit-cinfos` |
+| `el-met` (`cli/elab.fs`) | a ConstantInfo of the final environment | that environment; the table lives for one loop |
+| `prog-codes` (`il/program.fs`) | a Decl object | the table: `keep-code` counts it |
+
+No result depends on
+address order: the values are let go in insertion order, as with a memo.
 
 ## Recursion
 
@@ -503,7 +531,8 @@ pass 2's lookup, its rule of visible slots and its test of the names a declarati
 `times.fs` is `elab --times`: a stopwatch (`lib/stopwatch.fs`) whose parts are entered at five places: the seeds, `profileit` of
 Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
 Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
-the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
+the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then
+with the names but for the numbers in those that Lean makes up (`expr-renumbered` of `eq.fs`, `like-name?` of `level.fs`), then without names, kinds and hints.
 
 ### A check in another process than the file's code
 
@@ -514,6 +543,8 @@ the module file's private part, read by `module-parts.fs`'s `mp-file`, field by 
 - `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of eight words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
   very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
   Of an imported constant that no unit names, but one that they name rests on, the text says nothing: in a `module` file it is compared with the exported part of its own module (R6), which the checking process has read itself.
+- `kept.fs`, `kept-doubles.fs` and `kept-store.fs` keep which proofs of the imports were accepted ([ADR 0029](../adr/0029-kept-results.md), `elab --kept`). A *row* says of one theorem of one module that the kernel accepted its proof and all it rests on, inside that module and what it imports; it is found only by a SHA-256 over those files.
+  A theorem with a row goes to the kernel as an axiom of its statement (`ks-stated!`, `session.fs`); its object stays the real one. `units-check.fs` decides whether a file may use rows at all, and `whnf.fs` notes when the kernel wanted the inside of such a theorem: then an answer other than "accepted" says nothing and the check is made again.
 - `replaced.fs` says which imports the finished file has otherwise than their modules, by the question that `elab FILE.lean` asks (`own-state`, or `agrees?` in a file with the header). The text names each, and
   `units-check.fs` refuses what rests on one (`handed-real`), also when the file names it only through another import. In a file with the header all constants of the imports are asked, but only when the file's code made another map of them or of their modules' numbers (`const2ModIdx`; Lean's own maps are the same objects from the import to the end) or declared an import's name. The constants come from the modules themselves: an import that the map of numbers gives no module, or one without that constant, is told as well.
 - `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
@@ -690,7 +721,7 @@ that Lean builds from projections instead, or none).
     context, and a theorem that rests on which one it was) and `kernel-names`, and 20 of the hand-built declarations of `tests/kernel-calls`;
     faults in `tests/mutants/faults.d/tr-known-gaps.toml`;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
-    and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
+    and partial apart, names that Lean makes up with other numbers, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
     (`swapped-constants`, `swapped-by-branches`) and `modules.txt` (`swapped-in-module`) with Lean's own code;
   - the public part of a `module` file: `tests/cli/elab.fs` on a double of `mkModuleData`, `recheck.fs`, `modules.txt` (`two-faced`,

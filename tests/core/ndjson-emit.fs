@@ -227,25 +227,25 @@ T{ spare buffer-release spare buffer-addr @ spare buffer-size @ -> 0 0 }T
 : file-bytes ( c-addr u -- addr u )
   r/o bin open-file throw >r r@ file-size throw drop dup allocate throw swap
   2dup r@ read-file throw over <> abort" short read" r> close-file throw ;
-: same-file? ( c-addr u -- outcome flag )
+: comes-back? ( c-addr u -- outcome flag )
   2dup 0 reexport-file >r file-bytes 2dup reexport-pending compare 0= >r drop free throw
   r> r> swap ;
-T{ s" tests/reference/composition.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/reference/constant-fixture.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/reference/identity.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/reference/poly-identity.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/reference/type-identity.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/core/ndjson-block.ndjson" same-file? -> outcome-ok true }T
-T{ s" tests/core/check-declaration-cases/composition-literal.ndjson" same-file?
+T{ s" tests/reference/composition.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/reference/constant-fixture.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/reference/identity.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/reference/poly-identity.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/reference/type-identity.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/core/ndjson-block.ndjson" comes-back? -> outcome-ok true }T
+T{ s" tests/core/check-declaration-cases/composition-literal.ndjson" comes-back?
    -> outcome-ok true }T
-T{ s" tests/core/check-declaration-cases/composition-loose.ndjson" same-file?
+T{ s" tests/core/check-declaration-cases/composition-loose.ndjson" comes-back?
    -> outcome-ok true }T
-T{ s" tests/core/check-declaration-cases/composition-postulate.ndjson" same-file?
+T{ s" tests/core/check-declaration-cases/composition-postulate.ndjson" comes-back?
    -> outcome-ok true }T
-T{ s" tests/core/check-declaration-cases/composition-wrong-argument.ndjson" same-file?
+T{ s" tests/core/check-declaration-cases/composition-wrong-argument.ndjson" comes-back?
    -> outcome-ok true }T
-T{ s" tests/core/reexport/kinds.ndjson" same-file? reexport-lines@ -> outcome-ok true 1390 }T
-T{ hex s" tests/core/reexport/kinds.ndjson" same-file? decimal -> outcome-ok true }T
+T{ s" tests/core/reexport/kinds.ndjson" comes-back? reexport-lines@ -> outcome-ok true 1390 }T
+T{ hex s" tests/core/reexport/kinds.ndjson" comes-back? decimal -> outcome-ok true }T
 
 \ Planted faults, each in one member of one record kind, are caught: an
 \ application's arguments swapped (the bytes differ, first at the
@@ -265,11 +265,11 @@ app-form form-value @ constant app-writer
     drop 10 = if rot 1+ -rot then
   loop 2drop ;
 : composition ( -- c-addr u ) s" tests/reference/composition.ndjson" ;
-T{ ' swapped-app plant composition same-file? -> outcome-ok false }T
+T{ ' swapped-app plant composition comes-back? -> outcome-ok false }T
 : composition-differs-at ( -- n ) composition file-bytes 2dup first-line >r drop free throw r> ;
 T{ composition-differs-at -> 27 }T
 T{ ' misordered-app plant composition 0 reexport-file reexported export-at @ -> outcome-invalid 27 }T
-T{ app-writer plant composition same-file? -> outcome-ok true }T
+T{ app-writer plant composition comes-back? -> outcome-ok true }T
 
 T{ reexport-free live-blocks @ blocks-at-start - -> 0 }T
 cases-done

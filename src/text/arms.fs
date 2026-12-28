@@ -1,0 +1,129 @@
+\ Alternatives and fields of a LeanForth text: fun[ and match[, definitions by cases, and
+\ `where` with its fields (docs/user/LF_TEXT.md, "By cases" and "Fields"). Untrusted, as
+\ read.fs, whose words these are.
+\
+\   arm ( | v "|" -- )   an alternative begins: patterns => value; also one of steps, and
+\       behind a declaration's statement in the place of := its first equation
+\   arm-assigned ( v1 .. vn -- )   the word => behind the patterns
+\   fun-arms match-arms ( -- )   fun[ | p => v ], match[ x y | p q => v ]
+\   arms-ended? ( i*v -- v true | i*v false )   the word ] , where it ends alternatives
+\   struct-begun struct-ended? ( ... )   struct[ s field a := 1 field b ], and its ]
+\   fields-begun ( | T -- )   where   field-begun ( "name" -- )   field NAME x T := v
+\   any-assigned any-ended ( ... )   := and end, of all that can be open
+\
+\ Example (rows.fs has the spellings):
+\   s" def f Nat Nat → | 0 => 1 | n => n end f" 0 command-read drop command-text type
+\                       \ prints def f : Nat → Nat, and | 0 => 1 and | n => n below it
+\
+\ State: rd-opened of read.fs's record.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./terms.fs
+
+text-open
+lf-text-private set-current
+bracket: equation-signs | end         \ the alternatives of a declaration, a fact, a field
+bracket: fun-signs [ ]
+bracket: match-signs [ ]
+bracket: arm-signs => |               \ one of them
+bracket: fields-signs where end
+bracket: struct-signs { }
+
+\ ---- One alternative: op-head is what it has so far, op-noted that its => was read.
+: head+ ( p -- ) newest op-head @ swap part+ drop ;
+: arm-open? ( -- flag ) arm-signs newest-is? ;
+: arm-valued? ( -- flag ) arm-open? if newest op-noted @ else false then ;
+: arm-begun ( -- ) here-token wrapped arm-signs list-open ;
+: arm-done ( | v -- )
+  newest op-noted @ 0= s" '=>' and a value are missing before this word" ?refuse
+  s" one value stands behind '=>'" 1 ?at-most 1 ?values
+  alone head+  newest op-head @ newest-forgotten line+ ;
+: patterns-taken ( v1 .. vn -- )
+  values 0= s" a pattern is missing before this word" ?refuse
+  values 0 closed whole listed head+ ;
+: arm-assigned ( v1 .. vn -- )   \ =>
+  ?open arm-open? arm-valued? 0= and 0=
+  s" '=>' stands behind the patterns of an alternative, | p => v" ?refuse
+  patterns-taken here-token head+ newest op-noted on ;
+
+\ ---- What the alternatives belong to.
+: arms-opened ( head style -- ) 0 swap block-opened newest op-only on ;
+: fun-arms ( -- ) ?open s" fun" stands-for level-max 0 whole swap part+ fun-signs
+  arms-opened ;
+: match-arms ( -- )
+  ?open s" match" stands-for level-lead 0 whole swap part+ match-signs arms-opened ;
+: matched ( v1 .. vn -- )   \ match x, y with
+  values 0= s" a value to match is missing before '|'" ?refuse
+  values 0 closed whole listed head+  s" with" stands-for head+ ;
+: equations-opened ( -- ) 0 closed whole equation-signs arms-opened ;
+: header-taken? ( | T -- flag )   \ true: a header was open, and has its statement now
+  fact-header if fact-stated true exit then
+  in-header? if statement-taken in-body rd rd-phase ! true else false then ;
+: first-arm? ( -- flag ) last-step 0= ;
+: ?arms-open ( i*v -- )   \ before an alternative that is none of steps
+  arm-open? if arm-done exit then
+  match-signs newest-is? if first-arm? if matched then exit then
+  fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
+  header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
+: arm ( i*v "|" -- )   \ |
+  ?open  cases-open? if alternative exit then
+  arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
+  ?arms-open arm-begun ;
+\ Whether what is open around the newest open thing has these signs.
+: outside? ( signs -- flag )
+  opened# 2 - dup 0< if 2drop false else opened-at op-style @ = then ;
+: arms-ended? ( i*v -- v true | i*v false )   \ ]
+  arm-open? if equation-signs outside? 0= else false then
+  dup if drop arm-done steps-done true then ;
+: ?equations-done ( | v -- | v )
+  arm-open? if arm-done then  equation-signs newest-is? if steps-done then ;
+
+\ ---- where and its fields.
+: fields-begun ( | T -- )   \ where
+  ?header statement-taken here-token command+ in-body rd rd-phase !
+  0 closed whole fields-signs arms-opened ;
+: steps-ended-here ( -- | v ) by-signs newest-is? if steps-done then ;
+\ struct[ s field a := 1 field b ]: { s with a := 1 , b }.
+: struct-begun ( -- ) ?open s" {" stands-for wrapped struct-signs arms-opened ;
+: in-struct? ( -- flag ) struct-signs outside? ;
+: sources-taken ( | s1 .. sn -- )   \ what stands before the first field
+  values 0= last-step 0<> or if exit then
+  values 0 closed whole listed head+  s" with" stands-for head+ ;
+: field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
+  struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
+: field-closed ( -- ) newest op-head @ newest-forgotten field+ ;
+: field-named ( -- )   \ field b, whose value has its name
+  ?no-values  newest op-head @ first-part next-part
+  s" ':=' and a value are missing before this word" ?refuse  field-closed ;
+: field-done ( | v -- )
+  newest op-noted @ 0= in-struct? and if field-named exit then
+  newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
+  s" one value stands behind a field" 1 ?at-most 1 ?values
+  alone head+  field-closed ;
+: ?field-done ( | v -- )
+  steps-ended-here ?equations-done  field-signs newest-is? if field-done then ;
+: ?fields-open ( -- )
+  fields-signs newest-is? struct-signs newest-is? or 0=
+  s" a field stands behind where or in struct[" ?refuse  ?no-values ;
+: steps-of-field? ( -- flag )
+  by-signs newest-is? field-signs outside? and ;
+: struct-ended? ( i*v -- v true | i*v false )   \ ]
+  steps-of-field? if steps-done then
+  field-signs newest-is? if ?field-done then
+  struct-signs newest-is? 0= if false exit then
+  sources-taken steps-done s" }" stands-for part+ true ;
+: field-begun ( | v "name" -- )   \ field
+  ?open  variable-open? s" ':=' and a value are missing before this word" ?refuse
+  ?field-done  struct-signs newest-is? if sources-taken then  ?fields-open
+  name-token 2drop here-token wrapped field-signs list-open ;
+
+\ ---- := and end.
+: any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
+\ (`:= by` has no by-end: `end NAME` closes both.)
+: any-ended ( | v "name" -- )
+  between? if block-named exit then  steps-ended-here ?equations-done
+  field-signs newest-is? if ?field-done then
+  fields-signs newest-is? if ?no-values steps-done then
+  fact-signs newest-is? if fact-ended else declaration-ended then ;
+text-close
+base !   \ the BASE this file was loaded with

@@ -14,14 +14,15 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
         "otherBinders": {"$ref": "#/$defs/group"},
         "otherProof": {"$ref": "#/$defs/group"},
         "different": {"$ref": "#/$defs/group"},
         "onlyHere": {"$ref": "#/$defs/group"},
-        "onlyInLean": {"$ref": "#/$defs/group"}
+        "onlyInLean": {"$ref": "#/$defs/group"},
+        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"}
       }
     }
   },
@@ -39,7 +40,8 @@
         "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "with statement: constants of the file itself that the type uses, in hidden arguments too"},
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axioms": {"type": "array", "items": {"type": "string"}},
-        "importedConstants": {"type": "integer", "minimum": 0}
+        "importedConstants": {"type": "integer", "minimum": 0},
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: how many of importedConstants are theorems whose proof was checked earlier (in an earlier run or, with --all, earlier in this one) and not for this declaration. What only such a proof uses is not counted; the axioms it uses are in axioms"}
       }
     },
     {
@@ -101,6 +103,14 @@
       "else": {"not": {"required": ["leanErrorsShown"]}},
       "allOf": [
         {
+          "if": {"properties": {"final": {"const": true}}},
+          "then": {"not": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptNotUsed"]}, {"required": ["proofsAskedFor"]}]}}
+        },
+        {
+          "if": {"anyOf": [{"required": ["importedKept"]}, {"required": ["keptFrom"]}, {"required": ["keptTo"]}]},
+          "then": {"required": ["importedKept", "keptFrom", "keptTo"]}
+        },
+        {
           "if": {"required": ["importsTrusted"], "properties": {"importsTrusted": {"const": true}}},
           "then": {
             "required": ["acceptedOnTrust", "acceptedOnTrustAuxiliary"],
@@ -124,6 +134,7 @@
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},
+        "changesMeaning": {"type": "array", "description": "only for a .lf file, in the order of the text: each word that can change what the words after it mean", "items": {"type": "object", "required": ["at", "word"], "additionalProperties": false, "properties": {"at": {"type": "string", "description": "LINE:COLUMN, as in Lean's messages"}, "word": {"type": "string", "description": "the word, or attribute NAME"}}}},
         "refused": {"type": "integer", "minimum": 0},
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
@@ -132,6 +143,11 @@
         "importedRelaxed": {"type": "integer", "minimum": 1, "description": "how many of importedChecked are unsafe or partial: used by the file's own unsafe or partial declarations, checked in Lean's relaxed mode, never accepted (ADR 0027). Left out when there are none. A run's libraryConstants does not count them"},
         "importedHidden": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked for this file and the proof earlier: in an earlier run or, with --all, earlier in this one; not among importedChecked"},
+        "keptFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the first of the days (UTC) on which these proofs were checked"},
+        "keptTo": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the last of them"},
+        "keptNotUsed": {"type": "string", "description": "elab --kept: why no kept proof was believed for this file"},
+        "proofsAskedFor": {"type": "integer", "minimum": 1, "description": "elab --kept: how many kept proofs were checked again because the kernel asked for one"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }
     },
@@ -151,6 +167,53 @@
       "additionalProperties": false,
       "required": ["comparedWith", "notCompared"],
       "properties": {"comparedWith": {"type": "string"}, "notCompared": {"type": "string"}}
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "elab --kept, the last line: where the proofs that this run checked are kept for the next one",
+      "required": ["format", "version", "file"],
+      "properties": {
+        "format": {"const": "leanforth-elab-kept"},
+        "version": {"const": "0.1"},
+        "file": {"type": "string", "description": "the file that keeps them; empty when none could be named"},
+        "notKept": {"type": "string", "description": "why they were not written"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "with -o: the module file was written, in these parts",
+      "required": ["moduleFile", "written", "parts"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": true},
+        "overKept": {"const": true, "description": "only with --kept, when the check of this file believed proofs that an earlier run checked: a development run's file"},
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "bytes"],
+            "properties": {"file": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}}
+          }
+        },
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "with -o: no module file was written, and why",
+      "required": ["moduleFile", "written", "reason", "olderThere"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": false},
+        "reason": {"type": "string"},
+        "olderThere": {"type": "boolean", "description": "a file of that name, made before this run, is still there"},
+        "putAside": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "the new names of old parts that the new module file does not have"}
+      }
     },
     {
       "type": "object",
@@ -187,6 +250,32 @@
             }
           }
         }
+      }
+    },
+    {
+      "type": "object",
+      "description": "with -o: what became of the LeanForth text of the file",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "written"],
+        "oneOf": [{"required": ["commands", "inWords", "inPart", "inLean", "comments"]}, {"required": ["reason"]}],
+        "properties": {
+          "file": {"type": "string", "description": "the LeanForth text's name"},
+          "written": {"type": "boolean"},
+          "commands": {"type": "integer", "minimum": 0},
+          "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
+          "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
+          "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
+          "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
+          "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the commands in words differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},
+          "cutAtExit": {"const": true, "description": "only when it is so: the Lean file ends at #exit, and what is behind it is not in the text"},
+          "reason": {"type": "string", "description": "why there is no text"}
+        }
+      }
       }
     }
   ]

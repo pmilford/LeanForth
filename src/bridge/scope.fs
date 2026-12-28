@@ -6,7 +6,7 @@
 \
 \ A cache (/scope) holds its scope, its generation counter, the list of
 \ the current scopes' generations (Lean objects: a node of one field, the
-\ parent node or box 0, and its generation as a scalar) and a memo from a
+\ parent node or box 0, and its generation as a scalar) and a table from a
 \ key to its stack of entries, a Lean List, the newest first; an entry is
 \ a constructor of the result and the generations' node at its store, and
 \ scalars: its scope level and its result scope. scope-push and scope-pop
@@ -33,7 +33,7 @@ begin-structure /scope
   field: sc-level       \ m_scope
   field: sc-gen         \ m_gen_counter
   field: sc-gens        \ m_scope_gens_list (a counted node)
-  /memo +field sc-memo  \ key -> stack of entries (a counted List)
+  /duo +field sc-stacks \ key -> stack of entries (a counted List)
 end-structure
 lf-bridge-private set-current
 \ ---- generation nodes: the parent node (or box 0), then the generation as a scalar
@@ -80,9 +80,8 @@ level-at 8 + constant rs-at
 : list@ ( a-addr -- list ) @ dup 0= if drop 0 box then ;
 \ The stack at a-addr rewound and stored back.
 : fresh ( a-addr sc -- list ) over list@ swap rewind dup rot ! ;
-: stack-at ( k1 k2 sc -- a-addr | 0 ) sc-memo memo-at ;
-: claim ( k1 k2 sc -- a-addr )
-  sc-memo {: memo :} 2 1 memo memo-once ?room memo memo-claim ?room ;
+: stack-at ( k1 k2 sc -- a-addr | 0 ) sc-stacks duo-find ;
+: claim ( k1 k2 sc -- a-addr ) sc-stacks duo-claim ?room ;
 \ The top's result in place of r when its result scope is rs.
 : reuse ( r list rs -- r' list )
   over scalar? if drop exit then over hd e-rs <> if exit then
@@ -93,7 +92,7 @@ level-at 8 + constant rs-at
 lf-bridge set-current
 : scope-level ( sc -- n ) sc-level @ ;
 : scope-init ( sc -- ) dup /scope erase 0 0 box node swap sc-gens ! ;
-: scope-free ( sc -- ) dup sc-gens @ dec sc-memo cache-free ;
+: scope-free ( sc -- ) dup sc-gens @ dec sc-stacks cache-free ;
 : scope-push ( sc -- )
   1 over sc-level +! 1 over sc-gen +! dup sc-gen @ over sc-gens @ node swap sc-gens ! ;
 : scope-pop ( sc -- )

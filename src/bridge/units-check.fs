@@ -35,6 +35,10 @@
 \ constants that it checked are not checked again (ADR 0025, B-e). A slot of it is used
 \ only when its object is the very one that this check would have given the kernel for its
 \ name; else, and when anything there is in doubt, units-check is not ok.
+\ Proofs that an earlier run checked (kept.fs) are used, when kept-on? is true, only for a
+\ file whose view leaves no doubt which constant each name means (rows-fit?); else every
+\ proof is checked, and kept-why says why. A slot of the library's session that was given
+\ by its statement is used only while its theorem has a row for this file.
 \ A ConstantInfo here only stands for one that a unit declares: its name, its kind, and
 \ whether its type is a `sorry` (stand-in).
 \
@@ -44,6 +48,8 @@ require ../lib/slab.fs
 require ./staged.fs
 require ./units.fs
 require ./module-view.fs
+require ./kept.fs
+require ./kept-doubles.fs
 require ./taken.fs
 
 bridge-open
@@ -165,7 +171,7 @@ lf-bridge-private set-current
   same? if final? 0= if k stand-in-asked then
   else final? if k state-changed claim-is then then ;
 : units-filled ( -- )
-  /read-unit dup slab-limit-max uc uc-units slab-init ?room  units-new
+  /read-unit uc uc-units slab-open ?room  units-new
   handed# 0 ?do cl-ok? if i unit-filled then loop  cl-ok? 0= if exit then
   handed# 0 ?do i finals+ loop
   handed# 0 ?do i claim-asked loop ;
@@ -233,19 +239,38 @@ lf-bridge-private set-current
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
 \ ---- A session made before, for many files, that this check goes on in.
 : over-library? ( -- flag ) mp-many? kss-open? and ;
-\ Two objects of one declaration: the same, or theorems equal in all, the proof too (Lean
-\ makes `f.eq_1` in each module that needs it). Then the kernel's check of one is that of
-\ the other, over the same slots: taken.fs asks the same of all that it used.
-: one-declared? ( cinfo real|0 -- flag )
-  dup 0= if nip exit then  2dup = if 2drop true exit then
-  2dup theorems? if one-constant? else 2drop false then ;
+\ ---- The rows of proofs checked before: not for a file whose imports have two constants
+\ of one name, or that gives a name of a module's constant to one of its own, or whose
+\ code changed what an import is; nor when it uses a theorem of two proofs of which one is
+\ not accepted: the kernel asked in full could take that one (kept-doubles.fs).
+: twin-any? ( -- flag )
+  units# [: ( k -- flag ) unit@ unit-twin @ 0<> ;] any? ;
+: clash-any? ( -- flag ) rv rv-clashes memo-count 0<> ;
+: rows-unfit ( -- c-addr u )   \ why, or an empty text
+  clash-any? if s" its imports have two constants of one name" exit then
+  twin-any? if s" it declares a name that a module it reaches has too" exit then
+  handed-replaced? handed-unowned array-size 0<> or if
+    s" its code changed constants without the kernel" exit then  s" " ;
+: ?rows-fit ( -- )
+  kept-on? 0= if exit then  rows-unfit dup if kept-off else 2drop then ;
+\ (Before the session for the units, since this can need some of its own.)
+: names-needed ( -- ) units# 0 ?do i read-unit read-names @ cl-names loop ;
+: ?doubles ( -- )
+  kept-on? 0= if exit then
+  ['] names-needed doubles-settled 0= if
+    s" a theorem that it uses has two proofs, and one was not accepted" kept-off then
+  mp-closure over-source ;
+
 \ Slot d was made from what this file's imports have for its name. (That it is the slot
 \ noted for the name is asked besides: one name has one slot here, so it is always so.)
+: still-kept? ( cinfo|0 d -- flag )
+  ks-stated? 0= if drop true exit then  dup if kept-proof? then ;
+: one-with-real? ( cinfo d n -- flag )   \ cinfo, slot d's, is what the file has
+  ['] handed-real cl-quietly {: c d real :}
+  c real one-declared?  real d still-kept? and ;
 : slot-real? ( d -- flag )
   dup slot-lean-name {: d n :}
-  n ks-step-before if
-    d step-of =  swap n ['] handed-real cl-quietly one-declared? and
-  else false then  n dec ;
+  n ks-step-before if d step-of = swap d n one-with-real? and else false then  n dec ;
 : base-other ( -- outcome )
   s" the file's imports have another Eq or quotient than this run's library" msg-new
   outcome-unsupported tuck cl-refuse ;
@@ -256,8 +281,13 @@ lf-bridge-private set-current
   true ['] take? ks-closure ;
 : library-entered ( -- outcome )
   ks-go-on  0 ks-enter dup ok? 0= if exit then drop
-  twins-found  ['] slot-real? taking  base-may? if steps-taken else base-other then ;
-: handed-opened ( -- outcome ) over-library? if library-entered else 0 ks-enter then ;
+  twins-found ?rows-fit  ['] slot-real? taking
+  base-may? if steps-taken else base-other then ;
+: session-entered ( -- outcome )
+  0 ks-enter dup ok? if twins-found ?rows-fit then ;
+: handed-opened ( -- outcome )
+  ?doubles  ['] kept-proof? ks-stated!
+  over-library? if library-entered else session-entered then ;
 create handed-source   \ in /source's order
   ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
   ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run , ' handed-opened ,

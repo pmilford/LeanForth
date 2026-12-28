@@ -145,8 +145,10 @@ reason = "CD: inference run aside (rejection test P2) records the constants it m
 [[fault]]
 id = "cd-uses-unaccepted"
 file = "src/kernel/environment.fs"
-old = '''lf-slot-accepted? ( slot -- flag ) dup lf-slot-final? swap lf-slot-outcome@ ok? and ;'''
-new = '''lf-slot-accepted? ( slot -- flag ) dup lf-slot-final? nip ;'''
+old = '''lf-slot-accepted? ( slot -- flag )
+  dup lf-slot-final? swap lf-slot-outcome@ ok? and ;macro'''
+new = '''lf-slot-accepted? ( slot -- flag )
+  dup lf-slot-final? nip ;macro'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "CD: a final slot counts as accepted whatever its outcome, so a rejected declaration can be used"
 
@@ -3018,7 +3020,7 @@ reason = "an ok slot that is not final counts as accepted in every report and th
 [[fault]]
 id = "cli-axioms-unread-none"
 file = "src/cli/tally.fs"
-old = ''': decl-unread ( d -- 0 ) decl-accepted? if axioms-unread throw then 0 ;'''
+old = ''': decl-unread ( d -- 0 ) decl-accepted? slots-unread? or if axioms-unread throw then 0 ;'''
 new = ''': decl-unread ( d -- 0 ) drop 0 ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "an accepted declaration whose axioms could not be read is reported with axioms none, so proved, not as an internal fault (reviews N1, F2)"
@@ -3649,8 +3651,8 @@ reason = "an accepted verdict prints the label the owner withdrew on 2026-11-12"
 [[fault]]
 id = "cj-label-back"
 file = "src/cli/check-json.fs"
-old = '''  dup decl-accepted? if cj-axioms else cj-diagnostic then ;'''
-new = '''  dup decl-accepted? if s" experimental" s" label" cj-text cj-axioms else cj-diagnostic then ;'''
+old = '''  dup decl-accepted? if cj-axioms else dup'''
+new = '''  dup decl-accepted? if s" experimental" s" label" cj-text cj-axioms else dup'''
 test = "python3 tests/cli/test_leanforth.py NoLabel"
 reason = "an accepted declaration of the JSON report carries the label the owner withdrew on 2026-11-12"
 
@@ -4064,9 +4066,9 @@ quick = true
 [[fault]]
 id = "htab-frozen-counts"
 file = "src/lib/htab.fs"
-old = ''': htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;'''
-new = ''': htab-tally ( n addr htab -- ) drop +! ;'''
-test = "$GFORTH tests/lib/htab.fs"
+old = ''': htab-tally ( addr htab -- ) htab-frozen? if drop else 1 swap +! then ;'''
+new = ''': htab-tally ( addr htab -- ) drop 1 swap +! ;'''
+test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "a find writes its statistics into a frozen table, so workers sharing a sealed input race on it"
 
 [[fault]]
@@ -7907,8 +7909,9 @@ reason = "EX: a node rebuilt under a binder is given back outside it, its bound 
 [[fault]]
 id = "ex-open-no-keep"
 file = "src/kernel/mixed-open.fs"
-old = ''': lf-open-keep ( result node frames -- ) frame-context @ lf-open-memo lf-rmemo! ;'''
-new = ''': lf-open-keep ( result node frames -- ) 2drop drop ;'''
+old = '''macro: lf-open-keep ( result node frames -- )
+  frame-context @ lf-open-memo lf-rmemo! ;macro'''
+new = '''macro: lf-open-keep ( result node frames -- ) 2drop drop ;macro'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "EX: no result is kept, so a shared node is rebuilt per path (seven visits, two copies)"
 
@@ -8820,8 +8823,8 @@ reason = "rvS12 L2: a full heap in lf-mls-prepare leaves two cells (an index and
 [[fault]]
 id = "s4-mls-closed-always"
 file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-closed? ( node -- flag ) lf-term-no-params? ;'''
-new = ''': lf-mls-closed? ( node -- flag ) drop true ;'''
+old = '''macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro'''
+new = '''macro: lf-mls-closed? ( node -- flag ) drop true ;macro'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S4: universe substitution skips every term, parameters or not"
 
@@ -10677,8 +10680,8 @@ reason = "rvPF1 2: the first entry is not compared with the audit's copy, so a r
 [[fault]]
 id = "rv-lscope-copy-count-unbounded"
 file = "src/core/level-scope.fs"
-old = ''': lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;'''
-new = ''': lf-lscope-held? ( n -- flag ) drop true ;'''
+old = '''macro: lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;macro'''
+new = '''macro: lf-lscope-held? ( n -- flag ) drop true ;macro'''
 test = "$GFORTH tests/core/level-scope.fs"
 reason = "rvPF1 3: the copy's count is not checked against the copy's capacity, so a corrupted count compares bytes beyond the copy (here from address 0)"
 
@@ -10812,8 +10815,8 @@ reason = "review of pf1-fix L1: a level reach unit kept for another identity cou
 [[fault]]
 id = "rv-lscope-copy-bound-off-by-one"
 file = "src/core/level-scope.fs"
-old = ''': lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;'''
-new = ''': lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity 1+ upto? ;'''
+old = '''macro: lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity upto? ;macro'''
+new = '''macro: lf-lscope-held? ( n -- flag ) lf-lscope-audited slab-capacity 1+ upto? ;macro'''
 test = "$GFORTH tests/core/level-scope.fs"
 reason = "review of pf1-fix L2: a copy count one past the copy's capacity is compared, reading beyond the copy (here the empty slab, from address 0)"
 
@@ -12325,8 +12328,8 @@ reason = "a scan that stops at a loose variable answers closed: zeta puts an ope
 [[fault]]
 id = "cov2-mls-no-data-closed"
 file = "src/core/terms.fs"
-old = ''': lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;'''
-new = ''': lf-term-no-params? ( node -- flag ) lf-term-data@ if lf-data-params? 0= else true then ;'''
+old = '''macro: lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;macro'''
+new = '''macro: lf-term-no-params? ( node -- flag ) lf-term-data@ if lf-data-params? 0= else true then ;macro'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "a term without a data word is taken as having no universe parameter: its levels are never substituted"
 quick = true
@@ -14582,8 +14585,8 @@ quick = true
 [[fault]]
 id = "lib-slab-pop-kept"
 file = "src/lib/slab.fs"
-old = ''': slab-shed ( slab -- ) -1 swap slab-used +! ;'''
-new = ''': slab-shed ( slab -- ) drop ;'''
+old = '''macro: slab-shed ( slab -- ) -1 swap slab-used +! ;macro'''
+new = '''macro: slab-shed ( slab -- ) drop ;macro'''
 test = "$GFORTH tests/lib/slab.fs"
 reason = "a pop reads the newest unit but keeps it: the same value comes back again"
 
@@ -14640,8 +14643,8 @@ quick = true
 [[fault]]
 id = "lib-bounds-index-within"
 file = "src/lib/bounds.fs"
-old = ''': index? ( i n -- flag ) over 0< if 2drop false else < then ;'''
-new = ''': index? ( i n -- flag ) 0 swap within ;'''
+old = '''macro: index? ( i n -- flag ) over 0< if 2drop false else < then ;macro'''
+new = '''macro: index? ( i n -- flag ) 0 swap within ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "index? as `0 n within`: for a negative n every i >= 0 is an index"
 quick = true
@@ -14685,8 +14688,8 @@ reason = "only a table's first range is searched: text-rule's banned and unseen 
 [[fault]]
 id = "lib-bounds-cells-has-negated"
 file = "src/lib/bounds.fs"
-old = ''': cells-has? ( x addr n -- flag ) cells-index dup if nip then ;'''
-new = ''': cells-has? ( x addr n -- flag ) cells-index dup if nip then 0= ;'''
+old = '''macro: cells-has? ( x addr n -- flag ) cells-index dup if nip then ;macro'''
+new = '''macro: cells-has? ( x addr n -- flag ) cells-index dup if nip then 0= ;macro'''
 test = "$GFORTH tests/front/goals.fs"
 reason = "cells-has? answers the opposite: lctx-views's isSubPrefixOf skips the free variables it must keep"
 
@@ -19193,8 +19196,8 @@ reason = "a byte's two hexadecimal digits written low first"
 [[fault]]
 id = "r2-cell-count-short"
 file = "src/lib/bounds.fs"
-old = ''': cell-count ( addr -- addr' n ) dup cell+ swap @ ;'''
-new = ''': cell-count ( addr -- addr' n ) dup cell+ swap @ 1- 0 max ;'''
+old = '''macro: cell-count ( addr -- addr' n ) dup cell+ swap @ ;macro'''
+new = '''macro: cell-count ( addr -- addr' n ) dup cell+ swap @ 1- 0 max ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "a cell-counted record read one item short"
 
@@ -19955,8 +19958,10 @@ reason = "review s2-unfold-a L4: a node field's refused value (a negative bound 
 [[fault]]
 id = "outcome-ok-store-on-failure"
 file = "src/lib/outcome.fs"
-old = ''': ok-store ( x a-addr outcome -- outcome ) ok-then? if ! outcome-ok else nip then ;'''
-new = ''': ok-store ( x a-addr outcome -- outcome ) >r ! r> ;'''
+old = '''macro: ok-store ( x a-addr outcome -- outcome )
+  ok-then? if ! outcome-ok else nip then ;macro'''
+new = '''macro: ok-store ( x a-addr outcome -- outcome )
+  -rot ! ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "review s2-unfold-a re-check L1: a failing step's half-made result is stored (a memo entry, a slab cell, a node field) though the outcome is passed on"
 
@@ -21100,8 +21105,8 @@ reason = "cleanup-families-2 (group b380): a reference's name and generation sto
 [[fault]]
 id = "cf2-cref-pair-swapped"
 file = "src/core/constant-references.fs"
-old = ''': lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair cell-pair@ ;'''
-new = ''': lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair 2@ ;'''
+old = '''macro: lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair cell-pair@ ;macro'''
+new = '''macro: lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair 2@ ;macro'''
 test = "$GFORTH tests/core/constant-references.fs"
 reason = "cleanup-families-2 (pair reads in memory order): a level pair read as identity and index"
 
@@ -21292,8 +21297,8 @@ reason = "cleanup-families-2 (triple-field family): the last two of three fields
 [[fault]]
 id = "cf2-cell-triple-store-turned"
 file = "src/lib/bounds.fs"
-old = ''': cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;'''
-new = ''': cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! 2! ;'''
+old = '''macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;macro'''
+new = '''macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! 2! ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "cleanup-families-2 (triple-field family): the first two of three fields stored crosswise"
 
@@ -21350,14 +21355,14 @@ id = "cf2-htab-stats-turned"
 file = "src/lib/htab.fs"
 old = '''  htab-finds cell-triple@ ;'''
 new = '''  htab-finds cell-triple@ swap ;'''
-test = "$GFORTH tests/lib/htab.fs"
+test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "cleanup-families-2 (triple-field family): a table's compared and grows statistics read crosswise"
 
 [[fault]]
 id = "cf2-sought-store-turned"
 file = "src/core/terms.fs"
-old = '''  lf-sought-tag cell-triple! ;'''
-new = '''  >r swap r> lf-sought-tag cell-triple! ;'''
+old = '''  lf-sought-tag cell-triple! ;macro'''
+new = '''  -rot swap rot lf-sought-tag cell-triple! ;macro'''
 test = "$GFORTH tests/core/terms.fs"
 reason = "cleanup-families-2 (group bf71): the node sought is stored with its first and second fields crosswise"
 

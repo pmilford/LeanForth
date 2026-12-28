@@ -1,0 +1,166 @@
+\ Unit tests of src/text/step-words.fs: the steps of a proof, from Lean's trees written as text
+\ (trees.fs), as words. That Lean reads the words back as the same tree is tested by tests/elab/
+\ elab_text.py, and by the converter itself on every command.
+include ./trees.fs
+
+\ ---- A proof: items is what stands in its block, steps with 'nl or '; between them.
+: proof-of ( items-addr items-u -- c-addr u )
+  0 buffer# !  s" declaration[ declModifiers[ ] example[ 'example optDeclSig[ null[ ] null[ typeSpec[ ': p ] ] ] declValSimple[ ': byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ " buffer+
+  buffer+  s"  ] ] ] ] suffix[ ] null[ ] ] ] ]" buffer+  buffer buffer# @ ;
+\ Its lines between `:= by` and `end example`, a ~ for each line end.
+: before$ ( -- c-addr u ) s\" example\n  p\n:= by\n" ;
+: after$ ( -- c-addr u ) s\" \nend example" ;
+create lines 4000 allot
+: tildes ( c-addr u -- c-addr' u )
+  tuck lines swap move  lines over bounds ?do i c@ 10 = if [char] ~ i c! then loop  lines swap ;
+: steps ( items-addr items-u c-addr u -- flag )
+  2>r proof-of written 0= if 2drop 2r> 2drop false exit then
+  before$ nip /string after$ nip - tildes 2dup 2r> is= dup 0= if >r cr type r> else nip nip then ;
+' takes-double is takes-of
+
+\ ---- By their parts: a word, a value, a value behind `using`, a list, settings, a place.
+: simp-list ( -- c-addr u ) s" null[ '[ null[ simpLemma[ null[ ] null[ ] two ] ', simpLemma[ null[ ] null[ '← ] x ] ', simpErase[ '- y ] ', simpStar[ '* ] ] '] ]" ;
+T{ s" tacticRfl[ 'rfl ]" s"   by-rfl" steps -> true }T
+T{ s" tacticRfl[ 'rfl ] null[ ] split[ 'split null[ ] null[ ] ] '; infer[ 'infer_instance ]" s"   by-rfl~  by-split~  by-infer-instance" steps -> true }T
+T{ s" exact[ 'exact app[ one null[ x ] ] ]" s"   x one by-exact" steps -> true }T
+T{ s" simp[ 'simp optConfig[ null[ ] ] null[ ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] two ] ', simpLemma[ null[ ] null[ '← ] x ] ', simpErase[ '- y ] ', simpStar[ '* ] ] '] ] null[ location[ 'at locationHyp[ null[ h ] locationType[ patternIgnore[ '⊢ ] ] ] ] ] ]"
+   s"   by-simp-only[ ' two ' x <- -' y '* ] at[ h ⊢ ]" steps -> true }T
+T{ s" simp[ 'simp optConfig[ null[ configItem[ posConfigItem[ '+ ~contextual ] ] ] ] null[ ] null[ ] null[ ] null[ location[ 'at locationWildcard[ '* ] ] ] ]"
+   s"   by-simp[ +contextual ] at[ * ]" steps -> true }T
+T{ s" simpa[ 'simpa null[ ] null[ ] simpaArgsRest[ optConfig[ null[ ] ] null[ ] null[ 'only ] null[ simpArgs[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ] null[ 'using y ] ] ]"
+   s"   y by-simpa-only-using[ ' x ]" steps -> true }T
+T{ s" rwSeq[ 'rw optConfig[ null[ ] ] rwRuleSeq[ '[ null[ rwRule[ null[ ] app[ one null[ x ] ] ] ', rwRule[ null[ '← ] none ] ] '] ] null[ ] ]"
+   s"   by-rw[ x one ' none <- ]" steps -> true }T
+T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ ] x ] ] ', grindParam[ grindLemma[ null[ grindMod[ '→ ] ] y ] ] ', grindParam[ k[ 'z ] ] ] '] ] null[ ] ]"
+   s"   by-grind[ ' x lean[ → y ]lean lean[ z ]lean ]" steps -> true }T
+T{ s" rwaAt[ 'rwa rwRuleSeq[ '[ null[ rwRule[ null[ ] x ] ] '] ] 'at h ]" s"   by-rwa[ ' x ] at[ h ]" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ lean[ ↓ x ]lean ]" steps -> true }T
+\ What no word can say is one Lean text: another word in it, two values, a value and `using`.
+T{ s" k[ 'injection x null[ 'with null[ a ] ] ]" s"   by-lean[ injection x with a ]lean" steps -> true }T
+T{ s" k[ 'convert x y ]" s"   by-lean[ convert x y ]lean" steps -> true }T
+T{ s" k[ 'convert x null[ 'using y ] ]" s"   by-lean[ convert x using y ]lean" steps -> true }T
+T{ s" k[ 'a-b ]" s"   by-lean[ a-b ]lean" steps  s" k[ 'a_only ]" s"   by-lean[ a_only ]lean" steps
+   s" k[ '? ]" s"   by-lean[ ? ]lean" steps -> true true true }T
+\ (A step that is no node of Lean's tree: all of the proof stays Lean's.)
+T{ s" x" proof-of s\" example\n  p\n:= lean[ by x ]lean\nend example" becomes -> true }T
+T{ s" simp[ 'simp optConfig[ null[ configItem[ valConfigItem[ '( x ': y ') ] ] ] ] ]" s"   by-lean[ simp ( x : y ) ]lean" steps -> true }T
+T{ s" simp[ 'simp null[ location[ 'at locationHyp[ null[ app[ f null[ x ] ] ] null[ ] ] ] ] ]" s"   by-lean[ simp at f x ]lean" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ simpErase[ '- app[ f null[ x ] ] ] ] '] ] ]" s"   by-simp[ lean[ - f x ]lean ]" steps -> true }T
+
+\ ---- Names and patterns; behind the step they are the proof's own.
+T{ s" unfold[ 'unfold null[ one x ] null[ location[ 'at locationHyp[ null[ h ] null[ ] ] ] ] ]" s"   by-unfold[ one x ] at[ h ]" steps -> true }T
+T{ s" subst[ 'subst null[ x ] ] 'nl subst[ 'subst null[ x y ] ]" s"   x by-subst~  by-subst[ x y ]" steps -> true }T
+T{ s" clear[ 'clear null[ x k[ y ] ] ]" s"   by-lean[ clear x y ]lean" steps -> true }T
+T{ s" intro[ 'intro null[ ] ] 'nl intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ]" s"   by-intro~  by-intro: one~  one by-exact" steps -> true }T
+T{ s" intro[ 'intro null[ x hole[ '_ ] ] ]" s"   by-intro[ x _ ]" steps -> true }T
+T{ s" intro[ 'intro null[ app[ f null[ x ] ] ] ]" s"   by-lean[ intro f x ]lean" steps -> true }T
+T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   by-lean[ ext x : 1 ]lean" steps -> true }T
+: pat ( -- c-addr u ) s" rintro[ 'rintro null[ one[ one[ x ] ] one[ clear[ '- ] ] one[ rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ rfl ] ] ] null[ ] ] ', rcasesPatLo[ rcasesPatMed[ null[ one[ b ] '| ignore[ '_ ] ] ] null[ ] ] ] '⟩ ] ] ] null[ ] ] ') ] ] ] null[ ] ]" ;
+T{ pat s"   by-rintro[ x - a | << rfl b | _ >> ]" steps -> true }T
+T{ s" rintro[ 'rintro null[ binder[ '( null[ x ] ': T ') ] ] null[ ] ]" s"   by-lean[ rintro ( x : T ) ]lean" steps -> true }T
+\ Bars within bars have no words.
+T{ s" rintro[ 'rintro null[ one[ rcasesPatMed[ null[ a '| rcasesPatMed[ null[ b '| c ] ] ] ] ] ] null[ ] ]" s"   by-lean[ rintro a | b | c ]lean" steps -> true }T
+T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| one[ one ] ] ] null[ ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   h by-rcases[ a | one ]~  one by-exact" steps -> true }T
+T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   by-lean[ rcases e : h with x ]lean" steps
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'with x ] ]" s"   by-lean[ rcases h , k with x ]lean" steps
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   by-lean[ rcases h ]lean" steps -> true true true }T
+T{ s" obtain[ 'obtain null[ rcasesPatMed[ null[ tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ a ] ] ] null[ ] ] ] '⟩ ] ] ] ] null[ ] null[ ': null[ h ] ] ]"
+   s"   h by-obtain[ << a >> ]" steps -> true }T
+T{ s" obtain[ 'obtain null[ a ] null[ ': T ] null[ ': null[ h ] ] ]" s"   by-lean[ obtain a : T : h ]lean" steps
+   s" obtain[ 'obtain null[ a ] null[ ] null[ ] ]" s"   by-lean[ obtain a ]lean" steps -> true true }T
+
+\ ---- Blocks: one short step stays in the line; names end with their block.
+: seq ( c-addr u -- ) s" tacticSeq[ tacticSeq1Indented[ null[ " buffer+ buffer+ s"  ] ] ]" buffer+ ;
+T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   { by-rfl }" steps -> true }T
+T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   {~    by-intro: one~    one by-exact~  }~  ' one by-exact" steps -> true }T
+T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-all-goals by-rfl by-end" steps -> true }T
+T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeqBracketed[ '{ null[ x ] '} ] ] ]" s"   by-lean[ all_goals { x } ]lean" steps -> true }T
+T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-group by-rfl by-end" steps -> true }T
+T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
+T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   by-case: a one => one by-exact by-end~  ' one by-exact" steps -> true }T
+T{ s" tacticNext_=>_[ 'next null[ binderIdent[ x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" s"   by-next x => x by-exact by-end" steps -> true }T
+T{ s" tacticClassical_[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
+\ A proof inside a term.
+T{ s" exact[ 'exact app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
+
+\ One step with steps in it does not.
+T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] ] ] ]"
+   s"   {~    { by-a }~  }" steps -> true }T
+
+\ ---- What a part of a step can be: a list for a value, nothing at all, a rule of no known kind;
+\ a name that the proof brought has no tick.
+T{ s" exact[ 'exact term[_][ '[ null[ x ] '] ] ]" s"   [ x ] by-exact" steps -> true }T
+T{ s" split[ 'split %missing ]" s"   by-split" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ y ] '] ] ]" s"   by-simp[ ' y ]" steps -> true }T
+T{ s" simp[ 'simp null[ '[ null[ a_name_of_forty_eight_characters_and_not_one_fewer ', a_name_of_forty_eight_characters_and_not_one_fewer ] '] ] ]"
+   s"   by-simp[ ' a_name_of_forty_eight_characters_and_not_one_fewer~  ' a_name_of_forty_eight_characters_and_not_one_fewer ]" steps -> true }T
+T{ s" intro[ 'intro null[ one ] ] 'nl simp[ 'simp null[ '[ null[ simpLemma[ null[ ] null[ ] one ] ] '] ] ]" s"   by-intro: one~  by-simp[ one ]" steps -> true }T
+T{ s" simp[ 'simp null[ location[ 'at locationHyp[ null[ h ] %missing ] ] ] ]" s"   by-simp at[ h ]" steps -> true }T
+
+\ ---- Alternatives.
+: alts ( -- c-addr u ) s" inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] zero ] null[ ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] inductionAlt[ null[ inductionAltLHS[ '| group[ null[ '@ ] ~succ ] null[ one ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ b[ 'b ] 'nl exact[ 'exact one ] ] ] ] ] ] ] ]" ;
+create joined 4000 allot   variable joined#
+: joined+ ( c-addr u -- ) tuck joined joined# @ + swap move joined# +! ;
+: with-alts ( before-addr before-u -- c-addr u ) 0 joined# ! joined+ alts joined+ s"  ] ]" joined+ joined joined# @ ;
+T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ " with-alts
+   s"   h by-cases-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ 'using r ] null[ 'generalizing null[ x y ] ] null[ " with-alts
+   s"   h by-induction-with using: r generalizing[ x y ]~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
+T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null[ " with-alts
+   s"   h by-induction-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
+\ (Two tags for one alternative have no words.)
+T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] x ] null[ ] ] inductionAltLHS[ '| group[ null[ ] y ] null[ ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] ] ] ] ]"
+   s"   by-lean[ cases h with | x | y => a ]lean" steps -> true }T
+T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] ]" s"   h by-cases" steps -> true }T
+T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ a[ 'a ] ] null[ ] ] ] ]" s"   by-lean[ cases h with a ]lean" steps
+   s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] x ] null[ ] ] ] null[ '=> syntheticHole[ '? '_ ] ] ] ] ] ] ]"
+   s"   by-lean[ cases h with | x => ? _ ]lean" steps -> true true }T
+
+\ ---- have and such, chains, by_cases.
+: have-of ( decl-addr decl-u -- c-addr u ) 0 joined# ! s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ " joined+ joined+ s"  ] ] ] 'nl exact[ 'exact one ]" joined+ joined joined# @ ;
+T{ s" letId[ one ] null[ ] null[ typeSpec[ ': T ] ] ': e" have-of s"   T e by-have: one~  one by-exact" steps -> true }T
+T{ s" letId[ one ] null[ ] null[ ] ': e" have-of s"   e by-have:= one~  one by-exact" steps -> true }T
+T{ s" letId[ hygieneInfo[ x ] ] null[ ] null[ ] ': e" have-of s"   e by-have:= _~  ' one by-exact" steps -> true }T
+T{ s" letId[ hole[ '_ ] ] null[ ] null[ ] ': e" have-of s"   by-lean[ have _ : e ]lean~  ' one by-exact" steps -> true }T
+T{ s" letId[ one ] null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] ] null[ typeSpec[ ': T ] ] ': x" have-of
+   s"   by-fact one A explicit: x T := x end one~  one by-exact" steps -> true }T
+T{ s" letId[ one ] null[ ] null[ ] ': byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ]" have-of
+   s"   by-fact one := by by-a end one~  one by-exact" steps -> true }T
+T{ s" letId[ one ] null[ ] null[ typeSpec[ ': T ] ] ': byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" have-of
+   s"   by-fact one T~  := by~    by-a~    by-b~  end one~  one by-exact" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ '+ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ': e ] ] ]" s"   by-lean[ have + one : e ]lean" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ '+ ] ] letDecl[ x ] ]" s"   by-lean[ have + x ]lean" steps
+   s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letPatDecl[ x ] ] ]" s"   by-lean[ have x ]lean" steps -> true true }T
+T{ s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ ] null[ typeSpec[ ': T ] ] ': e ] ] ]" s"   T e by-let: x" steps
+   s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ y ] null[ ] ': e ] ] ]" s"   by-lean[ let x y : e ]lean" steps
+   s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ ] null[ ] ': e ] ] ]" s"   e by-replace:= x" steps -> true true true }T
+T{ s" by[ 'by_cases ]" s"   by-by-cases" steps  s" tacticBy_cases_:_[ 'by_cases null[ one ': ] p ] 'nl exact[ 'exact one ]" s"   p by-cases: one~  one by-exact" steps
+   s" tacticBy_cases_:_[ 'by_cases null[ ] p ]" s"   p by-by-cases" steps -> true true true }T
+: steps-of-chain ( -- c-addr u ) s" calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]" ;
+T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]"
+   s"   by-calc[~    a b = h~    _ c = k~  ]" steps -> true }T
+T{ s" exact[ 'exact calc[ 'calc calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ ] ] ] ]" s"   calc[~    a b = h~  ]~  by-exact" steps -> true }T
+T{ s" calcTactic[ 'calc calcSteps[ calcFirstStep[ a null[ ] ] null[ ] ] ]" s"   by-lean[ calc a ]lean" steps -> true }T
+T{ s" exact[ 'exact syntheticHole[ '? ~left ] ] 'nl exact[ 'exact syntheticHole[ '? '~_ ] ]" s"   ?: left by-exact~  ?_ by-exact" steps -> true }T
+
+\ ---- Comments stand before the step in which they stood; a long Lean text keeps its lines.
+T{ s" a[ 'a ] #one 'nl b[ 'b ]" s"   by-a~  \ one~  by-b" steps -> true }T
+
+\ ---- Which trees say the same: `;` or a new line between two steps, a pattern in its wrappings.
+variable tree1
+: alike ( c-addr1 u1 c-addr2 u2 -- flag ) 2swap tree-of tree1 ! tree-of tree1 @ swap same-tree? ;
+T{ s" null[ a '; b ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] b ]" s" null[ a '; b ]" alike
+   s" null[ a '; b ]" s" null[ a null[ c ] b ]" alike  s" null[ a ', b ]" s" null[ a null[ ] b ]" alike
+   s" null[ a ': b ]" s" null[ a null[ ] b ]" alike -> true true false true false }T
+T{ s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ ] ] ]" s" k[ x ]" alike  s" k[ rcasesPatLo[ rcasesPatMed[ null[ x ] ] null[ T ] ] ]" s" k[ x ]" alike
+   s" k[ rcasesPatMed[ null[ x '| y ] ] ]" s" k[ x ]" alike -> true false false }T
+\ ---- exacts, and a fact by cases.
+T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"
+   s"   by-fact h A~    | x => x~  end h" steps -> true }T
+T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"
+   s"   by-fact _ A~    | x => x~  end _" steps -> true }T
+.( tests/text/step-words.fs: all tests passed) cr bye

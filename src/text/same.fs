@@ -1,0 +1,127 @@
+\ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
+\ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
+\ for four things that LeanForth's words do not tell apart, and Lean's elaborators
+\ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
+\ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
+\ between two steps, and `,` or one between two fields; parentheses in a pattern of
+\ rcases. other-signs? says that there was one. Places, blanks and comments are not
+\ compared (the design lists what can see them).
+\
+\   same-tree? ( stx1 stx2 -- flag )   both borrowed
+\   other-signs? ( -- flag )   the last two differed in one of the four
+\   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
+\       last two has: the n places of the `(`, a cell each. (A writer adds these.)
+\   compared-none ( -- )   nothing compared yet
+\
+\ Example:  tree1 tree2 same-tree? .     \ prints 0 for `(a) + b` and `a + b`
+\
+\ State: one record in the task's context, cp. Recursion as deep as the trees.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./tree.fs
+
+bridge-open
+import: one-leaf? Lean.Syntax.structEq ( stx1 stx2 -- u8 )
+text-open
+begin-structure /comparing
+  /slab +field cp-missing    \ the places of `(` that the second tree lacks
+  field: cp-extra            \ true: it has one that the first lacks
+  field: cp-signs           \ true: they differ in what means the same
+end-structure
+/comparing context-record: cp
+lf-text set-current
+: compared-none ( -- )
+  1 cells cp cp-missing slab-ready  cp cp-missing slab-clear
+  cp cp-extra off  cp cp-signs off ;
+: other-signs? ( -- flag ) cp cp-signs @ ;
+: pairs-missing ( -- a-addr n ) cp cp-missing slab-data ;
+lf-text-private set-current
+: signs-differ ( -- ) cp cp-signs on ;
+defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
+: arrow? ( leaf -- flag ) dup s" =>" atom-is? swap s" ↦" atom-is? or ;
+: same-leaf? ( leaf1 leaf2 -- flag )
+  2dup one-leaf? if 2drop true exit then
+  arrow? swap arrow? and  dup if signs-differ then ;
+: no-separator? ( stx -- flag ) dup s" null" kind-is? swap children# 0= and ;
+: separator? ( stx -- flag )
+  dup scalar? over node? or if drop false exit then
+  dup s" ;" atom-is? swap s" ," atom-is? or ;
+: separates-alike? ( stx1 stx2 -- flag )   \ `;`, or `,` of fields, and a new line
+  2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
+  dup if signs-differ then ;
+: one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
+: same-children? ( node1 node2 -- flag )
+  over children# over children# <> if 2drop false exit then
+  dup children# 0 ?do over i child-of over i child-of alike? 0= if
+    2drop false unloop exit then loop 2drop true ;
+
+\ ---- Variables of one type behind fun, ∀, ∃: with parentheses, or without.
+: type-behind ( stx -- T | missing )   \ of `: T`, a node of its own or not
+  dup children# 1 = if 0 child-of then 1 child-of ;
+: alone-in ( stx c-addr u -- stx' | missing )   \ the only child, of that kind
+  2>r dup children# 1 = if 0 child-of else drop 0 box then
+  dup 2r> kind-is? 0= if drop 0 box then ;
+: names+type ( binders type -- names T )   \ of ∀; T missing: it is not so
+  dup children# if type-behind exit then  drop
+  s" explicitBinder" alone-in dup 1 child-of swap 2 child-of type-behind ;
+: fun-names+type ( binders type -- names T )
+  dup children# if type-behind exit then  drop
+  s" typeAscription" alone-in dup 1 child-of swap 3 child-of 0 child-of ;
+: exists-names+type ( binders -- names T )
+  0 child-of dup s" unbracketedExplicitBinders" kind-is? if
+    two-children type-behind exit then
+  s" bracketedExplicitBinders" alone-in dup 1 child-of swap 3 child-of ;
+: name-said ( s leaf -- s' )
+  leaf-text msg+ s"  " msg+ ;
+: names-said ( stx -- s ) s" " msg-new swap ['] name-said swap leaves-each ;
+: same-names? ( names1 names2 -- flag )
+  names-said swap names-said {: s t :}
+  s string-text t string-text compare 0=  s dec t dec ;
+: same-typed? ( names1 T1 names2 T2 -- flag )
+  {: n1 t1 n2 t2 :}
+  t1 scalar? t2 scalar? or if false exit then
+  t1 t2 alike? if n1 n2 same-names? else false then ;
+: binds-the-same? ( node1 node2 xt -- flag )   \ xt ( node -- names T )
+  {: s t xt :}  s xt execute t xt execute same-typed? ;
+: last-same? ( node1 node2 -- flag )
+  dup children# 1- tuck child-of >r child-of r> alike? ;
+: of-forall ( stx -- names T ) dup 1 child-of swap 2 child-of names+type ;
+: of-fun ( stx -- names T ) two-children fun-names+type ;
+: of-exists ( stx -- names T ) 1 child-of exists-names+type ;
+name-table: binder-readers
+binder-readers ' of-forall has-words forall
+binder-readers ' of-fun has-words basicFun
+\ (Of ∃ and what is written like it: the kind of its variables tells it.)
+: binder-reader ( stx -- xt | 0 )
+  dup binder-readers kind-value ?dup if nip exit then
+  1 child-of s" explicitBinders" kind-is? if ['] of-exists else 0 then ;
+: same-but-signs? ( node1 node2 -- flag )
+  dup binder-reader dup 0= if nip nip exit then
+  >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
+  dup if signs-differ then ;
+: same-node? ( node1 node2 -- flag )
+  2dup one-kind? 0= if 2drop false exit then
+  2dup same-children? if 2drop true else same-but-signs? then ;
+\ ---- Parentheses.
+: pair-noted ( stx -- )
+  pair-place dup 0< if drop exit then  cp cp-missing slab-push ?room ;
+: more-pairs? ( stx1 stx2 -- flag ) pair? 0= swap pair? and ;
+: pairs-apart ( stx1 stx2 -- stx1' stx2' )
+  begin 2dup more-pairs? while swap dup pair-noted 1 child-of swap repeat
+  begin 2dup swap more-pairs? while 1 child-of cp cp-extra on repeat ;
+: bare-pattern ( stx -- stx' pairs? )
+  false swap begin unwrapped-pattern dup pattern-pair? while
+    nip true swap 1 child-of repeat swap ;
+: patterns-apart ( stx1 stx2 -- stx1' stx2' )
+  bare-pattern >r swap bare-pattern >r swap  r> r> <> if signs-differ then ;
+:noname ( stx1 stx2 -- flag )
+  patterns-apart pairs-apart
+  over scalar? over scalar? or if = exit then
+  over obj-tag over obj-tag <> if separates-alike? exit then
+  dup node? if same-node? else same-leaf? then ; is alike?
+lf-text set-current
+: same-tree? ( stx1 stx2 -- flag )
+  compared-none alike?  pairs-missing nip 0=  cp cp-extra @ 0= and and ;
+text-close
+bridge-close
+base !   \ the BASE this file was loaded with

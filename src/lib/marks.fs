@@ -38,7 +38,7 @@ lf-lib-private set-current
 end-structure
 : marks-made ( marks -- )   \ (its slab: of a sound shape, and still without memory)
   marks-passes {: passes :}  passes slab-live? if exit then
-  1 cells dup slab-limit-max passes slab-init throw ;
+  1 cells passes slab-open throw ;
 \ k more numbers, none of them marked by any pass.
 : marks-more ( k marks -- outcome )
   marks-passes 2dup slab-claim ok-then? if swap slab-at swap cells erase outcome-ok

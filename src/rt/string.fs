@@ -50,7 +50,7 @@ rt-macro: string-size ( s -- n ) string-m-size @ ;macro
 : string-len ( s -- n ) string-m-length @ ;
 : string-capacity ( s -- n ) string-m-capacity @ ;
 \ The UTF-8 bytes of s, without the terminating 0.
-: string-text ( s -- addr u ) dup string-cptr swap string-size 1- ;
+macro: string-text ( s -- addr u ) dup string-cptr swap string-size 1- ;macro
 : string-length ( s -- x ) string-len box ;
 : string-utf8-byte-size ( s -- x ) string-size 1- box ;
 lf-rt-private set-current

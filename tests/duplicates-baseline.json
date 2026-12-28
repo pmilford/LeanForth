@@ -66,8 +66,8 @@
   "copies": 2,
   "kind": "shape",
   "members": [
-   "src/front/std-hashmap.fs:lhm-chain",
-   "src/front/std-hashmap.fs:lhm-moves"
+   "src/front/std-hashmap.fs:lhm-moves",
+   "src/front/std-hashmap.fs:lhm-chain"
   ],
   "reason": "false positive: a chain walk that reads each entry's successor before its step, once relinking the entry into a new array (expand's reinsertAux), once visiting it for a fold whose step keeps its xt below; equal shape, different steps and stacks",
   "tokens": 10
@@ -121,6 +121,19 @@
   ],
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 15
+ },
+ "0f42b9b4762e": {
+  "copies": 5,
+  "kind": "shape",
+  "members": [
+   "src/text/open.fs:implicit",
+   "src/text/open.fs:implicit-all",
+   "src/text/open.fs:strict-implicit",
+   "src/text/open.fs:strict-implicit-all",
+   "src/text/open.fs:instance"
+  ],
+  "reason": "accepted: the words of the text's binders, one line each, by the signs and how names are read; a table would be no shorter and hide their stack comments",
+  "tokens": 6
  },
  "0fd712be4a3a": {
   "copies": 2,
@@ -276,16 +289,6 @@
   "reason": "false positive: a copy loop between two arrays through their accessor words, each pair different",
   "tokens": 10
  },
- "2aede4c5b3ec": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/convert/convert.fs:cv-search",
-   "src/front/meta-tactic/contradiction.fs:mcd-run"
-  ],
-  "reason": "false positive: a step, then a second step only when the first one's flag is false; different words each (converter 1c's factoring)",
-  "tokens": 6
- },
  "2b96592a9aea": {
   "copies": 3,
   "kind": "shape",
@@ -398,6 +401,16 @@
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 6
  },
+ "361de2c5b4ff": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/program/ir-run.fs:irx-ended?",
+   "src/text/steps.fs:headed?"
+  ],
+  "reason": "false positive: whether one value is one of two constants (the end of a program run, the bracket of a text)",
+  "tokens": 7
+ },
  "3654229402ff": {
   "copies": 2,
   "kind": "shape",
@@ -490,36 +503,6 @@
   "reason": "false positive: the guarded test `x-tag if zero = else false then` of a view and of a level, different readers",
   "tokens": 7
  },
- "3f63b99889cd": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/infer.fs:if-params-in",
-   "src/front/infer.fs:if-lambda"
-  ],
-  "reason": "false positive: a chain of two different steps after a first on outcome.fs's ok-apply (infer.fs's if-params-in and if-lambda), already the shared word",
-  "tokens": 7
- },
- "41c780bc6e5c": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/elab-app.fs:lf-elab-ensure",
-   "src/kernel/env-schedule.fs:lf-sch-root"
-  ],
-  "reason": "planned: 9.4.8k guard word (one word in lib/outcome.fs for `dup 0< if drop outcome-ok else xt then`, from review s1-elab; the kernel member under [kernel])",
-  "tokens": 8
- },
- "42ba0ab00035": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/cli/check-run.fs:ck-look",
-   "src/front/elab-app.fs:ea-arg-call"
-  ],
-  "reason": "false positive: the two-way dispatch `a? if b exit then c ;` of different words (a run's moved input; an argument's implicit-lambda test)",
-  "tokens": 6
- },
  "463da21283da": {
   "copies": 2,
   "kind": "shape",
@@ -589,14 +572,13 @@
   "tokens": 9
  },
  "4c392c9044b8": {
-  "copies": 5,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/import/ndjson-emit.fs:buffer-left",
    "src/program/ir-run.fs:irx-data-rise",
    "src/program/ir-run.fs:irx-return-rise",
-   "src/rt/region.fs:root-offset",
-   "src/rt/words.fs:macro-length"
+   "src/rt/region.fs:root-offset"
   ],
   "reason": "false positive: the difference of two fields, different records",
   "tokens": 7
@@ -635,10 +617,10 @@
   "copies": 4,
   "kind": "shape",
   "members": [
+   "src/front/defeq.fs:de-ho-push",
    "src/kernel/check-declaration.fs:lf-check-findable",
    "src/kernel/check-declaration.fs:lf-check-level-findable",
-   "src/kernel/check-declaration.fs:lf-check-cref-findable",
-   "src/front/defeq.fs:de-ho-push"
+   "src/kernel/check-declaration.fs:lf-check-cref-findable"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop true then`, each store's own two tests (terms, levels, references), and defeq.fs's de-ho-push (a higher-order parameter's index pushed)",
   "tokens": 8
@@ -692,16 +674,6 @@
   ],
   "reason": "accepted: a row's precedence copied into its left or its right precedence, six tokens each",
   "tokens": 6
- },
- "58eb587fc122": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/data-file.fs:dfile-line-why",
-   "src/import/ndjson.fs:natural-bad"
-  ],
-  "reason": "false positive: one comparison choosing between two different constants (a line's error code, a number's outcome): nothing to share (converter slice 1a)",
-  "tokens": 7
  },
  "5a5a01221e51": {
   "copies": 2,
@@ -990,11 +962,12 @@
   "tokens": 7
  },
  "7668d3dc0215": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/present/log-view.fs:lf-lv-ref-here",
-   "src/present/log-view.fs:lf-lv-redex-here"
+   "src/present/log-view.fs:lf-lv-redex-here",
+   "src/text/steps.fs:list-begun"
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 7
@@ -1007,6 +980,16 @@
    "src/front/elab-pending.fs:lf-elab-window{"
   ],
   "reason": "false positive: two different steps on a record's field (a message added to a log; a window's start exchanged)",
+  "tokens": 7
+ },
+ "79d68c547672": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/core/names.fs:lf-name-root",
+   "src/text/piece.fs:leftmost"
+  ],
+  "reason": "false positive: a loop down one link until there is none, over different data (a name's prefixes, the first parts of a piece)",
   "tokens": 7
  },
  "7b1d368100da": {
@@ -1051,16 +1034,6 @@
   "reason": "false positive: the guarded lookup `dup a? if b else drop -1 then` of a level's and a term's export number, different tests and tables",
   "tokens": 8
  },
- "7f21cb86891b": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/cli/tally.fs:verdict>code",
-   "src/program/ir-reader.fs:ir-char"
-  ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
-  "tokens": 9
- },
  "8085ebdd787c": {
   "copies": 2,
   "kind": "shape",
@@ -1070,16 +1043,6 @@
   ],
   "reason": "planned: 9.4.8l pair-field family (rounds 1 and 2 read every other pair with 2@ or cell-pair@): synth.fs sy-goal-val reads sc-mvar and sc-val, which are not adjacent (sc-val is also the first of the pair sy-val! writes with sc-ibody); ir-run.fs irx-def-block waits for the next recording of the clamp receipt, which hashes the file (9.4.8l T)",
   "tokens": 7
- },
- "81ba4eb9709b": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/cli/leanforth.fs:cli-not-opened",
-   "src/syntax/module.fs:md-scoped-one"
-  ],
-  "reason": "false positive: a test, then a run over the caller's xt or a failure word, of different words each (an export that does not open; an open scoped's namespaces)",
-  "tokens": 8
  },
  "82ea3a350107": {
   "copies": 2,
@@ -1100,16 +1063,6 @@
   ],
   "reason": "planned: 9.4.8k front batch (s1-elab's words, came with main's merge of s1-elab)",
   "tokens": 14
- },
- "8491f708aaaa": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/cli/check-run.fs:ck-wall-lap",
-   "src/cli/check-run.fs:ck-cpu-lap"
-  ],
-  "reason": "accepted: the wall and the CPU clock's lap, one line each; each names its clock field twice and its own reader, so a shared word would take both and be no shorter",
-  "tokens": 8
  },
  "8554ef660cf9": {
   "copies": 3,
@@ -1136,9 +1089,9 @@
   "copies": 3,
   "kind": "shape",
   "members": [
+   "src/il/decls.fs:rt-needs",
    "src/present/print-forth.fs:lf-pf-reserve",
-   "src/program/verify.fs:pv-verify-line",
-   "src/il/decls.fs:rt-needs"
+   "src/program/verify.fs:pv-verify-line"
   ],
   "reason": "false positive: `begin parse-name dup while x repeat 2drop`, each with its own step",
   "tokens": 7
@@ -1171,16 +1124,6 @@
   "reason": "accepted: ADR 0013's switch between a pass's logged and plain run, `lf-log? if a else b then`; a word taking both as xts is no shorter, and a kernel file may name only the log's protocol words (tests/core/check_log_isolation.py)",
   "tokens": 6
  },
- "89bccbef7fdd": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/lib/context.fs:context-max!",
-   "src/text/piece.fs:most!"
-  ],
-  "reason": "planned: 9.4.10f makes max! and min! library words (lib/bounds.fs) for context.fs, prefix-table.fs, ndjson-count.fs, env-schedule.fs (kernel) and src/text",
-  "tokens": 6
- },
  "8a905bbc14b4": {
   "copies": 2,
   "kind": "shape",
@@ -1208,8 +1151,8 @@
    "src/bridge/module-parts.fs:data?",
    "src/core/terms.fs:lf-tin-may?",
    "src/front/mvars.fs:mv-value-of",
-   "src/front/mvars.fs:mvl-open?",
    "src/front/mvars.fs:mvl-value-of",
+   "src/front/mvars.fs:mvl-open?",
    "src/front/simp/theorems.fs:so-unfold-name?",
    "src/kernel/environment.fs:lf-env-valid?",
    "src/kernel/mixed-open.fs:lf-open-quick?",
@@ -1385,10 +1328,11 @@
   "tokens": 13
  },
  "a250f1dc0463": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/author/runner.fs:lfa-next-line?",
+   "src/cli/text-out.fs:.text-end",
    "src/front/elab-app.fs:ea-no-arg",
    "src/front/goal-print.fs:gp-named",
    "src/import/checker-input.fs:cin-pass-digest"
@@ -1404,6 +1348,16 @@
    "src/kernel/environment.fs:lf-axd-ready"
   ],
   "reason": "accepted: the same `x? if outcome-ok else y then` step with unrelated tests and steps (the elaborator's coercion, the kernel's axiom-row reset); a shared word would be no shorter",
+  "tokens": 6
+ },
+ "a327d689efdd": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/present/name-text.fs:nt-escaped",
+   "src/text/write.fs:comments-out"
+  ],
+  "reason": "false positive: `begin dup while x repeat 2drop` over two different steps",
   "tokens": 6
  },
  "a53c96283e2c": {
@@ -1447,16 +1401,6 @@
   "reason": "accepted: program/sha-words.fs is the text of lib/sha256.fs's helper words character for character, proved by tests/reference/program-ir.lean; plan row SHA-2 has the library load it (planned)",
   "tokens": 11
  },
- "aa9a2435f78a": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/discr-keys.fs:dk-start",
-   "src/front/omega/linear.fs:sp-set"
-  ],
-  "reason": "false positive: three fields of a frame set from the stack (discr-keys' walk, omega's row spec); equal shape, unrelated records",
-  "tokens": 9
- },
  "ac834e546fa9": {
   "copies": 4,
   "kind": "shape",
@@ -1470,19 +1414,17 @@
   "tokens": 6
  },
  "aca78af72b77": {
-  "copies": 9,
+  "copies": 8,
   "kind": "shape",
   "members": [
    "src/core/level-scope.fs:lf-lscope-context-valid?",
    "src/front/app-builder.fs:abl-eq-of-not",
-   "src/front/defeq-delta.fs:dd-packed-step",
-   "src/front/elab-data.fs:ed-wrapped?",
+   "src/front/elab-data.fs:ed-head-v4n",
    "src/front/mvars.fs:mv-free?",
    "src/kernel/environment.fs:lf-env-skipped?",
    "src/present/binder-table.fs:lf-pres-current",
    "src/present/print-analysis.fs:lf-pp-applied?",
-   "src/program/ir-reader.fs:ir-more?",
-   "src/front/elab-data.fs:ed-head-v4n"
+   "src/program/ir-reader.fs:ir-more?"
   ],
   "reason": "false positive: the short-circuit test `a if b else false then` (a && b), ten times with ten different tests and continuations in ten files; a word taking b's xt would be no shorter and would run an EXECUTE on every call (cleanup-families-2)",
   "tokens": 6
@@ -1496,16 +1438,6 @@
   ],
   "reason": "planned: 9.4.8k follow-up 6, slab.fs (in flight in s1-elab) refusing a negative count in slab-hold, which these two guard by hand",
   "tokens": 10
- },
- "ad03bd508825": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/kernel/environment.fs:lf-slot-added?",
-   "src/kernel/environment.fs:lf-slot-skipped?"
-  ],
-  "reason": "false positive: `dup a? swap field @ 0<> and`, the shared lf-slot-rejected? and two different flag fields",
-  "tokens": 7
  },
  "aff28922f078": {
   "copies": 2,
@@ -1535,13 +1467,13 @@
    "src/bridge/settled.fs:imports-real",
    "src/cli/leanforth.fs:cli-fed-report",
    "src/cli/leanforth.fs:cli-reexported",
-   "src/core/names.fs:lf-name-ops",
    "src/core/names.fs:lf-name-part?",
+   "src/core/names.fs:lf-name-ops",
    "src/front/defeq-delta.fs:dd-pair",
    "src/front/defeq-delta.fs:dd-pd-both",
-   "src/front/elab-app.fs:ea-arg-call",
    "src/front/elab-app.fs:ea-fits",
    "src/front/elab-app.fs:ea-kind-call",
+   "src/front/elab-app.fs:ea-arg-call",
    "src/front/elab-app.fs:ea-strict",
    "src/front/instantiate.fs:in-leaf",
    "src/front/reader.fs:lfn-library-count",
@@ -1552,14 +1484,14 @@
    "src/kernel/environment.fs:lf-env-origin",
    "src/kernel/mixed-infer.fs:lf-minfer-signature",
    "src/kernel/whnf.fs:lf-whnf-proj-call",
-   "src/present/log-view.fs:lf-lv-name-id",
-   "src/present/log-view.fs:lf-lv-name-of-node",
-   "src/present/log-view.fs:lf-lv-part-here",
    "src/present/log-view.fs:lf-lv-spaces",
+   "src/present/log-view.fs:lf-lv-part-here",
+   "src/present/log-view.fs:lf-lv-name-of-node",
+   "src/present/log-view.fs:lf-lv-name-id",
    "src/present/print-job.fs:lf-pp-mode",
    "src/program/ir-run.fs:irx-lit",
-   "src/program/verify-semantics.fs:pv-call",
    "src/program/verify-semantics.fs:pv-lit",
+   "src/program/verify-semantics.fs:pv-call",
    "src/program/verify-semantics.fs:pv-prim"
   ],
   "reason": "false positive: the idiom `a? if b else c then`, a two-way choice between different words in every copy (23 copies in 15 files, each test and each arm its own); a shared word taking three xts would be longer to read than the choice itself (cleanup-families-1; dd-pair and dd-pd-both, unfoldBoth's two callers in defeq-delta.fs, added by simp-match-close: each chooses its own pair of continuations; reader.fs's lfn-library-count and lfn-name-apply, simp batch 8: after @, the full binder count and the explicit application)",
@@ -1586,18 +1518,27 @@
   "tokens": 8
  },
  "b69e73b09f8a": {
-  "copies": 6,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-seen",
    "src/front/elab-pending.fs:lf-elab-error",
    "src/front/meta-tactic/rewrite.fs:mrw-sides",
    "src/front/omega/linear.fs:om-save",
-   "src/front/tactics/change.fs:tsh-error",
-   "src/syntax/module.fs:md-sought@"
+   "src/front/tactics/change.fs:tsh-error"
   ],
   "reason": "false positive: two fields of one record read (the arguments seen, an elaboration error, show's error printer and code, a rewrite's two sides, the name an open seeks); equal shape, unrelated meaning",
   "tokens": 6
+ },
+ "b6eddb521fab": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/elab-data.fs:ed-clash?",
+   "src/text/read.fs:odd-name?"
+  ],
+  "reason": "false positive: the guarded test `2dup a? if b? 0= else 2drop false then` of different words",
+  "tokens": 9
  },
  "bb4de2499c6d": {
   "copies": 2,
@@ -1627,21 +1568,11 @@
    "src/author/build.fs:lfa-ref-match?",
    "src/cli/leanforth.fs:cli-clash?",
    "src/core/name-equal.fs:lf-name-equal?",
-   "src/front/canonicalizer.fs:cnz-same?",
-   "src/kernel/env-snapshot.fs:slot-fine?"
+   "src/kernel/env-snapshot.fs:slot-fine?",
+   "src/text/read.fs:one-name?"
   ],
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 8
- },
- "c1e3afb8fe07": {
-  "copies": 2,
-  "kind": "copy",
-  "members": [
-   "src/front/meta-env.fs:lf-menv-sunfold",
-   "src/front/meta-env.fs:lf-menv-matcher"
-  ],
-  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
-  "tokens": 6
  },
  "c24c8ecb19c0": {
   "copies": 2,
@@ -1727,6 +1658,16 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after the front branches merge; came with main's s2-unfold and s1-synth-b) for ed-lv-object and lfr-advance; lfr-alt-mode (TB2 blocks 3) and mrf-eq-closed (batch 14, once mrf-type names its first phrase) only share the shape, a flag choosing one of two words, no copy to extract (review tb2-blocks3 finding 4)",
   "tokens": 7
  },
+ "c80790f528aa": {
+  "copies": 2,
+  "kind": "copy",
+  "members": [
+   "src/front/meta-env.fs:lf-menv-sunfold",
+   "src/front/meta-env.fs:lf-menv-matcher"
+  ],
+  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
+  "tokens": 6
+ },
  "c8ab582adafb": {
   "copies": 2,
   "kind": "shape",
@@ -1736,16 +1677,6 @@
   ],
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 9
- },
- "c9a5284c385c": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/core/terms.fs:lf-term-child-data",
-   "src/front/goal-print.fs:gp-code"
-  ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
-  "tokens": 8
  },
  "ca01f3ffe72b": {
   "copies": 4,
@@ -1760,14 +1691,15 @@
   "tokens": 7
  },
  "ca3a2c479aab": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
+   "src/cli/elab-all.fs:list-begun",
    "src/front/tactic-syntax.fs:lft-bare-alt",
    "src/kernel/env-schedule.fs:lf-sch-builtins-make",
    "src/program/verify-runner.fs:pv-work"
   ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front but lft-bare-alt (TB2 blocks 3), which shares only lft-arrow! lft-opened with lft-headed: a shape, no copy to extract (review tb2-blocks3 finding 4)",
+  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front but lft-bare-alt (TB2 blocks 3), which shares only lft-arrow! lft-opened with lft-headed: a shape, no copy to extract (review tb2-blocks3 finding 4); list-begun is six steps of a run, one after another",
   "tokens": 6
  },
  "cb3247c9476a": {
@@ -1801,16 +1733,6 @@
   ],
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front; src/syntax/state.fs ?stop (converter slice 1a) is the parser's own stop on an outcome that is not ok, in src/syntax",
   "tokens": 7
- },
- "d0295f55413b": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/import/ndjson-emit.fs:opaque-json",
-   "src/import/ndjson-emit.fs:recursor-json"
-  ],
-  "reason": "false positive: each declaration kind's JSON writer, its own members in Lean's order; equal length, different members",
-  "tokens": 8
  },
  "d106d85d0554": {
   "copies": 2,
@@ -1863,6 +1785,16 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 7
  },
+ "d5f11349513c": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/text/open.fs:explicit",
+   "src/text/open.fs:explicit-all"
+  ],
+  "reason": "accepted: the words of the text's binders, one line each, by the signs, how names are read and what the declaration takes; a table would be no shorter and hide their stack comments",
+  "tokens": 6
+ },
  "d78a5d876abb": {
   "copies": 3,
   "kind": "shape",
@@ -1884,16 +1816,6 @@
   "reason": "false positive: two htab same-hooks of different records (a stamp unit's term, a leaf's node)",
   "tokens": 6
  },
- "dabc4e74d286": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/kernel/check-block.fs:lf-blk-compare",
-   "src/kernel/check-declaration.fs:lf-check-audit"
-  ],
-  "reason": "false positive: an outcome chain of different steps on outcome.fs's ok-with/ok-and/ok-then?, already the shared words",
-  "tokens": 7
- },
  "dd3adb4fa8c6": {
   "copies": 2,
   "kind": "shape",
@@ -1903,16 +1825,6 @@
   ],
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 8
- },
- "dec124c37087": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/name-data.fs:nd-numbered-cut",
-   "src/syntax/module.fs:md-open-cut"
-  ],
-  "reason": "false positive: a flag field read, then a slab cut back to a start field, of two records and slabs (a numbered name's texts; a failed open's texts); lib/slab.fs's slab-cut is the shared word",
-  "tokens": 10
  },
  "df7d33eb0023": {
   "copies": 2,
@@ -2040,16 +1952,6 @@
   "reason": "accepted: the two section loaders differ in two steps (room, then read); a word taking both as xts would keep them and the record on the return stack around the read",
   "tokens": 16
  },
- "ef634fdf6af8": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/front/defeq.fs:de-abort",
-   "src/front/defeq.fs:de-return"
-  ],
-  "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
-  "tokens": 10
- },
  "ef642eccc390": {
   "copies": 4,
   "kind": "shape",
@@ -2061,17 +1963,6 @@
   ],
   "reason": "false positive: `2dup a >r b r> or`, two different tests",
   "tokens": 6
- },
- "f139ab43a505": {
-  "copies": 3,
-  "kind": "shape",
-  "members": [
-   "src/cli/leanforth.fs:cli-argument",
-   "src/front/level-simp.fs:lm-subsumes",
-   "src/import/feed.fs:feed-joined"
-  ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
-  "tokens": 7
  },
  "f2ae0e39ec90": {
   "copies": 2,
@@ -2126,10 +2017,9 @@
   "tokens": 6
  },
  "fd7de67d1368": {
-  "copies": 3,
+  "copies": 2,
   "kind": "shape",
   "members": [
-   "src/front/defeq.fs:de-fo-k",
    "src/front/defeq.fs:de-es-k2",
    "src/front/defeq.fs:de-es-k1"
   ],
@@ -2137,13 +2027,14 @@
   "tokens": 8
  },
  "fe132db8322b": {
-  "copies": 4,
+  "copies": 5,
   "kind": "shape",
   "members": [
    "src/bridge/expr.fs:get-app-fn",
    "src/bridge/expr.fs:peeled",
    "src/core/annotations.fs:lf-annot-strip",
-   "src/present/proof-outline.fs:lf-ol-head"
+   "src/present/proof-outline.fs:lf-ol-head",
+   "src/text/tree.fs:unwrapped-pattern"
   ],
   "reason": "false positive: a loop down one child, over different node kinds (smart-unfolding annotations, an outline's application heads, a type's leading Pis, a Lean application's function, Expr.getAppFn)",
   "tokens": 6

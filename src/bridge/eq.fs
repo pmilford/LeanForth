@@ -7,7 +7,7 @@
 \ The order of the C++'s tests: the same object; the hashes; the kinds; a
 \ bvar, literal, mvar, fvar or sort by its field; then, below the root, a
 \ pair of shared nodes met before is equal (the pair is remembered on the
-\ way down: a pair found unequal ends the whole comparison, so the memo is
+\ way down: a pair found unequal ends the whole comparison, so the table is
 \ sound); then the children, an application's arguments from the last
 \ along its spine, binder domain then body, let type, value, body. Each
 \ node compared past the cache counts a heartbeat, added when the
@@ -23,7 +23,7 @@
 \ Requires level.fs.
 
 base @ decimal
-require ../lib/memo.fs
+require ../lib/duo.fs
 require ../lib/xt-table.fs
 require ../lib/bounds.fs
 require ./level.fs
@@ -32,9 +32,9 @@ require ../rt/ir.fs
 bridge-open
 lf-bridge-private set-current
 begin-structure /eq
-  field: eq-binders     \ true: binder names and infos compared (expr-equal)
+  field: eq-binders     \ how binder names compare (an xt; infos too), or 0
   field: eq-count       \ nodes compared past the cache: heartbeats
-  /memo +field eq-memo  \ the pairs of shared nodes met (kcells 2, vcells 0)
+  /duo +field eq-met    \ the pairs of shared nodes met
 end-structure
 lf-bridge set-current
 \ Literals: the kind, then the Nat or the String.
@@ -99,13 +99,14 @@ defer eq-node ( a b eq root -- flag )
   ['] levels= fields= else 2drop false then ;
 \ With expr-equal, binder names, then infos.
 : names= ( a b eq xt -- flag )
-  swap eq-binders @ 0= if drop 2drop true exit then
-  >r 2dup r> name-fields= if ['] binding-info kind-fields= else 2drop false then ;
+  swap eq-binders @ dup 0= if 2drop 2drop true exit then
+  {: a b xt how :}
+  a b xt how fields= if a b ['] binding-info kind-fields= else false then ;
 : binding= ( a b eq -- flag )
   ['] binding-domain sub= 0= if 3drop false exit then
   ['] binding-body sub= 0= if 3drop false exit then ['] binding-name names= ;
 : let-name= ( a b eq -- flag )
-  eq-binders @ if ['] let-name name-fields= else 2drop true then ;
+  eq-binders @ ?dup if ['] let-name swap fields= else 2drop true then ;
 : let= ( a b eq -- flag )
   ['] let-type sub= 0= if 3drop false exit then
   ['] let-value sub= 0= if 3drop false exit then
@@ -135,8 +136,7 @@ defer eq-node ( a b eq root -- flag )
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag ) {: a b eq :}
-  a b shared-pair? 0= if false exit then  eq eq-memo {: memo :}  2 0 memo memo-once ?room
-  a b memo memo-at if true exit then  a b memo memo-claim nip ?room false ;
+  a b shared-pair? 0= if false exit then  a b eq eq-met duo-met? ?room ;
 : compound= ( a b eq -- flag )
   1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
 : atom-node= ( a b -- flag ) over expr-kind atoms xt-table@ execute ;
@@ -147,7 +147,7 @@ defer eq-node ( a b eq root -- flag )
 ' (eq-node) is eq-node
 : eq-free ( eq -- )
   dup eq-count @ ?dup if add-heartbeats then
-  dup eq-memo dup memo-live? if memo-free else drop then free drop ;
+  dup eq-met duo-free free drop ;
 : eq-root ( a b eq -- flag ) true eq-node ;
 \ The comparison with a record of its own, freed also on a THROW.
 : eq-run ( a b binders -- u8 )
@@ -155,7 +155,10 @@ defer eq-node ( a b eq root -- flag )
   ['] eq-root ['] eq-free finally 1 and ;
 : eq ( a b binders -- u8 ) >r 2dup decided if nip nip r> drop 1 and exit then r> eq-run ;
 lf-rt set-current
-: expr-eqv ( a b -- u8 ) false eq ;
-: expr-equal ( a b -- u8 ) true eq ;
+: expr-eqv ( a b -- u8 ) 0 eq ;
+: expr-equal ( a b -- u8 ) ['] name= eq ;
+lf-bridge set-current
+\ As expr-equal, but for the numbers in names that Lean made up (level.fs, like-name?).
+: expr-renumbered ( a b -- u8 ) ['] like-name? eq ;
 bridge-close
 base !

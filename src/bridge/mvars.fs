@@ -54,20 +54,20 @@ begin-structure /mv
   field: mv-depth       \ pass 2: binders crossed
   field: mv-rscope      \ pass 2: m_result_scope
   field: mv-live        \ pass 2: entries of the fvar substitution
-  /memo +field mv-lcache    \ levels: node -> level
-  /memo +field mv-cache1    \ pass 1: node -> expr
+  /duo +field mv-lcache     \ levels: node -> level
+  /duo +field mv-cache1     \ pass 1: node -> expr
   /memo +field mv-norm1     \ pass 1: mvars normalised (a name map)
   /memo +field mv-norm2     \ pass 2: the same
   /memo +field mv-subst     \ pass 2: fvar -> (value; depth, scope)
-  /memo +field mv-rexpr     \ pass 2: node -> resolvable (box flag)
+  /duo +field mv-rexpr      \ pass 2: node -> resolvable (box flag)
   /memo +field mv-rpend     \ pass 2: pending mvar -> box (1 busy, 2 yes, 3 no)
-  /memo +field mv-lift      \ pass 2: (node, cutoff amount) -> lifted
-  /memo +field mv-origin    \ pass 2: lifted -> (origin, box amount)
+  /duo +field mv-lift       \ pass 2: (node, cutoff amount) -> lifted
+  /duo +field mv-origin     \ pass 2: lifted -> (origin, box amount)
   /scope +field mv-scope    \ pass 2: the scope cache
 end-structure
 : save ( x m -- ) {: x m :} x inc  m mv-saved @ x array-push m mv-saved ! ;
 : pass-visit ( e m -- r ) dup mv-visit @ execute ;
-\ r stored for e in m's memo at xt ( m -- memo ), r kept.
+\ r stored for e in m's cache at xt ( m -- duo ), r kept.
 : memo-result ( e m r xt -- r ) {: e m r xt :} r e 0 m xt execute cache-put r ;
 \ ---- the MetavarContext, through Lean's functions (arguments counted for them)
 : ctx+ ( mid m -- mctx mid ) mv-mctx @ dup inc swap dup inc ;
@@ -83,7 +83,7 @@ end-structure
 \ a visited to a': a kept and mid assigned a' (by xt) when they differ; a let go.
 : written ( mid m a a' xt -- a' ) {: mid m a a' xt :}
   a a' <> if a m save  a' mid m xt execute then  a dec a' ;
-: shared-key ( e memo -- e 0 memo ) 0 swap ;
+: shared-key ( e duo -- e 0 duo ) 0 swap ;
 
 \ ---- levels
 defer lvisit ( l m -- r )
@@ -173,9 +173,9 @@ defer lift ( e k m -- r )
 : under ( k -- k' ) 1 32 lshift + ;
 : lift-bvar ( e k -- r ) amount box swap bvar-idx swap nat-add expr-mk-bvar ;
 : origin@ ( e m -- o a true | false )
-  mv-origin shared-key memo@ dup if drop dup hd swap tl unbox true then ;
+  mv-origin shared-key duo@ dup if drop dup hd swap tl unbox true then ;
 : origin! ( r e a m -- ) {: r e a m :}
-  r 0 m mv-origin memo-at if exit then
+  r 0 m mv-origin duo-find if exit then
   e dup inc a box 0 ctor-2 {: p :}  p r 0 m mv-origin cache-put  p dec ;
 \ A lift of a lift: the origin lifted by the sum (when the cutoff allows).
 : redirect ( e k m -- r true | false ) {: e k m :}

@@ -85,8 +85,9 @@ olean-header 88 <> [if] .( region.fs: the header is not 88 bytes) cr abort [then
 : part-base ( base size -- base' ) + region-align 1- + region-align negate and ;
 \ The first object's offset, after the header and the root's saved address.
 olean-header cell+ constant objects-start
+: olean-marker ( -- c-addr u ) s" olean" ;   \ what a module file begins with
 lf-rt-private set-current
-: olean? ( buf -- flag ) hdr-marker 5 s" olean" compare 0= ;
+: olean? ( buf -- flag ) hdr-marker olean-marker tuck compare 0= ;
 : githash? ( buf -- flag ) hdr-githash 40 lean-githash compare 0= ;
 : compatible? ( buf -- flag )
   dup hdr-version c@ 2 4 within over hdr-flags c@ olean-flags = and swap githash? and ;
@@ -150,20 +151,22 @@ end-structure
 lf-rt-private set-current
 macro: at-obj ( w -- w o ) dup walk-next @ ;macro
 macro: own ( w -- view ) walk-views @ ;macro
-: view-at ( w i -- view ) /view * swap own + ;
+macro: view-at ( w i -- view ) /view * swap own + ;macro
 macro: remaining ( w -- u ) dup walk-end @ swap walk-next @ - ;macro
 \ The next object's first bytes inside the file, else refused.
 macro: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;macro
-: head ( w bytes -- w ) room drop ;
+macro: head ( w bytes -- w ) room drop ;macro
 \ A fixed part and n elements of unit bytes (an n of 2^48 or more passes every file's end:
 \ refused before the product could wrap).
-: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;
+macro: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;macro
 
 \ ---- Each kind in a region (compact.cpp region_reader::read and its moves)
 \ An array's, a scalar array's or a string's capacity (the same two cells after the header
 \ in each), its size not above it.
-: capacity ( o -- cap ) dup array-m-size @ swap array-m-capacity @ tuck u> 3 ?refuse ;
-: ctor-span ( o -- bytes ) dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;
+macro: capacity ( o -- cap )
+  dup array-m-size @ swap array-m-capacity @ tuck u> 3 ?refuse ;macro
+macro: ctor-span ( o -- bytes )
+  dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;macro
 : array-span ( o -- bytes ) capacity /array swap cell elements ;
 : elem-size ( o -- n ) sarray-elem-size dup 0= 3 ?refuse ;
 : scalar-array-span ( o -- bytes ) >r /sarray r@ capacity r> elem-size elements ;
@@ -194,21 +197,23 @@ create kind-pointers ' value-field , ' closure-fields , ' array-fields , ' no-fi
   ' no-fields , ' no-fields , ' no-fields , ' value-field , ' value-field ,
   ' value-field , ' no-fields , ' no-fields ,
 macro: big? ( o -- flag ) ptr-tag max-ctor-tag > ;macro
-: kind-cell ( o table -- x ) swap ptr-tag tag-promise - cells + @ ;
+macro: kind-cell ( o table -- x ) swap ptr-tag tag-promise - cells + @ ;macro
 lf-rt set-current
 \ A region's object o: the bytes of its fixed part (its header read); its bytes, unaligned
 \ (its fixed part in memory), refused (THROW) for a kind no module file holds or a size
 \ that does not hold its fields; its pointer fields.
-: region-head ( o -- bytes ) dup big? if kind-heads kind-cell else drop /ctor then ;
+macro: region-head ( o -- bytes )
+  dup big? if kind-heads kind-cell else drop /ctor then ;macro
 : region-span ( o -- bytes ) dup big? if kind-spans by-kind else ctor-span then ;
-: region-fields ( o -- addr n ) dup big? if kind-pointers by-kind else ctor-fields then ;
+macro: region-fields ( o -- addr n )
+  dup big? if kind-pointers by-kind else ctor-fields then ;macro
 lf-rt-private set-current
 : fields-each ( w addr n -- w )
   cells bounds ?do i over walk-field-xt @ execute cell +loop ;
 \ The next object's bytes, every part of it inside the file: its header, the fixed part of
 \ one that has more than a header, all of it.
 : fixed-head ( w -- w ) cell head at-obj dup big? if region-head head else drop then ;
-: object-span ( w -- w bytes ) fixed-head at-obj region-span room ;
+macro: object-span ( w -- w bytes ) fixed-head at-obj region-span room ;macro
 : object-step ( w -- w ) object-span >r at-obj region-fields fields-each
   at-obj over walk-object-xt @ execute r> aligned over walk-next +! ;
 lf-rt set-current
@@ -232,7 +237,7 @@ lf-rt-private set-current
 : own-address ( p w -- addr ) own dup view-begin @ swap view-base @ - + ;
 : views-object ( p view n -- addr|0 )
   0 ?do 2dup view-object ?dup if nip nip unloop exit then /view + loop 2drop 0 ;
-: deps ( w -- view n ) dup 1 view-at swap walk-#views @ 1- ;
+macro: deps ( w -- view n ) dup 1 view-at swap walk-#views @ 1- ;macro
 \ The memory address of the object at saved address p, else refused.
 : relocated ( p w -- addr )
   2dup own view-object dup if nip nip exit then drop deps views-object dup 0= 1 ?refuse ;
@@ -251,7 +256,7 @@ lf-rt-private set-current
 macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
 : settle-big ( w o -- w o ) dup ptr-tag tag-string = if settle-string then
   dup ptr-tag tag-mpz = if settle-mpz then ;
-: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;
+macro: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;macro
 
 \ ---- One read: its walk, then its file's name, the file, its buffer and the root
 begin-structure /reading

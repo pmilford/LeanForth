@@ -205,7 +205,7 @@ macro: lf-term-capacity ( -- n ) lf-terms store-limit @ ;macro
 \ every operation fails closed. Under an input view (see the header) the
 \ count, marks and capacity are the store's own records', and term
 \ numbers start lf-term-base higher.
-: lf-term-count ( -- addr ) lf-terms store-count ;
+macro: lf-term-count ( -- addr ) lf-terms store-count ;macro
 : lf-term-generation ( -- addr ) lf-terms store-generation ;
 : lf-term-serial ( -- addr ) lf-terms store-serial ;
 : lf-term-identities ( -- addr ) lf-terms store-identities ;
@@ -241,13 +241,13 @@ lf-term-view lf-tview-base context-offset constant lf-tview-base-at
 lf-term-view lf-tview-records context-offset constant lf-tview-records-at
 lf-term-view lf-tview-split context-offset constant lf-tview-split-at
 macro: lf-term-base ( -- n ) lf-context @ lf-tview-base-at + @ ;macro
-: lf-term-tier ( -- tier ) lf-term-view lf-tview-tier @ ;
-: lf-term-viewed? ( -- flag ) lf-term-tier 0<> ;
+macro: lf-term-tier ( -- tier ) lf-term-view lf-tview-tier @ ;macro
+macro: lf-term-viewed? ( -- flag ) lf-term-tier 0<> ;macro
 \ Whether a number names an input node (it may still be no term).
 macro: lf-term-input? ( index -- flag ) lf-term-base u< ;macro
 \ A store record's address from its term number. Unchecked: the number
 \ names a record of the store (lf-term-valid?, not an input node).
-: lf-term-slot ( index -- addr ) lf-term-base - lf-term-at ;
+macro: lf-term-slot ( index -- addr ) lf-term-base - lf-term-at ;macro
 
 \ Term numbers of the view (compact-store plan step S5, parts 4-5): the
 \ tier's record u is term 2u + 1, and term 2u is the node the record
@@ -317,7 +317,8 @@ lf-tin-lets
 \ (lf-term-session) is read through its set, whose slab may move.
 macro: lf-tin-base-at ( index -- addr )
   1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;macro
-: lf-tin-session-at ( index -- addr ) 1 rshift lf-term-view lf-tview-session @ cons-at ;
+macro: lf-tin-session-at ( index -- addr )
+  1 rshift lf-term-view lf-tview-session @ cons-at ;macro
 : lf-tin-at ( index -- addr )
   dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then
   lf-tin-session-at ;
@@ -349,10 +350,10 @@ begin-structure /lf-sought
   field: lf-sought-first
   field: lf-sought-second
 end-structure
-: lf-sought! ( tag first second key -- )
-  lf-sought-tag cell-triple! ;
-: lf-sought@ ( key -- tag first second )
-  lf-sought-tag cell-triple@ ;
+macro: lf-sought! ( tag first second key -- )
+  lf-sought-tag cell-triple! ;macro
+macro: lf-sought@ ( key -- tag first second )
+  lf-sought-tag cell-triple@ ;macro
 : lf-sought= ( tag first second key -- flag )
   >r r@ lf-sought-second @ = swap r@ lf-sought-first @ = and
   swap r> lf-sought-tag @ = and ;
@@ -397,13 +398,14 @@ macro: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ u< ;macro
   dup lf-tin-code ?dup 0= if drop false exit then
   lf-tin-leaf? if lf-tin-leaf 0<> else drop true then ;
 macro: lf-tin-tag@ ( index -- tag ) lf-tin-code lf-tin-tag-mask and ;macro
-: lf-tin-leaf@ ( index -- first second )
-  lf-tin-leaf ?dup if dup lf-tleaf-first @ swap lf-tleaf-second @ else 0 0 then ;
+macro: lf-tin-leaf@ ( index -- first second )
+  lf-tin-leaf ?dup if dup lf-tleaf-first @ swap lf-tleaf-second @ else 0 0 then ;macro
 \ The fields by how the code reads them (see above): a pair of children;
 \ the raw fields; a let's lambda's type and body (the let's second
 \ record).
 macro: lf-tin-raw@ ( index -- first second ) lf-tin-at quad-ab@ ;macro
-: lf-tin-pair@ ( index -- first second ) lf-tin-raw@ swap lf-tin-child swap lf-tin-child ;
+macro: lf-tin-pair@ ( index -- first second )
+  lf-tin-raw@ swap lf-tin-child swap lf-tin-child ;macro
 : lf-tin-let-lam@ ( index -- first second )
   lf-tin-at dup quad-a u32@ lf-tin-child swap /quad + quad-a u32@ lf-tin-child ;
 : lf-tin-moded@ ( index x -- first second )
@@ -478,7 +480,7 @@ create lf-tbind-hooks /htab-hooks allot
 \ found by a read; a corrupted count still refuses every read.
 \ Each read below fetches lf-term-base once: an index below it is an
 \ input node, else index - base is the store's (plan 9.4.8z3).
-: lf-term-count-valid? ( -- flag ) lf-terms store-count-valid? ;
+macro: lf-term-count-valid? ( -- flag ) lf-terms store-count-valid? ;macro
 : lf-term-valid? ( index -- flag )
   lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;
 : lf-term-root? ( index -- flag )
@@ -496,14 +498,14 @@ create lf-tbind-hooks /htab-hooks allot
 \ Read a node's tag and fields. An index that is not allocated returns
 \ only false and no memory is read (the header is the root's to check).
 \ lf-term-fields@ reads a store record at its address.
-: lf-term-fields@ ( addr -- tag first second )
-  dup u32@ over lf-term-first-at + u32@ rot lf-term-second-at + u32@ ;
+macro: lf-term-fields@ ( addr -- tag first second )
+  dup u32@ over lf-term-first-at + u32@ rot lf-term-second-at + u32@ ;macro
 \ Unchecked: the node's tag and fields, input or store.
 : lf-term-fields ( index -- tag first second )
   lf-term-base 2dup u< if drop dup lf-tin-tag@ swap lf-tin-fields@ exit then
   - lf-term-at lf-term-fields@ ;
-: lf-term-read ( index -- tag first second true | false )
-  dup lf-term-valid? if lf-term-fields true else drop false then ;
+macro: lf-term-read ( index -- tag first second true | false )
+  dup lf-term-valid? if lf-term-fields true else drop false then ;macro
 \ One field of a node. Unchecked: the index must already be validated,
 \ for instance by an earlier lf-term-read of the same node, under a
 \ checked root; no field read checks the header.
@@ -542,8 +544,8 @@ macro: lf-term-mark-end ( mark -- n ) mark-count @ lf-term-base + ;macro
 \ Visiting a node of a walk (lib/walk.fs's walk-visit, for the term
 \ records): read the current node, then dispatch on its tag with xt
 \ ( first second walk tag -- outcome ); an unreadable node is invalid.
-: lf-term-walk-read ( walk -- first second walk tag true | false )
-  dup walk-node @ lf-term-read if 2swap true else drop false then ;
+macro: lf-term-walk-read ( walk -- first second walk tag true | false )
+  dup walk-node @ lf-term-read if 2swap true else drop false then ;macro
 : lf-term-visit ( walk xt -- outcome )
   >r lf-term-walk-read if r> execute else r> drop outcome-invalid then ;
 
@@ -582,8 +584,8 @@ macro: lf-tin-data@ ( index -- data ) lf-tin-at quad-data u32@ ;macro
 \ meets only free variables and term metavariables), hasMVar, hasFVar (a
 \ metavariable beside the free variable or not), and the loose bound
 \ variable range ( node -- range true | false ).
-: lf-term-word-free? ( node bits -- flag )
-  swap lf-term-data@ if and 0= else drop false then ;
+macro: lf-term-word-free? ( node bits -- flag )
+  swap lf-term-data@ if and 0= else drop false then ;macro
 : lf-term-word-has? ( node bits -- flag )
   swap lf-term-data@ if and 0<> else drop false then ;
 : lf-term-mvar-free? ( node -- flag ) lf-data-mvar-bits lf-term-word-free? ;
@@ -594,7 +596,7 @@ macro: lf-tin-data@ ( index -- data ) lf-tin-at quad-data u32@ ;macro
 : lf-term-has-mvar? ( node -- flag ) lf-data-mvar-bits lf-term-word-has? ;
 : lf-term-has-fvar? ( node -- flag ) lf-data-fvar-bit lf-term-word-has? ;
 \ !hasLevelParam: no universe parameter (false for a node without data).
-: lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;
+macro: lf-term-no-params? ( node -- flag ) lf-data-param-bit lf-term-word-free? ;macro
 : lf-term-loose ( node -- range true | false )
   lf-term-data@ if lf-data-loose true else false then ;
 \ Data of a leaf (tag first second -- data): bound variables here; the
@@ -618,7 +620,7 @@ macro: lf-term-tag-bit ( tag -- mask ) lf-tag-bit ;macro
 macro: lf-term-shared-tag? ( tag -- flag )
   lf-term-tag-bit lf-term-unshared-tags @ and 0= ;macro
 \ The switch: sharing is on in a new context.
-: lf-term-sharing? ( -- flag ) lf-term-share-off @ 0= ;
+macro: lf-term-sharing? ( -- flag ) lf-term-share-off @ 0= ;macro
 : lf-term-sharing! ( flag -- ) 0= lf-term-share-off ! ;
 
 \ Whether node n may be given for a record made equal to it (hash-consing,
@@ -642,10 +644,10 @@ defer lf-term-findable? ( n -- flag )
 \ Neither changes what the other reads, so the order changes no answer.
 \ Unchecked (lf-term-equal?, lf-term-given?): record n is live.
 : lf-term-equal? ( n key -- flag ) >r lf-term-slot lf-term-fields@ r> lf-sought= ;
-: lf-term-given? ( n key -- flag )
-  over swap lf-term-equal? if lf-term-findable? else drop false then ;
-: lf-term-same ( n key htab -- flag )
-  drop over lf-term-valid? if lf-term-given? else 2drop false then ;
+macro: lf-term-given? ( n key -- flag )
+  over swap lf-term-equal? if lf-term-findable? else drop false then ;macro
+macro: lf-term-same ( n key htab -- flag )
+  drop over lf-term-valid? if lf-term-given? else 2drop false then ;macro
 create lf-term-hooks /htab-hooks allot
 ' lf-term-rehash ' lf-term-same lf-term-hooks htab-hooks!
 \ A context's table: 16 slots at first, freed with the context. A table
@@ -705,7 +707,7 @@ defer lf-term-view-hook ( -- outcome )
   4 lf-tnode-hooks lf-term-view lf-tview-nodes htab-init dup ok? 0= if exit then drop
   4 lf-tfields-hooks lf-term-view lf-tview-fields htab-init dup ok? 0= if exit then drop
   4 lf-tbind-hooks lf-term-view lf-tview-binders htab-init dup ok? 0= if exit then drop
-  /lf-tleaf dup slab-limit-max lf-term-view lf-tview-leaves slab-init ;
+  /lf-tleaf lf-term-view lf-tview-leaves slab-open ;
 : lf-tview-place ( exprs -- )
   lf-term-view >r dup cons-numbers 2* dup r@ lf-tview-base ! dup r@ lf-tview-split !
   r@ lf-tview-live !
@@ -917,53 +919,53 @@ end-structure
   lf-terms lf-term-site lf-diag-terms-full lf-diag-store false ;
 1 cells context-record: lf-term-covered   \ capacity the columns last covered
 \ The usual case first: a free record and columns that cover the store.
-: lf-term-steady? ( -- flag )
-  lf-terms dup store-filled? 0= swap store-capacity @ lf-term-covered @ = and ;
+macro: lf-term-steady? ( -- flag )
+  lf-terms dup store-filled? 0= swap store-capacity @ lf-term-covered @ = and ;macro
 : lf-term-room? ( -- flag )
   lf-term-steady? if true exit then
   lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false
   then ;
 macro: lf-term-u32? ( x -- flag ) u32-mask u> 0= ;macro
-: lf-term-fits? ( first second -- flag ) lf-term-u32? swap lf-term-u32? and ;
+macro: lf-term-fits? ( first second -- flag ) lf-term-u32? swap lf-term-u32? and ;macro
 \ A field beyond 32 bits is full, the value and the largest field noted.
 : lf-term-too-wide ( first second -- false )
   dup lf-term-u32? if drop else nip then u32-mask lf-term-site lf-diag-terms-full
   lf-diag-note false ;
 \ At most 2^32 - 2 records, so that a table slot holds every index plus
 \ one (ADR 0016 C4).
-: lf-term-numbered? ( -- flag ) lf-term-count @ lf-term-base + u32-mask 1- u< ;
+macro: lf-term-numbered? ( -- flag ) lf-term-count @ lf-term-base + u32-mask 1- u< ;macro
 \ Data of a child; a child that is not allocated (a raw caller's) has none.
-: lf-term-child-data ( index -- data )
-  dup lf-term-valid? if lf-term-data-word else drop lf-data-unknown then ;
+macro: lf-term-child-data ( index -- data )
+  dup lf-term-valid? if lf-term-data-word else drop lf-data-unknown then ;macro
 \ A let's data word as Lean's letE and the stage make it, from the value
 \ and the lambda LET(v, fun x : T => b) holds (expr-data.fs's lf-data-let:
 \ one level deeper than the deepest of type, value and body, not than
 \ the lambda; review rvS5B M1).
-: lf-term-let-tag? ( tag -- flag ) lf-let-tags lf-tag-in? ;
+macro: lf-term-let-tag? ( tag -- flag ) lf-let-tags lf-tag-in? ;macro
 : lf-term-data-of ( tag first second -- data )
   2 pick lf-term-binary-tag? 0= if lf-term-leaf-data exit then
   lf-term-child-data swap lf-term-child-data swap rot
   dup lf-term-let-tag? if drop lf-data-let exit then
   lf-term-binder-tag? lf-data-pair ;
-: lf-term-store! ( tag first second data addr -- )
+macro: lf-term-store! ( tag first second data addr -- )
   tuck lf-term-data-at + u32! tuck lf-term-second-at + u32!
-  tuck lf-term-first-at + u32! u32! ;
+  tuck lf-term-first-at + u32! u32! ;macro
 \ A new record is charged to a check's memory limit here, where it is
 \ made, never one found shared (review rvRS F4): a refusal is exact.
 : lf-term-new ( tag first second data -- index true | false )
   lf-meter-term? 0= if 2drop 2drop lf-term-refused exit then
   lf-terms store-new-slot 0= if 2drop 2drop lf-term-refused exit then
   lf-term-base + >r lf-term-store! r> true ;
-: lf-term-append ( tag first second -- index true | false )
-  2 pick 2 pick 2 pick lf-term-data-of lf-term-new ;
+macro: lf-term-append ( tag first second -- index true | false )
+  2 pick 2 pick 2 pick lf-term-data-of lf-term-new ;macro
 \ Hash-consed: the equal node, or a new node entered at the empty slot
 \ the find gave (nothing changes the table in between). A table that
 \ cannot grow (no heap) only costs sharing.
-: lf-term-key@ ( -- tag first second ) lf-term-key lf-sought@ ;
-: lf-term-find ( tag first second -- n true | i false )
-  lf-term-key lf-sought-hash! lf-term-table htab-find ;
-: lf-term-enter ( i index true | i false -- index true | false )
-  if tuck swap lf-term-table htab-put true else drop false then ;
+macro: lf-term-key@ ( -- tag first second ) lf-term-key lf-sought@ ;macro
+macro: lf-term-find ( tag first second -- n true | i false )
+  lf-term-key lf-sought-hash! lf-term-table htab-find ;macro
+macro: lf-term-enter ( i index true | i false -- index true | false )
+  if tuck swap lf-term-table htab-put true else drop false then ;macro
 \ An equal node found is given only where an allocation would be allowed
 \ (store-open?: a valid store with room and serials, and the test hook of
 \ lib/store.fs), so a store that would refuse a new node refuses alike.
@@ -1026,7 +1028,7 @@ macro: lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;m
   lf-term-find 0= if lf-term-key@ lf-term-append lf-term-enter exit then
   dup lf-term-reusable? if lf-term-found exit then
   lf-term-forget lf-term-key@ recurse ;
-: lf-term-shares? ( tag -- flag ) lf-term-shared-tag? lf-term-sharing? and ;
+macro: lf-term-shares? ( tag -- flag ) lf-term-shared-tag? lf-term-sharing? and ;macro
 : lf-term-add ( tag first second -- index true | false )
   2dup lf-term-fits? 0= if lf-term-too-wide nip exit then
   lf-term-room? lf-term-numbered? and 0= if 2drop drop lf-term-refused exit then
@@ -1047,8 +1049,8 @@ macro: lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;m
 lf-tag-bvar lf-tag-sort 1+ = lf-tag-lam lf-tag-app 1+ = and lf-tag-pi lf-tag-lam 1+ = and
 0= [if] .( terms.fs: term tags must be consecutive) cr abort [then]
 \ Two checked roots with one header check (and a new node's children).
-: lf-term-pair-valid? ( left right -- flag )
-  lf-term-count-valid? if lf-term-valid? swap lf-term-valid? and else 2drop false then ;
+macro: lf-term-pair-valid? ( left right -- flag )
+  lf-term-count-valid? if lf-term-valid? swap lf-term-valid? and else 2drop false then ;macro
 : lf-term-binary ( left right tag -- index true | false )
   >r 2dup lf-term-pair-valid? r@ lf-term-binary-tag? and
   if r> -rot lf-term-add else r> drop 2drop false then ;

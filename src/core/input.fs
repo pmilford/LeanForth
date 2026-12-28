@@ -152,8 +152,8 @@ store-header context-record: lf-inputs
 : lf-input-names-make ( -- ) lf-input-names lf-input-cells-make ;
 ' lf-input-names-make context-setup
 :noname ( -- ) lf-input-names slab-free ; context-teardown
-: lf-input-newest-cell ( name -- addr ) lf-input-names column-at ;
-: lf-input-indexed? ( -- flag ) lf-name-viewed? ;
+macro: lf-input-newest-cell ( name -- addr ) lf-input-names column-at ;macro
+macro: lf-input-indexed? ( -- flag ) lf-name-viewed? ;macro
 
 \ Inductive data (ADR 0015 B1; plan task 5.2.1a): the exported fields of
 \ inductive types, constructors and recursors that the declaration record
@@ -274,8 +274,8 @@ end-structure
 \ The input stores, in the order of their marks.
 create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf-inputs ,
 : lf-input-store ( k -- store ) cells lf-input-stores + @ execute ;
-: lf-input-mark ( k -- mark )
-  /store-mark * lf-input-state lf-inrec-marks lf-marks-stores + ;
+macro: lf-input-mark ( k -- mark )
+  /store-mark * lf-input-state lf-inrec-marks lf-marks-stores + ;macro
 \ Its count, as a value: objects of input store k lie below it (for
 \ readers such as the derivation log, which may not hold an address).
 \ For the terms (k = 0) it is a term number: under an input view the
@@ -354,7 +354,7 @@ macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;macr
 
 \ Reading declarations. Unchecked: i is a valid index.
 : lf-input-count ( -- n ) lf-inputs store-count @ ;
-: lf-input-decl ( i -- decl ) lf-inputs store-slot ;
+macro: lf-input-decl ( i -- decl ) lf-inputs store-slot ;macro
 : lf-input-name ( i -- name ) lf-input-decl lf-idecl-name @ ;
 : lf-param@ ( params k -- name ) cells + @ ;
 \ An added declaration's parameters (in lf-input-more, which grows only
@@ -364,9 +364,10 @@ macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;macr
 : lf-input-params ( i -- params n ) lf-input-decl lf-idecl-params@ ;
 \ The newest declaration named name, and the one named alike before d;
 \ -1 for none. Unchecked: a valid name, d a valid index.
-: lf-input-newest ( name -- d|-1 )
-  dup lf-input-names slab-capacity u< if lf-input-newest-cell @ 1- else drop -1 then ;
-: lf-input-before ( d -- d'|-1 ) lf-input-decl lf-idecl-prev @ 1- ;
+macro: lf-input-newest ( name -- d|-1 )
+  dup lf-input-names slab-capacity u<
+  if lf-input-newest-cell @ 1- else drop -1 then ;macro
+macro: lf-input-before ( d -- d'|-1 ) lf-input-decl lf-idecl-prev @ 1- ;macro
 
 \ Whether the input is as loading left it (see above).
 \ The session mark (see "The session" below): valid, or no session.

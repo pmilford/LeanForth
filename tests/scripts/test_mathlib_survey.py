@@ -66,7 +66,7 @@ def group(n=0, *names):
 
 def hows(**given):
     return {k: given.get(k, group()) for k in
-            ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean")}
+            ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered")}
 
 def operation(verdict):
     return {"operation": "Lean.Environment.addDeclCore", "verdict": verdict, "reason": "it may differ"}
@@ -74,7 +74,15 @@ def operation(verdict):
 BARE, UNSURE = operation("answered without binder names"), operation("not supported yet by LeanForth")
 
 def report(status, refused=(), same=True, lean_errors=False, checked=None, not_compared=None,
-           said=None, count=None, comparison=None, not_proved=0, unsafe=None, operations=()):
+           said=None, count=None, comparison=None, not_proved=0, unsafe=None, operations=(), module=b"olean"):
+    if "-o" in args:
+        name = args[args.index("-o") + 1]
+        assert args[args.index("--package") + 1] in ("mathlib", "Toy"), args
+        os.makedirs(os.path.dirname(name), exist_ok=True)
+        if status in (0, 7):
+            open(name, "wb").write(module)
+        out({"moduleFile": name, "written": status in (0, 7),
+             **({"parts": []} if status in (0, 7) else {"reason": "not everything was accepted", "olderThere": False})})
     for who, verdict, reason in refused:
         out({"declaration": who, "verdict": verdict, "reason": reason})
     for line in operations:                    # (after the refused, before the accepted)
@@ -113,6 +121,8 @@ def leave(code):
 
 if kind == "equal":
     report(0)
+elif kind == "other-bytes":
+    report(0, module=b"other")
 elif kind == "not-proved":
     report(0, not_proved=2)
 elif kind == "warning":                    # the same warning as Lean's
@@ -535,6 +545,51 @@ class Surveyed(unittest.TestCase):
         verdict = next(v for v, s in data["verdicts"].items() if s["files"])
         why = data["causes"][0] if data["causes"] else {"kind": None, "name": None}
         return verdict, why["kind"], why["name"]
+
+
+class WriteModules(Surveyed):
+    """--write-modules: elab is asked for the files, and their bytes are counted, in no verdict."""
+    way = ()
+
+    def one_of_each(self):
+        paths = [self.world.file(name, kind) for name, kind in
+                 (("A/B", "equal"), ("C", "other-bytes"), ("D", "rejected"))]
+        self.world.listed(paths)
+        return paths
+
+    def test_the_bytes_are_compared_and_no_verdict_rests_on_them(self):
+        paths = self.one_of_each()
+        status, said = self.world.run("--write-modules", *self.way)
+        self.assertEqual(status, 0, said)
+        data = self.world.data()
+        self.assertEqual(data["verdicts"]["equal"]["files"], 2, said)
+        found = data["modules"]
+        self.assertEqual((found["written"], found["same"], found["bytes"]), (2, 1, 10), found)
+        self.assertEqual([(o["file"], o["parts"]) for o in found["other"]], [(paths[1], [".olean"])])
+        self.assertEqual([n["file"] for n in found["notWritten"]], [paths[2]])
+        text = self.world.text()
+        self.assertIn("module files written: 2 (0.0 MB); every byte as in the library's own build: 1; not written: 1", text)
+        self.assertIn("other bytes: Mathlib/C.lean (.olean): ", text)
+        made = next(self.world.out.glob("*/modules/Mathlib/A/B.olean"))
+        self.assertEqual(made.read_bytes(), b"olean")
+
+    def test_without_it_nothing_is_written_and_no_result_is_shared(self):
+        self.one_of_each()
+        self.world.run(*self.way)
+        self.assertNotIn("modules", self.world.data())
+        self.assertEqual(list(self.world.out.glob("*/modules")), [])
+        ran = len(self.world.runs())
+        self.world.run("--resume", "--write-modules", *self.way)
+        self.assertGreaterEqual(len(self.world.runs()), ran + 3)
+        ran = len(self.world.runs())
+        self.world.run("--resume", "--write-modules", *self.way)
+        self.assertEqual((len(self.world.runs()), self.world.data()["modules"]["written"]), (ran, 2))
+
+    def test_a_part_that_only_one_side_has_is_a_difference(self):
+        path = self.one("A", "equal")
+        (self.world.mathlib / ".lake/build/lib/lean/Mathlib/A.ir").write_bytes(b"olean")
+        self.world.run("--write-modules", *self.way)
+        self.assertEqual([(o["file"], o["parts"]) for o in self.world.data()["modules"]["other"]], [(path, [".ir"])])
 
 
 class Sample(unittest.TestCase):

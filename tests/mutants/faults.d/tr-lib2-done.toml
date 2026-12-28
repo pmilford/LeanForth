@@ -2,8 +2,8 @@
 [[fault]]
 id = "all-compared-by-file-alone"
 file = "src/cli/elab-all.fs"
-old = '''line-copied lines-each it it-compared !'''
-new = '''line-copied lines-each drop  it it-built @ 0<> it it-compared !'''
+old = '''string-of line-copied  it it-compared !'''
+new = '''string-of line-copied  drop it it-built @ 0<> it it-compared !'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a file that has a module file of Lean's is called compared though Lean reported errors or the run stopped"
 

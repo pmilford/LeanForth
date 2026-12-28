@@ -1,0 +1,26 @@
+import Lean.Elab.Macro
+
+def same
+  Lean.Macro
+:= var: stx
+  match[ «term_*_»
+    | k _ _ _ Lean.ParserDescr.trailingNode => stx k Lean.Syntax.setKind pure
+    | _ => stx pure
+  ] fun
+end same
+attribute[ macro[[ «term_+_» ]] ] same end attribute
+theorem add_comm_of
+  Nat explicit:[ a b ]
+  a b + b a + =
+:= by a b Nat.mul_comm by-exact
+end add_comm_of
+
+\ Each of these is named in the report; simp is not, and an attribute given by another is.
+namespace Mine
+@[ simp ] theorem one_eq  1 1 = := rfl end one_eq
+@[ reducible simp[[ high ]] ] def one Nat := 1 end one
+end Mine
+open Mine
+open-scoped[ Mine ]
+set_option maxHeartbeats 1000 in
+example  Mine.one 1 = := rfl end example

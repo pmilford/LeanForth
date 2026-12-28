@@ -82,6 +82,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./outcome.fs
 require ./u32.fs
 require ./slab.fs
@@ -128,21 +129,21 @@ end-structure
 
 \ Numbers so far, and the set that holds number n: the under set below the
 \ first own number.
-: cons-numbers ( cons -- n ) dup cons-first @ swap cons-records slab-count + ;
-: cons-sealed? ( cons -- flag ) cons-sealed @ ;
+macro: cons-numbers ( cons -- n ) dup cons-first @ swap cons-records slab-count + ;macro
+macro: cons-sealed? ( cons -- flag ) cons-sealed @ ;macro
 \ Whether n is a number of the set or its under set, and whether it is an
 \ under number.
-: cons-in? ( n cons -- flag ) cons-numbers u< ;
-: cons-under? ( n cons -- flag ) cons-first @ u< ;
+macro: cons-in? ( n cons -- flag ) cons-numbers u< ;macro
+macro: cons-under? ( n cons -- flag ) cons-first @ u< ;macro
 lf-lib-private set-current
-: cons-home ( n cons -- n cons' ) 2dup cons-under? if cons-under @ then ;
-: cons-local ( n cons -- local slab ) tuck cons-first @ - swap cons-records ;
+macro: cons-home ( n cons -- n cons' ) 2dup cons-under? if cons-under @ then ;macro
+macro: cons-local ( n cons -- local slab ) tuck cons-first @ - swap cons-records ;macro
 lf-lib set-current
 \ Unchecked: the address of record n, of the bytes at offset of record
 \ n's tier, and of the candidate.
-: cons-at ( n cons -- addr ) cons-home cons-local slab-at ;
+macro: cons-at ( n cons -- addr ) cons-home cons-local slab-at ;macro
 : cons-text-at ( offset n cons -- addr ) cons-home nip cons-bytes slab-at ;
-: cons-top ( cons -- addr ) cons-records slab-top ;
+macro: cons-top ( cons -- addr ) cons-records slab-top ;macro
 \ Address units allocated, and in use, by the set's slabs and table.
 : cons-allocated ( cons -- u )
   dup cons-records slab-bytes over cons-bytes slab-bytes +
@@ -201,7 +202,8 @@ lf-lib set-current
   if drop r> cons-attach else nip r> drop then ;
 
 \ An open set may change: not sealed, with a live table.
-: cons-open? ( cons -- flag ) dup cons-sealed? 0= swap cons-table htab-live? and ;
+macro: cons-open? ( cons -- flag )
+  dup cons-sealed? 0= swap cons-table htab-live? and ;macro
 lf-lib-private set-current
 : cons-bytes-room ( bytes cons -- outcome )
   over if cons-bytes slab-room else 2drop outcome-ok then ;

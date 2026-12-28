@@ -61,7 +61,7 @@ rt-macro: array-get-size ( a -- x ) array-m-size @ box ;macro
 : mk-empty-array-with-capacity ( x -- a )
   dup scalar? 0= if out-of-memory then unbox 0 swap alloc-array ;
 lf-rt-private set-current
-: slot ( a i -- addr ) cells + array-cptr ;
+macro: slot ( a i -- addr ) cells + array-cptr ;macro
 : move-fields ( a r -- ) >r array-fields cells r> array-cptr swap move ;
 \ The elements into the new array r; a freed (exclusive: moved) or counted down (shared).
 : give-fields ( a r -- r )
@@ -72,7 +72,7 @@ lf-rt-private set-current
 \ Whether i is a boxed Nat below size (an mpz index is past every array).
 : boxed-below? ( a i size -- a i flag )
   over scalar? if over unbox u> else drop false then ;
-: in-array? ( a i -- a i flag ) over array-size boxed-below? ;
+macro: in-array? ( a i -- a i flag ) over array-size boxed-below? ;macro
 lf-rt set-current
 \ lean_copy_expand_array (consumes a).
 : copy-expand-array ( a expand? -- r ) over swap new-capacity alloc-array give-fields ;
@@ -115,6 +115,7 @@ lf-rt set-current
 \ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
+: held! ( x a-addr -- ) dup held-go ! ;
 : held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
 \ xt ( i*x v -- j*x ) on each of that Array, borrowed; on nothing for 0.
 : held-each ( i*x a-addr xt -- j*x ) swap @ ?dup if swap array-each else drop then ;

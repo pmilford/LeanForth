@@ -1238,7 +1238,7 @@ class Behaviour(unittest.TestCase):
         status, out, _ = run("help")
         self.assertEqual(status, 0)
         shown = out[out.index("  elab ["):out.index("run Lean's own front end")]
-        usage = (ROOT / "src/cli/elab.fs").read_text().split(": usage ( -- )")[1].split(";")[0]
+        usage = (ROOT / "src/cli/elab.fs").read_text().split(": usage-options ( -- )")[1].split(": usage ( -- )")[0]
         options, told = (set(re.findall(r"(?<=\[)--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
         self.assertEqual(options, told)
         self.assertIn("--compare", options)

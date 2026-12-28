@@ -11,6 +11,7 @@ include ../support/checks.fs
 require ../support/capture.fs
 require ../../src/load/olean.fs
 include ../support/args.fs
+require ../support/store-faults.fs
 decimal
 
 2variable printed
@@ -199,6 +200,16 @@ T{ s" SmallStray" ' stop-at-refused fixture-run refused# @ ks-accepted# lib-unch
    lib-free -> outcome-ok 2 4 5 true }T
 T{ s" SmallMid" ' break-at-three fixture-run ok? refused# @ ks-accepted# lib-unchecked# lib-balanced?
    lib-free -> false 1 5 4 true }T
+\ Accepted slots whose axioms cannot be read (the input or the environment broken) are a
+\ fault, before the view and in it: never "0 NOT PROVED".
+: pool-flip ( -- ) lf-env lf-env-pool seal-flip ;
+: with-small ( xt -- code n )   \ xt's THROW code, and how many constants it counted
+  s" SmallTwo" ['] note fixture-run drop  0 cli-not-proved !
+  catch cli-not-proved @ lf-env-clear lib-free ;
+: axioms-broken ( -- ) term-seal-flip ['] ls-axioms catch term-seal-flip throw ;
+: slot-broken ( -- )
+  lf-env-view drop pool-flip ['] ls-slots-axioms catch pool-flip throw ;
+T{ ' axioms-broken with-small  ' slot-broken with-small -> axioms-unread 0 axioms-unread 0 }T
 \ The command says so, with the code of a fault.
 : broken-run ( -- ) ls-begun ['] break-at-three run-with ls-ended lib-free ;
 T{ 0 cli-worst ! ' broken-run >string-execute printed 2! cli-worst @

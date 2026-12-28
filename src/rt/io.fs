@@ -79,7 +79,7 @@ lf-rt set-current
 \ ---- References (io.cpp 1435-1545); ST and IO alike. One that is taken (0) is waited
 \ for, as Lean does for a reference that several threads can reach.
 lf-rt-private set-current
-: ref-cell ( r -- addr ) ref-m-value dup @ 0= if dup fill-wait then ;
+macro: ref-cell ( r -- addr ) ref-m-value dup @ 0= if dup fill-wait then ;macro
 lf-rt set-current
 : st-mk-ref ( a -- r ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
 : st-ref-get ( r -- a ) ref-cell @ dup inc ;
@@ -389,8 +389,9 @@ ops-counted constant #ops
 texts-begin
   s" Lean.Kernel.check" text,  s" Lean.Kernel.whnf" text,  s" Lean.Kernel.isDefEq" text,
   s" Lean.Environment.addDeclCore" text,  s" Lean.Kernel.getDiagnostics" text,
+  s" Lean.CompactedRegion.save (allowClosures := true)" text,
 texts-end constant asked-names
-#ops 5 + constant #noted
+#ops 6 + constant #noted
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
 #noted cell-bits >
@@ -409,6 +410,7 @@ texts-end constant asked-names
 lf-rt set-current
 #ops constant asked-check   #ops 1+ constant asked-whnf   #ops 2 + constant asked-def-eq
 #ops 3 + constant asked-decl   #ops 4 + constant asked-counts
+#ops 5 + constant asked-closures   \ region-write.fs's own refusal
 : io-asked-noted ( ask -- ) op-note ;
 : io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;

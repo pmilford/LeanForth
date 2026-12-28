@@ -44,10 +44,10 @@ defer lf-walk-join ( r1 node r2 -- result outcome )
 -2 constant lf-walk-first
 
 \ One unit of fuel: true, or false when none is left, the fuel unchanged.
-: lf-walk-fuel? ( frames -- flag )
-  frame-fuel dup @ 0> if -1 swap +! true else drop false then ;
+macro: lf-walk-fuel? ( frames -- flag )
+  frame-fuel dup @ 0> if -1 swap +! true else drop false then ;macro
 \ A visit's result, or a failure, with the frames on top.
-: lf-walk-result ( frames r outcome -- r outcome frames true ) rot true ;
+macro: lf-walk-result ( frames r outcome -- r outcome frames true ) rot true ;macro
 : lf-walk-failed ( frames outcome -- -1 outcome frames true ) -1 swap lf-walk-result ;
 \ x to rebuild: kept with the mark, its first child walked next.
 : lf-walk-into ( x frames -- x' frames false | -1 outcome frames true )
@@ -62,10 +62,10 @@ defer lf-walk-join ( r1 node r2 -- result outcome )
 
 \ Up from a child's result: the node's second child next, one binder
 \ deeper under a lambda or Pi; or, after it, the node from both results.
-: lf-walk-deeper ( frames node -- frames node )
-  dup lf-rebuild-binder? if over 1 swap frame-context+! then ;
-: lf-walk-shallower ( frames node -- frames node )
-  dup lf-rebuild-binder? if over -1 swap frame-context+! then ;
+macro: lf-walk-deeper ( frames node -- frames node )
+  dup lf-rebuild-binder? if over 1 swap frame-context+! then ;macro
+macro: lf-walk-shallower ( frames node -- frames node )
+  dup lf-rebuild-binder? if over -1 swap frame-context+! then ;macro
 : lf-walk-second ( r1 frames -- x' frames false )
   tuck frame-save 1 over frame-pick lf-walk-deeper lf-term-second@ swap false ;
 : lf-walk-joined ( r2 r1 frames -- r outcome frames true )
@@ -76,7 +76,7 @@ defer lf-walk-join ( r1 node r2 -- result outcome )
 
 \ The walk's own cells, from its base (the job cell) up; a failure takes
 \ them back, a node's binder with them.
-: lf-walk-base? ( frames -- flag ) dup frame-used @ swap frame-job @ = ;
+macro: lf-walk-base? ( frames -- flag ) dup frame-used @ swap frame-job @ = ;macro
 : lf-walk-pop ( frames -- frames )
   dup frame-restore lf-walk-first = over frame-restore swap
   if drop else lf-walk-shallower drop then ;
@@ -84,8 +84,8 @@ defer lf-walk-join ( r1 node r2 -- result outcome )
   over ok? if exit then begin dup lf-walk-base? 0= while lf-walk-pop repeat ;
 \ Up while results come back ok above the base; down again at a second
 \ child.
-: lf-walk-on? ( r outcome frames -- r outcome frames flag )
-  over ok? if dup lf-walk-base? 0= else false then ;
+macro: lf-walk-on? ( r outcome frames -- r outcome frames flag )
+  over ok? if dup lf-walk-base? 0= else false then ;macro
 : lf-walk-rise ( r outcome frames -- r outcome frames true | x' frames false )
   begin lf-walk-on? while nip lf-walk-up 0= if false exit then repeat
   lf-walk-settle true ;

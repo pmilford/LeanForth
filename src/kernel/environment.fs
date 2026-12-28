@@ -279,12 +279,13 @@ begin-structure /lf-vset
   field: lf-vset-length     \ the slots it covers; none from there on is in it
   field: lf-vset-bits       \ heap: a bit per slot from the base on
 end-structure
-: lf-env-set ( -- set|0 ) lf-env-cand lf-cand-set @ ;
+macro: lf-env-set ( -- set|0 ) lf-env-cand lf-cand-set @ ;macro
 : lf-vset-has? ( d set -- flag )
   2dup lf-vset-base @ u< if 2drop true exit then
   2dup lf-vset-length @ u< 0= if 2drop false exit then
   tuck lf-vset-base @ - swap lf-vset-bits @ bit@ ;
-: lf-env-visible? ( d -- flag ) lf-env-set ?dup if lf-vset-has? else drop true then ;
+macro: lf-env-visible? ( d -- flag )
+  lf-env-set ?dup if lf-vset-has? else drop true then ;macro
 
 \ The dependencies' slots, ascending: a growable array, as long as the
 \ check needs (plan task 6.2.0).
@@ -373,8 +374,8 @@ u32-mask constant lf-look-outside   \ the key of names beyond the input (publish
 : lf-look-slot+1 ( answer -- n ) lf-look-high ;
 : lf-look-outcome ( answer -- u ) lf-look-low ;
 : lf-look-reslot ( answer n -- answer' ) lf-look-above ;
-: lf-cand-looked@ ( -- n ) lf-env-cand lf-cand-looked @ ;
-: lf-look-at ( k -- addr ) lf-cand-looks slab-at ;
+macro: lf-cand-looked@ ( -- n ) lf-env-cand lf-cand-looked @ ;macro
+macro: lf-look-at ( k -- addr ) lf-cand-looks slab-at ;macro
 \ Recording is on in a check's candidate until the publisher seals it.
 : lf-look-on? ( -- flag )
   lf-env-cand dup lf-cand-identity @ 0<> swap lf-cand-sealed @ 0= and ;
@@ -441,7 +442,7 @@ end-structure
 /lf-worker context-record: lf-env-worker
 
 \ Keep x with a true flag, drop it with a false one.
-: ?keep ( x flag -- x true | false ) dup 0= if nip then ;
+macro: ?keep ( x flag -- x true | false ) dup 0= if nip then ;macro
 \ The THROW code of an internal word that would write shared state inside
 \ a job or a check (G-P1); outside Forth-2012's reserved range and
 \ task.fs's codes (-4096 to -4101).
@@ -451,7 +452,7 @@ end-structure
 \ Layout. Unchecked: d is below the length.
 macro: lf-env ( -- env ) lf-envs lf-envs-current @ ;macro
 macro: lf-env-length ( env -- n ) lf-envh-length @ ;macro
-: lf-env-slot ( d env -- slot ) /lf-env + swap /lf-slot * + ;
+macro: lf-env-slot ( d env -- slot ) /lf-env + swap /lf-slot * + ;macro
 : lf-env-bytes ( slots -- u ) /lf-slot * /lf-env + ;
 : lf-env-in? ( d env -- flag ) lf-env-length 0 swap within ;
 
@@ -654,14 +655,15 @@ macro: lf-env-over? ( env -- flag ) lf-envh-input @ lf-input-fingerprint = ;macr
 : lf-env-early? ( -- flag ) lf-env-cand lf-cand-early @ 0<> ;
 \ Whether the slot is final, with no other effect (lf-slot-final? also
 \ notes a slot still open below the candidate as early).
-: lf-slot-done? ( slot -- flag ) lf-slot-state @ lf-state-final = ;
+macro: lf-slot-done? ( slot -- flag ) lf-slot-state @ lf-state-final = ;macro
 : lf-slot-final? ( slot -- flag )
   dup lf-slot-done? dup if nip exit then swap lf-slot-early ;
 \ Whether slot d of the current environment is final (no effect; the
 \ scheduler's and the import's test).
 : lf-env-done? ( d -- flag ) lf-env lf-env-slot lf-slot-done? ;
-: lf-slot-outcome@ ( slot -- outcome ) lf-slot-outcome @ outcome-sane ;
-: lf-slot-accepted? ( slot -- flag ) dup lf-slot-final? swap lf-slot-outcome@ ok? and ;
+macro: lf-slot-outcome@ ( slot -- outcome ) lf-slot-outcome @ outcome-sane ;macro
+macro: lf-slot-accepted? ( slot -- flag )
+  dup lf-slot-final? swap lf-slot-outcome@ ok? and ;macro
 : lf-slot-open? ( slot -- flag ) lf-slot-final? 0= ;
 : lf-slot-unsupported? ( slot -- flag ) lf-slot-outcome@ outcome-unsupported = ;
 \ Undecided (K5): unknown, exhausted, full or invalid.
@@ -788,6 +790,23 @@ macro: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;macro
   dup lf-env-length swap lf-env-snap! outcome-ok ;
 \ End the check with its outcome; the stamp is dropped.
 : lf-env-finish ( outcome -- ) outcome-sane lf-env-cand lf-cand-outcome ! lf-env-unhold ;
+\ The stamp outside a check (KERNEL_VALIDITY_CHECKS.md, slice 1b): run xt
+\ ( i*x -- j*x ), which only reads slots in this context's snapshot, a
+\ view's or a replay's, with one full check before it in place of one for
+\ each slot. The stamp is held for xt alone: dropped when xt ends or
+\ throws, and by any begin, view or clear inside. Where a stamp is held
+\ already the one who set it drops it; where the full check fails there is
+\ none, and each read asks and is refused as before. xt must not run
+\ Lean's code, end a view's input or make a slot: the callers and what
+\ they run are listed there.
+\ (The stamp is set inside finally, so an interrupt before xt cannot leave
+\ it. One between xt's end and finally's release can: finally's own window.
+\ In elab an interrupt ends the run; the next clear drops the stamp.)
+: lf-env-held-run ( i*x xt -- j*x ) lf-env lf-env-hold execute ;
+: lf-env-let-go ( xt -- ) drop lf-env-unhold ;
+: lf-env-steady ( i*x xt -- j*x )
+  lf-env lf-env-held? if execute exit then
+  lf-env-ours if drop ['] lf-env-held-run ['] lf-env-let-go finally else execute then ;
 
 \ Reading slots in the snapshot. lf-env-readable gives slot d when the
 \ snapshot may read it (d below its declaration, slot d final, and in
@@ -854,8 +873,8 @@ macro: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;macro
 \ the first is the last one met.
 : lf-env-passes? ( test d -- flag )
   dup lf-env-visible? 0= if 2drop false exit then lf-env lf-env-slot swap execute ;
-: lf-env-chain-step ( test limit d -- test limit d flag )
-  2dup > if 2 pick over lf-env-passes? else false then ;
+macro: lf-env-chain-step ( test limit d -- test limit d flag )
+  2dup > if 2 pick over lf-env-passes? else false then ;macro
 : lf-env-chain-first ( name test limit -- d|-1 )
   -1 >r rot lf-input-newest begin dup 0< 0= while
     lf-env-chain-step if r> drop dup >r then lf-input-before

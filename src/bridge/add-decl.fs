@@ -312,7 +312,7 @@ lf-bridge-private set-current
 \ The declaration's own names: known to the audit from here on, and never sought among
 \ the imported constants.
 : own-names! ( names -- )
-  kd kd-decl @ kd kd-own !  dup ks-own-names! kd kd-types dup held-go ! ;
+  kd kd-decl @ kd kd-own !  dup ks-own-names! kd kd-types held! ;
 : lone-audit ( val kind -- exc | 0 ) {: v k :}
   v k lone-mode kd kd-mode ! v head-audit ?dup if exit then
   k own-shown? if 0 box v val-name counted swap list-cons own-names! then
@@ -678,7 +678,7 @@ texts-end constant exc-reasons
   obj-tag exc-reasons texts-at msg-new ;
 : refusal+ ( -- a-addr )
   kd kd-refused slab-live? 0= if
-    /refusal dup slab-limit-max kd kd-refused slab-init ?room then
+    /refusal kd kd-refused slab-open ?room then
   kd kd-refused slab-claim-one ?room ;
 : refusal-named! ( refusal -- ) {: r :}
   kd kd-decl @ decl-name counted r refusal-name !

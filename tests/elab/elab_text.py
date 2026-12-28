@@ -9,13 +9,20 @@ header; and the texts of the review of 2026-12-27 that would deceive: words that
 lone-cr, bidi), a statement that the file's own notations, printers and options would print (printed, deep, own-names), variables
 that Lean adds (added). Then what other programs say of it: the constants of same.lf are those that pinned Lean makes of same.lean, by name,
 type, value and binder names; the JSON report follows its schema and has the statements; a list with a .lf and a .lean file
-gives both their verdicts; and same.lf with one word changed is refused, or has another constant. --write makes the .out files
+gives both their verdicts; and same.lf with one word changed is refused, or has another constant.
+
+And bin/leanforth convert on tests/elab/convert (docs/user/LF_TEXT.md, "From Lean to LeanForth"): the texts of kinds.lean, which
+has every kind of command, of words.lean, which has what stands in words, of pairs.lean, whose parentheses change what is
+proved, of steps.lean, which has proofs by steps, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
+elaborated, they have the constants that pinned Lean makes of the Lean files; a file with an error, or with a character that
+turns the line, has no text; a list written into a folder has the same texts as each file alone. --write makes the .out files
 again, to be read before they are committed.
 """
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEXTS = ROOT / "tests" / "elab" / "text"
+LEAN_FILES = ROOT / "tests" / "elab" / "convert"
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 import schema_subset  # noqa: E402
 
@@ -27,6 +34,60 @@ ALTERED = [
     ("p Prod.snd  p Prod.fst  Prod.mk", "p Prod.snd  p Prod.fst", 1, "this value is left over"),
     ("  Nat explicit:[ a b ]\n  a b ^  2 ^", "  Nat explicit:[ b a ]\n  a b ^  2 ^", 7, "different: 1 (powers)"),
 ]
+
+
+CONVERTED = ["kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "Pack/Named.lean", "exit.lean"]
+NO_TEXT = [("broken.lean", 1, "no LeanForth text was written: at 1:29: Lean's parser reports an error behind this place"),
+           ("turned.lean", 2, "no LeanForth text was written: at 1:28: a character that does not show")]
+NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
+             (["-o", "b.lf", "exit.lf"], "this is a LeanForth text"), (["-o", "none/such.lf", "exit.lean"], "cannot be written"),
+             (["-o", "link.lf", "--write-over", "exit.lean"], "that of a link"),
+             (["-o", "own.lf", "exit.lean"], "own.lf is kept: convert did not make it"),
+             (["--all", "outside", "-o", "out"], "a file that is not below this folder")]
+
+
+def conversions(folder, lean, run, expect, write):
+    """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
+    for golden in folder.rglob("*.lf"):   # (convert would keep these)
+        golden.unlink()
+    for name in CONVERTED:
+        text = pathlib.Path(name).with_suffix(".lf")
+        status, output = run("convert", folder, "-o", str(text), name)
+        made = (folder / text).read_text() if (folder / text).exists() else "no file"
+        if write:
+            (LEAN_FILES / text).write_text(made)
+        expect(f"{name} is written as {text}", status == 0 and "\nLeanForth text written: " in output
+               and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
+        subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+        status, output = run("elab", folder, "--compare", "built.olean", str(text))
+        expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's" in output, output)
+    for name, wanted, says in NO_TEXT:
+        status, output = run("convert", folder, "-o", "none.lf", name)
+        expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
+    (folder / "own.lf").write_text((folder / "exit.lf").read_text().replace("1 1 =", "2 2 ="))
+    (folder / "link.lf").symlink_to("exit.lean")
+    (folder / "outside").write_text("../exit.lean\n")
+    for arguments, says in NOT_ASKED:
+        status, output = run("convert", folder, *arguments)
+        expect(f"convert {' '.join(arguments)}: {says}", status == 4 and says in output, f"{status}\n{output}")
+
+    expect("the file that is kept is as it was, and so is the link and what it leads to", "2 2 =" in (folder / "own.lf").read_text()
+           and (folder / "link.lf").is_symlink() and (folder / "exit.lean").read_text() == (LEAN_FILES / "exit.lean").read_text())
+    status, output = run("convert", folder, "-o", "own.lf", "--write-over", "exit.lean")
+    expect("--write-over writes over it", status == 0 and (folder / "own.lf").read_text() == (folder / "exit.lf").read_text(), output)
+
+    (folder / "list").write_text("\n".join(CONVERTED + [name for name, _, _ in NO_TEXT] + ["exit.lf"]) + "\n")
+    status, output = run("convert", folder, "--all", "list", "-o", "out", "--json")
+    lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-all-0.1.schema.json").read_text()))
+    wrong = [validator.errors(line) for line in lines if validator.errors(line)]
+    expect("the lines of a list with texts follow the schema", status == 1 and len(lines) == len(CONVERTED) + len(NO_TEXT) + 2 and not wrong, wrong or output)
+    written = [line["text"] and line["text"]["written"] for line in lines[:-1]]
+    expect("they say which texts were written", written == [True] * len(CONVERTED) + [False] * len(NO_TEXT) + [None]
+           and lines[-1]["textsWritten"] == len(CONVERTED), written)
+    made = [(folder / "out" / name).with_suffix(".lf") for name in CONVERTED]
+    expect("the texts of a list are those of each file alone",
+           all(path.exists() and path.read_text() == (folder / name).with_suffix(".lf").read_text() for path, name in zip(made, CONVERTED)))
 
 
 def main():
@@ -45,11 +106,14 @@ def main():
         print(f"{'ok' if passed else 'FAILED'}: {what}" + ("" if passed else f"\n{found}"), flush=True)
         failures.extend([] if passed else [what])
 
-    def elab(folder, *arguments):
+    def run(command, folder, *arguments):
         """The exit status and all that is printed."""
-        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
+        done = subprocess.run([ROOT / "bin" / "leanforth", command, "--seeds", options.seeds, "--lean-path", f"{prefix}/lib/lean",
                               *arguments], cwd=folder, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        return run.returncode, run.stdout
+        return done.returncode, done.stdout
+
+    def elab(folder, *arguments):
+        return run("elab", folder, *arguments)
 
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name, "text")
@@ -86,13 +150,13 @@ def main():
 
         # A final run says the same of each declaration, in the words of the file's process.
         mark = ", as the file's process printed it"
-        for name in ("box.lf", "own-names.lf", "wrong.lf"):
-            plain, final = (elab(folder, *more, name) for more in ((), ("--final",)))
+        for text_file in ("box.lf", "own-names.lf", "wrong.lf"):
+            plain, final = (elab(folder, *more, text_file) for more in ((), ("--final",)))
             parts = [re.split("\nimported constants: |\nrested on ", run[1])[0].splitlines() for run in (plain, final)]
             parts[1] = [line.replace(mark, "") for line in parts[1] if not line.startswith("FINAL RUN")]
             told = sum(mark in line for line in final[1].splitlines())
-            expect(f"--final of {name} has the statements and the notes of the plain run",
-                   parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (name != "wrong.lf"), f"{plain}\n{final}")
+            expect(f"--final of {text_file} has the statements and the notes of the plain run",
+                   parts[0] == parts[1] and final[0] in (plain[0], 6) and (told > 0) == (text_file != "wrong.lf"), f"{plain}\n{final}")
         status, output = elab(folder, "--json", "--final", "box.lf")
         lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
         wrong = [line for line in lines if validator.errors(line)]
@@ -104,6 +168,9 @@ def main():
         expect("a list of both kinds gives each file's verdict",
                status == 1 and "\nbox.lf: accepted: 4 declarations" in f"\n{output}"
                and "\nwrong.lf: Lean reported errors;" in output and "\nsame.lean: accepted: 16 declarations" in output, output)
+        converted = folder.parent / "convert"
+        shutil.copytree(LEAN_FILES, converted)
+        conversions(converted, lean, run, expect, options.write)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 

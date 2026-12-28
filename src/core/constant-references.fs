@@ -119,16 +119,16 @@ begin-structure /lf-cunder
 end-structure
 /lf-cunder context-record: lf-cref-under
 macro: lf-cref-base ( -- n ) lf-cref-under lf-cunder-base @ ;macro
-: lf-cref-under-top ( -- n ) lf-cref-under lf-cunder-top @ ;
-: lf-cref-under? ( index -- flag ) lf-cref-base u< ;
+macro: lf-cref-under-top ( -- n ) lf-cref-under lf-cunder-top @ ;macro
+macro: lf-cref-under? ( index -- flag ) lf-cref-base u< ;macro
 
 \ Unchecked access: a record, a level pair in an array, and a record's
 \ name and level array (valid until the next reference is made).
 : lf-cref-slot ( index -- slot )
   dup lf-cref-under? if lf-cref-under lf-cunder-store store-slot exit then
   lf-cref-base - lf-crefs store-slot ;
-: lf-cref-pair ( addr i -- addr' ) 2* cells + ;
-: lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair cell-pair@ ;
+macro: lf-cref-pair ( addr i -- addr' ) 2* cells + ;macro
+macro: lf-cref-pair@ ( addr i -- index identity ) lf-cref-pair cell-pair@ ;macro
 : lf-cref-name@ ( slot -- name generation ) lf-crec-name cell-pair@ ;
 : lf-cref-pool-at ( offset -- addr )
   dup lf-cref-under-top u< if lf-cref-under lf-cunder-pool slab-at exit then

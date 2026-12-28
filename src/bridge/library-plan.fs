@@ -23,7 +23,10 @@
 \       process, nor may a copy made from now on go on from it
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
-\   library-taken# ( -- n )  the constants it has accepted, those of the base with them
+\   library-taken# ( -- n )  the constants it has accepted, those of the base with them;
+\       library-stated# ( -- n )  those of them that are theorems given by their
+\       statement, whose proof was checked before (kept.fs)
+\   library-session-left ( -- )  library-left, but the index stays
 \   library-close ( -- )  the session closed, the index let go
 \   library-left ( -- )  the same in a copy of the process that ends soon: nothing of
 \       either can be found or used any more, but the memory stays taken. (To let go of
@@ -35,6 +38,7 @@
 
 base @ decimal
 require ./module-view.fs
+require ./kept.fs
 require ./recheck.fs
 
 bridge-open
@@ -50,18 +54,22 @@ end-structure
 lf-bridge set-current
 : library-refused# ( -- n ) lp lp-refused @ ;
 : library-taken# ( -- n ) ks-accepted# ;
+: library-stated# ( -- n )
+  0 kss-open? if lf-input-count [: ( d -- flag )
+    dup ks-stated? swap ks-accepted? and ;] count-index then ;
 : library-broken? ( -- flag )
   lp lp-fault @ if true exit then  kss-open? if kss-ready? 0= else lf-env-spent? then ;
 : library-close ( -- )
   ks-close 0 0 0 ks-over! mp-view-free mp-free  lp lp-clashes nmap-free  lp /lp erase ;
 ' library-close context-teardown
 : library-left ( -- ) ks-left mp-view-left  lp lp-clashes /memo erase  library-close ;
+: library-session-left ( -- ) ks-left ks-close  0 0 0 ks-over! ;
 
 lf-bridge-private set-current
 \ ---- What a name means in the view: the object that has a slot already, if the view has
 \ it, so that no equal theorem is checked beside it.
 : two-constants ( name number -- ) drop 1 box swap lp lp-clashes nmap! ;
-: this-one ( cinfo flag cinfo' number -- cinfo flag' ) drop 2 pick = or ;
+: this-one ( cinfo flag cinfo' place -- cinfo flag' ) drop 2 pick = or ;
 : slotted ( name -- cinfo | 0 )
   dup ks-library-of dup 0= if nip exit then
   false rot ['] this-one mp-seen-each 0= if drop 0 then ;
@@ -70,8 +78,6 @@ lf-bridge-private set-current
 : plan-finds ( name -- cinfo | 0 )
   dup lp lp-clashes nmap@ if drop two-refused exit then
   dup slotted ?dup if nip exit then  mp-found ;
-\ (What the imports do not have is the module's own.)
-: plan-mine? ( name -- flag ) mp-find if drop false else true then ;
 
 : view-made ( md -- flag )
   lp lp-clashes nmap-free  ['] file-of ['] 2drop ['] two-constants mp-view-again
@@ -79,7 +85,8 @@ lf-bridge-private set-current
 : in-view? ( c-addr u -- flag ) dotted dup mp-find dup if nip then swap dec ;
 \ (Over the small base of a file without them no other file could go on.)
 : begun-over? ( -- flag )
-  ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!
+  \ (What the imports do not have is the module's own.)
+  ['] plan-finds ['] ks-library? ['] mp-lacks? ks-over!  ['] kept-proof? ks-stated!
   0 ks-enter ok?  ks-own-base? 0= and ;
 : session-begun? ( -- flag )
   kss-open? if true exit then
@@ -96,18 +103,19 @@ lf-bridge-private set-current
   after-set  md-constants ['] needs-checked array-each  true ;
 \ (Ctrl-C, which Gforth throws, is the user's, and no fault either. In a check of the
 \ kernel it is noted as what the check threw, which breaks the session.)
--28 constant user-interrupt
 : not-ours? ( code -- flag ) user-interrupt =  lp lp-thrown @ 0<> or ;
 : plan-threw ( code -- false )
   dup not-ours? if throw then drop  true lp lp-fault !  false ;
 : check-stopped? ( -- flag )
   library-broken?  ks-code lf-diag-publisher-fault = and
   ks-numbers nip user-interrupt = and ;
+: planned-by ( x xt -- flag )   \ xt ( x -- flag )
+  0 lp lp-thrown !  catch ?dup if nip plan-threw then  0 ks-after!
+  check-stopped? if user-interrupt throw then ;
 lf-bridge set-current
 : library-plan ( md after -- flag )
   library-broken? if 2drop false exit then
-  lp lp-after !  0 lp lp-thrown !
-  ['] plan-made catch ?dup if nip plan-threw then  0 ks-after!
-  check-stopped? if user-interrupt throw then ;
+  lp lp-after !  ['] plan-made planned-by ;
+
 bridge-close
 base !

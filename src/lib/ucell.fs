@@ -27,10 +27,11 @@
 \   \ prints: 0 -1 5 -1 0 -1 0 -1 7 -1 1024 0
 \
 \ Interface: u+? u-? u*? u/? umod? u^?.
-\ State: none. Requires module.fs; helpers private in lf-lib-private
+\ State: none. Requires macro.fs, module.fs; helpers private in lf-lib-private
 \ (ADR 0010). Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./macro.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -40,8 +41,8 @@ lf-lib-private module-open
 lf-lib set-current
 : u+? ( a b -- v flag ) over + tuck u> 0= ;
 : u-? ( a b -- v true ) 2dup u< if 2drop 0 else - then true ;
-: u*? ( a b -- v flag ) um* 0= ;
-: u/? ( a b -- v true ) ?dup if 0 swap um/mod nip else drop 0 then true ;
+macro: u*? ( a b -- v flag ) um* 0= ;macro
+macro: u/? ( a b -- v true ) ?dup if 0 swap um/mod nip else drop 0 then true ;macro
 : umod? ( a b -- v true ) ?dup if 0 swap um/mod drop then true ;
 lf-lib-private set-current
 \ a^b for a >= 2, by b multiplications, stopped at the first past a cell.

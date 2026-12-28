@@ -91,8 +91,8 @@ lf-text-private set-current
   dup obj-tag descr-cat = if 1 ctor-get unbox else drop -1 then ;
 \ The notation needs no more than these: the least level, the most of a side.
 : infix-noted ( descr -- )
-  dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right most!
-  dup 1 ctor-get unbox ak ak-level least!  2 ctor-get unbox ak ak-left most! ;
+  dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right max!
+  dup 1 ctor-get unbox ak ak-level min!  2 ctor-get unbox ak ak-left max! ;
 : trailing? ( descr -- flag ) descr-trailing tagged? ;
 : notation-noted ( name -- )
   descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;
@@ -121,6 +121,50 @@ lf-text-private set-current
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
   notations-asked  ak ak-level @ dup max-n = if drop false exit then
   ak ak-left @ ak ak-right @ true ; is sign-of
+
+\ ---- How another notation binds: ‖_‖, -_, ⁻¹.
+0 constant descr-const   1 constant descr-unary
+3 constant descr-node    5 constant descr-symbol
+\ Each operand's level, in order. A part that is neither sign nor operand (a list, another
+\ parser) makes the notation none of these.
+defer operands+ ( descr -- flag )
+: sign-only? ( descr -- flag )
+  dup scalar? if drop true exit then  obj-tag dup descr-const = swap descr-symbol = or ;
+: both-operands+ ( descr -- flag )
+  dup 1 ctor-get operands+ if 2 ctor-get operands+ else drop false then ;
+:noname ( descr -- flag )
+  dup sign-only? if drop true exit then  dup obj-tag
+  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
+  dup descr-unary = if drop 1 ctor-get operands+ exit then
+  descr-binary = if both-operands+ else drop false then ; is operands+
+: leading-levels ( descr -- level flag )
+  dup 1 ctor-get unbox  swap 2 ctor-get operands+ ;
+: trailing-levels ( descr -- level flag )
+  dup 1 ctor-get unbox  over 2 ctor-get unbox level+  swap 3 ctor-get operands+ ;
+: notation-levels ( descr -- level true | false )
+  dup scalar? if drop false exit then
+  dup obj-tag descr-node = if leading-levels else
+  dup trailing? if trailing-levels else drop 0 false then then
+  dup 0= if nip then ;
+: no-operand? ( c-addr u -- flag ) s" _" search nip nip 0= ;
+: writes? ( c-addr u kind-addr kind-u -- flag )
+  {: a u k n :}  a u k n compare 0= if true exit then
+  k n s" term" behind 0= if false exit then  2dup a u compare 0= if 2drop true exit then
+  s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
+: of-that-kind? ( c-addr u name -- c-addr u flag )
+  dup ends-in-text? if name-last string-text 2over 2swap writes? else drop false then ;
+\ The first notation of that kind: its name, borrowed from the list.
+: kind-found ( c-addr u kinds -- name | 0 )
+  begin dup scalar? 0= while
+    dup >r hd of-that-kind? if 2drop r> hd exit then  r> tl
+  repeat drop 2drop 0 ;
+: levels-asked ( name -- level true | false )
+  descr-value ?dup 0= if false exit then
+  dup >r notation-levels r> dec ;
+:noname ( c-addr u -- level true | false )
+  rd rd-levels slab-clear
+  asked-env counted syntax-kinds dup >r kind-found
+  dup if levels-asked then  r> dec ; is levels-of
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )

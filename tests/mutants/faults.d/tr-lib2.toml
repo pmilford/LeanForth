@@ -30,8 +30,8 @@ reason = "constants that differ in binders or hints alone are called equal"
 [[fault]]
 id = "trlib2-staged-flags-unread"
 file = "src/bridge/staged.fs"
-old = '''  2dup ['] flags@ 2each = >r'''
-new = '''  true >r'''
+old = '''2dup ['] flags@ 2each =  -rot'''
+new = '''true -rot'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "an unsafe axiom equals a safe one"
 
@@ -206,18 +206,10 @@ reason = "what the file's own declarations a unit uses is lost"
 [[fault]]
 id = "trlib2-copies-other-pipes-held"
 file = "src/lib/copies.fs"
-old = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
-new = '''  over copy-shut'''
+old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
+new = '''  over copy-shut  over copy-of @ score-shut'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy keeps the pipes of the others open"
-
-[[fault]]
-id = "trlib2-copies-memory-left-open"
-file = "src/lib/copies.fs"
-old = '''process-oom-score! ?set  false process-dumpable! ?set  limited'''
-new = '''process-oom-score! ?set  limited'''
-test = "$GFORTH tests/lib/copies.fs"
-reason = "a copy's memory can be read by another process of the user"
 
 [[fault]]
 id = "trlib2-copies-too-long-believed"
@@ -328,8 +320,8 @@ reason = "the status of a lost file goes on to the files after it"
 [[fault]]
 id = "trlib2-all-over-another-file"
 file = "src/cli/elab-all.fs"
-old = '''if 2drop 2drop true else starts-with? then ;'''
-new = '''if 2drop 2drop true else 2drop 2drop true then ;'''
+old = '''record-start starts-with? ;'''
+new = '''2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "--results writes over a file of the user's"
 

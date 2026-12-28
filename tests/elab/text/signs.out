@@ -28,7 +28,7 @@ term_+__1: accepted; axioms: none; uses 372 imported constants, all checked in t
   type: Lean.TrailingParserDescr
 two_and_two: accepted; axioms: none; uses 18 imported constants, all checked in this run
   proved: @Eq Nat (@HAdd.hAdd Nat Nat Nat (@HAdd.mk Nat Nat Nat fun (x x_1 : Nat) => @OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2))) (@OfNat.ofNat Nat (nat_lit 2) (instOfNatNat (nat_lit 2)))) (@OfNat.ofNat Nat (nat_lit 5) (instOfNatNat (nat_lit 5)))
-Lean texts in the file, between lean[ and ]lean: 11; one can change what the words after it mean
+Can change what the words after it mean: lean[ (11); the first at 3:0
 accepted: 13 declarations and 2 more the elaborator made for them; refused: 0
 imported constants: 873 reached and checked in this run; the other 65099 were not reached and not checked
 status 0

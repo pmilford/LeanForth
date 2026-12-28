@@ -93,5 +93,5 @@ T{ 1 ctx d1-AB d1-value swept -> 11 0 }T
 \ ?dF: lift_fn's cache, its origins and its redirect (BridgeTest.ctxP; bridge.expected's pm 29).
 c-T s" dF" mv 0 f-z app lam constant df-in
 ctx-p df-in dup inc instantiate-expr-mvars split swap dec constant df-want
-T{ ctx-p df-in df-want swept -> 17 0 }T
+T{ ctx-p df-in df-want swept -> 18 0 }T
 bye

@@ -63,7 +63,7 @@ macro: quad-ab@ ( addr -- a b ) dup quad-a u32@ swap quad-b u32@ ;macro
 1 27 lshift constant payload-limit
 : pack-head ( tag payload -- head ) 5 lshift or ;
 macro: head-tag ( head -- tag ) head-tag-mask and ;macro
-: head-payload ( head -- payload ) 5 rshift ;
+macro: head-payload ( head -- payload ) 5 rshift ;macro
 \ A head is at most 32 bits; a larger one has a payload beyond 27 bits.
 : head-fits? ( head -- flag ) u32-mask u> 0= ;
 

@@ -1,0 +1,780 @@
+# Planted faults of `elab --kept --all LIST` (branch tr-kept-3, 2026-12-27, ADR 0029, amendments of slice 3).
+# From "kept-walk-own-constructors" on: the answers to the reviews of slice 2.
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "list-kept-write-believed"
+file = "src/bridge/kept-store.fs"
+old = '''keys-known  2dup digest file-read 2drop'''
+new = '''2dup digest rows-joined 2drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "what a file's code wrote into the store while a list ran is believed for the list's next file"
+
+[[fault]]
+id = "list-kept-write-drops"
+file = "src/bridge/kept-store.fs"
+old = '''found-at @ ?dup if 1- +'''
+new = '''found-at @ 0 and ?dup if 1- +'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the rows that another run has written of the same modules are lost at a write"
+
+[[fault]]
+id = "list-kept-own-row-lost"
+file = "src/bridge/kept-store.fs"
+old = '''2dup kept-row@ ?dup if nip nip exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "this run's rows are not written where the file has the module"
+
+[[fault]]
+id = "list-kept-here-unused"
+file = "src/bridge/kept.fs"
+old = '''rows-none  ?kept-on ;'''
+new = '''rows-none ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "what a list's library checked is not believed for its next files"
+
+[[fault]]
+id = "list-kept-here-told-twice"
+file = "src/bridge/kept.fs"
+old = '''if rows-taken then  rows-none  ?kept-on ;'''
+new = '''if rows-taken then  ?kept-on ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the rows of the library's process are handed over again with each file"
+
+[[fault]]
+id = "list-kept-on-for-nothing"
+file = "src/bridge/kept.fs"
+old = '''kept-on? 0= if kept-any? if kept-on then then'''
+new = '''kept-on? 0= if kept-on then'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "rows count as used when there are none"
+
+[[fault]]
+id = "list-kept-stated-uncounted"
+file = "src/bridge/library-plan.fs"
+old = '''dup ks-stated? swap ks-accepted? and'''
+new = '''dup ks-stated? 0= swap ks-accepted? and'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the report says of the wrong constants that their proofs were not checked"
+
+[[fault]]
+id = "list-kept-never-written"
+file = "src/cli/elab-all.fs"
+old = '''if saving-due? if library-rows'''
+new = '''if false if library-rows'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a list that is stopped has kept nothing"
+
+[[fault]]
+id = "list-kept-rows-of-files-unused"
+file = "src/cli/elab-all.fs"
+old = '''if rows-heard ?kept-on else'''
+new = '''if rows-heard else'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "each file of a list without built modules checks all its imports again"
+
+[[fault]]
+id = "list-kept-look-over-library"
+file = "src/cli/elab-all.fs"
+old = '''dup it-again @ swap it-looks @ or 0<>'''
+new = '''it-again @ 0<>'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a check that needs a proof is made again over the library's session, which has only its statement"
+
+[[fault]]
+id = "list-kept-write-each-file"
+file = "src/cli/kept-run.fs"
+old = '''save-every < 0= else'''
+new = '''save-every < 0= drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the store is written after every file of a list"
+
+[[fault]]
+id = "list-kept-separate-taken"
+file = "src/cli/elab-kept.fs"
+old = '''  al al-separate @ s" --separate" ?with ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "--separate is given up without a word"
+
+[[fault]]
+id = "list-kept-is-one-file"
+file = "src/cli/elab.fs"
+old = '''el el-all @ 0= final-run? keeps? or and'''
+new = '''final-run? keeps? or'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a list with --kept is taken for a run of one file: a file that must go to another process ends undecided"
+
+[[fault]]
+id = "kept-walk-own-constructors"
+file = "src/bridge/module-view.fs"
+old = '''dup ind-ctors all-dumped  ind-all all-dumped ;'''
+new = '''ind-ctors all-dumped ;'''
+test = "$GFORTH tests/bridge/kept-doubles.fs"
+reason = "a wrong proof behind a constructor of another type of the block is not met: the review's G2"
+
+[[fault]]
+id = "two-proofs-walk-own-constructors"
+file = "src/bridge/module-view.fs"
+old = '''dup ind-ctors all-dumped  ind-all all-dumped ;'''
+new = '''ind-ctors all-dumped ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "an axiom behind a constructor of another type of the block is not told: the review's H1"
+
+[[fault]]
+id = "kept-walk-recursor"
+file = "src/bridge/module-view.fs"
+old = '''info-rec of rec endof'''
+new = '''info-rec of drop endof'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a recursor's block is not looked at"
+
+[[fault]]
+id = "kept-walk-constructor"
+file = "src/bridge/module-view.fs"
+old = '''info-ctor of ctor endof'''
+new = '''info-ctor of drop endof'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a constructor's type is not looked at"
+
+[[fault]]
+id = "kept-over-any-file"
+file = "src/bridge/kept-store.fs"
+old = '''2 pick 2 pick kept-place? if'''
+new = '''true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a file of the user's in the store's place is written over"
+
+[[fault]]
+id = "kept-any-place"
+file = "src/bridge/kept-store.fs"
+old = '''  ['] begins-ours? -rot may-place? ;'''
+new = '''  begins-ours? ;'''
+test = "timeout 60 scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a pipe in the store's place is waited for, and nothing there is something else"
+
+[[fault]]
+id = "kept-others-write"
+file = "src/bridge/kept-store.fs"
+old = '''swap stat-mode others-write and 0= and ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a store that others can write is believed"
+
+[[fault]]
+id = "kept-others-own"
+file = "src/bridge/kept-store.fs"
+old = '''dup stat-owner process-user =  swap'''
+new = '''true swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "another user's store is believed"
+
+[[fault]]
+id = "kept-written-for-others"
+file = "src/bridge/kept-store.fs"
+old = '''mine-only file-rights! >r'''
+new = '''0 file-rights! >r'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store is written with rights for others, and no later run believes it"
+
+[[fault]]
+id = "kept-rights-not-given-back"
+file = "src/bridge/kept-store.fs"
+old = '''r> file-rights! drop  throw'''
+new = '''r> drop  throw'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "files that the run writes later are for this user alone"
+
+[[fault]]
+id = "kept-short-is-damage"
+file = "src/bridge/kept-store.fs"
+old = '''if true ksf st-short ! false exit then'''
+new = '''if false exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "for want of memory a store is taken for damaged, and the rows of other files are lost"
+
+[[fault]]
+id = "kept-read-throws"
+file = "src/bridge/kept-store.fs"
+old = '''['] rows-joined catches? if'''
+new = '''rows-joined false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a THROW while the store is read ends the run"
+
+[[fault]]
+id = "kept-write-throws"
+file = "src/bridge/kept-store.fs"
+old = '''['] joined-out catches? if'''
+new = '''joined-out false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a THROW while the store is written undoes a report that was printed"
+
+[[fault]]
+id = "kept-left-open"
+file = "src/bridge/kept-store.fs"
+old = ''': st-left ( -- ) ksf st-file sections-close drop  stored-free ;'''
+new = ''': st-left ( -- ) stored-free ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store stays open after a THROW"
+
+[[fault]]
+id = "kept-read-left-open"
+file = "src/bridge/kept-store.fs"
+old = '''digest sections-used  ksf st-file sections-close drop ;'''
+new = '''digest sections-used  0 ksf st-file ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "the store stays open after each reading"
+
+[[fault]]
+id = "caught-the-users-stop"
+file = "src/lib/outcome.fs"
+old = '''catch dup user-interrupt = if throw then 0<> ;'''
+new = '''catch 0<> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "Ctrl-C does not end the run"
+
+[[fault]]
+id = "kept-other-file-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''kept-path 2dup kept-place? if 2drop exit then'''
+new = '''kept-path true if 2drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run goes on for minutes and then keeps nothing"
+
+[[fault]]
+id = "kept-assumed-gives-rows"
+file = "src/bridge/kept.fs"
+old = '''ks-broken? 0= and ks-assumed# 0= and'''
+new = '''ks-broken? 0= and'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "what was taken on trust gets a row"
+
+[[fault]]
+id = "kept-lost-keeps-rows"
+file = "src/cli/elab-all.fs"
+old = '''  true over copy-item item it-rowless !
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a check that died is made again over the same rows"
+
+[[fault]]
+id = "kept-one-gforth-file"
+file = "src/cli/kept-run.fs"
+old = '''true gforth+ false gforth+ and'''
+new = '''true gforth+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "Gforth's image does not count, though it cannot be read"
+
+[[fault]]
+id = "stat-same-but-change"
+file = "src/lib/process.fs"
+old = '''  a stat-changed-at b stat-changed-at pair-same? and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a module file written over with its old size and time counts as unchanged"
+
+[[fault]]
+id = "stat-same-but-place"
+file = "src/lib/process.fs"
+old = '''a b stat-same?  a stat-size'''
+new = '''true  a stat-size'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "another file in a module file's place counts as the same"
+
+[[fault]]
+id = "process-age-not-since-start"
+file = "src/lib/proc-status.fs"
+old = '''ps-ticks / - true ;'''
+new = '''ps-ticks / nip true ;'''
+test = "$GFORTH tests/lib/proc-status.fs"
+reason = "when the process began is not known, and a changed source goes unseen"
+
+[[fault]]
+id = "sums-line-of-another"
+file = "src/lib/file-sums.fs"
+old = '''a 66 + u 66 - it sums sum-name compare if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "the sum of another file is taken"
+
+[[fault]]
+id = "sums-changed-unseen"
+file = "src/lib/file-sums.fs"
+old = '''it sums sum-line? if 10 after-char it sums still-same?'''
+new = '''it sums sum-line? if 10 after-char true'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file written over after it was read has the sum of the new bytes"
+
+[[fault]]
+id = "sums-just-written"
+file = "src/lib/file-sums.fs"
+old = '''rot sums-since @ < and ;'''
+new = '''2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file changed in this very second is left to the program"
+
+[[fault]]
+id = "sums-pipe-left"
+file = "src/lib/file-sums.fs"
+old = '''fid slurp-fid  fid close-pipe 2drop ;'''
+new = '''fid slurp-fid ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a descriptor stays open for each command"
+
+[[fault]]
+id = "sums-fault-unsaid"
+file = "src/lib/file-sums.fs"
+old = '''dup sums-fault @ 0=  over sums# 0 ?do'''
+new = '''true  over sums# 0 ?do'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file for which there was no room is missing without a word"
+
+[[fault]]
+id = "sums-unknown-taken"
+file = "src/lib/file-sums.fs"
+old = '''slab-at sum-state @ sum-known = ;'''
+new = '''slab-at sum-state @ drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a file without a sum counts as one that has it"
+
+[[fault]]
+id = "dates-leap"
+file = "src/lib/dates.fs"
+old = '''dup 1460 / over 36524 / - over 146096 / +  -'''
+new = '''dup 1460 / over 36524 / -  -'''
+test = "$GFORTH tests/lib/dates.fs"
+reason = "the last day of 400 years is one of the next"
+
+[[fault]]
+id = "dates-day-length"
+file = "src/lib/dates.fs"
+old = '''epoch-seconds 86400 / ;'''
+new = '''epoch-seconds 86000 / ;'''
+test = "$GFORTH tests/lib/dates.fs"
+reason = "the day told is not the day"
+
+[[fault]]
+id = "place-without-asking"
+file = "src/lib/partial.fs"
+old = '''  if pt partial-place else pt partial-drop ior-there then ;'''
+new = '''  drop pt partial-place ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a file that is not ours is replaced"
+
+[[fault]]
+id = "place-link-is-a-file"
+file = "src/lib/partial.fs"
+old = '''a u st[ false name-stat'''
+new = '''a u st[ true name-stat'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "what a link leads to is asked, and the link replaced"
+
+[[fault]]
+id = "place-any-kind"
+file = "src/lib/partial.fs"
+old = '''stat-plain? if a u xt'''
+new = '''drop true if a u xt'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a folder, pipe or link in the place is asked about by its name alone"
+
+[[fault]]
+id = "place-unknown-is-free"
+file = "src/lib/partial.fs"
+old = '''nothing-there? dup endcase ;'''
+new = '''drop true dup endcase ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a name that cannot be looked at counts as free"
+
+[[fault]]
+id = "rename-new-replaces"
+file = "src/lib/process.fs"
+old = '''1 constant replace-nothing'''
+new = '''0 constant replace-nothing'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a rename that should replace nothing replaces what is there"
+
+[[fault]]
+id = "rename-asked-replaces"
+file = "src/lib/partial.fs"
+old = '''['] never b v may-place? if'''
+new = '''true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "on a host without the call a rename replaces what is there"
+
+[[fault]]
+id = "sections-if-not-asked"
+file = "src/lib/sections.fs"
+old = '''xt sf sec-asked !  a u sf sec-written ;'''
+new = '''0 sf sec-asked !  a u sf sec-written ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a file put in the store's place while it was written is replaced"
+
+[[fault]]
+id = "output-not-asked-again"
+file = "src/cli/elab-output.fs"
+old = '''  ?still-ours  failed? if exit then  ?old-gone'''
+new = '''  ?old-gone'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "old module files are deleted though one name has another file by now"
+
+[[fault]]
+id = "list-saves-not-between-files"
+file = "src/cli/elab-all.fs"
+old = '''while copy-ended repeat
+  ?rows-saved ;'''
+new = '''while copy-ended repeat ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a list stopped in its library's first hour loses all that it checked"
+
+[[fault]]
+id = "kept-saved-time-lost"
+file = "src/cli/kept-run.fs"
+old = '''kept-write kr kr-not-kept 2!  saved-now ;'''
+new = '''kept-write kr kr-not-kept 2! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "after the first minute the store is written after every file"
+
+[[fault]]
+id = "kept-on-old-reason"
+file = "src/bridge/kept.fs"
+old = '''true kp kp-on !  s" " kp kp-why 2! ;'''
+new = '''true kp kp-on ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "the report says why no row was used, though they were"
+
+[[fault]]
+id = "library-count-with-statements"
+file = "src/cli/elab-all.fs"
+old = '''library-taken# library-stated# - ;'''
+new = '''library-taken# ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "proofs that were not checked are counted as checked"
+
+[[fault]]
+id = "rows-said-takes-the-stop"
+file = "src/cli/elab-all.fs"
+old = '''['] rows-checked catches? if rows-none then'''
+new = '''['] rows-checked catch if rows-none then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "Ctrl-C while the rows are made does not end the run"
+
+[[fault]]
+id = "rows-of-a-broken-library"
+file = "src/cli/elab-all.fs"
+old = '''keeps? library-broken? 0= and if'''
+new = '''keeps? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "rows are taken of a library that broke"
+
+[[fault]]
+id = "kept-short-stays"
+file = "src/bridge/kept-store.fs"
+old = '''stored-free  false ksf st-short !'''
+new = '''stored-free'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "one reading without memory, and the run writes nothing any more"
+
+[[fault]]
+id = "kept-row-of-the-slot-alone"
+file = "src/bridge/kept.fs"
+old = '''dup kept-row ?dup if nip else row-beside then ;'''
+new = '''kept-row ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a library's slot made from another module's equal theorem has no row in this view, and its axioms are lost (X1)"
+
+[[fault]]
+id = "kept-no-row-no-axioms"
+file = "src/bridge/kept.fs"
+old = '''if row-axioms else other-axiom then or exit then'''
+new = '''dup if row-axioms then or exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a proof of which no row is known counts as one without axioms"
+
+[[fault]]
+id = "kept-row-of-another-theorem"
+file = "src/bridge/kept.fs"
+old = '''dup rot swap one-declared? if kept-row else drop 0 then ;'''
+new = '''nip dup if kept-row then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "the row of a theorem of the same name with another proof is told"
+
+[[fault]]
+id = "kept-day-nought"
+file = "src/bridge/kept.fs"
+old = '''  over row-day 0<> and  swap'''
+new = '''  swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a row of 1970-01-01 is believed"
+
+[[fault]]
+id = "report-no-row-is-none"
+file = "src/cli/elab.fs"
+old = '''  slot-row dup 0= if
+'''
+new = '''  slot-row false if
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a report over a proof whose row is not found says that it uses no axioms, since 1970"
+
+[[fault]]
+id = "kept-old-format"
+file = "src/bridge/kept-store.fs"
+old = '''3 constant kept-format'''
+new = '''2 constant kept-format'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "rows written before X1 was repaired, which lack axioms, are believed"
+
+[[fault]]
+id = "copy-open-to-others"
+file = "src/lib/copies.fs"
+old = '''  process-dumpable? 0= ?set  oom-score'''
+new = '''  true process-dumpable! ?set  oom-score'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "another program of the user can open a copy's message pipe (X2)"
+
+[[fault]]
+id = "copy-score-not-raised"
+file = "src/lib/copies.fs"
+old = '''copy-oom-score cs cs-score @ oom-score-put 0= if -1 exit then'''
+new = '''cs cs-score @ 0= if -1 exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "when memory is short the system ends the library's process before a copy"
+
+[[fault]]
+id = "copy-score-stays-up"
+file = "src/lib/copies.fs"
+old = '''if cs cs-score-own @ cs cs-score @ oom-score-put drop then ;'''
+new = '''if then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "the library's process keeps the score of a copy and is ended as soon as one"
+
+[[fault]]
+id = "copies-score-left-open"
+file = "src/lib/copies.fs"
+old = '''  dup score-shut
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "each /copies leaves a file open"
+
+[[fault]]
+id = "kept-over-results"
+file = "src/cli/elab-all.fs"
+old = '''a u al al-results 2@ same-file?  a u el'''
+new = '''false  a u el'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "LEANFORTH_KEPT names the file of --results, which is empty when the question is asked: the results are lost"
+
+[[fault]]
+id = "kept-over-source"
+file = "src/cli/elab-all.fs"
+old = '''  a u listed? if true exit then'''
+new = '''  '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "an empty Lean file of the list is written over by the store"
+
+[[fault]]
+id = "kept-over-part"
+file = "src/cli/elab-all.fs"
+old = '''a u part-met if true exit then'''
+new = '''false if true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "store and module file have one name: one of the two is not written, told only at the end"
+
+[[fault]]
+id = "part-met-output-lost"
+file = "src/cli/elab-all.fs"
+old = '''loop  was n output! ;'''
+new = '''loop  0 0 output! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "one file with --kept and -o writes no module file, and says nothing"
+
+[[fault]]
+id = "sections-no-room-invalid"
+file = "src/lib/sections.fs"
+old = '''dup ior-no-room = if drop outcome-full exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/core/env-snapshot.fs"
+reason = "a snapshot or store that the memory had no room for is reported as a file that cannot be written"
+
+[[fault]]
+id = "kept-up-from-none"
+file = "src/cli/elab-all.fs"
+old = '''  ?kept-known  ?kept-own  kept-path'''
+new = '''  ?kept-own  kept-path'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "LEANFORTH_KEPT=new/../R with --results R: the folder is made at the end, and the store takes the results' place"
+
+[[fault]]
+id = "same-place-by-file"
+file = "src/lib/folders.fs"
+old = '''a u folder-of b v folder-of same-file? and'''
+new = '''drop false'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a file that is not there yet is taken for another under a second name: store and module file have one place"
+
+[[fault]]
+id = "same-place-any-name"
+file = "src/lib/folders.fs"
+old = '''  a u b v same-last?  a u folder-of'''
+new = '''  true  a u folder-of'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
+reason = "any two files of one folder count as one: -o is refused beside its own Lean file"
+
+[[fault]]
+id = "output-over-kept-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''  >r 2dup says-kept? el el-over-kept ! r>'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a tool that reads the line of the module file does not see that proofs of an earlier run were believed"
+
+[[fault]]
+id = "rows-without-view"
+file = "src/bridge/kept.fs"
+old = '''  lf-env-view ok? 0= if unreadable throw then'''
+new = '''  lf-env-view drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "after damaged memory rows are made of slots that nobody can read"
+
+[[fault]]
+id = "slot-axioms-refused-none"
+file = "src/bridge/kept.fs"
+old = '''  dup lf-env-accepted nip ok? 0= if drop other-axiom or exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a slot that the view refuses counts as one without axioms, and its row would say so in every later run"
+
+[[fault]]
+id = "text-over-late-file"
+file = "src/lib/partial.fs"
+old = '''  ?dup 0= if xt pt[ partial-place-if then ;'''
+new = '''  ?dup 0= if pt[ partial-place then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a text that somebody put in the place during the run is replaced by --rested-on's list"
+
+[[fault]]
+id = "stream-is-a-file"
+file = "src/lib/process.fs"
+old = ''': stat-stream? ( mode -- flag ) dup 2 of-type? swap 1 of-type? or ;'''
+new = ''': stat-stream? ( mode -- flag ) 2 of-type? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a pipe with a name is refused, or replaced by a file"
+
+[[fault]]
+id = "stream-by-link-unseen"
+file = "src/lib/partial.fs"
+old = '''  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;'''
+new = '''  a u st[ false name-stat if false else st[ stat-mode stat-stream? then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "/dev/stdout, which is a link, is refused"
+
+[[fault]]
+id = "stream-replaced"
+file = "src/lib/partial.fs"
+old = '''n m stream? if a u n m stream-written exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a list for a pipe or a device goes nowhere, and as root the device would be replaced by a file"
+
+[[fault]]
+id = "list-pipe-opened-early"
+file = "src/cli/final-run.fs"
+old = '''  el el-rested 2@ 2dup stream? if 2drop exit then
+'''
+new = '''  el el-rested 2@
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/final-run.fs"
+reason = "a pipe is opened and closed before the run: its reader ends without the list"
+
+[[fault]]
+id = "results-through-link"
+file = "src/cli/elab-all.fs"
+old = '''  ['] earlier-results? -rot may-write? 0= if'''
+new = '''  2dup file-status nip if 2drop false else earlier-results? 0= then if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "--results makes the file that a link leads to"
+
+[[fault]]
+id = "copy-has-the-score"
+file = "src/lib/copies.fs"
+old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
+new = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "a copy, which runs a file's code, can make the system end the list's process first"
+
+[[fault]]
+id = "file-opens-stays-open"
+file = "src/lib/process.fs"
+old = '''r/o open-file if drop false else close-file drop true then ;'''
+new = '''r/o open-file if drop false else drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "each question leaves a file open"
+
+[[fault]]
+id = "bits-join-short"
+file = "src/lib/bits.fs"
+old = '''  bits>cells 0 ?do over @ over @ or over !'''
+new = '''  cell-bits / 0 ?do over @ over @ or over !'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/bits.fs"
+reason = "the last bits of a set are not joined"
+
+[[fault]]
+id = "results-module-stays-set"
+file = "src/cli/elab-all.fs"
+old = '''leave then loop  was n output! ;'''
+new = '''leave then loop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "after the question the last file's module file is taken for the run's own"
+
+[[fault]]
+id = "kept-first-write-early"
+file = "src/cli/kept-run.fs"
+old = '''kr kr-sums sums-free  saved-now  if'''
+new = '''kr kr-sums sums-free  if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the store is written after the first file and not after a minute"
+
+[[fault]]
+id = "json-unread-is-invalid"
+file = "src/cli/check-json.fs"
+old = '''if cj-axioms else dup decl-axioms drop cj-diagnostic then ;'''
+new = '''if cj-axioms else cj-diagnostic then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/leanforth.fs"
+reason = "check --json ends with status 0 when memory was damaged while the report was written"
+
+[[fault]]
+id = "text-stream-by-link-refused"
+file = "src/cli/text-out.fs"
+old = '''  a u stream? if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert -o refuses a name that leads to /dev/null or a pipe"
+
+[[fault]]
+id = "text-pipe-opened-early"
+file = "src/cli/text-out.fs"
+old = '''  2dup stream? if 2drop true exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a pipe is opened and closed before the run: its reader ends without the text"
+
+[[fault]]
+id = "convert-stream-needs-lf"
+file = "src/cli/text-out.fs"
+old = '''text-ends? if 2drop true else stream? then ;'''
+new = '''text-ends? ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "convert -o /dev/stdout is refused for its name"
+
+[[fault]]
+id = "sites-without-memory-ok"
+file = "src/kernel/env-snapshot.fs"
+old = '''2 cells site-pairs slab-open  first-nonzero ;'''
+new = '''2 cells site-pairs slab-open  2drop outcome-ok ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/core/env-snapshot.fs"
+reason = "a snapshot is saved without the tables of its texts"

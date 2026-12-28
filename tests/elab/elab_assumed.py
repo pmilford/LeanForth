@@ -33,23 +33,31 @@ PLANTS = {
     "second-check": ("src/bridge/recheck.fs", "['] visible-now?  0 source-mine source @  ks-over!", "  true ks-assumes!"),
     "trusted": ("src/bridge/recheck.fs", ": lone-pass ( -- ) true exported-view!  ['] shown-finds 0 ['] met-mine? ks-over!",
                 "  true ks-assumes!"),
-    "library": ("src/bridge/library-plan.fs", "['] plan-finds ['] ks-library? ['] plan-mine? ks-over!", "  true ks-assumes!"),
+    "library": ("src/bridge/library-plan.fs", "['] plan-finds ['] ks-library? ['] mp-lacks? ks-over!  ['] kept-proof? ks-stated!",
+                "  true ks-assumes!"),
     "copy": ("src/bridge/units-check.fs", ": library-entered ( -- outcome )\n", "  true ks-assumes!"),
     "left-on": ("src/bridge/session.fs", "ks ks-kenv ! opened-once", "  true ks ks-assuming !"),
 }
+
+
+def edits(plant, left):
+    """What a copy with the plant and with only the locks of LEFT has otherwise."""
+    path, after, text = PLANTS[plant]
+    return [NO_LOCK, (path, after, after + text)] + [(ELAB, *edit) for lock in LOCKS if lock not in left for edit in LOCKS[lock]]
+
+
+def stale():
+    """The texts that the sources do not have once, asked of all plants before the first run (one costs minutes)."""
+    asked = dict.fromkeys((path, old) for plant in PLANTS for path, old, _ in edits(plant, ()))
+    return [f"elab assumed: {path} has not once: {old}" for path, old in asked if (ROOT / path).read_text().count(old) != 1]
 
 
 def planted(folder, plant, left):
     """A copy of the tree with the plant and with only the locks of LEFT."""
     for part in ("bin", "scripts", "src"):
         shutil.copytree(ROOT / part, folder / part)
-    path, after, text = PLANTS[plant]
-    edits = [NO_LOCK, (path, after, after + text)] + [(ELAB, *edit) for lock in LOCKS if lock not in left for edit in LOCKS[lock]]
-    for path, old, new in edits:
-        source = (folder / path).read_text()
-        if source.count(old) != 1:
-            raise SystemExit(f"elab assumed: {path} has not once: {old}")
-        (folder / path).write_text(source.replace(old, new))
+    for path, old, new in edits(plant, left):
+        (folder / path).write_text((folder / path).read_text().replace(old, new))
     return folder
 
 
@@ -113,6 +121,8 @@ def main():
     parser.add_argument("--only", action="append", choices=PLANTS)
     parser.add_argument("--jobs", type=int, default=2)
     options = parser.parse_args()
+    if stale():
+        raise SystemExit("\n".join(stale()))
     parts = sections(HERE / "modules.txt")
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name) / "files"

@@ -113,7 +113,7 @@ lf-rt set-current
 : runtime-first-marked ( -- o | 0 ) first-marked @ ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;
-: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
+macro: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;macro
 : state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;
 
 \ ---- initialisation
@@ -138,6 +138,8 @@ lf-rt set-current
 lf-rt-private set-current
 \ The build's githash (LEAN_GITHASH), which a module file's header must carry too.
 : lean-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
+\ Its version, as a module file's header names it (get_short_version_string).
+: lean-version-text ( -- c-addr u ) s" 4.35.0" ;
 lf-rt set-current
 : get-githash ( unit -- s ) drop lean-githash mk-string ;
 : internal-is-stage0 ( unit -- u8 ) drop 0 ;

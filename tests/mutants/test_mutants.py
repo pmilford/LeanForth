@@ -370,10 +370,15 @@ class RunnerTest(unittest.TestCase):
         started, popen = [], mutants.subprocess.Popen
         def noted(*args, **options):
             started.append(popen(*args, **options))
+            # A process that starts a program shows no environment for up to 10 ms on a busy machine (2026-12-28):
+            # so wait for it here, and let bash loop by itself: for `sleep 60` it would start a second program.
+            shown, last = Path(f"/proc/{started[-1].pid}/environ"), time.monotonic() + 10
+            while not shown.read_bytes() and time.monotonic() < last:
+                time.sleep(0.001)
             return started[-1]
         with mock.patch.object(mutants.threading.Thread, "start", refused), \
                 mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
-            mutants.run_test("sleep 60", self.root, os.environ, 60)
+            mutants.run_test("while :; do :; done", self.root, os.environ, 60)
         self.assertIsNotNone(started[0].wait(10))
 
     def test_nothing_a_test_started_outlives_it(self):

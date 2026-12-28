@@ -93,6 +93,9 @@ T{ s" p 1 1" lines? handed-misshown 0 array-uget-borrowed tl unbox  s" p 2 1" li
 T{ s" c 3" lines? handed-own#  s" u 0 1 0" lines? handed-own#  s" c" lines? -> true 3 true -1 false }T
 T{ s" v 1 1" lines? A-name handed-replaced  s" v 5 1" lines? A-name handed-replaced
    s" c 3" lines? A-name handed-replaced -> true 1 true 5 true 0 }T
+\ Then no proof of an earlier run is used for the file (ADR 0029).
+T{ s" v 1 1" lines? rows-unfit s" its code changed constants without the kernel" compare
+   s" c 3" lines? rows-unfit nip -> true 0 true 0 }T
 T{ s" v 0 1" lines?  s" v 6 1" lines?  s" v 1" lines?  s" v 1 2" lines?  s" v 1 1 1" lines?  s" v x 1" lines?
    -> false false false false false false }T
 T{ made{ s" l x" +l s" f 1" +l made? -> false }T                \ a line of no unit
@@ -260,7 +263,7 @@ lie{ meant-A meant-hidT t-unit s" a 0 5" +l s" p 0 5" +l   T{ settled-text -> fa
 lie{ meant-A meant-hidT t-unit s" a 0 3" +l          T{ hidT-changed? -> true }T
 lie{ meant-A meant-hidT t-unit s" a 1 3" +l          T{ hidT-changed? -> false }T
 \ ---- The finished file's constants beside those of Lean's module (units-compare.fs).
-: ways ( -- n1 .. n6 same? ) #cmp 0 do i false compared drop loop compared-same? ;
+: ways ( -- n1 .. n6 same? ) cmp-renumbered 0 do i false compared drop loop compared-same? ;
 : beside ( c1 .. cn n -- n1 .. n6 same? ) md-part units-compare 0= abort" not compared" ways ;
 : hidT-proof ( c-addr u -- cinfo ) A s" hidT" cst thm ci ;
 : truth ( -- ) lie{ meant-A meant-hidT t-unit }lie abort" not checked" ;

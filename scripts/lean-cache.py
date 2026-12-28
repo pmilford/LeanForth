@@ -52,7 +52,8 @@ replays them: the same bytes on stdout and stderr, the same file at the -o
 path, the same exit status. Everything else execs the real tool unchanged:
 --version, --githash, --print-prefix, --stdin, --run with program
 arguments, a missing source, a source whose text names an IO input (files,
-stdin, environment, processes, clocks, random numbers: IO_INPUTS), and any
+stdin, environment, processes, clocks, random numbers: IO_INPUTS), -o for a
+file with a `module` header (Lean writes five files, an entry keeps one), and any
 call that imports an .olean from LEAN_PATH that this script did not see
 compiled by a cacheable call (so an IO input cannot hide in an imported
 module). Only exit statuses 0 and 1 are stored; a run killed by a signal,
@@ -465,6 +466,8 @@ def lean_call(lean, args, cache):
     inputs += [word.decode() for word in CODE_INPUTS if word in code]
     if inputs:
         raise Uncacheable(f"source names {inputs[0]}")
+    if out is not None and code.split()[:1] == [b"module"]:
+        raise Uncacheable("a module file of several parts")
     fingerprint, prefix = toolchain(lean, cache)
     material = common_key(fingerprint, prefix, cache)
     material.update({"tool": "lean", "options": options, "run": run,

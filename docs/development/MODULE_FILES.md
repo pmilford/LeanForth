@@ -276,14 +276,13 @@ numbered before its constructors, as lean4export does.
   more than the 601 here; its rule for them was not read in its source.
 - A cycle of imports is refused; Lean's import would not end.
 
-## What the writer will need
+## The writer
 
-The writer (`compacted-region-save`, Lean's `lean_compacted_region_save`, compact.cpp's
-`object_compactor`) is not written. The reader keeps the format's facts in one place so that
-the writer is "the same walk, other action": the header structure `olean-header` with its
-accessors and constants, `region-base` and `part-base`, the per-kind words `region-head`,
-`region-span` and `region-fields`, and `region-walk` with its two actions. Compact.cpp's
-write-side rules noticed while reading:
+`src/rt/region-write.fs` (2026-12-27): `compacted-region-save`, Lean's `lean_compacted_region_save`
+and compact.cpp's `object_compactor`. It shares the format's facts with the reader: the header
+structure `olean-header` with its accessors and constants, `region-base` and `region-align`, and
+the per-kind words `region-fields`, `promise-span`, `ref-span` and `mpz-to-gmp`. `region-walk` walks a
+file; the writer walks memory, with a stack of its own. Compact.cpp's rules, which it follows:
 
 - Objects are written in post-order (every child before its parent; the children of one
   object kept on an explicit stack, `m_tmp`, not the C stack), each 8-aligned with zero
@@ -291,7 +290,8 @@ write-side rules noticed while reading:
 - Two tables keep objects single: one by the object's address in memory (`m_obj_table`), so
   an object reached twice is written once, and the max-sharing table by content (the bytes
   just written, hashed): a copy equal to one already written is dropped and the earlier one
-  used. References (`ST.Ref`) are never max-shared.
+  used. References (`ST.Ref`) and big numbers are never max-shared, so what holds two equal ones is
+  written twice as well: there the sharing in memory shows in the bytes.
 - Every object is written with count 0 (persistent, `lean_set_non_heap_header`); big objects
   (arrays, scalar arrays, strings) with their capacity equal to their size and `cs_sz` 1,
   so that their size is read from the capacity.
@@ -304,6 +304,13 @@ write-side rules noticed while reading:
 - The header: marker, version 2, flags 1, the Lean version text and githash of the build,
   the base address.
 
-A first test of the writer: read each part of `RegionFixture` (and of Init) and write it
-again, byte for byte equal to pinned Lean's file. The big-number round trip of
-`tests/rt/region.fs` is a first piece of it.
+- A thunk is run and a task waited for when they are reached, and written as their values.
+
+Other than Lean: each part's data is held until the `Compactor` goes, since an object made later at the address of one that was
+let go would be taken for it (C++ leaves that to the caller); an object that holds itself is refused (C++ recurses
+until its stack ends); `allowClosures := true` (version 3) is refused and gives status 2; the file goes to `NAME.PID.partial`, Lean's to
+`NAME.tmp.PID`. `elab -o` has the parts held back in memory (`saves-held!`) until the file's verdicts are known.
+
+Tests: `tests/rt/region-write.fs` (the three parts of `RegionFixture` written again byte for byte, every kind, every refusal,
+memory refused at each allocation); `tests/elab/elab_output.py` (whole files, and a value of every kind saved by a file's
+own code, against pinned Lean). `scripts/olean-diff.py` names the first place where two files differ.

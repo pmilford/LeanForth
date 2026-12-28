@@ -5,8 +5,8 @@
 \
 \ A walk record (/walk, ALLOCATEd per call, so walks nest: a step may start
 \ another walk) holds the caller's step, the binders above the node (an
-\ offset), the step's own fields and a memo (lib/memo.fs) made at the first
-\ shared node. Both walks recurse over the children, as the C++ does, in
+\ offset), the step's own fields and a table (lib/duo.fs) of the shared nodes
+\ met. Both walks recurse over the children, as the C++ does, in
 \ its order: the order the step sees nodes is the C++'s.
 \
 \ Replace (replace_rec_fn, replace_fn): walk-replace ( e w -- r ) gives the
@@ -19,7 +19,7 @@
 \ (is_shared). walk-depth is what a binder body adds to the offset: 1, or
 \ 0 for lean_replace_expr's cache by node alone. Counts: the step and the
 \ walk borrow e and give a counted result; a cached result is counted by
-\ the memo, and let go when the walk ends.
+\ the table, and let go when the walk ends.
 \
 \ For each (for_each_fn, for_each_offset_fn): walk-each ( e w -- ) calls
 \ the step ( e w -- flag ) on a const, bvar or sort every time it meets
@@ -32,7 +32,7 @@
 \ const-first ( e xt -- name | 0 ) is made of it: the first constant's name in e that xt
 \ ( name -- flag ) is true of (borrowed).
 \
-\ walk-replace and walk-each free w (and let its memo's results go) also when
+\ walk-replace and walk-each free w (and let its table's results go) also when
 \ the walk THROWs, the THROW passed on (lib/bounds.fs's finally).
 \
 \ Recursion: depth is the expression's depth, on the return stack (16M
@@ -45,7 +45,7 @@
 \ State: none (each walk's record is its own). Requires expr.fs and src/rt.
 
 base @ decimal
-require ../lib/memo.fs
+require ../lib/duo.fs
 require ../lib/bounds.fs
 require ../lib/xt-table.fs
 require ./expr.fs
@@ -64,12 +64,12 @@ begin-structure /walk
   field: walk-n
   field: walk-subst
   field: walk-f
-  /memo +field walk-memo
+  /duo +field walk-met  \ (node, offset) -> its result (replace), or met (for each)
 end-structure
 \ The sharing tests: is_likely_unshared false (a count other than 1; this
 \ runtime has no count of -1), and is_shared (not exclusive).
-: likely-shared? ( e -- flag ) rc@ 1 <> ;
-: shared? ( e -- flag ) is-exclusive 0= ;
+macro: likely-shared? ( e -- flag ) rc@ 1 <> ;macro
+macro: shared? ( e -- flag ) is-exclusive 0= ;macro
 \ A zeroed walk record with step xt.
 : walk-new ( xt -- w )
   /walk allocate if out-of-memory then dup /walk erase tuck walk-step ! ;
@@ -80,24 +80,23 @@ end-structure
 : walk-nodes ( w -- w ) ['] likely-shared? over walk-shared ! ;
 : walk-shared-nodes ( w -- w ) ['] shared? over walk-shared ! ;
 lf-bridge-private set-current
-: let-go ( a-addr -- ) @ dec ;
+macro: let-go ( a-addr -- ) @ dec ;macro
 lf-bridge set-current
-\ Caches of counted objects by two key cells (C++'s maps of expr values):
-\ a found value counted once more; a put counts x for the cache (made at
-\ its first put, kcells 2 vcells 1); cache-free lets every value go and
-\ frees the memo (nothing for one never made).
-: cache-get ( k1 k2 memo -- x true | false ) memo@ dup if over inc then ;
-: cache-put ( x k1 k2 memo -- )
-  >r 2 1 r@ memo-once ?room rot dup inc -rot r> memo! ?room ;
-: cache-free ( memo -- )
-  dup memo-live? 0= if drop exit then ['] let-go over memo-each memo-free ;
+\ Caches of counted objects by two key cells (C++'s maps of expr values), each a table
+\ of lib/duo.fs: a found value counted once more; a put counts x for the cache;
+\ cache-free lets every value go, the oldest first, and empties it. A key that is an
+\ object's address: the object lives until then, kept by its cache's user, since one
+\ made later at that address would be taken for it. (A walk's nodes are below the
+\ term it walks, which its caller holds.)
+macro: cache-get ( k1 k2 duo -- x true | false )
+  duo-find dup if @ dup inc true then ;macro
+macro: cache-put ( x k1 k2 duo -- ) duo-claim ?room over inc ! ;macro
+: cache-free ( duo -- ) ['] let-go over duo-each duo-free ;
 lf-bridge-private set-current
-\ The record given back, and first its memo's results let go (replace).
-: walk-free ( w -- ) dup walk-memo dup memo-live? if memo-free else drop then free drop ;
-: results-free ( w -- ) dup walk-memo cache-free walk-free ;
-\ The memo made with kcells 2 and vcells u, the first time.
-: memo-ready ( u w -- memo ) walk-memo >r 2 swap r@ memo-once ?room r> ;
-: key ( e w -- e off memo ) dup walk-off @ swap walk-memo ;
+\ The record given back, and first its table's results let go (replace).
+: walk-free ( w -- ) dup walk-met duo-free free drop ;
+: results-free ( w -- ) dup walk-met cache-free walk-free ;
+macro: key ( e w -- e off duo ) dup walk-off @ swap walk-met ;macro
 \ Into a binder's body and out: the offset counts the binder.
 : in ( w -- w ) dup walk-depth @ over walk-off +! ;
 : out ( w -- ) dup walk-depth @ negate swap walk-off +! ;
@@ -107,7 +106,7 @@ lf-bridge-private set-current
 
 \ ---- replace
 defer replace-node ( e w -- r )
-: hit ( e w -- r true | false ) key cache-get ;
+macro: hit ( e w -- r true | false ) key cache-get ;macro
 : remember ( e w r -- r ) {: e w r :} r e w key cache-put r ;
 : sub ( e w xt -- e w x' ) >r over r> execute over replace-node ;
 : sub-last ( e w xt -- e x' ) >r over r> execute swap replace-node ;
@@ -146,8 +145,7 @@ defer each-node ( e w -- )
 \ A node met before; else remembered (when shared).
 : seen? ( e w -- flag )
   2dup cached? 0= if 2drop false exit then
-  2dup key memo-at if 2drop true exit then
-  0 over memo-ready drop key memo-claim ?room drop false ;
+  key duo-met? ?room ;
 : visit ( e w xt -- ) >r swap r> execute swap each-node ;
 : visit-head ( e w -- ) >r app-fn r@ r> walk-head @ execute ;
 : visit-under ( e w xt -- ) ['] visit in-body ;
@@ -197,14 +195,14 @@ lf-bridge set-current
 \ ---- the externs on closures
 lf-bridge set-current
 \ An Option's value, counted, the Option let go.
-: option-val ( opt -- x true | false )
-  option-take dup if true then ;
+macro: option-val ( opt -- x true | false )
+  option-take dup if true then ;macro
 \ An Option's value not counted, or 0, the Option let go: the value lives only
 \ while another reference holds it (an environment's map).
 : option-held ( opt -- x | 0 ) dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;
 lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
-: ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;
+macro: ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;macro
 : replace-step ( e w -- r true | false ) ask option-val ;
 : find-step ( e w -- flag )
   dup found? if 2drop false exit then

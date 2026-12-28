@@ -6,15 +6,16 @@ but is expected to have type
   b ≤ double a + b
 in the application
   Nat.lt_of_lt_of_le h (Nat.le_add_left a (double b))
-wrong.lf:13:44: error: a value is missing: 'Nat.add_comm' takes 2, and 1 stand before it
+wrong.lf:13:44: error: a value is missing: 'Nat.add_comm' takes 2, and 1 stand before it; the name alone is ' Nat.add_comm
 wrong.lf:14:42: error: this value is left over: one value stands before 'end'
-wrong.lf:17:39: error: unexpected token ':='; expected '[', '{', '|', '⦃' or term
-in the Lean text made from this place: theorem keyword ( a : Nat ) : a = fun := Eq.refl a
+wrong.lf:17:40: error: a value is missing: '=' takes 2, and 1 stand before it
 wrong.lf:21:14: error(lean.unknownIdentifier): Unknown identifier `foo`
 wrong.lf:22:19: error: one command at a time: this is a second one
 wrong.lf:23:16: error: unexpected end of input
 wrong.lf:27:0: error: imports stand before all else, and only /- -/ comments before them: Lean itself reads them
-wrong.lf:29:0: error: no command is open that this could end
+wrong.lf:29:0: error: Invalid `end`: There is no current scope to end
+
+Note: Scopes are introduced using `namespace` and `section`
 wrong.lf:30:62: error: this must be 'wrong_end', the name of the command that is open
 wrong.lf:31:32: error: this is not one name: put blanks between names and signs, or write Lean text in lean[ and ]lean
 wrong.lf:34:0: error: the text ends inside 'unclosed'

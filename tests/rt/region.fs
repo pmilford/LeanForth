@@ -353,6 +353,9 @@ lf-lib order+
 T{ main-read drop kept-free  main-path on-disk
    told-hash 32 disk-hash 32 compare tellings @ -> 0 1 }T
 T{ s" cut" put path 2@ read-alone io-result-is-ok tellings @ -> false 1 }T
+\ The fixed part of a constructor is its header; of an array, its count and room too.
+T{ 0 box 7 ctor-1 dup region-head swap dec  mk-empty-array dup region-head swap dec
+   -> /ctor /array }T
 0 bytes-used!
 cr .( src/rt/region.fs: all tests passed) cr
 bye
