@@ -79,7 +79,8 @@ end-structure
 : ls-slot-axioms ( d -- )
   dup decl-outcome over decl-axioms 2dup not-proved? if 2 pick ls-unproved. then
   cli-tally-proved drop ;
-: ls-slots-axioms ( -- ) lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop ;
+: ls-slots-axioms ( -- )
+  lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop ;
 \ (Slots that cannot be read are a fault: passed over, they would be told as proved.)
 : ls-axioms ( -- )
   ks-accepted# 0= if exit then
