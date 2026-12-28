@@ -36,13 +36,15 @@ OVER_X = UNCHECKED + ("  let _ := two\n"
                       "hints := .abbrev, safety := .safe })\n"
                       "  addDecl (.thmDecl { name := `L1, levelParams := [], type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) "
                       "(mkConst `dd) (mkRawNatLit 1), value := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) (mkRawNatLit 1) })\n")
-SUM = "Nat.add 1 1 = 2"
+SUM = "Nat.add (nat_lit 1) (nat_lit 1) = nat_lit 2"   # (the very statement of WRONG_L: Lean imports both then)
 # Right for Lean, and its kernel needs proofs of imported theorems for it (well-founded recursion).
 UNFOLDS = ("theorem below (n : Nat) (h : ¬ n = 0) : n - 1 < n := Nat.sub_lt (Nat.pos_of_ne_zero h) Nat.one_pos\n"
            "def down : Nat → Nat := WellFounded.fix (r := (· < ·)) Nat.lt_wfRel.wf\n"
            "  (fun n f => if h : n = 0 then 0 else f (n - 1) (below n h) + 1)\n"
            "theorem three : down 3 = 3 := by decide +kernel\n")
+# (Lean itself finds an error, and nothing of such a file is checked.)
 HALF = "theorem fine (a b : Nat) : a + b = b + a := Nat.add_comm a b\ntheorem wrong : 1 = 2 := rfl\n"
+NONE = ("Wrong.lean", "Exits.lean", "Half.lean")   # no line for a declaration in a plain run
 SURE = "theorem sure (a b c : Nat) : a + b + c = a + (b + c) := Nat.add_assoc a b c\n"
 
 
@@ -84,13 +86,15 @@ def same(expect, tree, schemas):
     for file, text in files.items():
         tree.write(file, text)
         _, plain, _, wanted = tree.told(file)
+        if file == "Exits.lean":   # (only the process that ran it knew what came before: docs/user/ELAB.md)
+            wanted = {}
         for turn in ("first", "second"):
             lines, status, summary, verdicts = tree.kept(file)
             expect(f"{file}, {turn} run: status {plain} ({status}) and the verdicts and axioms of a plain run {verdicts if verdicts != wanted else ''}",
-                   status == plain and verdicts == wanted and (wanted or file in ("Wrong.lean", "Exits.lean")))
+                   status == plain and verdicts == wanted and (wanted or file in NONE))
             wrong = [line for line in lines if schemas["elab-report-0.1.schema.json"].errors(line)]
             expect(f"{file}, {turn} run: the JSON follows the schema {wrong[:2]}", lines and not wrong)
-        if file in ("Good.lean", "Classic.lean", "Half.lean"):
+        if file in ("Good.lean", "Classic.lean"):
             each = [line.get("importedKept", 0) for line in lines if "declaration" in line]
             expect(f"{file}: the second run believed proofs, and says how many and since when",
                    summary.get("importedKept", 0) > 0 and "keptFrom" in summary and max(each) > 0 and summary["final"] is False)
@@ -105,18 +109,20 @@ def same(expect, tree, schemas):
     run = tree.run("Good.lean")
     expect("nor does a run without the switch", run.returncode == 0 and "kept" not in run.stdout)
     for args, says in {("--final",): "--kept is not given with --final", ("--trust-imports",): "--kept is not given with --trust-imports",
-                       ("--times",): "--kept is not given with --times", ("--jobs", "2"): "usage:",
+                       ("--times",): "--kept is not given with --times", ("--jobs", "2"): "options of a list",
                        ("--separate",): "options of a list"}.items():
         run = tree.run("--kept", *args, "Good.lean")
         expect(f"--kept {' '.join(args)}: status 4 ({run.returncode}), {says}",
                run.returncode == 4 and says in run.stdout + run.stderr and "accepted" not in run.stdout)
 
 
-def like_plain(expect, tree, what, file):
-    """The verdicts of a run over a filled store are those of a plain run, which are returned."""
-    _, plain, _, wanted = tree.told(file)
+def like_final(expect, tree, what, file):
+    """The verdicts of a run over a filled store are those of a final run, which are returned. (A plain run of a file with an
+    error of Lean's, as a rejected import is there, has none at all; status 6, a `sorry` left, is only a final run's.)"""
+    _, final, _, wanted = tree.told("--final", file)
+    final = 0 if final == 6 else final
     _, status, summary, verdicts = tree.kept(file)
-    expect(f"{what}: status {plain} ({status}) and the verdicts of a plain run {verdicts}", status == plain and verdicts == wanted)
+    expect(f"{what}: status {final} ({status}) and the verdicts of a final run {verdicts}", status == final and verdicts == wanted)
     return wanted, summary
 
 
@@ -129,11 +135,11 @@ def modules(expect, tree):
     for file, head in {"C1": "import MR\n", "C2": "import W\nimport MR\n", "C3": "import MR\nimport W\n"}.items():
         tree.write(f"{file}.lean", head + uses)
     tree.kept("C1.lean")
-    told, summary = like_plain(expect, tree, "a right proof alone", "C1.lean")
+    told, summary = like_final(expect, tree, "a right proof alone", "C1.lean")
     expect("it is accepted, over its kept proof", told["t"][0] == "accepted" and summary.get("importedKept", 0) > 0)
-    like_plain(expect, tree, "a wrong proof first", "C2.lean")
-    told, _ = like_plain(expect, tree, "a wrong proof last", "C3.lean")
-    expect("one of the two orders is refused by a plain run", told["t"][0] == "rejected" or tree.told("C2.lean")[1] == 1)
+    like_final(expect, tree, "a wrong proof first", "C2.lean")
+    told, _ = like_final(expect, tree, "a wrong proof last", "C3.lean")
+    expect("one of the two orders is refused by a final run", told["t"][0] == "rejected" or tree.told("--final", "C2.lean")[1] == 1)
     # A module that uses a name which it does not import, and two files that each supply another constant for it.
     tree.compiled("O1", "def X : Nat := 1\n")
     tree.compiled("O2", "def X : Nat := 2\n")
@@ -143,9 +149,9 @@ def modules(expect, tree):
     tree.write("B2.lean", "import O2\nimport MT\ntheorem two : dd = 2 := rfl\n"
                           "theorem bad : False := absurd (TT.symm.trans two) (by decide)\n")
     for _ in range(2):
-        told, summary = like_plain(expect, tree, "over a constant from beside its imports", "A1.lean")
+        told, summary = like_final(expect, tree, "over a constant from beside its imports", "A1.lean")
     expect("it is accepted", told["t"][0] == "accepted")
-    told, _ = like_plain(expect, tree, "the same name, another constant", "B2.lean")
+    told, _ = like_final(expect, tree, "the same name, another constant", "B2.lean")
     expect("False is not accepted", told.get("bad", ("refused",))[0] != "accepted")
     # A module changed after its proofs were kept: by its proof, by its statement, and by nothing but a text.
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
@@ -160,11 +166,11 @@ def modules(expect, tree):
     expect("the old file again: its proof is known again", tree.kept("Good.lean")[2].get("importedKept", 0) == was)
     tree.compiled("M", elab_final.MODULE.replace("twice a = a + a := rfl", "twice a = a := lie a").replace(
         "theorem twice_eq", "axiom lie (a : Nat) : twice a = a\ntheorem twice_eq"))
-    told, _ = like_plain(expect, tree, "a module of the same names that says something else", "Good.lean")
+    told, _ = like_final(expect, tree, "a module of the same names that says something else", "Good.lean")
     tree.compiled("M", elab_final.MODULE.replace("theorem twice_eq (a : Nat) : twice a = a + a := rfl",
                                                  "axiom cheat (a : Nat) : twice a = a + a\n"
                                                  "theorem twice_eq (a : Nat) : twice a = a + a := cheat a"))
-    told, _ = like_plain(expect, tree, "the same statement by an axiom", "Good.lean")
+    told, _ = like_final(expect, tree, "the same statement by an axiom", "Good.lean")
     expect(f"the axiom is told {told}", "cheat" in told["good"][1])
     # Two generations: a kept theorem over Lean's axioms, one over that, a file over the second.
     tree.compiled("P1", "theorem p1 (p : Prop) : p ∨ ¬p := Classical.em p\n")
@@ -173,13 +179,13 @@ def modules(expect, tree):
     tree.compiled("P2", "import P1\ntheorem p2 (p : Prop) : p ∨ ¬p := p1 p\n")
     tree.write("Q2.lean", "import P2\ntheorem q (p : Prop) : p ∨ ¬p := p2 p\n")
     for _ in range(2):
-        told, summary = like_plain(expect, tree, "two generations", "Q2.lean")
+        told, summary = like_final(expect, tree, "two generations", "Q2.lean")
     expect(f"the axioms are told through both {told}", told["q"][1] == ("Classical.choice", "Quot.sound", "propext"))
     # A proof with `sorry` in a module is never kept as one.
     tree.compiled("S", "theorem hole : 1 = 1 := by sorry\n")
     tree.write("OverSorry.lean", "import S\ntheorem over : 1 = 1 := hole\n")
     for _ in range(2):
-        told, summary = like_plain(expect, tree, "over a sorry of an import", "OverSorry.lean")
+        told, summary = like_final(expect, tree, "over a sorry of an import", "OverSorry.lean")
     expect("it says so in the second run too", told["over"][1] == ("sorryAx",))
 
 

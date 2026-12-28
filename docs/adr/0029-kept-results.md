@@ -149,7 +149,7 @@ What breaks the promise is what the page says: a store or a LeanForth that someb
 
   Nothing new has to be installed: 1 and 2 are used only where they are there. Each way has a test that names it. `murmur64a` is fast enough but one can construct two files with the same value; a prepared package could then take over the rows of its honest version.
 - **K15 Writing.** The store is read again, the new rows are joined to it, and it is written under a name with the process's number and then renamed over the old one. Two runs at once: the later one wins, and at worst some rows of the other are lost and checked again. A list writes every ten minutes, so a stop in the middle no longer loses the library. If the disk is full or the
-  folder cannot be written: one line, `the checked proofs could not be kept: REASON`; verdict and status stay.
+  folder cannot be written: one line, `no checked proof is kept: REASON`; verdict and status stay.
 - **K16 Anything wrong with the store** is one line, `kept results not used: REASON` (damaged; of another verdict version; of another Lean; not readable), and the run goes on as if there were none. It is never a reason to refuse, and never one to accept.
 
 ### What the user types and reads

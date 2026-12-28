@@ -36,14 +36,15 @@ lf-bridge-private set-current
   swap exit-fault swap lost ;
 
 \ ---- After the report: whether there is something for the next run.
+: none-why ( -- c-addr u )   \ why nothing is kept, or an empty text
+  unwritten-why dup kept-any? or 0= if
+    2drop s" no proof of an imported theorem was needed" then ;
 : j-keeping ( -- )
   j-open s" leanforth-elab-kept" s" format" j-text s" 0.1" s" version" j-text
   kept-path s" file" j-text
-  unwritten-why dup if s" notKept" j-text else 2drop then  j-close ;
+  none-why dup if s" notKept" j-text else 2drop then  j-close ;
 : t-keeping ( -- )
-  unwritten-why dup if ." the checked proofs could not be kept: " type cr exit then  2drop
-  kept-any? 0= if
-    ." no proof of an imported theorem was needed: none is kept" cr exit then
+  none-why dup if ." no checked proof is kept: " type cr exit then  2drop
   ." the checked proofs are kept for the next run in " kept-path .text cr ;
 : (elab-kept) ( -- )
   ?kept-options  run-numbered json-tools-made  one-listed ?kept-copies

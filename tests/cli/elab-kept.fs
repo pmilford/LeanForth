@@ -71,8 +71,8 @@ T{ kept-gone ' t-kept shown nip -> 0 }T
   fresh el el-row-axioms !  -1 walk-key el el-walked 2!  ['] axioms-said shown ;
 T{ 5 with-bits s" propext Quot.sound " is-text  0 with-bits nip -> true 0 }T
 \ After the report: kept, nothing to keep, or why not.
-T{ fresh kr-free ' t-keeping shown s" no proof of an imported theorem was needed" holds -> true }T
+T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an imported" holds -> true }T
 T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
-   s\" the checked proofs could not be kept: its file could not be written\n" is-text -> true }T
+   s\" no checked proof is kept: its file could not be written\n" is-text -> true }T
 fresh kr-free
 cr .( tests/cli/elab-kept.fs: all tests passed) cr bye

@@ -176,10 +176,16 @@ When you think that your theorem is proved, use [`--final`](#the-final-run): it 
 
 | File | imported constants it rests on | first run with `--kept` | next runs | `--final` |
 |---|---|---|---|---|
-KEPT-TABLE
+| `Mathlib/Data/Nat/Digits/Defs.lean` | 5,196 | 98 | 33 | 100 |
+| two small theorems over `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` | 13,644 | 139 | 47 | 176 |
+| `Mathlib/FieldTheory/SeparableClosure.lean` | 27,409 | 644 | 163 | 645 |
+
+As with `--final`, a process that ran none of the file's code gives the verdicts; so of a file whose code ends the process (`IO.Process.exit`) nothing is reported, not even what came before.
+
+What is left of the next runs is the file's own work: Lean's elaborator on the file, reading the modules, and the check of the file's own declarations.
 
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
-outside these files. So if one byte of any of them changes, the proof is checked again; and a file has the same verdict and the same axioms with `--kept` as without it. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
+outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
 although not everything was checked *in this run*: the report says how many proofs were believed, and from which days (UTC).
 
 **What it does not protect from.** The file with the kept proofs is an ordinary file of yours. A program that runs under your name, the code of a Lean file among them, could write into it that a false theorem was checked. No check in that file could tell. `--final` never reads it.
@@ -193,7 +199,7 @@ although not everything was checked *in this run*: the report says how many proo
 - the kernel needed the inside of a kept proof, which is rare. It is then given the proof and asked again, up to three times (`kept proofs that the kernel asked for, checked again: N`), and after that everything is checked.
 
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
-at most 64 MB; delete it whenever you like. When it cannot be written (a full disk, say) the report says so, and the verdict stays. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
+at most 64 MB; delete it whenever you like. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
 `--all` does not take `--kept` yet, and where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
