@@ -1,0 +1,165 @@
+# Planted faults of the imports' checks in copies of the process (branch tr-parallel, 2026-12-28, ADR 0031). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "told-print-not-compared"
+file = "src/kernel/env-told.fs"
+old = '''  if told-print @ swap candidate-print = else 2drop false then ;'''
+new = '''  if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a finding that lost a dependency on its way is published: an axiom is missing in the report"
+
+[[fault]]
+id = "told-print-without-seed"
+file = "src/kernel/env-told.fs"
+old = '''  lf-env-limit mix-hash  lf-cand-span@ mix-hash'''
+new = '''  drop 0  lf-env-limit mix-hash  lf-cand-span@ mix-hash'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a finding made over other input, or in another chunk, fits here"
+
+[[fault]]
+id = "told-print-without-slot"
+file = "src/kernel/env-told.fs"
+old = '''  lf-env-limit mix-hash  lf-cand-span@ mix-hash'''
+new = '''  lf-cand-span@ mix-hash'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a finding is published for another slot"
+
+[[fault]]
+id = "told-print-without-looks"
+file = "src/kernel/env-told.fs"
+old = '''  cand-shapes cells-hashed  cand-deps cells-hashed  cand-looks cells-hashed ;'''
+new = '''  cand-shapes cells-hashed  cand-deps cells-hashed ;'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a look-up lost on the way is not noticed"
+
+[[fault]]
+id = "told-refused-taken"
+file = "src/kernel/env-told.fs"
+old = '''  lf-env-cand lf-cand-outcome @ ok? marked-otherwise? 0= and ;'''
+new = '''  true ;'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a check that did not accept is told as a finding"
+
+[[fault]]
+id = "told-warning-not-asked"
+file = "src/kernel/env-told.fs"
+old = '''  lf-env-cand lf-cand-warnings @  lf-env-cand lf-cand-lost @ or'''
+new = '''  lf-env-cand lf-cand-lost @'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a block accepted with a warning only is told as accepted"
+
+[[fault]]
+id = "told-size-not-asked"
+file = "src/kernel/env-told.fs"
+old = '''  2dup swap counts-fit? 0= if 2drop 0 exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a count so large that its cells wrap around passes for a candidate, and is read past the message's end"
+
+[[fault]]
+id = "set-grows-over-open-slots"
+file = "src/kernel/env-session.fs"
+old = '''  {: end :} dup end over lf-vset-base'''
+new = '''  drop lf-input-count {: end :} dup end over lf-vset-base'''
+test = "$GFORTH tests/core/env-told.fs"
+reason = "a set that grew by one step covers the open slots above it, and cannot grow by the next"
+
+[[fault]]
+id = "set-grows-past-the-input"
+file = "src/kernel/env-session.fs"
+old = '''  first vset lf-vset-length @ lf-input-count within  first n + lf-input-count upto? and ;'''
+new = '''  true ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set is asked to grow by slots that are not there, and writes outside its bits"
+
+[[fault]]
+id = "ahead-growth-not-asked"
+file = "src/bridge/ahead.fs"
+old = '''  tuck step-accepted? and if dup set-grown? else false then'''
+new = '''  tuck step-accepted? and if dup set-grown? drop true else false then'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "a finding whose look-up was answered otherwise than here stays accepted (review F3, in the last step)"
+
+[[fault]]
+id = "ahead-lost-taken"
+file = "src/bridge/ahead.fs"
+old = '''dup text-whole? 0= if dup ac-text slab-clear then ;'''
+new = ''';'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "a message that is cut, doubled or for other slots is read"
+
+[[fault]]
+id = "ahead-refused-goes-on"
+file = "src/bridge/ahead.fs"
+old = '''  dup walked-ahead  ahead-refused? walk-ended if execute else drop then ;'''
+new = '''  dup walked-ahead  walk-ended drop ;'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "after a refused import the walk is not made again, and the report has other words"
+
+[[fault]]
+id = "ahead-open-left"
+file = "src/bridge/ahead.fs"
+old = '''  written# ah ah-published @ ?do i ahead-step ahead-closed loop
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "slots written ahead stay open behind a refusal"
+
+[[fault]]
+id = "ahead-known-kept"
+file = "src/bridge/ahead.fs"
+old = '''  known-again  1 ah ah-again +!'''
+new = '''  1 ah ah-again +!'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "constants that were closed unread count as known: what uses them is told accepted imports that nobody checked"
+
+[[fault]]
+id = "ahead-not-drained"
+file = "src/bridge/ahead.fs"
+old = '''  ['] ahead-unit ks-ahead!  execute all-published  0 ks-ahead!'''
+new = '''  ['] ahead-unit ks-ahead!  execute 0 ks-ahead!'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "the walk ends before what it wrote is published"
+
+[[fault]]
+id = "ahead-unsafe-written"
+file = "src/bridge/ahead.fs"
+old = '''  unit-marked? if marked-now else written-ahead then ;'''
+new = '''  written-ahead ;'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "an unsafe import is checked as a safe one and refused (review F5)"
+
+[[fault]]
+id = "ahead-time-not-kept"
+file = "src/lib/copies.fs"
+old = '''  dup overdue? 0= if drop exit then  dup 0 more-to-read?'''
+new = '''  dup drop drop exit  dup 0 more-to-read?'''
+test = "timeout 100 $GFORTH tests/lib/copies.fs"
+reason = "a helper that was stopped from outside is waited for without end (review F6)"
+
+[[fault]]
+id = "copies-opened-again"
+file = "src/lib/copies.fs"
+old = '''  process-dumpable? 0= if drop true exit then  score-opened'''
+new = '''  true process-dumpable! drop  score-opened'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that makes copies is open to other processes of the user for a moment (review F2)"
+
+[[fault]]
+id = "copies-own-way-left"
+file = "src/lib/copies.fs"
+old = '''cs-out cell-take ?dup if 1- fd-close then ;'''
+new = '''cs-out cell-take drop ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a helper holds the pipe that the file's verdict goes through"
+
+[[fault]]
+id = "copies-stop-leaves"
+file = "src/lib/copies.fs"
+old = '''  dup [: copy-pid @ process-stop drop ;] swap copies-each
+'''
+new = ''''''
+test = "timeout 60 $GFORTH tests/lib/copies.fs"
+reason = "helpers go on after a refusal, and the run waits for them"

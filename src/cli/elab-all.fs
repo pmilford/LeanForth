@@ -18,6 +18,9 @@
 \     process of its own, started anew, which shares nothing with any other.
 \ -o FOLDER: the LeanForth text of each Lean file A/B.lean is written as FOLDER/A/B.lf, by
 \ the first copy (cli/text-out.fs), whose last line says what became of it.
+\ --jobs with one file (--final, --kept): the constants of its imports are checked by its
+\ checking copy and N copies of that (bridge/ahead.fs), and by no library beside it. In a
+\ list N is how many files run at once, and the library is checked by one process.
 \ --compare-all: each file that has a module file made by Lean in LEAN_PATH is compared
 \ with it, as by --compare; no verdict rests on that. The report says so only of a file
 \ whose comparison was made: not when Lean reported errors or the run stopped.
@@ -102,6 +105,7 @@ begin-structure /al
   2 cells +field al-ready   \ the folder last made for module files
   field: al-imports         \ the folders of LEAN_PATH, their real paths, an Array, or 0
   field: al-jobs
+  field: al-helpers         \ of one file's checking copy (bridge/ahead.fs)
   field: al-separate        \ true: --separate
   2 cells +field al-launcher   \ bin/leanforth, which it starts
   field: al-compare         \ true: --compare-all
@@ -119,6 +123,7 @@ end-structure
 /al context-record: al
 : seen-json ( -- view ) al al-json ;
 : jl ( -- writer ) al al-writer ;
+: helped? ( -- flag ) al al-helpers @ 1 > ;
 : item ( k -- a-addr ) al al-items slab-at ;
 : items# ( -- n ) al al-items slab-count ;
 : item-free ( item -- )
@@ -512,7 +517,7 @@ end-structure
   built-of dup if built-data then ;
 \ (The one that --compare-all reads is kept too.)
 : built-kept ( item -- )
-  final-run? 0= if dup module-of over it-module ! then
+  final-run? helped? or 0= if dup module-of over it-module ! then
   it-built @ ?dup if counted built-data drop then ;
 \ (A file that cannot be read has its report now: nothing is read again later.)
 : text-read ( item -- )
@@ -584,8 +589,12 @@ end-structure
   keeps? 0= if drop exit then  ['] rows-checked catches? if rows-none then  rows-told ;
 : proofs-given ( item -- item )
   dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
+\ (A copy of the checking copy has no use for the way of its message.)
+: message-way-shut ( -- ) al al-copies copies-own-shut ;
+: helpers-allowed ( -- ) al al-helpers @ ahead-steps ['] message-way-shut ahead-for ;
 : second-copy ( k slab -- )
-  swap {: slab k :}  regions-only-kept  k as-packed  k this-item proofs-given
+  swap {: slab k :}  regions-only-kept  helpers-allowed
+  k as-packed  k this-item proofs-given
   it-units slab-data ['] item-reported printed-text ?apart
   slab rows-said  slab slab-append ?room ;
 : file-begun ( k -- )

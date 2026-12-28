@@ -26,9 +26,15 @@ bridge-open
 lf-bridge-private set-current
 \ ---- The command line.
 : list-options? ( -- flag )   \ one that belongs to a list of files
-  al al-jobs @ al al-spare @ or al al-separate @ or al al-compare @ or
+  al al-spare @ al al-separate @ or al al-compare @ or
   al al-megabytes @ or al al-seconds @ or
   al al-results 2@ nip or 0<> ;
+\ (The process that ran the file's code checks its imports there: it makes no copies.)
+: (?plain-options) ( -- )
+  al al-jobs @ 0<> list-options? or
+  s" --jobs goes with --final, --kept or a list, and a list's options with --all"
+  ?malformed ;
+' (?plain-options) is ?plain-options
 : unwritable-list ( -- ) s" --rested-on: cannot write '" el el-rested cannot-use ;
 : list-emptied ( -- )
   el el-rested 2@ 2dup stream? if 2drop exit then
@@ -60,7 +66,9 @@ lf-bridge-private set-current
   output? packed? 0= and if output-file msg-new 0 item it-output held! then ;
 : ?copies-there ( c-addr u -- )   \ else why there is no such run
   copies? if 2drop else exit-undecided fail then ;
-: ?copies-made ( c-addr u -- ) 1 al al-jobs !  ?copies-there ;
+: one-at-a-time ( -- )   \ the file's own two copies; --jobs' number is the helpers'
+  al al-jobs @ al al-helpers !  1 al al-jobs ! ;
+: ?copies-made ( c-addr u -- ) one-at-a-time ?copies-there ;
 : ?final-copies ( -- )
   s" this system makes no copies of a process, so there is no final run here"
   ?copies-made ;

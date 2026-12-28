@@ -52,7 +52,7 @@ lf-bridge-private set-current
 : kept-told ( -- ) keeping-ended  ['] j-keeping ['] t-keeping reported ;
 : one-kept ( -- )
   output-numbered ?output  run-numbered json-tools-made  one-listed
-  1 al al-jobs !  ?kept-copies
+  one-at-a-time ?kept-copies
   in-this-run  0 item ?one-done  0 item one-told  kept-told  0 item one-ended ;
 : all-kept ( -- )
   ?options list-begun ?kept-copies built-found ?outputs

@@ -240,7 +240,8 @@ end-structure
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
 : usage-text ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
-  s"  [-o FILE.lf [--write-over]] [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
+  s"  [-o FILE.lf [--write-over]]" msg+
+  s"  [--kept [--jobs N] | --final [--jobs N] [--rested-on LIST]] FILE.lean" msg+ ;
 : usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -1193,8 +1194,9 @@ texts-end constant times-texts
 defer elab-all ( -- )
 defer elab-final ( -- )   \ cli/final-run.fs's
 defer elab-kept ( -- )    \ cli/elab-kept.fs's
+defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no use for
 : elab-one ( -- )
-  ?olean ?text-file output-numbered ?output
+  ?plain-options ?olean ?text-file output-numbered ?output
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line

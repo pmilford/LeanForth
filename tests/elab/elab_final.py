@@ -124,7 +124,7 @@ def verdicts(expect, tree, schemas):
     expect("a plain run says that it is no final one", '"final":false' in plain.stdout and "rested-on" not in plain.stdout)
     for args, says in {("--trust-imports", "Header.lean"): "a final run takes nothing on trust",
                        ("--times", "Good.lean"): "--times is not given with --final",
-                       ("--jobs", "2", "Good.lean"): "usage:",
+                       ("--free", "2", "Good.lean"): "usage:",
                        ("--rested-on", "Good.lean", "Good.lean"): "the run itself reads or writes the file 'Good.lean'",
                        ("--compare", "none.olean", "Good.lean"): "there is no file",
                        ("None.lean",): "no such file"}.items():

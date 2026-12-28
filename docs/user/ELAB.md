@@ -75,6 +75,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
 - `--kept`: [the proofs of the imports are kept between runs](#kept-proofs), for the time in which you write a proof: the
   second run is much faster.
+- `--jobs N`, with `--final` or `--kept`: [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -228,6 +229,23 @@ Where the system makes no copies of a process (anything but Linux on x86-64) the
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
+
+## On several processors
+
+```text
+bin/leanforth elab --final --jobs 4 FILE.lean
+bin/leanforth elab --kept --jobs 4 FILE.lean
+```
+
+Most of the time of a short file goes into checking the theorems that it imports. With `--jobs N` up to N copies of the process that gives the verdict check them, 400 constants each, while that process goes on finding and writing the next ones.
+It enters what the copies found in the old order, so the report is the same for every N: the same verdicts, axioms, counts and words, and with `--kept` the same file of kept proofs. (`make test-elab-parallel` compares the reports of small files for N = 1, 2 and 4.)
+
+TIMES
+
+- **What a verdict then rests on.** That a copy of our own process says rightly what its kernel accepted. That process asks again that everything a theorem rests on is accepted, and forms the list of axioms itself. A copy that dies, is stopped, passes 10 minutes or 4 GB of memory of its own, or whose message is not whole, never counts as a yes: its constants are checked by the first process.
+- **A wrong import** is found and named as without `--jobs`. It takes longer, as the search for what the file needs is then made once more on one processor.
+- `N` counts the copies. The process that writes the constants works beside them, so `--jobs 1` is the way without copies, and `--jobs 4` keeps up to five processors busy.
+- Not for a plain run (status 4): there the process that ran the file's code checks the imports, and it makes no copies. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
 
 ## What each kind of line gives (2026-12-21)
 

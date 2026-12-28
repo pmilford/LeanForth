@@ -109,7 +109,7 @@ For lists, estimated from the shares measured earlier, not run:
 3. The closure forgets what it knew of them, and the walk is made once more from the beginning, without helpers. What was accepted is known and passed over; the refused import is written and checked again, by this process.
 
 So every refusal is found and worded as without helpers. It costs a second walk. Tried on 2026-12-28 with a wrong theorem in an import of 117 steps, second, in the middle and last, in chunks of 7 and 1 step, 2 and 4 helpers: the reports were those of the run without helpers.
-One difference is left, and it is on the safe side: a chunk is lost *and* has an inductive block that the kernel accepts with a warning only. Its slot is final then, the second walk finds the name taken, and the refusal has other words.
+A slot that was accepted before the refusal showed (its set could not grow, or it has a warning) belongs to nobody and is in no visible set, so the second walk checks that constant again under a free name.
 
 **D8. Unsafe and partial constants** ([ADR 0027](0027-unsafe-imports.md)): all chunks are drained first, then they are checked here as today. This is needed for right answers (F5): the trial, without it, refused a file with an unsafe import that Lean and the run without helpers accept.
 

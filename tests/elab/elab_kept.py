@@ -124,7 +124,7 @@ def same(expect, tree, schemas):
     run = tree.run("Good.lean")
     expect("nor does a run without the switch", run.returncode == 0 and "kept" not in run.stdout)
     for args, says in {("--final",): "--kept is not given with --final", ("--trust-imports",): "--kept is not given with --trust-imports",
-                       ("--times",): "--kept is not given with --times", ("--jobs", "2"): "options of a list",
+                       ("--times",): "--kept is not given with --times", ("--free", "2"): "options of a list",
                        ("--separate",): "options of a list"}.items():
         run = tree.run("--kept", *args, "Good.lean")
         expect(f"--kept {' '.join(args)}: status 4 ({run.returncode}), {says}",

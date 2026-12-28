@@ -23,13 +23,15 @@ T{ fresh ' ?final-options refused-with -> 0 0 0 }T
 T{ ' with-trust s" a final run takes nothing on trust" says
    ' with-times s" --times is not given with --final" says -> 4 true 4 true }T
 false tm tm-on !
-\ An option of a list, with one file.
+\ An option of a list, with one file; --jobs is one's too, but not a plain run's.
 : with-field ( addr -- ) true swap ! ?final-options ;
-T{ fresh al al-jobs ' with-field catch nip 0<>  fresh al al-spare ' with-field catch nip 0<>
+T{ fresh al al-jobs ' with-field catch  fresh al al-spare ' with-field catch nip 0<>
    fresh al al-separate ' with-field catch nip 0<>  fresh al al-compare ' with-field catch nip 0<>
-   -> true true true true }T
+   -> 0 true true true }T
 T{ fresh al al-megabytes ' with-field catch nip 0<>  fresh al al-seconds ' with-field catch nip 0<>
    -> true true }T
+T{ fresh ' ?plain-options catch  fresh 2 al al-jobs ! ' ?plain-options s" --jobs goes with --final, --kept" says
+   fresh 2 al al-spare ! ' ?plain-options s" a list's options with --all" says -> 0 4 true 4 true }T
 T{ fresh list-options?  true al al-megabytes ! list-options?  fresh true al al-seconds ! list-options?
    -> false true true }T
 : with-results ( -- ) fresh s" r" al al-results 2! ?final-options ;
