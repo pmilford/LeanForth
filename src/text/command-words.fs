@@ -1,0 +1,74 @@
+\ The commands of a Lean file beside its declarations, in the words of command.fs:
+\ sections, open, alias, attribute, `... in ...` (docs/user/LF_TEXT.md). Untrusted, as
+\ words.fs, whose forms these are.
+\
+\ State: the record of words.fs.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./arm-words.fs
+
+bridge-open
+text-open
+lf-text-private set-current
+
+\ ---- Commands of one line.
+: ?name-out ( stx -- )   \ a name, or `_` where there is none
+  dup leaves# 1 > ?words
+  dup leaves# if ['] leaf-out swap leaves-each else drop s" _" word-out then ;
+: namespace-out ( stx -- ) dup 0 child-of leaf-out  1 child-of leaf-out ;
+command-forms ' namespace-out has-words namespace
+: section-out ( stx -- )
+  dup 0 child-of ['] leaf-out swap leaves-each
+  dup 1 child-of leaf-out  2 child-of ?name-out ;
+command-forms ' section-out has-words section
+: end-command ( stx -- ) dup 0 child-of leaf-out  1 child-of ?name-out ;
+command-forms ' end-command has-words end
+: attribute-command ( stx -- )
+  s" attribute[" word-out  dup 2 child-of ['] attribute-out items-each  s" ]" word-out
+  4 child-of given-names  s" end attribute" word-out ;
+command-forms ' attribute-command has-words attribute
+\ alias a := h; and alias ⟨a, b⟩ := h.
+: alias-value ( stx -- )
+  s" :=" word-out  lone-name-out  s" end" word-out ;
+: alias-out ( stx -- )
+  dup 0 child-of modifiers-out  dup 1 child-of leaf-out
+  dup 2 child-of leaf-text ?one-name 2dup word-out  rot 4 child-of alias-value  word-out ;
+command-forms ' alias-out has-words alias
+: aliases-out ( stx -- )
+  dup 0 child-of modifiers-out  s" alias[" word-out  dup 3 child-of given-names  dup 5 child-of given-names
+  s" ]" word-out  8 child-of alias-value  s" alias" word-out ;
+command-forms ' aliases-out has-words aliasLR
+: option-out ( stx -- )
+  dup 2 child-of leaves# ?words  ['] leaf-out swap leaves-each ;
+command-forms ' option-out has-words set_option
+: some-names-out ( c-addr u names -- )   \ open A, open[ A B ]
+  >r word-out  r@ leaves# 1 = if ['] leaf-out r> leaves-each exit then
+  s" [" out+  ['] leaf-out r> leaves-each  ['] list-closed say ;
+: bracketed-names ( c-addr u names -- ) -rot word-out given-names s" ]" word-out ;
+: open-only-out ( stx -- )   \ A ( b c )
+  s" open[" 2 pick 0 child-of bracketed-names  s" only[" rot 2 child-of bracketed-names ;
+: open-simple-out ( stx -- ) s" open" rot some-names-out ;
+: open-scoped-out ( stx -- ) s" open-scoped[" rot 1 child-of bracketed-names ;
+name-table: open-forms   \ xt ( stx -- )
+open-forms ' open-simple-out has-words openSimple
+open-forms ' open-only-out has-words openOnly
+open-forms ' open-scoped-out has-words openScoped
+: open-out ( stx -- ) 1 child-of dup open-forms form-in execute ;
+command-forms ' open-out has-words open
+: names-command-out ( stx -- ) dup 0 child-of leaf-text rot 1 child-of some-names-out ;
+command-forms ' names-command-out has-words universe
+command-forms ' names-command-out has-words include
+command-forms ' names-command-out has-words assertNotExists
+: variables-command ( stx -- )
+  dup 0 child-of leaf-text 2dup word-out  rot 1 child-of variables-out  end-word-out ;
+command-forms ' variables-command has-words variable
+\ c in d: c stands before d, whose names are its own.
+: in-command ( stx -- )
+  dup 0 child-of ['] command-form in-words-or-lean  s" in" word-out  none-taken
+  2 child-of dup 0 line-for command-form ;
+command-forms ' in-command has-words in
+: comment-command ( stx -- ) stx-text in-words 0= ?words ;
+command-forms ' comment-command has-words moduleDoc
+text-close
+bridge-close
+base !   \ the BASE this file was loaded with

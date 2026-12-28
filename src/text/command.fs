@@ -29,16 +29,29 @@ lf-text-private set-current
 \ A Lean text, up to its closer; in rows.fs, with the spelling.
 defer lean-part ( "text" -- p )
 defer lean-opener? ( c-addr u -- flag )
+\ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own
+\ parser reads, in Lean's order.
+: with-arguments ( c-addr u "tokens ]]" -- p )
+  here-place 2 - token wrapped
+  begin next-token dup 0= s" no ]] ends this list" ?refuse
+    s" ]]" lfa-token= 0= while here-token part+ repeat ;
+: taken-off ( c-addr u -- p )   \ -simp
+  over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
 : attribute-here ( c-addr u -- p )
-  2dup lean-opener? if 2drop lean-part else ?all-name here-token then ;
+  2dup lean-opener? if 2drop lean-part exit then
+  2dup s" [[" text-ends? if 2 - 2dup tactic-name? if with-arguments exit then then
+  over c@ [char] - = if 2dup 1 /string one-name? if taken-off exit then then
+  ?all-name here-token ;
 : attribute+ ( c-addr u p n -- p )   \ n: how many there are before it
   if comma part+ then -rot attribute-here part+ ;
 : next-attribute ( "attribute" -- c-addr u flag )   \ false: the list ends
   next-token dup 0= s" no ] ends this list" ?refuse  2dup s" ]" lfa-token= 0= ;
-: attributes ( "attributes ]" -- )
-  ?closed  s" @[" stands-for wrapped 0 {: p n :}
+: attributes-to ( p "attributes ]" -- p )
+  0 {: p n :}
   begin next-attribute while  p n attribute+ to p  n 1+ to n  repeat
-  2drop p here-token part+ before+ ;
+  2drop p here-token part+ ;
+: attributes ( "attributes ]" -- )   \ @[
+  ?closed  s" @[" stands-for wrapped attributes-to before+ ;
 
 \ ---- Declarations.
 : heading ( -- )   \ the word itself begins a command
@@ -75,8 +88,32 @@ defer lean-opener? ( c-addr u -- flag )
 : block-named ( "name" -- ) heading name-or-none+ command-done ;
 : names-heading ( c-addr u -- ) ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
+\ open[ A ] only[ b c ]: these names of A.
+: some-of ( "names ]" -- )
+  s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
 : names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
-  the-token 1- names-heading  level-max closed whole names-to command+ command-done ;
+  the-token 1- names-heading  level-max closed whole names-to command+
+  s" only[" ahead? if some-of then  command-done ;
+: scoped-all ( "names ]" -- )   \ open-scoped[
+  s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
+  names-to command+ command-done ;
+: option-set ( "name" "value" -- )   \ set_option
+  heading name-token 2drop here-token command+
+  next-token nip 0= s" a value stands behind the option's name" ?refuse
+  here-token command+ command-done ;
+\ attribute[ simp ] a b end attribute
+: attribute-given ( "attributes ]" "names" -- )
+  the-token 1- 2dup names-heading own-name!
+  s" [" stands-for wrapped attributes-to command+
+  begin next-token 2dup s" end" lfa-token= 0= while ?name here-token command+ repeat
+  2drop  name-token ?own-end command-done ;
+\ alias[ a _ ] := ' h end alias: names for both directions.
+: aliases ( "names ]" -- )
+  the-token 1- 2dup names-heading own-name!  in-header rd rd-phase !
+  s" ⟨" stands-for wrapped 0 {: p n :}
+  begin next-token 2dup s" ]" lfa-token= 0= while
+    ?name  n if p comma part+ to p then  p here-token part+ to p  n 1+ to n  repeat
+  2drop  p s" ⟩" stands-for part+ command+ ;
 
 : declaration-ended ( | v "name" -- )
   true rd rd-closing !  ?in-body

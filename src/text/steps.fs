@@ -63,12 +63,6 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   newest op-head @ newest op-steps @ part+ newest-forgotten ;
 
 \ ---- The name of a step.
-: tactic-char? ( code -- flag )
-  dup lean-id-rest? over [char] - = or over [char] ? = or swap [char] ! = or ;
-: tactic-name? ( c-addr u -- flag )
-  2dup name? 0= if 2drop false exit then
-  begin dup while 2dup lean-char swap tactic-char? 0= if drop 2drop false exit then
-    /string repeat 2drop true ;
 : ?tactic-name ( c-addr u -- c-addr u )
   2dup tactic-name? 0= s" no name of a step stands behind by-" ?refuse ;
 : ending-cut ( c-addr u c-addr' u' -- c-addr u" flag )   \ true: it had that ending

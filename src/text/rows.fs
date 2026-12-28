@@ -24,6 +24,8 @@ lf-text-private set-current
 ' declaration spelled def
 ' declaration spelled lemma
 ' declaration spelled abbrev
+' declaration spelled alias
+' aliases spelled alias[
 ' instance-named spelled instance
 ' unnamed spelled example
 ' variables spelled variable
@@ -44,6 +46,11 @@ lf-text-private set-current
 ' block-named spelled section
 ' names-command spelled open
 ' names-all spelled open[
+' scoped-all spelled open-scoped[
+' names-command spelled assert_not_exists
+' names-all spelled assert_not_exists[
+' option-set spelled set_option
+' attribute-given spelled attribute[
 ' names-command spelled universe
 ' names-all spelled universe[
 ' names-command spelled include
@@ -243,7 +250,7 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
-opener universe  opener universe[  opener @[  opener /--  opener /-!
+opener universe  opener universe[  opener alias  opener alias[  opener attribute[  opener @[  opener /--  opener /-!
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )
   2dup lean-opener lfa-token= if 2drop between? exit then

@@ -151,6 +151,13 @@ $ab constant quote-opens   $bb constant quote-closes
   false begin over while >r 2dup lean-char swap r> swap name-step 0= if
     2drop 2drop false exit then >r /string r> repeat 2drop drop true ;
 : one-name? ( c-addr u -- flag ) 2dup name? if all-name? else 2drop false then ;
+\ The name of a step or an attribute, which can end with ! or ?.
+: tactic-char? ( code -- flag )
+  dup lean-id-rest? over [char] - = or over [char] ? = or swap [char] ! = or ;
+: tactic-name? ( c-addr u -- flag )
+  2dup name? 0= if 2drop false exit then
+  begin dup while 2dup lean-char swap tactic-char? 0= if drop 2drop false exit then
+    /string repeat 2drop true ;
 : ?all-name ( c-addr u -- )
   all-name? if exit then
   s" this is not one name: put blanks between names and signs," why+
@@ -343,8 +350,15 @@ defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 : ?finished ( -- )
   between? rd rd-before @ 0= and if exit then
   s" the text ends inside '" why+ rd rd-name 2@ why+ s" '" refuse ;
+\ `in` behind a finished command: it stands before the next, which is still to be read.
+: ahead? ( c-addr u -- flag )   \ whether this word comes next; then it is read
+  rest lfa-token-of lfa-token= dup if next-token 2drop then ;
+: before-next? ( -- flag )
+  s" in" ahead? 0= if false exit then
+  rd rd-command @ here-token part+ before+  none-taken
+  between rd rd-phase !  rd rd-done off  rd rd-closing off  true ;
 : command-made ( -- flag )   \ false: the text has ended
-  begin rd rd-done @ 0= while
+  begin rd rd-done @ if before-next? else true then while
     next-token dup 0= if 2drop ?finished false exit then token-run
   repeat true ;
 \ After a refusal: behind the command's `end NAME`, or at the next word that begins a

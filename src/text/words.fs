@@ -449,10 +449,22 @@ term-forms ' within-out has-words term∃__,_
 
 \ ---- What stands before a declaration.
 : raw-out ( c-addr u -- ) 0 fresh-line out+ 0 fresh-line ;
+: ?one-token ( c-addr u -- c-addr u )   \ (a string can hold a blank)
+  2dup lfa-token-of 2over lfa-token= 0= ?words ;
+\ An attribute of one word; one with arguments, each token of theirs a word: simp[[ high ]].
+: argument-words ( stx -- )   \ all its leaves but the first
+  0 swap [: ( n leaf -- n' ) over if leaf-text ?one-token word-out else drop then 1+ ;] swap
+  leaves-each drop ;
+: with-arguments-out ( stx -- )
+  dup ['] any-leaf first-leaf leaf-text 2dup tactic-name? 0= ?words
+  word-out s" [[" out+  argument-words s" ]]" word-out ;
 : attribute-out ( stx -- )
-  dup stx-text one-name? if stx-text word-out else lean-out then ;
+  dup stx-text 2dup one-name? >r  s" -" string-prefix? r> or if stx-text word-out exit then
+  ['] with-arguments-out ['] lean-out in-words-or ;
+: leaf-out ( leaf -- ) leaf-text word-out ;
 : attributes-out ( stx -- )
   s" @[" word-out  1 child-of ['] attribute-out items-each  s" ]" word-out ;
+: given-names ( names -- ) [: leaf-text ?one-name word-out ;] swap leaves-each ;
 : marked-out ( leaf -- ) leaf-text 2dup ['] marked words-for? 0= ?words word-out ;
 : modifier-out ( stx i -- )   \ the comment, the attributes, a word
   over children# 0= if 2drop exit then
@@ -519,38 +531,10 @@ command-forms ' declaration-out has-words declaration
 : lemma-out ( stx -- ) dup 0 child-of modifiers-out  1 child-of definition-out ;
 command-forms ' lemma-out has-words lemma
 
-\ ---- Other commands.
-: leaf-out ( leaf -- ) leaf-text word-out ;
-: ?name-out ( stx -- )   \ a name, or `_` where there is none
-  dup leaves# 1 > ?words
-  dup leaves# if ['] leaf-out swap leaves-each else drop s" _" word-out then ;
-: namespace-out ( stx -- ) dup 0 child-of leaf-out  1 child-of leaf-out ;
-command-forms ' namespace-out has-words namespace
-: section-out ( stx -- )
-  dup 0 child-of ['] leaf-out swap leaves-each
-  dup 1 child-of leaf-out  2 child-of ?name-out ;
-command-forms ' section-out has-words section
-: end-command ( stx -- ) dup 0 child-of leaf-out  1 child-of ?name-out ;
-command-forms ' end-command has-words end
-: some-names-out ( c-addr u names -- )   \ open A, open[ A B ]
-  >r word-out  r@ leaves# 1 = if ['] leaf-out r> leaves-each exit then
-  s" [" out+  ['] leaf-out r> leaves-each  ['] list-closed say ;
-: open-out ( stx -- )
-  dup 1 child-of dup s" openSimple" kind-is? 0= ?words
-  swap 0 child-of leaf-text rot some-names-out ;
-command-forms ' open-out has-words open
-: names-command-out ( stx -- ) dup 0 child-of leaf-text rot 1 child-of some-names-out ;
-command-forms ' names-command-out has-words universe
-command-forms ' names-command-out has-words include
-: variables-command ( stx -- )
-  dup 0 child-of leaf-text 2dup word-out  rot 1 child-of variables-out  end-word-out ;
-command-forms ' variables-command has-words variable
-: comment-command ( stx -- ) stx-text in-words 0= ?words ;
-command-forms ' comment-command has-words moduleDoc
-
 \ ---- A whole command.
+: command-form ( stx -- ) dup command-forms form-in execute ;
 : command-written ( stx -- )
-  0 fresh-line  dup command-forms form-in execute  max-n comments-before ;
+  0 fresh-line  command-form  max-n comments-before ;
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-lines on  -1 ww ww-closed !  slabs-ready none-taken  2 cells ww ww-comments slab-ready ;
 lf-text set-current
