@@ -14,6 +14,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./structure.fs
 require ./notation.fs
+require ./signs.fs
 
 text-open
 lf-text-private set-current
@@ -33,25 +34,31 @@ lf-text-private set-current
 ' any-ended spelled end
 ' any-assigned spelled :=
 : doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
+: attributes-here ( "attributes ]" -- )
+  fields-open? if field-attributes else attributes then ;
+: mark-here ( -- ) fields-open? if field-marked else marked then ;
 ' doc-here spelled /--
 ' structure-named spelled structure
 ' structure-named spelled class
 ' inductive-named spelled inductive
 ' derived spelled deriving[
+' measured spelled termination-by
+' measured-with spelled termination-by[
+' decreasing spelled decreasing-by
 ' parents-begun spelled extends[
 ' module-comment spelled /-!
-' marked spelled protected
-' marked spelled private
-' marked spelled public
-' marked spelled noncomputable
-' marked spelled nonrec
-' marked spelled meta
-' marked spelled partial
-' marked spelled unsafe
-' marked spelled scoped
-' marked spelled local
+' mark-here spelled protected
+' mark-here spelled private
+' mark-here spelled public
+' mark-here spelled noncomputable
+' mark-here spelled nonrec
+' mark-here spelled meta
+' mark-here spelled partial
+' mark-here spelled unsafe
+' mark-here spelled scoped
+' mark-here spelled local
 ' priority-given spelled priority:
-' attributes spelled @[
+' attributes-here spelled @[
 ' namespace-named spelled namespace
 ' block-named spelled section
 ' opened-one spelled open
@@ -59,9 +66,21 @@ lf-text-private set-current
 ' scoped-all spelled open-scoped[
 ' names-command spelled assert_not_exists
 ' names-all spelled assert_not_exists[
+' opened-all spelled export[
 ' names-command spelled add_decl_doc
 ' option-set spelled set_option
 ' attribute-given spelled attribute[
+' sign-begun spelled notation
+' sign-begun spelled notation3
+' sign-begun spelled infix
+' sign-begun spelled infixl
+' sign-begun spelled infixr
+' sign-begun spelled prefix
+' sign-begun spelled postfix
+' scoped-in spelled scoped[
+' names-command spelled initialize_simps_projections
+' projections-with spelled initialize_simps_projections[[
+' noted-text spelled #adaptation_note
 ' names-command spelled universe
 ' names-all spelled universe[
 ' names-command spelled include
@@ -102,6 +121,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' untyped-all spelled var:[
 \ In a set, below something: the sign with a colon.
 ' together spelled together
+' narrowed spelled with
 ' bounded spelled ∈:
 ' bounded spelled ∉:
 ' bounded spelled ⊆:
@@ -117,6 +137,8 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' comma-closed spelled ∀
 ' exists-closed spelled ∃
 ' exists-closed spelled ∃!
+' exists-closed spelled Σ
+' exists-closed spelled Σ'
 ' set-closed spelled {_|_}
 ' subtype-closed spelled {_//_}
 
@@ -129,6 +151,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 \ · a + parens is (· + a), a function.
 : function-dot ( -- v ) itself with-dot ;
 ' function-dot spelled ·
+' hole-type spelled '_
 ' itself spelled Prop
 ' itself spelled Type*
 ' itself spelled Sort*
@@ -233,6 +256,7 @@ bracket: tuple-signs ( )
 ' let-ended spelled in
 ' shown spelled show
 ' inferred spelled inferInstanceAs
+' dsimped spelled dsimp%
 ' fun-arms spelled fun[
 ' match-arms spelled match[
 ' fields-begun spelled where
@@ -372,9 +396,13 @@ opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener
 opener namespace  opener section  opener open  opener open[  opener variable
 opener omit  opener omit[
 opener add_decl_doc
-opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener export[  opener universe  opener universe[  opener alias  opener alias[
+opener attribute[
 opener structure  opener class  opener inductive
 opener @[  opener /--  opener /-!
+opener notation  opener notation3  opener infix  opener infixl  opener infixr
+opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections
+opener initialize_simps_projections[[
 opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )

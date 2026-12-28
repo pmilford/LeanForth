@@ -38,6 +38,10 @@ term-forms ' show-out has-words show
 : inferred-out ( stx -- )   \ inferInstanceAs <| T, or (T)
   dup children# 1- child-of operand-out  ['] inferred sign-say ;
 term-forms ' inferred-out has-words inferInstanceAs
+: dsimped-out ( stx -- )   \ dsimp% e, without settings
+  dup last-part-of 2dup leaves# 1+ swap leaves# <> ?words
+  nip operand-out  ['] dsimped sign-say ;
+term-forms ' dsimped-out has-words dsimpPercent
 : taken-in-out ( stx -- ) stx-text 2dup taken-in? 0= ?words word-out ;
 term-forms ' taken-in-out has-words antiquot
 

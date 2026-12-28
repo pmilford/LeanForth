@@ -28,8 +28,13 @@ name-table: kinds
 lf-text set-current
 : kind-of ( c-addr u -- kind-addr kind-u )
   2dup kinds name-table-find ?dup if nip nip row-kind then ;
-:noname ( c-addr u -- flag ) kinds name-table-find 0<> ; is row-word?
 lf-text-private set-current
+\ A name that is a sign now: a notation of the file made it one, and is still open.
+: own-sign? ( c-addr u -- flag )
+  2dup noted-sign? 0= if 2drop false exit then
+  kind-of levels-of dup if nip then ;
+:noname ( c-addr u -- flag )
+  2dup kinds name-table-find if 2drop true else own-sign? then ; is row-word?
 
 \ ---- The word for a kind.
 : of-kind? ( entry kind-addr kind-u -- flag ) rot row-kind compare 0= ;
@@ -57,7 +62,9 @@ lf-text-private set-current
   {: v p level k first? :}
   p  v k level-at first? if level max level-max min level else nothing then placed +part ;
 \ No blank goes before the sign that ends the pattern: in ‖ x ‖ the second one would begin
-\ an argument of x. more?: something stands before it.
+\ an argument of x. more?: something stands before it. (But n ! has one: n! is a name.)
+: ends-name? ( c-addr u -- flag )
+  dup if lean-char drop tactic-char? else nip then ;
 : untight ( c-addr u -- c-addr' u' flag )   \ true: no blank may stand before it
   over c@ tight = dup if >r 1 /string r> then ;
 \ | of |x|: no blank stands behind it either, before what p begins with.
@@ -66,7 +73,9 @@ lf-text-private set-current
   1-  2 pick first-part ?dup if leftmost glued drop then ;
 : sign-in ( p c-addr u more? -- p' )
   {: more? :}  untight {: joined? :}  tight-behind
-  here-place kept-token  over first-part 0= more? and joined? or if glued then +part ;
+  2dup ends-name? 0= {: apart? :}
+  here-place kept-token  over first-part 0= more? and apart? and joined? or
+  if glued then +part ;
 : ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
 : after-last-mark ( c-addr u -- c-addr' u' )
   dup begin dup while 2 pick over + 1- c@ mark? 0= while 1- repeat then /string ;

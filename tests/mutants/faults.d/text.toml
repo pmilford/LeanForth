@@ -637,8 +637,8 @@ reason = "a bracket is closed by the word of another"
 [[fault]]
 id = "notation-spaced"
 file = "src/text/notation.fs"
-old = '''0= more? and joined? or if'''
-new = '''0= drop joined? if'''
+old = '''0= more? and apart? and joined? or'''
+new = '''0= drop joined?'''
 test = "$GFORTH tests/text/read.fs"
 reason = "‖ x ‖ with a blank before its last sign, which Lean reads as x applied"
 
@@ -679,10 +679,10 @@ reason = "a form of Lean's with a sign in it is written as that sign between two
 [[fault]]
 id = "words-universes-split"
 file = "src/text/words.fs"
-old = '''if 2dup bl byte-scan nip ?words else'''
+old = '''if 2dup 10 byte-scan nip ?words else'''
 new = '''if else'''
 test = "$GFORTH tests/text/words.fs"
-reason = "a name whose universes have a blank between them is written as two words"
+reason = "a name whose universes stand on two lines is written as one word"
 
 [[fault]]
 id = "read-universes-taken"
@@ -1432,8 +1432,8 @@ reason = "the word of a notation is read as a name"
 [[fault]]
 id = "notation-blank-allowed"
 file = "src/text/notation.fs"
-old = '''over first-part 0= more? and joined? or'''
-new = '''over first-part 0= more? and joined? drop'''
+old = '''more? and apart? and joined? or'''
+new = '''more? and apart? and joined? drop'''
 test = "$GFORTH tests/text/read.fs"
 reason = "x ⟦ 1⟧, where Lean allows no blank, is an application or an error"
 
@@ -1530,10 +1530,9 @@ reason = "the comment of a field is left out of the words"
 [[fault]]
 id = "structure-attribute-lost"
 file = "src/text/structure-words.fs"
-old = '''  dup leaves# over 0 child-of leaves# <> ?words
-'''
-new = ''''''
-test = "$GFORTH tests/text/arm-words.fs"
+old = '''  dup children# 1 ?do dup i child-of i field-modifier-out loop drop ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/text/sign-words.fs"
 reason = "the attribute of a field is left out of the words"
 
 [[fault]]
@@ -2122,3 +2121,122 @@ old = '''if pc pc-column @ 0 max line-begun then'''
 new = '''if pc pc-column @ line-begun then'''
 test = "timeout 20 $GFORTH tests/text/piece.fs"
 reason = "a line outside any block is written with 2^64 - 1 blanks: convert ends only when the memory does"
+
+[[fault]]
+id = "sign-escape-ends-string"
+file = "src/text/signs.fs"
+old = '''string-prefix? if 2 else 1 then over min /string ;'''
+new = '''string-prefix? if 1 else 1 then over min /string ;'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a quote behind a backslash ends the text of a sign"
+
+[[fault]]
+id = "sign-operand-in-parentheses"
+file = "src/text/signs.fs"
+old = '''n 0= if a u ?operand then  a u depth-of'''
+new = '''a u ?operand  a u depth-of'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a name in the parentheses of a pattern hides a library name in the value"
+
+[[fault]]
+id = "sign-not-noted"
+file = "src/text/signs.fs"
+old = '''string-token? if string-token ?sign-noted else'''
+new = '''string-token? if string-token 2drop else'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "const, which a notation of the file made a sign, is read as a library name"
+
+[[fault]]
+id = "sign-pattern-may-lack"
+file = "src/text/signs.fs"
+old = '''dup first-part 0= s" a pattern stands before ':='" ?refuse'''
+new = ''''''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a notation without a pattern is made and Lean refuses it at another place"
+
+[[fault]]
+id = "sign-noted-kept-in-new-text"
+file = "src/text/read.fs"
+old = '''slabs-ready pieces-clear dup signs-from read-to!'''
+new = '''slabs-ready pieces-clear read-to!'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a sign of a text that was taken back is still one"
+
+[[fault]]
+id = "sign-noted-when-closed"
+file = "src/text/notation.fs"
+old = '''if 2drop false exit then
+  kind-of levels-of dup if nip then ;'''
+new = '''if 2drop false exit then
+  2drop true ;'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a local notation is a sign behind the section that it ended with"
+
+[[fault]]
+id = "name-sign-glued"
+file = "src/text/notation.fs"
+old = '''2dup ends-name? 0= {: apart? :}'''
+new = '''true {: apart? :}'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "n ! becomes the name n!"
+
+[[fault]]
+id = "universes-declared-in-name"
+file = "src/text/read.fs"
+old = '''next-token 2dup with-universes? if name-part then 2dup ?name ;'''
+new = '''next-token 2dup with-universes? 0= if 2dup ?name then ;'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "theorem a.{u} is told as a declaration of a.{u}, and `end a` is refused"
+
+[[fault]]
+id = "condition-keeps-type-signs"
+file = "src/text/open.fs"
+old = '''newest op-piece !  0 newest op-style !  newest op-within on ;
+\ Lean's text of'''
+new = '''newest op-piece !  newest op-within on ;
+\ Lean's text of'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "∑ x ∈ s with p has the parentheses of a typed variable around it"
+
+[[fault]]
+id = "sign-strings-joined"
+file = "src/text/sign-words.fs"
+old = '''dup string-leaf? if 2drop false else leaf-place drop = then ;'''
+new = '''leaf-place drop = ;'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "(...)\" is one token, and the reader does not see the string"
+
+[[fault]]
+id = "measure-names-dropped"
+file = "src/text/arm-words.fs"
+old = '''  dup leaves# 0= if drop ['] measured say exit then
+  ['] measured-with say'''
+new = '''  dup leaves# 0< 0= if drop ['] measured say exit then
+  ['] measured-with say'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "termination_by x => x becomes termination_by x"
+
+[[fault]]
+id = "shown-steps-any-term"
+file = "src/text/same.fs"
+old = '''kind-is? if 1 child-of dup s" byTactic" kind-is?'''
+new = '''kind-is? if 1 child-of true'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "show T from h passes for show T by steps of the same text"
+
+[[fault]]
+id = "settings-of-dsimp-dropped"
+file = "src/text/term-words.fs"
+old = '''dup last-part-of 2dup leaves# 1+ swap leaves# <> ?words
+  nip'''
+new = '''last-part-of'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "dsimp% only e is written as dsimp% e (the comparison then keeps it Lean)"
+
+[[fault]]
+id = "type-hole-forgotten"
+file = "src/text/words.fs"
+old = '''kind-is? if drop ['] hole-type say else above-out then ;'''
+new = '''kind-is? if above-out else above-out then ;'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "(k : _) is written as a variable without a type"

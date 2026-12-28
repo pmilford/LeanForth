@@ -44,10 +44,24 @@ fun-forms ' fun-arms-out has-words matchAlts
   5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
 
-\ ---- What stands in the place of a declaration's := and value.
+\ ---- What stands in the place of a declaration's := and value, and behind it: how Lean
+\ sees that a function ends, by a measure, with names for the variables, and by steps.
+: measure-word ( null -- )   \ [names =>]
+  dup leaves# 0= if drop ['] measured say exit then
+  ['] measured-with say
+  0 child-of ['] variable-out swap leaves-each  ['] list-closed say ;
+: measure-out ( null -- )
+  dup leaves# 0= if drop exit then  0 child-of
+  dup s" terminationBy" kind-is? 0= ?words
+  dup 1 child-of leaves# ?words
+  dup 0 line-for  dup 2 child-of measure-word  2 wr wr-indent !  3 child-of term-out ;
+: decreasing-out ( null -- )
+  dup leaves# 0= if drop exit then
+  0 child-of dup 0 line-for  ['] decreasing say  1 child-of seq-items 2 steps-lines ;
+:noname ( stx -- ) dup 0 child-of measure-out  1 child-of decreasing-out ; is suffix-out
 : equations-out ( stx -- )
-  0 child-of dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  0 child-of 2 arms-out ;
+  0 child-of dup 2 child-of leaves# ?words
+  dup 0 child-of 2 arms-out  1 child-of suffix-out ;
 value-forms ' equations-out has-words declValEqns
 \ A field: its name, its variables, its type, and := and its value or alternatives.
 : field-assigned-out ( stx n -- )

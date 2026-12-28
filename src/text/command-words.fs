@@ -49,16 +49,23 @@ command-forms ' option-out has-words set_option
   >r word-out  r@ leaves# 1 = if ['] leaf-out r> leaves-each exit then
   s" [" out+  ['] leaf-out r> leaves-each  ['] list-closed say ;
 : bracketed-names ( c-addr u names -- ) -rot word-out given-names s" ]" word-out ;
+: names-at-out ( stx k c-addr u -- ) 2swap child-of bracketed-names ;
 : open-only-out ( stx -- )   \ A ( b c )
-  s" open[" 2 pick 0 child-of bracketed-names  s" only[" rot 2 child-of bracketed-names ;
+  dup 0 s" open[" names-at-out  2 s" only[" names-at-out ;
+: open-hiding-out ( stx -- )   \ A hiding b c
+  dup 0 s" open[" names-at-out  2 s" hiding[" names-at-out ;
 : open-simple-out ( stx -- ) s" open" rot some-names-out ;
-: open-scoped-out ( stx -- ) s" open-scoped[" rot 1 child-of bracketed-names ;
+: open-scoped-out ( stx -- ) 1 s" open-scoped[" names-at-out ;
 name-table: open-forms   \ xt ( stx -- )
 open-forms ' open-simple-out has-words openSimple
 open-forms ' open-only-out has-words openOnly
 open-forms ' open-scoped-out has-words openScoped
+open-forms ' open-hiding-out has-words openHiding
 : open-out ( stx -- ) 1 child-of dup open-forms form-in execute ;
 command-forms ' open-out has-words open
+: export-out ( stx -- )   \ export A (b c)
+  dup 1 s" export[" names-at-out  3 s" only[" names-at-out ;
+command-forms ' export-out has-words export
 : names-command-out ( stx -- ) dup 0 child-of leaf-text rot 1 child-of some-names-out ;
 command-forms ' names-command-out has-words universe
 : decl-doc-out ( stx -- )   \ /-- text -/ add_decl_doc f

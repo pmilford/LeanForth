@@ -1,15 +1,16 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for five things that LeanForth's words do not tell apart, and Lean's elaborators
+\ for six things that LeanForth's words do not tell apart, and Lean's elaborators
 \ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
 \ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
 \ between two steps, and `,` or one between two fields; parentheses in a pattern of
-\ rcases; and inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes.
+\ rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
+\ show T by ... or show T from by ..., which Lean's macro makes of the first.
 \ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
-\   other-signs? ( -- flag )   the last two differed in one of the five
+\   other-signs? ( -- flag )   the last two differed in one of the six
 \   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
 \       last two has: the n places of the `(`, a cell each. (A writer adds these.)
 \   compared-none ( -- )   nothing compared yet
@@ -116,8 +117,16 @@ said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, o
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;
+\ The steps behind `show T`, with `from` before them or not.
+: shown-steps ( stx -- stx' | missing )
+  dup s" fromTerm" kind-is? if 1 child-of dup s" byTactic" kind-is?
+  else dup s" byTactic'" kind-is? then  if 1 child-of else drop 0 box then ;
+: shown-alike? ( node1 node2 -- flag )
+  shown-steps swap shown-steps {: s2 s1 :}
+  s1 scalar? s2 scalar? or if false exit then
+  s1 s2 alike? dup if signs-differ then ;
 : same-node? ( node1 node2 -- flag )
-  2dup one-kind? 0= if 2drop false exit then
+  2dup one-kind? 0= if shown-alike? exit then
   2dup same-children? if 2drop true else same-but-signs? then ;
 \ ---- Parentheses.
 : pair-noted ( stx -- )

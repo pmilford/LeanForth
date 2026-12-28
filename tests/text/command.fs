@@ -8,23 +8,7 @@ lf-text order+
 \ ---- The double: `double` takes a value.
 : takes-double ( c-addr u -- n ) s" double" compare if takes-unknown else 1 then ;
 ' takes-double is takes-of
-: is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
-\ (A Lean text stands on lines of its own: any blanks and line ends are one blank here.)
-create one-line 4000 allot   variable one-line#
-: one-line+ ( char -- ) one-line one-line# @ + c! 1 one-line# +! ;
-: after-blank? ( -- flag ) one-line# @ 0= if true exit then one-line one-line# @ + 1- c@ bl = ;
-: squeezed ( c-addr u -- c-addr' u' )
-  0 one-line# !  bounds ?do i c@ dup bl > if one-line+ else drop after-blank? 0= if bl one-line+ then then loop
-  one-line one-line# @ ;
-: result ( c-addr u -- c-addr' u' n )
-  0 command-read dup text-command = if command-text rot else
-  dup text-refused = if refusal drop rot else >r s" " r> then then ;
-: reads ( c-addr u c-addr2 u2 -- flag )
-  2>r result text-command = if squeezed 2dup 2r> is= dup 0= if >r cr type cr r> else nip nip then
-  else cr type cr 2r> 2drop false then ;
-: refused-with ( c-addr u c-addr2 u2 -- from flag )
-  2>r result text-refused = refusal nip nip swap  2over 2r@ nip min 2r> is= and
-  dup 0= if 2swap cr type cr else 2nip then ;
+include ./reading.fs
 
 \ ---- Attributes: a word, one taken off, one with arguments, a Lean text.
 T{ s" @[ simp ext lean[ a b ]lean ] theorem t := 1 end t" s" @[ simp , ext , a b ] theorem t := 1" reads -> true }T

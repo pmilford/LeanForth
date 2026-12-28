@@ -68,6 +68,9 @@ bracket: let-signs let: in
 : inferred ( T -- v )   \ inferInstanceAs
   ?open 1 ?values  s" inferInstanceAs" open-headed s" <|" +sign  swap +alone ;
 
+: dsimped ( e -- v )   \ dsimp% e
+  ?open 1 ?values  s" dsimp%" open-headed  swap +alone ;
+
 \ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
 bracket: pipe-signs |>. ]
 : pipe-head ( e c-addr u -- p )   \ the text behind |>.

@@ -248,11 +248,11 @@ defer binding-out ( stx -- )
 \ Whether a name written alone takes just those n values.
 : takes-just? ( c-addr u n -- flag )
   >r 2dup spelling if rdrop 2drop false else takes-here r> = then ;
-\ A name, or one with its universes: Small.{u}, one word as long as it has no blank.
+\ A name, or one with its universes: Small.{u, v}, one word as long as it is in one line.
 : named? ( stx -- flag ) dup ident? swap s" explicitUniv" kind-is? or ;
 : name-text ( stx -- c-addr u ) dup ident? if leaf-text else stx-text then ;
 : ?name-word ( c-addr u -- c-addr u )
-  2dup with-universes? if 2dup bl byte-scan nip ?words else ?one-name then ;
+  2dup with-universes? if 2dup 10 byte-scan nip ?words else ?one-name then ;
 : name-out ( c-addr u n -- )   \ behind n values that it takes
   >r ?name-word 2dup r> takes-just? if word-out else ticked-out then ;
 :noname ( stx -- ) name-text 0 name-out ; is ident-out
@@ -364,8 +364,11 @@ term-forms ' sort-out has-words sort
   {: names one all :}
   names leaves# 1 = if one say ['] variable-out names leaves-each exit then
   all say  ['] variable-out names leaves-each  ['] list-closed say ;
+\ (Lean's own _ for a type is '_ : a _ here says that there is none.)
+: type-above-out ( T -- )
+  dup bare s" hole" kind-is? if drop ['] hole-type say else above-out then ;
 : type-out ( type -- )   \ of `: T`; _ for none
-  dup children# if 1 child-of above-out else drop s" _" word-out then ;
+  dup children# if 1 child-of type-above-out else drop s" _" word-out then ;
 : signed-out ( stx one all -- )   \ ( x y : T )
   2>r  dup 3 child-of children# ?words
   dup 2 child-of type-out  1 child-of 2r> names-out ;
@@ -386,16 +389,22 @@ binder-forms ' strict-implicit-out has-words strictImplicitBinder
   1 child-of dup children# if 0 child-of variable-out else drop s" _" word-out then ;
 binder-forms ' instance-out has-words instBinder
 : of-fun-out ( stx -- )   \ (x : T) behind fun
-  dup 3 child-of 0 child-of above-out  1 child-of ['] explicit ['] explicit-all names-out
-  ;
+  dup 3 child-of 0 child-of type-above-out
+  1 child-of ['] explicit ['] explicit-all names-out ;
 binder-forms ' of-fun-out has-words typeAscription
 : of-exists-out ( stx -- )
-  dup 3 child-of above-out  1 child-of ['] explicit ['] explicit-all names-out ;
+  dup 3 child-of type-above-out  1 child-of ['] explicit ['] explicit-all names-out ;
 binder-forms ' of-exists-out has-words bracketedExplicitBinders
-\ Variables without a type: names, and pairs of them, << a b >>.
+\ Variables without a type: names, and pairs of them, << a b >> or tuple[ a b ].
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
+: tuple-pair? ( stx -- flag )
+  dup s" tuple" kind-is? if 1 child-of children# 0<> else drop false then ;
 defer untyped-part ( stx -- )
+: tuple-names-out ( stx -- )   \ (a, b, c): the first, and the list of the others
+  ['] tuple-opened say  1 child-of dup 0 child-of untyped-part
+  2 child-of ['] untyped-part items-each  ['] list-closed say ;
 :noname ( stx -- )
+  dup tuple-pair? if tuple-names-out exit then
   dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
 is untyped-part
@@ -406,12 +415,15 @@ is untyped-part
   dup untyped# 1 = if ['] untyped say untyped-each exit then
   ['] untyped-all say untyped-each ['] list-closed say ;
 defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
+: odd-tuple? ( stx -- flag )
+  1 child-of dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
 :noname ( stx -- flag )
+  dup tuple-pair? if odd-tuple? exit then
   dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
   dup node? if s" hole" kind-is? 0= else drop false then ; is odd-part?
 : without-type? ( stx -- flag )
   dup ident? if drop true exit then
-  dup ctor-pair? if odd-part? 0= exit then
+  dup ctor-pair? over tuple-pair? or if odd-part? 0= exit then
   dup s" hole" kind-is? swap s" binderIdent" kind-is? or ;
 : with-type? ( stx -- flag ) without-type? 0= ;
 : binder-out ( stx -- )
@@ -424,7 +436,7 @@ defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
   2 ctor-get dup ['] binder-out array-each array-size ;
 : binders+type-out ( binders type -- n )
   dup children# if
-    type-behind above-out  ['] explicit ['] explicit-all names-out 1
+    type-behind type-above-out  ['] explicit ['] explicit-all names-out 1
   else drop binders-out then ;
 
 \ ---- fun, ∀, ∃, and a sign behind a variable.
@@ -468,6 +480,8 @@ term-forms ' forall-out has-words forall
 : exists-out ( stx -- ) ['] exists-words scoped-out ;
 term-forms ' exists-out has-words term∃_,_
 term-forms ' exists-out has-words term∃!_,_
+term-forms ' exists-out has-words termΣ_,_
+term-forms ' exists-out has-words termΣ'_,_
 : within-word ( sign -- )
   leaf-text word-out s" :" out+
   text-made bl after-last-char ['] bounded words-for? 0= ?words ;
@@ -477,7 +491,7 @@ term-forms ' exists-out has-words term∃!_,_
   {: f :}  f 2 child-of children# 2 <> ?words
   f 1 child-of f 2 child-of within-before  1 f 4 child-of f head-text closed-out ;
 \ {x : A // p} and {x : A | p}
-: named-before ( binder type -- ) above-out ['] explicit ['] explicit-all names-out ;
+: named-before ( binder type -- ) type-above-out ['] explicit ['] explicit-all names-out ;
 : subtype-words ( stx -- )
   {: f :}  f 2 child-of children# if f 1 child-of f 2 child-of 1 child-of named-before
   else f 1 child-of untyped-out then
@@ -525,7 +539,7 @@ term-forms ' within-out has-words term∃__,_
 : attributes-out ( stx -- )
   s" @[" word-out  1 child-of ['] attribute-out items-each  s" ]" word-out ;
 : given-names ( names -- ) [: leaf-text ?one-name word-out ;] swap leaves-each ;
-: marked-out ( leaf -- ) leaf-text 2dup ['] marked words-for? 0= ?words word-out ;
+: marked-out ( leaf -- ) leaf-text 2dup ['] mark-here words-for? 0= ?words word-out ;
 : modifier-out ( stx i -- )   \ the comment, the attributes, a word
   over children# 0= if 2drop exit then
   dup 0= if drop stx-text raw-out exit then
@@ -534,8 +548,7 @@ term-forms ' within-out has-words term∃__,_
 
 \ ---- Declarations.
 : named-out ( stx -- )   \ a declId
-  dup 1 child-of children# ?words
-  0 child-of leaf-text ?one-name 2dup word-out own-name! ;
+  dup stx-text ?name-word word-out  0 child-of leaf-text ?one-name own-name! ;
 \ The parts of a signature: its variables, and its type or a missing one.
 : signature-type ( signature -- T )
   1 child-of dup s" null" kind-is? if 0 child-of then 1 child-of ;
@@ -553,13 +566,14 @@ term-forms ' within-out has-words term∃__,_
   dup 0 child-of variables-out
   dup signature-type dup scalar? if drop else dup 2 line-for term-out then
   0 child-of explicit-in rd rd-explicit ! ;
-\ `:= value`, and nothing behind the value. A proof by steps ends with the declaration.
+\ `:= value`, and how Lean sees that it ends. A proof by steps ends with the declaration.
 defer proof-out ( stx -- )   \ step-words.fs
+defer suffix-out ( stx -- )   \ arm-words.fs
 : simple-value-out ( stx -- )
-  dup 2 child-of leaves# over 3 child-of leaves# or ?words
+  dup 3 child-of leaves# ?words  dup 2 child-of swap
   dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
   1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else term-out
-  then ;
+  then  suffix-out ;
 name-table: value-forms   \ xt ( stx -- )
 value-forms ' simple-value-out has-words declValSimple
 : value-out ( stx -- ) dup value-forms form-in execute ;

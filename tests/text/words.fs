@@ -42,7 +42,8 @@ T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
-   s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" lean[ one.{u , v} ]lean" term -> true true true }T
+   s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
+T{ s" explicitUniv[ one '~.{ '~u #c '~} ]" s\" lean[\n           one.{u\n--c\n}\n  ]lean" term -> true }T
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
@@ -154,7 +155,7 @@ T{ s" open[ 'open openSimple[ null[ A ] ] ]" s" open A" becomes  s" open[ 'open 
 T{ s" set_option[ 'set_option a.b null[ ] 'true ]" s" set_option a.b true" becomes  s" set_option[ 'set_option a.b null[ x ] 'true ]" wordless
    s" assertNotExists[ 'assert_not_exists null[ A B ] ]" s" assert_not_exists[ A B ]" becomes
    s" open[ 'open openOnly[ A '( null[ b c ] ') ] ]" s" open[ A ] only[ b c ]" becomes
-   s" open[ 'open openHiding[ A 'hiding null[ b ] ] ]" wordless -> true true true true true }T
+   s" open[ 'open openRenaming[ A 'renaming null[ b ] ] ]" wordless -> true true true true true }T
 T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c" becomes
    s" aliasLR[ declModifiers[ ] 'alias '⟨ binderIdent[ a ] ', binderIdent[ hole[ '_ ] ] '⟩ ': x ]" s" alias[ a _ ] := ' x end alias" becomes
    s" attribute[ 'attribute '[ null[ attrInstance[ attrKind[ null[ 'local ] ] simp[ 'simp ] ] ', eraseAttr[ '- ~foo ] ] '] null[ a b ] ]"

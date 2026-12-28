@@ -30,6 +30,7 @@ bracket: type-signs of[ ]
 : typed-pattern ( p -- p' )   \ ( hx : T )
   type-read {: p T :}  s" (" stands-for wrapped p part+ T typed s" )" stands-for part+ ;
 
+: list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
 \ ---- Patterns: x, _, -, rfl, << a b >>, a | b; a bar binds before a blank does.
 defer pattern ( c-addr u -- p )
 : no-name? ( c-addr u -- flag )
@@ -44,11 +45,14 @@ defer pattern ( c-addr u -- p )
     here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
 : one-pattern ( c-addr u -- p c-addr' u' ) single wrapped bars the-token ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
-: tuple-pattern ( "patterns >>" -- p )
-  s" ⟨" stands-for wrapped 0 {: p n :}  next-token
-  begin 2dup tuple-end? 0= while
+\ ends? ( c-addr u -- flag ) tells the word that closes it.
+: parts-with-commas ( p ends? "patterns end" -- p )
+  0 {: p ends? n :}  next-token
+  begin 2dup ends? execute 0= while
     n if p comma part+ to p then  one-pattern rot p swap part+ to p  n 1+ to n
-  repeat 2drop  p s" ⟩" stands-for part+ ;
+  repeat 2drop p ;
+: tuple-pattern ( "patterns >>" -- p )
+  s" ⟨" stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
 : alternatives ( -- p )   \ ( p | q ) in another pattern
@@ -57,14 +61,17 @@ defer pattern ( c-addr u -- p )
 :noname ( c-addr u -- p )
   2dup tuple-begins? if 2drop tuple-pattern exit then
   s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
-: list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
 : patterns-to ( p "patterns ]" -- p )
   next-token begin 2dup list-end? 0= while
     one-pattern 2>r level-max level-max placed part+ 2r> repeat 2drop ;
 
-\ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>.
+\ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
+\ and var: tuple[ a b ] for (a, b).
+: tuple-names ( "patterns ]" -- p )
+  s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
 : names-or-pattern ( p c-addr u -- p )
-  2dup tuple-begins? if 2drop tuple-pattern part+ exit then  2dup ?name name+ ;
+  2dup tuple-begins? if 2drop tuple-pattern part+ exit then
+  2dup s" tuple[" lfa-token= if 2drop tuple-names part+ exit then  2dup ?name name+ ;
 : one-untyped ( p "x" -- p ) next-token names-or-pattern ;
 : untyped-to ( p "names ]" -- p )
   0 {: n :}  begin next-token 2dup list-end? 0= while names-or-pattern n 1+ to n repeat

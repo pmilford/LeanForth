@@ -65,7 +65,9 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   begin next-token 2dup s" ]" lfa-token= 0= while
     2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name name+
   repeat 2drop  r> locals# = s" a name must stand between the brackets" ?refuse ;
+\ (Lean's own _ for a type, (k : _), is '_ : a value whose piece has no text itself.)
 : untyped? ( T -- flag ) piece-text anonymous? ;
+: hole-type ( -- v ) ?open level-max closed whole s" _" stands-for part+ ;
 \ (Nothing stands for the colon: it has the place of the type.)
 : typed ( p T -- p ) >r s" :" r@ piece-place drop dup token part+ r> alone part+ ;
 \ The type behind n names: Lean writes no colon where there is no name.
@@ -134,6 +136,11 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   variable-open? 0= s" no variable is open here for this word to close" ?refuse ;
 : ?one-value ( v -- v )
   s" one value stands behind a variable" 1 ?at-most 1 ?values ;
+\ ∑ x ∈ s with p, f x: p stands behind the variable, before the word that closes it.
+: narrowed ( p -- )   \ with
+  ?open ?variable-open ?one-value  variable-bare {: p x :}
+  level-max closed whole x part+ s" with" stands-for part+ p alone part+
+  newest op-piece !  0 newest op-style !  newest op-within on ;
 \ Lean's text of `∀ x, ∀ y, p` is `∀ x y, p`, unless `apart` keeps them.
 : begins-alike? ( v -- flag )
   first-part dup if piece-text the-token lfa-token= then ;

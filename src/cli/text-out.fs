@@ -25,7 +25,7 @@ require ./statement.fs
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
-require ../text/command-words.fs
+require ../text/sign-words.fs
 require ../text/met.fs
 
 bridge-open

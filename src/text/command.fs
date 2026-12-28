@@ -61,11 +61,12 @@ name-table: programs
   here-place drop {: from :}
   s" /--" lfa-token= if comment-piece from else here-token -1 then ;
 \ to: where the arguments end that can hold attributes: before a comment at their end.
-: with-arguments ( c-addr u "tokens ]]" -- p to )
-  here-place 2 - token wrapped -1 {: p last :}
+: arguments-to ( p "tokens ]]" -- p to )
+  wrapped -1 {: p last :}
   begin next-token dup 0= s" no ]] ends this list" ?refuse
     2dup s" ]]" lfa-token= 0= while an-argument to last p swap part+ to p repeat
   2drop p  last 0< if here-place drop else last then ;
+: with-arguments ( c-addr u "tokens ]]" -- p to ) here-place 2 - token arguments-to ;
 : argued ( c-addr u "tokens ]]" -- p )
   here-place {: a u from to :}  a u with-arguments
   to swap span quiet-arguments?  a u quiet? and 0= if from true act-at then ;
@@ -97,10 +98,10 @@ name-table: programs
 : own-name! ( c-addr u -- ) rd rd-name 2! ;
 : declaring ( c-addr u -- )
   own-name! rd rd-declares on  here-token command+  in-header rd rd-phase ! ;
-: declaration ( "name" -- ) heading name-token declaring ;
+: declaration ( "name" -- ) heading declared-name declaring ;
 : unnamed ( -- ) heading the-token own-name! in-header rd rd-phase ! ;
 : instance-name ( "name" -- )
-  name-token 2dup anonymous? if 2drop else declaring then ;
+  declared-name 2dup anonymous? if 2drop else declaring then ;
 : instance-named ( "name" -- ) unnamed instance-name ;
 \ priority: 100 instance foo is instance (priority := 100) foo; low and high are names.
 : priority-piece ( "priority" -- p )
@@ -142,9 +143,13 @@ name-table: programs
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
   s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
+\ open[ A ] hiding[ b c ]: all but these.
+: all-but ( "names ]" -- )
+  s" hiding" stands-for command+ level-max closed whole names-to command+ ;
 : names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
   the-token 1- names-heading  level-max closed whole names-to command+
-  s" only[" ahead? if some-of then  command-done ;
+  s" only[" ahead? if some-of else s" hiding[" ahead? if all-but then then
+  command-done ;
 : opened-all ( "names ]" -- ) act+ names-all ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+

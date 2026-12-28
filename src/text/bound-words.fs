@@ -16,7 +16,11 @@ name-table: variable-parts
 variable-parts these-names extBinders bigOpBinders
 : variable-part? ( stx -- flag ) variable-parts kind-value 0<> ;
 : absent? ( stx -- flag ) dup list? if children# 0= else drop false then ;
-: part? ( stx -- flag ) dup operand? swap absent? 0= and ;
+\ with p, of ∑ x ∈ s with p, f x: no part, but told behind the variable.
+: with-part? ( stx -- flag )
+  dup list? if 0 child-of s" BigOpWith" kind-is? else drop false then ;
+: part? ( stx -- flag )
+  dup operand? over absent? 0= and swap with-part? 0= and ;
 : parts# ( stx -- n ) 0 swap 2 ctor-get [: part? if 1+ then ;] array-each ;
 : part-at ( stx k -- stx' )   \ k: below parts#
   {: stx k :}  -1 begin 1+  stx over child-of part? if k 1- to k then  k 0< until
@@ -41,8 +45,12 @@ variable-parts these-names extBinders bigOpBinders
     i over i child-of one-of-group-out loop drop ;
 : one-variable-out ( part -- )
   0 child-of dup collection? if groups-out else ext-binder-out then ;
-: variable-behind ( stx -- )
-  2 ctor-get [: dup variable-part? if one-variable-out else drop then ;] array-each ;
+: condition-out ( null -- )
+  0 child-of dup 1 child-of leaves# ?words  2 child-of above-out  ['] narrowed say ;
+: behind-part ( stx -- )
+  dup variable-part? if one-variable-out exit then
+  dup with-part? if condition-out else drop then ;
+: variable-behind ( stx -- ) 2 ctor-get ['] behind-part array-each ;
 : bound-words ( stx -- )
   dup described? 0= ?words  body-place {: stx body :}
   stx body others-out  stx variable-behind  stx body part-at inner-out

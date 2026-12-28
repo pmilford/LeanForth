@@ -150,7 +150,8 @@ defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
   descr-named = if 1 ctor-get else drop 0 then ;
 : variables? ( descr -- flag )
   parser-name dup 0= if exit then
-  dup s" extBinders" last-part? swap s" bigOpBinders" last-part? or ;
+  dup s" extBinders" last-part?  over s" bigOpBinders" last-part? or
+  swap s" explicitBinders" last-part? or ;
 \ A part that need not be there has no place in a word: ∑ i ∈ s with p i, f i.
 : optional? ( descr -- flag ) 0 ctor-get s" optional" last-part? ;
 defer operands+ ( descr -- flag )
@@ -198,8 +199,12 @@ defer operands+ ( descr -- flag )
 : capitals-alike? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  u n <> if false exit then
   u 0 ?do a i + c@ k i + c@ i k capital-of? 0= if false unloop exit then loop true ;
+\ Lean numbers a second notation with the signs of another: termConst_1.
+: without-number ( c-addr u -- c-addr u' )
+  2dup [char] _ after-last-char {: a u d n :}
+  a u d n decimal-digits? if n - 1- 0 max then ;
 : in-kind? ( c-addr u rest-addr rest-u -- flag )   \ the kind's name behind `term`
-  {: a u k n :}  a u k n capitals-alike? if true exit then
+  {: a u k n :}  a u k n without-number capitals-alike? if true exit then
   k n s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
 : writes? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  a u k n compare 0= if true exit then

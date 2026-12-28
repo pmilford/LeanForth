@@ -149,7 +149,12 @@ bracket: struct-signs { }
   ?constructors-begin ?field-done ?fields-open  s" |" stands-for wrapped headed-open ;
 : fields-open? ( -- flag )
   record? rd rd-phase @ in-body = and constructors-ahead? or ;
-: field-doc ( | T -- ) ?constructors-begin ?field-done ?fields-open comment-piece line+ ;
+\ What stands before a field, on a line of its own: a comment, attributes, a mark.
+: before-field ( | T -- ) ?constructors-begin ?field-done ?fields-open ;
+: field-doc ( | T -- ) before-field comment-piece line+ ;
+: field-attributes ( | T "attributes ]" -- )
+  before-field  s" @[" stands-for wrapped attributes-to line+ ;
+: field-marked ( | T -- ) before-field here-token line+ ;
 
 \ ---- := and end.
 : any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
@@ -158,6 +163,20 @@ bracket: struct-signs { }
   steps-ended-here ?equations-done
   field-signs newest-is? record? or if ?field-done then
   fields-signs newest-is? if ?no-values steps-done then ;
+\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
+: ?suffix-here ( -- )
+  between? ended-already? or in-header? or
+  s" this stands behind the value of a declaration" ?refuse ;
+: measured ( | v -- )   \ termination-by
+  ?suffix-here parts-ended all-taken  s" termination_by" stands-for command+ ;
+\ termination-by[ x y ]: the measure is of these, which stand for the function's own.
+: measured-with ( | v "names ]" -- )
+  ?suffix-here parts-ended all-taken
+  level-max closed whole s" termination_by" stands-for part+ names-to
+  s" =>" stands-for part+ command+ ;
+: decreasing ( | v -- )   \ decreasing-by
+  ?suffix-here parts-ended all-taken
+  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
 : any-ended ( | v "name" -- )
   between? if block-named exit then  parts-ended
   fact-signs newest-is? if fact-ended else declaration-ended then ;

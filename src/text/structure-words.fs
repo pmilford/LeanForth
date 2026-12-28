@@ -22,9 +22,11 @@ lf-text-private set-current
 \ ---- One field: the comment before it, its name, variables, type, and what it has when
 \ none is given.
 : comment-line-out ( stx -- ) 2 fresh-line stx-text out+ 2 fresh-line ;
-: field-comment-out ( declModifiers -- )
-  dup leaves# over 0 child-of leaves# <> ?words
-  0 child-of dup children# if comment-line-out else drop then ;
+: field-modifier-out ( stx i -- )   \ the attributes, or a word: a line of its own
+  over leaves# if modifier-out 2 fresh-line else 2drop then ;
+: field-modifiers-out ( declModifiers -- )
+  dup 0 child-of dup children# if comment-line-out else drop then
+  dup children# 1 ?do dup i child-of i field-modifier-out loop drop ;
 : default-out ( binder -- )   \ := v, or := by steps
   dup s" binderTactic" kind-is? if 2 child-of seq-items 2 assigned-steps exit then
   dup s" binderDefault" kind-is? 0= ?words  1 child-of 2 fact-value ;
@@ -34,7 +36,7 @@ lf-text-private set-current
   3 child-of dup children# if 0 child-of default-out else drop then ;
 : simple-field-out ( field -- )
   dup s" structSimpleBinder" kind-is? 0= ?words
-  dup 2 line-for  dup 0 child-of field-comment-out
+  dup 2 line-for  dup 0 child-of field-modifiers-out
   locals# swap  ['] field-begun say  dup field-words
   swap names-back  1 child-text local+ ;
 : where-word-out ( null -- )   \ `where`, where Lean has it
