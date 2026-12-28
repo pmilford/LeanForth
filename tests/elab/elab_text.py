@@ -36,7 +36,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "Pack/Named.lean", "exit.lean"]
 NO_TEXT = [("broken.lean", 1, "no LeanForth text was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth text was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),

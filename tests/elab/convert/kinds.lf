@@ -39,18 +39,24 @@ def shifted
   ]
 end shifted
 end _
-lean[
-inductive Tree (β : Type v) where
-  | leaf : Tree β
-  | node (l : Tree β) (x : β) (r : Tree β) : Tree β
-]lean
-lean[
-structure Pair where
-  one : Nat := 1   -- its default
-  two : Nat
-deriving Repr, DecidableEq
-]lean
-lean[ class Marked (β : Type v) where mark : β ]lean
+inductive Tree
+  v Type explicit: β
+where
+  constructor leaf β Tree
+  constructor node β Tree explicit: l β explicit: x β Tree explicit: r β Tree
+end Tree
+structure Pair
+where
+  field one Nat := 1
+  \ its default
+  field two Nat
+deriving[ Repr DecidableEq ]
+end Pair
+class Marked
+  v Type explicit: β
+where
+  field mark β
+end Marked
 instance _
   Nat Marked
 := << 7 >>
@@ -67,7 +73,10 @@ theorem six
   3 2 +++ 6 =
 := rfl
 end six
-lean[ example : seven = 7 := rfl ]lean   \ hygiene: its made-up names hold a hash of the command's text
+example
+  seven 7 =
+:= rfl
+end example   \ hygiene: its made-up names hold a hash of the command's text
 abbrev «odd name»
 := lean[ "\\ -- /- lean[" ]lean lean[ s!"{1 + 1}" ]lean ++
 end «odd name»
@@ -80,4 +89,4 @@ end use_six
 end Kinds
 lean[ #check Kinds.six ]lean
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 778bcec8fef1a9fd2dc25d3ac818c8011bc8a706aa95327f24d2bd370b2a980c
+\ Made by bin/leanforth convert; SHA-256 of all before this line: a78db1e06c81d98ecf3c61a7400b639a859991a00f8c7e3647dfd7fe99435659

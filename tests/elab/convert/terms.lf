@@ -1,9 +1,9 @@
 import Init.Data.Nat.Basic
-lean[
-structure W where
-  n : Nat
-  f : Nat → Nat
-]lean
+structure W
+where
+  field n Nat
+  field f Nat Nat →
+end W
 def w1
   W
 := struct[ field n := 1 field f := ' id ]
@@ -58,7 +58,11 @@ end d5
 def d6
   Nat explicit: a
   Nat
-:= lean[ match h : a with | 0 => 1 | n + 1 => n ]lean
+:=
+  match[ a equation: h
+    | 0 => 1
+    | n 1 + => n
+  ]
 end d6
 theorem d7
   Nat explicit:[ a b ]
@@ -114,10 +118,12 @@ variable
   Type implicit: A
   A Inhabited instance: _
 end variable
-lean[ omit [Inhabited A] ]lean in
+omit
+  A Inhabited instance: _
+end omit in
 theorem c4
   A explicit: a
   a a =
 := rfl
 end c4
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 2711e3d87ad2346a6e179888df5413c5d512aad03aff07e8dee2e585f9659efd
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 95d4be0683fde65ffa3493c4d1c217d77bef109973811e977d11abefb73ebd1f
