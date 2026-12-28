@@ -176,10 +176,19 @@ defer operands+ ( descr -- flag )
   dup trailing? if trailing-levels else drop 0 false then then
   dup 0= if nip then ;
 : no-operand? ( c-addr u -- flag ) s" _" search nip nip 0= ;
+\ Lean writes each sign in a kind's name with a capital: term_Mod_ is the kind of a mod b.
+: capital-of? ( char kind-char i kind-addr -- flag )
+  {: c k i a :}  c k = if true exit then
+  i if a i + 1- c@ [char] _ <> if false exit then then  c toupper k = ;
+: capitals-alike? ( c-addr u kind-addr kind-u -- flag )
+  {: a u k n :}  u n <> if false exit then
+  u 0 ?do a i + c@ k i + c@ i k capital-of? 0= if false unloop exit then loop true ;
+: in-kind? ( c-addr u rest-addr rest-u -- flag )   \ the kind's name behind `term`
+  {: a u k n :}  a u k n capitals-alike? if true exit then
+  k n s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
 : writes? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  a u k n compare 0= if true exit then
-  k n s" term" behind 0= if false exit then  2dup a u compare 0= if 2drop true exit then
-  s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
+  k n s" term" behind if {: r s :} a u r s in-kind? else false then ;
 : of-that-kind? ( c-addr u name -- c-addr u flag )
   dup ends-in-text? if name-last string-text 2over 2swap writes? else drop false then ;
 \ The first notation of that kind: its name, borrowed from the list.

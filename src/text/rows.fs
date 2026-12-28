@@ -71,8 +71,10 @@ quiet fun_prop continuity measurability to_additive to_dual reassoc elementwise 
 quiet inline noinline always_inline nolint inherit_doc deprecated
 s" scoped" quiet-options name-entry   quiet-option local existing
 quiet-option := = ← ↓ → self none safe unsafe norm low high
-\ Words of Lean's, and of Mathlib's, that run a program of the file.
-program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab eval% #eval
+\ Words of Lean's, and of Mathlib's, that run a program of the file. (autoParam holds the
+\ steps, as data, that Lean runs where a call leaves the argument out.)
+program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
+program autoParam eval% #eval
 program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )

@@ -78,7 +78,8 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
 - The line before the counts names each word of the file that can change what the words after it mean, how often it stands, and where the first one is (line and
   column, as in Lean's messages): a Lean text; `open`, `open[`, `open-scoped[` and `namespace`, which let names stand for others and can bring notations of the imports;
   `set_option`; and an attribute, unless it is one of the few that change no word (`simp`, `ext`, `to_additive` and such), also one that another attribute gives,
-  `to_additive[[ ( attr := macro ) ]]`; and a word that runs a program of the file, such as `act by-run_tac`. With such an attribute words alone can make `+` a product:
+  `to_additive[[ ( attr := macro ) ]]`; and a word that runs a program of the file, such as `act by-run_tac`, or `autoParam`, whose steps run where a call leaves the argument out.
+  Such an attribute or program can make `+` a product, in words alone:
 
 ```text
 add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in this run

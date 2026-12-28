@@ -1123,7 +1123,7 @@ reason = "what one command changes is told again for each that follows"
 [[fault]]
 id = "words-two-tags"
 file = "src/text/step-words.fs"
-old = '''  dup children# 1 <> ?words  0 child-of
+old = '''  sole-child
   ['] arm say'''
 new = '''  0 child-of
   ['] arm say'''
@@ -1595,8 +1595,8 @@ reason = "1 ← 2 is written with a word that the reader does not have for it"
 [[fault]]
 id = "step-words-dash-alone"
 file = "src/text/step-words.fs"
-old = '''leaf-text one-name? else drop false then ;'''
-new = '''leaf-text 2drop true else drop false then ;'''
+old = '''leading-text one-name? else drop false then ;'''
+new = '''leading-text 2drop true else drop false then ;'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "by-rintro: - is written, which the reader refuses"
 
@@ -1745,3 +1745,43 @@ old = '''two-children 1 child-of of-type-out ;'''
 new = '''0 child-of pattern-out ;'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "the type of a pattern is dropped without a word"
+
+[[fault]]
+id = "met-attribute-of-before"
+file = "src/text/read.fs"
+old = '''rd rd-attributes 2dup slab-count u< if slab-at @ else 2drop -1 then ;'''
+new = '''rd rd-attributes slab-at @ ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an attribute of the text before hides a comma at the same place"
+
+[[fault]]
+id = "program-word-missing"
+file = "src/text/rows.fs"
+old = '''run_meta by_elab by_elabq'''
+new = '''run_meta by_elabq'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a program behind by_elab is not named by its own word"
+
+[[fault]]
+id = "program-steps-missing"
+file = "src/text/rows.fs"
+old = '''program autoParam eval%'''
+new = '''program eval%'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a program that Lean runs for an argument left out is not named by its own word"
+
+[[fault]]
+id = "notation-capital-anywhere"
+file = "src/text/ask.fs"
+old = '''if false exit then then  c toupper k = ;'''
+new = '''drop then  c toupper k = ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a word with a capital in its middle is taken for a notation"
+
+[[fault]]
+id = "notation-word-capital"
+file = "src/text/words.fs"
+old = '''capitals-alike? 0= if 2drop a u then ;'''
+new = '''2drop 2drop a u ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the word for `dim` is written Dim, which Lean does not know"

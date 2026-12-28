@@ -179,8 +179,12 @@ defer term-out ( stx -- )
   dup kind-text word-of dup 0= if 2drop drop false exit then
   rot operand-count known-notation? ;
 : ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
+\ The word that the reader takes for a kind: _mod_ for term_Mod_, as its signs are.
+: notation-word ( kind-addr kind-u -- c-addr u )
+  word-of {: a u :}  a u kind-of levels-of if drop else a u exit then
+  binding-word 2dup a u capitals-alike? 0= if 2drop a u then ;
 : notation-out ( stx -- )
-  dup 2 ctor-get ['] ?term-out array-each  kind-text word-of sign-word-out ;
+  dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has

@@ -168,6 +168,7 @@ T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
 \ The signs of a notation, a hole for each operand; a sign that holds the hole's byte is none.
 5 s" ℤ_[" symbol-of 0 cat s" ] " symbol-of both both leading s" termℤ_[_]" known
 5 s\" a\zb" symbol-of 0 cat both leading s" terma_" known   5 0 box leading s" termnothing" known
+: worded ( kind-addr kind-u -- c-addr u ) context ['] notation-word asking ;
 : signs-are ( c-addr u c-addr2 u2 -- flag ) 2>r asked-levels if drop 0 ?do drop loop then  rd rd-signs slab-data 2r> str= ;
 5 0 s" noWs" name 0 ctor-1 s" ⟦" symbol-of 7 cat both both infix-descr s" term__⟦_" known
 : tight-part ( -- descr ) s" noWs" name 0 ctor-1 ;
@@ -179,6 +180,13 @@ T{ s" __⟦_" asked-levels s" __⟦_" s\" \z\x02⟦\z" signs-are -> 0 7 2 5 true
 T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
 T{ s" ℤ_[_]" s\" ℤ_[\z]" signs-are  s" term_×_" s\" \z+\z" signs-are  s" nothing" s" " signs-are -> true true true }T
 T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
+\ A sign that is a word has a capital in the kind's name: term_Mod_ and termDim.
+5 5 s"  mod " symbol-of 6 cat both infix-descr s" term_Mod_" known   999 s" dim" symbol-of leading s" termDim" known
+T{ s" _mod_" s\" \zmod\z" signs-are  s" dim" s" dim" signs-are  s" _Mod_" s\" \zmod\z" signs-are -> true true true }T
+5 5 s"  nEd " symbol-of 6 cat both infix-descr s" term_NEd_" known
+T{ s" _mOd_" asked-levels s" _mo_" asked-levels s" diM" asked-levels s" _ned_" asked-levels -> false false false false }T
+T{ s" term_Mod_" worded s" _mod_" str=  s" termDim" worded s" dim" str=  s" term‖_‖" worded s" ‖_‖" str=
+   s" termnokind_" worded s" nokind_" str= -> true true true true }T
 \ One that binds a variable: its word is made of its signs, with Lean's parser of the
 \ variable by its kind (tags 3, 8, 9) and a part that need not be there left out.
 : bound-by ( -- descr ) s" extBinder" mk-string s" B.extBinders" name 0 box 9 ctor-3 ;
@@ -433,6 +441,20 @@ T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup
 T{ s" d.lf" s" @[ A_simp[[ , A_a , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 1 14 }T
 T{ s" d.lf" s" @[ A_a[[ x ]] lean[ A_b ]lean A_c N_d ] def f := 1 end f" 0 command dup outcome 3 roll drop -> false 0 56 }T
 T{ s" d.lf" s" attribute[ E_a A_b ] x end attribute" 0 command dup outcome 3 roll drop -> false 0 36 }T
+\ An attribute of the text read before is none of this one's, at the same place too.
+T{ s" d.lf" s" @[ A_a[[ x ]] A_b ] def f := 1 end f" 0 command outcome drop nip
+   s" d.lf" s" @[ A_a[[ x  , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 0 1 14 }T
+\ Each word that runs a program is on the list.
+true value all-listed
+: listed ( "names" -- )
+  begin parse-name dup while programs name-table-find 0= if false to all-listed then
+  repeat 2drop ;
+listed run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq autoParam
+listed eval% #eval #eval! initialize builtin_initialize
+listed simproc dsimproc simproc_decl dsimproc_decl
+T{ all-listed -> true }T
+listed simp
+T{ all-listed -> false }T
 \ The converter asks the same of what it wrote; and a leaf that no text has is at no place.
 : tree-read? ( c-addr u -- flag )
   context [: 0 command-read drop command-text tree-of all-read? ;] asking ;
