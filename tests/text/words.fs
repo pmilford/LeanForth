@@ -52,7 +52,8 @@ T{ s" term_⟮_,,⟯[ x '⟮ null[ x ', y ] '⟯ ]" s" x ⟮ x y ⟯" term -> tr
 T{ s" vecNotation[ '![ null[ x ', y ] '] ]" s" ![ x y ]" term -> true }T
 \ A sign with two notations: one of the readings, the one whose kind has no number.
 T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" term
-   s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true }T
+   s" choice[ k_1[ x ] k_2[ x ] ]" s" lean[ x x ]lean" term
+   s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true }T
 \ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
 T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
@@ -78,6 +79,8 @@ T{ s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthes
    s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ with[ 'with x ] ] ', y ]" s" lean[ ∑ y with x , y ]lean" term
    s" term⨅_,_[ '⨅ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ⨅ y , y ]lean" term
    s" termℕ_,_[ 'ℕ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ℕ y , y ]lean" term -> true true true true true }T
+\ A notation with such a part that binds nothing.
+T{ s" term¬_[ '¬ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ]" s" lean[ y ]lean ¬" term -> true }T
 \ The variable ends with the word: behind it y is Lean's to find.
 T{ s" term_+_[ term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ one ] null[ ] ] ] ', one ] '+ one ]" s" var: one one ⨆ ' one +" term -> true }T
 
@@ -166,6 +169,8 @@ T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[
    s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
 \ The arguments of one have blanks where the file has them.
+T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"
+   s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps cfg[ '+ ~r ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ k[ '= x ] ] '] null[ a ] ]" s" attribute[ lean[ = x ]lean ] a end attribute" becomes -> true }T
@@ -180,6 +185,7 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSi
   s" k[ x #a y ]" tree-of dup counted {: k k' :}
   0 box s" choice" dotted mk-empty-array k array-push k' array-push 1 ctor-3 ;
 T{ twice-read file$ wording-ready comments-noted ww ww-comments slab-count -> 1 }T
+T{ s" addDocString[ docComment[ '/-- 'd-/ ] 'add_decl_doc one ]" s\" /-- d-/\nadd_decl_doc one" becomes -> true }T
 T{ s" namespace[ 'namespace #a A ]" s\" namespace A\n\\ a\n" becomes -> true }T
 \ A long statement goes on over several lines, none over 96 characters wide.
 : many ( n -- c-addr u )   \ f applied to that many arguments

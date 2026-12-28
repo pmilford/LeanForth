@@ -184,6 +184,8 @@ T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := va
    s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
    s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T
 lf-text-private order+
+\ No sign: nothing stands glued to it, and it ends in no operand.
+T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
 levels-none T{ binds? -> false }T
 levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ T{ binds? -> false }T   \ no comma: no body
 levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+

@@ -18,9 +18,9 @@ variable-parts these-names extBinders bigOpBinders
 : absent? ( stx -- flag ) dup list? if children# 0= else drop false then ;
 : part? ( stx -- flag ) dup operand? swap absent? 0= and ;
 : parts# ( stx -- n ) 0 swap 2 ctor-get [: part? if 1+ then ;] array-each ;
-: part-at ( stx k -- stx' )
-  {: stx k :}  stx children# 0 do  stx i child-of dup part? if
-    k 0= if unloop exit then  k 1- to k then  drop loop  0 ;
+: part-at ( stx k -- stx' )   \ k: below parts#
+  {: stx k :}  -1 begin 1+  stx over child-of part? if k 1- to k then  k 0< until
+  stx swap child-of ;
 \ (Lean is asked again for the word: the terms before it ask for their own.)
 : described? ( stx -- flag ) kind-text levels-of dup if nip then ;
 :noname ( stx -- flag )

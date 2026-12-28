@@ -141,7 +141,8 @@ T{ s" tacticHave__[ 'have letConfig[ null[ '+ ] ] letDecl[ x ] ]" s"   by-lean[ 
    s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letPatDecl[ x ] ] ]" s"   by-lean[ have x ]lean" steps -> true true }T
 T{ s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ ] null[ typeSpec[ ': T ] ] ': e ] ] ]" s"   T e by-let: x" steps
    s" tacticLet__[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] null[ y ] null[ ] ': e ] ] ]" s"   by-def x var: y := e end x" steps
-   s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ ] null[ ] ': e ] ] ]" s"   e by-replace:= x" steps -> true true true }T
+   s" tacticLet__[ 'let letConfig[ null[ '+ ] ] letDecl[ letIdDecl[ letId[ x ] null[ ] null[ ] ': e ] ] ]" s"   by-lean[ let + x : e ]lean" steps
+   s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ ] null[ ] ': e ] ] ]" s"   e by-replace:= x" steps -> true true true true }T
 T{ s" by[ 'by_cases ]" s"   by-by-cases" steps  s" tacticBy_cases_:_[ 'by_cases null[ one ': ] p ] 'nl exact[ 'exact one ]" s"   p by-cases: one~  one by-exact" steps
    s" tacticBy_cases_:_[ 'by_cases null[ ] p ]" s"   p by-by-cases" steps -> true true true }T
 : steps-of-chain ( -- c-addr u ) s" calcSteps[ calcFirstStep[ term_=_[ a '= b ] null[ ': h ] ] null[ calcStep[ term_=_[ hole[ '_ ] '= c ] ': k ] ] ] ]" ;
@@ -227,7 +228,8 @@ T{ s" wlog[ 'wlog binderIdent[ e ] ': x null[ 'generalizing null[ y ] ] null[ 'w
    s" wlog[ 'wlog binderIdent[ e ] ': x null[ ] null[ ] ]" s"   x by-wlog: e" steps -> true true }T
 T{ s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ one[ e ] ] null[ ': x ] ]" s"   x by-by-contra!: e" steps
    s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ ] null[ ] ]" s"   by-by-contra!" steps
-   s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ tuple[ '⟨ null[ e ', k ] '⟩ ] ] null[ ] ]" s"   by-by-contra![ << e k >> ]" steps -> true true true }T
+   s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ one[ e ] '| one[ k ] ] null[ ] ]" s"   by-lean[ by_contra! e | k ]lean" steps
+   s" byContra![ 'by_contra! optConfig[ null[ ] ] null[ tuple[ '⟨ null[ e ', k ] '⟩ ] ] null[ ] ]" s"   by-by-contra![ << e k >> ]" steps -> true true true true }T
 T{ s" byContra![ 'by_contra! optConfig[ null[ configItem[ posConfigItem[ '+ ~k ] ] ] ] null[ one[ e ] ] null[ ] ]" s"   by-lean[ by_contra! +k e ]lean" steps -> true }T
 T{ s" generalize[ 'generalize null[ generalizeArg[ null[ e ': ] x '= k ] ] null[ location[ 'at locationHyp[ null[ h ] ] ] ] ]" s"   x k = equation: e by-generalize at[ h ]" steps
    s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   x k = by-generalize" steps

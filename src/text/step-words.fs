@@ -173,7 +173,6 @@ rule-forms ' grind-rule has-words grindParam
   term if term above-out then  using if using 1 child-of above-out then  using 0<> ;
 \ with[ h << a b >> ]: names or patterns; those behind them can name them.
 defer pattern-out ( stx -- )
-: with-pattern-out ( stx -- ) dup scalar? if drop else pattern-out then ;
 : with-out ( part|0 -- )
   ?dup 0= if exit then  ['] with-names say
   1 child-of dup list? if ['] pattern-out children-each else pattern-out then

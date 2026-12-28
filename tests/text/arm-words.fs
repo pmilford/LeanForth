@@ -87,6 +87,8 @@ T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] op
    s\" inductive t\n  A\n  constructor one\n  constructor y B\nderiving[ A B ]\nend t" becomes
    s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ 'where ] null[ ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]"
    s\" inductive t\nwhere\n  constructor one\nend t" becomes -> true true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ 'where ] null[ ctor[ null[ docComment[ '/-- 'd-/ ] ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]"
+   s\" inductive t\nwhere\n  /-- d-/\n  constructor one\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ null[ ] A ] ] ] ] ] ]"
    s\" class t\nderiving[ A ]\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ': ] null[ ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
