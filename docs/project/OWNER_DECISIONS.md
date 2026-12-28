@@ -2612,3 +2612,20 @@ a file without a `module` header can now get status 2 where it had 0, or be refu
 
 - Read as yes to all three parts, under the condition that was asked: the closing run is clean.
 - It covers this batch alone. Kept results as the default, module files by `elab -o`, the converter and the next speed steps come with a summary and a question of their own.
+
+## Kept proofs, module files, the converter and faster runs merged (2026-12-28)
+
+**What was asked** (2026-12-28, 06:56 and 07:23): (1) may the batch be merged into `main` and pushed once its full tests are clean? `elab --kept` ([ADR 0029](../adr/0029-kept-results.md), slices
+2 and 3) uses the imports' proofs that earlier runs checked; any program that runs, a Lean file's own code too, can change the stored list, so `--final` is for the result that counts, and `--kept` stays a
+switch for now. `elab FILE.lean -o FILE.olean` writes Lean's module files (all 47 files of `Mathlib/Logic` byte for byte), as trustworthy as the author of the Lean file. `convert FILE.lean -o FILE.lf` writes
+LeanForth text (93 % of the commands of `Mathlib/Logic` wholly in words, 79 % of 201 other files), with its new spellings and the layout of long terms on several lines
+([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 3); a text can change what a sign means, and the report names most such changes, not all. And 8 to 15 % less processor time on four files.
+(2) May the further speed step be built on a separate branch, which gives the imports to the kernel directly instead of as text (ADR 0030, on branch `tr-speed-6`)? Recommendation: yes to both.
+
+**Answered** (2026-12-28, about 08:14): "ok to do the merges. need to compact. ok to do the next speed work."
+
+- Read as yes to the merge of this batch, under the condition that was asked, and as yes to building ADR 0030 on a branch; its merge is asked again.
+- Not covered: kept proofs as the default (slice 4), and the spellings that branch `tr-convert-3` adds.
+
+**Asked and answered the same morning:** may the repair of `elab --trust-imports` (plan 9.4.9zzu, four of five honest files of Mathlib that ended "undecided"; branch `tr-speed-6`) be merged and pushed with the
+next batch, once its full tests are clean? "ok, for the trust-imports." It goes with the batch after this one, whose long tests had passed already.

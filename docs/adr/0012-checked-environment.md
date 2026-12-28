@@ -1049,7 +1049,7 @@ is a right declaration, and Lean accepts it); the count alone (it tells of the h
 
 ## Amendment 6 (2026-12-28): one question for a walk that only reads slots (plan 9.4.9zzr)
 
-Approval status: proposed; built on branch `tr-speed-5`. No change of what is accepted, so no approval gate; the owner is told with the slice
+Approval status: proposed; merged with the owner's yes of 2026-12-28 to the speed steps ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Kept proofs, module files, the converter and faster runs merged (2026-12-28)"). No change of what is accepted, so no approval gate
 
 **What changes.** A slot is read only in an environment that is live and whose input is intact (Amendment 1, item 4). Outside a check, each read asked that anew. Two walks
 that only read slots now ask once before and once after: the replay of a slot's recorded look-ups, and `elab`'s walk from a declaration to its axioms. Between the two

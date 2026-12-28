@@ -1,6 +1,6 @@
 # Validity checks out of the kernel's inner walks
 
-Status (2026-12-28): slice 1 is built (2026-11), slice 1b (the last section) is built on branch `tr-speed-5`, its review owed. The text up to there is of 2026-11-25, when it was
+Status (2026-12-28): slice 1 is built (2026-11), slice 1b (the last section) is built, reviewed twice and integrated (2026-12-28). The text up to there is of 2026-11-25, when it was
 **designed, not reviewed; no code.** The owner approved starting the speed work with
 the kernel's own validity checks "as a short design with review first" (2026-11-25). Plan: the Later
 list's "Parallel running and speed", item 4 (a), candidate 1 of the kernel speed measurement
