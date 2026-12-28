@@ -208,7 +208,7 @@ end-structure
 : plain-texts ( texts -- texts' )
   mk-empty-array swap [: ( a s -- a' ) counted plain-text array-push ;] array-each ;
 : place+word? ( c-addr u -- flag )   \ in one line, so that it is no line of its own
-  2dup bl byte-scan nip 0<> -rot 10 byte-scan nip 0= and ;
+  {: a u :}  a u bl byte-scan nip 0<>  a u 10 byte-scan nip 0= and ;
 : act-handed ( s -- )
   dup string-text place+word? 0= if text-unread throw then
   counted plain-text tx tx-acts held+ ;
@@ -276,7 +276,7 @@ end-structure
 : act-text ( k -- c-addr u ) tx tx-acts @ swap array-get-core string-text ;
 : act-name ( k -- c-addr u ) act-text bl byte-scan 1 /string ;
 : act-place ( k -- c-addr u ) act-text 2dup bl byte-scan nip - ;
-: same-act? ( k i -- k flag ) act-name 2 pick act-name compare 0= ;
+: same-act? ( k i -- k flag ) act-name {: k a u :}  k  k act-name a u compare 0= ;
 : first-act? ( k -- flag ) dup acts# ['] same-act? find-index drop = ;
 : .act ( k -- )
   dup if ." , " then  dup act-name .text

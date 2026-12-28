@@ -2928,7 +2928,7 @@
   "words": 20
  },
  "src/text/command.fs": {
-  "globals": 0,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
@@ -2992,7 +2992,7 @@
   "words": 35
  },
  "src/text/step-words.fs": {
-  "globals": 2,
+  "globals": 4,
   "long lines": 0,
   "long words": 0,
   "rstack": 15,

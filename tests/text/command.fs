@@ -63,7 +63,8 @@ T{ s" @[ to_additive[[ ( attr := simp , norm_cast ) foo ]] ] def t := 1 end t" s
    s" @[ to_additive[[ (attr := simp↓, instance) foo ]] ] def t := 1 end t" s" 3A " acts-are
    s" @[ to_additive[[ (attr:=macro) ]] ] def t := 1 end t" s" 3A " acts-are
    s" @[ simps[[ attr := low 100 ]] ] def t := 1 end t" s" " acts-are
-   s" @[ simps[[ attr := term_parser ]] ] def t := 1 end t" s" 3A " acts-are -> true true true true true }T
+   s" @[ simps[[ attr := aesop (low) [safe] ]] ] def t := 1 end t" s" " acts-are
+   s" @[ simps[[ attr := term_parser ]] ] def t := 1 end t" s" 3A " acts-are -> true true true true true true }T
 \ The next command has its own.
 T{ s" open A" acts 2drop  s" theorem t := 1 end t" s" " acts-are -> true }T
 

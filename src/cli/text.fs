@@ -157,11 +157,13 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   swap record-place error-at told ;
 
 \ An attribute by its name alone: attribute macro, of `@[ macro[[ ... ]] ]`.
-: act-word ( from attribute? -- c-addr u )
-  >r input-text rot /string lfa-token-of  r> if 2dup s" [[" text-ends? if 2 - then then ;
+: act-word ( from -- c-addr u )
+  {: at :}  input-text at /string lfa-token-of ;
+: attribute-word ( from -- c-addr u ) act-word 2dup s" [[" text-ends? if 2 - then ;
 : act-told ( a-addr -- )
-  2@ 2dup act-word 2swap {: at attribute? :}  s" " msg-new at file-place+ s"  " msg+
-  attribute? if s" attribute " msg+ then -rot msg+  tx tx-acts held+ ;
+  2@ {: at attribute? :}  s" " msg-new at file-place+ s"  " msg+
+  attribute? if s" attribute " msg+ at attribute-word else at act-word then msg+
+  tx tx-acts held+ ;
 \ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
 : command-answer ( n -- stx | 0 )
   lean-parts tx tx-lean +!  ['] act-told acts-each

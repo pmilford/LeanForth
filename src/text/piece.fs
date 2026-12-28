@@ -96,7 +96,7 @@ end-structure
 lf-text-private set-current
 \ A table of names alone, each with the cell 1 behind it.
 : these-names ( table "names" -- )   \ the rest of the line
-  begin parse-name dup while 2 pick name-entry 1 , repeat 2drop drop ;
+  {: table :}  begin parse-name dup while table name-entry 1 , repeat 2drop ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
   2 cells +field piece-word   \ a token's text; no text for a piece with parts

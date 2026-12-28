@@ -60,7 +60,8 @@ lf-text-private set-current
 quiet simp simps ext refl symm trans congr gcongr mono norm_cast push_cast grind aesop
 quiet fun_prop continuity measurability to_additive to_dual reassoc elementwise mk_iff
 quiet inline noinline always_inline nolint inherit_doc deprecated
-quiet-option := = ← ↓ → local scoped existing self none safe unsafe norm low high
+s" scoped" quiet-options name-entry   quiet-option local existing
+quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+

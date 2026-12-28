@@ -64,9 +64,9 @@ term-forms ' by-out has-words byTactic
 : location? ( part -- flag ) s" location" kind-is? ;
 name-table: settings   settings these-names posConfigItem negConfigItem
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
-name-table: around     \ what only holds parts
-around these-names null optConfig configItem valConfigItem discharger simpaArgsRest
-: around? ( part -- flag ) around kind-value 0<> ;
+name-table: part-holders     \ what only holds parts
+part-holders these-names null optConfig configItem valConfigItem discharger simpaArgsRest
+: around? ( part -- flag ) part-holders kind-value 0<> ;
 : one-part? ( part -- flag )
   dup rules? over using? or over location? or swap around? 0= or ;
 : parts-each ( i*x xt stx -- j*x )   \ xt ( i*x part -- j*x )

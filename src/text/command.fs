@@ -36,17 +36,17 @@ name-table: quiet-options
 : quiet-option ( "names" -- ) quiet-options these-names ;
 : quiet? ( c-addr u -- flag ) quiet-attributes name-table-find 0<> ;
 : opens-list? ( c-addr u -- flag )
-  2dup s" (" string-prefix? -rot s" [" string-prefix? or ;
+  {: a u :}  a u s" (" string-prefix?  a u s" [" string-prefix? or ;
 : ends-list? ( c-addr u -- flag )
-  2dup s" )" text-ends? >r  2dup s" ]" text-ends? >r  s" ," text-ends? r> or r> or ;
+  {: a u :}  a u s" )" text-ends?  a u s" ]" text-ends? or  a u s" ," text-ends? or ;
 : bare-option ( c-addr u -- c-addr' u' )   \ without its brackets and commas
   begin 2dup opens-list? while 1 /string repeat begin 2dup ends-list? while 1- repeat ;
 : quiet-option? ( c-addr u -- flag )
-  bare-option dup 0= if 2drop true exit then  2dup decimal-digits? >r  2dup quiet? >r
-  quiet-options name-table-find 0<> r> or r> or ;
+  bare-option {: a u :}  u 0=  a u decimal-digits? or  a u quiet? or
+  a u quiet-options name-table-find 0<> or ;
 \ The arguments can give attributes themselves, between `attr` and the last bracket.
 : to-last-bracket ( c-addr u -- c-addr u' )
-  dup >r [char] ) before-last-char dup if rdrop else drop r> then ;
+  {: u :}  u [char] ) before-last-char dup 0= if drop u then ;
 : quiet-arguments? ( c-addr u -- flag )
   s" attr" search 0= if 2drop true exit then  4 /string to-last-bracket
   begin lfa-next-token dup while quiet-option? 0= if 2drop false exit then repeat
@@ -59,17 +59,18 @@ name-table: quiet-options
   begin next-token dup 0= s" no ]] ends this list" ?refuse
     s" ]]" lfa-token= 0= while here-token part+ repeat ;
 : argued ( c-addr u "tokens ]]" -- p )
-  here-place {: from to :}  2dup quiet? -rot with-arguments
-  to here-place drop span quiet-arguments? rot and 0= if from true act-at then ;
+  here-place {: a u from to :}  a u with-arguments
+  to here-place drop span quiet-arguments?  a u quiet? and 0= if from true act-at then ;
 : ?loud ( c-addr u -- )   \ the last token's attribute
   quiet? 0= if rd rd-from @ true act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
   over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
+: less-one? ( c-addr u -- flag )
+  2dup s" -" string-prefix? if 1 /string one-name? else 2drop false then ;
 : attribute-here ( c-addr u -- p )
   2dup lean-opener? if 2drop lean-part exit then
   2dup s" [[" text-ends? if 2 - 2dup tactic-name? if argued exit then then
-  2dup s" -" string-prefix? if 2dup 1 /string 2dup one-name? if ?loud taken-off exit then
-    2drop then
+  2dup less-one? if 2dup 1 /string ?loud taken-off exit then
   2dup ?all-name ?loud here-token ;
 : attribute+ ( c-addr u p n -- p )   \ n: how many there are before it
   if comma part+ then -rot attribute-here part+ ;
