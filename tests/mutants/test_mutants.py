@@ -371,7 +371,8 @@ class RunnerTest(unittest.TestCase):
         def noted(*args, **options):
             started.append(popen(*args, **options))
             return started[-1]
-        # The second time as on a busy machine: the new process does not show its mark yet (2026-12-28).
+        # A process that starts a program shows no environment, and so no mark, for up to 10 ms on a busy machine
+        # (2026-12-28; `sleep 60` is a second program after bash): the second time none shows its mark.
         for marked in (mutants.marked, lambda *of: []):
             with self.subTest(marked=marked), mock.patch.object(mutants, "marked", marked), \
                     mock.patch.object(mutants.threading.Thread, "start", refused), \
