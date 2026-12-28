@@ -624,3 +624,19 @@ longer counts its finds and comparisons, unless a program defines `htab-counting
 
 The reports of the 47 and the 20 files (3,744 declarations, all with status 0) and those of `check --json` for the 539 pinned exports of `tests/` below 8 MB, 208 of them rejected, are equal
 but for times and memory, the steps of each check included. Counted before the review's repairs, which add a comparison of a few cells to each replay. Seconds were not compared: the machine was shared.
+
+## 16. A recorded name copied once in the replay (2026-12-28)
+
+The replay of a slot's look-ups renumbered each recorded name twice, once to ask and once to compare the answer. `kss-replayed` (`src/kernel/env-session.fs`) now keeps the number between the two.
+The gain is small: 2 to 2.5 % was expected from a sample of one file, which was wrong.
+
+| Instructions, gforth-fast, one process | Before (2bf979571) | After | |
+|---|---:|---:|---:|
+| `Mathlib/CategoryTheory/Core.lean`, after the import | 69.68 G | 69.46 G | -0.3 % |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean`, after the import | 30.46 G | 30.40 G | -0.2 % |
+| `Mathlib/Analysis/Convex/Radon.lean`, after the import | 81.98 G | 81.63 G | -0.4 % |
+| a small theorem over Mathlib, `--trust-imports` | 201.00 G | 200.62 G | -0.2 % |
+| the 47 files of `Mathlib/Logic`, `--all --compare-all`, one job | 2,909.2 G | 2,897.6 G | -0.4 % |
+| 20 other files of Mathlib, the same way | 10,430.3 G | 10,378.4 G | -0.5 % |
+
+The reports of the 67 files (3,744 declarations, all with status 0) are equal but for times and memory; so are the steps and verdicts of `check` for an export of 7,498 constants. Seconds were not compared: the machine was shared.
