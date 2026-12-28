@@ -129,6 +129,7 @@ sys.path.insert(0, str(ROOT / "tests" / "support"))
 import parallel_runs  # noqa: E402  (patient_run: a start the process limit refused, tried again)
 WRAPPER = ROOT / "scripts/coverage-gforth.sh"
 PRELUDE = ROOT / "scripts/coverage-prelude.fs"
+COPY_NAME = re.compile(r"-c\d+$")
 COUNT_HEAD = re.compile(r"^(.+):(\d+):(\d+)$")
 BASELINE = ROOT / "tests/coverage-baseline.json"
 SHORTFALL = 0.9   # fewer runs with counts than this share of the baseline's fails
@@ -190,7 +191,8 @@ def run_counts(path):
 
 def read_runs(directory, targets=None, root=ROOT):
     """({(file, line, column): count} over src/, runs with counts, runs without, the runs cut
-    off as "FILE (what it ran)", of which nothing is counted); with a dict TARGETS, also fills it with {make target: {block: count}} (a run without a target under "").
+    off as "FILE (what it ran)", of which nothing is counted; a copy of a run that is cut off,
+    run.N-cPID, was ended by a signal of its test's and is one without counts); with a dict TARGETS, also fills it with {make target: {block: count}} (a run without a target under "").
 
     A run's file has one line per block compiled, src/ or not (about 40,000), and
     a make test has over a thousand runs: the lines are first summed per working
@@ -202,6 +204,8 @@ def read_runs(directory, targets=None, root=ROOT):
         about = Path(str(out) + ".cwd").read_text(encoding="utf-8", errors="replace").splitlines()
         cwd, target = about[0], (about[1] if len(about) > 1 and targets is not None else "")
         pairs = run_counts(out)
+        if pairs is None and COPY_NAME.search(out.name):   # tests/support/copy-coverage.fs
+            pairs = []
         if pairs is None:
             cut.append(f"{out.name} ({' '.join(about[2:]) or 'unknown'})")
             continue

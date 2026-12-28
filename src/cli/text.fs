@@ -51,9 +51,8 @@ begin-structure /tx
 end-structure
 /tx context-record: tx
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
-\ That of a Lean file (cli/text-out.fs's, when its LeanForth text is written).
+\ That of a Lean file: cli/text-out.fs's, which also writes its LeanForth text if asked.
 defer lean-file-parse ( ictx pmctx mps log -- r )
-:noname ( ictx pmctx mps log -- r ) lean-parse ; is lean-file-parse
 
 \ ---- One command.
 : log-empty ( -- log ) s" Lean.MessageLog.empty" elab-constant counted ;

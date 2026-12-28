@@ -81,6 +81,8 @@ list-file delete-file throw  s" " put
 : to-nowhere ( -- ) fresh s" none/such/list" el el-rested 2! s" text" list-written ;
 T{ ' to-full s" --rested-on: cannot write '/dev/full'" says
    ' to-nowhere s" --rested-on: cannot write '" says -> 4 true 4 true }T
+: no-start ( -- ) fresh s" none/such/list" el el-rested 2! list-emptied ;   \ said before the run
+T{ ' no-start s" --rested-on: cannot write '" says -> 4 true }T
 list-file delete-file throw
 
 \ ---- -o: asked before the run, as without --final; and never the list's own file.

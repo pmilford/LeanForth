@@ -770,3 +770,11 @@ old = '''text-ends? if 2drop true else stream? then ;'''
 new = '''text-ends? ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "convert -o /dev/stdout is refused for its name"
+
+[[fault]]
+id = "sites-without-memory-ok"
+file = "src/kernel/env-snapshot.fs"
+old = '''2 cells site-pairs slab-open  first-nonzero ;'''
+new = '''2 cells site-pairs slab-open  2drop outcome-ok ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/core/env-snapshot.fs"
+reason = "a snapshot is saved without the tables of its texts"

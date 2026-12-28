@@ -191,6 +191,8 @@ T{ s" lf-no-such-target" linked  s" ours" put-text link?  ' ours? path may-write
   300 0 do got$ slurp-file nip over = if drop true unloop exit then 100 ms loop drop false ;
 T{ path delete-file drop  s" mkfifo" sh-path  read-by-other  ' ours? path may-write?  s" through" put-text
    7 come?  got$ slurp-file s" through" compare  s" test -p" sh-path -> true 0 true 0 }T
+\ One that may not be opened: said so, and it stays.
+T{ s" chmod 0" sh-path  s" shut" put-text 0<>  s" test -p" sh-path -> true }T
 got$ delete-file path delete-file or throw
 [then]
 

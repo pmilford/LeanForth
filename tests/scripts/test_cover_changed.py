@@ -265,9 +265,9 @@ class Selection(unittest.TestCase):
 
 class CutOff(unittest.TestCase):
     """A run whose Gforth was stopped while it wrote its counts: named, failed, not counted."""
-    def runs(self, *texts):
+    def runs(self, *texts, second="1"):
         with tempfile.TemporaryDirectory() as folder:
-            for number, text in enumerate(texts):
+            for number, text in zip(("0", second), texts):
                 Path(folder, f"run.{number}").write_text(text, encoding="utf-8")
                 Path(folder, f"run.{number}.cwd").write_text(f"{ROOT}\nt\ntests/a{number}.fs\n", encoding="utf-8")
             return tool.read_runs(Path(folder))
@@ -280,6 +280,11 @@ class CutOff(unittest.TestCase):
         for cut in (whole + line, whole + line + "\n", whole + line + "1", whole + line[:-8], whole + line + "x\n"):
             with self.subTest(cut=cut[len(whole):]):
                 self.assertEqual(self.runs(whole, cut), ({block: 2}, 1, 0, ["run.1 (tests/a1.fs)"]))
+
+    def test_a_copy_that_its_test_ended_has_no_counts_and_fails_nothing(self):
+        line = f"{ROOT}/src/lib/bounds.fs:20:3: "
+        self.assertEqual(self.runs(line + "2 \n", line + "5 \n" + line, second="0-c17"),
+                         ({("src/lib/bounds.fs", 20, 3): 2}, 1, 1, []))
 
     def test_a_test_with_a_cut_run_fails(self):
         real = tool.parallel_runs.patient_run

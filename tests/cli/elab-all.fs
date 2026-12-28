@@ -227,6 +227,7 @@ T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  ther
 there delete-file throw
 T{ allowed? s" none/such" may-replace? -> true true }T
 T{ s" src" may-replace? -> false }T   \ a folder
+T{ s" none/such" ours? -> false }T   \ one that cannot be read
 \ The name of the text, told before anything runs: one that ends otherwise, a text made of a
 \ text, a file that cannot be made; and no name, no question.
 : out-refused ( out-addr out-u file-addr file-u c-addr u -- n flag )
