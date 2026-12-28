@@ -1744,7 +1744,7 @@
   "words": 88
  },
  "src/il/seed-read.fs": {
-  "globals": 9,
+  "globals": 10,
   "long lines": 0,
   "long words": 0,
   "rstack": 36,
@@ -2244,7 +2244,7 @@
   "long lines": 1,
   "long words": 0,
   "rstack": 36,
-  "shuffles": 16,
+  "shuffles": 17,
   "words": 74
  },
  "src/lib/cons.fs": {

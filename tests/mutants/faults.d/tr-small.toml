@@ -54,10 +54,8 @@ reason = "a string without its end and a big number in GMP's layout go through"
 [[fault]]
 id = "small-skim-unknown-letter"
 file = "src/il/seed-read.fs"
-old = '''or 0= ?bad
-  [char] R'''
-new = '''or drop
-  [char] R'''
+old = '''  skim-steps + c@ dup not-plain = ?bad 1- ;'''
+new = '''  skim-steps + c@ 1- ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a line of no statement passes for one in a body that is passed over"
 
@@ -80,8 +78,8 @@ reason = "the count of a case's alternatives is read from another field"
 [[fault]]
 id = "small-skim-jump-shut"
 file = "src/il/seed-read.fs"
-old = '''dup [char] J = if drop 1 exit then'''
-new = '''dup [char] J = if drop 0 exit then'''
+old = '''  2 s" J" skim-steps!'''
+new = '''  1 s" J" skim-steps!'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a join point's own body ends the function"
 
@@ -168,8 +166,8 @@ reason = "a byte that only continues a character passes for one by itself: text 
 [[fault]]
 id = "small-skim-alternative-ends"
 file = "src/il/seed-read.fs"
-old = '''  [char] R [char] G [char] Z one-of3? ;'''
-new = '''  [char] R [char] G one-of2? ;'''
+old = '''  0 s" RGZ" skim-steps!'''
+new = '''  0 s" RG" skim-steps!'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "an unreachable statement does not end its body: the lines after it are taken into it"
 

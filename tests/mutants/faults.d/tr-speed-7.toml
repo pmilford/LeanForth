@@ -352,3 +352,69 @@ old = '''at-obj cs-sz aligned over walk-next +! ;macro'''
 new = '''at-obj cs-sz over walk-next +! ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "the object after a constructor of 12 bytes is read from its middle"
+
+[[fault]]
+id = "skim-plain-space-at-end"
+file = "src/il/seed-read.fs"
+old = '''if space-at-end? 0=
+'''
+new = '''if 2drop true
+'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a body line that ends in a space is passed over where reading it refuses it"
+
+[[fault]]
+id = "skim-plain-long-letter"
+file = "src/il/seed-read.fs"
+old = '''macro: letter-alone? ( c-addr u -- flag ) 1 = swap 1+ c@ bl = or ;macro'''
+new = '''macro: letter-alone? ( c-addr u -- flag ) 2drop true ;macro'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a line whose first field is longer than a letter passes for that letter's"
+
+[[fault]]
+id = "skim-plain-unhashed"
+file = "src/il/seed-read.fs"
+old = '''  line! line-told  dup seed-line 2@ nip'''
+new = '''  line! 1 over seed-lines +!  dup seed-line 2@ nip'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a body changed since it was passed over is taken for the same text"
+
+[[fault]]
+id = "skim-plain-uncounted"
+file = "src/il/seed-read.fs"
+old = '''  line! line-told  dup seed-line 2@ nip'''
+new = '''  line! line-mix  dup seed-line 2@ nip'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a fault after a body is told at a wrong line"
+
+[[fault]]
+id = "skim-plain-c"
+file = "src/il/seed-read.fs"
+old = '''not-plain s" C" skim-steps!'''
+new = '''1 s" C" skim-steps!'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a case opens no bodies: the function ends at its first alternative"
+
+[[fault]]
+id = "held-over-limit"
+file = "src/lib/bytes.fs"
+old = '''    rot 2dup reader-limit @ > 0= swap reader-rules @ reader-strict = and'''
+new = '''    rot reader-rules @ reader-strict ='''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a line over the reader's limit is given"
+
+[[fault]]
+id = "held-any-rules"
+file = "src/lib/bytes.fs"
+old = '''    rot 2dup reader-limit @ > 0= swap reader-rules @ reader-strict = and'''
+new = '''    rot over swap reader-limit @ > 0='''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a line is given with the carriage return that the rules drop"
+
+[[fault]]
+id = "pass-uncounted"
+file = "src/lib/bytes.fs"
+old = '''macro: reader-pass ( n reader -- ) 1 over reader-lines +! reader-skip ;macro'''
+new = '''macro: reader-pass ( n reader -- ) reader-skip ;macro'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "the reader's line numbers stay behind"

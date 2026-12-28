@@ -182,11 +182,13 @@ defer deeper ( sr -- sr )
 \ place (murmur64a mixes its length too).
 : line-mix ( sr -- sr )
   dup seed-hash {: h :} dup seed-line 2@ h @ murmur64a h ! ;
+\ The line just read hashed and counted.
+: line-told ( sr -- sr ) line-mix 1 over seed-lines +! ;
 \ Whether a line ends in a space, which only an empty last field could need (SEED.md: % is
 \ the empty text): refused, whether the line's fields are read or passed over.
 : ends-in-space? ( c-addr u -- flag ) dup if 1- + c@ bl = else nip then ;
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  line! line-mix 1 over seed-lines +!  dup seed-line 2@ ends-in-space? ?bad ;
+  line! line-told  dup seed-line 2@ ends-in-space? ?bad ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
@@ -249,14 +251,36 @@ defer body ( sr -- sr node )
 : decl ( sr kind -- sr decl ) >r /il-decl arena r> kind! d-head 2dup swap seed-decl ! ;
 \ A body passed over by its shape: how many bodies each line opens, less the one it ends.
 \ A line of no statement or alternative is refused here; its fields are not looked at.
-: skims-c ( sr -- sr n ) dup seed-line 2@ field-last line! amount 1- ;
+\ By a line's letter that number and 1; not-plain for no letter of a body, and for a C,
+\ whose number is its count of alternatives less 1.
+3 constant not-plain
+create skim-steps 256 allot  skim-steps 256 not-plain fill
+: skim-step! ( k c -- ) skim-steps + c! ;
+: skim-steps! ( k c-addr u -- ) bounds ?do dup i c@ skim-step! loop drop ;
 : statement? ( c -- flag ) stmt-readers xt-table@ ['] bad <> ;
+: statement-steps ( -- ) 128 0 do i statement? if 1 i skim-step! then loop ;
+statement-steps  1 s" AO" skim-steps!  2 s" J" skim-steps!  0 s" RGZ" skim-steps!
+not-plain s" C" skim-steps!
+: skims-c ( sr -- sr n ) dup seed-line 2@ field-last line! amount 1- ;
 : skimmed ( sr c -- sr n )
-  dup [char] C = if drop skims-c exit then  dup [char] J = if drop 1 exit then
-  dup statement? over [char] A [char] O one-of2? or 0= ?bad
-  [char] R [char] G [char] Z one-of3? ;   \ (a true flag: one body ended)
+  dup [char] C = if drop skims-c exit then  skim-steps + c@ dup not-plain = ?bad 1- ;
 : skim-line ( sr -- sr n ) read-line need letter skimmed ;
-: body-skim ( sr -- sr ) line-done 1 begin >r skim-line r> + ?dup 0= until ;
+\ Nearly every line is plain: held by the reader, its letter alone in front and not
+\ not-plain, no space at the end. Such a line is passed over where it lies, mixed into the
+\ hash and counted as read-line does; skim-line takes the others, and alone refuses.
+macro: letter-alone? ( c-addr u -- flag ) 1 = swap 1+ c@ bl = or ;macro
+macro: space-at-end? ( c-addr u -- flag ) + 1- c@ bl = ;macro
+macro: skim-step@ ( c-addr -- k ) c@ skim-steps + c@ ;macro
+macro: plain-line? ( c-addr u -- flag )
+  over skim-step@ not-plain <> if 2dup letter-alone? if space-at-end? 0=
+  else 2drop false then else 2drop false then ;macro
+: plain-passed ( sr c-addr u -- sr n )
+  line! line-told  dup seed-line 2@ nip over seed-reader reader-pass
+  dup seed-line 2@ drop skim-step@ 1- ;
+: skim-next ( sr -- sr n )
+  dup seed-reader reader-held if 2dup plain-line? if plain-passed exit then then
+  2drop skim-line ;
+: body-skim ( sr -- sr ) line-done 1 begin >r skim-next r> + ?dup 0= until ;
 : f-body ( sr decl -- sr ) over seed-skims @ if drop body-skim exit then
   ['] decl-body ['] line-body read-into drop ;
 : f-decl ( sr -- sr ) il-fdecl decl f-body 1 over seed-fdecls +! ;

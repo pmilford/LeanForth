@@ -319,6 +319,16 @@ lf-lib set-current
   begin dup reader-unread lf-index 0= while
     dup reader-wait ok-then? 0= if 0 0 rot exit then
   repeat swap reader-found ;
+\ For a caller that passes over most lines. reader-held: the next line, not taken, when
+\ reader-line would give it as it lies in the buffer: all of it there, within the limit,
+\ the rules reader-strict; else 0 for its length and false (reader-line then decides).
+\ reader-pass takes a held line of n bytes; it counts as a line, but the offset that
+\ reader-position gives stays that of the line reader-line gave last.
+: reader-held ( reader -- addr u flag )
+  dup reader-unread over swap lf-index if
+    rot 2dup reader-limit @ > 0= swap reader-rules @ reader-strict = and
+  else nip 0 false then ;
+macro: reader-pass ( n reader -- ) 1 over reader-lines +! reader-skip ;macro
 \ True while bytes are left to read. A failed read also gives true, so
 \ that the next reader-line reports the failure.
 : reader-more? ( reader -- flag )

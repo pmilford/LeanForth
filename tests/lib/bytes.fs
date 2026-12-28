@@ -304,6 +304,16 @@ T{ 4 0 rd reader-seek rd reader-line -rot s" two" compare  rd reader-position
    -> outcome-ok outcome-ok 0 4 0 1 }T
 T{ 14 0 rd reader-seek  0 1 rd reader-seek -> outcome-invalid outcome-invalid }T
 T{ s" " whole rd reader-more? rd reader-line nip nip -> false outcome-invalid }T
+\ reader-held: the next line where it lies, not taken; none without its line feed, over the
+\ limit or under rules that change a line; reader-pass takes it and counts it.
+T{ s\" one\ntwo\nthree" whole rd reader-held -rot s" one" compare rd reader-line# -> true 0 0 }T
+T{ 3 rd reader-pass rd reader-line# rd reader-line -rot s" two" compare rd reader-line#
+   -> 1 outcome-ok 0 2 }T
+T{ rd reader-held rot drop -> 0 false }T
+T{ s\" 1234567890123456\n12345678901234567\n" whole rd reader-held nip nip 16 rd reader-pass
+   rd reader-held nip nip rd reader-line nip nip -> true false outcome-full }T
+T{ s\" ab\r\n" whole rd reader-held nip nip reader-text rd reader-rules! rd reader-held nip nip
+   -> true false }T
 T{ rd reader-free live-blocks @ whole-blocks @ - -> 0 }T
 \ lines-each: the lines of a text in memory, an empty one, a last one without a line feed;
 \ one that its word changes, and what the word keeps under it.
