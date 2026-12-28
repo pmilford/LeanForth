@@ -169,6 +169,7 @@ begin-structure /el
 end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
+: of-a-list? ( -- flag ) el el-all @ packed? or ;
 \ The report as JSON. (Lean's messages only by --json.)
 : json? ( -- flag ) el el-json @ packed? or ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
@@ -236,12 +237,16 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   el el-trust @ and 0= if exit then
   s" --compare is not given with --trust-imports: its result would read as a full check"
   exit-malformed fail ;
-: command-line ( -- )
-  begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
-  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted ;
-\ -o writes the LeanForth text of a Lean file (cli/text-out.fs).
+\ -o writes the LeanForth text of a Lean file (cli/text-out.fs); with --all, those of a
+\ list below that folder.
 : out-file ( -- c-addr u ) el el-out 2@ ;
 : to-lf? ( -- flag ) out-file nip 0<> ;
+: ?to-lf ( -- )
+  el el-convert @ 0= to-lf? or if exit then
+  s" convert needs -o FILE.lf, or -o FOLDER with --all" exit-malformed fail ;
+: command-line ( -- )
+  begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
+  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf ;
 defer ?out-file ( -- )  ' noop is ?out-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
@@ -353,12 +358,17 @@ texts-end constant seed-files
 \ too. (Of a LeanForth text: cli/statement.fs.)
 defer statements-made ( -- )  ' noop is statements-made
 \ -o: the LeanForth text made of the file is written (cli/text-out.fs).
+defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
-: elaborated ( -- )
+: (elaborated) ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
   finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
   text-out  ?none-waits ;
+\ In a run over many files the process says after it what became of the text, for the
+\ process that made it.
+defer text-line ( -- )  ' noop is text-line
+: elaborated ( -- ) writing-begun  ['] (elaborated) catch text-line throw ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )

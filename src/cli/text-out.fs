@@ -116,13 +116,13 @@ end-structure
   2dup file-status nip 0= if 2drop true exit then
   2dup w/o create-file if drop 2drop false exit then  close-file drop delete-file 0= ;
 : ?lf-out ( -- )
-  to-lf? 0= if el el-convert @ if s" convert needs -o FILE.lf" out-usage then exit then
+  to-lf? 0= if exit then
   out-file s" .lf" text-ends? 0= if s" -o: the name of a LeanForth text ends in .lf"
     out-usage then
   lf-file? if s" -o writes the text of a Lean file, and this is a LeanForth text"
     out-usage then
-  out-file creatable? 0= if s" -o: the file cannot be written" out-usage then
-  text-new  ['] parse-written is lean-file-parse ;
+  out-file creatable? 0= if s" -o: the file cannot be written" out-usage then ;
+: writing-readied ( -- ) to-lf? if text-new  ['] parse-written is lean-file-parse then ;
 : into-file ( c-addr u -- flag )   \ into FILE.lf
   out-file w/o bin create-file if drop 2drop false exit then
   >r r@ write-file 0=  r> close-file 0= and ;
@@ -148,11 +148,36 @@ end-structure
     wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
   else why-unwritten s" reason" j-text then
   jw jw-close-object j-close ;
+: .text-end ( -- ) wt wt-put @ if t-written else t-unwritten then ;
 : text-told ( n -- n' )
-  to-lf? 0= if exit then
-  ['] j-text-out  wt wt-put @ if ['] t-written else ['] t-unwritten then reported
+  to-lf? 0= of-a-list? or if exit then
+  ['] j-text-out ['] .text-end reported
   wt wt-put @ if exit then  drop exit-undecided cli-code!  cli-worst @ ;
-' ?lf-out is ?out-file   ' text-put is text-out   ' text-told is ?text-told
+\ (On a line of its own, whatever the file's code has printed.)
+: line-told ( -- ) to-lf? of-a-list? and if io-flush-all cr j-text-out then ;
+' ?lf-out is ?out-file   ' writing-readied is writing-begun   ' text-put is text-out
+' text-told is ?text-told   ' line-told is text-line
+
+\ ---- The texts of a list (cli/elab-all.fs): FOLDER/A/B.lf of A/B.lean.
+: lean-file? ( c-addr u -- flag ) s" .lean" text-ends? ;
+: lf-below ( c-addr u folder-addr folder-u -- s )   \ of a Lean file's path
+  msg-new s" /" msg+ -rot below-here 5 - msg+ s" .lf" msg+ ;
+: folders-made ( c-addr u -- ) [char] / before-last-char 511 mkdir-parents drop ;
+\ What a process printed: its last line, when it is line-told's, and the text before it.
+: told-cut ( c-addr u -- c-addr u' line-addr line-u )
+  2dup 1- 0 max 10 after-last-char {: a u l m :}
+  l m s\" {\"text\":" string-prefix? if a l a - 1- 0 max l m else a u s" " then ;
+\ That line read: wt says again what it said in that process.
+: said-n ( c-addr object view -- n )
+  dup >r json-find if r> json-u if exit then 0 else rdrop 0 then ;
+: said-true? ( c-addr object view -- flag )
+  dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
+: reason! ( c-addr u -- ) msg-new wt wt-why held! ;
+: said-read ( object view -- )
+  {: o v :}  c" written" o v said-true? wt wt-put !
+  c" inWords" o v said-n wt wt-worded !  c" inLean" o v said-n wt wt-lean !
+  c" comments" o v said-n wt wt-comments !
+  c" reason" o v json-find if v json-text@ reason! then ;
 order- order-
 bridge-close
 base !
