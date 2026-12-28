@@ -75,7 +75,8 @@ bracket: square-signs [ ]
   style bracket-open stands-for wrapped xt execute  T locals# before - type+
   style bracket-close stands-for part+ ;
 : variable-opened ( T style xt takes -- )
-  locals# {: takes before :}  group  locals# before -  dup takes *  0 opened+ ;
+  locals# {: style xt takes before :}
+  style xt group  locals# before -  dup takes *  style opened+ ;
 : ?type ( T -- T ) ?open 1 ?values ;
 : explicit ( T "x" -- ) ?type round-signs ['] one-name 1 variable-opened ;
 : explicit-all ( T "names ]" -- ) ?type round-signs ['] names-to 1 variable-opened ;
@@ -99,6 +100,7 @@ bracket: square-signs [ ]
   1 0 0 opened+  newest op-within on ;
 
 \ ---- Closing one.
+:noname ( -- p ) newest op-piece @ newest-forgotten ; is variable-taken
 : ?variable-open ( -- )
   opened# if newest op-piece @ else 0 then
   0= s" no variable is open here for this word to close" ?refuse ;

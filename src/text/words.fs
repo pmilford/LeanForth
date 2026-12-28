@@ -88,23 +88,40 @@ name-table: command-forms
 defer sign-form? ( stx -- flag )
 defer sign-out ( stx -- )
 defer ident-out ( stx -- )
+defer term-out ( stx -- )
 : itself? ( stx -- flag )   \ Prop, _, ?_, Type*
   dup children# 1 3 within if stx-text ['] itself words-for?
   else drop false then ;
 : itself-out ( stx -- ) stx-text word-out ;
+\ Another notation: each part a sign or a term, and the word one that the reader knows.
+: operand? ( stx -- flag ) dup node? swap ident? or ;
+: list? ( stx -- flag ) s" null" kind-is? ;
+: operand-count ( stx -- n | -1 )   \ -1: a part is a list
+  {: stx :}  0 stx children# 0 ?do stx i child-of
+    dup list? if 2drop -1 unloop exit then  operand? if 1+ then loop ;
+: known-notation? ( c-addr u n -- flag )
+  >r 2dup spelling >r 2dup name-like? r> or if rdrop 2drop false exit then
+  pattern-of levels-of if drop 2drop levels# r> = else rdrop 2drop false then ;
+: notation-form? ( stx -- flag )
+  dup kind-text word-of dup 0= if 2drop drop false exit then
+  rot operand-count known-notation? ;
+: ?term-out ( stx -- ) dup operand? if term-out else drop then ;
+: notation-out ( stx -- )
+  dup 2 ctor-get ['] ?term-out array-each  kind-text word-of word-out ;
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then
   dup node? 0= if drop 0 exit then
   dup kind-text term-forms name-table-value ?dup if nip exit then
   dup itself? if drop ['] itself-out exit then
-  sign-form? if ['] sign-out else 0 then ;
+  dup sign-form? if drop ['] sign-out exit then
+  notation-form? if ['] notation-out else 0 then ;
 : in-words-or-lean ( stx xt -- )
   locals# text-made nip {: stx xt names at :}
   stx xt catch dup 0= if drop exit then
   dup no-words <> if throw then 2drop
   names rd rd-locals slab-cut  at text-back  stx lean-out ;
-: term-out ( stx -- )
-  bare dup term-form ?dup if in-words-or-lean else lean-out then ;
+:noname ( stx -- )
+  bare dup term-form ?dup if in-words-or-lean else lean-out then ; is term-out
 \ The items of a list with commas between them.
 : items-each ( stx xt -- )   \ xt ( item -- )
   {: items xt :} items children# 0 ?do items i child-of xt execute 2 +loop ;
@@ -115,7 +132,11 @@ defer ident-out ( stx -- )
   1 child-of dup node? over ident? or over scalar? or if drop false exit then
   leaf-text 2dup spelling if 2drop false exit then
   sign-of dup if >r 2drop drop r> then ; is sign-form?
+\ (a : A) → B a: the sign closes the variable.
+defer variable-before? ( stx -- flag )
+defer binding-out ( stx -- )
 :noname ( stx -- )
+  dup 0 child-of variable-before? if binding-out exit then
   dup 0 child-of term-out  dup 2 child-of term-out  1 child-of leaf-text word-out ;
 is sign-out
 
@@ -170,6 +191,8 @@ term-forms ' field-out has-words proj
     dup children# 1 > ?words  0 child-of stx-text ?one-name word-out
   else drop then
   0 child-of leaf-text word-out ;
+: all-explicit-out ( stx -- ) stx-text 2dup all-explicit? 0= ?words word-out ;
+term-forms ' all-explicit-out has-words explicit
 term-forms ' sort-out has-words type
 term-forms ' sort-out has-words sort
 
@@ -218,7 +241,7 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
     type-behind term-out  ['] explicit ['] explicit-all names-out 1
   else drop binders-out then ;
 
-\ ---- fun, ∀, ∃.
+\ ---- fun, ∀, ∃, and a sign behind a variable.
 : begins-with? ( stx c-addr u -- flag )
   2>r bare ['] any-leaf first-leaf ?dup if 2r> atom-is? else 2r> 2drop false then ;
 \ The body, and n times the word that closes one variable.
@@ -229,6 +252,13 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : head-text ( stx -- c-addr u ) 0 child-of leaf-text ;
 : scoped-out ( stx xt -- )   \ xt ( stx -- ) names variables, which end with it
   locals# >r execute r> rd rd-locals slab-cut ;
+: binding-words ( stx -- )
+  dup 0 child-of binder-out  dup 2 child-of term-out  1 child-of leaf-text word-out ;
+:noname ( stx -- ) ['] binding-words scoped-out ; is binding-out
+:noname ( stx -- flag )
+  dup s" explicitBinder" kind-is? over s" implicitBinder" kind-is? or
+  over s" instBinder" kind-is? or over s" strictImplicitBinder" kind-is? or
+  swap s" bracketedExplicitBinders" kind-is? or ; is variable-before?
 : fun-words ( stx -- )
   dup 1 child-of dup s" basicFun" kind-is? 0= ?words {: f :}
   f 0 child-of f 1 child-of binders+type-out  f 3 child-of rot head-text closed-out ;

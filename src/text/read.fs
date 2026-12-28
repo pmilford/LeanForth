@@ -51,6 +51,11 @@ name-table: lf-spellings
 \ What a library name takes: a count, or one of the two above.
 defer takes-of ( c-addr u -- n )
 :noname ( c-addr u -- n ) 2drop takes-unknown ; is takes-of
+\ How a notation binds that is no sign between two values: its level is left, and the least
+\ of each of its operands, in order, in rd-levels (level+). c-addr u is the last part of the
+\ name of its kind, `term` before it left out, and `term_` too when no _ is in it: ‖_‖ ⁻¹.
+defer levels-of ( c-addr u -- level true | false )
+:noname ( c-addr u -- false ) 2drop false ; is levels-of
 \ How a sign between two values binds: its own level, and the least its sides may have.
 defer sign-of ( c-addr u -- level left right true | false )
 :noname ( c-addr u -- false ) 2drop false ; is sign-of
@@ -75,6 +80,7 @@ begin-structure /reading
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
+  /slab +field rd-levels        \ what the operands of a notation need at least
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
 end-structure
@@ -85,7 +91,7 @@ begin-structure /opened
   field: op-floor      \ the stack's floor before it
   field: op-names      \ how many variables there were
   field: op-takes      \ how many values it adds to those of a declaration
-  field: op-style      \ the signs around it; 0 for none
+  field: op-style      \ the signs around it; 0 for none: var: x
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
 end-structure
 : between? ( -- flag ) rd rd-phase @ between = ;   \ no command is open
@@ -180,6 +186,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  write its full name" refuse ;
 : own-name? ( c-addr u -- flag ) rd rd-name 2@ lfa-token= ;
 \ (h.symm of a variable h is Lean's to read: it takes nothing either.)
+: level+ ( n -- ) rd rd-levels slab-push ?room ;
 : variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
 \ (One that nobody knows takes none; takes-two when it is not one count.)
 : takes-here ( c-addr u -- n )
@@ -190,11 +197,23 @@ $ab constant quote-opens   $bb constant quote-closes
 : name-value ( v1 .. vn c-addr u -- v )
   ?open takes >r r@ ?values here-token r> applied-to ;
 : refuse-sign ( c-addr u -- )
-  s" '" why+ why+
+  2dup name? if 2dup ?all-name then  s" '" why+ why+
   s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse ;
+defer notation-value ( v1 .. vn c-addr u -- v )   \ notation.fs
+\ Behind one value alone some signs close the variable that is open: (a : A) → B a.
+defer binding-sign? ( c-addr u -- flag )   \ rows.fs
+: closes-one? ( c-addr u -- c-addr u flag )
+  values 3 = rd rd-opened slab-count 0<> and 0= if false exit then
+  2dup binding-sign?
+  rd rd-opened slab-last dup op-piece @ 0<> swap op-style @ 0<> and and ;
+defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
+: binding ( b level right -- p )
+  {: b level right :}  variable-taken  b right nothing placed {: v b' :}
+  level right b' piece-end min whole  v part+ here-token part+ b' part+ ;
 : sign-value ( a b c-addr u -- v )
-  ?open 2dup sign-of 0= if refuse-sign then
-  {: level left right :} 2drop  2 ?values level left right signed ;
+  ?open 2dup sign-of 0= if notation-value exit then
+  {: level left right :}  closes-one? nip nip if level right binding exit then
+  2 ?values level left right signed ;
 \ A field of the value before it, or what its type's names hold: .1, .symm. A name with
 \ .symm behind it would be one longer name, so it goes in parentheses.
 : field? ( c-addr u -- flag )
@@ -267,11 +286,25 @@ $ab constant quote-opens   $bb constant quote-closes
 : module-comment ( -- ) ?closed none-taken comment-piece whole-command ;
 
 \ ---- One command.
+\ Whether a row of notation.fs has the word, and whether it would be read as a name.
+defer row-word? ( c-addr u -- flag )
+: name-like? ( c-addr u -- flag )
+  2dup row-word? if 2drop false exit then
+  2dup name? if all-name? else 2drop false then ;
+\ _≡_[MOD_] and ℕ+ begin as names do.
+: odd-name? ( c-addr u -- flag ) 2dup name? if all-name? 0= else 2drop false then ;
+\ @NAME: Lean's name with all its arguments, which `$` gives.
+: all-explicit? ( c-addr u -- flag )
+  2dup s" @" string-prefix? 0= if 2drop false exit then
+  1 /string 2dup name? if all-name? else 2drop false then ;
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 : token-run ( i*v c-addr u -- j*v )
   2dup spelling ?dup if nip nip execute exit then
   2dup decimal-digits? if 2drop itself exit then
-  2dup name? if 2dup ?all-name name-value exit then
+  2dup row-word? if notation-value exit then
+  2dup odd-name? if notation-value exit then
+  2dup all-explicit? if 2drop itself exit then
+  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;
 : ?finished ( -- )
   between? rd rd-before @ 0= and if exit then
@@ -299,7 +332,8 @@ defer passed-over? ( "text" c-addr u -- flag )
   2r> rd rd-why-from ! rd rd-why slab-cut
   dup refused-throw = if drop rd rd-text 2@ nip read-to! else throw then ;
 : slabs-ready ( -- )
-  2 cells rd rd-locals slab-ready  /opened rd rd-opened slab-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  2 cells rd rd-locals slab-ready  /opened rd rd-opened slab-ready
+  cell rd rd-levels slab-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !

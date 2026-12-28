@@ -121,6 +121,8 @@ lf-text set-current
 : lean-token ( c-addr u from to -- p )
   token dup piece true over piece-raw !  0 over piece-level !  0 swap piece-right ! ;
 : piece-text ( p -- c-addr u ) piece piece-word 2@ ;
+\ More can go into its last part: only what binds more loosely than that level ends it.
+: open-to ( p level -- p ) over piece piece-right min! ;
 : piece-end ( p -- level ) piece piece-right @ ;
 
 lf-text-private set-current

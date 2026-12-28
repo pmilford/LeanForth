@@ -13,6 +13,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./command.fs
+require ./notation.fs
 
 text-open
 lf-text-private set-current
@@ -88,6 +89,7 @@ lf-text-private set-current
 ' next-name spelled '
 ' itself spelled _
 ' itself spelled ?_
+' itself spelled ..
 ' itself spelled Prop
 ' itself spelled Type*
 ' itself spelled Sort*
@@ -133,6 +135,17 @@ name-table: sign-rows
 25 0 25 sign-row →
 25 0 25 sign-row ->
 75 0 75 sign-row ▸
+
+\ ---- Notations whose kind has another name than their pattern, or whose word has.
+pattern-row ¬ ¬_ term¬_
+pattern-row _on_ _on_ term_On_
+pattern-row ↑_ ↑_ coeNotation
+pattern-row ⇑_ ⇑_ coeFunNotation
+pattern-row ↥_ ↥_ coeSortNotation
+name-table: binding-signs
+s" →" binding-signs name-entry   s" ->" binding-signs name-entry
+s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry
+:noname ( c-addr u -- flag ) binding-signs name-table-find 0<> ; is binding-sign?
 lf-text set-current
 : sign-row? ( c-addr u -- level left right true | false )
   sign-rows name-table-find dup 0= if exit then
