@@ -1,0 +1,15 @@
+
+---- LeanForth's report ----
+same: accepted; axioms: propext; uses 650 imported constants, all checked in this run
+  type: Lean.Macro
+add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a * b = b * a
+Mine.one_eq: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+Mine.one: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Nat
+example: accepted; axioms: none; uses 13 imported constants, all checked in this run
+Can change what the words after it mean: attribute macro (1), namespace (1), attribute reducible (1), open (1), open-scoped[ (1), set_option (1); the first at 11:11
+accepted: 5 declarations and 2 more the elaborator made for them; refused: 0
+imported constants: 687 reached and checked in this run; the other 107230 were not reached and not checked
+status 0

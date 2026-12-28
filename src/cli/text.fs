@@ -43,6 +43,8 @@ begin-structure /tx
   field: tx-closed       \ true: the text is refused as a whole, nothing more is read
   field: tx-ended        \ true: the reading came to the text's end
   field: tx-lean         \ how many lean[ ]lean were read
+  field: tx-acts         \ what in the text can change what later words mean, an Array of
+                         \ Strings: 3:0 open[
   field: tx-order        \ the records of the theorems and defs read, an Array
   /memo +field tx-by-name   \ the same by their full names
 end-structure
@@ -59,6 +61,9 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   box 0 1 2 ctor-n  0 swap 1 cells u8-field!  0 swap 1 cells 1+ u8-field! ;
 : told ( msg -- ) tx tx-log @ log-add tx tx-log ! ;
 : refusal-told ( -- ) refusal >r msg-new r> error-at told ;
+: file-place+ ( s offset -- s' )   \ 3:0
+  tx tx-input @ swap position-at {: p :}
+  p 0 ctor-get unbox n>decimal msg+ s" :" msg+  p 1 ctor-get unbox n>decimal msg+  p dec ;
 : input-of-made ( -- ictx )
   command-text msg-new dup string-text nip box {: s end :}
   s tx tx-input @ input-file counted 1 end input-of-text ;
@@ -102,7 +107,8 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
-  mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init ?room
+  mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
+  1 1 tx tx-by-name memo-init ?room
   asked-env counted tx tx-imports ! ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
@@ -150,9 +156,16 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   s" in the text, but not declared: at its end there is no constant of this name" msg-new
   swap record-place error-at told ;
 
+\ An attribute by its name alone: attribute macro, of `@[ macro[[ ... ]] ]`.
+: act-word ( from attribute? -- c-addr u )
+  >r input-text rot /string lfa-token-of  r> if 2dup s" [[" text-ends? if 2 - then then ;
+: act-told ( a-addr -- )
+  2@ 2dup act-word 2swap {: at attribute? :}  s" " msg-new at file-place+ s"  " msg+
+  attribute? if s" attribute " msg+ then -rot msg+  tx tx-acts held+ ;
 \ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
 : command-answer ( n -- stx | 0 )
-  lean-parts tx tx-lean +!  text-command = if command-tree else refusal-told 0 then ;
+  lean-parts tx tx-lean +!  ['] act-told acts-each
+  text-command = if command-tree else refusal-told 0 then ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then

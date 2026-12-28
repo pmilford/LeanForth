@@ -65,7 +65,7 @@ end-structure
 : pair-kept? ( offset -- flag ) ww ww-pairs slab-count ['] pair-at? any? nip ;
 : kept? ( stx -- flag )   \ of a term in parentheses
   dup 1 child-of cdot-in? if drop true exit then
-  0 child-of dup scalar? if drop false else leaf-place drop pair-kept? then ;
+  pair-place dup 0< if drop false else pair-kept? then ;
 : bare ( stx -- stx' ) begin dup pair? if dup kept? 0= else false then while 1 child-of
   repeat ;
 : pair-added ( flag offset -- flag' )
@@ -408,8 +408,8 @@ defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
   1 child-of leaf-text closing-word-out ;
 :noname ( stx -- ) ['] binding-words scoped-out ; is binding-out
 name-table: arrow-binders
-arrow-binders these-kinds explicitBinder implicitBinder instBinder strictImplicitBinder
-arrow-binders these-kinds bracketedExplicitBinders
+arrow-binders these-names explicitBinder implicitBinder instBinder strictImplicitBinder
+arrow-binders these-names bracketedExplicitBinders
 :noname ( stx -- flag ) arrow-binders kind-value 0<> ; is variable-before?
 : basic-fun-out ( stx basicFun -- )
   {: f :}  f 0 child-of f 1 child-of binders+type-out

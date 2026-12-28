@@ -62,12 +62,11 @@ term-forms ' by-out has-words byTactic
   dup s" term[_]" kind-is? if drop false else 0 s" [" atom-child? then ;
 : using? ( part -- flag ) 0 s" using" atom-child? ;
 : location? ( part -- flag ) s" location" kind-is? ;
-: setting-part? ( part -- flag )
-  dup s" posConfigItem" kind-is? swap s" negConfigItem" kind-is? or ;
-: around? ( part -- flag )
-  dup s" null" kind-is? over s" optConfig" kind-is? or over s" configItem" kind-is? or
-  over s" valConfigItem" kind-is? or over s" discharger" kind-is? or
-  swap s" simpaArgsRest" kind-is? or ;
+name-table: settings   settings these-names posConfigItem negConfigItem
+: setting-part? ( part -- flag ) settings kind-value 0<> ;
+name-table: around     \ what only holds parts
+around these-names null optConfig configItem valConfigItem discharger simpaArgsRest
+: around? ( part -- flag ) around kind-value 0<> ;
 : one-part? ( part -- flag )
   dup rules? over using? or over location? or swap around? 0= or ;
 : parts-each ( i*x xt stx -- j*x )   \ xt ( i*x part -- j*x )

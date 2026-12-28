@@ -41,7 +41,7 @@ is accepted, and it does not say that 2 + 3 is 6. The report shows what it does 
 ```text
 five: accepted; axioms: none; uses 29 imported constants, all checked in this run
   proved: Nat.mul 2 3 = 6
-Lean texts in the file, between lean[ and ]lean: 1; one can change what the words after it mean
+Can change what the words after it mean: lean[ (1); the first at 1:0
 ```
 
 - The line begins with `proved:` for a theorem that rests on Lean's three axioms at most, with `states:` for one that is NOT PROVED, was accepted on trust or
@@ -62,6 +62,8 @@ Lean texts in the file, between lean[ and ]lean: 1; one can change what the word
 - What you still have to look at yourself:
   - What the file's own constants are. An instance to which the file gives a name is only named, not shown: with `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a
     notation for `+`, the line is `proved: 2 + 2 = 5`, and the next one says `uses of this file: plus5`.
+  - A statement with `match[` in it: it is printed with the function that Lean makes of the cases, `f.match_1 (fun x => Nat) x (fun _ => 0) fun n => n`. That is true and hard
+    to read; a definition by cases with a name of its own, and a statement about that, reads better.
   - What the imports' notations and definitions mean; and, where the imports declare two instances of one class for one type, which of them it is: both are taken
     as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows everything of every statement.
 - A variable that the header does not declare is told, whatever way it came in: a name that nothing declares, which Lean makes a variable, or a `variable` of
@@ -73,11 +75,23 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
     m is not declared in this header: Lean or a `variable` of the file added it
 ```
 
-- The line before the counts says how many Lean texts the file has. Without one, the words mean what this page and the imports say.
+- The line before the counts names each word of the file that can change what the words after it mean, how often it stands, and where the first one is (line and
+  column, as in Lean's messages): a Lean text; `open`, `open[`, `open-scoped[` and `namespace`, which let names stand for others and can bring notations of the imports;
+  `set_option`; and an attribute, unless it is one of the few that change no word (`simp`, `ext`, `to_additive` and such), also one that another attribute gives,
+  `to_additive[[ ( attr := macro ) ]]`. With such an attribute words alone can make `+` a product:
+
+```text
+add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a * b = b * a
+Can change what the words after it mean: attribute macro (1); the first at 11:11
+```
+
+  Without that line, words mean what this page and the imports say, but for what the file itself declares: an `instance` of the file (then the statement shows every
+  argument) and a definition with a known name are told below the statement that uses them, not here.
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
   that a `theorem` or `def` of the text itself names so is listed as any other.
 
-With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary.
+With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` and `changesMeaning` (each such word, with its place) of the summary.
 
 **In a final run (`--final`) and in a list (`--all`)** the report is made by a process that ran none of the file's code, and Lean's printer is run by the one that did. So the
 line then says whose word it is, `proved, as the file's process printed it: ...`, and `--json` has `"statementHandedOver": true`. For a file that you wrote it is the same statement. Code made to deceive could hand over another text than the
@@ -222,7 +236,8 @@ The names in the patterns of an alternative do not hide those of the library: wr
 
 ### Fields
 
-What Lean writes as `where` with a line for each field, or as `{ s with a := 1 }`. For `twice` stand here, in Lean, the fields `start : Nat` and `next : Nat → Nat` of a structure `Rule`.
+A structure is a record: named fields of given types, which are filled in all at once. Lean writes that as `where` with a line for each field, or as `{ s with a := 1 }` (the
+record s with another a). For `twice` stand here, in Lean, the fields `start : Nat` and `next : Nat → Nat` of a structure `Rule`.
 
 ```text
 def twice
@@ -242,7 +257,7 @@ end later
 | --- | --- | --- |
 | `where` | `( T -- )` | in the place of `:=`: fields follow, up to `end NAME` |
 | `field NAME x y T := v` | | a field, with the variables of its value as in a header (`var: n`, `Nat explicit: n`) and its type, if they are there; alternatives can stand in the place of `:= v` |
-| `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s all fields are given; `field b` alone takes the value of the variable b |
+| `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s every field is given, but one that has a default may be left out and has it, which nothing tells; `field b` alone takes the value of the variable b |
 
 ### Names inside a term
 
@@ -293,7 +308,8 @@ And a name of `variable` does not hide one of the library in the commands behind
 
 Messages have the line and column of your text, and reading goes on behind the `end NAME` of the command, so one run shows several mistakes.
 
-- *a value is missing: '+' takes 2, and 1 stand before it*; *this value is left over*: count the values of the names before that place. A name that two
+- *a value is missing: '+' takes 2, and 1 stand before it*; *this value is left over*: count the values of the names before that place. A name that is only to be
+  named, as in a list of `by-simp[ ]`, wants a tick: `' Nat.add_zero`; the message says so too. A name that two
   opened namespaces have, with other counts, must be written in full.
 - An error of Lean's (a type mismatch, an unknown name) is shown as Lean gives it, at the word it is about. When Lean's *parser* refuses the text that
   the words made, that text is shown below the message.
@@ -351,6 +367,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   words, the whole file has no text. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
 - What `#exit` cuts off in Lean is left out; a comment in the text and the report (`cutAtExit` with `--json`) say so.
 - A file that the Lean file reads itself by a relative name (`include_str "x.txt"`) is looked for beside the text: put the text beside the Lean file, or the other file beside the text.
+- Lean code that asks for its own place gets the place in the LeanForth text: `assert!` and `panic!` hold another line number, and with a macro that makes a number of its line
+  a theorem can say another thing. The comparison above does not see that; `--compare` does.
 - The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
 - **Your own texts are kept.** The last line of a text that `convert` wrote is a comment with the SHA-256 of all before it. An existing `FILE.lf` is written over only when that line
   is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To

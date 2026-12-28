@@ -125,6 +125,7 @@
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},
+        "changesMeaning": {"type": "array", "description": "only for a .lf file, in the order of the text: each word that can change what the words after it mean", "items": {"type": "object", "required": ["at", "word"], "additionalProperties": false, "properties": {"at": {"type": "string", "description": "LINE:COLUMN, as in Lean's messages"}, "word": {"type": "string", "description": "the word, or attribute NAME"}}}},
         "refused": {"type": "integer", "minimum": 0},
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},

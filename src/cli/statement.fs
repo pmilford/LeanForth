@@ -191,9 +191,11 @@ end-structure
 : said! ( cinfo -- )
   dup info-name made? if drop exit then
   dup info-name counted swap texts-made told+ ;
-\ (How many Lean texts the file has is said of no name.)
-: leans+ ( -- )
-  0 box  mk-empty-array tx tx-lean @ u>decimal msg-new array-push  told+ ;
+\ (Said of no name: how many Lean texts the file has, and what changes words' meaning.)
+: act+ ( texts s -- texts' ) counted array-push ;
+: acts+ ( -- )
+  0 box  mk-empty-array tx tx-lean @ u>decimal msg-new array-push
+  tx tx-acts @ ?dup if ['] act+ array-each then  told+ ;
 \ (The task manager runs again meanwhile: Lean's check of a type may make a promise, for
 \ an equation of the imports that nothing used before.)
 : tasks-ended ( n -- ) drop [rt] finalize-task-manager ;
@@ -201,19 +203,27 @@ end-structure
 : all-said ( -- )
   lf-file? 0= if exit then  ?all-there  mk-empty-array sy sy-told !
   0 ['] each-said ['] tasks-ended finally  sy sy-told @ ['] said-kept array-each
-  leans+  sy sy-told cell-take texts-told ;
+  acts+  sy sy-told cell-take texts-told ;
 \ What another process hands over is only its word: no character of it may hide the rest.
 : plain-texts ( texts -- texts' )
   mk-empty-array swap [: ( a s -- a' ) counted plain-text array-push ;] array-each ;
-: count-handed ( texts -- )
-  dup array-size 1 <> if text-unread throw then
-  0 array-get-core string-text field-number 0= if text-unread throw then  tx tx-lean ! ;
+: place+word? ( c-addr u -- flag )   \ in one line, so that it is no line of its own
+  2dup bl byte-scan nip 0<> -rot 10 byte-scan nip 0= and ;
+: act-handed ( s -- )
+  dup string-text place+word? 0= if text-unread throw then
+  counted plain-text tx tx-acts held+ ;
+: count-handed ( s -- )
+  string-text field-number 0= if text-unread throw then  tx tx-lean ! ;
+: file-handed ( texts -- )
+  dup array-size 0= if text-unread throw then  mk-empty-array tx tx-acts !
+  dup array-size 0 ?do dup i array-get-core i if act-handed else count-handed then loop
+  drop ;
 \ (A second one would stand in the report as a line of its own form.)
 : ?one-statement ( texts -- )
   0 swap s" s" [: ( n c-addr u -- n' ) 2drop 1+ ;] said-each
   1 <> if text-unread throw then ;
 : pair-handed ( pair -- )
-  dup hd scalar? if tl count-handed exit then
+  dup hd scalar? if tl file-handed exit then
   dup tl ?one-statement
   dup tl plain-texts swap hd sy sy-said nmap! ;
 : all-handed ( -- )
@@ -261,11 +271,27 @@ end-structure
   dup s" s" [: s" statement" j-text ;] said-each
   handed? if s" statementHandedOver" jw jw-key true jw jw-bool then
   dup s" u" s" ofThisFile" j-texts  s" a" s" addedVariables" j-texts ;
-: t-noted ( -- )
-  lf-file? if tx tx-lean @ ?dup if
-    ." Lean texts in the file, between lean[ and ]lean: " .decimal
-    ." ; one can change what the words after it mean" cr then then ;
-: j-noted ( -- ) lf-file? if tx tx-lean @ s" leanTexts" j-n then ;
+\ What can change the meaning of the words after it: each word once, with its number.
+: acts# ( -- n ) tx tx-acts @ dup if array-size then ;   \ (0: nothing was read)
+: act-text ( k -- c-addr u ) tx tx-acts @ swap array-get-core string-text ;
+: act-name ( k -- c-addr u ) act-text bl byte-scan 1 /string ;
+: act-place ( k -- c-addr u ) act-text 2dup bl byte-scan nip - ;
+: same-act? ( k i -- k flag ) act-name 2 pick act-name compare 0= ;
+: first-act? ( k -- flag ) dup acts# ['] same-act? find-index drop = ;
+: .act ( k -- )
+  dup if ." , " then  dup act-name .text
+  acts# ['] same-act? count-index ."  (" .decimal ." )" ;
+: .acts ( -- )
+  ." Can change what the words after it mean: "
+  acts# 0 ?do i first-act? if i .act then loop  ." ; the first at " 0 act-place .text cr ;
+: t-noted ( -- ) lf-file? if acts# if .acts then then ;
+: j-act ( k -- )
+  jw jw-open-object  dup act-place s" at" j-text  act-name s" word" j-text
+  jw jw-close-object ;
+: j-acts ( -- )
+  s" changesMeaning" jw jw-key jw jw-open-array  acts# 0 ?do i j-act loop
+  jw jw-close-array ;
+: j-noted ( -- ) lf-file? if tx tx-lean @ s" leanTexts" j-n  j-acts then ;
 :noname ( name -- flag )
   lf-file? if dup by-text 0<> swap said-declared? or else drop false then ; is user-named?
 ' all-said is statements-made   ' all-handed is statements-handed

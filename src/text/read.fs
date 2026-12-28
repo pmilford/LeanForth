@@ -20,6 +20,7 @@
 \       where it stands
 \   variables-each ( xt -- )  xt ( a-addr -- ) on each variable of the header, a text to
 \       2@, in order
+\   acts-each ( i*x xt -- j*x )  the words that can change what later ones mean
 \   lean-parts ( -- n )  how many lean[ ]lean the command has; header-lean? ( -- flag )
 \       whether one stands before its `:=`
 \   bad-place ( c-addr u -- from | -1 )  of a whole text: the first character that does
@@ -45,6 +46,7 @@ text-open
 lf-text set-current
 \ The words of a LeanForth text; case counts.
 name-table: lf-spellings
+: spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 0 constant text-ended  1 constant text-command  2 constant text-refused
 -1 constant takes-unknown      \ no constant has the name
 -2 constant takes-two          \ two opened namespaces have it, with other counts
@@ -81,6 +83,7 @@ begin-structure /reading
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
+  /slab +field rd-acts          \ what in it can change what later words mean (act+)
   /slab +field rd-levels        \ what the operands of a notation need at least
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
@@ -113,6 +116,12 @@ end-structure
   why+
   s"  write parens where its function ends" why+
   piece-place drop refuse-at ; is dot-open
+
+\ ---- What can change the meaning of the words after it: pairs, its place and whether it
+\ is an attribute.
+: act-at ( from attribute? -- ) rd rd-acts slab-2push ?room ;
+: act+ ( -- ) rd rd-from @ false act-at ;     \ the last token can
+: lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
 
 \ ---- Tokens.
 : read-to! ( offset -- ) rd rd-at ! ;
@@ -170,9 +179,13 @@ $ab constant quote-opens   $bb constant quote-closes
 \ ---- Values: pieces on the data stack, above the floor.
 : values ( -- n ) depth rd rd-floor @ - ;
 : count+ ( n -- ) n>decimal why+ ;
+: ?named-alone ( c-addr u -- )   \ a name of no word of the text
+  2dup one-name? 0= if 2drop exit then  2dup spelling if 2drop exit then
+  s" ; the name alone is ' " why+ why+ ;
 : refuse-few ( needed there -- )
   s" a value is missing: '" why+ the-token why+ s" ' takes " why+ swap count+
-  s" , and " why+ count+ s"  stand before it" refuse ;
+  s" , and " why+ count+ s"  stand before it" why+
+  the-token ?named-alone s" " refuse ;
 : ?values ( n -- ) values 1- 2dup > if refuse-few then 2drop ;
 \ No more values than n are on the stack, else the first is told as one too many.
 : ?at-most ( v1 .. vm c-addr u n -- v1 .. vm )
@@ -302,7 +315,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : whole-command ( p -- ) command-new command+ command-done ;
 \ A command of Lean's where none is open, else a value.
 : lean-text ( "text" c-addr u -- | v )
-  1 rd rd-lean +!  in-header? if true rd rd-lean-header ! then
+  lean-begun  in-header? if true rd rd-lean-header ! then
   between? if none-taken lean-to whole-command else lean-to then ;
 : line-skipped ( -- ) rest text-line-end drop rd rd-at +! ;
 \ A comment's end, the comments inside it passed over: the text after it.
@@ -334,7 +347,6 @@ defer row-word? ( c-addr u -- flag )
 \ @NAME: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
-: spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
@@ -386,13 +398,14 @@ defer passed-over? ( "text" c-addr u -- flag )
   2r> rd rd-why-from ! rd rd-why slab-cut
   dup refused-throw = if drop rd rd-text 2@ nip read-to! else throw then ;
 : slabs-ready ( -- )
-  2 cells rd rd-locals slab-ready  /opened rd rd-opened slab-ready
-  cell rd rd-levels slab-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
+  /opened rd rd-opened slab-ready  cell rd rd-levels slab-ready
+  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
-  none-taken ;
+  none-taken  rd rd-acts slab-clear ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 \ ---- The bytes of a whole text.
 \ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)
@@ -418,5 +431,8 @@ lf-text set-current
 : variables-each ( i*x xt -- j*x ) rd rd-locals slab-each ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;
+\ xt ( a-addr -- ) on each word that can change what those after it mean: its place and
+\ whether it is an attribute, by 2@.
+: acts-each ( i*x xt -- j*x ) rd rd-acts slab-each ;
 text-close
 base !   \ the BASE this file was loaded with

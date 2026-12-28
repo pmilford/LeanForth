@@ -64,6 +64,8 @@ T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-w
 
 \ ---- if:, let:, have:, show; the name is known behind them, and no more after the closing word.
 T{ s" def f := struct[ field a := by by-rfl ] end f" s" def f := {~ a := by~  rfl }" reads -> true }T
+\ (A ] with one thing open: no field is around it.)
+T{ s" theorem t a := by a ]" s" what is open here is not closed" refused-with nip -> true }T
 T{ s" def f := a if: h h b then-else end f" s" def f := if h : a then h else b" reads -> true }T
 T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h1 else b ) = 1" reads -> true }T
 T{ s" def f := 1 let:= h1 h1 in a h1 = end f" s" def f := ( let h1 := 1 ; h1 ) = h1 a" reads -> true }T
@@ -110,7 +112,7 @@ T{ s" def f | a => 1 => 2 end f" s" '=>' stands behind the patterns" refused-wit
 T{ s" def f a => 1 end f" s" '=>' stands behind the patterns" refused-with -> 8 true }T
 T{ s" def f a b | 0 => 1 end f" s" this value is left over: one statement at most" refused-with -> 6 true }T
 T{ s" def f := | a => 1 end f" s" no alternatives are open here" refused-with -> 9 true }T
-T{ s" def f := fun[ a | b => 1 ] end f" s" this value is left over: this value stands before no word" refused-with -> 14 true }T
+T{ s" def f := fun[ a | b => 1 ] end f" s" this value is left over: no word behind it takes it" refused-with -> 14 true }T
 T{ s" def f := fun[ ] end f" s" what is open here is not closed by this word" refused-with -> 14 true }T
 T{ s" def f := match[ | a => 1 ] end f" s" a value to match is missing before '|'" refused-with -> 16 true }T
 T{ s" def f := fun[ | a => 1 end f" s" a bracket is not closed before this word" refused-with -> 23 true }T
@@ -119,8 +121,8 @@ T{ s" def f | a => 1 ] end f" s" what is open here" refused-with -> 15 true }T
 T{ s" def f where field a field b := 1 end f" s" ':=' and a value are missing" refused-with -> 20 true }T
 T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 true }T
 T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T
-T{ s" def f where 1 field a := 1 end f" s" this value is left over: this value stands before no word" refused-with -> 12 true }T
-T{ s" def f where 1 end f" s" this value is left over: this value stands before no word" refused-with -> 12 true }T
+T{ s" def f where 1 field a := 1 end f" s" this value is left over: no word behind it takes it" refused-with -> 12 true }T
+T{ s" def f where 1 end f" s" this value is left over: no word behind it takes it" refused-with -> 12 true }T
 T{ s" def f := field a := 1 end f" s" a field stands behind where or in struct[" refused-with -> 9 true }T
 T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 true }T
 T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T

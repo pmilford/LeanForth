@@ -792,8 +792,8 @@ reason = "a pair of parentheses that the Lean file does not have goes unseen"
 [[fault]]
 id = "text-pair-dropped"
 file = "src/text/words.fs"
-old = '''drop false else leaf-place drop pair-kept? then ;'''
-new = '''drop false else leaf-place 2drop false then ;'''
+old = '''drop false else pair-kept? then ;'''
+new = '''drop false else drop false then ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "parentheses that the comparison missed are still not written"
 
@@ -943,9 +943,9 @@ reason = "a definition by cases never reaches its end"
 [[fault]]
 id = "arms-bracket-any"
 file = "src/text/arms.fs"
-old = '''op-style @ equation-signs <> else false then
+old = '''equation-signs outside? 0= else false then
   dup if'''
-new = '''op-style @ equation-signs <> drop true else false then
+new = '''equation-signs outside? drop true else false then
   dup if'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "] closes the equations of a declaration"
@@ -1029,3 +1029,146 @@ old = '''?one-token  from to = if out+ else word-out then  to' ;'''
 new = '''?one-token  word-out  to' ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "+simpRhs of an attribute falls into two words, which Lean does not read, and the command stays Lean text"
+
+[[fault]]
+id = "meaning-attribute-unsaid"
+file = "src/text/command.fs"
+old = '''to here-place drop span quiet-arguments? rot and 0= if from true act-at then ;'''
+new = '''to here-place drop span quiet-arguments? rot 2drop ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "a macro given by @[ macro[[ ... ]] ] changes what + means, and the report says nothing"
+
+[[fault]]
+id = "meaning-attr-inside-unsaid"
+file = "src/text/command.fs"
+old = '''s" attr" search 0= if 2drop true exit then'''
+new = '''2drop true exit'''
+test = "$GFORTH tests/text/command.fs"
+reason = "an attribute that to_additive gives, ( attr := instance ), is not told"
+
+[[fault]]
+id = "meaning-one-word-unsaid"
+file = "src/text/command.fs"
+old = '''2dup ?all-name ?loud here-token ;'''
+new = '''2dup ?all-name 2drop here-token ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "@[ term_parser ] is not told"
+
+[[fault]]
+id = "meaning-minus-unsaid"
+file = "src/text/command.fs"
+old = '''one-name? if ?loud taken-off'''
+new = '''one-name? if 2drop taken-off'''
+test = "$GFORTH tests/text/command.fs"
+reason = "-instance is not told"
+
+[[fault]]
+id = "meaning-open-unsaid"
+file = "src/text/command.fs"
+old = ''': opened-one ( "name" -- ) act+ names-command ;'''
+new = ''': opened-one ( "name" -- ) names-command ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "open A, which can bring notations, is not told"
+
+[[fault]]
+id = "meaning-scoped-unsaid"
+file = "src/text/command.fs"
+old = '''\ open-scoped[
+  act+
+'''
+new = '''\ open-scoped[
+'''
+test = "$GFORTH tests/text/command.fs"
+reason = "open-scoped[ is not told"
+
+[[fault]]
+id = "meaning-namespace-unsaid"
+file = "src/text/command.fs"
+old = ''': namespace-named ( "name" -- ) act+ block-named ;'''
+new = ''': namespace-named ( "name" -- ) block-named ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "namespace, which brings its scoped notations, is not told"
+
+[[fault]]
+id = "meaning-option-unsaid"
+file = "src/text/command.fs"
+old = '''  act+ heading'''
+new = '''  heading'''
+test = "$GFORTH tests/text/command.fs"
+reason = "set_option is not told"
+
+[[fault]]
+id = "meaning-kept-over"
+file = "src/text/read.fs"
+old = '''  none-taken  rd rd-acts slab-clear ;'''
+new = '''  none-taken ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "what one command changes is told again for each that follows"
+
+[[fault]]
+id = "words-two-tags"
+file = "src/text/step-words.fs"
+old = '''  dup children# 1 <> ?words  0 child-of
+  ['] arm say'''
+new = '''  0 child-of
+  ['] arm say'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "of two tags of one alternative the second is left out"
+
+[[fault]]
+id = "words-have-settings"
+file = "src/text/step-words.fs"
+old = '''  dup 1 child-of leaves# ?words  2 child-of
+  dup fact?'''
+new = '''  2 child-of
+  dup fact?'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the settings of have are left out"
+
+[[fault]]
+id = "words-string-two"
+file = "src/text/words.fs"
+old = '''  2dup lfa-token-of 2over lfa-token= 0= ?words ;'''
+new = '''  ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a string with a blank stands as two words"
+
+[[fault]]
+id = "words-names-of-first"
+file = "src/text/command-words.fs"
+old = '''s" in" word-out  none-taken'''
+new = '''s" in" word-out'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a name of the first command loses its tick in the second"
+
+[[fault]]
+id = "words-pair-nowhere"
+file = "src/text/tree.fs"
+old = '''0 child-of ['] any-leaf first-leaf dup if leaf-place drop else drop -1 then ;'''
+new = '''0 child-of dup scalar? if drop -1 else leaf-place drop then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "every pair of parentheses is at one place, nowhere: one that is needed puts `parens` on all"
+
+[[fault]]
+id = "meaning-line-forged"
+file = "src/cli/statement.fs"
+old = '''  2dup bl byte-scan nip 0<> -rot 10 byte-scan nip 0= and ;'''
+new = '''  bl byte-scan nip 0<> ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a word that another process hands over writes a line of the report"
+
+[[fault]]
+id = "meaning-first-unsaid"
+file = "src/cli/statement.fs"
+old = '''acts# 0 ?do i first-act? if i .act then loop'''
+new = '''acts# 0 ?do i .act loop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "each word is told as often as it stands"
+
+[[fault]]
+id = "meaning-not-handed"
+file = "src/cli/statement.fs"
+old = '''  tx tx-acts @ ?dup if ['] act+ array-each then  told+ ;'''
+new = '''  told+ ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a final run says nothing of what changes the words' meaning"

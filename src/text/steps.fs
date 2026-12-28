@@ -46,7 +46,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : block-opened ( head names style -- )
   {: head names style :}  0 names 0 style opened+  head newest op-head !
   lines-new newest op-steps ! ;
-: ?no-values ( -- ) s" this value stands before no word that takes it," 0 ?at-most ;
+: ?no-values ( -- ) s" no word behind it takes it" 0 ?at-most ;
 : line+ ( p -- ) as-line newest op-steps @ swap part+ drop ;
 : last-step ( -- p | 0 ) newest op-steps @ last-part ;
 : last-step+ ( p -- ) newest op-steps @ over widen  last-step swap part+ drop ;
@@ -78,7 +78,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : using+ ( p v -- p ) s" using" stands-for rot swap part+ swap alone part+ ;
 
 \ ---- by-NAME, and by-NAME: x.
-: ?one-taken ( | v -- | v ) s" a step takes one value," 1 ?at-most ;
+: ?one-taken ( | v -- | v ) s" a step takes one value" 1 ?at-most ;
 : plain-step ( | v c-addr u -- )
   named-step {: p using? :}  ?one-taken
   using? if 1 ?values p swap using+ step+ exit then
@@ -242,7 +242,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : let-named ( c-addr u "name" -- p ) stands-for wrapped name-pair-or-none ;
 : is-value ( p v -- p ) s" :=" stands-for rot swap part+ swap alone part+ ;
 : typed-step ( T e c-addr u "name" -- )
-  {: a u :}  ?steps s" a type and a value stand before this word," 2 ?at-most 2 ?values
+  {: a u :}  ?steps s" a type and a value stand before this word" 2 ?at-most 2 ?values
   a u let-named rot typed swap is-value step+ ;
 : valued-step ( e c-addr u "name" -- )
   {: a u :}  ?value-taken a u let-named swap is-value step+ ;

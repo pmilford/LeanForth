@@ -42,10 +42,10 @@ lf-text-private set-current
 ' marked spelled partial
 ' marked spelled unsafe
 ' attributes spelled @[
-' block-named spelled namespace
+' namespace-named spelled namespace
 ' block-named spelled section
-' names-command spelled open
-' names-all spelled open[
+' opened-one spelled open
+' opened-all spelled open[
 ' scoped-all spelled open-scoped[
 ' names-command spelled assert_not_exists
 ' names-all spelled assert_not_exists[
@@ -55,6 +55,12 @@ lf-text-private set-current
 ' names-all spelled universe[
 ' names-command spelled include
 ' names-all spelled include[
+\ Attributes that change no word's meaning; the report names any other. And what stands
+\ in the arguments of an attribute, beside attributes: to_additive[[ ( attr := simp ) ]].
+quiet simp simps ext refl symm trans congr gcongr mono norm_cast push_cast grind aesop
+quiet fun_prop continuity measurability to_additive to_dual reassoc elementwise mk_iff
+quiet inline noinline always_inline nolint inherit_doc deprecated
+quiet-option := = ← ↓ → local scoped existing self none safe unsafe norm low high
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+
@@ -148,7 +154,7 @@ bracket: tuple-signs ( )
 : lean-closer ( -- c-addr u ) s" ]lean" ;
 : lean-piece ( "text ]lean" -- | v ) lean-closer lean-text ;
 ' lean-piece spelled lean[
-:noname ( "text" -- p ) 1 rd rd-lean +! lean-closer lean-to ; is lean-part
+:noname ( "text" -- p ) lean-begun lean-closer lean-to ; is lean-part
 :noname ( c-addr u -- flag ) lean-opener lfa-token= ; is lean-opener?
 
 \ ---- Steps. by-NAME needs no row where it is Lean's NAME, with no value or with one.
@@ -225,7 +231,7 @@ bracket: tuple-signs ( )
 ' erased spelled -'
 ' all-hypotheses spelled '*
 ' named-hole spelled ?:
-:noname ( "text ]lean" -- ) 1 rd rd-lean +! lean-closer lean-to lean-step ;
+:noname ( "text ]lean" -- ) lean-begun lean-closer lean-to lean-step ;
 spelled by-lean[
 : step-opener ( -- c-addr u ) s" by-lean[" ;
 

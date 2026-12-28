@@ -69,8 +69,11 @@ bracket: struct-signs { }
   ?open  cases-open? if alternative exit then
   arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
   ?arms-open arm-begun ;
+\ Whether what is open around the newest open thing has these signs.
+: outside? ( signs -- flag )
+  opened# 2 - dup 0< if 2drop false else opened-at op-style @ = then ;
 : arms-ended? ( i*v -- v true | i*v false )   \ ]
-  arm-open? if opened# 2 - opened-at op-style @ equation-signs <> else false then
+  arm-open? if equation-signs outside? 0= else false then
   dup if drop arm-done steps-done true then ;
 : ?equations-done ( | v -- | v )
   arm-open? if arm-done then  equation-signs newest-is? if steps-done then ;
@@ -82,7 +85,7 @@ bracket: struct-signs { }
 : steps-ended-here ( -- | v ) by-signs newest-is? if steps-done then ;
 \ struct[ s field a := 1 field b ]: { s with a := 1 , b }.
 : struct-begun ( -- ) ?open s" {" stands-for wrapped struct-signs arms-opened ;
-: in-struct? ( -- flag ) opened# 2 - opened-at op-style @ struct-signs = ;
+: in-struct? ( -- flag ) struct-signs outside? ;
 : sources-taken ( | s1 .. sn -- )   \ what stands before the first field
   values 0= last-step 0<> or if exit then
   values 0 closed whole listed head+  s" with" stands-for head+ ;
@@ -103,7 +106,7 @@ bracket: struct-signs { }
   fields-signs newest-is? struct-signs newest-is? or 0=
   s" a field stands behind where or in struct[" ?refuse  ?no-values ;
 : steps-of-field? ( -- flag )
-  by-signs newest-is? if opened# 2 - opened-at op-style @ field-signs = else false then ;
+  by-signs newest-is? field-signs outside? and ;
 : struct-ended? ( i*v -- v true | i*v false )   \ ]
   steps-of-field? if steps-done then
   field-signs newest-is? if ?field-done then

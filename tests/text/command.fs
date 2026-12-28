@@ -42,6 +42,31 @@ T{ s" attribute[ simp ] a" s" a name must stand here" refused-with -> 19 true }T
 T{ s" alias a := ' b end a" s" alias a := b" reads  s" alias[ a _ ] := ' b end alias" s" alias ⟨ a , _ ⟩ := b" reads -> true true }T
 T{ s" alias[ a 1 ] := ' b end alias" s" a name must stand here" refused-with -> 9 true }T
 
+\ ---- What can change the meaning of the words behind it: its place, and A for an attribute.
+create told 200 allot   variable told#
+: told+ ( c-addr u -- ) tuck told told# @ + swap move told# +! ;
+: act-shown ( a-addr -- ) 2@ swap n>decimal told+ if s" A " else s"  " then told+ ;
+: acts ( c-addr u -- c-addr' u' ) result drop 2drop  0 told# !  ['] act-shown acts-each  told told# @ ;
+: acts-are ( c-addr u c-addr2 u2 -- flag ) 2>r acts 2dup 2r> compare 0= dup if nip nip else -rot cr type cr then ;
+T{ s" open A" s" 0 " acts-are  s" open[ A ] only[ b ]" s" 0 " acts-are  s" open-scoped[ A ]" s" 0 " acts-are
+   s" namespace A" s" 0 " acts-are  s" set_option a.b 1" s" 0 " acts-are  s" lean[ open A ]lean" s" 0 " acts-are
+   -> true true true true true true }T
+T{ s" section A" s" " acts-are  s" universe u" s" " acts-are  s" include[ a b ]" s" " acts-are
+   s" theorem t := by by-lean[ x ]lean end t" s" 16 " acts-are -> true true true true }T
+T{ s" @[ simp ext ] theorem t := 1 end t" s" " acts-are  s" @[ simp macro ] theorem t := 1 end t" s" 8A " acts-are
+   s" @[ macro[[ a ]] simp[[ high ]] ] theorem t := 1 end t" s" 3A " acts-are
+   s" attribute[ -instance -simp ] a end attribute" s" 11A " acts-are  s" @[ lean[ simp ]lean ] def t := 1 end t" s" 3 " acts-are
+   -> true true true true true }T
+\ An attribute that its neighbour gives, with blanks around the signs or none; a name behind the
+\ brackets is none, and where no bracket ends them all are looked at.
+T{ s" @[ to_additive[[ ( attr := simp , norm_cast ) foo ]] ] def t := 1 end t" s" " acts-are
+   s" @[ to_additive[[ (attr := simp↓, instance) foo ]] ] def t := 1 end t" s" 3A " acts-are
+   s" @[ to_additive[[ (attr:=macro) ]] ] def t := 1 end t" s" 3A " acts-are
+   s" @[ simps[[ attr := low 100 ]] ] def t := 1 end t" s" " acts-are
+   s" @[ simps[[ attr := term_parser ]] ] def t := 1 end t" s" 3A " acts-are -> true true true true true }T
+\ The next command has its own.
+T{ s" open A" acts 2drop  s" theorem t := 1 end t" s" " acts-are -> true }T
+
 \ ---- A command before another: what it names is not the next one's.
 T{ s" open A in theorem t := 1 end t" s" open A in theorem t := 1" reads -> true }T
 T{ s" set_option a.b true in variable c explicit: x end variable in @[ simp ] theorem t := 1 end t"

@@ -104,8 +104,7 @@ binder-readers ' of-fun has-words basicFun
   2dup same-children? if 2drop true else same-but-signs? then ;
 \ ---- Parentheses.
 : pair-noted ( stx -- )
-  0 child-of dup scalar? if drop exit then
-  leaf-place drop cp cp-missing slab-push ?room ;
+  pair-place dup 0< if drop exit then  cp cp-missing slab-push ?room ;
 : more-pairs? ( stx1 stx2 -- flag ) pair? 0= swap pair? and ;
 : pairs-apart ( stx1 stx2 -- stx1' stx2' )
   begin 2dup more-pairs? while swap dup pair-noted 1 child-of swap repeat

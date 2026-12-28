@@ -114,10 +114,10 @@ T{ two-lines s" ~     rfl~     conv =>~       skip~      ~     rfl" steps -> tru
 T{ s" by-" s" no name of a step stands behind by-" refused-with -> 0 true }T
 T{ s" by--only" s" no name of a step stands behind by-" refused-with -> 0 true }T
 T{ s" by-a)b" s" no name of a step stands behind by-" refused-with -> 0 true }T
-T{ s" a b by-exact" s" this value is left over: a step takes one value," refused-with -> 0 true }T
+T{ s" a b by-exact" s" this value is left over: a step takes one value" refused-with -> 0 true }T
 T{ s" by-simpa-using" s" a value is missing: 'by-simpa-using' takes 1" refused-with -> 0 true }T
 T{ s" by-ext-using: x" s" no value is behind this word" refused-with -> 0 true }T
-T{ s" a by-intro: x" s" this value is left over: this value stands before" refused-with -> 0 true }T
+T{ s" a by-intro: x" s" this value is left over: no word" refused-with -> 0 true }T
 T{ s" a by-simp[ b ]" s" this value is left over" refused-with -> 0 true }T
 T{ s" by-simpa-using[ b ]" s" one value stands before a step with using" refused-with -> 18 true }T
 T{ s" a at[ h ]" s" this value is left over" refused-with -> 0 true }T
@@ -128,7 +128,7 @@ T{ s" by-simp <;>" s" no step stands behind <;>" refused-with -> 12 true }T
 T{ s" by-simp <;> <;>" s" no step stands before <;>" refused-with -> 12 true }T
 T{ s" by-simp }" s" what is open here is not closed by this word" refused-with -> 8 true }T
 T{ s" { by-simp by-end" s" what is open here is not closed by this word" refused-with -> 10 true }T
-T{ s" a" s" this value is left over: this value stands before" refused-with -> 0 true }T
+T{ s" a" s" this value is left over: no word" refused-with -> 0 true }T
 T{ s" by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-rcases[ a b ]" s" one pattern stands here, up to ']'" refused-with -> 15 true }T
 T{ s" h by-rcases[ a | ]" s" a name must stand here" refused-with -> 17 true }T

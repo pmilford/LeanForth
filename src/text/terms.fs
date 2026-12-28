@@ -35,20 +35,20 @@ bracket: let-signs let: in
   ?type  locals# {: before :}  s" if" open-headed  named s" :" +sign  swap +alone
   before if-signs part-opened ;
 : if-ended ( a b -- v )   \ then-else
-  ?open if-signs ?its-own  s" two values stand before this word," 2 ?at-most 2 ?values
+  ?open if-signs ?its-own  s" two values stand before this word" 2 ?at-most 2 ?values
   {: a b :}  newest op-head @ newest-forgotten
   s" then" +sign a +alone s" else" +sign b +alone ;
 
 \ let x : T := e ; body. The name can be a pair, 1 let:= << a b >>, or _ for none.
 : let-begun ( T e c-addr u "x" -- )
-  {: a u :}  ?open s" a type and a value stand before this word," 2 ?at-most 2 ?values
+  {: a u :}  ?open s" a type and a value stand before this word" 2 ?at-most 2 ?values
   locals# {: T e before :}  a u open-headed name-pair-or-none T typed e is-value
   s" ;" +sign  before let-signs part-opened ;
 : valued-let-begun ( e c-addr u "x" -- )
   {: a u :}  ?type  locals# {: e before :}  a u open-headed name-pair-or-none e is-value
   s" ;" +sign  before let-signs part-opened ;
 : let-ended ( body -- v )   \ in
-  ?open let-signs ?its-own  s" one value stands before this word," 1 ?at-most 1 ?values
+  ?open let-signs ?its-own  s" one value stands before this word" 1 ?at-most 1 ?values
   newest op-head @ newest-forgotten swap +alone ;
 
 : steps? ( v -- flag ) first-part dup if piece-text s" by" lfa-token= then ;

@@ -1352,7 +1352,9 @@ get-order  lf-text-private order+  lf-text order+
   r> r> swap >r 0 box rot r> 0 4 0 ctor-n record-kept ;
 : text-read ( -- )   \ a text that was read to its end, with 3 Lean texts
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
-  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
+  0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records
+  mk-empty-array s" 2:0 lean[" msg-new array-push s" 4:3 attribute macro" msg-new array-push
+  s" 9:0 lean[" msg-new array-push tx tx-acts ! ;
 : read-short ( -- ) false tx tx-ended ! ;
 : read-twice ( -- )   \ the one record of the text stands in its list twice
   tx tx-order @ dup 0 array-get-core counted array-push tx tx-order ! ;
@@ -1367,15 +1369,15 @@ set-order
 : proves-t ( -- )   \ forall x : Prop, x -> x
   s" t"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
 T{ ' good s\" all checked in this run\n  type: a \\\"b\\\"\\nc\n" lf-says -> 0 true }T
-T{ ' good s" type: " says ' good s" statement" by-json ' good s" Lean texts" says -> 0 false 0 false 0 false }T
-T{ ' good s\" \nLean texts in the file, between lean[ and ]lean: 3; one can change what the words after it mean\naccepted: " lf-says
+T{ ' good s" type: " says ' good s" statement" by-json ' good s" Can change" says -> 0 false 0 false 0 false }T
+T{ ' good s\" \nCan change what the words after it mean: lean[ (2), attribute macro (1); the first at 2:0\naccepted: " lf-says
    -> 0 true }T
-T{ ' good s\" \"leanTexts\":3" lf-by-json -> 0 true }T
+T{ ' good s\" \"leanTexts\":3,\"changesMeaning\":[{\"at\":\"2:0\",\"word\":\"lean[\"},{\"at\":\"4:3\",\"word\":\"attribute macro\"},{\"at\":\"9:0\",\"word\":\"lean[\"}]" lf-by-json -> 0 true }T
 
 \ The variables that Lean added: here all of the type's before the last x.
 : binds-x ( -- ) s" x" nm 1 true s" t" nm declares ;
 ' binds-x is lf-records
-T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x is not declared in this header: Lean or a `variable` of the file added it\nLean texts" lf-says
+T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x is not declared in this header: Lean or a `variable` of the file added it\nCan change" lf-says
    -> 0 true }T
 T{ ' proves-t s\" \"statement\":\"a \\\"b\\\"\\nc\",\"ofThisFile\":[],\"addedVariables\":[\"x\"],\"axioms\":[]" lf-by-json
    -> 0 true }T
@@ -1427,13 +1429,14 @@ T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
 \ What the first process made, read as the second reads it: the same again.
 : handed-in ( texts -- )   \ taken
   un un-texts held-go  un un-texts !  sy sy-said memo-free  9 tx tx-lean !
-  0 tx tx-order !  all-handed ;   \ (that process has read no text)
+  0 tx tx-order !  0 tx tx-acts !  all-handed ;   \ (that process has read no text)
 : its ( kind-addr kind-u -- c-addr u )   \ the last text of t of that kind
   {: k ku :}  s" none"  s" t" nm texts-of k ku [: 2nip ;] said-each ;
 ' binds-x is lf-records
 T{ ' proves-t s" t: accepted" lf-says  tt @ counted handed-in  s" s" its s\" a \"b\"\nc" compare
    s" u" its s" ours" compare  s" a" its s" x" compare  s" t" nm user-named?  s" p" nm user-named?  tx tx-lean @
-   -> 0 true 0 0 0 true false 3 }T
+   acts#  2 act-place s" 9:0" compare  1 act-name s" attribute macro" compare
+   -> 0 true 0 0 0 true false 3 3 0 0 }T
 \ Its texts are only its word: one that would turn the line round shows, one that it kept
 \ back is said to be, and a count that is none stops the report.
 : pair ( name texts -- a ) 0 ctor-2 mk-empty-array swap array-push ;
@@ -1447,10 +1450,14 @@ T{ s" sfine" texts s" sforged: accepted" mk-string array-push said-once  s" uour
 : counts ( texts -- code ) 0 box swap handed ;
 T{ s" 12" texts counts tx tx-lean @  s" -1" texts counts  s" " texts counts  mk-empty-array counts
    -> 0 12 text-unread text-unread text-unread }T
+\ So are the words that can change a meaning: a place, a blank and the word.
+: with-act ( c-addr u -- texts ) 2>r s" 1" texts 2r> mk-string array-push ;
+T{ s" 4:3 lean[" with-act counts  0 act-name s" lean[" compare  s" 4:3" with-act counts
+   s\" 4:3 lean[\nt: accepted" with-act counts -> 0 0 text-unread text-unread }T
 :noname ( -- ) lf-file? if all-said sy sy-said memo-free then ; is statements-made
-T{ ' proves-t s\" this run\n  the file's process gave no statement\nLean texts" lf-says -> 0 true }T
+T{ ' proves-t s\" this run\n  the file's process gave no statement\nCan change" lf-says -> 0 true }T
 ' noop is lf-records
-T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nLean texts" lf-says
+T{ ' good s\" \nexample: accepted; axioms: none; uses 0 imported constants, all checked in this run\nCan change" lf-says
    -> 0 true }T
 ' all-said is statements-made   ' t-said is .statement
 mk-empty-array used-names' !

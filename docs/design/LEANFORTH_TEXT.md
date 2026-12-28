@@ -274,6 +274,11 @@ two are answered with `pp.explicit`, the third with `pp.numericTypes`. The secon
 reaches past its end); a command that ends Lean's reading is refused; and each `theorem` and `def` that was read must be a constant at the end, since a macro of the file
 may have made another command of it. Where one of these fails the file is refused, at its place.
 
+*What can change the meaning of the words behind it is named* (added 2026-12-28 after the second look at the converter, where an attribute, `@[ macro[[ ... ]] ]`, made `+` a product in words
+alone, and the count of Lean texts was 0). The reader notes each word that can: a Lean text; `open`, `open[`, `open-scoped[`, `namespace`; `set_option`; each attribute that does not stand in a
+short list of those that change no word (`quiet` in `src/text/rows.fs`), and one that another attribute gives behind `attr`. An unknown attribute counts. The report has one line with each such word, its number and the first place; `--json` has every place.
+Not in it: what the file declares (an instance, a name that hides another), which the lines below a statement tell. A new word of the text that can change syntax, notations, elaborators or options must call `act+` in the reader.
+
 ### What "round trip" means, and its test
 
 | Level | Claim | Test |
@@ -294,7 +299,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
 | `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
-| places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines) |
+| places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |
 | numbers in made-up names (`x._@...hyg.K`) | made from the command's characters | C: a class of its own, counted |
 | `include_str "x"`, and other programs of the file that read a file or their own text | a relative name is looked for beside the text | an error, or C |

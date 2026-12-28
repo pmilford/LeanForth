@@ -86,7 +86,7 @@ def cast
   Nat 3 Fin → explicit: g
   Nat explicit: x
   Int
-:= g x $ parens ↑_ 3 -_ parens 1 -_ * +
+:= g x $ ↑_ 3 -_ parens 1 -_ * +
 end cast
 end signs
 example
@@ -118,4 +118,4 @@ theorem dots
 end dots
 attribute[ local[[ simp ]] ] two end attribute
 end Box
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a3f4fdc4ad1bdbc11be2e151773c9d56051914651fbde252f40821b248acc543
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 5d2735c3f091c8e61830caf6e20d7e1317b1add74987185bd5b7778fa3412c1b

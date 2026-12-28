@@ -29,19 +29,48 @@ lf-text-private set-current
 \ A Lean text, up to its closer; in rows.fs, with the spelling.
 defer lean-part ( "text" -- p )
 defer lean-opener? ( c-addr u -- flag )
+\ ---- Which attributes change what words mean: all that rows.fs does not call quiet.
+name-table: quiet-attributes
+name-table: quiet-options
+: quiet ( "names" -- ) quiet-attributes these-names ;
+: quiet-option ( "names" -- ) quiet-options these-names ;
+: quiet? ( c-addr u -- flag ) quiet-attributes name-table-find 0<> ;
+: opens-list? ( c-addr u -- flag )
+  2dup s" (" string-prefix? -rot s" [" string-prefix? or ;
+: ends-list? ( c-addr u -- flag )
+  2dup s" )" text-ends? >r  2dup s" ]" text-ends? >r  s" ," text-ends? r> or r> or ;
+: bare-option ( c-addr u -- c-addr' u' )   \ without its brackets and commas
+  begin 2dup opens-list? while 1 /string repeat begin 2dup ends-list? while 1- repeat ;
+: quiet-option? ( c-addr u -- flag )
+  bare-option dup 0= if 2drop true exit then  2dup decimal-digits? >r  2dup quiet? >r
+  quiet-options name-table-find 0<> r> or r> or ;
+\ The arguments can give attributes themselves, between `attr` and the last bracket.
+: to-last-bracket ( c-addr u -- c-addr u' )
+  dup >r [char] ) before-last-char dup if rdrop else drop r> then ;
+: quiet-arguments? ( c-addr u -- flag )
+  s" attr" search 0= if 2drop true exit then  4 /string to-last-bracket
+  begin lfa-next-token dup while quiet-option? 0= if 2drop false exit then repeat
+  2drop 2drop true ;
+
 \ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own
 \ parser reads, in Lean's order.
 : with-arguments ( c-addr u "tokens ]]" -- p )
   here-place 2 - token wrapped
   begin next-token dup 0= s" no ]] ends this list" ?refuse
     s" ]]" lfa-token= 0= while here-token part+ repeat ;
+: argued ( c-addr u "tokens ]]" -- p )
+  here-place {: from to :}  2dup quiet? -rot with-arguments
+  to here-place drop span quiet-arguments? rot and 0= if from true act-at then ;
+: ?loud ( c-addr u -- )   \ the last token's attribute
+  quiet? 0= if rd rd-from @ true act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
   over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
 : attribute-here ( c-addr u -- p )
   2dup lean-opener? if 2drop lean-part exit then
-  2dup s" [[" text-ends? if 2 - 2dup tactic-name? if with-arguments exit then then
-  2dup s" -" string-prefix? if 2dup 1 /string one-name? if taken-off exit then then
-  ?all-name here-token ;
+  2dup s" [[" text-ends? if 2 - 2dup tactic-name? if argued exit then then
+  2dup s" -" string-prefix? if 2dup 1 /string 2dup one-name? if ?loud taken-off exit then
+    2drop then
+  2dup ?all-name ?loud here-token ;
 : attribute+ ( c-addr u p n -- p )   \ n: how many there are before it
   if comma part+ then -rot attribute-here part+ ;
 : next-attribute ( "attribute" -- c-addr u flag )   \ false: the list ends
@@ -86,19 +115,23 @@ defer lean-opener? ( c-addr u -- flag )
 : name-or-none+ ( "name" -- )
   name-token anonymous? 0= if here-token command+ then ;
 : block-named ( "name" -- ) heading name-or-none+ command-done ;
+: namespace-named ( "name" -- ) act+ block-named ;
 : names-heading ( c-addr u -- ) ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
+: opened-one ( "name" -- ) act+ names-command ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
   s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
 : names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
   the-token 1- names-heading  level-max closed whole names-to command+
   s" only[" ahead? if some-of then  command-done ;
+: opened-all ( "names ]" -- ) act+ names-all ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
+  act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
   names-to command+ command-done ;
 : option-set ( "name" "value" -- )   \ set_option
-  heading name-token 2drop here-token command+
+  act+ heading name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse
   here-token command+ command-done ;
 \ attribute[ simp ] a b end attribute

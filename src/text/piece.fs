@@ -61,6 +61,7 @@ require ../lib/bounds.fs
 require ../lib/bits.fs
 require ../lib/bytes.fs
 require ../lib/slab.fs
+require ../lib/name-table.fs
 require ../lib/context.fs
 require ../author/source.fs
 
@@ -93,6 +94,9 @@ begin-structure /place
 end-structure
 
 lf-text-private set-current
+\ A table of names alone, each with the cell 1 behind it.
+: these-names ( table "names" -- )   \ the rest of the line
+  begin parse-name dup while 2 pick name-entry 1 , repeat 2drop drop ;
 \ Pieces are numbered from 1; 0 is none.
 begin-structure /piece
   2 cells +field piece-word   \ a token's text; no text for a piece with parts

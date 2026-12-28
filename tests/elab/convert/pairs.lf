@@ -46,14 +46,13 @@ theorem u
 end u
 theorem v
   Nat List explicit: l
-  l.map · 1 + parens $ parens .length l.length =
+  l.map · 1 + parens $ .length l.length =
 := by
   by-rw[ ' List.length_map parens ]
 end v
 theorem w
-  Nat explicit: x x parens fun parens 1 $
-  1 =
-  True True parens → parens ∧
+  Nat explicit: x x parens fun 1 $ 1 =
+  True True parens → ∧
 := << rfl ' id parens >>
 end w
-\ Made by bin/leanforth convert; SHA-256 of all before this line: c4d7aacc0cd913e04ca4f2bfd17d8e9c849c974e04cf123300fe656d45fa8d23
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 0129b53fbc0a89c41395a084139c98058401b04c23e4d2ba65c1795ca6bc1168

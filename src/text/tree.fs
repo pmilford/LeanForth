@@ -115,8 +115,6 @@ lf-text-private set-current
 : has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
 : kind-value ( stx table -- x | 0 )
   over node? if >r kind-text r> name-table-value else 2drop 0 then ;
-: these-kinds ( table "kinds" -- )   \ the rest of the line
-  begin parse-name dup while 2 pick name-entry 1 , repeat 2drop drop ;
 \ The first leaf that xt ( leaf -- flag ) accepts.
 defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 :noname ( xt leaf|0 stx -- xt leaf'|0 )
@@ -148,7 +146,7 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   {: stx xt :}  stx children# 0 ?do
     stx i child-of xt execute if true unloop exit then loop  false ;
 \ (Lean's isCDotBinderKind: a `·` in these makes a function there and no further out.)
-name-table: dot-holders   dot-holders these-kinds paren typeAscription tuple
+name-table: dot-holders   dot-holders these-names paren typeAscription tuple
 : holds-cdots? ( stx -- flag ) dot-holders kind-value 0<> ;
 defer cdot-in? ( stx -- flag )
 :noname ( stx -- flag )
@@ -157,6 +155,9 @@ defer cdot-in? ( stx -- flag )
 \ A term in parentheses. (Levels, patterns and steps have parentheses of their own.)
 : pair? ( stx -- flag )
   s" Term" s" paren" kind-under? ;
+\ Where it begins, -1 for one without a place. (Its `(` is a node of Lean's, not a leaf.)
+: pair-place ( stx -- offset )
+  0 child-of ['] any-leaf first-leaf dup if leaf-place drop else drop -1 then ;
 : two-children ( stx -- c0 c1 ) dup 0 child-of swap 1 child-of ;
 : pattern-pair? ( stx -- flag ) s" rcasesPat" s" paren" kind-under? ;
 \ Lean wraps each pattern of rcases twice, for a type and for bars that are not there.

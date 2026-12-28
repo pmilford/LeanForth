@@ -16,12 +16,12 @@ T{ s" app[ one null[ x ] ]" s" x one" term  s" app[ two null[ x y z ] ]" s" x y 
    s" app[ both null[ x ] ]" s" ' both x $" term -> true true true true true }T
 T{ s" app[ two null[ x namedArgument[ '( n ': y ') ] ] ]" s" ' two x $ y named: n $" term -> true }T
 \ Parentheses go, but around a function that has arguments.
-T{ s" app[ one null[ Term.paren[ '( app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term
-   s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term
-   s" app[ Term.paren[ '( x ') ] null[ y ] ]" s" x y $" term -> true true true }T
+T{ s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term
+   s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term
+   s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] null[ y ] ]" s" x y $" term -> true true true }T
 \ A `·` that makes a function stays Lean text, a tactic's bullet of the same name does not count.
-T{ s" Term.paren[ '( term_+_[ cdot[ '· ] '+ x ] ') ]" s" · x + parens" term
-   s" Term.paren[ '( k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ ( · x ) ]lean" term -> true true }T
+T{ s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ cdot[ '· ] '+ x ] ') ]" s" · x + parens" term
+   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ cdot[ cdotTk[ '· ] x ] ] ') ]" s" lean[ ( · x ) ]lean" term -> true true }T
 
 \ ---- Signs, notations, other terms.
 T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y ]" s" lean[ x ? y ]lean" term
@@ -49,7 +49,7 @@ T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tu
    s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
-   s" Term.paren[ '( typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
+   s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
 
 \ A notation that reads as a name does, where the library has no such name that takes values.
 T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" term -> true true }T
@@ -126,6 +126,10 @@ T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c
 T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\" open A in\nend A" becomes
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
    s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true true true }T
+\ The names of the first are not the second's; a string of two words is no word.
+T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
+   s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
+   s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
 \ The arguments of one have blanks where the file has them.
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps cfg[ '+ ~r ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
@@ -172,15 +176,15 @@ T{ ' fails is takes-of  s" x" example-of ' written catch nip nip  ' takes-double
   compared-none 0 ?do 10 + cp cp-missing slab-push drop loop ;
 : term-with ( n1 .. nk k c-addr1 u1 c-addr2 u2 -- flag )   \ c-addr1 u1 written with them
   2>r 2>r kept-at pairs-forgotten pairs-kept drop 2r> 2r> term pairs-forgotten ;
-T{ 0 s" app[ Term.paren[ '( one ') ] null[ y ] ]" s" ' one y $" term-with
-   1 1 s" app[ Term.paren[ '( one ') ] null[ y ] ]" s" ' one parens y $" term-with -> true true }T
-T{ 1 1 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens" term-with
-   1 3 2 s" Term.paren[ '( Term.paren[ '( x ') ] ') ]" s" x parens parens" term-with
-   1 1 s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
+T{ 0 s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] one ') ] null[ y ] ]" s" ' one y $" term-with
+   1 1 s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] one ') ] null[ y ] ]" s" ' one parens y $" term-with -> true true }T
+T{ 1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ]" s" x parens" term-with
+   1 3 2 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ]" s" x parens parens" term-with
+   1 1 s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" f x $ parens y $" term-with -> true true true }T
 \ One whose first sign is missing is asked for by nobody.
 T{ s" Term.paren[ %missing x ]" s" x" term -> true }T
 \ A Lean text keeps its own, asked for or not.
-T{ 0 s" Term.paren[ '( k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
+T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
 \ Whether there is a new one among them: no writing twice for the same.
 T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
    -> true false true false false }T
@@ -219,17 +223,17 @@ variable tree1
 : alike ( c-addr1 u1 c-addr2 u2 -- flag ) 2swap tree-of tree1 ! tree-of tree1 @ swap same-tree? ;
 T{ s" k[ x 'a ]" 2dup alike  s" k[ x ]" s" j[ x ]" alike  s" k[ x ]" s" k[ y ]" alike  s" k[ 'x ]" s" k[ x ]" alike
    s" k[ x ]" s" k[ x x ]" alike  s" k[ 'a ]" s" k[ 'b ]" alike -> true false false false false false }T
-T{ s" k[ Term.paren[ '( x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ '( Term.paren[ '( x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
-   s" k[ Term.paren[ '( cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ '( app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
+T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike  pairs-missing nip  s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x ]" alike pairs-missing nip
+   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] cdot[ '· ] ') ] ]" s" k[ cdot[ '· ] ]" alike  s" app[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] null[ y ] ]" s" app[ f null[ x y ] ]" alike
    -> false 1 false 2 false false }T
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
-T{ s" k[ x y ]" s" k[ Term.paren[ '( x ') ] y ]" alike pairs-missing nip
-   s" k[ Term.paren[ '( x ') ] ]" 2dup alike pairs-missing nip  s" k[ Level.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
+T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip
+   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" 2dup alike pairs-missing nip  s" k[ Level.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
    -> false 0 true 0 false 0 }T
 : missed-at ( c-addr1 u1 c-addr2 u2 -- n1 .. nk k )
   2>r tree-of tree1 ! 2r> tree-of tree1 @ swap same-tree? drop pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
-T{ s" k[ x Term.paren[ '( Term.paren[ '( x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
+T{ s" k[ x Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
 \ A pair whose signs are missing is no place to remember.
 T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true 0 }T
 \ What means the same is said: the arrow, `;` for a new line, a pattern's parentheses.
@@ -270,11 +274,11 @@ defer value-of-made ( made-addr made-u -- value-addr value-u )
   {: s end :}  s" a.lean" mk-string s s counted end 0 4 0 ctor-n tx tx-input !
   text-new  0 wt wt-alike !  words-tried >r text-made r> ;
 : brackets-seen ( c-addr u -- c-addr' u' )
-  s" (" search nip nip if s" Term.paren[ '( x ') ]" else s" x" then ;
+  s" (" search nip nip if s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ]" else s" x" then ;
 ' brackets-seen is value-of-made
 T{ s" x" there-and-back -rot s\" example\n  A\n:= x\nend example" is= wt wt-alike @ -> true true 0 }T
 \ A pair of parentheses that the first text misses is in the second.
-T{ s" Term.paren[ '( x ') ]" there-and-back -rot s\" example\n  A\n:= x parens\nend example" is= wt wt-alike @ -> true true 0 }T
+T{ s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ]" there-and-back -rot s\" example\n  A\n:= x parens\nend example" is= wt wt-alike @ -> true true 0 }T
 \ An arrow of another look is counted; another name is no way back.
 : double-arrow ( c-addr u -- c-addr' u' ) 2drop s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> x ] ]" ;
 ' double-arrow is value-of-made

@@ -45,11 +45,8 @@ end-structure
 /written context-record: wt
 
 \ ---- Why there is no text.
-: position+ ( s position -- s' )
-  {: p :}  p 0 ctor-get unbox n>decimal msg+ s" :" msg+
-  p 1 ctor-get unbox n>decimal msg+  p dec ;
 : unwritten-at ( c-addr u from -- )   \ the reason, and the place in the Lean file
-  s" at " msg-new tx tx-input @ rot position-at position+ s" : " msg+
+  s" at " msg-new swap file-place+ s" : " msg+
   -rot msg+ wt wt-why ! ;
 : at-command ( c-addr u -- ) wt wt-at @ unwritten-at ;
 
@@ -182,7 +179,8 @@ end-structure
   .decimal ."  whole in Lean" ;
 : t-other-signs ( n -- )
   .decimal ."  of the commands in words have other signs of the same"
-  ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr ;
+  ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
+  ."  a new line for ; or , and a pattern's parentheses" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
   wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
