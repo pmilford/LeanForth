@@ -416,3 +416,21 @@ old = '''macro: reader-pass ( n reader -- ) 1 over reader-lines +! reader-skip ;
 new = '''macro: reader-pass ( n reader -- ) reader-skip ;macro'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "the reader's line numbers stay behind"
+
+[[fault]]
+id = "pieces-name-after-refusal"
+file = "src/import/pieces.fs"
+old = '''  {: slot x :}  over ok? 0= if drop exit then  nip
+  x swap'''
+new = '''  {: slot x :}  nip
+  x swap'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a name is looked up after a refusal, and its own refusal is told in place of the first"
+
+[[fault]]
+id = "pieces-const-without-list"
+file = "src/import/pieces.fs"
+old = '''  outcome ok? 0= if outcome exit then  kind-const'''
+new = '''  kind-const'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a constant whose list of levels was refused is kept with no list"

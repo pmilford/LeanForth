@@ -666,6 +666,14 @@ which is the library's part. What is hot now:
 
 The output of every run is the same. gforth-fast, one process, `--trust-imports`.
 
+| The same steps over a list, `--all --compare-all`, one job | Section 17 | With these steps | |
+|---|---:|---:|---:|
+| the 47 files of `Mathlib/Logic` | 2,737.0 G | 2,618.9 G | -4.3 % |
+| the 20 other files | 9,662.1 G | 9,272.6 G | -4.0 % |
+| **all 67** | **12,399.1 G** | **11,891.5 G** | **-4.1 %** |
+
+Together with section 17 the 67 files take 10.8 % fewer than before (13,324.7 G), the small theorem 16.8 % fewer (201.3 G). Every report is equal but for times and memory.
+
 **Looked at and left out.** `store-count-valid?` is 5 % of the checker's work and stays: it is the kernel's guard against a damaged store (ADR 0016, C8). The axiom report cannot remember its
 answer for a slot: each declaration's line also tells how many imported constants it uses, which needs the whole walk; and the walk done twice costs 0.55 % of `Core.lean`'s own part and
 0.42 % of `Radon.lean`'s. The paths of imports looked up once would save at most 0.5 % of an average file of a list (all look-ups are 4 % of one import, sampled).

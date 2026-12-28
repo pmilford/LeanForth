@@ -89,6 +89,14 @@ It is part of the first slice. The order: the count that decides, on a trial; th
 | the small theorem, `--trust-imports` | 201.3 G | 185.8 G | -7.7 % |
 
   The reports of the 67 files are equal but for times and memory.
+- **With kept proofs** (`--kept`, the number for the owner), the same 67 files, instructions, the reports equal again:
+
+| Run | Text | Without text | |
+|---|---:|---:|---:|
+| first (nothing kept yet) | 12,711.8 G | 11,879.5 G | -6.5 % |
+| second (over the kept proofs) | 5,065.2 G | 4,758.8 G | -6.0 % |
+
+- **Every step of the 67 files staged both ways** (`make two-ways-mathlib`'s way, 2026-12-28, at 5557f7ec4): 144,257 steps, none different.
 - **The standing test** has two parts. `tests/bridge/two-ways.fs` gives made objects, sound and damaged, both ways to a fresh stage and to a step on a base. `tests/elab/two_ways.py` (`make test-two-ways`; for Mathlib `make two-ways-mathlib`) runs whole files and stages *every step twice in the same process*, without text, then given back and as text. So both begin with the same stage, and what a process holds when it begins no longer matters under `--all`. Both compare exact bytes and not hashes: records, texts, maps, declarations, lines, the table by name, counters, and the reason of a refusal.
 - The only difference found is the one stated above, the line's room for tokens. A text that is not UTF-8 is refused without a reason in both ways, as the writer of the text refuses it, not the reader.
 - 36 planted faults (`tests/mutants/faults.d/tr-speed-7.toml`), at least one for each of the 16 kinds; all are caught.

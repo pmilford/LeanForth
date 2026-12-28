@@ -162,6 +162,15 @@ T{ st /stage erase fresh  true st stage-export export-busy !  a-sort
   ['] st-line lrw-start lrw-meta  a-sort drop  1 0 7 st piece-app ;
 T{ st /stage erase fresh  ' unknown-part st stage-produce  s" bad reference" why-is
    st stage-free -> outcome-invalid true }T
+\ The refusal before a name is looked up stays the one told: here the metadata's, where the
+\ name, the anonymous one, would give another. A constant whose list was not begun.
+: a-proj ( -- outcome ) 0 0 0 0 st piece-proj ;
+T{ st /stage erase fresh  ' a-proj st stage-produce  s" first record is not metadata" why-is
+   st stage-free -> outcome-invalid true }T
+: listless ( -- outcome )
+  ['] st-line lrw-start lrw-meta  1 0 s" a" st piece-name-str drop  0 1 st piece-const ;
+T{ st /stage erase fresh  ' listless st stage-produce  st stage-export export-expr-map 0 swap
+   st stage-export ref-in nip  st stage-free -> outcome-invalid outcome-invalid }T
 \ The one difference (ADR 0030): a line has room for 65,536 tokens, and the direct way has
 \ no line.
 T{ :noname 66000 levels-e v1 ; both -> outcome-full false false }T
