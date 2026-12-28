@@ -331,8 +331,8 @@ end double_pos
 
 **What has words is written in words, the rest is Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command.
 (An attribute's arguments between `[[` and `]]` count as words and are in Lean's own order.) The last line counts all three, so that a text says itself how much of it is still
-Lean. In the 47 files of `Mathlib/Logic` (27 December 2026) 2,496 of the 2,723 commands are wholly in
-words (159 lines of them with attribute arguments in Lean's order), 146 are in words with a part in Lean, and 81 are whole in Lean.
+Lean. In the 47 files of `Mathlib/Logic` (27 December 2026) 2,519 of the 2,723 commands are wholly in
+words (186 lines of them with attribute arguments in Lean's order), 150 are in words with a part in Lean, and 54 are whole in Lean.
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
 `convert` is `elab` with the text written beside: the options, the report on the Lean file and the exit status are [`elab`](ELAB.md)'s, and `elab -o FILE.lf FILE.lean` is the

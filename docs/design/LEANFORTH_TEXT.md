@@ -486,11 +486,11 @@ made-up ones.) Of 2,723 commands 1,622 (60%) are wholly in words, 738 (27%) in w
 
 So `by` alone, with `where` and equations, holds most of what is left: they come next.
 
-**The same section with steps, cases and fields (M, 2026-12-27, branch `tr-convert-2`, commit `29f6b70ee`).** All 47 files both ways, one copy at a time, in four parts, compared with
+**The same section with steps, cases and fields (M, 2026-12-27, branch `tr-convert-2`, commit `ac6d07c87`).** All 47 files both ways, one copy at a time, in four parts, compared with
 Lean's module files: 47 of 47 with status 0 both ways. As Lean files all 3,847 constants are equal; as texts 3,773 are equal and 74 equal but for numbers in names that
-Lean makes up, none otherwise different; the axioms are the same. 609 s by the clock (680 s of the processor) for the Lean files with the writing, 644 s (703 s) for the texts, on a
-machine that others used too. Of 2,723 commands 2,496 (92%) are wholly in words, 146 (5%) in words with a part in Lean, 81 (3%) whole in Lean; 345 of those in words have
-other signs of the same meaning, and 159 lines hold attribute arguments, which are words in Lean's own order (`simps[[ apply ]]`). Still without words: `structure`, `class`, `inductive`,
+Lean makes up, none otherwise different; the axioms are the same. 1,098 s by the clock (761 s of the processor) for the Lean files with the writing, 1,056 s (751 s) for the texts, on a
+machine that others kept busy; the same run at `29f6b70ee` took 609 s and 644 s. Of 2,723 commands 2,519 (93%) are wholly in words, 150 (6%) in words with a part in Lean, 54 (2%) whole in Lean; 349 of those in words have
+other signs of the same meaning, and 186 lines hold attribute arguments, which are words in Lean's own order (`simps[[ apply ]]`). Still without words: `structure`, `class`, `inductive`,
 `notation` and its like, `instance (priority := 100)`, variables with a default value, `private` instances, declarations with universes of their own, `⋃` `⋂` `⨆`, `![a, b]`, `match h : x`.
 
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
