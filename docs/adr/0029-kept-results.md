@@ -257,6 +257,8 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 
 ## Amendments of slice 2, as built (2026-12-27; for the review of the exact change)
 
+Approval status: proposed 2026-12-27, with the design itself; not looked at again by the two reviewers.
+
 1. **K5, only what the file reaches.** The rule above asks every proof of every theorem of two unequal proofs *in the modules*, "costs almost nothing". It does not: of the 11 such theorems below Lean's `Init` and `Std` one alone (`String.Slice.Pattern.Model.split._unary.induct_unfolding`) takes minutes, for a file that never uses it. Asked now are those that the file reaches: by a walk that starts at the names its declarations use and goes
    through types, values and proofs, also the proofs of theorems given by their statement, and through *each* proof of a theorem of several. The walk is made only when such a theorem lacks a row. What a full check could take is reached in this sense, so the reason of S1 holds as before. A proof without a row is checked by the checking copy itself, before the file, over what its own module has or imports; one that is not accepted switches
    the rows off for the file (`kept-doubles.fs`).
@@ -293,6 +295,8 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 14. **The verdict version stays 10.** The kernel's note (`lf-whnf-asked+`) changes no answer and is read by the bridge alone.
 
 ## Amendments of slice 3, as built (2026-12-27; `elab --kept --all LIST`)
+
+Approval status: proposed 2026-12-27, with the design itself; not looked at again by the two reviewers.
 
 1. **One reader, one writer.** The list's own process reads the store, before the first file's code, and alone writes it. The checking copies hand it their rows and the names of proofs asked for in their message, as with one file.
 2. **A write believes nothing (K8, made sharper).** A list writes while files' code runs, and any of that code could have written the store in between. So `kept-write` joins the rows it finds there only into the new file, never into the table that this run believes from. (In slice 2 it joined them into both, which did no harm: the run was over.) *Planted fault:* the

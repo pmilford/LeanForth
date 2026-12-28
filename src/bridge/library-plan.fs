@@ -24,8 +24,8 @@
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
 \   library-taken# ( -- n )  the constants it has accepted, those of the base with them;
-\       library-stated# ( -- n )  those of them that are theorems given by their statement,
-\       whose proof was checked before (kept.fs)
+\       library-stated# ( -- n )  those of them that are theorems given by their
+\       statement, whose proof was checked before (kept.fs)
 \   library-session-left ( -- )  library-left, but the index stays
 \   library-close ( -- )  the session closed, the index let go
 \   library-left ( -- )  the same in a copy of the process that ends soon: nothing of

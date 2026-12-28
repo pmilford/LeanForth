@@ -11,8 +11,8 @@
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
-\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder? stat-plain?
-\ stat-link? process-user file-rights!
+\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
+\ stat-plain? stat-link? process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.

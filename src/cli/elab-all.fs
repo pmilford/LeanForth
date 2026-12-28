@@ -382,8 +382,8 @@ end-structure
   library-left  final-one? if ['] file-opened bytes-wanted! then
   swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
-\ (--kept: a file looked at again too, as the library has the theorem whose proof the kernel
-\ asked for by its statement alone.)
+\ (--kept: a file looked at again too, as the library has the theorem whose proof the
+\ kernel asked for by its statement alone.)
 : from-nothing? ( item -- flag ) dup it-again @ swap it-looks @ or 0<> final-run? or ;
 \ ... and its report is one of a check that took nothing from the library's session.
 : session-its-own? ( item -- flag ) from-nothing? keeps? kss-open? 0= and or ;
@@ -515,8 +515,8 @@ end-structure
   al al-copies copies-room? 0= if false exit then
   al al-copies copies-running 0= memory-free? or ;
 : copies-filled ( -- ) begin copy-room? if next-begun else false then while repeat ;
-\ --kept: what the library has accepted so far, for the view of its last plan; and all rows
-\ written, now and then: a list that is stopped loses the proofs of the last minute.
+\ --kept: what the library has accepted so far, for the view of its last plan; and all
+\ rows written, now and then: a list that is stopped loses the proofs of the last minute.
 : library-rows ( -- ) keeps? library-broken? 0= and if rows-kept-here then ;
 : ?rows-saved ( -- ) keeps? if saving-due? if library-rows keeping-ended then then ;
 : all-copied ( -- )
@@ -610,7 +610,8 @@ end-structure
   ['] to-begin? items-with if with-file then ;
 
 \ --kept: the files whose checks believed a proof that was checked before.
-: over-kept? ( item -- flag ) it-record @ string-of s\" \"importedKept\":" search nip nip ;
+: over-kept? ( item -- flag )
+  it-record @ string-of s\" \"importedKept\":" search nip nip ;
 : over-kept# ( -- n ) ['] over-kept? items-with ;
 
 \ ---- The end of the run.
@@ -629,7 +630,8 @@ end-structure
   ." a process of its own" cr ;
 : library-checked# ( -- n ) library-taken# library-stated# - ;
 : .stated ( -- )
-  library-stated# ?dup if ." theorems whose statement was checked once for all files, and "
+  library-stated# ?dup if
+    ." theorems whose statement was checked once for all files, and "
     ." the proof before that: " .decimal cr then ;
 : .over-kept ( -- )
   over-kept# ?dup if ." development run: proofs checked before were believed for "
@@ -652,12 +654,13 @@ end-structure
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   .checked .library .stated .handed .over-kept ;
+: j-believed ( -- )   \ --kept
+  library-stated# ?dup if s" libraryKept" j-n then
+  over-kept# ?dup if s" filesOverKept" j-n then ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
-  library-stated# ?dup if s" libraryKept" j-n then
-  over-kept# ?dup if s" filesOverKept" j-n then
-  again# s" filesCheckedAgain" j-n
+  j-believed  again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
 : j-counts-all ( -- )
   j-library  items# s" files" j-n  0 with-status s" status0" j-n

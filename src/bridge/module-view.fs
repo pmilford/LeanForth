@@ -132,10 +132,11 @@ lf-bridge-private set-current
 : odd? ( name -- flag ) vw vw-odd @ named-in? ;
 : ends-walk? ( cinfo -- flag ) info-name dup odd? swap vw vw-proofs @ named-in? or ;
 \ Below a constant is all that closure.fs has the kernel check for it, and the value of a
-\ theorem always: what its type and its value use; of an inductive type the constructors and
-\ the other types of its block; of a constructor its type; of a recursor the types of its
-\ block. (A block's recursors use nothing that its types and constructors do not, and Quot
-\ rests on Eq alone, which every session begins with: ADR 0029, "Why the walk is complete".)
+\ theorem always: what its type and its value use; of an inductive type the constructors
+\ and the other types of its block; of a constructor its type; of a recursor the types of
+\ its block. (A block's recursors use nothing that its types and constructors do not, and
+\ Quot rests on Eq alone, which every session begins with: ADR 0029, "Why the walk is
+\ complete".)
 : block-below ( val -- ) dup ind-ctors all-dumped  ind-all all-dumped ;
 : kin-below ( cinfo -- )
   dup cinfo-kind case info-induct of cinfo-val block-below endof

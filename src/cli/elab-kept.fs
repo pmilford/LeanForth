@@ -22,10 +22,11 @@ lf-bridge-private set-current
   {: a u :}  s" --kept is not given with " msg-new a u msg+ string-text
   exit-malformed fail ;
 : ?with ( flag c-addr u -- ) rot if refused-with-kept else 2drop then ;
-: ?kept-options ( -- )
+: ?list-options ( -- )
   list-options? el el-all @ 0= and s" the options of a list of files" ?with
-  al al-separate @ s" --separate" ?with
-  final-run? s" --final, which believes nothing of an earlier run" ?with
+  al al-separate @ s" --separate" ?with ;
+: ?kept-options ( -- )
+  ?list-options  final-run? s" --final, which believes nothing of an earlier run" ?with
   el el-trust @ s" --trust-imports" ?with  times? s" --times" ?with
   packed? if usage then  ?olean ;
 : ?kept-copies ( -- )

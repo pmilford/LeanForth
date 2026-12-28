@@ -93,9 +93,8 @@ reason = "the store is written after every file of a list"
 [[fault]]
 id = "list-kept-separate-taken"
 file = "src/cli/elab-kept.fs"
-old = '''  al al-separate @ s" --separate" ?with
-'''
-new = ''''''
+old = '''  al al-separate @ s" --separate" ?with ;'''
+new = '''  ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "--separate is given up without a word"
 
@@ -142,8 +141,8 @@ reason = "a constructor's type is not looked at"
 [[fault]]
 id = "kept-over-any-file"
 file = "src/bridge/kept-store.fs"
-old = '''2 pick 2 pick kept-place? 0= if'''
-new = '''false if'''
+old = '''2 pick 2 pick kept-place? if'''
+new = '''true if'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "a file of the user's in the store's place is written over"
 

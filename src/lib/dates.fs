@@ -1,8 +1,8 @@
 \ Days and their dates. A general tool with no Lean knowledge; untrusted.
 \
 \ Interface (lf-lib):
-\   epoch-seconds ( -- u )  the seconds since 1970-01-01, by the system's clock (0 on a host
-\       without one)
+\   epoch-seconds ( -- u )  the seconds since 1970-01-01, by the system's clock (0 on a
+\       host without one)
 \   today ( -- day )  the days since 1970-01-01, by the system's clock in UTC
 \   day>date ( day -- year month date )  of the Gregorian calendar, for a day from
 \       1970-01-01 on

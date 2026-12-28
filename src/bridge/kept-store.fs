@@ -16,18 +16,18 @@
 \       rows for the modules of this run, put; why none is, else an empty text; so also
 \       when there is no such file. digest is this LeanForth's. None is read from a file
 \       that is another user's or that others can write
-\   kept-place? ( path-addr path-u -- flag )  nothing is there, or an empty file, or one of
-\       these files, damaged or not; false: something else, which kept-write leaves alone
+\   kept-place? ( path-addr path-u -- flag )  nothing is there, or an empty file, or one
+\       of these files, damaged or not; false: something else, which kept-write lets be
 \   kept-write ( path-addr path-u digest -- why-addr why-u )  the rows of this run's
 \       modules, joined with those that the file has now, written beside it and put in its
-\       place at once; file and folder made for this user alone. Why it was not done, or an
-\       empty text. Nothing that the file has now is believed in this run: a Lean file's own
-\       code could have written it since kept-read. Rows of other modules stay until the
-\       file would pass kept-most bytes. Of two runs that write at once the later one's file
-\       stays: at worst rows of the other are lost
+\       place at once; file and folder made for this user alone. Why it was not done, or
+\       an empty text. Nothing that the file has now is believed in this run: a Lean
+\       file's own code could have written it since kept-read. Rows of other modules stay
+\       until the file would pass kept-most bytes. Of two runs that write at once the
+\       later one's file stays: at worst rows of the other are lost
 \   kept-most! ( u -- )  that limit, 64 MB at first
-\ The texts returned stay as they are. Neither throws, but for the user's Ctrl-C: a lack of
-\ memory is one more reason.
+\ The texts returned stay as they are. Neither throws, but for the user's Ctrl-C: a lack
+\ of memory is one more reason.
 \
 \ Example (cli/kept-run.fs):
 \   s" k.bin" own-digest kept-read type  ... rows-taken
@@ -68,7 +68,8 @@ end-structure
   {: xt :}  ksf st-owner xt execute  ksf st-modules xt execute  ksf st-rows xt execute ;
 : stored-free ( -- ) ['] slab-free parts-each ;
 : st-free ( -- )
-  ksf st-file sections-close drop  stored-free  ksf st-known memo-free  ksf st-found slab-free
+  ksf st-file sections-close drop  stored-free
+  ksf st-known memo-free  ksf st-found slab-free
   ksf st-modules-out slab-free  ksf st-rows-out slab-free  ksf /ksf erase ;
 ' st-free context-teardown
 lf-bridge set-current
@@ -159,11 +160,12 @@ lf-bridge-private set-current
   sections-taken 0= if drop untaken exit then
   owned-by? 0= if s" another LeanForth, or other seeds, wrote its file" exit then
   whole-rows? if s" " else damaged then ;
+: others'-file ( -- c-addr u ) s" its file is another user's, or others can write it" ;
 \ True: a file to read; else why not, or an empty text when nothing is there.
 : may-read ( path-addr path-u -- true | c-addr u false )
   {: | st[ /stat ] :}  st[ file-told 0= if s" " false exit then
   st[ stat-mode stat-plain? 0= if damaged false exit then
-  st[ mine-alone? dup 0= if s" its file is another user's, or others can write it" rot then ;
+  st[ mine-alone? dup 0= if others'-file rot then ;
 : rows-of-file ( path-addr path-u digest -- c-addr u )
   {: digest :}  ksf st-file sections-init  ksf st-file sections-open dup ok? 0= if
     outcome-unsupported = if other-format else damaged then exit then  drop
@@ -220,10 +222,11 @@ lf-bridge-private set-current
   modules-found  mp-modules 0 ?do i module-out loop  ['] other-out stored-each ;
 : section+ ( addr u unit kind -- outcome )
   {: a u unit kind :}  a unit u unit / kind ksf st-file sections-add ;
-: file-filled ( digest -- outcome )
+: head-filled ( -- outcome )
   ksf st-file sections-init  kept-format 0 ksf st-file sections-field!
-  kept-mark 1 ksf st-file sections-field! outcome-and
-  swap sha-digest-bytes dup owner-kind section+  outcome-and
+  kept-mark 1 ksf st-file sections-field! outcome-and ;
+: file-filled ( digest -- outcome )
+  head-filled  swap sha-digest-bytes dup owner-kind section+  outcome-and
   ksf st-modules-out slab-data /stored modules-kind section+  outcome-and
   ksf st-rows-out slab-data /row rows-kind section+  outcome-and ;
 \ Written under a name with this process's number and then renamed. (sections.fs renames
@@ -253,11 +256,12 @@ lf-bridge-private set-current
   {: digest :}  keys-known  2dup digest file-read 2drop
   ksf st-short @ if 2drop outcome-exhausted exit then  all-out
   ksf st-rows-out slab-count 0= if 2drop outcome-ok else digest put-mine then ;
-lf-bridge set-current
-: kept-write ( path-addr path-u digest -- why-addr why-u )
-  2 pick 2 pick kept-place? 0= if
-    2drop drop s" there is another file in its place" exit then
+: write-why ( path-addr path-u digest -- why-addr why-u )
   ['] joined-out caught if 2drop drop outcome-full then
   st-free  ok? if s" " else s" its file could not be written" then ;
+lf-bridge set-current
+: kept-write ( path-addr path-u digest -- why-addr why-u )
+  2 pick 2 pick kept-place? if write-why
+  else 2drop drop s" there is another file in its place" then ;
 bridge-close
 base !
