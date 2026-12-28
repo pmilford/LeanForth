@@ -209,6 +209,7 @@ T{ s" term_Mod_" worded s" _mod_" str=  s" termDim" worded s" dim" str=  s" term
 leading s" term∫_In_,_∂_" known
 67 s" ∑ " symbol-of sum-variable s"  with " symbol-of 0 cat both maybe comma 67 cat both both both both leading s" M.bigsum" known
 5 s" ⨅ " symbol-of node-variable 9 cat both both leading s" term⨅_,_" known      \ no comma: it binds nothing
+T{ 0 box parser-name -> 0 }T   \ a parser without parts has no name
 T{ s" ⨆" asked-levels  s" ∫in_∂_" asked-levels  s" bigsum" asked-levels -> 0 60 2 60 true 0 0 61 70 4 60 true 0 67 2 67 true }T
 T{ s" ⨆_,_" asked-levels s" ∫" asked-levels s" ∫in_" asked-levels s" ⨅" asked-levels s" ⨆x" asked-levels
    -> 0 60 2 60 true false false false false }T
