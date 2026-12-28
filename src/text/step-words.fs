@@ -72,9 +72,12 @@ term-forms ' by-out has-words byTactic
 : using? ( part -- flag ) 0 s" using" atom-child? ;
 : with? ( part -- flag ) 0 s" with" atom-child? ;
 : location? ( part -- flag ) s" location" kind-is? ;
+: clause? ( part -- flag )   \ (add simp h), (erase simp h), of aesop
+  dup 0 s" (" atom-child? 0= if drop false exit then
+  dup 1 s" add" atom-child? swap 1 s" erase" atom-child? or ;
 \ A part that has words of its own, whatever step it stands in.
 : own-part? ( part -- flag )
-  dup rules? over using? or over with? or swap location? or ;
+  dup rules? over using? or over with? or over location? or swap clause? or ;
 name-table: settings   settings these-names posConfigItem negConfigItem
 settings these-names valConfigItem discharger
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
@@ -186,7 +189,22 @@ defer pattern-out ( stx -- )
   ?dup 0= if exit then  ['] with-names say
   1 child-of dup list? if ['] pattern-out children-each else pattern-out then
   ['] list-closed say ;
+\ add[ safe a simp b c ]: words that say what a rule is, and its names. Lean's [b] around
+\ one name, and what is no name, have no words.
+: rule-name-out ( rule -- )
+  dup children# 1 <> ?words  leading-text ?one-name word-out ;
+: rule-names-out ( null -- ) dup children# 1 = ?words  ['] rule-name-out items-each ;
+: rule-word-out ( feature -- ) stx-text 2dup rule-word? 0= ?words word-out ;
+: added-rule-out ( rule -- )
+  dup children# 1 = ?words  dup 0 child-of rule-word-out
+  dup children# 4 = if 2 child-of rule-names-out exit then
+  1 child-of dup children# 1 = if rule-name-out else recurse then ;
+: clause-out ( part -- )
+  dup clause? 0= if drop exit then
+  dup 1 child-of leaf-text word-out s" [" out+
+  2 child-of ['] added-rule-out items-each  ['] list-closed say ;
 : behind-out ( stx -- )   \ at[ ], with[ ] and a value that Lean has behind them
+  ['] clause-out over parts-each
   dup ['] location? part-seek located-out  dup ['] with? part-seek with-out
   using-last ?dup if 1 child-of above-out  ['] using-given say then ;
 : generic-out ( stx -- )

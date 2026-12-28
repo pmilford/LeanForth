@@ -87,6 +87,12 @@ T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro nul
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-all-goals by-rfl by-end" steps -> true }T
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeqBracketed[ '{ null[ x ] '} ] ] ]" s"   by-lean[ all_goals { x } ]lean" steps -> true }T
 T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-parens by-rfl by-end" steps -> true }T
+\ aesop's rules. Not one name in brackets, a list in a rule's place, no name, an option.
+: aesop-with ( c-addr u -- c-addr' u' )   \ the tree of aesop with these rules added
+  s" aesopTactic[ 'aesop null[ tactic_clause(Add_)[ '( 'add null[ " msg-new -rot msg+ s"  ] ') ] ] ]" msg+ string-text ;
+T{ s" rule[ f[ p[ 'safe ] ] rule[ f[ b[ 'apply ] ] rule[ i[ a ] ] ] ] ', rule[ f[ q[ '50% ] ] '[ null[ rule[ i[ a ] ] ', rule[ i[ x ] ] ] '] ]" aesop-with
+   s"   by-aesop add[ safe apply a 50% a x ]" steps -> true }T
+T{ s" rule[ f[ 'simp ] '[ null[ rule[ i[ a ] ] ] '] ]" aesop-with s"   by-lean[ aesop ( add simp [ a ] ) ]lean" steps -> true }T
 T{ s" seq_focus[ split[ 'split ] '<;> '[ null[ skip[ 'skip ] '; tacticRfl[ 'rfl ] ] '] ]" s"   by-split <;>[~    by-skip~    by-rfl~  ]" steps -> true }T
 T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-lean[ a <;> b <;> c ]lean" steps -> true }T
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"

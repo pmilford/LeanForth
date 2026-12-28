@@ -218,6 +218,7 @@ end t2
 | `n T by-lift`, `n T h by-lift-using` | Lean's `lift n to T` and `lift n to T using h`; `with[ m hm ]` behind it for the names |
 | `1 by-ext: x`, `1 by-ext[ x y ]`, `1 by-ext` | the number says how deep: Lean's `ext x : 1` |
 | `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
+| `add[ simp a b ]`, `erase[ simp a ]` | behind `by-aesop`: rules for this step, Lean's `(add simp [a, b])`. Words say what a rule is (`safe`, `norm`, `unsafe`, `simp`, `apply`, `unfold`, `forward`, `cases`, `50%` and the others of aesop), its names follow; where such a word stands behind a name, the next rule begins: `add[ 50% apply h safe And.intro ]` |
 | `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps, and `discharger[ ]` is the same with Lean's longer word |
 | `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
 | `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |

@@ -10,6 +10,7 @@
 \   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
 \   cleared-except ( "names ]" -- )   by-clear-except[ x y ]: clear * - x y
 \   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
+\   rules-given ( "rules ]" -- )   add[ safe a simp b c ], behind by-aesop; erase[
 \   discharger-begun ( -- )       disch[ steps ], there too, up to its ]; or discharger[
 \
 \ Example (rows.fs has the spellings):
@@ -91,5 +92,28 @@ bracket: discharger-signs disch[ ]
 :noname ( -- flag )
   discharger-signs newest-is? 0= if false exit then
   steps-done s" )" stands-for part+ head-longer  true ; is discharger-ended?
+
+\ by-aesop add[ safe a simp b c ] is aesop (add safe a, simp [b, c]): each rule has words
+\ that say what it is, and behind them its names.
+name-table: rule-words
+rule-words these-names safe norm unsafe apply simp unfold constructors forward destruct
+rule-words these-names cases
+: percentage? ( c-addr u -- flag )
+  2dup s" %" text-ends? if 1- decimal-digits? else 2drop false then ;
+: rule-word? ( c-addr u -- flag )
+  2dup percentage? if 2drop true else rule-words name-table-find 0<> then ;
+: rule-names+ ( v1 .. vn n p -- p )
+  over 0= s" a rule's names stand behind what it is: add[ simp a b ]" ?refuse
+  {: n p :}  n 1 > if n rule-signs enclosed then  p swap part+ ;
+: rule-word+ ( v1 .. vn n p -- p )   \ behind names it begins another rule
+  over if rule-names+ comma part+ else nip then  here-token part+ ;
+: rule-token ( .. n p c-addr u -- .. n' p' )
+  {: n p a u :}  a u rule-word? if n p rule-word+ 0 swap else
+    a u ?name here-token  n 1+ p then ;
+: rules-to ( p "rules ]" -- p )
+  0 swap begin next-token 2dup list-end? 0= while rule-token repeat 2drop rule-names+ ;
+: rules-given ( "rules ]" -- )   \ add[ and erase[
+  to-last  word-without-bracket s" (" stands-for wrapped swap part+ rules-to
+  s" )" stands-for part+  part+ drop ;
 text-close
 base !   \ the BASE this file was loaded with

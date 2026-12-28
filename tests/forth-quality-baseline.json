@@ -2920,7 +2920,7 @@
   "shuffles": 4,
   "words": 40
  },
- "src/text/blocks.fs": {"globals": 1, "rstack": 7, "shuffles": 1},
+ "src/text/blocks.fs": {"globals": 2, "rstack": 7, "shuffles": 1},
  "src/text/bound-words.fs": {"globals": 1},
  "src/text/command-words.fs": {
   "globals": 1,

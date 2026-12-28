@@ -2542,3 +2542,19 @@ old = '''1 child-of bare dup ident? if ['] using-name say'''
 new = '''1 child-of bare dup drop true if ['] using-name say'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "induction x using f y is written with the name alone, or left as Lean text"
+
+[[fault]]
+id = "rule-behind-names-lost"
+file = "src/text/blocks.fs"
+old = '''over if rule-names+ comma part+ else nip then'''
+new = '''over if rule-names+ else nip then'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the second rule of add[ ] is read as names of the first"
+
+[[fault]]
+id = "rule-one-in-brackets"
+file = "src/text/step-words.fs"
+old = '''( null -- ) dup children# 1 = ?words'''
+new = '''( null -- )'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "(add simp [a]) is written as (add simp a), another tree, and the whole command becomes Lean text"

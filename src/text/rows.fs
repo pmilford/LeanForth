@@ -329,6 +329,7 @@ bracket: tuple-signs ( )
 ' depth-patterned spelled by-ext[
 ' cleared-except spelled by-clear-except[
 ' setting-given spelled setting:
+' rules-given spelled add[   ' rules-given spelled erase[
 ' discharger-begun spelled disch[   ' discharger-begun spelled discharger[
 ' sufficed spelled by-suffices:
 ' tfae-step spelled by-tfae-have:
