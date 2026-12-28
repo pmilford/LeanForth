@@ -2,6 +2,7 @@
 \ row then does in a check; a copy's message about them, whole and damaged.
 include support.fs
 include kept-world.fs
+require ../support/store-faults.fs
 
 \ ---- A row: the day, that it is one, the axioms.
 T{ 5 100 row-of-day dup row-day swap row-axioms -> 100 5 }T
@@ -266,6 +267,20 @@ T{ X s" idT" cst planned rows-kept-here  kept-on? kept-any? kp kp-new slab-count
 \ a use within its own block says nothing.)
 : checked-again ( -- flag ) all-modules drop  s" X" nm 1 imports-of s" idT" cst checked-with ;
 T{ checked-again  7 0 true 7 member-asked  7 0 true 7 use-asked -> true 7 0 true 7 0 true }T
+\ What the kernel holds broken after the check: no row, not one that says "no axioms".
+\ Broken after the view, a slot that uses an axiom has an unknown one.
+: rows-of-broken ( -- code n )
+  kp kp-new slab-count  term-seal-flip ['] rows-checked catch term-seal-flip
+  kp kp-new slab-count rot - ;
+T{ all-modules drop  s" X" nm 1 imports-of s" idT" cst planned  rows-of-broken -> true 0 0 }T
+: axioms-of-broken ( d -- bits bits' )
+  lf-env-view drop  0 over slot-axioms swap
+  lf-env lf-env-pool seal-flip  0 swap ['] slot-axioms catch throw  lf-env lf-env-pool seal-flip ;
+T{ 7 axioms-of-broken -> 0 other-axiom }T
+\ A sound one has its row.
+: ready ( -- ) all-modules drop  s" X" nm 1 imports-of s" idT" cst planned drop ;
+: rows-made ( -- code n ) rows-none ['] rows-checked catch  kp kp-new slab-count ;
+T{ ready rows-made -> 0 1 }T
 [defined] replace-word [if]
 : untold ( d -- 0 outcome ) drop 0 outcome-invalid ;
 ' untold ' lf-env-axioms replace-word
@@ -279,8 +294,12 @@ T{ all-modules drop s" AA" nm 1 imports-of s" axT" cst checked-with  0 axA-slot 
 T{ checked-again drop 7 0 true 7 member-asked -> 7 0 false }T
 ' never ' slot-object replace-word
 T{ 0 7 same-there?  checked-again kept-any? -> false true false }T
-\ Nor in a session that took an import on trust.
 T{ checked-again rows-possible? -> true true }T
+\ Without a view of the slots none, though the session is in order: a THROW.
+: unseen ( -- outcome ) outcome-invalid ;
+' unseen ' lf-env-view replace-word
+T{ rows-made -> unreadable 0 }T
+\ Nor in a session that took an import on trust.
 : one-assumed ( -- n ) 1 ;
 ' one-assumed ' ks-assumed# replace-word
 T{ rows-possible? -> false }T

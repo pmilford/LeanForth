@@ -630,3 +630,20 @@ old = '''  >r 2dup says-kept? el el-over-kept ! r>'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a tool that reads the line of the module file does not see that proofs of an earlier run were believed"
+
+[[fault]]
+id = "rows-without-view"
+file = "src/bridge/kept.fs"
+old = '''  lf-env-view ok? 0= if unreadable throw then'''
+new = '''  lf-env-view drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "after damaged memory rows are made of slots that nobody can read"
+
+[[fault]]
+id = "slot-axioms-refused-none"
+file = "src/bridge/kept.fs"
+old = '''  dup lf-env-accepted nip ok? 0= if drop other-axiom or exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
+reason = "a slot that the view refuses counts as one without axioms, and its row would say so in every later run"

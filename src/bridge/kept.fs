@@ -42,7 +42,8 @@
 \       differ each has a row
 \   kept-day! ( day -- )  the day that new rows say
 \   rows-checked ( -- )  after a check, its session open and the view of that check in
-\       use: its new rows, noted beside those noted before; rows-none ( -- )  none noted
+\       use: its new rows, noted beside those noted before; a THROW (unreadable) when
+\       what the kernel holds cannot be read; rows-none ( -- )  none noted
 \   rows-told ( slab -- )  they, and the theorems whose proof the kernel asked for
 \       (ks-asked-names), at the end of a slab of bytes: a copy's message to its process
 \   rows-heard ( c-addr u -- c-addr' u' true | false )  such a text's rows put, the rest
@@ -69,6 +70,7 @@ require ../lib/span-sha256.fs
 require ../lib/u32.fs
 require ./compare.fs
 require ./module-view.fs
+require ./read-back.fs    \ unreadable
 require ./session.fs
 require ./settled.fs    \ slot-lean-name
 
@@ -261,9 +263,12 @@ lf-bridge-private set-current
   over ks-stated? if nip place-row 0<> else place-module closed-in? then ;
 : other-axiom ( -- bits ) lf-axiom-unlisted ;
 : axioms+ ( bits d -- bits' ) closed-at closed-axioms @ or ;
+\ (A slot that the view refuses has axioms that nobody knows, and so has what uses it.)
+: read-axioms ( d -- bits ) lf-env-axioms ok? 0= if drop other-axiom then ;
 : slot-axioms ( bits d -- bits' )
   dup ks-stated? if slot-row ?dup if row-axioms else other-axiom then or exit then
-  dup lf-axd-axiom? if lf-env-axioms ok? 0= if drop other-axiom then or exit then
+  dup lf-env-accepted nip ok? 0= if drop other-axiom or exit then
+  dup lf-axd-axiom? if read-axioms or exit then
   ['] axioms+ ks-deps ;
 : noted-new ( first place -- )
   {: first p :}  p place-row if exit then
@@ -295,7 +300,8 @@ lf-bridge set-current
   kss-open? ks-broken? 0= and ks-assumed# 0= and kp kp-modules slab-live? and ;
 : rows-checked ( -- )
   kp kp-new slab-live? 0= if rows-none then  rows-possible? 0= if exit then
-  lf-env-view drop  reach-made  0 kp kp-homes cells-zeroed
+  lf-env-view ok? 0= if unreadable throw then
+  reach-made  0 kp kp-homes cells-zeroed
   lf-input-count /closed kp kp-closed units-zeroed  ['] slot-closed ks-slots-each ;
 lf-bridge-private set-current
 : new-put ( pair -- ) 2@ swap box place-parts rot row-put drop ;
