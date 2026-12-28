@@ -784,7 +784,8 @@ texts-end constant cmp-texts
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
 \ A LeanForth text is another text than the Lean file: other parentheses, for one, and
-\ Lean counts those in the names it makes up. For a Lean file such a difference is a fault.
+\ Lean counts those in the names it makes up. For a Lean file such a difference is a
+\ fault.
 : lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 : leans? ( -- flag ) lf-file? if compared-alike? else compared-same? then ;
 : j-comparison ( -- ) j-open el el-olean 2@ s" comparedWith" j-text ;

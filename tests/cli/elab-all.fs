@@ -188,7 +188,8 @@ T{ s" ../x.lean" names-code el el-why @ string-text s" -o FOLDER: the list has a
 T{ s" /x/y.lean" names-code -> 4 }T
 \ A file that stands where a folder is to be stays what it is.
 s" elab-texts-file" scratch-file 2constant a-file
-s" kept" a-file w/o create-file throw dup >r write-file throw r> close-file throw
+: keep-there ( c-addr u -- ) a-file w/o create-file throw dup >r write-file throw r> close-file throw ;
+s" kept" keep-there
 T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status-of-throw
    el el-why @ string-text s" -o FOLDER: a text cannot be written there" compare -> 4 0 }T
 T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T

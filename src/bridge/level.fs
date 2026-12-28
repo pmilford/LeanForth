@@ -38,30 +38,32 @@ lf-bridge set-current
 \ Whether two names are one but for numbers that Lean counts while it elaborates. A name
 \ that a macro or `fun _` makes up is x._@.M.N._hygCtx._hyg.K (Init/Prelude.lean,
 \ addMacroScope): K counts the macros expanded so far, a pair of parentheses among them,
-\ and N is a hash of the command (Lean/Elab/Command.lean, withInitQuotContext). A name made
-\ up from a made-up one has the counts of both: x._@.M.N._hygCtx.K.M.N._hygCtx._hyg.K.
+\ and N is a hash of the command (Lean/Elab/Command.lean, withInitQuotContext). A name
+\ made up from a made-up one has the counts of both:
+\ x._@.M.N._hygCtx.K.M.N._hygCtx._hyg.K.
 lf-bridge-private set-current
-: last-text? ( name c-addr u -- flag )
-  2>r dup scalar? if drop 2r> 2drop false exit then
-  dup name-str? if name-last string-text 2r> compare 0= else drop 2r> 2drop false then ;
+: last-text? ( name c-addr u -- flag )   \ the name's last part is this text
+  {: n a u :}  n scalar? if false exit then
+  n name-str? if n name-last string-text a u compare 0= else false then ;
 : numbered? ( name -- flag ) dup scalar? if drop false else name-str? 0= then ;
-: unnumbered ( name -- name' ) begin dup numbered? while 0 ctor-get repeat ;
+: prefix-of ( name -- name' ) 0 ctor-get ;
+: unnumbered ( name -- name' ) begin dup numbered? while prefix-of repeat ;
 : made-up? ( name -- flag ) unnumbered s" _hyg" last-text? ;   \ Lean's hasMacroScopes
 : count? ( name -- flag )   \ its last part is a K
   unnumbered dup s" _hyg" last-text? swap s" _hygCtx" last-text? or ;
-defer but-numbers? ( n1 n2 context? -- flag )   \ context?: `_hygCtx` stands behind them
-: rest-alike? ( n1 n2 context? -- flag ) >r [: 0 ctor-get ;] 2each r> but-numbers? ;
+defer but-numbers? ( n1 n2 hash? -- flag )   \ hash?: `_hygCtx` stands behind them
 : texts-alike? ( n1 n2 -- flag )
   2dup ['] name-last 2each string-eq 0= if 2drop false exit then
-  dup s" _hygCtx" last-text? rest-alike? ;
-: numbers-alike? ( n1 n2 context? -- flag )
-  >r dup count? r> or >r  2dup ['] name-last 2each nat-eq 0<> r> or
-  if false rest-alike? else 2drop false then ;
-:noname ( n1 n2 context? -- flag )
-  >r 2dup name-eq if rdrop 2drop true exit then
-  2dup scalar? swap scalar? or if rdrop 2drop false exit then
-  2dup ['] name-str? 2each <> if rdrop 2drop false exit then
-  dup name-str? if rdrop texts-alike? else r> numbers-alike? then ; is but-numbers?
+  dup s" _hygCtx" last-text? {: hash? :}  ['] prefix-of 2each hash? but-numbers? ;
+: numbers-alike? ( n1 n2 hash? -- flag )
+  over count? or 0= if 2dup ['] name-last 2each nat-eq 0= if 2drop false exit then then
+  ['] prefix-of 2each false but-numbers? ;
+: one-sort? ( n1 n2 -- flag )   \ both end in a text, or both in a number
+  2dup scalar? swap scalar? or if 2drop false else ['] name-str? 2each = then ;
+:noname ( n1 n2 hash? -- flag )
+  {: n1 n2 hash? :}  n1 n2 name-eq if true exit then
+  n1 n2 one-sort? 0= if false exit then
+  n1 n2  n1 name-str? if texts-alike? else hash? numbers-alike? then ; is but-numbers?
 lf-bridge set-current
 : like-name? ( n1 n2 -- flag )
   2dup name-eq if 2drop true exit then

@@ -177,10 +177,11 @@ defer alike? ( e1 e2 -- flag )
   2dup ['] b@ 2each alike? 0= if 2drop false exit then
   dup tag@ let-tag? if bodies-alike? else 2drop true then ;
 : same-shape? ( e1 e2 -- flag ) ['] shape@ 2each over 0<> -rot = and ;
+: heads-fit? ( e1 e2 -- flag )
+  2dup same-shape? if binders-fit? else 2drop false then ;
 :noname ( e1 e2 -- flag )
   2dup = if 2drop true exit then
-  2dup same-shape? 0= if 2drop false exit then
-  2dup binders-fit? 0= if 2drop false exit then
+  2dup heads-fit? 0= if 2drop false exit then
   2dup pair-known? if 2drop true exit then
   2dup parts-alike? dup if -rot pair! else nip nip then ;
 is alike?
@@ -197,9 +198,10 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : same-parts? ( d1 d2 -- flag )   \ the type, the value and the other data
   2dup ['] staged-type@ both@ = >r  2dup ['] staged-value@ both@ = >r
   ['] staged-more@ both@ =  r> and r> and ;
+: same-marks? ( d1 d2 -- flag )   \ the flags and the hints
+  2dup ['] flags@ 2each =  -rot ['] staged-hint@ both@ =  and ;
 : same-by-all? ( d1 d2 -- flag )
-  2dup same-parts? >r  2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ = >r
-  ['] staged-params@ both@ =  r> and r> and r> and ;
+  2dup same-parts? >r  2dup same-marks? >r  ['] staged-params@ both@ =  r> and r> and ;
 \ The other data equal, a recursor's rules but for binders: rules are items of three, the
 \ last the expression.
 : tuple@ ( i t -- u ) held-stage stage-tuples tuple-item ;
@@ -231,17 +233,19 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 \ With their binders asked. (Pairs found alike without them do not count here; those found
 \ with them count after it.)
 : renumbered? ( d1 d2 -- flag )
-  2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ =  r> and 0=
-  if 2drop false exit then
+  2dup same-marks? 0= if 2drop false exit then
   sd sd-pairs memo-empty  ['] near? true sd sd-named cell-with ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
+lf-bridge-private set-current
+: same-statement? ( d1 d2 -- flag )   \ of two theorems
+  2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then ;
+lf-bridge set-current
 : staged-how ( d1 d2 -- how )
   2dup same-by-all? if 2drop cmp-equal exit then
   2dup renumbered? if 2drop cmp-renumbered exit then
   2dup near? if 2drop cmp-near exit then
-  2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then
-  if cmp-proof else cmp-different then ;
+  same-statement? if cmp-proof else cmp-different then ;
 bridge-close
 base !

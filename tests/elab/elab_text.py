@@ -56,9 +56,9 @@ def conversions(folder, lean, run, expect, write):
             (LEAN_FILES / text).write_text(made)
         expect(f"{name} is written as {text}", status == 0 and "\nLeanForth text written: " in output
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
-        subprocess.run([lean, "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+        subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
         status, output = run("elab", folder, "--compare", "built.olean", str(text))
-        expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's\n" in output, output)
+        expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's" in output, output)
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
         expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
