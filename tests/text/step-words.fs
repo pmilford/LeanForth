@@ -217,6 +217,8 @@ T{ s" byContra[ 'by_contra null[ rcasesPatMed[ null[ one[ e ] ] ] ] null[ ] ] nu
 T{ s" repeat'[ 'repeat' tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-repeat' by-rfl by-end" steps -> true }T
 T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] mk ] null[ k ] ] ] null[ ] ] ] ] ] ] null[ ] exact[ 'exact k ]"
    s"   h by-induction-with~  | mk k~  by-end~  k by-exact" steps -> true }T
+T{ s" introv[ 'introv null[ binderIdent[ x ] binderIdent[ hole[ '_ ] ] ] ]" s"   by-introv[ x _ ]" steps
+   s" introv[ 'introv null[ binderIdent[ e ] ] ]" s"   by-introv: e" steps -> true true }T
 T{ s" clearExceptTactic[ 'clear '* '- null[ x y ] ]" s"   by-clear-except[ x y ]" steps
    s" clearExceptTactic[ 'clear '* '- null[ ] ]" s"   by-clear-except[ ]" steps -> true true }T
 T{ s" lift[ 'lift x 'to y null[ 'using h ] null[ 'with m null[ k ] null[ ] ] ]" s"   x y h by-lift-using with[ m k ]" steps

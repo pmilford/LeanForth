@@ -264,6 +264,7 @@ step-forms ' patterns-alone has-words intros
 step-forms ' patterns-alone has-words rintro
 step-forms ' patterns-alone has-words tacticFunext___
 step-forms ' patterns-alone has-words tacticExt1___
+step-forms ' patterns-alone has-words introv
 step-forms ' patterns-alone has-words renameI
 : equation-out ( null -- )   \ of h : e, if it is there
   dup children# if ['] equation say  0 child-of leading-text new-name-out else drop then ;
