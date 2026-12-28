@@ -30,6 +30,14 @@
 \       over a link. The ior is that of a file that exists when it may not
 \   may-place? ( xt c-addr u -- flag )        that question alone, for a caller that asks
 \       before its work, and that asks again by partial-place-if
+\   may-write? ( xt c-addr u -- flag )        for a text that LeanForth only writes:
+\       as may-place?, and also yes for a stream; stream? ( c-addr u -- flag )  whether
+\       it is one: a name that leads, through links too, to a device of characters
+\       (/dev/null, a terminal) or a pipe. Nothing can be lost there, so it is written to
+\       as it is
+\   text-written ( c-addr u xt name-addr name-u -- ior )   such a text, u bytes at
+\       c-addr, whole: into the stream, or as a partial placed if xt lets it. A pipe is
+\       waited for until somebody reads it
 \   rename-new ( c-addr u c-addr2 u2 -- ior ) a file renamed, never over anything
 \   partial-drop ( pt -- )                    closed if open, deleted by its name, the
 \       record empty; nothing for an empty record
@@ -105,7 +113,6 @@ lf-lib-private set-current
   {: a u pt :}  u pt-more + allocate dup if nip exit then drop pt pt-block !
   a u pt pt-put  u pt pt-length !  pt pt-run @ pt pt-numbered  0 ;
 : pt-shut ( pt -- ior ) pt-fid cell-take ?dup if close-file else 0 then ;
-: errno>ior ( errno -- ior ) -512 swap - ;   \ as Gforth's File words give it
 errno-no-room errno>ior constant ior-no-room   \ no memory for a copy of the name
 \ The answer of a host without the calls is asked for with the File words.
 : named-there ( c-addr u -- errno | 0 ) file-status nip if 0 else errno-there then ;
@@ -151,11 +158,11 @@ lf-lib set-current
   case 0 of xt a u st[ may-place-over? endof
     errno-no-call of xt a u may-place-asked? endof  nothing-there? dup endcase ;
 lf-lib-private set-current
-22 constant errno-invalid     \ this file system has no such rename
 errno-there errno>ior constant ior-there
 : never ( c-addr u -- false ) 2drop false ;
 : rename-asked ( c-addr u c-addr2 u2 -- ior )
   {: a u b v :}  ['] never b v may-place? if a u b v rename-file else ior-there then ;
+\ (errno-invalid: this file system has no such rename.)
 : cannot-so? ( errno -- flag ) dup errno-no-call = swap errno-invalid = or ;
 lf-lib set-current
 : rename-new ( c-addr u c-addr2 u2 -- ior )
@@ -173,6 +180,20 @@ lf-lib set-current
 : partial-filled ( c-addr u name-addr name-u pt -- ior )
   {: pt :}  pt partial-open ?dup if nip nip exit then
   pt partial-write  pt partial-close first-nonzero  dup if pt partial-drop then ;
+: stream? ( c-addr u -- flag )
+  {: a u | st[ /stat ] :}
+  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;
+: may-write? ( xt c-addr u -- flag )
+  2dup stream? if 2drop drop true else may-place? then ;
+lf-lib-private set-current
+: stream-written ( c-addr u name-addr name-u -- ior )
+  w/o open-file ?dup if nip nip nip exit then {: fid :}
+  fid write-file  fid close-file first-nonzero ;
+lf-lib set-current
+: text-written ( c-addr u xt name-addr name-u -- ior )
+  {: a u xt n m | pt[ /partial ] :}  n m stream? if a u n m stream-written exit then
+  pt[ partial-init  a u n m pt[ partial-filled
+  ?dup 0= if xt pt[ partial-place-if then ;
 lf-lib-private set-current
 \ (Read from, as a folder can be opened too.)
 : file-bytes# ( c-addr u -- n ior )

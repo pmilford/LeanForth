@@ -198,11 +198,10 @@ end-structure
   file n r/o open-file if drop false exit then to fid
   head[ 64 fid read-file if drop 1 then  fid close-file drop
   dup 0= if drop true exit then  head[ swap a u string-prefix? ;
-: replaceable? ( file-addr file-u c-addr u -- flag )
-  2over file-status nip if 2drop 2drop true else starts-with? then ;
-: writable? ( c-addr u -- flag ) record-start replaceable? ;
+: earlier-results? ( c-addr u -- flag ) record-start starts-with? ;
 : ?replaceable ( c-addr u -- )
-  writable? 0= if s" --results: there is another file '" al al-results cannot-use then ;
+  ['] earlier-results? -rot may-write? 0= if
+    s" --results: there is another file '" al al-results cannot-use then ;
 \ --compare-all: the module file that Lean made of a list's file, where LEAN_PATH has one:
 \ by the module's name, which is the file's path below the current folder.
 : built-of ( item -- s | 0 )

@@ -140,10 +140,10 @@ require ./check-run.fs
   dup decl-axioms dup s" axiomBits" cj-number
   lf-env-unproved 0<> dup s" notProved" cj-flag if cj-not-proved-by else drop then ;
 \ What follows the verdict: the axioms of an accepted one, the diagnostic
-\ of any other that began.
+\ of any other that began. (One that cannot be read is no other: decl-axioms throws.)
 : cj-detail ( d -- )
   dup cj-began? 0= if drop exit then
-  dup decl-accepted? if cj-axioms else cj-diagnostic then ;
+  dup decl-accepted? if cj-axioms else dup decl-axioms drop cj-diagnostic then ;
 \ A check's fuel used, null when it is not known (cli/check-run.fs).
 : cj-fuel-used ( d -- ) s" fuel" cj-key ck-fuel-of dup 0< if drop cj-null else cj-n then ;
 \ Where its verdict comes from (0.3): checked, snapshot, uses-snapshot.

@@ -299,7 +299,7 @@ create snap-site-tables /sites allot  snap-site-tables /sites erase
 : site-bytes ( -- slab ) snap-site-tables sites-bytes ;
 : site-pairs ( -- slab ) snap-site-tables sites-seen ;
 : sites-init ( -- outcome )
-  1 1 slab-limit-max site-bytes slab-init ok-then? 0= if exit then
+  1 site-bytes slab-open ok-then? 0= if exit then
   2 cells site-pairs slab-open ;
 : sites-free ( -- ) site-bytes slab-free site-pairs slab-free ;
 : seen-at ( k -- addr ) site-pairs slab-at ;

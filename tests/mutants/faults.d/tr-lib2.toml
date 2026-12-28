@@ -320,8 +320,8 @@ reason = "the status of a lost file goes on to the files after it"
 [[fault]]
 id = "trlib2-all-over-another-file"
 file = "src/cli/elab-all.fs"
-old = '''if 2drop 2drop true else starts-with? then ;'''
-new = '''if 2drop 2drop true else 2drop 2drop true then ;'''
+old = '''record-start starts-with? ;'''
+new = '''2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "--results writes over a file of the user's"
 

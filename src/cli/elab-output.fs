@@ -220,7 +220,7 @@ lf-bridge-private set-current
   output out-names @ array-size 0 ?do
     failed? 0= if i old-part? if i aside then then loop ;
 : ?still-ours ( -- )   \ (17: a file of that name exists)
-  another-file ?dup if -512 errno-there - part-failed then ;
+  another-file ?dup if errno-there errno>ior part-failed then ;
 : parts-placed ( -- )
   ?still-ours  failed? if exit then  ?old-gone  failed? if exit then
   ?olds-aside  failed? if exit then
@@ -243,7 +243,7 @@ lf-bridge-private set-current
 : ?failure ( -- 0 | s code ) failed? if partials-dropped failure else 0 then ;
 \ A partial that another process left is a part of this output. Only one that is not there
 \ is none: any other that cannot be read spoils the set.
--512 22 - constant ior-invalid   \ "Invalid argument"
+errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
 : not-adopted ( ior part -- )
   {: ior part :}
   ior ior-errno errno-none = if part part-go  output out-parts slab-drop exit then

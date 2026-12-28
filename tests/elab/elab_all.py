@@ -491,6 +491,14 @@ def main():
             run = elab(*more)
             expect(f"{what}: status 4 ({run.returncode})", run.returncode == 4)
         expect("no file was written over", (folder / "Good.lean").read_text() == before)
+        (folder / "a-link").symlink_to("empty")
+        run = elab("--all", "few", "--results", "a-link")
+        expect(f"the results over a link: status 4 ({run.returncode})", run.returncode == 4 and (folder / "empty").read_text() == "# none\n")
+        run = elab("--all", "few", "--results", "/dev/null")
+        expect(f"--results /dev/null: status 1 ({run.returncode}), the report as ever", run.returncode == 1 and "files: 2; " in run.stdout)
+        run = elab("--all", "few", "--results", "/dev/stdout")
+        shown = [json.loads(line)["file"] for line in run.stdout.splitlines() if line.startswith('{"format":"leanforth-elab-file"')]
+        expect(f"--results /dev/stdout, a pipe here: the two records are in it {shown}", sorted(shown) == ["Good.lean", "Wrong.lean"])
     print(f"elab_all: {len(failures)} failures")
     return 1 if failures else 0
 

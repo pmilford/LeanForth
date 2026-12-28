@@ -78,6 +78,9 @@ T{ 50 saved-ago saving-due?  70 saved-ago saving-due?  s" a reason" keeping-off 
    -> false true false }T
 \ A minute from the last writing, not from the first.
 T{ 70 saved-ago keeping-ended saving-due? -> false }T
+\ And the first of them a minute after the modules are read.
+: since-saved ( -- us ) steady-us kr kr-saved @ - ;
+T{ 70 saved-ago keeping-begun modules-begun  0 kr kr-saved !  modules-ended  since-saved save-every < -> true }T
 
 \ ---- Where. (The environment is the process's; what each names is asked in elab_kept.py.)
 T{ s" a seed" own own-hex nip  own-hex kr kr-own rs rs-hex sha256-hex rs rs-hex 12 is-text -> 12 true }T

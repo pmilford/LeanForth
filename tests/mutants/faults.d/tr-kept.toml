@@ -69,24 +69,24 @@ reason = "the copy that runs a file without a header checks every import for a v
 [[fault]]
 id = "rested-on-writes-over-a-file"
 file = "src/cli/final-run.fs"
-old = '''list-start replaceable? 0= if'''
-new = '''list-start replaceable? drop false if'''
+old = '''  ['] earlier-list? -rot may-write? 0= if'''
+new = '''  2drop false if'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--rested-on empties a file that is no list, the Lean file itself among them"
 
 [[fault]]
 id = "rested-on-old-list-stays"
 file = "src/cli/final-run.fs"
-old = '''list-made close-file drop  made?'''
-new = '''made?'''
+old = '''  list-emptied  made?'''
+new = '''  made?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after a run that stopped early the list of an earlier run is still there, with its status 0"
 
 [[fault]]
 id = "rested-on-unwritten-is-silent"
 file = "src/cli/final-run.fs"
-old = '''fid write-file fid close-file or if unwritable-list then ;'''
-new = '''fid write-file drop fid close-file drop ;'''
+old = '''el el-rested 2@ text-written if unwritable-list then ;'''
+new = '''el el-rested 2@ text-written drop ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a full disk leaves a cut-off list and nobody is told"
 

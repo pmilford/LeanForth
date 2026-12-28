@@ -647,3 +647,101 @@ old = '''  dup lf-env-accepted nip ok? 0= if drop other-axiom or exit then
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept.fs"
 reason = "a slot that the view refuses counts as one without axioms, and its row would say so in every later run"
+
+[[fault]]
+id = "text-over-late-file"
+file = "src/lib/partial.fs"
+old = '''  ?dup 0= if xt pt[ partial-place-if then ;'''
+new = '''  ?dup 0= if pt[ partial-place then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a text that somebody put in the place during the run is replaced by --rested-on's list"
+
+[[fault]]
+id = "stream-is-a-file"
+file = "src/lib/process.fs"
+old = ''': stat-stream? ( mode -- flag ) dup 2 of-type? swap 1 of-type? or ;'''
+new = ''': stat-stream? ( mode -- flag ) 2 of-type? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a pipe with a name is refused, or replaced by a file"
+
+[[fault]]
+id = "stream-by-link-unseen"
+file = "src/lib/partial.fs"
+old = '''  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;'''
+new = '''  a u st[ false name-stat if false else st[ stat-mode stat-stream? then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "/dev/stdout, which is a link, is refused"
+
+[[fault]]
+id = "stream-replaced"
+file = "src/lib/partial.fs"
+old = '''n m stream? if a u n m stream-written exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a list for a pipe or a device goes nowhere, and as root the device would be replaced by a file"
+
+[[fault]]
+id = "list-pipe-opened-early"
+file = "src/cli/final-run.fs"
+old = '''  el el-rested 2@ 2dup stream? if 2drop exit then
+'''
+new = '''  el el-rested 2@
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/final-run.fs"
+reason = "a pipe is opened and closed before the run: its reader ends without the list"
+
+[[fault]]
+id = "results-through-link"
+file = "src/cli/elab-all.fs"
+old = '''  ['] earlier-results? -rot may-write? 0= if'''
+new = '''  2dup file-status nip if 2drop false else earlier-results? 0= then if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "--results makes the file that a link leads to"
+
+[[fault]]
+id = "copy-has-the-score"
+file = "src/lib/copies.fs"
+old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
+new = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
+reason = "a copy, which runs a file's code, can make the system end the list's process first"
+
+[[fault]]
+id = "file-opens-stays-open"
+file = "src/lib/process.fs"
+old = '''r/o open-file if drop false else close-file drop true then ;'''
+new = '''r/o open-file if drop false else drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "each question leaves a file open"
+
+[[fault]]
+id = "bits-join-short"
+file = "src/lib/bits.fs"
+old = '''  bits>cells 0 ?do over @ over @ or over !'''
+new = '''  cell-bits / 0 ?do over @ over @ or over !'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/bits.fs"
+reason = "the last bits of a set are not joined"
+
+[[fault]]
+id = "results-module-stays-set"
+file = "src/cli/elab-all.fs"
+old = '''leave then loop  was n output! ;'''
+new = '''leave then loop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "after the question the last file's module file is taken for the run's own"
+
+[[fault]]
+id = "kept-first-write-early"
+file = "src/cli/kept-run.fs"
+old = '''kr kr-sums sums-free  saved-now  if'''
+new = '''kr kr-sums sums-free  if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the store is written after the first file and not after a minute"
+
+[[fault]]
+id = "json-unread-is-invalid"
+file = "src/cli/check-json.fs"
+old = '''if cj-axioms else dup decl-axioms drop cj-diagnostic then ;'''
+new = '''if cj-axioms else cj-diagnostic then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/leanforth.fs"
+reason = "check --json ends with status 0 when memory was damaged while the report was written"

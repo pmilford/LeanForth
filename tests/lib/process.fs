@@ -5,6 +5,7 @@ include ../support/tester.fs
 require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
 include ../support/copy-coverage.fs
+include ../support/open-files.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -56,6 +57,7 @@ T{ ' signals copy 100 took swap signal-kill 62 call-2 drop
    dup 100 < 0= swap 3000 < -> true true }T
 create st /stat allot
 T{ s" tests/lib/process.fs" file-opens? s" tests/lib/none" file-opens? -> true false }T
+T{ open#  s" tests/lib/process.fs" file-opens? drop  open# = -> true }T   \ (and closed again)
 T{ s\" tests/lib\z" drop st true file-stat st stat-mode stat-folder? st stat-mode stat-plain?
    -> 0 true false }T
 T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? st stat-size 1000 >
@@ -86,6 +88,10 @@ T{ s" tests/lib" s" ./src/../tests/lib/." same-file?  s" tests/lib" s" src/lib" 
    s" /proc/self/cwd/tests/lib/process.fs" s" tests/lib/process.fs" same-file? -> true false true }T
 T{ s" none" s" none" same-file?  s" none" s" ./none" same-file?  s" tests" s" none" same-file?
    s" none" s" tests" same-file? -> true false false false }T
+T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode stat-plain?  8 12 lshift stat-stream?
+   1 12 lshift stat-stream?  4 12 lshift stat-stream?  6 12 lshift stat-stream?
+   -> 0 true false false true false false }T
+T{ errno-there errno>ior  errno-invalid errno>ior -> -529 -534 }T
 T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
    st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
 \ (A name for which there is no memory: none is that long.)

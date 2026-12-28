@@ -42,11 +42,10 @@ T{ s" " listed -> 0 }T
 s" elab-all-results" scratch-file 2constant results
 : written ( c-addr u -- )
   results w/o create-file throw >r r@ write-file throw r> close-file throw ;
-T{ s" " written results writable?  s\" {\"format\":\"leanforth-elab-file\",\"v" written results writable?
+T{ s" " written results earlier-results?  s\" {\"format\":\"leanforth-elab-file\",\"v" written results earlier-results?
    -> true true }T
-T{ s" theorem" written results writable?  s\" {\"format\":" written results writable?
-   s" src" writable?  s" none/such" writable? -> false false false true }T
-results delete-file throw
+T{ s" theorem" written results earlier-results?  s\" {\"format\":" written results earlier-results?
+   s" src" earlier-results?  s" none/such" earlier-results? -> false false false false }T
 
 \ ---- The text of a process: what it printed, its report, its status, a few words.
 7 al al-run !
@@ -204,6 +203,20 @@ s" lf-elab-all-out" scratch-file 2constant out-dir
 T{ s\" ./A/B.lean\nA/C.lean" with-out ' readied caught  output? outputs?
    0 item it-output @ string-text s" /A/B.olean" in-out compare  s" /A/" at-out?
    -> 0 false true 0 true }T
+\ --results, asked before the run: nothing there, an earlier run's; never another file, nor
+\ over a link to a file or to nothing; and a stream, by a link too. It is opened then.
+: asked ( c-addr u -- status flag )
+  al al-results 2!  0 al al-file !  el el-why held-go  ['] results-opened caught
+  al al-file @ ?dup if close-file throw then  s" --results: there is another file '" why-has ;
+: link-to ( c-addr u name-addr name-u -- )
+  2>r s" ln -sfn " 2swap s+ s"  '" s+ 2r> in-out s+ s" '" s+ shell ;
+results delete-file throw
+T{ results asked  results asked  s" theorem" written results asked  s" src" asked
+   -> 0 false 0 false 4 true 4 true }T
+T{ results s" /link" link-to  s" /link" in-out asked  results slurp-file s" theorem" compare
+   s" lf-nowhere" s" /link" link-to  s" /link" in-out asked  s" /lf-nowhere" at-out? -> 4 true 0 4 true false }T
+T{ s" /dev/null" asked  s" /dev/null" s" /link" link-to  s" /link" in-out asked -> 0 false 0 false }T
+s" /link" in-out delete-file results delete-file or throw  0 0 al al-results 2!
 \ A path that is no module's; one module twice; the folder the imports are read from, by
 \ another path; a file there that is no module file; a folder that cannot be made.
 T{ s" ../B.lean" with-out ' readied caught s" no module can have the path '../B.lean'" why-has -> 4 true }T
@@ -257,10 +270,11 @@ T{ s" A/B.lean" with-out  no-pipe on  ' readied caught  no-pipe off
   in-out 2>r s\" A/C.lean\nA/B.lean" 2r> results-refused ;
 T{ s" /A/B.olean" over-results s" /A/B.olean" at-out?  s" /A/../A/C.ir.sig" over-results s" /A/C.ir.sig" at-out?
    -> 4 true false 4 true false }T
-s" ln -s B.olean.server " s" /A/a-link" in-out s+ shell
-T{ s" /A/a-link" over-results  s" /A/B.olean.server" at-out?  s" test -L " s" /A/a-link" in-out s+ system $?
+\ (A part that is a link to it: the link stays, what it leads to goes.)
+s" ln -s F-new " s" /A/B.olean.server" in-out s+ shell
+T{ s" /A/F-new" over-results  s" /A/F-new" at-out?  s" test -L " s" /A/B.olean.server" in-out s+ system $?
    -> 4 true false 0 }T
-s" /A/a-link" in-out delete-file throw
+s" /A/B.olean.server" in-out delete-file throw
 T{ s" " s" /A/B.ir" put  s" /A/./B.ir" over-results  s" /A/B.ir" at-out? -> 4 true true }T
 s" /A/B.ir" in-out delete-file throw
 T{ s\" none.lean\nsrc/README.md" s" src/../src/README.md" results-refused
@@ -291,7 +305,7 @@ T{ s" /./A/../A/B.ir.sig" in-out ' noop kept-beside -> 4 true }T
 T{ s" /A/none/../F" in-out ' results-too kept-beside  s" '..' after a folder that is not there" why-has
    -> 4 false true }T
 \ The one file's own -o is still set after the question.
-T{ s" A/B.lean" with-out  s" /A/F" in-out part-met output-file out-dir compare -> 0 0 }T
+T{ s" A/B.lean" with-out ?outputs-named  s" /A/F" in-out part-met output? -> 0 false }T
 kr-free  s" /A/F" in-out delete-file throw  s" /A/E.lean" in-out delete-file throw
 \ In a copy, the file's own module file is the one that is written.
 T{ s\" A/B.lean\nA/C.lean" with-out readied  output?  1 this-item drop

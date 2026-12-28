@@ -630,7 +630,7 @@ create cli-fed-ops
 \ The export, file 0, must open, so that a wrong name is not reported as
 \ a missing manifest.
 : cli-opens? ( -- flag )
-  0 cli-file r/o bin open-file if drop false else close-file drop true then ;
+  0 cli-file file-opens? ;
 : cli-unopened ( -- code ) ." error: cannot open the export" cr exit-malformed ;
 \ check --record and replay: the export (file 0) into the checker's input,
 \ its manifest checked unless --no-manifest: the file rr-start kept and
@@ -1287,7 +1287,7 @@ is cli-text-run
   cli-misuse-snap ;
 : cli-env-opens? ( -- flag )
   cli-library-file dup 0= if 2drop true exit then
-  r/o bin open-file if drop false else close-file drop true then ;
+  file-opens? ;
 \ --elab-data needs a library, and not a layered snapshot yet: the hash
 \ checked would be the base's, the names the layers' too (review fe1d L1).
 : cli-elab? ( -- flag ) cli-elab-file nip 0<> ;

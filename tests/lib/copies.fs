@@ -102,6 +102,9 @@ T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T
 T{ next-is cs copies-next -> 2 -1 true 0 }T
+\ As many as this process has: the pipe for its message more, and one less, the open way to
+\ this process's score, by which it could make the system end this process first.
+T{ 1 ' tells start told drop 1+ c@  char a - open# = -> true }T
 \ Gforth's own pipe of events, from which it executes what it reads, is not shared: what a
 \ copy puts into its own does not come to this process nor to a later copy, and what waits in
 \ this process's does not come to a copy. Each copy's works for itself.

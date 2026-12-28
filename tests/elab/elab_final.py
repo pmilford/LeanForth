@@ -176,6 +176,31 @@ def listed(expect, tree):
         expect(f"{file}: sha256sum -c takes it: {check.stderr.strip()[:200]}", check.returncode == 0)
 
 
+def streams(expect, tree):
+    """--rested-on to what is no file is written there as it is; over a link to a file, nothing is."""
+    run = tree.elab("--rested-on", "/dev/null", "Good.lean")
+    expect(f"--rested-on /dev/null: status 0 ({run.returncode})", run.returncode == 0 and "SHA-256 of their list" in run.stdout)
+    run = tree.elab("--rested-on", "/dev/stdout", "Good.lean")
+    said = re.search(r"SHA-256 of their list: ([0-9a-f]{64})", run.stdout)
+    text = run.stdout[run.stdout.find("# leanforth-rested-on"):]
+    expect(f"--rested-on /dev/stdout, a pipe here: status 0 ({run.returncode}), the whole list", run.returncode == 0 and said
+           and any(hashlib.sha256(text[:end].encode()).hexdigest() == said[1] for end in range(len(text) + 1) if text[:end].endswith("\n")))
+    os.mkfifo(tree.folder / "pipe")
+    with open(tree.folder / "came", "wb") as came, subprocess.Popen(["cat", tree.folder / "pipe"], stdout=came) as reader:
+        run = tree.elab("--rested-on", "pipe", "Good.lean")
+        if run.returncode:
+            reader.kill()
+    text = (tree.folder / "came").read_text()
+    said = re.search(r"SHA-256 of their list: ([0-9a-f]{64})", run.stdout)
+    expect(f"--rested-on a named pipe: status 0 ({run.returncode}), its reader has the whole list",
+           run.returncode == 0 and said and hashlib.sha256(text.encode()).hexdigest() == said[1])
+    (tree.folder / "empty").write_text("")
+    (tree.folder / "a-link").symlink_to("empty")
+    run = tree.elab("--rested-on", "a-link", "Good.lean")
+    expect(f"--rested-on a link to an empty file: status 4 ({run.returncode}), nothing written",
+           run.returncode == 4 and "there is another file" in run.stdout + run.stderr and not (tree.folder / "empty").read_text())
+
+
 def opened(expect, tree):
     """(include_str wants a path with a folder, as in Lean.) A file that the Lean file's code reads decides the number, as do the files with the code of its imports."""
     tree.compiled("PD", PARTS)
@@ -195,6 +220,7 @@ def opened(expect, tree):
 
 def number(expect, tree, options, away):
     listed(expect, tree)
+    streams(expect, tree)
     opened(expect, tree)
     first = tree.number()
     expect(f"the same number again {first}", first[0] and first == tree.number())

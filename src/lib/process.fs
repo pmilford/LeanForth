@@ -12,11 +12,11 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? stat-same? stat-unchanged? name-stat same-file?
+\ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
 \ name-claimed name-placed
-\ errno-none errno-there errno-no-call file-opens? process-user file-rights!
-\ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
-\ process-alarm! oom-score oom-score-open oom-score-put
+\ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
+\ file-rights! process-dumpable! process-dumpable? process-limit! limit-memory
+\ limit-cpu limit-files process-alarm! oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
@@ -55,10 +55,13 @@
 \       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed,
 \       stat-modified and stat-changed ( a-addr -- .. ), the last three as seconds and
 \       nanoseconds (changed: its bytes, name, mode or times, which no program can set);
-\       of the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what
-\       the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of one file,
-\       whatever the paths and links that led there; stat-unchanged? ( the same )  and
-\       it was not changed in between
+\       of the mode stat-folder?, stat-plain?, stat-link? and stat-stream? (a device of
+\       characters or a pipe: what is written there is kept by nobody) ( mode -- flag )
+\       say what the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of
+\       one file, whatever the paths and links that led there; stat-unchanged? ( same )
+\       and it was not changed in between
+\   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
+\       give it; errno-none ... errno-invalid: some of those numbers
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
 \       (a pipe would be waited for)
 \   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
@@ -277,6 +280,8 @@ lf-lib set-current
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
 2 constant errno-none  17 constant errno-there  38 constant errno-no-call
+22 constant errno-invalid
+: errno>ior ( errno -- ior ) -512 swap - ;
 lf-lib-private set-current
 12 constant errno-no-room
 \ The characters and a 0 after them, in memory of its own (0: there is none).
@@ -325,6 +330,7 @@ lf-lib set-current
 : stat-folder? ( mode -- flag ) 4 of-type? ;
 : stat-plain? ( mode -- flag ) 8 of-type? ;
 : stat-link? ( mode -- flag ) 10 of-type? ;
+: stat-stream? ( mode -- flag ) dup 2 of-type? swap 1 of-type? or ;
 : same-file? ( c-addr u c-addr2 u2 -- flag )
   {: a u b v | st[ /stat ] st2[ /stat ] :}  a u b v compare 0= if true exit then
   a u st[ true name-stat  b v st2[ true name-stat  or if false exit then

@@ -30,20 +30,24 @@ lf-bridge-private set-current
   al al-megabytes @ or al al-seconds @ or
   al al-results 2@ nip or 0<> ;
 : unwritable-list ( -- ) s" --rested-on: cannot write '" el el-rested cannot-use ;
-: list-made ( -- fid ) el el-rested 2@ w/o create-file if unwritable-list then ;
+: list-emptied ( -- )
+  el el-rested 2@ 2dup stream? if 2drop exit then
+  w/o create-file if unwritable-list then  close-file drop ;
 \ (Emptied before the run: what an earlier one wrote is not taken for this one's. Whether
-\ it is a part of the module file is asked then, when the system knows it.)
+\ it is a part of the module file is asked then, when the system knows it. Written whole
+\ at the end, over nothing but an empty file or such a list.)
 : rested-met ( -- )
   s" --rested-on: the run itself reads or writes the file '" el el-rested cannot-use ;
 : ?rested-apart ( made? -- )
   el el-rested 2@ over-part ?dup if el el-rested 2@ rot made-gone rested-met then drop ;
+: earlier-list? ( c-addr u -- flag ) list-start starts-with? ;
 : ?earlier-list ( c-addr u -- )
-  list-start replaceable? 0= if
+  ['] earlier-list? -rot may-write? 0= if
     s" --rested-on: there is another file '" el el-rested cannot-use then ;
 : ?rested-file ( -- )
   el el-rested 2@ dup 0= if 2drop exit then  2dup absent? {: made? :}
   2dup el el-file 2@ same-file? if rested-met then  ?earlier-list
-  list-made close-file drop  made? ?rested-apart ;
+  list-emptied  made? ?rested-apart ;
 : ?final-options ( -- )
   list-options? if usage then  ?final  false al al-separate !
   times? if s" --times is not given with --final" exit-malformed fail then
@@ -64,7 +68,7 @@ lf-bridge-private set-current
 \ ---- Its report: what the file printed, the check's report, what it rested on.
 : list-written ( c-addr u -- )
   el el-rested 2@ nip 0= if 2drop exit then
-  list-made {: fid :}  fid write-file fid close-file or if unwritable-list then ;
+  ['] earlier-list? el el-rested 2@ text-written if unwritable-list then ;
 : j-gforth ( -- )
   version-string s" gforth" j-text
   true gforth-file s" gforthProgramSha256" j-text

@@ -4,6 +4,7 @@
 include ../support/tester.fs
 include ../support/scratch.fs
 require ../../src/load/elab.fs
+include ../support/copy-coverage.fs
 decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
 wordlist dup order+ set-current
@@ -52,9 +53,30 @@ T{ ' to-list refused-with 2drop  s" " put ' to-list refused-with 2drop
 T{ s" theorem" put ' to-list s" --rested-on: there is another file '" says
    s" # leanforth-rested" put ' to-list s" there is another file" says -> 4 true 4 true }T
 : got ( -- c-addr u ) list-file slurp-file ;
-T{ fresh list-file el el-rested 2! s" # new" list-written got s" # new" is-text -> true }T
+: to-write ( -- ) fresh list-file el el-rested 2! s" # leanforth-rested-on 0.1 new" list-written ;
+: new? ( -- flag ) got s" # leanforth-rested-on 0.1 new" is-text ;
+T{ s" " put to-write new?  to-write new?  list-file delete-file drop to-write new? -> true true true }T
 \ (Nothing asked for: nothing written.)
-T{ fresh s" # other" list-written got s" # new" is-text -> true }T
+T{ fresh s" # other" list-written new? -> true }T
+\ A text that came during the run stays; so does a link, and what it leads to.
+T{ s" theorem" put  ' to-write s" --rested-on: cannot write '" says  got s" theorem" is-text -> 4 true true }T
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
+: link-to ( c-addr u -- )   \ the list's name a link there
+  list-file delete-file drop  s" ln -s '" 2swap s+ s" ' '" s+ list-file s+ s" '" s+ shell ;
+s" final-target" scratch-file 2constant target
+T{ s" " target put-in  target link-to  ' to-list s" there is another file '" says
+   ' to-write s" cannot write '" says  target slurp-file nip -> 4 true 4 true 0 }T
+target delete-file throw
+T{ target link-to ' to-list s" there is another file '" says  target file-status nip 0= -> 4 true false }T
+\ A stream is asked nothing and not emptied (a pipe would be waited for); a link to it stays.
+T{ s" /dev/null" link-to  ' to-list refused-with 2drop  ' to-write refused-with 2drop  list-file stream?
+   -> 0 0 true }T
+\ (In a copy that an alarm ends, should it open the pipe, which nobody reads.)
+: pipe-asked ( -- n ) process-signals-plain 20 process-alarm! drop  ['] to-list refused-with 2drop ;
+: in-copy ( xt -- status ) process-fork ?dup if nip process-ended else execute process-end then ;
+T{ list-file delete-file drop  s" mkfifo '" list-file s+ s" '" s+ shell  ' pipe-asked in-copy status-code
+   list-file stream? -> 0 true true }T
+list-file delete-file throw  s" " put
 : to-full ( -- ) fresh s" /dev/full" el el-rested 2! s" text" list-written ;
 : to-nowhere ( -- ) fresh s" none/such/list" el el-rested 2! s" text" list-written ;
 T{ ' to-full s" --rested-on: cannot write '/dev/full'" says
@@ -66,7 +88,6 @@ s" final-out.olean" scratch-file 2constant out-file
 : with-out ( -- ) fresh out-file output! ?final-options ;
 : to-nowhere' ( -- ) fresh s" no/such/o.olean" output! ?final-options ;
 : there? ( c-addr u -- flag ) file-status nip 0= ;
-: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
 T{ ' with-out refused-with 2drop  ' to-nowhere' s" its folder does not exist" says -> 0 4 true }T
 \ The list is no part of it, by whatever path or link, and no file that was made to find
 \ that out stays; nor is it the Lean file.
@@ -81,10 +102,10 @@ T{ out-file refused-over  out-file long-way refused-over -> 4 true false 4 true 
 T{ out-file s" .private" s+ refused-over  out-file s" .private" s+ there?
    out-file s" .server" s+ long-way refused-over  out-file s" .server" s+ there?
    -> 4 true false false 4 true false false }T
-\ Through a link that leads nowhere yet: the link stays, what it led to goes.
+\ A link that leads nowhere yet is refused before that is asked; it stays, and nothing is made.
 out-file s" .link" s+ 2constant to-out
 s" ln -s " out-file s+ s"  " s+ to-out s+ shell
-T{ to-out refused-over  s" test -L " to-out s+ system $? -> 4 true false 0 }T
+T{ to-out list-named 2!  ' with-both s" there is another file '" says  out-file there?  s" test -L " to-out s+ system $? -> 4 true false 0 }T
 \ An empty file that was there before stays.
 T{ s" " out-file put-in  out-file long-way refused-over -> 4 true true }T
 out-file delete-file throw  to-out delete-file throw

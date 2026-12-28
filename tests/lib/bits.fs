@@ -76,6 +76,15 @@ T{ cell-bits 3 cell-bits * agree-but cell-bits 2 * 5 + 3 cell-bits * agree-but
 T{ 12 9 agree-but 9 10 agree-but cell-bits cell-bits agree-but -> 9 9 cell-bits }T
 T{ sets-same 40 set-a flipped 12 set-b flipped set-a set-b 64 bits-agree -> 12 }T
 
+\ ---- bits-join: the first set's bits put into the second, in every cell that the size
+\ reaches, a part of one too, and in none after it; the first set stays.
+: joined ( n -- u1 u2 u3 )   \ the second set's cells after it
+  set-a 3 cells erase  1 set-a !  set-b 3 cells erase  3 0 do 6 set-b i cells + ! loop
+  >r set-b set-a r> bits-join  set-a @ set-a cell+ @ set-a 2 cells + @ ;
+T{ 0 joined 1 joined -> 1 0 0 7 0 0 }T
+T{ cell-bits joined cell-bits 1+ joined -> 7 0 0 7 6 0 }T
+T{ 3 cell-bits * 1- joined  set-b @ set-b 2 cells + @ -> 7 6 6 6 6 }T
+
 \ ---- lower-bound: the first index in lo..hi-1 whose element is not
 \ below the sought one, or hi.
 create sorted 2 , 3 , 5 , 7 , 11 ,

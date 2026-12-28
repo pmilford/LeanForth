@@ -168,6 +168,32 @@ T{ s" x" path pt partial-filled  path-partial delete-file  ' ours? pt partial-pl
 [then]
 
 
+\ ---- A text of a caller's, over nothing but what xt lets go; a stream is written to as it is.
+[defined] epiper [if]
+: sh ( c-addr u -- ) system $? abort" sh" ;
+: sh-path ( c-addr u -- ) s"  '" s+ path s+ s" '" s+ sh ;   \ a command about the path
+: put-text ( c-addr u -- ior ) ['] ours? path text-written ;
+T{ path delete-file drop  ours put-text ours text?  s" new" put-text s" new" text?
+   clean? -> 0 true 0 true true }T
+T{ s" a text" put  s" ours 3" put-text  s" a text" text? clean? -> exists-ior true true }T
+T{ ' ours? s" /dev/null" may-write?  ' ours? s" /dev/null" may-place?  s" x" ' ours? s" /dev/null" text-written
+   s" /dev/null" stream?  path stream?  path-none stream?  s" /dev" stream? -> true false 0 true false false false }T
+\ Through a link to it, which stays; not through one to a file or to nothing.
+: linked ( c-addr u -- ) path delete-file drop  s" ln -s " 2swap s+ sh-path ;
+: link? ( -- ) s" test -L" sh-path ;
+T{ s" /dev/null" linked  s" ours" put-text link? path stream? -> 0 true }T
+T{ s" /dev/full" linked  s" ours" put-text 0<> link? -> true }T
+T{ s" lf-no-such-target" linked  s" ours" put-text link?  ' ours? path may-write? -> exists-ior false }T
+\ A pipe with a name: somebody reads it, and the pipe is there afterwards.
+: got$ ( -- c-addr u ) path s" .got" s+ ;
+: read-by-other ( -- ) s" cat '" path s+ s" ' > '" s+ got$ s+ s" ' &" s+ sh ;
+: come? ( u -- flag )   \ until u bytes came, at most 30 s
+  300 0 do got$ slurp-file nip over = if drop true unloop exit then 100 ms loop drop false ;
+T{ path delete-file drop  s" mkfifo" sh-path  read-by-other  ' ours? path may-write?  s" through" put-text
+   7 come?  got$ slurp-file s" through" compare  s" test -p" sh-path -> true 0 true 0 }T
+got$ delete-file path delete-file or throw
+[then]
+
 \ ---- A host that makes no system call, or a disk without such a rename: the same rules,
 \ asked with the File words.
 [defined] replace-word [if]
