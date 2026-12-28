@@ -485,7 +485,9 @@ T{ s" a ]lean b ." 0 s" at 1:0: the command does not come back as it was" no-tex
 \ Nothing is kept of what was read back: a file of three commands leaves what an empty one does.
 : file-once ( -- ) s" a . /-! x -/ b ." 0 file-read ;   : empty-once ( -- ) s"  " 0 file-read ;
 T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
-\ What is told, for a file alone and for the process that keeps a list; read again.
+\ What is told, for a file alone and for the process that keeps a list; read again. (Caught
+\ with a word that Gforth 0.7.3 lacks.)
+[defined] >string-execute [if]
 : said-text ( -- c-addr u ) ['] j-text-out >string-execute ;
 : heard ( c-addr u -- )   \ as cli/elab-all.fs reads a process's last line
   10 al al-json json-init drop  al al-json json-parse drop  c" text" 0 al al-json json-find drop
@@ -499,6 +501,7 @@ T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this
 T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T
 another-run  wt wt-why held-go
 T{ ' .text-end >string-execute s\" no LeanForth text was written: the file was not read to its end\n" str= -> true }T
+[then]
 \ The last line of a process: no other line, whatever a file's code prints, is taken for it.
 T{ s\" x\ny\n{\"text\":1}\n" told-cut s\" {\"text\":1}" str= -rot s\" x\ny" str= -> true true }T
 T{ s\" {\"text\":1}\nz\n" told-cut nip rot rot s\" {\"text\":1}\nz\n" str= -> 0 true }T

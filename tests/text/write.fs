@@ -54,8 +54,9 @@ T{ 0 text-back s" " made= -> true }T
 \ shows: in the text, in the line, behind it, or a line taken away.
 create copy 400 allot   variable copy#
 : kept ( -- ) text-made dup copy# ! copy swap move ;   : copied ( -- c-addr u ) copy copy# @ ;
+: byte+ ( n c-addr -- ) dup >r c@ + r> c! ;
 : changed-at ( n -- flag )   \ as-made? with the byte at n another one
-  kept copy + 1 over c+! copied as-made? swap -1 swap c+! ;
+  kept copy + 1 over byte+ copied as-made? swap -1 swap byte+ ;
 : changes-seen ( -- n ) 0 copied nip 0 ?do i changed-at if 1+ then loop ;
 T{ text-new s" abc" header-out mark-out text-made as-made?
    s\" abc\n\\ Made by bin/leanforth convert; SHA-256 of all before this line: edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb\n" made=
