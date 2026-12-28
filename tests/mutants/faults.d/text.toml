@@ -38,8 +38,10 @@ reason = "0 b < is read as b < 0"
 [[fault]]
 id = "text-own-end"
 file = "src/text/command.fs"
-old = '''  name-token ?own-end command-done'''
-new = '''  name-token 2drop command-done'''
+old = '''else value-taken then
+  name-token ?own-end command-done'''
+new = '''else value-taken then
+  name-token 2drop command-done'''
 test = "$GFORTH tests/text/read.fs"
 reason = "end takes any name, so a missing end is not seen"
 
@@ -508,24 +510,24 @@ reason = "the comment in a term that Lean keeps in two readings is written twice
 [[fault]]
 id = "words-local-left"
 file = "src/text/words.fs"
-old = '''locals# >r execute r> rd rd-locals slab-cut'''
-new = '''locals# >r execute rdrop'''
+old = '''locals# >r execute r> names-back ;'''
+new = '''locals# >r execute rdrop ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a variable still hides the library's name behind the fun that closed it, and the name loses its tick"
 
 [[fault]]
 id = "words-local-after-refusal"
 file = "src/text/words.fs"
-old = '''  names rd rd-locals slab-cut  at text-back'''
-new = '''  drop at text-back'''
+old = '''  names names-back  at text-back  stx lean-xt execute ;'''
+new = '''  at text-back  stx lean-xt execute ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "variables of a term that went back to Lean text still hide the library's names"
 
 [[fault]]
 id = "words-tick-lost"
 file = "src/text/words.fs"
-old = '''takes-just? 0= if ['] next-name say then'''
-new = '''takes-just? drop'''
+old = '''takes-just? if word-out else ticked-out then ;'''
+new = '''takes-just? drop word-out ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a name that would take values is written without its tick, and takes those of others"
 
@@ -872,7 +874,7 @@ reason = "a tactic with a dash in its name is written as the one with _"
 [[fault]]
 id = "step-words-names-stay"
 file = "src/text/step-words.fs"
-old = '''  names rd rd-locals slab-cut ;
+old = '''  names names-back ;
 : closed-block'''
 new = '''  names drop ;
 : closed-block'''
@@ -899,7 +901,7 @@ reason = "a value and one behind using are written as if both stood behind using
 [[fault]]
 id = "word-lines-names-stay"
 file = "src/text/words.fs"
-old = '''  r> rd rd-locals slab-cut  ww ww-lines on ;'''
+old = '''  r> names-back  ww ww-lines on ;'''
 new = '''  r> drop  ww ww-lines on ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a variable of a term tried in one line hides the library name behind that term"
@@ -907,8 +909,8 @@ reason = "a variable of a term tried in one line hides the library name behind t
 [[fault]]
 id = "word-lines-lost"
 file = "src/text/words.fs"
-old = '''  r> rd rd-locals slab-cut  ww ww-lines on ;'''
-new = '''  r> rd rd-locals slab-cut ;'''
+old = '''  r> names-back  ww ww-lines on ;'''
+new = '''  r> names-back ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "after the first term that takes several lines all others are written in one again"
 
@@ -1011,24 +1013,6 @@ old = '''if comma part+ then here-token part+ true ;'''
 new = '''drop here-token part+ true ;'''
 test = "$GFORTH tests/text/command.fs"
 reason = "the names of alias[ stand without commas"
-
-[[fault]]
-id = "in-names-kept"
-file = "src/text/read.fs"
-old = '''  rd rd-command @ here-token part+ before+  none-taken
-'''
-new = '''  rd rd-command @ here-token part+ before+
-'''
-test = "$GFORTH tests/text/command.fs"
-reason = "what a command before `in` names is still named in the next one"
-
-[[fault]]
-id = "word-arms-names-stay"
-file = "src/text/arm-words.fs"
-old = '''locals# >r arm-words r> names-back ;'''
-new = '''locals# >r arm-words r> drop ;'''
-test = "$GFORTH tests/text/arm-words.fs"
-reason = "a name of a pattern hides the library name in the next alternative"
 
 [[fault]]
 id = "word-fields-private"

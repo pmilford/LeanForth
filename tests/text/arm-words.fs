@@ -15,7 +15,7 @@ include ./trees.fs
   b+ s"  null[ ] ] ]" b+  buffer buffer# @ wordless ;
 ' takes-double is takes-of
 
-\ ---- By cases. A name of a pattern hides the library's in its alternative alone.
+\ ---- By cases. A name of a pattern hides none of the library's: it has a tick then.
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ num[ '0 ] ', two ] '| null[ two ', hole[ '_ ] ] ] '=> two ] matchAlt[ '| null[ null[ y ] ] '=> two ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | 0 ' two | ' two _ => ' two\n  | y => ' two\nend t" valued -> true }T
 \ Steps begin in the line of the =>, and end below the bar.

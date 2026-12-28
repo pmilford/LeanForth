@@ -359,7 +359,7 @@ defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
   rest lfa-token-of lfa-token= dup if next-token 2drop then ;
 : before-next? ( -- flag )
   s" in" ahead? 0= if false exit then
-  rd rd-command @ here-token part+ before+  none-taken
+  rd rd-command @ here-token part+ before+
   between rd rd-phase !  rd rd-done off  rd rd-closing off  true ;
 : command-made ( -- flag )   \ false: the text has ended
   begin rd rd-done @ if before-next? else true then while

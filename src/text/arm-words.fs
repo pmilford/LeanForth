@@ -24,8 +24,7 @@ lf-text-private set-current
   {: a n :}  n 2 + wr wr-indent !  a 1 child-of patterns-out  ['] arm-assigned say
   a 3 child-of dup s" byTactic" kind-is? if n steps-behind-out else term-out then
   n wr wr-indent ! ;
-: arm-out ( matchAlt n -- )   \ the names of its patterns end with it
-  lines? if 2dup line-for then  locals# >r arm-words r> names-back ;
+: arm-out ( matchAlt n -- ) lines? if 2dup line-for then  arm-words ;
 \ (Two and more never stand in one line.)
 : arms-out ( matchAlts n -- )
   {: n :}  0 child-of dup children# 1 > if ?another-line then
