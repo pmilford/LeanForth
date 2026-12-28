@@ -146,8 +146,10 @@ The add path, for a declaration `d` on the environment `env`:
    every declaration that needs it is refused by name
    (`LeanForth: 'd' is not checked: it uses the imported 'c', which LeanForth's kernel rejected`).
    The session's base is `Eq` and the quotient, written from `env`.
-3. **The step** (`export.fs`, `kernel/env-session.fs`): `d` is written as lean4export 3.1.0
-   lines and checked over a set the kernel admitted (`kss-set`): the library slots and the user
+3. **The step** (`export.fs`, `kernel/env-session.fs`): `d`'s names, levels and expressions
+   are handed to the session's stage piece by piece (`import/pieces.fs`,
+   [ADR 0030](../adr/0030-constants-without-text.md)), its own record as a line of lean4export
+   3.1.0's; with `--final` all of it as such lines. It is then checked over a set the kernel admitted (`kss-set`): the library slots and the user
    slots visible to `d`, those whose very ConstantInfo object `env`'s kernel map finds. A library
    constant is checked over the library slots alone. Nothing is checked again.
 4. **The insert:** on acceptance the very objects written are inserted
@@ -510,7 +512,8 @@ a better status for its file than it deserves. `--compare-all` finds that, as it
   every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
 - `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
   `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
-  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
+  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it, or a theorem that a later module shows and that the module named hides
+  with the same proof (`hidden-twin?`); a slot that the file does not
   see must be the axiom in place of the private part's constant.
 - The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
 - The index of the modules is made once, over the Environment that the file's own import made (`parts-ready`, `file-kenv`), so an environment that Lean code of the file imports itself

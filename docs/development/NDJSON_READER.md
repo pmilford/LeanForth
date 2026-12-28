@@ -247,6 +247,7 @@ A handler must keep this contract:
 | `src/lib/json.fs` | JSON (RFC 8259) | `json:` views: one JSON text parsed, without recursion, into a tape of tokens; escapes decoded in place; numbers kept as digit text; limits on nesting, tokens, string and number length. |
 | `src/import/ndjson.fs` | lean4export 3.1.0 | `export:` records: the reader, the JSON view, the decoded records, the handler table and the counters. Tables describe every record shape; each record is checked whole before its handler sees it. |
 | `src/import/ndjson.fs` (continued) | | The tap (`export-tap!`): a word shown every line `export-read` reads, before decoding. The tally (`export-kind-count`): records handed over and accepted, by kind. |
+| `src/import/pieces.fs` | ADR 0030 | Names, levels and expressions from a program and not from a line: the same decoded record filled (`record-begin`), the same lookups asked (`ref-in`, `name+`), the same handler run and counters moved (`record-given`). |
 | `src/lib/sha256.fs` | FIPS 180-4 | SHA-256, incremental; a standalone library ([FORTH_LIBRARY.md](FORTH_LIBRARY.md#sha-256)). |
 | `src/import/manifest.fs` | manifest format 1 | `manifest:` records: the export's manifest checked whole, the export hashed through the tap during its one read, then compared ([Manifests](#manifests)). |
 | `src/import/ndjson-count.fs` | count.py's report | The counting tool above, with the manifest checked by default. |

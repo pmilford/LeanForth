@@ -319,9 +319,9 @@ macro: lf-tin-base-at ( index -- addr )
   1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;macro
 macro: lf-tin-session-at ( index -- addr )
   1 rshift lf-term-view lf-tview-session @ cons-at ;macro
-: lf-tin-at ( index -- addr )
-  dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then
-  lf-tin-session-at ;
+macro: lf-tin-at ( index -- addr )
+  dup lf-context @ lf-tview-split-at + @ u<
+  if lf-tin-base-at else lf-tin-session-at then ;macro
 macro: lf-tin-record ( index -- addr x )
   dup lf-tin-at tuck quad-head u32@ head-tag swap 1 and lf-tin-entry @ ;macro
 macro: lf-tin-code ( index -- x ) lf-tin-record nip ;macro
@@ -481,8 +481,8 @@ create lf-tbind-hooks /htab-hooks allot
 \ Each read below fetches lf-term-base once: an index below it is an
 \ input node, else index - base is the store's (plan 9.4.8z3).
 macro: lf-term-count-valid? ( -- flag ) lf-terms store-count-valid? ;macro
-: lf-term-valid? ( index -- flag )
-  lf-term-base 2dup u< if drop lf-tin-valid? exit then - lf-terms store-at? ;
+macro: lf-term-valid? ( index -- flag )
+  lf-term-base 2dup u< if drop lf-tin-valid? else - lf-terms store-at? then ;macro
 : lf-term-root? ( index -- flag )
   lf-term-count-valid? if lf-term-valid? else drop false then ;
 \ A live node's identity; identities never roll back and never wrap.
@@ -490,8 +490,8 @@ macro: lf-term-count-valid? ( -- flag ) lf-terms store-count-valid? ;macro
   dup lf-tin-valid? 0= if drop false exit then lf-term-input-identity true ;
 : lf-term-store-identity ( r -- identity true | false )
   dup lf-terms store-at? 0= if drop false exit then lf-term-id-at @ true ;
-: lf-term-identity ( index -- identity true | false )
-  lf-term-base 2dup u< if drop lf-tin-identity exit then - lf-term-store-identity ;
+macro: lf-term-identity ( index -- identity true | false )
+  lf-term-base 2dup u< if drop lf-tin-identity else - lf-term-store-identity then ;macro
 \ A node with its identity, 0 when it is not live (a pass then refuses it).
 : lf-term-handle ( index -- index identity ) dup lf-term-identity 0= if 0 then ;
 
@@ -514,12 +514,12 @@ macro: lf-term-read ( index -- tag first second true | false )
 \ Whether a term's tag is in a set of lf-tags (front/meta-spine.fs's
 \ lf-meta-tag-in?, moved here).
 : lf-term-in? ( index mask -- flag ) swap lf-term-tag@ swap lf-tag-in? ;
-: lf-term-first@ ( index -- first )
+macro: lf-term-first@ ( index -- first )
   lf-term-base 2dup u< if drop lf-tin-first@
-  else - lf-term-at lf-term-first-at + u32@ then ;
-: lf-term-second@ ( index -- second )
+  else - lf-term-at lf-term-first-at + u32@ then ;macro
+macro: lf-term-second@ ( index -- second )
   lf-term-base 2dup u< if drop lf-tin-second@
-  else - lf-term-at lf-term-second-at + u32@ then ;
+  else - lf-term-at lf-term-second-at + u32@ then ;macro
 \ Two nodes' second fields at once (two binders' bodies, two
 \ applications' arguments), unchecked as lf-term-second@.
 : lf-terms-second@ ( a b -- a' b' ) lf-term-second@ swap lf-term-second@ swap ;
@@ -564,9 +564,9 @@ macro: lf-tin-data@ ( index -- data ) lf-tin-at quad-data u32@ ;macro
   dup lf-tin-let-lam = if drop lf-tin-lam-data exit then
   lf-tin-proj-leaf = if drop 0 else lf-tin-data@ then ;
 \ A node's data word as made. Unchecked: the index is valid.
-: lf-term-data-word ( index -- data )
-  lf-term-base 2dup u< if drop lf-tin-data exit then
-  - lf-term-at lf-term-data-at + u32@ ;
+macro: lf-term-data-word ( index -- data )
+  lf-term-base 2dup u< if drop lf-tin-data
+  else - lf-term-at lf-term-data-at + u32@ then ;macro
 \ Lean's cached node data, or false for a node without (see the header)
 \ or an index that is not allocated.
 : lf-term-data@ ( node -- data true | false )

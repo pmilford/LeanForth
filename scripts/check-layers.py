@@ -66,7 +66,8 @@ FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
 # checker each may load besides: the export record layer, the kernel's session with the check of
 # one declaration (slice 6a2), the inference whose terms are read back (ADR 0012 Amendment 4),
 # the names of a tier, and the exit codes.
-BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
+BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs",
+                                           "src/import/pieces.fs"},   # without text (ADR 0030)
                   "src/bridge/session.fs": {"src/kernel/env-session.fs",
                                             "src/kernel/check-declaration.fs"},
                   # ADR 0025, D15: declarations without objects compare by the numbers of a stage.

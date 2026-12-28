@@ -38,6 +38,14 @@
 \ types both lets one way: type_checker.cpp's infer_let reads no flag).
 \ bx-records ( -- n ) the declaration lines the last run wrote.
 \
+\ Two ends (ADR 0030). A run gives each name, level and expression to its taker, a table
+\ with a word for each kind of piece: the line writer, or, after bx-direct ( stage -- )
+\ right behind bx-start, the stage itself (import/pieces.fs), which must be the one that
+\ the sink's lines go to. Declarations are lines in both. Both ways give a stage the same
+\ bytes and refusals, but for a constant with more levels than a line has room for
+\ (tests/bridge/two-ways.fs). bx-end lets the taker go; after a THROW in a run bx-let-go
+\ ( -- ) does.
+\
 \ Example (the seeds of Lean loaded and bound):
 \   cinfos ' sink bx-export   \ an export of those ConstantInfos
 \
@@ -53,6 +61,7 @@
 base @ decimal
 require ../lib/memo.fs
 require ../import/lean-records.fs
+require ../import/pieces.fs
 require ./decl.fs
 
 bridge-open
@@ -69,6 +78,8 @@ begin-structure /bx
   field: bx-marks           \ xt ( cinfo -- mark ), or 0: every mark 0
   3 cells +field bx-members \ the block being gathered: its types', constructors' and
                             \ recursors' Vals, Lean Arrays (owned)
+  field: bx-taker           \ who takes the pieces: a /taker's words
+  field: bx-stage           \ the stage of the direct one, or 0
 end-structure
 /bx context-record: bx
 : members ( -- end start ) bx bx-members 3 cells bounds ;
@@ -76,6 +87,27 @@ end-structure
 : bx-free ( -- )
   members-free bx bx-names memo-free bx bx-levels memo-free bx bx-exprs memo-free ;
 ' bx-free context-teardown
+
+\ ---- The taker's words: ( i*x -- ), the piece's own number first.
+begin-structure /taker
+  field: tk-name-str        \ in pre c-addr u
+  field: tk-name-num        \ in pre u
+  field: tk-succ            \ il l
+  field: tk-param           \ il name
+  field: tk-max             \ il l1 l2
+  field: tk-imax            \ il l1 l2
+  field: tk-bvar            \ ie u
+  field: tk-sort            \ ie l
+  field: tk-const           \ ie name levels, a Lean List whose members have numbers
+  field: tk-app             \ ie fn arg
+  field: tk-lam             \ ie info name type body
+  field: tk-forall          \ ie info name type body
+  field: tk-let             \ ie name type value body
+  field: tk-proj            \ ie name idx struct
+  field: tk-nat             \ ie c-addr u, digits
+  field: tk-str             \ ie c-addr u
+end-structure
+macro: taker ( -- a-addr ) bx bx-taker @ ;macro
 
 \ ---- Numbers: a memo from an object's address to its number.
 : no-record ( -- 0 ) outcome-unsupported lrw-refuse 0 ;
@@ -102,13 +134,16 @@ end-structure
 : name-new ( n -- in ) bx bx-names bx bx-name# next ;
 : level-new ( l -- il ) bx bx-levels bx bx-level# next ;
 : expr-new ( e -- ie ) bx bx-exprs bx bx-expr# next ;
+\ A piece of one member x, through the taker's word xt ( number x -- ).
+: level-given ( l x xt -- il ) >r swap level-new tuck swap r> execute ;
+: expr-given ( e x xt -- ie ) >r swap expr-new tuck swap r> execute ;
 \ A small Nat (a scalar) as a cell, else unsupported (0).
 : small ( nat -- u ) dup scalar? if unbox else drop no-record then ;
 
 \ ---- Names: anonymous (box 0), Name.str 1 (pre, String), Name.num 2 (pre, Nat).
 : name-line ( in pre n -- )
-  dup name-str? if name-last string-text lrw-name-str exit then
-  name-last small lrw-name-num ;
+  dup name-str? if name-last string-text taker tk-name-str perform exit then
+  name-last small taker tk-name-num perform ;
 : name# ( n -- in )
   dup scalar? if zero# exit then dup bx bx-names known if nip exit then
   dup name-link? 0= if malformed-0 exit then
@@ -122,11 +157,11 @@ end-structure
 
 \ ---- Levels: zero (box 0), succ 1, max 2, imax 3, param 4; mvar 5 has no record.
 defer level# ( l -- il )
-: level-succ ( l -- il ) dup level-arg level# swap level-new tuck swap lrw-succ ;
-: level-param ( l -- il ) dup level-arg name# swap level-new tuck swap lrw-param ;
+: level-succ ( l -- il ) dup level-arg level# taker tk-succ @ level-given ;
+: level-param ( l -- il ) dup level-arg name# taker tk-param @ level-given ;
 : level-pair ( l -- il ) {: l :}
   l level-arg level# l level-rhs level# l level-new {: a b il :}
-  il a b l level-kind l-max = if lrw-max else lrw-imax then il ;
+  il a b taker l level-kind l-max = if tk-max else tk-imax then perform il ;
 : level-line ( l -- il )
   dup level-kind case l-succ of level-succ endof l-param of level-param endof
     l-max of level-pair endof l-imax of level-pair endof nip no-record swap endcase ;
@@ -139,35 +174,29 @@ is level#
 
 \ ---- Expressions, by expr-kind (expr.fs); each line's members in key order.
 defer expr# ( e -- ie )
-: bvar-line ( e -- ie ) dup bvar-idx small swap expr-new tuck swap lrw-bvar ;
-: sort-line ( e -- ie ) dup sort-level level# swap expr-new tuck swap lrw-sort ;
+: bvar-line ( e -- ie ) dup bvar-idx small taker tk-bvar @ expr-given ;
+: sort-line ( e -- ie ) dup sort-level level# taker tk-sort @ expr-given ;
 : app-line ( e -- ie ) {: e :}
-  e app-fn expr# e app-arg expr# e expr-new {: f a ie :} ie f a lrw-app ie ;
+  e app-fn expr# e app-arg expr# e expr-new {: f a ie :}
+  ie f a taker tk-app perform ie ;
 : const-line ( e -- ie ) {: e :}
   e const-name name# e const-levels ['] level. list-each e expr-new {: n ie :}
-  ie s" const" lrw-expr-open n s" name" lrw-member
-  s" us" lrw-list e const-levels ['] level, list-each lrw-list-end lrw-expr-close ie ;
-: binder-line ( e c-addr u -- ie ) {: e key ku :}
+  ie n e const-levels taker tk-const perform ie ;
+: binder-line ( e xt -- ie ) {: e xt :}   \ xt: the taker's word
   e binding-name name# e binding-domain expr# e binding-body expr# e expr-new
-  {: n t b ie :}
-  ie key ku lrw-expr-open e binding-info lrw-binder-info b s" body" lrw-member
-  n s" name" lrw-member t s" type" lrw-member lrw-expr-close ie ;
-: let-members ( nondep n t v b -- )
-  s" body" lrw-member 2>r s" name" lrw-member s" nondep" lrw-flag
-  2r> swap s" type" lrw-member s" value" lrw-member ;
+  {: n t b ie :} ie e binding-info n t b xt execute ie ;
 : let-line ( e -- ie ) {: e :}
-  false e let-name name# e let-type expr# e let-value expr# e let-body expr#
-  e expr-new {: ie :} ie s" letE" lrw-expr-open let-members lrw-expr-close ie ;
+  e let-name name# e let-type expr# e let-value expr# e let-body expr# e expr-new
+  {: n t v b ie :} ie n t v b taker tk-let perform ie ;
 \ A literal: Literal.natVal 0 (a Nat) or strVal 1 (a String).
 : lit-text ( lit -- c-addr u )
   dup obj-tag if 0 ctor-get string-text else 0 ctor-get nat>decimal then ;
 : lit-line ( e -- ie ) {: e :}
   e expr-new {: ie :} ie e lit-value lit-text
-  e lit-value obj-tag if lrw-str else lrw-nat then ie ;
+  taker e lit-value obj-tag if tk-str else tk-nat then perform ie ;
 : proj-line ( e -- ie ) {: e :}
   e proj-sname name# e proj-expr expr# e proj-idx small e expr-new {: n s i ie :}
-  ie s" proj" lrw-expr-open i s" idx" lrw-member s s" struct" lrw-member
-  n s" typeName" lrw-member lrw-expr-close ie ;
+  ie n i s taker tk-proj perform ie ;
 \ An mdata node is the expression it holds (lean4export's default).
 : mdata# ( e -- ie ) dup mdata-expr expr# tuck swap bx bx-exprs numbered! ;
 : expr-line-2 ( e kind -- ie )
@@ -177,11 +206,62 @@ defer expr# ( e -- ie )
 : expr-line ( e -- ie )
   dup expr-kind case k-bvar of bvar-line endof    k-sort of sort-line endof
     k-const of const-line endof  k-app of app-line endof
-    k-lam of s" lam" binder-line endof  k-pi of s" forallE" binder-line endof
+    k-lam of taker tk-lam @ binder-line endof  k-pi of taker tk-forall @ binder-line endof
     expr-line-2 0 endcase ;
 :noname ( e -- ie ) dup bx bx-exprs known if nip exit then
   dup expr-shaped? if expr-line else malformed-0 then ;
 is expr#
+
+\ ---- The line writer; each line's members in key order.
+: const-text ( ie name levels -- )
+  rot s" const" lrw-expr-open swap s" name" lrw-member
+  s" us" lrw-list ['] level, list-each lrw-list-end lrw-expr-close ;
+: binder-text ( ie info name type body c-addr u -- )
+  {: ie info n t b key ku :}
+  ie key ku lrw-expr-open info lrw-binder-info b s" body" lrw-member
+  n s" name" lrw-member t s" type" lrw-member lrw-expr-close ;
+: lam-text ( ie info name type body -- ) s" lam" binder-text ;
+: forall-text ( ie info name type body -- ) s" forallE" binder-text ;
+: let-text ( ie name type value body -- )
+  {: ie n t v b :}
+  ie s" letE" lrw-expr-open b s" body" lrw-member n s" name" lrw-member false s" nondep"
+  lrw-flag t s" type" lrw-member v s" value" lrw-member lrw-expr-close ;
+: proj-text ( ie name idx struct -- )
+  {: ie n i s :}
+  ie s" proj" lrw-expr-open i s" idx" lrw-member s s" struct" lrw-member
+  n s" typeName" lrw-member lrw-expr-close ;
+create line-taker   \ in /taker's order
+  ' lrw-name-str , ' lrw-name-num , ' lrw-succ , ' lrw-param , ' lrw-max , ' lrw-imax ,
+  ' lrw-bvar , ' lrw-sort , ' const-text , ' lrw-app , ' lam-text , ' forall-text ,
+  ' let-text , ' proj-text , ' lrw-nat , ' lrw-str ,
+
+\ ---- The stage as the taker: a piece of n items through import/pieces.fs's word xt, and
+\ nothing after the first refusal, as the sink gets no line then.
+: to-stage ( i*x n xt -- )
+  lrw-ok? if nip bx bx-stage @ swap execute lrw-refuse else drop ndrop then ;
+: direct-name-str ( in pre c-addr u -- ) 4 ['] piece-name-str to-stage ;
+: direct-name-num ( in pre u -- ) 3 ['] piece-name-num to-stage ;
+: direct-succ ( il l -- ) 2 ['] piece-succ to-stage ;
+: direct-param ( il name -- ) 2 ['] piece-param to-stage ;
+: direct-max ( il l1 l2 -- ) 3 ['] piece-max to-stage ;
+: direct-imax ( il l1 l2 -- ) 3 ['] piece-imax to-stage ;
+: direct-bvar ( ie u -- ) 2 ['] piece-bvar to-stage ;
+: direct-sort ( ie l -- ) 2 ['] piece-sort to-stage ;
+: direct-item ( level -- ) level# 1 ['] piece-item to-stage ;
+: direct-const ( ie name levels -- )
+  0 ['] piece-list to-stage  ['] direct-item list-each  2 ['] piece-const to-stage ;
+: direct-app ( ie fn arg -- ) 3 ['] piece-app to-stage ;
+: direct-lam ( ie info name type body -- ) 5 ['] piece-lam to-stage ;
+: direct-forall ( ie info name type body -- ) 5 ['] piece-forall to-stage ;
+: direct-let ( ie name type value body -- ) 5 ['] piece-let to-stage ;
+: direct-proj ( ie name idx struct -- ) 4 ['] piece-proj to-stage ;
+: direct-nat ( ie c-addr u -- ) 3 ['] piece-nat to-stage ;
+: direct-str ( ie c-addr u -- ) 3 ['] piece-str to-stage ;
+create stage-taker   \ in /taker's order
+  ' direct-name-str , ' direct-name-num , ' direct-succ , ' direct-param ,
+  ' direct-max , ' direct-imax , ' direct-bvar , ' direct-sort , ' direct-const ,
+  ' direct-app , ' direct-lam , ' direct-forall , ' direct-let , ' direct-proj ,
+  ' direct-nat , ' direct-str ,
 
 \ ---- Declarations: a Val's names, levels and expressions first, then its line.
 : head-parts ( val -- ) dup val-name name. dup val-params names. val-type expr# drop ;
@@ -306,8 +386,10 @@ lf-bridge set-current
 : bx-marks! ( xt -- ) bx bx-marks ! ;
 \ A run of the writer: started on a sink (the metadata written), then lines, then ended
 \ with its outcome (bx-export is one such run).
-: bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
-: bx-end ( -- outcome ) bx-empty 0 bx-marks! lrw-outcome ;
+: bx-let-go ( -- ) 0 bx bx-stage !  line-taker bx bx-taker ! ;
+: bx-start ( sink -- ) bx-let-go lrw-start bx-ready lrw-meta ;
+: bx-direct ( stage -- ) bx bx-stage !  stage-taker bx bx-taker ! ;
+: bx-end ( -- outcome ) bx-let-go bx-empty 0 bx-marks! lrw-outcome ;
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- )
   dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then

@@ -270,6 +270,15 @@ elab "looped " n:ident : command => liftCoreM <|
   let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
   faced .defn n.getId (.mutualDefnDecl [{ v with value := mkConst n.getId, hints := .opaque, safety := .partial, all := [n.getId] }])
     (some (.axiomInfo { v with isUnsafe := false }))
+/-- `theorem n : t := v`, without the kernel; the public part has it whole, or as an axiom. -/
+def proved (n : Name) (t v : Expr) (whole : Bool) : CoreM Unit := do
+  let c : ConstantVal := { name := n, levelParams := [], type := t }
+  let i : ConstantInfo := .thmInfo { c with value := v, all := [n] }
+  let async ← (← getEnv).addConstAsync n .thm (exportedKind? := some (if whole then .thm else .axiom))
+  let env ← ofExceptKernelException (async.asyncEnv.addDeclCore 0 1000 (.thmDecl { c with value := v, all := [n] }) none (doCheck := false))
+  async.commitConst env (exportedInfo? := some (if whole then i else .axiomInfo { c with isUnsafe := false }))
+  async.commitCheckEnv env
+  setEnv async.mainEnv
 /-- `theorem n : True`; the public part says `axiom m : False`. -/
 elab "restated " n:ident " as " m:ident : command => liftCoreM do
   let name := n.getId
@@ -461,6 +470,46 @@ public meta import Lean
 open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
+/- One theorem in two modules, hidden in the first and shown in the second, which Lean's import takes for the theorem and names the first for:
+the same proof, another true one, a false one hidden, one false in both; the same proof over an axiom, and over `twinOther`, which the two prove in two ways. -/
+=== module TwinBase
+module
+public axiom twinAx : False
+=== module TwinHid
+module
+public import TwinBase
+public import Faces
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM do
+  let ok := mkConst ``True.intro
+  proved `twin (mkConst ``True) ok false
+  proved `twinOther (mkConst ``True) ok false
+  proved `twinHidBad (mkConst ``True) (mkConst ``Nat.zero) false
+  proved `twinBad (mkConst ``False) ok false
+  proved `twinRests (mkConst ``False) (mkConst `twinAx) false
+  proved `twinChain (mkConst ``True) (mkConst `twinOther) false
+=== module TwinWhole
+module
+public import TwinBase
+public import Faces
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM do
+  let ok := mkConst ``True.intro
+  proved `twin (mkConst ``True) ok true
+  proved `twinOther (mkConst ``True) (mkApp2 (mkConst ``id [0]) (mkConst ``True) ok) true
+  proved `twinHidBad (mkConst ``True) ok true
+  proved `twinBad (mkConst ``False) ok true
+  proved `twinRests (mkConst ``False) (mkConst `twinAx) true
+  proved `twinChain (mkConst ``True) (mkConst `twinOther) true
+/- `twin` of another type: Lean refuses to import it beside the others. -/
+=== module TwinType
+module
+public import Faces
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM <| proved `twin (mkConst ``False) (mkConst ``True.intro) true
 === module Lax
 module
 public meta import Lean
@@ -2769,3 +2818,78 @@ run_cmd do
   let .ok r := Kernel.whnf (← getEnv) (({} : LocalContext).mkLocalDecl ⟨`v⟩ `v (mkConst ``Nat)) (mkApp2 (mkConst ``Nat.ble) v (mkRawNatLit 1)) | throwError "no"
   if ((toString r).splitOn "_hygCtx").length > 1 then throwError "it has Lean's names"
 theorem apart : True := trivial
+=== case twin-shown
+says t: accepted; axioms: none; uses
+trusted-says t: accepted on trust; axioms seen: none; uses
+module
+import TwinHid
+import TwinWhole
+theorem t : True := twin
+=== case twin-shown-first
+says t: accepted; axioms: none; uses
+trusted-says t: accepted on trust; axioms seen: none; uses
+module
+import TwinWhole
+import TwinHid
+theorem t : True := twin
+=== case twin-of-lean
+says t: accepted; axioms: none; uses
+trusted-says t: accepted on trust; axioms seen: none; uses
+module
+theorem t (p : Prop) [Decidable p] (a b : Nat) (h : a = b) : (if p then a else 0) = (if p then b else 0) :=
+  ite.congr_simp p p rfl a b h 0 0 rfl
+=== case twin-other-proof
+says t: accepted; axioms: none; uses
+trusted 2
+trusted-says t: not supported yet by LeanForth: it uses 'twinOther', which is not what its module holds
+module
+import TwinHid
+import TwinWhole
+theorem t : True := twinOther
+=== case twin-hides-false-proof
+says t: accepted; axioms: none; uses
+trusted 2
+trusted-says t: not supported yet by LeanForth: it uses 'twinHidBad', which is not what its module holds
+module
+import TwinHid
+import TwinWhole
+theorem t : True := twinHidBad
+=== case twin-shows-false-proof
+status 1
+says t: rejected: it uses the imported 'twinBad', which LeanForth's kernel rejected
+trusted 2
+trusted-says t: not supported yet by LeanForth: it uses the imported 'twinBad', which LeanForth cannot check without the hidden parts of the imports
+module
+import TwinHid
+import TwinWhole
+theorem t : False := twinBad
+=== case twin-rests-on-axiom
+says t: accepted; NOT PROVED: depends on twinAx; uses
+trusted-says t: accepted on trust; NOT PROVED: depends on twinAx; uses
+module
+import TwinHid
+import TwinWhole
+theorem t : False := twinRests
+=== case twin-over-other-proof
+says t: accepted; axioms: none; uses
+trusted 2
+trusted-says t: not supported yet by LeanForth: it uses 'twinOther', which is not what its module holds
+module
+import TwinHid
+import TwinWhole
+theorem t : True := twinChain
+=== case twin-over-other-proof-shown-first
+says t: accepted; axioms: none; uses
+trusted-says t: accepted on trust; axioms seen: none; uses
+module
+import TwinWhole
+import TwinHid
+theorem t : True := twinChain
+=== case twin-of-another-type
+lean 1
+status 1
+trusted 1
+module
+import TwinHid
+import TwinType
+theorem t : True := twin

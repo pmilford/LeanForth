@@ -1,0 +1,17 @@
+
+# Plan 9.4.9zzw: a stream asked for by the file that was opened, and an open file's stat.
+[[fault]]
+id = "stream-asked-by-name-only"
+file = "src/lib/partial.fs"
+old = '''fid open-stream? if fid write-file'''
+new = '''true if fid write-file'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a file that took the name of a stream has its first bytes written over"
+
+[[fault]]
+id = "fid-stat-unasked"
+file = "src/lib/partial.fs"
+old = '''fid st[ fid-stat if false else'''
+new = '''fid st[ fid-stat drop false if false else'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
+reason = "a file that cannot be asked counts as whatever the record held"

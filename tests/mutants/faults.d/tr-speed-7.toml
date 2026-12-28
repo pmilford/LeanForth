@@ -1,0 +1,436 @@
+# ADR 0030: names, levels and expressions given to the kernel's stage without text. One fault for
+# each kind of piece, for each question that the text's reader or writer asks, and for the run.
+[[fault]]
+id = "direct-name-pre-lost"
+file = "src/import/pieces.fs"
+old = '''  pre r name-prefix x name-in  in name-family x piece-given ;
+: piece-name-num'''
+new = '''  0 r name-prefix x name-in  in name-family x piece-given ;
+: piece-name-num'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "name-str: a.b becomes b"
+
+[[fault]]
+id = "direct-name-num-one-more"
+file = "src/import/pieces.fs"
+old = '''u u>decimal r name-part 2!'''
+new = '''u 1+ u>decimal r name-part 2!'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "name-num: a.5 becomes a.6"
+
+[[fault]]
+id = "direct-succ-lost"
+file = "src/import/pieces.fs"
+old = '''kind-succ x record-begin
+  l x export-record succ-of x level-in'''
+new = '''kind-succ x record-begin
+  0 x export-record succ-of x level-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "succ: u+1 becomes 1"
+
+[[fault]]
+id = "direct-param-other"
+file = "src/import/pieces.fs"
+old = '''n x export-record param-name x name+-in  il level-family'''
+new = '''1 x export-record param-name x name+-in  il level-family'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "param: a level parameter of another name"
+
+[[fault]]
+id = "direct-max-exchanged"
+file = "src/import/pieces.fs"
+old = '''  a r max-left x level-in  b r max-right x level-in'''
+new = '''  b r max-left x level-in  a r max-right x level-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "max, imax: the two sides exchanged"
+
+[[fault]]
+id = "direct-imax-as-max"
+file = "src/import/pieces.fs"
+old = ''': piece-imax ( il l1 l2 stage -- outcome ) kind-imax'''
+new = ''': piece-imax ( il l1 l2 stage -- outcome ) kind-max'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "imax given as max: a wrong universe"
+
+[[fault]]
+id = "direct-bvar-one-off"
+file = "src/import/pieces.fs"
+old = '''u x export-record bvar-index !'''
+new = '''u 1+ x export-record bvar-index !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "bvar: the next binder"
+
+[[fault]]
+id = "direct-sort-zero"
+file = "src/import/pieces.fs"
+old = '''  l x export-record sort-level x level-in'''
+new = '''  0 x export-record sort-level x level-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "sort: every sort is Prop"
+
+[[fault]]
+id = "direct-app-exchanged"
+file = "src/import/pieces.fs"
+old = '''  f r app-fn x expr-in  a r app-arg x expr-in'''
+new = '''  a r app-fn x expr-in  f r app-arg x expr-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "app: function and argument exchanged"
+
+[[fault]]
+id = "direct-lam-as-forall"
+file = "src/import/pieces.fs"
+old = '''stage -- outcome ) kind-lam piece-binder'''
+new = '''stage -- outcome ) kind-forall piece-binder'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "lam given as forallE"
+
+[[fault]]
+id = "direct-forall-as-lam"
+file = "src/import/pieces.fs"
+old = '''stage -- outcome ) kind-forall piece-binder'''
+new = '''stage -- outcome ) kind-lam piece-binder'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "forallE given as lam"
+
+[[fault]]
+id = "direct-binder-kind-lost"
+file = "src/import/pieces.fs"
+old = '''info r binder-info !'''
+new = '''0 r binder-info !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "lam, forallE: the binder kind lost; no verdict shows it"
+
+[[fault]]
+id = "direct-binder-exchanged"
+file = "src/import/pieces.fs"
+old = '''  t r binder-type x expr-in  b r binder-body x expr-in'''
+new = '''  b r binder-type x expr-in  t r binder-body x expr-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "lam, forallE: type and body exchanged"
+
+[[fault]]
+id = "direct-let-exchanged"
+file = "src/import/pieces.fs"
+old = '''  t r let-type x expr-in  v r let-value x expr-in'''
+new = '''  v r let-type x expr-in  t r let-value x expr-in'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "letE: type and value exchanged"
+
+[[fault]]
+id = "direct-let-nondep"
+file = "src/import/pieces.fs"
+old = '''false r let-nondep !'''
+new = '''true r let-nondep !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "letE: the flag that Lean's writer never sets"
+
+[[fault]]
+id = "direct-proj-other-field"
+file = "src/import/pieces.fs"
+old = '''u r proj-idx !'''
+new = '''u 1+ r proj-idx !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "proj: the next field"
+
+[[fault]]
+id = "direct-nat-as-str"
+file = "src/import/pieces.fs"
+old = '''kind-natval piece-literal'''
+new = '''kind-strval piece-literal'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "natVal: the number as a text"
+
+[[fault]]
+id = "direct-str-as-nat"
+file = "src/import/pieces.fs"
+old = '''if drop kind-strval piece-literal exit'''
+new = '''if drop kind-natval piece-literal exit'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "strVal: the text as a number"
+
+[[fault]]
+id = "direct-level-dropped"
+file = "src/bridge/export.fs"
+old = '''  0 ['] piece-list to-stage  ['] direct-item list-each  2 ['] piece-const to-stage ;'''
+new = '''  0 ['] piece-list to-stage  dup scalar? 0= if 1 ctor-get then
+  ['] direct-item list-each  2 ['] piece-const to-stage ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "const: the first level left out"
+
+[[fault]]
+id = "direct-level-valid-unasked"
+file = "src/import/pieces.fs"
+old = '''  if s export>level dup s stage-tier level-valid? s tuple-add? then ;'''
+new = '''  if drop 0 true s tuple-add? then ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "const: every level is zero"
+
+[[fault]]
+id = "direct-wrong-number"
+file = "src/import/ndjson.fs"
+old = '''  family family-count @ x + x export-deliver  i family x and-define ;'''
+new = '''  family family-count @ x + x export-deliver  i 1+ family x and-define ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a piece under another number than the walk's (ADR 0030 D3)"
+
+[[fault]]
+id = "direct-twice"
+file = "src/import/pieces.fs"
+old = '''  3 pick ok? if record-given nip else 2drop drop then ;'''
+new = '''  3 pick ok? if 3dup record-given drop record-given nip else 2drop drop then ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "each piece handed over twice: the term is right, only the counters show it"
+
+[[fault]]
+id = "direct-reference-unasked"
+file = "src/import/ndjson.fs"
+old = '''  {: x :}  imap-ordinal if outcome-ok else x bad-ref then ;'''
+new = '''  {: x :}  imap-ordinal 0= if 0 then outcome-ok ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a number not given yet taken as the first of its kind"
+
+[[fault]]
+id = "direct-anonymous-unasked"
+file = "src/import/pieces.fs"
+old = '''ref-in name+ ok-then?'''
+new = '''ref-in rot drop ok-then?'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "the anonymous name as a constant, a level parameter or a projection's type"
+
+[[fault]]
+id = "direct-name-not-utf8"
+file = "src/import/pieces.fs"
+old = '''  a u utf8-outcome dup ok? 0= if exit then drop
+  kind-name-str'''
+new = '''  kind-name-str'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a name's part that is not UTF-8"
+
+[[fault]]
+id = "direct-string-not-utf8"
+file = "src/import/pieces.fs"
+old = '''  2 pick 2 pick utf8-outcome dup ok?'''
+new = '''  2 pick 2 pick 2drop outcome-ok dup ok?'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a string that is not UTF-8"
+
+[[fault]]
+id = "direct-uncounted"
+file = "src/import/ndjson.fs"
+old = '''  line-counted  dup export-metas @ 0='''
+new = '''  dup export-metas @ 0='''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a piece that is not counted as its line would be (ADR 0030 D6)"
+
+[[fault]]
+id = "direct-before-metadata"
+file = "src/import/ndjson.fs"
+old = '''  line-counted  dup export-metas @ 0= if nip no-metadata exit then'''
+new = '''  line-counted'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a piece taken before the metadata"
+
+[[fault]]
+id = "direct-from-a-handler"
+file = "src/import/ndjson.fs"
+old = '''  dup export-idle ok-then2? 0= if exit then
+  line-counted'''
+new = '''  line-counted'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a piece taken while a handler runs"
+
+[[fault]]
+id = "direct-past-refusal"
+file = "src/bridge/export.fs"
+old = '''  lrw-ok? if nip bx bx-stage @ swap execute lrw-refuse else drop ndrop then ;'''
+new = '''  nip bx bx-stage @ swap execute lrw-refuse ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "pieces after a refusal: another reason is told"
+
+[[fault]]
+id = "direct-taker-stays"
+file = "src/bridge/export.fs"
+old = ''': bx-end ( -- outcome ) bx-let-go bx-empty'''
+new = ''': bx-end ( -- outcome ) bx-empty'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "the stage's taker stays when a run ends"
+
+[[fault]]
+id = "direct-list-made-twice"
+file = "src/import/stage-records.fs"
+old = '''dup const-tuple @ -1 <> if const-tuple @'''
+new = '''false if const-tuple @'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a constant's finished list is not used"
+
+[[fault]]
+id = "final-without-text"
+file = "src/cli/elab-all.fs"
+old = '''true cli-strict-axioms! true ks-text! then'''
+new = '''true cli-strict-axioms! then'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a final run that does not take the other way (ADR 0030 D9)"
+
+[[fault]]
+id = "session-always-text"
+file = "src/bridge/session.fs"
+old = '''  ks-over over-text @ 0= if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an ordinary run goes by text still: slower, and the comparison of whole runs compares nothing"
+
+[[fault]]
+id = "session-never-text"
+file = "src/bridge/session.fs"
+old = '''  ks-over over-text @ 0= if'''
+new = '''  true if'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "--final goes without text, and the comparison of whole runs compares nothing"
+
+[[fault]]
+id = "taker-stays-after-throw"
+file = "src/bridge/session.fs"
+old = '''  ['] kss-add catch bx-let-go throw ;'''
+new = '''  ['] kss-add catch throw ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "after a THROW in a step the next writer's pieces would go to that step's stage"
+
+[[fault]]
+id = "region-plain-any-kind"
+file = "src/rt/region.fs"
+old = '''  dup big? over rc@ or if drop false else'''
+new = '''  dup rc@ if drop false else'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a closure or an external object whose header gives a constructor's size is read as a constructor"
+
+[[fault]]
+id = "region-plain-counted"
+file = "src/rt/region.fs"
+old = '''  dup big? over rc@ or if drop false else'''
+new = '''  dup big? if drop false else'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a counted object of a module file would be freed inside the buffer"
+
+[[fault]]
+id = "region-plain-size-unasked"
+file = "src/rt/region.fs"
+old = '''    dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro'''
+new = '''    drop true then ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a constructor whose size does not hold its fields is read over the next object"
+
+[[fault]]
+id = "region-plain-end-unasked"
+file = "src/rt/region.fs"
+old = '''  at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro'''
+new = '''  at-obj plain? ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a constructor that the file's end cuts is read into the object map"
+
+[[fault]]
+id = "region-plain-dependency-left"
+file = "src/rt/region.fs"
+old = '''if i @ over relocated-far i ! then then'''
+new = '''if then then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer into a dependency, or to no object, stays a saved address"
+
+[[fault]]
+id = "region-plain-unmarked"
+file = "src/rt/region.fs"
+old = '''  cell +loop  at-obj over own mark step-over ;'''
+new = '''  cell +loop  step-over ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer to a constructor read before is refused"
+
+[[fault]]
+id = "region-plain-step-unaligned"
+file = "src/rt/region.fs"
+old = '''at-obj cs-sz aligned over walk-next +! ;macro'''
+new = '''at-obj cs-sz over walk-next +! ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the object after a constructor of 12 bytes is read from its middle"
+
+[[fault]]
+id = "skim-plain-space-at-end"
+file = "src/il/seed-read.fs"
+old = '''if space-at-end? 0=
+'''
+new = '''if 2drop true
+'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a body line that ends in a space is passed over where reading it refuses it"
+
+[[fault]]
+id = "skim-plain-long-letter"
+file = "src/il/seed-read.fs"
+old = '''macro: letter-alone? ( c-addr u -- flag ) 1 = swap 1+ c@ bl = or ;macro'''
+new = '''macro: letter-alone? ( c-addr u -- flag ) 2drop true ;macro'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a line whose first field is longer than a letter passes for that letter's"
+
+[[fault]]
+id = "skim-plain-unhashed"
+file = "src/il/seed-read.fs"
+old = '''  line! line-told  dup seed-line 2@ nip'''
+new = '''  line! 1 over seed-lines +!  dup seed-line 2@ nip'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a body changed since it was passed over is taken for the same text"
+
+[[fault]]
+id = "skim-plain-uncounted"
+file = "src/il/seed-read.fs"
+old = '''  line! line-told  dup seed-line 2@ nip'''
+new = '''  line! line-mix  dup seed-line 2@ nip'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a fault after a body is told at a wrong line"
+
+[[fault]]
+id = "skim-plain-c"
+file = "src/il/seed-read.fs"
+old = '''not-plain s" C" skim-steps!'''
+new = '''1 s" C" skim-steps!'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "a case opens no bodies: the function ends at its first alternative"
+
+[[fault]]
+id = "held-over-limit"
+file = "src/lib/bytes.fs"
+old = '''    rot 2dup reader-limit @ > 0= swap reader-rules @ reader-strict = and'''
+new = '''    rot reader-rules @ reader-strict ='''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a line over the reader's limit is given"
+
+[[fault]]
+id = "held-any-rules"
+file = "src/lib/bytes.fs"
+old = '''    rot 2dup reader-limit @ > 0= swap reader-rules @ reader-strict = and'''
+new = '''    rot over swap reader-limit @ > 0='''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a line is given with the carriage return that the rules drop"
+
+[[fault]]
+id = "pass-uncounted"
+file = "src/lib/bytes.fs"
+old = '''macro: reader-pass ( n reader -- ) 1 over reader-lines +! reader-skip ;macro'''
+new = '''macro: reader-pass ( n reader -- ) reader-skip ;macro'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "the reader's line numbers stay behind"
+
+[[fault]]
+id = "pieces-name-after-refusal"
+file = "src/import/pieces.fs"
+old = '''  {: slot x :}  over ok? 0= if drop exit then  nip
+  x swap'''
+new = '''  {: slot x :}  nip
+  x swap'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a name is looked up after a refusal, and its own refusal is told in place of the first"
+
+[[fault]]
+id = "pieces-const-without-list"
+file = "src/import/pieces.fs"
+old = '''  outcome ok? 0= if outcome exit then  kind-const'''
+new = '''  kind-const'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a constant whose list of levels was refused is kept with no list"

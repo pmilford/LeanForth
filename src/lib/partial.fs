@@ -186,9 +186,15 @@ lf-lib set-current
 : may-write? ( xt c-addr u -- flag )
   2dup stream? if 2drop drop true else may-place? then ;
 lf-lib-private set-current
+\ (Asked of the open file: a plain one that took the name since `stream?` loses
+\ nothing. Opening alone changes no file.)
+: open-stream? ( fid -- flag )
+  {: fid | st[ /stat ] :}
+  fid st[ fid-stat if false else st[ stat-mode stat-stream? then ;
 : stream-written ( c-addr u name-addr name-u -- ior )
   w/o open-file ?dup if nip nip nip exit then {: fid :}
-  fid write-file  fid close-file first-nonzero ;
+  fid open-stream? if fid write-file else 2drop ior-there then
+  fid close-file first-nonzero ;
 lf-lib set-current
 : text-written ( c-addr u xt name-addr name-u -- ior )
   {: a u xt n m | pt[ /partial ] :}  n m stream? if a u n m stream-written exit then

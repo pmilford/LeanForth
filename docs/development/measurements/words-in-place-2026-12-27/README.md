@@ -13,6 +13,10 @@ Gforth 1.0.0 `gforth-fast`, one process. Calls are counted, not timed, so the lo
 - `words.txt` is its output, in three parts: put in place, not put in place though they qualify, and the hot words
   that cannot stand in place or are too long, with the reason.
 
+- `tools/work.py TREE RUN[-MINUS]...` (added 2026-12-28 for [section 18](../../KERNEL_SPEED.md)) ranks the words of the same
+  counts by the work in them: each word's body, times how often each block of it ran. With `-MINUS` the import's run is
+  taken off.
+
 **Not put in place, though they qualify:**
 
 - 45 words of `src/rt`: nearly all are called from the code made of Lean's functions, which a word in place makes

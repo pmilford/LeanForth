@@ -70,7 +70,7 @@ id = "mac-other-code-in-place"
 file = "src/lib/macro.fs"
 old = '''s"  [[ ;" bytes,'''
 new = '''s"  noop [[ ;" bytes,'''
-test = "$GFORTH --no-dynamic tests/core/words-in-place.fs"
+test = "$GFORTH -m 16M --no-dynamic tests/core/words-in-place.fs"
 reason = "a use holds more than the body: the same results, a slower word"
 
 [[fault]]

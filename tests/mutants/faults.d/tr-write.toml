@@ -829,10 +829,18 @@ reason = "--results makes a file of the list that is not there, which is then ch
 [[fault]]
 id = "results-over-text"
 file = "src/cli/elab-all.fs"
-old = '''slab-each  ?results-no-text'''
-new = '''slab-each'''
+old = '''['] lf-named al al-items slab-each  ?results-no-text'''
+new = '''['] lf-named al al-items slab-each'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
-reason = "convert --all --write-over writes a text over this run's own --results"
+reason = "a folder is made for a run whose --results is refused"
+
+[[fault]]
+id = "results-over-text-respelled"
+file = "src/cli/elab-all.fs"
+old = '''['] lf-readied al al-items slab-each  ?results-no-text ;'''
+new = '''['] lf-readied al al-items slab-each ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "--results by another spelling in a folder that was not there: a text is written over it"
 
 [[fault]]
 id = "results-text-unasked"
@@ -861,9 +869,7 @@ reason = "every later module file of a list is said to rest on kept proofs"
 [[fault]]
 id = "stream-write-lost"
 file = "src/lib/partial.fs"
-old = '''  fid write-file  fid close-file first-nonzero ;
-lf-lib set-current'''
-new = '''  fid write-file drop  fid close-file ;
-lf-lib set-current'''
+old = '''open-stream? if fid write-file else'''
+new = '''open-stream? if fid write-file drop 0 else'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "a long text cut off by a full device counts as written"

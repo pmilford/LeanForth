@@ -32,5 +32,30 @@ lf-lib order+  ' told bytes-used!
 T{ 0 run-whole sd seed-close  none-whole  told-name 2@ s" tests/il/fixtures/run.seed" compare tellings @
    s" tests/il/fixtures/run.seed" slurp-file nip told# @ = -> outcome-ok outcome-full 0 1 true }T
 0 bytes-used!
+\ A body read and one passed over (seed-skim!), from the file in memory and as it comes:
+\ every record's letter, line, offset and hash the same.
+lf-il-private order+
+: digest ( -- x ) 0 begin sd seed-record throw dup while
+  swap 31 * + sd seed-hash@ + 31 * sd seed-line# + 31 * sd seed-offset drop + repeat drop ;
+: digested ( skim -- x ) sd seed-skim! digest sd seed-close ;
+: run-digest ( skim -- x ) 0 run-whole throw sd header-read throw digested ;
+: streamed-digest ( skim -- x ) 0 open-refused throw digested ;
+T{ false run-digest true run-digest over = swap true streamed-digest = -> true true }T
+\ What a line of a body passed over may be: the lines that only skim-line refuses, a letter
+\ with more behind it, a space at the end, an empty line, a letter of none; and the counts.
+create body-text 200 allot  variable body#
+: +line ( c-addr u -- ) tuck body-text body# @ + swap move body# +! lf-byte body-text body# @ + c! 1 body# +! ;
+: skims ( c-addr u -- bodies-opened lines outcome )   \ of one line, its reader's rules strict
+  0 body# ! s" " +line +line body-text body# @
+  dup allocate throw swap 2dup 2>r move 2r> 16 16 sd /seed erase sd seed-reader reader-init throw
+  reader-strict sd seed-reader reader-rules! sd seed-reader reader-whole
+  sd seed-reader reader-line 2drop drop
+  sd ['] skim-next catch ?dup if nip seed-caught 0 swap else nip outcome-ok then
+  sd seed-line# swap sd seed-reader reader-free ;
+T{ s" R 1" skims s" Z" skims s" G 1 2" skims -> -1 1 outcome-ok -1 1 outcome-ok -1 1 outcome-ok }T
+T{ s" J 1 0" skims s" V 1 u8 num 1" skims s" O" skims -> 1 1 outcome-ok 0 1 outcome-ok 0 1 outcome-ok }T
+T{ s" C Bool 1 u8 3" skims -> 2 1 outcome-ok }T
+T{ s" RR 1" skims s" R 1 " skims s" " skims -> 0 1 outcome-invalid 0 1 outcome-invalid 0 1 outcome-invalid }T
+T{ s" K 1" skims s" r 1" skims -> 0 1 outcome-invalid 0 1 outcome-invalid }T
 cr .( tests/il/seed-open.fs: all tests passed) cr
 bye

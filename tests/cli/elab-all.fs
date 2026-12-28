@@ -214,6 +214,16 @@ T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }
   s" A/b.lean" with-folder  in-folder al al-results 2!
   ['] lf-names catch dup if status-of-throw then  0 0 al al-results 2! ;
 T{ s" /A/../A/b.lf" results-named  s" /A/c.lf" results-named -> 4 0 }T
+\ With a folder that is not there yet: the same name is refused before it is made, and
+\ another spelling, which nothing can know for the same before, when it is there.
+s" elab-texts-new" scratch-file 2constant new-folder
+: new-results ( c-addr u -- status folder-there? )   \ --results by that name in it
+  s" b.lean" listed drop  new-folder el el-out 2!  ?options
+  new-folder 2swap s+ al al-results 2!
+  ['] lf-names catch dup if status-of-throw then  0 0 al al-results 2!
+  new-folder file-status nip 0= ;
+T{ s" /b.lf" new-results  s" /./b.lf" new-results  s" /./b.lf" new-results
+   -> 4 false 4 true 4 true }T
 T{ s" A/b.lean" with-folder lf-names  s" /A/../A/b.lf" in-folder kept-met?
    s" /A/c.lf" in-folder kept-met? -> true false }T
 \ A file that is there is kept, unless the converter made it and nobody changed it since.

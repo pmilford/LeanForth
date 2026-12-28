@@ -624,3 +624,62 @@ longer counts its finds and comparisons, unless a program defines `htab-counting
 
 The reports of the 47 and the 20 files (3,744 declarations, all with status 0) and those of `check --json` for the 539 pinned exports of `tests/` below 8 MB, 208 of them rejected, are equal
 but for times and memory, the steps of each check included. Counted before the review's repairs, which add a comparison of a few cells to each replay. Seconds were not compared: the machine was shared.
+
+## 16. Tried and left out: a recorded name copied once in the replay (2026-12-28)
+
+The replay of a slot's look-ups renumbers each recorded name twice, once to ask and once to compare. Keeping the number between the two (commits 70c0e7b55 and d378174ab, taken back)
+gained 0.2 to 0.5 % of the instructions (the 47 files of `Mathlib/Logic` 2,909.2 to 2,897.6 G, 20 other files 10,430.3 to 10,378.4 G), all reports equal.
+Too little for a change of kernel code, so it was left out; 2 to 2.5 % had been expected from a sample of one file.
+
+## 17. Constants handed to the kernel without text (2026-12-28)
+
+`elab` wrote each constant of Lean's memory as the lines of an export and read them back. Now names, levels and expressions fill the reader's record directly
+([ADR 0030](../adr/0030-constants-without-text.md)); a declaration's own record stays a line, and `--final` still writes all of it.
+
+| Instructions, gforth-fast, one process | Before (54e122b47) | Without text | |
+|---|---:|---:|---:|
+| the 47 files of `Mathlib/Logic`, `--all --compare-all`, one job | 2,907.6 G | 2,737.0 G | -5.9 % |
+| 20 other files of Mathlib, the same way | 10,417.1 G | 9,662.1 G | -7.2 % |
+| a small theorem over Mathlib, `--trust-imports` | 201.3 G | 185.8 G | -7.7 % |
+
+The reports are equal but for times and memory. Seconds were not compared: the machine was shared.
+
+## 18. The hot words counted again (2026-12-28)
+
+Every call was counted again with constants handed over without text (section 17), for the own part of section 14's three files and for a small theorem over Mathlib, most of
+which is the library's part. What is hot now:
+
+- **Short words still called:** those that section 14's rule still allows in place have 2.3 to 2.5 % of all calls in a file's own part and 1.1 % in the library's, together.
+  That way of saving is nearly worked out. What was left are words that left with EXIT; the term reads below took ELSE in its place.
+- **Words hot by their work** (each block's count times its words, [work.py](measurements/words-in-place-2026-12-27/tools/work.py)): the reader of module files, `src/rt/region.fs`, 30 % of the work of LeanForth's own words for the small theorem and
+  51 % for a small file; and the reading of the seeds, 26 to 29 G instructions for a file with nothing in it. Both are once for a process, so they are a large part of one
+  theorem and a small one of a long list. In the checker's part the reads of a term (`src/core/terms.fs`) are 29 %, tables 9 %, memos 8 %, the stores' guards 6 %.
+- **Functions of Lean:** none has 0.5 % of a run of `Radon.lean`. There is nothing to gain function by function.
+
+| Step | What | One small theorem | `Core`, `List`, `Radon` after the import |
+|---|---|---:|---:|
+| `read-walk` ([MODULE_FILES.md](MODULE_FILES.md)) | a constructor plainly in order is read without a call; a pointer into an earlier part is not looked for in the file first | 185.8 to 173.7 G | not touched |
+| `skim-next` ([SEED.md](SEED.md)) | a seed's bodies are passed over by the letter of each line | 173.7 to 170.9 G | not touched |
+| term reads in place, `htab-find` | `lf-tin-at`, `lf-term-valid?`, `lf-term-identity`, `lf-term-data-word`, `lf-term-first@`, `lf-term-second@` | -1.2 % | -1.2, -0.7, -1.2 % |
+| `memo-hash`, `cells=` | plain loops | -0.6 % | -0.8 %, not counted, -0.8 % |
+| **all** | | **185.8 to 167.5 G, -9.9 %** | |
+
+The output of every run is the same. gforth-fast, one process, `--trust-imports`.
+
+| The same steps over a list, `--all --compare-all`, one job | Section 17 | With these steps | |
+|---|---:|---:|---:|
+| the 47 files of `Mathlib/Logic` | 2,737.0 G | 2,618.9 G | -4.3 % |
+| the 20 other files | 9,662.1 G | 9,272.6 G | -4.0 % |
+| **all 67** | **12,399.1 G** | **11,891.5 G** | **-4.1 %** |
+
+Together with section 17 the 67 files take 10.8 % fewer than before (13,324.7 G), the small theorem 16.8 % fewer (201.3 G). Every report is equal but for times and memory.
+
+**Looked at and left out.** `store-count-valid?` is 5 % of the checker's work and stays: it is the kernel's guard against a damaged store (ADR 0016, C8). The axiom report cannot remember its
+answer for a slot: each declaration's line also tells how many imported constants it uses, which needs the whole walk; and the walk done twice costs 0.55 % of `Core.lean`'s own part and
+0.42 % of `Radon.lean`'s. The paths of imports looked up once would save at most 0.5 % of an average file of a list (all look-ups are 4 % of one import, sampled).
+
+**What one theorem still pays before its own work,** of 167.5 G: the seeds and Lean's initialisers 26.5 G, the import of 231,364 constants about 51 G. An index of the seeds or a saved image
+would take most of the first; module files mapped at the address they were saved for, as Lean maps them, much of the second. Each is a design of its own and gives nothing in a long list.
+
+**A warning about samples.** On a loaded machine a sample that is weighted by the time or the instructions since the last one can carry a second's work: `erase` and `string-hash` showed
+18 % each that way, in one run of three, and have less than 2 %. Cap the weight of a sample, or count.

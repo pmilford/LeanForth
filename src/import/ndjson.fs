@@ -157,7 +157,8 @@ layout-fits
 /record-head field: param-name layout-fits                  \ level param
 /record-head field: bvar-index layout-fits                  \ bvar
 /record-head field: sort-level layout-fits                  \ sort
-/record-head field: const-name field: const-levels layout-fits   \ const; a list
+/record-head field: const-name field: const-levels   \ const; a list
+  field: const-tuple layout-fits   \ the list already made (import/pieces.fs), or -1
 /record-head field: app-fn field: app-arg layout-fits       \ app
 /record-head                       \ lam, forallE
   field: binder-name field: binder-type field: binder-body
@@ -474,11 +475,15 @@ macro: entry-last? ( entry -- flag ) entry-key count nip 0= ;macro
   rot swap index-of if swap imap-ordinal else drop false then ;
 : ref-of ( value map export -- n outcome )
   dup >r ref-at if r> drop outcome-ok else r> bad-ref then ;
+\ The same for an index given as a number (import/pieces.fs).
+: ref-in ( i map export -- n outcome )
+  {: x :}  imap-ordinal if outcome-ok else x bad-ref then ;
 : name-of ( value export -- n outcome ) dup export-name-map swap ref-of ;
 : anonymous? ( n outcome -- flag ) ok? swap 0= and ;
 \ A name that is not the anonymous name, ordinal 0.
-: name+-of ( value export -- n outcome )
-  tuck name-of 2dup anonymous? if 2drop bad-ref else rot drop then ;
+: name+ ( export n outcome -- n outcome' )
+  2dup anonymous? if 2drop bad-ref else rot drop then ;
+: name+-of ( value export -- n outcome ) tuck name-of name+ ;
 : level-of ( value export -- n outcome ) dup export-level-map swap ref-of ;
 : expr-of ( value export -- n outcome ) dup export-expr-map swap ref-of ;
 : bool-of ( value export -- flag outcome )
@@ -938,9 +943,9 @@ here families - cell / constant #families
 : export-pinned ( export -- outcome )
   dup header-taken? if dup export-metas swap export-deliver exit then
   0 over export-key ! c" unsupported exporter, format or Lean version" export-refuse ;
+: no-metadata ( export -- outcome ) c" first record is not metadata" export-bad ;
 : export-first ( export -- outcome )
-  0 over export-json json-items@ 1 <>
-  if c" first record is not metadata" export-bad exit then
+  0 over export-json json-items@ 1 <> if no-metadata exit then
   dup >r 1 meta-kinds r> export-kind ok-then? if export-pinned then ;
 
 \ Names, levels and expressions: one index member, any natural number
@@ -1073,6 +1078,15 @@ here families - cell / constant #families
 \ line is counted first.
 : export-line ( addr u export -- outcome )
   dup export-idle ok-then? if line-counted export-decode else nip nip then ;
+\ A record that a program fills in place of a line's text (import/pieces.fs): begun, then
+\ handed over. It asks what a line is asked before its text, and is counted as a line.
+: record-begin ( kind export -- outcome )
+  dup export-idle ok-then2? 0= if exit then
+  line-counted  dup export-metas @ 0= if nip no-metadata exit then
+  export-record dup record-unset record-kind ! outcome-ok ;
+: record-given ( i family export -- outcome )
+  {: i family x :}
+  family family-count @ x + x export-deliver  i family x and-define ;
 \ Why the reader could not give a line.
 : reader-reason ( outcome -- c-addr )
   outcome-full = if c" line too long, or no memory"

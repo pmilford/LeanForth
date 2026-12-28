@@ -23,6 +23,11 @@ T{ fresh ' ?final-options refused-with -> 0 0 0 }T
 T{ ' with-trust s" a final run takes nothing on trust" says
    ' with-times s" --times is not given with --final" says -> 4 true 4 true }T
 false tm tm-on !
+\ The option also has the kernel read every constant as text (ADR 0030).
+: by-text? ( -- flag ) ks-over over-text @ ;
+T{ by-text?  s" --other" final-word nip nip by-text?  s" --final" final-word by-text?
+   -> 0 false 0 true true }T
+false ks-text!
 \ An option of a list, with one file.
 : with-field ( addr -- ) true swap ! ?final-options ;
 T{ fresh al al-jobs ' with-field catch nip 0<>  fresh al al-spare ' with-field catch nip 0<>

@@ -449,4 +449,16 @@ T{ wrong-def true over-import 2drop budget -> default-fuel }T
 T{ ks-close true ks-assumes!  w-loops with-w 2000 by-w added-with obj-tag
    refusals 1- refusal@ refusal-code @  late? -> 0 exit-limit false }T
 ks-close  false ks-assumes!
+\ A step's names, levels and expressions go to the stage itself, or as text after ks-text!
+\ (--final); no taker stays behind after a THROW (ADR 0030).
+variable took
+: thrower ( -- outcome ) step-start  bx bx-taker @ took !  -4000 throw ;
+: taker-of ( text? -- ior in-step after stage )
+  ks-text!  full ks-enter drop  ['] thrower ['] library-set ['] stepped catch nip nip
+  took @  bx bx-taker @  bx bx-stage @  ks-leave ;
+T{ false taker-of -> -4000 stage-taker line-taker 0 }T
+T{ true taker-of -> -4000 line-taker line-taker 0 }T
+false ks-text!
+T{ full thm-unit added? -> true }T
+ks-close
 ." session: done" cr bye

@@ -82,6 +82,42 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   - `--compare` with the switch is refused, status 4: "all constants are Lean's" beside unchecked imports would read as a full check.
   - No document or progress report counts a file as working because of it.
 
+## Amendment 2026-12-28: a theorem that two modules hold
+
+Approval status: proposed 2026-12-28; built on branch `tr-speed-6` with its tests (plan 9.4.9zzu). The independent review says GO ([report](../development/forth-reviews/2026-12-28-trust-twins.md)); it waits for the owner's yes before it reaches `main`.
+
+**In plain words.** Lean makes some small theorems on demand, so two modules can hold the same one. `ite.congr_simp` is such a theorem: `Init.Data.NeZero` has it and hides the proof, `Init.ByCases` has it and shows the proof.
+Lean then uses the one with the proof, but goes on naming the *first* module for it. With `--trust-imports` our kernel checked that theorem, proof and all, and afterwards asked whether the module that Lean names shows it. That one shows only an axiom, so honest files ended with status 2: "it uses 'ite.congr_simp', which is not what its module holds".
+
+**The rule.** An import's constant is also what its module holds when all of this is true:
+
+- it is a theorem, and the module that Lean names for it shows an axiom that hides it: same name, same parameters, same statement, neither one unsafe;
+- behind that axiom, in the module's private part, stands a theorem that is equal in everything, **the proof too** (`one-declared?`, the rule by which ADR 0025 takes two objects for one).
+
+**Why it is safe.** Nothing more is believed than before: the theorem that the file uses comes with its proof, and the kernel checked that proof in this run. The axioms told are those of the theorem that the kernel checked.
+The same proof does not by itself mean the same axioms in both modules: it can name a helper theorem that the first module proves in another way, over other axioms. It is safe because the same question is asked of *every* constant that the theorem uses (`settle`): a helper that fails takes the theorem with it, status 2.
+When all of them pass, the two modules agree on everything below, and so on the axioms.
+
+**What stays refused, status 2:** a hidden proof that differs, be it true or false; a true axiom, an unsafe definition or another statement behind the shown axiom; a theorem that the file's own code put in the axiom's place with a proof of its own.
+A false proof that the file sees is never accepted: the kernel looks at it.
+
+**Evidence.**
+
+- Over all of Mathlib (10,976 modules, Lean's own included) 1,002 names were found in the public parts of two modules or more. In 152 of them the axiom comes first and the theorem later; 151 of these have the very same proof.
+  The one other is `List.alternatingSum.eq_def` (`Mathlib.Algebra.BigOperators.Fin` and `Mathlib.Data.Nat.Digits.Lemmas`): a file that uses it over both stays refused, though it is honest.
+- Four of the five files that ended with status 2 end with status 6 and nothing refused (2026-12-28, `elab --trust-imports`): `NumberTheory/Padics/RingHoms` (77 declarations), `Topology/Category/Profinite/Nobeling/Span` (17),
+  `Tactic/Inclusion/Extension/Interval` (116), `Analysis/SpecialFunctions/Elliptic/Weierstrass` (144).
+- Unit tests of each condition in `tests/cli/elab.fs`; ten cases with modules that pinned Lean compiled (`twin-*` in `tests/elab/modules.txt`), each with and without the switch; six planted faults (`trust-twin-*`).
+
+**Not repaired: `WittVector/Isocrystal`.** `WittVector.Basic` shows the body of a private instance (`comm_ring_aux₂`) that is well typed only for one who can look into another (`comm_ring_aux₁`), and hides that one. Lean never checks an import, so it does not notice.
+This switch checks each body that the file sees over what the file sees (T2), and there it cannot.
+Tried on a private copy: give the kernel the hidden *definition* itself, to be checked, and not an axiom in its place. Then `Isocrystal` gets status 6 (58 declarations), and four other files take the same time.
+But the kernel then sees more than Lean's own does, also in the file's own declarations: the case `hidden-type-asked-assumed` of `tests/elab/modules.txt`, which pinned Lean and the full check refuse, was accepted on trust. So this is not proposed.
+A repair would have to let only the check of an *import* look behind what the file sees; no design for that exists.
+
+**Risk.** The rule reads a proof that is hidden, to compare it. A comparison that takes two different proofs for one would let a theorem count as its module's though it is not; its own proof would still have been checked.
+**Recommendation:** take the rule; leave `Isocrystal` at status 2, which is an honest answer, and use the check without the switch for such a file.
+
 ## Relation to the other records
 
 - **ADR 0024** stays the default. T1 lifts R1 and R2 for one run; R3 (an exported view without a second check is refused) holds in every

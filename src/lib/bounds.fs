@@ -94,7 +94,7 @@ lf-lib set-current
 \ by cell (never as bytes, so padding and host byte order do not matter);
 \ n <= 0 reads nothing and is true.
 : cells= ( a-addr1 a-addr2 n -- flag )
-  0 max 0 ?do over i cells + @ over i cells + @ <> if 2drop false unloop exit then loop
+  0 max cells 0 ?do over i + @ over i + @ <> if 2drop false unloop exit then cell +loop
   2drop true ;
 \ True when 0 <= i < n, i an index into n items; false whenever n <= 0
 \ (`0 n within` would take every i >= 0 for a negative n).

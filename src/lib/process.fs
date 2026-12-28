@@ -13,7 +13,7 @@
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
 \ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
-\ name-claimed name-placed
+\ fid-stat name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-limit! limit-memory
 \ limit-cpu limit-files process-alarm! oom-score oom-score-open oom-score-put
@@ -60,6 +60,8 @@
 \       say what the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of
 \       one file, whatever the paths and links that led there; stat-unchanged? ( same )
 \       and it was not changed in between
+\   fid-stat ( fid a-addr -- errno | 0 )  the same of a file that is open, as a name can
+\       lead elsewhere by then
 \   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
 \       give it; errno-none ... errno-invalid: some of those numbers
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
@@ -155,7 +157,8 @@ end-code
 : call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
-4 constant nr-stat  6 constant nr-lstat  2 constant nr-open  316 constant nr-renameat2
+4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
+2 constant nr-open  316 constant nr-renameat2
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
@@ -281,6 +284,12 @@ lf-lib set-current
   if nr-stat else nr-lstat then call-2 negate ;
 2 constant errno-none  17 constant errno-there  38 constant errno-no-call
 22 constant errno-invalid
+\ The file that is open, whatever has its name by now.
+process-copies? [if]
+: fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap nr-fstat call-2 negate ;
+[else]
+: fid-stat ( fid a-addr -- errno ) 2drop errno-no-call ;
+[then]
 : errno>ior ( errno -- ior ) -512 swap - ;
 lf-lib-private set-current
 12 constant errno-no-room

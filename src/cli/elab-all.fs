@@ -152,7 +152,8 @@ end-structure
   s" --results" option-is if value-arg al al-results 2! true exit then
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
 : final-word ( c-addr u -- true | c-addr u false )
-  s" --final" option-is dup if true el el-final-run ! true cli-strict-axioms! then ;
+  s" --final" option-is dup
+  if true el el-final-run ! true cli-strict-axioms! true ks-text! then ;
 : all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
   s" --jobs" option-is if al al-jobs true exit then
   s" --max-memory" option-is if al al-megabytes true exit then
@@ -241,11 +242,13 @@ end-structure
   s" --results: the run itself reads or writes the file '" al al-results cannot-use ;
 : ?results-no-text ( -- )
   al al-results 2@ dup 0= if 2drop exit then  list-text? if results-met then ;
-\ (No folder is made before every name was looked at.)
+\ The names of the texts (.lf) that -o FOLDER writes, not Lean names. No folder is made
+\ before every name was looked at; --results is asked again when the folders are there, as
+\ two spellings of one place are known to be one only then (folders.fs, same-place?).
 : lf-names ( -- )
   texts? 0= if exit then
   ['] lf-named al al-items slab-each  ?results-no-text
-  ['] lf-readied al al-items slab-each ;
+  ['] lf-readied al al-items slab-each  ?results-no-text ;
 \ What a file's process printed, kept without the line about its text.
 : printed-kept ( c-addr u item -- )
   {: it :}  it it-lf @ if told-cut dup if 2dup msg-new it it-said held! then 2drop then

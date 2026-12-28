@@ -1045,7 +1045,7 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
 	$(RUN) $(GFORTH) tests/core/environment.fs
-	$(RUN) $(GFORTH) --no-dynamic tests/core/words-in-place.fs
+	$(RUN) $(GFORTH) -m 16M --no-dynamic tests/core/words-in-place.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
@@ -1293,6 +1293,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
+	$(RUN) $(GFORTH) tests/bridge/two-ways.fs
 	$(RUN) $(GFORTH) tests/bridge/module-view.fs
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
@@ -1410,16 +1411,23 @@ $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
 # elab --kept, proofs of the imports kept between runs, in six parts: about 10 minutes each, twins and output less.
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list \
-  test-elab-kept-twins test-elab-kept-output
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list test-elab-kept-twins test-elab-kept-output
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
+# Every step of the kernel's session staged without text and as text, compared byte for byte
+# (ADR 0030); for Mathlib: make two-ways-mathlib SEED=DIR TWO_WAYS_PATH=FOLDERS TWO_WAYS_LIST=LIST
+.PHONY: test-two-ways two-ways-mathlib
+test-two-ways: RUN := timeout 3600
+test-two-ways:
+	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+two-ways-mathlib:
+	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS)
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

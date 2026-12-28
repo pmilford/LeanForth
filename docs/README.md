@@ -206,6 +206,7 @@ approval; the others are proposals.
 [0026](adr/0026-trusting-the-imports-of-a-module-file.md) `elab --trust-imports`: the second check left out and the imports' hidden proofs believed, said in every line and never status 0 (building approved 2026-12-22, the merge is asked again, plan 9.4.9y) ·
 [0027](adr/0027-unsafe-imports.md) built, not merged: the imported `unsafe` and `partial` constants that a file's own unsafe code uses are checked in Lean's relaxed mode, once, and no accepted declaration can rest on one (built 2026-12-25).
 [0029](adr/0029-kept-results.md) proposed: `elab` keeps which proofs of the imports it has checked, for the next run; `elab --final` reads nothing stored (2026-12-27; `--final` and `--kept` for one file are written; keeping by default is not).
+[0030](adr/0030-constants-without-text.md) proposed: names, levels and expressions go from Lean's data to the kernel without being written as text and read again; trials counted 7 to 8 % fewer instructions, nothing is built (2026-12-28, rewritten after its design review).
 
 ## `reviews/` — review packets and records
 

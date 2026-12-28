@@ -175,6 +175,14 @@
   "shuffles": 4,
   "words": 40
  },
+ "src/bridge/export.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 11,
+  "shuffles": 8,
+  "words": 133
+ },
  "src/bridge/expr.fs": {
   "globals": 24,
   "long lines": 0,
@@ -1183,6 +1191,14 @@
   "shuffles": 1,
   "words": 16
  },
+ "src/front/tactic-basic.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 0,
+  "words": 104
+ },
  "src/front/tactic-core.fs": {
   "globals": 0,
   "long lines": 0,
@@ -1190,6 +1206,22 @@
   "rstack": 11,
   "shuffles": 2,
   "words": 6
+ },
+ "src/front/tactic-induction.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 7,
+  "shuffles": 2,
+  "words": 113
+ },
+ "src/front/tactic-rewrite.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 6,
+  "shuffles": 0,
+  "words": 61
  },
  "src/front/tactic-run.fs": {
   "globals": 2,
@@ -1712,7 +1744,7 @@
   "words": 88
  },
  "src/il/seed-read.fs": {
-  "globals": 9,
+  "globals": 10,
   "long lines": 0,
   "long words": 0,
   "rstack": 36,
@@ -1774,6 +1806,14 @@
   "rstack": 244,
   "shuffles": 40,
   "words": 243
+ },
+ "src/import/pieces.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 4,
+  "words": 28
  },
  "src/import/run-record.fs": {
   "globals": 1,
@@ -2204,7 +2244,7 @@
   "long lines": 1,
   "long words": 0,
   "rstack": 36,
-  "shuffles": 16,
+  "shuffles": 17,
   "words": 74
  },
  "src/lib/cons.fs": {
@@ -3046,29 +3086,5 @@
   "rstack": 8,
   "shuffles": 0,
   "words": 41
- },
- "src/front/tactic-basic.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 10,
-  "shuffles": 0,
-  "words": 104
- },
- "src/front/tactic-induction.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 2,
-  "words": 113
- },
- "src/front/tactic-rewrite.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 0,
-  "words": 61
  }
 }

@@ -44,8 +44,8 @@ reason = "--final --trust-imports runs, with the imports believed"
 [[fault]]
 id = "final-sorry-is-0"
 file = "src/cli/elab-all.fs"
-old = '''true el el-final-run ! true cli-strict-axioms! then'''
-new = '''true el el-final-run ! then'''
+old = '''true cli-strict-axioms! true ks-text! then'''
+new = '''true ks-text! then'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run with a sorry left ends with status 0"
 
@@ -151,8 +151,8 @@ reason = "files read after the run are taken for files that it rested on"
 [[fault]]
 id = "region-tells-changed-bytes"
 file = "src/rt/region.fs"
-old = '''walk-set region-walk root-it ;'''
-new = '''walk-set region-walk root-it told-it ;'''
+old = '''walk-set read-walk root-it ;'''
+new = '''walk-set read-walk root-it told-it ;'''
 test = "$GFORTH tests/rt/region.fs"
 reason = "the hash of a module file is taken after its pointers were moved: another one in each run"
 

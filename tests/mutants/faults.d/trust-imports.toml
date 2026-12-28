@@ -279,8 +279,8 @@ reason = "the first check's pairing is not known at the end"
 [[fault]]
 id = "trust-twin-foreign"
 file = "src/bridge/believed.fs"
-old = '''  dup if same-theorem? else 2drop false then ;'''
-new = '''  2drop false ;'''
+old = '''  cinfo data same-theorem? if true exit then  name'''
+new = '''  name'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an equal theorem of another module is called foreign"
 
@@ -340,3 +340,44 @@ old = '''  ?undisturbed all-refused'''
 new = '''  trusting? 0= if ?undisturbed then all-refused'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: verdicts on trust of a file whose task was to run inside the kernel"
+
+# The theorem of a later module in the place of a hidden one (hidden-twin?, plan 9.4.9zzu).
+[[fault]]
+id = "trust-twin-refused"
+file = "src/bridge/believed.fs"
+old = "  name cinfo data hidden-twin? ;"
+new = "  false ;"
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a theorem that two modules hold, hidden in the first, ends an honest file"
+
+[[fault]]
+id = "trust-twin-other-proof"
+file = "src/bridge/believed.fs"
+old = "swap private-one one-declared? ;"
+new = "swap private-one same-theorem? ;"
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a theorem with another proof than the module hides, on other axioms, stands for it"
+
+[[fault]]
+id = "trust-twin-any-statement"
+file = "src/bridge/believed.fs"
+old = "over hidden-as? over thm? and 0= if"
+new = "drop dup thm? 0= if"
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: what the module shows of the name is not asked"
+
+[[fault]]
+id = "trust-twin-of-definition"
+file = "src/bridge/believed.fs"
+old = "over hidden-as? over thm? and 0= if"
+new = "over hidden-as? 0= if"
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a hidden definition put in place of its axiom counts as what the module shows"
+
+[[fault]]
+id = "trust-twin-unasked"
+file = "src/bridge/believed.fs"
+old = "  swap private-one one-declared? ;"
+new = "  2drop true ;"
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: any theorem of the statement stands for the hidden one, whoever made it"
