@@ -443,6 +443,23 @@ different). 505 s and 511 s by the clock, 579 s and 588 s of the processor: 0.32
 the module. So the run says that the carriage is right (reader, places, headers, sections, notations, hygiene), and nothing yet of words. It found one fault, in the printing of statements (it needs the
 task manager), repaired.
 
+**The same section in words (M, 2026-12-27, step 3 of T1b: headers with all binders, application, signs, `fun`, pairs).** Again all 47 files both ways, one copy at a time, in four
+parts: 47 of 47 with status 0 both ways; as texts 3,625 constants equal, 222 equal but for numbers in names that Lean makes up, none otherwise different; the axioms the same.
+660 s by the clock (733 s of the processor) for the Lean files with the writing, 633 s (708 s) for the texts. (Four of the texts were run a second time, after the comparison had learnt names made up from
+made-up ones.) Of 2,723 commands 1,622 (60%) are wholly in words, 738 (27%) in words with a part in Lean, 363 (13%) whole in Lean. What has no word yet, by number:
+
+| Inside commands in words: 925 parts | | Whole in Lean: 363 commands | |
+| --- | --- | --- | --- |
+| `by` | 495 | `... where` (definitions, instances, theorems) | 193 |
+| functions made by `·`, about | 80 | definitions and theorems by equations (<code>&#124;</code>) | 41 |
+| the attributes `grind =`, `simps ...`, `simp high`, about | 110 | `alias` | 41 |
+| `fun` with patterns | 39 | `attribute` | 14 |
+| `Σ` `Π` `⋃` `⋂` `⨆`, about | 40 | `variable ... in`, `open ... in`, `set_option ... in` | 28 |
+| `let`, `have`, `show` | 30 | `assert_not_exists` | 8 |
+| `calc`; `if` | 12; 12 | `class`, `structure`, `inductive` | 13 |
+
+So `by` alone, with `where` and equations, holds most of what is left: they come next.
+
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
 so any file goes through; how much is in words then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
 to show the gain.

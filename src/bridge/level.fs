@@ -38,21 +38,24 @@ lf-bridge set-current
 \ Whether two names are one but for numbers that Lean counts while it elaborates. A name
 \ that a macro or `fun _` makes up is x._@.M.N._hygCtx._hyg.K (Init/Prelude.lean,
 \ addMacroScope): K counts the macros expanded so far, a pair of parentheses among them,
-\ and N is a hash of the command (Lean/Elab/Command.lean, withInitQuotContext).
+\ and N is a hash of the command (Lean/Elab/Command.lean, withInitQuotContext). A name made
+\ up from a made-up one has the counts of both: x._@.M.N._hygCtx.K.M.N._hygCtx._hyg.K.
 lf-bridge-private set-current
 : last-text? ( name c-addr u -- flag )
   2>r dup scalar? if drop 2r> 2drop false exit then
   dup name-str? if name-last string-text 2r> compare 0= else drop 2r> 2drop false then ;
 : numbered? ( name -- flag ) dup scalar? if drop false else name-str? 0= then ;
-: made-up? ( name -- flag )   \ Lean's Name.hasMacroScopes
-  begin dup numbered? while 0 ctor-get repeat  s" _hyg" last-text? ;
+: unnumbered ( name -- name' ) begin dup numbered? while 0 ctor-get repeat ;
+: made-up? ( name -- flag ) unnumbered s" _hyg" last-text? ;   \ Lean's hasMacroScopes
+: count? ( name -- flag )   \ its last part is a K
+  unnumbered dup s" _hyg" last-text? swap s" _hygCtx" last-text? or ;
 defer but-numbers? ( n1 n2 context? -- flag )   \ context?: `_hygCtx` stands behind them
 : rest-alike? ( n1 n2 context? -- flag ) >r [: 0 ctor-get ;] 2each r> but-numbers? ;
 : texts-alike? ( n1 n2 -- flag )
   2dup ['] name-last 2each string-eq 0= if 2drop false exit then
   dup s" _hygCtx" last-text? rest-alike? ;
 : numbers-alike? ( n1 n2 context? -- flag )
-  >r dup made-up? r> or >r  2dup ['] name-last 2each nat-eq 0<> r> or
+  >r dup count? r> or >r  2dup ['] name-last 2each nat-eq 0<> r> or
   if false rest-alike? else 2drop false then ;
 :noname ( n1 n2 context? -- flag )
   >r 2dup name-eq if rdrop 2drop true exit then

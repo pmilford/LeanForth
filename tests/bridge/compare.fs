@@ -68,6 +68,12 @@ T{ 7 5 s" M" s" x" hyg s" x" nm like?  s" x" nm 7 5 s" M" s" x" hyg like? -> fal
 T{ 7 5 s" M" s" x" hyg 2 nm# 7 5 s" M" s" x" hyg like? -> false }T    \ a scope more
 T{ s" x" nm 1 nm# s" x" nm 2 nm# like? -> false }T                 \ not made up: a number is a name's own
 T{ s" x" nm 3 nm# s" _hyg" nm. 1 nm# s" x" nm 4 nm# s" _hyg" nm. 1 nm# like? -> false }T  \ no _hygCtx
+\ (One made up from one that was: both have their counts and hashes.)
+: hyg2 ( K' N K -- name )
+  >r s" x" nm s" _@" nm. s" M" nm. over nm# s" _hygCtx" nm. r> nm#
+  s" M" nm. swap nm# s" _hygCtx" nm. s" _hyg" nm. swap nm# ;
+T{ 57 5 49 hyg2 58 5 49 hyg2 like?  57 5 49 hyg2 57 6 49 hyg2 like?  57 5 49 hyg2 57 5 50 hyg2 like?
+   57 5 49 hyg2 57 5 s" M" s" x" hyg like? -> true true true false }T
 T{ s" x" nm s" _hyg" nm. 1 nm# s" x" nm s" _hyg" nm. s" a" nm. like? -> false }T
 T{ s" x" nm s" x" nm like?  s" x" nm s" y" nm like?  0 box s" y" nm like? -> true false false }T
 : lam-n ( name kind -- e ) >r prop 0 bv r> expr-mk-lambda ;

@@ -181,7 +181,8 @@ end double_pos
 ```
 
 **What has words is written in words, the rest is Lean's own text** between `lean[` and `]lean`: the smallest term that has no word (a proof by steps, `by ...`, so far
-always), or the whole command. The last line counts all three, so that a text says itself how much of it is still Lean. In Mathlib/Logic (47 files) TALLY.
+always), or the whole command. The last line counts all three, so that a text says itself how much of it is still Lean. In the 47 files of `Mathlib/Logic` (27 December 2026) 1,622 of the 2,723 commands are wholly in
+words, 738 are in words with a part in Lean, and 363 are whole in Lean.
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
 `convert` is `elab` with the text written beside: the options, the report on the Lean file and the exit status are [`elab`](ELAB.md)'s, and `elab -o FILE.lf FILE.lean` is the
@@ -192,6 +193,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
+  Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
+  and says how many they are.
 - **No text is written** when Lean's parser reports an error, when the file holds a character that a text may not have (see above), or when the run stops early. The line says
   why, and the status is 2 at least. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
 - What `#exit` cuts off in Lean is left out, and a comment says so.
