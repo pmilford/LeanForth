@@ -503,7 +503,8 @@ pass 2's lookup, its rule of visible slots and its test of the names a declarati
 `times.fs` is `elab --times`: a stopwatch (`lib/stopwatch.fs`) whose parts are entered at five places: the seeds, `profileit` of
 Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
 Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
-the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
+the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then
+with the names but for the numbers in those that Lean makes up (`expr-renumbered` of `eq.fs`, `like-name?` of `level.fs`), then without names, kinds and hints.
 
 ### A check in another process than the file's code
 
@@ -690,7 +691,7 @@ that Lean builds from projections instead, or none).
     context, and a theorem that rests on which one it was) and `kernel-names`, and 20 of the hand-built declarations of `tests/kernel-calls`;
     faults in `tests/mutants/faults.d/tr-known-gaps.toml`;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
-    and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
+    and partial apart, names that Lean makes up with other numbers, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
     (`swapped-constants`, `swapped-by-branches`) and `modules.txt` (`swapped-in-module`) with Lean's own code;
   - the public part of a `module` file: `tests/cli/elab.fs` on a double of `mkModuleData`, `recheck.fs`, `modules.txt` (`two-faced`,
