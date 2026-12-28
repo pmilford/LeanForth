@@ -65,6 +65,8 @@ T{ 1 2 made prop A 0 bv 0 expr-mk-let under 3 4 made prop A 0 bv 0 expr-mk-let u
    1 2 made prop A 0 bv 0 expr-mk-let under s" y" nm prop A 0 bv 0 expr-mk-let under both
    -> cmp-renumbered true cmp-near true }T
 \ (A pair found alike without its names, then asked with them: not one.)
+T{ staged-new 1 2 made 0 lam-n let-of under put' s" y" nm 0 lam-n let-of under put'
+   2dup staged-how -rot staged-how -> cmp-near cmp-near }T
 : two-lam ( n1 n2 -- cinfo ) >r 0 lam-n r> 0 lam-n app under ;
 T{ 1 2 made s" y" nm two-lam 3 4 made s" z" nm two-lam both -> cmp-near true }T
 \ A pair of large equal parts is walked once: 2^60 paths.

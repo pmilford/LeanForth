@@ -801,10 +801,10 @@ texts-end constant cmp-texts
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
 \ (The renumbered are named only where there are some.)
-: told? ( how loose? -- flag )
+: listed? ( how loose? -- flag )
   over cmp-renumbered = if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}
-  #cmp 0 do i loose? told? if i if ." ; " then i loose? .how then loop cr ;
+  #cmp 0 do i loose? listed? if i if ." ; " then i loose? .how then loop cr ;
 : loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"

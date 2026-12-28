@@ -228,11 +228,12 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : theorem-pair? ( d1 d2 -- flag )
   2dup [: staged-kind kind-thm = ;] 2each and >r
   2dup ['] staged-params@ both@ = >r  ['] staged-more@ both@ =  r> and r> and ;
-\ With their binders asked; the pairs found in one way do not count in the other.
+\ With their binders asked. (Pairs found alike without them do not count here; those found
+\ with them count after it.)
 : renumbered? ( d1 d2 -- flag )
   2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ =  r> and 0=
   if 2drop false exit then
-  sd sd-pairs memo-empty  ['] near? true sd sd-named cell-with  sd sd-pairs memo-empty ;
+  sd sd-pairs memo-empty  ['] near? true sd sd-named cell-with ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
