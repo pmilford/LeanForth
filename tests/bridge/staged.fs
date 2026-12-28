@@ -56,7 +56,9 @@ T{ s" d" s" S" 0 proj d-of s" d" s" R" 0 proj-y d-of both -> cmp-different true 
 \ A pair of large equal parts is walked once: 2^60 paths.
 : tower ( e n -- e' ) 0 ?do dup dup inc app loop ;
 T{ s" d" prop 0 bv lam 60 tower d-of s" d" prop 0 bv lam-y 60 tower d-of
-   staged-new put' swap put' swap staged-how sd sd-pairs memo-count -> cmp-near 61 }T
+   staged-new put' swap put' swap staged-how sd sd-pairs duo-count -> cmp-near 61 }T
+\ The stage emptied, its numbers begin again: no pair of the one before is known.
+T{ staged-new sd sd-pairs duo-count -> 0 }T
 \ Hints, and universe parameters.
 : hinted ( hints -- cinfo )
   >r s" d" nm none type0 cval-new prop r> s" d" nm 0 box list-cons 1 defn-new kind-defn cinfo-new ;

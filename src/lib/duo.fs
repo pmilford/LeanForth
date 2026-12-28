@@ -28,7 +28,8 @@
 \   duo-free ( duo -- )  empty again, its memory given back
 \ The record is all zero bytes before its first use, and after duo-free: an empty table
 \ that holds no memory. Full: the heap refused; nothing changed. The address of a value
-\ cell is good until the next duo-claim or duo-met?.
+\ cell is good until the next duo-claim or duo-met?. Both make room before they look, so a
+\ key that is there already can double a full table, or be refused as full.
 \
 \ Example:
 \   create seen /duo allot  seen /duo erase
@@ -71,12 +72,13 @@ macro: duo-home ( k1 k2 duo -- i )
 macro: duo-value ( entry -- a-addr ) 2 cells + ;macro
 macro: duo-places ( duo -- index mask base )   \ base + what a slot holds is its entry
   dup duo-index @ swap dup duo-mask @ swap duo-entries slab-base 1- ;macro
+macro: duo-keyed? ( entry k1 k2 -- entry flag )
+  2 pick cell+ @ = swap 2 pick @ = and ;macro
 \ The key's value cell; or the free slot where the key belongs. The table has an index.
 : duo-seek ( k1 k2 duo -- a-addr true | slot false )
   {: k1 k2 duo :}  k1 k2 duo duo-home  duo duo-places {: index mask base :}
   begin dup cells index + @ ?dup while   \ i, the slot's offset + 1
-    base + dup @ k1 = if dup cell+ @ k2 = if nip duo-value true exit then then
-    drop 1+ mask and
+    base + k1 k2 duo-keyed? if nip duo-value true exit then  drop 1+ mask and
   repeat cells index + false ;
 
 \ ---- Growing. What a slot holds of an entry, and an entry put into its slot.

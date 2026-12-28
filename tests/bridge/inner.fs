@@ -163,4 +163,26 @@ T{ at-depths c-A c-B lam 0 bv app ex= -> true }T
   twins {: e :}  e ['] to-b replacer walk-replace dec  e ['] go-on walked drop  e dec ;
 : compare-twins ( -- ) twins twins 2dup expr-eqv drop dec dec ;
 T{ ' walk-twins leaked-by ' compare-twins leaked-by -> 0 0 }T
+\ ---- Both cells of a key decide (review 2026-12-27-speed-steps-4.md, M1).
+: fun ( info -- e ) >r s" x" nm c-A c-B r> expr-mk-lambda ;
+: held-twice ( e -- e ) dup inc ;
+\ (F a a) and (F c b): a = b; a and c differ in the binder's kind alone, so in no hash.
+: pair-second ( -- flag )
+  0 fun held-twice 0 fun held-twice 1 fun held-twice {: a b c :}
+  c-A a app a app  c-A c app b app  expr-equal 0<> ;
+: pair-first ( -- flag )   \ the same, its sides turned
+  0 fun held-twice 0 fun held-twice 1 fun held-twice {: a b c :}
+  c-A c app b app  c-A a app a app  expr-equal 0<> ;
+T{ pair-second pair-first -> false false }T
+\ One shared node below a binder and beside it, in both orders.
+: two-cutoffs ( -- e ) new-m {: m :} 0 bv 1 bv app dup inc {: s :}
+  c-A s lam s app {: e :}  e 2 m lifted ;
+T{ two-cutoffs  c-A 0 bv 3 bv app lam  2 bv 3 bv app app ex= -> true }T
+: cutoffs-turned ( -- e ) new-m {: m :} 0 bv 1 bv app dup inc {: s :}
+  s  c-A s lam app {: e :}  e 2 m lifted ;
+T{ cutoffs-turned  2 bv 3 bv app  c-A 0 bv 3 bv app lam app ex= -> true }T
+\ A result kept at one depth is not found at another.
+: at-two-depths ( -- flag flag ) new-m {: m :} c-A {: e :}  e m c-B put2 drop
+  e m hit2 dup if nip then  m 1 deeper  e m hit2 dup if nip then ;
+T{ at-two-depths -> true false }T
 bye

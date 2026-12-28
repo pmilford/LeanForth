@@ -292,7 +292,7 @@ put in place, 286:
 put in place though longer or rarer, 3:
  0.71  0.98  0.79  0.51 rt/region.fs object-span | 49 words
  0.71  0.98  0.79  0.51 rt/region.fs settle | 50 words
-held
+ 0.01  0.01  0.01  0.00 rt/closure.fs held | 3 words, under the share
 
 short enough and called as often, and calls all the same (README.md says why), 73:
  0.02  0.01  0.02  0.04   3 core/derivation-log.fs lf-log?

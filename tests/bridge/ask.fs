@@ -754,6 +754,12 @@ variable got   variable got-code
 T{ a0 question-cinfo ' reads-proj step-asked got-code @ got @ s" a" nm 3 box a0 expr-mk-proj expr=?
    -> 0 true }T
 T{ a0 question-cinfo ' reads-leaf step-asked got-code @ -> unreadable }T
+\ Nothing that was read is held after the read, a refused one's neither.
+: read-kept ( -- n ) rb rb-memo duo-count ;
+: kept-by-proj ( -- ) reads-proj read-kept got-code ! ;
+: kept-by-leaf ( -- ) reads-leaf read-kept got-code ! ;
+T{ a0 question-cinfo ' kept-by-proj step-asked got-code @
+   a0 question-cinfo ' kept-by-leaf step-asked got-code @ -> 0 0 }T
 \ A result that cannot be read back as a Lean expression.
 : leaf-job ( body -- outcome ) drop S-proj lf-proj-leaf answer-read ;
 T{ notes-off env ref no-lctx a0 ' leaf-job asked-check answered

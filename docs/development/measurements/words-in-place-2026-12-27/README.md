@@ -27,6 +27,8 @@ Gforth 1.0.0 `gforth-fast`, one process. Calls are counted, not timed, so the lo
 **Put in place though longer:** `settle` and `object-span` (`src/rt/region.fs`), each used once, for every object of
 a module file.
 
+**Put in place though rarer:** `held` (`src/rt/closure.fs`), three words, at 0.01 %.
+
 ```sh
 GFORTH=.../gforth-fast SEEDS=... LEAN_PATH=... calls-elab.sh TREE counts/core Core.lean --trust-imports
 hot-words.py TREE counts/core counts/list counts/radon counts/new5 --limit 25 --least 0.015 \

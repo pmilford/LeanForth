@@ -5,25 +5,25 @@
 [[fault]]
 id = "duo-first-cell-only"
 file = "src/lib/duo.fs"
-old = '''base + dup @ k1 = if dup cell+ @ k2 = if nip duo-value true exit then then'''
-new = '''base + dup @ k1 = if nip duo-value true exit then'''
+old = '''2 pick cell+ @ = swap 2 pick @ = and ;macro'''
+new = '''drop over @ = ;macro'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "a key is found by its first cell alone: a node's result at another depth is taken for this one's"
 
 [[fault]]
 id = "duo-second-cell-only"
 file = "src/lib/duo.fs"
-old = '''base + dup @ k1 = if dup cell+ @ k2 = if nip duo-value true exit then then'''
-new = '''base + dup cell+ @ k2 = if nip duo-value true exit then'''
+old = '''2 pick cell+ @ = swap 2 pick @ = and ;macro'''
+new = '''nip over cell+ @ = ;macro'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "a key is found by its second cell alone"
 
 [[fault]]
 id = "duo-search-stops-at-end"
 file = "src/lib/duo.fs"
-old = '''    drop 1+ mask and
+old = '''drop 1+ mask and
   repeat cells index'''
-new = '''    drop 1+
+new = '''drop 1+
   repeat cells index'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "the search for a slot runs past the last slot"
@@ -31,8 +31,8 @@ reason = "the search for a slot runs past the last slot"
 [[fault]]
 id = "duo-first-slot-taken"
 file = "src/lib/duo.fs"
-old = '''base + dup @ k1 = if dup cell+ @ k2 = if'''
-new = '''base + true if true if'''
+old = '''base + k1 k2 duo-keyed? if'''
+new = '''base + true if'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "whatever lies in a key's home slot is taken for its entry"
 
@@ -197,3 +197,68 @@ old = '''  dup eq-met duo-free free drop ;'''
 new = '''  free drop ;'''
 test = "$GFORTH tests/bridge/inner.fs"
 reason = "a comparison's table of pairs is not given back"
+
+# The review's (2026-12-27-speed-steps-4.md, M1).
+[[fault]]
+id = "rx-eq-same-second"
+file = "src/bridge/eq.fs"
+old = '''a b eq eq-met duo-met? ?room ;'''
+new = '''a a eq eq-met duo-met? ?room ;'''
+test = '$GFORTH tests/bridge/inner.fs'
+reason = "a node met with ANY other is taken as equal: equality wrongly true"
+
+[[fault]]
+id = "rx-eq-pair-second-only"
+file = "src/bridge/eq.fs"
+old = '''a b eq eq-met duo-met? ?room ;'''
+new = '''0 b eq eq-met duo-met? ?room ;'''
+test = '$GFORTH tests/bridge/inner.fs'
+reason = "same, by the second"
+
+[[fault]]
+id = "rx-lift-key-amount"
+file = "src/bridge/mvars.fs"
+old = '''r e k m mv-lift cache-put'''
+new = '''r e k amount m mv-lift cache-put'''
+test = '$GFORTH tests/bridge/inner.fs'
+reason = "a lift found under another cutoff"
+
+[[fault]]
+id = "rx-lift-key-both"
+file = "src/bridge/mvars.fs"
+old = '''3dup mv-lift cache-get if'''
+new = '''3dup swap amount swap mv-lift cache-get if'''
+test = '$GFORTH tests/bridge/inner.fs'
+reason = "a lift looked for without its cutoff"
+
+[[fault]]
+id = "rx-hit2-depth"
+file = "src/bridge/mvars.fs"
+old = '''m mv-depth @ m mv-rscope @ m mv-scope scope-lookup'''
+new = '''0 m mv-rscope @ m mv-scope scope-lookup'''
+test = '$GFORTH tests/bridge/inner.fs'
+reason = "looked up at depth 0"
+
+[[fault]]
+id = "rx-outers-kept"
+file = "src/bridge/module-parts.fs"
+old = ''' mp mp-outers cache-free'''
+new = ''''''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the table of the private parts, and the arrays it counts, are lost with the record"
+
+[[fault]]
+id = "rx-read-back-kept"
+file = "src/bridge/read-back.fs"
+old = '''read-free catch read-free throw ;'''
+new = '''read-free catch throw ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the terms read back stay held after the read, until the next one"
+
+[[fault]]
+id = "rx-pairs-kept"
+file = "src/bridge/staged.fs"
+old = '''  sd sd-pairs duo-free ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the numbers of an emptied stage are used again, and an older pair answers for the new terms"

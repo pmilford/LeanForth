@@ -61,9 +61,10 @@ pointer as well as structurally:
 - Its `lift_fn` keeps an origin map.
 - `scope_cache.h` checks generations and walks down after a scope is re-entered.
 
-Pointer-keyed caches live on `lib/duo.fs` (until 2026-12-27 on `lib/memo.fs`), one table in
-each call's own record: empty when the call begins, given back when it ends, also on a THROW
-(`finally`). No entry outlives the object whose address is its key:
+The caches of the walks over terms live on `lib/duo.fs` (until 2026-12-27 on `lib/memo.fs`),
+one table in each call's own record, or in a context's (`alike`, the read-back, the module's
+parts): empty when the call begins, given back when it ends, also on a THROW (`finally`). No
+entry outlives the object whose address is its key:
 
 | Cache | Key | What holds the key's objects while the table lives |
 |---|---|---|
@@ -76,7 +77,20 @@ each call's own record: empty when the call begins, given back when it ends, als
 | patterns alike (`mdata.fs`) | the two nodes | emptied after each answer, also on a THROW |
 | a module's private part (`module-parts.fs`) | its data, 0 | it lies in the file's region, which goes after the table |
 
-Each value is counted by its table. `read-back.fs` has numbers for keys. No result depends on
+Each value is counted by its table. `read-back.fs` and the pairs of `staged.fs` have numbers for
+keys; the pairs are emptied with the stage whose numbers they are.
+
+Tables that live longer than a walk are memos (`lib/memo.fs`), and also have an address as key:
+
+| Table | Key | What holds the key's object |
+|---|---|---|
+| `ks-set`, `ks-steps-of` (`session.fs`) | a ConstantInfo | `ks-held`, an array that goes when the session does |
+| `cl-marks` (`closure.fs`) | a ConstantInfo | the caller, as long as the closure is open (its header asks for it) |
+| `rv-homes` (`recheck.fs`) | a ConstantInfo of the file | its unit's `unit-cinfos` |
+| `el-met` (`cli/elab.fs`) | a ConstantInfo of the final environment | that environment; the table lives for one loop |
+| `prog-codes` (`il/program.fs`) | a Decl object | the table: `keep-code` counts it |
+
+No result depends on
 address order: the values are let go in insertion order, as with a memo.
 
 ## Recursion

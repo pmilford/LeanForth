@@ -575,7 +575,7 @@ took 37.0 s before and 25.2 s after, -32 %.
 **What it costs.** Loading `src/main.fs` takes about 0.02 s longer (0.25 s) and 0.23 MB of dictionary more (5.20 to 5.43 MB). A call left out is a word that a profile no longer shows: its time is in its users.
 On Gforth 0.7.3 and while coverage is counted the words are calls.
 
-**A further word** is worth it when a run calls it about as often as the last of the table (0.13 % of all calls); measure it with the tools named above, and judge the
+**A further word** (the rule of this first round; section 14 has the one in use) is worth it when a run calls it about as often as the last of the table (0.13 % of all calls); measure it with the tools named above, and judge the
 gain by instructions, which repeat to 0.02 %. With the 170 words above 0.07 % and bodies of at most 14 words the first row gave 247.4 G, with the first 110 of
 those 256.4 G: the few longer bodies (`hash-fmix`, `lf-tin-record`, `lf-term-at`) count for more than many rare words.
 
