@@ -1721,8 +1721,8 @@ reason = "only is left out of simpa only using!"
 [[fault]]
 id = "words-choice-numbered"
 file = "src/text/words.fs"
-old = '''i child-of numbered? 0= if i child-of unloop exit then loop'''
-new = '''i child-of numbered? if i child-of unloop exit then loop'''
+old = '''dup numbered? if drop false else term-form'''
+new = '''dup numbered? 0= if drop false else term-form'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a word like _⁻¹_1 is written, which nobody types"
 
@@ -2460,3 +2460,21 @@ old = '''to j loop  j n = ;'''
 new = '''to j loop  true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "CMDiff_ is taken for the word of a notation with two values"
+
+[[fault]]
+id = "words-reading-wordless"
+file = "src/text/words.fs"
+old = '''else term-form 0<> then ;'''
+new = '''else drop true then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "of two readings the one without words is written, so the part stays Lean"
+
+[[fault]]
+id = "type-left-out-lost"
+file = "src/text/open.fs"
+old = '''s\" :\" stands-for part+  s\" )\" stands-for part+ dots-closed ;
+: a-name'''
+new = '''s\" )\" stands-for part+ dots-closed ;
+: a-name'''
+test = "$GFORTH tests/text/read.fs"
+reason = "(e :) becomes (e), another term"

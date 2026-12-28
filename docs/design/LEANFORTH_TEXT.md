@@ -195,7 +195,7 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `initialize_simps_projections[[ A (toFun → apply) ]]`, `#adaptation_note /-- ... -/` |  | commands of Mathlib (built 2026-12-28; **the owner's yes is open**, recommended: between `[[ ]]` stands Lean's order, as for attributes) |
 | `@[ simp ] field x T`, `protected field x T` |  | what stands before a field (built 2026-12-28; **the owner's yes is open**, recommended: as before a declaration) |
 | `u v max Type`, `u 1 + Type`, `1 Type` | `( u -- v )` | universes (built 2026-12-28; **the owner's yes is open**, recommended: the values of `Type` stand before it, as `u Type` has them already) |
-| `f MDiff_`, `Π`, `2.5`, `1 by-congr with[ l ]`, `P by-wlog!: h`, `h by-apply at[ k ]` | | more of Lean's and Mathlib's own signs and steps (built 2026-12-28; **the owner's yes is open**, recommended: no new idea; `_` in a sign's word stands for a value, as before) |
+| `f MDiff_`, `e :)`, `Π`, `2.5`, `1 by-congr with[ l ]`, `P by-wlog!: h`, `h by-apply at[ k ]` | | more of Lean's and Mathlib's own signs and steps (built 2026-12-28; **the owner's yes is open**, recommended: no new idea; `_` in a sign's word stands for a value, as before) |
 | `calc[ a  _ b = h ]` | | a chain that begins with a value (built 2026-12-28; **the owner's yes is open**, recommended: the brackets hold pairs, and one value more is where the chain begins) |
 | `where constructor NAME field ...` | | Lean's `NAME ::` of a structure (built 2026-12-28; **the owner's yes is open**, recommended: the word of inductive types, for the same thing) |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |

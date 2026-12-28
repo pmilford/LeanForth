@@ -366,6 +366,14 @@ kind-row 𝔼 bigexpect
 kind-row _⟦_⟧ term__⟦_⟧
 kind-row _=ᶠ[_]_ eventuallyEqStx
 kind-row _≤ᶠ[_]_ eventuallyLEStx
+kind-row _→ₑ[_]_ MulActionHomLocal≺
+kind-row _→[_]_ MulActionHomIdLocal≺
+kind-row _→ₑ+[_]_ DistribMulActionHomLocal≺
+kind-row _→+[_]_ DistribMulActionHomIdLocal≺
+kind-row _→ₑ*[_]_ MulDistribMulActionHomLocal≺
+kind-row _→*[_]_ MulDistribMulActionHomIdLocal≺
+kind-row _→ₑ+*[_]_ MulSemiringActionHomLocal≺
+kind-row _→+*[_]_ MulSemiringActionHomIdLocal≺
 kind-row ∘ₗ compNotation
 kind-row ≪≫ₗ transNotation
 kind-row 𝓝[≠]_ nhdsNE
@@ -419,7 +427,7 @@ opener protected  opener private  opener public  opener noncomputable
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
 
 \ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
-' ascribed spelled :
+' ascribed spelled :   ' ascribed-to-none spelled :)
 
 text-close
 base !   \ the BASE this file was loaded with

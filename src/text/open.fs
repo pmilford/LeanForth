@@ -214,6 +214,9 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : ascribed ( e T -- v )   \ ( e : T )
   ?open 2 ?values >r s" (" stands-for wrapped swap alone part+ r> typed
   s" )" stands-for part+ dots-closed ;
+: ascribed-to-none ( e -- v )   \ ( e : )
+  ?type  s" (" stands-for wrapped swap alone part+
+  s" :" stands-for part+  s" )" stands-for part+ dots-closed ;
 : a-name ( p "name" -- p ) name-token 2drop here-token part+ ;
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+

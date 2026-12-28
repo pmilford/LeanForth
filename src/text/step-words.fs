@@ -291,8 +291,8 @@ step-forms ' patterns-alone has-words renameI
   dup 1 child-of above-out  0 child-of equation-out ;
 : target-out ( targets -- ) sole-child named-value-out ;
 : taken-apart-out ( stx -- )
-  dup 2 child-of children# 0= ?words
-  dup 1 child-of target-out  s" by-rcases[" word-out
+  dup 1 child-of target-out
+  dup 2 child-of children# 0= if tactic-out exit then  s" by-rcases[" word-out
   2 child-of 1 child-of pattern-out  ['] list-closed say ;
 step-forms ' taken-apart-out has-words rcases
 : type-before ( null -- )   \ T of `: T`, if it is there

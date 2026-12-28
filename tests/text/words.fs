@@ -38,7 +38,7 @@ T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymou
    s" term[_][ '[ null[ x ', y ', z ] '] ]" s" [ x y z ]" term
    s" choice[ term{_}[ '{ null[ x ] '} ] structInst[ x ] ]" s" set[ x ]" term
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
-T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" lean[ ( x : ) ]lean" term
+T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" x :)" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
@@ -61,7 +61,8 @@ T{ s" vecNotation[ '![ null[ x ', y ] '] ]" s" ![ x y ]" term
 \ A sign with two notations: one of the readings, the one whose kind has no number.
 T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" term
    s" choice[ k_1[ x ] k_2[ x ] ]" s" lean[ x x ]lean" term
-   s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true }T
+   s" choice[ OtherName[ '? x ] termIfThenElse[ 'if x 'then y 'else x ] ]" s" x y x if_then_else_" term
+   s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true true }T
 \ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
 T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
@@ -115,7 +116,7 @@ T{ s" term∃_,_[ '∃ explicitBinders[ unbracketedExplicitBinders[ null[ binder
    s" term∃_,_[ '∃ explicitBinders[ null[ bracketedExplicitBinders[ '( null[ binderIdent[ x ] ] ': A ') ] bracketedExplicitBinders[ '( null[ binderIdent[ y ] ] ': B ') ] ] ] ', x ]"
    s" A explicit: x B explicit: y x ∃ ∃" term  s" term∃_,_[ '∃ x ', x ]" s" lean[ ∃ x , x ]lean" term -> true true true }T
 T{ s" piNotation[ 'Π null[ x ] null[ ] ', x ]" s" var: x x Π" term  s" termΠ__,_[ 'Π binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x Π" term
-   s" piNotation[ 'Π null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" s" piNotation[ 'Π null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and -> true true true }T
+   -> true true }T
 T{ s" term∀__,_[ '∀ binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x ∀" term
    s" term∀__,_[ '∀ binderIdent[ x ] binderPred?_[ '? s ] ', x ]" s" lean[ ∀ x ? s , x ]lean" term -> true true }T
 T{ s" arrow[ x '→ y ]" s" x y →" term  s" depArrow[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] '→ x ]" s" A explicit: x x →" term
@@ -319,6 +320,7 @@ T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ 
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', q ]" alike
    ∀1 s" forall[ '∀ null[ implicitBinder[ '{ null[ x y ] null[ ': A ] '} ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ x y ] null[ ] ', p ]" alike -> true false false false false false }T
+T{ s" piNotation[ 'Π null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" s" piNotation[ 'Π null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and -> true }T
 \ (Two groups of variables that are both of another form are not the same for that.)
 T{ s" forall[ '∀ null[ x ] null[ ] ', p ]" s" forall[ '∀ null[ y ] null[ ] ', p ]" alike -> false }T
 T{ s" basicFun[ null[ x y ] null[ typeSpec[ ': A ] ] '=> p ]" s" basicFun[ null[ typeAscription[ '( app[ x null[ y ] ] ': null[ A ] ') ] ] null[ ] '↦ p ]" alike

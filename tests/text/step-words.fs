@@ -67,7 +67,7 @@ T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ r
    s"   h by-rcases[ a | one ]~  one by-exact" steps -> true }T
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   h equation: e by-rcases[ x ]" steps
    s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'with x ] ]" s"   by-lean[ rcases h , k with x ]lean" steps
-   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   by-lean[ rcases h ]lean" steps -> true true true }T
+   s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   h by-rcases" steps -> true true true }T
 \ A pattern with its type.
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ b ] ] ] null[ ': x ] ] ') ] ] ] null[ ] ] ] ]" s"   h by-rcases[ a | b of[ x ] ]" steps
    s" intro[ 'intro null[ typeAscription[ '( a ': null[ x ] ') ] ] ]" s"   by-intro[ a of[ x ] ]" steps

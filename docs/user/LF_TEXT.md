@@ -410,7 +410,7 @@ the libraries that a file imports: the reader asks Lean for them. `together` mak
 condition, behind the newest variable.
 
 A few notations of Mathlib are not named by their pattern in Lean; their words are `IsOpen[_]`, `IsClosed[_]`, `IsClopen[_]`, `closure[_]`, `Continuous[_,_]`, `𝓝[≠]_` (and `≥` `≤` `>` `<`),
-`_=ᶠ[_]_`, `_≤ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`, `≪≫ₗ`: Lean's sign with `_` for an operand, as everywhere.
+`_=ᶠ[_]_`, `_≤ᶠ[_]_`, `_⟦_⟧`, `_→[_]_`, `_→ₑ[_]_` (and with `+`, `*`, `+*` before the bracket), `∘ₗ`, `≪≫ₗ`: Lean's sign with `_` for an operand, as everywhere.
 
 ### Names inside a term
 
@@ -442,6 +442,7 @@ end both
 | `e dsimp%` | `( e -- v )` | Mathlib's `dsimp% e` |
 | `T inferInstanceAs` | `( T -- v )` | Lean's `inferInstanceAs <\| T` |
 | `f $h $ x $  congr(_)` | `( v -- v )` | Mathlib's `congr(f $h x)`: `$h`, one token, is the proof h that is taken in; `h .symm $(_)` is `$(h.symm)` |
+| `e :)` | `( e -- v )` | Lean's `(e :)`: e by its own type, not by what is expected at its place |
 | `f MDiff_`, `n f CMDiff__` | `( v1 .. vk -- v )` | a notation of Lean that looks as a name does, with a `_` for each value: `MDiff f`, `CMDiff n f` |
 | `x \|_\|`, `h mod_cast`, `l 0 _[_]!` | | notations by their pattern, as [above](#the-words): `\|x\|`, `mod_cast h`, `l[0]!` |
 | `e \|>.f`, `e \|>.f[ a b ]` | `( e -- v )` | Lean's pipe: e is all that stands before it in the Lean text |

@@ -97,6 +97,7 @@ T{ s" x.symm" s" x.symm" valued s" rfl'" s" rfl'" valued s" stranger" s" strange
    -> true true true }T
 \ A universe is a name of nothing else, a number, or max and + 1 of such.
 \ 2.5; MDiff_, whose word looks as a name does; Π.
+T{ s" x 1 + :) double" s" double ( x + 1 : )" valued -> true }T
 T{ s" 2.5 1 +" s" 2.5 + 1" valued  s" x double MDiff_" s" MDiff ( double x )" valued  s" x_" s" x_" valued
    s" Nat explicit: i x Π" s" Π ( i : Nat ) , x" valued -> true true true true }T
 T{ s" def f := 2.x end f" s" '2.x' is no word" refuses -> 9 true }T

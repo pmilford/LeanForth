@@ -317,12 +317,13 @@ term-forms ' items-out has-words term{_}
   dup 0 child-of leaf-text s" ![" compare ?words  items-out ;
 term-forms ' vector-out has-words vecNotation
 \ Lean's tree keeps every reading of a text: {a, b} is also a structure's, and a sign can
-\ have two notations. One is written, and is read back as all of them: the first whose
-\ kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.
+\ have two notations. One is written, and is read back as all of them: the first
+\ that has words and whose kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.
 : numbered? ( stx -- flag )
   kind-text [char] _ after-last-char decimal-digits? ;
+: worded? ( stx -- flag ) dup numbered? if drop false else term-form 0<> then ;
 : chosen-reading ( stx -- stx' )
-  dup children# 0 ?do dup i child-of numbered? 0= if i child-of unloop exit then loop
+  dup children# 0 ?do dup i child-of worded? if i child-of unloop exit then loop
   0 child-of ;
 : choice-out ( stx -- ) chosen-reading form-out ;
 term-forms ' choice-out has-words choice
@@ -345,8 +346,9 @@ term-forms ' adjoined-out has-words term_⟮_,,⟯
   stx-text 2dup dot-name? 0= ?words  ticked-out ;
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
-  dup 3 child-of children# 0= ?words
-  dup 1 child-of operand-out  3 child-of 0 child-of operand-out  ['] ascribed sign-say ;
+  dup 1 child-of operand-out  3 child-of
+  dup children# if 0 child-of operand-out ['] ascribed else drop ['] ascribed-to-none then
+  sign-say ;
 term-forms ' ascribed-out has-words typeAscription
 \ (Behind Lean text the reader does put them, where a field follows.)
 : field-base ( stx -- ) dup bare term-form if above-out else bare lean-out then ;
