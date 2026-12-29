@@ -125,11 +125,12 @@ lf-bridge-private set-current
 lf-bridge set-current
 : mp-meanwhile! ( xt | 0 -- ) vw vw-meanwhile ! ;
 lf-bridge-private set-current
-: view-anew ( -- ) vw vw-meanwhile @  mp-view-free  vw vw-meanwhile ! ;
+: lists-anew ( -- )
+  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
+  mk-empty-array vw vw-unlike ! ;
 lf-bridge set-current
 : mp-index-all ( -- )
-  view-anew  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
-  mk-empty-array vw vw-unlike !  ['] place+ mp mp-more !
+  vw vw-meanwhile @ mp-view-free mp-meanwhile!  lists-anew  ['] place+ mp mp-more !
   mp-modules dup vw vw-fit cells-zeroed  vw vw-ranks cells-zeroed
   mp-modules 0 ?do i module-viewed meanwhile loop  mp-modules mp mp-indexed ! ;
 lf-bridge-private set-current
