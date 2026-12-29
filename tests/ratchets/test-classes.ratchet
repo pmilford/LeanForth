@@ -47,6 +47,7 @@ check-layers                       unit    scripts/check-layers.py: the layer en
 test-harness                       unit
 test-lib                           unit
 test-native                        unit    the generator of machine code: its code runs on gforth-fast 1.0 alone
+test-native-fast                   unit    on gforth-fast, where the machine code runs: the generators' rules, which words have it, each word of the checker as Forth and as machine code
 test-core                          unit
 test-core-whole                    unit    tests/core/tag-sets.fs and contexts-main.fs: the tag sets and contexts of every layer
 test-composition-fixture           unit

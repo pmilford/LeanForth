@@ -175,7 +175,7 @@ DIFFERENTIAL_TARGETS := \
 TEST_CLI_PARTS := test-cli-4 test-cli-1 test-cli-3 test-cli-2 test-cli-engines test-cli-forth
 test: $(TEST_CLI_PARTS) test-elab-data-e2e test-author-e2e test-front-e2e
 test: test-core test-composition-fixture test-bignum test-run-records test-environment
-test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-native test-core \
+test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-native test-native-fast test-core \
 	test-composition-fixture test-program test-present check-doc-examples check-test-classes
 
 # Fails on broken documentation links or missing docs/ paths.
@@ -453,6 +453,15 @@ test-native:
 	$(RUN) $(GFORTH) tests/il/native/random.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/forms.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
+# The tests that need the machine code to run, on gforth-fast in every run of the suite: which words have it, the
+# generators' rules, and each word of the checker both ways, wrong proofs among its exports (about two minutes).
+test-native-fast:
+	$(RUN) scripts/gforth-fast tests/lib/native/rules.fs
+	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/native.fs
+	$(RUN) scripts/gforth-fast tests/il/native/random.fs
+	$(RUN) scripts/gforth-fast -m 256M tests/cli/machine-code.fs
+	$(RUN) $(SCRATCH) scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs
+.PHONY: test-native-fast
 
 test-core:
 	$(RUN) $(GFORTH) tests/core/terms.fs
