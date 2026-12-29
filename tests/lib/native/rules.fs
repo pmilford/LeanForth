@@ -90,6 +90,10 @@ defer odd-one
 : gives-up ( a b -- n )   \ two ways that meet with unlike return stacks, as only a THROW may
   >r dup 3 and 3 = if r> drop 9 throw then r> + ;
 : asks-one-who ( a b -- n ) ['] gives-up catch if 2drop 9 then ; word+
+\ Reading reads-on stops at i', in none of the lists: that it leaves its caller is not seen.
+: reads-on ( a b -- a b | n ) i' drop  over 0< if rdrop 2drop -5 then ;
+: asks-reader ( a b -- n ) reads-on - 1+ 1- 1+ 1- 1+ 1- ; word+
+: asks-it-on ( a b -- n ) asks-reader 2* ; word+
 defer hook   ' noop is hook
 : hooked ( a b -- n ) hook + ; word+
 : with-float ( a b -- n ) + s>f fdup f+ f>s ; word+
@@ -131,7 +135,8 @@ native-engine? constant here?
 lf-native order+  ' class-given is class-of  notes-indexed
 : calls-left ( xt -- n )
   splice-most translated drop  calls slab-count  calls slab-clear ;
-T{ ' signs ' calls-left with-codes  ' ten-deep ' calls-left with-codes -> 0 1 }T
+T{ ' signs ' calls-left with-codes  ' ten-deep ' calls-left with-codes
+   ' over-a-cell ' calls-left with-codes -> 0 1 0 }T
 wanted 0 step step-label !   create to-first-step 0 , 0 ,   \ a jump to where no code is
 T{ to-first-step ' jump-landed catch nip -> native-unknown }T
 T{ 0 nw w-items ! ' spill catch -> native-unknown }T
@@ -139,6 +144,15 @@ T{ 0 nw w-items ! ' spill catch -> native-unknown }T
 : attempt-in-little ( xt -- code )
   code-end @ >r  code-here 64 + code-end !  best-attempt  r> code-end ! ;
 T{ ' many-items ' attempt-in-little with-codes -> native-full }T
+\ A word not read to its end may use its caller's address; not so one that was refused
+\ then, nor one of Gforth's own, which has no notes.
+: asked ( code xt -- flag )
+  dup word-wanted  tuck word-found word-code !  may-use-caller? ;
+T{ native-full ' many-items asked  native-form ' many-items asked  native-caller ' many-items asked
+   native-refused ' many-items asked  code-here ' many-items asked -> true true true false false }T
+T{ native-unknown ' place asked  native-caller ' place asked  ' many-kept may-use-caller?
+   -> false true false }T
+nothing-made
 previous
 ' class-given translated-or-tried constant made
 : made-later ( a b -- n ) 1+ value-user ;
@@ -149,9 +163,9 @@ after every-word
 : .differs ( i -- ) cells tried + @ >name name>string type ."  differs when translated" cr ;
 : compared ( -- ) tried# @ 0 ?do i differs? if i .differs -1 throw then loop ;
 compared
-T{ noted# -> 0 }T
+T{ notes-count -> 0 }T
 here? 0= [if]
-  T{ made -> 0 }T
+  T{ made -> native-other }T
   T{ ' by-turns ' fib replace-word 3 1 fib -> 3 }T   \ (replace-word is as ever)
 [else]
   T{ made 100 > -> true }T
@@ -175,31 +189,38 @@ previous
   true -rot ?do i cells tried + @ native-word? and loop ;
 : numbered ( xt -- i ) tried# @ 0 ?do dup i cells tried + @ = if drop i unloop exit then loop ;
 T{ ' noname-user numbered 1+ 0 all-coded -> true }T
-T{ reason to-caller reason asks-caller reason asks-on -> native-caller native-unknown native-unknown }T
+T{ reason to-caller reason asks-caller reason asks-on -> native-caller native-refused native-refused }T
+T{ reason reads-on reason asks-reader reason asks-it-on -> native-unknown native-refused 0 }T
 T{ reason asks-by-token -> 0 }T
 T{ reason gives-up reason asks-one-who -> native-caller 0 }T
 T{ reason its-caller reason unlike -> native-caller native-caller }T
 T{ reason with-doubles reason with-texts reason with-files reason with-system -> 0 0 0 0 }T
 T{ reason with-remainders reason leaves-one reason loop-after-exit -> 0 native-caller native-unknown }T
-T{ reason with-number reason loose-offset reason loose-dup -> native-unknown native-unknown native-unknown }T
-T{ reason with-float reason hooked reason too-long -> native-unknown 0 native-unknown }T
-T{ reason the-threaded reason the-inner reason the-translated -> native-unknown 0 0 }T
+T{ reason with-number reason loose-offset reason loose-dup -> native-refused native-unknown native-unknown }T
+T{ reason with-float reason hooked reason too-long -> native-refused 0 native-unknown }T
+T{ reason the-threaded reason the-inner reason the-translated -> native-refused 0 0 }T
 T{ reason threaded-asker -> native-caller }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
 T{ reason made-later reason + -> native-unknown native-unknown }T
+
+\ ---- Once in a process, and before a context is made: after that nothing writes its state.
+: refused-again ( -- code ) ['] class-given ['] words-translated catch nip ;
 
 here? 0= [if]
   \ Told that this is its engine, but with its tables given back: nothing is changed. And
   \ the last steps by themselves, with no change to make.
   lf-native order+  engine-sum engines-known !  previous
-  T{ ' class-given words-translated -> 0 }T
+  T{ ' class-given words-translated 0< -> true }T
   lf-native order+
-  T{ 0 ' noop made-and-tried -> 0 }T
+  T{ 0 ' noop ' made-and-tried catch nip nip -> native-full }T   \ (none had room)
   2 cells 4 changes slab-init throw
+  a-body 7 changes slab-2push throw
+  T{ 0 ' noop made-and-tried a-body @ -> 1 7 }T  0 changes slab-cut
   small-inputs 2 changes slab-2push throw   \ the small words get another number: they differ
-  T{ 1 ' noop made-and-tried  changes slab-count -> 0 1 }T  0 changes slab-cut
+  T{ 1 ' noop ' made-and-tried catch nip nip  changes slab-count -> native-differs 1 }T  0 changes slab-cut
   previous
   T{ ' + ' by-turns ' replace-word catch nip nip -> native-replace }T
+  T{ context-new throw refused-again swap context-free -> -2 0 }T
   .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
 [then]
 
@@ -229,4 +250,6 @@ T{ 1 2 ' endless code-of 0< -> true }T
 T{ 1 2 bad-codes 1 2 bad-codes = -> true }T
 
 T{ ' + ' odd-one-1 ' replace-word catch nip nip -> native-replace }T
+
+T{ refused-again ' by-turns native-word? -> -2 true }T
 .( native/rules.fs: all tests passed) cr bye

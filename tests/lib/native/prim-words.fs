@@ -39,6 +39,9 @@ variable cell-1   variable cell-2
 : two-aside ( a b -- n ) dup >r rdrop  2dup 2>r - 2r@ + xor 2r> * + ; word+
 : by-3 ( a b -- n ) 31 0 do i xor 3 +loop - ; word+
 
+: from-limit ( a b -- n )   \ start and limit are one: it goes on, all the way round
+  + 0 swap dup do 1+ dup 9 = if leave then 7 +loop ; word+
+
 \ ---- Locals: every place, changed; the locals' pointer moved by an item.
 : nine ( a b -- n )
   2dup 2dup 2dup 2dup + 0 {: a b c d e f g h i j :}
@@ -66,6 +69,10 @@ variable cell-1   variable cell-2
   2dup + over 3 * {: a b c d :}
   a 1+ b 2 + c 3 + d 4 + a 5 + b 0< if 7 + then xor + xor + a b c d + + + + ; word+
 
+: 70-steps, ( -- ) 70 0 do postpone dup 3 postpone literal postpone + loop ; immediate
+: 70-parts, ( -- ) 70 0 do postpone 2* postpone - loop ; immediate
+: all-unlike ( a b -- n ) - 70-steps, 70-parts, ; word+   \ (no two in the ring are equal)
+
 \ ---- Short words spliced: with an EXIT, after an EXIT, more in one another than are taken.
 : sign-of ( n -- s ) 0< if -1 exit then 1 ;
 : signs ( a b -- n ) sign-of swap sign-of 3 * + ; word+
@@ -73,6 +80,7 @@ variable cell-1   variable cell-2
 : nothing-after ( a b -- n ) dup 0< if + exit larger then - ; word+
 : with-noop ( a b -- n ) - [ ' noop compile, ] ; word+
 : in-1 ( n -- n' ) 1+ ;     : in-2 ( n -- n' ) in-1 2* ;  : in-3 ( n -- n' ) in-2 1+ ;
+: over-a-cell ( a b -- n ) >r in-1 r> - ; word+   \ in place though a cell is held
 : in-4 ( n -- n' ) in-3 2* ;  : in-5 ( n -- n' ) in-4 1+ ;  : in-6 ( n -- n' ) in-5 2* ;
 : in-7 ( n -- n' ) in-6 1+ ;  : in-8 ( n -- n' ) in-7 2* ;  : in-9 ( n -- n' ) in-8 1+ ;
 : ten-deep ( a b -- n ) in-9 - ; word+

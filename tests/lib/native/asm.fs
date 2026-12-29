@@ -25,7 +25,7 @@ create kept 16 cells allot   variable kept#
 T{ kept# @ -> 8 }T
 T{ 0 one-kept 1 one-kept -> 0 ' + 1 ' lit }T
 T{ 2 one-kept 3 one-kept -> 3 ' xor 4 ' ;s }T
-T{ noted# 1000 > -> false }T
+T{ notes-count 1000 > -> false }T
 
 require ../../../src/lib/native/asm.fs
 lf-native order+
@@ -99,5 +99,5 @@ T{ 1 ours+rel -> 1 }T
 \ ---- noted-end: nothing more is noted, and the hook is Gforth's again.
 noted-end
 : later ( -- ) ;
-T{ noted# -> 0 }T
+T{ notes-count -> 0 }T
 .( native/asm.fs: all tests passed) cr bye

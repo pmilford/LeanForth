@@ -47,7 +47,7 @@ create first-own sha-digest-bytes allot
 : own-as= ( mode mode -- flag )
   own-as kr kr-own first-own sha-digest-bytes move
   own-as kr kr-own sha-digest-bytes first-own over compare 0= ;
-T{ threaded-code machine-code own-as=  threaded-code no-machine-code own-as=
+T{ threaded-code machine-code own-as=  threaded-code other-gforth own-as=
    machine-code machine-code own-as= -> false true true }T
 : but-program ( program? -- flag ) 0= ;
 ' but-program ' gforth+ replace-word

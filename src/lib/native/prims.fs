@@ -281,8 +281,8 @@ engine: d2/ pagesize =mkdir get-dir open-pipe close-pipe (bye)
 ' refuse1 1 refused: flit
 ' refuse 0 refused: f@ f! sf@ sf! df@ df! f+ f- f* f/ f** f= f< f<= f0= f0< fdup fdrop
 ' refuse 0 refused: fover fswap frot fnegate fabs floor fsqrt fln flog fexp f>d d>f s>f
-' refuse 0 refused: fsin fcos ftan fasin facos fatan fatan2 fsinh fcosh ftanh fasinh
-' refuse 0 refused: facosh fatanh sp@ rp@ fp@
+' refuse 0 refused: f>s fsin fcos ftan fasin facos fatan fatan2 fsinh fcosh ftanh fasinh
+' refuse 0 refused: facosh fatanh sp@ fp@
 \ (Of these two body.fs makes steps of its own.)
 ' refuse 0 refused: ;s
 ' refuse1 1 refused: call

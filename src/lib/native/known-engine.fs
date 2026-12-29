@@ -4,7 +4,9 @@
 \   native-engine? ( -- flag )
 \ The engine's code of every primitive that prims.fs replaces, and of one for each thing
 \ that the replacements rely on (the register of each stack, the user area, a colon
-\ word's way in, THROW), up to its jump, gives one sum; it is among those recorded here.
+\ word's way in, THROW), up to its first jump, gives one sum; it is among those recorded
+\ here. (Of a primitive with two ends, such as ?branch, the second is not compared; the
+\ small words of small-words.fs take both.)
 \ A new build is added when the tests have passed with it: engine-sum gives the number.
 
 base @ decimal
@@ -29,7 +31,6 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
 create engines-known 561263324 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
 1 constant engines#
 lf-lib set-current
-: native-engine? ( -- flag )
-  engine-sum false engines# 0 do over i cells engines-known + @ = or loop nip ;
+: native-engine? ( -- flag ) engine-sum engines-known engines# cells-has? ;
 module-close
 base !

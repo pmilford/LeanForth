@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Tests of make test-hosts, scripts/test-hosts.py (owner, 2026-12-21): the unit test files a
-change reaches, on gforth, gforth-fast and Gforth 0.7.3, before the full tests.
+change reaches, on gforth, gforth-fast, there as machine code too, and Gforth 0.7.3, before the full tests.
 
 End to end in tier_fixture's throw-away repository with a copy of scripts/ and a Makefile of its
-own: the three hosts are stubs that log their arguments and fail or sleep on demand, so no Gforth
+own: the four hosts are stubs that log their arguments and fail or sleep on demand, so no Gforth
 runs. In process: the waves of a wide change and the table of files a host cannot run."""
 import importlib.util
+import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -46,7 +49,7 @@ FILES = {
     "tests/core/c.fs": "require ../../src/lib/used.fs\n",
     "tests/ratchets/test-classes.ratchet": "test-lib unit\ntest-core unit\n",
 }
-NAMES = ("gforth10", "gforthfast", "gforth073")
+NAMES = ("gforth10", "gforthfast", "machine", "gforth073")
 STUB = """\
 #!/bin/sh
 echo "%(name)s $*" >> "$STUB_LOG"
@@ -55,6 +58,7 @@ case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exi
 exit 0
 """
 PROGRAMS = {"gforth10": ".tools/gforth/bin/gforth", "gforthfast": ".tools/gforth/bin/gforth-fast",
+            "machine": "tests/support/gforth-native.sh",
             "gforth073": ".tools/gforth073"}
 
 
@@ -93,7 +97,7 @@ class Hosts(unittest.TestCase):
         status, out = self.check()
         self.assertEqual((status, self.ran()), (0, []), out)
 
-    def test_every_loading_file_on_the_three_hosts_in_order_with_its_options(self):
+    def test_every_loading_file_on_the_four_hosts_in_order_with_its_options(self):
         self.change()
         status, out = self.check()
         self.assertEqual(status, 0, out)
@@ -105,8 +109,8 @@ class Hosts(unittest.TestCase):
         for name in NAMES:
             # gforth-options' -r 1M and the recipe's own -l 1M
             self.assertIn(f"{name} -r 1M -l 1M tests/lib/b.fs", self.repo.logged())
-        self.assertEqual(self.repo.logged().count("TAG=kept"), 3)
-        self.assertIn("passed on gforth, gforth-fast, Gforth 0.7.3", out)
+        self.assertEqual(self.repo.logged().count("TAG=kept"), 4)
+        self.assertIn("passed on gforth, gforth-fast, machine code, Gforth 0.7.3", out)
 
     def test_a_changed_test_file_runs_itself_alone(self):
         self.change("tests/lib/other.fs")
@@ -124,7 +128,7 @@ class Hosts(unittest.TestCase):
         self.change()
         status, out = self.check("--jobs", "1", STUB_FAIL_ON="gforth073")
         self.assertEqual(status, 1, out)
-        self.assertEqual(len(self.ran()), 9, out)
+        self.assertEqual(len(self.ran()), 12, out)
         self.assertIn("FAILED on Gforth 0.7.3", out)
         self.assertIn("boom from gforth073", out)
         last = out.strip().splitlines()[-1]
@@ -151,7 +155,7 @@ class Hosts(unittest.TestCase):
         status, out = self.check()
         self.assertEqual(status, 0, out)
         self.assertIn("Gforth 0.7.3 left out: no program", out)
-        self.assertEqual({h for h, _ in self.ran()}, {"gforth10", "gforthfast"})
+        self.assertEqual({h for h, _ in self.ran()}, {"gforth10", "gforthfast", "machine"})
 
     def test_a_listed_file_is_said_and_not_run_on_its_host_alone(self):
         self.repo.write("tests/ratchets/hosts-excluded.ratchet", "# table\ntests/lib/a.fs 073 it needs threads\n")
@@ -159,7 +163,7 @@ class Hosts(unittest.TestCase):
         status, out = self.check()
         self.assertEqual(status, 0, out)
         self.assertIn("not run on Gforth 0.7.3: tests/lib/a.fs: it needs threads", out)
-        self.assertEqual({h for h, f in self.ran() if f == "tests/lib/a.fs"}, {"gforth10", "gforthfast"})
+        self.assertEqual({h for h, f in self.ran() if f == "tests/lib/a.fs"}, {"gforth10", "gforthfast", "machine"})
 
     def test_a_bad_row_of_the_table_is_refused_before_anything_runs(self):
         self.change()
@@ -180,6 +184,40 @@ class Hosts(unittest.TestCase):
         status, out = self.check("--list")
         self.assertEqual((status, self.ran()), (0, []), out)
         self.assertIn("wave 1: tests/core/c.fs tests/lib/a.fs tests/lib/b.fs", out)
+
+
+class MachineCode(unittest.TestCase):
+    """tests/support/gforth-native.sh, the host "machine code": the real one, on the real gforth-fast."""
+
+    def setUp(self):
+        gforth = Path(os.environ.get("LEANFORTH_GFORTH") or ROOT / ".tools/gforth/bin/gforth")
+        self.fast = gforth.with_name("gforth-fast")
+        if not self.fast.is_file():
+            self.skipTest("no gforth-fast")
+        folder = tempfile.TemporaryDirectory(dir=ROOT / "tests/lib")
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def output(self, text):
+        test = self.folder / "t.fs"
+        test.write_text(text)
+        run = subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", str(test.relative_to(ROOT)), "x"],
+                             cwd=ROOT, env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast)), stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=60)
+        return run.stdout.strip()
+
+    def test_the_words_of_src_are_machine_code_after_the_last_require(self):
+        early = "' slab-push >body @ constant before\n"
+        late = "' slab-push >body @ before <> . [defined] cell-with . next-arg type bye\n"
+        text = "require ../../../src/lib/slab.fs\n" + early + "require ../../../src/lib/bounds.fs\n" + late
+        self.assertEqual(self.output(text), "-1 -1 x")
+
+    def test_none_is_made_after_a_context_and_a_test_without_src_runs_as_it_is(self):
+        text = ("require ../../../src/lib/context.fs\ncontext-new throw drop\n"
+                "' context-new >body @ constant before\nrequire ../../../src/lib/slab.fs\n"
+                "' context-new >body @ before = . next-arg type bye\n")
+        self.assertEqual(self.output(text), "-1 x")
+        self.assertEqual(self.output("[defined] native-host? . next-arg type bye\n"), "0 x")
 
 
 class Waves(unittest.TestCase):

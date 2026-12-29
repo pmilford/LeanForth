@@ -6,7 +6,13 @@
 \ number of "-DNAME=VALUE "; the reply is all the
 \ run prints, on standard output, and its exit status plus 100 (fork-server.fs).
 require ./fork-server.fs
-require ../../src/load/elab.fs
+\ With LF_MACHINE_CODE set LeanForth's words run as machine code, as the command runs them.
+s" LF_MACHINE_CODE" getenv nip [if]
+  require ../../src/load/elab-native.fs
+  machine-code? 0= [if] .( elab-server.fs: no machine code) cr bye [then]
+[else]
+  require ../../src/load/elab.fs
+[then]
 lf-bridge-private order+
 \ The server's own words are found first, whatever a file of src/cli calls one of its own
 \ (.checked of 2026-12-24, elab-one of 2026-12-28).

@@ -13,7 +13,7 @@
 \
 \ Interface: noted-each ( xt -- ) runs xt ( prim addr -- ) on every note, oldest first;
 \ of two notes of one address the later one holds, as compiled code can be taken back.
-\ noted# ( -- n ) how many. noted-end ( -- ) stops noting and gives the memory back.
+\ notes-count ( -- n ) how many. noted-end ( -- ) stops noting and gives the memory back.
 \ native-host? ( -- flag ) whether this Gforth has the hook, its assembler and an x86-64
 \ processor: only then does this file note anything, and the other files here may load.
 \
@@ -52,7 +52,7 @@ create notes /notes allot
 : note-primitive ( prim -- prim )
   dup here note-room 2!  2 cells notes notes-used +! ;
 lf-lib set-current
-: noted# ( -- n ) notes notes-used @ 2 cells / ;
+: notes-count ( -- n ) notes notes-used @ 2 cells / ;
 : noted-each ( xt -- )
   notes notes-base @ notes notes-used @ bounds ?do
     i 2@ 2 pick execute 2 cells +loop drop ;

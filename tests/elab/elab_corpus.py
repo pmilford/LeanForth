@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """The corpus of bin/leanforth elab against pinned Lean (make test-elab SEED=DIR).
 
-  python3 tests/elab/elab_corpus.py --seeds DIR --lean LEAN --gforth GFORTH [--only NAME]... [--part I/N]
+  python3 tests/elab/elab_corpus.py --seeds DIR --lean LEAN --gforth GFORTH [--fast FAST]
+      [--only NAME]... [--part I/N]
 
 Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the command's own words,
 the seeds loaded once), and so is its wrong twin. --part 2/3 takes the second of every three files, so
 that three runs side by side cover the corpus. A failure is any of:
   - pinned Lean does not end the file with 0 (or the N of its "lean N" line), or accepts the twin
     (the corpus itself is wrong);
+  - with --fast, a gforth-fast: what a second server prints that runs LeanForth's words as machine code,
+    as the command does there, is not the same, byte for byte;
   - for a file with "same-output", LeanForth prints before its report other text than Lean;
   - LeanForth's status is not the file's, or a twin's is 0;
   - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
@@ -90,17 +93,19 @@ def ended_children(pid, patience=1):
 class Server:
     """elab-server.fs: one file elaborated at a time, each in a process of its own, which is ended
     after LIMIT seconds."""
+    servers = set()   # the process ids of all: none of them is a run
 
-    def __init__(self, gforth, folder, cwd=ROOT, script=HERE / "elab-server.fs", limit=RUN_LIMIT):
+    def __init__(self, gforth, folder, cwd=ROOT, script=HERE / "elab-server.fs", limit=RUN_LIMIT, **environment):
         self.limit = limit
-        compiled = folder / "libcc"  # the server's C function; Gforth wants the slash at the end
-        compiled.mkdir()
+        # The server's own folder, with its C function; Gforth wants the slash at the end.
+        compiled = pathlib.Path(tempfile.mkdtemp(dir=folder, prefix="server"))
         ctypes.CDLL(None).prctl(CHILD_SUBREAPER, 1, 0, 0, 0)
-        self.out = open(folder / "server.out", "ab+")
+        self.out = open(compiled / "server.out", "ab+")
         self.process = subprocess.Popen(
             [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(script)],
             stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd,
-            env=dict(os.environ, libccnameddir=f"{compiled}/"))
+            env=dict(os.environ, libccnameddir=f"{compiled}/", **environment))
+        self.servers.add(self.process.pid)
         # Each run inherits it and counts from 0: one that loops ends, also when this script is gone.
         resource.prlimit(self.process.pid, resource.RLIMIT_CPU, (limit + 60, limit + 60))
         while "ready\n" not in self.since(0):
@@ -124,14 +129,14 @@ class Server:
                 return OVER_LIMIT, self.since(offset) + self.stopped()
             time.sleep(0.02)
         code = os.waitstatus_to_exitcode(ended[1])
-        if ended[0] == self.process.pid:
+        if ended[0] in self.servers:
             self.process.returncode = code
             raise SystemExit("the server ended: " + self.since(offset))
         return code - 100, self.since(offset)
 
     def stopped(self):
         """The run ended by force; what is said of it."""
-        runs = [pid for pid in children(os.getpid()) if pid != self.process.pid]
+        runs = [pid for pid in children(os.getpid()) if pid not in self.servers]
         for pid in runs:
             os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
@@ -255,6 +260,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
+    parser.add_argument("--fast")
     parser.add_argument("--only", action="append")
     parser.add_argument("--part", type=part, default=slice(None), metavar="I/N")
     options = parser.parse_args()
@@ -266,6 +272,7 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
+        machine = options.fast and Server(options.fast, folder, LF_MACHINE_CODE="1")
         for case in corpus(HERE / "corpus.txt")[options.part]:
             name, status, cause, text = case.name, case.status, case.cause, case.text
             if options.only and name not in options.only:
@@ -279,9 +286,12 @@ def main():
                 lean_status, lean_text = lean_run(options.lean, path, *case.options)
                 started = time.time()
                 names = kind == "file" and name in CLOSURES
-                got, report = server.run(defines + ("names " if names else "") + str(path))
+                line = defines + ("names " if names else "") + str(path)
+                got, report = server.run(line)
                 runs += 1
                 bad = []
+                if machine and machine.run(line) != (got, report):
+                    bad.append("the run on machine code prints otherwise")
                 if lean_status != case.lean if kind == "file" else lean_status == 0:
                     bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
                 if case.same_output and kind == "file" and report.split(BEGIN)[0] != lean_text:
@@ -308,7 +318,8 @@ def main():
                 if bad:
                     failures.append(name)
                     print("\n".join(bad) + "\n" + report)
-        server.close()
+        for each in filter(None, (server, machine)):
+            each.close()
     print("files: " + "; ".join(f"{n} {cause}" for cause, n in verdicts.most_common()))
     print(f"elab corpus: {runs} runs, {len(failures)} failures {' '.join(failures)}")
     return 1 if failures or not runs else 0
