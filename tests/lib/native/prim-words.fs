@@ -71,6 +71,7 @@ variable cell-1   variable cell-2
 : signs ( a b -- n ) sign-of swap sign-of 3 * + ; word+
 : larger ( a b -- n ) max ;
 : nothing-after ( a b -- n ) dup 0< if + exit larger then - ; word+
+: with-noop ( a b -- n ) - [ ' noop compile, ] ; word+
 : in-1 ( n -- n' ) 1+ ;     : in-2 ( n -- n' ) in-1 2* ;  : in-3 ( n -- n' ) in-2 1+ ;
 : in-4 ( n -- n' ) in-3 2* ;  : in-5 ( n -- n' ) in-4 1+ ;  : in-6 ( n -- n' ) in-5 2* ;
 : in-7 ( n -- n' ) in-6 1+ ;  : in-8 ( n -- n' ) in-7 2* ;  : in-9 ( n -- n' ) in-8 1+ ;

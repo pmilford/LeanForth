@@ -42,8 +42,8 @@ create small-words ' t-stack , ' t-most , ' t-recursion , ' t-sum , ' t-down , '
   ' t-defers , ' t-shifts , ' t-divides , ' t-throws , ' t-pairs , ' t-user , ' t-loops ,
   ' t-far ,
 20 constant small-words#   ' t-longer is t-later
-create inputs 0 , 1 , -1 , 7 , -20 , 65535 , max-n , 3 , 256 , -5 , 12 , 40 ,
-: input ( k i -- x ) + 12 mod cells inputs + @ ;
+create small-inputs 0 , 1 , -1 , 7 , -20 , 65535 , max-n , 3 , 256 , -5 , 12 , 40 ,
+: input ( k i -- x ) + 12 mod cells small-inputs + @ ;
 : small-run ( k xt -- n )   \ (a missing or extra item changes the sum too)
   depth {: k xt was :}  k 0 input  k 5 input  k 10 input  xt execute
   depth was - 1000 * + ;

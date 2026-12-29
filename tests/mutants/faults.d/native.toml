@@ -118,6 +118,15 @@ test = "scripts/gforth-fast tests/lib/native/rules.fs"
 reason = "after a call a known local is looked for at another place"
 
 [[fault]]
+id = "native-spliced-jumps"
+file = "src/lib/native/body.fs"
+old = '''  dup step-at @ 0= if 2drop exit then
+'''
+new = ''''''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "no short word with a jump is put in place of its call, in silence"
+
+[[fault]]
 id = "native-known-over-call"
 file = "src/lib/native/regs.fs"
 old = '''  forget-all  0 th-item 2drop  begin'''

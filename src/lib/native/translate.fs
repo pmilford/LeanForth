@@ -127,7 +127,7 @@ defer class-of ( addr -- class )
 : steps-wanted ( -- ) steps slab-count 0 ?do i step step-operand @ word-wanted loop ;
 
 \ ---- All of them: first with short words in place, then without.
-12 constant splice-most
+9 constant splice-most   \ cells; measured with elab: 6 to 12 give the same, 24 costs time and room
 : attempt ( xt n -- addr true | code false )
   code-here calls slab-count {: at calls-then :}
   ['] translated catch dup 0= if drop true exit then
@@ -217,8 +217,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : all-changed ( -- n )
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
-: made-and-tried ( xt -- n )
-  ['] all-made with-codes both-ways-same? if all-changed else nothing-made then ;
+: tried ( n -- n' ) both-ways-same? if all-changed else nothing-made then ;
+: made-and-tried ( xt -- n ) ['] all-made with-codes tried ;
 lf-lib set-current
 : words-translated ( xt -- n )
   native-engine? 0= if noted-end drop 0 exit then

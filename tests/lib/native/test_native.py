@@ -21,7 +21,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GFORTH = os.environ.get("GFORTH", "gforth-fast")
-SEEDS = (1, 2, 3)
+SEEDS = (4, 5, 6)
 WORDS = 300
 
 # What each piece takes and gives: items of the data stack.
@@ -150,7 +150,18 @@ class Program:
                 depth += PIECES[name][1] - PIECES[name][0]
         return out, depth
 
+    def short_word(self):
+        """One that is put in place of its calls: at most nine cells, half of them with an EXIT."""
+        name = f"word-{len(self.words)}"
+        body, gives = self.random.choice((
+            ("0< if -1 exit then 1", 1), ("dup 3 > if 2* exit then", 1), ("1+ dup 7 and", 2),
+            ("dup if 1- then", 1), (">r i 1+ r> xor", 1), ("?dup 0= if 5 then", 1), ("dup 0= if drop 9 exit then 2*", 1)))
+        self.words.append((name, 1, gives))
+        return f": {name} ( 1 -- {gives} ) {body} ; {gives - 1} random-word"
+
     def word(self):
+        if self.random.random() < .2:
+            return self.short_word()
         takes, names, head = self.random.randint(1, 4), [], ""
         name, buffer = f"word-{len(self.words)}", False
         if self.random.random() < .5:

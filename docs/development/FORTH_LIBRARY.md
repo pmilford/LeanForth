@@ -1810,7 +1810,7 @@ faults `mac-*` and `ip-*`.
 `src/lib/native/` (2026-12-28, ADR 0034; [MACHINE_CODE.md](../design/MACHINE_CODE.md) says how and why): `words-translated ( xt -- n )` makes x86-64
 code of every colon word that a name or a deferred word reaches, once, when a program has loaded. *Algorithm*: each body is read as its primitives,
 which Gforth's compiler told the hook of `noted.fs`; one pass with a model of the stack writes the code by Gforth's own assembler; calls of words
-of at most 12 cells are replaced by their code; then the first cells of the bodies are changed. *Generic*: xt `( addr -- class )` says which words
+of at most 9 cells are replaced by their code; then the first cells of the bodies are changed. *Generic*: xt `( addr -- class )` says which words
 may change (`threaded-word`, `inner-word`, `translated-word`); nothing else is asked of the program but that `noted.fs` is loaded first. *Scaling*:
 linear in the cells of all bodies; 8 MB of code at most, half of it for words, and the rest of the words stay Forth; 16 bytes a primitive while loading.
 *Measured* (gforth-fast 1.0.0, WSL2): LeanForth's 9,200 words in 0.45 s, 1.3 MB of code; whole runs of `elab` take a fifth to a quarter fewer

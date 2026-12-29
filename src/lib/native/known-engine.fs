@@ -16,9 +16,10 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   ' f+ , ' um* , ' fast-throw , ' ;s , ' call ,
 13 constant roles#
 : jump-rax? ( addr -- flag ) dup c@ 255 =  swap 1+ c@ 224 =  and ;
-: code-sum ( sum xt -- sum' )
-  >code-address dup 200 + swap ?do
+: bytes-sum ( sum addr -- sum' )
+  dup 200 + swap ?do
     i jump-rax? if unloop exit then  16777619 *  i c@ xor loop ;
+: code-sum ( sum xt -- sum' ) >code-address bytes-sum ;
 : op-sum ( sum a-addr -- sum' )
   @ dup op-replaced @ if op-prim @ code-sum else drop then ;
 : engine-sum ( -- sum )

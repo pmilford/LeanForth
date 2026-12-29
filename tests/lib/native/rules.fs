@@ -81,8 +81,10 @@ defer odd-one
 \ ---- What stays threaded, and still gives the same.
 : to-caller ( a b -- a b | n )   \ leaves its caller when a is negative
   over 0< if r> drop 2drop -5 then ;
-: asks-caller ( a b -- n ) to-caller - ; word+
+: asks-caller ( a b -- n ) to-caller - 1+ 1- 1+ 1- 1+ 1- ; word+   \ (not a short word)
 : asks-by-token ( a b -- n ) asks-caller 2* ; word+
+: asks-shortly ( a b -- n ) to-caller - ;       \ put in place of its call:
+: asks-on ( a b -- n ) asks-shortly 2* ; word+  \ so this is a caller of to-caller too
 : its-caller ( a b -- n ) r@ drop - ;
 : unlike ( a b -- n ) over if >r 1 >r else >r then 9 throw r> drop ;
 : gives-up ( a b -- n )   \ two ways that meet with unlike return stacks, as only a THROW may
@@ -125,6 +127,19 @@ counted? [if] false to coverage? [then]
     drop threaded-word exit then
   ['] the-inner >body = if inner-word else translated-word then ;
 native-engine? constant here?
+\ Short words are put in place of their calls, those with a jump or an EXIT, too.
+lf-native order+  ' class-given is class-of  notes-indexed
+: calls-left ( xt -- n )
+  splice-most translated drop  calls slab-count  calls slab-clear ;
+T{ ' signs ' calls-left with-codes  ' ten-deep ' calls-left with-codes -> 0 1 }T
+wanted 0 step step-label !   create to-first-step 0 , 0 ,   \ a jump to where no code is
+T{ to-first-step ' jump-landed catch nip -> native-unknown }T
+T{ 0 nw w-items ! ' spill catch -> native-unknown }T
+\ (A region with room for a few instructions only.)
+: attempt-in-little ( xt -- code )
+  code-end @ >r  code-here 64 + code-end !  best-attempt  r> code-end ! ;
+T{ ' many-items ' attempt-in-little with-codes -> native-full }T
+previous
 ' class-given translated-or-tried constant made
 : made-later ( a b -- n ) 1+ value-user ;
 after every-word
@@ -147,6 +162,11 @@ lf-native order+
 T{ 0 ok-or-full  5 ' ok-or-full catch nip -> native-full }T
 T{ s" no-such-word" ' primitive catch nip nip -> -2 }T
 T{ a-colon ' caller-refused catch -> native-caller }T
+T{ words-found slab-count small-changes 0> -> true }T
+T{ ' inputs 9 spliced?  ' signs 0 spliced? -> false false }T
+T{ -1 0 ' step-from catch nip nip -> native-unknown }T
+create some-bytes 2 c, 3 c, 255 c, 224 c, 7 c,
+T{ 1 some-bytes bytes-sum -> 1 16777619 * 2 xor 16777619 * 3 xor }T
 previous
 
 \ ---- Which have machine code, and why others have none.
@@ -155,7 +175,8 @@ previous
   true -rot ?do i cells tried + @ native-word? and loop ;
 : numbered ( xt -- i ) tried# @ 0 ?do dup i cells tried + @ = if drop i unloop exit then loop ;
 T{ ' noname-user numbered 1+ 0 all-coded -> true }T
-T{ reason to-caller reason asks-caller reason asks-by-token -> native-caller native-unknown 0 }T
+T{ reason to-caller reason asks-caller reason asks-on -> native-caller native-unknown native-unknown }T
+T{ reason asks-by-token -> 0 }T
 T{ reason gives-up reason asks-one-who -> native-caller 0 }T
 T{ reason its-caller reason unlike -> native-caller native-caller }T
 T{ reason with-doubles reason with-texts reason with-files reason with-system -> 0 0 0 0 }T
@@ -173,7 +194,10 @@ here? 0= [if]
   lf-native order+  engine-sum engines-known !  previous
   T{ ' class-given words-translated -> 0 }T
   lf-native order+
-  T{ 0 both-ways-same? all-changed -> true 0 }T
+  T{ 0 tried -> 0 }T
+  2 cells 4 changes slab-init throw
+  small-inputs 2 changes slab-2push throw   \ the small words get another number: they differ
+  T{ 1 tried  changes slab-count -> 0 1 }T  0 changes slab-cut
   previous
   T{ ' + ' by-turns ' replace-word catch nip nip -> native-replace }T
   .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
