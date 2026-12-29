@@ -374,8 +374,8 @@ reason = "no short word is put in place while its caller holds a return cell, in
 [[fault]]
 id = "test-hosts-native-as-fast"
 file = "tests/support/gforth-native.sh"
-old = '''-m 256M "$here/src/lib/native/noted.fs"'''
-new = '''"$file" "$@"; exit; : "$here/src/lib/native/noted.fs"'''
+old = '''"${before[@]}" "$here/src/lib/native/noted.fs"'''
+new = '''"${before[@]}" "$file" "$@"; exit; : "$here/src/lib/native/noted.fs"'''
 test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
 reason = "the host machine code runs the threaded words"
 
