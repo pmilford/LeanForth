@@ -1604,12 +1604,19 @@ other-gforth code-mode !
 T{ ' honest s\" ---- LeanForth's report ----\nmachine code not used: this Gforth is not the one it was made for\nt: accepted; axioms: none;" as-module -> 0 true }T
 T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
-machine-code code-mode !
+\ Machine code, but for the checker's words, as the one word that decides it says; then of
+\ them too (the default is tested by neither).
+: untranslated ( -- false ) false ;   : translated ( -- true ) true ;
+: checker-by ( xt -- ) lf-lib order+  ['] checker-translated? s" replace-word" evaluate  previous ;
+machine-code code-mode !   ' untranslated checker-by
+T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":false,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+' translated checker-by
 T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
 T{ ' honest s\" not checked\nthe checker ran as machine code (--no-machine-code: as Forth)\n" as-module -> 0 true }T
-T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
 7 bodies-refused !   \ (Lean's functions that the generator gave back)
-T{ ' honest s\" \"machineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
+T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
 T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
 0 bodies-refused !
 T{ ' honest s" machine code refused" as-module -> 0 false }T

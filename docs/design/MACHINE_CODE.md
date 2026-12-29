@@ -13,7 +13,7 @@ The generator checks nothing itself. The same words run in the same order with t
 
 **What is Gforth's and what is ours.** Gforth's: the engine `gforth-fast` with its compiler, the assembler that writes every instruction, and the disassembler. Its compiler already puts the machine code of `dup`, `+`, `@` one after the other. It stops at each call and keeps most of the stack in memory between words. Ours, new: the generator, a second pass, written in Forth, over definitions that are already finished.
 
-**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab`, `convert`, `check --olean` and `check` of an export of 2 MB or more; not with `run` and a small `check`, which take less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
+**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab` and `convert`, and, when the checker is translated, `check --olean` and `check` of an export of 2 MB or more; not with `run` and a small `check`, which take less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
 
 **What stays the definition:** the colon word. Its source, name and execution token stay. Only the first cell of its body is changed, so that it leads to the machine code.
 
@@ -61,7 +61,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
 | `translate.fs` | one word; all words; the first cells changed | 266 |
-| `src/cli/machine-code.fs` | which words: all of ours, the checker's too (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 47 |
+| `src/cli/machine-code.fs` | which words: all of ours, the checker's only when `checker-translated?` says so (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 59 |
 | `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
 | `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
 | `values.fs`, `words.fs`, `statements.fs` | each form of the language: its instructions; the runtime's words put in place of a call | 407 |
@@ -77,6 +77,8 @@ A slice that gives less than half of its gain in the finished code stops the wor
 - **What was tried and left out:** arrays, hashes and closures in place (1 % together).
 
 ## The checker's words (slice 3)
+
+**Built and switched off:** `checker-translated?` in `src/cli/code-mode.fs` says `false`, until the owner says yes. Then the checker stays Forth, whoever calls it: the words of `src/kernel/`, `src/core/` and `src/import/` are not translated, and the library words that they use are translated for other callers only. A test walks all that the checker can reach and finds no machine code. The rest of this section is about the setting `true`.
 
 Nothing in the checker's source is changed, and the generator has no rule for it: its words are finished colon words like all others. Of 7,449 words in `src/kernel/`, `src/core/` and `src/import/` 11 stay Forth: three use their caller's return address, one a word of Gforth's that is not translated, and seven call those. They belong to the staged import, a snapshot's tier and the manifest.
 

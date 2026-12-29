@@ -635,6 +635,7 @@ create cli-fed-ops
 : cli-way ( -- c-addr u )
   machine-code? if checker-way exit then
   code-mode-note dup if exit then 2drop
+  checker-translated? 0= if s" machine code not used: the checker runs as Forth" exit then
   s" machine code not used: it is for an export, on gforth-fast and x86-64" ;
 : cli-machine? ( -- flag )   \ asked for, or so already
   machine-code? cli-state opt-engines @ 4 and or 0<> ;

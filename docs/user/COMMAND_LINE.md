@@ -536,13 +536,14 @@ declarations are (status 0). As for `check`, a
 declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 with `--strict-axioms`.
 `--trust-imports` leaves the hidden proofs of a `module` file's imports unchecked: faster, but no full check, so each line says
 `accepted on trust` and the status is 6 at best ([the risk](ELAB.md#trusting-the-imports)).
-`--no-machine-code` runs LeanForth's own words as Forth only: slower, the same answers ([options](ELAB.md#usage)).
+`--no-machine-code` runs everything as Forth: slower, the same answers ([options](ELAB.md#usage)).
 
-**`check` and [machine code](../design/MACHINE_CODE.md).** On `gforth-fast` 1.0.0 and x86-64 an export of 2 MB or more, and `--olean`, are checked by the checker's words as
-machine code; a smaller export as Forth, as making the code takes about half a second. `--machine-code` asks for it, `--no-machine-code` turns it off. The verdicts, reasons and
-numbers of steps are the same. The report then has the line `note: the checker ran as machine code (--no-machine-code: as Forth)`, and with `--json` `"machineCode":true` in
-`measured`; without them the checker ran as Forth. A fault in the part of LeanForth that makes the machine code could make such a run accept a false proof; with
-`--no-machine-code` it could not. `--save-snapshot`, a LeanForth text and `--checked` always run as Forth.
+**`check` and [machine code](../design/MACHINE_CODE.md).** In this version `check` runs the checker as Forth, always. The checker as machine code is built and
+switched off, by one word of the source; `--machine-code` then changes nothing but a line that says so, `note: machine code not used: the checker runs as Forth`.
+(Switched on, on `gforth-fast` 1.0.0 and x86-64: an export of 2 MB or more, `--olean`, and `--machine-code` use it; verdicts, reasons and numbers of steps are the same; the
+report has the line `note: the checker ran as machine code (--no-machine-code: as Forth)`, with `--json` `"machineCode":true` in `measured`. A fault in the part of LeanForth
+that makes the machine code could make such a run accept a false proof; with `--no-machine-code` it could not. `--save-snapshot`, a LeanForth text and `--checked` run as
+Forth even then.)
 
 ### The engine
 

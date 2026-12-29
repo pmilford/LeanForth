@@ -1,10 +1,13 @@
-\ How this process runs LeanForth's own words, the checker's among them
+\ How this process runs LeanForth's own words, and the checker's among them
 \ (docs/design/MACHINE_CODE.md): the report and the name of the kept store say so.
+\   checker-translated? ( -- flag )  the default, in this one word: whether a run that
+\       makes machine code makes it of the checker's words too (ADR 0034, slice 3: the
+\       owner's to decide). False: the checker runs as Forth in every run
 \   code-mode ( -- a-addr )  threaded-code, unless an entry that makes machine code was
 \       loaded (elab-native.fs, check-native.fs, olean-native.fs): then machine-code, or
 \       why there is none: other-gforth (not the one that it is made for), code-differs
 \       (its test words gave other results), no-code-room
-\   machine-code? ( -- flag )
+\   machine-code? ( -- flag )   checker-native? ( -- flag )  the checker's words too
 \   code-mode-name ( -- c-addr u )  of the words that decide: kept results of one mode
 \       are not believed by a run of the other (ADR 0034, G6)
 \   code-mode-note ( -- c-addr u )  why there is none, if it was asked for, or nothing
@@ -15,10 +18,12 @@
 3 constant code-differs    4 constant no-code-room
 variable code-mode   threaded-code code-mode !
 : machine-code? ( -- flag ) code-mode @ machine-code = ;
+: checker-translated? ( -- flag ) false ;
+: checker-native? ( -- flag ) machine-code? checker-translated? and ;
 : code-mode-name ( -- c-addr u )
   machine-code? if s" machine code" else s" threaded code" then ;
 : checker-way ( -- c-addr u )
-  machine-code? if s" the checker ran as machine code (--no-machine-code: as Forth)"
+  checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"
   else s" the checker ran as Forth" then ;
 : why-no-code ( mode -- c-addr u )
   code-differs = if

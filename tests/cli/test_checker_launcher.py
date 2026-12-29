@@ -28,6 +28,7 @@ from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tests" / "support"))
+import one_word  # noqa: E402
 import toolchain  # noqa: E402
 
 FULL, CHECKER = ROOT / "bin" / "leanforth", ROOT / "bin" / "leanforth-checker"
@@ -110,18 +111,47 @@ class Text(unittest.TestCase):
 
 NOTE = "note: the checker ran as machine code (--no-machine-code: as Forth)\n"
 UNUSED = "note: machine code not used: it is for an export, on gforth-fast and x86-64\n"
+AS_FORTH = "note: machine code not used: the checker runs as Forth\n"
 LARGE = "tests/front/patterns-slice.ndjson"   # 3.6 MB
 # On gforth-fast: the checker as machine code by --machine-code, or by itself for an export of 2 MB.
 FAST = pathlib.Path(toolchain.gforth()).with_name("gforth-fast")
 
 
 @unittest.skipUnless(FAST.exists() and platform.machine() == "x86_64", "machine code is for gforth-fast on x86-64")
-class MachineCode(unittest.TestCase):
-    """The checker as machine code (ADR 0034, slice 3): the same reports but for the note."""
+class Checked(unittest.TestCase):
+    """A copy of LeanForth whose word checker-translated? is TRANSLATED, so that both settings are tested whichever is the default."""
+    translated = False
+
+    @classmethod
+    def setUpClass(cls):
+        cls.folder = tempfile.TemporaryDirectory(prefix="lf-checker-way-")
+        cls.addClassCleanup(cls.folder.cleanup)
+        program = one_word.program_with(pathlib.Path(cls.folder.name) / "program", "src/cli/code-mode.fs", "checker-translated?", cls.translated)
+        cls.tool = program / "bin" / "leanforth"
 
     def checked(self, *arguments, engine=FAST):
         with mock.patch.dict(os.environ, GFORTH=str(engine)):
-            return run(FULL, [["check", *arguments]])[0]
+            return run(self.tool, [["check", *arguments]])[0]
+
+
+@unittest.skipUnless(FAST.exists() and platform.machine() == "x86_64", "machine code is for gforth-fast on x86-64")
+class CheckerAsForth(Checked):
+    """checker-translated? is false: the checker runs as Forth in every run of check, and one that asks otherwise is told so."""
+
+    def test_never_machine_code(self):
+        for argv in (["--no-manifest", LARGE], [C], ["--machine-code", C], ["--machine-code", "--no-manifest", W]):
+            with self.subTest(command=" ".join(argv)):
+                code, out, err, files = self.checked(*argv)
+                self.assertEqual("--machine-code" in argv, AS_FORTH in out)
+                self.assertNotIn("the checker ran as machine code", out + err)
+                plain = self.checked("--no-machine-code", *(a for a in argv if a != "--machine-code"))
+                self.assertEqual((code, out.replace(AS_FORTH, ""), err, files), plain)
+
+
+@unittest.skipUnless(FAST.exists() and platform.machine() == "x86_64", "machine code is for gforth-fast on x86-64")
+class MachineCode(Checked):
+    """checker-translated? is true, the checker as machine code (ADR 0034, slice 3): the same reports but for the note."""
+    translated = True
 
     def test_same_reports(self):
         for argv in COMMANDS:
@@ -136,7 +166,7 @@ class MachineCode(unittest.TestCase):
     def test_json_says_so(self):
         with mock.patch.dict(os.environ, GFORTH=str(FAST)):
             for way, said in (("--machine-code", True), ("--no-machine-code", False)):
-                done = subprocess.run([str(FULL), "check", "--json", way, C], cwd=ROOT, capture_output=True, text=True,
+                done = subprocess.run([str(self.tool), "check", "--json", way, C], cwd=ROOT, capture_output=True, text=True,
                                       timeout=TEST_LIMIT, stdin=subprocess.DEVNULL)
                 self.assertEqual(json.loads(done.stdout)["measured"].get("machineCode", False), said)
 

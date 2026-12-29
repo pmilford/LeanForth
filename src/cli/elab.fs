@@ -1074,7 +1074,9 @@ texts-end constant cmp-texts
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-code ( -- )
   s" machineCode" jw jw-key machine-code? jw jw-bool
-  machine-code? if bodies-refused @ s" machineCodeRefused" j-n then ;
+  machine-code? 0= if exit then
+  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool
+  bodies-refused @ s" machineCodeRefused" j-n ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool

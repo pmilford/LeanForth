@@ -398,18 +398,53 @@ reason = "too few cells are tried before the CATCH, which then never returns"
 [[fault]]
 id = "machine-code-gforths-own"
 file = "src/cli/machine-code.fs"
-old = '''if inner-word else translated-word then ;'''
-new = '''drop translated-word ;'''
+old = '''gforths-file? if drop inner-word exit then'''
+new = '''gforths-file? if drop translated-word exit then'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
 
 [[fault]]
 id = "machine-code-checker-way"
 file = "src/cli/code-mode.fs"
-old = '''machine-code? if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+old = '''checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
 new = '''false if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a report says that the checker ran as Forth when it ran as machine code"
+
+[[fault]]
+id = "machine-code-checker-unasked"
+file = "src/cli/machine-code.fs"
+old = '''checker-translated? if drop translated-word else beside-checker then ;'''
+new = '''drop translated-word ;'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the checker runs as machine code although the one word that decides it says no"
+
+[[fault]]
+id = "machine-code-kernels-late-file"
+file = "src/load/elab-native.fs"
+old = '''require ../kernel/env-told.fs
+'''
+new = ''''''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "a word of the checker that runs as Forth calls a library word that has machine code"
+
+[[fault]]
+id = "machine-code-json-checker"
+file = "src/cli/elab.fs"
+old = '''jw-key checker-native? jw jw-bool'''
+new = '''jw-key machine-code? jw jw-bool'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the JSON report says that the checker ran as machine code when it ran as Forth"
+
+[[fault]]
+id = "machine-code-check-unasked"
+file = "src/load/check-native.fs"
+old = '''checker-translated? [if]
+require'''
+new = '''true [if]
+require'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py CheckerAsForth"
+reason = "check runs the checker as machine code although the one word that decides it says no"
 
 [[fault]]
 id = "machine-code-way-left-out"

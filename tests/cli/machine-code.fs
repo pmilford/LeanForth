@@ -1,5 +1,6 @@
 \ Tests of src/cli/machine-code.fs and src/load/elab-native.fs: LeanForth's own words get
-\ machine code, the checker's among them, and what the run says of it. All
+\ machine code, the checker's among them only if checker-translated? says so, and what the
+\ run says of it: the tests hold for either (test_checker_launcher.py runs the other). All
 \ of LeanForth's elab is loaded, as bin/leanforth elab loads it. On gforth-fast 1.0 the
 \ words are translated; on another Gforth nothing is changed, and code-mode says so.
 include ../support/tester.fs
@@ -18,15 +19,25 @@ native-host? 0= [if]
 [then]
 lf-native order+  lf-machine-code order+
 
-\ ---- The class of a word: ours have ways in, the checker's too; Gforth's own have code
-\ for the calls from ours alone.
+\ ---- The class of a word: ours have ways in, the checker's only when it is translated;
+\ Gforth's own have code for the calls from ours alone.
 : now-class ( xt -- class ) >body word-class-of ;
-T{ ' lf-check-verdict. now-class  ' slab-push now-class  ' elab-run now-class
-   -> translated-word translated-word translated-word }T
+: file-of ( xt -- n ) >body addr>view view>filename# ;
+: checkers ( class -- class' )   \ the class that a word has, if the checker is translated
+  checker-translated? if drop translated-word then ;
+T{ s" /x/src/kernel/check.fs" checker-file?  s" /x/src/core/lf.fs" checker-file?
+   s" ../src/import/a.fs" checker-file? -> true true true }T
+T{ s" /x/src/lib/slab.fs" checker-file?  s" src/bridge/add-decl.fs" checker-file?
+   s" src/kernels/a.fs" checker-file? -> false false false }T
+T{ s" *terminal*" gforths-file?  s" /a/share/gforth/1.0.0/see.fs" gforths-file?
+   s" /a/src/lib/slab.fs" gforths-file? -> true true false }T
+T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now-class
+   -> threaded-word checkers threaded-word checkers inner-word checkers }T
+T{ ' lf-check-verdict. file-of beside-checker  ' slab-push file-of beside-checker
+   ' elab-run file-of beside-checker -> threaded-word inner-word translated-word }T
+T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T
-T{ s" *terminal*" file-class  s" /a/share/gforth/1.0.0/see.fs" file-class
-   s" /a/src/lib/slab.fs" file-class -> inner-word inner-word translated-word }T
 
 \ ---- What the run says of itself when words were translated, and when none was.
 : mode-after ( n -- mode )
@@ -45,22 +56,18 @@ native-engine? 0= [if]
   .( cli/machine-code.fs: another engine, nothing changed; all tests passed) cr bye
 [then]
 T{ code-mode @ code-mode-note nip code-mode-name s" machine code" compare -> machine-code 0 0 }T
-T{ checker-way s" the checker ran as machine code (--no-machine-code: as Forth)" compare -> 0 }T
 : way-of ( mode -- c-addr u ) code-mode @ >r  code-mode ! checker-way  r> code-mode ! ;
+T{ machine-code way-of s" the checker ran as Forth" compare 0= -> checker-translated? 0= }T
+T{ machine-code way-of s" the checker ran as machine code (--no-machine-code: as Forth)" compare 0=
+   checker-native? -> checker-translated? dup }T
 T{ threaded-code way-of s" the checker ran as Forth" compare
    code-differs way-of s" the checker ran as Forth" compare -> 0 0 }T
 
-\ ---- Every word: nearly all have code. Of the checker's folders 11 have none: three,
-\ of the staged import and of a snapshot's tier, use their caller's return address, one of
-\ the manifest what is not translated, and seven call those. None decides whether a term
-\ is well typed.
+\ ---- Every word: what is translated has code, but for few and known words.
 : has-way? ( word -- flag )   \ whether its first cell leads to a way in
   word-xt @ >body @ ways cell+ @ ways @ within ;
 : its-file ( word -- c-addr u ) word-xt @ >body addr>view view>filename# loadfilename#>str ;
-: holds? ( c-addr1 u1 c-addr2 u2 -- flag ) search nip nip ;
-: of-the-checker? ( word -- flag )   \ the kernel, the data model, the import
-  its-file 2dup s" src/kernel/" holds? -rot 2dup s" src/core/" holds? -rot
-  s" src/import/" holds? or or ;
+: of-the-checker? ( word -- flag ) its-file checker-file? ;
 : counted-if ( xt -- n )   \ xt ( word -- flag )
   0 {: xt n :}  words-found slab-count 0 ?do i found xt execute if n 1+ to n then loop n ;
 : classed ( class xt -- n )   \ xt ( word -- flag )
@@ -68,13 +75,49 @@ T{ threaded-code way-of s" the checker ran as Forth" compare
     i found dup word-class @ class = if xt execute if n 1+ to n then else drop then loop n ;
 : caller-user? ( word -- flag ) word-code @ native-caller = ;
 : uncoded? ( word -- flag ) coded? 0= ;
+: checkers-coded? ( word -- flag )
+  dup of-the-checker? if dup coded? swap has-way? or else drop false then ;
 : checkers-uncoded? ( word -- flag ) dup of-the-checker? swap uncoded? and ;
-T{ ' of-the-checker? counted-if 7000 >  ' checkers-uncoded? counted-if -> true 11 }T
+: either ( n1 n2 -- n ) checker-translated? if drop else nip then ;
+T{ ' of-the-checker? counted-if 7000 150 either > -> true }T
 T{ threaded-word ' coded? classed  threaded-word ' has-way? classed -> 0 0 }T
-T{ inner-word ' coded? classed 0>  inner-word ' has-way? classed -> true 0 }T
+T{ inner-word ' coded? classed 0 500 either >  inner-word ' has-way? classed -> true 0 }T
 T{ translated-word ' coded? classed  translated-word ' has-way? classed = -> true }T
-T{ translated-word ' coded? classed 14000 > -> true }T
+T{ translated-word ' coded? classed 14000 8000 either > -> true }T
 T{ translated-word ' uncoded? classed 150 < -> true }T   \ (138 in December 2026: floating point, processes)
-T{ translated-word ' caller-user? classed  threaded-word ' caller-user? classed -> 3 0 }T
 T{ code-used code-size 2/ < -> true }T   \ all found room
-.( cli/machine-code.fs: all tests passed) cr bye
+
+\ ---- The checker translated: 11 words of its folders have no code: three, of the staged
+\ import and of a snapshot's tier, use their caller's return address, one of the manifest
+\ what is not translated, and seven call those. None decides whether a term is well typed.
+checker-translated? [if]
+T{ ' checkers-uncoded? counted-if -> 11 }T
+T{ translated-word ' caller-user? classed  threaded-word ' caller-user? classed -> 3 0 }T
+.( cli/machine-code.fs: all tests passed, the checker translated) cr bye
+[then]
+
+\ ---- The checker as Forth: no word of its folders has machine code, whoever loaded it.
+T{ ' checkers-coded? counted-if -> 0 }T
+T{ translated-word ' caller-user? classed  inner-word ' caller-user? classed -> 0 0 }T
+
+\ ---- What a threaded word reaches, by calls and by the tokens and deferred words in its
+\ body, is unchanged too: a library file that only a late file of src/import loads would
+\ be a translated one, and the checker would run its machine code.
+create seen /memo allot   1 1 seen memo-init ok-or-full
+create to-see /slab allot   1 cells 1000000 to-see slab-init ok-or-full
+: way? ( xt -- flag ) >body @ ways cell+ @ ways @ within ;
+: met ( xt -- )
+  dup 0 seen memo-or-0 if drop exit then
+  1 over 0 seen memo! ok-or-full  to-see slab-push ok-or-full ;
+: met-if ( x -- ) dup colon-xt? if met else drop then ;
+: operand-met ( x -- )   \ a token, or the address of a cell with one
+  dup met-if  dup 7 and 0= over in-dictionary? and if @ met-if else drop then ;
+: steps-met ( -- ) steps slab-count 0 ?do i step step-operand @ operand-met loop ;
+: body-met ( xt -- ) 0 ['] body-read catch if 2drop else steps-met then ;
+: ways-reached ( -- n )   \ from what is to be seen, all seen in the end
+  0 0 begin dup to-see slab-count < while
+    dup to-see slab-at @ dup way? if drop swap 1+ swap else body-met then 1+ repeat drop ;
+: threaded-met ( word -- flag ) word-xt @ met false ;
+T{ threaded-word ' threaded-met classed  to-see slab-count 150 >  ways-reached -> 0 true 0 }T
+T{ to-see slab-count 3000 >  ' elab-run met ways-reached 0> -> true true }T
+.( cli/machine-code.fs: all tests passed, the checker as Forth) cr bye
