@@ -327,6 +327,14 @@
   "shuffles": 2,
   "words": 57
  },
+ "src/bridge/term-sum.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 3,
+  "words": 43
+ },
  "src/bridge/text-imports.fs": {
   "globals": 1,
   "long lines": 0,

@@ -32,6 +32,8 @@ T{ char s ' starts? stack-words texts-index char r ' starts? stack-words texts-i
    -> 2 -1 }T
 \ texts-at: the text at index k, 0 the first; at or past the end the
 \ end's empty text (u = 0), never a read past the table.
+2variable sought   s" drop" sought 2!
+T{ sought ' text= stack-words texts-index  sought s" dro" text= -> 1 false }T
 T{ 0 stack-words texts-at s" dup" compare 2 stack-words texts-at s" swap" compare -> 0 0 }T
 T{ 1 stack-words texts-at s" drop" compare 3 stack-words texts-at nip -> 0 0 }T
 texts-begin texts-end constant empty-at

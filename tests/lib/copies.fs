@@ -48,6 +48,13 @@ T{ 4 ' leaves start next-is -> 4 -1 false }T
 T{ 1 ' long start 2 ' long start both-long -> true 3 }T
 T{ kept# @ -> 300000 }T
 T{ kept 999 + c@ -> 7 }T
+\ What a copy prints is read before anybody waits for the copy (copies-heard): one that
+\ prints more than a pipe holds goes on, and is not taken.
+: says-much ( n slab -- ) 2drop 100000 0 do ." x" loop stdout flush-file drop 20000 ms ;
+: printed-0 ( -- n ) 0 cs cs-copy copy-printed nip ;
+: read-up-to ( n -- flag )   \ so many bytes, within some ten seconds
+  500 0 do cs copies-heard  printed-0 over = if drop true unloop exit then  20 ms loop drop false ;
+T{ 1 ' says-much start  100000 read-up-to  cs copies-running  cs copies-stop -> true 1 }T
 \ More text or more message than there is room for: no message, by a limit, also when the
 \ message itself came whole.
 : room! ( n slab -- ) dup slab-free 1 -rot slab-init throw ;

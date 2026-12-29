@@ -27,13 +27,20 @@ set-order
 : says-all ( -- )   \ messages as Lean's --json prints them, and other text
   .\" {\"severity\":\"error\",\"data\":\"no\",\"pos\":{\"line\":3,\"column\":4}}\n"
   .\" {\"severity\":\"warning\",\"data\":\"hm\"}\n{\"severity\":1}\n7\nplain\n" ;
+\ A proof of A -> A for an A of some 2^16 nodes, each half of which is one object.
+: large ( -- e ) prop 0 bv all  15 0 do dup dup inc all loop ;
+: large-one ( -- ) large {: a :}  a inc a inc a inc
+  s" big" a a all  a 0 bv lam  thm add 0 ends  a dec ;
 : by-text ( -- )   \ what the code of an attempt does, by its text
   s" WRONG" in-text? if errors-only exit then
   s" ENDS" in-text? if ends-itself exit then
   s" LOOPS" in-text? if loops exit then
+  s" LARGE" in-text? if large-one exit then
   s" AXIOM" in-text? if by-axiom exit then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
+  s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
+  s" WAITS" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   old-given @ 0= if s" no header came" cr type cr then
@@ -68,10 +75,38 @@ T{ s\" \"version\":\"0.1\",\"status\":\"ready\",\"start\":\"start.lean\",\"attem
 T{ s" no header came" told?  s\" \"printed\":\"said by the attempt\\n\"" told# -> false 2 }T
 \ (What no clean process has judged rests on nothing.)
 T{ s\" \"restsOn\":" told# -> 4 }T
+\ What the kernel judged is in the answer: the statement of each, its sum, the sum of a
+\ definition's value, and the constants of the file in it.
+mk-empty-array s" imp" nm array-push s" q" nm array-push used-names' !
+T{ warm{ s\" {\"text\":\"GOOD\"}\n" asked$  s\" \"checked\":{\"statementSha256\":\"" told#
+   s\" \"ofThisFile\":[\"q\"]" told#  s\" \"valueSha256\":\"" told#  s\" \"statement\":\"Type\"" told#
+   -> 0 3 3 3 3 }T
+mk-empty-array used-names' !
+\ One that is too long to print has its sum all the same.
+T{ warm{ s\" {\"text\":\"LARGE\"}\n" asked$  s\" \"declaration\":\"big\",\"verdict\":\"accepted\"" told?
+   s\" \"checked\":{\"statementSha256\":\"" told#  s\" \"statement\":\"" told?  -> 0 true 1 false }T
 T{ warm{ s" --strict-axioms" arg+ s\" {\"text\":\"AXIOM\"}\n" asked$
    s\" \"status\":\"not-proved\",\"code\":6," told? -> 0 true }T
 \ (A stopped one's processor time is told too.)
 T{ warm{ s\" {\"text\":\"LOOPS\",\"seconds\":1}\n" asked$  s\" \"cpu\":" told-number 0 > -> 0 true }T
+\ The limits of an attempt are the system's for its process: 300 MB are there under 1000,
+\ and not under 100; and what ends a loop is its time, not that its answer is late.
+T{ warm{ s\" {\"text\":\"TAKES\",\"memoryMB\":1000}\n{\"text\":\"TAKES\",\"memoryMB\":100}\n" asked$
+   s" took it" told#  s" took none" told# -> 0 1 1 }T
+T{ warm{ s\" {\"text\":\"LOOPS\",\"seconds\":1}\n" asked$
+   s\" \"status\":\"limit\",\"code\":3," told?  s" was lost: it is made again" told? -> 0 true false }T
+\ Those of its check: the same memory, and what the attempt left of its time.
+: check-limits$ ( -- s )
+  s\" {\"report\":[{\"memory\":" msg-new  al al-copies cs-memory @ u>decimal msg+
+  s\" ,\"processor\":" msg+  al al-copies cs-cpu @ u>decimal msg+
+  s\" ,\"clock\":" msg+  al al-copies cs-wall @ u>decimal msg+  s" }]}" msg+ ;
+: limits-reported ( -- )
+  settled [: check-limits$ 1 item it-record held! ;] ['] all-copied replace-word ;
+' limits-reported is before-run
+T{ warm{ s\" {\"text\":\"WAITS\",\"seconds\":10,\"memoryMB\":100}\n" asked$
+   s\" \"memory\":104857600," told?  s\" \"processor\":" told-number 1 10 within
+   s\" \"clock\":" told-number 1 10 within -> 0 true true true }T
+' settled is before-run
 \ What the attempt said: Lean's messages, and other text.
 T{ warm{ s\" {\"text\":\"SAYS\"}\n" asked$
    s\" \"messages\":[{\"severity\":\"error\",\"line\":3,\"column\":4,\"text\":\"no\"},{\"severity\":\"warning\",\"text\":\"hm\"}],\"printed\":\"{\\\"severity\\\":1}\\n7\\nplain\\nsaid by the attempt\\n\"" told?

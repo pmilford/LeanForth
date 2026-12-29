@@ -11,9 +11,10 @@
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ fds-open fds-shut-but events-fd? input-none
-\ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
-\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
+\ poll-fd! poll-room! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat
+\ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
+\ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
+\ name-stat same-file? plain-file?
 \ fid-stat name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
@@ -52,7 +53,9 @@
 \   events-fd? ( fd -- flag )  one of the two of Gforth's event pipe
 \   input-none ( -- flag )  standard input is empty from now on (/dev/null)
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
-\       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
+\       passed over);  poll-room! ( same )  to be written to: a pipe that has room for
+\       pipe-piece bytes at least, or that nobody reads any more
+\   polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
 \       poll-ready? ( a-addr -- flag )  that one has
 \   steady-us ( -- us )  a clock that nobody sets back or forward, from an unknown start;
@@ -86,6 +89,8 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   plain-file? ( c-addr u -- flag )  a file of bytes, or a link to one: no folder, and no
+\       device or pipe, whose reading may never end; false where the system does not say
 \   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
 \       text, or the system says so, through any path and link (also a second name that a
 \       file has, a hard link). False when one is not there: whoever is about to make a
@@ -289,10 +294,12 @@ lf-lib set-current
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.
-1 32 lshift constant poll-in
+1 32 lshift constant poll-in   4 32 lshift constant poll-out
 48 constant poll-came-shift
 lf-lib set-current
+4096 constant pipe-piece   \ a write of so many does not wait when there is room
 : poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
+: poll-room! ( fd a-addr -- ) swap low-32 and poll-out or swap ! ;
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
 \ A clock in microseconds that nobody sets, from an unknown start (the system's monotonic
@@ -407,6 +414,8 @@ end-structure
   {: a u b v st :}  a u st stat-one true name-stat
   b v st stat-other true name-stat  or 0= ;
 lf-lib set-current
+: plain-file? ( c-addr u -- flag )
+  {: | st[ /stat ] :}  st[ true name-stat if false else st[ stat-mode stat-plain? then ;
 \ (One buffer for both: Gforth 0.7.3 reads its size as names of locals and
 \ warns of a name given twice. It does no harm there: name-stat writes
 \ nothing where no call can be made.)

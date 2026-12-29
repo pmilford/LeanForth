@@ -183,6 +183,8 @@ texts-end constant warm-words
   rq rq-file @ ?dup 0= if 0 item it-file @ then counted over it-file !
   rq rq-text @ counted over it-text !  it-done over it-state !  dup begun ;
 : ms-of-item ( -- n ) 1 item it-begun 2@ ms-since ;
+\ How long the waiting process may take: the attempt's time and a grace, from its begin.
+: ms-asked ( -- ms ) rq rq-seconds @ 1000 * helper-grace + ms-of-item - 0 max ;
 \ What is left of the attempt's time, a second at least.
 : check-limits ( -- )
   rq rq-megabytes @ 20 lshift
@@ -220,12 +222,12 @@ texts-end constant warm-words
   start-begun start-waits? 0= if
     s" the imports could not be loaded again" exit-fault fail then ;
 : asked-ok? ( -- flag )
-  rq rq-seconds @ rq rq-megabytes @ 1 item it-file @ string-text
+  ms-asked rq rq-seconds @ rq rq-megabytes @ 1 item it-file @ string-text
   rq rq-text @ string-text attempt-asked ok? ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers
   item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
   asked-ok? 0= if helper-lost exit then
-  rq rq-seconds @ 1000 * helper-grace + attempt-heard  ms-of-item wm wm-elaborate !
+  ms-asked attempt-heard  ms-of-item wm wm-elaborate !
   if heard-parts else false then if heard-told else helper-lost then ;
 
 \ ---- The start.
@@ -320,9 +322,8 @@ texts-end constant warm-words
   {: n :}  wm wm-out @ 0= if exit then  rq rq-id held-go
   wm wm-failed @ 0= if stop-text n s" stopped" told-short drop then
   s" leanforth warm: " stderr write-file drop  stop-text stderr write-line drop ;
--28 constant ctrl-c
 : warm-ended-with ( code -- n )
-  dup 0= if exit then  dup ctrl-c = if drop 130 exit then
+  dup 0= if exit then  dup user-interrupt = if drop 130 exit then
   status-of-stop dup stop-told ;
 lf-bridge set-current
 : warm-run ( -- n ) ['] (warm) catch warm-ended-with ;

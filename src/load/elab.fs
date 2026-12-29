@@ -8,6 +8,7 @@ require ./run.fs
 require ../cli/elab.fs
 require ../cli/elab-all.fs
 require ../cli/statement.fs
+require ../cli/judged.fs
 require ../cli/text-out.fs
 require ../cli/final-run.fs
 require ../cli/elab-kept.fs

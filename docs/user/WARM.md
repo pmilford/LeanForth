@@ -33,41 +33,58 @@ By hand, start it without the `printf` and type a file's name whenever you have 
 ## Example in Python, as an AI tool would use it
 
 ```python
-import json, secrets, subprocess
+import json, secrets, socket, subprocess
 
-warm = subprocess.Popen(["bin/leanforth", "warm", "--lean-path", LEAN_PATHS, "Start.lean"],
-                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+ours, theirs = socket.socketpair()     # not a pipe: see "Is this line really the answer?"
+warm = subprocess.Popen(["bin/leanforth", "warm", "--lean-path", LEAN_PATHS, "Start.lean"], stdin=theirs, stdout=theirs)
+theirs.close()
+way = ours.makefile("rw", encoding="utf-8")
 
 def answer(number=None):
-    line = warm.stdout.readline()
+    line = way.readline()
     if not line:
         raise RuntimeError(f"warm has ended, status {warm.wait()}")
     got = json.loads(line)
     if got.get("id") != number:
-        raise RuntimeError("this line is no answer to the request: did the attempt write it?")
+        raise RuntimeError("this line is no answer to the request")
     return got
 
 def attempt(proof):
     number = secrets.token_hex(16)     # no attempt can guess it
     text = "import Mathlib.Tactic.Linarith\n\n" + proof
-    warm.stdin.write(json.dumps({"id": number, "text": text, "seconds": 30}) + "\n")
-    warm.stdin.flush()
+    way.write(json.dumps({"id": number, "text": text, "seconds": 30}) + "\n")
+    way.flush()
     return answer(number)              # before the next request is sent
 
+def judged(got, name):                 # what the kernel judged under that name
+    return next((line["checked"] for line in got.get("report", []) if line.get("declaration") == name), {})
+
 assert answer()["status"] == "ready"
+# The statement that is wanted, asked for once with no proof: this text is yours, not an attempt's.
+wanted = judged(attempt("theorem t (a b : Nat) (h : a < b) : a < b + 1 := by sorry"), "t")
+assert wanted["ofThisFile"] == []
 for proof in proofs:
     got = attempt(proof)
-    if got["status"] == "accepted":
+    if got["status"] == "accepted" and judged(got, "t").get("statementSha256") == wanted["statementSha256"]:
         break
     # What Lean says, with line and column; the next proof can be made from it.
-    print([(m["line"], m["text"]) for m in got.get("messages", []) if m["severity"] == "error"], got.get("reason", ""))
-warm.stdin.close()
+    print(got["status"], judged(got, "t").get("statement"), got.get("reason", ""))
+    print([(m["line"], m["text"]) for m in got.get("messages", []) if m["severity"] == "error"])
+ours.shutdown(socket.SHUT_WR)          # the end of the input
 warm.wait()
 ```
 
-**Before you believe an `accepted`,** compare in `report` the names of the declarations and their axioms with what you asked for, and the
-statement in your own text. The attempt's own code can declare something else than its text seems to say
-([restsOn](#what-the-answer-rests-on)). Then run `elab --final`.
+**Before you believe an `accepted`, compare the statement, not only the name.** Code in an attempt can change what its own text means: three lines
+of `elab_rules` make `theorem t : <anything>` declare `t : True`, which is then rightly accepted. `checked` shows what the kernel judged:
+
+| In `checked` | Meaning |
+|---|---|
+| `statementSha256` | compare this. It is the same for the same statement and another one for every other statement; names of variables and whether they are implicit do not count |
+| `statement` | the statement for you to read, as Lean prints a term without notations, with each variable named `x`, `x_1` ... Do not compare it: two different statements can look the same (`"a"` and `"a\x00b"` do). Left out when it is very long |
+| `ofThisFile` | constants in the statement that the attempt declares itself. What they mean is the attempt's word, so with yours the list should be empty: put definitions that a statement needs into a module that the start file imports |
+| `valueSha256` | the same as `statementSha256`, for the value of a definition |
+
+It is written by the process that checked, from the kernel's own memory, and costs some milliseconds for each declaration. Then run `elab --final`.
 
 ## Usage
 
@@ -86,7 +103,7 @@ A request is one line of at most 4 MiB. A line that begins with `{` is a JSON ob
 | Member | Meaning |
 |---|---|
 | `text` | the whole text of the attempt, header included; messages and names are made as for the start file |
-| `file` | or the name of a file, read once when the request comes |
+| `file` | or the name of a plain file, read once when the request comes. Its name is not looked at otherwise: `elab` and Lean refuse a file `nul.lean`, `warm` does not |
 | `id` | a text of 1 to 200 bytes that the answer repeats; one that was used before is refused |
 | `seconds`, `memoryMB` | limits for this attempt, at most those of the command line |
 | `op` | `try` (when not given), `status` (answered by a line `ready`) or `end` |
@@ -104,8 +121,8 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 | `not-proved` | 0, or 6 with `--strict-axioms` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
 | `rejected` | 1 | Lean reported an error, or the kernel refused a declaration |
 | `undecided` | 2 | something that LeanForth does not support; try `elab`, and [see what is missing](ELAB.md) |
-| `limit` | 3 | a limit of time or memory |
-| `malformed`, `fault` | 4, 5 | as for `elab`; no verdict |
+| `limit` | 3 | a limit of time, or of memory where the system ended the process |
+| `malformed`, `fault` | 4, 5 | as for `elab`; no verdict. `fault` too when Lean's code found no memory within `memoryMB`: `printed` has `INTERNAL PANIC: out of memory` then |
 | `other-imports` | 4 | the header is not the start file's, the same words at the same places: nothing was tried |
 | `line-refused` | 4 | the request cannot be read, for the `reason` given: nothing was tried |
 | `imports-changed` | 3 | a module file on the disk is no longer the one that was read: start `warm` again. The command ends |
@@ -128,21 +145,25 @@ numbers; the verdict on an attempt is in its answer only.
 
 - `declarations`: what the attempt declares was checked by a process that ran none of the attempt's code. So a file cannot talk its way to an `accepted`.
 - `listOfDeclarations`: *which* declarations those are is the word of the process that ran the attempt. Code in the attempt can leave one out or
-  declare another statement under the name you expect. `report` names each one with its axioms.
+  declare another statement under the name you expect. `report` names each one with its axioms, and its `checked` has the statement that the kernel judged:
+  [compare that](#example-in-python-as-an-ai-tool-would-use-it).
 - `importedChecked` and `importedKept`: the constants of the imports that were checked for this attempt, and the theorems whose proof was
   checked earlier (`keptFrom` and `keptTo` are the oldest and the newest day). `importedTrusted` is always 0.
 - `messages` and `printed` are the attempt's own word. Its code can write there what it likes; the verdict does not depend on them.
 
-An attempt that crashes, loops or writes over its own memory costs only its own answer.
+An attempt that crashes, loops or writes over its own memory costs only its own answer. One that writes over a *module file* on the disk ends the command: that and earlier answers are right, since the files were
+read before any attempt, but the next request finds the file changed (`imports-changed`). And a later run of `elab` or Lean reads the changed file. If you run attempts that you do not trust, use module
+files that your user cannot write, or a copy of them.
 
 ### Is this line really the answer?
 
 An attempt gets none of the ways between you and `warm`: only the clean process holds them, and the attempt is not told the request's `id`. But its code **runs as you**,
-with your files and rights, as with Lean itself. If your side of the way is a pipe, code of the attempt can open that pipe again through *your* process
+with your files and rights, as with Lean itself. `warm`'s own processes are closed to it: `/proc/PID/fd`, `/proc/PID/mem` and `/proc/PID/environ` of each are refused to other
+processes of yours, on every Linux, whatever `ptrace_scope` says. (A run that cannot be closed so ends with status 2 before the first attempt.) Yours is not. If your side of the way is a pipe, code of the attempt can open that pipe again through *your* process
 (`/proc/PID/fd` on Linux) and write a line that looks like an answer, or a request in your name. This was tried, and it works. No program that writes into a pipe can prevent that. So:
 
 - give every request an `id` that cannot be guessed, take only a line with that `id`, and send the next request when the answer is there, as the Python example does; or
-- use a pair of sockets (`socket.socketpair()`), which cannot be opened that way.
+- use a pair of sockets (`socket.socketpair()`), which cannot be opened that way. **Do this if you can;** the Python example does both.
 
 Both help against a text that tries to be taken for right, not against one that sets out to harm you: that one can change your files. For a text that you do not trust use a
 separate account or a container.
@@ -155,6 +176,7 @@ separate account or a container.
 - An attempt begins after the imports, not at the line that you changed: going on inside a file is the next step
   ([ADR 0035](../adr/0035-warm.md)).
 - When a module file changes on the disk, it does not load again by itself.
+- When you close your side during an attempt, it ends when that attempt has ended, at its time limit at the latest.
 
 ## Measurements
 

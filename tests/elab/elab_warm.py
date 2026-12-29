@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
 asks: requests that are wrong or of every kind, limits of time and memory, another header, a start file that fails.
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
+stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
 import hashlib
@@ -170,8 +171,10 @@ def asks(expect, tree):
     answer = warm.ask({"text": "\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n", "seconds": 2})
     expect(f"a loop ends at its limit: {answer.get('status')}, after {time.time() - begun:.0f} s", answer.get("status") == "limit" and answer["code"] == 3
            and "restsOn" not in answer and time.time() - begun < 25)
-    answer = warm.ask({"text": "\ndef big (n : Nat) : Nat := (Array.replicate n n).foldl (· + ·) 0\n#eval big 2000000000\n", "memoryMB": 200})
-    expect(f"so does one that takes much memory: {answer.get('status')}", answer.get("status") in ("limit", "undecided", "rejected", "fault"))
+    for most, status in ({}, "accepted"), ({"memoryMB": 200}, "fault"):   # (the array has 640 MB)
+        answer = warm.ask({"text": "\n#eval (Array.replicate 80000000 0).size\ntheorem t : 1 = 1 := rfl\n", **most})
+        expect(f"one that takes much memory, {most}: {answer.get('status')} {str(answer)[:300]}", answer.get("status") == status
+               and ("INTERNAL PANIC: out of memory" in answer.get("printed", "")) == bool(most))
     warm.say("\r".join(["Two.lean", ""]))
     expect("a name's carriage return is none of it", (warm.line() or {}).get("status") == "line-refused")
     expect(f"after all that an attempt is accepted, and the count is right {warm.ask({'op': 'status'})}", warm.ask({"text": good}).get("status") == "accepted")
@@ -203,6 +206,15 @@ def tell (name : String) : IO Unit := do
 #eval (do let out ← IO.getStdout; out.putStr FORGED; let err ← IO.getStderr; err.putStr FORGED : IO Unit)
 theorem wrong : 1 = 2 := rfl
 """
+LOOKS = """
+#eval (do
+  let mut opened := 0
+  for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
+    try let _ ← IO.FS.Handle.mk s!"/proc/PARENT/{file}" .read; opened := opened + 1 catch _ => pure ()
+  let there ← System.FilePath.pathExists "/proc/PARENT/stat"
+  IO.println s!"there {there}, opened {opened}" : IO Unit)
+theorem fine : 1 = 1 := rfl
+"""
 CHEATS = {   # each a way to "prove" something false; none may be accepted
     "skips the kernel": "import Lean\nopen Lean Elab Command\nset_option debug.skipKernelTC true in\nrun_cmd liftCoreM do\n"
                         "  addDecl (.thmDecl { name := `cheat, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro })\n"
@@ -223,6 +235,10 @@ def closed(expect, tree):
             # (Its own message's pipe is among them: what it says of itself can be spoilt, and is a fault then.)
             expect(f"an attempt that writes to every descriptor, also of {parent}: not accepted, by one answer {answer.get('status')}",
                    answer.get("id") == f"a{parent}" and answer["status"] in ("rejected", "fault"))
+        for parent in warm.group():
+            answer = warm.ask({"text": "import M\n" + LOOKS.replace("PARENT", str(parent))})
+            expect(f"an attempt opens nothing of {parent}: {json.dumps(answer)[-300:]}", answer.get("status") == "accepted"
+                   and "there true, opened 0" in json.dumps(answer))
         answer = warm.ask({"id": "next", "text": "import M\ntheorem wrong : 1 = 2 := rfl\n"})
         expect(f"the next one is answered for itself: {answer.get('status')}", answer.get("id") == "next" and answer["status"] == "rejected"
                and answer["file"] == "Good.lean")
@@ -255,6 +271,49 @@ def closed(expect, tree):
     expect(f"and the next is accepted by a new one {answer.get('status')}", answer.get("status") == "accepted" and warm.group() != before)
     warm.shut()
     expect("nothing stays", warm.gone() and not warm.wrong)
+
+
+def checked(answer, name="t"):
+    """The member `checked` of the line on a declaration, {} without one."""
+    return next((line.get("checked", {}) for line in answer.get("report", []) if line.get("declaration") == name), {})
+
+
+def stated(expect, tree):
+    tree.write("Lean.lean", "import Lean\n")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    warm.line()
+
+    def said(text, name="t"):
+        answer = warm.ask({"text": "import Lean\n" + text})
+        got = checked(answer, name)
+        expect(f"the statement is in the answer: {text[:60]!r} {got} {str(answer)[:200]}", len(got.get("statementSha256", "")) == 64 and "ofThisFile" in got)
+        return got
+    asked = said("theorem t (n m : Nat) (h : n < m) : n < m + 1 := by sorry\n")
+    expect(f"as Lean's own printer writes it {asked}", asked["statement"] ==
+           "forall (x : Nat) (x_1 : Nat), (LT.lt.{0} Nat instLTNat x x_1) -> (LT.lt.{0} Nat instLTNat x (HAdd.hAdd.{0, 0, 0} Nat Nat Nat "
+           "(instHAdd.{0} Nat instAddNat) x_1 (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1))))" and asked["ofThisFile"] == [])
+    for text in ("theorem t {a b : Nat} (k : a < b) : a < b + 1 := Nat.lt_succ_of_lt k\n", "theorem t : ∀ a b : Nat, a < b → a < b + 1 := fun _ _ => Nat.lt_succ_of_lt\n"):
+        expect("proved, with other names of variables, it has the same sum", said(text) == asked)
+    # (Each says it proves the statement above, and proves another one.)
+    trick = ("open Lean Elab Command in\nelab_rules : command | `(theorem $_:declId $_:declSig $_:declVal) => liftCoreM do\n"
+             "  addDecl (.thmDecl { name := `t, levelParams := [], type := mkConst ``True, value := mkConst ``True.intro })\n")
+    for text in (trick + "theorem t (n m : Nat) (h : n < m) : n < m + 1 := by sorry\n",
+                 "instance (priority := high) : LT Nat := ⟨fun _ _ => True⟩\ntheorem t (n m : Nat) (h : n < m) : n < m + 1 := trivial\n"):
+        other = said(text)
+        expect(f"another statement under the name has another sum {other}", other.get("statementSha256") != asked["statementSha256"])
+    expect(f"what the file adds to the statement is named {other}", len(other["ofThisFile"]) == 1)
+    one, two = (said(f"def P (n : Nat) : Prop := {value}\ntheorem t (n : Nat) : P n := {proof}\n") for value, proof in (("n = n", "rfl"), ("True", "trivial")))
+    expect(f"a statement over the file's own definition says so {one}", one == two and one["ofThisFile"] == ["P"])
+    one, two = (said(f"def P (n : Nat) : Prop := {value}\n", "P") for value in ("n = n", "True"))
+    expect("and the definition's value has a sum", one["valueSha256"] != two["valueSha256"] and one["statementSha256"] == two["statementSha256"])
+    one, two = said('theorem t : "a" = "a" := rfl\n'), said('theorem t : "a\\x00b" = "a\\x00b" := rfl\n')
+    expect(f"two texts that the printer writes alike have two sums {one} {two}", one["statement"] == two["statement"] and one["statementSha256"] != two["statementSha256"])
+    big = said("open Lean Elab Command in\nrun_cmd liftCoreM do\n  let mut e := mkConst ``True\n  for _ in [0:60] do e := mkApp2 (mkConst ``And) e e\n"
+               "  let mut p := mkConst ``True.intro\n  let mut t := mkConst ``True\n"
+               "  for _ in [0:60] do p := mkApp4 (mkConst ``And.intro) t t p p; t := mkApp2 (mkConst ``And) t t\n"
+               "  addDecl (.thmDecl { name := `t, levelParams := [], type := e, value := p })\n")
+    expect(f"a statement of 2^60 parts has a sum and no text {big}", "statement" not in big)
+    expect(f"the answers follow the schemas {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
 def ends(expect, tree):
@@ -301,7 +360,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "asks": asks, "closed": closed, "ends": ends}
+    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

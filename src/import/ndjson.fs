@@ -101,6 +101,7 @@ require ../lib/bytes.fs
 require ../lib/json.fs
 require ../lib/decimal.fs
 require ../lib/memo.fs
+require ../lib/texts.fs   \ text=
 
 \ Record kinds, the index of each kind's handler.
 0 constant kind-meta
@@ -926,7 +927,6 @@ here families - cell / constant #families
 : pinned-format-version ( -- c-addr u ) s" 3.1.0" ;
 : pinned-lean-version ( -- c-addr u ) s" 4.35.0" ;
 : pinned-lean-githash ( -- c-addr u ) s" eb6cafb7290e8bd5f2937522d8d804f58f02bafc" ;
-: text= ( text-addr c-addr u -- flag ) rot 2@ compare 0= ;
 : pinned-lean? ( record -- flag )
   dup meta-lean-version pinned-lean-version text=
   swap meta-lean-githash pinned-lean-githash text= and ;

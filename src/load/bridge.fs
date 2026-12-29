@@ -19,3 +19,4 @@ require ../bridge/profile.fs
 require ../bridge/decl.fs
 require ../bridge/kexc.fs
 require ../bridge/print.fs
+require ../bridge/term-sum.fs

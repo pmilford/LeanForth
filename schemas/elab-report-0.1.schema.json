@@ -39,6 +39,11 @@
         "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean with the notations of the file's imports alone, whole"},
         "statementHandedOver": {"type": "boolean", "description": "with statement: true when the process that ran the file's code printed it and this report is by another one, as with --final and --all: the kernel did not see the text"},
         "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "with statement: constants of the file itself that the type uses, in hidden arguments too"},
+        "checked": {"type": "object", "additionalProperties": false, "required": ["statementSha256", "ofThisFile"], "description": "only from leanforth warm: the constant as the kernel holds it, written by the process that checked it and ran none of the file's code", "properties": {
+          "statement": {"type": "string", "description": "its type as Lean prints a term without notations, each variable named x, x_1 ..; for people: two different types can look the same. Left out when it is very long"},
+          "statementSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "the same for the same type and another one for every other type (names and kinds of variables do not count): compare this"},
+          "valueSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "the same of a definition's value"},
+          "ofThisFile": {"type": "array", "items": {"type": "string"}, "description": "constants of the file itself in the type: what they mean is the file's word"}}},
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axioms": {"type": "array", "items": {"type": "string"}},
         "importedConstants": {"type": "integer", "minimum": 0},

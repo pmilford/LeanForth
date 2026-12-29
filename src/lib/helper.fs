@@ -20,8 +20,9 @@
 \   helper-start ( item xt helper -- outcome )  one that runs is stopped. The
 \       helper does xt ( item slab -- ), and in it asks for questions until there are no
 \       more. No limit of time or memory
-\   helper-ask ( c-addr u helper -- outcome )  a question (as message-into's text). Full:
-\       the helper took none, or there is none
+\   helper-ask ( ms c-addr u helper -- outcome )  a question (as message-into's text), at
+\       most so many milliseconds to give it over. Full: the helper did not take it whole,
+\       or there is none; it is asked no more
 \   helper-answer ( ms helper -- c-addr u true | false )  waits for the answer to the last
 \       question; the text lies in the record until the next one. False: the time passed,
 \       the helper ended, or what came is no answer; then it is asked no more, and stopped
@@ -43,7 +44,8 @@
 \   : digits ( n -- c-addr u ) u>decimal pad swap 2dup 2>r move 2r> ;
 \   : adds ( item slab -- ) 2drop begin hp helper-question while
 \       digits>u drop sum +!  sum @ digits hp helper-reply drop repeat ;
-\   : asked ( c-addr u -- ) hp helper-ask drop 5000 hp helper-answer if type space then ;
+\   : asked ( c-addr u -- ) 5000 -rot hp helper-ask drop
+\       5000 hp helper-answer if type space then ;
 \   0 ' adds hp helper-start drop   s" 40" asked s" 2" asked  sum @ .   hp helper-stop
 \   hp helper-free
 \   \ prints: 40 42 0
@@ -83,10 +85,19 @@ end-structure
 : hp-shut ( helper -- ) dup hp-to fd-shut hp-from fd-shut ;
 
 \ ---- One text each way.
-: hp-sent ( c-addr u helper -- flag )
-  {: a u hp :}  1 copy-most 256 + hp hp-frame slab-init throw
-  a u hp hp-run @ 0 hp hp-serial @ hp hp-frame message-into throw
-  hp hp-frame slab-data hp hp-to @ fd-write-all ;
+: hp-framed ( c-addr u helper -- c-addr' u' )
+  {: hp :}  hp hp-frame slab-clear
+  hp hp-run @ 0 hp hp-serial @ hp hp-frame message-into throw  hp hp-frame slab-data ;
+: hp-room? ( us helper -- flag )   \ until then: room for a piece, or nobody reads
+  {: hp :}  hp hp-to @ hp hp-poll poll-room!
+  steady-us - 1000 / 0 max hp hp-poll 1 rot polls-wait 0> ;
+: hp-piece-put ( c-addr u helper -- c-addr' u' flag )
+  {: hp :}  2dup pipe-piece umin hp hp-to @ fd-write-all >r
+  dup pipe-piece umin /string r> ;
+: hp-sent ( us c-addr u helper -- flag )
+  {: end a u hp :}  a u hp hp-framed begin dup while
+    end hp hp-room? 0= if 2drop false exit then
+    hp hp-piece-put 0= if 2drop false exit then repeat  2drop true ;
 \ A piece more; false: the way is closed, or there is no room.
 : hp-read ( helper -- more? )
   {: hp :}  hp hp-piece helper-piece hp hp-from @ fd-read
@@ -97,8 +108,7 @@ end-structure
   {: n hp :}  hp hp-came slab-count n <> if false exit then
   hp hp-came slab-data hp hp-run @ 0 hp hp-serial @ message-from ;
 : hp-whole? ( helper -- n true | false ) hp-came slab-data message-size ;
-: hp-anew ( helper -- ) 1 over hp-serial +!
-  1 copy-most 256 + rot hp-came slab-init throw ;
+: hp-anew ( helper -- ) 1 over hp-serial +!  hp-came slab-clear ;
 
 \ ---- In the helper.
 lf-lib set-current
@@ -106,11 +116,13 @@ lf-lib set-current
   {: hp :}  hp hp-anew  begin hp hp-whole? 0= while
     hp hp-read 0= if false exit then repeat
   hp hp-heard ;
-: helper-reply ( c-addr u helper -- flag ) hp-sent ;
+: helper-reply ( c-addr u helper -- flag )
+  dup >r hp-framed r> hp-to @ fd-write-all ;
 
 \ ---- In the process that asks.
 : helper-init ( run helper -- outcome )
   {: run hp :}  pipe-ends-told  hp /helper erase  run hp hp-run !  -1 dup hp hp-fds 2!
+  1 copy-most 256 + 2dup hp hp-came slab-init throw  hp hp-frame slab-init throw
   1 run hp hp-copies copies-init ;
 : helper-setup! ( xt helper -- ) hp-copies copies-setup! ;
 : helper-live? ( helper -- flag ) hp-live @ ;
@@ -138,10 +150,10 @@ lf-lib-private set-current
 \ This process asks no more; what the helper said as it ended can still be read.
 : hp-left ( helper -- ) dup hp-shut false swap hp-live ! ;
 lf-lib set-current
-: helper-ask ( c-addr u helper -- outcome )
-  {: hp :}  hp helper-live? 0= if 2drop outcome-full exit then
+: helper-ask ( ms c-addr u helper -- outcome )
+  {: ms a u hp :}  hp helper-live? 0= if outcome-full exit then
   hp hp-anew  true hp hp-due !
-  hp hp-sent if outcome-ok else hp hp-left outcome-full then ;
+  ms 1000 * steady-us +  a u hp hp-sent if outcome-ok else hp hp-left outcome-full then ;
 lf-lib-private set-current
 \ Something came, or the way was closed, within so many milliseconds. What the helper
 \ prints is read meanwhile: it would wait for that when its pipe is full.

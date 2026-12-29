@@ -27,6 +27,7 @@ begin-structure /rq
   field: rq-id  field: rq-op  field: rq-file  field: rq-text
   field: rq-seconds  field: rq-megabytes
   field: rq-most-seconds  field: rq-most-megabytes
+  2 cells +field rq-sought  \ a text looked for in a table
   /json +field rq-json
   /slab +field rq-ids       \ those used: a line feed, then each with one after it
 end-structure
@@ -53,8 +54,7 @@ end-structure
 : text-or-none? ( key -- flag )
   dup given? if given-text dup if nip nip then else drop true then ;
 : text-among ( c-addr u table -- i | -1 )
-  {: a u table :}  0 begin dup table texts-at dup while
-    a u compare 0= if exit then 1+ repeat 2drop drop -1 ;
+  -rot rq rq-sought 2!  rq rq-sought ['] text= rot texts-index ;
 texts-begin
 texts+ id op file text after seconds memoryMB
 texts-end constant request-keys
@@ -114,11 +114,15 @@ texts-end constant asked-ops
 : after-asked ( -- c-addr u )
   c" after" given? if s" after (going on from an earlier attempt) is not supported yet"
   else no-fault then ;
+\ Its bytes, to be freed. (No pipe or device: no limit runs while it is read.)
+: file-bytes ( c-addr u -- c-addr' u' true | false )
+  2dup plain-file? 0= if 2drop false exit then
+  ['] slurp-file catches? if 2drop false else true then ;
 \ (A name with a line feed could not be told apart from what follows it.)
 : file-asked ( c-addr u -- why-addr why-u )
   2dup printing? 0= over 0= or if 2drop s" this can be no file's name" exit then
   2dup msg-new rq rq-file held!
-  ['] slurp-file catch if 2drop s" the file cannot be read" exit then
+  file-bytes 0= if s" the file cannot be read" exit then
   2dup lossy rq rq-text held!  drop free throw  no-fault ;
 : attempt-asked-for ( -- c-addr u )
   rq rq-op @ op-try <> if no-fault exit then

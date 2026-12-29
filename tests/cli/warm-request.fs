@@ -32,6 +32,15 @@ s\" theorem t : 1 = 1 := rfl\n" put
 T{ a.lean fine?  a.lean file?  s\" theorem t : 1 = 1 := rfl\n" text?
    rq rq-op @  60 4096 limits?  rq rq-id @ -> true true true op-try true 0 }T
 T{ s" none.lean" read s" the file cannot be read" compare  rq rq-text @ -> 0 0 }T
+\ A pipe with a name or a folder is not opened: nobody may write there.
+: pipe-made ( c-addr u -- ) s" mkfifo '" 2swap s+ s" '" s+ system $? abort" mkfifo" ;
+: pipe$ ( -- c-addr u ) s" A.pipe" scratch-file ;
+pipe$ pipe-made
+T{ pipe$ read s" the file cannot be read" compare  s" ." read s" the file cannot be read" compare
+   -> 0 0 }T
+pipe$ delete-file throw
+\ Ctrl-C while the file is read is not a file that cannot be read.
+: breaks-in ( c-addr u -- ) 2drop user-interrupt throw ;
 T{ s" " read s" this can be no file's name" compare  s\" \x01" read s" this can be no file's name" compare
    -> 0 0 }T
 
@@ -74,5 +83,8 @@ T{ s\" {\"op\":\"stop\"}" read s" op is try, status or end" compare
 T{ s" {}" refused one-of  s\" {\"text\":\"\",\"file\":\"A.lean\"}" refused one-of  s\" {\"op\":\"try\"}" refused one-of
    -> true true true }T
 T{ s\" {\"file\":\"none.lean\",\"id\":\"n\"}" read s" the file cannot be read" compare  s" n" id? -> 0 true }T
+\ Ctrl-C while the file is read goes on: it says nothing of the file.
+:noname ( c-addr u -- ) 2drop user-interrupt throw ; ' slurp-file replace-word
+T{ a.lean ' read catch nip nip -> user-interrupt }T
 rq-free
 cr .( src/cli/warm-request.fs: all tests passed) cr bye

@@ -27,7 +27,7 @@
 \       process has; exported?: it has the word `module`. Not ok:
 \       recheck-why; else each verdict as after recheck
 \   unit-final? ( cinfo -- flag )  a constant of the finished file; units-final# ( -- n )
-\       how many the units declare
+\       how many the units declare; units-own? ( name -- flag )  whether that is one
 \   units-settle ( -- )  settled.fs's answers for the open session
 \   units-check-free ( -- )
 \ In a copy of a process that has one index of many modules (module-view.fs) the imports
@@ -314,6 +314,7 @@ lf-bridge set-current
   units-check-free  uc uc-exported !  uc uc-modules !
   0 0 handed-source recheck-over  rows-free staged-free ;
 : units-final# ( -- n ) uc uc-final memo-count ;
+: units-own? ( name -- flag ) uc uc-final number-in 0< 0= ;
 : unit-final? ( cinfo -- flag ) handed-of handed-final @ ;
 : units-settle ( -- )
   0 settle-begun  handed-misshown ['] misshown-told! array-each

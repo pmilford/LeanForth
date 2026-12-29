@@ -92,6 +92,8 @@ T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z
 \ and one that is not are two.
 T{ s" tests/lib" s" ./src/../tests/lib/." same-file?  s" tests/lib" s" src/lib" same-file?
    s" /proc/self/cwd/tests/lib/process.fs" s" tests/lib/process.fs" same-file? -> true false true }T
+T{ s" tests/lib/process.fs" plain-file?  s" tests/lib" plain-file?  s" /dev/null" plain-file?
+   s" none" plain-file? -> true false false false }T
 T{ s" none" s" none" same-file?  s" none" s" ./none" same-file?  s" tests" s" none" same-file?
    s" none" s" tests" same-file? -> true false false false }T
 T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode stat-plain?  8 12 lshift stat-stream?

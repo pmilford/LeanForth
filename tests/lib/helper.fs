@@ -11,10 +11,10 @@ decimal
 create hp /helper allot
 process-copies? [if]
 open# constant fds-before
-T{ 7 hp helper-init  hp helper-live?  s" x" hp helper-ask  10 hp helper-answer
+T{ 7 hp helper-init  hp helper-live?  5000 s" x" hp helper-ask  10 hp helper-answer
    -> outcome-ok false outcome-full false }T
 : begun ( xt -- ) 5 swap hp helper-start throw ;
-: say ( c-addr u -- ) hp helper-ask throw ;
+: say ( c-addr u -- ) 5000 -rot hp helper-ask throw ;
 : heard? ( c-addr u -- flag )   \ that is the next answer
   5000 hp helper-answer if compare 0= else 2drop false then ;
 \ From its own state, which this process does not have; it has this one's.
@@ -29,7 +29,7 @@ T{ s" 40" say s" 145" heard?  s" 2" say s" 147" heard?  sum @ hp helper-live?
 \ An answer comes once.
 T{ 50 hp helper-answer  hp helper-live?  s" 1" say s" 148" heard? -> false true true }T
 \ Another one, begun anew.
-hp helper-stop  T{ s" 1" hp helper-ask -> outcome-full }T
+hp helper-stop  T{ 5000 s" 1" hp helper-ask -> outcome-full }T
 ' adds begun  T{ s" 1" say s" 106" heard? -> true }T
 \ It ends by itself when its questions end, and what it leaves is a message of copies.fs.
 : counts ( item slab -- ) >r drop 0 begin hp helper-question while
@@ -44,12 +44,22 @@ hp helper-stop
 create big 300000 allot  big 300000 10 fill  0 big 77 + c!  1 big 299999 + c!
 ' echoes begun
 T{ big 300000 say big 300000 heard?  s" " say s" " heard? -> true true }T
+\ The room for a long text is taken once, in this process and in the helper.
+: rooms ( -- frame came ) hp hp-frame slab-base  hp hp-came slab-base ;
+: long-asked ( -- ) big 300000 say big 300000 heard? 0= abort" no answer" ;
+T{ rooms long-asked long-asked rooms d= -> true }T
+hp helper-stop
+: rooms-told ( item slab -- ) 2drop begin hp helper-question while
+    2drop rooms xor digits hp helper-reply drop repeat ;
+: rooms-heard ( -- n ) big 300000 say 5000 hp helper-answer drop digits>u drop ;
+' rooms-told begun
+T{ rooms-heard drop rooms-heard rooms-heard = -> true }T
 hp helper-stop
 \ No answer: another number, two at once, a text without its frame, a cut one, an end.
 : answers-by ( xt -- ) hp helper-question drop 2drop execute 20000 ms ;
 : late ( -- ) -1 hp hp-serial +! s" a" hp helper-reply drop ;
 : both ( -- )   \ in one piece
-  1 1000 hp hp-frame slab-init throw
+  hp hp-frame slab-clear
   2 0 do s" a" 7 0 hp hp-serial @ hp hp-frame message-into throw loop
   hp hp-frame slab-data hp hp-to @ fd-write-all drop ;
 : bare ( -- ) s\" accepted\n" hp hp-to @ fd-write-all drop ;
@@ -66,21 +76,31 @@ T{ :noname 2drop ['] gone answers-by ; 5000 refused? -> true }T
 :noname ( item slab -- ) 2drop hp helper-question drop 2drop
   s" a" hp helper-reply drop 200 ms s" a" hp helper-reply drop
   hp helper-question drop 2drop 500 ms s" b" hp helper-reply drop 20000 ms ; begun
-T{ s" q" say s" a" heard?  400 ms s" r" hp helper-ask  s" a" heard? -> true outcome-ok false }T
+T{ s" q" say s" a" heard?  400 ms 5000 s" r" hp helper-ask  s" a" heard? -> true outcome-ok false }T
 hp helper-stop
 \ A question to one that died finds nobody; this process goes on.
 :noname 2drop 0 process-end ; begun
-T{ 5000 hp helper-ended copy-status status-code  s" q" hp helper-ask  hp helper-live?
+T{ 5000 hp helper-ended copy-status status-code  5000 s" q" hp helper-ask  hp helper-live?
    -> 0 true outcome-full false }T
 \ What it said as it ended is still there after a question that found nobody.
 :noname ( item slab -- ) nip s" why" rot slab-append throw ; begun
-T{ 300 ms s" q" hp helper-ask  hp helper-live?  5000 hp helper-ended copy-message drop s" why" compare
+T{ 300 ms 5000 s" q" hp helper-ask  hp helper-live?  5000 hp helper-ended copy-message drop s" why" compare
    -> outcome-full false 0 }T
 hp helper-stop
 \ One that says nothing in time is stopped, and one that goes on is seen to.
 T{ :noname 2drop 20000 ms ; 300 refused? -> true }T
 :noname 2drop 20000 ms ; begun
 T{ 50 hp helper-ended  hp helper-live? -> 0 true }T
+hp helper-stop
+\ One that does not read: the question waits for as long as is said, no longer.
+: long-ask ( ms -- outcome ) big 300000 hp helper-ask ;
+:noname 2drop 20000 ms ; begun
+T{ steady-us 300 long-ask swap steady-us - negate 250000 5000000 within  hp helper-live?
+   -> outcome-full true false }T
+hp helper-stop
+\ One that reads late has it all the same.
+:noname 300 ms echoes ; begun
+T{ 5000 long-ask big 300000 heard? -> outcome-ok true }T
 hp helper-stop
 \ What is done in it first.
 variable set-up'   set-up' off
@@ -107,8 +127,22 @@ create of-helper /copies allot
   hp helper-question drop 2drop inner-open hp helper-reply drop ; begun
 : number-heard ( -- n ) 5000 hp helper-answer drop digits>u drop ;
 T{ s" q" say number-heard  s" q" say number-heard - -> 2 }T
+\ One made again has none of the ways that this process opened since, whatever number they
+\ have: those of the helper before it.
+: open-there? ( fd -- flag ) 0 0 rot fd-read 0< 0= ;   \ (of no bytes)
+: tells-of ( fd slab -- )
+  drop hp helper-question drop 2drop
+  open-there? 1 and digits hp helper-reply drop ;
+\ (The first pipe's reading end is the helper's, one before the end that is written to here.)
+hp hp-to @ 1- constant its-way   hp helper-stop
+pipe-open drop constant way-w constant way-r
+T{ way-r its-way =  way-r open-there? -> true true }T
+way-r ' tells-of hp helper-start throw
+T{ s" q" say number-heard -> 0 }T
+way-w fd-close way-r fd-close
 hp helper-free
 T{ open# -> fds-before }T
+T{ hp hp-frame slab-live?  hp hp-came slab-live? -> false false }T
 \ No copy, or no pipe: said, and nothing is left open.
 [defined] replace-word [if]
 7 hp helper-init throw   open# constant fds-now

@@ -17,8 +17,8 @@
 \   attempts-ready ( run -- outcome )  first of all, with the run's number
 \   attempts-begun ( k -- outcome )  made for item k of elab-all.fs, the start file, and
 \       asked for its first answer (attempt-heard), a text of no use: it waits
-\   attempt-asked ( seconds MB file-addr file-u c-addr u -- outcome )  an attempt with
-\       that text, told of by that file name
+\   attempt-asked ( ms seconds MB file-addr file-u c-addr u -- outcome )  an attempt with
+\       that text, told of by that file name; ms: the most for giving it over
 \   attempt-heard ( ms -- c-addr u true | false )  what became of it, for
 \   heard-parts ( c-addr u -- flag )  which takes it apart into the record ap: ap-status,
 \       ap-spent, ap-own, ap-printed ( -- c-addr u ), ap-units ( -- c-addr u )
@@ -145,10 +145,11 @@ order-
   {: k slab :}  k item {: it :}  it it-file @ string-text el el-file 2!
   it it-text @ module-header? if module-start slab slab-append ?room exit then
   it it-text @ header-of dup counted wa wa-start !  it it-text !  k slab first-copy ;
+1000 constant start-ask-ms
 : attempts-begun ( k -- outcome )
   0 wa wa-snap !  ?at-rest  ['] start-first attempts-helper helper-start ?dup if exit then
-  s" " attempts-helper helper-ask ;
-: attempt-asked ( seconds megabytes file-addr file-u c-addr u -- outcome )
+  start-ask-ms s" " attempts-helper helper-ask ;
+: attempt-asked ( ms seconds megabytes file-addr file-u c-addr u -- outcome )
   {: s mb f n a u :}  text-anew  s text-n+ mb text-n+ s" " text-line+
   f n text-line+  a u msgs+  wa wa-text slab-data attempts-helper helper-ask ;
 : attempt-heard ( ms -- c-addr u true | false ) attempts-helper helper-answer ;

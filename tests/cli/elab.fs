@@ -1471,12 +1471,14 @@ T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
 \ In a process that did not run the file's code (elab --final, --all) the statements are those
 \ that the other one handed over, and the report says so.
 \ (Only the lines on statements are asked as in that process: the double has no units.)
+\ (cli/judged.fs has its own word there, for `warm`, which does nothing in these runs.)
+' j-statement defer@ constant j-statement-was
 : as-handed ( d xt -- ) true el el-handed !  execute  false el el-handed ! ;
 :noname ( d -- ) ['] t-said as-handed ; is .statement
 :noname ( d -- ) ['] j-said as-handed ; is j-statement
 T{ ' proves-t s\" \n  proved, as the file's process printed it: a \\\"b\\\"\\nc\n    uses of this file: mine, ours\n" lf-says
    ' proves-t s\" \"statementHandedOver\":true,\"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
-' j-said is j-statement
+j-statement-was is j-statement
 T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
 \ What the first process made, read as the second reads it: the same again.
 : handed-in ( texts -- )   \ taken

@@ -262,9 +262,9 @@ reason = "a file that is read a thousand times is listed as often"
 
 [[fault]]
 id = "final-opened-device-read"
-file = "src/cli/rested-on.fs"
-old = '''if st[ stat-mode stat-plain? else false then ;'''
-new = '''if true else false then ;'''
+file = "src/lib/process.fs"
+old = '''if false else st[ stat-mode stat-plain? then ;'''
+new = '''if false else true then ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a code that opened a pipe or /dev/zero keeps the final run reading for ever"
 
