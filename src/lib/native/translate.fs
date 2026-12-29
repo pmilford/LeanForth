@@ -218,13 +218,13 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : all-changed ( -- n )
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
-: tried ( n -- n' ) both-ways-same? if all-changed else nothing-made then ;
-: made-and-tried ( xt -- n ) ['] all-made with-codes tried ;
+: made-and-tried ( x making -- n )   \ making is all-made ( x -- n ) but in a test
+  with-codes both-ways-same? if all-changed else nothing-made then ;
 lf-lib set-current
 : words-translated ( xt -- n )
   native-engine? 0= if noted-end drop 0 exit then
   notes-indexed noted-end
-  ['] made-and-tried catch if drop nothing-made then  given-back ;
+  ['] all-made ['] made-and-tried catch if 2drop nothing-made then  given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then
   word-code @ dup 0> if drop 0 then ;

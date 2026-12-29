@@ -194,10 +194,10 @@ here? 0= [if]
   lf-native order+  engine-sum engines-known !  previous
   T{ ' class-given words-translated -> 0 }T
   lf-native order+
-  T{ 0 tried -> 0 }T
+  T{ 0 ' noop made-and-tried -> 0 }T
   2 cells 4 changes slab-init throw
   small-inputs 2 changes slab-2push throw   \ the small words get another number: they differ
-  T{ 1 tried  changes slab-count -> 0 1 }T  0 changes slab-cut
+  T{ 1 ' noop made-and-tried  changes slab-count -> 0 1 }T  0 changes slab-cut
   previous
   T{ ' + ' by-turns ' replace-word catch nip nip -> native-replace }T
   .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
