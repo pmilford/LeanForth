@@ -295,8 +295,10 @@ T{ sum 0 child 2 ctor-get s" x" name name-eq sum 0 child ctor-num-objs -> 1 4 }T
 T{ sum 0 child 0 ctor-get dup 0 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
    rot 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 0 0 1 1 }T
 T{ sum 0 child 0 ctor-get 0 ctor-get 0 ctor-get string-text s" a b +" str= -> true }T
-T{ 2 3 atom dup 0 ctor-get 2 ctor-get 2 ctor-get unbox swap re-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
-   -> 99 5 5 }T   \ (the parser had blanks behind it)
+\ (a, with the blank behind it that the made text has and the file too)
+: blank-behind ( -- substring ) s" a + b" mk-string 1 box 2 box 0 ctor-3 ;
+: spaced-a ( -- stx ) 0 0 sub 0 box blank-behind 1 box 0 4 0 ctor-n s" a" mk-string 2 ctor-2 ;
+T{ spaced-a re-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 1 1 }T
 \ Nothing to place: a missing node, an empty one, a leaf that no token made.
 T{ 0 box re-placed 0 box = 0 node re-placed 0 ctor-get no-info = -> true true }T
 T{ no-info s" t" mk-string 2 ctor-2 re-placed 0 ctor-get no-info = -> true }T
