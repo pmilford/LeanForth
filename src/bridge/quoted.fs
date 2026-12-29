@@ -12,6 +12,10 @@
 \   quoted-name ( e -- name | 0 )  the Name (a new one) that e writes out by
 \       Lean.Name.anonymous, mkStr and mkNum over literals, a number as Lean's quotation
 \       has it: OfNat.ofNat Nat k (instOfNatNat k); 0 for any other e
+\   quoted-alike? ( a b -- flag )  both write out a name that ends in a number, and
+\       like-name? holds of the two
+\   of-both ( x1 x2 xt -- flag )  xt ( x1 x2 -- flag ) on two new objects, false when one
+\       is 0; both are let go
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
 \
 \ State: none.
@@ -49,13 +53,12 @@ lf-bridge set-current
   dup s" Lean.Name.anonymous" const-of? if drop 0 box exit then
   dup last-quoted {: e x xt :}  x 0= if 0 exit then
   e app-fn app-arg quoted-name dup if x counted xt execute then ;
-lf-bridge-private set-current
-: name-gone ( name | 0 -- ) ?dup if dec then ;
+: of-both ( x1 x2 xt -- flag ) {: x1 x2 xt :}
+  x1 0<> x2 0<> and if x1 x2 xt execute else false then
+  x1 ?dup if dec then  x2 ?dup if dec then ;
 : quoted-alike? ( a b -- flag )   \ (the cheap question first: it is asked of every pair)
   over 2 s" Lean.Name.mkNum" called? 0= if 2drop false exit then
-  ['] quoted-name 2each {: n1 n2 :}
-  n1 0<> n2 0<> and if n1 n2 like-name? else false then  n1 name-gone n2 name-gone ;
-lf-bridge set-current
+  ['] quoted-name 2each ['] like-name? of-both ;
 : expr-quoted ( a b -- u8 ) ['] like-name? false ['] quoted-alike? eq-run ;
 bridge-close
 base !

@@ -121,17 +121,7 @@ T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
 \ ---- A made-up name that a constant holds as data, r._@.M.N._hygCtx._hyg.K written out: another N
 \ or K is a class of its own, and not Lean's until quoted-pass? says so.
-: dcst ( c-addr u -- e ) dotted 0 box expr-mk-const ;
-: num-of ( n m -- e )   \ OfNat.ofNat Nat n (instOfNatNat m)
-  >r nat-lit s" OfNat.ofNat" dcst s" Nat" dcst app swap app s" instOfNatNat" dcst r> nat-lit app app ;
-: q0 ( -- e ) s" Lean.Name.anonymous" dcst ;
-: q. ( e c-addr u -- e' ) 2>r s" Lean.Name.mkStr" dcst swap app 2r> str-lit app ;
-: q-with ( e number -- e' ) >r s" Lean.Name.mkNum" dcst swap app r> app ;
-: q# ( e n -- e' ) dup num-of q-with ;
-: q-made ( K N M-addr M-u x-addr x-u -- e )
-  q0 -rot q. s" _@" q. -rot q. swap q# s" _hygCtx" q. s" _hyg" q. swap q# ;
-: q ( K N -- e ) s" M" s" r" q-made ;
-: around ( e -- e' ) >r s" f" cst r> app s" p" cst app ;   \ a place in a term
+include quoted-names.fs
 : ninth ( c1 c2 -- n1 .. n6 n9 alike? ) lone drop cmp-quoted compared# compared-alike? ;
 T{ 1 2 q around under 1 3 q around under ninth -> 0 0 0 0 0 0 1 false }T
 T{ s" d " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T

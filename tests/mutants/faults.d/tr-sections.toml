@@ -87,16 +87,16 @@ reason = "the files do not go in the order of their imports"
 [[fault]]
 id = "quoted-any-number"
 file = "src/bridge/quoted.fs"
-old = '''if n1 n2 like-name? else false then'''
-new = '''if true else false then'''
+old = '''['] quoted-name 2each ['] like-name? of-both'''
+new = '''['] quoted-name 2each [: 2drop true ;] of-both'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "two other names written out in a constant count as made-up numbers"
 
 [[fault]]
 id = "quoted-one-side"
 file = "src/bridge/quoted.fs"
-old = '''n1 0<> n2 0<> and if'''
-new = '''n1 0<> if'''
+old = '''x1 0<> x2 0<> and if'''
+new = '''x1 0<> if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "what is no name on one side is taken for one"
 
@@ -143,7 +143,60 @@ reason = "compared-alike? calls every set Lean's"
 [[fault]]
 id = "eq-unhashed-always"
 file = "src/bridge/eq.fs"
-old = '''eq-alike @ if decided-unhashed else decided then'''
-new = '''decided'''
+old = '''eq-alike @ 0= if decided exit then'''
+new = '''drop decided exit'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "no name written out is ever compared: the hashes differ"
+
+# The rules of apply_rules and solve_by_elim, and the step order, in words (text/step-words.fs).
+
+[[fault]]
+id = "rule-of-apply-rules-unworded"
+file = "src/text/step-words.fs"
+old = '''rule-forms ' given-rule has-words arg '''
+new = '''rule-forms ' given-rule has-words argx '''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a rule of apply_rules stays Lean text"
+
+[[fault]]
+id = "order-args-unworded"
+file = "src/text/step-words.fs"
+old = '''simpaUsingBangArgsRest orderArgs'''
+new = '''simpaUsingBangArgsRest'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the step order stays Lean text"
+
+[[fault]]
+id = "erase-of-solve-by-elim-unworded"
+file = "src/text/step-words.fs"
+old = '''rule-forms ' erased-rule has-words erase
+'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a rule taken away from solve_by_elim stays Lean text"
+
+# The same over the lines of an export (bridge/staged.fs).
+
+[[fault]]
+id = "staged-quoted-left-out"
+file = "src/bridge/staged.fs"
+old = '''if 2drop cmp-renumbered else quoted? cmp-quoted and then'''
+new = '''if 2drop cmp-renumbered else 2drop 0 then'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a run with kept proofs counts a quoted made-up number as a real difference, one without does not"
+
+[[fault]]
+id = "staged-pairs-outlive-quoted"
+file = "src/bridge/staged.fs"
+old = '''true sd sd-quoted cell-with sd sd-pairs duo-free'''
+new = '''true sd sd-quoted cell-with'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a pair alike only by its quoted names passes as equal but for binders"
+
+[[fault]]
+id = "staged-other-number-quoted"
+file = "src/bridge/staged.fs"
+old = '''s" Lean.Name.mkNum" const-is? else'''
+new = '''drop true else'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "every application of two arguments is read as a name"

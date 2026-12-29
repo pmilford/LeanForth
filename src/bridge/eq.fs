@@ -149,11 +149,9 @@ defer eq-node ( a b eq root -- flag )
   2dup = if 2drop true true exit then
   2dup ['] expr-hash 2each <> if 2drop false true exit then
   ['] expr-kind 2each <> if false true exit then false ;
-: decided-unhashed ( a b -- flag true | false )
-  2dup = if 2drop true true exit then
-  ['] expr-kind 2each <> if false true exit then false ;
 : tested ( a b eq -- flag true | false )
-  eq-alike @ if decided-unhashed else decided then ;
+  eq-alike @ 0= if decided exit then  2dup = if 2drop true true exit then
+  ['] expr-kind 2each <> if false true exit then false ;
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag ) {: a b eq :}

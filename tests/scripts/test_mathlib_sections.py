@@ -168,6 +168,15 @@ class Sections(unittest.TestCase):
         self.assertIn("text: status 1: 1, 7: 1, none: 1", said)
         self.assertIn("1 x different: Lean's helper", said)
 
+    def test_a_made_up_number_in_a_quoted_name_is_a_cause_of_its_own(self):
+        sign = "_private.M.0._aux_M___macroRules__private_M_0_term_x__1"
+        self.run_it(**{A[:-5] + ".lf": {"status": 7, "groups": {"quoted": [sign], "renumbered": ["y"]}},
+                       B[:-5] + ".lf": {"status": 7, "groups": {"different": [sign]}}})
+        self.assertEqual(self.lines()[A]["text"]["cause"], "quoted: Lean's helper macroRules of a sign of this file only")
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("1 x quoted: Lean's helper", said)
+        self.assertIn("1 x different: Lean's helper", said)
+
     def test_names_of_one_sort_have_one_cause(self):
         for name, kind in (("A._aux_A___unexpand_f_1", "Lean's helper unexpand of a sign"), ("f.match_1", "a made-up constant match"),
                            ("f._proof_1_2", "a made-up constant _proof"), ("f.left", "a constant of the file")):
