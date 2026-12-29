@@ -377,6 +377,10 @@ T{ warm{ s" --packed" arg+ s" x" arg+ one$  s" usage: warm" told? -> 4 true }T
 : no-memory-here ( -- ) settled [: drop outcome-exhausted ;] ['] attempts-ready replace-word ;
 ' no-memory-here is before-run
 T{ warm{ one$  s\" \"status\":\"stopped\",\"code\":3,\"reason\":\"no memory\"" told? -> 3 true }T
+\ (Of the memory for the next waiting process too: a limit, no fault.)
+: no-block-here ( -- ) settled [: 2drop outcome-full ;] ['] block-zeroed replace-word ;
+' no-block-here is before-run
+T{ warm{ one$  s\" \"status\":\"stopped\",\"code\":3,\"reason\":\"no memory\"" told? -> 3 true }T
 \ Nothing is said to the asker before there is a way to it.
 : no-tools ( -- ) settled [: -59 throw ;] ['] json-tools-made replace-word ;
 ' no-tools is before-run

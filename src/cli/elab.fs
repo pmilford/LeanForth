@@ -391,7 +391,7 @@ texts-end constant seed-files
   header-syntax dup counted module-syntax? 0<> el el-module !  el el-header held! ;
 \ As Lean reads them, Init among them but for a `prelude`. (Only of a header without an
 \ error: Lean's code panics at a broken import.)
-: header-imports ( -- imports ) el el-header @ counted 1 syntax-imports ;
+: imports-of-header ( -- imports ) el el-header @ counted 1 syntax-imports ;
 \ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
 : defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
 : options ( -- o )
@@ -1023,7 +1023,7 @@ texts-end constant cmp-texts
   el el-own @ ;
 \ (Handed over, the file's constants are lines and no objects.)
 : compared-now ( -- flag )
-  header-imports {: imports :}  el el-handed @ 0= if own-list then
+  imports-of-header {: imports :}  el el-handed @ 0= if own-list then
   imports main-module el el-olean 2@ msg-new
   el el-handed @ if units-compare-with else compare-with then  imports dec ;
 : compared-all ( -- )

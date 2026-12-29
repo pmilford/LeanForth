@@ -100,6 +100,14 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "functions that ran as Forth since the header was made are in no answer"
 
 [[fault]]
+id = "warm-no-memory-not-told"
+file = "src/cli/warm-attempt.fs"
+old = '''block-zeroed dup ok? 0= if exit then drop'''
+new = '''block-zeroed drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no memory for the next waiting process is a fault, or writes at address 0, and not a limit"
+
+[[fault]]
 id = "warm-kept-refused-lost"
 file = "src/cli/warm-attempt.fs"
 old = '''true wa wa-same !  elab-first-goes-on'''

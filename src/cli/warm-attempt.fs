@@ -44,6 +44,7 @@
 \ State: two context records, wa and ap.
 
 base @ decimal
+require ../lib/blocks.fs
 require ../lib/helper.fs
 require ./elab-all.fs
 require ./text.fs
@@ -83,9 +84,8 @@ end-structure
 ' wa-free context-teardown
 : chain-made ( -- outcome )
   chain-next if outcome-ok exit then
-  /helper allocate throw {: hp :}
-  hp /helper erase  hp wa wa-next !
-  wa wa-run @ hp helper-init  ['] set-up hp helper-setup! ;
+  /helper wa wa-next block-zeroed dup ok? 0= if exit then drop
+  wa wa-run @ chain-next helper-init  ['] set-up chain-next helper-setup! ;
 
 \ ---- A line of numbers, and the texts that follow it.
 : text-anew ( -- ) 1 wa wa-text units-anew ;
