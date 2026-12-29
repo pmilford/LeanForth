@@ -257,7 +257,6 @@ module-close
 [else]
 lf-lib-private module-open
 lf-lib set-current
--4147 constant native-other
 : words-translated ( xt -- n ) drop native-other ;
 : native-engine? ( -- false ) false ;
 : native-word? ( xt -- false ) drop false ;
