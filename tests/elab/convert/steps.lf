@@ -91,4 +91,22 @@ example
   { hp by-exact }
   { hp h absurd by-exact }
 end example
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a5b90d0c3b3b16b7850173cbce24def476b8bc1f97ccbd9b53be447d9eea4ec2
+example
+  Prop explicit:[ p q r ]
+  p q → explicit: h
+  q r → explicit: hr
+  p explicit: hp
+  r
+:= by
+  by-apply-rules[ h hr ]
+end example
+example
+  Prop explicit:[ p q r ]
+  p q → explicit: h
+  p explicit: hp
+  r explicit: hr
+  q
+:= by
+  by-solve-by-elim-only[ '* h id -' hr ]
+end example
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 9ee072fe3def18ab5280f949802d2726f753755f1bf0d52cf79276b47efbc862

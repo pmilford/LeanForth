@@ -137,6 +137,7 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
 : erased-rule ( stx -- )
   1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
 : star-rule ( stx -- ) drop ['] all-hypotheses say ;
+defer rule-out ( stx -- )
 : grind-rule ( stx -- )
   0 child-of dup s" grindLemma" kind-is? 0= ?words
   dup 0 child-of children# ?words  1 child-of rule-term ;
@@ -146,9 +147,13 @@ rule-forms ' simp-rule has-words simpLemma
 rule-forms ' erased-rule has-words simpErase
 rule-forms ' star-rule has-words simpStar
 rule-forms ' grind-rule has-words grindParam
-: rule-out ( stx -- )
+: given-rule ( stx -- ) 0 child-of rule-out ;
+rule-forms ' given-rule has-words arg   \ of apply_rules and solve_by_elim
+rule-forms ' erased-rule has-words erase
+rule-forms ' star-rule has-words star
+:noname ( stx -- )
   dup rule-forms kind-value
-  ?dup if in-words-or-lean else rule-term then ;
+  ?dup if in-words-or-lean else rule-term then ; is rule-out
 : rules-out ( part|0 -- ) ?dup if 1 child-of ['] rule-out items-each then ;
 
 \ ---- at[ h ].

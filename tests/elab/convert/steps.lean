@@ -42,3 +42,7 @@ example (p : Prop) : ¬¬ p → p := by
   by_cases hp : p
   · exact hp
   · exact absurd hp h
+example (p q r : Prop) (h : p → q) (hr : q → r) (hp : p) : r := by
+  apply_rules [h, hr]
+example (p q r : Prop) (h : p → q) (hp : p) (hr : r) : q := by
+  solve_by_elim only [*, id h, -hr]
