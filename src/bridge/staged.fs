@@ -8,8 +8,9 @@
 \ is accepted).
 \
 \ Two constants compare as bridge/compare.fs has it, with its names for the results
-\ (cmp-equal to cmp-different, cmp-renumbered, cmp-quoted), but for what the lines do not
-\ hold: metadata (so none is cmp-noted), and the mark of a `let` that was written `have`.
+\ (cmp-equal to cmp-different, cmp-renumbered, cmp-quoted, cmp-placed), but for what the
+\ lines do not hold: metadata (so none is cmp-noted), and the mark of a `let` that was
+\ written `have`.
 \ Two expressions equal but for the names and kinds of binders are found by a walk over
 \ both, each pair of nodes once.
 \
@@ -61,7 +62,7 @@ begin-structure /sd
   /memo +field sd-seen         \ the names given out by staged-uses
   field: sd-cinfos             \ the ConstantInfos being written (borrowed)
   field: sd-named              \ true: alike? asks of the binders too (renumbered?)
-  field: sd-quoted             \ true: two quoted names can be alike (quoted?)
+  field: sd-also               \ 0, or xt ( e1 e2 -- flag ): alike too (with-also?)
 end-structure
 /sd context-record: sd
 10 constant sd-log2            \ the stage's first table: 2^10 expressions
@@ -186,14 +187,29 @@ defer plain-expr ( n e -- n' expr | n' 0 )   \ of at most n nodes
   over 0= if drop 0 exit then  swap 1- swap
   dup held-tier expr-app? if app-expr else leaf-expr then ;
 is plain-expr
-: numbered-name? ( e -- flag )
-  held-tier expr-app-spine 2 = if s" Lean.Name.mkNum" const-is? else drop false then ;
+: calls? ( e n c-addr u -- flag )   \ quoted.fs's called?
+  2>r swap held-tier expr-app-spine rot =
+  if 2r> const-is? else drop 2r> 2drop false then ;
+: numbered-name? ( e -- flag ) 2 s" Lean.Name.mkNum" calls? ;
 : names-in-both? ( e1 e2 -- flag )
   over numbered-name? 0= if 2drop false exit then
   [: quoted-most swap plain-expr nip ;] 2each ['] quoted-alike? of-both ;
-: same-or-names? ( e1 e2 -- flag )
-  2dup = if 2drop true exit then  sd sd-quoted @ if names-in-both? else 2drop false then ;
 defer alike? ( e1 e2 -- flag )
+\ The place of a panic (placed.fs). A number is a literal, or nine nodes with one in it.
+9 constant numeral-nodes
+: number-here? ( e -- flag )
+  dup tag@ tag-nat = if drop true exit then
+  numeral-nodes swap plain-expr nip dup if dup numeral 0<> swap dec then ;
+: panic-here? ( e -- flag )
+  dup 7 s" panicWithPosWithDecl" calls? swap 6 s" panicWithPos" calls? or ;
+: numbers-off ( e1 e2 -- e1' e2' flag )   \ the last arguments off; flag: numbers both
+  2dup [: b@ number-here? ;] 2each and >r  ['] a@ 2each r> ;
+: panics-alike? ( e1 e2 -- flag )
+  2dup ['] panic-here? 2each and 0= if 2drop false exit then
+  2dup ['] b@ 2each alike? 0= if 2drop false exit then
+  ['] a@ 2each numbers-off >r numbers-off r> and if alike? else 2drop false then ;
+: same-or-also? ( e1 e2 -- flag )
+  2dup = if 2drop true exit then  sd sd-also @ ?dup if execute else 2drop false then ;
 : bodies-alike? ( e1 e2 -- flag ) [: held-tier expr-body@ ;] 2each alike? ;
 : parts-alike? ( e1 e2 -- flag )
   2dup ['] a@ 2each alike? 0= if 2drop false exit then
@@ -205,7 +221,7 @@ defer alike? ( e1 e2 -- flag )
   2dup same-shape? 0= if 2drop false exit then
   sd sd-named @ if names-fit? else 2drop true then ;
 :noname ( e1 e2 -- flag )
-  2dup same-or-names? if 2drop true exit then
+  2dup same-or-also? if 2drop true exit then
   2dup heads-fit? 0= if 2drop false exit then
   2dup pair-known? if 2drop true exit then
   2dup parts-alike? dup if -rot pair! else nip nip then ;
@@ -264,9 +280,12 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   dup staged-kind kind-defn <> if drop false exit then
   dup held-stage staged-type@ s" Lean.Macro" const-is? 0= if drop false exit then
   staged-name dup sign-name? swap dec ;
+: with-also? ( d1 d2 xt -- flag )
+  >r ['] renumbered? r> sd sd-also cell-with sd sd-pairs duo-free ;
+: placed? ( d1 d2 -- flag ) ['] panics-alike? with-also? ;
 : quoted? ( d1 d2 -- flag )
   2dup ['] staged-sign? 2each and 0= if 2drop false exit then
-  ['] renumbered? true sd sd-quoted cell-with sd sd-pairs duo-free ;
+  ['] names-in-both? with-also? ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
@@ -274,8 +293,9 @@ lf-bridge-private set-current
 : one-statement? ( d1 d2 -- flag )   \ of two theorems
   2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then ;
 lf-bridge-private set-current
-: numbered-how ( d1 d2 -- how | 0 )   \ but for made-up numbers
-  2dup renumbered? if 2drop cmp-renumbered else quoted? cmp-quoted and then ;
+: numbered-how ( d1 d2 -- how | 0 )   \ but for made-up numbers and places
+  2dup renumbered? if 2drop cmp-renumbered exit then
+  2dup placed? if 2drop cmp-placed exit then  quoted? cmp-quoted and ;
 lf-bridge set-current
 : staged-how ( d1 d2 -- how )
   2dup same-by-all? if 2drop cmp-equal exit then

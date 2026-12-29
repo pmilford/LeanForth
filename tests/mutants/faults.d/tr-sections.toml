@@ -143,8 +143,8 @@ reason = "a text whose constants are not Lean's has status 0 before the owner sa
 [[fault]]
 id = "quoted-not-counted-alike"
 file = "src/bridge/compare.fs"
-old = '''cmp-quoted compared# 0= quoted-pass? or and ;'''
-new = '''drop true ;'''
+old = '''cmp-quoted compared# 0= quoted-pass? or and'''
+new = '''cmp-quoted compared# drop'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "compared-alike? calls every set Lean's"
 
@@ -188,16 +188,16 @@ reason = "a rule taken away from solve_by_elim stays Lean text"
 [[fault]]
 id = "staged-quoted-left-out"
 file = "src/bridge/staged.fs"
-old = '''if 2drop cmp-renumbered else quoted? cmp-quoted and then'''
-new = '''if 2drop cmp-renumbered else 2drop 0 then'''
+old = '''cmp-placed exit then  quoted? cmp-quoted and ;'''
+new = '''cmp-placed exit then  2drop 0 ;'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "a run with kept proofs counts a quoted made-up number as a real difference, one without does not"
 
 [[fault]]
 id = "staged-pairs-outlive-quoted"
 file = "src/bridge/staged.fs"
-old = '''true sd sd-quoted cell-with sd sd-pairs duo-free'''
-new = '''true sd sd-quoted cell-with'''
+old = '''sd sd-also cell-with sd sd-pairs duo-free ;'''
+new = '''sd sd-also cell-with ;'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "a pair alike only by its quoted names passes as equal but for binders"
 
@@ -441,3 +441,118 @@ old = ''': only-settings? ( n -- flag ) 0= newest op-noted @ and ;'''
 new = ''': only-settings? ( n -- flag ) 0= ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a value before an empty list is taken"
+
+# The class placed: the line and the column of a panic, and nothing else (bridge/placed.fs, staged.fs).
+
+[[fault]]
+id = "placed-any-text"
+file = "src/bridge/placed.fs"
+old = '''a b eq ['] app-arg child= then'''
+new = '''true then'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic with another text counts as the same"
+
+[[fault]]
+id = "placed-any-declaration"
+file = "src/bridge/placed.fs"
+old = '''eq false eq-node  dup if'''
+new = '''2drop true  dup if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic of another declaration or type counts as the same"
+
+[[fault]]
+id = "placed-no-numbers"
+file = "src/bridge/placed.fs"
+old = '''last-numbers? >r last-numbers? r> and ;'''
+new = '''last-numbers? >r last-numbers? r> and drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic whose line is no number counts as the same"
+
+[[fault]]
+id = "placed-one-number"
+file = "src/bridge/placed.fs"
+old = '''last-numbers? >r last-numbers? r> and ;'''
+new = '''last-numbers? >r last-numbers? r> drop ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic whose column is no number counts as the same"
+
+[[fault]]
+id = "placed-one-side"
+file = "src/bridge/placed.fs"
+old = '''2dup [: app-arg number? ;] 2each and'''
+new = '''2dup [: app-arg number? ;] 2each or'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a number and another term count as the same"
+
+[[fault]]
+id = "placed-raw-number-only"
+file = "src/bridge/placed.fs"
+old = '''dup numeral swap nat-literal literal-of or 0<>'''
+new = '''nat-literal literal-of 0<>'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the numbers as Lean writes them are not taken"
+
+[[fault]]
+id = "placed-bare-left-out"
+file = "src/bridge/placed.fs"
+old = '''swap 6 s" panicWithPos" called? or ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "panicWithPos, in a file's example or instance, is a difference"
+
+[[fault]]
+id = "placed-passes-unasked"
+file = "src/bridge/compare.fs"
+old = '''' false is placed-pass?'''
+new = '''' true is placed-pass?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the class counts as Lean's before the owner said so"
+
+[[fault]]
+id = "placed-not-counted-alike"
+file = "src/bridge/compare.fs"
+old = '''cmp-placed compared# 0= placed-pass? or and ;'''
+new = '''drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a text has all of Lean's constants although one is of this class"
+
+[[fault]]
+id = "staged-placed-any-text"
+file = "src/bridge/staged.fs"
+old = '''2dup ['] b@ 2each alike? 0= if 2drop false exit then
+  ['] a@ 2each numbers-off'''
+new = '''['] a@ 2each numbers-off'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "with --kept, --final or --all a panic with another text counts as the same"
+
+[[fault]]
+id = "staged-placed-any-declaration"
+file = "src/bridge/staged.fs"
+old = '''r> and if alike? else 2drop false then ;'''
+new = '''r> and nip nip ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the same for another declaration or type"
+
+[[fault]]
+id = "staged-placed-no-numbers"
+file = "src/bridge/staged.fs"
+old = '''numbers-off >r numbers-off r> and if'''
+new = '''numbers-off >r numbers-off r> 2drop true if'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the same for a line that is no number"
+
+[[fault]]
+id = "staged-placed-raw-only"
+file = "src/bridge/staged.fs"
+old = '''numeral-nodes swap plain-expr nip dup if dup numeral 0<> swap dec then ;'''
+new = '''drop false ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "with --kept the numbers as Lean writes them are not taken"
+
+[[fault]]
+id = "staged-numeral-nodes"
+file = "src/bridge/staged.fs"
+old = '''9 constant numeral-nodes'''
+new = '''8 constant numeral-nodes'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a number as Lean writes it is one node too long"

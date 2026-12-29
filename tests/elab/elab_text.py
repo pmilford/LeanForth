@@ -37,7 +37,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "places.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
@@ -52,29 +52,33 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 # (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
-            "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 (")}
+            "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
+            "places.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 3 (")}
 
 
-# quoted.lf with one thing changed: what no longer is Lean's. A made-up number counts in a value and in a statement; a sign
-# that means the other of two variables is seen where a statement uses it, beside the variable that it meant before.
+# quoted.lf and places.lf with one thing changed: which constant no longer is Lean's. A made-up number counts in a value and in a
+# statement; a sign that means the other of two variables is seen where a statement uses it, beside the variable that it meant
+# before; the text of a panic counts, and so does a number elsewhere in a constant that has one.
 SIGN, SECOND = 'local infixl :50 " ≼ " := r end infixl\n\n', "variable\n  α α Prop → → implicit: r\nend variable\n"
-QUOTED = [("1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend which", "which"),
-          ("1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
-          (f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways")]
+UNLIKE = [("quoted", "1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend which", "which"),
+          ("quoted", "1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
+          ("quoted", f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways"),
+          ("places", "too short", "too long", "third"),
+          ("places", "  n / 2\n", "  n / 3\n", "half")]
 
 
-def quoted_numbers(folder, lean, run, expect):
+def unlike(folder, lean, run, expect):
     """The altered texts, compared as Lean's objects and as lines (--final)."""
-    subprocess.run([lean, "-R", ".", "-o", "built.olean", "quoted.lean"], check=True, cwd=folder, stdout=subprocess.DEVNULL)
-    text = (folder / "quoted.lf").read_text()
-    for old, new, name in QUOTED:
+    for stem, old, new, name in UNLIKE:
+        subprocess.run([lean, "-R", ".", "-o", "built.olean", f"{stem}.lean"], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+        text = (folder / f"{stem}.lf").read_text()
         assert text.count(old) == 1, old
-        (folder / "quoted.lf").write_text(text.replace(old, new))
+        (folder / f"{stem}.lf").write_text(text.replace(old, new))
         for how in ([], ["--final"]):
-            status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", "quoted.lf")
-            expect(f"quoted.lf with another number or place{' '.join(['', *how])}: {name} is different",
+            status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", f"{stem}.lf")
+            expect(f"{stem}.lf with {new!r} for {old!r}{' '.join(['', *how])}: {name} is different",
                    status == 7 and f"; different: 1 ({name});" in output, output)
-    (folder / "quoted.lf").write_text(text)
+        (folder / f"{stem}.lf").write_text(text)
 
 
 def conversions(folder, lean, run, expect, write):
@@ -204,7 +208,7 @@ def main():
         converted = folder.parent / "convert"
         shutil.copytree(LEAN_FILES, converted)
         conversions(converted, lean, run, expect, options.write)
-        quoted_numbers(converted, lean, run, expect)
+        unlike(converted, lean, run, expect)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 

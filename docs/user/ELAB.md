@@ -699,7 +699,9 @@ Such a name can also stand *in* a constant, written out as data: a `local notati
 **it does not count as Lean's**, for a LeanForth text neither: status 7, with the constants named (Mathlib/Order/Zorn, written as LeanForth text). Only Lean's helper of a sign of this file is in it (a private definition of type `Lean.Macro` with Lean's name for it): in a theorem's
 statement or proof, or in a definition of yours, another number is a difference like any other.
 The numbers say *which* variable of that name the sign means. If the file has two variables `r`, the class therefore does not show that `≺` means the same one. That shows where the sign is used: the sign is gone at the end of the file, and each constant that uses it holds what it stood for, and is
-compared by itself. So a theorem that comes to say something else is `different`.
+compared by itself. So a theorem that comes to say something else is `different`; but a sign that is defined with another `r` and used nowhere is counted in this class, not as `different`.
+`panic!`, `unreachable!` and `assert!` write their own line and column into the term (`panicWithPosWithDecl MODULE DECLARATION LINE COLUMN TEXT`, or `panicWithPos` without the declaration), and in a LeanForth text they stand on another line. A constant that differs in nothing but these two numbers, and in made-up numbers in the names of bound variables, counts as
+`equal but for the place of a panic`, with the key `placed`. By definition both functions give `default`, whatever the numbers are, so two such terms are equal in Lean; the numbers show only in what a running program prints. The text, the module, the declaration, and the same numbers anywhere else count as they are. This class **does not count as Lean's** either: status 7.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the

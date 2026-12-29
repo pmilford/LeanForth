@@ -7,7 +7,7 @@
 \ expr-renumbered has for the names of bound variables. Untrusted.
 \ The numbers say which variable of that name is meant. So --compare asks expr-quoted of
 \ such helpers only (sign-name?, of type Lean.Macro): no statement and no value that a
-\ file gives rests on one, and what a sign stands for is compared where a constant uses it.
+\ file gives rests on one, and what a sign stands for is compared where it is used.
 \
 \ Words (lf-bridge), all arguments borrowed:
 \   const-of? ( e c-addr u -- flag )  e is the constant of that name, whatever its levels
@@ -71,6 +71,9 @@ lf-bridge set-current
 : sign-name? ( name -- flag )
   dup numbered? over private? 0= or if drop false exit then
   name-last string-text sign-text? ;
-: expr-quoted ( a b -- u8 ) ['] like-name? false ['] quoted-alike? eq-run ;
+lf-bridge-private set-current
+: quoted-decide ( a b eq -- true true | false ) drop quoted-alike? dup if true then ;
+lf-bridge set-current
+: expr-quoted ( a b -- u8 ) ['] like-name? false ['] quoted-decide eq-run ;
 bridge-close
 base !

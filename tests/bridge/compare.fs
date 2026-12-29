@@ -169,6 +169,35 @@ T{ A 7 proof-at t-of A 9 proof-at t-of eighth -> 0 1 false true }T   \ (a positi
 : spelt? ( e name -- flag ) >r quoted-name dup r@ name-eq 0<> swap dec r> dec ;
 T{ 1 2 q 1 2 s" M" s" r" hyg spelt?  q0 0 box spelt? -> true true }T
 T{ prop quoted-name  q0 1 nat-lit q-with quoted-name  s" Lean.Name.mkStr" dcst prop app 1 nat-lit app quoted-name -> 0 0 0 }T
+\ ---- The place of a panic, a class of its own (placed.fs), and not Lean's until placed-pass?
+\ says so.
+include panic-terms.fs
+: tenth ( c1 c2 -- placed# different# alike? )
+  lone 2drop 2drop 2drop drop cmp-placed compared# cmp-different compared# compared-alike? ;
+T{ 1 2 panic-at under 3 4 panic-at under tenth -> 1 0 false }T
+T{ s" d " cmp-placed false named  ' true is placed-pass?  compared-alike? compared-same?
+   ' false is placed-pass?  compared-alike? -> true true false false }T
+T{ 1 2 panic-at under 1 4 panic-at under tenth  1 2 bare-panic under 3 2 bare-panic under tenth
+   -> 1 0 false 1 0 false }T
+T{ 1 2 panic-at under 1 2 panic-at under tenth -> 0 0 true }T
+T{ 1 nat-lit 2 nat-lit panic-of under 3 3 num-of 2 nat-lit panic-of under tenth -> 1 0 false }T
+\ In a statement too: the two are equal by definition. With a bound variable's number beside it.
+T{ 1 2 panic-at s" p" cst t-of 1 3 panic-at s" p" cst t-of tenth
+   5 6 1 2 panic-at lam-q under 7 8 1 3 panic-at lam-q under tenth -> 1 0 false 1 0 false }T
+\ Every other difference counts: the text, the declaration, the function, the same numbers in a
+\ function of the file's own, or anywhere else, what is no number, and a second one beside it.
+: unplaced? ( e1 e2 -- flag ) under swap under swap tenth 0= swap 1 = and swap 0= and ;
+T{ 1 2 other-text 1 3 panic-at unplaced?  1 2 panic-at 1 3 s" e" panic-in unplaced? -> true true }T
+T{ 1 2 panic-at 1 3 bare-panic unplaced?  1 2 own-panic 1 3 own-panic unplaced? -> true true }T
+T{ 1 2 panic-at 5 5 num-of app 1 3 panic-at 6 6 num-of app unplaced?  5 5 num-of around 6 6 num-of around unplaced?
+   -> true true }T
+T{ s" n" cst 2 nat-lit panic-of s" m" cst 2 nat-lit panic-of unplaced?
+   1 nat-lit s" n" cst panic-of 1 nat-lit 2 nat-lit panic-of unplaced?
+   2 2 num-of 1 nat-lit panic-of 2 3 num-of 1 nat-lit panic-of unplaced? -> true true true }T
+T{ s" d" A 1 2 panic-at 1 def ci s" d" type0 1 3 panic-at 1 def ci tenth -> 0 1 false }T
+T{ 1 2 q around under 1 3 q around under tenth  1 2 q around in-sign 1 3 q around in-sign tenth -> 0 1 false 0 0 false }T
+:noname 1 2 panic-at 1 3 panic-at 2dup expr-placed drop dec dec ; constant placed-once
+T{ placed-once leaked-by -> 0 }T
 \ Universe parameters: other names, another number.
 : with-params ( list -- cinfo )
   s" f" nm swap type0 cval prop 1 regular s" f" nm 0 box list-cons 1 defn-val 1 decl ci ;
