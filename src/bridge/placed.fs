@@ -29,7 +29,8 @@ lf-bridge-private set-current
 : placed-decide ( a b eq -- flag true | false )
   {: a b eq :}  a b ['] panic? 2each and 0= if false exit then
   a b ['] places? 2each and 0= if false exit then
-  a b ['] unplaced 2each eq false eq-node  dup if drop a b eq ['] app-arg child= then  true ;
+  a b ['] unplaced 2each eq false eq-node
+  dup if drop a b eq ['] app-arg child= then  true ;
 lf-bridge set-current
 : expr-placed ( a b -- u8 ) ['] like-name? false ['] placed-decide eq-run ;
 bridge-close

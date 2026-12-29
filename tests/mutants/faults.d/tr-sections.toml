@@ -455,8 +455,10 @@ reason = "a panic with another text counts as the same"
 [[fault]]
 id = "placed-any-declaration"
 file = "src/bridge/placed.fs"
-old = '''eq false eq-node  dup if'''
-new = '''2drop true  dup if'''
+old = '''eq false eq-node
+'''
+new = '''2drop true
+'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a panic of another declaration or type counts as the same"
 
