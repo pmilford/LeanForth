@@ -160,6 +160,15 @@ T{ 1 stands? 2 stands? 2 item it-state @ 2 item it-again @ string-text
 it-done 0 state!  ' left-alone al al-items slab-each
 T{ 0 item it-state @ 0 item it-alone @  2 item it-state @ 2 item it-alone @ -> it-done 0 it-waits true }T
 
+\ One whose text came through a pipe has none left for a process of its own: no verdict.
+\ (0: a file, 1: no file on the disk, 2: the same, not read yet.)
+s\" tests/cli/elab-all.fs\n/dev/null\n/dev/null\n" listed drop
+s" x" mk-string 0 item it-text !  s" x" mk-string 1 item it-text !
+' ?read-out al al-items slab-each
+T{ 0 item to-begin?  1 item it-state @ 1 item it-status @ 1 item it-short @ string-text
+   s" can be read only once" search nip nip  2 item to-begin?
+   -> true it-done exit-undecided true true }T
+
 \ ---- The command of --separate: every argument one word, the limits before it.
 : command-of ( -- c-addr u ) 0 command ;
 s" it's.lean" listed drop  s" /s d" el el-seeds 2!

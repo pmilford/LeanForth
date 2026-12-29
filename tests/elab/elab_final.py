@@ -8,6 +8,7 @@ number: what the run rested on, as sha256sum reads it: the same number for the s
 from another copy of LeanForth, another number when one byte of any of them is another.
 lists: --all --final, and two proofs of one theorem over different axioms."""
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -18,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
@@ -82,11 +84,11 @@ class Tree:
         subprocess.run([self.options.lean, "-R", ".", "-o", f"lib/{module}.olean", f"{module}.lean"], check=True,
                        cwd=self.folder, env=dict(os.environ, LEAN_PATH=str(self.folder / "lib")))
 
-    def elab(self, *more, final=True, **started):
+    def elab(self, *more, final=True, way=None, **started):
         environment = dict(os.environ, GFORTH=self.options.gforth)
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
-            [self.program / "bin" / "leanforth", "elab", "--final" if final else "--no-kept", "--seeds",
+            [self.program / "bin" / "leanforth", "elab", way or ("--final" if final else "--no-kept"), "--seeds",
              str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'lib'}:{self.library}", *more],
             cwd=self.folder, env=environment, capture_output=True, text=True, **{"stdin": subprocess.DEVNULL, **started})
 
@@ -148,6 +150,12 @@ def verdicts(expect, tree, schemas):
            run.returncode == status and says in run.stdout and (tree.folder / "lib/M.olean").read_text() == "gone")
 
 
+def written(into, data):
+    """All of data into a pipe, or as much as its reader takes."""
+    with contextlib.suppress(BrokenPipeError), os.fdopen(into, "wb") as pipe:
+        pipe.write(data)
+
+
 def handed(expect, tree):
     """What the caller of leanforth had open, a pipe here, is not there for a file's code; nor, in a list, the run's input."""
     (tree.folder / "Writes.lean").write_text(WRITES)
@@ -168,14 +176,25 @@ def handed(expect, tree):
                 os.close(descriptor)
             expect(f"{' '.join(args)}{', final' if final else ''}: descriptor {number} of the caller: status 0 ({run.returncode}), and nothing came into it {came}",
                    run.returncode == 0 and "accepted" in run.stdout and "tried" in run.stdout and not came)
-    # One that a word of the command line names, as the shell does for <( COMMAND ), is there.
-    out, into = os.pipe()
-    os.write(into, b"theorem given : 1 + 1 = 2 := rfl\n")
-    os.close(into)
-    run = tree.elab(f"/dev/fd/{out}", final=False, pass_fds=[out])
-    os.close(out)
-    expect(f"a Lean file named by a descriptor of the caller: status 0 ({run.returncode})",
-           run.returncode == 0 and "given: accepted" in run.stdout)
+    # One that a word of the command line names, as the shell does for <( COMMAND ), is there, and its text is read once.
+    given = "theorem given : 1 + 1 = 2 := rfl\n"
+    long = "-- " + "x" * 100000 + "\n" + given   # more than a pipe holds
+    for way, text in ((way, text) for way in ("--no-kept", "--kept", "--final") for text in (given, long)):
+        out, into = os.pipe()
+        writer = threading.Thread(target=written, args=(into, text.encode()))
+        writer.start()
+        run = tree.elab(f"/dev/fd/{out}", way=way, pass_fds=[out])
+        os.close(out)
+        writer.join()
+        expect(f"a Lean file of {len(text)} bytes named by a descriptor of the caller, {way}: status 0 ({run.returncode})",
+               run.returncode == 0 and "given: accepted" in run.stdout)
+    # A file whose own code writes another text over it: what is checked and reported is the text that was run.
+    for way in ("--no-kept", "--kept", "--final"):
+        (tree.folder / "Turns.lean").write_text('#eval IO.FS.writeFile "Turns.lean" "theorem turned : 1 = 2 := rfl"\n' + given)
+        run = tree.elab("Turns.lean", way=way)
+        expect(f"a file that writes over itself, {way}: status 0 ({run.returncode}), the first text's theorem",
+               run.returncode == 0 and "given: accepted" in run.stdout and "turned" not in run.stdout
+               and "turned" in (tree.folder / "Turns.lean").read_text())
 
 
 def listed(expect, tree):

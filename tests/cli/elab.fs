@@ -2041,4 +2041,14 @@ include elab-warm-runs.fs   \ (the same)
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ ---- The file is read once, before its code can change it: a pipe has its bytes no second
+\ time. (Last: the words replaced here stay so.)
+variable readings
+: reading ( -- s ) 1 readings +!  readings @ 1 = if s" all" else s" " then mk-string ;
+: only-read ( -- )
+  ['] reading ['] text-from-file replace-word  [: drop false ;] ['] module-header? replace-word
+  [: drop ;] ['] begin-pass replace-word  [: ;] ['] run-begun replace-word ;
+only-read  el /el erase
+T{ imports-begun  file-text string-text s" all" compare  file-text string-text nip
+   readings @ -> 0 3 1 }T
 ." elab: done" cr bye

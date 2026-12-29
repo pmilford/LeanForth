@@ -365,10 +365,13 @@ texts-end constant seed-files
   swap 0 ctor-get counted error-text why! elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
-: file-text ( -- s )
-  el el-text @ ?dup if counted exit then
+: text-from-file ( -- s )
   file-name io-mk-world read-bytes exit-malformed io-value {: bytes :}
   el el-file 2@ bytes sarray-cptr bytes sarray-size bytes-used  bytes decode-lossy-utf8 ;
+: file-text ( -- s ) el el-text @ ?dup if counted else text-from-file then ;
+\ Read once for all that asks for it: a pipe, as of <( COMMAND ), gives its bytes to one
+\ reading alone, and the file's own code can change the file.
+: text-once ( -- ) el el-text @ 0= if text-from-file el el-text ! then ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
@@ -474,7 +477,7 @@ defer text-out ( -- )  ' noop is text-out
 \ What Lean needs before the file's text; done already in a process that goes on from the
 \ imports of this very header (cli/warm-attempt.fs).
 : imports-begun ( -- )
-  file-text module-header? dup el el-module ! begin-pass ?main-name run-begun ;
+  text-once  file-text module-header? dup el el-module ! begin-pass ?main-name run-begun ;
 defer imports-made? ( -- flag )  ' false is imports-made?
 : (elaborated) ( -- )
   imports-made? 0= if imports-begun then

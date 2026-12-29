@@ -835,9 +835,20 @@ end-structure
     begin oldest one-more? while repeat
     oldest item it-state @ it-runs = if oldest process-heard then
     oldest 1+ to oldest repeat ;
+\ A process of its own reads the file again. One that is no file on the disk, a pipe say,
+\ gave this run its text and has none left: nothing is said of that then.
+: read-out? ( item -- flag )
+  dup it-text @ 0<> swap it-file @ string-text
+  2dup absent? 0= -rot plain-file? 0= and and ;
+: read-out-why ( -- c-addr u )
+  s" it is to be checked by a process of its own, and its text can be read only once" ;
+: ?read-out ( item -- )
+  dup to-begin? over read-out? and 0= if drop exit then
+  read-out-why msg-new exit-undecided rot lost ;
 \ What a run whose library broke has not checked, and the files set apart.
 : ?rest-alone ( -- )
   library-broken? if ['] left-alone al al-items slab-each then
+  ['] ?read-out al al-items slab-each
   ['] to-begin? items-with if with-file then ;
 
 \ --kept: the files whose checks believed a proof that was checked before.

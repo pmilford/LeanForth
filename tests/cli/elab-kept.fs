@@ -161,6 +161,11 @@ T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
 T{ false rowless kept-on?  true rowless kept-on? kept-why s" the statements alone did not do" is-text
    -> true false true }T
 
+\ The run that answers where this one cannot reads the file again: not one that is a pipe.
+T{ fresh s" /dev/null" el el-file 2! one-listed  s" x" mk-string 0 item it-text !
+   ' plain-instead refused-with
+   s" can be read only once" holds -> exit-undecided true }T
+
 \ ---- The words of the report.
 : shown ( xt -- c-addr u ) >string-execute ;
 T{ 20814 20814 ' .days shown s" 2026-12-27 (UTC)" is-text -> true }T

@@ -84,6 +84,7 @@ lf-bridge-private set-current
   ." ; the report above is of the second run, without kept proofs, by the process that"
   ."  ran the code" cr ;
 : plain-instead ( -- )   \ its report is printed by itself
+  0 item read-out? if read-out-why exit-undecided fail then
   ?launcher  0 item again-said  stdout flush-file drop
   plain-command system  $? answer-status  ['] j-again ['] t-again reported
   dup cli-code!  true el el-ended !  ?dup if elab-stop then ;
