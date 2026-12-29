@@ -160,6 +160,15 @@ if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
   case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
   shift
+  # The words of LeanForth itself run as machine code, made when it has loaded
+  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for; never in a
+  # final run, nor with --no-machine-code, wherever that stands (for run: before its seeds).
+  case ${GFORTH##*/}:$HOSTTYPE in gforth-fast*:x86_64) lf_code=-native ;; *) lf_code= ;; esac
+  if [ $lf_command != run ]; then
+    for lf_arg in "$@"; do
+      case $lf_arg in --final | --no-machine-code) lf_code= ;; esac
+    done
+  fi
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do
     case $1 in
@@ -168,11 +177,13 @@ if [ -n "$lf_route" ]; then
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
       --seed | --seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --rested-on)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --no-machine-code) lf_code=; [ $lf_command = run ] || lf_args+=("$1"); shift ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;
       *) break ;;
     esac
   done
+  [ "$lf_command$lf_code" != run-native ] || lf_entry_word="code-mode-told $lf_entry_word"
   if [ -n "$lf_path" ]; then
     LEAN_PATH=$lf_path${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH
   fi
@@ -185,7 +196,7 @@ if [ -n "$lf_route" ]; then
     gforth-fast*:x86_64) lf_quick=--ss-number=0 ;;
     *) lf_quick= ;;
   esac
-  "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
+  "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in

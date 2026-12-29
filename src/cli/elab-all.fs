@@ -761,6 +761,7 @@ end-structure
   json? s" --json " option+  final-run? s" --final " option+
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
+  el el-threaded @ s" --no-machine-code " option+
   el el-over @ s" --write-over " option+ ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
@@ -865,7 +866,7 @@ end-structure
   outputs? 0= if exit then
   ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each

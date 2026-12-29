@@ -1,0 +1,179 @@
+\ Gforth's own x86-64 assembler (arch/amd64/asm.fs), writing into a region of ours, its
+\ instructions under names that end in a comma. A general tool with no Lean knowledge;
+\ untrusted. Loaded only where native-host? is true (noted.fs).
+\
+\ Gforth's assembler writes every byte of an instruction. This file adds three things.
+\ (1) Names of our own in the word list lf-native: the assembler's (AND, IF, HERE) hide
+\ Forth's, so its word list is searched only while this file loads. (2) Its writing words
+\ go through a table, >codes; with-codes puts ours in, which writes to the region and
+\ stops at its end. (3) Repairs. In Gforth 1.0.0 these forms are wrong:
+\   movzx               a prefix in the wrong place: another instruction
+\   sil and bpl         the encodings of dl and cl; the low byte of si is .b with si
+\   DI) with r8 to r15  as the index: its high bit is lost
+\   rel) call           one byte too far
+\   R#)                 takes the distance and not the address
+\   r12 as a base       another address: refused here (native-form)
+\ and none is there for: cmov, a multiplication into ax by ax's name, a jump that keeps
+\ four bytes for a target not known yet.
+\
+\ Registers are numbers, rax = 0 to r15 = 15; reg ( n -- r ) is the assembler's operand.
+\ Operands come in the assembler's order, source before destination; a cell of memory is
+\ disp base. Offsets and immediate numbers have 32 bits (n32? asks).
+\
+\ An instruction waits in the assembler's variables until its last word writes it, and a
+\ THROW between leaves a remnant that would change the next one. So with-codes begins
+\ with the assembler's reset.
+\
+\ THROW codes: native-full (-4140), the region has no room; native-far (-4141), a target
+\ out of reach; native-form (-4142), an operand that has no right encoding.
+\ State: the region and its one pointer; the assembler's variables. Single-threaded.
+\ Example:
+\   lf-native order+
+\   : three, ( -- addr ) code-aligned 3 r8 lit, ret, ;
+\   ' three, with-codes code-used . order-   \ prints: 7
+
+base @ decimal
+require ./noted.fs
+require ../portability.fs
+require ../bounds.fs
+
+lf-lib-private module-open
+lf-lib set-current
+-4140 constant native-full
+-4141 constant native-far
+-4142 constant native-form
+wordlist constant lf-native
+module-close
+
+lf-native module-open
+\ ---- The region.
+8388608 constant code-size
+here 4095 + -4096 and here - allot
+create code-base code-size allot
+create code-state code-base , code-base code-size + ,   \ the next free byte, the end
+: code-here ( -- addr ) code-state @ ;
+: code-end ( -- a-addr ) code-state cell+ ;
+: code-used ( -- n ) code-here code-base - ;
+: code-allot ( n -- )
+  code-here + dup code-end @ u> if native-full throw then code-state ! ;
+: code-byte ( c -- ) code-here 1 code-allot c! ;
+: code-cell ( x -- ) code-here cell code-allot ! ;
+: code-aligned ( -- addr ) code-here negate 15 and code-allot code-here ;
+: code? ( addr -- flag ) code-base code-here within ;
+: far-throw ( flag -- ) if native-far throw then ;
+
+\ ---- Gforth's words that are used, under names of our own.
+also assembler context @ previous constant asm-words
+: asm: ( "theirs" "ours" -- )
+  parse-name asm-words find-name-in dup 0= abort" not in Gforth's assembler"
+  name>interpret alias ;
+asm: mov g-mov  asm: lea g-lea  asm: xchg g-xchg  asm: test g-test  asm: test# g-test#
+asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor  asm: cmp g-cmp
+asm: shl g-shl  asm: shr g-shr  asm: sar g-sar  asm: not g-not  asm: neg g-neg
+asm: push g-push  asm: pop g-pop  asm: ret ret,  asm: imul g-imul  asm: call g-call
+asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d)  asm: ) g-)
+asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
+asm: # g-#  asm: l# g-l#  asm: .d long  asm: .w short  asm: .b byte  asm: -rex g-plain
+asm: >mod g->mod  asm: modf, g-modf  asm: finish0f g-finish0f  asm: >codes g->codes
+asm: .amd64 g-reset
+: ours+rel ( -- ) ;
+create our-codes ' code-byte , ' code-here , ' code-allot , ' c! , ' ours+rel ,
+\ Run xt with the assembler writing to the region.
+: with-codes ( i*x xt -- j*x )
+  g->codes @ >r  our-codes g->codes !  g-reset  catch  g-reset  r> g->codes !  throw ;
+
+\ ---- Operands.
+0 constant rax  1 constant rcx  2 constant rdx  3 constant rbx  4 constant rsp
+5 constant rbp  6 constant rsi  7 constant rdi  8 constant r8   9 constant r9
+10 constant r10  11 constant r11  13 constant r13  14 constant r14  15 constant r15
+\ The assembler's own number: mode 3, the low three bits twice, the high bit apart.
+: its-number ( n -- r ) dup 7 and 9 * 192 + swap 8 and 13 lshift or ;
+: numbers, ( n -- ) 0 ?do i its-number , loop ;
+create reg-table 16 numbers,
+: reg ( n -- r ) cells reg-table + @ ;
+: n8? ( n -- flag ) -128 128 within ;
+: n32? ( n -- flag ) -2147483648 2147483648 within ;
+: usable ( n32 -- n32 ) dup n32? 0= if native-form throw then ;
+: mem ( disp base -- m ) dup 12 = if native-form throw then swap usable swap reg g-d) ;
+\ disp + base + index; the scale is the assembler's *8 when wanted.
+: disp-size ( disp -- mode size ) n8? if 64 1 else 128 4 then ;
+: mem+index ( disp base index -- m )
+  swap reg swap reg g-i) swap dup g-disp ! disp-size g-disp# ! or ;
+: from-to ( src dst -- r-dst r-src ) reg swap reg ;
+: two-byte ( m r opcode -- ) -rot g->mod g-finish0f ;
+
+\ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
+: ld, ( disp base reg -- ) >r mem r> reg g-mov ;
+: ld32, ( disp base reg -- ) long ld, ;
+: ld8, ( disp base reg -- ) long >r mem r> reg 182 two-byte ;
+: ld16, ( disp base reg -- ) long >r mem r> reg 183 two-byte ;
+: st, ( reg disp base -- ) mem swap reg swap g-mov ;
+: st32, ( reg disp base -- ) long st, ;
+: st16, ( reg disp base -- ) short st, ;
+: st8, ( reg disp base -- ) byte st, ;
+: st#, ( n32 disp base -- ) mem swap usable g-l# g-mov ;
+: lea, ( disp base reg -- ) >r mem r> reg g-lea ;
+: lea+, ( base index reg -- ) >r 0 -rot mem+index r> reg g-lea ;
+: add-to, ( reg disp base -- ) mem swap reg swap g-add ;
+: cmp-with, ( disp base reg -- ) >r mem r> reg g-cmp ;
+: add#-to, ( n8 disp base -- ) mem swap g-# g-add ;
+
+\ ---- Registers.
+: mov, ( src dst -- ) 2dup = if 2drop exit then from-to swap g-mov ;
+: add, ( src dst -- ) from-to swap g-add ;   : sub, ( src dst -- ) from-to swap g-sub ;
+: and, ( src dst -- ) from-to swap g-and ;   : or, ( src dst -- ) from-to swap g-or ;
+: xor, ( src dst -- ) from-to swap g-xor ;   : cmp, ( src dst -- ) from-to swap g-cmp ;
+: tested ( reg -- ) reg dup g-test ;         : test, ( src dst -- ) from-to swap g-test ;
+: with# ( n32 reg -- r ) reg swap usable g-# ;
+: add#, ( n32 reg -- ) with# g-add ;         : sub#, ( n32 reg -- ) with# g-sub ;
+: and#, ( n32 reg -- ) with# g-and ;         : or#, ( n32 reg -- ) with# g-or ;
+: xor#, ( n32 reg -- ) with# g-xor ;         : cmp#, ( n32 reg -- ) with# g-cmp ;
+: test#, ( n32 reg -- ) reg swap usable g-l# g-test# ;
+: shl#, ( n reg -- ) with# g-shl ;           : shl-cl, ( reg -- ) reg g-shl ;
+: shr#, ( n reg -- ) with# g-shr ;           : shr-cl, ( reg -- ) reg g-shr ;
+: sar#, ( n reg -- ) with# g-sar ;           : sar-cl, ( reg -- ) reg g-sar ;
+: not, ( reg -- ) reg g-not ;                : neg, ( reg -- ) reg g-neg ;
+: push, ( reg -- ) reg g-push ;              : pop, ( reg -- ) reg g-pop ;
+: xchg, ( reg reg -- ) from-to g-xchg ;
+: imul, ( src dst -- ) from-to swap 175 two-byte ;
+: imul#, ( src n32 dst -- ) rot reg swap reg rot usable g-l# g-imul ;
+\ A number: 0 by xor, which changes the flags; keep-lit, never does.
+: 0..u32? ( n -- flag ) dup 4294967295 and = ;
+: keep-lit, ( n reg -- )
+  reg over 0..u32? if long swap g-l# g-mov exit then
+  over n32? if swap g-l# 0 199 g-modf exit then  swap g-# g-mov ;
+: lit, ( n reg -- ) over if keep-lit, else nip dup long xor, then ;
+
+\ ---- Conditions: the processor's codes; the opposite one is 1 xor.
+2 constant cc-u<   3 constant cc-u>=   4 constant cc-=    5 constant cc-<>
+6 constant cc-u<=  7 constant cc-u>    8 constant cc-0<   9 constant cc-0>=
+12 constant cc-<   13 constant cc->=   14 constant cc-<=  15 constant cc->
+: cmov, ( src dst cc -- ) 64 or >r from-to swap r> two-byte ;
+\ A Forth flag from a condition; the flags are lost.
+: flag, ( cc reg -- )
+  dup >r reg swap g-setif  r@ reg dup 182 two-byte  r> neg, ;
+
+\ ---- Jumps and calls. A forward one is laid down with a target too far for the short
+\ form; its place (of four bytes) is kept, and lands says where it goes.
+: near ( addr -- addr ) dup code-here - n32? 0= far-throw ;
+: call, ( addr -- ) near g-rel) g-plain g-call ;
+: jump, ( addr -- ) near g-rel) g-jmp ;
+: jump-if, ( addr cc -- ) >r near r> g-jmpif ;
+: later ( -- addr ) code-here 1048576 + ;
+: its-place ( -- at ) code-here 4 - ;
+: call-later, ( -- at ) later call, its-place ;
+: jump-later, ( -- at ) later jump, its-place ;
+: jump-if-later, ( cc -- at ) later swap jump-if, its-place ;
+: lands-at ( addr at -- ) tuck 4 + - dup n32? 0= far-throw swap l! ;
+: lands ( at -- ) code-here swap lands-at ;
+: jump-reg, ( reg -- ) reg g-jmp ;
+: jump-by, ( disp base -- ) mem g-jmp ;      \ to the address that the cell holds
+: jump-through, ( base -- ) reg g-) g-jmp ;
+
+\ ---- An address of the dictionary or of the region, held by its distance.
+7 constant lea-size
+: lea-abs, ( addr reg -- )
+  >r code-here lea-size + - dup n32? 0= far-throw g-r#) r> reg g-lea ;
+: lea-later, ( reg -- at ) later swap lea-abs, its-place ;
+module-close
+base !

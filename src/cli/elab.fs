@@ -85,6 +85,7 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
+require ./code-mode.fs
 require ../bridge/add-decl.fs
 require ../bridge/ask.fs
 require ../bridge/recheck.fs
@@ -162,6 +163,7 @@ begin-structure /el
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
   field: el-trust           \ true: --trust-imports
+  field: el-threaded        \ true: --no-machine-code
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
   field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
@@ -211,8 +213,10 @@ end-structure
 : .trust-unused ( -- )
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;
+: .code-mode ( -- )
+  code-mode-note dup 0= json? or if 2drop else type cr then ;
 : .trust ( -- )
-  el el-trust @ json? 0= and 0= if exit then
+  .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
@@ -237,7 +241,7 @@ end-structure
 \ ---- The command line.
 : usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
 : usage-text ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
   s"  [-o FILE.lf [--write-over]] [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
@@ -256,6 +260,7 @@ end-structure
 : run-flag ( c-addr u -- true | c-addr u false )
   kept-option if true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
+  s" --no-machine-code" option-is if true el el-threaded ! true exit then
   s" --write-over" option-is if true el el-over ! true exit then
   s" --times" option-is if times-on true else false then ;
 : flag-option ( c-addr u -- true | c-addr u false )
@@ -1039,7 +1044,8 @@ texts-end constant cmp-texts
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
-  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then ;
+  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then
+  code-mode-note nip if s" machineCode" jw jw-key false jw jw-bool then ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool
   j-text-notes  j-totals 0= if j-counts then

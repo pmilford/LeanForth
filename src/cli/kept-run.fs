@@ -69,7 +69,7 @@ end-structure
 : gforth+ ( program? -- flag )   \ false: it cannot be read
   gforth-file 2dup s" unknown" compare 0<> -rot hash+ ;
 : own-made ( -- flag )
-  true gforth+ false gforth+ and  rs rs-fault @ 0= and
+  code-mode-name hash+  true gforth+ false gforth+ and  rs rs-fault @ 0= and
   rs rs-hashes slab-data kr kr-own span-sha256 ;
 : keeping-begun ( -- ) rested-begin rested-own ;
 : late-text ( -- c-addr u ) s" LeanForth's own source was changed while it was starting" ;

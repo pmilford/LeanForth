@@ -41,6 +41,8 @@ ENTRIES = {
     "src/load/rt.fs": {"lib", "rt"},
     "src/load/bridge.fs": {"lib", "rt", "bridge"},
     "src/load/run.fs": {"lib", "rt", "bridge", "il", "core", "kernel", "import", "present", "cli"},
+    # elab, convert and run with machine code for our own words (docs/design/MACHINE_CODE.md)
+    "src/load/run-native.fs": {"lib", "rt", "bridge", "il", "core", "kernel", "import", "present", "cli"},
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
@@ -57,6 +59,11 @@ CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "s
                    "src/present/print-names.fs"}
 # The run entry loads of cli/ only the checker's run; no other file.
 RUN_CLI = {"src/cli/check-run.fs"}
+# The entries that make machine code (ADR 0034), and what they load of cli/ for it: any other
+# entry that loads the generator fails, a kernel's or the checker's above all.
+NATIVE = "src/lib/native/"
+NATIVE_ENTRIES = {"src/load/run-native.fs", "src/load/elab-native.fs"}
+NATIVE_CLI = {"src/cli/machine-code.fs", "src/cli/code-mode.fs"}
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
@@ -130,15 +137,19 @@ def entry_problems():
             continue
         for path in sorted(closure(entry) - {entry}):
             where = folder(path)
-            if where == "load":
+            if path.startswith(NATIVE) and entry not in NATIVE_ENTRIES:
+                problems.append(f"{entry} loads {path}: only {', '.join(sorted(NATIVE_ENTRIES))} make machine code")
+            elif where == "load":
                 if path not in ENTRIES:
                     problems.append(f"{entry} loads {path}, which is no entry")
             elif where not in allowed:
                 problems.append(f"{entry} loads {path}: its layer uses only {', '.join(sorted(allowed))}")
-            elif entry in ("src/load/checker.fs", "src/load/run.fs") and where == "present" \
+            elif entry in ("src/load/checker.fs", "src/load/run.fs", "src/load/run-native.fs") and where == "present" \
                     and path not in CHECKER_PRESENT:
                 problems.append(f"{entry} loads {path}: the checker loads of present/ only the name text "
                                 "of run records (CHECKER_PRESENT)")
+            elif entry == "src/load/run-native.fs" and where == "cli" and path not in RUN_CLI | NATIVE_CLI:
+                problems.append(f"{entry} loads {path}: the run entry loads of cli/ only RUN_CLI and NATIVE_CLI")
             elif entry == "src/load/run.fs" and where == "cli" and path not in RUN_CLI:
                 problems.append(f"{entry} loads {path}: the run entry loads of cli/ only RUN_CLI")
     return problems
@@ -147,7 +158,7 @@ def entry_problems():
 def folder_problems():
     problems = []
     for name, allowed in FOLDER_RULES.items():
-        for path in sorted(glob.glob(f"src/{name}/*.fs")):
+        for path in sorted(glob.glob(f"src/{name}/**/*.fs", recursive=True)):
             for used in loads(path):
                 if folder(used) not in allowed and used not in BRIDGE_CHECKER.get(path, ()):
                     problems.append(f"{path} loads {used}: src/{name} uses only {', '.join(sorted(allowed))}")
@@ -188,7 +199,8 @@ def gforth_problems(gforth):
     for entry in ENTRIES:
         if not os.path.isfile(entry):
             continue
-        run = subprocess.run([gforth, entry, "-e", ".included bye"], stdin=subprocess.DEVNULL,
+        room = ["-m", "64M"] if entry in NATIVE_ENTRIES else []   # the region of machine code
+        run = subprocess.run([gforth, *room, entry, "-e", ".included bye"], stdin=subprocess.DEVNULL,
                              capture_output=True, text=True, timeout=300)
         loaded = {os.path.normpath(line.strip()) for line in run.stdout.splitlines()
                   if line.strip().startswith("src/")}
