@@ -215,7 +215,7 @@ reason = "what the copies print is not read while proofs are compared"
 [[fault]]
 id = "wait-look-forgotten"
 file = "src/bridge/module-view.fs"
-old = '''  vw vw-meanwhile @ mp-view-free vw vw-meanwhile !  mk-empty-array'''
-new = '''  mp-view-free  mk-empty-array'''
+old = '''  vw vw-meanwhile @  mp-view-free  vw vw-meanwhile !'''
+new = '''  mp-view-free'''
 test = "$GFORTH tests/bridge/module-view.fs"
 reason = "an index made anew forgets whom to call"

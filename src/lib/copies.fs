@@ -47,8 +47,8 @@
 \       a caller with work of its own, who asks often: a copy whose message is longer than
 \       a pipe holds waits until it is read
 \   copies-heard ( copies -- )  what has come is read, no wait, and no copy taken: for
-\       such a caller where it cannot take one yet. A copy that prints more than a pipe holds
-\       stands still until then, while its time by the clock goes on
+\       such a caller where it cannot take one yet. A copy that prints more than a pipe
+\       holds stands still until then, while its time by the clock goes on
 \   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
 \   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
 \   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
