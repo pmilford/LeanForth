@@ -52,8 +52,8 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 # (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
-            "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
-            "places.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 (")}
+            "quoted.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
+            "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 (")}
 
 
 # quoted.lf and places.lf with one thing changed: which constant no longer is Lean's. A made-up number counts in a value and in a

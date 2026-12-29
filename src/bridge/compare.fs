@@ -45,8 +45,8 @@
 \   compared# ( how -- n )  all that compare so, the unsafe and partial too
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal, and
 \       the imports are the same: over others a name can mean another thing
-\   compared-alike? ( -- flag )  so, but each is cmp-equal, cmp-renumbered or cmp-noted;
-\       cmp-quoted counts too when quoted-pass? says so, cmp-placed when placed-pass? does
+\   compared-alike? ( -- flag )  so, but each is cmp-equal, cmp-renumbered, cmp-noted,
+\       cmp-quoted or cmp-placed: a LeanForth text has all of Lean's (owner, 2026-12-29)
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -84,11 +84,6 @@ lf-bridge set-current
 3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
 6 constant cmp-renumbered   7 constant cmp-noted   8 constant cmp-quoted
 9 constant cmp-placed   10 constant #cmp
-\ Whether a LeanForth text whose constants differ in no more than quoted made-up numbers,
-\ or than the places of panics, has all of Lean's (status 0): no, until the owner says so.
-\ One word turns each.
-defer quoted-pass? ( -- flag )   ' false is quoted-pass?
-defer placed-pass? ( -- flag )   ' false is placed-pass?
 5 constant names-most
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
@@ -322,10 +317,8 @@ lf-bridge set-current
   false compared-imports array-size true compared-imports array-size or 0= ;
 : imports-relisted? ( -- flag ) imports-same? cp cp-relisted @ and ;
 : compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
-: compared-alike? ( -- flag )
-  imports-same? cmp-renumbered none-below? and
-  cmp-quoted compared# 0= quoted-pass? or and
-  cmp-placed compared# 0= placed-pass? or and ;
+: compared-alike? ( -- flag )   \ (the classes from cmp-renumbered on count as Lean's)
+  imports-same? cmp-renumbered none-below? and ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

@@ -92,7 +92,7 @@ def comparison(report):
     return equal, others
 
 
-PASSING = ("renumbered", "noted")       # made-up numbers and position notes: a text's status stays 0
+PASSING = ("renumbered", "noted", "quoted", "placed")   # what leaves a text's status 0 (docs/user/ELAB.md)
 
 
 def cause_of(status, report, others, printed):
@@ -100,8 +100,9 @@ def cause_of(status, report, others, printed):
     if status == 0:
         return None if report["comparison"] else "not compared"
     if status == 7:
-        return "; ".join(sorted(f"{group}: {kind}" for group, (_, names) in others.items() if group not in PASSING
-                                for kind in {kind_of(n) for n in names})) or "not compared"
+        faults = [group for group in others if group not in PASSING] or list(others)   # (in a Lean file all count)
+        return "; ".join(sorted(f"{group}: {kind}" for group in faults
+                                for kind in {kind_of(n) for n in others[group][1]})) or "not compared"
     refused = survey.first_refusal(report["declarations"])
     errors = [m[5] for m in report["messages"] if m[0] == "error"]
     if errors:
