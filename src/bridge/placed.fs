@@ -5,10 +5,13 @@
 \ LeanForth text it stands on another line than in the Lean file. The value of both
 \ functions is `default`, whatever their texts and numbers are (Init/Util.lean), so two
 \ terms that differ in LINE and COLUMN alone are equal by definition. Untrusted.
+\ That is so of Lean's own two functions, and here they go by their names: who asks must
+\ know that the file imports Init, as all but a `prelude` do (compare.fs's leans-own?).
 \
 \ Words (lf-bridge), all arguments borrowed:
 \   expr-placed ( a b -- u8 )  as eq.fs's expr-renumbered, but also when such a panic has
 \       another LINE or COLUMN, all four of them numbers written out
+\   expr-placed-noted ( a b -- u8 )  as that, beside eq.fs's expr-noted
 \
 \ State: none.
 
@@ -32,6 +35,7 @@ lf-bridge-private set-current
   a b ['] unplaced 2each eq false eq-node
   dup if drop a b eq ['] app-arg child= then  true ;
 lf-bridge set-current
-: expr-placed ( a b -- u8 ) ['] placed-decide expr-renumbered-or ;
+: expr-placed ( a b -- u8 ) false ['] placed-decide expr-renumbered-or ;
+: expr-placed-noted ( a b -- u8 ) true ['] placed-decide expr-renumbered-or ;
 bridge-close
 base !

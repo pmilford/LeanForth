@@ -1,0 +1,18 @@
+prelude
+import Init.Prelude
+/-! A file without `Init` can have a function of its own by the name of Lean's, and there a number of the call can be its value. -/
+set_option linter.unusedVariables false
+def panicWithPos
+  Nat explicit:[ a b c l col t ]
+  Nat
+:= l
+end panicWithPos
+def k
+  Nat
+:= 0 0 0 1 1 0 panicWithPos
+end k
+theorem k_is
+  0 0 0 1 1 0 panicWithPos 0 0 0 1 5 0 panicWithPos Eq
+:= _ Eq.refl
+end k_is
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 34708886fb7dd309ed585a08ef62f3a21bcda547cbaae05dcd0804ed2b94c7f9

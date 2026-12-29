@@ -14,7 +14,9 @@ include module-double.fs
 \ The declarations of a set, and the ways of the last comparison: equal, near, proof, different,
 \ only here, only in Lean's; the names as one text.
 : set ( c1 .. cn n -- cinfos ) exprs ;
-: beside ( own lean -- flag ) mk-empty-array swap 1 md-of compare-data ;
+: inits ( -- imports ) s" Init" nm import-of 1 set ;   \ as each file has that is no `prelude`
+: beside-with ( own lean imports -- flag ) swap 1 md-of compare-data ;
+: beside ( own lean -- flag ) inits beside-with ;
 : ways ( loose? -- n1 .. n6 ) {: l :} cmp-renumbered 0 do i l compared drop loop ;
 : names ( how loose? -- c-addr u )
   compared nip s" " msg-new swap [: ( s name -- s' ) msg-name+ s"  " msg+ ;] array-each string-text ;
@@ -177,6 +179,27 @@ include panic-terms.fs
 T{ 1 2 panic-at under 3 4 panic-at under tenth -> 1 0 false }T
 T{ s" d " cmp-placed false named  ' true is placed-pass?  compared-alike? compared-same?
    ' false is placed-pass?  compared-alike? -> true true false false }T
+\ Only where the two functions, and Lean.Macro, are Lean's: the module imports Init.
+: lone-with ( own lean imports how -- n' different# )
+  {: o l i how :}  o 1 set l 1 set i beside-with drop  how compared# cmp-different compared# ;
+: other-imports ( i -- imports )   \ none, another module, one of Lean's below Init, no Array, no Import
+  case 0 of 0 set endof  1 of s" M" nm import-of 1 set endof
+    2 of s" Init.Prelude" nm import-of 1 set endof  3 of 0 box endof  drop 0 box 1 set 0 endcase ;
+: with-import ( i how -- n different# )
+  {: i how :} how cmp-placed = if 1 2 panic-at under 3 4 panic-at under else 1 2 q in-sign 1 3 q in-sign then
+  i other-imports how lone-with ;
+: none-with? ( i how -- flag ) with-import 1 = swap 0= and ;
+T{ 0 cmp-placed none-with? 1 cmp-placed none-with? 2 cmp-placed none-with? 3 cmp-placed none-with? 4 cmp-placed none-with?
+   -> true true true true true }T
+T{ 0 cmp-quoted none-with? 2 cmp-quoted none-with? -> true true }T
+T{ 1 2 panic-at under 3 4 panic-at under s" M" nm import-of s" Init" nm import-of 2 set cmp-placed lone-with -> 1 0 }T
+\ Of a function's type, before an argument; and beside a position note in a proof, not in a statement.
+T{ 1 2 panic-at A app under 1 3 panic-at A app under tenth  1 2 panic-at A app under 1 3 panic-at prop app under tenth
+   -> 1 0 false 0 1 false }T
+: noted-panic ( n l c -- e ) panic-at >r at-byte s" _recAppPos" r> noted ;
+T{ A 7 1 2 noted-panic t-of A 9 1 3 noted-panic t-of tenth -> 1 0 false }T
+T{ 7 1 2 noted-panic s" p" cst t-of 9 1 3 noted-panic s" p" cst t-of tenth  7 1 2 noted-panic under 9 1 3 noted-panic under tenth
+   -> 0 1 false 0 1 false }T
 T{ 1 2 panic-at under 1 4 panic-at under tenth  1 2 bare-panic under 3 2 bare-panic under tenth
    -> 1 0 false 1 0 false }T
 T{ 1 2 panic-at under 1 2 panic-at under tenth -> 0 0 true }T

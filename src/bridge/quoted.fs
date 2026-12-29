@@ -32,8 +32,7 @@ require ./closure.fs
 bridge-open
 lf-bridge set-current
 : const-of? ( e c-addr u -- flag )
-  2 pick expr-kind k-const <> if 3drop false exit then
-  dotted tuck swap const-name name-eq 0<> swap dec ;
+  {: e a u :}  e expr-kind k-const = if e const-name a u name-is? else false then ;
 : called? ( e n c-addr u -- flag )
   2>r over app-args# = if get-app-fn 2r> const-of? else drop 2r> 2drop false then ;
 lf-bridge-private set-current
@@ -74,6 +73,6 @@ lf-bridge set-current
 lf-bridge-private set-current
 : quoted-decide ( a b eq -- true true | false ) drop quoted-alike? dup if true then ;
 lf-bridge set-current
-: expr-quoted ( a b -- u8 ) ['] quoted-decide expr-renumbered-or ;
+: expr-quoted ( a b -- u8 ) false ['] quoted-decide expr-renumbered-or ;
 bridge-close
 base !

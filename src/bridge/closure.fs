@@ -170,6 +170,8 @@ lf-bridge-private set-current
 : part+ ( n c-addr u -- n' c-addr' u' )
   2dup dotted-rest 2swap dotted-first mk-string >r rot r> name-mk-str -rot ;
 : dotted ( c-addr u -- n ) 0 box -rot begin dup while part+ repeat 2drop ;
+: name-is? ( name c-addr u -- flag )   \ the name of that dotted text
+  dotted tuck name-eq 0<> swap dec ;
 : last-part? ( name c-addr u -- flag )   \ the name's last part is that text
   {: name a u :}  name scalar? if false exit then
   name name-str? if name name-last string-text a u compare 0= else false then ;

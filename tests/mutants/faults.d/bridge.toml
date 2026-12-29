@@ -346,8 +346,8 @@ reason = "expr_eq_fn: two nodes of a kind with no field to compare (the C++'s de
 [[fault]]
 id = "bridge-eq-spine-short-equal"
 file = "src/bridge/eq.fs"
-old = '''    over app? 0= if 3drop false exit then'''
-new = '''    over app? 0= if 3drop true exit then'''
+old = '''  over app? 0= if 3drop false true exit then'''
+new = '''  over app? 0= if 3drop true true exit then'''
 test = "$GFORTH tests/bridge/inner.fs"
 reason = "expr_eq_fn: an application against a non-application along a spine found equal (tests/bridge/inner.fs's direct test)"
 

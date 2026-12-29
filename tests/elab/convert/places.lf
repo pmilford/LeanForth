@@ -29,4 +29,19 @@ theorem third_short
   [ 1 2 ] third 0 =
 := rfl
 end third_short
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 4fac888dcbb50f6434dc66c8c0726ef16ec3244220f5dc9efa04fbcf93525b03
+
+/-! A panic that is a function, before its argument; and one in a function by `termination_by`, whose `eq_def` holds position notes too. -/
+def applied
+  Nat explicit: n
+  Nat
+:= lean[ panic! "none" ]lean Nat Nat → : n $
+end applied
+
+def summed
+  Nat Array explicit: a
+  Nat explicit: i
+  Nat
+:= i a.size < if: h a i 1 + summed a i _[_] + lean[ panic! "end" ]lean then-else
+termination-by a.size i -
+end summed
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ad19b9a4f65ca7c4e8cde13df6bc9ef68280b0dd0ef788ed32b04528b9279275
