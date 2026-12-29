@@ -210,10 +210,10 @@ reason = "a finished body is changed and its machine code is not"
 [[fault]]
 id = "native-notes-doubled"
 file = "src/lib/native/noted.fs"
-old = '''notes notes-size @ 2* tuck resize throw
-  notes notes-base ! notes notes-size ! ;'''
-new = '''notes notes-size @ 2* tuck allocate throw nip
-  notes notes-base ! notes notes-size ! ;'''
+old = '''noted-state notes-size @ 2* tuck resize throw
+  noted-state notes-base ! noted-state notes-size ! ;'''
+new = '''noted-state notes-size @ 2* tuck allocate throw nip
+  noted-state notes-base ! noted-state notes-size ! ;'''
 test = "scripts/gforth-fast -m 64M tests/cli/machine-code.fs"
 reason = "the notes made before the block grew are lost"
 
@@ -372,3 +372,27 @@ old = '''-m 256M "$here/tests/support/all-native.fs"'''
 new = '''"$@"; exit; : "$here/tests/support/all-native.fs"'''
 test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
 reason = "the host machine code runs the threaded words"
+
+[[fault]]
+id = "test-hosts-native-silent"
+file = "tests/support/gforth-native.sh"
+old = '''[ -s "$made" ] || none'''
+new = '''[ -s "$made" ] || : none'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a test for which no machine code was made counts as passed"
+
+[[fault]]
+id = "test-hosts-native-support-files"
+file = "tests/support/native_line.py"
+old = '''return any(reaches_source(name, seen) for'''
+new = '''return any("/src/" in name for'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a test that loads src/ through a support file that loads another gets no machine code"
+
+[[fault]]
+id = "machine-code-late-checker-library"
+file = "src/cli/machine-code.fs"
+old = '''files-loaded 1- checkers-last !'''
+new = '''files-loaded 60 - checkers-last !'''
+test = "scripts/gforth-fast -m 1G tests/cli/machine-code.fs"
+reason = "library files that the checker loads late are translated, and the checker runs their machine code"

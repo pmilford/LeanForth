@@ -4,6 +4,13 @@
 \ words are translated; on another Gforth nothing is changed, and code-mode says so.
 include ../support/tester.fs
 include ../support/checks.fs
+require ../../src/lib/native/noted.fs
+require ../../src/lib/native/translate.fs
+\ The generator's tables are kept, for the walk at the end of this file.
+native-host? [if]
+: kept ( -- ) ;
+lf-native order+  ' kept ' given-back replace-word  previous
+[then]
 require ../../src/load/elab-native.fs
 native-host? 0= [if]
   T{ code-mode @ code-mode-note nip 0= -> other-gforth false }T
@@ -66,4 +73,25 @@ T{ translated-word ' uncoded? classed 130 < -> true }T   \ (118 in December 2026
 T{ translated-word ' caller-user? classed  inner-word ' caller-user? classed
    threaded-word ' caller-user? classed -> 0 0 0 }T
 T{ code-used code-size 2/ < -> true }T   \ all found room
+
+\ ---- What a threaded word reaches, by calls and by the tokens and deferred words in its
+\ body, is unchanged too: a library file that only a late file of src/import loads would
+\ be a translated one, and the checker would run its machine code.
+create seen /memo allot   1 1 seen memo-init ok-or-full
+create to-see /slab allot   1 cells 1000000 to-see slab-init ok-or-full
+: way? ( xt -- flag ) >body @ ways cell+ @ ways @ within ;
+: met ( xt -- )
+  dup 0 seen memo-or-0 if drop exit then
+  1 over 0 seen memo! ok-or-full  to-see slab-push ok-or-full ;
+: met-if ( x -- ) dup colon-xt? if met else drop then ;
+: operand-met ( x -- )   \ a token, or the address of a cell with one
+  dup met-if  dup 7 and 0= over in-dictionary? and if @ met-if else drop then ;
+: steps-met ( -- ) steps slab-count 0 ?do i step step-operand @ operand-met loop ;
+: body-met ( xt -- ) 0 ['] body-read catch if 2drop else steps-met then ;
+: ways-reached ( -- n )   \ from what is to be seen, all seen in the end
+  0 0 begin dup to-see slab-count < while
+    dup to-see slab-at @ dup way? if drop swap 1+ swap else body-met then 1+ repeat drop ;
+: threaded-met ( word -- flag ) word-xt @ met false ;
+T{ threaded-word ' threaded-met classed  to-see slab-count 150 >  ways-reached -> 0 true 0 }T
+T{ to-see slab-count 3000 >  ' elab-run met ways-reached 0> -> true true }T
 .( cli/machine-code.fs: all tests passed) cr bye

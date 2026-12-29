@@ -198,12 +198,16 @@ class MachineCode(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def output(self, text):
+    def run_test(self, text):
         test = self.folder / "t.fs"
         test.write_text(text)
-        run = subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", str(test.relative_to(ROOT)), "x"],
-                             cwd=ROOT, env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast)), stdin=subprocess.DEVNULL,
-                             capture_output=True, text=True, timeout=60)
+        return subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", str(test.relative_to(ROOT)), "x"],
+                              cwd=ROOT, env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast)), stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=60)
+
+    def output(self, text):
+        run = self.run_test(text)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         return run.stdout.strip()
 
     def test_the_words_of_src_are_machine_code_after_the_last_require(self):
@@ -212,12 +216,42 @@ class MachineCode(unittest.TestCase):
         text = "require ../../../src/lib/slab.fs\n" + early + "require ../../../src/lib/bounds.fs\n" + late
         self.assertEqual(self.output(text), "-1 -1 x")
 
-    def test_none_is_made_after_a_context_and_a_test_without_src_runs_as_it_is(self):
-        text = ("require ../../../src/lib/context.fs\ncontext-new throw drop\n"
+    LATE = "' slab-push >body @ constant before\n"
+    CHANGED = "' slab-push >body @ before <> . bye\n"
+
+    def test_a_load_after_hex_by_include_and_through_a_support_file_counts(self):
+        (self.folder / "all.fs").write_text("require ./more.fs\n")
+        (self.folder / "more.fs").write_text("include ../../../src/lib/bounds.fs\n")
+        for load in ("hex require ../../../src/lib/bounds.fs decimal", "include ../../../src/lib/bounds.fs",
+                     "include ./all.fs"):
+            with self.subTest(load=load):
+                text = f"require ../../../src/lib/slab.fs\n{self.LATE}{load}\n{self.CHANGED}"
+                self.assertEqual(self.output(text), "-1")
+
+    def test_a_test_that_includes_a_whole_test_gets_it_in_that_one(self):
+        (self.folder / "whole.fs").write_text(f"require ../../../src/lib/slab.fs\n{self.LATE}"
+                                              f"require ../../../src/lib/bounds.fs\n{self.CHANGED}")
+        self.assertEqual(self.output("include ./whole.fs\n"), "-1")
+
+    def test_none_is_made_after_a_context(self):
+        text = ("\\ context-new in a comment is none\nrequire ../../../src/lib/context.fs\ncontext-new throw drop\n"
                 "' context-new >body @ constant before\nrequire ../../../src/lib/slab.fs\n"
                 "' context-new >body @ before = . next-arg type bye\n")
         self.assertEqual(self.output(text), "-1 x")
-        self.assertEqual(self.output("[defined] native-host? . next-arg type bye\n"), "0 x")
+
+    def test_a_file_for_which_no_machine_code_is_made_fails(self):
+        for text, why in (("1 . bye\n", "loads no file of src/ before a context-new"),
+                          (": c context-new ;\nrequire ../../../src/lib/slab.fs\nbye\n", "loads no file of src/"),
+                          ("bye\nrequire ../../../src/lib/slab.fs\n", "ended (exit 0) without it"),
+                          ("require ../../../src/lib/slab.fs require ../../../src/lib/bounds.fs\nbye\n",
+                           "two loads in a line")):
+            with self.subTest(text=text):
+                run = self.run_test(text)
+                self.assertEqual(run.returncode, 3, run.stdout + run.stderr)
+                self.assertIn(why, run.stderr)
+
+    def test_the_tests_own_failure_is_kept(self):
+        self.assertEqual(self.run_test("require ../../../src/lib/slab.fs\n5 (bye)\n").returncode, 5)
 
 
 class Waves(unittest.TestCase):
