@@ -264,6 +264,7 @@ reference-reexport                 e2e
 
 # Test programs a target runs through a path built at run time (in the class of that target)
 tests/lib/native/both-ways.fs      unit    test-native: test_native.py includes it in the programs it writes
+tests/il/native/one-way.fs         unit    test-native: test_il_native.py includes it in the programs it writes
 tests/harness/bad-depth.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/harness/bad-value.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/present/fixture-reader.fs    unit    test-present: check_golden.py runs HERE / "fixture-reader.fs"

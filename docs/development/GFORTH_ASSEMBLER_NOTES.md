@@ -51,4 +51,8 @@ The changes were tried together on a copy of the file: each row above but the la
 - A THROW in the middle of an instruction leaves its operands behind, and they change the next instruction. `sclear` (or `.amd64`) clears them.
 - `arch/arm64/asm.fs` holds only the licence text.
 
+## One more, in the compiler: `general-compile,` without end
+
+A `create` word given `' general-compile, set-optimizer` cannot be compiled on gforth-fast 1.0.0: `create ee ' general-compile, set-optimizer  : t [ ' ee compile, ] ;` ends with "Return stack overflow". `general-compile,` compiles the token as a number and then `execute`; the optimizer of `execute`, which sees a number known at that moment, compiles that word directly, by `general-compile,` again. `src/il/native/routines.fs` writes the waiting numbers first: `: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;`.
+
 An earlier look at the vendor's current source (2026-12-28) found `movzx`, `sil` and `bpl`, `rel) call`, `di)` and `r12` there too. The others were found later and looked at in 1.0.0 only.

@@ -4,6 +4,7 @@ as machine code (src/il/native/): the answers, the reference count of every obje
 heartbeats and the free memory must be the same, and what this comparison itself must notice.
 
 Usage (from the repository root): GFORTH=.../gforth-fast python3 tests/il/native/test_il_native.py
+  [BothWays.test_same ...]                   the tests, or those named
   [--seed N] [--count M] [--functions K]     M programs of their own from seed N on
 
 On a Gforth without this machine code both ways are Forth, and only the programs are checked.
@@ -130,9 +131,9 @@ def main():
     parser.add_argument("--seed", type=int)
     parser.add_argument("--count", type=int, default=1)
     parser.add_argument("--functions", type=int, default=FUNCTIONS)
-    options = parser.parse_args()
+    options, rest = parser.parse_known_args()
     if options.seed is None:
-        unittest.main(argv=sys.argv[:1])
+        unittest.main(argv=sys.argv[:1] + rest)
     wrong = 0
     for seed in range(options.seed, options.seed + options.count):
         program = Comparison(seed, options.functions)

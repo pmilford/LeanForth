@@ -54,7 +54,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | File | What | Lines |
 |---|---|---|
 | `noted.fs` | the primitives noted while words compile, by Gforth's hook `prim-check`; loaded before everything else | 64 |
-| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (8 MB; a sixth is used) | 176 |
+| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 1.3 MB for our words, 126 MB if all of Lean's functions were made) | 190 |
 | `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
 | `body.fs` | a finished body read as a list of primitives, short words spliced | 164 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
@@ -62,11 +62,39 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
 | `translate.fs` | one word; all words; the first cells changed | 266 |
 | `src/cli/machine-code.fs` | which words: those of the checker's folders (`src/kernel`, `src/core`, `src/import`) never, whichever entry loads them; the library's for the calls of others only, the checker runs the definition | 47 |
-| `src/il/native*.fs` | slice 2: Lean's functions, today's emitter being the reference | 800 (E) |
+| `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
+| `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
+| `values.fs`, `words.fs`, `statements.fs` | each form of the language: its instructions; the runtime's words put in place of a call | 407 |
+| `compile.fs` | a function in two passes; its record; back to `src/il/emit.fs` when it is refused or the region is full | 131 |
+
+## Lean's functions (slice 2)
+
+`src/il/emit.fs` makes a Forth word of each function when it is first called. With machine code its deferred word `compile-decl` is `src/il/native/compile.fs`'s, which makes instructions from the same text and gives every body that it refuses back to `emit.fs`: a closure applied to more than 16 arguments at once, for one.
+
+- **A function's frame** is on the data stack: one cell for each variable that needs a home. A variable lives in one of seven registers from where it is made; it is written to its home only when a call comes before its last use. How often each variable is used is counted first, so one that is not used again costs nothing.
+- **An execution token** of a function is a nameless word of one cell, which holds the address of its code. Forth runs it by `EXECUTE`; machine code calls through the cell. Until the body is made, the cell leads to code that makes it. So nothing has to be changed in the callers later.
+- **In place of a call:** counting a reference up and down, a new small object from its free list, fields, tests of a constructor; adding, comparing and shifting numbers of fixed size; small natural numbers, with a call of the runtime's word when a number is large. All else of the runtime is called. Its words have machine code from slice 1.
+- **What was tried and left out:** arrays, hashes and closures in place (1 % together).
+
+## What a stray write could reach, compared with today
+
+The same as today. Lean's functions run in the same process as the checker, with all memory writable, whether Forth or machine code does it, and `emit.fs`'s words too store fields by address without asking. What is new:
+
+- a second translator that can make such a mistake. The random programs compare the count of every object in the answer and all free memory with those of the Forth words;
+- a frame's cells are written on the data stack, which the checker uses as well, no longer on the locals stack. The two never run at once: a frame is left before its caller goes on. A function writes below its own frame's top only;
+- the region with the code is writable, as Gforth's own dictionary and its machine code are.
+
+`--final` loads none of this, and `--compare` compares the result with Lean's own file.
+
+## Copies of the process, `--jobs`, `--all`, and tasks that wait
+
+- **A function first used in a copy** (`fork`) is made there, for that copy: the region, the records and the dictionary are its own from the first write on. The parent and the other copies do not see it, and each makes it for itself at its first call, as the Forth words are made today.
+- **A task that waits** stops in the middle of its functions, on stacks of its own ([SUSPENDABLE_TASKS.md](SUSPENDABLE_TASKS.md)). All tasks take turns on one thread, so two never make a function at once. The switch is a Forth word, reached from machine code by a call that puts the engine's registers back; the frames of a task stay on its own data stack (64 MB, with a guard page).
+- **A recursion without end** meets the guard page, as each frame touches its new end, and gives the same THROW (`-3`, `-5`) that the bridge reports as Lean's deep recursion. In 64 MB one that counts down got more than 4 million calls deep, no less than the Forth words.
 
 ## Gforth's assembler writes every instruction (owner, 2026-12-28)
 
-`arch/amd64/asm.fs` is in every `gforth-fast`. Against the trial's own byte writers it costs 3.5 to 7.7 % more instructions, so it is fast enough. It writes through a table of words, `>codes`; ours leads to our region while a word is translated. Its state is one set of variables for the process. A THROW in the middle of an instruction leaves a remnant that changed the next one in silence, so each translation begins with its reset, `sclear`. Its names (`and`, `if`, `here`) hide Forth's, so only `asm.fs` opens its word list. Seven forms are wrong in 1.0.0; each has a repair out of its own inner words, or is refused. The test holds 3,079 instructions as GNU `objdump` read them back. Examples, and changes for Gforth's authors: [GFORTH_ASSEMBLER_NOTES.md](../development/GFORTH_ASSEMBLER_NOTES.md).
+`arch/amd64/asm.fs` is in every `gforth-fast`. Against the trial's own byte writers it costs 3.5 to 7.7 % more instructions, so it is fast enough. It writes through a table of words, `>codes`; ours leads to our region while a word is translated. Its state is one set of variables for the process. A THROW in the middle of an instruction leaves a remnant that changed the next one in silence, so each translation begins with its reset, `sclear`. Its names (`and`, `if`, `here`) hide Forth's, so only `asm.fs` opens its word list. Seven forms are wrong in 1.0.0; each has a repair out of its own inner words, or is refused. The test holds 4,892 pieces of code as GNU `objdump` read them back. Examples, and changes for Gforth's authors: [GFORTH_ASSEMBLER_NOTES.md](../development/GFORTH_ASSEMBLER_NOTES.md).
 
 | Fault | Repair |
 |---|---|
@@ -88,7 +116,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 
 ## How a wrong generator is caught
 
-1. **Random programs,** by class of primitive, run threaded and translated on eight inputs; stack, memory and THROW code compared. The test says which primitives it does not reach. Slice 2: the same in the intermediate language (cases, joins, tail calls, reuse, closures with too few and too many arguments), reference counts compared.
+1. **Random programs,** by class of primitive, run threaded and translated on eight inputs; stack, memory and THROW code compared. The test says which primitives it does not reach. Slice 2 has the same for the intermediate language (`tests/il/native/`): well-typed programs that count their references right, of cases, joins, tail calls, reuse, unboxed fields and closures with too few and too many arguments, run as Forth words and as machine code. Compared: the answer with the reference count of every object in it, the heartbeats, and the free memory, which must also be the same after a second run.
 2. **Words written for a rule:** a local whose address is taken, a caller's return address reached through `DEFER`, loops left early, `CATCH`, long jumps, a full region.
 3. **Unit tests both ways** for the files that a change reaches: `make test-hosts` runs each also with all words of `src/` that it loads as machine code, the checker's too (`tests/support/gforth-native.sh`). For slice 1: 290 of 298 files; the other eight exchange words, or compare compiled cells, and are listed with that reason. *Not built yet:* all unit tests that way each night (plan 9.4.9zzzh).
 4. **Reports of whole files** equal byte for byte: `make test-elab` runs each file of its corpus and each wrong twin a second time on machine code and compares all that is printed.

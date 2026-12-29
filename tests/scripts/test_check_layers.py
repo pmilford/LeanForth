@@ -137,13 +137,16 @@ class CheckLayers(unittest.TestCase):
     def test_only_elab_native_loads_the_generator_of_machine_code(self):
         self.write("src/lib/native/translate.fs", "require ../l.fs\n")
         self.write("src/cli/machine-code.fs", "require ../lib/native/translate.fs\n")
-        self.write("src/load/elab-native.fs", "require ../cli/machine-code.fs\n")
+        self.write("src/il/native/compile.fs", "require ../../lib/native/translate.fs\n")
+        self.write("src/load/elab-native.fs", "require ../cli/machine-code.fs\nrequire ../il/native/compile.fs\n")
         self.assertEqual(self.run_check().returncode, 0)
         self.write("src/kernel/k.fs", "require ../core/c.fs\nrequire ../lib/native/translate.fs\n")
         self.write("src/cli/x.fs", "require ../load/checker.fs\nrequire ./machine-code.fs\n")
         self.fails("src/load/kernel.fs loads src/lib/native/translate.fs: only src/load/elab-native.fs",
                    "src/load/checker.fs loads src/lib/native/translate.fs: only",
                    "src/load/cli.fs loads src/cli/machine-code.fs: only")
+        self.write("src/cli/x.fs", "require ../load/checker.fs\nrequire ../il/native/compile.fs\n")
+        self.fails("src/load/cli.fs loads src/il/native/compile.fs: only")
 
     def test_a_missing_entry_fails(self):
         os.remove(os.path.join(self.top, "src/load/present.fs"))

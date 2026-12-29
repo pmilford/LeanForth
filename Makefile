@@ -442,12 +442,14 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/task-overflow.fs
 	$(RUN) $(GFORTH) tests/lib/task-overflow-serial.fs
 
-# The generator of machine code (src/lib/native/, docs/design/MACHINE_CODE.md). What it makes runs on gforth-fast
+# The generators of machine code (src/lib/native/, src/il/native/; docs/design/MACHINE_CODE.md). What it makes runs on gforth-fast
 # 1.0 alone; plain gforth, and so the coverage check, runs the generator and leaves its code unused.
 test-native:
 	$(RUN) $(GFORTH) tests/lib/native/asm.fs
 	$(RUN) $(GFORTH) tests/lib/native/rules.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/native/test_native.py
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/native.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
 
 test-core:
 	$(RUN) $(GFORTH) tests/core/terms.fs

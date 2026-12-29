@@ -60,7 +60,7 @@ CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "s
 RUN_CLI = {"src/cli/check-run.fs"}
 # The generator of machine code and its caller (ADR 0034): of the files of src/load/ only
 # elab-native.fs may load them, never the kernel's or the checker's entry.
-NATIVE = ("src/lib/native/", "src/cli/machine-code.fs")
+NATIVE = ("src/lib/native/", "src/il/native/", "src/cli/machine-code.fs")
 NATIVE_ENTRY = "src/load/elab-native.fs"
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
