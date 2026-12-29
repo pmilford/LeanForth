@@ -463,24 +463,24 @@ reason = "a panic of another declaration or type counts as the same"
 [[fault]]
 id = "placed-no-numbers"
 file = "src/bridge/placed.fs"
-old = '''last-numbers? >r last-numbers? r> and ;'''
-new = '''last-numbers? >r last-numbers? r> and drop true ;'''
+old = '''app-fn dup last-number? swap app-fn last-number? and ;'''
+new = '''drop true ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a panic whose line is no number counts as the same"
 
 [[fault]]
 id = "placed-one-number"
 file = "src/bridge/placed.fs"
-old = '''last-numbers? >r last-numbers? r> and ;'''
-new = '''last-numbers? >r last-numbers? r> drop ;'''
+old = '''app-fn dup last-number? swap app-fn last-number? and ;'''
+new = '''app-fn app-fn last-number? ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a panic whose column is no number counts as the same"
 
 [[fault]]
 id = "placed-one-side"
 file = "src/bridge/placed.fs"
-old = '''2dup [: app-arg number? ;] 2each and'''
-new = '''2dup [: app-arg number? ;] 2each or'''
+old = '''['] places? 2each and'''
+new = '''['] places? 2each or'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a number and another term count as the same"
 

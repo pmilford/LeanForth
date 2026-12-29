@@ -21,15 +21,15 @@ lf-bridge-private set-current
 \ Both functions have the type and its instance first, and LINE COLUMN t last.
 : panic? ( e -- flag )
   dup 7 s" panicWithPosWithDecl" called? swap 6 s" panicWithPos" called? or ;
-: last-numbers? ( a b -- a' b' flag )   \ their last arguments; a' and b' without them
-  2dup [: app-arg number? ;] 2each and -rot  ['] app-fn 2each rot ;
-: places? ( a b -- a' b' flag )   \ LINE and COLUMN of both; a' and b' without all three
-  ['] app-fn 2each last-numbers? >r last-numbers? r> and ;
+: last-number? ( e -- flag ) app-arg number? ;
+: places? ( e -- flag )   \ its LINE and COLUMN are numbers
+  app-fn dup last-number? swap app-fn last-number? and ;
+: unplaced ( e -- e' ) app-fn app-fn app-fn ;   \ without LINE COLUMN t
 \ (A panic that has its numbers is decided here: a pair once met in eq is not met again.)
 : placed-decide ( a b eq -- flag true | false )
   {: a b eq :}  a b ['] panic? 2each and 0= if false exit then
-  a b places? 0= if 2drop false exit then
-  eq false eq-node  dup if drop a b eq ['] app-arg child= then  true ;
+  a b ['] places? 2each and 0= if false exit then
+  a b ['] unplaced 2each eq false eq-node  dup if drop a b eq ['] app-arg child= then  true ;
 lf-bridge set-current
 : expr-placed ( a b -- u8 ) ['] like-name? false ['] placed-decide eq-run ;
 bridge-close
