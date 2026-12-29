@@ -206,7 +206,7 @@ reason = "compiling a call of a function's token recurses without end on gforth-
 [[fault]]
 id = "il-native-unknown-engine"
 file = "src/il/native/compile.fs"
-old = '''native-engine? 0= if exit then'''
-new = ''''''
+old = '''native-engine? if machine-code-chosen then'''
+new = '''machine-code-chosen'''
 test = "GFORTH=$GFORTH scripts/with-scratch.sh $GFORTH -m 256M tests/il/native/native.fs"
 reason = "machine code made for another engine"

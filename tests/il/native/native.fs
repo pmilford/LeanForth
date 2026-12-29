@@ -11,9 +11,10 @@ include ../../support/scratch.fs
 require ../../../src/load/rt.fs
 require ../../../src/il/load.fs
 require ../../../src/il/native/compile.fs
+include ./unused.fs
 
 lf-il order+  lf-rt order+
-lean-functions-native
+lean-functions-tried
 lean-functions? constant machine-code?
 native-host? [if]
 lf-native order+  T{ machine-code? -> native-engine? }T  order-
@@ -126,7 +127,7 @@ emptied
 lf-native order+ lf-il-native order+
 T{ lean' P.two native-entry? lean' P.one native-entry? -> false false }T
 order- order-
-lean-functions-native
+lean-functions-tried
 [then]
 T{ lean-functions? lean-functions-threaded lean-functions? -> machine-code? false }T
 .( il/native.fs: all tests passed) cr bye

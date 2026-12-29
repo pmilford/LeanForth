@@ -112,10 +112,10 @@ lf-il-native set-current
 : native-stub-set ( xt stub -- )
   dup native-entry? if swap ['] entry-code with-codes swap ! else defer! then ;
 lf-il set-current
-: lean-functions-native ( -- )
-  native-engine? 0= if exit then
+: machine-code-chosen ( -- )
   ['] native-stub-set is stub-set
   ['] native-or-threaded is compile-decl  ['] native-stub is function-stub ;
+: lean-functions-native ( -- ) native-engine? if machine-code-chosen then ;
 : lean-functions? ( -- flag )
   ['] compile-decl defer@ ['] native-or-threaded = ;
 module-close order- order- order-

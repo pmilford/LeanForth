@@ -1,6 +1,6 @@
 # Machine code for our own words and for Lean's functions
 
-**Status: reviewed 2026-12-28 ([review and answers](../development/design-reviews/2026-12-28-machine-code.md)); slice 1 built on a branch, not yet reviewed as Forth; building approved by the owner, the checker's words included; merge not.** Decisions and trust: [ADR 0034](../adr/0034-machine-code.md). Figures are counted instructions (G = 10^9), unless marked E (estimated).
+**Status: reviewed 2026-12-28 ([review and answers](../development/design-reviews/2026-12-28-machine-code.md)); slice 1 built on a branch and [reviewed as Forth](../development/forth-reviews/2026-12-28-native-1.md); slice 2 built on a second branch, not yet reviewed; building approved by the owner, the checker's words included; merge not.** Decisions and trust: [ADR 0034](../adr/0034-machine-code.md). Figures are counted instructions (G = 10^9), unless marked E (estimated).
 
 ## How it works, for a Forth programmer
 
@@ -41,8 +41,8 @@ Whole runs as a user starts them, imports believed (`--trust-imports`), trial, G
 | Slice | A user gets | Core | Group/List |
 |---|---|---|---|
 | today | | 135.9 | 95.0 |
-| 1 our words outside the checker | `elab` and `convert` in less time, the same report; `--no-machine-code` | 108.9 (built: 103.3) | 72.4 (built: 68.9) |
-| 2 Lean's functions, the runtime's words in place | the same | 92.0 | 61.6 |
+| 1 our words outside the checker | `elab` and `convert` in less time, the same report; `--no-machine-code` | 108.9 (built: 104.4) | 72.4 (built: 70.0) |
+| 2 Lean's functions, the runtime's words in place | the same | 92.0 (built: 92.5) | 61.6 (built: 63.5) |
 | 3 the checker's words | the same, and long runs of `check` | 76.1 | 58.5 |
 
 A slice that gives less than half of its gain in the finished code stops the work. `--final` gains nothing in any slice: the generator is not loaded there.

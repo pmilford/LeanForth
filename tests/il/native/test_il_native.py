@@ -26,7 +26,7 @@ SEEDS = range(1, 9)
 FUNCTIONS = 60
 CHECKING = "create lf-rt-check"   # the runtime that notices a wrong count (src/rt/words.fs)
 MEMORY = 4_000_000 * 1024   # bytes of addresses for one run: a program without end stops there
-MACHINE_CODE = "lean-functions-native"
+MACHINE_CODE = "lean-functions-tried"   # on another Gforth only made (unused.fs)
 STANDS_FOR = "lf-il-native order+\n' sum stands-for {}\norder-"   # the addition for this word
 
 

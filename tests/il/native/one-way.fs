@@ -1,5 +1,5 @@
 \ Runs the random programs that test_il_native.py writes one way: as emit.fs's Forth words, or
-\ as machine code after `lean-functions-native`; the script compares the two outputs.
+\ as machine code after `lean-functions-tried`; the script compares the two outputs.
 \ The script's program: s" SEED" program   then   n runs   (and may plant a fault between).
 \ Each run k calls R.run<k> on 0 three times and prints: k, the free slots of the size classes, what
 \ the third call gave (the sum of its answer, which takes in every header and so every
@@ -9,6 +9,7 @@
 require ../../../src/load/rt.fs
 require ../../../src/il/load.fs
 require ../../../src/il/native/compile.fs
+include ./unused.fs
 
 lf-il order+  lf-rt order+
 4000000 constant arena-bytes   \ of one declaration and its maps

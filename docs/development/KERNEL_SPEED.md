@@ -744,3 +744,25 @@ One run each, other work on the machine (load 8 to 11), so the counts decide. Al
 - **What stays Forth outside the checker:** 100 words, nearly all with floating point.
 - **After the review** (words of `src/core` and `src/import` that the checker's entry does not load stay threaded too) `New5` takes 129.8 G instead of 128.4 G; the other rows were not measured again.
 - **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 45 planted faults (`tests/mutants/faults.d/native.toml`); the unit tests that a change reaches (`make test-hosts`) and the corpus of `make test-elab` run on machine code too.
+
+## 22. Machine code for Lean's functions (2026-12-28)
+
+Slice 2 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` make x86-64 code of each of Lean's functions at its first call, where they made a Forth word of it
+([MACHINE_CODE.md](../design/MACHINE_CODE.md), "Lean's functions"). The checker's words still run as Forth.
+
+| gforth-fast, whole runs as a user starts them: `--no-machine-code`, slice 1, slices 1 and 2 | G instructions | against slice 1 | seconds |
+|---|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` (imports checked) | 155.0, 129.8, 125.9 | -3 % | 21.2, 19.5, 18.2 |
+| `Core.lean`, imports checked | 168.4, 139.0, 127.2 | -9 % | 24.3, 22.1, 17.3 |
+| `List.lean`, imports checked | 109.2, 84.6, 78.1 | -8 % | 15.7, 13.7, 11.8 |
+| `Core.lean`, imports believed (`--trust-imports`) | 133.2, 104.4, 92.5 | -11 % | 19.3, 18.2, 14.7 |
+| `List.lean`, imports believed | 94.3, 70.0, 63.5 | -9 % | 13.6, 11.7, 9.5 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | 2408, 2022, 1792 | -11 % | not comparable |
+
+One run each, other work on the machine (load 5 to 7), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes, and
+`"machineCode"`, which was added after its first two runs; those are section 21's, before the repairs of the review).
+
+- **Why `New5` gains least:** it calls about 80,000 functions once or a few times each; making their code takes as long as making Forth words of them.
+- **Cycles go down more than instructions** (`Core.lean` 102.6 to 78.6 G, -23 %): fewer indirect jumps and fewer reads and writes of the stack.
+- **Left out, as they gave less than 1 % each:** arrays, hashes and a closure's call in place.
+- **Tests:** random programs of the intermediate language run both ways (`tests/il/native/`), `tests/il/native/native.fs`, 26 planted faults (`tests/mutants/faults.d/native-lean.toml`), the unit tests on the host "machine code", the corpus of `make test-elab`.

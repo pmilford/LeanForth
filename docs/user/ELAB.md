@@ -75,8 +75,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
 - `--kept`: [the proofs of the imports are kept between runs](#kept-proofs), for the time in which you write a proof: the
   second run is much faster.
-- `--no-machine-code`: LeanForth's own words run as Forth only. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of
-  those that are not the checker's, in half a second at the start: about a fifth less work, the same answers. That needs `gforth-fast` 1.0.0 on
+- `--no-machine-code`: LeanForth's own words and Lean's functions run as Forth only. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of
+  those that are not the checker's, in half a second at the start, and of each of Lean's functions at its first call: a fifth to a third less work, the same answers. That needs `gforth-fast` 1.0.0 on
   x86-64; where this Gforth is another build, or there is no room, the report begins with `machine code not used: ...` and all runs as Forth. With `--json`
   the report says `"machineCode":true` or `false`. `--final` never uses it. Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
