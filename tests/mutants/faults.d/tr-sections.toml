@@ -796,3 +796,12 @@ old = '''  imports-relisted? if s" importsListed'''
 new = '''  false if s" importsListed'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "no word of another order in the JSON report"
+
+[[fault]]
+id = "imports-read-early"
+file = "src/cli/elab.fs"
+old = '''0<> el el-module !  el el-header held! ;'''
+new = '''0<> el el-module !
+  dup counted 1 syntax-imports dec  el el-header held! ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose header has an error ends its messages with a panic of Lean's that lean does not print"
