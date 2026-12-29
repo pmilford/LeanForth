@@ -126,6 +126,9 @@ T{ one-text texts-told  fine-world written  out$ text?  handed# 0>  0 texts-of  
 mk-empty-array texts-told
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
+\ A text that says Lean reported errors: one line of its own, wherever it is.
+T{ s\" u 0 1 0\ne\n" units-failed?  s" e" units-failed?  s\" f 1\n" units-failed?  s\" w e\nee\n" units-failed?
+   s" " units-failed? -> true true false false false }T
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
 T{ stopped-text out$ files-of -> 2 }T
 refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free

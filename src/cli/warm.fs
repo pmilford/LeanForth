@@ -7,6 +7,10 @@
 \ proofs. The waiting process (warm-attempt.fs) has made the imports and runs each attempt
 \ in a copy of itself. What that hands over is checked in a copy of this process, by
 \ elab-all.fs's second half of a check: status and report are those of elab --kept.
+\ An attempt that goes on from an earlier one runs beside what that one's code left. So it
+\ gives quick answers alone: an error, at once. When it met none, the same text is run
+\ again from the start file, and that run is the answer: `accepted`, with the status
+\ 0, is never said of another (answer-code).
 \ The two ways to the asker are open in this process alone: every copy closes them
 \ (lib/copies.fs), so no code of an attempt can write an answer or ask in its place.
 \
@@ -36,7 +40,12 @@ begin-structure /wm
   field: wm-elaborate   field: wm-check   \ milliseconds
   /slab +field wm-bases   \ the ids, Strings, of the attempts that can be gone on from:
                           \ each from the one before it, the first from the start file
-  field: wm-steps         \ how many of them the attempt goes on from
+  field: wm-steps         \ how many of them the run goes on from that is the answer
+  field: wm-went          \ and the attempt's first run
+  field: wm-goable        \ true: later attempts can go on from this one
+  field: wm-again         \ true: the answer is of the second run, alone
+  field: wm-differs       \ true: Lean reports errors in that one and did not in the first
+  field: wm-first   field: wm-first-spent   \ milliseconds, microseconds of the first
   field: wm-judged        \ true: a clean process has checked what the attempt declares
   field: wm-unproved   field: wm-checked   field: wm-kept    \ of the report
   2 cells +field wm-from   2 cells +field wm-to
@@ -154,23 +163,35 @@ texts-end constant warm-words
 : steps-asked ( -- n )
   rq rq-after @ dup if base-of dup bases-most = if drop 0 then then ;
 : base-noted ( -- )   \ after an attempt that was asked to be kept
-  wm wm-steps @ bases-cut
-  ap ap-kept @ if rq rq-id @ counted wm wm-bases slab-push ?room then ;
+  wm wm-went @ bases-cut  ap ap-kept @ 0<> dup wm wm-goable !
+  if rq rq-id @ counted wm wm-bases slab-push ?room then ;
+: differs-text ( -- c-addr u )
+  s" going on from the earlier attempt Lean found no error, in the text alone it does" ;
 : went-on ( -- )
-  wm wm-steps @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
-  rq rq-keep @ if s" kept" jl jw-key  ap ap-kept @ 0<> jl jw-bool then ;
+  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+  rq rq-keep @ if s" kept" jl jw-key  wm wm-goable @ jl jw-bool then
+  wm wm-steps @ if s" after" else s" alone" then s" judged" jl-text
+  wm wm-differs @ if differs-text s" note" jl-text then ;
 
 \ ---- The answer to an attempt that was judged, or stopped.
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
   wm wm-hex 64 ;
+: attempt-ms ( -- n ) this it-begun 2@ ms-since wm wm-first @ + ;
 : told-times ( -- )
   s" ms" jl jw-key jl jw-open-object  wm wm-elaborate @ s" elaborate" jl-n
-  wm wm-check @ s" check" jl-n  this it-spent @ 1000 / s" cpu" jl-n
-  this it-begun 2@ ms-since s" all" jl-n  jl jw-close-object ;
+  wm wm-check @ s" check" jl-n  wm wm-again @ if wm wm-first @ s" after" jl-n then
+  this it-spent @ wm wm-first-spent @ + 1000 / s" cpu" jl-n
+  attempt-ms s" all" jl-n  jl jw-close-object ;
+\ No attempt that went on from another is accepted: nothing says that its text alone is.
+: quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;
+: answer-code ( status -- code ) dup quick-yes? if drop exit-undecided then ;
+: answer-word ( status -- c-addr u )
+  dup this-word  rot quick-yes? wm wm-unproved @ 0= and
+  if 2drop s" accepted-after" then ;
 \ (A run that stopped has a report too: its last line says why.)
 : answer-head ( -- )
-  this it-status @ dup this-word warm-begun  s" code" jl-n
+  this it-status @ dup answer-word warm-begun  answer-code s" code" jl-n
   this it-file @ string-text s" file" jl-text
   wm wm-told @ if text-sum s" textSha256" jl-text went-on then ;
 : answer-parts ( report -- )
@@ -248,7 +269,8 @@ texts-end constant warm-words
   0 bases-cut  start-begun start-waits? 0= if
     s" the imports could not be loaded again" exit-fault fail then ;
 : asked-ok? ( -- flag )
-  ms-asked rq rq-seconds @ rq rq-megabytes @ wm wm-steps @ rq rq-keep @
+  ms-asked rq rq-seconds @ rq rq-megabytes @ wm wm-steps @
+  rq rq-keep @ wm wm-again @ 0= and
   1 item it-file @ string-text  rq rq-text @ string-text attempt-asked ok? ;
 : heard? ( -- flag )
   asked-ok? if ms-asked attempt-heard if heard-parts exit then then false ;
@@ -257,10 +279,26 @@ texts-end constant warm-words
 : tried? ( -- flag )
   steps-asked wm wm-steps !  heard? dup 0= if exit then
   no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;
-: attempt-tried ( -- flag )   \ false: nobody reads the answers
+: run-timed ( -- ) ms-of-item wm wm-elaborate ! ;
+: lean-failed? ( -- flag ) ap ap-status @ 0=  ap-units units-failed? and ;
+\ An error, a stop and another header are answers; no error is none yet.
+: goes-again? ( -- flag )
+  wm wm-steps @ 0<>  rq rq-quick @ 0= and  ap ap-status @ 0= and
+  ap-units units-failed? 0= and  ap-units other-header compare 0<> and ;
+\ The same text from the start file, with all of its time.
+: tried-alone ( -- flag )
+  ms-of-item wm wm-first !  ap ap-spent @ wm wm-first-spent !
+  true wm wm-again !  0 wm wm-steps !  item-anew drop
+  heard? run-timed 0= if helper-lost exit then
+  lean-failed? wm wm-differs !  heard-told ;
+: tried-anew ( -- )
   item-anew drop  0 ap ap-kept !  0 wm wm-elaborate !  0 wm wm-check !
-  tried?  ms-of-item wm wm-elaborate !  0= if helper-lost exit then
-  rq rq-keep @ if base-noted then  heard-told ;
+  false wm wm-goable !  false wm wm-again !  false wm wm-differs !
+  0 wm wm-first !  0 wm wm-first-spent ! ;
+: attempt-tried ( -- flag )   \ false: nobody reads the answers
+  tried-anew  tried? run-timed  wm wm-steps @ wm wm-went !
+  0= if helper-lost exit then  rq rq-keep @ if base-noted then
+  goes-again? if tried-alone else heard-told then ;
 
 \ ---- The start.
 : warm-refused ( flag c-addr u -- )

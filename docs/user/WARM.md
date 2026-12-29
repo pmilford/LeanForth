@@ -107,6 +107,7 @@ A request is one line of at most 4 MiB. A line that begins with `{` is a JSON ob
 | `id` | a text of 1 to 200 bytes that the answer repeats; one that was used before is refused |
 | `keep` | `true`: later attempts may go on from this one; it needs an `id` then. When it is not given: yes with `after`, else no |
 | `after` | the `id` of an earlier attempt that was kept: Lean goes on from there ([below](#going-on-from-an-earlier-attempt)) |
+| `quick` | `true`, with `after`: answer from the quick run also when it met no error ([below](#going-on-from-an-earlier-attempt)) |
 | `seconds`, `memoryMB` | limits for this attempt, at most those of the command line |
 | `op` | `try` (when not given), `status` (answered by a line `ready`) or `end` |
 
@@ -115,21 +116,28 @@ Requests are answered one after the other, in their order.
 ### Going on from an earlier attempt
 
 With `after`, only what follows the first change is elaborated again, as in an editor: earlier commands of the text keep what they came to, and
-inside a `by` block Lean goes on after the last step that is unchanged. The text is still given whole. The answer is the one that the text has by itself: same verdicts, axioms, statements and messages
-(declarations can come in another order in `report`).
+inside a `by` block Lean goes on after the last step that is unchanged. The text is still given whole.
+
+**It makes failures quick, not successes.** Most attempts at a proof fail, and an error is answered at once. When the quick run met no error, the same text is run
+again by itself, from the start file, and the answer is that of this second run. So `accepted` always means that the text alone was accepted.
 
 ```text
 > {"id":"1","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  linarith","keep":true}
 > {"id":"2","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  nlinarith [h]","after":"1"}
 ```
 
-- The answer says what was done: `"after":"1"` when Lean went on from attempt 1, and `"kept":true` when a later one can go on from this one. Also one that Lean rejected is kept: go on from it.
-- **`after` costs nothing when it cannot be done.** If the attempt named is gone, this one begins at the start file, and its answer has no `after`.
+- The answer says what was done: `"after":"1"` when Lean went on from attempt 1; `"judged":"after"` when that quick run is the answer, `"judged":"alone"` when it is a run
+  of the text alone; `"kept":true` when a later one can go on from this one. Also one that Lean rejected is kept: go on from it.
+- **Why twice?** What the earlier attempt's *code* did outside Lean's environment is still there: a global reference it set, a task it left running, a table it changed. A text can then mean something else than
+  it means alone. (Lean's own server keeps such things from one edit to the next too: there you see it when you open the file anew.) If Lean finds an error only in the run alone, a `note` says so.
+- **An error that is `judged` `after` can come from such a leftover too.** It is rare: an attempt has to change such a thing first. If you do not believe an error, ask again without `after`.
+- With `"quick":true` you get the answer of the quick run also when it met no error, with the kernel's check. It is called `accepted-after`, never `accepted`, and its `code` is 2. Ask without `quick` before you rely on it.
+- The run alone has the attempt's whole time again. `ms` has both: `after` is the quick run.
+- If the attempt named is gone, this one begins at the start file, and its answer has no `after`.
 - What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
   nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
 - Not kept (`"kept":false`): an attempt that was stopped, one with another header, one of which the kernel refused something, and one that asked for something that LeanForth does not support.
 - Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
-- What the earlier attempt's *code* did to Lean's state is still there, as in an editor. The check is made by a clean process as ever; `checked` says which statement it judged. Go on only from texts that you would go on from in an editor.
 
 ## Answers
 
@@ -139,7 +147,8 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 |---|---|---|
 | `ready` | | the first line, when attempts can begin; also the answer to `status` |
 | `accepted` | 0 | Lean reported no error, and every declaration is accepted and proved |
-| `not-proved` | 0, or 6 with `--strict-axioms` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
+| `accepted-after` | 2 | only with `quick`: accepted in a run that went on from an earlier attempt; whether the text alone is, is not known |
+| `not-proved` | 0, or 6 with `--strict-axioms`; 2 when `judged` `after` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
 | `rejected` | 1 | Lean reported an error, or the kernel refused a declaration |
 | `undecided` | 2 | something that LeanForth does not support; try `elab`, and [see what is missing](ELAB.md) |
 | `limit` | 3 | a limit of time, or of memory where the system ended the process |

@@ -189,9 +189,10 @@ T{ s" holds.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
 \ the one that checks it hardly at all.
 : works ( -- ) cpu-clock d>s 200000 + begin cpu-clock d>s over > until drop ;
 : code-works ( -- ) s" works.lean" named? if works then ;
-\ The number after a text in printed.
-: told-number ( c-addr u -- n )
-  tuck printed printed# @ 2swap search 0= throw  rot /string 0 0 2swap >number 2drop d>s ;
+\ The number after a text in another, and in printed.
+: number-in ( c-addr u c-addr2 u2 -- n )   \ after the first in the second
+  2over search 0= throw  rot /string rot drop  0 0 2swap >number 2drop d>s ;
+: told-number ( c-addr u -- n ) printed printed# @ number-in ;
 ' code-works is by-name'
 T{ s" works.lean" listed{ s" --json" arg+ ran$  s\" \"cpuMs\":" told-number 199 > -> 0 true }T
 ' noop is by-name'

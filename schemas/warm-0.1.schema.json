@@ -72,11 +72,13 @@
         "format": {"const": "leanforth-warm"},
         "version": {"const": "0.1"},
         "id": {"$ref": "#/$defs/id"},
-        "status": {"enum": ["accepted", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
-        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given"},
+        "status": {"enum": ["accepted", "accepted-after", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved, in a run of this text alone. accepted-after: all was accepted and proved in a run that went on from an earlier attempt; it is not known whether the text alone is, and only a request with quick is answered so. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
+        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given. Never 0 with judged after: 2 then"},
         "file": {"type": "string"},
         "textSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "of the text that was tried, in UTF-8; not of a start file"},
-        "after": {"$ref": "#/$defs/id", "description": "the earlier attempt whose process Lean went on from in this one. Not there: from the start file's imports, also when after was asked for and that process was gone"},
+        "after": {"$ref": "#/$defs/id", "description": "the earlier attempt whose process Lean went on from in this one, at first or only (judged). Not there: from the start file's imports, also when after was asked for and that process was gone"},
+        "judged": {"enum": ["alone", "after"], "description": "of which run this answer is. alone: the text was run from the start file's imports. after: Lean went on from the attempt named in after, and what that one's code left in its process can have changed this answer. Always there but for a start file"},
+        "note": {"type": "string", "description": "there when Lean found no error going on from the earlier attempt and reports errors for the text alone; the answer is that of the text alone"},
         "kept": {"type": "boolean", "description": "there when keep was asked for; true: a later request can name this one in after"},
         "restsOn": {"$ref": "#/$defs/restsOn"},
         "report": {"type": "array", "items": {"type": "object"}, "description": "the lines of elab --json (elab-report-0.1.schema.json), from the process that checked"},
@@ -89,6 +91,7 @@
           "properties": {
             "elaborate": {"$ref": "#/$defs/count"},
             "check": {"$ref": "#/$defs/count"},
+            "after": {"type": "integer", "minimum": 0, "description": "of the run that went on from the earlier attempt, when a run alone followed it: elaborate and check are of the latter, cpu and all of both"},
             "cpu": {"type": "integer", "minimum": 0, "description": "processor time of the attempt's processes"},
             "all": {"$ref": "#/$defs/count"}
           }
@@ -105,6 +108,7 @@
         "text": {"type": "string"},
         "after": {"type": "string", "minLength": 1, "description": "the id of an earlier attempt that was kept: Lean goes on from what it came to, as an editor does"},
         "keep": {"type": "boolean", "description": "whether later attempts may go on from this one, which needs an id then; when it is not given: true with after, else false"},
+        "quick": {"type": "boolean", "description": "with after: the answer of the run that went on is wanted at once, also when it met no error; it is accepted-after then, never accepted"},
         "seconds": {"type": "integer", "minimum": 1},
         "memoryMB": {"type": "integer", "minimum": 1}
       }

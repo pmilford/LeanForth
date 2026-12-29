@@ -84,9 +84,8 @@ reason = "an attempt that is kept takes all the memory"
 [[fault]]
 id = "after-bases-stay"
 file = "src/cli/warm.fs"
-old = '''  wm wm-steps @ bases-cut
-'''
-new = ''''''
+old = '''  wm wm-went @ bases-cut  ap ap-kept'''
+new = '''  ap ap-kept'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt goes on from another one than the one it named"
 
@@ -109,7 +108,7 @@ reason = "an attempt whose process to go on from is gone is answered as malforme
 [[fault]]
 id = "after-not-told"
 file = "src/cli/warm.fs"
-old = '''  wm wm-steps @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+old = '''  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
@@ -126,8 +125,8 @@ reason = "what a kept attempt printed is lost"
 [[fault]]
 id = "after-keep-not-meant"
 file = "src/cli/warm-request.fs"
-old = '''if rq rq-after @ 0<> exit then'''
-new = '''if false exit then'''
+old = '''rq rq-after @ 0<>  bool-asked'''
+new = '''false  bool-asked'''
 test = "$GFORTH tests/cli/warm-request.fs"
 reason = "an attempt that goes on from another is not kept for the next"
 
@@ -178,3 +177,93 @@ old = '''>r 0 0 r> hp-copies copies-limits! ;'''
 new = '''2drop ;'''
 test = "$GFORTH tests/lib/helper.fs"
 reason = "a helper with a limit of memory has none"
+
+[[fault]]
+id = "after-accepted-quick"
+file = "src/cli/warm.fs"
+old = ''': quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;'''
+new = ''': quick-yes? ( status -- flag ) drop false ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that went on from another is accepted, whatever that one left behind"
+
+[[fault]]
+id = "after-never-alone"
+file = "src/cli/warm.fs"
+old = '''  goes-again? if tried-alone else heard-told then ;'''
+new = '''  heard-told ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no text that went on from another is ever accepted: it is not run alone"
+
+[[fault]]
+id = "after-again-goes-on"
+file = "src/cli/warm.fs"
+old = '''  true wm wm-again !  0 wm wm-steps !  item-anew drop'''
+new = '''  true wm wm-again !  item-anew drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second run goes on from the earlier attempt too"
+
+[[fault]]
+id = "after-again-kept"
+file = "src/cli/warm.fs"
+old = '''rq rq-keep @ wm wm-again @ 0= and'''
+new = '''rq rq-keep @'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run alone takes the place of the whole chain"
+
+[[fault]]
+id = "after-again-old-time"
+file = "src/cli/warm.fs"
+old = '''0 wm wm-steps !  item-anew drop
+'''
+new = '''0 wm wm-steps !
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run alone gets only the time that the quick one left, and its report is mixed with that one's"
+
+[[fault]]
+id = "after-quick-not-asked"
+file = "src/cli/warm.fs"
+old = '''rq rq-quick @ 0= and  ap ap-status'''
+new = '''ap ap-status'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "quick is asked for and the text is run alone all the same"
+
+[[fault]]
+id = "after-stop-again"
+file = "src/cli/warm.fs"
+old = '''rq rq-quick @ 0= and  ap ap-status @ 0= and'''
+new = '''rq rq-quick @ 0= and'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that was stopped is run a second time"
+
+[[fault]]
+id = "after-error-again"
+file = "src/cli/warm.fs"
+old = '''  ap-units units-failed? 0= and  ap-units other-header'''
+new = '''  ap-units other-header'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an error is not told at once: the text is run again"
+
+[[fault]]
+id = "after-differs-untold"
+file = "src/cli/warm.fs"
+old = '''  lean-failed? wm wm-differs !  heard-told ;'''
+new = '''  heard-told ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "nobody learns that the quick run said another thing"
+
+[[fault]]
+id = "after-judged-wrong"
+file = "src/cli/warm.fs"
+old = '''  wm wm-steps @ if s" after" else s" alone" then s" judged"'''
+new = '''  wm wm-went @ if s" after" else s" alone" then s" judged"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run alone is told as one that went on"
+
+[[fault]]
+id = "units-failed-anywhere"
+file = "src/bridge/units.fs"
+old = ''' s" e" compare 0= or ;] lines-each'''
+new = ''' s" e" string-prefix? or ;] lines-each'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "a line that begins with e counts as Lean's errors"

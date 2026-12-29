@@ -69,6 +69,9 @@ set-order
   s" /proc/" 0 110 call-1 u>decimal s+ 2dup s" /task/" s+ 0 110 call-1 u>decimal s+ s" /children" s+ 2nip
   r/o open-file throw {: f :}  pad 200 f read-file throw  f close-file throw
   pad swap [: ( char -- flag ) bl = ;] count-chars ." copies: " . cr ;
+\ What an attempt's code leaves in its process, and texts whose meaning hangs on it.
+variable left-behind   left-behind off
+: hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
   s" REFUSED" in-text? if refused-one exit then
@@ -76,6 +79,8 @@ set-order
   s" ASKS" in-text? if kernel-told@ 1 or kernel-told! good exit then
   s" OPENS" in-text? if io-refused-mask@ 1 or io-refused-mask! good exit then
   s" WRONG" in-text? if errors-only exit then
+  s" LEAVES" in-text? if left-behind on then
+  s" HANGS" in-text? if hangs-on-it exit then
   s" ENDS" in-text? if ends-itself exit then
   s" LOOPS" in-text? if loops exit then
   s" LARGE" in-text? if large-one exit then
@@ -158,18 +163,46 @@ T{ warm{ s\" {\"text\":\"WAITS\",\"seconds\":10,\"memoryMB\":100}\n" asked$
 \ their command.
 : declares? ( c-addr u -- n )   \ how many answers tell of it
   s\" \"declaration\":\"" 2swap s+ s\" \"" s+ told# ;
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"GOOD MORE\",\"after\":\"g\"}\n" asked$
-   s\" \"id\":\"g\",\"status\":\"accepted\",\"code\":0," told?  s\" \"id\":\"m\",\"status\":\"accepted\",\"code\":0," told?
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"GOOD MORE\",\"after\":\"g\",\"quick\":true}\n" asked$
+   s\" \"id\":\"g\",\"status\":\"accepted\",\"code\":0," told?  s\" \"id\":\"m\",\"status\":\"accepted-after\",\"code\":2," told?
    s" p" declares?  s" more" declares?  s" example" declares? -> 0 true true 2 1 3 }T
 T{ s\" ,\"kept\":true," told#  s\" ,\"after\":\"g\",\"kept\":true," told#
    s\" \"printed\":\"said by the attempt\\n\"" told# -> 2 1 1 }T
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"keep\":false}\n" asked$
-   s\" \"id\":\"l\",\"status\":\"accepted\"" told?  s" p" declares?  s" less" declares?  s" example" declares?
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"keep\":false,\"quick\":true}\n" asked$
+   s\" \"id\":\"l\",\"status\":\"accepted-after\"" told?  s" p" declares?  s" less" declares?  s" example" declares?
    s\" ,\"after\":\"g\"," told?  s\" ,\"kept\":true," told# -> 0 true 1 1 1 true 1 }T
+\ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
+\ no error. An error is told at once.
+: judged# ( -- alone after ) s\" \"judged\":\"alone\"" told#  s\" \"judged\":\"after\"" told# ;
+: after-g ( c-addr u -- n )   \ texts, each to go on from one that leaves something behind
+  s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"after\":\"g\",\"text\":\"" 2swap s+
+  s\" }\n" s+ asked$ ;
+T{ warm{ s\" MORE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?
+   s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"restsOn\"" told?  s" more" declares?  judged#
+   s\" ,\"after\":" told# -> 0 true true 1 2 0 2 }T
+T{ warm{ s\" WRONG\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged#
+   s\" ,\"after\":" told# -> 0 true 1 1 1 }T
+\ Lean finds no error only for what the earlier attempt left: the answer is that of the text.
+T{ warm{ s\" HANGS\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged#
+   differs-text told#  s\" \"verdict\":\"accepted\"" told# -> 0 true 2 0 1 3 }T
+T{ warm{ s\" HANGS\",\"quick\":true" after-g  s\" \"id\":\"h\",\"status\":\"accepted-after\",\"code\":2," told?  judged#
+   differs-text told# -> 0 true 1 1 0 }T
+\ What is not proved is not called accepted either, and has no status 0.
+T{ warm{ s\" AXIOM\",\"quick\":true" after-g  s\" \"id\":\"h\",\"status\":\"not-proved\",\"code\":2," told?  judged#
+   -> 0 true 1 1 }T
+\ `quick` says nothing of an attempt that goes on from none.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"quick\":true}\n" asked$  s\" \"status\":\"accepted\",\"code\":0," told?  judged#
+   -> 0 true 1 0 }T
+\ The run alone has the whole time again, and takes no one's place.
+T{ warm{ s\" WAITS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
+   s\" \"all\":" printed printed# @ s\" \"id\":\"h\"" search 0= throw number-in 2200 >
+   -> 0 true true }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"MORE\",\"after\":\"h\",\"quick\":true}\n" asked$
+   s\" ,\"after\":\"h\",\"kept\":true,\"judged\":\"after\"" told?  s" p" declares? -> 0 true 1 }T
 \ One that another took the place of is gone: from the start file then, and told so.
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\"}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\"}\n" asked$
-   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
-   s" p" declares?  s" more" declares? -> 0 5 2 false false 2 3 }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\",\"quick\":true}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\",\"quick\":true}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
+   s" p" declares?  s" more" declares? -> 0 3 2 2 false false 2 3 }T
 \ Errors of Lean's do no harm to the next one. A refusal, something not supported, or no
 \ end of the text: nobody goes on from that.
 T{ warm{ s\" {\"id\":\"w\",\"text\":\"WRONG\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"w\"}\n" asked$
@@ -192,7 +225,7 @@ T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-impo
 \ One that was stopped while it went on harms not the one it went on from.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"a\",\"text\":\"LOOPS\",\"after\":\"g\",\"seconds\":1}\n{\"id\":\"b\",\"text\":\"ENDS\",\"after\":\"g\"}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n" asked$
    s\" \"after\":\"g\"" told#  s\" \"id\":\"a\",\"status\":\"limit\"" told?  s\" \"id\":\"m\",\"status\":\"accepted\"" told?
-   -> 0 3 true true }T
+   judged# -> 0 3 true true 3 1 }T
 \ More than there may be: the next one begins at the start file.
 : chain$ ( n -- c-addr u )
   s\" {\"id\":\"0\",\"text\":\"GOOD\",\"keep\":true}\n" rot 1 do

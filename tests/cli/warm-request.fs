@@ -91,9 +91,13 @@ T{ s\" {\"text\":\"\",\"id\":\"g\",\"keep\":true}" fine? keep? rq rq-after @
    s\" {\"text\":\"\",\"after\":\"g\",\"keep\":false}" fine? keep? s" g" after?
    s\" {\"text\":\"\"}" fine? keep? rq rq-after @
    -> true true 0  true true true  true false true  true false 0 }T
-: bool-kind ( c-addr u -- flag ) s" keep is true or false" compare 0= ;
+: bool-kind ( c-addr u -- flag ) s" keep and quick are true or false" compare 0= ;
 T{ s\" {\"text\":\"\",\"id\":\"i\",\"keep\":1}" refused bool-kind  s\" {\"text\":\"\",\"id\":\"i2\",\"keep\":\"true\"}" refused bool-kind
    s\" {\"text\":\"\",\"id\":\"i3\",\"keep\":null}" refused bool-kind -> true true true }T
+: quick? ( -- flag ) rq rq-quick @ ;
+T{ s\" {\"text\":\"\",\"quick\":true}" fine? quick?  s\" {\"text\":\"\",\"quick\":false}" fine? quick?
+   s\" {\"text\":\"\"}" fine? quick?  s\" {\"text\":\"\",\"quick\":\"no\"}" refused bool-kind
+   -> true true true false true false true }T
 : nameless ( c-addr u -- flag ) s" an attempt that is kept for others to go on from has an id" compare 0= ;
 T{ s\" {\"text\":\"\",\"keep\":true}" refused nameless  s\" {\"text\":\"\",\"after\":\"g\"}" refused nameless
    s\" {\"text\":\"\",\"id\":\"j\",\"after\":\"none\"}" read s" after: no request before this one had that id" compare
