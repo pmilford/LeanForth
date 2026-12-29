@@ -168,7 +168,7 @@ id = "il-native-shift-count"
 file = "src/il/native/words.fs"
 old = '''[: swap 63 and swap shl#, ;]'''
 new = '''[: swap 31 and swap shl#, ;]'''
-test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_words_by_value"
 reason = "a shift by 32 or more in a known number"
 
 [[fault]]

@@ -84,6 +84,13 @@ variable seed#   create text 400000 allot   variable text#
 : largest+ ( -- )
   s" F N.big tobj 1 1 1 tobj" l+  s" V 2 tobj num 7" l+
   s" V 3 obj ctor N.B 0 1 600 0 1 2" l+  s" V 4 tobj proj 0 3" l+  s" R 4" l+ ;
+\ N.nth x: x, by a call with twelve arguments, more than there is room for unless they are
+\ counted first.
+: params+ ( -- ) s" F N.pick u64 12 " text+ 12 0 do i 1+ n+ s" 1 u64 " text+ loop s" " l+ ;
+: many+ ( -- )
+  params+  s" R 12" l+
+  s" F N.nth u64 1 1 1 u64" l+  s" V 2 u64 num 3" l+
+  s" V 3 u64 fap N.pick 12 2 2 2 2 2 2 2 2 2 2 2 1" l+  s" R 3" l+ ;
 \ N.gap x: 0, but for a number that is not 0 as N.wide: that arm's variables have homes in the
 \ frame of both.
 : gap+ ( -- )
@@ -124,8 +131,8 @@ variable seed#   create text 400000 allot   variable text#
   s" F N.over tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
   s" F N.after tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.over 1 1" l+  s" R 2" l+ ;
-T{ seed{ s" M N 0" l+ externs+ floats+ wide+ gap+ read+ pad+ which+ deep+ turn+ swap+ gone+ largest+ over+
-   s" end 1 16 6" l+ }seed loaded
+T{ seed{ s" M N 0" l+ externs+ floats+ wide+ many+ gap+ read+ pad+ which+ deep+ turn+ swap+ gone+ largest+ over+
+   s" end 1 18 6" l+ }seed loaded
    -> outcome-ok }T
 
 \ ---- An execution token: by EXECUTE, compiled, by CATCH, in a closure.
@@ -138,6 +145,7 @@ T{ 7 box down 1 0 alloc-closure apply-1 -> 7 box }T
 
 \ ---- A frame of 600 variables and more.
 : wide-sum ( x -- n ) many * many 1+ many * 2/ + ;
+T{ 41 lean' N.nth execute -> 41 }T
 T{ 5 box lean' N.wide execute  5 box lean' N.wide execute -> 5 wide-sum box dup }T
 
 \ ---- Fields of a few bytes, without their neighbours; and the bytes after the last are 0.
@@ -182,7 +190,8 @@ T{ 9 box lean' N.before execute  9 box lean' N.after execute -> 9 box 9 box }T
 machine-code? [if]
 lf-native order+ lf-il-native order+
 T{ lean' N.before native-entry? lean' N.after native-entry? -> true true }T
-T{ lean' N.wide native-entry? down native-entry? -> true true }T
+T{ lean' N.wide native-entry?  lean' N.nth native-entry?  down native-entry?
+   -> true true true }T
 order- order-
 [then]
 
