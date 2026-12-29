@@ -949,7 +949,7 @@ texts-end constant cmp-texts
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
-\ (The renumbered, the noted, the quoted and the placed are named only where there are some.)
+\ (The classes from the renumbered on are named only where there are some.)
 : how-shown? ( how loose? -- flag )
   over cmp-renumbered < 0= if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}

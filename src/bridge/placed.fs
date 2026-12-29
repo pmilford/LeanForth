@@ -2,9 +2,9 @@
 \ `unreachable!` and `assert! c` into
 \   panicWithPosWithDecl MODULE DECLARATION LINE COLUMN t
 \ or panicWithPos MODULE LINE COLUMN t (Lean/Elab/BuiltinNotation.lean), and in a
-\ LeanForth text it stands on another line than in the Lean file. The value of both functions is
-\ `default`, whatever their texts and numbers are (Init/Util.lean), so two terms that
-\ differ in LINE and COLUMN alone are equal by definition. Untrusted.
+\ LeanForth text it stands on another line than in the Lean file. The value of both
+\ functions is `default`, whatever their texts and numbers are (Init/Util.lean), so two
+\ terms that differ in LINE and COLUMN alone are equal by definition. Untrusted.
 \
 \ Words (lf-bridge), all arguments borrowed:
 \   expr-placed ( a b -- u8 )  as eq.fs's expr-renumbered, but also when such a panic has
@@ -22,7 +22,7 @@ lf-bridge-private set-current
 : panic? ( e -- flag )
   dup 7 s" panicWithPosWithDecl" called? swap 6 s" panicWithPos" called? or ;
 : last-numbers? ( a b -- a' b' flag )   \ their last arguments; a' and b' without them
-  2dup [: app-arg number? ;] 2each and >r  ['] app-fn 2each r> ;
+  2dup [: app-arg number? ;] 2each and -rot  ['] app-fn 2each rot ;
 : places? ( a b -- a' b' flag )   \ LINE and COLUMN of both; a' and b' without all three
   ['] app-fn 2each last-numbers? >r last-numbers? r> and ;
 \ (A panic that has its numbers is decided here: a pair once met in eq is not met again.)
