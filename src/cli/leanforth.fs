@@ -1342,10 +1342,12 @@ is cli-text-run
   cli-elab-misplaced? if true exit then
   cli-state opt-env @ 0= if false exit then
   s" --env goes only with a LeanForth text (FILE.lf)" cli-misuse-snap true ;
-\ With an export (it must open), the export checked against the snapshot.
+\ With an export (it must open), the export checked against the snapshot. How the checker
+\ ran is a note here too (the export's manifest is not asked for).
 : cli-snapshot-check ( -- code )
-  cli-files @ 0= if ['] cli-snapshot-run cli-fed-run exit then
-  cli-opens? 0= if cli-not-opened exit then ['] cli-import-run cli-fed-run ;
+  cli-files @ 0= if ['] cli-snapshot-run
+  else cli-opens? 0= if cli-not-opened exit then ['] cli-import-run then
+  cli-json? 0= if cli-way-note then cli-fed-run ;
 \ No file a command writes may be one it reads or another it writes,
 \ checked before anything runs (exit 4): RECORD (--record), FILE
 \ (--save-snapshot), STEPS (--steps, not -) and reexport's COPY against

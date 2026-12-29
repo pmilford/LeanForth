@@ -211,7 +211,7 @@ Expected: 0 for each depth that fits, then -5. Got: the program stops at some de
 
     (void)*(volatile Cell *)(rp-6);
 
-I have not built Gforth with it. The same idea in Forth works: with a word before the CATCH that pushes eight cells and drops them, no depth hangs on either engine (4040 to 4090 with `gforth`, 3920 to 3960 with `gforth-fast`).
+I have not built Gforth with it. The same idea in Forth works: with a word before the CATCH that pushes twelve cells and drops them, no depth hangs on either engine (4040 to 4090 with `gforth`, 3920 to 3960 with `gforth-fast`).
 
 ## C. `-$10` is not a number after `$-10`
 

@@ -406,8 +406,8 @@ reason = "too few cells are tried before the CATCH, which then never returns"
 [[fault]]
 id = "machine-code-gforths-own"
 file = "src/cli/machine-code.fs"
-old = '''gforths-file? if drop inner-word exit then'''
-new = '''gforths-file? if drop translated-word exit then'''
+old = '''gforths-file? if inner-word exit then'''
+new = '''gforths-file? if translated-word exit then'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
 
@@ -422,8 +422,8 @@ reason = "a report says that the checker ran as Forth when it ran as machine cod
 [[fault]]
 id = "machine-code-checker-unasked"
 file = "src/cli/machine-code.fs"
-old = '''checker-translated? ours-class ;'''
-new = '''true ours-class ;'''
+old = '''checker-translated? named-class ;'''
+new = '''true named-class ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "the checker runs as machine code although the one word that decides it says no"
 
@@ -487,3 +487,62 @@ new = ''': always-yes ( left right -- outcome ) 2drop 0 ;
   dup word-xt @ wrongly over'''
 test = "scripts/with-scratch.sh scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs"
 reason = "one word of the checker translated wrongly, so that its no to two types that differ is a yes: wrong proofs are accepted"
+
+[[fault]]
+id = "machine-code-snapshot-note"
+file = "src/cli/leanforth.fs"
+old = '''  cli-json? 0= if cli-way-note then cli-fed-run ;'''
+new = '''  cli-fed-run ;'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py CheckerAsForth"
+reason = "a check from a snapshot does not say how the checker ran"
+
+[[fault]]
+id = "machine-code-snapshot-export-note"
+file = "src/cli/leanforth.fs"
+old = '''['] cli-import-run then'''
+new = '''['] cli-import-run cli-fed-run exit then'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py CheckerAsForth"
+reason = "nor does one of an export over a snapshot"
+
+[[fault]]
+id = "machine-code-checker-in-gforths-folder"
+file = "src/cli/machine-code.fs"
+old = '''  {: n a u ours? :}
+  a u checker-file?'''
+new = '''  {: n a u ours? :}
+  a u gforths-file? if inner-word exit then
+  a u checker-file?'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "in a folder named like Gforth's own the checker's words get machine code"
+
+[[fault]]
+id = "machine-code-list-refused"
+file = "src/cli/elab-all.fs"
+old = '''0 seen-json jl jw-copy  uncoded-told  tells-same? or'''
+new = '''0 seen-json jl jw-copy  tells-same? or'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "the report of a list does not say that functions got no machine code"
+
+[[fault]]
+id = "machine-code-refused-arena"
+file = "src/il/native/compile.fs"
+old = '''2drop  was used-at !  em decl'''
+new = '''2drop  was used-at @ 2drop  em decl'''
+test = "$GFORTH -m 256M tests/il/native/native.fs"
+reason = "a refused function keeps the memory it took"
+
+[[fault]]
+id = "machine-code-now-made-stays"
+file = "src/il/native/compile.fs"
+old = '''['] prepared, swap now-made cell-with ;'''
+new = '''now-made ! prepared, ;'''
+test = "$GFORTH -m 256M tests/il/native/native.fs"
+reason = "the record of a finished function stays the current one"
+
+[[fault]]
+id = "native-region-in-dictionary"
+file = "src/lib/native/asm.fs"
+old = '''' region-made in-region constant code-base'''
+new = '''region-made constant code-base'''
+test = "$GFORTH -m 256M tests/lib/native/asm.fs"
+reason = "Gforth writes down a source place for each cell of the empty region: 256 MB and 0.15 seconds in every run"

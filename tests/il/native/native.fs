@@ -198,14 +198,18 @@ T{ lean' N.wide native-entry?  lean' N.nth native-entry?  down native-entry?
 order- order-
 [then]
 
-\ ---- For the parts that follow: P.two calls P.one; P.kept is made and not run; P.over is
-\ refused, as N.over.
+\ ---- For the parts that follow: P.two calls P.one; P.kept is made and not run; P.over,
+\ P.last and P.same are refused, as N.over.
 T{ seed{ s" M P 0" l+  s" F P.kept tobj 1 1 1 tobj" l+  s" R 1" l+
    s" F P.one tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.down 1 1" l+  s" R 2" l+
    s" F P.two tobj 1 1 1 tobj" l+  s" V 2 tobj fap P.one 1 1" l+  s" R 2" l+
    s" F P.over tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
    s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
-   s" end 1 4 0" l+ }seed loaded -> outcome-ok }T
+   s" F P.last tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
+   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
+   s" F P.same tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
+   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
+   s" end 1 6 0" l+ }seed loaded -> outcome-ok }T
 native-host? [if]
 \ ---- Small parts by themselves, on an engine not known too: a record's entry, or a Forth
 \ word there, which is refused; an entry compiled, and its cell; the address of a body.
@@ -232,6 +236,17 @@ chosen-here
 0 bodies-refused !
 T{ s" P.kept" entry?  lean-functions?  bodies-refused @ -> true true 0 }T
 T{ s" P.over" entry?  bodies-refused @  7 box lean' P.over execute -> false 1 7 box }T
+\ A function refused has given back what it took of its emitter's arena before its Forth word
+\ is made, and no function is being made afterwards.
+variable its-arena
+: arena-noted ( em decl -- em decl ) over em-arena @ its-arena ! ;
+: native-noted ( em decl -- ) arena-noted native-or-threaded ;
+: threaded-noted ( em decl -- ) arena-noted compile-threaded ;
+: arena-after ( c-addr u xt -- n )   \ how much of it is taken when that name is made
+  is compile-decl  info-find made drop  its-arena @ arena-used @ ;
+T{ s" P.last" ' native-noted arena-after  s" P.same" ' threaded-noted arena-after =
+   bodies-refused @  now-made @ -> true 2 0 }T
+chosen-here
 \ More arguments than there is room for, which only a wrong count of them would give.
 create no-room /lean-work allot   no-room /lean-work erase
 : too-many ( -- code ) 0 ['] number+ catch nip ;

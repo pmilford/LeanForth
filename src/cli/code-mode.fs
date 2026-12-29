@@ -6,7 +6,7 @@
 \   code-mode ( -- a-addr )  threaded-code, unless an entry that makes machine code was
 \       loaded (elab-native.fs, check-native.fs, olean-native.fs): then machine-code, or
 \       why there is none: other-gforth (not the one that it is made for), code-differs
-\       (its test words gave other results), no-code-room
+\       (its test words gave other results), no-code-room, no-words (none was translated)
 \   machine-code? ( -- flag )   checker-native? ( -- flag )  the checker's words too
 \   code-mode-name ( -- c-addr u )  of the words that decide: kept results of one mode
 \       are not believed by a run of the other (ADR 0034, G6)
@@ -16,7 +16,7 @@
 \       has verdicts
 \ State: the mode, written once, before the command begins.
 0 constant threaded-code   1 constant machine-code   2 constant other-gforth
-3 constant code-differs    4 constant no-code-room
+3 constant code-differs    4 constant no-code-room   5 constant no-words
 variable code-mode   threaded-code code-mode !
 : machine-code? ( -- flag ) code-mode @ machine-code = ;
 : checker-translated? ( -- flag ) false ;
@@ -27,6 +27,7 @@ variable code-mode   threaded-code code-mode !
   checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"
   else s" the checker ran as Forth" then ;
 : why-no-code ( mode -- c-addr u )
+  dup no-words = if drop s" machine code not used: no word was translated" exit then
   code-differs = if
     s" machine code not used: its test words gave other results than their definitions"
   else s" machine code not used: there was no room to make it" then ;
