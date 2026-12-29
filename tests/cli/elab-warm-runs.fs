@@ -75,7 +75,7 @@ set-order
   pad swap [: ( char -- flag ) bl = ;] count-chars ." copies: " . cr ;
 \ Another context's kernel session stops this one's, which takes nothing more.
 : session-stopped ( -- )
-  context-new throw context-use  s" less" type0 prop 1 def add drop  context-main context-use ;
+  context-new throw context-use  s" less" type0 prop 1 def add  context-main context-use ;
 : broken-one ( -- ) less-one  session-stopped ;
 \ What an attempt's code leaves in its process, and texts whose meaning hangs on it.
 variable left-behind   left-behind off
@@ -209,7 +209,7 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"WAITS\",\"seconds\":1,\"keep\":true}\n" as
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"WORKS\",\"keep\":true}\n" asked$  s\" \"cpu\":" told-number 199 > -> 0 true }T
 T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-seconds !  ms-left -> 3 0 }T
 \ One whose kernel session has stopped is a fault and not gone on from; there is time for each step.
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"BREAKS\",\"keep\":true}\n" asked$  s\" \"status\":\"fault\",\"code\":5" told?  s\" ,\"kept\":false" told? -> 0 true true }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"BREAKS\",\"keep\":true}\n" asked$  s" the kernel's session stopped" told?  s\" ,\"kept\":false" told? -> 0 true true }T
 T{ 9 rq rq-seconds !  0 wm wm-steps !  ms-granted  2 wm wm-steps !  ms-granted  0 wm wm-steps ! -> 13000 16000 }T
 \ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
 \ no error. An error is told at once.
