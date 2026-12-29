@@ -42,3 +42,20 @@ example (p : Prop) : ¬¬ p → p := by
   by_cases hp : p
   · exact hp
   · exact absurd hp h
+example (p q r : Prop) (h : p → q) (hr : q → r) (hp : p) : r := by
+  apply_rules [h, hr]
+example (p q r : Prop) (h : p → q) (hp : p) (hr : r) : q := by
+  solve_by_elim only [*, id h, -hr]
+example (s : Nat × Nat) : ∀ p : Nat × Nat, p = s → s.1 = p.1 := by
+  intro (a, b) h
+  rw [← h]
+theorem defaults (n : Nat) (h : ∀ m : Nat, m = m := by exact fun _ ↦ rfl) (k : n = n := by rfl) :
+    n = n ∧ n = n := ⟨h n, k⟩
+example (p : Prop) (h : True → p → p ∧ True) (hp : p) : True ∧ p :=
+  let ⟨a, b⟩ := h (by trivial) hp
+  ⟨b, a⟩
+example (p : Prop) (hp : p) : p ∧ (p ∨ False) :=
+  ⟨hp, by
+    refine Or.inl ?_
+    exact hp
+    ⟩

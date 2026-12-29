@@ -912,6 +912,7 @@ test: test-kernel-calls-unit
 test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_survey.py
 	$(RUN) python3 tests/scripts/test_survey_one_run.py
+	$(RUN) python3 tests/scripts/test_mathlib_sections.py
 	$(RUN) python3 tests/scripts/test_olean_diff.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit

@@ -207,6 +207,26 @@ In the rows "built 2026-12-28" the owner's yes is to a page of pairs and the rul
 | `where constructor NAME field ...` | | Lean's `NAME ::` of a structure (built 2026-12-28; the owner's yes of that day: the word of inductive types, for the same thing) |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
+### Proposed after `Mathlib/Order`, not built (2026-12-29)
+
+What stayed Lean text there and needs a spelling (section 9). The first count is that of the Lean parts in the section's texts, the second a text search in all of Mathlib, by lines, so only a size.
+Recommendation: yes to all; the first four take most of it.
+
+| Lean | Proposed | Order | Mathlib |
+| --- | --- | --- | --- |
+| `grind [= f, → h]` | `by-grind[ ' f [=] ' h [→] ]`: the mark behind its name, in the brackets that Lean's messages give it, since `=` alone would take two values | 42 | 43 and more over several lines |
+| a field in brackets, `(x : A)`, `{x : A}`, `[C x]` | the words of a header: `A explicit: x`, `A implicit: x`, `x C instance: _` | 25 | not counted |
+| `@fun a b => e` | `var:[ a b ] e @fun` | 21 | 166 |
+| `to_dual_insert_cast f := v`, `to_dual_for f := v` | `to_dual_insert_cast f := v end to_dual_insert_cast` | 30 | 70 |
+| `recommended_spelling "le" for "≤" in [LE.le]`, `to_dual_name_hint A B`, `extend_docs A before "..."` | the command's words in Lean's order, `recommended_spelling[[ ... ]]`, as `initialize_simps_projections[[ ]]` | 27 | 66 |
+| `grind_pattern h => p, q` | `grind_pattern[[ h => p, q ]]`, mixed, for its terms are Lean text | 13 | 74 |
+| `if h : c then s else t` as a step | `c by-if: h { s } else { t }` | 7 | not counted |
+| `aesop (add simp [a, b])` | `by-aesop[ add[ simp a simp b ] ]` is another tree; so `add[ simp [ a b ] ]` | 6 | 112 |
+| the patterns `@⟨a, b⟩` | `@<< a b >>` | 6 | 39 |
+| `{(a, b) : T \| p}` | `T var: tuple[ a b ] p {_\|_}` | 10 | 21 |
+| a field alone behind `where`, `le_total`, which takes the value of that name | `field le_total`, as in `struct[ ]` already; today it is refused as a field without a value | 3 | not counted |
+| `{ x := a, .. }` | `struct[ field x := a .. ]` | 4 | 82 |
+
 ### Commands that define a sign
 
 (Written 2026-12-28, before they were built; built the same day as it stands here; the owner's yes of that day.) `notation` and its like are defining words: each makes a word that the text behind it can use.
@@ -376,7 +396,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses | not let through: exact, since the review's H1 | level A |
 | `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `Π`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
-| `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
+| `;` or a new line between steps, and the empty separator that Lean reads behind the last step when `⟩` stands on the next line at its column; `,` or a new line between the fields of `{ s with ... }` | they are the separators of one list | counted; C |
 | `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
 | `show T by ...` or `show T from by ...` | Lean's macro makes the second of the first (`BuiltinNotation.lean`, `expandShow`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
@@ -613,6 +633,29 @@ their 1,880 commands 1,855 are translated, 17 mixed, 8 still Lean; 48 files are 
 full. Imports checked, compared with Lean's module files: as Lean files all 3,847 constants equal; as texts 3,752 equal and 95 equal but for made-up numbers, none different. At first two were
 different, the default steps of two fields of `Equiv`, which Lean keeps as data with their `;`; the comparison takes the signs exactly there since `0635d2ec5`. After that repair the
 files with such steps or with signs of their own ran again: 7 of `Mathlib/Logic` and 8 of the 57 both ways, and 31 of the sample, whose figures stayed as they were.
+
+**`Mathlib/Order`, the first section by the script (M, 2026-12-29, branch `tr-sections`).** All 335 files three ways, with `scripts/mathlib-sections.py`
+([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Mathlib by sections"), proofs of imports kept (`--kept`). A first pass with the code of `5b14c87ef`, repairs, and a second with `b91dbb6b1`.
+
+| | |
+| --- | --- |
+| as the Lean file | 335 of 335 with status 0; all 34,936 constants equal |
+| as LeanForth text | 330 with status 0, 5 with status 7; 34,209 constants equal, 719 equal but for numbers in names that Lean makes up, 8 but for such a number in a quoted name, none otherwise different |
+| module file by `-o` | 335 of 335 byte for byte Mathlib's own |
+| commands | 21,265 of 21,534 (98.8%) translated, 149 (0.7%) mixed, 120 (0.6%) still Lean; 225 files (67%) translated in full. Before the repairs 21,243, 160 and 131; 220 files |
+| time, first pass | 1.99 processor hours (1.75 the files' own, 0.24 the library's), 0.75 h by the clock with three files at once beside the process of the library; at most 20 GB for all processes together, counted by process |
+
+All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for these
+helpers now, and for nothing else; whether it should count as Lean's is a question for the owner. No fault of `elab`, of the checker or of `-o` turned up.
+
+*Repaired*, each found because a whole theorem had stayed Lean text: a step with settings and a value (`push +distrib Not`); `(by simpa) b` behind a `let`; `(n + 1)!` before a step's dot; `⟩` at the column of the last
+step; `intro (x, y)`; default steps with `↦`, now a Lean part in a mixed command. Also in words now: the rules of `apply_rules` and `solve_by_elim`, the step `order`, `∃! x ∈ s, p`.
+
+*What stays Lean there* needs spellings: the table "Proposed after `Mathlib/Order`" in section 3.
+
+*From this, all of Mathlib.* File by file the Lean run took 0.52 of its time in December, 0.50 to 0.56 for cheap and dear files alike, and the text as long as the Lean file. December's 116.5 hours of the files become
+E 60 for the Lean files and E 60 for the texts, and with the library's part **E 130 processor hours (120 to 160) for all 8,625 files three ways**, in place of the 170 above: about 50 hours by the clock with four
+processes as here (2.65 processors kept busy), about 28 with six threads. Files above 100 s, nearly half of December's time, are not in this section, so for them the factor is a guess. Repairs are not in it.
 
 **A sample of all of Mathlib, written and read back only (M, 2026-12-28, branch `tr-convert-3`).** The 100 files that `elab --all` is measured with and 101 more from all folders, 8,753
 commands (one more in the last row). Each was read by Lean's parser, written in words, read back and compared with Lean's tree; imports were taken on trust and no constants were compared.

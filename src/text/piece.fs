@@ -197,8 +197,6 @@ lf-text-private set-current
 : opening ( p -- p' ) s" (" rot piece-place drop dup token ;
 : closing ( p -- p' ) s" )" rot piece-place nip dup token ;
 lf-text set-current
-: parenthesized ( p -- p' )
-  >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ dots-closed ;
 \ A piece of its own around p, which binds as p does: nothing is put into p after it.
 : apart ( p -- p' )
   dup piece dup piece-level @ swap piece-own @ whole swap part+ ;
@@ -220,6 +218,27 @@ lf-text set-current
 : as-line ( p -- p ) dup piece piece-line on ;
 \ Its text with _ where the LeanForth text has a -: simp-all.
 : with-under ( p -- p ) dup piece piece-under on ;
+\ Down to the first token of a piece, or its last: xt is first-part or last-part.
+: outermost ( p xt -- p' ) {: xt :} begin dup xt execute ?dup while nip repeat ;
+lf-text-private set-current
+\ A step alone in its block, without lines of its own, stands behind its `by`, as in
+\ ( by simp ) x. (On a line of its own, what follows the parenthesis could be left
+\ of a `let` before it.)
+: spread? ( p -- flag ) piece dup piece-lines @ swap piece-raw @ or ;
+: broken? ( p -- flag ) dup spread? swap piece piece-line @ or ;
+: flat? ( p -- flag ) recursive   \ all its parts stand in one line
+  first-part begin dup while
+    dup broken? over flat? 0= or if drop false exit then next-part repeat 0= ;
+: lone-part ( p -- p' | 0 ) first-part dup if dup next-part if drop 0 then then ;
+: lone-step ( p -- p' | 0 )   \ of the block that p ends with
+  last-part dup if dup lines? if lone-part else drop 0 then then
+  dup if dup spread? over flat? 0= or if drop 0 then then ;
+: step-behind ( p -- p )
+  dup lone-step ?dup if piece piece-line off  dup last-part lines-off then ;
+lf-text set-current
+: parenthesized ( p -- p' )
+  step-behind
+  >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ dots-closed ;
 lf-text-private set-current
 \ The part before the last one, 0 for none.
 : before-last ( p -- p' | 0 )
@@ -280,7 +299,7 @@ lf-text-private set-current
   made# 0<> over piece piece-glued @ 0= and pc pc-fresh @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;
 \ Where the lines of a block begin.
-: leftmost ( p -- p' ) begin dup first-part ?dup while nip repeat ;
+: leftmost ( p -- p' ) ['] first-part outermost ;
 : spans-lines? ( p -- flag )
   dup piece piece-raw @ if piece-text text-line-end nip 0<> else drop false then ;
 : line-column ( n p -- n' )   \ (each part of a block begins a line)

@@ -724,9 +724,6 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 : refusal-named? ( name k -- name flag ) refusal@ refusal-names @ over swap member? ;
 : refused-name? ( cinfo -- flag )
   info-name refusals ['] refusal-named? any? nip ;
-: const-of? ( e c-addr u -- flag )
-  {: e a u :} e expr-kind k-const <> if false exit then
-  e const-name spelled a u compare 0= ;
 : sorry-type? ( e -- flag )
   dup app-args# 2 <> if drop false exit then
   dup app-arg s" Bool.true" const-of? swap get-app-fn s" sorryAx" const-of? and ;
@@ -938,6 +935,7 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
 texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered noted
+texts+ quoted placed
 texts-end constant cmp-keys
 texts-begin
 s" equal" text, s" equal but for binders or hints" text,
@@ -945,6 +943,8 @@ s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
 s" equal but for numbers in names that Lean makes up" text,
 s" equal but for a position note" text,
+s" equal but for a made-up number in a name that is quoted in it" text,
+s" equal but for the place of a panic" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
 : j-how ( how loose? -- )
@@ -973,16 +973,20 @@ texts-end constant cmp-texts
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
-\ (The renumbered and the noted are named only where there are some.)
+\ (The classes from the renumbered on are named only where there are some.)
 : how-shown? ( how loose? -- flag )
   over cmp-renumbered < 0= if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}
   #cmp 0 do i loose? how-shown? if i if ." ; " then i loose? .how then loop cr ;
 : loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
+: but-for+ ( n how c-addr u -- n' )   \ n: how many were told before
+  {: n how a u :}  how compared# 0= if n exit then
+  n if ."  and" else ." , but" then  a u type  n 1+ ;
 : .but-for ( -- )   \ what a text's constants differ in
-  cmp-renumbered compared# dup if ." , but for numbers in names that Lean makes up" then
-  cmp-noted compared# if if ."  and" else ." , but" then ."  for position notes"
-  else drop then ;
+  0 cmp-renumbered s"  for numbers in names that Lean makes up" but-for+
+  cmp-noted s"  for position notes" but-for+
+  cmp-quoted s"  for such numbers in quoted names" but-for+
+  cmp-placed s"  for the places of panics" but-for+ drop ;
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
   leans? compared-same? 0= and if .but-for then

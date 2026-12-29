@@ -156,7 +156,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `implicit:`, `strict-implicit:`, each with `[ x y ]` too | `( T "x" -- )` | the same in `{ }`, in `⦃ ⦄` |
 | `instance: x`, `instance: _` | `( C "x" -- )` | the same in `[ ]`, with a name or without |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
-| `∈: x`, `<: x` and `∉:` `⊆:` `⊂:` `⊇:` `⊃:` `≤:` `>:` `≥:` `≠:` | `( s "x" -- )` | opens x in s, below s: Lean's `∀ x ∈ s, p` is `s ∈: x  p  ∀` |
+| `∈: x`, `<: x` and `∉:` `⊆:` `⊂:` `⊇:` `⊃:` `≤:` `>:` `≥:` `≠:` | `( s "x" -- )` | opens x in s, below s: Lean's `∀ x ∈ s, p` is `s ∈: x  p  ∀`; so with `∃`, `Π` and Mathlib's `∃!` |
 | `fun` `∀` `∃` `∃!` `Σ` `Σ'` `Π`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
 | `→` `->` `×` `×'` behind an open variable and one value | `( v -- v )` | closes the variable: `A explicit: a  a B $  →` is Lean's `(a : A) → B a` |
 | `theorem` `lemma` `def` `abbrev` `instance`, each with NAME | `( "name" -- )` | begins a declaration; `instance _` has no name and ends with `end instance` |
@@ -203,7 +203,7 @@ end t2
 | Word | Meaning |
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
-| `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`; `' a ↓` its `↓a`, which simp uses before it looks inside). Numbers stand before it: `2 by-nth-rw[ h ]` |
+| `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`; `' a ↓` its `↓a`, which simp uses before it looks inside). Numbers stand before it: `2 by-nth-rw[ h ]`. With settings alone it takes a value: `' Not by-push[ +distrib ]` is `push +distrib Not` |
 | `e by-simpa-using!`, `e by-simpa-using![ a ]` | Mathlib's `simpa [a] using! e` |
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
@@ -213,7 +213,7 @@ end t2
 | `{ ... }` | steps for the next goal: Lean's `·` |
 | `<;>` | the step behind it for every goal that the one before it leaves |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
-| `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in (`introv` names the hypotheses only) |
+| `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in; `tuple[ x y ]` is `(x, y)`, for `intro` (`introv` names the hypotheses only) |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; `a b by-rcases[ << p q >> ]` takes several apart, and `a b by-induction using: P` or `a b by-cases-with` too |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T, also behind `var:` and `let:`: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |

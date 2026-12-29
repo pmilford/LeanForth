@@ -64,6 +64,54 @@ T{ 1 2 made 0 lam-n let-of under 3 4 made 0 lam-n let-of under both -> cmp-renum
 T{ 1 2 made prop A 0 bv 0 expr-mk-let under 3 4 made prop A 0 bv 0 expr-mk-let under both
    1 2 made prop A 0 bv 0 expr-mk-let under s" y" nm prop A 0 bv 0 expr-mk-let under both
    -> cmp-renumbered true cmp-near true }T
+\ A made-up number in a name that Lean's helper of a file's own sign holds as data (quoted.fs):
+\ a class of its own both ways, and a difference in any other constant.
+include quoted-names.fs
+T{ 1 2 q around in-sign 1 3 q around in-sign both  1 2 q in-sign 4 2 q in-sign both -> cmp-quoted true cmp-quoted true }T
+T{ 1 2 made 0 lam-n 1 2 q app in-sign 3 4 made 0 lam-n 1 3 q app in-sign both -> cmp-quoted true }T
+T{ 1 2 made 0 lam-n 1 2 q app in-sign 3 4 made 1 lam-n 1 3 q app in-sign both -> cmp-different true }T
+T{ 1 2 q around in-sign 1 2 q around in-sign both  prop 1 2 q t-of prop 1 3 q t-of both -> cmp-equal true cmp-proof true }T
+T{ 1 2 q s" p" cst t-of 1 3 q s" p" cst t-of both -> cmp-different true }T
+: no-sign-both ( i -- how same? ) no-signs-with both ;
+T{ 0 no-sign-both 1 no-sign-both 2 no-sign-both 3 no-sign-both
+   -> cmp-different true cmp-different true cmp-different true cmp-different true }T
+T{ 4 no-sign-both 5 no-sign-both 6 no-sign-both -> cmp-different true cmp-different true cmp-proof true }T
+T{ s" d" A 1 2 q 1 def ci s" d" type0 1 3 q 1 def ci both -> cmp-different true }T
+\ (A pair alike with such names is none without: asked twice, and the other way round.)
+T{ staged-new 1 2 q around in-sign put' 1 3 q around in-sign put' 2dup staged-how -rot 2dup staged-how -rot near?
+   -> cmp-quoted cmp-quoted false }T
+\ Each other difference stays one: a name that is not made up, no name, one literal of the two,
+\ behind a made-up name, another variable or module, a second difference, another node in a name.
+: unlike-both ( e1 e2 -- how same? ) in-sign swap in-sign both ;
+T{ q0 s" x" q. 2 q# q0 s" x" q. 3 q# unlike-both  2 2 num-of 3 3 num-of unlike-both -> cmp-different true cmp-different true }T
+T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with unlike-both -> cmp-different true }T
+T{ q0 s" _hyg" q. 2 nat-lit q-with q0 s" _hyg" q. 3 nat-lit q-with unlike-both -> cmp-different true }T
+T{ 1 2 q s" y" q. 5 q# 1 2 q s" y" q. 6 q# unlike-both  1 2 q 5 5 num-of app 1 2 q 6 6 num-of app unlike-both
+   -> cmp-different true cmp-different true }T
+T{ 1 2 q 1 3 s" M" s" s" q-made unlike-both  1 2 q 1 3 s" L" s" r" q-made unlike-both -> cmp-different true cmp-different true }T
+T{ s" f" cst 1 2 q app s" g" cst 1 3 q app unlike-both  s" g" cst q0 app 1 q# s" g" cst q0 app 2 q# unlike-both
+   -> cmp-different true cmp-different true }T
+T{ prop s" _hyg" q. 1 q# prop s" _hyg" q. 2 q# unlike-both  q0 s" _hyg" q. prop q-with q0 s" _hyg" q. type0 q-with unlike-both
+   -> cmp-different true cmp-different true }T
+\ A name of more parts than are read is none; Lean's objects have no such limit.
+: long-q ( n K -- e ) >r q0 swap 0 ?do s" a" q. loop s" _hyg" q. r> q# ;
+T{ 9 1 long-q 9 2 long-q unlike-both  110 1 long-q 110 2 long-q unlike-both -> cmp-quoted true cmp-quoted false }T   \ (both tells how the objects compare)
+\ The place of a panic (placed.fs), and every other difference beside it.
+include panic-terms.fs
+: placed-both ( e1 e2 -- how same? ) under swap under both ;
+T{ 1 2 panic-at 3 4 panic-at placed-both  1 2 bare-panic 1 4 bare-panic placed-both -> cmp-placed true cmp-placed true }T
+T{ 1 nat-lit 2 nat-lit panic-of 3 3 num-of 2 nat-lit panic-of placed-both  1 2 panic-at 1 2 panic-at placed-both
+   -> cmp-placed true cmp-equal true }T
+T{ 1 2 panic-at s" p" cst t-of 1 3 panic-at s" p" cst t-of both -> cmp-placed true }T
+T{ 1 2 other-text 1 3 panic-at placed-both  1 2 panic-at 1 3 s" e" panic-in placed-both -> cmp-different true cmp-different true }T
+T{ 1 2 panic-at 1 3 bare-panic placed-both  1 2 own-panic 1 3 own-panic placed-both -> cmp-different true cmp-different true }T
+T{ 1 2 panic-at 5 5 num-of app 1 3 panic-at 6 6 num-of app placed-both  5 5 num-of around 6 6 num-of around placed-both
+   -> cmp-different true cmp-different true }T
+T{ s" n" cst 2 nat-lit panic-of s" m" cst 2 nat-lit panic-of placed-both
+   1 nat-lit s" n" cst panic-of 1 nat-lit 2 nat-lit panic-of placed-both -> cmp-different true cmp-different true }T
+T{ 2 2 num-of 1 nat-lit panic-of 2 3 num-of 1 nat-lit panic-of placed-both -> cmp-different true }T
+T{ s" d" A 1 2 panic-at 1 def ci s" d" type0 1 3 panic-at 1 def ci both -> cmp-different true }T
+T{ 5 6 made 0 lam-n 1 2 panic-at app under 7 8 made 0 lam-n 1 3 panic-at app under both -> cmp-placed true }T
 \ (A pair found alike without its names, then asked with them: not one.)
 T{ staged-new 1 2 made 0 lam-n let-of under put' s" y" nm 0 lam-n let-of under put'
    2dup staged-how -rot staged-how -> cmp-near cmp-near }T

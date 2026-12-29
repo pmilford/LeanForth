@@ -1,0 +1,32 @@
+/-! Panics, whose places Lean writes into the terms. A theorem about them does not see the places. -/
+def third
+  Nat List explicit: l
+  Nat
+:=
+  match[ l
+    | _ _ c _ :: :: :: => c
+    | _ => lean[ panic! "too short" ]lean
+  ]
+end third
+
+def whole
+  Nat Option explicit: o
+  Nat
+:=
+  match[ o
+    | n some => n
+    | none => lean[ unreachable! ]lean
+  ]
+end whole
+
+def half
+  Nat explicit: n
+  Nat
+:= n 2 % 0 = n 2 / lean[ panic! "odd" ]lean if_then_else_
+end half
+
+theorem third_short
+  [ 1 2 ] third 0 =
+:= rfl
+end third_short
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4fac888dcbb50f6434dc66c8c0726ef16ec3244220f5dc9efa04fbcf93525b03

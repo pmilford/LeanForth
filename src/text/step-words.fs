@@ -60,13 +60,14 @@ term-forms ' by-out has-words byTactic
 :noname ( stx -- )
   ['] steps-begun say  1 child-of seq-items 2 steps-lines ; is proof-out
 \ := by a; b of a variable or a field. Lean keeps the steps as data, with the `;`, and in
-\ words they stand on lines: such steps stay Lean text.
-: +semicolon ( n leaf -- n' ) s" ;" atom-is? - ;
-: semicolons? ( stx -- flag ) >r 0 ['] +semicolon r> leaves-each 0<> ;
+\ words they stand on lines; so with ↦, which the words give back as =>. Such steps stay
+\ Lean text.
+: +own-sign ( n leaf -- n' ) dup s" ;" atom-is? swap s" ↦" atom-is? or - ;
+: own-signs? ( stx -- flag ) >r 0 ['] +own-sign r> leaves-each 0<> ;
 : kept-steps-out ( binderTactic -- ) ['] steps-begun say  2 child-of lean-step-out ;
 :noname ( stx -- )   \ := by simp, or another value
   dup s" binderTactic" kind-is? if
-    dup semicolons? if kept-steps-out ['] steps-ended say exit then
+    dup own-signs? if kept-steps-out ['] steps-ended say exit then
     ['] steps-begun say  2 child-of closed-block exit then
   dup s" binderDefault" kind-is? 0= ?words  1 child-of above-out ; is default-value-out
 
@@ -89,7 +90,7 @@ settings these-names valConfigItem discharger
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
 name-table: part-holders     \ what only holds parts
 part-holders these-names null optConfig configItem simpaArgsRest
-part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
+part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
 : around? ( part -- flag ) part-holders kind-value 0<> ;
 : one-part? ( part -- flag )
   dup own-part? swap around? 0= or ;
@@ -137,6 +138,7 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
 : erased-rule ( stx -- )
   1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
 : star-rule ( stx -- ) drop ['] all-hypotheses say ;
+defer rule-out ( stx -- )
 : grind-rule ( stx -- )
   0 child-of dup s" grindLemma" kind-is? 0= ?words
   dup 0 child-of children# ?words  1 child-of rule-term ;
@@ -146,9 +148,13 @@ rule-forms ' simp-rule has-words simpLemma
 rule-forms ' erased-rule has-words simpErase
 rule-forms ' star-rule has-words simpStar
 rule-forms ' grind-rule has-words grindParam
-: rule-out ( stx -- )
+: given-rule ( stx -- ) 0 child-of rule-out ;
+rule-forms ' given-rule has-words arg   \ of apply_rules and solve_by_elim
+rule-forms ' erased-rule has-words erase
+rule-forms ' star-rule has-words star
+:noname ( stx -- )
   dup rule-forms kind-value
-  ?dup if in-words-or-lean else rule-term then ;
+  ?dup if in-words-or-lean else rule-term then ; is rule-out
 : rules-out ( part|0 -- ) ?dup if 1 child-of ['] rule-out items-each then ;
 
 \ ---- at[ h ].
@@ -286,7 +292,9 @@ pattern-forms ' rintro-typed-out has-words binder
 : intro-typed-out ( stx -- ) dup 1 child-of swap 3 child-of 0 child-of of-type-out ;
 pattern-forms ' intro-typed-out has-words typeAscription
 : all-parts-out ( stx -- ) 1 child-of fields-out ;   \ << a b >>
-pattern-forms ' all-parts-out has-words tuple
+: tuple-pattern-out ( stx -- )   \ of intro, (a, b), or of rcases, ⟨a, b⟩
+  dup leading-text s" (" lfa-token= if tuple-names-out else all-parts-out then ;
+pattern-forms ' tuple-pattern-out has-words tuple
 pattern-forms ' all-parts-out has-words anonymousCtor
 : either-out ( stx -- ) 0 child-of bars-out ;   \ a | b
 pattern-forms ' either-out has-words rcasesPatMed

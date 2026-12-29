@@ -1375,6 +1375,21 @@ with `--compare` on it (with `--one-run` too, so that file's imports are checked
 `published-differs`, a class counted apart and never as equal; else it stays `differs`, or is `lean-differs` when only
 the messages differ. The report names each such file.
 
+## Mathlib by sections (`scripts/mathlib-sections.py`)
+
+Also a measurement, for whole folders of Mathlib ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 9). Each file goes three ways: as the Lean file, as the LeanForth
+text that `elab` writes of it, and with its module file written by `-o`; each is compared with Mathlib's own module file. In `elab --all` all of it takes two runs:
+
+```
+elab --kept --all LIST --compare-all -o OUT/texts.lf -o OUT/modules     (the Lean files; a folder that ends in .lf takes the texts)
+elab --kept --all LIST --compare-all                                    (the texts, from the folder OUT/texts.lf)
+```
+
+The script works in blocks of about ten minutes, writes a line for each file into `OUT/lines.ndjson` and goes on from there when it is started again. `--again TEXT` runs those files once more
+whose line holds the text, after a repair say. `OUT/summary.txt` has the counts and the differences by cause. `--quiet FILE` makes it wait while that file exists, `--day FILE` makes it use fewer
+processes while the file says `day`. The proofs of imports are kept from block to block in a store of its own, so a status 0 there is that of `--kept`. Pinned Lean is not started, and Lean's messages
+are not compared: that is the survey's part. Its tests are in the same target, `test-mathlib-survey-unit`, and its planted faults in `tests/mutants/faults.d/tr-sections.toml`.
+
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
 Added 2026-11-03. The first checker must fail closed wherever it runs out

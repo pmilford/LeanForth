@@ -1,0 +1,560 @@
+# Planted faults of scripts/mathlib-sections.py (Mathlib by sections, plan 9.4.10).
+
+[[fault]]
+id = "sections-text-judged-by-the-lean-file"
+file = "scripts/mathlib-sections.py"
+old = '''"text": judged(two) if two else'''
+new = '''"text": judged(one) if two else'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_kind_of_failure_has_its_cause"
+reason = "the text's column shows the Lean file's result"
+
+[[fault]]
+id = "sections-other-module-deleted"
+file = "scripts/mathlib-sections.py"
+old = '''if found["written"] and not found["other"]:'''
+new = '''if found["written"]:'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_module_file_that_is_not_mathlibs_stays_and_is_told"
+reason = "a module file that differs is deleted"
+
+[[fault]]
+id = "sections-same-module-stays"
+file = "scripts/mathlib-sections.py"
+old = '''self.modules.file(path).with_suffix(end).unlink(missing_ok=True)'''
+new = '''pass'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_file_goes_three_ways_and_only_the_text_stays"
+reason = "the module files fill the disk"
+
+[[fault]]
+id = "sections-missing-result-is-none"
+file = "scripts/mathlib-sections.py"
+old = '''"lean": judged(one) if one else no_line'''
+new = '''"lean": judged(one) if one else dict(no_line, status=0)'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_run_that_is_cut_keeps_what_was_done"
+reason = "a file without a result counts as accepted"
+
+[[fault]]
+id = "sections-again-for-ever"
+file = "scripts/mathlib-sections.py"
+old = '''return line.get("at", 0) < started and any'''
+new = '''return any'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_again_runs_the_files_whose_line_holds_the_text_once"
+reason = "--again never ends"
+
+[[fault]]
+id = "sections-stop-writes-lines"
+file = "scripts/mathlib-sections.py"
+old = '''        if bounded_run.STOP.is_set():
+            return None
+        for path in files:'''
+new = '''        for path in files:'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_stop_writes_no_line"
+reason = "a run that was stopped is written down as a result"
+
+[[fault]]
+id = "sections-wait-counted-as-work"
+file = "scripts/mathlib-sections.py"
+old = '''return took["wall"] + (took_2["wall"] if took_2 else 0) if first else None'''
+new = '''return time.time() - start if first else None'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_wait_between_the_two_runs_of_a_block_is_not_its_time"
+reason = "after a wait for another agent the next block has a few files only, and the line says 47 minutes"
+
+[[fault]]
+id = "sections-quiet-passed-over"
+file = "scripts/mathlib-sections.py"
+old = '''while self.args.quiet and self.args.quiet.exists()'''
+new = '''while False'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_it_waits_while_another_measures"
+reason = "another's measurement is disturbed"
+
+[[fault]]
+id = "sections-day-passed-over"
+file = "scripts/mathlib-sections.py"
+old = '''return a.day_jobs if day else a.jobs'''
+new = '''return a.jobs'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_the_file_of_the_day_says_how_many_at_once"
+reason = "too many processes by day"
+
+[[fault]]
+id = "sections-renumbered-is-a-cause"
+file = "scripts/mathlib-sections.py"
+old = '''if group not in PASSING'''
+new = '''if True'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_kind_of_failure_has_its_cause"
+reason = "made-up numbers are told as a cause"
+
+[[fault]]
+id = "sections-not-in-import-order"
+file = "scripts/mathlib-sections.py"
+old = '''return import_order.in_order(found)'''
+new = '''return sorted(found)'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_file_goes_three_ways_and_only_the_text_stays"
+reason = "the files do not go in the order of their imports"
+
+# The class of --compare for made-up names that a constant holds as data (bridge/quoted.fs, compare.fs).
+
+[[fault]]
+id = "quoted-any-number"
+file = "src/bridge/quoted.fs"
+old = '''['] quoted-name 2each ['] like-name? of-both'''
+new = '''['] quoted-name 2each [: 2drop true ;] of-both'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "two other names written out in a constant count as made-up numbers"
+
+[[fault]]
+id = "quoted-one-side"
+file = "src/bridge/quoted.fs"
+old = '''x1 0<> x2 0<> and if'''
+new = '''x1 0<> if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "what is no name on one side is taken for one"
+
+[[fault]]
+id = "quoted-instance-unread"
+file = "src/bridge/quoted.fs"
+old = '''if app-fn app-arg nat-literal literal-of else drop 0 then'''
+new = '''drop app-fn app-arg nat-literal literal-of'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a number whose instance holds another number is taken for a plain one"
+
+[[fault]]
+id = "quoted-other-type"
+file = "src/bridge/quoted.fs"
+old = '''s" Nat" const-of? 0= if drop false exit then'''
+new = '''drop'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a number of another type is taken for a Nat"
+
+[[fault]]
+id = "quoted-as-different"
+file = "src/bridge/compare.fs"
+old = '''but-quoted? cmp-quoted and ;'''
+new = '''2drop 0 ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a made-up number as data hides among the real differences"
+
+[[fault]]
+id = "quoted-passes-unasked"
+file = "src/bridge/compare.fs"
+old = '''' false is quoted-pass?'''
+new = '''' true is quoted-pass?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a text whose constants are not Lean's has status 0 before the owner said so"
+
+[[fault]]
+id = "quoted-not-counted-alike"
+file = "src/bridge/compare.fs"
+old = '''cmp-quoted compared# 0= quoted-pass? or and'''
+new = '''cmp-quoted compared# drop'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "compared-alike? calls every set Lean's"
+
+[[fault]]
+id = "eq-unhashed-always"
+file = "src/bridge/eq.fs"
+old = '''eq-alike @ 0= if decided exit then'''
+new = '''drop decided exit'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "no name written out is ever compared: the hashes differ"
+
+# The rules of apply_rules and solve_by_elim, and the step order, in words (text/step-words.fs).
+
+[[fault]]
+id = "rule-of-apply-rules-unworded"
+file = "src/text/step-words.fs"
+old = '''rule-forms ' given-rule has-words arg '''
+new = '''rule-forms ' given-rule has-words argx '''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a rule of apply_rules stays Lean text"
+
+[[fault]]
+id = "order-args-unworded"
+file = "src/text/step-words.fs"
+old = '''simpaUsingBangArgsRest orderArgs'''
+new = '''simpaUsingBangArgsRest'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the step order stays Lean text"
+
+[[fault]]
+id = "erase-of-solve-by-elim-unworded"
+file = "src/text/step-words.fs"
+old = '''rule-forms ' erased-rule has-words erase
+'''
+new = ''''''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a rule taken away from solve_by_elim stays Lean text"
+
+# The same over the lines of an export (bridge/staged.fs).
+
+[[fault]]
+id = "staged-quoted-left-out"
+file = "src/bridge/staged.fs"
+old = '''cmp-placed exit then  quoted? cmp-quoted and ;'''
+new = '''cmp-placed exit then  2drop 0 ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a run with kept proofs counts a quoted made-up number as a real difference, one without does not"
+
+[[fault]]
+id = "staged-pairs-outlive-quoted"
+file = "src/bridge/staged.fs"
+old = '''sd sd-also cell-with sd sd-pairs duo-free ;'''
+new = '''sd sd-also cell-with ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a pair alike only by its quoted names passes as equal but for binders"
+
+[[fault]]
+id = "staged-names-cut-short"
+file = "src/bridge/staged.fs"
+old = '''400 constant quoted-most'''
+new = '''20 constant quoted-most'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a name of few parts is too long to be read, and its number counts as a real difference"
+
+# What kept whole theorems of Mathlib/Order Lean text.
+
+[[fault]]
+id = "settings-value-refused"
+file = "src/text/steps.fs"
+old = '''set? if setting-value+ else'''
+new = '''false if setting-value+ else'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "push +distrib Not stays Lean: its value is refused"
+
+[[fault]]
+id = "rules-value-taken"
+file = "src/text/steps.fs"
+old = ''': only-settings? ( n -- flag ) 0= newest op-noted @ and ;'''
+new = ''': only-settings? ( n -- flag ) drop newest op-noted @ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a value left before simp[ +b b ] is put behind its rules"
+
+[[fault]]
+id = "step-in-parens-breaks-line"
+file = "src/text/piece.fs"
+old = '''  step-behind
+'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the arguments behind ( by simp ) stand left of the let before them, and Lean ends the term"
+
+[[fault]]
+id = "long-step-behind-by"
+file = "src/text/piece.fs"
+old = '''dup spread? over flat? 0= or if drop 0'''
+new = '''dup spread? if drop 0'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a step with lines of its own is put behind its by, its lines left of it"
+
+[[fault]]
+id = "factorial-an-argument"
+file = "src/text/notation.fs"
+old = '''s" !" lfa-token= if glued then drop ;'''
+new = '''drop 2drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "( x + 1 ) ! before a step's dot reads as an argument !·"
+
+[[fault]]
+id = "last-separator-differs"
+file = "src/text/same.fs"
+old = '''dup children# tuck separator-behind? + ;'''
+new = '''children# ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a bracket at the column of the last step makes its command stay Lean"
+
+[[fault]]
+id = "own-separator-left-out"
+file = "src/text/same.fs"
+old = '''1- child-of no-separator? else 2drop false then ;'''
+new = '''2drop true else 2drop false then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the last of an even number of parts is not compared"
+
+[[fault]]
+id = "intro-pair-as-ctor"
+file = "src/text/step-words.fs"
+old = '''if tuple-names-out else all-parts-out then'''
+new = '''drop all-parts-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "intro (x, y) is written as intro ⟨x, y⟩, another tree"
+
+[[fault]]
+id = "default-arrow-lost"
+file = "src/text/step-words.fs"
+old = '''dup s" ;" atom-is? swap s" ↦" atom-is? or - ;'''
+new = '''s" ;" atom-is? - ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a default's steps with ↦ are written in words, differ as data, and the whole theorem stays Lean"
+
+# The class quoted holds only Lean's helper of a file's own sign (review of 2026-12-29, Q1).
+
+[[fault]]
+id = "quoted-any-constant"
+file = "src/bridge/compare.fs"
+old = '''2dup ['] sign-helper? 2each and 0= if'''
+new = '''2dup ['] sign-helper? 2each and drop false if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "another number in a statement or a value counts as quoted"
+
+[[fault]]
+id = "quoted-any-kind"
+file = "src/bridge/compare.fs"
+old = '''dup cinfo-kind kind-defn <> if drop false exit then
+  dup info-name sign-name?'''
+new = '''dup info-name sign-name?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a theorem of that name is taken for the helper"
+
+[[fault]]
+id = "quoted-any-type"
+file = "src/bridge/compare.fs"
+old = '''swap cinfo-val val-type s" Lean.Macro" const-of? and ;'''
+new = '''swap drop ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a definition of another type is taken for the helper"
+
+[[fault]]
+id = "quoted-public-name"
+file = "src/bridge/quoted.fs"
+old = '''dup numbered? over private? 0= or if'''
+new = '''dup numbered? if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a helper that other files can use is taken"
+
+[[fault]]
+id = "quoted-numbered-name"
+file = "src/bridge/quoted.fs"
+old = '''dup numbered? over private? 0= or if'''
+new = '''dup private? 0= if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a name that ends in a number is read as a text"
+
+[[fault]]
+id = "quoted-own-name"
+file = "src/bridge/quoted.fs"
+old = '''string-text sign-text? ;'''
+new = '''string-text 2drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a private definition of the user's is taken"
+
+[[fault]]
+id = "quoted-name-anywhere"
+file = "src/bridge/quoted.fs"
+old = '''nip nip r> and ;'''
+new = '''nip nip r> drop ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a name that only holds the helper's words is taken"
+
+[[fault]]
+id = "quoted-sign-for-all"
+file = "src/bridge/quoted.fs"
+old = '''___macroRules__private_" search'''
+new = '''___macroRules_" search'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the helper of a sign for all files is taken"
+
+[[fault]]
+id = "staged-quoted-any-constant"
+file = "src/bridge/staged.fs"
+old = '''2dup ['] staged-sign? 2each and 0= if'''
+new = '''2dup ['] staged-sign? 2each and drop false if'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "with --kept, --final or --all another number in a statement counts as quoted"
+
+[[fault]]
+id = "staged-quoted-any-kind"
+file = "src/bridge/staged.fs"
+old = '''dup staged-kind kind-defn <> if drop false exit then
+  dup held-stage staged-type@'''
+new = '''dup held-stage staged-type@'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a theorem of that name is taken for the helper"
+
+[[fault]]
+id = "staged-quoted-any-type"
+file = "src/bridge/staged.fs"
+old = '''s" Lean.Macro" const-is? 0= if'''
+new = '''s" Lean.Macro" const-is? drop false if'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a definition of another type is taken for the helper"
+
+# The script: files without a comparison or without a result (Q2, Q3), and the last test of Q4.
+
+[[fault]]
+id = "sections-uncompared-passes"
+file = "scripts/mathlib-sections.py"
+old = '''return None if report["comparison"] else "not compared"'''
+new = '''return None'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file that nothing was compared with counts as Lean's"
+
+[[fault]]
+id = "sections-good-by-status"
+file = "scripts/mathlib-sections.py"
+old = '''line[w]["status"] == 0 and not line[w]["cause"]'''
+new = '''line[w]["status"] == 0'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "the same in the summary"
+
+[[fault]]
+id = "sections-died-stays"
+file = "scripts/mathlib-sections.py"
+old = '''line.get("tries", 1) < TRIES'''
+new = '''False'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "the files of a run that died are not run again"
+
+[[fault]]
+id = "sections-died-together"
+file = "scripts/mathlib-sections.py"
+old = '''now = 1 if once_more else size'''
+new = '''now = size'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file that ends its run takes the others with it once more"
+
+[[fault]]
+id = "sections-died-unsaid"
+file = "scripts/mathlib-sections.py"
+old = '''return int(any('''
+new = '''return 0 * int(any('''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "exit status 0 with files that have no result"
+
+[[fault]]
+id = "sections-changed-file-kept"
+file = "scripts/mathlib-sections.py"
+old = '''or line["source"] != self.source(path)'''
+new = ''''''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a changed file keeps its old line"
+
+[[fault]]
+id = "sections-empty-blocks-go-on"
+file = "scripts/mathlib-sections.py"
+old = '''if empty == EMPTY:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a script whose every run dies goes on to the last file"
+
+[[fault]]
+id = "value-before-empty-list"
+file = "src/text/steps.fs"
+old = ''': only-settings? ( n -- flag ) 0= newest op-noted @ and ;'''
+new = ''': only-settings? ( n -- flag ) 0= ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a value before an empty list is taken"
+
+# The class placed: the line and the column of a panic, and nothing else (bridge/placed.fs, staged.fs).
+
+[[fault]]
+id = "placed-any-text"
+file = "src/bridge/placed.fs"
+old = '''a b eq ['] app-arg child= then'''
+new = '''true then'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic with another text counts as the same"
+
+[[fault]]
+id = "placed-any-declaration"
+file = "src/bridge/placed.fs"
+old = '''eq false eq-node
+'''
+new = '''2drop true
+'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic of another declaration or type counts as the same"
+
+[[fault]]
+id = "placed-no-numbers"
+file = "src/bridge/placed.fs"
+old = '''app-fn dup last-number? swap app-fn last-number? and ;'''
+new = '''drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic whose line is no number counts as the same"
+
+[[fault]]
+id = "placed-one-number"
+file = "src/bridge/placed.fs"
+old = '''app-fn dup last-number? swap app-fn last-number? and ;'''
+new = '''app-fn app-fn last-number? ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a panic whose column is no number counts as the same"
+
+[[fault]]
+id = "placed-one-side"
+file = "src/bridge/placed.fs"
+old = '''['] places? 2each and'''
+new = '''['] places? 2each or'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a number and another term count as the same"
+
+[[fault]]
+id = "placed-raw-number-only"
+file = "src/bridge/placed.fs"
+old = '''dup numeral swap nat-literal literal-of or 0<>'''
+new = '''nat-literal literal-of 0<>'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the numbers as Lean writes them are not taken"
+
+[[fault]]
+id = "placed-bare-left-out"
+file = "src/bridge/placed.fs"
+old = '''swap 6 s" panicWithPos" called? or ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "panicWithPos, in a file's example or instance, is a difference"
+
+[[fault]]
+id = "placed-passes-unasked"
+file = "src/bridge/compare.fs"
+old = '''' false is placed-pass?'''
+new = '''' true is placed-pass?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the class counts as Lean's before the owner said so"
+
+[[fault]]
+id = "placed-not-counted-alike"
+file = "src/bridge/compare.fs"
+old = '''cmp-placed compared# 0= placed-pass? or and ;'''
+new = '''drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a text has all of Lean's constants although one is of this class"
+
+[[fault]]
+id = "staged-placed-any-text"
+file = "src/bridge/staged.fs"
+old = '''2dup ['] b@ 2each alike? 0= if 2drop false exit then
+  ['] a@ 2each numbers-off'''
+new = '''['] a@ 2each numbers-off'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "with --kept, --final or --all a panic with another text counts as the same"
+
+[[fault]]
+id = "staged-placed-any-declaration"
+file = "src/bridge/staged.fs"
+old = '''r> and if alike? else 2drop false then ;'''
+new = '''r> and nip nip ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the same for another declaration or type"
+
+[[fault]]
+id = "staged-placed-no-numbers"
+file = "src/bridge/staged.fs"
+old = '''numbers-off >r numbers-off r> and if'''
+new = '''numbers-off >r numbers-off r> 2drop true if'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the same for a line that is no number"
+
+[[fault]]
+id = "staged-placed-raw-only"
+file = "src/bridge/staged.fs"
+old = '''numeral-nodes swap plain-expr nip dup if dup numeral 0<> swap dec then ;'''
+new = '''drop false ;'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "with --kept the numbers as Lean writes them are not taken"
+
+[[fault]]
+id = "staged-numeral-nodes"
+file = "src/bridge/staged.fs"
+old = '''9 constant numeral-nodes'''
+new = '''8 constant numeral-nodes'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a number as Lean writes it is one node too long"

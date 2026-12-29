@@ -66,9 +66,15 @@ lf-text-private set-current
 \ What follows the operand k: a sign, or for the first one the notation as a whole. (That
 \ one must bind as tightly as the whole: f x ^[n] is f (x ^[n]), whatever its row says; no
 \ value binds tighter than a name, though a notation can say 9000.)
+\ ( n ) ! has no blank either: behind one, ! begins an argument, !x.
+: factorial-tight ( p v -- p v )
+  dup ['] last-part outermost piece-text s" )" lfa-token= 0= if exit then
+  over first-part ?dup 0= if exit then
+  dup piece-text s" !" lfa-token= if glued then drop ;
 : operand-in ( v p level k first? -- p' )
   {: v p level k first? :}
-  p  v k level-at first? if level max level-max min level else nothing then placed +part ;
+  p  v k level-at first? if level max level-max min level else nothing then placed
+  factorial-tight +part ;
 \ No blank goes before the sign that ends the pattern: in ‖ x ‖ the second one would begin
 \ an argument of x. more?: something stands before it. (But n ! has one: n! is a name.)
 : ends-name? ( c-addr u -- flag )

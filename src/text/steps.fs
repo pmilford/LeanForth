@@ -130,10 +130,16 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : list-head ( -- p ) newest op-head @ newest op-only @ only+ ;
 : list-using ( | v p using? -- p )   \ and the value before the list
   values 3 <> s" one value stands before a step with using" ?refuse  rot swap using+ ;
+: setting-value+ ( | v p -- p )   \ Not by-push[ +distrib ]: push +distrib Not
+  s" a step takes one value" 2 ?at-most  values 1 > if swap alone part+ then ;
+: before-list ( | v p style set? -- p )   \ set?: settings stood in the list, and no rule
+  {: set? :}  using-of ?dup if list-using exit then
+  set? if setting-value+ else >r ?no-values r> then ;
+: only-settings? ( n -- flag ) 0= newest op-noted @ and ;
 : list-ended ( | v v1 .. vn style -- )
-  {: style :}  values list-head  style comma-signs = if commas+ else rules+ then
-  newest-forgotten  style using-of ?dup if list-using else >r ?no-values r> then
-  step+ ;
+  values 1- only-settings? {: style set? :}
+  values list-head  style comma-signs = if commas+ else rules+ then
+  newest-forgotten  style set? before-list step+ ;
 \ Relation and proof, each two a line; before them, if their number is odd, the value that
 \ the chain begins with.
 : pairs ( v1 .. vn n -- p )

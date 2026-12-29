@@ -91,4 +91,58 @@ example
   { hp by-exact }
   { hp h absurd by-exact }
 end example
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a5b90d0c3b3b16b7850173cbce24def476b8bc1f97ccbd9b53be447d9eea4ec2
+example
+  Prop explicit:[ p q r ]
+  p q → explicit: h
+  q r → explicit: hr
+  p explicit: hp
+  r
+:= by
+  by-apply-rules[ h hr ]
+end example
+example
+  Prop explicit:[ p q r ]
+  p q → explicit: h
+  p explicit: hp
+  r explicit: hr
+  q
+:= by
+  by-solve-by-elim-only[ '* h id -' hr ]
+end example
+example
+  Nat Nat × explicit: s
+  Nat Nat × explicit: p
+    p s = s .1 p .1 = →
+  ∀
+:= by
+  by-intro[ tuple[ a b ] h ]
+  by-rw[ h <- ]
+end example
+theorem defaults
+  Nat explicit: n
+  Nat explicit: m m m = ∀ by by-lean[ exact fun _ ↦ rfl ]lean by-end default: h
+  n n = by by-rfl by-end default: k
+  n n = n n = ∧
+:= << h n $ k >>
+end defaults
+example
+  Prop explicit: p
+  True p p True ∧ → → explicit: h
+  p explicit: hp
+  True p ∧
+:= h by by-trivial by-end $ hp $ let:= << a b >> << b a >> in
+end example
+example
+  Prop explicit: p
+  p explicit: hp
+  p p False ∨ ∧
+:=
+  <<
+    hp
+    by
+      ?_ Or.inl by-refine
+      hp by-exact
+    by-end
+  >>
+end example
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4bfcaab886cf4d95fb6af0cf14326aed9e76e91f4fc09bc1f2cc92b119adcac9

@@ -596,7 +596,7 @@ reason = "another statement behind the same variables counts as the same"
 [[fault]]
 id = "same-fewer-parts"
 file = "src/text/same.fs"
-old = '''over children# over children# <> if 2drop false exit then'''
+old = '''over steps# over steps# <> if 2drop false exit then'''
 new = ''''''
 test = "$GFORTH tests/text/words.fs"
 reason = "a tree with a part more counts as the same"
@@ -2650,7 +2650,7 @@ reason = "another sign before the data is not told"
 [[fault]]
 id = "field-steps-on-lines"
 file = "src/text/structure-words.fs"
-old = '''dup semicolons? if'''
+old = '''dup own-signs? if'''
 new = '''false if'''
 test = "$GFORTH tests/text/arm-words.fs"
 reason = "a; b of a field is written on two lines, comes back as other data, and the whole command stays Lean"
@@ -2658,7 +2658,7 @@ reason = "a; b of a field is written on two lines, comes back as other data, and
 [[fault]]
 id = "default-steps-on-lines"
 file = "src/text/step-words.fs"
-old = '''dup semicolons? if kept-steps-out ['] steps-ended say exit then'''
+old = '''dup own-signs? if kept-steps-out ['] steps-ended say exit then'''
 new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "the same for a variable"

@@ -31,7 +31,8 @@ bracket: type-signs of[ ]
   type-read {: p T :}  s" (" stands-for wrapped p part+ T typed s" )" stands-for part+ ;
 
 : list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
-\ ---- Patterns: x, _, -, rfl, << a b >>, a | b; a bar binds before a blank does.
+\ ---- Patterns: x, _, -, rfl, << a b >>, tuple[ a b ] of by-intro, a | b; a bar
+\ binds before a blank does.
 defer pattern ( c-addr u -- p )
 : no-name? ( c-addr u -- flag )
   2dup s" -" lfa-token= >r 2dup s" rfl" lfa-token= >r anonymous? 2r> or or ;
@@ -53,6 +54,8 @@ defer pattern ( c-addr u -- p )
   repeat 2drop p ;
 : tuple-pattern ( "patterns >>" -- p )
   s" ⟨" stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
+: tuple-names ( "patterns ]" -- p )
+  s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
 : alternatives ( -- p )   \ ( p | q ) in another pattern
@@ -60,6 +63,7 @@ defer pattern ( c-addr u -- p )
   s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;
 :noname ( c-addr u -- p )
   2dup tuple-begins? if 2drop tuple-pattern exit then
+  2dup s" tuple[" lfa-token= if 2drop tuple-names exit then
   s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
 : patterns-to ( p "patterns ]" -- p )
   next-token begin 2dup list-end? 0= while
@@ -67,8 +71,6 @@ defer pattern ( c-addr u -- p )
 
 \ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
 \ and var: tuple[ a b ] for (a, b).
-: tuple-names ( "patterns ]" -- p )
-  s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
 : names-or-pattern ( p c-addr u -- p )
   2dup tuple-begins? if 2drop tuple-pattern part+ exit then
   2dup s" tuple[" lfa-token= if 2drop tuple-names part+ exit then  2dup ?name name+ ;
