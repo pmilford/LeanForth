@@ -1,6 +1,8 @@
 # Sending the Gforth report
 
-Nothing has been sent. All checks were made on 28 December 2026.
+I have sent nothing. The checks of 28 December 2026 were made on Gforth 1.0.0; on 29 December the main ones were made again on 1.0.2, and nothing is repaired there.
+
+**If you have sent the report already:** `ADDENDUM-1.0.2.md` is a short follow-up. If not, send `REPORT.md`, which now covers both versions, and leave the addendum out. The texts as they were are in `REPORT-before-1.0.2.md` and `FOR-THE-OWNER-before-1.0.2.md`.
 
 ## Where and how
 
@@ -24,7 +26,7 @@ Gforth's manual (appendix "Bugs") asks for reports in the Savannah bug tracker: 
 
 ## What is not certain
 
-- **Current source.** Looked at: the GitHub mirror (commit 1d5eb4082462) and snapshot 1.0.2. `asm.fs` is the same file as in 1.0.0, so nothing of part one is repaired. Savannah's own repository did not answer (error 502). I did not run 1.0.2, so A to E are "source unchanged", not "seen there".
+- **Current source.** 1.0.2 was built and run: all 51 examples are wrong there, the patch applies and repairs them, and A to E are there on both engines. The large comparison (69,956 instructions) was not repeated, since `asm.fs` is the same file. Of the development source I only read the GitHub mirror (commit 1d5eb4082462); its `asm.fs` is the same too. Savannah's own repository did not answer (error 502).
 - **B:** the cause is found and was seen at work (`(try)` in `prim`), but the suggested C line was not built or tried; only the same idea in Forth was. **E:** the new `general-compile,` was tried under another name, not in a rebuilt image.
 - **No. 12:** that `A7` was the first 486's opcode is from memory.
 - **No. 21** (`movntq`) and the section "these may be intended" are matters of opinion. The report says so for the section.
