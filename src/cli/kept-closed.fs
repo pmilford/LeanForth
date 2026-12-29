@@ -18,6 +18,9 @@
 \ program of the user's, so not one that the file's code changes and somebody starts
 \ later; nor two files of a list that change and use one link at the same moment.
 \
+\ On Gforth 0.7.3, where the system is asked nothing of a file, names are compared as
+\ texts and no link is seen.
+\
 \ State: none; the environment and the disk are asked each time.
 
 base @ decimal
@@ -42,7 +45,7 @@ lf-bridge-private set-current
   {: xt :}  xt cache-store text-so? if true exit then  xt home-store text-so? ;
 
 : lies-in? ( c-addr u folder-addr folder-u -- c-addr u flag )
-  {: a u f n :}  a u  a u folder-of f n same-file? ;
+  {: a u f n :}  a u  a u folder-of plain-name f n same-file? ;
 : file-part ( c-addr u -- c-addr' u' ) [char] / after-last-char ;   \ a path's file name
 \ NAME itself, or NAME.partial, NAME.1.partial ..., by their last parts.
 : unfinished-of? ( c-addr u name-addr name-u -- flag )

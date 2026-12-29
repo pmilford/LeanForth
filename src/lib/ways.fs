@@ -6,7 +6,8 @@
 \ Interface:
 \   way-any? ( i*x c-addr u xt -- i*x flag )  xt ( i*x c-addr u -- i*x flag ) on each of
 \       those names, a whole one from / on, in the order of the way, until one gives true;
-\       true also when there is no memory to go on: who asks for leave to write gets none.
+\       true also when there is no memory to go on, or the system names no working folder:
+\       who asks for leave to write gets none.
 \       After 40 links the way ends, as the system's does
 \   plain-name ( c-addr u -- c-addr u' )  the name as the system reads it, up to a 0
 \       inside, without the / at its end
@@ -60,7 +61,8 @@ defer way-along ( i*x c-addr u way -- i*x flag )
   {: w text :}  w way-text text name-most link-text dup 0> 0= if drop false exit then
   1 w way-links +!  w way-links @ links-most > if drop false exit then
   w way-folder @ w way-name slab-cut  text swap w way-along ;
-: here-gone ( i*x way text -- i*x flag ) name-most get-dir rot way-along ;
+: here-gone ( i*x way text -- i*x flag )   \ true: the system names no working folder
+  name-most get-dir dup if rot way-along else 2drop drop true then ;
 \ xt ( i*x way text -- i*x flag ) with room for a name; true: no memory.
 : with-text ( i*x way xt -- i*x flag )
   {: xt :}  name-most allocate if 2drop true exit then  xt [: free drop ;] finally ;

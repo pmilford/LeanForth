@@ -416,6 +416,9 @@ s" elab-runs-kept" scratch-file 2constant store$
   s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
   s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
 : uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
+\ (A run without a switch is tried as both, whichever is the default.)
+: by-default! ( xt -- ) ['] kept-unasked? replace-word ;
+:noname ( -- flag ) true ; by-default!
 : quietly{ ( c-addr u -- )   \ without a switch (begun{ has put --no-kept there)
   begun{ false el el-no-kept !  arg+  kept-imports parsed-imports ! ;
 : kept{ ( c-addr u -- ) begun{ false el el-no-kept !  s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
@@ -479,6 +482,11 @@ T{ t{ using$  place-told?  s" accepted" told?
 T{ s" t.lean" quietly{ using$  checked-now?  s" no checked proof is kept" no-place told?
    s" kept proofs not used" no-place told?  s" --kept" told?
    store$ slurp-file s" not a store" compare -> 0 true true true false 0 }T
+\ With the other default it asks for no store.
+:noname ( -- flag ) false ; by-default!
+T{ s" t.lean" quietly{ using$  s\" \nt: accepted; axioms: none" told?  s"  kept" told?
+   store$ slurp-file s" not a store" compare -> 0 true false 0 }T
+:noname ( -- flag ) true ; by-default!
 store$ delete-file throw
 T{ t{ using$  checked-now? -> 0 true }T
 \ What throws while the file is read or written, after the report: the verdicts stand, once.

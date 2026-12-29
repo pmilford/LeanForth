@@ -31,7 +31,16 @@ false tm tm-on !
 : with-apart ( -- ) fresh true el el-all ! true al al-separate ! ?kept-options ;
 T{ ' with-apart s" --kept is not given with --separate" says ' with-free s" the options of a list" says -> 4 true 4 true }T
 
-\ ---- Without a switch: as with --kept, unless something asked for forbids it.
+\ ---- Without a switch. The manual says what the program does.
+: in-manual? ( c-addr u -- flag )
+  s" docs/user/ELAB.md" slurp-file 2swap holds ;
+T{ s" **Without a switch, `elab` is the run with `--kept`.**" in-manual?
+   s" **Without a switch, `elab` is the run with `--no-kept`.**" in-manual?
+   -> kept-unasked? dup 0= }T
+\ Both answers are tried, whichever is the default. True: as with --kept, unless something
+\ asked for forbids it.
+: by-default! ( xt -- ) ['] kept-unasked? replace-word ;
+:noname ( -- flag ) true ; by-default!
 : default? ( xt -- flag )   \ xt sets what else was asked for
   fresh false el el-kept !  execute kept-default keeps? ;
 T{ ' noop default?  [: true el el-all ! ;] default?  [: 2 al al-jobs ! ;] default?
@@ -54,6 +63,14 @@ T{ ' with-spare s" a list's options with --all" says  ' with-memory s" --kept is
    -> 4 true 4 false }T
 : listed-spare ( -- ) fresh false el el-kept !  true el el-all !  2 al al-spare plain-with ;
 T{ ' listed-spare refused-with keeps? -> 0 0 0 true }T
+\ False: as with --no-kept. What one asks for by name is as before, and a list's option
+\ with one file is refused in the same words.
+:noname ( -- flag ) false ; by-default!
+T{ ' noop default?  [: true el el-all ! ;] default?  [: true el el-no-kept ! ;] default?
+   [: true el el-kept ! ;] default? -> false false false true }T
+T{ ' with-both s" --kept is not given with --no-kept" says -> 4 true }T
+: then-plainly ( -- ) with-spare ?plain-options ;
+T{ ' then-plainly s" a list's options with --all" says keeps? -> 4 true false }T
 
 \ ---- Why a run is made again without kept proofs.
 create one-item /item allot   one-item /item erase

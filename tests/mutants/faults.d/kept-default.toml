@@ -52,8 +52,9 @@ reason = "a run that answers instead without a status of elab's, as one that the
 [[fault]]
 id = "kept-default-names-its-switch"
 file = "src/cli/elab-kept.fs"
-old = '''  kept-goes? dup el el-kept !  list-options? and el el-all @ 0= and without-list ;'''
-new = '''  kept-goes? el el-kept ! ;'''
+old = '''  kept-goes? kept-unasked? and dup el el-kept !
+  list-options? and el el-all @ 0= and without-list ;'''
+new = '''  kept-goes? kept-unasked? and el el-kept ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a list's option with one file is refused by the name of --kept, which was not given (review L3)"
 
@@ -226,3 +227,51 @@ old = '''name-most allocate if 2drop true exit then'''
 new = '''name-most allocate if 2drop false exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
 reason = "without memory a guard hears that a name leads nowhere"
+
+[[fault]]
+id = "kept-default-not-asked"
+file = "src/cli/elab-kept.fs"
+old = '''kept-goes? kept-unasked? and dup'''
+new = '''kept-goes? dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the default is turned off in its one place, and a run without a switch keeps proofs all the same"
+
+[[fault]]
+id = "ways-links-fewer"
+file = "src/lib/ways.fs"
+old = '''40 constant links-most'''
+new = '''39 constant links-most'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "a chain of as many links as the system goes by leads to the kept proofs, and is open (Forth review S3)"
+
+[[fault]]
+id = "ways-name-not-given-back"
+file = "src/lib/ways.fs"
+old = '''dup way-name slab-free free drop ;'''
+new = '''free drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "each file that Lean's code opens to write costs a block of memory (Forth review S3)"
+
+[[fault]]
+id = "ways-room-not-given-back"
+file = "src/lib/ways.fs"
+old = '''xt [: free drop ;] finally ;'''
+new = '''xt [: drop ;] finally ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "each link and working folder costs 4 KB (Forth review S3)"
+
+[[fault]]
+id = "ways-nowhere-is-the-root"
+file = "src/lib/ways.fs"
+old = '''  name-most get-dir dup if rot way-along else 2drop drop true then ;'''
+new = '''  name-most get-dir rot way-along ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "from a folder without a name `x` is judged as /x, another file (Forth review S2)"
+
+[[fault]]
+id = "kept-closed-folder-as-text"
+file = "src/cli/kept-closed.fs"
+old = '''a u folder-of plain-name f n'''
+new = '''a u folder-of f n'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "on Gforth 0.7.3 the folder of the kept proofs is open, and a run on 1.0 believes what lies there (Forth review S1)"

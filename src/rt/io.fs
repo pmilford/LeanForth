@@ -202,7 +202,6 @@ lf-rt-private set-current
 
 \ ---- Handles: external objects of a class ( finalize-xt foreach-xt ) and data.
 lf-rt set-current
-lf-rt set-current
 : alloc-external ( class data -- o )
   tag-external 0 /external alloc-small tuck external-m-data ! tuck external-m-class ! ;
 : get-external-data ( o -- data ) external-m-data @ ;

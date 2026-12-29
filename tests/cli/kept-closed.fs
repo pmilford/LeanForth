@@ -121,5 +121,11 @@ s" LEANFORTH_KEPT" unsetenv drop  s" XDG_CACHE_HOME" unsetenv drop  s" HOME" uns
 T{ kept-folder  s" /home/.cache/leanforth/new" shut?  s" /own/k.bin" shut?  s" /own/new" shut? -> 0 false true false }T
 s" HOME" s" /home" in-top 1 setenv drop
 T{ kept-folder dup string-text s" /home/.cache/leanforth" in-top compare swap dec -> 0 }T
+\ On Gforth 0.7.3 two files are one when their names are, and nothing else is known: done so
+\ here. (`tests/hosts-excluded.txt`: this file does not run there, the guard is there.)
+s" LEANFORTH_KEPT" s" /own/k.bin" in-top 1 setenv drop
+' str= ' same-file? replace-word
+T{ s" /home/.cache/leanforth/kept-1.bin /home/.cache/leanforth/new /home/.cache/leanforth/in/x /own/k.bin /own/k.bin.partial " all-shut
+   s" /home/.cache/new /own/new " all-open -> 0 0 }T
 s" rm -r '" top s+ s" '" s+ system
 cr .( tests/cli/kept-closed.fs: all tests passed) cr bye
