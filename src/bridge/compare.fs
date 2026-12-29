@@ -212,12 +212,13 @@ lf-bridge-private set-current
 : sign-helper? ( cinfo -- flag )   \ what quoted.fs is for: a definition, a Lean.Macro
   dup cinfo-kind kind-defn <> if drop false exit then
   dup info-name sign-name? swap cinfo-val val-type s" Lean.Macro" const-of? and ;
+: but-quoted? ( c1 c2 -- flag )
+  2dup ['] sign-helper? 2each and 0= if 2drop false exit then  ['] expr-quoted same? ;
 : made-up-how ( c1 c2 -- how | 0 )   \ but for what Lean's elaborator counts or notes
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup but-notes? if 2drop cmp-noted exit then
   2dup ['] expr-placed same? if 2drop cmp-placed exit then
-  2dup ['] sign-helper? 2each and 0= if 2drop 0 exit then
-  ['] expr-quoted same? cmp-quoted and ;
+  but-quoted? cmp-quoted and ;
 : unequal-how ( c1 c2 -- how )
   2dup made-up-how ?dup if nip nip exit then
   2dup ['] expr-eqv same? if 2drop cmp-near exit then
