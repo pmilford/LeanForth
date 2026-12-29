@@ -1288,7 +1288,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/print.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
-	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs
+	$(RUN) $(GFORTH) -d 1M -l 1M tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs

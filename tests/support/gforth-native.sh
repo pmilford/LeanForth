@@ -3,8 +3,7 @@
 # to machine code (docs/design/MACHINE_CODE.md) after the line that native_line.py gives: what
 # follows it runs on the machine code. make test-hosts names this script as its host "machine
 # code". The arguments are Gforth's: options, the test file, the test's own.
-# $LF_NATIVE_GFORTH is the gforth-fast. The data stack is as large as the locals stack that some
-# tests ask for: Lean's functions keep their variables there as machine code. When no word got machine code the test has said
+# $LF_NATIVE_GFORTH is the gforth-fast. When no word got machine code the test has said
 # nothing about it: that is a failure (exit 3), however the test itself ended. A file for
 # which it must be so has a row in tests/ratchets/hosts-excluded.ratchet.
 fast=${LF_NATIVE_GFORTH:?names gforth-fast}
@@ -22,7 +21,7 @@ read -r line file <<< "$place"
 maker=$(realpath --relative-to="$(dirname "$file")" "$here/src/lib/native/translate.fs")
 made=$(mktemp) || none "no temporary file"
 trap 'rm -f "$made"' EXIT
-LF_NATIVE_MADE=$made "$fast" -d 1M "${before[@]}" -m 256M "$here/tests/support/all-native.fs" \
+LF_NATIVE_MADE=$made "$fast" "${before[@]}" -m 256M "$here/tests/support/all-native.fs" \
   -e "s\" $file\" s\" $maker\" $line native-at" "$@"
 status=$?
 [ -s "$made" ] || none "$1 ended (exit $status) without it"
