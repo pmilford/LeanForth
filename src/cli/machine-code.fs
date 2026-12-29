@@ -17,6 +17,7 @@ require ../lib/module.fs
 require ../lib/native/translate.fs
 require ./code-mode.fs
 
+native-host? [if]
 wordlist constant lf-machine-code   lf-machine-code module-open
 variable checkers-last   \ files are numbered in the order they were loaded
 : files-loaded ( -- n ) included-files $[]# ;
@@ -36,3 +37,7 @@ forth-wordlist set-current
   ['] word-class-of words-translated
   if machine-code else no-machine-code then code-mode ! ;
 module-close
+[else]
+: checker-loaded ( -- ) ;
+: machine-code-made ( -- ) no-machine-code code-mode ! ;
+[then]

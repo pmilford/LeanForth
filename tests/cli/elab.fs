@@ -1588,6 +1588,14 @@ printer-fails off
 T{ ' honest s\" ---- LeanForth's report ----\nTRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check\nt: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed, not checked\naccepted on trust: 1 declarations; refused: 0\nimported constants: 1 reached; 0 checked as the file sees them, 1 believed, not checked\n" trusted-says
    -> 6 true }T
 T{ ' honest s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module -> 0 true }T
+\ A Gforth that the machine code is not made for: the report says so first, also as JSON.
+no-machine-code code-mode !
+T{ ' honest s\" ---- LeanForth's report ----\nmachine code not used: this Gforth is not the one it was made for\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
+machine-code code-mode !
+T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s" machineCode" trusted-json -> 6 false }T
+threaded-code code-mode !
 \ Status 6 without --strict-axioms too, and nothing about that switch is said.
 strict? off
 T{ ' honest status-of ' honest trusted 2drop ' honest s" --strict-axioms" trusted-says -> 2 6 6 false }T
@@ -1966,6 +1974,8 @@ T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.
    arguments{ s" --trust-imports" arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ refused-together
    -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
+T{ arguments{ s" --no-machine-code" arg+ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 true }T
+T{ arguments{ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 false }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" there is no file none.olean" holds -> 104 true }T

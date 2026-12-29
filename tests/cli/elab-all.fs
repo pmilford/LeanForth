@@ -167,6 +167,9 @@ s" /l f/leanforth" al al-launcher 2!
 T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '/s d' 'it'\''s.lean' 2>&1 </dev/null" holds
    -> true }T
 3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!  true el el-trust !
+T{ command-of s" --no-machine-code" holds  true el el-threaded !  command-of s"  --no-machine-code " holds
+   -> false true }T
+false el el-threaded !
 s" -Dx=1" define-arg
 T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s"  --json " holds command-of s"  --strict-axioms " holds

@@ -1,0 +1,49 @@
+\ Tests of src/cli/machine-code.fs and src/load/elab-native.fs: which of LeanForth's own
+\ words get machine code, by the file that they stand in, and what the run says of it. All
+\ of LeanForth's elab is loaded, as bin/leanforth elab loads it. On gforth-fast 1.0 the
+\ words are translated; on another Gforth nothing is changed, and code-mode says so.
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/load/elab-native.fs
+native-host? 0= [if]
+  T{ code-mode @ code-mode-note nip 0= -> no-machine-code false }T
+  .( cli/machine-code.fs: no assembler on this Gforth) cr bye
+[then]
+lf-native order+  lf-machine-code order+
+
+\ ---- The class of a word, by its file: the kernel, the data model and the import are the
+\ checker's; a library file that they load is an inner one; what is loaded later is not.
+T{ s" /x/src/kernel/check.fs" checker-file?  s" src/core/terms.fs" checker-file?
+   s" ../src/import/a.fs" checker-file? -> true true true }T
+T{ s" /x/src/lib/slab.fs" checker-file?  s" src/bridge/add-decl.fs" checker-file?
+   s" src/kernels/a.fs" checker-file? -> false false false }T
+: now-class ( xt -- class ) >body word-class-of ;
+T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now-class -> threaded-word threaded-word inner-word }T
+T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
+T{ ' slab-push >body cell+ word-class-of  0 word-class-of -> inner-word threaded-word }T
+
+native-engine? 0= [if]
+  T{ code-mode @ code-mode-name s" threaded code" compare -> no-machine-code 0 }T
+  T{ code-mode-note s" machine code not used: this Gforth is not the one it was made for" compare -> 0 }T
+  T{ ' elab-run native-word? -> false }T
+  .( cli/machine-code.fs: another engine, nothing changed; all tests passed) cr bye
+[then]
+T{ code-mode @ code-mode-note nip code-mode-name s" machine code" compare -> machine-code 0 0 }T
+
+\ ---- Every word: none of the checker's has code; an inner one has, and only the calls of
+\ others reach it; most of ours have, and those without are few and known by reason.
+: classed ( class xt -- n )   \ xt ( word -- flag )
+  0 {: class xt n :}  words-found slab-count 0 ?do
+    i found dup word-class @ class = if xt execute if n 1+ to n then else drop then loop n ;
+: has-way? ( word -- flag )   \ whether its first cell leads to a way in
+  word-xt @ >body @ ways cell+ @ ways @ within ;
+: caller-user? ( word -- flag ) word-code @ native-caller = ;
+: uncoded? ( word -- flag ) coded? 0= ;
+T{ threaded-word ' coded? classed  threaded-word ' has-way? classed -> 0 0 }T
+T{ inner-word ' has-way? classed  inner-word ' coded? classed 500 > -> 0 true }T
+T{ translated-word ' coded? classed  translated-word ' has-way? classed = -> true }T
+T{ translated-word ' coded? classed 8000 > -> true }T
+T{ translated-word ' uncoded? classed 110 < -> true }T   \ (100 in December 2026: floating point)
+T{ translated-word ' caller-user? classed  inner-word ' caller-user? classed -> 0 0 }T
+T{ code-used code-size 2/ < -> true }T   \ all found room
+.( cli/machine-code.fs: all tests passed) cr bye
