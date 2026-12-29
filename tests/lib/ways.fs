@@ -29,6 +29,10 @@ create seen 20000 allot  variable seen#
 : passes? ( c-addr u -- flag ) seen seen# @ 2swap search nip nip ;   \ a name with its blanks
 T{ s" /none/x" s" /none /none/x " way=  s" /none//./x/" s" /none /none/x " way=
    s" /none/../y" s" /none /none/../y " way=  s" /" s" " way= -> true true true true }T
+\ An empty name is that of the working folder, and nothing more.
+create here-seen 20000 allot  variable here-seen#
+: here-way ( -- flag ) s" ." way  seen here-seen seen# @ move  seen# @ here-seen# ! ;
+T{ here-way  s" " here-seen here-seen# @ way=  here-seen# @ 0> -> false true true }T
 \ It ends where xt says so, over what lies below on the stack.
 variable asked#
 : third? ( n c-addr u -- n flag ) 2drop 1 asked# +! dup asked# @ = ;

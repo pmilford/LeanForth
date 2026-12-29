@@ -84,7 +84,7 @@ is way-along
 : way-new ( xt -- way true | false )
   /way allocate if 2drop false exit then  {: xt w :}
   w /way erase  xt w way-asks !
-  1 w way-name slab-open ok? if w true else w way-free false then ;
+  1 w way-name slab-open drop  w true ;   \ (it takes no memory yet)
 lf-lib set-current
 : way-any? ( i*x c-addr u xt -- i*x flag )
   way-new 0= if 2drop true exit then  ['] way-gone ['] way-free finally ;

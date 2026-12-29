@@ -150,6 +150,7 @@ s" HOME" folder-of-b 1 setenv drop   made-b
 : none? ( r -- flag ) io-result-get-error ptr-tag 11 = ;
 T{ tilde-b string-text file-opens?  tilde-b 0 io-prim-handle-mk none?  tilde-b 1 io-prim-handle-mk none?
    tilde-b io-remove-file none?  tilde-b name-a io-rename none?  file-b size-of -> true true true true true 4 }T
+T{ s" " str 0 io-prim-handle-mk none?  s" " str io-remove-file none? -> true true }T   \ no name at all
 [then]
 T{ stdout-handle rc@ stdout-handle io-prim-handle-is-tty -> 0 0 }T
 T{ stdout-handle 1 io-prim-handle-try-lock ok-value stdout-handle io-prim-handle-unlock ok-value
