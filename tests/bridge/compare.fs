@@ -141,6 +141,12 @@ T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with differs -> 
 T{ q0 s" _hyg" q. 2 2 prop num-as q-with q0 s" _hyg" q. 3 3 prop num-as q-with differs -> true }T
 T{ q0 s" _hyg" q. 2 nat-lit q-with q0 s" _hyg" q. 3 nat-lit q-with differs -> true }T
 T{ 1 2 q 5 5 num-of app 1 2 q 6 6 num-of app differs  1 2 q s" y" q. 5 q# 1 2 q s" y" q. 6 q# differs -> true true }T
+\ A number that is no literal, or of another instance than Lean's quotation has.
+: of-nat ( e e' -- e'' ) >r >r s" OfNat.ofNat" dcst s" Nat" dcst app r> app r> app ;
+: inst ( e -- e' ) >r s" instOfNatNat" dcst r> app ;
+: named-by ( number -- e ) >r q0 s" _hyg" q. r> q-with ;
+T{ s" n" cst s" n" cst inst of-nat named-by s" m" cst s" m" cst inst of-nat named-by differs -> true }T
+T{ 2 nat-lit s" i" cst of-nat named-by 3 nat-lit s" i" cst of-nat named-by differs -> true }T
 \ Another variable, another module, other words for the parts.
 T{ 1 2 q 1 3 s" M" s" s" q-made differs  1 2 q 1 3 s" L" s" r" q-made differs -> true true }T
 T{ s" g" cst q0 app s" _hyg" q. 1 q# s" g" cst q0 app s" _hyg" q. 2 q# differs -> true }T
