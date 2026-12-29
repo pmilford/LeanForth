@@ -28,7 +28,8 @@ override GFORTH := $(or $(LEANFORTH_GFORTH),$(LOCAL_GFORTH),gforth)
 endif
 export LEANFORTH_GFORTH := $(call tool_path,$(GFORTH))
 # The fast engine for the tests that run it by name (reference-cli).
-GFORTH_FAST ?= $(firstword $(wildcard $(dir $(LEANFORTH_GFORTH))gforth-fast) \
+# (In a run on machine code, make test-machine-code, both are the script that makes it.)
+GFORTH_FAST ?= $(firstword $(filter %/gforth-native.sh,$(LEANFORTH_GFORTH)) $(wildcard $(dir $(LEANFORTH_GFORTH))gforth-fast) \
 	$(call find_tool,gforth/bin/gforth-fast) $(call tool_path,gforth-fast))
 # make coverage sets GFORTH to scripts/coverage-gforth.sh, which runs the strict
 # wrapper itself around its Gforth 1.0, so that name is kept as it is.
@@ -122,6 +123,14 @@ UNIT_TARGETS := $(call test-class,unit)
 E2E_TARGETS := $(call test-class,e2e)
 test-unit: $(UNIT_TARGETS)
 test-e2e: $(E2E_TARGETS)
+# Both ways (owner, 2026-12-29; TESTING_STRATEGY.md, "Both ways"): every target that runs LeanForth, but for
+# those whose row says "once:" and why, runs as Forth in make test and make check-rest, and with LeanForth's
+# words as machine code in make test-machine-code, which gives these same targets another GFORTH.
+BOTH_WAYS_TARGETS := $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && ($$2 == "unit" || $$2 == "e2e") && $$3 != "once:" { print $$1 }' $(TEST_CLASSES))
+test-both-ways: $(BOTH_WAYS_TARGETS)
+test-machine-code:
+	LF_NATIVE_GFORTH=$(GFORTH_FAST) $(MAKE) test-both-ways GFORTH=$(CURDIR)/tests/support/gforth-native.sh LEAN=$(LEAN_BINARY)
+.PHONY: test-both-ways test-machine-code
 check-test-classes:
 	$(RUN) python3 tests/scripts/test_test_classes.py
 	$(RUN) python3 scripts/test-classes.py
@@ -1832,6 +1841,7 @@ $(TACTIC_E2E_TARGETS): test-tactic-%-e2e:
 .PHONY: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test-unit: $(TACTIC_UNIT_TARGETS)
+test-both-ways: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test-e2e: $(TACTIC_E2E_TARGETS)
 
 # by-decide and the symbol words against all of Init (review of ops-symbols B3 (c)): the

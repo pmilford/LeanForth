@@ -250,6 +250,39 @@ class MachineCode(unittest.TestCase):
                 self.assertEqual(run.returncode, 3, run.stdout + run.stderr)
                 self.assertIn(why, run.stderr)
 
+    def way(self, *arguments):
+        """(exit status, the lines of $LF_WAY_LOG, output) of a run of LeanForth with these arguments."""
+        log = self.folder / "ways"
+        log.write_text("")
+        run = subprocess.run([ROOT / "tests/support/gforth-native.sh", *arguments], cwd=ROOT, stdin=subprocess.DEVNULL,
+                             env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast), LF_WAY_LOG=str(log)),
+                             capture_output=True, text=True, timeout=120)
+        return run.returncode, log.read_text().splitlines(), run.stdout + run.stderr
+
+    def test_an_entry_of_leanforth_runs_on_machine_code(self):
+        good = "tests/author/monoid-slice.ndjson"
+        for file in ("src/main.fs", str(ROOT / "src/main.fs")):
+            status, ways, out = self.way(file, "-e", "cli-main", "check", "--no-manifest", good)
+            self.assertEqual((status, ways), (100, [f"machine code: {file}"]), out)   # 100: the launcher's 0
+
+    def test_what_runs_as_forth_says_so(self):
+        plain = "src/main.fs"
+        self.assertEqual(self.way(plain, "-e", "cli-main", "--no-machine-code", "--help")[1], [f"forth: asked, {plain}"])
+        module = "src/lib/task.fs"
+        self.assertEqual(self.way(module, "-e", "bye")[:2], (0, [f"forth: a module, loaded alone, {module}"]))
+        self.assertEqual(self.way("-e", "bye")[1], ["forth: no file, none"])
+        with tempfile.TemporaryDirectory() as folder:
+            driver = Path(folder) / "driver.fs"
+            driver.write_text("1 . bye\n")
+            self.assertEqual(self.way(str(driver))[1], [f"forth: written by a test, loads src/ later or not at all, {driver}"])
+            driver.write_text("require ~+/src/lib/slab.fs\nbye\n")
+            self.assertEqual(self.way(str(driver))[1], [f"machine code: {driver}"])
+        native = "src/load/check-native.fs"
+        self.assertEqual(self.way(native, "--help")[1], [f"forth: its own way, {native}"])
+        listed = next(row.split()[0] for row in (ROOT / "tests/ratchets/hosts-excluded.ratchet").read_text().splitlines()
+                      if row.split()[1:2] == ["native"])
+        self.assertEqual(self.way("-e", "bye", listed)[1], [f"forth: listed, {listed}"])
+
     def test_the_tests_own_failure_is_kept(self):
         self.assertEqual(self.run_test("require ../../../src/lib/slab.fs\n5 (bye)\n").returncode, 5)
 

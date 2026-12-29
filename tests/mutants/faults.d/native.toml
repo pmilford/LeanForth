@@ -730,3 +730,48 @@ old = '''--record | --checked | --env'''
 new = '''--record | --env'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_what_others_rely_on"
 reason = "--checked, the slow and careful engine, runs machine code when GFORTH names gforth-fast"
+
+[[fault]]
+id = "both-ways-full-tier-without"
+file = "scripts/test-tier.py"
+old = '''    {"label": "check-rest", "goals": ["check-rest"]},
+    CODE_SUITE,
+)'''
+new = '''    {"label": "check-rest", "goals": ["check-rest"]},
+)'''
+test = "python3 tests/scripts/test_test_tier.py Engines"
+reason = "the full tier runs no test on machine code"
+
+[[fault]]
+id = "both-ways-records-shared"
+file = "scripts/tested-tree.py"
+old = '''    if on_machine_code(variables):
+        found +='''
+new = '''    if False:
+        found +='''
+test = "python3 tests/scripts/test_tested_tree.py Tier.test_machine_code_has_records_of_its_own"
+reason = "a test that passed as Forth on gforth-fast counts as passed on machine code"
+
+[[fault]]
+id = "both-ways-generator-unseen"
+file = "scripts/tested-tree.py"
+old = '''        if on_machine_code(variables) and not make.same_machine_code(commit):'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_tested_tree.py Tier.test_machine_code_has_records_of_its_own"
+reason = "passes on machine code made by an older generator are used again"
+
+[[fault]]
+id = "both-ways-once-without-reason"
+file = "scripts/test-classes.py"
+old = '''            if len(words) == 3 or words[1]'''
+new = '''            if words[1]'''
+test = "python3 tests/scripts/test_test_classes.py Rows"
+reason = "a test is taken off machine code without a reason"
+
+[[fault]]
+id = "both-ways-elab-as-forth"
+file = "tests/support/gforth-native.sh"
+old = '''case " $* " in *" --no-machine-code "*)'''
+new = '''case " $* " in *" --"*)'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a run with any option runs as Forth in the run on machine code"

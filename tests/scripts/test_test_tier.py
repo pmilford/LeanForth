@@ -54,9 +54,9 @@ class Fixture(unittest.TestCase):
         self.assertEqual(result["tier"], "full")
         faults = ["faults"] if result["faults"] else []
         labels = [label for label in self.labels(result) if label != "cover-changed"]
-        self.assertEqual(labels, ["test", "testfast", "check-rest"] + faults)
-        self.assertEqual([(s["goals"], s.get("engine")) for s in result["suites"] if s["label"] in labels[:3]],
-                         [(["test"], None), (["test-unit"], "fast"), (["check-rest"], None)])
+        self.assertEqual(labels, ["test", "testfast", "check-rest", "testcode"] + faults)
+        self.assertEqual([(s["goals"], s.get("engine")) for s in result["suites"] if s["label"] in labels[:4]],
+                         [(["test"], None), (["test-unit"], "fast"), (["check-rest"], None), (["test-both-ways"], "code")])
         self.assertFalse([s for s in result["suites"] if s.get("engine") == "073"], "0.7.3 runs only in make daily")
         self.assertFalse([s for s in result["suites"] if {"coverage-check", "coverage-focus"} & set(s["goals"])],
                          "the whole-suite ratchet runs only in make daily")
@@ -91,9 +91,9 @@ class Tiers(Fixture):
         # Owner, 2026-11-19: the branch coverage check is of the source files the branch touches;
         # what a test change does to the coverage of the files it drives is make daily's.
         self.assertIsNone(result["coverage"])
-        self.assertEqual(self.labels(result), ["targets", "targetsfast", "faults"])
+        self.assertEqual(self.labels(result), ["targets", "targetsfast", "targetscode", "faults"])
         engines = {s["engine"]: s["goals"] for s in result["suites"] if s.get("engine")}
-        self.assertEqual(engines, {"fast": ["test-lib"]})
+        self.assertEqual(engines, {"fast": ["test-lib"], "code": ["test-lib"]})
 
     def test_a_test_change_needs_no_branch_coverage_check(self):
         # Owner, 2026-11-19: no tier measures the files a changed test drives (make daily does).
@@ -222,7 +222,7 @@ class Tiers(Fixture):
         self.assertEqual(result["engine_targets"], ["smoke", "test-lib", "test-front"])
         self.assertEqual(result["faults"], ["free-one", "alone-one"])
         self.assertEqual(result["coverage"], {"kind": "changed", "base": self.base(), "files": ["src/lib/free.fs"]})
-        self.assertEqual(self.labels(result), ["cover-changed", "targets", "targetsfast", "faults"])
+        self.assertEqual(self.labels(result), ["cover-changed", "targets", "targetsfast", "targetscode", "faults"])
 
     def test_library_main_loads(self):
         self.assertFull(self.change({"src/lib/used.fs": ": used 1 ;\n"}))
@@ -367,12 +367,32 @@ class Engines(Fixture):
     def engines(self, result):
         return {s["engine"]: s["goals"] for s in result["suites"] if s.get("engine")}
 
-    def test_end_to_end_test_runs_once(self):
+    def test_end_to_end_test_runs_both_ways(self):
+        """On one engine as Forth, and on machine code (owner, 2026-12-29)."""
         result = self.change({"tests/cli/cli.fs": "\\ the command line, changed\n"})
         self.assertEqual(result["tier"], "tests")
         self.assertEqual(result["targets"], ["test-cli"])
-        self.assertEqual((result["engine_targets"], self.engines(result)), ([], {}))
-        self.assertEqual(self.labels(result), ["targets"])
+        self.assertEqual((result["engine_targets"], self.engines(result)), ([], {"code": ["test-cli"]}))
+        self.assertEqual(self.labels(result), ["targets", "targetscode"])
+
+    def test_a_row_that_says_once(self):
+        """Its target runs one way; a pattern's row too, and a target without a row both ways."""
+        self.repo.write("tests/ratchets/test-classes.ratchet",
+                        tier_fixture.CLASSES.replace("test-cli e2e", "test-cli e2e once: it compares the engines itself"))
+        self.repo.commit("once")
+        self.repo.git("tag", "-f", "base")
+        self.assertEqual(self.engines(self.change({"tests/cli/cli.fs": "\\ the command line, changed\n"})), {})
+
+    def test_plan_that_leaves_a_target_on_one_way_fails(self):
+        result = {"tier": "tests", "targets": ["test-lib", "test-cli", "check-docs"],
+                  "suites": [{"label": "targetscode", "goals": ["test-lib"], "engine": "code"}]}
+        both = {"test-lib", "test-cli"}.__contains__
+        self.assertEqual(tt.code_problems(result, both), ["test-cli would not run on machine code"])
+        full = {"tier": "full", "targets": [], "suites": [dict(s) for s in tt.FULL_SUITES]}
+        self.assertEqual(tt.code_problems(full, both), [])
+        full["suites"].remove(tt.CODE_SUITE)
+        self.assertEqual(tt.code_problems(full, both), ["the full tier runs no make test-both-ways on machine code"])
+        self.assertIn(tt.CODE_SUITE, tt.DAILY_SUITES)
 
     def test_unclassified_target_runs_on_every_engine(self):
         # A target the table lacks counts as a unit test: the engines run more, never less.
@@ -380,7 +400,7 @@ class Engines(Fixture):
         self.repo.commit("test-cli unclassified")
         self.repo.git("tag", "-f", "base")
         result = self.change({"tests/cli/cli.fs": "\\ the command line, changed\n"})
-        self.assertEqual(self.engines(result), {"fast": ["test-cli"]})
+        self.assertEqual(self.engines(result), {"fast": ["test-cli"], "code": ["test-cli"]})
 
     def test_plan_without_a_reached_unit_test_on_an_engine_fails(self):
         result = {"tier": "tests", "targets": ["test-lib", "test-core", "check-docs", "test-cli"],
