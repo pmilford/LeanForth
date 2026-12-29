@@ -33,6 +33,7 @@ lf-text-private order+
   a u s" term¬_" is= if s" ¬" sign+ 40 level+ 1024 true exit then
   a u s" ‖_‖" is= if s" ‖" sign+ 0 level+ s" ‖" sign+ 1024 true exit then
   a u s" -_" is= if s" -" sign+ 75 level+ 75 true exit then
+  a u s" !" is= if 1000 level+ s" !" sign+ 1000 true exit then
   a u s" ⁻¹" is= if 1024 level+ s" ⁻¹" sign+ 1024 true exit then
   a u s" ∅" is= if s" ∅" sign+ 1024 true exit then
   a u s" term_On_" is= if 2 level+ s" on" sign+ 2 level+ 2 true exit then
@@ -218,6 +219,8 @@ T{ s" 1 2 x ⟪_,_⟫__ x add_comm" s" add_comm ⟪ 1 , 2 ⟫_ x x" valued -> tr
 T{ s" x 1 2 x ⟪_,_⟫__ $ x $" s" x ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
 \ Several notations in one text, each with its own signs.
+\ ! stands close behind a parenthesis, where it would begin an argument, and apart from a name.
+T{ s" x 1 + !" s" ( x + 1 )!" valued  s" x !" s" x !" valued  s" x ⁻¹ !" s" x⁻¹ !" valued -> true true true }T
 T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T
 \ An operand that is open to the right ends only where the notation does.
 T{ s" x var: y y fun ‖_‖ +" s" x + ‖ fun y => y‖" valued  s" var: y y fun ⁻¹" s" ( fun y => y )⁻¹" valued

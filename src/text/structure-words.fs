@@ -28,7 +28,7 @@ lf-text-private set-current
   dup children# 1 ?do dup i child-of i field-modifier-out loop drop ;
 : default-out ( binder -- )   \ := v, or := by steps
   dup s" binderTactic" kind-is? if
-    dup semicolons? if ['] any-assigned say kept-steps-out exit then
+    dup own-signs? if ['] any-assigned say kept-steps-out exit then
     2 child-of seq-items 2 assigned-steps exit then
   dup s" binderDefault" kind-is? 0= ?words  1 child-of 2 fact-value ;
 : field-words ( field -- )

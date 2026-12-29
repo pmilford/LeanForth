@@ -200,3 +200,78 @@ old = '''400 constant quoted-most'''
 new = '''20 constant quoted-most'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "a name of few parts is too long to be read, and its number counts as a real difference"
+
+# What kept whole theorems of Mathlib/Order Lean text.
+
+[[fault]]
+id = "settings-value-refused"
+file = "src/text/steps.fs"
+old = '''set? if setting-value+ else'''
+new = '''false if setting-value+ else'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "push +distrib Not stays Lean: its value is refused"
+
+[[fault]]
+id = "rules-value-taken"
+file = "src/text/steps.fs"
+old = ''': only-settings? ( n -- flag ) 0= newest op-noted @ and ;'''
+new = ''': only-settings? ( n -- flag ) drop newest op-noted @ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a value left before simp[ +b b ] is put behind its rules"
+
+[[fault]]
+id = "step-in-parens-breaks-line"
+file = "src/text/piece.fs"
+old = '''  step-behind
+'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the arguments behind ( by simp ) stand left of the let before them, and Lean ends the term"
+
+[[fault]]
+id = "long-step-behind-by"
+file = "src/text/piece.fs"
+old = '''dup spread? over flat? 0= or if drop 0'''
+new = '''dup spread? if drop 0'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a step with lines of its own is put behind its by, its lines left of it"
+
+[[fault]]
+id = "factorial-an-argument"
+file = "src/text/notation.fs"
+old = '''s" !" lfa-token= if glued then drop ;'''
+new = '''drop 2drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "( x + 1 ) ! before a step's dot reads as an argument !·"
+
+[[fault]]
+id = "last-separator-differs"
+file = "src/text/same.fs"
+old = '''dup children# tuck separator-behind? + ;'''
+new = '''children# ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a bracket at the column of the last step makes its command stay Lean"
+
+[[fault]]
+id = "own-separator-left-out"
+file = "src/text/same.fs"
+old = '''1- child-of no-separator? else 2drop false then ;'''
+new = '''2drop true else 2drop false then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the last of an even number of parts is not compared"
+
+[[fault]]
+id = "intro-pair-as-ctor"
+file = "src/text/step-words.fs"
+old = '''if tuple-names-out else all-parts-out then'''
+new = '''drop all-parts-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "intro (x, y) is written as intro ⟨x, y⟩, another tree"
+
+[[fault]]
+id = "default-arrow-lost"
+file = "src/text/step-words.fs"
+old = '''dup s" ;" atom-is? swap s" ↦" atom-is? or - ;'''
+new = '''s" ;" atom-is? - ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a default's steps with ↦ are written in words, differ as data, and the whole theorem stays Lean"

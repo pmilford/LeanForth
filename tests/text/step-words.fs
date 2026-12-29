@@ -60,6 +60,7 @@ T{ s" subst[ 'subst null[ x ] ] 'nl subst[ 'subst null[ x y ] ]" s"   x by-subst
 T{ s" clear[ 'clear null[ x k[ y ] ] ]" s"   by-lean[ clear x y ]lean" steps -> true }T
 T{ s" intro[ 'intro null[ ] ] 'nl intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ]" s"   by-intro~  by-intro: one~  one by-exact" steps -> true }T
 T{ s" intro[ 'intro null[ x hole[ '_ ] ] ]" s"   by-intro[ x _ ]" steps -> true }T
+T{ s" intro[ 'intro null[ tuple[ '( null[ x ', null[ anonymousCtor[ '⟨ null[ y ', hole[ '_ ] ] '⟩ ] ', z ] ] ') ] h ] ]" s"   by-intro[ tuple[ x << y _ >> z ] h ]" steps -> true }T
 T{ s" intro[ 'intro null[ app[ f null[ x ] ] ] ]" s"   by-lean[ intro f x ]lean" steps -> true }T
 T{ s" ext[ 'ext null[ ] null[ ': num[ '1 ] ] ]" s"   1 by-ext" steps  s" ext[ 'ext null[ ] null[ ] ]" s"   by-ext" steps -> true true }T
 T{ s" ext[ 'ext null[ one[ one[ x ] ] ] null[ ': num[ '1 ] ] ]" s"   1 by-ext: x" steps -> true }T
@@ -282,6 +283,8 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSi
    s\" theorem t\n  A by by-rfl by-end default:[ x z ]\n  B\n:= t y $\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] '; tacticRfl[ 'rfl ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A by by-lean[ rfl ; rfl ]lean by-end default: x\n  B\n:= t y $\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact fun[ 'fun basicFun[ null[ y ] null[ ] '↦ y ] ] ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
+   s\" theorem t\n  A by by-lean[ exact fun y ↦ y ]lean by-end default: x\n  B\n:= t y $\nend t" becomes -> true }T
 \ ---- exacts, and a fact by cases.
 T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
 T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"

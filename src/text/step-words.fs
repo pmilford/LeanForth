@@ -60,13 +60,14 @@ term-forms ' by-out has-words byTactic
 :noname ( stx -- )
   ['] steps-begun say  1 child-of seq-items 2 steps-lines ; is proof-out
 \ := by a; b of a variable or a field. Lean keeps the steps as data, with the `;`, and in
-\ words they stand on lines: such steps stay Lean text.
-: +semicolon ( n leaf -- n' ) s" ;" atom-is? - ;
-: semicolons? ( stx -- flag ) >r 0 ['] +semicolon r> leaves-each 0<> ;
+\ words they stand on lines; so with ↦, which the words give back as =>. Such steps stay
+\ Lean text.
+: +own-sign ( n leaf -- n' ) dup s" ;" atom-is? swap s" ↦" atom-is? or - ;
+: own-signs? ( stx -- flag ) >r 0 ['] +own-sign r> leaves-each 0<> ;
 : kept-steps-out ( binderTactic -- ) ['] steps-begun say  2 child-of lean-step-out ;
 :noname ( stx -- )   \ := by simp, or another value
   dup s" binderTactic" kind-is? if
-    dup semicolons? if kept-steps-out ['] steps-ended say exit then
+    dup own-signs? if kept-steps-out ['] steps-ended say exit then
     ['] steps-begun say  2 child-of closed-block exit then
   dup s" binderDefault" kind-is? 0= ?words  1 child-of above-out ; is default-value-out
 
@@ -291,7 +292,9 @@ pattern-forms ' rintro-typed-out has-words binder
 : intro-typed-out ( stx -- ) dup 1 child-of swap 3 child-of 0 child-of of-type-out ;
 pattern-forms ' intro-typed-out has-words typeAscription
 : all-parts-out ( stx -- ) 1 child-of fields-out ;   \ << a b >>
-pattern-forms ' all-parts-out has-words tuple
+: tuple-pattern-out ( stx -- )   \ of intro, (a, b), or of rcases, ⟨a, b⟩
+  dup leading-text s" (" lfa-token= if tuple-names-out else all-parts-out then ;
+pattern-forms ' tuple-pattern-out has-words tuple
 pattern-forms ' all-parts-out has-words anonymousCtor
 : either-out ( stx -- ) 0 child-of bars-out ;   \ a | b
 pattern-forms ' either-out has-words rcasesPatMed

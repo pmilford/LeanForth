@@ -131,7 +131,19 @@ T{ s" by-case: a h1 => h1 by-exact by-end" s" ~ case a h1 =>~  exact h1" steps -
 T{ s" by-next h1 _ => h1 by-exact by-end" s" ~ next h1 _ =>~  exact h1" steps -> true }T
 T{ s" by by-simp by-end by-exact" s" ~ exact by~  simp" steps -> true }T
 T{ s" by by-simp by-end double by-exact by-rfl"
-   s" ~ exact double ( by~  simp )~ rfl" steps -> true }T
+   s" ~ exact double ( by simp )~ rfl" steps -> true }T
+\ (A step alone stands behind its `by`; two, or one with lines of its own, on lines.)
+T{ s" by by-simp by-rfl by-end double by-exact" s" ~ exact double ( by~  simp~  rfl )" steps -> true }T
+T{ s" by { by-simp } by-end double by-exact" s" ~ exact double ( by~  ·~   simp )" steps -> true }T
+T{ s" by by by-simp by-end double by-exact by-end double by-exact" s" ~ exact double ( by exact double ( by simp ) )" steps -> true }T
+\ A step with settings takes a value, which stands behind them; with rules it takes none.
+T{ s" a by-simp[ +b ]" s" ~ simp +b a" steps  s" a by-simp[ +b ] a by-exact" s" ~ simp +b a~ exact a" steps -> true true }T
+T{ s" a a by-simp[ +b ]" s" this value is left over: a step takes one value" refused-with -> 0 true }T
+T{ s" a by-simp[ +b b ]" s" this value is left over: no word" refused-with -> 0 true }T
+\ A pair that by-intro takes apart.
+T{ s" by-intro[ tuple[ x y ] z ] x by-exact" s" ~ intro ( x , y ) z~ exact x" steps
+   s" by-intro[ tuple[ << x _ >> y z ] ]" s" ~ intro ( ⟨ x , _ ⟩ , y , z )" steps -> true true }T
+T{ s" by-intro[ tuple[ x" s" a name must stand here" refused-with nip -> true }T
 \ (Behind the block that brought it, h1 is the library's again.)
 T{ s" { by-intro: h1 h1 by-exact } a h1 by-exact"
    s" ~ ·~  intro h1~  exact h1~ exact h1 a" steps -> true }T

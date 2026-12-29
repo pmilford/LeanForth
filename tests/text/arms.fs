@@ -44,7 +44,7 @@ T{ s" def f := fun[ | a => a ] double end f" s" def f := double fun~ | a => a" r
 T{ s" def f := match[ a b | 0 1 => 2 | _ _ => 3 ] end f"
    s" def f := match a , b with~ | 0 , 1 => 2~ | _ , _ => 3" reads -> true }T
 T{ s" def f := match[ a | 0 => 1 ] double end f"
-   s" def f := double ( match a with~ | 0 => 1 )" reads -> true }T
+   s" def f := double ( match a with | 0 => 1 )" reads -> true }T
 T{ s" def f := fun[ | a => fun[ | b => a ] | c => [ c ] ] end f"
    s" def f := fun~ | a => fun~  | b => a~ | c => [ c ]" reads -> true }T
 

@@ -55,9 +55,16 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
+\ (Steps with a line behind them at their column, as `⟩` can stand there: Lean's parser has
+\ read a separator behind the last one.)
+: separator-behind? ( node n -- flag )
+  dup 0= over 1 and or if 2drop false exit then
+  over s" null" kind-is? if 1- child-of no-separator? else 2drop false then ;
+: steps# ( node -- n ) dup children# tuck separator-behind? + ;
 : same-children? ( node1 node2 -- flag )
-  over children# over children# <> if 2drop false exit then
-  dup children# 0 ?do over i child-of over i child-of alike? 0= if
+  over steps# over steps# <> if 2drop false exit then
+  over children# over children# <> if signs-differ then
+  dup steps# 0 ?do over i child-of over i child-of alike? 0= if
     2drop false unloop exit then loop 2drop true ;
 
 \ ---- Variables of one type behind fun, ∀, ∃: with parentheses, or without.

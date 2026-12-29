@@ -309,6 +309,12 @@ T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true
 T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[ x ]" alike other-signs?
    s" k[ rcasesPat.paren[ '( x ') ] ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
+\ An empty separator behind the last step is none; one between two, or a part that is no list, is.
+T{ s" k[ null[ a null[ ] ] ]" s" k[ null[ a ] ]" alike other-signs?  s" k[ null[ a ] ]" s" k[ null[ a null[ ] ] ]" alike other-signs?
+   -> true true true true }T
+T{ s" null[ a null[ ] b null[ ] ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] ]" 2dup alike other-signs? -> true true false }T
+T{ s" k[ a null[ ] ]" s" k[ a ]" alike  s" null[ a null[ b ] ]" s" null[ a ]" alike  s" null[ a '; ]" s" null[ a ]" alike
+   s" null[ null[ ] ]" s" null[ ]" alike  s" null[ a b null[ ] ]" s" null[ a b ]" alike -> false false false false false }T
 \ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
 T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
    s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
