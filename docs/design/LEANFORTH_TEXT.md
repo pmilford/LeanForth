@@ -400,8 +400,8 @@ and is much cheaper, so that is its default where one exists.
 *What `elab` does today, for a file of either kind* ([ELAB.md](../user/ELAB.md)): it reads the imports as Lean takes them; a file with a `module` header is checked twice,
 and only the second check, over what the imports really hold, gives a verdict ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md)); `--all LIST` reads every module once and
 checks each library constant once in the run ([ADR 0025](../adr/0025-library-checked-once.md)); `--trust-imports` leaves the second check out, says so in every line and is never
-compared, so it is for writing a proof and never for a claim about Mathlib. Keeping what was read and checked from one run to the next is being designed (branch
-`tr-kept`); nothing here depends on it.
+compared, so it is for writing a proof and never for a claim about Mathlib. `--kept` keeps the proofs of the imports
+that were checked from one run to the next (on `main` since 2026-12-28, [ADR 0029](../adr/0029-kept-results.md)); nothing here depends on it, and the runs of section 9 were made without it.
 
 *Names that Lean makes up.* The variable of `fun _`, and those of a macro, get a name `x._@.M.N._hygCtx._hyg.K`: `N` is a hash of the command's
 characters (`Lean/Elab/Command.lean`:889), `K` counts the macros opened so far, and a pair of parentheses is one. A text in words has other characters and
@@ -561,7 +561,7 @@ twice and the library's part once, and the writer reads each command back:
 | all of Mathlib | 8,625 | 126 h | **170 h (140 to 220)** | **37 h (30 to 48)**: two days of nothing else, or five to six nights of seven hours |
 
 (Six at once keep E 4.6 processors at work: eight kept 5.6.) Repairs and second runs are not in it. The sum by sections is a little higher, as each section checks its own library
-part: with 30 to 60 sections E 10 to 30 hours more, unless kept results (branch `tr-kept`) take that away. *Memory:* 13 to 20 GB at most in the two runs of December.
+part: with 30 to 60 sections E 10 to 30 hours more, unless kept results (`--kept`, on `main` since 2026-12-28, not measured here) take that away. *Memory:* 13 to 20 GB at most in the two runs of December.
 
 **Measured, the first section (M, 2026-12-27, branch `tr-convert`, plan 9.4.10f, steps 1 and 2 of T1b).** All 47 files of `Mathlib/Logic`, first as Lean files with the text written beside,
 then as those texts, each run with `--all --compare-all`, one copy at a time, in four parts of a dozen: 47 of 47 with status 0 both ways, and all constants Lean's both ways (3,847 equal, none
