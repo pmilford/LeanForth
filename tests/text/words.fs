@@ -313,6 +313,9 @@ T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]"
 \ An empty separator behind the last step is none; one between two, or a part that is no list, is.
 T{ s" k[ null[ a null[ ] ] ]" s" k[ null[ a ] ]" alike other-signs?  s" k[ null[ a ] ]" s" k[ null[ a null[ ] ] ]" alike other-signs?
    -> true true true true }T
+\ So is a comma behind the last field.
+T{ s" null[ a ', ]" s" null[ a ]" alike other-signs?  s" null[ a ', b ', ]" s" null[ a ', b ]" alike  s" null[ a b ', ]" s" null[ a b ]" alike
+   s" k[ a ', ]" s" k[ a ]" alike -> true true true false false }T
 T{ s" null[ a null[ ] b null[ ] ]" s" null[ a null[ ] b ]" alike  s" null[ a null[ ] ]" 2dup alike other-signs? -> true true false }T
 T{ s" k[ a null[ ] ]" s" k[ a ]" alike  s" null[ a null[ b ] ]" s" null[ a ]" alike  s" null[ a '; ]" s" null[ a ]" alike
    s" null[ null[ ] ]" s" null[ ]" alike  s" null[ a b null[ ] ]" s" null[ a b ]" alike -> false false false false false }T
@@ -373,4 +376,18 @@ T{ s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ]" there-and-back -
 ' double-arrow is value-of-made
 T{ s" fun[ 'fun basicFun[ null[ x ] null[ ] '↦ x ] ]" there-and-back -rot s\" example\n  A\n:= var: x x fun\nend example" is= wt wt-alike @
    s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> y ] ]" there-and-back rot drop -> true true 1 0 false }T
+\ ---- @fun: its own word, joined with one of its kind only.
+T{ s" explicit[ '@ fun[ '~fun basicFun[ null[ x y ] null[ ] '=> x ] ] ]" s" var:[ x y ] x @fun" term
+   s" explicit[ '@ fun[ '~fun basicFun[ null[ x ] null[ ] '=> explicit[ '@ fun[ '~fun basicFun[ null[ y ] null[ ] '=> x ] ] ] ] ] ]" s" var: x var: y x @fun apart @fun" term
+   s" explicit[ '@ fun[ '~fun basicFun[ null[ x ] null[ ] '=> fun[ 'fun basicFun[ null[ y ] null[ ] '=> x ] ] ] ] ]" s" var: x var: y x fun @fun" term
+   s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> explicit[ '@ fun[ '~fun basicFun[ null[ y ] null[ ] '=> x ] ] ] ] ]" s" var: x var: y x @fun fun" term
+   s" explicit[ '@ fun[ '~fun matchAlts[ y ] ] ]" s" lean[ @fun y ]lean" term -> true true true true true }T
+\ (Its variables are none behind it.)
+T{ s" app[ explicit[ '@ fun[ '~fun basicFun[ null[ two ] null[ ] '=> two ] ] ] null[ two ] ]" s" var: two two @fun ' two $" term -> true }T
+
+\ ---- {(a, b) : T | p}
+T{ s" macroPattSetBuilder[ '{ tuple[ '( null[ y ', null[ z ] ] ') ] ': x '| term_=_[ y '= z ] '} ]" s" x explicit: tuple[ y z ] y z = {_|_}" term
+   s" macroPattSetBuilder[ '{ tuple[ '( null[ y ', null[ num[ '1 ] ] ] ') ] ': x '| y '} ]" s" lean[ { ( y , 1 ) : x | y } ]lean" term
+   s" macroPattSetBuilder[ '{ app[ f null[ y ] ] ': x '| y '} ]" s" lean[ { f y : x | y } ]lean" term
+   s" macroPattSetBuilder[ '{ tuple[ '( null[ two ', null[ z ] ] ') ] ': two '| two '} ]" s" ' two explicit: tuple[ two z ] two {_|_}" term -> true true true true }T
 .( tests/text/words.fs: all tests passed) cr bye

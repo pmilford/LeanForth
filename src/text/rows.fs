@@ -85,7 +85,13 @@ lf-text-private set-current
 ' sign-begun spelled postfix
 ' scoped-in spelled scoped[
 ' names-command spelled initialize_simps_projections
-' projections-with spelled initialize_simps_projections[[
+' tokens-given spelled initialize_simps_projections[[
+' tokens-given spelled recommended_spelling[[
+' tokens-given spelled to_dual_name_hint[[
+' tokens-given spelled extend_docs[[
+' terms-given spelled grind_pattern[[
+' value-given spelled to_dual_insert_cast
+' value-given spelled to_dual_for
 ' noted-text spelled #adaptation_note
 ' names-command spelled universe
 ' names-all spelled universe[
@@ -139,7 +145,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' bounded spelled >:
 ' bounded spelled ≥:
 ' bounded spelled ≠:
-' arrow-closed spelled fun
+' arrow-closed spelled fun   ' arrow-closed spelled @fun
 ' comma-closed spelled ∀
 ' comma-closed spelled Π
 ' exists-closed spelled ∃
@@ -225,6 +231,7 @@ bracket: tuple-signs ( )
 ' steps-ended spelled by-end
 ' goal-begun spelled {
 ' goal-ended spelled }
+' if-named spelled by-if:   ' if-unnamed spelled by-if
 ' then-step spelled <;>
 ' each-begun spelled <;>[
 ' located spelled at[
@@ -352,6 +359,13 @@ step-row by-cases-named wlog! by-wlog!:
 ' simp-early spelled ↓
 ' simp-early spelled ↑
 ' erased spelled -'
+\ How grind uses a rule: Lean's sign before the term, as its messages show it.
+' grind-marked spelled [=]   ' grind-marked spelled [=_]   ' grind-marked spelled [_=_]
+' grind-marked spelled [→]   ' grind-marked spelled [←]   ' grind-marked spelled [←=]
+' grind-marked spelled [⇒]   ' grind-marked spelled [⇐]
+' grind-marked spelled [.]   ' grind-marked spelled [·]   ' grind-marked spelled [usr]
+' grind-marked spelled [cases]   ' grind-marked spelled [intro]
+' grind-marked spelled [ext]   ' grind-marked spelled [inj]
 ' all-hypotheses spelled '*
 ' named-hole spelled ?:
 :noname ( "text ]lean" -- ) lean-begun lean-closer lean-to lean-step ;
@@ -431,6 +445,8 @@ opener @[  opener /--  opener /-!
 opener notation  opener notation3  opener infix  opener infixl  opener infixr
 opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections
 opener initialize_simps_projections[[
+opener recommended_spelling[[  opener to_dual_name_hint[[  opener extend_docs[[
+opener grind_pattern[[  opener to_dual_insert_cast  opener to_dual_for
 opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )

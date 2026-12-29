@@ -32,7 +32,28 @@ T{ s" simpa[ 'simpa null[ ] null[ ] simpaArgsRest[ optConfig[ null[ ] ] null[ ] 
 T{ s" rwSeq[ 'rw optConfig[ null[ ] ] rwRuleSeq[ '[ null[ rwRule[ null[ ] app[ one null[ x ] ] ] ', rwRule[ null[ '← ] none ] ] '] ] null[ ] ]"
    s"   by-rw[ x one ' none <- ]" steps -> true }T
 T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ ] x ] ] ', grindParam[ grindLemma[ null[ grindMod[ '→ ] ] y ] ] ', grindParam[ k[ 'z ] ] ] '] ] null[ ] ]"
-   s"   by-grind[ ' x lean[ → y ]lean lean[ z ]lean ]" steps -> true }T
+   s"   by-grind[ ' x ' y [→] lean[ z ]lean ]" steps -> true }T
+\ grind's marks and an erased rule; a mark of two words has none here, nor the least rule, !f.
+T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ grindMod[ '= '~_ ] ] app[ f null[ x ] ] ] ] ', grindParam[ grindErase[ '- y ] ] ] '] ] null[ ] ]"
+   s"   by-grind[ f x $ [=_] -' y ]" steps -> true }T
+T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ grindMod[ 'cases 'eager ] ] x ] ] ', grindParam[ grindLemmaMin[ '! null[ ] y ] ] ] '] ] null[ ] ]"
+   s"   by-grind[ lean[ cases eager x ]lean lean[ ! y ]lean ]" steps -> true }T
+\ if as a step, with a name and without; a hole for the steps has no words.
+T{ s" tacDepIfThenElse[ 'if binderIdent[ y ] ': x 'then tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact y ] ] ] ] 'else tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] 'nl exact[ 'exact two ]"
+   s"   x by-if: y { y by-exact } else {~    by-a~    by-b~  }~  ' two by-exact" steps -> true }T
+T{ s" tacDepIfThenElse[ 'if binderIdent[ hole[ '_ ] ] ': x 'then tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] 'else tacticSeq[ tacticSeq1Indented[ null[ tacticB[ 'b ] ] ] ] ]"
+   s"   x by-if: _ { by-a } else { by-b }" steps -> true }T
+T{ s" tacIfThenElse[ 'if x 'then tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] 'else tacticSeq[ tacticSeq1Indented[ null[ tacticB[ 'b ] ] ] ] ]"
+   s"   x by-if { by-a } else { by-b }" steps
+   s" tacIfThenElse[ 'if x 'then tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] 'else syntheticHole[ '? '_ ] ]"
+   s"   by-lean[ if x then a else ? _ ]lean" steps -> true true }T
+\ (The name of one is none behind it.)
+T{ s" tacDepIfThenElse[ 'if binderIdent[ two ] ': x 'then tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact two ] ] ] ] 'else tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact two ] ] ] ] ] 'nl exact[ 'exact two ]"
+   s"   x by-if: two { two by-exact } else { two by-exact }~  ' two by-exact" steps -> true }T
+\ @⟨a, b⟩ of rcases; an @ before a name has no words.
+T{ s" rintro[ 'rintro null[ one[ rcasesPat.explicit[ '@ tuple[ '⟨ null[ rcasesPat.one[ a ] ', rcasesPat.one[ b ] ] '⟩ ] ] ] ] null[ ] ]"
+   s"   by-rintro[ @<< a b >> ]" steps
+   s" rintro[ 'rintro null[ one[ rcasesPat.explicit[ '@ rcasesPat.one[ a ] ] ] ] null[ ] ]" s"   by-lean[ rintro @ a ]lean" steps -> true true }T
 T{ s" applyRules[ 'apply_rules args[ '[ null[ arg[ x ] ', arg[ erase[ '- y ] ] ', arg[ star[ '* ] ] ', arg[ app[ f null[ x ] ] ] ] '] ] ]"
    s"   by-apply-rules[ ' x -' y '* f x $ ]" steps -> true }T
 T{ s" order[ 'order orderArgs[ null[ ] null[ ] ] ] 'nl order[ 'order orderArgs[ null[ 'only ] null[ '[ null[ x ] '] ] ] ]"
@@ -93,12 +114,12 @@ T{ s" cdot[ cdotTk[ '· ] tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro nul
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ]" s"   by-all-goals by-rfl by-end" steps -> true }T
 T{ s" allGoals[ 'all_goals tacticSeq[ tacticSeqBracketed[ '{ null[ x ] '} ] ] ]" s"   by-lean[ all_goals { x } ]lean" steps -> true }T
 T{ s" tactic_<;>_[ split[ 'split ] '<;> paren[ '( tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ]" s"   by-split <;> by-parens by-rfl by-end" steps -> true }T
-\ aesop's rules. Not one name in brackets, a list in a rule's place, no name, an option.
+\ aesop's rules. Not a list in a rule's place, no name, an option.
 : aesop-with ( c-addr u -- c-addr' u' )   \ the tree of aesop with these rules added
   s" aesopTactic[ 'aesop null[ tactic_clause(Add_)[ '( 'add null[ " msg-new -rot msg+ s"  ] ') ] ] ]" msg+ string-text ;
 T{ s" rule[ f[ p[ 'safe ] ] rule[ f[ b[ 'apply ] ] rule[ i[ a ] ] ] ] ', rule[ f[ q[ '50% ] ] '[ null[ rule[ i[ a ] ] ', rule[ i[ x ] ] ] '] ]" aesop-with
-   s"   by-aesop add[ safe apply a 50% a x ]" steps -> true }T
-T{ s" rule[ f[ 'simp ] '[ null[ rule[ i[ a ] ] ] '] ]" aesop-with s"   by-lean[ aesop ( add simp [ a ] ) ]lean" steps -> true }T
+   s"   by-aesop add[ safe apply a 50% [ a x ] ]" steps -> true }T
+T{ s" rule[ f[ 'simp ] '[ null[ rule[ i[ a ] ] ] '] ]" aesop-with s"   by-aesop add[ simp [ a ] ]" steps -> true }T
 T{ s" replace[ 'replace letDecl[ letIdDecl[ letId[ x ] null[ explicitBinder[ '( null[ y ] null[ ': a ] null[ ] ') ] ] null[ ] ': y ] ] ]" s"   by-replace x a explicit: y := y end x" steps -> true }T
 : hole-alts ( c-addr u -- c-addr' u' )   \ of cases h, with this hole in its one alternative
   s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] zero ] null[ x ] ] ] null[ '=> " msg-new -rot msg+ s"  ] ] ] ] ] ]" msg+ string-text ;

@@ -1,0 +1,171 @@
+# Planted faults of the spellings that Mathlib/Order asked for (docs/design/LEANFORTH_TEXT.md, section 4).
+
+[[fault]]
+id = "spelling-comma-behind-anything"
+file = "src/text/same.fs"
+old = '''1- child-of dup comma? swap no-separator? or ;'''
+new = '''1- child-of dup separator? swap no-separator? or ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a `;` behind the last step counts as none: only what the header lists may differ"
+
+[[fault]]
+id = "spelling-at-fun-joined"
+file = "src/text/words.fs"
+old = '''dup at-fun? if drop a u s" @fun" compare 0= exit then'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "@fun x => @fun y => e is written without apart and comes back as @fun x y => e"
+
+[[fault]]
+id = "spelling-at-fun-names-stay"
+file = "src/text/words.fs"
+old = '''['] at-fun-words scoped-out'''
+new = '''at-fun-words'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the variables of @fun are still known behind it"
+
+[[fault]]
+id = "spelling-mark-unasked"
+file = "src/text/step-words.fs"
+old = '''s" ]" out+  ['] grind-marked ?said ;'''
+new = '''s" ]" out+ ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "[cases eager] is written, two words that no row spells"
+
+[[fault]]
+id = "spelling-mark-cut"
+file = "src/text/steps.fs"
+old = '''the-token 1- 1 /string with-sign'''
+new = '''the-token 1 /string with-sign'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the ] of [=] goes into Lean's text"
+
+[[fault]]
+id = "spelling-explicit-pair-of-names"
+file = "src/text/open.fs"
+old = '''part+ T typed s" )"'''
+new = '''part+ T locals# before - type+ s" )"'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "( ( _ , _ ) : A ) loses its colon, since no name stands in the pair"
+
+[[fault]]
+id = "spelling-pair-set-odd"
+file = "src/text/words.fs"
+old = '''tuple-pair? 0= swap odd-part? or ?words'''
+new = '''tuple-pair? 0= swap drop ?words'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a pattern with a number in it is written as names"
+
+[[fault]]
+id = "spelling-by-if-name-lost"
+file = "src/text/steps.fs"
+old = '''newest op-word 2@ anonymous? 1+ {: names :}'''
+new = '''0 {: names :}'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the name of by-if: is known behind its last }"
+
+[[fault]]
+id = "spelling-by-if-names-stay"
+file = "src/text/step-words.fs"
+old = '''['] if-named-words scoped-out'''
+new = '''if-named-words'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the name of by-if: hides the library's behind it in the converter"
+
+[[fault]]
+id = "spelling-by-if-hole-as-steps"
+file = "src/text/step-words.fs"
+old = '''0= ?words  0 child-of ;
+: lean-step-out'''
+new = '''drop  0 child-of ;
+: lean-step-out'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a hole behind else is written as a block of steps"
+
+[[fault]]
+id = "spelling-tuple-explicit-lost"
+file = "src/text/patterns.fs"
+old = '''s" @⟨" tuple-from'''
+new = '''s" ⟨" tuple-from'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "@<< a >> is read as << a >>: only the explicit arguments"
+
+[[fault]]
+id = "spelling-explicit-name-as-tuple"
+file = "src/text/step-words.fs"
+old = '''1 child-of dup s" tuple" kind-is? 0= ?words  1 child-of s" @<<"'''
+new = '''1 child-of  1 child-of s" @<<"'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "@h of rcases is written as an empty @<< >>"
+
+[[fault]]
+id = "spelling-rest-of-any-bracket"
+file = "src/text/arms.fs"
+old = '''struct-around? if rest-given? if exit then then 0 ;'''
+new = '''rest-given? if exit then 0 ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the .. of a list is taken away with its ]"
+
+[[fault]]
+id = "spelling-rest-before-the-comma"
+file = "src/text/arms.fs"
+old = '''rest if rest field+ then'''
+new = '''rest if rest line+ then'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "no comma stands between the last field and .."
+
+[[fault]]
+id = "spelling-bracketed-names-stay"
+file = "src/text/arms.fs"
+old = '''f in-field? if k f names-dropped then'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the variables of a field are known in those behind it"
+
+[[fault]]
+id = "spelling-bracketed-names-unsettled"
+file = "src/text/arms.fs"
+old = '''f in-field? if f names-settled then ;'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the names of fields in brackets are lost with the field before them"
+
+[[fault]]
+id = "spelling-bracketed-value-unseen"
+file = "src/text/arms.fs"
+old = '''opened-at op-floor @ <> ;'''
+new = '''opened-at op-floor @ <> drop false ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a field in brackets is taken for a variable of the field before it"
+
+[[fault]]
+id = "spelling-bracketed-own-binders"
+file = "src/text/structure-words.fs"
+old = '''dup 0 child-of leaves# ?words  signature-type'''
+new = '''signature-type'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "(x (y : B) : A) is written without y"
+
+[[fault]]
+id = "spelling-terms-uncounted"
+file = "src/text/signs.fs"
+old = '''lean-counted tokens-given ;'''
+new = '''tokens-given ;'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "a grind_pattern counts as translated though its terms are Lean text"
+
+[[fault]]
+id = "spelling-value-without-assignment"
+file = "src/text/signs.fs"
+old = '''s" :=" ahead? 0= s" ':=' and a value stand behind this name" ?refuse'''
+new = '''s" :=" ahead? drop'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "to_dual_for a 1 is read as if := stood there"
+
+[[fault]]
+id = "spelling-brackets-at-one-word"
+file = "src/text/blocks.fs"
+old = '''names-taken rule-signs enclosed exit then'''
+new = '''names-taken 0 closed whole listed exit then'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "(add simp [a]) loses its brackets"

@@ -136,7 +136,8 @@ lf-text-private set-current
 : act-at ( from how -- ) rd rd-acts slab-2push ?room ;
 : act+ ( -- ) rd rd-from @ by-word act-at ;     \ the last token can
 : attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
-: lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
+: lean-counted ( -- ) 1 rd rd-lean +! ;
+: lean-begun ( -- ) lean-counted act+ ;         \ it opens a Lean text
 
 \ ---- Tokens.
 : read-to! ( offset -- ) rd rd-at ! ;

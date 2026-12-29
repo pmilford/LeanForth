@@ -89,4 +89,16 @@ T{ s" show[ 'show x byTactic'[ 'by s[ a ] ] ]" s" show[ 'show x fromTerm[ 'from 
    s" show[ 'show x byTactic'[ 'by s[ a ] ] ]" s" show[ 'show x fromTerm[ 'from byTactic[ 'by s[ b ] ] ] ]" alike
    s" show[ 'show x byTactic'[ 'by s[ a ] ] ]" s" show[ 'show x fromTerm[ 'from k[ 'by s[ a ] ] ] ]" alike
    s" k[ byTactic'[ 'by s[ a ] ] ]" s" k[ byTactic[ 'by s[ a ] ] ]" alike other-signs? -> true true true false false false false }T
+\ ---- Words that stay in Lean's order; a name and its value.
+T{ s\" recommended_spelling[ null[ ] 'recommended_spelling str[ '\"le\" ] 'for str[ '\"≤\" ] 'in '[ null[ ~LE.le '~, y ] '~] ]"
+   s\" recommended_spelling[[ \"le\" for \"≤\" in [LE.le, y] ]]" becomes -> true }T
+T{ s" commandTo_dual_name_hint__,,[ 'to_dual_name_hint null[ group[ A B ] '~, group[ C D ] ] ]" s" to_dual_name_hint[[ A B, C D ]]" becomes
+   s\" commandExtend_docs__Before__After_[ 'extend_docs A null[ 'before str[ '\"b\" ] ] null[ ] ]" s\" extend_docs[[ A before \"b\" ]]" becomes
+   s" grindPattern[ attrKind[ null[ ] ] 'grind_pattern null[ ] h '=> null[ app[ f null[ x ] ] '~, y ] null[ ] ]" s" grind_pattern[[ h => f x, y ]]" becomes
+   s" grindPattern[ attrKind[ null[ scoped[ 'scoped ] ] ] 'grind_pattern null[ '[ k '~] ] h '=> null[ y ] null[ ] ]" s" scoped grind_pattern[[ [ k] h => y ]]" becomes
+   -> true true true true }T
+T{ s\" recommended_spelling[ null[ docComment[ '/-- 'd-/ ] ] 'recommended_spelling str[ '\"le\" ] 'for str[ '\"≤\" ] 'in '[ null[ LE.le ] '~] ]"
+   s\" /-- d-/\nrecommended_spelling[[ \"le\" for \"≤\" in [ LE.le] ]]" becomes -> true }T
+T{ s" commandTo_dual_for_:=_[ 'to_dual_for a ': app[ f null[ x ] ] ]" s" to_dual_for a := f x $ end to_dual_for" becomes
+   s" commandTo_dual_insert_cast_:=_[ 'to_dual_insert_cast a ': x ]" s" to_dual_insert_cast a := x end to_dual_insert_cast" becomes -> true true }T
 .( tests/text/sign-words.fs: all tests passed) cr bye

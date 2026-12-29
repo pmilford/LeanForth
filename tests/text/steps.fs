@@ -296,4 +296,32 @@ T{ s" theorem t 0 0 = := by x h by-match-with | 0 ( a | b ) => by-first | by-con
 T{ depth base @ -> 0 decimal 10 }T
 pieces-free
 order-
+\ ---- How grind uses a rule: the mark stands behind it.
+T{ s" by-grind[ ' a [=] ' b [→] -' c ]" s" ~ grind [ = a , → b , - c ]" steps
+   s" by-grind-only[ ' a [←=] ' b [cases] ]" s" ~ grind only [ ←= a , cases b ]" steps -> true true }T
+T{ s" by-grind[ [=] ]" s" a value is missing: '[=]' takes 1" refused-with nip -> true }T
+\ aesop's names in brackets, one or more; another rule behind them.
+T{ s" by-aesop add[ simp [ a ] safe forward [ b c ] norm d ]" s" ~ aesop ( add simp [ a ] , safe forward [ b , c ] , norm d )" steps -> true }T
+T{ s" by-aesop add[ simp [ ] ]" s" a name must stand between the brackets" refused-with nip -> true }T
+T{ s" by-aesop add[ simp [ 5 ] ]" s" a name must stand here" refused-with nip -> true }T
+T{ s" by-aesop add[ [ a ] ]" s" ~ aesop ( add [ a ] )" steps -> true }T
+
+\ ---- by-if: and by-if.
+T{ s" a by-if: h { h by-exact } else { h by-simpa-using by-rfl } by-rfl" s" ~ if h : a then~  exact h else~  simpa using h~  rfl~ rfl" steps -> true }T
+T{ s" a by-if { by-rfl } else { a by-if: _ { by-simp } else { by-rfl } }" s" ~ if a then~  rfl else~  if _ : a then~   simp else~   rfl" steps -> true }T
+\ (The name ends with the second block: behind it double is the function again.)
+T{ s" a by-if: double { double by-exact } else { double by-exact } a double by-exact"
+   s" ~ if double : a then~  exact double else~  exact double~ exact double a" steps -> true }T
+T{ s" by-if: h { by-rfl } else { by-rfl }" s" a value is missing: 'by-if:' takes 1" refused-with -> 0 true }T
+T{ s" by-if { by-rfl } else { by-rfl }" s" a value is missing: 'by-if' takes 1" refused-with -> 0 true }T
+T{ s" a b by-if { by-rfl } else { by-rfl }" s" this value is left over: a step takes one value" refused-with -> 0 true }T
+T{ s" a by-if: 1 {" s" a name must stand here" refused-with nip -> true }T
+T{ s" a by-if by-rfl" s" '{' and steps stand behind this word" refused-with nip -> true }T
+T{ s" a by-if { by-rfl } by-rfl" s" 'else { ... }' stands behind these steps" refused-with nip -> true }T
+T{ s" a by-if { by-rfl } else by-rfl" s" '{' and steps stand behind this word" refused-with nip -> true }T
+T{ s" a by-if { by-rfl by-end" s" what is open here is not closed by this word" refused-with nip -> true }T
+T{ s" a by-if { a } else { by-rfl }" s" this value is left over: no word behind it takes it" refused-with nip -> true }T
+
+\ ---- @<< a b >>
+T{ s" a by-rcases[ @<< a << b c >> >> ] by-rintro[ b @<< a >> ]" s" ~ rcases a with @⟨ a , ⟨ b , c ⟩ ⟩~ rintro b @⟨ a ⟩" steps -> true }T
 .( tests/text/steps.fs: all tests passed) cr bye

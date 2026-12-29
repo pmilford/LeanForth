@@ -10,7 +10,7 @@
 \   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
 \   cleared-except ( "names ]" -- )   by-clear-except[ x y ]: clear * - x y
 \   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
-\   rules-given ( "rules ]" -- )   add[ safe a simp b c ], behind by-aesop; erase[
+\   rules-given ( "rules ]" -- )   add[ safe a simp [ b c ] ], behind by-aesop; erase[
 \   discharger-begun ( -- )       disch[ steps ], there too, up to its ]; or discharger[
 \
 \ Example (rows.fs has the spellings):
@@ -99,8 +99,8 @@ bracket: discharger-signs disch[ ]
   discharger-signs newest-is? 0= if false exit then
   steps-done s" )" stands-for part+ head-longer  true ; is discharger-ended?
 
-\ by-aesop add[ safe a simp b c ] is aesop (add safe a, simp [b, c]): each rule has words
-\ that say what it is, and behind them its names.
+\ by-aesop add[ safe a simp [ b c ] ] is aesop (add safe a, simp [b, c]): each rule has
+\ words that say what it is, and behind them its names; some need no brackets.
 name-table: rule-words
 rule-words these-names safe norm unsafe apply simp unfold constructors forward destruct
 rule-words these-names cases
@@ -113,9 +113,15 @@ rule-words these-names cases
   {: n p :}  n 1 > if n rule-signs enclosed then  p swap part+ ;
 : rule-word+ ( v1 .. vn n p -- p )   \ behind names it begins another rule
   over if rule-names+ comma part+ else nip then  here-token part+ ;
+: names-taken ( "names ]" -- v1 .. vn n )
+  0 begin next-token 2dup list-end? 0= while ?name here-token swap 1+ repeat
+  2drop  dup 0= s" a name must stand between the brackets" ?refuse ;
+: rule-value ( c-addr u -- v )   \ a name, or some: [ a b ]
+  2dup s" [" lfa-token= if 2drop names-taken rule-signs enclosed exit then
+  ?name here-token ;
 : rule-token ( .. n p c-addr u -- .. n' p' )
-  {: n p a u :}  a u rule-word? if n p rule-word+ 0 swap else
-    a u ?name here-token  n 1+ p then ;
+  {: n p a u :}
+  a u rule-word? if n p rule-word+ 0 swap else a u rule-value  n 1+ p then ;
 : rules-to ( p "rules ]" -- p )
   0 swap begin next-token 2dup list-end? 0= while rule-token repeat 2drop rule-names+ ;
 : rules-given ( "rules ]" -- )   \ add[ and erase[

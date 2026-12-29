@@ -1000,10 +1000,12 @@ reason = "] closes the equations of a declaration"
 [[fault]]
 id = "field-without-value"
 file = "src/text/arms.fs"
-old = '''newest op-noted @ 0= in-struct? and if field-named exit then'''
-new = '''newest op-noted @ 0= if field-named exit then'''
+old = '''  values 0<> newest op-head @ first-part next-part 0<> or
+'''
+new = '''  values 0<>
+'''
 test = "$GFORTH tests/text/arms.fs"
-reason = "a field behind where without a value is let through"
+reason = "a field with variables and no value is taken for one whose value has its name"
 
 [[fault]]
 id = "field-commas-lost"
@@ -2570,8 +2572,8 @@ reason = "the second rule of add[ ] is read as names of the first"
 [[fault]]
 id = "rule-one-in-brackets"
 file = "src/text/step-words.fs"
-old = '''( null -- ) dup children# 1 = ?words'''
-new = '''( null -- )'''
+old = '''  s" [" word-out  ['] rule-name-out items-each  ['] list-closed say ;'''
+new = '''  ['] rule-name-out items-each ;'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "(add simp [a]) is written as (add simp a), another tree, and the whole command becomes Lean text"
 

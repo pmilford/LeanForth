@@ -139,9 +139,13 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
   1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
 : star-rule ( stx -- ) drop ['] all-hypotheses say ;
 defer rule-out ( stx -- )
-: grind-rule ( stx -- )
-  0 child-of dup s" grindLemma" kind-is? 0= ?words
-  dup 0 child-of children# ?words  1 child-of rule-term ;
+: grind-mark-out ( null -- )   \ [=] of the = that Lean has before the term
+  dup leaves# 0= if drop exit then
+  s" [" word-out stx-text out+ s" ]" out+  ['] grind-marked ?said ;
+: grind-rule ( stx -- )   \ f, = f, or - f
+  0 child-of dup s" grindErase" kind-is? if erased-rule exit then
+  dup s" grindLemma" kind-is? 0= ?words
+  dup 1 child-of rule-term  0 child-of grind-mark-out ;
 name-table: rule-forms
 rule-forms ' rewrite-rule has-words rwRule
 rule-forms ' simp-rule has-words simpLemma
@@ -201,11 +205,12 @@ defer pattern-out ( stx -- )
   ?dup 0= if exit then  ['] with-names say
   1 child-of dup list? if ['] pattern-out children-each else pattern-out then
   ['] list-closed say ;
-\ add[ safe a simp b c ]: words that say what a rule is, and its names. Lean's [b] around
-\ one name, and what is no name, have no words.
+\ add[ safe a simp [ b c ] ]: words that say what a rule is, and its names. What is no
+\ name has no words.
 : rule-name-out ( rule -- )
   dup children# 1 <> ?words  leading-text ?one-name word-out ;
-: rule-names-out ( null -- ) dup children# 1 = ?words  ['] rule-name-out items-each ;
+: rule-names-out ( null -- )
+  s" [" word-out  ['] rule-name-out items-each  ['] list-closed say ;
 : rule-word-out ( feature -- ) stx-text 2dup rule-word? 0= ?words word-out ;
 : added-rule-out ( rule -- )
   dup children# 1 = ?words  dup 0 child-of rule-word-out
@@ -272,7 +277,8 @@ step-forms ' one-or-names has-words revert
     dup s" one" kind-is? if 0 child-of true else false then then while repeat ;
 : new-name-out ( c-addr u -- )
   2dup no-name? 0= if ?one-name 2dup local+ then word-out ;
-: fields-out ( items -- ) s" <<" word-out ['] pattern-out items-each s" >>" word-out ;
+: fields-as ( items c-addr u -- ) word-out ['] pattern-out items-each s" >>" word-out ;
+: fields-out ( items -- ) s" <<" fields-as ;
 : bars? ( stx -- flag ) s" rcasesPatMed" kind-is? ;
 : tight-pattern-out ( stx -- )   \ ( a | b ) where bars are inside another pattern's
   pattern-bare dup bars? if s" (" word-out pattern-out s" )" word-out
@@ -296,6 +302,9 @@ pattern-forms ' intro-typed-out has-words typeAscription
   dup leading-text s" (" lfa-token= if tuple-names-out else all-parts-out then ;
 pattern-forms ' tuple-pattern-out has-words tuple
 pattern-forms ' all-parts-out has-words anonymousCtor
+: all-arguments-out ( stx -- )   \ @<< a b >> of rcases, for @⟨a, b⟩
+  1 child-of dup s" tuple" kind-is? 0= ?words  1 child-of s" @<<" fields-as ;
+pattern-forms ' all-arguments-out has-words explicit
 : either-out ( stx -- ) 0 child-of bars-out ;   \ a | b
 pattern-forms ' either-out has-words rcasesPatMed
 : name-of-one-out ( stx -- ) dup leaves# 1 <> ?words  leading-text new-name-out ;
@@ -390,8 +399,19 @@ step-forms ' cases-step has-words cases
 step-forms ' induction-step has-words induction
 
 \ ---- Steps with steps in them.
-: goal-out ( stx -- ) ['] goal-begun say  1 child-of block-out  ['] goal-ended say ;
+: braced-out ( tacticSeq -- ) ['] goal-begun say  block-out  ['] goal-ended say ;
+: goal-out ( stx -- ) 1 child-of braced-out ;
 step-forms ' goal-out has-words cdot
+: branches-out ( then else -- ) swap braced-out s" else" word-out braced-out ;
+: if-named-words ( stx -- )   \ if h : c then steps else steps
+  {: f :}  f 3 child-of above-out  ['] if-named say
+  f 1 child-of leading-text new-name-out  f 5 child-of f 7 child-of branches-out ;
+: if-named-out ( stx -- ) ['] if-named-words scoped-out ;
+step-forms ' if-named-out has-words tacDepIfThenElse
+: if-unnamed-out ( stx -- )
+  {: f :}  f 1 child-of above-out  ['] if-unnamed say
+  f 3 child-of f 5 child-of branches-out ;
+step-forms ' if-unnamed-out has-words tacIfThenElse
 : group-out ( stx -- ) ['] group-begun say  1 child-of closed-block ;
 step-forms ' group-out has-words paren
 : steps-within ( stx -- ) dup tactic-out  1 child-of closed-block ;

@@ -43,8 +43,8 @@ T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structIns
 T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]"
    s\" def t\n  B\nwhere\n  field x := private y\nend t" valued -> true }T
-\ Without words: an abbreviated field, private alternatives, one of a field, one more where.
-T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" valueless
+\ A field alone. Without words: private alternatives, one of a field, one more where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" s\" def t\n  B\nwhere\n  field x\nend t" valued
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ 'private ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
@@ -68,8 +68,14 @@ T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ struct
    s" struct[ s t field a := x field b ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a_name_of_forty_characters_and_not_fewer ] ] ] ', structInstField[ structInstLVal[ a_name_of_forty_characters_and_not_fewer null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ]"
    s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n  ]" term
-   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" lean[ { .. } ]lean" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" struct[ .. ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
+\ ---- struct[ ... .. ]
+T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ': null[ ] x ] ] ] ', ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]"
+   s" struct[ field a := x .. ]" term
+   s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ': x ] '} ]" s" lean[ { .. : x } ]lean" term -> true true }T
+T{ s" structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ a null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ': null[ ] a_name_of_forty_characters_and_not_fewer ] ] ] ', structInstField[ structInstLVal[ a_name_of_forty_characters_and_not_fewer null[ ] ] null[ ] ] ', ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]"
+   s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n    ..\n  ]" term -> true }T
 
 \ ---- Structures and classes.
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ ] ] ] ]"
@@ -111,5 +117,11 @@ T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ x ] structFields[ null[ ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structExplicitBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderOther[ x ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
+\ ---- Fields in brackets; those behind them can name them.
+T{ s" declaration[ declModifiers[ ] structure[ structureTk[ 'structure ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ y ] optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[  ] ') ] structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ z w ] optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[  ] ') ] structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ v ] optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[ binderDefault[ ': x ] ] ') ] structImplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '{ null[ i ] declSig[ null[ ] typeSpec[ ': B ] ] '} ] structInstBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '[ null[ j ] declSig[ null[ ] typeSpec[ ': app[ C null[ x ] ] ] ] '] ] structSimpleBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] two optDeclSig[ null[ ] null[ typeSpec[ ': y ] ] ] null[ ] ] structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ k ] optDeclSig[ null[ ] null[ typeSpec[ ': two ] ] ] null[  ] ') ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" structure t\nwhere\n  A explicit: y\n  A explicit:[ z w ]\n  A x default: v\n  B implicit: i\n  C x $ instance: j\n  field two y\n  two explicit: k\nend t" becomes -> true }T
+\ Without words: variables of its own, no type.
+T{ s" declaration[ declModifiers[ ] structure[ structureTk[ 'structure ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ y ] optDeclSig[ null[ explicitBinder[ '( null[ z ] null[ ': A ] null[ ] ') ] ] null[ typeSpec[ ': A ] ] ] null[  ] ') ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless
+   s" declaration[ declModifiers[ ] structure[ structureTk[ 'structure ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structExplicitBinder[ declModifiers[ null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] null[ ] ] '( null[ y ] optDeclSig[ null[ ] null[ ] ] null[ binderDefault[ ': x ] ] ') ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true true }T
 order-
 .( tests/text/arm-words.fs: all tests passed) cr bye

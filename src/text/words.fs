@@ -369,7 +369,6 @@ term-forms ' raised-out has-words addLit
   else drop then
   0 child-of leaf-text word-out ;
 : all-explicit-out ( stx -- ) stx-text 2dup all-explicit? 0= ?words word-out ;
-term-forms ' all-explicit-out has-words explicit
 term-forms ' sort-out has-words type
 term-forms ' sort-out has-words sort
 
@@ -467,8 +466,11 @@ defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its typ
   else drop binders-out then ;
 
 \ ---- fun, ∀, ∃, and a sign behind a variable.
+: at-fun? ( stx -- flag )   \ @fun x => e
+  dup s" explicit" kind-is? if 1 child-of s" fun" kind-is? else drop false then ;
 : begins-with? ( stx c-addr u -- flag )
-  2>r bare ['] any-leaf first-leaf ?dup if 2r> atom-is? else 2r> 2drop false then ;
+  {: a u :}  bare  dup at-fun? if drop a u s" @fun" compare 0= exit then
+  ['] any-leaf first-leaf dup if a u atom-is? then ;
 \ The body, and n times the word that closes one variable.
 : closed-out ( n body c-addr u -- )
   {: n body a u :}  a u spelling 0= ?words  body inner-out
@@ -485,14 +487,19 @@ name-table: arrow-binders
 arrow-binders these-names explicitBinder implicitBinder instBinder strictImplicitBinder
 arrow-binders these-names bracketedExplicitBinders
 :noname ( stx -- flag ) arrow-binders kind-value 0<> ; is variable-before?
-: basic-fun-out ( stx basicFun -- )
-  {: f :}  f 0 child-of f 1 child-of binders+type-out
-  f 3 child-of rot head-text closed-out ;
+: basic-fun-as ( basicFun c-addr u -- )   \ the word that closes its variables
+  {: f a u :}  f 0 child-of f 1 child-of binders+type-out  f 3 child-of a u closed-out ;
+: basic-fun-out ( stx basicFun -- ) swap head-text basic-fun-as ;
 name-table: fun-forms   \ xt ( stx part -- ), the part behind `fun`
 fun-forms ' basic-fun-out has-words basicFun
 : fun-words ( stx -- ) dup 1 child-of dup fun-forms form-in execute ;
 : fun-out ( stx -- ) ['] fun-words scoped-out ;
 term-forms ' fun-out has-words fun
+: at-fun-words ( stx -- )   \ @fun; alternatives behind it have no words
+  1 child-of 1 child-of dup s" basicFun" kind-is? 0= ?words  s" @fun" basic-fun-as ;
+: at-sign-out ( stx -- )
+  dup at-fun? if ['] at-fun-words scoped-out else all-explicit-out then ;
+term-forms ' at-sign-out has-words explicit
 : forall-words ( stx -- )
   {: f :}  f 1 child-of f 2 child-of binders+type-out
   f 4 child-of f head-text closed-out ;
@@ -510,9 +517,9 @@ term-forms ' exists-out has-words term∃_,_
 term-forms ' exists-out has-words term∃!_,_
 term-forms ' exists-out has-words termΣ_,_
 term-forms ' exists-out has-words termΣ'_,_
-: within-word ( sign -- )
-  leaf-text word-out s" :" out+
-  text-made bl after-last-char ['] bounded words-for? 0= ?words ;
+: ?said ( xt -- )   \ what was written last must be a spelling of that word
+  {: xt :}  text-made bl after-last-char xt words-for? 0= ?words ;
+: within-word ( sign -- ) leaf-text word-out s" :" out+ ['] bounded ?said ;
 : within-before ( binder pred -- )
   dup 1 child-of above-out  0 child-of within-word  ['] variable-out swap leaves-each ;
 : within-words ( stx -- )   \ ∀ x ∈ s, p
@@ -533,6 +540,12 @@ term-forms ' subtype-out has-words term{_:_//_}
   dup 1 child-of ext-binder-out  3 child-of inner-out ['] set-closed closing-say ;
 : set-builder-out ( stx -- ) ['] set-words scoped-out ;
 term-forms ' set-builder-out has-words setBuilder
+: pair-set-words ( stx -- )   \ {(a, b) : T | p}
+  dup 1 child-of dup tuple-pair? 0= swap odd-part? or ?words
+  dup 3 child-of type-above-out  ['] explicit say  dup 1 child-of tuple-names-out
+  5 child-of inner-out ['] set-closed closing-say ;
+: pair-set-out ( stx -- ) ['] pair-set-words scoped-out ;
+term-forms ' pair-set-out has-words macroPattSetBuilder
 : within-out ( stx -- ) ['] within-words scoped-out ;
 term-forms ' within-out has-words term∀__,_
 term-forms ' within-out has-words termΠ__,_

@@ -78,10 +78,11 @@ value-forms ' equations-out has-words declValEqns
   over children# 3 <> ?words  over 2 child-of 0 child-of leaves# 1 > ?words
   {: parts n :}  parts 0 child-of fact-binders  parts 1 child-of field-type
   parts 2 child-of n field-assigned-out ;
-: where-field-out ( stx n -- )
-  2dup line-for  locals# {: f n names :}  ['] field-begun say
-  f 0 child-of stx-text ?one-name word-out  f 1 child-of n field-parts
-  names names-back ;
+: named-field-out ( stx n -- )   \ field a, whose value has its name, or field a := v
+  locals# {: f n names :}  ['] field-begun say
+  f 0 child-of stx-text ?one-name word-out
+  f 1 child-of dup children# if n field-parts else drop then  names names-back ;
+: where-field-out ( stx n -- ) 2dup line-for named-field-out ;
 : where-out ( stx -- )   \ where and fields; the separators between them stay out
   dup 2 child-of leaves# ?words
   dup 0 child-of 0 line-for  ['] fields-begun say

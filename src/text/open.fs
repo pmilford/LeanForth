@@ -83,7 +83,14 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   locals# {: style xt takes before :}
   style xt group  locals# before -  dup takes *  style opened+ ;
 : ?type ( T -- T ) ?open 1 ?values ;
-: explicit ( T "x" -- ) ?type round-signs ['] one-name 1 variable-opened ;
+defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
+: explicit-pair ( T "patterns ]" -- )   \ T explicit: tuple[ a b ] is ( ( a , b ) : T )
+  locals# {: T before :}
+  s" (" stands-for wrapped pair-names part+ T typed s" )" stands-for part+
+  locals# before - 1 round-signs opened+ ;
+: explicit ( T "x" -- )
+  ?type  s" tuple[" ahead? if explicit-pair exit then
+  round-signs ['] one-name 1 variable-opened ;
 : explicit-all ( T "names ]" -- ) ?type round-signs ['] names-to 1 variable-opened ;
 : implicit ( T "x" -- ) ?type curly-signs ['] one-name 0 variable-opened ;
 : implicit-all ( T "names ]" -- ) ?type curly-signs ['] names-to 0 variable-opened ;

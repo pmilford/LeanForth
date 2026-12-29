@@ -52,10 +52,12 @@ defer pattern ( c-addr u -- p )
   begin 2dup ends? execute 0= while
     n if p comma part+ to p then  one-pattern rot p swap part+ to p  n 1+ to n
   repeat 2drop p ;
-: tuple-pattern ( "patterns >>" -- p )
-  s" ⟨" stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
+: tuple-from ( c-addr u "patterns >>" -- p )   \ Lean's opening signs
+  stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
+: tuple-pattern ( "patterns >>" -- p ) s" ⟨" tuple-from ;
 : tuple-names ( "patterns ]" -- p )
   s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
+' tuple-names is pair-names
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
 : alternatives ( -- p )   \ ( p | q ) in another pattern
@@ -63,6 +65,7 @@ defer pattern ( c-addr u -- p )
   s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;
 :noname ( c-addr u -- p )
   2dup tuple-begins? if 2drop tuple-pattern exit then
+  2dup s" @<<" lfa-token= if 2drop s" @⟨" tuple-from exit then
   2dup s" tuple[" lfa-token= if 2drop tuple-names exit then
   s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
 : patterns-to ( p "patterns ]" -- p )

@@ -136,4 +136,34 @@ T{ s" def f := 1 one dsimp% end f" s" def f := dsimp% one 1" reads  s" def f := 
 \ ---- What stands before a field.
 T{ s" structure A where @[ simp ] field x ' one protected field y ' one end A"
    s" structure A where @[ simp ] x : one protected y : one" reads -> true }T
+\ ---- Words that stay in Lean's order, between [[ and ]].
+T{ s\" recommended_spelling[[ \"le\" for \"≤\" in [LE.le, a] ]]" s\" recommended_spelling \"le\" for \"≤\" in [LE.le, a]" reads
+   s" to_dual_name_hint[[ A B, C D ]]" s" to_dual_name_hint A B, C D" reads
+   s\" extend_docs[[ A before \"b c\" ]]" s\" extend_docs A before \"b c\"" reads
+   s" grind_pattern[[ h => f x, p ]]" s" grind_pattern h => f x, p" reads
+   s" scoped grind_pattern[[ h => p ]]" s" scoped grind_pattern h => p" reads -> true true true true true }T
+\ (The terms of a pattern are Lean text, the others are not.)
+T{ s" grind_pattern[[ h => p ]]" result nip nip lean-parts  s" extend_docs[[ A ]]" result nip nip lean-parts -> text-command 1 text-command 0 }T
+T{ s" grind_pattern[[ h => p" s" no ]] ends this list" refused-with nip -> true }T
+T{ s" def f := grind_pattern[[ h => p ]]" s" 'f' is not closed" refused-with nip -> true }T
+\ A name and its value, up to end and the word itself.
+T{ s" to_dual_for a := 1 one end to_dual_for" s" to_dual_for a := one 1" reads
+   s" to_dual_insert_cast a := var: x x fun end to_dual_insert_cast" s" to_dual_insert_cast a := fun x => x" reads
+   command-name nip -> true true 0 }T
+T{ s" to_dual_for a 1 end to_dual_for" s" ':=' and a value stand behind this name" refused-with nip -> true }T
+T{ s" to_dual_for := 1" s" a name must stand here" refused-with nip -> true }T
+T{ s" to_dual_for a := end to_dual_for" s" a value is missing" refused-with nip -> true }T
+T{ s" to_dual_for a := 1 end a" s" this must be 'to_dual_for'" refused-with nip -> true }T
+
+\ ---- @fun, and a pair with its type.
+T{ s" def f := var:[ a b ] a @fun end f" s" def f := @fun a b => a" reads
+   s" def f := var: a var: b a @fun @fun end f" s" def f := @fun a b => a" reads
+   s" def f := var: a var: b a @fun apart @fun end f" s" def f := @fun a => @fun b => a" reads
+   s" def f := var: a var: b a fun @fun end f" s" def f := @fun a => fun b => a" reads -> true true true true }T
+T{ s" def f := 1 @fun end f" s" no variable is open here" refused-with nip -> true }T
+T{ s" def f := A explicit: tuple[ a << b _ >> ] a b $ {_|_} end f" s" def f := { ( a , ⟨ b , _ ⟩ ) : A | a b }" reads
+   s" def f := A explicit: tuple[ _ _ ] 1 {_|_} end f" s" def f := { ( _ , _ ) : A | 1 }" reads
+   s" def f := A explicit: tuple[ a b ] a fun end f" s" def f := fun ( ( a , b ) : A ) => a" reads -> true true true }T
+T{ s" def f := explicit: tuple[ a b ] a fun end f" s" a value is missing" refused-with nip -> true }T
+T{ s" def f := A explicit: tuple[ a" s" " refused-with nip -> true }T
 .( tests/text/signs.fs: all tests passed) cr bye

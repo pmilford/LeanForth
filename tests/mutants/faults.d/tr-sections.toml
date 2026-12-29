@@ -263,8 +263,8 @@ reason = "a bracket at the column of the last step makes its command stay Lean"
 [[fault]]
 id = "own-separator-left-out"
 file = "src/text/same.fs"
-old = '''1- child-of no-separator? else 2drop false then ;'''
-new = '''2drop true else 2drop false then ;'''
+old = '''1- child-of dup comma? swap no-separator? or ;'''
+new = '''2drop true ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "the last of an even number of parts is not compared"
 
