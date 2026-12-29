@@ -88,12 +88,13 @@ It is written by the process that checked, from the kernel's own memory, and cos
 
 ## Usage
 
-`bin/leanforth warm [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] START.lean`
+`bin/leanforth warm [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
 
 - `--max-seconds N` (60 when not given) and `--max-memory MB` (4096): the most that one attempt may take. A request can ask for less. The
   time is that by the clock and that of the processor, whichever ends first; the check gets what the elaboration left, a second at least. The memory is what a
   process of the attempt takes beside what it shares with the waiting one.
 - `--jobs N`: the check of an attempt on N processors ([ELAB.md](ELAB.md#on-several-processors)).
+- `--no-machine-code`: everything runs as Forth, as with [`elab`](ELAB.md#usage): slower, the same answers. Without it `report` says `"machineCode":true`, on `gforth-fast` and x86-64.
 - The others are [`elab`'s](ELAB.md#usage). `--final`, `--trust-imports`, `--no-kept`, `--compare`, `-o`, `--times` and the options of a list are refused.
 
 ## Requests

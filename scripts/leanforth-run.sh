@@ -161,7 +161,7 @@ if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
   case $lf_command in elab | convert | warm) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
-  # elab and convert run LeanForth's own words as machine code, made when they have loaded
+  # elab, convert and warm run LeanForth's own words as machine code, made when they have loaded
   # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for: never in a
   # final run, nor with --no-machine-code. (Not run: a small function takes less time than
   # making the machine code.)

@@ -250,7 +250,7 @@ end-structure
 : warm-usage ( -- s )
   s" usage: warm [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB]" msg+
-  s"  [--jobs N] START.lean" msg+ ;
+  s"  [--jobs N] [--no-machine-code] START.lean" msg+ ;
 : usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;

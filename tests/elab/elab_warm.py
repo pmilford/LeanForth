@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
+ways: with and without machine code the answers are the same but for their times (gforth-fast; ADR 0034).
 asks: requests that are wrong or of every kind, limits of time and memory, another header, a start file that fails.
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
 stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
@@ -112,14 +113,23 @@ def verdicts_of(answer):
     return {line["declaration"]: (line["verdict"], tuple(sorted(line.get("axioms", [])))) for line in answer.get("report", []) if "declaration" in line}
 
 
-def same(expect, tree):
-    texts = {name: text for name, (text, _, _) in elab_final.VERDICTS.items()
-             if name not in ("Header.lean", "Spoils.lean", "Forges.lean")} | {"Unfolds.lean": elab_kept.UNFOLDS, "Half.lean": elab_kept.HALF}
+def by_header(tree, texts):
+    """The texts as files, their names in lists by the line of their imports."""
     headers = {}
     for name, text in texts.items():
         tree.write(name, text)
         headers.setdefault(text.split("\n")[0] if text.startswith("import") else "", []).append(name)
-    for header, names in headers.items():
+    return headers
+
+
+def verdict_texts():
+    return {name: text for name, (text, _, _) in elab_final.VERDICTS.items()
+            if name not in ("Header.lean", "Spoils.lean", "Forges.lean")} | {"Unfolds.lean": elab_kept.UNFOLDS, "Half.lean": elab_kept.HALF}
+
+
+def same(expect, tree):
+    texts = verdict_texts()
+    for header, names in by_header(tree, texts).items():
         tree.write("Start.lean", header + "\n")
         warm = Warm(tree, "Start.lean")
         ready = warm.line() or {}
@@ -274,6 +284,39 @@ def closed(expect, tree):
     expect("nothing stays", warm.gone() and not warm.wrong)
 
 
+MACHINE = ("machineCode", "checkerMachineCode", "machineCodeRefused")
+
+
+def untimed(answer):
+    """An answer without its times and days, and without how it was run."""
+    answer = {key: value for key, value in answer.items() if key != "ms"}
+    for part in [answer.get("restsOn", {})] + answer.get("report", []):
+        for key in MACHINE + ("keptFrom", "keptTo"):
+            part.pop(key, None)
+    return answer
+
+
+def ways(expect, tree):
+    """Each text twice both ways: a function of Lean first used in an attempt is made again in the next one."""
+    fast = pathlib.Path(tree.options.gforth).name.startswith("gforth-fast") and os.uname().machine == "x86_64"
+    many = "".join(f"theorem t{i} (a b c : Nat) (h : a < b) : a + c + {i} < b + c + {i} := by {proof}\n"
+                   for i, proof in enumerate(("omega", "simp [h]", "exact Nat.add_lt_add_right (Nat.add_lt_add_right h c) _", "omega; done")))
+    texts = verdict_texts() | {f"{what.replace(' ', '-')}.lean": text for what, text in CHEATS.items()} | {
+        "Tactics.lean": "import Lean\n" + many, "WrongTactics.lean": "import Lean\n" + many + "theorem no (a : Nat) : a < a := by omega\n"}
+    for header, names in by_header(tree, texts).items():
+        tree.write("Start.lean", header + "\n")
+        answers = []
+        for options in ((), ("--no-machine-code",)):
+            warm = Warm(tree, "Start.lean", "--max-seconds", "200", *options)
+            expect(f"'{header}' {options}: ready", (warm.line() or {}).get("status") == "ready")
+            answers.append([warm.ask(name) for name in names * 2])
+            expect(f"'{header}' {options}: the schemas, and the end {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+        for name, machine, forth in zip(names * 2, *answers):
+            said = [[line["machineCode"] for line in answer.get("report", []) if "machineCode" in line] for answer in (machine, forth)]
+            expect(f"{name}: {forth.get('status')}, by machine code {said[0]}, as Forth {said[1]}", said == [[fast], [False]])
+            expect(f"{name}: one answer both ways {str(untimed(machine))[:300]}", untimed(machine) == untimed(forth) and "status" in forth)
+
+
 def checked(answer, name="t"):
     """The member `checked` of the line on a declaration, {} without one."""
     return next((line.get("checked", {}) for line in answer.get("report", []) if line.get("declaration") == name), {})
@@ -361,7 +404,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "ends": ends}
+    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

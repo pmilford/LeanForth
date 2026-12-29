@@ -2189,7 +2189,7 @@ class Engines(unittest.TestCase):
                 self.assertEqual(words[0] == f"<{option}>", bool(given), case)
 
     def test_machine_code_entry(self):
-        """elab and convert load LeanForth with the generator of machine code (elab-native.fs) on
+        """elab, convert and warm load LeanForth with the generator of machine code (elab-native.fs) on
         gforth-fast and x86-64; not a final run, nor with --no-machine-code wherever it stands, nor
         run or check. The arguments reach the command as they are."""
         with tempfile.TemporaryDirectory() as folder:
@@ -2205,6 +2205,9 @@ class Engines(unittest.TestCase):
                     ("gforth-fast", "x86_64", ["elab", "--json", "--final", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["convert", "--json", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["warm", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["warm", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth", "x86_64", ["warm", "T.lean"], "elab"),
                     ("gforth-fast", "aarch64", ["elab", "T.lean"], "elab"),
                     ("gforth", "x86_64", ["elab", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["run", "f"], "run")]:
@@ -2213,7 +2216,9 @@ class Engines(unittest.TestCase):
                                       capture_output=True, text=True, timeout=TEST_LIMIT)
                 words = [word[1:-1] for word in done.stdout.splitlines()]
                 loaded = [Path(word).name for word in words if "/src/load/" in word]
-                self.assertEqual((done.returncode, loaded), (0, [entry + ".fs"]), (name, machine, args))
+                # (Gforth takes the launcher's place for warm, so the status is the stub's own.)
+                status = 100 if args[0] == "warm" else 0
+                self.assertEqual((done.returncode, loaded), (status, [entry + ".fs"]), (name, machine, args))
                 self.assertEqual(words[-len(args) + 1:], args[1:], args)
 
     def test_options(self):

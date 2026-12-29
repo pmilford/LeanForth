@@ -1481,6 +1481,7 @@ test-elab-fast-command:
 	  $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part verdicts && \
 	  $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part default && \
 	  $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part ends && \
+	  $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part ways && \
 	  $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part right
 .PHONY: test-elab-fast $(ELAB_FAST_PARTS)
 # Every step of the kernel's session staged without text and as text, compared byte for byte

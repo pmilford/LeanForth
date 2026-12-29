@@ -20,6 +20,8 @@ tests/bridge/kept-doubles.fs native replace-word, as for env-snapshot.fs
 tests/bridge/units-library.fs native replace-word, as for env-snapshot.fs
 tests/lib/file-sums.fs native replace-word, as for env-snapshot.fs
 tests/lib/copies.fs native replace-word, as for env-snapshot.fs
+tests/lib/helper.fs native replace-word, as for env-snapshot.fs
+tests/cli/warm-request.fs native replace-word, as for env-snapshot.fs
 tests/core/env-told.fs native replace-word, as for env-snapshot.fs
 tests/cli/kept-closed.fs native replace-word, as for env-snapshot.fs
 tests/bridge/ahead.fs native replace-word, as for env-snapshot.fs

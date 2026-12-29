@@ -275,6 +275,14 @@ test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_machine_
 reason = "a final run loads the generator of machine code"
 
 [[fault]]
+id = "launcher-warm-machine-code"
+file = "scripts/leanforth-run.sh"
+old = '''"$root/src/load/elab$lf_code.fs" -e "caller-shut warm-run'''
+new = '''"$root/src/load/elab.fs" -e "caller-shut warm-run'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_machine_code_entry"
+reason = "warm runs everything as Forth, and nothing says so"
+
+[[fault]]
 id = "layers-generator-anywhere"
 file = "scripts/check-layers.py"
 old = '''entry_problems() + native_problems() + folder'''
