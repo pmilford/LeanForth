@@ -26,7 +26,8 @@ create tried 200 cells allot   variable tried#
 : beside-pointer ( a b -- n )   \ a local changed by its address, between two reads
   {: a b :}  a b -  12 lp@ !  34 lp@ cell+ !  a 3 * + b + ; word+
 : in-scope ( a b -- n )   \ an inner local gone, then a jump, then the outer ones again
-  {: a b :}  a b + scope {: c :} c c * endscope  1 and if b else a then  a 5 * + b - ; word+
+  {: a b :}  a b + scope {: c :} c 0< if 5 else 6 then c c * + endscope
+  dup 1 and if a + b 3 * - else b xor a - then ; word+
 : many-locals ( a b -- n )
   2dup 2dup + 2dup xor 2dup - 2dup and 2over {: a b c d e f g h i j :}
   a c - e g - * i + b d f h j max max xor xor + to a  a b + c d + xor ; word+
