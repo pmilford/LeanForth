@@ -211,8 +211,6 @@ T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-
 \ One whose kernel session has stopped is a fault and not gone on from; there is time for each step.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"BREAKS\",\"keep\":true}\n" asked$  s\" \"status\":\"fault\",\"code\":5" told?  s\" ,\"kept\":false" told? -> 0 true true }T
 T{ 9 rq rq-seconds !  0 wm wm-steps !  ms-granted  2 wm wm-steps !  ms-granted  0 wm wm-steps ! -> 13000 16000 }T
-\ An example that no command is known for is told.
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"STRAY\",\"keep\":true}\n" asked$  s" example" declares? -> 0 1 }T
 \ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
 \ no error. An error is told at once.
 : judged# ( -- alone after ) s\" \"judged\":\"alone\"" told#  s\" \"judged\":\"after\"" told# ;
@@ -412,15 +410,19 @@ T{ warm{ ' refuses-one is import-world  s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n{\
 : refuses-base ( -- ) [: 2drop drop outcome-full ;] ['] helper-start replace-word ;
 : ends-by-itself ( copies -- )
   begin dup copies-now ?dup if copy-done then  dup copies-running while 5 sleep-ms repeat drop ;
-: lets-end ( -- ) ['] ends-by-itself ['] copies-stop replace-word ;
+: lets-end ( -- ) settled  ['] ends-by-itself ['] copies-stop replace-word ;
+' lets-end is before-run
 : not-kept? ( c-addr u -- n flag1 flag2 )   \ a text's word, asked with keep
   s\" {\"id\":\"g\",\"keep\":true,\"seconds\":1,\"text\":\"" 2swap s+ s\" \"}\n" s+ asked$
   s\" \"id\":\"g\",\"status\":\"limit\",\"code\":3," told?  s\" ,\"kept\":false" told? ;
 T{ warm{ ' refuses-base is import-world  s" GOOD" not-kept?
    s" the system refused to make a copy of the process" told? -> 0 true true true }T
-T{ warm{ ' lets-end is import-world  s" REFUSES" not-kept?
+T{ warm{ s" REFUSES" not-kept?
    s" the system refused to make a copy of the process" told? -> 0 true true true }T
-T{ warm{ ' lets-end is import-world  s" WAITS" not-kept? -> 0 true true }T
+T{ warm{ s" WAITS" not-kept? -> 0 true true }T
+\ An example that no command is known for is told.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"STRAY\",\"keep\":true}\n" asked$  s" example" declares? -> 0 1 }T
+' settled is before-run
 : hears-one ( -- ) 1 hears ;
 T{ warm{ ' hears-one is import-world  one$  s" was lost: it is made again" told? -> 0 true }T
 : hears-none ( -- ) 0 hears ;
