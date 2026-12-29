@@ -396,3 +396,19 @@ old = '''files-loaded 1- checkers-last !'''
 new = '''files-loaded 60 - checkers-last !'''
 test = "scripts/gforth-fast -m 1G tests/cli/machine-code.fs"
 reason = "library files that the checker loads late are translated, and the checker runs their machine code"
+
+[[fault]]
+id = "catch-without-room"
+file = "src/lib/portability.fs"
+old = ''': catch ( i*x xt -- j*x 0 | i*x n ) 12 returns-tried catch ;'''
+new = ''': catch ( i*x xt -- j*x 0 | i*x n ) catch ;'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "a CATCH within six cells of the return stack's end never returns"
+
+[[fault]]
+id = "catch-room-short"
+file = "src/lib/portability.fs"
+old = '''12 returns-tried catch'''
+new = '''2 returns-tried catch'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "too few cells are tried before the CATCH, which then never returns"
