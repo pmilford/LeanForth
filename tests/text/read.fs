@@ -18,7 +18,7 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 : takes-double ( c-addr u -- n ) {: a u :}
   a u s" Nat" is= a u s" rfl'" is= or if 0 exit then
   a u s" double" is= a u s" «odd name»" is= or if 1 exit then
-  a u s" add_comm" is= if 2 exit then
+  a u s" add_comm" is= a u s" max" is= or if 2 exit then
   a u s" two" is= if takes-two exit then  takes-unknown ;
 ' takes-double is takes-of
 : sign-double ( c-addr u -- level left right true | false ) {: a u :}
@@ -29,12 +29,25 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 \ The double of levels-of: what it is asked is in the table's own words.
 lf-text-private order+
 : levels-double ( c-addr u -- level true | false ) {: a u :}
-  rd rd-levels slab-clear
-  a u s" term¬_" is= if 40 level+ 1024 true exit then   a u s" ‖_‖" is= if 0 level+ 1024 true exit then
-  a u s" -_" is= if 75 level+ 75 true exit then   a u s" ⁻¹" is= if 1024 level+ 1024 true exit then
-  a u s" ∅" is= if 1024 true exit then   a u s" term_On_" is= if 2 level+ 2 level+ 2 true exit then
-  a u s" _≡_[MOD_]" is= if 51 level+ 51 level+ 0 level+ 50 true exit then
-  a u s" -_bad" is= if 1 level+ 1 level+ 9 true exit then  false ;
+  levels-none
+  a u s" term¬_" is= if s" ¬" sign+ 40 level+ 1024 true exit then
+  a u s" ‖_‖" is= if s" ‖" sign+ 0 level+ s" ‖" sign+ 1024 true exit then
+  a u s" -_" is= if s" -" sign+ 75 level+ 75 true exit then
+  a u s" ⁻¹" is= if 1024 level+ s" ⁻¹" sign+ 1024 true exit then
+  a u s" ∅" is= if s" ∅" sign+ 1024 true exit then
+  a u s" term_On_" is= if 2 level+ s" on" sign+ 2 level+ 2 true exit then
+  a u s" _≡_[MOD_]" is= if 51 level+ s" ≡" sign+ 51 level+ s" [MOD" sign+ 0 level+ s" ]" sign+ 50 true exit then
+  a u s" ℤ_[_]" is= if s" ℤ_[" sign+ 0 level+ s" ]" sign+ 1024 true exit then
+  a u s" ⨆" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
+  a u s" ∫in_∂_" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+ 60 true exit then
+  a u s" ∫in_.._" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" .." sign+ 0 level+ s" ," sign+ 60 level+ 60 true exit then
+  a u s" MDiff_" is= if s" MDiff" sign+ 1023 level+ 1024 true exit then
+  a u s" ∮in_" is= if s" ∮" sign+ slot+ s" inC(" sign+ 0 level+ s" ," sign+ 0 level+ s" )," sign+ 60 level+ 60 true exit then
+  a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
+  a u s" term|___|" is= if s\" |\x02" sign+ 0 level+ s\" \x02|" sign+ 1024 true exit then
+  a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
+  a u s" #_" is= if s" #" sign+ 1023 level+ 1023 true exit then
+  a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
 order-
 T{ s" ->" sign-row? s" →" sign-row? -> 25 0 25 true 25 0 25 true }T
@@ -82,6 +95,19 @@ T{ s" x x + x double add_comm" s" add_comm ( x + x ) ( double x )" valued -> tru
 T{ s" ' double" s" double" valued s" ' double x $" s" double x" valued -> true true }T
 T{ s" x.symm" s" x.symm" valued s" rfl'" s" rfl'" valued s" stranger" s" stranger" valued
    -> true true true }T
+\ A universe is a name of nothing else, a number, or max and + 1 of such.
+\ 2.5; MDiff_, whose word looks as a name does; Π.
+T{ s" x 1 + :) double" s" double ( x + 1 : )" valued -> true }T
+T{ s" 2.5 1 +" s" 2.5 + 1" valued  s" x double MDiff_" s" MDiff ( double x )" valued  s" x_" s" x_" valued
+   s" Nat explicit: i x Π" s" Π ( i : Nat ) , x" valued -> true true true true }T
+T{ s" def f := 2.x end f" s" '2.x' is no word" refuses -> 9 true }T
+T{ s" u v max Type" s" Type max u v" valued  s" u 1 + Type" s" Type ( u + 1 )" valued
+   s" u v max parens Type" s" Type ( max u v )" valued  s" u 1 + v max Sort" s" Sort max ( u + 1 ) v" valued
+   s" x 1 + Type =" s" x + 1 = Type" valued  s" u x max Type =" s" max u x = Type" valued
+   -> true true true true true true }T
+T{ s" x double $(_)" s" $( double x )" valued  s" x $(_) 1 +" s" $( x ) + 1" valued -> true true }T
+T{ s" x.{u} .g" s" x.{u}.g" valued -> true }T
+T{ s" x 1 $ 2 named: n $ .g" s" x 1 ( n := 2 ).g" valued  s" x 1 $ .g" s" ( x 1 ).g" valued -> true true }T
 T{ s" x f" s" f x" valued -> true }T   \ in its own body f takes its header's variable
 T{ s" x 1 $ 2 $" s" x 1 2" valued s" x x 1 $ $" s" x ( x 1 )" valued -> true true }T
 T{ s" x x + 1 $" s" ( x + x ) 1" valued -> true }T
@@ -150,11 +176,54 @@ T{ s" x ⁻¹" s" x⁻¹" valued  s" x double ⁻¹" s" ( double x )⁻¹" value
 T{ s" x ¬" s" ¬ x" valued  s" x x = ¬" s" ¬ x = x" valued  s" x x _on_" s" x on x" valued -> true true true }T
 T{ s" x x 3 _≡_[MOD_]" s" x ≡ x [MOD 3]" valued  s" x x = x 1 -> 3 _≡_[MOD_]" s" ( x = x ) ≡ ( x -> 1 ) [MOD 3]" valued
    -> true true }T
+\ The signs are Lean's own: an _ in one is no operand.
+T{ s" x ℤ_[_]" s" ℤ_[ x]" valued  s" x ℤ_[_] double" s" double ℤ_[ x]" valued  s" x x 3 ⟪_,_⟫__" s" ⟪ x , x ⟫_ 3" valued -> true true true }T
+T{ s" x [X]" s" x[X]" valued  s" x double [X]" s" ( double x )[X]" valued -> true true }T
+\ Those that bind a variable: it stands behind the other operands, and the body behind it.
+T{ s" var: i i double ⨆" s" ⨆ i , double i" valued  s" Nat explicit: i i ⨆" s" ⨆ i : Nat , i" valued
+   s" 3 ∈: i i ⨆" s" ⨆ i ∈ 3 , i" valued  s" var: i var: j i j + ⨆ ⨆" s" ⨆ i , ⨆ j , i + j" valued
+   s" var: << a b >> a ⨆" s" ⨆ ⟨ a , b ⟩ , a" valued -> true true true true true }T
+T{ s" x 3 var: i i ∫in_.._" s" ∫ i in x.. 3 , i" valued -> true }T
+T{ s" x 3 var: i i ∫in_∂_" s" ∫ i in x , i ∂ 3" valued  s" x x + 3 = 1 2 + 4 <: i i i = ∫in_∂_" s" ∫ i < 4 in x + x = 3 , ( i = i ) ∂ ( 1 + 2 )" valued
+   s" x var: i i ⨆ + double" s" double ( x + ( ⨆ i , i ) )" valued  s" 1 2 var: i i ∮in_" s" ∮ i inC( 1 , 2 ), i" valued -> true true true true }T
+T{ s" ∅ var: i i ‖_‖ ⨆ =" s" ∅ = ⨆ i , ‖ i‖" valued -> true }T
+\ Several variables behind one sign, each in parentheses; ∀ takes them too.
+T{ s" Nat explicit: i var: j together i j + ⨆" s" ⨆ ( i : Nat ) ( j ) , i + j" valued
+   s" Nat explicit: i 3 <: j together 4 ∈: k together k ⨆" s" ⨆ ( i : Nat ) ( j < 3 ) ( k ∈ 4 ) , k" valued
+   s" x 3 var: i var: j together j ∫in_∂_" s" ∫ ( i ) ( j ) in x , j ∂ 3" valued -> true true true }T
+T{ s" def f := var: i together i fun end f" s" two variables stand before this word" refuses
+   s" def f := Nat implicit: i var: j together i fun end f" s" two variables stand before this word" refuses
+   s" def f := << var: j together end f" s" two variables stand before this word" refuses
+   s" def f := var: i var: j 1 together i fun end f" s" this value is left over: no variable takes it" refuses
+   -> 16 true 32 true 19 true 23 true }T
+T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := var: i ⨆ end f" s" a value is missing: '⨆' takes 1, and 0" refuses
+   s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
+   s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T
+lf-text-private order+
+\ No sign: nothing stands glued to it, and it ends in no operand.
+T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
+levels-none T{ binds? -> false }T
+levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ T{ binds? -> false }T   \ no comma: no body
+levels-none s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" ," sign+ 60 level+ s" ∂" sign+ 70 level+
+T{ binds? body-place binding-word s" ∫in_∂_" is= -> true 2 true }T
+levels-none 0 level+ s" ," sign+ 0 level+  T{ binds? -> false }T   \ no variable
+order-
+\ No blank on either side of what |x| holds, nor before a parenthesis in it.
+T{ s" x |_|" s" |x|" valued  s" x 1 + |_|" s" |x + 1|" valued  s" x x + ‖_‖ |_|" s" |‖ x + x‖|" valued
+   -> true true true }T
+\ Its last operand binds as a name does and reads nothing on: no parentheses, f ↑x ↑y.
+\ Lean's `arg`, which a function applied does not meet: f #x, but #(f x) and (#f) x.
+T{ s" x x #_ $ x $" s" x # x x" valued  s" x x $ #_" s" # ( x x )" valued  s" x #_ x $ x $" s" ( # x ) x x" valued -> true true true }T
+T{ s" 1 2 x ⟪_,_⟫__ x add_comm" s" add_comm ⟪ 1 , 2 ⟫_ x x" valued -> true }T
+T{ s" x 1 2 x ⟪_,_⟫__ $ x $" s" x ⟪ 1 , 2 ⟫_ x x" valued -> true }T
+T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
+\ Several notations in one text, each with its own signs.
+T{ s" ∅ x ‖_‖ = x ℤ_[_] =" s" ( ∅ = ‖ x‖ ) = ℤ_[ x]" valued -> true }T
 \ An operand that is open to the right ends only where the notation does.
 T{ s" x var: y y fun ‖_‖ +" s" x + ‖ fun y => y‖" valued  s" var: y y fun ⁻¹" s" ( fun y => y )⁻¹" valued
    s" var: y y ∀ ¬ x =" s" ( ¬ ∀ y , y ) = x" valued -> true true true }T
-T{ s" def f := 1 -_bad end f" s" '-_bad' is no word" refuses  s" def f := ‖_‖ end f" s" a value is missing: '‖_‖' takes 1, and 0" refuses
-   s" def f := 1 _+_+_ end f" s" this is not one name" refuses -> 11 true 9 true 11 true }T
+T{ s" def f := 1 -_bad end f" s" '-_bad' is no word" refuses  s" def f := ℤ_[_] end f" s" a value is missing: 'ℤ_[_]' takes 1, and 0" refuses  s" def f := ‖_‖ end f" s" a value is missing: '‖_‖' takes 1, and 0" refuses
+   s" def f := 1 _+_+_ end f" s" this is not one name" refuses -> 11 true 9 true 9 true 11 true }T
 T{ s" term_⁻¹" word-of s" ⁻¹" is=  s" term‖_‖" word-of s" ‖_‖" is=  s" term¬_" word-of s" ¬" is=  s" term_+_" word-of s" _+_" is=
    s" coeNotation" word-of s" ↑_" is=  s" app" word-of nip  s" " word-of nip -> true true true true true 0 0 }T
 \ @NAME takes nothing: `$` gives it all its arguments.
@@ -178,9 +247,16 @@ T{ s" x .1" s" x.1" valued  s" x double .symm" s" ( double x ).symm" valued  s" 
 T{ s" def f := .symm end f" s" a value is missing" refuses  s" def f := x .+ end f" s" '.+' is no word" refuses
    -> 9 true 11 true }T
 \ A universe is a name that nothing else has.
+T{ s" x ⟮ x double ⟯" s" x ⟮ double x ⟯" valued  s" x double ⟮ 1 x ⟯ double" s" double ( double x ) ⟮ 1 , x ⟯" valued
+   s" ![ 1 x ] double" s" double ![ 1 , x ]" valued -> true true true }T
+T{ s" Type Type ->" s" Type -> Type" valued  s" Prop Type ->" s" Prop -> Type" valued -> true true }T
+T{ s" _ Type" s" Type _" valued -> true }T
+\ Neither a number with a point nor a Lean text is a universe.
+T{ s" 2.5 Type add_comm" s" add_comm 2.5 Type" valued
+   s" lean[ x ]lean Type add_comm" s\" add_comm\n                               x\n Type" valued -> true true }T
 T{ s" u Type" s" Type u" valued  s" Type" s" Type" valued  s" u Sort double" s" double ( Sort u )" valued -> true true true }T
 T{ s" x Type $" s" x Type" valued  s" x x + Type $" s" ( x + x ) Type" valued
-   s" x 1 Type $ $" s" x ( 1 Type )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
+   s" x 1 Type $" s" x ( Type 1 )" valued  s" Nat Type ->" s" Nat -> Type" valued -> true true true true }T
 
 \ ---- What stands before a declaration, and the other commands.
 : made-of ( c-addr u c-addr2 u2 -- flag ) gives command-name nip 0= and ;
@@ -275,7 +351,7 @@ T{ s" explicit: x" s" a command begins with" refuses -> 0 true }T
 T{ s" def f := 1 := end f" s" ':=' stands once" refuses nip -> true }T
 T{ s" def f := 1 #x end f" s" '#x' is no word of a LeanForth text" refuses -> 11 true }T
 T{ s" def f := x+1 end f" s" this is not one name" refuses -> 9 true }T
-T{ s" def f := x.{u end f" s" this is not one name" refuses -> 9 true }T
+T{ s" def f := x.{u end f" s" no } ends these universes" refuses -> 9 true }T
 \ A name with its universes takes what the name takes; behind a tick, nothing. .NAME stands there too.
 T{ s" def f := 1 2 add_comm.{u} end f" s" def f := add_comm.{u} 1 2" gives -> true }T
 T{ s" def f := ' add_comm.{u,v} 1 $ end f" s" def f := add_comm.{u,v} 1" gives -> true }T

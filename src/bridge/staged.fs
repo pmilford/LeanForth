@@ -8,9 +8,10 @@
 \ is accepted).
 \
 \ Two constants compare as bridge/compare.fs has it, with its names for the results
-\ (cmp-equal to cmp-different), but for what the lines do not hold: metadata, and the mark
-\ of a `let` that was written `have`. Two expressions equal but for the names and kinds of
-\ binders are found by a walk over both, each pair of nodes once.
+\ (cmp-equal to cmp-different), but for what the lines do not hold: metadata (so none
+\ is cmp-noted), and the mark of a `let` that was written `have`. Two expressions equal
+\ but for the names and kinds of binders are found by a walk over both, each pair of
+\ nodes once.
 \
 \ Words (lf-bridge):
 \   staged-new ( -- )  the stage empty: made, or what it held let go

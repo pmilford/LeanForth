@@ -1,0 +1,268 @@
+/-! Commands that define a sign, and what came with them. Lean's own library alone. -/
+
+/-- Twice the sum. -/
+local notation :max "⟪" x ", " y "⟫" := x y + 2 * end notation
+theorem doubled
+  1 2 ⟪_,_⟫ 6 =
+:= rfl
+end doubled
+
+namespace Signs
+@[ inherit_doc ] infixl :65 " ⊹ " := ' Nat.add end infixl
+scoped prefix :max "√√" := ' Nat.succ end prefix
+theorem joined
+  Nat explicit: n
+  n √√_ 3 ⊹ n Nat.succ 3 + =
+:= rfl
+end joined
+end Signs
+
+section _
+\ a sign that looks as a name does, up to the section's end
+local notation "const" := ' Nat.succ end notation
+theorem const_one
+  const 1 $ 2 =
+:= rfl
+end const_one
+end _
+def const
+  Nat explicit: n
+:= n
+end const
+theorem const_two
+  2 const 2 =
+:= rfl
+end const_two
+section _
+local notation "const" := ' Nat.pred end notation   \ the second one, Lean's termConst_1
+theorem const_three
+  const 3 $ 2 =
+:= rfl
+end const_three
+end _
+
+lean[ local postfix:max "!" => fun n : Nat => n + 1 ]lean
+theorem apart
+  Nat explicit: n
+  n ! n 1 + =
+:= rfl
+end apart
+
+universe w
+structure Pair.{u, v}
+  u Type explicit: α
+  v Type explicit: β
+where
+  /-- the first -/
+  field fst α
+  protected
+  field snd β
+end Pair
+theorem mk_fst.{u, v}
+  u Type implicit: α
+  v Type implicit: β
+  α explicit: a
+  β explicit: b
+  a b Pair.mk.{u, v} .fst a =
+:= rfl
+end mk_fst
+
+def halves
+  Nat explicit: n
+  Nat
+:= n 2 < 0 n 2 / halves 1 + if_then_else_
+termination-by n
+decreasing-by
+  \ n is not below 2 here
+  by-omega
+end halves
+
+def ack
+  Nat Nat Nat → →
+  | 0 n => n 1 +
+  | m 1 + 0 => ack m $ 1 $
+  | m 1 + n 1 + => ack m $ ack m 1 + $ n $ $
+termination-by[ m n ] tuple[ m n ]
+end ack
+
+lean[ open Nat renaming add_comm → plus_comm ]lean
+open[ Nat ] hiding[ add_comm mul_comm ]
+export[ Nat ] only[ succ_le_of_lt ]
+
+theorem typeless
+  '_ explicit: k k 2 = ∃
+:= << 2 rfl >>
+end typeless
+def swap
+  Nat Nat × Nat Nat × →
+:= var: tuple[ a b ] tuple[ b a ] fun
+end swap
+theorem steps
+  Prop explicit: p
+  p explicit: h
+  p
+:= by h by-exact by-end p show
+end steps
+theorem steps_from
+  Prop explicit: p
+  p explicit: h
+  p
+:= by h by-exact by-end p show
+end steps_from
+theorem twice
+  1 1 = parens 1 1 = → explicit: f
+  1 1 =
+:= f by by-rfl by-end parens parens $
+end twice
+theorem named
+  Type explicit: α
+  α explicit: a
+  ' Eq.refl a named: a $ parens .symm ' Eq.refl a named: a $ Eq.symm =
+:= rfl
+end named
+theorem universes_field.{u}
+  u Type explicit: α
+  α explicit:[ a b ]
+  a b Eq.{u + 1} explicit: h
+  b a =
+:= h.symm
+end universes_field
+def always
+  Unit Nat →
+:= var: tuple[ ] 1 fun
+end always
+theorem piped
+  Prop explicit:[ p q ]
+  p q ∧ q → explicit: h
+  p q ∧ explicit: k
+  q
+:= ' id h k ' id |> <| <|
+end piped
+theorem had
+  Nat explicit: n
+  n 1 = explicit: h
+  n 1 =
+:= by
+  n 1 = 1 n = h.symm have: _ this.symm in by-have: _
+  this by-exact
+end had
+
+structure Marked.{u, v}
+  u Type explicit: α
+  v Type explicit: β
+  u v max Type
+where
+  \ the way to make one
+  constructor mark
+  field one α
+  field two β
+end Marked
+def chosen
+  Bool explicit: b
+  Nat
+:= b 1 2 bif_then_else_
+end chosen
+theorem by_type
+  Nat explicit: n
+  n 1 = explicit: h
+  n 1 =
+:= by
+  h :) by-exact
+end by_type
+theorem taken_alone
+  Prop explicit:[ p q ]
+  p q ∧ explicit: h
+  p
+:= by
+  h by-rcases
+  by-assumption
+end taken_alone
+theorem extended
+  Nat Nat Nat → → explicit:[ f g ]
+  var: a f a $ g a $ = ∀ explicit: h
+  f g =
+:= by
+  1 by-ext: a
+  h a $ by-exact
+end extended
+theorem extended_all
+  Nat Nat → explicit:[ f g ]
+  var: a f a $ g a $ = ∀ explicit: h
+  f g =
+:= by
+  1 by-ext
+  h _ $ by-exact
+end extended_all
+theorem asked
+  Nat Nat → explicit: f
+  var: n n n = f n $ 0 = → ∀ explicit: h
+  f 1 $ 0 = f 2 $ 0 = ∧
+:= by
+  by-constructor
+  {
+    by-simp[ disch[ by-rfl ] h ]
+  }
+  {
+    by-simp[ discharger[ by-rfl ] h ]
+  }
+end asked
+class Pointed
+  Type explicit: α
+where
+  field point α
+  field same point point =
+end Pointed
+instance pointed
+  Nat Pointed
+where
+  field point := 3
+  field same := private by by-rfl by-end
+end pointed
+instance _
+  Bool Pointed
+where
+  field point := true
+  field same := private rfl parens
+end instance
+theorem left_open
+  Nat explicit: n
+  n n = explicit: h
+  n n =
+:= by
+  by-replace h Nat explicit: m m m = := by by-rfl end h
+  n by-cases-with
+  | zero => ?_
+  | succ m => by-rfl
+  by-end
+  h _ $ by-exact
+end left_open
+def types.{u, v}
+  u 1 + v 1 + max parens Type List
+:= [ u Type v Type × ]
+end types
+def second
+  1 Type
+:= Type
+end second
+theorem chain
+  Nat explicit:[ a b c ]
+  a b = explicit: h
+  b c = explicit: k
+  a c =
+:= by
+  by-calc[
+    a
+    _ b = h
+    _ c = k
+  ]
+end chain
+
+\ still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
+lean[ macro "done_by " t:term : tactic => `(tactic| exact $t) ]lean
+lean[
+mutual
+theorem even_one : True := trivial
+theorem even_two : True := trivial
+end
+]lean
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 208c9e0b536ccc5e290efd4e49775fdacb78aedf0b4bbef06ab5186e84d6415d

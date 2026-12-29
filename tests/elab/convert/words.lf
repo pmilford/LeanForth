@@ -65,8 +65,8 @@ end dep
 
 /- Signs and notations. -/
 section signs
-  lean[ notation "‖" x "‖" => Int.natAbs x ]lean
-  lean[ postfix:max "‡" => Nat.succ ]lean
+notation "‖" x "‖" := x Int.natAbs end notation
+postfix :max "‡" := ' Nat.succ end postfix
 theorem norm
   Int explicit: x
   Nat explicit: y
@@ -118,4 +118,4 @@ theorem dots
 end dots
 attribute[ local[[ simp ]] ] two end attribute
 end Box
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 5d2735c3f091c8e61830caf6e20d7e1317b1add74987185bd5b7778fa3412c1b
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 89d20f53028ca91b08cd8d8413370cfdf116028b81a73af469def2af30d5acf7

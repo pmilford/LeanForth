@@ -189,8 +189,8 @@ reason = "the reader of module files, which has none of Lean's code, stops with 
 [[fault]]
 id = "s2-binders-ignored"
 file = "src/bridge/compare.fs"
-old = '''  2dup ['] expr-equal same? if 2drop cmp-equal exit then'''
-new = '''  2dup ['] expr-eqv same? if 2drop cmp-equal exit then'''
+old = '''2dup ['] expr-equal same? if 2drop cmp-equal else'''
+new = '''2dup ['] expr-eqv same? if 2drop cmp-equal else'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "an argument (a) where Lean has {a}, or an abbrev for a def, called Lean's"
 

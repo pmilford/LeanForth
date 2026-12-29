@@ -1,6 +1,6 @@
 # ADR 0029: proofs of the imports that were checked once are not checked again, until the final run
 
-Approval status: proposed; building asked for by the owner 2026-12-27, who also accepted K20 (the default way says `accepted`, status 0, over kept proofs) that day; first review "go with changes", its findings F1 to F7 worked in below; second look "go with changes for slice 2", its S1 to S4 worked in; slice 1 merged with his yes of 2026-12-27, slices 2 and 3 (the switch `--kept`, alone and with `--all`) **accepted** on 2026-12-28 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Kept proofs, module files, the converter and faster runs merged (2026-12-28)"); slice 4, the default turned over, needs a yes of its own; gate: import (what a verdict rests on: for the first time on something an earlier run wrote)
+Approval status: proposed; building asked for by the owner 2026-12-27, who also accepted K20 (the default way says `accepted`, status 0, over kept proofs) that day; first review "go with changes", its findings F1 to F7 worked in below; second look "go with changes for slice 2", its S1 to S4 worked in; slice 1 merged with his yes of 2026-12-27, slices 2 and 3 (the switch `--kept`, alone and with `--all`) **accepted** on 2026-12-28 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Kept proofs, module files, the converter and faster runs merged (2026-12-28)"); slice 4, the default turned over, is **built, default off; it waits for faster runs and the owner's yes** (2026-12-28); gate: import (what a verdict rests on: for the first time on something an earlier run wrote)
 
 It lifts D13 of [ADR 0025](0025-library-checked-once.md) ("No stored results") for the default way of `elab`, and extends the last amendment of [ADR 0024](0024-two-checks-of-a-module-file.md). The snapshot of `check` ([ADR 0020](0020-checked-snapshot.md)) stays as it is.
 M = measured 2026-12-27 for this record with a small trial, E = estimate. Nothing of this is built; the trial is a patch on a private copy.
@@ -158,7 +158,7 @@ What breaks the promise is what the page says: a store or a LeanForth that someb
 
 | Command | Stored results | For |
 |---|---|---|
-| `elab FILE`, `elab --all LIST` | read and written | working on proofs; **the default** |
+| `elab FILE`, `elab --all LIST` | read and written | working on proofs; **the default**, once slice 4 is turned on (until then a run without a switch is one with `--no-kept`) |
 | `elab --no-kept ...` | neither | a whole library: nothing stored, but the files of a list share what this run checked |
 | `elab --final FILE`, `--final --all LIST` | neither | the final run |
 | `leanforth kept` | shows where, how large, how many proofs, from which days | |
@@ -316,9 +316,11 @@ Approval status: proposed 2026-12-27, looked at with the exact change by the tru
 11. **`-o` goes with `--kept`,** alone and in a list. The module file is Lean's own writer's work and holds nothing of the check, so the bytes are the same (part `output`).
 12. **Still open:** the command `leanforth kept`. (K10, the guard against a file's code that writes the store, came with slice 4.)
 
-## Amendments of slice 4, as built (2026-12-28; the default turned over)
+## Amendments of slice 4, as built (2026-12-28; the default turned over: built, default off)
 
 Approval status: proposed 2026-12-28; asked for by the owner on 2026-12-27; reviewed on 2026-12-28 for the Forth and for the trust boundary ([report](../development/forth-reviews/2026-12-28-parallel-trust.md), "go with changes"; amendments 3, 5, 6 and 7 answer it); the merge needs his yes.
+
+**Off for now (2026-12-28).** `kept-unasked?` says false, so a run without a switch is one with `--no-kept`, as before slice 4. Measured that day, the later runs with `--kept` of three of five files took longer by the clock than plain ones. Slice 4 waits for faster runs and the owner's yes. What follows says how it is when it is on; amendment 5 (K10) holds in both cases.
 
 1. **What is the default.** `elab FILE` and `elab --all LIST` are the runs with `--kept`; `--no-kept` is what they were before; `--final` stays. Not where `--kept` is refused: with `--trust-imports`, `--times`, `--separate`, `convert`, `-o FILE.lf` for one file, or where the system makes no copies. These are runs with `--no-kept`, without a word.
 2. **It falls back by itself** (amendment 9 of slice 2). Two proofs over different axioms, and a fault while the imports are checked, no longer end a run of one file: the command starts itself once more with `--no-kept` and the same options, in a process of its own, whose report and status are the run's. The first run has printed nothing by then, but the file's code has run, so it runs twice; and the verdict is then that of the process which ran it, also with `--kept` by name. The report ends with a line that says both (`checkedAgain` as JSON).

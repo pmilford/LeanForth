@@ -34,6 +34,7 @@ lf-bridge-private set-current
 begin-structure /eq
   field: eq-binders     \ how binder names compare (an xt; infos too), or 0
   field: eq-count       \ nodes compared past the cache: heartbeats
+  field: eq-notes       \ true: two places in the source text that Lean notes are equal
   /duo +field eq-met    \ the pairs of shared nodes met
 end-structure
 lf-bridge set-current
@@ -67,6 +68,17 @@ lf-bridge set-current
     2dup = if 2drop true exit then 2dup ['] hd 2each entry= 0= if 2drop false exit then
     ['] tl 2each
   repeat scalar? swap scalar? and ;
+\ Where a recursive call stands in the file, a number that Lean notes beside the call
+\ (Lean/Elab/RecAppSyntax.lean): two of these are equal here whatever they say.
+lf-bridge-private set-current
+3 constant nat-value
+: noted-place? ( entry -- flag )
+  dup hd dup s" _recAppPos" last-text? 0= if 2drop false exit then
+  0 ctor-get scalar? swap tl ptr-tag nat-value = and ;
+: noted-entry= ( p1 p2 -- flag )
+  2dup entry= if 2drop true else ['] noted-place? 2each and then ;
+: noted-map= ( m1 m2 -- flag ) ['] noted-entry= lists= ;
+lf-bridge set-current
 \ Lists of levels: of one length, level= pair by pair.
 : levels= ( ls1 ls2 -- flag ) ['] level= lists= ;
 lf-bridge-private set-current
@@ -90,7 +102,8 @@ defer eq-node ( a b eq root -- flag )
 ' sort= k-sort atoms xt-table!   ' lit= k-lit atoms xt-table!
 : atom-kind? ( k -- flag ) dup k-sort 1+ < swap k-lit = or ;
 : mdata= ( a b eq -- flag )
-  ['] mdata-expr sub= 0= if 3drop false exit then drop ['] mdata-data ['] kvmap= fields= ;
+  ['] mdata-expr sub= 0= if 3drop false exit then
+  eq-notes @ if ['] noted-map= else ['] kvmap= then ['] mdata-data swap fields= ;
 : proj= ( a b eq -- flag )
   ['] proj-expr sub= 0= if 3drop false exit then drop
   2dup ['] proj-sname name-fields= if ['] proj-idx nat-fields= else 2drop false then ;
@@ -150,15 +163,19 @@ defer eq-node ( a b eq root -- flag )
   dup eq-met duo-free free drop ;
 : eq-root ( a b eq -- flag ) true eq-node ;
 \ The comparison with a record of its own, freed also on a THROW.
-: eq-run ( a b binders -- u8 )
-  /eq allocate if out-of-memory then dup /eq erase tuck eq-binders !
+: eq-run ( a b binders notes? -- u8 )
+  /eq allocate if out-of-memory then dup /eq erase tuck eq-notes ! tuck eq-binders !
   ['] eq-root ['] eq-free finally 1 and ;
-: eq ( a b binders -- u8 ) >r 2dup decided if nip nip r> drop 1 and exit then r> eq-run ;
+: eq-by ( a b binders notes? -- u8 )
+  2>r 2dup decided if nip nip 2r> 2drop 1 and exit then 2r> eq-run ;
+: eq ( a b binders -- u8 ) false eq-by ;
 lf-rt set-current
 : expr-eqv ( a b -- u8 ) 0 eq ;
 : expr-equal ( a b -- u8 ) ['] name= eq ;
 lf-bridge set-current
 \ As expr-equal, but for the numbers in names that Lean made up (level.fs, like-name?).
 : expr-renumbered ( a b -- u8 ) ['] like-name? eq ;
+\ As that, but also for the places of recursive calls that Lean noted.
+: expr-noted ( a b -- u8 ) ['] like-name? true eq-by ;
 bridge-close
 base !

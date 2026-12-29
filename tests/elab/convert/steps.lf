@@ -56,11 +56,10 @@ theorem t5
     ]
   end h3
   << ?_ by by-simp by-end >> by-refine
-  by-lean[
-  first
-    | exact h3
-    | simp
-  ]lean
+  by-first
+  | h3 by-exact
+  | by-simp
+  by-end
 end t5
 example
   Nat explicit: x
@@ -92,4 +91,4 @@ example
   { hp by-exact }
   { hp h absurd by-exact }
 end example
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 55ab503ddb2d8807e1d04f476128f1b587e22a8c65677b783d0e8df5107eacc3
+\ Made by bin/leanforth convert; SHA-256 of all before this line: a5b90d0c3b3b16b7850173cbce24def476b8bc1f97ccbd9b53be447d9eea4ec2

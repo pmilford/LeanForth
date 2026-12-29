@@ -47,7 +47,7 @@ lf-bridge-private set-current
   ?copies-there ;
 \ THE DEFAULT. True: a run without a switch is one with --kept; false: with --no-kept.
 \ (docs/user/ELAB.md says which in one sentence, held to this by tests/cli/elab-kept.fs.)
-: kept-unasked? ( -- flag ) true ;
+: kept-unasked? ( -- flag ) false ;
 \ Whether a run without a switch can be one with --kept: nothing asked for forbids it.
 \ (What is refused then is refused in words that name no switch that was not given.)
 : kept-goes? ( -- flag )

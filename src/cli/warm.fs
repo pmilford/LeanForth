@@ -288,12 +288,12 @@ texts-end constant warm-words
   wm wm-attempts @ s" attempts" jl-n  wm wm-files slab-count s" moduleFiles" jl-n
   al al-seconds @ s" secondsMost" jl-n  al al-megabytes @ s" memoryMBMost" jl-n
   warm-ended ;
-: changed-told ( -- )
+: imports-moved ( -- )
   s" a module file that this run has read is another now: start `leanforth warm` again"
   exit-limit s" imports-changed" told-short drop
   s" a module file was changed" exit-limit fail ;
 : try-asked ( -- flag )
-  ?files-same 0= if changed-told then  1 wm wm-attempts +!  1 wm wm-told !
+  ?files-same 0= if imports-moved then  1 wm wm-attempts +!  1 wm wm-told !
   attempt-tried  ?rows-saved ;
 : end-asked ( -- flag ) s" ending" told-state drop false ;
 : status-asked ( -- flag ) s" ready" told-state ;

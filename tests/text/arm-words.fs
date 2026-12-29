@@ -31,7 +31,7 @@ T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] matchAlt
 T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] ] '=> x ] ] ] ]"
    s" match[ x y | x y => x ]" term -> true }T
 T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ h ': ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
-   s" lean[ match h : x with | x => x ]lean" term
+   s" match[ x equation: h | x => x ]" term
    s" match[ 'match null[ g ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
    s" lean[ match g x with | x => x ]lean" term -> true true }T
 
@@ -41,9 +41,11 @@ T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structIns
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]"
    s\" def t\n  B\nwhere\n  field x\n    | x => x\nend t" valued -> true }T
 T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
-\ Without words: an abbreviated field, a private one, one of a field, one more where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x := private y\nend t" valued -> true }T
+\ Without words: an abbreviated field, private alternatives, one of a field, one more where.
 T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" valueless
-   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ 'private ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
    s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
 
@@ -53,8 +55,8 @@ T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] nu
    s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ': x ] ] '; one ]" s" x have:= one one in" term
    s" let[ 'let letConfig[ null[ ] ] letDecl[ letPatDecl[ anonymousCtor[ '⟨ null[ x ', y ] '⟩ ] null[ ] null[ ] ': z ] ] '; y ]" s" z let:= << x y >> y in" term
    s" have[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hygieneInfo[ ~ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x have:= _ y in" term -> true true true true }T
-\ The name `_` is not none; one with variables, and one with a setting, have no words.
-T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let _ : x ; y ]lean" term
+\ The name `_` is not none, but '_ ; one with variables, and one with a setting, have no words.
+T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" x let:= '_ y in" term
    s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ f ] null[ a ] null[ ] ': x ] ] '; y ]" s" lean[ let f a : x ; y ]lean" term
    s" let[ 'let letConfig[ k ] letDecl[ letIdDecl[ letId[ f ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let k f : x ; y ]lean" term -> true true true }T
 T{ s" pipeProj[ x '|>. f null[ ] null[ ] ]" s" x |>.f" term  s" pipeProj[ x '|>. f null[ ] null[ y app[ one null[ x ] ] ] ]" s" x |>.f[ y x one ]" term
@@ -68,5 +70,46 @@ T{ s" structInst[ '{ null[ null[ s ', t ] 'with ] structInstFields[ null[ struct
    s\" struct[\n    field a := a_name_of_forty_characters_and_not_fewer\n    field a_name_of_forty_characters_and_not_fewer\n  ]" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ]" s" lean[ { .. } ]lean" term
    s" structInst[ '{ null[ ] structInstFields[ null[ ] ] optEllipsis[ null[ ] ] null[ ': A ] '} ]" s" lean[ { : A } ]lean" term -> true true true true }T
+
+\ ---- Structures and classes.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ extends[ 'extends null[ structParent[ null[ ] A ] ', structParent[ null[ ] B ] ] null[ ] ] ] null[ ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\n  extends[ A B ]\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ extends[ 'extends null[ structParent[ null[ ] A ] ] null[ typeSpec[ ': B ] ] ] ] null[ 'where null[ ] structFields[ null[  ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\n  extends[ A ] B\nwhere\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[ ] ] structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderDefault[ ':= x ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  field one A\n  field y B := x\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] ] ] ] ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  field y B := by by-a\nend t" becomes -> true }T
+\ Lean keeps such steps as data, with the `;` between two of them.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] '; tacticA[ 'a ] ] ] ] ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  field y B := by by-lean[ a ; a ]lean\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ docComment[ '/-- 'd-/ ] ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  /-- d-/\n  field y B\nend t" becomes -> true }T
+\ inductive, its constructors, and deriving behind any declaration.
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[ ] null[ ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] ] ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ null[ ] A ] ', derivingClass[ null[ ] B ] ] ] ] null[ ] ] ]"
+   s\" inductive t\n  A\n  constructor one\n  constructor y B\nderiving[ A B ]\nend t" becomes
+   s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ 'where ] null[ ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]"
+   s\" inductive t\nwhere\n  constructor one\nend t" becomes -> true true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ 'where ] null[ ctor[ null[ docComment[ '/-- 'd-/ ] ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]"
+   s\" inductive t\nwhere\n  /-- d-/\n  constructor one\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ null[ ] A ] ] ] ] ] ]"
+   s\" class t\nderiving[ A ]\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ': ] null[ ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ x ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ctor[ null[ ] '| declModifiers[ null[ ] x ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ x A ] ] ] ] null[ ] ] ]" wordless -> true }T
+\ A constructor's name; none with variables of its own.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ structCtor[ declModifiers[ null[ ] null[ ] ] one null[  ] ':: ] ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
+   s\" class t\nwhere\n  constructor one\n  field y B\nend t" becomes
+   s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ structCtor[ declModifiers[ null[ ] null[ ] ] one null[ x ] ':: ] ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true true }T
+\ No words: a named parent, := for where, ( x : A ), an attribute, others.
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ x ] ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ extends[ 'extends null[ structParent[ null[ x ] A ] ] null[ ] ] ] null[ ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ':= null[ ] structFields[ null[ ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ x ] structFields[ null[ ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structExplicitBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ binderOther[ x ] ] ] ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
 order-
 .( tests/text/arm-words.fs: all tests passed) cr bye

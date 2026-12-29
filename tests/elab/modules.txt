@@ -6,7 +6,8 @@
 # it (its private part changed, its main part as it was); "command text" or "command --json" runs
 # bin/leanforth itself; "prints TEXT" asks for a text anywhere in the output, before the report too.
 # elab_modules.py --all runs the cases through `elab --all` too; "listed-status N" and "listed-says TEXT"
-# are what a file checked in one run with others has in place of "status" and "says". There a module that the file's
+# are what a file checked in one run with others has in place of "status" and "says"; "listed-uses N M" says how many
+# imported constants the one declaration uses there and with --separate, where the two check another proof of one theorem (ELAB.md). There a module that the file's
 # code imports once more is the same object, so it is that import; what was met is told by its address alone.
 # A case with the header is run with --trust-imports as well (ADR 0026): "trusted N" is that status when
 # it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
@@ -2880,6 +2881,7 @@ import TwinWhole
 theorem t : True := twinChain
 === case twin-over-other-proof-shown-first
 says t: accepted; axioms: none; uses
+listed-uses 5 6
 trusted-says t: accepted on trust; axioms seen: none; uses
 module
 import TwinWhole

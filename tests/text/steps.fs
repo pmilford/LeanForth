@@ -51,11 +51,64 @@ T{ s" by-rw[ ' a b <- ]" s" ~ rw [ a , ← b ]" steps -> true }T
 T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> true }T
 T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
 T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
+T{ s" 2 by-nth-rw[ a ]" s" ~ nth_rw 2 [ a ]" steps  s" 1 3 by-nth-rw[ a <- ] at[ a ]" s" ~ nth_rw 1 3 [ ← a ] at a" steps -> true true }T
+T{ s" a by-rw[ a ]" s" this value is left over: no word behind it takes it" refused-with  s" 1 a by-nth-rw[ a ]" s" this value is left over: no word behind it takes it" refused-with -> 0 true 0 true }T
+T{ s" by-rw[ a -_ ]" s" '-_' is no word" refused-with -> 9 true }T   \ and no setting _ of Lean
 T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
+T{ s" h by-rcases[ << y hx of[ x 1 = ] >> | c of[ a ] ]" s" ~ rcases h with ⟨ y , ( hx : x = 1 ) ⟩ | ( c : a )" steps -> true }T
+T{ s" by-rintro[ hx of[ a a ] ]" s" this value is left over: one type" refused-with -> 18 true }T
+T{ s" by-rintro[ hx of[ ] ]" s" a value is missing" refused-with -> 18 true }T
+T{ s" by-rintro[ hx of[ a" s" a bracket is not closed" refused-with -> 20 true }T
+T{ s" theorem t 0 0 = := by by-rintro[ hx of[ a" result text-refused = refusal nip nip -> true 41 }T
+T{ s" by-rintro[ of[ a ] ]" s" this is not one name" refused-with -> 11 true }T
+T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> true }T
+T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
+   s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
+T{ s" a h x $ equation: e by-rcases[ << b c >> ]" s" ~ rcases a , e : h x with ⟨ b , c ⟩" steps -> true }T
+T{ s" equation: e by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
+T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T
+T{ s" by-simpa-using![ ' a ]" s" one value stands before a step with using" refused-with -> 21 true }T
 T{ s" h by-simpa-using[ ' a ]" s" ~ simpa [ a ] using h" steps -> true }T
 T{ s" by-rw[ ]" s" ~ rw [ ]" steps -> true }T
 T{ s" by-exists[ a b ]" s" ~ exists a , b" steps -> true }T
 T{ s" by-rw[ a a = ' a ] at[ |- ]" s" ~ rw [ a = a , a ] at |-" steps -> true }T
+
+\ ---- suffices, set, tfae-have, choose; names behind a step; Lean's own _ for a name.
+T{ s" a a by-suffices: double double by-exact" s" ~ suffices double : a from a~ exact double" steps -> true }T
+T{ s" a by by-rfl by-end by-suffices: _" s" ~ suffices a by~  rfl" steps -> true }T
+T{ s" a a by-tfae-have: _ a a by-tfae-have: h h by-exact" s" ~ tfae_have a := a~ tfae_have h : a := a~ exact h" steps -> true }T
+T{ s" a a by-set: x with[ h ] h by-set:= y with[ <- z ] z by-exact" s" ~ set x : a := a with h~ set y := h with ← z~ exact z" steps -> true }T
+T{ s" a a by-letI: '_ a by-let:= '_ a by-letI:= _ a by-haveI:= x x by-exact" s" ~ letI _ : a := a~ let _ := a~ letI := a~ haveI x := a~ exact x" steps -> true }T
+T{ s" a by-choose[ x y ] x by-choose![ z ] z by-exact" s" ~ choose x y using a~ choose! z using x~ exact z" steps -> true }T
+T{ s" a a by-obtain[ x | y ] x by-exact" s" ~ obtain x | y : a := a~ exact x" steps -> true }T
+T{ s" a a by-convert-using with[ x << y z >> ] y by-exact" s" ~ convert a using a with x ⟨ y , z ⟩~ exact y" steps -> true }T
+T{ s" a by-cases!: h h by-exact" s" ~ by_cases! h : a~ exact h" steps -> true }T
+T{ s" a by-suffices: h" s" a value is missing" refused-with -> 2 true }T
+T{ s" a a a by-suffices: h" s" this value is left over: a statement and one value" refused-with -> 0 true }T
+T{ s" a a by-suffices: 1" s" a name must stand here" refused-with -> 17 true }T
+T{ s" by-choose[ x ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" a a a by-obtain[ x ]" s" this value is left over: its type and what is taken apart" refused-with -> 0 true }T
+T{ s" by-obtain[ x ]" s" a value is missing" refused-with -> 0 true }T
+T{ s" a a a by-convert-using" s" this value is left over: a step takes one value, and one behind using" refused-with -> 0 true }T
+T{ s" by-convert-using" s" a value is missing" refused-with -> 0 true }T
+\ A value behind the names that it uses.
+T{ s" by-filter-upwards[ a ] with[ x h ] h x $ by-using a by-exact" s" ~ filter_upwards [ a ] with x h using h x~ exact a" steps -> true }T
+T{ s" a by-induction-with h x $ by-using generalizing[ x ] | one => by-rfl by-end" s" ~ induction a using h x generalizing x with~  | one =>~   rfl" steps -> true }T
+T{ s" by-aesop add[ safe apply a 50% simp b c ] erase[ simp d ] by-rfl"
+   s" ~ aesop ( add safe apply a , 50% simp [ b , c ] ) ( erase simp d )~ rfl" steps -> true }T
+T{ s" by-aesop add[ simp ]" s" a rule's names stand behind what it is" refused-with nip -> true }T
+T{ s" by-aesop add[ simp 5 ]" s" a name must stand here" refused-with nip -> true }T
+T{ s" by-aesop add[ simp a" s" a name must stand here" refused-with nip -> true }T
+T{ s" add[ simp a ]" s" no step stands before this word" refused-with -> 0 true }T
+T{ s" 2 4 by-slice-lhs h by-exact by-end 1 by-on-goal by-rfl by-skip by-end" s" ~ slice_lhs 2 4 =>~  exact h~ on_goal 1 =>~  rfl~  skip" steps -> true }T
+T{ s" by-on-goal by-rfl by-end" s" a value is missing" refused-with -> 0 true }T
+T{ s" h by-on-goal by-rfl by-end" s" numbers stand before this step" refused-with nip -> true }T
+T{ s" a by-using" s" no step stands before this word" refused-with -> 2 true }T
+T{ s" by-rfl by-using" s" a value is missing: 'by-using' takes 1" refused-with -> 7 true }T
+T{ s" by-rfl a a by-using" s" this value is left over: a step takes one value" refused-with nip -> true }T
+T{ s" with[ h ]" s" no step stands before this word" refused-with -> 0 true }T
+T{ s" by-rfl a with[ h ]" s" this value is left over" refused-with -> 7 true }T
 
 \ ---- Patterns; a name in one is a name from there on: h1 takes no value then.
 T{ s" by-rintro[ x << a b >> _ - ]" s" ~ rintro x ⟨ a , b ⟩ _ -" steps -> true }T
@@ -70,7 +123,9 @@ T{ s" { by-simp } { by-simp by-rfl }" s" ~ ·~  simp~ ·~  simp~  rfl" steps -> 
 T{ s" by-try by-simp by-end by-rfl" s" ~ try~  simp~ rfl" steps -> true }T
 T{ s" 2 by-iterate by-simp by-end" s" ~ iterate 2~  simp" steps -> true }T
 T{ s" by-split <;> by-simp <;> h by-exact" s" ~ split <;> simp <;> exact h" steps -> true }T
-T{ s" by-split <;> by-group by-simp by-rfl by-end by-rfl"
+T{ s" by-split <;>[ by-skip by-simp <;> by-rfl h by-exact ] <;> by-rfl by-skip" s" ~ split <;> [~  skip ;~  simp <;> rfl ;~  exact h ] <;> rfl~ skip" steps -> true }T
+T{ s" by-split <;>[ by-try by-skip by-end by-rfl ]" s" ~ split <;> [~  try~   skip ;~  rfl ]" steps -> true }T
+T{ s" by-split <;> by-parens by-simp by-rfl by-end by-rfl"
    s" ~ split <;> (~  simp~  rfl )~ rfl" steps -> true }T
 T{ s" by-case: a h1 => h1 by-exact by-end" s" ~ case a h1 =>~  exact h1" steps -> true }T
 T{ s" by-next h1 _ => h1 by-exact by-end" s" ~ next h1 _ =>~  exact h1" steps -> true }T
@@ -123,6 +178,9 @@ T{ s" by-simpa-using[ b ]" s" one value stands before a step with using" refused
 T{ s" a at[ h ]" s" this value is left over" refused-with -> 0 true }T
 T{ s" at[ h ]" s" no step stands before this word" refused-with -> 0 true }T
 T{ s" by-simp at[ + ]" s" a name must stand here" refused-with -> 12 true }T
+T{ s" <;>[ by-simp ]" s" no step stands before <;>" refused-with -> 0 true }T
+T{ s" by-simp <;>[ h ]" s" this value is left over: no word behind it takes it" refused-with nip -> true }T
+T{ s" by-simp <;>[ by-rfl <;> ]" s" no step stands behind <;>" refused-with nip -> true }T
 T{ s" <;> by-simp" s" no step stands before <;>" refused-with -> 0 true }T
 T{ s" by-simp <;>" s" no step stands behind <;>" refused-with -> 12 true }T
 T{ s" by-simp <;> <;>" s" no step stands before <;>" refused-with -> 12 true }T
@@ -134,9 +192,16 @@ T{ s" h by-rcases[ a b ]" s" one pattern stands here, up to ']'" refused-with ->
 T{ s" h by-rcases[ a | ]" s" a name must stand here" refused-with -> 17 true }T
 T{ s" h by-rcases[ << a ]" s" a name must stand here" refused-with -> 18 true }T
 T{ s" | a =>" s" no alternatives are open here" refused-with -> 0 true }T
+T{ s" h by-cases-with | a x => ?_ | b => ?_ by-end by-rfl" s" ~ cases h with~  | a x => ?_~  | b => ?_~ rfl" steps -> true }T
+T{ s" h by-cases-with | a => ?_ by-exact by-end" s" ~ cases h with~  | a =>~   exact ?_" steps -> true }T
+T{ s" h by-cases-with | a => b by-end" s" this value is left over" refused-with nip -> true }T
+T{ s" by-replace h a explicit: x a := x end h" s" ~ replace h ( x : a ) : a := x" steps -> true }T
+T{ s" a h x $ by-induction using: P a b by-cases-with | c d => by-rfl by-end h by-cases" s" ~ induction a , h x using P~ cases a , b with~  | c d =>~   rfl~ cases h" steps -> true }T
+T{ s" by-induction" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
-T{ s" by-calc[ a a = ]" s" a chain has a relation and its proof" refused-with -> 15 true }T
+T{ s" by-calc[ a _ c = ' k ]" s" ~ calc~  a~  _ = c := k" steps -> true }T
+T{ s" by-calc[ a ]" s" a chain has a relation and its proof" refused-with -> 11 true }T
 T{ s" by-calc[ ]" s" a chain has a relation and its proof" refused-with -> 9 true }T
 T{ s" by-fact h1 a end h1" s" ':=' and a value are missing before 'end'" refused-with -> 13 true }T
 T{ s" by-fact h1 a a := a end h1" s" this value is left over: one statement" refused-with -> 11 true }T
@@ -160,10 +225,60 @@ T{ s" theorem t ]" result -> text-refused }T
 T{ after-refusal 0 command-read  after-refusal read-to command-read  command-text s" def u := a" is=
    -> text-refused text-command true }T
 
+\ ---- match, first, conv, lift, wlog, by_contra!, ext and settings (blocks.fs).
+T{ s" x h by-match-with | 0 _ => by-rfl | n h | 2 _ => by-simp h by-exact by-end" s" ~ match x , h with~  | 0 , _ =>~   rfl~  | n , h | 2 , _ =>~   simp~   exact h" steps
+   s" x equation: h by-match-with | 0 => by-rfl by-end by-rfl" s" ~ match h : x with~  | 0 =>~   rfl~ rfl" steps
+   s" x by-match-with | 0 => { by-rfl } | 1 => h by-cases-with | c => by-rfl by-end by-end" s" ~ match x with~  | 0 =>~   ·~    rfl~  | 1 =>~   cases h with~    | c =>~     rfl" steps -> true true true }T
+T{ s" by-first | by-rfl | by-simp by-rfl by-end" s" ~ first~  |~   rfl~  |~   simp~   rfl" steps -> true }T
+T{ s" by-conv-rhs by-rw[ a ] 1 by-arg by-enter[ 1 x 2 ] by-end" s" ~ conv_rhs =>~  rw [ a ]~  arg 1~  enter [ 1 , x , 2 ]" steps
+   s" by-conv-lhs-at: h by-rfl by-end" s" ~ conv_lhs at h =>~  rfl" steps
+   s" x by-conv-in by-rfl by-end" s" ~ conv in x =>~  rfl" steps -> true true true }T
+T{ s" n a by-lift with[ m hm ] n a h by-lift-using" s" ~ lift n to a with m hm~ lift n to a using h" steps -> true }T
+T{ s" 1 by-ext by-ext" s" ~ ext : 1~ ext" steps -> true }T
+T{ s" 1 by-ext: x by-ext: y 2 by-ext[ x y ]" s" ~ ext x : 1~ ext y~ ext x y : 2" steps -> true }T
+T{ s" a by-by-contra!: h by-by-contra: h by-by-contra![ << a b >> ]" s" ~ by_contra! h : a~ by_contra h~ by_contra! ⟨ a , b ⟩" steps -> true }T
+T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x with H" steps
+   s" a by-wlog!: h" s" ~ wlog! h : a" steps -> true true }T
+T{ s" by-simp-only[ +zeta 100 setting: maxSteps disch[ by-rfl by-simp ] a ]" s" ~ simp +zeta ( maxSteps := 100 ) ( disch :=~  rfl~  simp ) only [ a ]" steps
+   s" by-simp[ 100 setting: maxSteps ]" s" ~ simp ( maxSteps := 100 )" steps -> true true }T
+T{ s" h by-rcases[ ( a | b ) | << c ( d | e ) >> ]" s" ~ rcases h with ( a | b ) | ⟨ c , ( d | e ) ⟩" steps -> true }T
+T{ s" x by-clear-except[ a b ] by-clear-except[ ]" s" this value is left over" refused-with -> 0 true }T
+T{ s" by-clear-except[ a b ] by-clear-except[ ]" s" ~ clear * - a b~ clear * -" steps -> true }T
+T{ s" by-match-with | 0 => by-end" s" a value to match is missing" refused-with -> 0 true }T
+T{ s" x by-match-with by-end" s" no alternative stands here" refused-with -> 16 true }T
+T{ s" x by-match-with | => by-rfl by-end" s" a pattern is missing" refused-with -> 18 true }T
+T{ s" x by-match-with | 0 by-end" s" this value is left over" refused-with -> 18 true }T
+T{ s" by-first by-rfl by-end" s" a step stands in a block" refused-with -> 9 true }T
+T{ s" by-first by-end" s" no alternative stands here" refused-with -> 9 true }T
+T{ s" h by-conv by-end" s" this value is left over" refused-with -> 0 true }T
+T{ s" by-conv-in by-end" s" a value is missing" refused-with -> 0 true }T
+T{ s" n by-lift" s" a value is missing: 'by-lift' takes 2" refused-with -> 2 true }T
+T{ s" a n x by-lift" s" this value is left over: what is lifted" refused-with -> 0 true }T
+T{ s" 1 2 by-ext: x" s" this value is left over: one number" refused-with -> 0 true }T
+T{ s" 100 setting: maxSteps" s" a setting stands in the list of a step" refused-with -> 4 true }T
+T{ s" by-simp[ discharger[ by-rfl ] a ]" s" ~ simp ( discharger :=~  rfl ) [ a ]" steps -> true }T
+T{ s" disch[ by-rfl ]" s" a setting stands in the list of a step" refused-with -> 0 true }T
+T{ s" by-simp[ disch[ by-rfl by-end ]" s" what is open here is not closed by this word" refused-with -> 23 true }T
+T{ s" h by-rcases[ ( a | b ]" s" ')' stands behind these patterns" refused-with -> 21 true }T
+T{ s" h by-rcases[ ( ]" s" a name must stand here" refused-with -> 15 true }T
+
+T{ s" h by-induction-with | mk x by-end x by-exact" s" ~ induction h with~  | mk x~ exact x" steps
+   s" h by-cases-with | zero => by-rfl | succ double by-end double by-exact" s" ~ cases h with~  | zero =>~   rfl~  | succ double~ exact double" steps -> true true }T
+T{ s" by-next x by-end" s" '=>' stands behind these names" refused-with -> 10 true }T
+T{ s" by-def g a explicit: x a := x double end g by-simp[ ' g ]" s" ~ let g ( x : a ) : a := double x~ simp [ g ]" steps -> true }T
+T{ s" by-def g a := a end f" s" this must be 'g'" refused-with -> 20 true }T
+T{ s" by-simp[ ' a ↓ h <- ↑ ]" s" ~ simp [ ↓ a , ↑ ← h ]" steps -> true }T
+T{ s" by-with-reducible by-rfl by-end by-repeat' by-simp by-end" s" ~ with_reducible~  rfl~ repeat'~  simp" steps -> true }T
+\ let and have: behind a value that ends with steps the rest begins a line.
+T{ s" a by by-rfl by-end have: h h in by-exact" s" ~ exact~  have h : a := by~   rfl~  h" steps
+   s" a have:= h h in by-exact" s" ~ exact have h := a ; h" steps -> true true }T
+
 \ ---- A text cut at every place never ends otherwise than with one of the three answers.
 : cut-anywhere ( c-addr u -- flag )
   true -rot 0 ?do dup i 0 command-read text-ended text-refused 1+ within rot and swap loop drop ;
 T{ s" theorem t 0 0 = := by h by-rcases[ << a b >> | c ] n by-induction-with | z => { by-simp[ +x ' a ] } by-end end t"
+   cut-anywhere -> true }T
+T{ s" theorem t 0 0 = := by x h by-match-with | 0 ( a | b ) => by-first | by-conv-at: h by-rfl by-end | by-simp[ 1 setting: m disch[ by-rfl ] ' a ] by-end by-end end t"
    cut-anywhere -> true }T
 T{ depth base @ -> 0 decimal 10 }T
 pieces-free

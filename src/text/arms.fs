@@ -19,6 +19,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./terms.fs
+require ./blocks.fs
 
 text-open
 lf-text-private set-current
@@ -41,10 +42,13 @@ bracket: struct-signs { }
 : patterns-taken ( v1 .. vn -- )
   values 0= s" a pattern is missing before this word" ?refuse
   values 0 closed whole listed head+ ;
+: case-opened ( -- )   \ steps behind the => of a match that is a step
+  newest op-head @ newest-forgotten  0 case-signs block-opened ;
 : arm-assigned ( v1 .. vn -- )   \ =>
   ?open arm-open? arm-valued? 0= and 0=
   s" '=>' stands behind the patterns of an alternative, | p => v" ?refuse
-  patterns-taken here-token head+ newest op-noted on ;
+  patterns-taken here-token head+
+  match-steps-signs outside? if case-opened else newest op-noted on then ;
 
 \ ---- What the alternatives belong to.
 : arms-opened ( head style -- ) 0 swap block-opened newest op-only on ;
@@ -65,13 +69,14 @@ bracket: struct-signs { }
   match-signs newest-is? if first-arm? if matched then exit then
   fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
   header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
+: arm-of-steps ( i*v "|" -- j*v flag )   \ true: it began an alternative of steps
+  match-steps-signs among? if case-next arm-begun true exit then
+  first-signs among? if first-next true exit then
+  cases-open? dup if drop alternative true then ;
 : arm ( i*v "|" -- )   \ |
-  ?open  cases-open? if alternative exit then
+  ?open  arm-of-steps if exit then
   arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
   ?arms-open arm-begun ;
-\ Whether what is open around the newest open thing has these signs.
-: outside? ( signs -- flag )
-  opened# 2 - dup 0< if 2drop false else opened-at op-style @ = then ;
 : arms-ended? ( i*v -- v true | i*v false )   \ ]
   arm-open? if equation-signs outside? 0= else false then
   dup if drop arm-done steps-done true then ;
@@ -91,7 +96,14 @@ bracket: struct-signs { }
   values 0 closed whole listed head+  s" with" stands-for head+ ;
 : field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
   struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
-: field-closed ( -- ) newest op-head @ newest-forgotten field+ ;
+\ The fields of a structure being declared: name, variables, type, and := and a value or
+\ none. Those behind it can name it, and it takes nothing there.
+1 constant with-fields   2 constant with-constructors
+: record? ( -- flag ) rd rd-record @ 0<> ;
+: inductive? ( -- flag ) rd rd-record @ with-constructors = ;
+: field-closed ( -- )
+  newest dup op-head @ swap op-word 2@ {: p a u :}
+  newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
   ?no-values  newest op-head @ first-part next-part
   s" ':=' and a value are missing before this word" ?refuse  field-closed ;
@@ -100,8 +112,11 @@ bracket: struct-signs { }
   newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
   s" one value stands behind a field" 1 ?at-most 1 ?values
   alone head+  field-closed ;
+: field-stated ( | T k -- ) fact-stated field-closed ;
 : ?field-done ( | v -- )
-  steps-ended-here ?equations-done  field-signs newest-is? if field-done then ;
+  steps-ended-here ?equations-done
+  record? if fact-header if field-stated exit then then
+  field-signs newest-is? if field-done then ;
 : ?fields-open ( -- )
   fields-signs newest-is? struct-signs newest-is? or 0=
   s" a field stands behind where or in struct[" ?refuse  ?no-values ;
@@ -112,18 +127,67 @@ bracket: struct-signs { }
   field-signs newest-is? if ?field-done then
   struct-signs newest-is? 0= if false exit then
   sources-taken steps-done s" }" stands-for part+ true ;
+: headed-open ( p "name" -- )   \ a field or constructor: what stands before its name
+  name-token {: p a u :}  p here-token part+ field-signs list-open
+  a u newest op-word 2! ;
+: ?field-here ( -- )
+  inductive? s" an inductive type has constructors, and no fields" ?refuse
+  ?open  variable-open? record? 0= and
+  s" ':=' and a value are missing before this word" ?refuse ;
 : field-begun ( | v "name" -- )   \ field
-  ?open  variable-open? s" ':=' and a value are missing before this word" ?refuse
+  ?field-here
   ?field-done  struct-signs newest-is? if sources-taken then  ?fields-open
-  name-token 2drop here-token wrapped field-signs list-open ;
+  0 closed whole headed-open ;
+\ A comment that documents the next field.
+: constructors-ahead? ( -- flag ) inductive? in-header? and ;
+: ?constructors-begin ( | T -- )   \ Lean needs no `where` before them
+  constructors-ahead? if
+    ?header statement-taken in-body rd rd-phase !
+    0 closed whole fields-signs arms-opened then ;
+: constructor-named ( "name" -- )   \ NAME :: of a structure, before its fields
+  ?field-done ?fields-open
+  name-token 2drop here-token wrapped  s" ::" stands-for part+ line+ ;
+: constructor-begun ( | T "name" -- )   \ constructor
+  record? 0= s" a constructor stands in an inductive type or a structure" ?refuse
+  inductive? 0= if constructor-named exit then
+  ?constructors-begin ?field-done ?fields-open  s" |" stands-for wrapped headed-open ;
+: fields-open? ( -- flag )
+  record? rd rd-phase @ in-body = and constructors-ahead? or ;
+\ What stands before a field, on a line of its own: a comment, attributes, a mark.
+: before-field ( | T -- ) ?constructors-begin ?field-done ?fields-open ;
+: field-doc ( | T -- ) before-field comment-piece line+ ;
+: field-attributes ( | T "attributes ]" -- )
+  before-field  s" @[" stands-for wrapped attributes-to line+ ;
+: field-marked ( | T -- ) before-field here-token line+ ;
+
+\ field dist_self f := private e: Lean's, for a value whose names no other file sees.
+: value-awaited? ( -- flag )
+  values 0= field-signs newest-is? and if newest op-noted @ else false then ;
+: field-private ( -- ) here-token head+ ;
 
 \ ---- := and end.
 : any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
 \ (`:= by` has no by-end: `end NAME` closes both.)
+: parts-ended ( | v -- | v )   \ the last steps, equation or field, and all fields
+  steps-ended-here ?equations-done
+  field-signs newest-is? record? or if ?field-done then
+  fields-signs newest-is? if ?no-values steps-done then ;
+\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
+: ?suffix-here ( -- )
+  between? ended-already? or in-header? or
+  s" this stands behind the value of a declaration" ?refuse ;
+: measured ( | v -- )   \ termination-by
+  ?suffix-here parts-ended all-taken  s" termination_by" stands-for command+ ;
+\ termination-by[ x y ]: the measure is of these, which stand for the function's own.
+: measured-with ( | v "names ]" -- )
+  ?suffix-here parts-ended all-taken
+  level-max closed whole s" termination_by" stands-for part+ names-to
+  s" =>" stands-for part+ command+ ;
+: decreasing ( | v -- )   \ decreasing-by
+  ?suffix-here parts-ended all-taken
+  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
 : any-ended ( | v "name" -- )
-  between? if block-named exit then  steps-ended-here ?equations-done
-  field-signs newest-is? if ?field-done then
-  fields-signs newest-is? if ?no-values steps-done then
+  between? if block-named exit then  parts-ended
   fact-signs newest-is? if fact-ended else declaration-ended then ;
 text-close
 base !   \ the BASE this file was loaded with

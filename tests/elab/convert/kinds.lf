@@ -39,18 +39,24 @@ def shifted
   ]
 end shifted
 end _
-lean[
-inductive Tree (β : Type v) where
-  | leaf : Tree β
-  | node (l : Tree β) (x : β) (r : Tree β) : Tree β
-]lean
-lean[
-structure Pair where
-  one : Nat := 1   -- its default
-  two : Nat
-deriving Repr, DecidableEq
-]lean
-lean[ class Marked (β : Type v) where mark : β ]lean
+inductive Tree
+  v Type explicit: β
+where
+  constructor leaf β Tree
+  constructor node β Tree explicit: l β explicit: x β Tree explicit: r β Tree
+end Tree
+structure Pair
+where
+  field one Nat := 1
+  \ its default
+  field two Nat
+deriving[ Repr DecidableEq ]
+end Pair
+class Marked
+  v Type explicit: β
+where
+  field mark β
+end Marked
 instance _
   Nat Marked
 := << 7 >>
@@ -61,15 +67,18 @@ def even : Nat → Bool | 0 => true | n + 1 => odd n
 def odd : Nat → Bool | 0 => false | n + 1 => even n
 end
 ]lean
-lean[ notation:65 a " +++ " b => Nat.add a (Nat.succ b) ]lean
+notation :65 a " +++ " b := a b Nat.succ Nat.add end notation
 lean[ macro "seven" : term => `(7) ]lean
 theorem six
   3 2 +++ 6 =
 := rfl
 end six
-lean[ example : seven = 7 := rfl ]lean   \ hygiene: its made-up names hold a hash of the command's text
+example
+  seven 7 =
+:= rfl
+end example   \ hygiene: its made-up names hold a hash of the command's text
 abbrev «odd name»
-:= lean[ "\\ -- /- lean[" ]lean lean[ s!"{1 + 1}" ]lean ++
+:= lean[ "\\ -- /- lean[" ]lean lean[ "{1 + 1}" ]lean s!_ ++
 end «odd name»
 attribute[ local[[ simp ]] ] six end attribute in
 theorem use_six
@@ -80,4 +89,4 @@ end use_six
 end Kinds
 lean[ #check Kinds.six ]lean
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 778bcec8fef1a9fd2dc25d3ac818c8011bc8a706aa95327f24d2bd370b2a980c
+\ Made by bin/leanforth convert; SHA-256 of all before this line: e29e9f699445ef57e1b8d38c9ecd17385305f37aa37de33bf4cf3daedc31ceaf

@@ -5,7 +5,7 @@
 \ State: the record of words.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./arm-words.fs
+require ./structure-words.fs
 
 bridge-open
 text-open
@@ -26,13 +26,27 @@ term-forms ' if-out has-words termDepIfThenElse
 : let-term-out ( stx -- ) ['] let-words scoped-out ;
 term-forms ' let-term-out has-words let
 term-forms ' let-term-out has-words have
+term-forms ' let-term-out has-words letI
+term-forms ' let-term-out has-words haveI
 
 \ ---- show T from e, show T by ...
 : show-out ( stx -- )
-  dup 2 child-of dup s" fromTerm" kind-is? if 1 child-of operand-out else
-    dup s" byTactic'" kind-is? 0= ?words by-out then
+  dup 2 child-of ['] operand-out from-or-by-out
   1 child-of operand-out  ['] shown sign-say ;
 term-forms ' show-out has-words show
+
+: inferred-out ( stx -- )   \ inferInstanceAs <| T, or (T)
+  dup children# 1- child-of operand-out  ['] inferred sign-say ;
+term-forms ' inferred-out has-words inferInstanceAs
+: dsimped-out ( stx -- )   \ dsimp% e, without settings
+  dup last-part-of 2dup leaves# 1+ swap leaves# <> ?words
+  nip operand-out  ['] dsimped sign-say ;
+term-forms ' dsimped-out has-words dsimpPercent
+: taken-in-out ( stx -- )   \ $h or $(e)
+  dup stx-text 2dup taken-in? if word-out drop exit then  2drop
+  dup children# 4 <> ?words  2 child-of dup children# 3 <> ?words
+  1 child-of operand-out  ['] taken-in sign-say ;
+term-forms ' taken-in-out has-words antiquot
 
 \ ---- { s with a := 1, b }
 : struct-field-out ( stx -- )

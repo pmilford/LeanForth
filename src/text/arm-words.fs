@@ -36,23 +36,41 @@ lf-text-private set-current
 \ ---- fun[ and match[
 : fun-arms-out ( stx matchAlts -- ) nip ['] fun-arms say inner-arms-out ;
 fun-forms ' fun-arms-out has-words matchAlts
-: matched-out ( matchDiscr -- )   \ (match h : x has no words yet)
+: unnamed-out ( stx -- )   \ of h : x, which has words only without its h
   dup 0 child-of leaves# ?words  1 child-of term-out ;
 : match-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  ['] match-arms say  dup 3 child-of ['] matched-out items-each
+  ['] match-arms say  dup 3 child-of ['] named-value-out items-each
   5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
 
-\ ---- What stands in the place of a declaration's := and value.
+\ ---- What stands in the place of a declaration's := and value, and behind it: how Lean
+\ sees that a function ends, by a measure, with names for the variables, and by steps.
+: measure-word ( null -- )   \ [names =>]
+  dup leaves# 0= if drop ['] measured say exit then
+  ['] measured-with say
+  0 child-of ['] variable-out swap leaves-each  ['] list-closed say ;
+: measure-out ( null -- )
+  dup leaves# 0= if drop exit then  0 child-of
+  dup s" terminationBy" kind-is? 0= ?words
+  dup 1 child-of leaves# ?words
+  dup 0 line-for  dup 2 child-of measure-word  2 wr wr-indent !  3 child-of term-out ;
+: decreasing-out ( null -- )
+  dup leaves# 0= if drop exit then
+  0 child-of dup 0 line-for  ['] decreasing say  1 child-of seq-items 2 steps-lines ;
+:noname ( stx -- ) dup 0 child-of measure-out  1 child-of decreasing-out ; is suffix-out
 : equations-out ( stx -- )
-  0 child-of dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  0 child-of 2 arms-out ;
+  0 child-of dup 2 child-of leaves# ?words
+  dup 0 child-of 2 arms-out  1 child-of suffix-out ;
 value-forms ' equations-out has-words declValEqns
 \ A field: its name, its variables, its type, and := and its value or alternatives.
+: private-value ( stx -- )
+  ['] any-assigned say  s" private" word-out  value-behind ;
+: field-value-out ( structInstFieldDef n -- )
+  over 1 child-of leaves#
+  if drop 2 child-of private-value else swap 2 child-of swap fact-value then ;
 : field-assigned-out ( stx n -- )
-  over s" structInstFieldDef" kind-is? if
-    over 1 child-of leaves# ?words  swap 2 child-of swap fact-value exit then
+  over s" structInstFieldDef" kind-is? if field-value-out exit then
   over s" structInstFieldEqns" kind-is? 0= ?words
   over 0 child-of leaves# ?words  swap 1 child-of swap 2 + arms-out ;
 : field-type ( null -- ) dup children# if 0 child-of 1 child-of above-out else drop then ;

@@ -431,6 +431,7 @@
   "shuffles": 9,
   "words": 527
  },
+ "src/cli/lean-tables.fs": {"globals": 4},
  "src/cli/print-lf.fs": {
   "globals": 1,
   "long lines": 2,
@@ -2960,13 +2961,15 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 4,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 14,
   "shuffles": 4,
   "words": 40
  },
+ "src/text/blocks.fs": {"globals": 2, "rstack": 7, "shuffles": 1},
+ "src/text/bound-words.fs": {"globals": 1},
  "src/text/command-words.fs": {
   "globals": 1,
   "long lines": 0,
@@ -2992,7 +2995,7 @@
   "words": 22
  },
  "src/text/open.fs": {
-  "globals": 4,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 30,
@@ -3000,7 +3003,7 @@
   "words": 72
  },
  "src/text/patterns.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 9,
@@ -3024,7 +3027,7 @@
   "words": 116
  },
  "src/text/rows.fs": {
-  "globals": 7,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
@@ -3032,7 +3035,7 @@
   "words": 37
  },
  "src/text/same.fs": {
-  "globals": 2,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 10,
@@ -3040,7 +3043,7 @@
   "words": 35
  },
  "src/text/step-words.fs": {
-  "globals": 4,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 15,
@@ -3048,13 +3051,14 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 13,
+  "globals": 17,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,
   "shuffles": 9,
   "words": 91
  },
+ "src/text/structure.fs": {"globals": 1},
  "src/text/term-words.fs": {
   "globals": 0,
   "long lines": 0,
@@ -3080,7 +3084,7 @@
   "words": 64
  },
  "src/text/words.fs": {
-  "globals": 7,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 38,

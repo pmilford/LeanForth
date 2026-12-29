@@ -1,0 +1,41 @@
+import Lean.Elab.Tactic.Basic
+def text
+  Nat List explicit: l
+  String
+:= ' Char.ofNat l List.map String.ofList
+end text
+def same
+  Lean.Macro
+:= var: stx  stx Lean.Name.anonymous [ 116 101 114 109 95 42 95 ] text Lean.Name.str Lean.Syntax.setKind pure fun
+end same
+def act
+  Unit Lean.Elab.Tactic.TacticM
+:= ' Lean.Attribute.add
+     Lean.Name.anonymous [ 115 97 109 101 ] text Lean.Name.str $
+     Lean.Name.anonymous [ 109 97 99 114 111 ] text Lean.Name.str $
+     Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 65 116 116 114 ] text Lean.Name.str [ 109 97 99 114 111 ] text Lean.Name.str [ [ 109 97 99 114 111 ] text Lean.mkAtom
+     Lean.Name.anonymous [ 116 101 114 109 95 43 95 ] text Lean.Name.str Lean.mkIdent ] List.toArray Lean.mkNode $
+end act
+def steps
+  Lean.Syntax
+:= Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 97 99 116 105 99 ] text Lean.Name.str [ 116 97 99 116 105 99 83 101 113 ] text Lean.Name.str [ Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 97 99 116 105 99 ] text Lean.Name.str [ 116 97 99 116 105 99 83 101 113 49 73 110 100 101 110 116 101 100 ] text Lean.Name.str [ Lean.Name.anonymous [ 110 117 108 108 ] text Lean.Name.str [ Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 97 99 116 105 99 ] text Lean.Name.str [ 114 117 110 84 97 99 ] text Lean.Name.str [ [ 114 117 110 95 116 97 99 ] text Lean.mkAtom
+     Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 101 114 109 ] text Lean.Name.str [ 100 111 83 101 113 73 110 100 101 110 116 ] text Lean.Name.str [ Lean.Name.anonymous [ 110 117 108 108 ] text Lean.Name.str [ Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 101 114 109 ] text Lean.Name.str [ 100 111 83 101 113 73 116 101 109 ] text Lean.Name.str [ Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 101 114 109 ] text Lean.Name.str [ 100 111 69 120 112 114 ] text Lean.Name.str [ Lean.Name.anonymous [ 97 99 116 ] text Lean.Name.str Lean.mkIdent ] List.toArray Lean.mkNode
+     Lean.Name.anonymous [ 110 117 108 108 ] text Lean.Name.str [ ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode
+     [ 59 ] text Lean.mkAtom
+     Lean.Name.anonymous [ 76 101 97 110 ] text Lean.Name.str [ 80 97 114 115 101 114 ] text Lean.Name.str [ 84 97 99 116 105 99 ] text Lean.Name.str [ 116 97 99 116 105 99 84 114 105 118 105 97 108 ] text Lean.Name.str [ [ 116 114 105 118 105 97 108 ] text Lean.mkAtom ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode ] List.toArray Lean.mkNode
+end steps
+def twice
+  Nat explicit: n
+  ' autoParam True $ ' steps $ explicit: _
+  Nat
+:= n n +
+end twice
+def four
+  Nat
+:= ' twice 2 $
+end four
+theorem add_comm_of
+  Nat explicit:[ a b ]
+  a b + b a + =
+:= by a b Nat.mul_comm by-exact
+end add_comm_of
