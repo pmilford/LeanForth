@@ -77,11 +77,12 @@ All twelve are taken over. Where an answer adds something, it says so.
 - **F2, taken.** The mode goes into the store's hash in slice 1, by name, and not only through the list of loaded files. `check --save-snapshot` gets it in slice 3, when `check` first uses the generator.
 - **F3, taken** (slice 2). G1 now says what the reference is for each of the two translators.
 - **F4, taken.** Slice 1: the base and our words outside the checker. Slice 2: Lean's functions with the runtime's words. Slice 3: the checker's words. The figures are now those of whole runs.
+  As built, slice 1 leaves `run` out: a small function ran in 1.9 G instructions without the generator and in 4.5 G with it.
 - **F5, taken** (slice 2). What both front ends need (engine, calls between the two worlds, jumps, registers, spilling) is written once in slice 1, in `src/lib/native/`.
 - **F6, taken.** The translator refuses a word that touches a return address or a return stack that is not its own. Machine code that executes such a word through a deferred word or an execution token stops with a message of its own. A test pins the list of refused words of ours.
 - **F7, taken.** `check` stays without the generator until slice 3, and gets it there only for long runs.
 - **F8, taken.** Gforth's own words stay threaded. The hook's file uses nothing of `lib/`, as it is loaded first.
-- **F9, taken.** The bytes of every primitive that is replaced are compared, and those of one for each role, by one hash; then a self-test runs some thirty small words both ways, before anything is switched on.
+- **F9, taken.** The bytes of every primitive that is replaced are compared, and those of one for each role, by one hash; then a self-test runs twenty small words both ways, each on twelve inputs, before anything is switched on.
 - **F10, taken.**
 - **F11, taken.** `src/lib/native/`; `check-layers` refuses it below a kernel or checker entry.
 - **F12, taken.** None of these is in the product's code.
