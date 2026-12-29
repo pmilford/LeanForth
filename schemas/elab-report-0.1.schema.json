@@ -270,7 +270,7 @@
           "written": {"type": "boolean"},
           "translatedInFull": {"type": "boolean", "description": "true: every command of the file is translated"},
           "commands": {"type": "integer", "minimum": 0},
-          "translated": {"type": "integer", "minimum": 0, "description": "the commands that are translated: every part in LeanForth's words, nothing between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] of an attribute or in a notation's pattern"},
+          "translated": {"type": "integer", "minimum": 0, "description": "the commands that are translated: every part in LeanForth's words, nothing between lean[ and ]lean, and no term or step of Lean's in the [[ ]] of an attribute or in a notation's pattern"},
           "mixed": {"type": "integer", "minimum": 0, "description": "those in words with a Lean part inside, between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] of an attribute or in a notation's pattern"},
           "stillLean": {"type": "integer", "minimum": 0, "description": "those that are still Lean: the whole command stands as Lean text"},
           "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},

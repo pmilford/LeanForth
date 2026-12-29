@@ -766,6 +766,14 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "a text whose binders differ counts as Lean's"
 
 [[fault]]
+id = "renumbered-hides-missing"
+file = "src/bridge/compare.fs"
+old = '''cmp-renumbered none-below?'''
+new = '''5 none-below?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text that lacks one of Lean's constants counts as Lean's"
+
+[[fault]]
 id = "text-tasks-left-running"
 file = "src/cli/statement.fs"
 old = '''['] each-said ['] tasks-ended finally'''

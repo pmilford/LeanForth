@@ -675,10 +675,10 @@ numbers, flags and lists of names. `equal but for binders or hints` counts those
 bound variables or in the hints: they mean the same, but a later file may use them otherwise (`f (n := 1)`, `f 1`, what
 `simp` unfolds). In a piece of source text that a type or proof carries with it (Lean's `Syntax`) the place in the file is
 not compared, as in Lean's own `==`. One place Lean stores as a number, a position note: in the
-proof of `f.eq_def` (or `f._unary.eq_def`) of a function by `termination_by`, where each recursive call stands. A theorem that differs in
+proof of `f.eq_def` (or `f._unary.eq_def`, or `f._mutual.eq_def` for functions of a `mutual` block) of a function by `termination_by`, where each recursive call stands. A theorem that differs in
 nothing else counts as `equal but for a position note`, a class of its own that is there only when some constant is in it, with the key `noted` in `--json`; the statement and all else in the proof must be
 equal, but for the made-up numbers of the next paragraph. For a [LeanForth text](LF_TEXT.md) it counts as Lean's (status 0, and the line says so); for a Lean file it does not (status 7).
-A run that keeps its constants as lines (`--final`, `--kept`, a list with `--all`) has no such notes and does not see the difference: there these theorems count as `equal`. The first five names are given of each group but the equal.
+A run that keeps its constants as lines (`--final`, `--kept`, a list with `--all`) has no such notes and does not see the difference: there these theorems count as `equal`, for a Lean file too. So a Lean file whose lines moved gets status 7 from a plain run, and status 0 and `all Lean's`, with no class named, from one with `--final`, `--kept` or `--all`. The first five names are given of each group but the equal.
 `equal but for numbers in names that Lean makes up` is there only when some constant is so. Lean names the variable of `fun _`, and those of a
 macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of the command and `K` counts the macros opened so far, a pair of
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and

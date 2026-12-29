@@ -570,9 +570,9 @@ A file is *translated in full* only when all its commands are translated; else t
 is no command.)
 
 **Where the line is.** Two places take signs in Lean's own order: the arguments of an attribute, between `[[` and `]]`, and the pattern of a notation, before `:=`. What stands there
-is an argument of the word, and the command is translated, when it is only names (also with a dot before them, `.lemmasOnly`, or `_` for none), numbers, texts in quotes, a comment, flags (`+simpRhs`) and
-the attribute's or the notation's own signs and words: `simp[[ high ]]`, `to_additive[[ (attr := simp) foo ]]`, `simps[[ (config := .lemmasOnly) fst ]]`, `aesop[[ unsafe 20% apply ]]`.
-It is Lean text, and the command is mixed, as soon as Lean's tree of it has a term or a step of any other kind, however small: `simps[[ (config := { simpRhs := true }) ]]`,
+is an argument of the word, and the command is translated, when it is only names (also with a dot before them, `.default`, or `_` for none), numbers, texts in quotes, a comment, flags (`+simpRhs`) and
+the attribute's or the notation's own signs and words: `simp[[ high ]]`, `to_additive[[ (attr := simp) foo ]]`, `simps[[ (rhsMd := .default) fst ]]`, `aesop[[ unsafe 20% apply ]]`.
+It is Lean text, and the command is mixed, as soon as Lean's tree of it has a term or a step of any other kind, however small: `aesop[[ safe apply (pattern := (0 : Nat) < x + 1) ]]`,
 `positivity[[ _ + _ ]]`, `fun_prop[[ (disch := assumption) ]]`. Lean's grammar decides: a term or a step is what its categories `term` and `tactic` list.
 
 In a sample of 202 files from all of Mathlib

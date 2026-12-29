@@ -876,8 +876,12 @@ T{ cmp-renumbered s" a.lf" s\" are all Lean's, but for numbers in names that Lea
    cmp-noted s" a.lf" s\" ; only in Lean's: 0; equal but for a position note: 1 (h)\n" tallied-says
    cmp-noted s" a.lean" s" are not all Lean's" tallied-says
    cmp-near s" a.lf" s" are not all Lean's" tallied-says
+   cmp-proof s" a.lf" s" are not all Lean's" tallied-says
+   cmp-different s" a.lf" s" are not all Lean's" tallied-says
+   cmp-here s" a.lf" s" are not all Lean's" tallied-says
+   cmp-lean s" a.lf" s" are not all Lean's" tallied-says
    cmp-equal s" a.lf" s\" are all Lean's\n" tallied-says
-   -> true true true true true false true true true true true false true false true true }T
+   -> true true true true true false true true true true true false true false true false true false true false true false true true }T
 : both-tallied ( -- c-addr u )
   cmp-renumbered s" a.lf" tallied  s" k" nm dup false cmp-noted tally-name+ dec  ['] t-compared >string-execute ;
 T{ both-tallied s\" are all Lean's, but for numbers in names that Lean makes up and for position notes\n" holds -> true }T

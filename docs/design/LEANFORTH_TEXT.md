@@ -525,7 +525,7 @@ command stands as Lean text. A file is **translated in full** only when all its 
 
 *Where the line is* (after the review of 2026-12-28). Two places take signs in Lean's own order: the `[[ ]]` of an attribute and the pattern of a notation. Names (with a dot before them too, or `_`),
 numbers, texts, comments, flags and the attribute's own signs there are arguments of the word: `simp[[ high ]]`. A term or a step there is Lean text and makes the command mixed:
-`positivity[[ _ + _ ]]`, `simps[[ (config := { simpRhs := true }) ]]`, `r:60:(scoped f => average volume f)`. The converter asks Lean's grammar, as it is at that command: what the categories `term` and
+`positivity[[ _ + _ ]]`, `aesop[[ safe apply (pattern := (0 : Nat) < x + 1) ]]`, `r:60:(scoped f => average volume f)`. The converter asks Lean's grammar, as it is at that command: what the categories `term` and
 `tactic` list. In all of Mathlib some 250 commands are of this kind, by a text search: `positivity` 118, `norm_num` 85, `notation3` 41, the settings of `simps` and others a handful.
 *No word for them is planned:* the 203 are Mathlib's own extensions of two tactics, whose bodies are programs over quoted terms (`q( )`), and the three that were looked at were mixed for that already; for the 41 the value inside would need a reader within a pattern.
 

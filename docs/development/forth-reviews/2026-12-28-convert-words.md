@@ -93,3 +93,56 @@ On the same branch, commits `6c54bb024` and those behind it, by the session that
 - **The recursive call's place**: `--compare` has a class of its own, `equal but for a position note` (`noted` in `--json`), for a theorem whose statement is Lean's and whose proof differs in nothing but the numbers with the key `_recAppPos` (and in made-up names' numbers, which
   can stand in the same proof). For a `.lf` file it counts as Lean's, for a Lean file it does not. `tests/bridge/compare.fs` has each other difference beside such a note: another proof below it, another key, a value that is no number, no note, another statement, a note in a statement or
   in a definition. Where the constants are kept as lines (`--final`, `--kept`, `--all`) metadata is not there, and the two theorems count as equal: ELAB.md says so.
+
+## Second look
+
+Range `64e8d11b5..97264f2d0` (7 commits, no merge). Findings: 0 high, 1 medium, 3 low. **GO** once S1 and S2 are in (both are a few lines, no code); S3 and S4 are wording.
+
+R1 to R8 are answered. Seen in runs: `by-by-contra:` outside a proof is refused at 1:10; `↓` without a value is refused at its place; `open Nat in` before the command that runs the hidden program no longer hides it (`four, which changed Lean's macros (1)`); a `simps` with a list or a braces term and an `aesop` pattern make their command mixed.
+
+### Findings
+
+- **S1, medium, tests: `compared-alike?` may pass almost anything and no Forth test sees it.** `src/bridge/compare.fs:239`. This word decides that a `.lf` file is "all Lean's", status 0. With `2`, `3`, `4` or `5 none-below?` for `cmp-renumbered none-below?` (so another proof, another constant, one too many or one missing counts as Lean's) `tests/bridge/compare.fs` and `tests/cli/elab.fs` pass. The planted fault `renumbered-hides-near` tries only `cmp-near`, which lets everything through and so is caught by the first test. `elab_text.py` has one altered text with `different`, none with the other three.
+  The code itself is right: my texts with another proof, a theorem missing and one more, each beside a position note, all gave status 7.
+  Fix: four lines in `tests/cli/elab.fs` (`cmp-proof`, `cmp-different`, `cmp-here`, `cmp-lean`, each `s" a.lf" s" are not all Lean's" tallied-says`) and a planted fault `5 none-below?`. The lines are in `REVIEW-convert-3-alike-test.patch`; with them all four faults are caught.
+- **S2, low, wrong description: `translated` in the schemas.** `schemas/elab-report-0.1.schema.json:272`, `schemas/elab-all-0.1.schema.json:33` and `:65` say "nothing between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] ...": that is the text for `mixed`, and reads as if such a command counted as translated. Fix: "... nothing between lean[ and ]lean, and no term or step of Lean's in the [[ ]] of an attribute or in a notation's pattern".
+- **S3, low, examples that Lean refuses.** `docs/user/LF_TEXT.md:574-575` and `docs/design/LEANFORTH_TEXT.md:528` show `simps[[ (config := .lemmasOnly) fst ]]` and `simps[[ (config := { simpRhs := true }) ]]`. Pinned Lean with the pinned Mathlib answers "Invalid configuration option `config` for `Simps.Config`". Forms that work: `simps[[ (rhsMd := .default) fst ]]` (translated), `aesop[[ safe apply (pattern := (0 : Nat) < x + 1) ]]` (mixed); both run.
+- **S4, low, ELAB.md, the two sentences on the position note.**
+  (a) It says a Lean file with such a difference has status 7, and then that a run with `--final`, `--kept` or `--all` counts these as `equal`. It is said, but not what follows: a Lean file moved by two lines gives status 7 without and **status 0 and "all Lean's", with no class named**, with `--final` or `--kept` (run). Say "there these theorems count as `equal`, for a Lean file too: status 0".
+  (b) For functions of a `mutual` block the theorem is `f._mutual.eq_def`; the page names only the other two.
+
+### Can another difference hide in the class?
+
+No, by reading and by trying.
+
+- Only for two theorems. Names, universe parameters and statement must be equal but for made-up numbers, and there a note counts as a difference.
+- In the proof only entries with the key `_recAppPos` whose two values are both numbers may differ; the number of entries, every other key, the term under the note and all else are compared as before. Binder names that differ beside a note put the theorem under `other proof`, the strict side.
+- The key is compared by its last part, so `x._recAppPos` passes too. The kernel reads no metadata, so no verdict hangs on it.
+- `noted` is not `same`: `compared-same?` still looks at all classes, and a Lean file needs that one (planted: caught).
+
+`--compare` on converted files: n2 (175 equal, 2 noted), n5 (gcd, a mutual block, a loop with an accumulator; 33 equal, 2 noted), np (notations and `simps`; 41 equal, 9 with made-up numbers): status 0, nothing else different.
+
+### The line between translated and mixed
+
+Right in np (17 commands: the two `notation3` with `(scoped f => ap f)` mixed, one of them behind `open Nat in`; priorities, names, flags and `.default` translated). It asks Lean's own grammar at that command, and looks through the whole tree of the argument. A term of another category (`conv`) would pass; the page says that `term` and `tactic` decide.
+
+### The Forth
+
+- Metrics, 18 files: 1,948 words, all but four (in tests) of at most five lines. No new VARIABLE, VALUE or written table in src; the variables of `every-word.fs` are the test's.
+- **Reuse:** `check-duplicates.py` (192 groups, none new or grown), `check-lib-callers.py` clean. `step-row`, `none-below?` and `eq-by` each take the place of copies. The walk `lean-inside?` stops at the first hit, which `leaves-each` (leaves only) does not do.
+- **Tests:** `every-word.fs` is the right test for this kind of fault (1.3 s). With another beginning and 300,000 random commands it found nothing.
+- All faults of text.toml (343), tr-s2.toml and lean-tables.toml fit the source (not planted). Of 15 of mine 14 were caught; the other is S1.
+
+### Run
+
+Forth tests: every-word, command and lean of tests/text, tests/bridge/compare.fs, tests/cli/elab.fs. Texts: z1, z5, ap (the hidden `open ... in`), m1, n2, n5, np, note with three alterations; n5 as a Lean file, moved, with `--final` and `--kept`.
+Not run: the suites, `elab_text.py`, `--all` with `--compare-all` (read only), the 202 files (so not the new counts 8,697 and 158), Gforth 0.7.3. An AI review does not take the place of the owner's yes.
+
+### Answered
+
+On branch `tr-batch-3`, where the converter is joined, by the session that joins the branches.
+
+- **S1, done:** the four lines, and the planted fault `renumbered-hides-missing`.
+- **S2, done:** three descriptions in the two schemas.
+- **S3, done:** the pages show the two forms that the look ran.
+- **S4, done:** ELAB.md says what follows for a Lean file, and names `f._mutual.eq_def`.
