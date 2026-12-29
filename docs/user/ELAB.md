@@ -76,10 +76,15 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
-- `--no-machine-code`: LeanForth's own words and Lean's functions run as Forth only. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of
-  those that are not the checker's, in half a second at the start, and of each of Lean's functions at its first call: a fifth to a third less work, the same answers. That needs `gforth-fast` 1.0.0 on
-  x86-64; where this Gforth is another build, or there is no room, the report begins with `machine code not used: ...` and all runs as Forth. With `--json`
-  the report always says `"machineCode":true` or `false`, and with `true` in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran as Forth (as text a line, when there are any); that costs time, not trust. `--final` never uses machine code. Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
+- `--no-machine-code`: everything runs as Forth. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
+  checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: @@LESS@@ less work, the same answers. The report's last
+  line says which way the checker ran.
+  - **What that means for trust.** A fault in the part of LeanForth that makes the machine code could make an ordinary run accept a false proof. A run with `--final` or
+    `--no-machine-code` would not: there the checker runs as Forth. Use `--final` for the result you rely on.
+  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or there is no room, the report begins with `machine code not used: ...` and all runs as Forth.
+  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
+    as Forth (as text a line, when there are any); that costs time, not trust.
+  - Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.

@@ -428,3 +428,19 @@ old = '''  its-file#  small-words @ >body its-file# =
 new = '''  drop translated-word ;'''
 test = "scripts/gforth-fast tests/lib/native/rules.fs"
 reason = "what the test words call, CATCH's helper among it, is changed for the threaded checker too"
+
+[[fault]]
+id = "native-no-taken-for-yes"
+file = "src/lib/native/translate.fs"
+old = ''': word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ over'''
+new = ''': always-yes ( left right -- outcome ) 2drop 0 ;
+: wrongly ( xt -- xt' )   \ the checker's no when two types differ
+  dup >name dup if name>string s" lf-mconvert-no" compare 0= then
+  if drop ['] always-yes then ;
+: word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ wrongly over'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs"
+reason = "one word of the checker translated wrongly, so that its no to two types that differ is a yes: wrong proofs are accepted"

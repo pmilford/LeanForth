@@ -1,6 +1,6 @@
 # Machine code for our own words and for Lean's functions
 
-**Status: reviewed 2026-12-28 ([review and answers](../development/design-reviews/2026-12-28-machine-code.md)); slice 1 built on a branch and [reviewed as Forth](../development/forth-reviews/2026-12-28-native-1.md); slice 2 built on a second branch, not yet reviewed; building approved by the owner, the checker's words included; merge not.** Decisions and trust: [ADR 0034](../adr/0034-machine-code.md). Figures are counted instructions (G = 10^9), unless marked E (estimated).
+**Status: reviewed 2026-12-28 ([review and answers](../development/design-reviews/2026-12-28-machine-code.md)); slice 1 built on a branch and [reviewed as Forth](../development/forth-reviews/2026-12-28-native-1.md); slice 2 built on a second branch and [reviewed as Forth](../development/forth-reviews/2026-12-28-native-2.md); slice 3, the checker's words, built on a third (2026-12-29), it waits for its reviews; building approved by the owner, merge not.** Decisions and trust: [ADR 0034](../adr/0034-machine-code.md). Figures are counted instructions (G = 10^9), unless marked E (estimated).
 
 ## How it works, for a Forth programmer
 
@@ -13,7 +13,7 @@ The generator checks nothing itself. The same words run in the same order with t
 
 **What is Gforth's and what is ours.** Gforth's: the engine `gforth-fast` with its compiler, the assembler that writes every instruction, and the disassembler. Its compiler already puts the machine code of `dup`, `+`, `@` one after the other. It stops at each call and keeps most of the stack in memory between words. Ours, new: the generator, a second pass, written in Forth, over definitions that are already finished.
 
-**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab` and `convert`; not with `run`, where a small function takes less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
+**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab`, `convert`, `check --olean` and `check` of an export of 2 MB or more; not with `run` and a small `check`, which take less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
 
 **What stays the definition:** the colon word. Its source, name and execution token stay. Only the first cell of its body is changed, so that it leads to the machine code.
 
@@ -49,7 +49,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 
 ## Files
 
-`src/lib/native/` knows nothing of Lean. Only `src/load/elab-native.fs` loads it; the launcher chooses that entry. Any other entry that loaded it would fail `check-layers`.
+`src/lib/native/` knows nothing of Lean. Only `src/load/elab-native.fs`, `check-native.fs` and `olean-native.fs` load it; the launcher chooses them. Any other entry that loaded it would fail `check-layers`.
 
 | File | What | Lines |
 |---|---|---|
@@ -61,7 +61,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
 | `translate.fs` | one word; all words; the first cells changed | 266 |
-| `src/cli/machine-code.fs` | which words: those of the checker's folders (`src/kernel`, `src/core`, `src/import`) never, whichever entry loads them; the library's for the calls of others only, the checker runs the definition | 47 |
+| `src/cli/machine-code.fs` | which words: all of ours, the checker's too (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 47 |
 | `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
 | `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
 | `values.fs`, `words.fs`, `statements.fs` | each form of the language: its instructions; the runtime's words put in place of a call | 407 |
@@ -75,6 +75,25 @@ A slice that gives less than half of its gain in the finished code stops the wor
 - **An execution token** of a function is a nameless word of one cell, which holds the address of its code. Forth runs it by `EXECUTE`; machine code calls through the cell. Until the body is made, the cell leads to code that makes it. So nothing has to be changed in the callers later.
 - **In place of a call:** counting a reference up and down, a new small object from its free list, fields, tests of a constructor; adding, comparing and shifting numbers of fixed size; small natural numbers, with a call of the runtime's word when a number is large. All else of the runtime is called. Its words have machine code from slice 1.
 - **What was tried and left out:** arrays, hashes and closures in place (1 % together).
+
+## The checker's words (slice 3)
+
+Nothing in the checker's source is changed, and the generator has no rule for it: its words are finished colon words like all others. Of 7,449 words in `src/kernel/`, `src/core/` and `src/import/` 11 stay Forth: three use their caller's return address, one a word of Gforth's that is not translated, and seven call those. They belong to the staged import, a snapshot's tier and the manifest.
+
+**In plain words, what this adds to trust.** Until slice 3 a verdict rests on the checker's Forth source, Gforth and the processor. With slice 3 it rests on the generator too: *a wrong translation could make an ordinary run accept a false proof.* `--final` would not, as it loads no generator, and neither would a run with `--no-machine-code`. The report's last line says which way the checker ran.
+
+**What was compared** (29 December 2026), machine code against Forth:
+
+| What | How much | Result |
+|---|---|---|
+| every call of every word: inputs, results, order (`tests/cli/words-both-ways.fs`) | @@CALLS@@ | none differs |
+| `check` of 980 exports, those of `tests/` and the arena | 28,130 declarations; 292 exports end with a refusal, 265 are malformed | verdict, reason, axioms and number of steps the same for each: 547,035,499 steps |
+| 806 hostile declarations given to `addDecl`, against pinned Lean 4.35.0 as well | 470 taken, 336 refused | the same three ways; @@KSTEPS@@ |
+| a stack that ends within the checker, at each cell from 2 to 200 left | a right and a wrong proof, return stack and data stack | the right answer or a fault; the wrong proof never accepted, no hang |
+| the unit tests with every word as machine code | @@UNIT@@ | @@UNITR@@ |
+| faults planted in the generator | @@FAULTS@@ | @@FAULTSR@@ |
+
+**What this cannot show.** A word that no run calls (@@NEVER@@). An input that no run had: for the words that were called, the comparison is only as good as the inputs. A write to memory that no word reads again. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's; the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
 
 ## What a stray write could reach, compared with today
 
@@ -133,7 +152,7 @@ What all of these can miss: a stray write that hits nothing a test looks at. No 
 | Stack overflow, bad address, division by zero | The same THROW codes. When the region is full, the rest stays threaded. |
 | Signals | Gforth handles them on a stack of its own; 1,600 in two seconds changed nothing. |
 | Copies of the process (`--jobs`, `--all`) | They share the code. Generating happens before the copying, or in the copy for itself. |
-| Real threads | Only `check --jobs` has them (slice 3): all is translated before the first starts. |
+| Real threads | Only `check --jobs` has them: all is translated before the first starts. |
 | Coverage, counting, tracing | The generator is off. In its own tests it runs on plain `gforth` too, and what it makes is left unused. |
 | A name defined again; `IS` | As in Forth: old callers keep the old word; a deferred word is read at each call. |
 | `replace-word` (tests) | Refused after translating, with a message. |

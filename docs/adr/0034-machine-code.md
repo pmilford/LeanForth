@@ -45,6 +45,16 @@ How it works, an example, files and tests: [MACHINE_CODE.md](../design/MACHINE_C
 2. The recorded exports and the arena's tests, checked both ways; verdict, reason and axioms of every declaration compared.
 3. The planted faults of the generator, all caught.
 
+## Slice 3 as built (2026-12-29): waits for its reviews and the owner's yes
+
+- **Which runs.** `elab` and `convert`, but for `--final`: the checker's words have machine code like all others of ours. `check` of an export of 2 MB or more, and `check --olean`, on gforth-fast and x86-64; `check --machine-code` asks for it, `--no-machine-code` turns it off. A smaller export is checked as Forth, as making the code takes longer than it saves.
+- **Which do not.** `--final`; a LeanForth text (`.lf`); `check --save-snapshot`, as what is kept there is believed by later runs, `--final`'s too; every other engine.
+- **What the user is told.** Every report of `elab` ends with *the checker ran as machine code (--no-machine-code: as Forth)* or *the checker ran as Forth*, and its JSON has `machineCode`. `check` says it as a note when it used machine code or was asked to, and in `measured.machineCode`.
+- **Nothing in the checker's source is changed.** The generator reads the finished words, as in slice 1. Of 7,449 words in the checker's folders 11 have no machine code; they run as Forth.
+- **Evidence:** [MACHINE_CODE.md](../design/MACHINE_CODE.md), "The checker's words".
+
+What the evidence cannot show is said there too, and one part belongs here: every comparison has the Forth word as its measure on the inputs that were run. A wrong translation that shows only on an input nobody ran would not be seen, and if that word decides a verdict, an ordinary run could accept a false proof. `--final` is the answer to that, and `--no-machine-code`.
+
 ## Not chosen
 
 - **Hot words by hand in assembler:** the work is spread too thin (the first hundred words have half of the calls).
