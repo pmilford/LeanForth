@@ -180,7 +180,10 @@ class MachineCode(Checked):
 
     def test_not_used(self):
         """Another engine runs as Forth, and says so when machine code was asked for."""
-        self.assertIn(UNUSED, self.checked("--machine-code", C, engine=FAST.with_name("gforth"))[1])
+        plain = toolchain.gforth()   # (from make: scripts/gforth-strict.sh)
+        if pathlib.Path(plain).name.startswith("gforth-fast"):
+            self.skipTest("GFORTH names the fast engine")
+        self.assertIn(UNUSED, self.checked("--machine-code", C, engine=plain)[1])
 
     def test_refused(self):
         for arguments, said in ((["--machine-code", "--no-machine-code", C], "--machine-code and --no-machine-code together"),
