@@ -20,7 +20,7 @@
 base @ decimal
 require ./places.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 create args /slab allot   2 cells 1000000 args slab-init ok-or-full   \ value, number?
 create late-calls /slab allot   2 cells 1000000 late-calls slab-init ok-or-full
 : args-begun ( -- ) args slab-clear ;

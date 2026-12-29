@@ -14,7 +14,7 @@
 base @ decimal
 require ./values.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 create places-of /memo allot   1 1 places-of memo-init ok-or-full
 : stands-for ( xt "name1 .. namen" -- )
   begin parse-name dup while

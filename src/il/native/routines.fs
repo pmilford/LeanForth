@@ -30,7 +30,7 @@ base @ decimal
 require ../../lib/native/translate.fs
 require ../emit.fs
 
-lf-il-private order+
+lf-il order+  lf-il-private order+
 ' known alias il-known   \ regs.fs has a word of that name
 lf-native order+
 wordlist constant lf-il-native
@@ -54,8 +54,11 @@ lf-context up@ - constant context-at
   code-aligned  swap-stacks, rbx push,  0 rdx call-by,  rbx pop, swap-stacks,  next, ;
 ' enter-lean, with-codes constant enter-lean
 : native-entry? ( xt -- flag ) >code-address enter-lean = ;
+\ (Gforth's general-compile, is of no use: EXECUTE after a number known while compiling is
+\ compiled as that word, by general-compile, once more, without end.)
+: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;
 : entry-new ( -- xt )
-  noname create  ['] general-compile, set-optimizer  0 ,
+  noname create  ['] entry-compile, set-optimizer  0 ,
   latestxt enter-lean over only-code-address! ;
 : entry-code ( xt -- addr ) dup native-entry? if @ else target-code then ;
 
@@ -123,5 +126,5 @@ x-delete 1 0 routine constant delete-code
 : make-and-go, ( -- addr ) code-aligned make-code call,  rax jump-reg, ;
 ' make-and-go, with-codes constant make-and-go
 : first-call, ( info -- addr ) code-here swap  rax lit,  make-and-go jump, ;
-module-close order- order-
+module-close order- order- order-
 base !

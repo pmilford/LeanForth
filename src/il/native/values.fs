@@ -14,7 +14,7 @@
 base @ decimal
 require ./calls.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 rt-needs known-ctor? known-ctor alloc-closure cstr-to-nat mk-string-unchecked
 
 \ ---- Fields of objects, by type.

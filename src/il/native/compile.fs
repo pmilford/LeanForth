@@ -27,7 +27,7 @@ require ../../lib/native/noted.fs
 native-host? [if]
 require ./statements.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 \ ---- The first pass.
 : use-counted ( a -- )
   dup 0< if drop exit then  lw lw-em @ swap in-range nip  1 swap uses-of +! ;

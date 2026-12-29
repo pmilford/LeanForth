@@ -27,7 +27,7 @@
 base @ decimal
 require ./routines.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 begin-structure /places
   16 cells +field place-var     \ of each register: the variable it holds + 1, or 0
   16 cells +field place-newer   \ whether the variable's home does not have it yet

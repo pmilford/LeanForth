@@ -17,7 +17,7 @@
 base @ decimal
 require ./words.fs
 
-lf-native order+  lf-il-private order+  lf-native order+  lf-il-native module-open
+lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 defer statements, ( node -- )
 
 \ ---- A call of itself in tail position.
