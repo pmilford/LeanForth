@@ -114,12 +114,12 @@ end-structure
 : lean-ordered-each ( i*x xt stx -- j*x )
   {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
   sign defines-sign? if xt sign pattern-each then ;
-: part-lean ( terms steps flag stx -- terms steps flag' )
+: lean-found ( terms steps flag stx -- terms steps flag' )
   {: terms steps met? stx :}  terms steps
   met? if true else terms steps stx lean-inside? then ;
 : lean-argument? ( stx -- flag )
   {: stx :}  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds
-  false ['] part-lean stx lean-ordered-each {: met? :}  dec dec met? ;
+  false ['] lean-found stx lean-ordered-each {: met? :}  dec dec met? ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
