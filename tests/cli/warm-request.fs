@@ -39,6 +39,9 @@ pipe$ pipe-made
 T{ pipe$ read s" the file cannot be read" compare  s" ." read s" the file cannot be read" compare
    -> 0 0 }T
 pipe$ delete-file throw
+\ A plain file that this user may not read.
+s" chmod 000 '" a.lean s+ s" '" s+ system $? abort" chmod"
+T{ a.lean read s" the file cannot be read" compare -> 0 }T
 \ Ctrl-C while the file is read is not a file that cannot be read.
 : breaks-in ( c-addr u -- ) 2drop user-interrupt throw ;
 T{ s" " read s" this can be no file's name" compare  s\" \x01" read s" this can be no file's name" compare

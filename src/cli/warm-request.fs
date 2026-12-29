@@ -54,7 +54,7 @@ end-structure
 : text-or-none? ( key -- flag )
   dup given? if given-text dup if nip nip then else drop true then ;
 : text-among ( c-addr u table -- i | -1 )
-  -rot rq rq-sought 2!  rq rq-sought ['] text= rot texts-index ;
+  -rot rq rq-sought 2!  rq rq-sought ['] text-at= rot texts-index ;
 texts-begin
 texts+ id op file text after seconds memoryMB
 texts-end constant request-keys
