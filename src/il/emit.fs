@@ -67,11 +67,14 @@
 \ which the caller sets, compiles it at its first use by emit-code (stubs.fs).
 \ emit-count ( em why -- n ) how many failed for a reason; emit-stats ( em -- bodies
 \ statements slots cf ) the bodies compiled, their statements, the largest frame and the
-\ deepest control-flow stack. emit-code ( em decl info -- outcome ) compiles into a
-\ record of the caller's (a run's program, program.fs), the image sealed or not:
-\ a nameless word, no name looked up or made. lazy-mark ( info -- ) makes a constant a
-\ closed term (before its uses are compiled); constant-value ( info -- v ) reads a
-\ constant, a closed term computed first when unread.
+\ deepest control-flow stack. bodies-refused ( -- a-addr ) how many
+\ bodies the machine code's generator (native/compile.fs) gave back, and
+\ are Forth words. emit-code ( em decl info -- outcome ) compiles into a
+\ record of the caller's (a run's program, program.fs), the image sealed
+\ or not: a nameless word, no name looked up or made. lazy-mark ( info
+\ -- ) makes a constant a closed term (before its uses are compiled);
+\ constant-value ( info -- v ) reads a constant, a closed term computed
+\ first when unread.
 \
 \ Example (tests/il/il.fs runs it on its own seeds): after
 \ the declarations of `double` are emitted, `21 2* 1+ double 2/ .` prints
@@ -96,6 +99,7 @@ require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
+require ../lib/context.fs
 require ./il.fs
 require ./frame.fs
 require ./decls.fs
@@ -594,7 +598,10 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   over swap prepare {: em :} em dup em-info @ fwd-note
   em start-word em body-word, em nameless? if em nameless-done then em forward-done
   1 em em-bodies +! ;
-\ Deferred for machine code (native/compile.fs), which falls back to this.
+\ Deferred for machine code (native/compile.fs), which falls back to this and counts it.
+lf-il set-current
+1 cells context-record: bodies-refused
+lf-il-private set-current
 defer compile-decl ( em decl -- )   ' compile-threaded is compile-decl
 \ An extern: the runtime word of its C name (of its own name when it has none).
 \ The parameters its call leaves out, erased or void (EmitC's emitFap), as a

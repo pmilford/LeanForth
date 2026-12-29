@@ -174,26 +174,19 @@ reason = "a shift by 32 or more in a known number"
 [[fault]]
 id = "il-native-entry-late-call"
 file = "src/il/native/calls.fs"
-old = '''['] call-directed late-calls slab-each  late-calls slab-clear ;'''
-new = '''late-calls slab-clear ;'''
+old = '''  lw lw-late @ begin ?dup while dup cell+ call-directed @ repeat ;'''
+new = '''  ;'''
 test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
 reason = "calls of the runtime's words go nowhere"
 
 [[fault]]
-id = "il-native-region-check"
-file = "src/il/native/compile.fs"
-old = '''room-left? 0= if native-full throw then'''
-new = ''''''
-test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
-reason = "the region's last quarter, which the ways into the engine need, is given to functions"
-
-[[fault]]
 id = "il-native-full-goes-on"
 file = "src/il/native/compile.fs"
-old = '''native-full = if lean-functions-threaded then ;'''
-new = '''drop ;'''
+old = '''  room-left? 0= if otherwise-made exit then
+'''
+new = ''''''
 test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
-reason = "each function is tried again though the region is full"
+reason = "functions take the region's last quarter, which the ways into the engine need"
 
 [[fault]]
 id = "il-native-entry-compiled"
@@ -214,7 +207,63 @@ reason = "machine code made for another engine"
 [[fault]]
 id = "il-native-stub-record"
 file = "src/il/native/compile.fs"
-old = '''nip made-otherwise  info deferred-stub then ;'''
-new = '''made-otherwise deferred-stub then ;'''
+old = '''room-left? if stub-made else deferred-stub then ;'''
+new = '''stub-made ;'''
 test = "GFORTH=$GFORTH scripts/with-scratch.sh $GFORTH -m 256M tests/il/native/native.fs"
-reason = "a stub refused for want of room was made for what catch had left on the stack"
+reason = "a stub is asked for where the region has no room for it"
+
+[[fault]]
+id = "il-native-half-kept"
+file = "src/il/native/words.fs"
+old = '''['] low32, one-to-one'''
+new = '''['] mov, one-to-one'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_words_by_value"
+reason = "UInt64.toUInt32 keeps the high half (Forth review of 2026-12-28, M1)"
+
+[[fault]]
+id = "il-native-float32-wide"
+file = "src/il/native/values.fs"
+old = '''' ld32, ty-float32 loads xt-table!'''
+new = '''' ld, ty-float32 loads xt-table!'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a Float32 field is read with its neighbour's bits"
+
+[[fault]]
+id = "il-native-tail-left"
+file = "src/il/native/values.fs"
+old = '''  room u <> if n room tail-cleared, then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "the bytes after an object's last field are those of the object before it"
+
+[[fault]]
+id = "il-native-frame-untouched"
+file = "src/il/native/compile.fs"
+old = '''  frame-touched,  lw lw-params @'''
+new = '''  lw lw-params @'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a frame of more than a page may step over the guard page under the stack"
+
+[[fault]]
+id = "il-native-obj-number"
+file = "src/il/native/statements.fs"
+old = '''  {: reg :}  reg bit0-tested,  cc-= jump-if-soon,'''
+new = '''  {: reg :}  tag-at reg rax ld8, exit  reg bit0-tested,  cc-= jump-if-soon,'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a case takes a number for an object"
+
+[[fault]]
+id = "il-native-refusal-uncounted"
+file = "src/il/native/compile.fs"
+old = '''1 bodies-refused +!  compile-threaded'''
+new = '''compile-threaded'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "functions that the generator gave back are not told"
+
+[[fault]]
+id = "il-native-arguments-over"
+file = "src/il/native/compile.fs"
+old = '''  dup items args-expected  item-bounds'''
+new = '''  item-bounds'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "the room for a call's arguments is not made for the longest list"

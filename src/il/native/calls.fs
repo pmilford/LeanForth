@@ -15,19 +15,21 @@
 \ object.fs's inc-n and dec do; maybe? true: the register may hold a scalar. A count of 0
 \ is a persistent object's and stays. They change rax, down, rcx and rdx too.
 \
-\ State: the two lists, valid while one function is made. Single-threaded.
+\ State: the two lists, in the function's record (places.fs).
 
 base @ decimal
 require ./places.fs
 
 lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
-create args /slab allot   2 cells 1000000 args slab-init ok-or-full   \ value, number?
-create late-calls /slab allot   2 cells 1000000 late-calls slab-init ok-or-full
-: args-begun ( -- ) args slab-clear ;
-: number+ ( n -- ) true args slab-2push ok-or-full ;
-: arg+ ( a -- ) arg-number if number+ else false args slab-2push ok-or-full then ;
-: args# ( -- n ) args slab-count ;
-: nth-arg ( i -- value number? ) args slab-at 2@ ;
+: args-begun ( -- ) 0 lw lw-args# ! ;
+: args# ( -- n ) lw lw-args# @ ;
+: arg-at ( i -- a-addr ) 2* cells lw lw-args @ + ;
+: gathered ( value number? -- )
+  args# lw lw-args-most @ < 0= if why-other emit-fail then
+  args# arg-at 2!  1 lw lw-args# +! ;
+: number+ ( n -- ) true gathered ;
+: arg+ ( a -- ) arg-number gathered ;
+: nth-arg ( i -- value number? ) arg-at 2@ ;
 : runtime ( c-addr u -- xt )   \ a runtime word of that name
   rt-xt if why-type emit-fail then ;
 
@@ -41,11 +43,14 @@ create late-calls /slab allot   2 cells 1000000 late-calls slab-init ok-or-full
   -1 uses-moved flushed 1 uses-moved
   args# 0= if exit then
   args# 1- 0 ?do i nth-stored loop  last-in-r8  1 args# - r13-moved, ;
-: call-late, ( xt -- ) call-later, swap late-calls slab-2push ok-or-full ;
+\ A call to fill in: the one before it, its word, its place.
+: call-late, ( xt -- )
+  call-later, 3 cells lw-arena il-allot {: xt at call :}
+  at xt call cell+ 2!  lw lw-late @ call !  call lw lw-late ! ;
 : call-xt, ( xt -- ) dup native-entry? if call-abs, else call-late, then ;
 : call-directed ( a-addr -- ) 2@ entry-code swap lands-at ;
 : calls-directed ( -- )
-  ['] call-directed late-calls slab-each  late-calls slab-clear ;
+  lw lw-late @ begin ?dup while dup cell+ call-directed @ repeat ;
 : called-with, ( xt -- ) args-placed call-xt, all-forgotten unpin-all ;
 : result-in ( x -- )   \ a word without arguments has pushed r8
   args# 0= if 1 r13-moved, then  r8 now-in ;

@@ -10,16 +10,14 @@ include ./one-way.fs
   run-word dup outcome outcome-gone outcome ;
 lean-functions-tried
 s" tests/il/native/fixtures/random.seed" program
-base @ hex
-T{ 0 second-outcome -> 72ACCC7AEAE444BF 17 0 }T
-T{ 1 second-outcome -> 4C7E3F27BFB6E2E3 10 0 }T
-T{ 2 second-outcome -> DDF217376B627EC8 32 0 }T
-T{ 3 second-outcome -> FA7282551F21D749 11 0 }T
-T{ 4 second-outcome -> C372430000F423C 7 0 }T
-T{ 5 second-outcome -> BCA4B4210A368686 12 0 }T
-T{ 6 second-outcome -> C5F68A61C331FDA9 5 0 }T
-T{ 7 second-outcome -> 8C24BA3485E32B1A 12 0 }T
-T{ 8 second-outcome -> A271CC4D233FB6B6 1 0 }T
-T{ 9 second-outcome -> 22187685564B46B7 14 0 }T
-base !
+T{ 0 second-outcome -> $298705F66B1A8C3B $B 0 }T
+T{ 1 second-outcome -> $7C41296D836AAFE3 $A 0 }T
+T{ 2 second-outcome -> $6296248DF13D9448 $C 0 }T
+T{ 3 second-outcome -> $1 $B 0 }T
+T{ 4 second-outcome -> $1 $14 0 }T
+T{ 5 second-outcome -> $B70BF103EC21E631 $18 0 }T
+T{ 6 second-outcome -> $EB5C846589DECBCE $11 0 }T
+T{ 7 second-outcome -> $7411AA900C97DB7B $11 0 }T
+T{ 8 second-outcome -> $44F0155102E4B652 $24 0 }T
+T{ 9 second-outcome -> $9723E0E53E8A46F0 $D 0 }T
 .( il/native/random.fs: all tests passed) cr bye

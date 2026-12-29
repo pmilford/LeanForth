@@ -1045,11 +1045,13 @@ texts-end constant cmp-texts
   trusting? if j-trusted# else j-accepted# then
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
+: j-code ( -- )
+  s" machineCode" jw jw-key machine-code? jw jw-bool
+  machine-code? if bodies-refused @ s" machineCodeRefused" j-n then ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
-  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then
-  code-mode @ if s" machineCode" jw jw-key machine-code? jw jw-bool then ;
+  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then  j-code ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool
   j-text-notes  j-totals 0= if j-counts then
@@ -1065,6 +1067,10 @@ texts-end constant cmp-texts
 : t-accepted# ( -- )
   accepted-text type ." : " el el-shown @ .decimal ."  declarations"
   cut-short? if t-made# t-unproved# else t-unproved# t-made# then ;
+\ (Lean's functions that the generator of machine code gave back: slower, not wrong.)
+: t-refused-code ( -- )
+  bodies-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
+    ."  of Lean's functions" cr then ;
 : t-declared ( -- )
   t-accepted#
   el el-relaxed @ ?dup if ." ; relaxed (they prove nothing): " .decimal then
@@ -1100,7 +1106,8 @@ texts-end constant cmp-texts
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
-  .text-notes  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .text-notes  t-refused-code  t-declared
+  trusting? if t-believed else t-counts cli-not-proved-noted then
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;

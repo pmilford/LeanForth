@@ -7,20 +7,21 @@
 \     (emit.fs's compile-decl), and what stands for one not compiled yet is an entry of
 \     routines.fs (stubs.fs's function-stub). Nothing changes on a Gforth that
 \     native-engine? does not know. After words-translated, before the first seed.
-\ lean-functions-threaded ( -- )  back to Forth words; entries made before go on working
 \ lean-functions? ( -- flag )  whether machine code is made
 \
 \ A function is made in two passes: the first counts each variable's uses and gives it a
 \ home (emit.fs's maps, shared), the second lays down the code (statements.fs). A body
-\ that is refused, for whatever reason, is given to emit.fs, which has the last word.
+\ that is refused, for whatever reason, is given to emit.fs, which has the last word, and
+\ counted (emit.fs's bodies-refused, which the report of elab gives).
 \ When three quarters of the region are full, the rest of the functions become Forth
-\ words; the last quarter is for the ways into the engine that they need.
+\ words, counted too; the last quarter is for the ways into the engine that they need.
 \
 \ A frame touches its new end, a large one each half page: so a recursion that keeps
 \ nothing on the data stack still meets the guard page under it.
 \
-\ State: the region, the records of the declarations; lw while a function is made. One
-\ task compiles at a time, as in stubs.fs.
+\ State: the region and the records of the declarations, which grow as a run needs more
+\ functions; so one task compiles at a time, as in stubs.fs. What belongs to the function
+\ being made is in its emitter's arena.
 
 base @ decimal
 require ../../lib/native/noted.fs
@@ -31,7 +32,9 @@ lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 \ ---- The first pass.
 : use-counted ( a -- )
   dup 0< if drop exit then  lw lw-em @ swap in-range nip  1 swap uses-of +! ;
-: uses-counted ( ys -- ) item-bounds ?do i @ use-counted cell +loop ;
+: args-expected ( n -- ) lw lw-args-most @ max lw lw-args-most ! ;
+: uses-counted ( ys -- )
+  dup items args-expected  item-bounds ?do i @ use-counted cell +loop ;
 \ The kinds that read no variable but their arguments.
 create without-x il-ctor , il-fap , il-pap , il-num , il-str ,
 : reads-x? ( e -- flag ) expr-kind @ without-x 5 cells-has? 0= ;
@@ -50,11 +53,14 @@ create without-x il-ctor , il-fap , il-pap , il-num , il-str ,
 ' jump-uses il-jmp uses-by-kind xt-table!   ' drop il-unreachable uses-by-kind xt-table!
 : noted ( em node -- em )
   dup dup node-kind @ uses-by-kind xt-table@ execute  note-node ;
+\ (Beside a statement's arguments a call has at most a few numbers of its own.)
+: args-room ( -- )
+  8 lw lw-args-most +!  lw lw-args-most @ 2* cells lw-arena il-allot lw lw-args ! ;
 : work-prepared ( em decl -- )
-  lw /lean-work erase  2dup sized drop {: em decl :}  em lw lw-em !
+  2dup sized drop {: em decl :}  em lw lw-em !
   em map lw lw-uses !  em map lw lw-jumps !
   em ['] noted assigned
-  decl decl-xs @ items lw lw-params !  em em-frame @ lw lw-frame ! ;
+  decl decl-xs @ items lw lw-params !  em em-frame @ lw lw-frame !  args-room ;
 
 \ ---- The second.
 2048 constant half-page
@@ -72,10 +78,10 @@ create without-x il-ctor , il-fap , il-pap , il-num , il-str ,
 : or-back ( i*x xt -- j*x )   \ a THROW gives the region's bytes back
   code-here >r catch dup if r@ code-state ! then rdrop throw ;
 : room-left? ( -- flag ) code-end @ code-here - code-size 4 / u> ;
+: prepared, ( em decl -- addr )
+  2dup work-prepared  code-aligned -rot ['] body, or-back  calls-directed ;
 : function, ( em decl -- addr )
-  room-left? 0= if native-full throw then
-  late-calls slab-clear  2dup work-prepared
-  code-aligned -rot ['] body, or-back  calls-directed ;
+  over em-arena @ /lean-work swap il-allot  ['] prepared, swap now-made cell-with ;
 
 \ ---- Declarations.
 : its-entry ( info -- xt )   \ the one its callers may have already
@@ -93,23 +99,16 @@ create without-x il-ctor , il-fap , il-pap , il-num , il-str ,
   1 r> em-bodies +! ;
 
 \ ---- What emit.fs and stubs.fs call.
-lf-il set-current
-: lean-functions-threaded ( -- )
-  ['] compile-threaded is compile-decl  ['] deferred-stub is function-stub ;
-lf-il-native set-current
-: made-otherwise ( code -- )   \ after a refusal
-  native-full = if lean-functions-threaded then ;
+: otherwise-made ( em decl -- ) 1 bodies-refused +!  compile-threaded ;
 : native-or-threaded ( em decl -- )
+  room-left? 0= if otherwise-made exit then
   over em-arena @ arena-used dup @ {: em decl used-at was :}
-  em decl ['] native-made catch dup if
-    nip nip made-otherwise  was used-at !  em decl compile-threaded
-  else drop then ;
+  em decl ['] native-made catch if
+    2drop  was used-at !  em decl otherwise-made then ;
 : stub-made ( info -- )
   dup entry-new {: info entry :}  ['] first-call, with-codes entry !
   entry info info-xt !  info-function info info-kind ! ;
-: native-stub ( info -- )   \ (after a THROW the cell that catch leaves is not the record)
-  {: info :}  info ['] stub-made catch ?dup if
-    nip made-otherwise  info deferred-stub then ;
+: native-stub ( info -- ) room-left? if stub-made else deferred-stub then ;
 : native-stub-set ( xt stub -- )
   dup native-entry? if swap ['] entry-code with-codes swap ! else defer! then ;
 lf-il set-current
@@ -124,7 +123,6 @@ module-close order- order- order-
 lf-il-private module-open
 lf-il set-current
 : lean-functions-native ( -- ) ;
-: lean-functions-threaded ( -- ) ;
 : lean-functions? ( -- false ) false ;
 module-close
 [then]

@@ -19,6 +19,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+from grid_il import grid  # noqa: E402
 from random_il import Program  # noqa: E402
 
 GFORTH = os.environ.get("GFORTH", "gforth-fast")
@@ -34,16 +35,21 @@ def limited():
     resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
 
 
-def run(path, functions, before="", way="", plant=()):
-    """What one-way.fs prints of the program at path, a line for each run."""
+def printed(last, before="", way="", plant=()):
+    """What one-way.fs prints, a line of Forth or a file last."""
     command = [GFORTH, "-m", "512M", "-r", "16M", "-d", "16M", "-l", "16M", "-e", before,
                os.path.join(HERE, "one-way.fs"), *(part for line in (*plant, way) for part in ("-e", line)),
-               "-e", f's" {path}" program {functions} dup runs native-runs bye']
+               *last, "-e", "bye"]
     done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
                           preexec_fn=limited)
     if done.returncode or "Backtrace" in done.stderr:
         raise AssertionError(done.stdout[-500:] + done.stderr[-1500:])
     return done.stdout.splitlines()
+
+
+def run(path, functions, **how):
+    """What the program at path gives, a line for each run."""
+    return printed(["-e", f's" {path}" program {functions} dup runs native-runs'], **how)
 
 
 class Comparison:
@@ -100,6 +106,18 @@ class BothWays(unittest.TestCase):
                 self.assertEqual(threaded[-1], "as machine code: 0 ")
                 made = words - stay_forth(program.path) if words else 0
                 self.assertEqual(native[-1], f"as machine code: {made} ")
+
+    def test_words_by_value(self):
+        """Each runtime word on numbers gives what the Forth word gives, for the numbers at every edge."""
+        with tempfile.TemporaryDirectory() as folder:
+            functions, calls = grid(folder)
+            self.assertGreater(functions, 3000)
+            self.assertGreater(calls, 50000)
+            program = [os.path.join(folder, "g.fs")]
+            threaded, native = printed(program), printed(program, way=MACHINE_CODE)
+            self.assertGreater(len(threaded), functions)
+            self.assertEqual([(a, b) for a, b in zip(threaded, native) if a != b][:3], [])
+            self.assertEqual(len(threaded), len(native))
 
     def test_kept_program(self):
         """The program that random.fs runs on every Gforth is the generator's."""

@@ -48,9 +48,10 @@ variable seed#   create text 400000 allot   variable text#
 : value+ ( i -- )
   s" V " text+ dup 1000 + n+ s" tobj num " text+ dup 1+ n+ s" " l+
   s" V " text+ dup 2 + n+ s" tobj fap N.add 2 1 " text+ 1000 + n+ s" " l+ ;
-: wide+ ( -- )
-  s" F N.wide tobj 1 1 1 tobj" l+  many 0 do i value+ loop
+: wide-body+ ( -- )
+  many 0 do i value+ loop
   s" V 2000 tobj num 0" l+  many 0 do i sum+ loop  s" R " text+ many 2000 + n+ s" " l+ ;
+: wide+ ( -- ) s" F N.wide tobj 1 1 1 tobj" l+  wide-body+ ;
 \ N.deep x: 1 + N.deep (x + 1), without end; N.down x: x, by x calls.
 : deep+ ( -- )
   s" F N.deep tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 3 tobj fap N.add 2 1 2" l+
@@ -83,6 +84,36 @@ variable seed#   create text 400000 allot   variable text#
 : largest+ ( -- )
   s" F N.big tobj 1 1 1 tobj" l+  s" V 2 tobj num 7" l+
   s" V 3 obj ctor N.B 0 1 600 0 1 2" l+  s" V 4 tobj proj 0 3" l+  s" R 4" l+ ;
+\ N.gap x: 0, but for a number that is not 0 as N.wide: that arm's variables have homes in the
+\ frame of both.
+: gap+ ( -- )
+  s" F N.gap tobj 1 1 1 tobj" l+  s" V 5000 tobj num 0" l+
+  s" V 5001 u8 fap N.eq 2 1 5000" l+  s" C Bool 5001 u8 2" l+
+  s" A Bool.true 1 0 0 0" l+  s" R 5000" l+  s" O" l+  wide-body+ ;
+\ Fields of a few bytes: N.read x: a Float32 field, the bits of x, beside a field of ones;
+\ N.pad x, N.junk x: a constructor with one byte, that of x, in the memory of another.
+: floats+ ( -- )
+  s" E N.of float32 1 1 0 u32 1 standard all lean_float32_of_bits" l+
+  s" E N.bits u32 1 1 0 float32 1 standard all lean_float32_to_bits" l+ ;
+: read+ ( -- )
+  s" F N.read tobj 1 1 0 u32" l+  s" V 2 float32 fap N.of 1 1" l+
+  s" V 3 obj ctor T.f 1 0 0 8 0" l+  s" W 3 0 0 2 float32" l+
+  s" V 4 u32 num 4294967295" l+  s" W 3 0 4 4 u32" l+
+  s" V 5 float32 sproj 0 0 3" l+  s" V 6 u32 fap N.bits 1 5" l+
+  s" V 7 tobj box u32 6" l+  s" R 7" l+ ;
+: pad+ ( -- )
+  s" F N.pad obj 1 1 0 u8" l+  s" V 2 obj ctor T.f 1 0 0 1 0" l+
+  s" W 2 0 0 1 u8" l+  s" R 2" l+
+  s" F N.junk obj 1 1 0 u64" l+  s" V 2 obj ctor T.f 1 0 0 8 0" l+
+  s" W 2 0 0 1 u64" l+  s" R 2" l+ ;
+\ N.which x: 10, 20 or 30 for the first, second or third constructor of a type that Lean
+\ takes for one of objects alone (obj), which a number is given for here.
+: arm+ ( n -- )   \ the arm of constructor n, or the last one, for the rest
+  dup 2 < if s" A T.c" text+ dup n+ dup n+ s" 0 0 0" l+ else s" O" l+ then
+  s" V " text+ dup 10 + n+ s" tobj num " text+ dup 1+ 10 * n+ s" " l+
+  s" R " text+ 10 + n+ s" " l+ ;
+: which+ ( -- )
+  s" F N.which tobj 1 1 1 obj" l+  s" C T 1 obj 3" l+  3 0 do i arm+ loop ;
 \ N.first takes 17; N.over applies a closure of it to 17 at once, which only emit.fs does.
 \ N.before calls N.over; both are compiled at the first call of N.before.
 : seventeen+ ( -- ) 17 0 do s" 1 " text+ loop s" " l+ ;
@@ -93,8 +124,8 @@ variable seed#   create text 400000 allot   variable text#
   s" F N.over tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
   s" F N.after tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.over 1 1" l+  s" R 2" l+ ;
-T{ seed{ s" M N 0" l+ externs+ wide+ deep+ turn+ swap+ gone+ largest+ over+
-   s" end 1 11 4" l+ }seed loaded
+T{ seed{ s" M N 0" l+ externs+ floats+ wide+ gap+ read+ pad+ which+ deep+ turn+ swap+ gone+ largest+ over+
+   s" end 1 16 6" l+ }seed loaded
    -> outcome-ok }T
 
 \ ---- An execution token: by EXECUTE, compiled, by CATCH, in a closure.
@@ -108,6 +139,28 @@ T{ 7 box down 1 0 alloc-closure apply-1 -> 7 box }T
 \ ---- A frame of 600 variables and more.
 : wide-sum ( x -- n ) many * many 1+ many * 2/ + ;
 T{ 5 box lean' N.wide execute  5 box lean' N.wide execute -> 5 wide-sum box dup }T
+
+\ ---- Fields of a few bytes, without their neighbours; and the bytes after the last are 0.
+lean' N.junk constant junk   lean' N.pad constant pad'
+: padded ( n -- x ) -1 junk execute dec  pad' execute dup cell+ @ swap dec ;
+T{ 1065353216 lean' N.read execute unbox  200 padded -> 1065353216 200 }T
+
+\ ---- A number where the type says object: its constructor is the number, as in Lean's C.
+lean' N.which constant which
+T{ 0 box which execute  1 box which execute  2 box which execute -> 10 box 20 box 30 box }T
+
+\ ---- A frame touches each half page of the data stack that it takes, also when the way
+\ taken writes nothing there: a longer step could pass the guard page under the stack.
+2048 constant half   many cells half / constant halves
+: marked ( a-addr -- ) halves 2 + half * tuck - swap -1 fill ;
+: bare? ( a-addr -- flag )   \ nothing was written to the half page under it
+  true swap half - half bounds do i @ -1 = and cell +loop ;
+: bares ( a-addr -- n ) 0 swap halves 0 do dup i half * - bare? rot swap - swap loop drop ;
+lean' N.gap constant gap
+: untouched ( -- x n )   \ (the cells next to the stack's end are in use here)
+  sp@ 256 - dup marked >r  0 box gap execute  r> bares ;
+T{ 5 box gap execute  0 box gap execute -> 5 wide-sum box 0 box }T
+machine-code? [if] T{ halves  untouched -> 2 0 box 0 }T [then]
 
 \ ---- Parameters that change places: (x - y) + z of each order.
 lean' N.turn constant turn
@@ -163,7 +216,8 @@ T{ s" at-once" ' runtime catch nip nip 0<> -> true }T   \ (no immediate word can
 chosen-here
 T{ s" P.kept" entry?  lean-functions? -> true true }T
 code-size 4 / leaving
-T{ 8 box lean' P.two execute  lean-functions? -> 8 box false }T
+0 bodies-refused !
+T{ 8 box lean' P.two execute  bodies-refused @  lean-functions? -> 8 box 2 true }T
 room-back
 T{ s" P.two" entry?  s" P.one" entry? -> false false }T
 chosen-here  0 a-record info-xt !  0 leaving
@@ -172,5 +226,4 @@ room-back
 order- order- order-
 lean-functions-tried
 [then]
-T{ lean-functions? lean-functions-threaded lean-functions? -> machine-code? false }T
 .( il/native.fs: all tests passed) cr bye
