@@ -2,8 +2,9 @@
 \   q ( K N -- e ) for r._@.M.N._hygCtx._hyg.K, and the parts to write others with. Needs
 \   support.fs and bridge/closure.fs's dotted.
 : dcst ( c-addr u -- e ) dotted 0 box expr-mk-const ;
-: num-of ( n m -- e )   \ OfNat.ofNat Nat n (instOfNatNat m)
-  >r nat-lit s" OfNat.ofNat" dcst s" Nat" dcst app swap app s" instOfNatNat" dcst r> nat-lit app app ;
+: num-as ( n m type -- e )   \ OfNat.ofNat type n (instOfNatNat m)
+  swap >r >r nat-lit s" OfNat.ofNat" dcst r> app swap app s" instOfNatNat" dcst r> nat-lit app app ;
+: num-of ( n m -- e ) s" Nat" dcst num-as ;
 : q0 ( -- e ) s" Lean.Name.anonymous" dcst ;
 : q. ( e c-addr u -- e' ) 2>r s" Lean.Name.mkStr" dcst swap app 2r> str-lit app ;
 : q-with ( e number -- e' ) >r s" Lean.Name.mkNum" dcst swap app r> app ;

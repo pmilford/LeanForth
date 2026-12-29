@@ -138,6 +138,7 @@ T{ 5 6 1 2 q lam-q under 7 8 1 3 q lam-q under ninth -> 0 0 0 0 0 0 1 false }T
 T{ q0 s" x" q. 2 q# around q0 s" x" q. 3 q# around differs -> true }T
 T{ 2 2 num-of around 3 3 num-of around differs  2 nat-lit around 3 nat-lit around differs -> true true }T
 T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with differs -> true }T
+T{ q0 s" _hyg" q. 2 2 prop num-as q-with q0 s" _hyg" q. 3 3 prop num-as q-with differs -> true }T
 T{ q0 s" _hyg" q. 2 nat-lit q-with q0 s" _hyg" q. 3 nat-lit q-with differs -> true }T
 T{ 1 2 q 5 5 num-of app 1 2 q 6 6 num-of app differs  1 2 q s" y" q. 5 q# 1 2 q s" y" q. 6 q# differs -> true true }T
 \ Another variable, another module, other words for the parts.

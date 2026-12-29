@@ -194,9 +194,9 @@ test = "$GFORTH tests/bridge/staged.fs"
 reason = "a pair alike only by its quoted names passes as equal but for binders"
 
 [[fault]]
-id = "staged-other-number-quoted"
+id = "staged-names-cut-short"
 file = "src/bridge/staged.fs"
-old = '''s" Lean.Name.mkNum" const-is? else'''
-new = '''drop true else'''
+old = '''400 constant quoted-most'''
+new = '''20 constant quoted-most'''
 test = "$GFORTH tests/bridge/staged.fs"
-reason = "every application of two arguments is read as a name"
+reason = "a name of few parts is too long to be read, and its number counts as a real difference"
