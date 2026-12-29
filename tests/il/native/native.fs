@@ -57,6 +57,13 @@ variable seed#   create text 400000 allot   variable text#
   s" C Bool 3 u8 2" l+  s" A Bool.true 1 0 0 0" l+  s" R 1" l+  s" O" l+
   s" V 4 tobj num 1" l+  s" V 5 tobj fap N.sub 2 1 4" l+  s" V 6 tobj fap N.down 1 5" l+
   s" V 7 tobj fap N.add 2 6 4" l+  s" R 7" l+ ;
+\ N.turn n x y z: x, y, z change places n times by a call of itself in tail position.
+: turn+ ( -- )
+  s" F N.turn tobj 4 1 1 tobj 2 1 tobj 3 1 tobj 4 1 tobj" l+  s" V 5 tobj num 0" l+
+  s" V 6 u8 fap N.eq 2 1 5" l+  s" C Bool 6 u8 2" l+  s" A Bool.true 1 0 0 0" l+
+  s" V 7 tobj fap N.sub 2 2 3" l+  s" V 8 tobj fap N.add 2 7 4" l+  s" R 8" l+  s" O" l+
+  s" V 9 tobj num 1" l+  s" V 10 tobj fap N.sub 2 1 9" l+
+  s" V 11 tobj fap N.turn 4 10 3 4 2" l+  s" R 11" l+ ;
 \ N.first takes 17; N.over applies a closure of it to 17 at once, which only emit.fs does.
 \ N.before calls N.over; both are compiled at the first call of N.before.
 : seventeen+ ( -- ) 17 0 do s" 1 " text+ loop s" " l+ ;
@@ -67,7 +74,7 @@ variable seed#   create text 400000 allot   variable text#
   s" F N.over tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
   s" F N.after tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.over 1 1" l+  s" R 2" l+ ;
-T{ seed{ s" M N 0" l+ externs+ wide+ deep+ over+ s" end 1 7 3" l+ }seed loaded
+T{ seed{ s" M N 0" l+ externs+ wide+ deep+ turn+ over+ s" end 1 8 3" l+ }seed loaded
    -> outcome-ok }T
 
 \ ---- An execution token: by EXECUTE, compiled, by CATCH, in a closure.
@@ -81,6 +88,11 @@ T{ 7 box down 1 0 alloc-closure apply-1 -> 7 box }T
 \ ---- A frame of 600 variables and more.
 : wide-sum ( x -- n ) many * many 1+ many * 2/ + ;
 T{ 5 box lean' N.wide execute  5 box lean' N.wide execute -> 5 wide-sum box dup }T
+
+\ ---- Parameters that change places: (x - y) + z of each order.
+lean' N.turn constant turn
+: turned ( n -- n' ) box 100 box 30 box 7 box turn execute unbox ;
+T{ 0 turned 1 turned 2 turned 3 turned -> 77 123 30 77 }T
 
 \ ---- Without end: a THROW, and the stacks as they were.
 lean' N.deep constant deep

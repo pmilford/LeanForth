@@ -113,9 +113,8 @@ defer in-place ( xt -- xt' | 0 )
   info info-kind @ info-function <> if why-callee emit-fail then
   e info ys-fewer 2drop
   info e expr-ys @ items closure-new,  e expr-ys @ closure-filled  x result-in ;
-: apply-value, ( e ty x -- )
-  nip swap dup expr-ys @ dup items max-apply > if why-other emit-fail then
-  0 args-kept  dup expr-x @ arg+
+: apply-value, ( e ty x -- )   \ (no apply-17: more than max-apply is refused)
+  nip swap dup expr-ys @ 0 args-kept  dup expr-x @ arg+
   lw lw-em @ swap expr-ys @ items apply-word runtime called, ;
 
 \ ---- Boxes: of 64 bits and of a Float32 an object, else the number shifted.

@@ -134,9 +134,9 @@ id = "il-native-own-params"
 file = "src/il/native/statements.fs"
 old = '''and if true unloop exit then
   loop false ;'''
-new = '''drop
+new = '''and drop
   loop false ;'''
-test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
 reason = "parameters exchanged by a call of itself: the second reads the first's new value"
 
 [[fault]]
@@ -178,14 +178,6 @@ old = '''['] call-directed late-calls slab-each  late-calls slab-clear ;'''
 new = '''late-calls slab-clear ;'''
 test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
 reason = "calls of the runtime's words go nowhere"
-
-[[fault]]
-id = "il-native-too-many-arguments"
-file = "src/il/native/values.fs"
-old = '''dup items max-apply > if why-other emit-fail then'''
-new = '''dup drop'''
-test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
-reason = "a closure applied to 17 at once calls a word that takes 16"
 
 [[fault]]
 id = "il-native-region-check"
