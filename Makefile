@@ -1355,6 +1355,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
 	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
+	$(RUN) $(SCRATCH) $(GFORTH) -m 1G tests/cli/words-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).

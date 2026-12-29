@@ -27,4 +27,5 @@ tests/text/piece.fs native replace-word, as for env-snapshot.fs
 tests/lib/native/asm.fs native the generator's own test, on gforth-fast: its last file to load is the generator's
 tests/lib/native/rules.fs native the generator's own test: it makes its machine code itself, on gforth-fast
 tests/cli/machine-code.fs native loads elab-native.fs, which makes the machine code itself, on gforth-fast
+tests/cli/words-both-ways.fs native it makes the machine code itself, on gforth-fast, and changes the words back to compare
 tests/cli/kept-closed.fs 073 it sets HOME and the store's names, for which 0.7.3 has no word, and there are no kept proofs there, as no process is copied; src/load/elab.fs itself loads on 0.7.3

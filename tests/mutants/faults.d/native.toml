@@ -230,7 +230,7 @@ old = '''noted-state notes-size @ 2* tuck resize throw
   noted-state notes-base ! noted-state notes-size ! ;'''
 new = '''noted-state notes-size @ 2* tuck allocate throw nip
   noted-state notes-base ! noted-state notes-size ! ;'''
-test = "scripts/gforth-fast -m 64M tests/cli/machine-code.fs"
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "the notes made before the block grew are lost"
 
 [[fault]]
@@ -238,7 +238,7 @@ id = "machine-code-not-said"
 file = "src/cli/machine-code.fs"
 old = '''dup 0< if reason-of else drop machine-code then code-mode !'''
 new = '''0> if machine-code else threaded-code then code-mode !'''
-test = "$GFORTH -m 64M tests/cli/machine-code.fs"
+test = "$GFORTH -m 256M tests/cli/machine-code.fs"
 reason = "a run that could not use machine code does not say so"
 
 [[fault]]
@@ -419,3 +419,12 @@ old = '''  .checker-way
 new = '''  true el el-ended ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the report does not say how the checker ran"
+
+[[fault]]
+id = "native-small-words-callees"
+file = "src/lib/native/translate.fs"
+old = '''  its-file#  small-words @ >body its-file# =
+  if translated-word else inner-word then ;'''
+new = '''  drop translated-word ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "what the test words call, CATCH's helper among it, is changed for the threaded checker too"

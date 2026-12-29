@@ -12,6 +12,9 @@
 include ../support/tester.fs
 include ../support/scratch.fs
 require ../../src/lib/native/noted.fs
+native-host? 0= [if]
+  .( cli/words-both-ways.fs: no assembler on this Gforth) cr bye
+[then]
 \ The clocks stand still, as no two runs read the same time.
 : utime ( -- d ) 0 0 ;
 : cputime ( -- d d ) 0 0 0 0 ;
@@ -24,7 +27,7 @@ require ../../src/lib/task.fs
 include ../support/checker-trial.fs
 require ../../src/lib/native/translate.fs
 require ../../src/lib/process.fs
-native-host? native-engine? and 0= [if]
+native-engine? 0= [if]
   .( cli/words-both-ways.fs: no machine code on this Gforth) cr bye
 [then]
 include ../support/both-ways.fs

@@ -202,6 +202,8 @@ T{ reason the-threaded reason the-inner reason the-translated -> native-refused 
 T{ reason threaded-asker -> native-caller }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
 T{ reason made-later reason + -> native-unknown native-unknown }T
+\ (The generator's test words call CATCH: it has code for them, and is unchanged for others.)
+T{ reason returns-tried  ' returns-tried native-word? -> 0 false }T
 
 \ ---- Once in a process, and before a context is made: after that nothing writes its state.
 : refused-again ( -- code ) ['] class-given ['] words-translated catch nip ;
