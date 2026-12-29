@@ -19,6 +19,7 @@
 \           number, when the two are not one theorem;
 \   mp-read-named ( c-addr u -- )  the module of a dotted name, by mp-read
 \   mp-last? ( c-addr u -- flag )  the module of that dotted name is the newest known
+\   mp-met? ( mod -- flag )  mp-read was asked for that module, whether it could be read
 \   mp-read ( mod -- )  the module mod, after every module it imports, by any kind of
 \       import, that is not known yet: its files read as Lean's readModuleDataPartsOfMod
 \       reads them (Environment.lean 2079-2097);
@@ -297,6 +298,7 @@ lf-bridge-private set-current
   1 over state! dup module-data ?dup if over swap imported then 2 swap state! ;
 is mp-read
 lf-bridge set-current
+: mp-met? ( mod -- flag ) state 0<> ;
 \ The module c-addr u, a dotted name from the command line, and all it imports.
 : mp-read-named ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then

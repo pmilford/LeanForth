@@ -506,22 +506,29 @@ end-structure
 \ a file's code does to them on the disk is seen. (One that cannot be read is reported by
 \ each file that needs it.)
 : modules-kept ( c-addr u -- )
-  ['] file-of ['] 2drop ['] 2drop mp-start
-  ['] module-kept lines-each  mp-closure mp-index-all mp-proofs-compared ;
-\ The data of the module that Lean built of a file: one that another file imports, or read
-\ now, before any file's code can write to it; 0 for none.
+  ['] file-of ['] 2drop ['] 2drop mp-start  ['] module-kept lines-each ;
+: modules-indexed ( -- ) mp-closure mp-index-all mp-proofs-compared ;
+\ The data of the module that Lean built of a file: read now, before any file's code can
+\ write to it, or found when the index is made, of a module that another file imports; 0
+\ for none.
 : built-data ( s -- md | 0 )
   mp-closure  s" built" dotted dup rot mp-file swap dec ;
 : indexed-data ( name -- md | 0 )
   dup mp-number swap dec dup 0< if drop 0 else md@ then ;
-: module-of ( item -- md | 0 )
-  dup it-file @ string-text el el-file 2!
-  main-name ?dup if indexed-data ?dup if nip exit then then
-  built-of dup if built-data then ;
+: item-module ( item -- name | 0 ) it-file @ string-text el el-file 2!  main-name ;
+: imported-here? ( item -- flag )
+  item-module dup if dup mp-met? swap dec then ;
+: built-read ( item -- md | 0 )
+  dup imported-here? if drop 0 exit then  built-of dup if built-data then ;
 \ (The one that --compare-all reads is kept too.)
+: planned-here? ( -- flag ) final-run? helped? or 0= ;
 : built-kept ( item -- )
-  final-run? helped? or 0= if dup module-of over it-module ! then
+  planned-here? if dup built-read over it-module ! then
   it-built @ ?dup if counted built-data drop then ;
+: ?built-found ( item -- )
+  dup it-module @ if drop exit then
+  dup item-module ?dup if indexed-data swap it-module ! else drop then ;
+: builts-found ( -- ) planned-here? if ['] ?built-found al al-items slab-each then ;
 \ (A file that cannot be read has its report now: nothing is read again later.)
 : text-read ( item -- )
   {: it :}  it begun  it it-file @ string-text el el-file 2!
@@ -543,8 +550,7 @@ end-structure
     2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
-  0 bytes-used!  0 bytes-wanted!
-  al al-file @ ?dup if close-file drop then ;
+  0 bytes-used!  0 bytes-wanted!  hasher-shut ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then
@@ -593,7 +599,7 @@ end-structure
 : proofs-given ( item -- item )
   dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 \ (A copy of the checking copy has no use for the way of its message.)
-: message-way-shut ( -- ) al al-copies copies-own-shut ;
+: message-way-shut ( -- ) al al-copies copies-own-shut hasher-shut ;
 : helpers-allowed ( -- ) al al-helpers @ ahead-steps ['] message-way-shut ahead-for ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  helpers-allowed
@@ -755,6 +761,11 @@ end-structure
   true regions-keep  keeps? if modules-begun then  keeping? if ?kept-place then
   modules-kept
   keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
+\ All that a run reads of the disk before the code of its files is in memory now: their
+\ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
+\ begun, and what the checks need is made beside them.
+: library-made ( -- )
+  copies-filled  modules-indexed  keeps? if rows-ready then  builts-found ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of
 \ Mathlib, 2026-12-22, gforth-fast), so a short list is quicker without it.
@@ -765,7 +776,7 @@ end-structure
   keeps? if keeping-begun then  ['] seeds-loaded part-seeds during
   keeps? if keeping-ready then  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
-  0 ['] planned copy-made planning-ended  library-planned all-copied ;
+  0 ['] planned copy-made planning-ended library-made  library-planned all-copied ;
 
 \ ---- The other way: each file by the command a user types, in processes of their own.
 : ?launcher ( -- )

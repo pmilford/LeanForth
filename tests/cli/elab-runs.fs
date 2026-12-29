@@ -18,12 +18,10 @@ s" elab-runs-results" scratch-file 2constant results$
 : named? ( c-addr u -- flag ) el el-file 2@ compare 0= ;
 : loops ( -- ) begin 0 until ;   \ (elab.fs has an AGAIN of its own)
 : signalled ( -- ) 0 39 call-1 16 62 call-2 drop ;   \ (one Gforth does not handle)
-\ The descriptors from 3 on that have a place in a file, so no pipe's (lseek); how many the
-\ process of the run had, noted once.
+\ The descriptors from 3 on that have a place in a file, so no pipe's (lseek).
 : open# ( -- n ) 0 64 3 do i 0 1 8 call-3 0< 0= if 1+ then loop ;
-variable open-before   variable once  once off
+variable once  once off
 : first? ( -- flag ) once @ 0= once on ;
-: opens-noted ( -- ) first? if open# open-before ! then ;
 defer by-name'   ' noop is by-name'   \ a test's own
 : by-name ( -- )  by-name'
   s" wrong.lean" named? if errors-only exit then
@@ -32,7 +30,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
   s" bare.lean" named? if asks-fun exit then
-  s" peeks.lean" named? if open# 2 + open-before @ <> if ends-itself then then
+  s" peeks.lean" named? if open# if ends-itself then then
   ." said by the file" cr good ;
 : begun{ ( -- )   \ a new run; then its options and its file
   al-free  ['] by-name is file  world{ full-view'  nothing-imported
@@ -123,6 +121,17 @@ T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
 \ One that no file of the list imports is read for its own file.
 parsed-imports off
 T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
+\ What the library is planned from: the module that Lean built of a file, read for it, or
+\ the very one that another file of the list imports.
+: plan-told ( -- )
+  [: drop md-names array-size ." planned from " .decimal ."  names" cr true ;]
+  ['] library-plan replace-word ;
+: planned? ( -- flag ) s\" planned from 1 names\n" told? ;
+' plan-told is before-run
+T{ s" PlainModule.lean" listed{ ran$ planned? -> 0 true }T
+T{ s\" good.lean\nPlainModule.lean" listed{ importing ran$ planned? -> 0 true }T
+T{ s" good.lean" listed{ importing ran$ s" planned from" told? -> 0 false }T
+' noop is before-run   parsed-imports off
 
 \ A file that is not below this folder has no module's name.
 T{ s" /good.lean" listed{ s" --compare-all" arg+ ran$ -> 0 }T
@@ -182,9 +191,8 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 \ once (a copy asks for the path again, and has pipes of its own), but for Gforth's event
 \ pipe, whose two numbers each copy gives to a new one, and the way to the process's score,
 \ which each copy closes first (copies.fs).
-: event-end? ( fd -- flag ) dup epiper @ fileno = swap epipew @ fileno = or ;
 : score-end? ( fd -- flag ) al al-copies cs-score @ dup if fileno = else nip then ;
-: files-gone ( -- ) first? if 20 3 do i event-end? i score-end? or 0= if i fd-close then loop then ;
+: files-gone ( -- ) first? if 20 3 do i events-fd? i score-end? or 0= if i fd-close then loop then ;
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
@@ -204,11 +212,14 @@ T{ s" errs.lean" listed{ ran$
    s" errs.lean: Lean reported errors; no declaration counts as accepted; not supported, or can differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)" told?
    -> 2 true }T
 ' noop is by-name'
-\ The results file is not open where a file's code runs; a session of the
+\ No file is open where a file's code runs, the results file or one that the run was started
+\ with; a session of the
 \ kernel in which a check threw, open in the process of the run: no copy is made; the checking copy reads no file's text again, and no module that was
 \ not read before any file's code.
-' opens-noted is path-read'
+list$ r/o open-file throw constant handed-over
+T{ open# 0> -> true }T
 T{ s" peeks.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
+handed-over close-file throw
 : in-session ( -- ) first? if world{ full-view' good lf-env-spend then ;
 ' in-session is path-read'
 T{ s" good.lean" listed{ s" a copy was asked for while something was being done" refused-as -> 5 true }T
@@ -458,6 +469,45 @@ T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":
 T{ s" t.lean" final{ kept-imports parsed-imports !  box$ t-accepted?
    t{ box$ t-accepted?  s" that the kernel asked for" told? -> 0 true 0 true false }T
 T{ t{ box$  t-accepted?  s\" \nkept proofs that the kernel asked for, checked again: 2\n" told? -> 0 true true }T
+\ ---- The file's code begins when all is read, beside the making of the index; the run
+\ waits here until that code has done its work, or says that none ran. What it writes in
+\ the store's place is not believed, and what it removes there still is (ADR 0029 K8).
+s" elab-runs-done" scratch-file 2constant done$
+: done? ( -- flag ) done$ file-status nip 0= ;
+: indexed ( -- ) mp-closure mp-index-all mp-proofs-compared ;
+: none-ran ( -- ) ." no code ran" cr stdout flush-file drop 9 process-end ;
+: once-done ( -- )
+  1000 0 do done? if unloop exit then 0 0 10 polls-wait drop loop none-ran ;
+: waits ( -- ) settled [: once-done indexed ;] ['] modules-indexed replace-word ;
+store$ slurp-file 2constant whole-store
+: mark-done ( -- ) s" x" done$ written ;
+: forges ( -- ) whole-store store$ written mark-done uses-kept ;
+: removes ( -- ) store$ delete-file throw mark-done uses-kept ;
+: with-code$ ( xt -- n ) done$ delete-file drop  is file  ran$ ;
+' waits is before-run
+T{ t{ ' removes with-code$  believed? -> 0 true }T
+store$ delete-file drop
+T{ t{ ' forges with-code$  checked-now?  believed? -> 0 true false }T
+\ (That store is one that would have been believed.)
+store$ delete-file throw  whole-store store$ written
+T{ t{ using$ believed? -> 0 true }T
+T{ s" t.lean" final{ kept-imports parsed-imports !  ' removes with-code$ checked-now? -> 0 true }T
+whole-store store$ written
+\ Nor does a file's code run while the modules that Lean built are read.
+: runs-early? ( -- flag ) ['] on-its-way? items-with 0<> ;
+: early-told ( -- ) settled [: drop runs-early? if none-ran then ;] ['] built-kept replace-word ;
+' early-told is before-run
+T{ t{ using$ -> 0 }T
+\ A run that ends while the file's code runs takes that with it.
+: number-told ( -- ) 0 39 call-1 u>decimal done$ written loops ;
+: breaks ( -- ) settled [: once-done -1 throw ;] ['] modules-indexed replace-word ;
+: there? ( -- flag )   \ (it is no child of this process, so the system lets it go)
+  s" /proc/" done$ slurp-file s+ s" /stat" s+ file-status nip 0= ;
+: gone-soon? ( -- flag )
+  500 0 do there? 0= if true unloop exit then 0 0 10 polls-wait drop loop false ;
+' breaks is before-run
+T{ t{ ' number-told with-code$ 0<>  s" accepted" told?  gone-soon? -> true false true }T
+' settled is before-run   done$ delete-file drop
 \ Not all that it asked for known: every proof is checked again.
 : none-told ( -- ) settled [: false ;] ['] asked-all? replace-word ;
 ' none-told is before-run
@@ -493,7 +543,7 @@ T{ t{ using$  checked-now? -> 0 true }T
 : 1-report? ( -- flag )
   s\" \"leanforth-elab-report\"" printed printed# @ 2over search if
     2 pick /string 2swap search nip nip 0= else 2drop 2drop false then ;
-: no-reading ( -- ) settled [: -59 throw ;] ['] file-read replace-word ;
+: no-reading ( -- ) settled [: -59 throw ;] ['] file-held replace-word ;
 ' no-reading is before-run
 T{ t{ using$  s\" \nkept proofs not used: its file could not be read\n" told?
    s\" \nno checked proof is kept: its file could not be written\n" told? -> 0 true true }T

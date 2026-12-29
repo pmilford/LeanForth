@@ -102,9 +102,35 @@ T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T
 T{ next-is cs copies-next -> 2 -1 true 0 }T
-\ As many as this process has: the pipe for its message more, and one less, the open way to
-\ this process's score, by which it could make the system end this process first.
-T{ 1 ' tells start told drop 1+ c@  char a - open# = -> true }T
+\ Exactly the three standard ones, Gforth's two and the pipe of its message, whatever this
+\ process has open: not the way to its score, by which a copy could make the system end this
+\ process first, nor a pipe that nobody told the copies of.
+: own-fds ( n slab -- ) nip >r fds-open dup >r 0 ?do drop loop r> 1- r> square ;
+: beside-events ( n -- n' ) [ [defined] epiper ] [if] 2 + [then] ;
+pipe-open drop constant way-in constant way-out
+T{ 1 ' own-fds start told  4 beside-events dup * u>decimal compare -> 0 }T
+\ It cannot write there by the number either: nothing comes to this process.
+: writes-there ( n slab -- ) s" forged" way-in fd-write-all drop square ;
+create asked 1 cells allot
+: came? ( -- flag ) way-out asked poll-fd! asked 1 0 polls-wait 0> ;
+T{ 1 ' writes-there start next-is came? -> 1 1 false false }T
+\ Its standard input is empty, and what stands in this process's is still there, also when
+\ a copy opens that by its number.
+: input-of ( n slab -- ) nip >r pad 9 0 fd-read pad swap 0 max r> slab-append throw ;
+: through-0 ( n slab -- )
+  2drop s" /proc/self/fd/0" w/o open-file throw s" forged" rot write-file drop ;
+: input-is ( fd -- ) 0 fd-onto drop ;
+: with-input ( i*x xt -- j*x )   \ this process's standard input is that pipe
+  way-in s" real" rot fd-write-all drop
+  0 32 call-1 {: xt old :}  way-out input-is
+  xt catch  old input-is  old fd-close throw ;
+: input-told ( -- c-addr u ) 1 ['] input-of start told ;
+: none-told ( -- u flag ) input-told nip came? ;
+T{ ' none-told with-input -> 0 true }T
+: through-told ( -- item u over? ) 1 ['] through-0 start next-is ;
+T{ ' through-told with-input  pad 9 way-out fd-read pad swap s" realreal" compare
+   -> 1 0 false 0 }T
+way-in fd-close way-out fd-close
 \ Gforth's own pipe of events, from which it executes what it reads, is not shared: what a
 \ copy puts into its own does not come to this process nor to a later copy, and what waits in
 \ this process's does not come to a copy. Each copy's works for itself.

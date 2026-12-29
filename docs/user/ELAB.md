@@ -204,6 +204,8 @@ As with `--final`, a process that ran none of the file's code gives the verdicts
 
 What is left of the next runs is the file's own work: Lean's elaborator on the file, reading the modules, and the check of the file's own declarations.
 
+SECONDS-HERE
+
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
 although not everything was checked *in this run*: such a status can rest on proofs that were checked days ago. The report says how many proofs were believed, and from which days (UTC, so in the evening it can be tomorrow's); with `--json` it is `importedKept`.
@@ -524,7 +526,7 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 (`.olean`), the seeds, a report of an earlier run. Nothing undoes that. Only the [kept proofs](#kept-proofs) are closed to it. The run that it happens in is safe from it in this much: the
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
-through `/proc/self/fd`. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
+through `/proc/self/fd`; with `--all`, `--kept` and `--final` nor is one that the program which started LeanForth had open. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
 files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
 

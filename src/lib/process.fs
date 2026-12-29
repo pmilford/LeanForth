@@ -10,6 +10,7 @@
 \ Interface: process-copies? process-fork process-ended process-ended-now process-spent
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
+\ fds-open events-fd? input-none
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
 \ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
@@ -43,6 +44,10 @@
 \   fd-close ( fd -- )    fd-onto ( fd fd2 -- flag )  fd2 becomes another number of fd's
 \   fd-read ( c-addr u fd -- n )  what is there, at least one byte: 0 at the end, negative
 \       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
+\   fds-open ( -- fd1 .. fdn n )  every descriptor that this process has open, and one
+\       more, closed by then (by it the list was read). Throws when there is no list
+\   events-fd? ( fd -- flag )  one of the two of Gforth's event pipe
+\   input-none ( -- flag )  standard input is empty from now on (/dev/null)
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
 \       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
@@ -229,6 +234,18 @@ lf-lib set-current
   {: fd :} begin dup while
     2dup fd -rot nr-write again-3 dup 0> 0= if 3drop false exit then /string
   repeat 2drop true ;
+: input-none ( -- flag )
+  s\" /dev/null\z" drop 0 0 nr-open again-3 dup 0< if drop false exit then
+  dup 0 fd-onto  swap ?dup if fd-close then ;
+lf-lib-private set-current
+: ?fd-listed ( n u -- fd n+1 | n )   \ the name of u characters, but for . and ..
+  scratch swap 2dup decimal-digits? if decimal>u swap 1+ else 2drop then ;
+: fds-of ( dir -- fd1 .. fdn n )
+  {: dir :}
+  0 begin scratch scratch-bytes dir read-dir throw while ?fd-listed repeat drop ;
+lf-lib set-current
+: fds-open ( -- fd1 .. fdn n )
+  s" /proc/self/fd" open-dir throw {: dir :}  dir fds-of  dir close-dir throw ;
 \ ---- A copy.
 \ Gforth 1.0 gives every task a pipe of events (unix/pthread.fs, epiper and epipew): what
 \ is read from it is executed, as an execution token, by ms, pause, key and stop. A copy
@@ -242,9 +259,16 @@ lf-lib-private set-current
   epiper @ 0= if true exit then   \ (Gforth was started without the pipe.)
   pipe-open 0= if false exit then {: r w :}
   r epiper @ fd-moved  w epipew @ fd-moved  and ;
+lf-lib set-current
+: events-fd? ( fd -- flag )
+  epiper @ 0= if drop false exit then
+  dup epiper @ fileno = swap epipew @ fileno = or ;
 [else]
 : events-anew ( -- flag ) true ;
+lf-lib set-current
+: events-fd? ( fd -- flag ) drop false ;
 [then]
+lf-lib-private set-current
 99 constant copy-failed-code
 : ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends
   0= if copy-failed-code process-end then ;

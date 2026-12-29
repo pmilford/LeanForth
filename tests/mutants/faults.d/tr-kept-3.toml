@@ -733,8 +733,8 @@ reason = "after the question the last file's module file is taken for the run's 
 [[fault]]
 id = "kept-first-write-early"
 file = "src/cli/kept-run.fs"
-old = '''kr kr-sums sums-free  saved-now  if'''
-new = '''kr kr-sums sums-free  if'''
+old = '''  saved-now  kr kr-sums sums-end ?sums-whole'''
+new = '''  kr kr-sums sums-end ?sums-whole'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "the store is written after the first file and not after a minute"
 

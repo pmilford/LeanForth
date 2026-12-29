@@ -453,7 +453,7 @@ reason = "a module that imports one nobody has gets a key"
 [[fault]]
 id = "kept-sums-not-counted"
 file = "src/bridge/kept.fs"
-old = '''  dup sums# mp-files# <> if drop false exit then'''
+old = '''  dup sums# mp-files# > if drop false exit then'''
 new = ''''''
 test = "$GFORTH tests/bridge/kept.fs"
 reason = "the hashes of other files are taken for the modules"
@@ -541,8 +541,8 @@ reason = "a proof is checked over what its module does not import, and never get
 [[fault]]
 id = "kept-store-of-anyone"
 file = "src/bridge/kept-store.fs"
-old = '''  owned-by? 0= if s" another LeanForth, or other seeds, wrote its file" exit then'''
-new = '''  drop'''
+old = '''  owned-by? if s" " else s" another LeanForth, or other seeds, wrote its file" then ;'''
+new = '''  drop s" " ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "rows that another version of the kernel wrote are believed"
 

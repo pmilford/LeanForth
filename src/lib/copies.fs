@@ -5,8 +5,10 @@
 \ believes a copy's message: it was sent by the copy of that item and serial number, whole
 \ and once.
 \
-\ Each copy is made with two new pipes of its own, holds no other's (nor the pipe of
-\ Gforth's events, process.fs), and is alone: it has one thread, no other process of the
+\ Each copy is made with two new pipes of its own and holds nothing else that is open: no
+\ other copy's pipe nor that of Gforth's events (process.fs), no file or stream that this
+\ process has or was started with, known to it or not; its standard input is empty. It
+\ is alone: it has one thread, no other process of the
 \ user can read its memory or open its pipes (dumpable 0 from its first moment, asked
 \ before its work), the system ends it when
 \ its processor time, its time by the clock or its memory is over, and ends it before
@@ -33,7 +35,8 @@
 \       beside what it has when it is made, seconds of processor time, seconds by the
 \       clock (its work alone: not while its message is sent); 0: none
 \   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before its limits: what
-\       the caller must close
+\       the caller must close in its own way. (Descriptors are closed after it, whatever
+\       they are; a record of the caller's that names one has to be told so here)
 \   copies-own-shut ( copies -- )  in a copy's own copy, first (copies-setup!): the way
 \       closed by which the copy it was made from, one of these, sends its message
 \   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
@@ -196,10 +199,15 @@ lf-lib-private set-current
   dup cs-memory @ ?dup if memory-limited then
   dup cs-cpu @ ?dup if dup 5 + limit-cpu process-limit! ?set then
   cs-wall @ ?dup if process-alarm! ?set then ;
+\ What a copy keeps: what the three standard ones are for it, the pipe that its message
+\ goes into, and its own events.
+: copy-keeps? ( message-fd fd -- flag ) tuck =  over 3 < or  swap events-fd? or ;
+: others-shut ( message-fd -- )
+  {: own :}  fds-open 0 ?do own over copy-keeps? if drop else fd-close then loop ;
 \ (Both were so when the copy was made: asked, as the caller relies on them.)
-: apart ( copies -- )
+: apart ( fd copies -- )
   process-closed? ?set  dup cs-scored @ if oom-score copy-oom-score = ?set then
-  dup cs-setup @ execute  limited ;
+  dup cs-setup @ execute  input-none ?set  swap others-shut  limited ;
 : sent ( slab copy fd -- )
   {: text c fd :}  c copy-of @ cs-frame {: frame :}
   1 copy-most 256 + frame slab-init throw
@@ -208,7 +216,7 @@ lf-lib-private set-current
 : worked ( xt copy fd -- )
   {: xt c fd :}  c copy-of @ {: cs :}
   1 copy-most cs cs-work slab-init throw
-  cs apart  c copy-item cs cs-work xt execute
+  fd cs apart  c copy-item cs cs-work xt execute
   0 process-alarm! drop  cs cs-work c fd sent ;
 : flushed ( -- ) stdout flush-file drop stderr flush-file drop ;
 \ Does not come back. (The copy's own record has no process number here, so copies-each

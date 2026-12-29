@@ -1,4 +1,4 @@
-# Planted faults of the shorter wait of --kept (plan 9.4.9zzzd, 2026-12-28).
+# Planted faults of the shorter wait of --kept (plan 9.4.9zzzf, 2026-12-28).
 # Read with tests/mutants/faults.toml as one list.
 
 [[fault]]
@@ -25,3 +25,81 @@ old = '''  dup 0= if hasher-shut then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/lib/span-sha256.fs"
 reason = "a socket that gave no hash is asked again for every file"
+
+# ---- The file's own run beside the index of the modules.
+
+[[fault]]
+id = "wait-code-after-index"
+file = "src/cli/elab-all.fs"
+old = '''  copies-filled  modules-indexed  keeps?'''
+new = '''  modules-indexed  keeps?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the file's code waits for the index, the comparison of proofs and the keys"
+
+[[fault]]
+id = "wait-store-read-with-code"
+file = "src/cli/kept-run.fs"
+old = '''  today kept-day!  kept-taken dup'''
+new = '''  today kept-day!  kept-path kr kr-own kept-read dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the store is read when a file's code has run and can have written a row into it: a false theorem accepted"
+
+[[fault]]
+id = "wait-built-read-with-code"
+file = "src/cli/elab-all.fs"
+old = '''['] built-kept al al-items slab-each  copy-done ;'''
+new = '''copy-done  copies-filled  ['] built-kept al al-items slab-each ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file's code can change the module file that the run is compared with"
+
+[[fault]]
+id = "wait-built-not-found"
+file = "src/cli/elab-all.fs"
+old = '''  copies-filled  modules-indexed  keeps? if rows-ready then  builts-found ;'''
+new = '''  copies-filled  modules-indexed  keeps? if rows-ready then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the library is not planned for a file that another file of the list imports"
+
+[[fault]]
+id = "wait-rows-not-sound"
+file = "src/bridge/kept-store.fs"
+old = '''ksf st-why 2@ held-sound dup 0='''
+new = '''ksf st-why 2@ dup 0='''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a damaged store's rows are put"
+
+[[fault]]
+id = "wait-key-without-sum"
+file = "src/bridge/kept.fs"
+old = '''  m summed? 0= if exit then
+'''
+new = '''
+'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a module file that was not hashed gets a key"
+
+# ---- What a copy holds open: its own and nothing else.
+
+[[fault]]
+id = "wait-others-left-open"
+file = "src/lib/copies.fs"
+old = '''input-none ?set  swap others-shut  limited ;'''
+new = '''input-none ?set  nip limited ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a file's code can write into what the caller of leanforth had open"
+
+[[fault]]
+id = "wait-input-shared"
+file = "src/lib/copies.fs"
+old = '''execute  input-none ?set  swap'''
+new = '''execute  swap'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy reads this process's input, or writes into it by its number"
+
+[[fault]]
+id = "wait-own-pipe-shut"
+file = "src/lib/copies.fs"
+old = '''tuck =  over 3 < or  swap events-fd? or ;'''
+new = '''nip dup 3 < swap events-fd? or ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "no message can come"

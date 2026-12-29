@@ -340,6 +340,25 @@ Approval status: proposed 2026-12-28; asked for by the owner on 2026-12-27; revi
    (A measurement of 2026-12-28 found processor time saved on two small files but no waiting time, and a longer first run.) The guard K10 holds under both.
 9. **Still open:** the command `leanforth kept`.
 
+## Amendments: a shorter wait (2026-12-28, plan 9.4.9zzzf)
+
+Approval status: proposed 2026-12-28, not yet reviewed. No rule of K1 to K17 changes; the order in which one process does its work does.
+
+1. **The file's code begins earlier.** The clean process used to make the index of all modules, compare the proofs that two modules have, make the keys and put the store's rows, and only then make the first copy. Now it makes the first copies as soon as all that it reads of the disk is in memory, and does the rest beside them:
+
+   | Step | Before any file's code | Beside it |
+   |---|---|---|
+   | the files' texts, the module files with their hashes (K14), the module that Lean built of a file | read | |
+   | the store (K8) | its bytes read, its form, its sections' SHA-256, its owner and rights and whose it is asked | |
+   | the index of the modules, the comparison of proofs, the keys | | made |
+   | the store's rows | | asked whether they are whole, and put under this run's keys, from the bytes read before |
+
+   So K8 holds word for word: what a file's code does to the store on the disk is not seen by this run. (`kept-fetch` and `kept-taken` in `src/bridge/kept-store.fs`; `planning-ended` and `library-made` in `src/cli/elab-all.fs`.) The same order for one file with `--kept` or `--final` and for `--all` with either or neither.
+2. **A module without a hash has no key.** The module that Lean built of a file, which the run is compared with, is read after the hashes of the imports are closed. `kept-keys` asks of each module whether all its files have one; else it gets no key, so no row is read or kept for it. (Before, the count of files had to be equal, which a list with `--compare-all` could not have met in the new order.)
+3. **What the copies do is not wasted by a refusal.** When the index cannot be made (no memory, a fault of ours), the run ends as before with the same words, and the copy at work with it, since the system ends a copy when its maker is gone (ADR 0025, D9). The file's code may by then have run in part, where before it had not begun. (A module file that cannot be read ends nothing here: as before, each file that needs it reports it.)
+4. **One hash socket for a run** (`src/lib/span-sha256.fs`). Linux lets a process wait about half a millisecond when it *binds* a hash socket, and a run hashed some 10,000 texts, each with a socket of its own. The bound socket is now kept in the context; each text gets a descriptor of its own from it (`accept`), so a half-read text cannot reach another one, in a copy of the process neither. A copy gives the socket up before it runs a file's code; a failure gives it up too, and the hash is then made in Forth.
+   *Planted faults:* `tests/mutants/faults.d/tr-wait.toml`: the store read when a file's code has run, a key without a hash, the module of a file read after its code began, the socket kept after a failure or in a copy, and others.
+
 ## Rejected alternatives
 
 - **Definitions kept too (A, B).** 4 s less for `New2`. The process that gives the verdict would then hold slots that no kernel judged in this run, with shapes of inductive types and flags taken from the file and without their uses. If lists show that definitions are a large part, this can be asked again.
