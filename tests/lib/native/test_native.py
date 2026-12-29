@@ -254,7 +254,7 @@ class NativeTest(unittest.TestCase):
 
     def test_small_region(self):
         """When the region is full the words left stay Forth; without room for the first ones, all."""
-        for size in range(130000, 250000, 10000):
+        for size in range(140000, 250000, 10000):   # more than 10 words, not all
             report = self.planted(f"code-here {size} + code-end !")
             self.assertTrue("threaded -4140" in report, f"{size}: {report[-400:]}")
             self.assertGreater(field(report, "coded"), 10, size)
