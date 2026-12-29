@@ -126,4 +126,27 @@ theorem c4
   a a =
 := rfl
 end c4
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 95d4be0683fde65ffa3493c4d1c217d77bef109973811e977d11abefb73ebd1f
+
+/-! A name that Lean makes when it is first used. -/
+
+def halved
+  Nat Nat →
+  | 0 => 0
+  | 1 => 0
+  | n 2 + => halved n $ 1 +
+end halved
+
+theorem halved_le
+  Nat explicit: n
+  n halved n ≤
+:= by
+  halved.induct var: n n halved n ≤ fun $ ?_ $ ?_ $ ?_ $ n $ by-refine
+  { by-simp[ ' halved ] }
+  { by-simp[ ' halved ] }
+  {
+    by-intro[ n h ]
+    by-simp-only[ ' halved ]
+    by-omega
+  }
+end halved_le
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 30ce58f171938f0302755c050c36ccad895a8cd4e7db7a926c5fa935f95f27d6

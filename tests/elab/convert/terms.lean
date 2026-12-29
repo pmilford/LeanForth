@@ -43,3 +43,18 @@ open scoped Nat
 variable {A : Type} [Inhabited A]
 omit [Inhabited A] in
 theorem c4 (a : A) : a = a := rfl
+
+/-! A name that Lean makes when it is first used. -/
+
+def halved : Nat → Nat
+  | 0 => 0
+  | 1 => 0
+  | n + 2 => halved n + 1
+
+theorem halved_le (n : Nat) : halved n ≤ n := by
+  refine halved.induct (fun n => halved n ≤ n) ?_ ?_ ?_ n
+  · simp [halved]
+  · simp [halved]
+  · intro n h
+    simp only [halved]
+    omega

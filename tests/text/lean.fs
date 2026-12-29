@@ -122,6 +122,8 @@ T{ s" one" meant 1 with-meanings s" two" meant 1 with-meanings s" none" meant 1 
 T{ s" one" meant s" M.one" meant 2 with-meanings -> 1 }T
 T{ s" one" meant s" two" meant 2 with-meanings s" two" meant s" one" meant s" M.one" meant 3 with-meanings
    -> takes-two takes-two }T
+\ Lean names f.induct before it makes it: it takes nothing until it is there.
+T{ s" unmade" meant 1 with-meanings s" unmade" meant s" one" meant 2 with-meanings -> 0 takes-two }T
 T{ s" two" meant-field 1 with-meanings s" two" meant-field s" one" meant 2 with-meanings -> takes-unknown 1 }T
 :noname s" n" asked-takes drop ; constant asks-once
 T{ asks-once leaked-by -> 0 }T

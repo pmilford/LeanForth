@@ -67,9 +67,10 @@ lf-text set-current
 : explicit-arguments ( type -- n )
   0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
 lf-text-private set-current
-: count-of ( name -- n )   \ of a constant that is there
+\ (Lean finds half.induct and half.eq_1 by name before it makes them, at their first use.)
+: count-of ( name -- n )   \ 0 of a constant that is not made yet
   asked-env counted swap counted 0 constant-found option-take
-  dup cinfo-val val-type explicit-arguments swap dec ;
+  dup 0= if exit then  dup cinfo-val val-type explicit-arguments swap dec ;
 : joined ( n1 n2 -- n )   \ of two meanings of a name
   over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
 : meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name

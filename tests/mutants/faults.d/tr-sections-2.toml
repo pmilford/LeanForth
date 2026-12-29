@@ -39,3 +39,11 @@ old = '''w if to else info to blanks-end then'''
 new = '''info to blanks-end'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a word of the text gets blanks that Lean's parser had in the made text"
+
+[[fault]]
+id = "asked-unmade"
+file = "src/text/ask.fs"
+old = '''  dup 0= if exit then  dup cinfo-val'''
+new = '''  dup cinfo-val'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file that uses f.induct before anything else did ends in an internal fault"
