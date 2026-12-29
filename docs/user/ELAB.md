@@ -39,7 +39,7 @@ The double of a number is twice the number:
   the theorem.
 
 ```
-$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
+$ bin/leanforth elab --no-kept --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
 
 ---- LeanForth's report ----
 double: accepted; axioms: none; uses 28 imported constants, all checked in this run
@@ -815,7 +815,7 @@ bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-a
 verdicts, axioms and status that `elab FILE.lean` gives it. Five small files, one with a wrong proof and one that ends its process:
 
 ```
-$ bin/leanforth elab --all list --jobs 2 --results results.ndjson
+$ bin/leanforth elab --no-kept --all list --jobs 2 --results results.ndjson
 ...
 ---- LeanForth's report ----
 Good.lean: accepted: 2 declarations; refused: 0 (status 0)
