@@ -1,6 +1,6 @@
 # ADR 0034: LeanForth turns Forth code into machine code itself
 
-Approval status: proposed 2026-12-28; **building approved by the owner the same day, the checker's words included; merge not:** a question of its own to the owner before anything reaches `main`. Independent design review 2026-12-28: build with changes, all taken over ([review](../development/design-reviews/2026-12-28-machine-code.md)).
+Approval status: accepted 2026-12-29, gate: kernel (what an ordinary run's verdict rests on), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch four: a LeanForth that stays loaded, machine code, two classes of the comparison, twelve spellings; Gforth 1.0.2 (2026-12-29)": the merge once the full tests of the batch are clean, and the checker's words as machine code in ordinary runs. The owner also wants machine code in `--final`, against G4 below, which is to be amended where that is built, with a review of the exact change; until then `--final` runs as Forth. Proposed 2026-12-28, building approved by the owner the same day. Independent design review 2026-12-28: build with changes, all taken over ([review](../development/design-reviews/2026-12-28-machine-code.md)).
 How it works, an example, files and tests: [MACHINE_CODE.md](../design/MACHINE_CODE.md).
 
 ## For the owner, in plain words

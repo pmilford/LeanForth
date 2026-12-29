@@ -344,7 +344,7 @@ Approval status: proposed 2026-12-28; asked for by the owner on 2026-12-27; revi
 
 ## Amendments: a shorter wait (2026-12-28, plan 9.4.9zzzf)
 
-Approval status: proposed 2026-12-28, not yet reviewed. No rule of K1 to K17 changes; the order in which one process does its work does.
+Approval status: accepted 2026-12-29, gate: none of its own, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch four: a LeanForth that stays loaded, machine code, two classes of the comparison, twelve spellings; Gforth 1.0.2 (2026-12-29)": the merge once the full tests of the batch are clean. Proposed 2026-12-28, reviewed the same day for the Forth and for the trust boundary, every point answered. No rule of K1 to K17 changes; the order in which one process does its work does.
 
 1. **The file's code begins earlier.** The clean process used to make the index of all modules, compare the proofs that two modules have, make the keys and put the store's rows, and only then make the first copy. Now it makes the first copies as soon as all that it reads of the disk is in memory, and does the rest beside them:
 
