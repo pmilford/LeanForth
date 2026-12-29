@@ -1,0 +1,57 @@
+[[fault]]
+id = "alone-never-beside"
+file = "src/cli/warm.fs"
+old = '''went-quickly? helped? and ;'''
+new = '''went-quickly? helped? and 0 and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "with --jobs 2 the run alone begins only when the quick one is over"
+
+[[fault]]
+id = "alone-beside-unasked"
+file = "src/cli/warm.fs"
+old = '''went-quickly? helped? and ;'''
+new = '''went-quickly? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a second process is used that was not allowed"
+
+[[fault]]
+id = "alone-runs-on"
+file = "src/cli/warm-attempt.fs"
+old = '''way-answered 0= if alone-stopped then ;'''
+new = '''way-answered drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run beside takes a processor after the error was told"
+
+[[fault]]
+id = "alone-answer-lost"
+file = "src/cli/warm-attempt.fs"
+old = '''copies-next ?dup 0= if no-base-told exit then
+  {: c :}  0 false c just-told'''
+new = '''copies-next drop no-base-told exit
+  {: c :}  0 false c just-told'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run beside is thrown away and made again"
+
+[[fault]]
+id = "alone-not-made-again"
+file = "src/cli/warm.fs"
+old = '''false then dup if no-base? 0= and then ;'''
+new = '''false then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run beside that could not begin is answered as if it were one"
+
+[[fault]]
+id = "alone-time-twice"
+file = "src/cli/warm.fs"
+old = '''0 wm wm-first-spent !  0 wm wm-earlier ! ;'''
+new = '''0 wm wm-first-spent ! ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the time of an attempt before is added to that of the next"
+
+[[fault]]
+id = "alone-passed-down"
+file = "src/cli/warm-attempt.fs"
+old = '''  wa wa-alone cell-take {: beside :}'''
+new = '''  wa wa-alone @ {: beside :}'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "each process of the chain runs the text once more, beside what earlier attempts left"

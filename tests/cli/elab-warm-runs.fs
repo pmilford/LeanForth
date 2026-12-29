@@ -78,7 +78,9 @@ set-order
   context-new throw context-use  s" less" type0 prop 1 def add  context-main context-use ;
 : broken-one ( -- ) less-one  session-stopped ;
 \ What an attempt's code leaves in its process, and texts whose meaning hangs on it.
+variable texts-run   texts-run off   \ by this process and those it is a copy of
 variable left-behind   left-behind off
+: marks ( -- ) s" x" s" elab-warm-attempt" scratch-file written ;
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
@@ -102,15 +104,16 @@ variable left-behind   left-behind off
   s" SAYS" in-text? if says-all then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then
-  s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
+  s" MARKS" in-text? if marks then
   s" COUNTS" in-text? if children-told then
   s" STRAY" in-text? if one-example  0 task-mark ! one-example  0 ends exit then
   s" REFUSES" in-text? if [: 2drop drop outcome-full ;] ['] copy-start replace-word then
   s" FELLS" in-text? if left-behind @ if 0 110 call-1 9 62 call-2 drop loops then then
+  s" SECOND" in-text? if texts-run @ 2 = if marks then then
+  s" LATE" in-text? if left-behind @ if errors-only else 600 sleep-ms marks good then exit then
   s" STRIKES" in-text? if left-behind @ 0= if 0 110 call-1 9 62 call-2 drop loops then then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   ." said by the attempt" cr  good ;
-variable texts-run   texts-run off   \ by this process and those it is a copy of
 : from-first ( xt -- ) no-commands  env-first @ counted env !  command ;
 :noname ( -- )
   1 texts-run +!  s" TELLS" in-text? if ." texts: " texts-run ? cr then
@@ -260,6 +263,21 @@ T{ warm{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":
    s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"MORE\",\"after\":\"h\",\"quick\":true}\n" asked$
    s\" ,\"after\":\"h\",\"kept\":true,\"judged\":\"after\"" told?  s" p" declares? -> 0 true 1 }T
+\ With --jobs 2 the run alone is begun beside the quick one: the same answers,
+: two{ ( -- ) warm{ s" --jobs" arg+ s" 2" arg+ ;
+T{ two{ s\" MORE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?
+   s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"declarations\":2," told?  judged# -> 0 true true 2 0 }T
+T{ two{ s\" HANGS\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged#
+   differs-text told# -> 0 true 2 0 1 }T
+T{ two{ s\" WRONG\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged# -> 0 true 1 1 }T
+T{ two{ s\" FELLS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged#
+   s\" ,\"after\":" told# -> 0 true 2 0 0 }T
+T{ two{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3," told?
+   s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
+\ in the time of one, and with the processor time of both. (Each waits 1100 ms.)
+T{ two{ s\" WAITS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
+   s\" \"all\":" h-number 1099 2100 within  s\" ,\"after\":1" told? -> 0 true true true }T
+T{ two{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
 \ One that another took the place of is gone: from the start file then, and told so.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\",\"quick\":true}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\",\"quick\":true}\n" asked$
    s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
@@ -402,6 +420,23 @@ T{ bytes-new ' byte+ jl jw-start warm-ended -> false }T
 : helper-gone ( -- ) settled [: attempts-end true ;] ['] ?files-same replace-word ;
 ' helper-gone is before-run
 T{ warm{ one$  s" was lost: it is made again" told#  s\" \"status\":\"limit\",\"code\":3," told? -> 0 1 true }T
+\ The run beside is ended when Lean reports an error in the other: it comes not so far that
+\ it marks a file. (Before each attempt there is more time than that needs.)
+: takes-its-time ( -- ) settled [: 900 sleep-ms true ;] ['] ?files-same replace-word ;
+' takes-its-time is before-run
+attempt$ delete-file drop
+: marked? ( -- flag ) attempt$ file-status nip 0= ;
+T{ two{ s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LATE\",\"after\":\"g\"}\n{\"text\":\"GOOD\"}\n" asked$
+   s\" \"judged\":\"after\"" told#  marked? -> 0 1 false }T
+' settled is before-run
+\ No process of the chain but the first runs it beside: the third text marks a file where
+\ it would be the second one run.
+T{ two{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"SECOND WAITS\",\"after\":\"h\"}\n" asked$
+   s\" \"judged\":\"alone\"" told#  marked? -> 0 3 false }T
+\ One that could not be begun, or was not there when it was asked for: it is run then.
+: begins-none ( -- ) ['] noop ['] alone-begun replace-word ;
+T{ two{ ' begins-none is import-world  s\" MORE\"" after-g
+   s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged# -> 0 true 2 0 }T
 : once-only ( -- ) attempt$ file-status nip 0= if 3 process-end then ;
 : made-once ( -- ) attempt$ delete-file drop  settled ;
 ' made-once is before-run
