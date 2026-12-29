@@ -48,6 +48,14 @@ T{ s\" message 1 9 3 1 9223372036854775808\noneend 9 3 1 0\n" 9 3 1 message-from
 T{ s\" message 1 9 3 1 18446744073709551615\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s\" message 2 9 3 1 3\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s" " 9 3 1 message-from s\" \n\n" 9 3 1 message-from -> false false }T
+\ How many bytes a message has, told when all are there: not of any beginning of it, and the
+\ same with more behind it. A line that begins no message is one by itself.
+s\" one\ntwo" framed   wire slab-count constant whole#
+: beginnings ( -- n ) 0 whole# 0 do wire slab-data drop i message-size if drop 1+ then loop ;
+T{ beginnings  wire slab-data message-size drop whole# = -> 0 true }T
+s\" more\n" wire slab-append throw
+T{ wire slab-data message-size drop whole# = -> true }T
+T{ s\" accepted\nand more" message-size  s" accepted" message-size -> 9 true false }T
 \ No room: slab.fs's outcome, and nothing that could be read; the caller's stack.
 create small /slab allot   1 chars 30 small slab-init drop
 T{ 5 s" a text longer than the room" 9 3 1 small message-into small slab-data 9 3 1 message-from
