@@ -47,6 +47,11 @@ def x(n):
     return "$" + hex(n & 0xffffffffffffffff)
 
 
+def x32(n):
+    """The same of 32 bits."""
+    return "$" + hex(n & 0xffffffff)
+
+
 def m(disp, base, index=None):
     d = "" if disp == 0 else ("-" if disp < 0 else "") + hex(abs(disp))
     return f"{d}(%{base}{',%' + index + ',1' if index else ''})"
@@ -66,13 +71,14 @@ def pieces():
             yield f"{s} {d} r9 lea+,", [f"lea {m(0, s, d)},%r9"]
     for i, (cc, name) in enumerate(CC.items()):
         s, d = PAIRS[i]
+        yield f"{cc} {R[i]} bool,", [f"set{name} %{low(R[i])}", f"movzbq %{low(R[i])},%{R[i]}"]
         yield f"{s} {d} {cc} cmov,", [f"cmov{name} %{s},%{d}"]
         yield (f"{cc} {R[i]} flag,", [f"set{name} %{low(R[i])}", f"movzbq %{low(R[i])},%{R[i]}",
                                       f"neg %{R[i]}"])
         yield f"code-base 5 + {cc} jump-if,", [f"j{name} 5"]
         yield f"{cc} jump-if-later, code-base 9 + swap lands-at", [f"j{name} 9"]
     for i, r in enumerate(R):
-        for name in "add and or xor cmp test".split():
+        for name in "add sub and or xor cmp test".split():
             for n in NUMBERS:
                 yield f"{n} {r} {name}#,", [f"{name} {x(n)},%{r}"]
         for name in "shl shr sar".split():
@@ -89,6 +95,13 @@ def pieces():
             yield f"{n} {r} lit,", [f"mov {x(n)},%{r}"]
         for n in (4294967296, -2147483649, 81985529216486895):
             yield f"{n} {r} lit,", [f"movabs {x(n)},%{r}"]
+        yield f"{r} pop,", [f"pop %{r}"]
+        yield f"{r} bit0-tested,", [f"test $0x1,%{low(r)}"]
+        yield f"code-base 24 + {r} ld-abs,", [f"mov 24,%{r}"]
+        yield f"{r} {R[(i + 3) % 15]} low32,", [f"mov %{long(r)},%{long(R[(i + 3) % 15])}"]
+        yield f"{r} {R[(i + 3) % 15]} low8,", [f"movzbq %{low(r)},%{R[(i + 3) % 15]}"]
+        for n in (1, 127, 128, -1):
+            yield f"{n} {r} sub32#,", [f"sub {x32(n)},%{long(r)}"]
         yield f"{r} jump-reg,", [f"jmp *%{r}"]
         yield f"code-base 16 + {r} lea-abs,", [f"lea 16,%{r}"]
         yield f"{r} lea-later, code-base 24 + swap lands-at", [f"lea 24,%{r}"]
@@ -107,7 +120,13 @@ def pieces():
             yield f"{n} {r} {d} cmp-with,", [f"cmp {m(n, r)},%{d}"]
             yield f"-7 {n} {r} st#,", [f"movq {x(-7)},{m(n, r)}"]
             yield f"{n} {r} jump-by,", [f"jmp *{m(n, r)}"]
+            yield f"{n} {r} call-by,", [f"call *{m(n, r)}"]
+            for k in (1, -1, 128, 100000):
+                yield f"{k} {n} {r} add#-to,", [f"addq {x(k)},{m(n, r)}"]
+                yield f"{k} {n} {r} add#-to32,", [f"addl {x32(k)},{m(n, r)}"]
+                yield f"{k} {n} {r} cmp#-with32,", [f"cmpl {x32(k)},{m(n, r)}"]
     yield "ret,", ["ret"]
+    yield "code-base 40 + call-abs,", ["call *40"]
     yield "code-base call,", ["call 0"]
     yield "code-base 3 + jump,", ["jmp 3"]
     yield "call-later, code-base 77 + swap lands-at", ["call 77"]
@@ -151,9 +170,9 @@ def plain(text):
     """One spelling: no zero offset, targets as plain numbers, shifts by one with their number."""
     text = re.sub(r"\s+", " ", text.strip()).replace("0x0(", "(")
     text = re.sub(r"^(rex(\.[WRXB]+)?|ds) ", "", text)
-    target = re.search(r"\(%rip\)(,%\w+) # (0x[0-9a-f]+)", text)
+    target = re.match(r"(\w+) (\*?)-?(?:0x[0-9a-f]+)?\(%rip\)((?:,%\w+)?) # (0x[0-9a-f]+)", text)
     if target:
-        return f"lea {int(target[2], 16)}{target[1]}"
+        return f"{target[1]} {target[2]}{int(target[4], 16)}{target[3]}"
     text = re.sub(r"^((?:j\w+|call)) (0x[0-9a-f]+)$", lambda t: f"{t[1]} {int(t[2], 16)}", text)
     text = re.sub(r"^(shl|shr|sar) (?:\$1,)?(%\w+)$", r"\1 $0x1,\2", text)
     return re.sub(r"^movl? ", "mov ", text)

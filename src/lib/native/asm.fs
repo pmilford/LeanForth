@@ -47,8 +47,9 @@ wordlist constant lf-native
 module-close
 
 lf-native module-open
-\ ---- The region: 8 MB (LeanForth's words fill a fifth), or half of a small dictionary.
-8388608 unused 2/ umin constant code-size
+\ ---- The region: 256 MB, or a quarter of a smaller dictionary. LeanForth's own words fill
+\ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory.
+268435456 unused 4 / umin constant code-size
 here 4095 + -4096 and here - allot
 create code-base code-size allot
 create code-state code-base , code-base code-size + ,   \ the next free byte, the end
@@ -71,7 +72,7 @@ asm: mov g-mov  asm: lea g-lea  asm: xchg g-xchg  asm: test g-test  asm: test# g
 asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor
 asm: cmp g-cmp  asm: shl g-shl  asm: shr g-shr  asm: sar g-sar
 asm: not g-not  asm: neg g-neg
-asm: push g-push   asm: ret ret,  asm: imul g-imul  asm: call g-call
+asm: push g-push  asm: pop g-pop  asm: ret ret,  asm: imul g-imul  asm: call g-call
 asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d) 
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
 asm: # g-#  asm: l# g-l#  asm: .d long  asm: .w short  asm: .b byte  asm: -rex g-plain
@@ -114,6 +115,10 @@ create reg-table 16 numbers,
 : lea, ( disp base reg -- ) >r mem r> reg g-lea ;
 : lea+, ( base index reg -- ) >r mem+index r> reg g-lea ;
 : add-to, ( reg disp base -- ) mem swap reg swap g-add ;
+: mem-with# ( n32 disp base -- m n ) mem swap usable g-# ;
+: add#-to, ( n32 disp base -- ) mem-with# g-add ;
+: add#-to32, ( n32 disp base -- ) long add#-to, ;
+: cmp#-with32, ( n32 disp base -- ) long mem-with# g-cmp ;
 : cmp-with, ( disp base reg -- ) >r mem r> reg g-cmp ;
 
 \ ---- Registers.
@@ -127,11 +132,15 @@ create reg-table 16 numbers,
 : and#, ( n32 reg -- ) with# g-and ;         : or#, ( n32 reg -- ) with# g-or ;
 : xor#, ( n32 reg -- ) with# g-xor ;         : cmp#, ( n32 reg -- ) with# g-cmp ;
 : test#, ( n32 reg -- ) reg swap usable g-l# g-test# ;
+: bit0-tested, ( reg -- ) reg 1 g-# byte g-test ;
+: sub#, ( n32 reg -- ) with# g-sub ;         : sub32#, ( n32 reg -- ) long sub#, ;
+: low32, ( src dst -- ) long from-to swap g-mov ;   \ zeros above
+: low8, ( src dst -- ) from-to swap 182 two-byte ;  \ zeros above
 : shl#, ( n reg -- ) with# g-shl ;           : shl-cl, ( reg -- ) reg g-shl ;
 : shr#, ( n reg -- ) with# g-shr ;           : shr-cl, ( reg -- ) reg g-shr ;
 : sar#, ( n reg -- ) with# g-sar ;           : sar-cl, ( reg -- ) reg g-sar ;
 : not, ( reg -- ) reg g-not ;                : neg, ( reg -- ) reg g-neg ;
-: push, ( reg -- ) reg g-push ;
+: push, ( reg -- ) reg g-push ;               : pop, ( reg -- ) reg g-pop ;
 : xchg, ( reg reg -- ) from-to g-xchg ;
 : imul, ( src dst -- ) from-to swap 175 two-byte ;
 : imul#, ( src n32 dst -- ) rot reg swap reg rot usable g-l# g-imul ;
@@ -147,9 +156,9 @@ create reg-table 16 numbers,
 6 constant cc-u<=  7 constant cc-u>    8 constant cc-0<   9 constant cc-0>=
 12 constant cc-<   13 constant cc->=   14 constant cc-<=  15 constant cc->
 : cmov, ( src dst cc -- ) 64 or >r from-to swap r> two-byte ;
-\ A Forth flag from a condition; the flags are lost.
-: flag, ( cc reg -- )
-  dup >r reg swap g-setif  r@ reg dup 182 two-byte  r> neg, ;
+\ From a condition 1 or 0, or a Forth flag, which loses the flags.
+: bool, ( cc reg -- ) dup >r reg swap g-setif  r> dup low8, ;
+: flag, ( cc reg -- ) tuck bool, neg, ;
 
 \ ---- Jumps and calls. A forward one is laid down with a target too far for the short
 \ form; its place (of four bytes) is kept, and lands says where it goes.
@@ -164,13 +173,23 @@ create reg-table 16 numbers,
 : jump-if-later, ( cc -- at ) later swap jump-if, its-place ;
 : lands-at ( addr at -- ) tuck 4 + - dup n32? 0= far-throw swap l! ;
 : lands ( at -- ) code-here swap lands-at ;
+\ The same in two bytes, over at most 127.
+: soon-place ( -- at ) code-here 1- ;
+: jump-soon, ( -- at ) code-here 2 + jump, soon-place ;
+: jump-if-soon, ( cc -- at ) code-here 2 + swap g-jmpif soon-place ;
+: lands-soon ( at -- )
+  code-here over 1+ - dup -128 128 within 0= far-throw swap c! ;
 : jump-reg, ( reg -- ) reg g-jmp ;
 : jump-by, ( disp base -- ) mem g-jmp ;      \ to the address that the cell holds
+: call-by, ( disp base -- ) mem g-call ;
 
 \ ---- An address of the dictionary or of the region, held by its distance.
 7 constant lea-size
-: lea-abs, ( addr reg -- )
-  >r code-here lea-size + - dup n32? 0= far-throw g-r#) r> reg g-lea ;
+: distance ( addr n -- m )   \ n: the size of the instruction
+  code-here + - dup n32? 0= far-throw g-r#) ;
+: lea-abs, ( addr reg -- ) >r lea-size distance r> reg g-lea ;
+: ld-abs, ( a-addr reg -- ) >r lea-size distance r> reg g-mov ;
+: call-abs, ( a-addr -- ) 6 distance g-call ;   \ to the address that the cell holds
 : lea-later, ( reg -- at ) later swap lea-abs, its-place ;
 module-close
 base !

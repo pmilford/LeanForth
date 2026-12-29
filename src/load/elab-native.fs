@@ -8,4 +8,6 @@ require ../cli/check-run.fs
 require ../cli/machine-code.fs
 checker-loaded
 require ./elab.fs
+require ../il/native/compile.fs
 machine-code-made
+code-mode @ machine-code = [if] lf-il order+ lean-functions-native order- [then]

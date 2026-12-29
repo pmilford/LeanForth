@@ -62,8 +62,11 @@ lf-il-private set-current
 : stub-word ( info xt -- xt' ) {: info xt :}
   :noname info postpone literal xt compile, postpone ; ;
 \ The record is written last: a THROW before (no dictionary left) leaves it as it was.
-: function-stub ( info -- ) dup ['] run-function stub-word noname defer latestxt
+: deferred-stub ( info -- ) dup ['] run-function stub-word noname defer latestxt
   tuck defer! over info-xt ! info-function swap info-kind ! ;
+\ Machine code has stubs of its own (native/compile.fs); stub-set makes one run xt.
+defer function-stub ( info -- )   ' deferred-stub is function-stub
+defer stub-set ( xt stub -- )     ' defer! is stub-set
 \ The maker of a name that a Q record announces, until its declaration comes.
 : undeclared ( info -- ) info-failed swap info-kind ! ;
 \ A constant's cell: of its name in the image, nameless in a run's program.

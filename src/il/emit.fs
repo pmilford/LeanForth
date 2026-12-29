@@ -266,11 +266,13 @@ rt-needs box known-ctor? known-ctor mark-persistent
   over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-frame !
   0 over em-tail ! 0 over em-cf-depth ! 0 over em-fwd ! ;
 : walk-decl ( em xt -- em ) over swap over em-decl @ decl-body @ walk 2drop ;
-: prepare ( em decl -- )
+: sized ( em decl -- em )   \ the maps made
   reset dup em-decl @ decl-xs @ params-bigger ['] note-size walk-decl
-  dup map over em-slots ! dup map over em-joins !
-  dup dup em-decl @ decl-xs @ assign-params ['] note-node walk-decl
+  dup map over em-slots ! dup map over em-joins ! ;
+: assigned ( em xt -- )   \ xt ( em node -- em ) notes a statement
+  over dup em-decl @ decl-xs @ assign-params walk-decl
   dup em-frame @ over em-maxslots @ max swap em-maxslots ! ;
+: prepare ( em decl -- ) sized ['] note-node assigned ;
 
 \ ---- the shadow of the control-flow stack
 : cf-entry ( em i -- addr ) 2* cells swap em-cf @ + ;
@@ -587,11 +589,13 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   dup em-info @ swap em-decl @ decl-xs @ items if info-xt ! else constant-done then ;
 \ The deferred word that calls compiled before used, set to the finished function.
 : forward-done ( em -- )
-  dup em-info @ info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
-: compile-decl ( em decl -- )
+  dup em-info @ info-xt @ swap em-fwd @ ?dup if stub-set else drop then ;
+: compile-threaded ( em decl -- )
   over swap prepare {: em :} em dup em-info @ fwd-note
   em start-word em body-word, em nameless? if em nameless-done then em forward-done
   1 em em-bodies +! ;
+\ Deferred for machine code (native/compile.fs), which falls back to this.
+defer compile-decl ( em decl -- )   ' compile-threaded is compile-decl
 \ An extern: the runtime word of its C name (of its own name when it has none).
 \ The parameters its call leaves out, erased or void (EmitC's emitFap), as a
 \ mask; one past the mask's width refuses the extern (none in 4.35.0's seeds).

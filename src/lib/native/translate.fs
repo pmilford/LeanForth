@@ -212,7 +212,7 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   users-callers-left calls-directed ways-in-made  small-changes ;
 : nothing-made ( -- 0 ) words-found slab-clear  word-of memo-clear  0 ;
 : given-back ( -- )
-  notes-forgotten  engine-ways memo-free  changes slab-free  calls slab-free
+  notes-forgotten  changes slab-free  calls slab-free
   steps slab-free  labels slab-free  jumps-open slab-free ;
 : no-replacing ( xt xt -- ) native-replace throw ;
 : all-changed ( -- n )
