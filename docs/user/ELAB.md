@@ -204,7 +204,17 @@ As with `--final`, a process that ran none of the file's code gives the verdicts
 
 What is left of the next runs is the file's own work: Lean's elaborator on the file, reading the modules, and the check of the file's own declarations.
 
-SECONDS-HERE
+By the clock (2026-12-28, gforth-fast 1.0.0, middle of three runs, one for `--final`; other work on the machine, load 6 to 10), seconds, before and after the file's own code began beside the preparations ([ADR 0029](../adr/0029-kept-results.md), *A shorter wait*):
+
+| File | `--no-kept` | first run with `--kept` | next runs | `--final` |
+|---|---|---|---|---|
+| a small theorem over `Mathlib.Tactic.Linarith` | 18 | 29, now 21 | 21, now 14 | 37, now 29 |
+| a small theorem over all of `Mathlib` | 44 | 76, now 54 | 70, now 39 | 94, now 63 |
+| `Mathlib/CategoryTheory/Core.lean` | 21 | 28, now 19 | 28, now 20 | 32, now 25 |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean` | 15 | 21, now 16 | 21, now 15 | 23, now 18 |
+| `Mathlib/Analysis/Convex/Radon.lean` | 83 | 87, now 80 | 32, now 21 | 108, now 95 |
+
+The first run costs more than `--no-kept` where the imports are many: every module file is read and hashed by the process that gives the verdict, then Lean's own import reads them in the other process, and two modules' proofs of one theorem are compared. A file that rests on few imported proofs gains little from the next run: there is little to keep.
 
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
