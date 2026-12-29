@@ -119,6 +119,49 @@ T{ A 7 at-byte s" _recAppPos" 1 2 made 0 lam-n noted t-of A 9 at-byte s" _recApp
 : let-n ( name -- e ) prop A 0 bv 0 expr-mk-let ;
 T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
+\ ---- A made-up name that a constant holds as data, r._@.M.N._hygCtx._hyg.K written out: another N
+\ or K is a class of its own, and not Lean's until quoted-pass? says so.
+: dcst ( c-addr u -- e ) dotted 0 box expr-mk-const ;
+: num-of ( n m -- e )   \ OfNat.ofNat Nat n (instOfNatNat m)
+  >r nat-lit s" OfNat.ofNat" dcst s" Nat" dcst app swap app s" instOfNatNat" dcst r> nat-lit app app ;
+: q0 ( -- e ) s" Lean.Name.anonymous" dcst ;
+: q. ( e c-addr u -- e' ) 2>r s" Lean.Name.mkStr" dcst swap app 2r> str-lit app ;
+: q-with ( e number -- e' ) >r s" Lean.Name.mkNum" dcst swap app r> app ;
+: q# ( e n -- e' ) dup num-of q-with ;
+: q-made ( K N M-addr M-u x-addr x-u -- e )
+  q0 -rot q. s" _@" q. -rot q. swap q# s" _hygCtx" q. s" _hyg" q. swap q# ;
+: q ( K N -- e ) s" M" s" r" q-made ;
+: around ( e -- e' ) >r s" f" cst r> app s" p" cst app ;   \ a place in a term
+: ninth ( c1 c2 -- n1 .. n6 n9 alike? ) lone drop cmp-quoted compared# compared-alike? ;
+T{ 1 2 q around under 1 3 q around under ninth -> 0 0 0 0 0 0 1 false }T
+T{ s" d " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T
+T{ ' true is quoted-pass?  compared-alike? compared-same?  ' false is quoted-pass?  compared-alike? -> true false false }T
+T{ 1 2 q under 4 2 q under ninth  A 1 2 q t-of A 4 3 q t-of ninth -> 0 0 0 0 0 0 1 false 0 0 0 0 0 0 1 false }T
+T{ 1 2 q around under 1 2 q around under ninth -> 1 0 0 0 0 0 0 true }T
+\ (With a bound variable's made-up number beside it.)
+: lam-q ( K N e -- e' ) >r made prop r> 0 expr-mk-lambda ;
+T{ 5 6 1 2 q lam-q under 7 8 1 3 q lam-q under ninth -> 0 0 0 0 0 0 1 false }T
+\ Any other number, and the same number elsewhere, is a difference: in a name that is not made up, in
+\ no name, where only one of the numeral's two literals is another, or behind a made-up name.
+: differs ( e1 e2 -- flag )
+  under swap under swap lone 2drop 2drop 2drop drop cmp-different compared# 1 = ;
+T{ q0 s" x" q. 2 q# around q0 s" x" q. 3 q# around differs -> true }T
+T{ 2 2 num-of around 3 3 num-of around differs  2 nat-lit around 3 nat-lit around differs -> true true }T
+T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with differs -> true }T
+T{ q0 s" _hyg" q. 2 nat-lit q-with q0 s" _hyg" q. 3 nat-lit q-with differs -> true }T
+T{ 1 2 q 5 5 num-of app 1 2 q 6 6 num-of app differs  1 2 q s" y" q. 5 q# 1 2 q s" y" q. 6 q# differs -> true true }T
+\ Another variable, another module, other words for the parts.
+T{ 1 2 q 1 3 s" M" s" s" q-made differs  1 2 q 1 3 s" L" s" r" q-made differs -> true true }T
+T{ s" g" cst q0 app s" _hyg" q. 1 q# s" g" cst q0 app s" _hyg" q. 2 q# differs -> true }T
+T{ q0 s" _hyg" q. s" Bool" dcst q-with q0 s" _hyg" q. 1 q# differs -> true }T
+\ A second difference beside it counts: before it, behind it, or in the type.
+T{ s" f" cst 1 2 q app s" g" cst 1 3 q app differs  1 2 q around 1 3 q s" f" cst swap app s" q" cst app differs -> true true }T
+T{ s" d" A 1 2 q 1 def ci s" d" type0 1 3 q 1 def ci lone -> 0 0 0 1 0 0 false }T
+T{ A 7 proof-at t-of A 9 proof-at t-of eighth -> 0 1 false true }T   \ (a position note is a class for itself)
+\ quoted-name by itself: the name, or 0.
+: spelt? ( e name -- flag ) >r quoted-name dup r@ name-eq 0<> swap dec r> dec ;
+T{ 1 2 q 1 2 s" M" s" r" hyg spelt?  q0 0 box spelt? -> true true }T
+T{ prop quoted-name  q0 1 nat-lit q-with quoted-name  s" Lean.Name.mkStr" dcst prop app 1 nat-lit app quoted-name -> 0 0 0 }T
 \ Universe parameters: other names, another number.
 : with-params ( list -- cinfo )
   s" f" nm swap type0 cval prop 1 regular s" f" nm 0 box list-cons 1 defn-val 1 decl ci ;

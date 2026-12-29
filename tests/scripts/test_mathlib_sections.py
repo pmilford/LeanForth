@@ -51,7 +51,7 @@ for number, path in enumerate(files):
     if "refused" in how:
         report.append({"declaration": "t", "verdict": "rejected", "reason": how["refused"]})
     if status in (0, 7):
-        groups = {g: counted(how.get("groups", {}).get(g, [])) for g in ("different", "renumbered", "noted")}
+        groups = {g: counted(how.get("groups", {}).get(g, [])) for g in ("different", "renumbered", "noted", "quoted")}
         report.append({"comparedWith": "x", "same": status == 0, "checked": {"equal": counted(["a", "b"]), **groups},
                        "unsafeOrPartial": {"equal": none, "different": none}})
     report.append({"format": "leanforth-elab-report", "version": "0.1", "accepted": 2, "refused": 0, "status": status})

@@ -35,6 +35,7 @@ begin-structure /eq
   field: eq-binders     \ how binder names compare (an xt; infos too), or 0
   field: eq-count       \ nodes compared past the cache: heartbeats
   field: eq-notes       \ true: two places in the source text that Lean notes are equal
+  field: eq-alike       \ an xt ( a b -- flag ) that can call two applications equal, or 0
   /duo +field eq-met    \ the pairs of shared nodes met
 end-structure
 lf-bridge set-current
@@ -131,7 +132,9 @@ defer eq-node ( a b eq root -- flag )
     over app? 0= if 3drop false exit then
     ['] app-arg sub= 0= if 3drop false exit then  >r ['] app-fn 2each r>
   repeat false eq-node ;
+: app-alike? ( a b eq -- flag ) eq-alike @ ?dup if execute else 2drop false then ;
 : app= ( a b eq -- flag )
+  3dup app-alike? if 3drop true exit then
   ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
 : bad= ( a b eq -- flag ) 3drop internal-panic-unreachable false ;
 12 ' bad= xt-table: compounds
@@ -141,11 +144,16 @@ defer eq-node ( a b eq root -- flag )
 ' proj= k-proj compounds xt-table!
 
 \ The root's tests: the same object, the hashes, the kinds (flag true
-\ when they decide).
+\ when they decide). Where eq-alike can call two of other hashes equal, no hash decides.
 : decided ( a b -- flag true | false )
   2dup = if 2drop true true exit then
   2dup ['] expr-hash 2each <> if 2drop false true exit then
   ['] expr-kind 2each <> if false true exit then false ;
+: decided-unhashed ( a b -- flag true | false )
+  2dup = if 2drop true true exit then
+  ['] expr-kind 2each <> if false true exit then false ;
+: tested ( a b eq -- flag true | false )
+  eq-alike @ if decided-unhashed else decided then ;
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag ) {: a b eq :}
@@ -155,7 +163,7 @@ defer eq-node ( a b eq root -- flag )
 : atom-node= ( a b -- flag ) over expr-kind atoms xt-table@ execute ;
 : below-root= ( a b eq -- flag ) 3dup met? if 3drop true exit then compound= ;
 : (eq-node) ( a b eq root -- flag ) {: a b eq root :}
-  a b decided if exit then  a expr-kind atom-kind? if a b atom-node= exit then
+  a b eq tested if exit then  a expr-kind atom-kind? if a b atom-node= exit then
   root if a b eq compound= else a b eq below-root= then ;
 ' (eq-node) is eq-node
 : eq-free ( eq -- )
@@ -163,11 +171,12 @@ defer eq-node ( a b eq root -- flag )
   dup eq-met duo-free free drop ;
 : eq-root ( a b eq -- flag ) true eq-node ;
 \ The comparison with a record of its own, freed also on a THROW.
-: eq-run ( a b binders notes? -- u8 )
-  /eq allocate if out-of-memory then dup /eq erase tuck eq-notes ! tuck eq-binders !
+: eq-new ( -- eq ) /eq allocate if out-of-memory then dup /eq erase ;
+: eq-run ( a b binders notes? alike -- u8 )
+  eq-new tuck eq-alike ! tuck eq-notes ! tuck eq-binders !
   ['] eq-root ['] eq-free finally 1 and ;
 : eq-by ( a b binders notes? -- u8 )
-  2>r 2dup decided if nip nip 2r> 2drop 1 and exit then 2r> eq-run ;
+  2>r 2dup decided if nip nip 2r> 2drop 1 and exit then 2r> 0 eq-run ;
 : eq ( a b binders -- u8 ) false eq-by ;
 lf-rt set-current
 : expr-eqv ( a b -- u8 ) 0 eq ;

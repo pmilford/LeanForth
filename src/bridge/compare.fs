@@ -26,13 +26,15 @@
 \   none of the name), cmp-lean (the file has none), cmp-renumbered (equal but for the
 \   numbers in names that Lean made up, level.fs's like-name?) or cmp-noted (a theorem
 \   whose proof is equal but for the noted places of recursive calls, eq.fs's
-\   expr-noted, and such numbers), 0 .. #cmp-1; apart for unsafe and partial constants
-\   (loose? true):
+\   expr-noted, and such numbers) or cmp-quoted (equal but for such numbers, some of them
+\   in a name that the constant holds as data, quoted.fs), 0 .. #cmp-1; apart for unsafe
+\   and partial constants (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
 \   compared# ( how -- n )  all that compare so, the unsafe and partial too
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
-\   compared-alike? ( -- flag )  every one is cmp-equal, cmp-renumbered or cmp-noted
+\   compared-alike? ( -- flag )  every one is cmp-equal, cmp-renumbered or cmp-noted;
+\       cmp-quoted counts too when quoted-pass? says so
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -61,12 +63,17 @@ base @ decimal
 require ../core/compact-names.fs
 require ../lib/find.fs
 require ./module-parts.fs
+require ./quoted.fs
 
 bridge-open
 lf-bridge set-current
 0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
 3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
-6 constant cmp-renumbered   7 constant cmp-noted   8 constant #cmp
+6 constant cmp-renumbered   7 constant cmp-noted   8 constant cmp-quoted
+9 constant #cmp
+\ Whether a LeanForth text whose constants differ in no more than quoted made-up numbers
+\ has all of Lean's (status 0): no, until the owner says so. One word turns it.
+defer quoted-pass? ( -- flag )   ' false is quoted-pass?
 5 constant names-most
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
@@ -200,6 +207,7 @@ lf-bridge-private set-current
 : unequal-how ( c1 c2 -- how )
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup but-notes? if 2drop cmp-noted exit then
+  2dup ['] expr-quoted same? if 2drop cmp-quoted exit then
   2dup ['] expr-eqv same? if 2drop cmp-near exit then
   other-proof? if cmp-proof else cmp-different then ;
 : how ( c1 c2 -- how )
@@ -236,7 +244,8 @@ lf-bridge set-current
 : compared# ( how -- n ) dup false compared drop swap true compared drop + ;
 : none-below? ( how -- flag ) 0 swap 1 ?do i compared# + loop 0= ;   \ but cmp-equal
 : compared-same? ( -- flag ) #cmp none-below? ;
-: compared-alike? ( -- flag ) cmp-renumbered none-below? ;
+: compared-alike? ( -- flag )
+  cmp-renumbered none-below?  cmp-quoted compared# 0= quoted-pass? or and ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current
