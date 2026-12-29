@@ -54,6 +54,14 @@ defer before-run   ' noop is before-run   \ what is done in the copy first
 : told? ( c-addr u -- flag ) printed printed# @ 2swap holds ;
 : begins? ( c-addr u -- flag ) printed printed# @ 2swap string-prefix? ;
 
+\ What the caller had open is closed by the command's first word. (Here a pipe, in a copy,
+\ which then finds nobody to write to.)
+: writes-on? ( xt -- flag )   \ xt first
+  stdout flush-file drop  process-fork ?dup 0= if
+    pipe-open drop {: xt r w :}  xt execute  s" x" w fd-write-all 1 and process-end then
+  nip process-ended status-code drop 0<> ;
+T{ ' noop writes-on?  ' caller-shut writes-on? -> true false }T
+
 \ ---- In this run: the good, the wrong, those that end the process, one that is not there.
 T{ s\" # five\n\ngood.lean\r\nwrong.lean\nends.lean\ndies.lean\ngone.lean\n" listed{ s" --jobs" arg+ s" 2" arg+
    ran$ -> 5 }T
