@@ -11,6 +11,7 @@ On a Gforth without this machine code both ways are Forth, and only the programs
 """
 import argparse
 import os
+import resource
 import subprocess
 import sys
 import tempfile
@@ -24,8 +25,13 @@ GFORTH = os.environ.get("GFORTH", "gforth-fast")
 SEEDS = range(1, 9)
 FUNCTIONS = 60
 CHECKING = "create lf-rt-check"   # the runtime that notices a wrong count (src/rt/words.fs)
+MEMORY = 4_000_000 * 1024   # bytes of addresses for one run: a program without end stops there
 MACHINE_CODE = "lean-functions-native"
 STANDS_FOR = "lf-il-native order+\n' sum stands-for {}\norder-"   # the addition for this word
+
+
+def limited():
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
 
 
 def run(path, functions, before="", way="", plant=()):
@@ -33,7 +39,8 @@ def run(path, functions, before="", way="", plant=()):
     command = [GFORTH, "-m", "512M", "-r", "16M", "-d", "16M", "-l", "16M", "-e", before,
                os.path.join(HERE, "one-way.fs"), *(part for line in (*plant, way) for part in ("-e", line)),
                "-e", f's" {path}" program {functions} dup runs native-runs bye']
-    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60,
+                          preexec_fn=limited)
     if done.returncode or "Backtrace" in done.stderr:
         raise AssertionError(done.stdout[-500:] + done.stderr[-1500:])
     return done.stdout.splitlines()

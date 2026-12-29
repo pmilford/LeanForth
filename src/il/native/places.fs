@@ -1,6 +1,6 @@
 \ Where the variables of a function are while its machine code is made. Untrusted; loaded
-\ where native-host? is true. (Stack items of colon words, whose places regs.fs keeps, come
-\ and go; a variable is written once and its uses can be counted before.)
+\ where native-host? is true. (Stack items of colon words, whose places regs.fs keeps,
+\ come and go; a variable is written once and its uses can be counted before.)
 \
 \ Each variable has a home, a cell of the data stack: [r13] is spare, then come the
 \ function's own, then its parameters, where the caller left them. The registers of
@@ -14,8 +14,8 @@
 \   use ( var -- reg )  its value in a register, pinned for this statement; one use less
 \   fresh-reg ( -- reg )  a register for a new value, pinned
 \   now-in ( var reg -- )  the variable's value is there from now on
-\   arg-number ( a -- n true | a false )  whether an argument is a number: an erased one is
-\       box 0; a known one counts as used
+\   arg-number ( a -- n true | a false )  whether an argument is a number: an erased one
+\       is box 0; a known one counts as used
 \   arg-to, arg-stored  an argument into a register (never one of the pool that holds
 \       something) or into memory; rax changes
 \   places-kept ( -- a-addr ), places-back ( a-addr -- )  the registers' state, for the

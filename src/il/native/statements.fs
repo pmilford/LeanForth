@@ -4,13 +4,13 @@
 \
 \ statements, ( node -- ) makes the code from this node to where the path ends. Each word
 \ is ( node -- next ), next the node that follows or 0. How paths meet:
-\ - a join point's parameters are written to their homes by each jump, and everything is at
-\   home before the body with the jumps begins; so at the join point nothing is in a
+\ - a join point's parameters are written to their homes by each jump, and all is at home
+\   before the body with the jumps begins; so at the join point nothing is in a
 \   register;
 \ - the arms of a case each begin with the registers' state at the case;
-\ - a call of the function itself in tail position writes the parameters' homes and goes to
-\   lw-loop, where nothing is in a register. When an argument is another parameter, all go
-\   by cells below the frame first.
+\ - a call of the function itself in tail position writes the parameters' homes and goes
+\   to lw-loop, where nothing is in a register. When an argument is another parameter,
+\   all go by cells below the frame first.
 \
 \ State: in lw (places.fs).
 
@@ -90,16 +90,16 @@ defer statements, ( node -- )
 
 \ ---- Cases. (A jump past an arm comes from before it: the state of then is put back.)
 : arm, ( alt -- ) alt-body @ statements, ;
+\ An arm for one number, then the state as it was before it.
+: arm-if, ( state alt n reg -- )
+  cmp#,  cc-<> jump-if-later,  swap arm,  lands  places-back ;
 : arms, ( cs n reg -- )   \ reg has the alternative's number
   places-kept {: cs n reg state :}
-  n 1- 0 ?do
-    cs i triple dup alt-cidx @ reg cmp#,  cc-<> jump-if-later,
-    swap arm,  lands  state places-back loop
+  n 1- 0 ?do state cs i triple dup alt-cidx @ reg arm-if, loop
   cs n 1- triple arm, ;
 : either-arm, ( reg a b -- )   \ a's when reg is a's box, else b's
   places-kept {: reg a b state :}
-  a alt-box reg cmp#,  cc-<> jump-if-later,
-  a arm,  lands  state places-back  b arm, ;
+  state a dup alt-box reg arm-if,  b arm, ;
 : arms-by-box, ( cs reg -- flag )   \ false: neither is one scalar
   over 0 triple 2 pick 1 triple {: reg a b :} drop
   a alt-scalar? if reg a b either-arm, true exit then
@@ -124,14 +124,14 @@ defer statements, ( node -- )
 : unreachable, ( node -- 0 ) drop never, 0 ;
 : bad-statement ( node -- next ) why-other emit-fail ;
 13 ' bad-statement xt-table: statement-kinds
-' variable, il-vdecl statement-kinds xt-table!
-' join-point, il-jdecl statement-kinds xt-table!
-' set-field, il-set statement-kinds xt-table!     ' set-tag, il-settag statement-kinds xt-table!
-' set-field, il-uset statement-kinds xt-table!    ' set-scalar, il-sset statement-kinds xt-table!
-' count-up, il-inc statement-kinds xt-table!      ' count-down, il-dec statement-kinds xt-table!
-' deleted, il-del statement-kinds xt-table!       ' case, il-case statement-kinds xt-table!
-' returned, il-ret statement-kinds xt-table!      ' jump-out, il-jmp statement-kinds xt-table!
-' unreachable, il-unreachable statement-kinds xt-table!
+: handles ( xt kind -- ) statement-kinds xt-table! ;
+' variable, il-vdecl handles   ' join-point, il-jdecl handles
+' set-field, il-set handles   ' set-tag, il-settag handles
+' set-field, il-uset handles   ' set-scalar, il-sset handles
+' count-up, il-inc handles   ' count-down, il-dec handles
+' deleted, il-del handles   ' case, il-case handles
+' returned, il-ret handles   ' jump-out, il-jmp handles
+' unreachable, il-unreachable handles
 : statement, ( node -- next )
   unpin-all args-begun  dup node-kind @ statement-kinds xt-table@ execute ;
 :noname ( node -- ) begin ?dup while statement, repeat ; is statements,

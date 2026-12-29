@@ -47,7 +47,7 @@ wordlist constant lf-native
 module-close
 
 lf-native module-open
-\ ---- The region: 256 MB, or a quarter of a smaller dictionary. LeanForth's own words fill
+\ ---- The region: 256 MB, or a quarter of a smaller dictionary. LeanForth's words fill
 \ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory.
 268435456 unused 4 / umin constant code-size
 here 4095 + -4096 and here - allot
@@ -157,7 +157,7 @@ create reg-table 16 numbers,
 12 constant cc-<   13 constant cc->=   14 constant cc-<=  15 constant cc->
 : cmov, ( src dst cc -- ) 64 or >r from-to swap r> two-byte ;
 \ From a condition 1 or 0, or a Forth flag, which loses the flags.
-: bool, ( cc reg -- ) dup >r reg swap g-setif  r> dup low8, ;
+: bool, ( cc reg -- ) tuck reg swap g-setif  dup low8, ;
 : flag, ( cc reg -- ) tuck bool, neg, ;
 
 \ ---- Jumps and calls. A forward one is laid down with a target too far for the short

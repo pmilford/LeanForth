@@ -34,7 +34,7 @@ lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 : uses-counted ( ys -- ) item-bounds ?do i @ use-counted cell +loop ;
 : kind-bit ( kind -- mask ) 1 swap lshift ;
 il-ctor kind-bit il-fap kind-bit or il-pap kind-bit or il-num kind-bit or
-il-str kind-bit or constant without-x   \ the expressions that read no variable of their own
+il-str kind-bit or constant without-x   \ those that read no variable of their own
 : value-uses ( e -- )
   dup expr-kind @ kind-bit without-x and 0= if dup expr-x @ use-counted then
   expr-ys @ ?dup if uses-counted then ;
@@ -45,9 +45,9 @@ il-str kind-bit or constant without-x   \ the expressions that read no variable 
 : jump-uses ( node -- ) node-ys @ uses-counted ;
 13 ' x-use xt-table: uses-by-kind
 ' variable-uses il-vdecl uses-by-kind xt-table!  ' drop il-jdecl uses-by-kind xt-table!
-' both-uses il-set uses-by-kind xt-table!        ' both-uses il-uset uses-by-kind xt-table!
+' both-uses il-set uses-by-kind xt-table!   ' both-uses il-uset uses-by-kind xt-table!
 ' both-uses il-sset uses-by-kind xt-table!       ' y-use il-ret uses-by-kind xt-table!
-' jump-uses il-jmp uses-by-kind xt-table!        ' drop il-unreachable uses-by-kind xt-table!
+' jump-uses il-jmp uses-by-kind xt-table!   ' drop il-unreachable uses-by-kind xt-table!
 : noted ( em node -- em )
   dup dup node-kind @ uses-by-kind xt-table@ execute  note-node ;
 : work-prepared ( em decl -- )

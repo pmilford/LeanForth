@@ -92,8 +92,8 @@ reason = "a shared object is taken apart in place"
 [[fault]]
 id = "il-native-reuse-tag"
 file = "src/il/native/values.fs"
-old = '''over expr-updt @ if swap'''
-new = '''over expr-updt @ 0= if swap'''
+old = '''over expr-updt @ 0= if 2drop'''
+new = '''over expr-updt @ if 2drop'''
 test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
 reason = "an object used again keeps its old constructor"
 
@@ -116,8 +116,8 @@ reason = "only the first field of a dead object is let go"
 [[fault]]
 id = "il-native-arm-state"
 file = "src/il/native/statements.fs"
-old = '''swap arm,  lands  state places-back loop'''
-new = '''swap arm,  lands  loop'''
+old = '''swap arm,  lands  places-back ;'''
+new = '''swap arm,  lands  drop ;'''
 test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
 reason = "an arm reads registers as the arm before left them"
 

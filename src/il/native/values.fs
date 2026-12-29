@@ -1,5 +1,5 @@
-\ The machine code of the values that a function's variables get: one word for each kind of
-\ expression (il.fs), as emit.fs has one for each, which is the reference for what they do.
+\ The machine code of the values that a function's variables get: one word for each kind
+\ of expression (il.fs), as emit.fs has, which is the reference for what they do.
 \ Untrusted; loaded where native-host? is true.
 \
 \ value, ( e ty x -- )  makes the code of expression e, of type ty, for variable x. Each
@@ -23,10 +23,12 @@ rt-needs known-ctor? known-ctor alloc-closure cstr-to-nat mk-string-unchecked
 \ ---- Fields of objects, by type.
 : no-type ( .. -- ) why-type emit-fail ;
 14 ' no-type xt-table: loads    14 ' no-type xt-table: stores
-' ld8, ty-u8 loads xt-table!    ' ld16, ty-u16 loads xt-table!   ' ld32, ty-u32 loads xt-table!
+' ld8, ty-u8 loads xt-table!     ' ld16, ty-u16 loads xt-table!
+' ld32, ty-u32 loads xt-table!
 ' ld32, ty-float32 loads xt-table!   ' ld, ty-u64 loads xt-table!
 ' ld, ty-usize loads xt-table!  ' ld, ty-float loads xt-table!
-' st8, ty-u8 stores xt-table!   ' st16, ty-u16 stores xt-table!  ' st32, ty-u32 stores xt-table!
+' st8, ty-u8 stores xt-table!    ' st16, ty-u16 stores xt-table!
+' st32, ty-u32 stores xt-table!
 ' st32, ty-float32 stores xt-table!  ' st, ty-u64 stores xt-table!
 ' st, ty-usize stores xt-table! ' st, ty-float stores xt-table!
 : field-at ( i -- disp ) 1+ cells ;
@@ -60,7 +62,8 @@ rt-needs known-ctor? known-ctor alloc-closure cstr-to-nat mk-string-unchecked
   e expr-i @ 0 ?do reg i field-released, loop  jump-later,
   swap lands  reg false down,  1 reg lit,  lands  x reg now-in ;
 : retagged, ( e reg -- )
-  over expr-updt @ if swap expr-info @ ci-cidx @ rax lit, rax tag-at rot st8, else 2drop then ;
+  over expr-updt @ 0= if 2drop exit then
+  swap expr-info @ ci-cidx @ rax lit,  rax tag-at rot st8, ;
 : reuse-value, ( e ty x -- )
   nip fresh-reg {: e x reg :}  e expr-x @ use reg mov,
   reg bit0-tested,  cc-= jump-if-later,
@@ -95,8 +98,7 @@ defer in-place ( xt -- xt' | 0 )
 : word-called, ( x info -- )
   dup info-xt @ in-place ?dup if nip execute exit then
   dup info-imm @ if why-type emit-fail then  info-xt @ called, ;
-: call-value, ( e ty x -- )
-  nip swap dup callee {: x e info :}
+: call-value, ( e ty x -- ) nip swap dup callee {: x e info :}
   info unusable? if x info failed-call, exit then
   e info ys-fit 2drop
   info info-kind @ info-constant = if x info constant-value, exit then
@@ -107,8 +109,7 @@ defer in-place ( xt -- xt' | 0 )
 : closure-field ( i -- disp ) 3 + cells ;
 : closure-filled ( ys -- )   \ every variable is at home
   dup items 0 ?do dup i item @ i closure-field r8 arg-stored loop drop ;
-: closure-value, ( e ty x -- )
-  nip swap dup callee {: x e info :}
+: closure-value, ( e ty x -- ) nip swap dup callee {: x e info :}
   info unusable? if x info failed-call, exit then
   info info-kind @ info-function <> if why-callee emit-fail then
   e info ys-fewer 2drop

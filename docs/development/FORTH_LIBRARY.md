@@ -1812,11 +1812,11 @@ code of every colon word that a name or a deferred word reaches, once, when a pr
 which Gforth's compiler told the hook of `noted.fs`; one pass with a model of the stack writes the code by Gforth's own assembler; calls of words
 of at most 9 cells are replaced by their code; then the first cells of the bodies are changed. *Generic*: xt `( addr -- class )` says which words
 may change (`threaded-word`, `inner-word`, `translated-word`); nothing else is asked of the program but that `noted.fs` is loaded first. *Scaling*:
-linear in the cells of all bodies; 8 MB of code at most, half of it for words, and the rest of the words stay Forth; 16 bytes a primitive while loading.
+linear in the cells of all bodies; a region of 256 MB of addresses at most (a quarter of a smaller dictionary), and the words that find no room stay Forth; 16 bytes a primitive while loading.
 *Measured* (gforth-fast 1.0.0, WSL2): LeanForth's 9,200 words in 0.45 s, 1.3 MB of code; whole runs of `elab` take a fifth to a quarter fewer
-instructions ([KERNEL_SPEED.md](KERNEL_SPEED.md), section 21). *Where*: `gforth-fast` 1.0.0 as `scripts/install-gforth.sh` builds it; elsewhere it answers 0 and
-changes nothing. *Not for*: words with floating point (they stay Forth), and a program that changes finished bodies (`replace-word` is refused
-afterwards). *Caller*: `src/cli/machine-code.fs`, once a run of `elab` or `convert`. Tested by `make test-native`; faults `native-*`.
+instructions ([KERNEL_SPEED.md](KERNEL_SPEED.md), section 21). *Where*: `gforth-fast` 1.0.0 as `scripts/install-gforth.sh` builds it; elsewhere it answers a THROW code that
+says why, and changes nothing. *Not for*: words with floating point (they stay Forth), and a program that changes finished bodies (`replace-word` is refused
+afterwards). *Callers*: `src/cli/machine-code.fs`, once a run of `elab` or `convert`; `src/il/native/` uses the assembler, the registers and the ways between machine code and Forth. Tested by `make test-native`; faults `native-*`.
 
 ## Prefix tables and source positions
 
