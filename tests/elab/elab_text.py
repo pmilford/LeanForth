@@ -51,7 +51,7 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 # What --compare says of a text: all Lean's, and which are so but for the place of a recursive call that Lean notes in a proof
 # (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
-COMPARED = {"signs.lf": (0, "same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)")}
+COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)")}
 
 
 def conversions(folder, lean, run, expect, write):

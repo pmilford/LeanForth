@@ -218,7 +218,7 @@ Three of Mathlib's, and the word that each one makes:
 
 - **Between the name of the command and `:=` stands Lean's own pattern, token for token.** It is a picture of what Lean's parser is to accept: the signs with their blanks
   in quotes, a name for each operand, and behind a `:` how tightly it binds. It has an order of its own, that of the finished line, and no value is computed in it, so there
-  is nothing to turn round. As with an attribute's arguments in `[[ ]]`, the pattern does not make the command mixed, and the pages say that it is in Lean's order.
+  is nothing to turn round. As with an attribute's arguments in `[[ ]]`, a pattern of signs, names and numbers does not make the command mixed, a term in it does (section 9), and the pages say that it is in Lean's order.
 - **Behind `:=` everything is Forth words as anywhere else**, with the pattern's operands as variables; `end` repeats the command's name, as `end alias` does.
 - `scoped[ NAMESPACE ]` stands before such a command, or before `attribute[`, as `local` and `scoped` do.
 - The word that the text uses then is not written in the definition: it follows from the pattern by the rule of section 4, the signs with `_` for each operand. Lean's
@@ -527,7 +527,7 @@ command stands as Lean text. A file is **translated in full** only when all its 
 numbers, texts, comments, flags and the attribute's own signs there are arguments of the word: `simp[[ high ]]`. A term or a step there is Lean text and makes the command mixed:
 `positivity[[ _ + _ ]]`, `simps[[ (config := { simpRhs := true }) ]]`, `r:60:(scoped f => average volume f)`. The converter asks Lean's grammar, as it is at that command: what the categories `term` and
 `tactic` list. In all of Mathlib some 250 commands are of this kind, by a text search: `positivity` 118, `norm_num` 85, `notation3` 41, the settings of `simps` and others a handful.
-*No word for them is planned:* the 203 are Mathlib's own extensions of two tactics, whose bodies are programs over quoted terms (`q( )`) and so mixed in any case; for the 41 the value inside would need a reader within a pattern.
+*No word for them is planned:* the 203 are Mathlib's own extensions of two tactics, whose bodies are programs over quoted terms (`q( )`), and the three that were looked at were mixed for that already; for the 41 the value inside would need a reader within a pattern.
 
 **What runs for one file:**
 
@@ -619,7 +619,10 @@ commands (one more in the last row). Each was read by Lean's parser, written in 
 | --- | --- | --- | --- | --- |
 | before `tr-convert-3` (`4dbf11901`) | 6,929 (79.2%) | 1,240 (14.2%) | 584 (6.7%) | 29 of 201 |
 | `e2beb338b`, the same day; 38 of the files with code from just before it | 8,312 (95.0%) | 218 (2.5%) | 223 (2.5%) | 92 of 201 |
-| the same files and one more, 8,800 commands, after the last words of `tr-convert-3` | 8,701 (98.9%) | 58 (0.7%) | 41 (0.5%) | 159 of 202 |
+| the same files and one more, 8,800 commands, after the last words of `tr-convert-3` | 8,697 (98.8%) | 62 (0.7%) | 41 (0.5%) | 158 of 202 |
+
+In the rows before the last, a term in the `[[ ]]` of an attribute or in a notation's pattern did not count; in the last it does. The 82 files of the sample and the 19 of `Mathlib/Logic` whose texts have a `[[ ]]`
+were converted again for that, and the one file with such a pattern. Four commands are mixed by it alone, all `notation3 ... (scoped f => average volume f)` in `MeasureTheory/Integral/Average`; none by an attribute. In `Mathlib/Logic` and in the 57 files no count changed.
 
 The last row is made of two runs: all 202 files with code from a little before the end (`ea420b91f`: 8,694 translated, 154 files in full), and the 48 files that were not in full
 once more with `adc5f4052`; the other 154 were not run again with that. What is left is mostly not mathematics: code that makes or reads syntax and proofs (`do`, quotations), in the files of

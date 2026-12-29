@@ -576,7 +576,7 @@ It is Lean text, and the command is mixed, as soon as Lean's tree of it has a te
 `positivity[[ _ + _ ]]`, `fun_prop[[ (disch := assumption) ]]`. Lean's grammar decides: a term or a step is what its categories `term` and `tactic` list.
 
 In a sample of 202 files from all of Mathlib
-(28 December 2026) 8,701 of the 8,800 commands (98.9%) are translated, 58 (0.7%) are mixed and 41 (0.5%) are still Lean; 159 of the 202 files are translated in full.
+(28 December 2026) 8,697 of the 8,800 commands (98.8%) are translated, 62 (0.7%) are mixed and 41 (0.5%) are still Lean; 158 of the 202 files are translated in full.
 
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
 
