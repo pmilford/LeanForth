@@ -307,8 +307,6 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : ?to-lf-kept ( -- )
   to-lf? keeps? and el el-all @ 0= and
   s" -o FILE.lf is not given with --kept, but with a list: --all" ?malformed ;
-: ?final-code ( -- )
-  final-run? machine-code? and s" --final runs without machine code" ?malformed ;
 : ?to-lf ( -- )
   to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed  ?to-lf-kept
   el el-convert @ to-lf? 0= and
@@ -325,7 +323,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
-  el el-rested 2@ nip 0<> final-one? 0= and if usage then  ?final-code
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then
   output? if ?-o then ;
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.

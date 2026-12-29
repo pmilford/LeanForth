@@ -109,7 +109,7 @@ class Text(unittest.TestCase):
         self.assertIn("identity: accepted", out)
 
 
-NOTE = "note: the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code\n"
+NOTE = "note: the checker ran as machine code; to check all of it as Forth: --no-machine-code\n"
 UNUSED = "note: machine code not used: it is for an export, on gforth-fast and x86-64\n"
 AS_FORTH = "note: machine code not used: the checker runs as Forth\n"
 LARGE = "tests/front/patterns-slice.ndjson"   # 3.6 MB
@@ -215,7 +215,7 @@ class MachineCode(Checked):
     def test_a_small_region(self):
         """Some words find no room, and the line says how many."""
         plain, asked = self.region_of(400000)
-        note = re.search(r"note: the checker ran as machine code, but for \d+ words that found no room; to give .*\n", asked[1])
+        note = re.search(r"note: the checker ran as machine code, but for \d+ words that found no room; to check .*\n", asked[1])
         self.assertIsNotNone(note, asked[1])
         self.assertEqual((asked[0], asked[1].replace(note[0], ""), *asked[2:]), plain)
 

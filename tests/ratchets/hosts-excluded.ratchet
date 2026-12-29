@@ -13,7 +13,7 @@ tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
 tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab-kept.fs native replace-word, as for env-snapshot.fs
-tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; a final run has no machine code
+tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; test-elab-final runs bin/leanforth itself on machine code
 tests/il/run-cli.fs native --trace-stop names the Forth words on the return path, where machine code leaves none; bin/leanforth run has no machine code
 tests/bridge/kept.fs native replace-word, as for env-snapshot.fs
 tests/bridge/kept-doubles.fs native replace-word, as for env-snapshot.fs

@@ -1,8 +1,8 @@
 \ How this process runs LeanForth's own words, and the checker's among them
 \ (docs/design/MACHINE_CODE.md): the report and the name of the kept store say so.
 \   checker-translated? ( -- flag )  the default, in this one word: whether a run that
-\       makes machine code makes it of the checker's words too (ADR 0034, slice 3: the
-\       owner's to decide). False: the checker runs as Forth in every run
+\       makes machine code makes it of the checker's words too (ADR 0034, slice 3; the
+\       owner's yes of 2026-12-29). False: the checker would be Forth in every run
 \   code-mode ( -- a-addr )  threaded-code, unless an entry that makes machine code was
 \       loaded (elab-native.fs, check-native.fs, olean-native.fs): then machine-code, or
 \       why there is none: other-gforth (not the one that it is made for), code-differs
@@ -22,7 +22,7 @@ create code-mode   threaded-code , 0 , 0 ,
 : code-words ( -- a-addr ) code-mode cell+ ;
 : words-without-room ( -- a-addr ) code-words cell+ ;
 : machine-code? ( -- flag ) code-mode @ machine-code = ;
-: checker-translated? ( -- flag ) false ;
+: checker-translated? ( -- flag ) true ;
 : checker-native? ( -- flag ) machine-code? checker-translated? and ;
 : code-mode-name ( -- c-addr u )
   machine-code? if s" machine code" else s" threaded code" then ;

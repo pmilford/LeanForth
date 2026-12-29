@@ -74,7 +74,7 @@ T{ code-mode @ code-mode-note nip code-mode-name s" machine code" compare -> mac
   code-mode @ >r  code-mode !  ['] .checker-way >string-execute  r> code-mode ! ;
 T{ machine-code way-of s" the checker ran as Forth" compare 0= -> checker-translated? 0= }T
 T{ machine-code way-of
-   s" the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code"
+   s" the checker ran as machine code; to check all of it as Forth: --no-machine-code"
    compare 0= -> checker-native? }T
 T{ threaded-code way-of s" the checker ran as Forth" compare
    code-differs way-of s" the checker ran as Forth" compare -> 0 0 }T

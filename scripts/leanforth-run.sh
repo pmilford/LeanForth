@@ -161,15 +161,15 @@ if [ -n "$lf_route" ]; then
   case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
   shift
   # elab and convert run LeanForth's own words as machine code, made when they have loaded
-  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for: never in a
-  # final run, nor with --no-machine-code. (Not run: a small function takes less time than
+  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for, but not
+  # with --no-machine-code, which runs everything as Forth, --final too. (Not run: a small function takes less time than
   # making the machine code.)
   case $lf_route:${GFORTH##*/}:$HOSTTYPE in
     elab:gforth-fast*:x86_64) lf_code=-native ;;
     *) lf_code= ;;
   esac
   for lf_arg in "$@"; do
-    case $lf_arg in --final | --no-machine-code) lf_code= ;; esac
+    case $lf_arg in --no-machine-code) lf_code= ;; esac
   done
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do

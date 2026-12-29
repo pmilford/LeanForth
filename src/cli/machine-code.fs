@@ -1,7 +1,7 @@
 \ Machine code for LeanForth's own words, and what a run says of it
 \ (docs/design/MACHINE_CODE.md, ADR 0034). The checker's words are among them only when
 \ checker-translated? (code-mode.fs) says so. Loaded by the entries elab-native.fs,
-\ check-native.fs and olean-native.fs alone, never by a run with --final or with
+\ check-native.fs and olean-native.fs alone, never by a run with
 \ --no-machine-code: there no generator is loaded.
 \
 \ A run whose checker is translated rests on the generator: a wrong translation of a

@@ -1,11 +1,11 @@
 \ For gforth-native.sh: every word of src/ that a unit test loads gets machine code, the
 \ checker's too, after one line of the test (native_line.py). This is a test of the
-\ generator, not how elab runs (src/cli/machine-code.fs). The file $LF_NATIVE_MADE gets a
+\ generator, not how elab runs (src/cli/machine-code.fs). src/lib/native/noted.fs is loaded
+\ before it. The file $LF_NATIVE_MADE gets a
 \ line then: without it gforth-native.sh fails.
 \   native-at ( test u file u2 n -- )  the test, the translator's file as the test would
 \       name it, the line
 \ State: these three and the search order that the translator is loaded with, set once.
-require ../../src/lib/native/noted.fs
 require ./of-src.fs
 0 value native-after   2variable the-test   2variable translator
 create first-order 17 cells allot   \ (Gforth has room for 16)

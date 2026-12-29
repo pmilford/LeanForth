@@ -47,7 +47,7 @@ Whole runs as a user starts them, imports believed (`--trust-imports`), trial, G
 
 (The built figures of slice 3 contain the third batch too; that day slices 1 and 2 took 84.7 and 63.6.)
 
-A slice that gives less than half of its gain in the finished code stops the work. `--final` gains nothing in any slice: the generator is not loaded there.
+A slice that gives less than half of its gain in the finished code stops the work.
 
 ## Files
 
@@ -80,11 +80,11 @@ A slice that gives less than half of its gain in the finished code stops the wor
 
 ## The checker's words (slice 3)
 
-**Built and switched off:** `checker-translated?` in `src/cli/code-mode.fs` says `false`, until the owner says yes. Then the checker stays Forth, whoever calls it: the words of `src/kernel/`, `src/core/` and `src/import/` are not translated, and the library words that they use are translated for other callers only. A test walks all that the checker can reach and finds no machine code. The rest of this section is about the setting `true`.
+**Switched on by the owner on 2026-12-29:** `checker-translated?` in `src/cli/code-mode.fs` says `true`, for ordinary runs and for `--final`. With `false` the checker would stay Forth, whoever calls it, and a test walks all that it can reach to see that; both settings stay tested.
 
 Nothing in the checker's source is changed, and the generator has no rule for it: its words are finished colon words like all others. Of 7,449 words in `src/kernel/`, `src/core/` and `src/import/` 11 stay Forth: three use their caller's return address, one a word of Gforth's that is not translated, and seven call those. They belong to the staged import, a snapshot's tier and the manifest.
 
-**In plain words, what this adds to trust.** Until slice 3 a verdict rests on the checker's Forth source, Gforth and the processor. With slice 3 it rests on the generator too: *a wrong translation could make an ordinary run accept a false proof.* `--final` would not, as it loads no generator, and neither would a run with `--no-machine-code`. The report's last line says which way the checker ran.
+**In plain words, what this adds to trust.** Until slice 3 a verdict rests on the checker's Forth source, Gforth and the processor. With slice 3 it rests on the generator too: *a wrong translation could make a run accept a false proof,* `--final` too. A run with `--no-machine-code` loads no generator and could not; `--final --no-machine-code` is the independent second answer. The report's last line says which way the checker ran.
 
 **What was compared** (29 December 2026), machine code against Forth:
 
@@ -104,24 +104,11 @@ The ends of the stacks, the fuel left of the 8,144 declarations and the unit tes
 
 **What this cannot show.** A word that no run calls: 267 of the 2,841 words in the kernel's rule files (all of `src/kernel/` but the environments' stores, sessions and snapshots) were never called in the comparison of calls, most of them for setting up, for full stores and for asking one step at a time; of all 11,964 words 6,359, most of which belong to other commands. The whole reports run some of them, how many was not counted. An input that no run had: for the words that were called, the comparison is only as good as the inputs. Several workers: single calls are compared with one worker, so the words that share out the work and publish its results are compared only by whole reports, one of them a large export with 495 wrong proofs and four workers. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's (the short words that the product puts in place of their calls are put there too, with their counting); the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
 
-## Switching it on
+## Which runs use it
 
-One word and these texts, ready to paste. Nothing else depends on the setting: the tests ask the word or make a copy with either setting.
-
-1. `src/cli/code-mode.fs`: `: checker-translated? ( -- flag ) true ;`, and in its header *the owner's to decide). False: the checker runs as Forth in every run* becomes *the owner's yes of DATE). False: the checker would run as Forth in every run*.
-2. [ELAB.md](../user/ELAB.md), "Usage", under `--no-machine-code`: *of LeanForth's own words but the checker's* becomes *of LeanForth's own words, the checker's among them*, and the point "The checker" becomes:
-
-   > **The checker** runs as machine code too, and the report's last line says so: `the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code`. A fault in the part of LeanForth that makes the machine code could make such a run accept a false proof; a run with `--final` or `--no-machine-code` does not use that part. With `--kept` such a fault would last: a proof that the checker accepted as machine code is kept, and later runs of the same kind believe it without checking it again. `--kept --no-machine-code` has a file of its own and does not believe it, and `--final` believes nothing that was kept.
-
-3. [COMMAND_LINE.md](../user/COMMAND_LINE.md), the paragraph "`check` and machine code" becomes:
-
-   > **`check` and machine code.** On `gforth-fast` 1.0.0 and x86-64 `check` runs the checker as machine code for an export of 2 MB or more, with `--olean`, and with `--machine-code`; verdicts, reasons and numbers of steps are the same. The report has the line `note: the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code`, with `--json` `"machineCode":true` and the number of words in `measured`. A fault in the part of LeanForth that makes the machine code could make such a run accept a false proof; with `--no-machine-code` it could not. `--save-snapshot`, `--record`, a LeanForth text and `--checked` run as Forth always: `--machine-code` with one of the first two is refused, status 4.
-
-4. This page, "The checker's words": *Built and switched off: ... The rest of this section is about the setting `true`.* becomes *Switched on by the owner on DATE: `checker-translated?` in `src/cli/code-mode.fs` says `true`. With `false` the checker would stay Forth, whoever calls it.*
-5. [ADR 0034](../adr/0034-machine-code.md): the heading "Slice 3 as built" without *waits for its reviews and the owner's yes*, and *Switched off, by one word ... loads no generator.* becomes *Switched on by the owner on DATE, by one word, `checker-translated?` in `src/cli/code-mode.fs`.* A row in `docs/project/OWNER_DECISIONS.md` with the owner's words.
-6. [KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23: *built and switched off by one word* becomes *switched on since DATE*.
-
-**What holds by code, not by advice,** with the word true: `--final` loads no generator; `--save-snapshot` and `--record` run as Forth whatever the size of the export, and refuse `--machine-code`; every report with verdicts of any other run says that the checker ran as machine code and which runs are for others. Run on 2026-12-29 with the word true, in a private copy: `elab` plain, `--kept`, `--trust-imports`, `--json`, `-o`, `--all`, `--jobs`, `--final` and with `--no-machine-code`; `convert`; `check` small, large, `--jobs`, `--json`, `--checked`, `--snapshot`, `--olean`, `--session`, `--save-snapshot`, `--record`; `replay`. A small `check` says nothing, as it runs as Forth unless asked.
+- **Machine code, the checker too:** `elab` and `convert`, `--final` as well; `check` of an export of 2 MB or more, with `--olean` or with `--machine-code`. Every such report with verdicts says so: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
+- **Forth, whatever is asked:** `check --save-snapshot` and `--record`, whose files other runs believe or replay (`--machine-code` with either is refused); `--checked`; a LeanForth text given to `check`; `run`; every other Gforth and processor. A small `check` runs as Forth unless asked, and says nothing.
+- **`--no-machine-code`** runs everything as Forth, with every command and with `--final`. No generator is loaded.
 
 **No room.** Where the system refuses the addresses for the region (a small `ulimit -v`), all stays Forth and the report says `there was no room to make it`. Where the region is full, the words that found no room stay Forth and the report gives their number.
 
@@ -133,7 +120,7 @@ The same as today. Lean's functions run in the same process as the checker, with
 - a frame's cells are written on the data stack, which the checker uses as well, no longer on the locals stack. The two never run at once: a frame is left before its caller goes on. A function writes below its own frame's top only;
 - the region with the code is writable, as Gforth's own dictionary and its machine code are.
 
-`--final` loads none of this, and `--compare` compares the result with Lean's own file.
+`--no-machine-code` loads none of this, with `--final` too, and `--compare` compares the result with Lean's own file.
 
 ## Copies of the process, `--jobs`, `--all`, and tasks that wait
 
@@ -163,7 +150,7 @@ The same as today. Lean's functions run in the same process as the checker, with
 - `rbx` is the instruction pointer, `r8` the top of the data stack, `r13` the data stack, `r14` the return stack, `rbp` the locals; `next` is `mov rax,[rbx]; jmp rax`. A colon word's body holds addresses of machine code.
 - In our code `rsp` is Forth's return stack, so `call` and `ret` use it. `CATCH`, `THROW` and a change of task work unchanged.
 - **Another build is recognised** by the bytes of every primitive that we replace and of one for each role (one hash). Then twenty small words run both ways. Only one build was looked at (GCC 13.3); another gets threaded code until its hash is recorded.
-- **Otherwise** all runs as today. The report says once `machine code not used:` and why: another Gforth, test words that gave other results, or no room. With plain `gforth`, 0.7.3, another processor or `--final` the launcher does not load the generator, and nothing is said. `elab` itself refuses `--final` when words have machine code, whoever loaded it.
+- **Otherwise** all runs as today. The report says once `machine code not used:` and why: another Gforth, test words that gave other results, or no room. With plain `gforth`, 0.7.3, another processor or `--no-machine-code` the launcher does not load the generator, and nothing is said. `elab` itself refuses `--final` when words have machine code, whoever loaded it.
 
 ## How a wrong generator is caught
 

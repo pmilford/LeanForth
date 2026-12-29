@@ -2189,7 +2189,7 @@ class Engines(unittest.TestCase):
 
     def test_machine_code_entry(self):
         """elab and convert load LeanForth with the generator of machine code (elab-native.fs) on
-        gforth-fast and x86-64; not a final run, nor with --no-machine-code wherever it stands, nor
+        gforth-fast and x86-64; a final run too, but not with --no-machine-code wherever it stands, nor
         run or check. The arguments reach the command as they are."""
         with tempfile.TemporaryDirectory() as folder:
             for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth"):
@@ -2200,8 +2200,9 @@ class Engines(unittest.TestCase):
                     ("gforth-fast", "x86_64", ["elab", "T.lean"], "elab-native"),
                     ("gforth-fast-1.0.0", "x86_64", ["convert", "T.lean"], "elab-native"),
                     ("gforth-fast", "x86_64", ["elab", "--kept", "--all", "T.lean"], "elab-native"),
-                    ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab"),
-                    ("gforth-fast", "x86_64", ["elab", "--json", "--final", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "--final", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["convert", "--json", "--no-machine-code", "T.lean"], "elab"),
                     ("gforth-fast", "aarch64", ["elab", "T.lean"], "elab"),

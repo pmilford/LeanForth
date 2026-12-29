@@ -2653,7 +2653,7 @@ Recommendation: yes to all.
 branch of its own? He was told: about half of the gain comes from there; the risk is a fault in the generator, and in the trial one had given a wrong answer in place of a crash. (Counted after his
 answer, 47 files of `Mathlib/Logic`: 2,566 billion instructions today, 1,852 with the checker left as it is, 1,128 with its words translated.)
 
-**Answered** (2026-12-28): "approve the checker translastion to machine language." It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator.
+**Answered** (2026-12-28): "approve the checker translastion to machine language." It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator (changed on 2026-12-29, below).
 
 - Not covered: the merge. Before anything of it reaches `main` there is a question of its own.
 
@@ -2661,3 +2661,13 @@ answer, 47 files of `Mathlib/Logic`: 2,566 billion instructions today, 1,852 wit
 
 - Decided so: Gforth's `arch/amd64/asm.fs` writes every instruction. Counted the same day, it costs 3.5 % more instructions on a small theorem and 6.4 and 7.7 % on two files of Mathlib, which is no such reason.
 - An exception, even for a part, would be asked for with numbers.
+
+**The checker as machine code in ordinary runs, and with `--final` too** (2026-12-29)
+
+**What was asked:** may ordinary runs run the checker as machine code, while `--final` stays Forth? (Three independent comparisons with the Forth words found no difference: 1.41 billion calls, all memory after 2,457 checks, the reports of 980 exports.)
+
+**Answered** (2026-12-29): "approve the 4 items." And: "I don't see a good reason not to use the assembly language versions even for the final mode -- why would they be any less trusted? It is improtant to keep both versions fully tested, I could easily see a mac/arm64 version being used and will need a good port so both versions require full testing. the assembler version is usually harder to read/understand, so humans likely to only ever read the forth versions."
+
+- Decided so: `--final` uses it like every other run ([ADR 0034](../adr/0034-machine-code.md), amendment). `--no-machine-code`, with `--final` too, is the all-Forth answer. The kernel reviewer had advised to leave `--final` as Forth.
+- Every test that runs LeanForth runs both ways in the full tier ([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Both ways").
+- Unchanged, and to be asked again if it is to change: saved snapshots and run records are made as Forth.
