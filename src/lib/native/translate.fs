@@ -211,7 +211,12 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 \ ---- The small words (small-words.fs), run both ways.
 : small-wanted ( -- )
   small-words# 0 do i cells small-words + @ word-wanted loop ;
-: own-class ( addr -- class ) drop translated-word ;
+\ What they call, such as CATCH and its helper, gets code for their calls alone: a
+\ threaded word, the checker's too, goes on to run the definition.
+: its-file# ( addr -- n ) addr>view view>filename# ;
+: own-class ( addr -- class )
+  its-file#  small-words @ >body its-file# =
+  if translated-word else inner-word then ;
 \ They are found first, so their changes are the first ones.
 : small-changes ( words -- n )
   0 swap 0 ?do i found coded? if 1+ then loop ;
