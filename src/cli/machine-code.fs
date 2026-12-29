@@ -1,6 +1,6 @@
 \ Machine code for LeanForth's own words but the checker's: which word may get it, and
 \ what a run says of it (docs/design/MACHINE_CODE.md, ADR 0034). Untrusted. Loaded by
-\ the entries elab-native.fs and run-native.fs alone, never by a run with --final.
+\ the entry elab-native.fs alone, never by a run with --final.
 \
 \ The checker (src/load/checker.fs and what it loads) stays threaded, whoever calls it:
 \ the words of src/kernel, src/core and src/import are never translated. The library's

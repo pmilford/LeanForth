@@ -111,8 +111,13 @@ defer class-of ( addr -- class )
   xt word word-xt !  0 word word-code !  0 word word-calls !
   xt >body class-of word word-class ! ;
 : deferred? ( xt -- flag ) >code-address ['] a-deferred >code-address = ;
-: target-wanted ( xt -- ) dup deferred? if >body @ word-wanted else word-wanted then ;
-: name-wanted ( nt -- true ) name>interpret ?dup if target-wanted then true ;
+\ A name's word, or the one that a deferred name runs now. (One of another class only when
+\ a translated word calls it: steps-wanted.)
+: name-word ( nt -- xt | 0 )
+  name>interpret dup if dup deferred? if >body @ then then ;
+: name-wanted ( nt -- true )
+  name-word dup colon-xt? if
+    dup >body class-of translated-word = if dup word-wanted then then drop true ;
 \ (Not this tool's own, which are done when the first translated word runs.)
 : list-wanted ( wid -- )
   dup lf-native = over op-words = or if drop else

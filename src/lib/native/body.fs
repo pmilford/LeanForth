@@ -13,8 +13,8 @@
 \ colon word of at most n cells is replaced by that word's own steps, between a step
 \ entered-op and a step left-op, unless it is being read already. A jump's operand
 \ becomes the number of the step it goes to, whose step-label is set to wanted.
-\ body-cells ( xt -- n ) the length of a body, up to the last ;s or branch that no jump
-\ goes over.
+\ body-end ( xt -- addr ) the address after a body, whose last primitive is the first ;s or
+\ branch that no jump goes over.
 \
 \ THROW code: native-unknown (-4144).
 \ State: the table, filled while loading; the notes by address, from notes-indexed to
@@ -64,23 +64,25 @@ wordlist constant op-words
 : prim2: ( "name" -- ) 2 op: ;
 : jumps ( "name" -- ) true parse-name primitive op-of op-jumps ! ;
 
-\ ---- The notes, by address.
-create prim-at /memo allot
-: note-kept ( prim addr -- ) 0 prim-at memo! ok-or-full ;
-: notes-indexed ( -- ) 1 1 prim-at memo-init ok-or-full  ['] note-kept noted-each ;
-: notes-forgotten ( -- ) prim-at memo-free ;
-: op-at ( addr -- op )
-  0 prim-at memo@ 0= if unknown then  op-of dup 0= if unknown then ;
+\ ---- The notes, by address: the primitive's entry in the table, or 0.
+create noted-ops /memo allot
+: note-kept ( prim addr -- ) swap op-of swap 0 noted-ops memo! ok-or-full ;
+: notes-indexed ( -- ) 1 1 noted-ops memo-init ok-or-full  ['] note-kept noted-each ;
+: notes-forgotten ( -- ) noted-ops memo-free ;
+: op-at ( addr -- op ) 0 noted-ops memo-or-0 dup 0= if unknown then ;
 
 \ ---- The end of a body: farthest is where the farthest jump so far goes.
 : past ( addr op -- addr' ) op-operands @ 1+ cells + ;
 : farther ( farthest addr op -- farthest' )
   op-jumps @ if cell+ @ umax else drop then ;
 : may-end? ( op -- flag ) op-prim @ dup ['] ;s =  swap ['] branch =  or ;
-: body-end ( xt -- addr )
-  >body dup begin  dup op-at {: farthest addr op :}
-    farthest addr op farther  addr op past  2dup u<  op may-end? and until  nip ;
-: body-cells ( xt -- n ) dup body-end swap >body - 1 cells / ;
+: body-scan ( xt most -- addr true | false )   \ false: most bytes were not enough
+  over >body + swap >body dup begin
+    dup op-at {: limit farthest addr op :}
+    addr limit u< 0= if false exit then
+    limit  farthest addr op farther  addr op past  2dup u<  op may-end? and until
+  nip nip true ;
+: body-end ( xt -- addr ) max-n body-scan 0= if unknown then ;
 
 \ ---- The steps.
 begin-structure /step
@@ -107,8 +109,8 @@ defer entered  defer left  defer returned  defer called  ( xt -- )
 : being-read? ( xt -- flag )
   reading slab-data cells bounds ?do dup i @ = if drop true unloop exit then cell +loop
   drop false ;
-: short? ( xt n -- flag )
-  swap ['] body-cells catch if 2drop false else swap u> 0= then ;
+: short? ( xt n -- flag )   \ at most n cells
+  cells ['] body-scan catch if 2drop false else dup if nip then then ;
 defer stays-called? ( xt -- flag )   \ translate.fs's: its class is threaded-word
 : spliceable? ( xt -- flag )
   dup colon? 0= if drop false exit then  dup being-read? if drop false exit then

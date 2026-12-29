@@ -33,7 +33,7 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
     dup i item@ drop = if drop true unloop exit then loop drop false ;
 : plain? ( i -- flag ) dup item@ 0= swap 0< 0= and swap earlier-same? 0= and ;
 \ (At most five items and eight registers: once nothing is known, one is free.)
-: label-reg ( -- reg ) unused dup 0< if drop forget-all unused then dup held ;
+: label-reg ( -- reg ) free-reg dup 0< if drop forget-all free-reg then dup held ;
 : made-plain ( i -- )
   dup plain? if drop exit then
   dup item@ label-reg {: i reg disp new :}

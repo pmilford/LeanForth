@@ -17,10 +17,11 @@ stderr) when:
      and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
      (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
      file of src/cli loads (every module comes in through a layer);
-  3. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
+  3. an entry but elab-native.fs loads the generator of machine code (NATIVE; ADR 0034);
+  4. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
      whole load itself: any other test requires the entries it needs (the command line's are
      src/load/cli-checker.fs for exports and src/load/cli.fs with a LeanForth text);
-  4. with --gforth: Gforth loading an entry alone fails, writes to standard error, or loads a
+  5. with --gforth: Gforth loading an entry alone fails, writes to standard error, or loads a
      file of src/ the closure of check 1 lacks (Gforth's .included), so the closure is what
      Gforth really loads and scripts/tested-tree.py's inputs miss nothing. (make smoke loads
      each entry alone too and fails if it prints anything.)
@@ -41,8 +42,6 @@ ENTRIES = {
     "src/load/rt.fs": {"lib", "rt"},
     "src/load/bridge.fs": {"lib", "rt", "bridge"},
     "src/load/run.fs": {"lib", "rt", "bridge", "il", "core", "kernel", "import", "present", "cli"},
-    # elab, convert and run with machine code for our own words (docs/design/MACHINE_CODE.md)
-    "src/load/run-native.fs": {"lib", "rt", "bridge", "il", "core", "kernel", "import", "present", "cli"},
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
@@ -59,11 +58,10 @@ CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "s
                    "src/present/print-names.fs"}
 # The run entry loads of cli/ only the checker's run; no other file.
 RUN_CLI = {"src/cli/check-run.fs"}
-# The entries that make machine code (ADR 0034), and what they load of cli/ for it: any other
-# entry that loads the generator fails, a kernel's or the checker's above all.
-NATIVE = "src/lib/native/"
-NATIVE_ENTRIES = {"src/load/run-native.fs", "src/load/elab-native.fs"}
-NATIVE_CLI = {"src/cli/machine-code.fs", "src/cli/code-mode.fs"}
+# The generator of machine code and its caller (ADR 0034): of the files of src/load/ only
+# elab-native.fs may load them, never the kernel's or the checker's entry.
+NATIVE = ("src/lib/native/", "src/cli/machine-code.fs")
+NATIVE_ENTRY = "src/load/elab-native.fs"
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
@@ -137,22 +135,24 @@ def entry_problems():
             continue
         for path in sorted(closure(entry) - {entry}):
             where = folder(path)
-            if path.startswith(NATIVE) and entry not in NATIVE_ENTRIES:
-                problems.append(f"{entry} loads {path}: only {', '.join(sorted(NATIVE_ENTRIES))} make machine code")
-            elif where == "load":
+            if where == "load":
                 if path not in ENTRIES:
                     problems.append(f"{entry} loads {path}, which is no entry")
             elif where not in allowed:
                 problems.append(f"{entry} loads {path}: its layer uses only {', '.join(sorted(allowed))}")
-            elif entry in ("src/load/checker.fs", "src/load/run.fs", "src/load/run-native.fs") and where == "present" \
+            elif entry in ("src/load/checker.fs", "src/load/run.fs") and where == "present" \
                     and path not in CHECKER_PRESENT:
                 problems.append(f"{entry} loads {path}: the checker loads of present/ only the name text "
                                 "of run records (CHECKER_PRESENT)")
-            elif entry == "src/load/run-native.fs" and where == "cli" and path not in RUN_CLI | NATIVE_CLI:
-                problems.append(f"{entry} loads {path}: the run entry loads of cli/ only RUN_CLI and NATIVE_CLI")
             elif entry == "src/load/run.fs" and where == "cli" and path not in RUN_CLI:
                 problems.append(f"{entry} loads {path}: the run entry loads of cli/ only RUN_CLI")
     return problems
+
+
+def native_problems():
+    return [f"{entry} loads {path}: only {NATIVE_ENTRY} makes machine code"
+            for entry in sorted(glob.glob("src/load/*.fs") + ["src/main.fs"]) if entry != NATIVE_ENTRY
+            for path in sorted(closure(entry)) if path.startswith(NATIVE)]
 
 
 def folder_problems():
@@ -221,7 +221,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     gforth = os.path.abspath(args.gforth) if args.gforth and "/" in args.gforth else args.gforth
     os.chdir(args.root)
-    problems = entry_problems() + folder_problems() + test_problems()
+    problems = entry_problems() + native_problems() + folder_problems() + test_problems()
     if gforth:
         problems += gforth_problems(gforth)
     for problem in problems:

@@ -106,13 +106,13 @@ end-structure
   reg 0< if disp nw w-memory @ store-number else
     reg disp nw w-memory @ store-reg  reg let-go then
   1 nw w-low +!  -1 nw w-items +! ;
-: unused ( -- reg | -1 )
+: free-reg ( -- reg | -1 )
   pool# 0 do i cells pool + @ dup uses @ 0= if unloop exit then drop loop -1 ;
 : forgetting ( -- reg | -1 )   \ known things are forgotten until a register is free
-  known# 0 do i forget  unused dup 0< 0= if unloop exit then drop loop -1 ;
-: spilling ( -- reg ) begin spill unused dup 0< while drop repeat ;
+  known# 0 do i forget  free-reg dup 0< 0= if unloop exit then drop loop -1 ;
+: spilling ( -- reg ) begin spill free-reg dup 0< while drop repeat ;
 : new-reg ( -- reg )   \ held for the caller
-  unused dup 0< if drop forgetting then  dup 0< if drop spilling then  dup held ;
+  free-reg dup 0< if drop forgetting then  dup 0< if drop spilling then  dup held ;
 
 : far-item ( reg disp -- reg' 0 )   \ an offset of more than 32 bits is added
   over alone? if swap else over new-reg tuck mov, rot let-go then
