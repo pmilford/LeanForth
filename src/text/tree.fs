@@ -45,10 +45,21 @@ end-structure
 \ text), ident (info, raw text, name, meanings).
 1 constant stx-node
 : node? ( stx -- flag ) stx-node tagged? ;
-: no-text ( offset -- substring )
-  >r tr tr-input @ input-string counted r@ box r> box 0 ctor-3 ;
-: info-at ( from to -- info )   \ SourceInfo.original, without blanks around the token
-  {: from to :} from no-text from box to no-text to box 0 4 0 ctor-n ;
+: file-text ( -- s ) tr tr-input @ input-string ;
+: stretch ( from to -- substring )
+  2>r file-text counted 2r> box swap box swap 0 ctor-3 ;
+: info-of ( from to end -- info )   \ SourceInfo.original: blanks from to to end, none before
+  {: from to end :}  from dup stretch from box  to end stretch to box  0 4 0 ctor-n ;
+: info-at ( from to -- info ) dup info-of ;   \ without blanks around the token
+: substring-text ( substring -- c-addr u )
+  dup 0 ctor-get string-text drop over 1 ctor-get unbox +
+  swap dup 2 ctor-get unbox swap 1 ctor-get unbox - ;
+\ Behind a token of a Lean text its blanks and comments stay as Lean's parser had them, where
+\ they stand so in the file: a macro can read them (the text between two tags of
+\ ProofWidgets). to' is where they end, to when they do not.
+: blanks-end ( info to -- to' )
+  swap 2 ctor-get substring-text {: to a u :}
+  file-text string-text to /string a u string-prefix? if to u + else to then ;
 : original? ( info -- flag ) 0 tagged? ;
 : with-info ( stx info -- stx' )   \ (stx taken: its other fields are counted)
   swap {: stx :}  stx ctor-num-objs 1 ?do stx i ctor-get counted loop
@@ -62,7 +73,8 @@ end-structure
   swap 3 ctor-get unbox text-end r> ;
 : leaf-placed ( stx -- stx' from to words? )
   dup 0 ctor-get dup original? 0= if drop no-span exit then
-  info-span {: from to w :}  from to info-at with-info  from to w ;
+  dup info-span {: info from to w :}
+  from to  w if to else info to blanks-end then info-of with-info  from to w ;
 defer placed-with-span ( stx -- stx' from to words? )
 : child-placed ( from to words? children stx -- from' to' words?' children' )
   counted placed-with-span {: children stx from to w :}
@@ -133,9 +145,6 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   children array-size 0 ?do xt children i array-get-core recurse loop ;
 : children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
 : ident? ( stx -- flag ) stx-ident tagged? ;
-: substring-text ( substring -- c-addr u )
-  dup 0 ctor-get string-text drop over 1 ctor-get unbox +
-  swap dup 2 ctor-get unbox swap 1 ctor-get unbox - ;
 : leaf-text ( leaf -- c-addr u )
   dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;

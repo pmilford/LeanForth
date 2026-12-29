@@ -295,6 +295,8 @@ T{ sum 0 child 2 ctor-get s" x" name name-eq sum 0 child ctor-num-objs -> 1 4 }T
 T{ sum 0 child 0 ctor-get dup 0 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
    rot 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 0 0 1 1 }T
 T{ sum 0 child 0 ctor-get 0 ctor-get 0 ctor-get string-text s" a b +" str= -> true }T
+T{ 2 3 atom dup 0 ctor-get 2 ctor-get 2 ctor-get unbox swap re-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
+   -> 99 5 5 }T   \ (the parser had blanks behind it)
 \ Nothing to place: a missing node, an empty one, a leaf that no token made.
 T{ 0 box re-placed 0 box = 0 node re-placed 0 ctor-get no-info = -> true true }T
 T{ no-info s" t" mk-string 2 ctor-2 re-placed 0 ctor-get no-info = -> true }T
@@ -306,6 +308,20 @@ T{ 0 box 0 1 ident 2 node re-placed span -> 0 1 }T
 raw-made
 T{ 10 11 ident 12 13 ident 2 node re-placed dup 0 ctor-get no-info = swap dup 0 child span rot 1 child span
    -> true 9 10 11 12 }T
+\ The blanks behind a token of it stay, where they stand so in the file; a comment too. Never behind a word.
+: blanks-of ( stx -- c-addr u ) 0 ctor-get 2 ctor-get substring-text ;
+: in-made ( from to -- substring )   \ of the text that raw-made makes
+  >r >r s\" \n         p q\n" mk-string r> box r> box 0 ctor-3 ;
+: before-blanks ( from to end -- stx )   \ an atom of the made text, blanks from to to end behind it
+  {: from to end :}  from from in-made from box to end in-made to box 0 4 0 ctor-n  s" t" mk-string 2 ctor-2 ;
+s" t.lf" the-text ictx-new constant raw-input
+: raw-placed ( stx -- stx' ) raw-input ['] tree-placed placing ;
+: kept-blanks ( from to end -- c-addr u ) before-blanks raw-placed blanks-of ;
+T{ 10 11 12 kept-blanks s"  " str=  10 11 11 kept-blanks nip -> true 0 }T
+T{ 12 13 14 kept-blanks nip -> 0 }T   \ a new line there, a blank in the file
+T{ 10 11 12 before-blanks raw-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 10 11 }T
+: blanks-once ( -- ) 10 11 12 before-blanks raw-placed dec ;
+T{ ' blanks-once leaked-by -> 0 }T
 sum-piece made-text 2drop
 : tree-once ( -- ) sum-tree re-placed dec ;
 T{ ' tree-once leaked-by -> 0 }T
