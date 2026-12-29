@@ -45,7 +45,7 @@ T{ s" u" param s" v" param true level-lt? s" v" param s" u" param true level-lt?
 T{ 1 box 2 box atom= -> true }T
 T{ 0 0 0 ' bad= catch nip nip nip -> rt-internal-panic }T
 \ An application against a non-application along a spine: unequal.
-T{ c-A c-B app c-A 0 spine= -> false }T
+T{ c-A c-B app c-A 0 app= -> false }T
 
 \ ---- lt.fs: values that are names, lists of one object
 : ofname ( n -- v ) >r 2 1 0 alloc-ctor dup 0 r> ctor-set ;

@@ -601,6 +601,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 - A file that the Lean file reads itself by a relative name (`include_str "x.txt"`) is looked for beside the text: put the text beside the Lean file, or the other file beside the text.
 - Lean code that asks for its own place gets the place in the LeanForth text: `assert!` and `panic!` hold another line number, and with a macro that makes a number of its line
   a theorem can say another thing. The comparison above does not see that; `--compare` does.
+- The message of `assert!` holds the text of its condition with the blanks of the file. A Lean part keeps those behind each token; a condition written otherwise than in the Lean file gives another message, and `--compare` says `different` of such a constant.
 - The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
 - **Your own texts are kept.** The last line of a text that `convert` wrote is a comment with the SHA-256 of all before it. An existing `FILE.lf` is written over only when that line
   is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To

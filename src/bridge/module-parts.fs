@@ -304,7 +304,7 @@ lf-bridge set-current
 \ Whether the module c-addr u, a dotted name, is the newest known: then all it imports
 \ is known.
 : mp-last? ( c-addr u -- flag )
-  dotted mp-modules ?dup if 1- mp-name@ over name-eq 0<> else false then swap dec ;
+  mp-modules ?dup if 1- mp-name@ -rot name-is? else 2drop false then ;
 : mp-known ( mod|0 md|0 -- )
   over if 2 2 pick state! then  swap ?dup 0= if 0 box then swap ?dup 0= if 0 box then
   datum+ ;

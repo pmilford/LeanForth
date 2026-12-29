@@ -37,7 +37,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "places.lean", "blanks.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
@@ -53,19 +53,22 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 ALL_LEANS = (0, "the file's constants are all Lean's")
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
             "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
-            "places.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 3 ("),
+            "places.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 ("),
             "blanks.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
 
 
 # quoted.lf and places.lf with one thing changed: which constant no longer is Lean's. A made-up number counts in a value and in a
 # statement; a sign that means the other of two variables is seen where a statement uses it, beside the variable that it meant
-# before; the text of a panic counts, and so does a number elsewhere in a constant that has one.
+# before; the text of a panic counts, and so does a number elsewhere in a constant that has one, and every number in a file whose
+# function panicWithPos is its own.
 SIGN, SECOND = 'local infixl :50 " ≼ " := r end infixl\n\n', "variable\n  α α Prop → → implicit: r\nend variable\n"
 UNLIKE = [("quoted", "1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend which", "which"),
           ("quoted", "1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
           ("quoted", f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways"),
           ("places", "too short", "too long", "third"),
-          ("places", "n 2 /", "n 3 /", "half")]
+          ("places", "n 2 /", "n 3 /", "half"),
+          ("ownpanic", ":= 0 0 0 1 1 0", ":= 0 0 0 2 1 0", "k"),
+          ("ownpanic", "0 0 0 1 5 0", "0 0 0 1 6 0", "k_is")]
 
 
 def unlike(folder, lean, run, expect):
@@ -96,9 +99,10 @@ def conversions(folder, lean, run, expect, write):
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
         expect(f"the commands of {name} are counted", COUNTED.get(name, "") in output, output)
         subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
-        status, output = run("elab", folder, "--no-kept", "--compare", "built.olean", str(text))
         wanted, says = COMPARED.get(str(text), ALL_LEANS)
-        expect(f"{text} has the constants of Lean's {name}", status == wanted and says in output, output)
+        for how in ([], ["--final"]) if str(text) == "places.lf" else ([],):   # (as objects and as lines: one answer)
+            status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", str(text))
+            expect(f"{text} has the constants of Lean's {name}{' '.join(['', *how])}", status == wanted and says in output, output)
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
         expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")

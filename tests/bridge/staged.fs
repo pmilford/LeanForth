@@ -24,6 +24,7 @@ s" I" nm none type0 cval-new 0 0 none none 0 false false ind-new info-induct cin
 : d-of ( c-addr u value -- cinfo ) >r type0 r> 1 def ci ;
 : t-of ( type value -- cinfo ) 2>r s" t" 2r> thm ci ;
 
+true cp cp-init !   \ the constants are of a module that imports Init
 T{ s" d" prop d-of s" d" prop d-of both -> cmp-equal true }T
 T{ s" d" prop d-of s" d" prop prop all d-of both -> cmp-different true }T
 T{ s" d" prop A 1 def ci s" d" type0 A 1 def ci both -> cmp-different true }T
@@ -111,6 +112,10 @@ T{ s" n" cst 2 nat-lit panic-of s" m" cst 2 nat-lit panic-of placed-both
    1 nat-lit s" n" cst panic-of 1 nat-lit 2 nat-lit panic-of placed-both -> cmp-different true cmp-different true }T
 T{ 2 2 num-of 1 nat-lit panic-of 2 3 num-of 1 nat-lit panic-of placed-both -> cmp-different true }T
 T{ s" d" A 1 2 panic-at 1 def ci s" d" type0 1 3 panic-at 1 def ci both -> cmp-different true }T
+T{ 1 2 panic-at A app 1 3 panic-at A app placed-both  1 2 panic-at A app 1 3 panic-at prop app placed-both
+   -> cmp-placed true cmp-different true }T
+T{ false cp cp-init !  1 2 panic-at 1 3 panic-at placed-both  1 2 q in-sign 1 3 q in-sign both  true cp cp-init !
+   -> cmp-different true cmp-different true }T
 T{ 5 6 made 0 lam-n 1 2 panic-at app under 7 8 made 0 lam-n 1 3 panic-at app under both -> cmp-placed true }T
 \ (A pair found alike without its names, then asked with them: not one.)
 T{ staged-new 1 2 made 0 lam-n let-of under put' s" y" nm 0 lam-n let-of under put'

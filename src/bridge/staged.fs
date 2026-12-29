@@ -282,10 +282,11 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   staged-name dup sign-name? swap dec ;
 : with-also? ( d1 d2 xt -- flag )
   >r ['] renumbered? r> sd sd-also cell-with sd sd-pairs duo-free ;
-: placed? ( d1 d2 -- flag ) ['] panics-alike? with-also? ;
+: placed? ( d1 d2 -- flag )
+  leans-own? if ['] panics-alike? with-also? else 2drop false then ;
 : quoted? ( d1 d2 -- flag )
-  2dup ['] staged-sign? 2each and 0= if 2drop false exit then
-  ['] names-in-both? with-also? ;
+  2dup ['] staged-sign? 2each and leans-own? and
+  if ['] names-in-both? with-also? else 2drop false then ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
