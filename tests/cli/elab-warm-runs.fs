@@ -103,7 +103,7 @@ variable left-behind   left-behind off
   s" WAITS" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
   s" COUNTS" in-text? if children-told then
-  s" STRAY" in-text? if 0 task-mark ! one-example 0 ends exit then
+  s" STRAY" in-text? if one-example  0 task-mark ! one-example  0 ends exit then
   s" REFUSES" in-text? if [: 2drop drop outcome-full ;] ['] copy-start replace-word then
   s" FELLS" in-text? if left-behind @ if 0 110 call-1 9 62 call-2 drop loops then then
   s" STRIKES" in-text? if left-behind @ 0= if 0 110 call-1 9 62 call-2 drop loops then then
@@ -420,8 +420,8 @@ T{ warm{ ' refuses-base is import-world  s" GOOD" not-kept?
 T{ warm{ s" REFUSES" not-kept?
    s" the system refused to make a copy of the process" told? -> 0 true true true }T
 T{ warm{ s" WAITS" not-kept? -> 0 true true }T
-\ An example that no command is known for is told.
-T{ warm{ s\" {\"id\":\"g\",\"text\":\"STRAY\",\"keep\":true}\n" asked$  s" example" declares? -> 0 1 }T
+\ An example that no command is known for is told, beside one that has its command.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"STRAY\",\"keep\":true}\n" asked$  s" example" declares? -> 0 2 }T
 ' settled is before-run
 : hears-one ( -- ) 1 hears ;
 T{ warm{ ' hears-one is import-world  one$  s" was lost: it is made again" told? -> 0 true }T
