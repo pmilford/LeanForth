@@ -184,6 +184,8 @@ lf-rt set-current
 lf-bridge set-current
 \ As expr-equal, but for the numbers in names that Lean made up (level.fs, like-name?).
 : expr-renumbered ( a b -- u8 ) ['] like-name? eq ;
+\ As that, but also where alike ( a b eq -- flag true | false ) decides a pair itself.
+: expr-renumbered-or ( a b alike -- u8 ) {: alike :}  ['] like-name? false alike eq-run ;
 \ As that, but also for the places of recursive calls that Lean noted.
 : expr-noted ( a b -- u8 ) ['] like-name? true eq-by ;
 bridge-close

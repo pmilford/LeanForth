@@ -74,6 +74,6 @@ lf-bridge set-current
 lf-bridge-private set-current
 : quoted-decide ( a b eq -- true true | false ) drop quoted-alike? dup if true then ;
 lf-bridge set-current
-: expr-quoted ( a b -- u8 ) ['] like-name? false ['] quoted-decide eq-run ;
+: expr-quoted ( a b -- u8 ) ['] quoted-decide expr-renumbered-or ;
 bridge-close
 base !
