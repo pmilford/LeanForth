@@ -5,6 +5,7 @@ require ../../src/core/constant-term-boundary.fs
 require ../../src/core/generation-handles.fs
 require ../../src/core/level-scope.fs
 require ../../src/core/levels.fs
+require ../../src/core/literals.fs
 require ../../src/core/names.fs
 require ../../src/core/symbolic-session.fs
 require ../../src/core/tagged-sort-boundary.fs
@@ -295,6 +296,11 @@ T{ 4 sort-of 4 sort-of 2dup = -rot app spent -> false outcome-ok 9 }T
 0 sort-of 40 doubled constant no-params
 T{ no-params result @ app spent  lf-term-count @ 1- lf-term-first@ no-params =
    -> outcome-ok 6 true }T
+\ So does a literal, alone or in such a part; the walk has no other way for it.
+create five 5 ,
+five 1 lf-hterm-lit made constant literal
+T{ literal result @ app spent  literal 0 sort-of app result @ app spent
+   lf-term-count @ 1- lf-term-first@ lf-term-first@ literal = -> outcome-ok 6 outcome-ok 6 true }T
 \ With 8 units it runs out at that last visit, and none is owed.
 T{ 4 sort-of 4 sort-of app h formals actuals 2 8 lf-mixed-level-substitute lf-mls-fuel @
    -> outcome-exhausted 0 }T
