@@ -30,7 +30,7 @@ How it works, an example, files and tests: [MACHINE_CODE.md](../design/MACHINE_C
 | Command | The last check runs in | What ran in that process, or in the one it was copied from |
 |---|---|---|
 | plain `elab` | the only process | Lean's start-up functions, the file's code, the checker |
-| `--kept`, `--all`, `--jobs` | a second copy; imports in the parent | Lean's start-up functions; not the file's code |
+| `--kept`, `--all`, `--jobs`, and `warm` | a second copy; imports in the parent | Lean's start-up functions; not the file's code |
 | `--final` | a second copy | the same, all of it threaded |
 | `check` | the only process | the checker alone |
 
@@ -48,7 +48,7 @@ How it works, an example, files and tests: [MACHINE_CODE.md](../design/MACHINE_C
 ## Slice 3 as built (2026-12-29): waits for its reviews and the owner's yes
 
 - **Switched off, by one word.** `checker-translated?` in `src/cli/code-mode.fs` says `false`: the checker runs as Forth in every run, `elab` makes machine code of slices 1 and 2 alone, and `check` loads no generator. The owner's yes makes it `true`; besides that word only the texts of [ELAB.md](../user/ELAB.md), [COMMAND_LINE.md](../user/COMMAND_LINE.md) and this section change. The tests hold for both settings: `tests/cli/machine-code.fs` asks the word, `tests/cli/test_checker_launcher.py` runs copies of LeanForth with either. What follows is the state with `true`.
-- **Which runs.** `elab` and `convert`, but for `--final`: the checker's words have machine code like all others of ours. `check` of an export of 2 MB or more, and `check --olean`, on gforth-fast and x86-64; `check --machine-code` asks for it, `--no-machine-code` turns it off. A smaller export is checked as Forth, as making the code takes longer than it saves.
+- **Which runs.** `elab`, `convert` and `warm`, but for `--final`: the checker's words have machine code like all others of ours. `check` of an export of 2 MB or more, and `check --olean`, on gforth-fast and x86-64; `check --machine-code` asks for it, `--no-machine-code` turns it off. A smaller export is checked as Forth, as making the code takes longer than it saves.
 - **Which do not.** `--final`; a LeanForth text (`.lf`); `check --save-snapshot`, as what is kept there is believed by later runs, `--final`'s too; every other engine.
 - **What the user is told.** Every report of `elab` ends with *the checker ran as machine code (--no-machine-code: as Forth)* or *the checker ran as Forth*, and its JSON has `machineCode` and `checkerMachineCode`. `check` says it as a note when it used machine code or was asked to, and in `measured.machineCode`.
 - **Nothing in the checker's source is changed** for it. The generator reads the finished words, as in slice 1. Of 7,449 words in the checker's folders 11 have no machine code; they run as Forth.

@@ -13,7 +13,7 @@ The generator checks nothing itself. The same words run in the same order with t
 
 **What is Gforth's and what is ours.** Gforth's: the engine `gforth-fast` with its compiler, the assembler that writes every instruction, and the disassembler. Its compiler already puts the machine code of `dup`, `+`, `@` one after the other. It stops at each call and keeps most of the stack in memory between words. Ours, new: the generator, a second pass, written in Forth, over definitions that are already finished.
 
-**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab` and `convert`, and, when the checker is translated, `check --olean` and `check` of an export of 2 MB or more; not with `run` and a small `check`, which take less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
+**When.** Our own words: once, after LeanForth has loaded and before it reads your file, in about half a second (with `elab`, `convert` and `warm`, and, when the checker is translated, `check --olean` and `check` of an export of 2 MB or more; not with `run` and a small `check`, which take less time than that). Lean's functions: each at its first call, as they are compiled to Forth today. Nothing is stored on disk or made anew for each proof.
 
 **What stays the definition:** the colon word. Its source, name and execution token stay. Only the first cell of its body is changed, so that it leads to the machine code.
 

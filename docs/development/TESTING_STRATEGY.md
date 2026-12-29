@@ -709,7 +709,8 @@ each other).
   runs were made by hand. Together they take about 45 minutes of one core.
   They run on plain gforth, which checks more; users get gforth-fast. `test-elab-fast-words`
   and `-command` (2026-12-28) run a few files of each kind and the command itself on
-  gforth-fast and want the same statuses and lines there.
+  gforth-fast and want the same statuses and lines there; `-command` also asks `warm` each text twice with
+  machine code and twice without, and wants one answer but for the times (2026-12-29).
 - **Per-target reuse** (owner, 2026-11-17). A record also keeps, for each
   target, fault and coverage item it stands for, a digest of what that item
   read (`scripts/test-tier.py`'s `Inputs`): the recipe as `make -n` prints it
