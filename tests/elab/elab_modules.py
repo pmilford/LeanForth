@@ -25,7 +25,7 @@ from elab_all import differences, shared
 from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, known, lean_run, part, toolchain
 
 FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says",
-          "trusted", "trusted-says", "trusted-never")
+          "listed-uses", "trusted", "trusted-says", "trusted-never")
 FIRST = "TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check"
 
 
@@ -133,6 +133,16 @@ def without_users(report):
     return report
 
 
+def uses_failures(counts, ways):
+    """What is wrong with the imported constants that a "listed-uses" case names for each way; they are
+    then taken out of the reports, as all else must be equal."""
+    bad = []
+    for wanted, (way, record) in zip(counts.split(), ways.items(), strict=True):
+        found = [line.pop("importedConstants") for line in record.get("report", []) if "importedConstants" in line]
+        bad += [] if found == [int(wanted)] else [f"{way}: uses {found}, not {wanted}"]
+    return bad
+
+
 def refusals(record):
     """The lines that `elab` prints as text for the refusals and the stop of a file's record."""
     lines = record.get("report", [])
@@ -188,6 +198,8 @@ def listed_failures(file, fields, ways):
                 if (REASONED.search(start) or start.startswith("error: "))
                 and not any(line.startswith(without_user(start.replace("_private.Test.", f"_private.{module}.")))
                             for line in lines)]
+    for counts in fields["listed-uses"]:
+        bad += uses_failures(counts, ways)
     if all(ways.values()) and not apart:
         bad += [f"the ways differ: {d}" for d in differences(*(without_users(shared(r)) for r in ways.values()))]
     return bad

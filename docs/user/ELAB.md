@@ -817,6 +817,9 @@ axioms that its report names are those of that proof: the same for `elab FILE.le
 A `#print axioms` in the file itself runs Lean's own code and prints exactly what Lean prints, so in such a file its line and LeanForth's report can differ. The report is the one that goes by the
 proof that was checked.
 
+**When both proofs rest on the same axioms, a list and a final run can check the other one.** In a file with a `module` header Lean keeps the proof of the module that shows it, and so does a plain run of one file; in a list and with `--final` it is that of the module read last.
+Status and axioms are the same, as proofs over different axioms are not chosen between there: a list gives such a file a process of its own, a final run ends with status 2. Only `uses N imported constants` can be another number (seen 2026-12-28: 5 in a list and with `--final`, 6 alone and with `--separate`).
+
 In a run with `--all`, a file whose imports reach two proofs of one theorem that rest on *different* axioms, however indirectly, is checked by a process of its own, as with `--separate`. A file with a `module` header can reach one
 of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. So is a file for which that cannot be found out,
 and one that is checked again with all its imports is asked the same. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
