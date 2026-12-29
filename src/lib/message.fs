@@ -12,12 +12,17 @@
 \ This finds what a dying or mistaken sender leaves; it is no signature: whoever can write
 \ into the pipe and knows the numbers can write a message.
 \
-\ Interface: message-into message-from. Requires portability.fs, bytes.fs,
+\ Interface: message-into message-from message-size. Requires portability.fs, bytes.fs,
 \ decimal.fs, slab.fs, macro.fs, texts.fs and module.fs.
 \   message-into ( c-addr u run item copy slab -- outcome )  the text in its frame, at the
-\       end of a slab of bytes (slab.fs's outcomes)
+\       end of a slab of bytes (slab.fs's outcomes). (The text may not be one that
+\       u>decimal has just made: the frame's numbers are written in the same place)
 \   message-from ( c-addr u run item copy -- c-addr' u' true | false )  the text (it lies
 \       in the bytes given), or false when they are not exactly that one message
+\   message-size ( c-addr u -- n true | false )  how many of the bytes that came so far
+\       the message has with which they begin, once all of them are there: for a way that
+\       stays open after it. (By its first line's word alone: message-from says what it
+\       is)
 \
 \ Example (a text kept in a slab, then found in it, and not with its last byte missing):
 \   create wire /slab allot   1 chars 1000 wire slab-init drop
@@ -65,6 +70,9 @@ lf-lib-private module-open
 : ml-ended? ( c-addr u n run item copy -- flag )
   {: a u n run item copy :}  u n < if false exit then
   a u n /string true  run item copy a n feeds ['] ml-found ml-tail  swap 0= and nip ;
+\ Where the line that begins at c-addr ends, if it does.
+: line-size ( c-addr u -- n true | false )
+  {: a u :}  a u 10 before-char nip dup u < if 1+ true else drop false then ;
 lf-lib set-current
 : message-into ( c-addr u run item copy slab -- outcome )
   {: a u run item copy slab :}
@@ -74,5 +82,10 @@ lf-lib set-current
   {: run item copy :}  2dup ml-length 0= if 2drop false exit then {: n :}
   true run item copy n ['] ml-found ml-head 0= if 2drop false exit then
   2dup n run item copy ml-ended? if drop n true else 2drop false then ;
+: message-size ( c-addr u -- n true | false )
+  {: a u :}  a u line-size 0= if false exit then {: head :}
+  a u ml-length 0= if head true exit then
+  dup u head - < 0= if drop false exit then  head + {: text :}
+  a u text /string line-size if text + true else false then ;
 module-close
 base !

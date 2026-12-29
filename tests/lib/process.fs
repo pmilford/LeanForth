@@ -237,6 +237,13 @@ T{ ' one-left copied status-code -> 0 true }T
 : input-left ( -- n ) [: input-none drop ;] after ;
 : list-left ( -- n ) [: fds-open 0 ?do drop loop ;] after ;
 : sixty ( -- n ) 1 60 fd-onto drop  60 open-now? 61 open-now? 0= and 0= 1 and ;
+\ A write that nobody reads ends a process, or fails when that is asked for.
+: unread ( -- flag ) pipe-open drop swap fd-close s" x" rot fd-write-all ;
+: by-signal ( -- n ) unread 1 and ;
+: by-word ( -- n ) pipe-ends-told unread 2 and 3 + ;
+: cut-off? ( status -- flag )   \ (Gforth 1.0 makes a THROW of the signal, which copy catches)
+  status-code if 1 u> else true then ;
+T{ ' by-signal copied cut-off?  ' by-word copied status-code -> true 3 true }T
 T{ ' input-left copied status-code  ' list-left copied status-code  ' sixty copied status-code
    -> 0 true 0 true 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T

@@ -20,7 +20,8 @@
 \ process-limit! limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
-\ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
+\ process-dies-with-parent process-signals-plain pipe-ends-told
+\ signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
@@ -113,6 +114,9 @@
 \       first can have: from 2 to 2^22 - 1. process-stop ends nothing for another one
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
 \       that ended waits to be let go, whatever was set before
+\   pipe-ends-told ( -- )  from now on a write into a pipe that nobody reads any more
+\       fails, here and in the copies made later; before, the system ends the process, or
+\       Gforth 1.0 THROWs
 \
 \ Example (a copy that adds, its result read from a pipe):
 \   create sum 0 ,   pipe-open drop constant to-us constant from-it
@@ -444,6 +448,8 @@ lf-lib-private set-current
 lf-lib set-current
 : process-signals-plain ( -- )
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
+: pipe-ends-told ( -- )   \ SIGPIPE, passed over
+  13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
 : process-alarm! ( seconds -- flag )
   signal-alarm signal-plain  scratch-new 2 cells + !
   itimer-real scratch 0 nr-setitimer call-3 0= ;

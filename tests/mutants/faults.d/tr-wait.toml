@@ -83,24 +83,24 @@ reason = "a module file that was not hashed gets a key"
 [[fault]]
 id = "wait-others-left-open"
 file = "src/lib/copies.fs"
-old = '''input-none ?set  swap others-shut  limited ;'''
-new = '''input-none ?set  nip limited ;'''
+old = '''input-none ?set  dup others-shut  limited ;'''
+new = '''input-none ?set  limited ;'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a file's code can write into what the caller of leanforth had open"
 
 [[fault]]
 id = "wait-input-shared"
 file = "src/lib/copies.fs"
-old = '''execute  input-none ?set  swap'''
-new = '''execute  swap'''
+old = '''execute  input-none ?set  dup'''
+new = '''execute  dup'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy reads this process's input, or writes into it by its number"
 
 [[fault]]
 id = "wait-own-pipe-shut"
 file = "src/lib/copies.fs"
-old = '''['] = fds-shut-but ;'''
-new = '''['] <> fds-shut-but ;'''
+old = '''2dup 1+ swap cs-out @ = if 2drop true'''
+new = '''2dup 1+ swap cs-out @ = if 2drop false'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "no message can come"
 

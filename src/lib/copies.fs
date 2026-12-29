@@ -7,7 +7,8 @@
 \
 \ Each copy is made with two new pipes of its own and holds nothing else that is open: no
 \ other copy's pipe nor that of Gforth's events (process.fs), no file or stream that this
-\ process has or was started with, known to it or not; its standard input is empty. It
+\ process has or was started with, known to it or not, but what the caller names
+\ (copies-keep); its standard input is empty. It
 \ is alone: it has one thread, no other process of the
 \ user can read its memory or open its pipes (dumpable 0 from its first moment, asked
 \ before its work), the system ends it when
@@ -18,7 +19,8 @@
 \ What a copy leaves behind (a process of its own that holds a pipe open) is not waited
 \ for.
 \
-\ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
+\ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-keep
+\ copies-room?
 \ copies-running copies-own-shut copy-start copies-next copies-now copies-heard copy-item
 \ copy-message
 \ copy-printed copy-over? copy-status copy-spent copy-own
@@ -38,6 +40,9 @@
 \   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before its limits: what
 \       the caller must close in its own way. (Descriptors are closed after it, whatever
 \       they are; a record of the caller's that names one has to be told so here)
+\   copies-keep ( fd copies -- )  this descriptor stays open in each copy made from now
+\       on: a way of the caller's own between the two (helper.fs). Whoever names one
+\       answers for what a copy can do with it
 \   copies-own-shut ( copies -- )  in a copy's own copy, first (copies-setup!): the way
 \       closed by which the copy it was made from, one of these, sends its message
 \   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
@@ -108,6 +113,7 @@ lf-lib-private set-current
   field: cs-score-own       \ what it was
   field: cs-scored          \ true: a copy begins with the highest score
   field: cs-out             \ in a copy: 1 + the pipe that its message goes into, or 0
+  /slab +field cs-kept      \ the descriptors that copies-keep named
   /slab +field cs-copies    \ /copy each
   /slab +field cs-polls     \ two cells of poll-fd! for each
   /slab +field cs-work      \ in a copy: what it finds,
@@ -135,6 +141,7 @@ end-structure
 lf-lib set-current
 : copies-free ( copies -- )
   dup score-shut
+  dup cs-kept slab-free
   ['] copy-free over cs-copies slab-free-each  dup cs-polls slab-free  /copies erase ;
 lf-lib-private set-current
 : copies-cleared ( run copies -- )
@@ -142,7 +149,7 @@ lf-lib-private set-current
 : copies-made ( jobs copies -- )
   {: cs :}  0 ?do cs copy-new cs cs-polls slab-claim-one throw drop loop ;
 : copies-tables ( copies -- )
-  {: cs :}  /copy cs cs-copies slab-open throw
+  {: cs :}  /copy cs cs-copies slab-open throw  1 cells cs cs-kept slab-open throw
   2 cells cs cs-polls slab-open throw ;
 \ The way to the score is opened, and then this process's memory closed to others, before
 \ there is a pipe or a copy: a copy is closed from its first moment. A process that is
@@ -161,6 +168,7 @@ lf-lib set-current
 : copies-limits! ( memory cpu wall copies -- )
   tuck cs-wall ! tuck cs-cpu ! cs-memory ! ;
 : copies-setup! ( xt copies -- ) cs-setup ! ;
+: copies-keep ( fd copies -- ) cs-kept slab-push throw ;
 : copies-running ( copies -- n ) 0 [: ( n copy -- n' ) drop 1+ ;] rot copies-each ;
 : copies-room? ( copies -- flag ) dup copies-running swap jobs# < ;
 : copy-item ( copy -- item ) copy-item-cell @ ;
@@ -203,12 +211,18 @@ lf-lib-private set-current
   dup cs-memory @ ?dup if memory-limited then
   dup cs-cpu @ ?dup if dup 5 + limit-cpu process-limit! ?set then
   cs-wall @ ?dup if process-alarm! ?set then ;
-\ What a copy keeps besides (fds-shut-but): the pipe that its message goes into.
-: others-shut ( message-fd -- ) ['] = fds-shut-but ;
+\ What a copy keeps besides (fds-shut-but): the pipe that its message goes into, and what
+\ the caller named.
+: named-kept? ( fd copies -- flag )
+  false -rot cs-kept [: ( flag fd a-addr -- flag' fd ) @ over = rot or swap ;] swap
+  slab-each drop ;
+: copy-keeps? ( copies fd -- flag )
+  2dup 1+ swap cs-out @ = if 2drop true else swap named-kept? then ;
+: others-shut ( copies -- ) ['] copy-keeps? fds-shut-but ;
 \ (Both were so when the copy was made: asked, as the caller relies on them.)
-: apart ( fd copies -- )
+: apart ( copies -- )
   process-closed? ?set  dup cs-scored @ if oom-score copy-oom-score = ?set then
-  dup cs-setup @ execute  input-none ?set  swap others-shut  limited ;
+  dup cs-setup @ execute  input-none ?set  dup others-shut  limited ;
 : sent ( slab copy fd -- )
   {: text c fd :}  c copy-of @ cs-frame {: frame :}
   1 copy-most 256 + frame slab-init throw
@@ -217,7 +231,7 @@ lf-lib-private set-current
 : worked ( xt copy fd -- )
   {: xt c fd :}  c copy-of @ {: cs :}
   1 copy-most cs cs-work slab-init throw
-  fd cs apart  c copy-item cs cs-work xt execute
+  cs apart  c copy-item cs cs-work xt execute
   0 process-alarm! drop  cs cs-work c fd sent ;
 : flushed ( -- ) stdout flush-file drop stderr flush-file drop ;
 \ Does not come back. (The copy's own record has no process number here, so copies-each
