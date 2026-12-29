@@ -292,10 +292,11 @@ order-
 \ (With a `module` header Lean gives the attempt other parts of its imports than a check
 \ of one file has: not tried yet.)
 : module-start ( -- c-addr u ) s" the start file has a `module` header" ;
+: module-text? ( s -- flag ) header-syntax module-syntax? ;
 : start-first ( k slab -- )   \ of the start file its header alone
   {: k slab :}  helper-now  true wa wa-keeps !
   k item {: it :}  it it-file @ string-text el el-file 2!
-  it it-text @ module-header? if module-start slab slab-append ?room exit then
+  it it-text @ module-text? if module-start slab slab-append ?room exit then
   it it-text @ header-of dup counted wa wa-start !  it it-text !  k slab first-copy ;
 : attempts-begun ( k -- outcome )
   0 wa wa-snap !  ?at-rest  ['] start-first chain-next helper-start ?dup if exit then

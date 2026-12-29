@@ -274,7 +274,7 @@ lie{ meant-A meant-hidT t-unit s" a 0 3" +l          T{ hidT-changed? -> true }T
 lie{ meant-A meant-hidT t-unit s" a 1 3" +l          T{ hidT-changed? -> false }T
 \ ---- The finished file's constants beside those of Lean's module (units-compare.fs).
 : ways ( -- n1 .. n6 same? ) cmp-renumbered 0 do i false compared drop loop compared-same? ;
-: beside ( c1 .. cn n -- n1 .. n6 same? ) md-part units-compare 0= abort" not compared" ways ;
+: beside ( c1 .. cn n -- n1 .. n6 same? ) md-part no-imports swap units-compare 0= abort" not compared" ways ;
 : hidT-proof ( c-addr u -- cinfo ) A s" hidT" cst thm ci ;
 : truth ( -- ) lie{ meant-A meant-hidT t-unit }lie abort" not checked" ;
 : def-t ( type value hints -- cinfo ) >r 2>r s" t" 2r> r> def ci ;
@@ -286,16 +286,16 @@ T{ A s" hidT" cst 1 def-t 1 beside                   -> 0 0 0 1 0 0 false }T
 T{ s" w" hidT-proof 1 beside                         -> 0 0 0 0 1 1 false }T
 T{ s" w" hidT-proof s" t" hidT-proof 2 beside        -> 1 0 0 0 0 1 false }T
 T{ s" t" s" x" fv s" hidT" cst thm ci 1 beside       -> 0 0 0 1 0 0 false }T   \ no lines of it
-T{ 0 box units-compare                               -> false }T
+T{ no-imports 0 box units-compare                               -> false }T
 \ Lean's module, whose outer parts (what an importer reads) must show the same.
 : outer-t ( type -- md ) >r s" t" r> 0 ax ci 1 md-part ;
 : with-outer ( type -- flag )
-  cl-again  >r s" t" hidT-proof 1 md-part  r@ outer-t r> outer-t 2 pick outers!  P swap units-agree ;
+  cl-again  >r s" t" hidT-proof 1 md-part  r@ outer-t r> outer-t 2 pick outers!  no-imports P rot units-agree ;
 T{ A with-outer  prop with-outer
    cl-reason string-text s" the exported and the private part of 't' (module P) differ" search nip nip
    -> true false true }T
 cl-again
-T{ P s" /nonexistent" msg-new units-compare-with   -> false }T
+T{ no-imports P s" /nonexistent" msg-new units-compare-with   -> false }T
 cl-again
 \ A name that Lean code put into the file; a unit that the finished file has otherwise.
 lie{ meant-A meant-hidT t-unit s" a 0 5" +l

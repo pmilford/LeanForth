@@ -604,22 +604,6 @@ test = "$GFORTH tests/bridge/compare.fs"
 reason = "a prelude file that imports any module is taken for one with Lean's own functions"
 
 [[fault]]
-id = "own-imports-unshaped"
-file = "src/bridge/compare.fs"
-old = '''md-imports dup array-shaped? if'''
-new = '''md-imports true if'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "a module file whose imports are no Array ends the comparison in a fault"
-
-[[fault]]
-id = "own-never"
-file = "src/bridge/compare.fs"
-old = '''if over imports-init? cp cp-init ! then nip'''
-new = '''nip'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "no constant is quoted or placed any more"
-
-[[fault]]
 id = "placed-notes-beside-lost"
 file = "src/bridge/compare.fs"
 old = '''  ['] expr-placed ['] expr-placed-noted theorems-as? ;'''
@@ -651,3 +635,173 @@ old = '''dotted tuck name-eq 0<> swap dec ;'''
 new = '''dotted dec drop true ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "any constant is taken for the one asked about"
+
+[[fault]]
+id = "imports-unshaped"
+file = "src/bridge/compare.fs"
+old = '''['] unshaped-import? array-first 0= else drop false'''
+new = '''drop true else drop false'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an import that is no Import is read as one"
+
+[[fault]]
+id = "imports-no-array"
+file = "src/bridge/compare.fs"
+old = '''dup array-shaped? if ['] unshaped-import?'''
+new = '''true if ['] unshaped-import?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a module file whose imports are no Array ends the comparison in a fault"
+
+[[fault]]
+id = "import-short"
+file = "src/bridge/compare.fs"
+old = '''swap 0 1 3 shaped? and 0= ;'''
+new = '''swap 0 1 0 shaped? and 0= ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an Import without room for its marks is read beyond its end"
+
+[[fault]]
+id = "own-never"
+file = "src/bridge/compare.fs"
+old = '''2dup ['] imports-init? 2each and cp cp-init !'''
+new = '''2dup 2drop false cp cp-init !'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "no constant is quoted or placed any more"
+
+[[fault]]
+id = "own-by-lean"
+file = "src/bridge/compare.fs"
+old = '''['] imports-init? 2each and cp'''
+new = '''['] imports-init? 2each nip cp'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a prelude file with a panicWithPos of X's counts as placed"
+
+[[fault]]
+id = "own-by-text"
+file = "src/bridge/compare.fs"
+old = '''['] imports-init? 2each and cp'''
+new = '''['] imports-init? 2each drop cp'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a module of Lean's without Init has the classes quoted and placed"
+
+[[fault]]
+id = "imports-marks-unseen"
+file = "src/bridge/compare.fs"
+old = '''2dup marks-alike? if'''
+new = '''true if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "`import all X` and `import X` count as the same"
+
+[[fault]]
+id = "imports-mark-lost"
+file = "src/bridge/compare.fs"
+old = ''': import-marks ( import -- u ) 0 3 0 do'''
+new = ''': import-marks ( import -- u ) 0 2 0 do'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "`meta import X` and `import X` count as the same"
+
+[[fault]]
+id = "imports-names-unseen"
+file = "src/bridge/compare.fs"
+old = '''if ['] import-of 2each name= else 2drop false then ;'''
+new = '''if 2drop true else 2drop false then ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "any two imports with the same marks count as the same"
+
+[[fault]]
+id = "imports-one-way"
+file = "src/bridge/compare.fs"
+old = '''2dup imports-beyond cp cp-imports held!  swap imports-beyond'''
+new = '''2dup imports-beyond cp cp-imports held!  over imports-beyond'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an import that only Lean's module has is not told"
+
+[[fault]]
+id = "imports-lengths-unasked"
+file = "src/bridge/compare.fs"
+old = '''['] array-size 2each <> if 2drop false exit then'''
+new = '''['] array-size 2each 2drop'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a list that goes on behind the end of the other counts as the same"
+
+[[fault]]
+id = "imports-same-unasked"
+file = "src/bridge/compare.fs"
+old = '''#cmp none-below? imports-same? and ;'''
+new = '''#cmp none-below? ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "all Lean's over other imports, for a Lean file"
+
+[[fault]]
+id = "imports-alike-unasked"
+file = "src/bridge/compare.fs"
+old = '''  imports-same? cmp-renumbered none-below? and'''
+new = '''  cmp-renumbered none-below?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "all Lean's over other imports, for a LeanForth text"
+
+[[fault]]
+id = "imports-line-lost"
+file = "src/cli/elab.fs"
+old = '''  cr  .imports  ."   " false .hows'''
+new = '''  cr  ."   " false .hows'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "status 7 and no word of the imports"
+
+[[fault]]
+id = "imports-key-lost"
+file = "src/cli/elab.fs"
+old = '''imports-same? 0= if s" imports" jw'''
+new = '''false if s" imports" jw'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the JSON report does not name the imports"
+
+[[fault]]
+id = "imports-freed-not"
+file = "src/bridge/compare.fs"
+old = '''  cp cp-imports 2 cells bounds held-all-go
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the lists of the imports are kept for good, once for each comparison"
+
+[[fault]]
+id = "relisted-never"
+file = "src/bridge/compare.fs"
+old = '''dup 0= cp cp-relisted ! if'''
+new = '''if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "another order of the imports is not told"
+
+[[fault]]
+id = "relisted-beside-others"
+file = "src/bridge/compare.fs"
+old = '''imports-same? cp cp-relisted @ and ;'''
+new = '''cp cp-relisted @ ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "other imports are told as the same ones in another order"
+
+[[fault]]
+id = "relisted-line-lost"
+file = "src/cli/elab.fs"
+old = '''  imports-relisted? if .relisted then  imports-same?'''
+new = '''  imports-same?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no word of another order in the text report"
+
+[[fault]]
+id = "relisted-key-lost"
+file = "src/cli/elab.fs"
+old = '''  imports-relisted? if s" importsListed'''
+new = '''  false if s" importsListed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no word of another order in the JSON report"
+
+[[fault]]
+id = "imports-read-early"
+file = "src/cli/elab.fs"
+old = '''0<> el el-module !  el el-header held! ;'''
+new = '''0<> el el-module !
+  dup counted 1 syntax-imports dec  el el-header held! ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose header has an error ends its messages with a panic of Lean's that lean does not print"

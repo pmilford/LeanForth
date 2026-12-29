@@ -169,6 +169,9 @@ elif kind == "moves-imports":              # the same from a library's folder, b
     report(0)
 elif kind == "not-same":
     report(0, same=False)
+elif kind == "other-imports":
+    report(7, comparison={"same": False, "imports": {"onlyHere": ["import X"], "onlyInLean": []},
+                          "checked": hows(equal=group(1, "a")), "unsafeOrPartial": hows()})
 elif kind == "no-groups":
     report(0, comparison={"same": True})
 elif kind == "odd-group":                  # the script itself fails on this one
@@ -332,6 +335,7 @@ CASES = {
     "Binders": ("binders", [], "differs", ("constants-differ", "otherBinders")),
     "GroupsButSame": ("groups-but-same", [], "differs", ("constants-differ", "different")),
     "NotSame": ("not-same", [], "differs", ("constants-differ", "(no group named)")),
+    "OtherImports": ("other-imports", [], "differs", ("constants-differ", "imports")),
     "NoGroups": ("no-groups", [], "stopped", ("not-compared", "the comparison has no groups")),
     "RefusedUnnamed": ("refused-unnamed", [], "stopped", ("died", "a declaration refused and none named")),
     "StatusSaid0": ("status-said-0", [], "stopped", ("died", "status 3 beside a report of status 0")),
