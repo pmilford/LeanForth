@@ -82,8 +82,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
     part of LeanForth that makes the machine code could then make an ordinary run accept a false proof; a run with `--final` or `--no-machine-code` would not. With
     `--kept` such a fault would last: a proof that the checker accepted as machine code is kept, and later runs of the same kind believe it without checking it
     again. `--kept --no-machine-code` has a file of its own and does not believe it, and `--final` believes nothing that was kept.)
-  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or no room, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
-  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
+  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
+  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
   - Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.

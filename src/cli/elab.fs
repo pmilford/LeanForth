@@ -86,7 +86,7 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
-require ./code-mode.fs
+require ./checker-way.fs
 require ../bridge/add-decl.fs
 require ../bridge/ask.fs
 require ../bridge/recheck.fs
@@ -220,7 +220,7 @@ end-structure
 : .code-mode ( -- )
   code-mode-note dup 0= json? or if 2drop else type cr then ;
 \ The last line of every report with verdicts: how the checker that gave them ran.
-: .checker-way ( -- ) checker-way type cr ;
+: .way-line ( -- ) .checker-way cr ;
 : .trust ( -- )
   .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
@@ -1073,11 +1073,14 @@ texts-end constant cmp-texts
   trusting? if j-trusted# else j-accepted# then
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
+: j-code# ( -- )
+  bodies-refused @ s" machineCodeRefused" j-n
+  code-words @ s" machineCodeWords" j-n
+  words-without-room @ s" machineCodeWordsNoRoom" j-n ;
 : j-code ( -- )
   s" machineCode" jw jw-key machine-code? jw jw-bool
   machine-code? 0= if exit then
-  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool
-  bodies-refused @ s" machineCodeRefused" j-n ;
+  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool  j-code# ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
@@ -1138,7 +1141,7 @@ texts-end constant cmp-texts
 : t-summary ( -- )
   .text-notes  t-refused-code  t-declared
   trusting? if t-believed else t-counts cli-not-proved-noted then
-  .checker-way
+  .way-line
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -1325,7 +1328,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 : t-stopped ( partial? -- )
   0= if exit then  t-cut-short t-declared
   ." imported constants: " ['] any-slot library# .decimal
-  ."  reached and checked in this run" t-relaxed# cr .checker-way ;
+  ."  reached and checked in this run" t-relaxed# cr .way-line ;
 \ (Once the report has begun a new line is begun: a fault may have cut one off.)
 : .why ( -- )
   el el-begun @ if cr else .begin then  json? if exit then

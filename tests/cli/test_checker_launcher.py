@@ -109,7 +109,7 @@ class Text(unittest.TestCase):
         self.assertIn("identity: accepted", out)
 
 
-NOTE = "note: the checker ran as machine code (--no-machine-code: as Forth)\n"
+NOTE = "note: the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code\n"
 UNUSED = "note: machine code not used: it is for an export, on gforth-fast and x86-64\n"
 AS_FORTH = "note: machine code not used: the checker runs as Forth\n"
 LARGE = "tests/front/patterns-slice.ndjson"   # 3.6 MB
@@ -187,7 +187,45 @@ class MachineCode(Checked):
             for way, said in (("--machine-code", True), ("--no-machine-code", False)):
                 done = subprocess.run([str(self.tool), "check", "--json", way, C], cwd=ROOT, capture_output=True, text=True,
                                       timeout=TEST_LIMIT, stdin=subprocess.DEVNULL)
-                self.assertEqual(json.loads(done.stdout)["measured"].get("machineCode", False), said)
+                measured = json.loads(done.stdout)["measured"]
+                self.assertEqual(measured.get("machineCode", False), said)
+                self.assertEqual(measured.get("machineCodeWords", 0) > 7000, said)   # the checker's among them
+                self.assertEqual(measured.get("machineCodeWordsNoRoom", 0), 0)
+
+    def region_of(self, size):
+        """W checked by the product as Forth, and by one with a region of SIZE bytes for its machine code (asm.fs)."""
+        folder = tempfile.TemporaryDirectory(prefix="lf-region-")
+        self.addCleanup(folder.cleanup)
+        program = one_word.program_with(pathlib.Path(folder.name) / "program", "src/cli/code-mode.fs", "checker-translated?", True)
+        asm = program / "src/lib/native/asm.fs"
+        old, text = "268435456 unused 4 / umin", asm.read_text()
+        self.assertEqual(text.count(old), 1)
+        asm.write_text(text.replace(old, str(size)))
+        with mock.patch.dict(os.environ, GFORTH=str(FAST)):
+            return [run(program / "bin/leanforth", [["check", way, "--no-manifest", W]])[0]
+                    for way in ("--no-machine-code", "--machine-code")]
+
+    def test_no_addresses_for_the_region(self):
+        """More than the system gives: the run goes on as Forth and says so."""
+        plain, asked = self.region_of(2**60)
+        note = "note: machine code not used: there was no room to make it\n"
+        self.assertIn(note, asked[1])
+        self.assertEqual((asked[0], asked[1].replace(note, ""), *asked[2:]), plain)
+
+    def test_a_small_region(self):
+        """Some words find no room, and the line says how many."""
+        plain, asked = self.region_of(400000)
+        note = re.search(r"note: the checker ran as machine code, but for \d+ words that found no room; to give .*\n", asked[1])
+        self.assertIsNotNone(note, asked[1])
+        self.assertEqual((asked[0], asked[1].replace(note[0], ""), *asked[2:]), plain)
+
+    def test_what_others_rely_on(self):
+        """A snapshot and a run record of a large export are made as Forth, and nobody has to ask for it."""
+        for options, written in ((["--save-snapshot", "OUT/f"], ["f"]), (["--record", "OUT/f"], ["f"]), (["--checked"], [])):
+            with self.subTest(options=options):
+                code, out, err, files = self.checked(*options, LARGE)
+                self.assertEqual(("machine code" in out + err, list(files)), (False, written), out[-300:] + err)
+                self.assertEqual((code, out, err), self.checked("--no-machine-code", *options, LARGE)[:3])
 
     def test_large_export(self):
         """An export of 2 MB has machine code unasked, and a small one has not."""

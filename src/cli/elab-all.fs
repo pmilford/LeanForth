@@ -902,7 +902,7 @@ end-structure
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept .refused-code .checker-way ;
+  .checked .texts .placed .library .stated .handed .over-kept .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then ;

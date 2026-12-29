@@ -138,7 +138,7 @@ require ./tally.fs
 require ../present/name-text.fs
 require ./check-run.fs
 require ./check-json.fs
-require ./code-mode.fs
+require ./checker-way.fs
 
 100000000 constant cli-default-fuel   \ fuel of each declaration's check
 : cli-version-text ( -- c-addr u ) s" 0.1.0-dev" ;   \ LeanForth's version
@@ -632,14 +632,14 @@ create cli-fed-ops
   c" the export's manifest is not checked (--no-manifest)" cli-note ;
 \ How the checker ran, when an entry that makes machine code was chosen (bin/leanforth,
 \ for a large export) or --machine-code asked for it; without this note: as Forth.
-: cli-way ( -- c-addr u )
-  machine-code? if checker-way exit then
-  code-mode-note dup if exit then 2drop
-  checker-translated? why-forth ;
+: cli-why-forth ( -- c-addr u )
+  code-mode-note dup if exit then 2drop  checker-translated? why-forth ;
+: .cli-way ( -- ) machine-code? if .checker-way else cli-why-forth type then ;
 : cli-machine? ( -- flag )   \ asked for, or so already
   machine-code? cli-state opt-engines @ 4 and or 0<> ;
 : cli-way-asked? ( -- flag ) code-mode @ cli-machine? or ;
-: cli-way-note ( -- ) cli-way-asked? if ." note: " cli-way type cr then ;
+: cli-way-note ( -- ) cli-way-asked? if ." note: " .cli-way cr then ;
+: cli-way-said ( -- ) cli-json? 0= if cli-way-note then ;
 : cli-first-notes ( -- ) cli-way-note cli-unchecked-note ;
 \ The export, file 0, must open, so that a wrong name is not reported as
 \ a missing manifest.
@@ -1349,7 +1349,7 @@ is cli-text-run
 : cli-snapshot-check ( -- code )
   cli-files @ 0= if ['] cli-snapshot-run
   else cli-opens? 0= if cli-not-opened exit then ['] cli-import-run then
-  cli-json? 0= if cli-way-note then cli-fed-run ;
+  cli-way-said cli-fed-run ;
 \ No file a command writes may be one it reads or another it writes,
 \ checked before anything runs (exit 4): RECORD (--record), FILE
 \ (--save-snapshot), STEPS (--steps, not -) and reexport's COPY against
@@ -1490,7 +1490,7 @@ end-structure
   cli-per-check-misused? if cli-misuse-per-check exit then
   cli-progress-misused? if cli-misuse-progress exit then
   cli-snap-misuse ?dup if exit then cli-olean-misuse ?dup if exit then
-  cli-olean? if cli-olean-run exit then
+  cli-olean? if cli-way-said cli-olean-run exit then
   cli-snapshot? if cli-snapshot-check exit then
   cli-opens? 0= if cli-not-opened exit then
   cli-record? if cli-checks else cli-library then ;

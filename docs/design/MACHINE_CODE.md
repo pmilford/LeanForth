@@ -56,14 +56,14 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | File | What | Lines |
 |---|---|---|
 | `noted.fs` | the primitives noted while words compile, by Gforth's hook `prim-check`; loaded before everything else | 64 |
-| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 1.3 MB for our words, 126 MB if all of Lean's functions were made) | 190 |
+| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 1.3 MB for our words, 126 MB if all of Lean's functions were made) | 206 |
 | `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
 | `body.fs` | a finished body read as a list of primitives, short words spliced | 168 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
-| `translate.fs` | one word; all words; the first cells changed | 278 |
-| `src/cli/machine-code.fs` | which words: all of ours, the checker's only when `checker-translated?` says so (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 59 |
+| `translate.fs` | one word; all words; the first cells changed | 283 |
+| `src/cli/machine-code.fs` | which words: all of ours, the checker's only when `checker-translated?` says so (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 65 |
 | `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
 | `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
 | `values.fs`, `words.fs`, `statements.fs` | each form of the language: its instructions; the runtime's words put in place of a call | 407 |
@@ -103,6 +103,27 @@ The ends of the stacks, the fuel left of the 8,144 declarations and the unit tes
 **That each comparison compares the two.** The first one of single calls did not: by a mistake of the test its Forth side ran machine code too, and the kernel review found it. Its figures are withdrawn; those above were made anew. Now either side stops unless its words lead to what it is to run (`tests/support/two-ways.fs`), and the Forth side overwrites the machine code. Faults planted in the test itself, so that it compares one way with itself, are caught.
 
 **What this cannot show.** A word that no run calls: 267 of the 2,841 words in the kernel's rule files (all of `src/kernel/` but the environments' stores, sessions and snapshots) were never called in the comparison of calls, most of them for setting up, for full stores and for asking one step at a time; of all 11,964 words 6,359, most of which belong to other commands. The whole reports run some of them, how many was not counted. An input that no run had: for the words that were called, the comparison is only as good as the inputs. Several workers: single calls are compared with one worker, so the words that share out the work and publish its results are compared only by whole reports, one of them a large export with 495 wrong proofs and four workers. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's (the short words that the product puts in place of their calls are put there too, with their counting); the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
+
+## Switching it on
+
+One word and these texts, ready to paste. Nothing else depends on the setting: the tests ask the word or make a copy with either setting.
+
+1. `src/cli/code-mode.fs`: `: checker-translated? ( -- flag ) true ;`, and in its header *the owner's to decide). False: the checker runs as Forth in every run* becomes *the owner's yes of DATE). False: the checker would run as Forth in every run*.
+2. [ELAB.md](../user/ELAB.md), "Usage", under `--no-machine-code`: *of LeanForth's own words but the checker's* becomes *of LeanForth's own words, the checker's among them*, and the point "The checker" becomes:
+
+   > **The checker** runs as machine code too, and the report's last line says so: `the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code`. A fault in the part of LeanForth that makes the machine code could make such a run accept a false proof; a run with `--final` or `--no-machine-code` does not use that part. With `--kept` such a fault would last: a proof that the checker accepted as machine code is kept, and later runs of the same kind believe it without checking it again. `--kept --no-machine-code` has a file of its own and does not believe it, and `--final` believes nothing that was kept.
+
+3. [COMMAND_LINE.md](../user/COMMAND_LINE.md), the paragraph "`check` and machine code" becomes:
+
+   > **`check` and machine code.** On `gforth-fast` 1.0.0 and x86-64 `check` runs the checker as machine code for an export of 2 MB or more, with `--olean`, and with `--machine-code`; verdicts, reasons and numbers of steps are the same. The report has the line `note: the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code`, with `--json` `"machineCode":true` and the number of words in `measured`. A fault in the part of LeanForth that makes the machine code could make such a run accept a false proof; with `--no-machine-code` it could not. `--save-snapshot`, `--record`, a LeanForth text and `--checked` run as Forth always: `--machine-code` with one of the first two is refused, status 4.
+
+4. This page, "The checker's words": *Built and switched off: ... The rest of this section is about the setting `true`.* becomes *Switched on by the owner on DATE: `checker-translated?` in `src/cli/code-mode.fs` says `true`. With `false` the checker would stay Forth, whoever calls it.*
+5. [ADR 0034](../adr/0034-machine-code.md): the heading "Slice 3 as built" without *waits for its reviews and the owner's yes*, and *Switched off, by one word ... loads no generator.* becomes *Switched on by the owner on DATE, by one word, `checker-translated?` in `src/cli/code-mode.fs`.* A row in `docs/project/OWNER_DECISIONS.md` with the owner's words.
+6. [KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23: *built and switched off by one word* becomes *switched on since DATE*.
+
+**What holds by code, not by advice,** with the word true: `--final` loads no generator; `--save-snapshot` and `--record` run as Forth whatever the size of the export, and refuse `--machine-code`; every report with verdicts of any other run says that the checker ran as machine code and which runs are for others. Run on 2026-12-29 with the word true, in a private copy: `elab` plain, `--kept`, `--trust-imports`, `--json`, `-o`, `--all`, `--jobs`, `--final` and with `--no-machine-code`; `convert`; `check` small, large, `--jobs`, `--json`, `--checked`, `--snapshot`, `--olean`, `--session`, `--save-snapshot`, `--record`; `replay`. A small `check` says nothing, as it runs as Forth unless asked.
+
+**No room.** Where the system refuses the addresses for the region (a small `ulimit -v`), all stays Forth and the report says `there was no room to make it`. Where the region is full, the words that found no room stay Forth and the report gives their number.
 
 ## What a stray write could reach, compared with today
 

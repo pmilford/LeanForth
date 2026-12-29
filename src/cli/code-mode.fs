@@ -12,20 +12,20 @@
 \       are not believed by a run of the other (ADR 0034, G6)
 \   code-mode-note ( -- c-addr u )  why there is none, if it was asked for, or nothing
 \   why-forth ( translated? -- c-addr u )  the note of check --machine-code without it
-\   checker-way ( -- c-addr u )  how the checker ran: a line of every report of elab that
-\       has verdicts
-\ State: the mode, written once, before the command begins.
+\   code-words ( -- a-addr )  how many words have machine code
+\   words-without-room ( -- a-addr )  how many stayed Forth as the region was full
+\ (.checker-way of checker-way.fs is the line that says so in a report.)
+\ State: the mode and the two numbers, written once, before the command begins.
 0 constant threaded-code   1 constant machine-code   2 constant other-gforth
 3 constant code-differs    4 constant no-code-room   5 constant no-words
-variable code-mode   threaded-code code-mode !
+create code-mode   threaded-code , 0 , 0 ,
+: code-words ( -- a-addr ) code-mode cell+ ;
+: words-without-room ( -- a-addr ) code-words cell+ ;
 : machine-code? ( -- flag ) code-mode @ machine-code = ;
 : checker-translated? ( -- flag ) false ;
 : checker-native? ( -- flag ) machine-code? checker-translated? and ;
 : code-mode-name ( -- c-addr u )
   machine-code? if s" machine code" else s" threaded code" then ;
-: checker-way ( -- c-addr u )
-  checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"
-  else s" the checker ran as Forth" then ;
 : why-no-code ( mode -- c-addr u )
   dup no-words = if drop s" machine code not used: no word was translated" exit then
   code-differs = if

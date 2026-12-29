@@ -53,6 +53,7 @@ variable checkers-last   \ files are numbered in the order they were loaded
   dup native-none = if drop no-words exit then
   native-differs = if code-differs else no-code-room then ;
 : code-mode-set ( n -- )   \ n words have machine code, or a THROW code says why none
+  dup 0 max code-words !  without-room words-without-room !
   dup 0< if reason-of else drop machine-code then code-mode ! ;
 forth-wordlist set-current
 : checker-loaded ( -- ) files-loaded 1- checkers-last ! ;

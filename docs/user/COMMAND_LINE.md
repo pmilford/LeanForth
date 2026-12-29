@@ -541,7 +541,7 @@ declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 
 **`check` and [machine code](../design/MACHINE_CODE.md).** In this version `check` runs the checker as Forth, always. The checker as machine code is built and
 switched off, by one word of the source; `--machine-code` then changes nothing but a line that says so, `note: machine code not used: the checker runs as Forth`.
 (Switched on, on `gforth-fast` 1.0.0 and x86-64: an export of 2 MB or more, `--olean`, and `--machine-code` use it; verdicts, reasons and numbers of steps are the same; the
-report has the line `note: the checker ran as machine code (--no-machine-code: as Forth)`, with `--json` `"machineCode":true` in `measured`. A fault in the part of LeanForth
+report has the line `note: the checker ran as machine code; to give the result to others: elab --final, or --no-machine-code`, with `--json` `"machineCode":true` and the number of words in `measured`. A fault in the part of LeanForth
 that makes the machine code could make such a run accept a false proof; with `--no-machine-code` it could not. `--save-snapshot`, `--record`, a LeanForth text and `--checked` run
 as Forth even then: `--machine-code` with one of the first two is refused, status 4.)
 

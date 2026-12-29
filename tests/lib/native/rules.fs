@@ -153,6 +153,7 @@ T{ ' many-items ' attempt-in-little with-codes -> native-full }T
 \ then, nor one of Gforth's own, which has no notes.
 : asked ( code xt -- flag )
   dup word-wanted  tuck word-found word-code !  may-use-caller? ;
+T{ native-full ' many-items asked drop without-room  native-form ' many-items asked drop without-room -> 1 0 }T
 T{ native-full ' many-items asked  native-form ' many-items asked  native-caller ' many-items asked
    native-refused ' many-items asked  code-here ' many-items asked -> true true true false false }T
 \ (A small word that has no code ends the translation, with the reason.)
