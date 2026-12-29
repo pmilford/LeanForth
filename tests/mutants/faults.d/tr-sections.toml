@@ -1,0 +1,83 @@
+# Planted faults of scripts/mathlib-sections.py (Mathlib by sections, plan 9.4.10).
+
+[[fault]]
+id = "sections-text-judged-by-the-lean-file"
+file = "scripts/mathlib-sections.py"
+old = '''"text": judged(two) if two else'''
+new = '''"text": judged(one) if two else'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_kind_of_failure_has_its_cause"
+reason = "the text's column shows the Lean file's result"
+
+[[fault]]
+id = "sections-other-module-deleted"
+file = "scripts/mathlib-sections.py"
+old = '''if found["written"] and not found["other"]:'''
+new = '''if found["written"]:'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_module_file_that_is_not_mathlibs_stays_and_is_told"
+reason = "a module file that differs is deleted"
+
+[[fault]]
+id = "sections-same-module-stays"
+file = "scripts/mathlib-sections.py"
+old = '''self.modules.file(path).with_suffix(end).unlink(missing_ok=True)'''
+new = '''pass'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_file_goes_three_ways_and_only_the_text_stays"
+reason = "the module files fill the disk"
+
+[[fault]]
+id = "sections-missing-result-is-none"
+file = "scripts/mathlib-sections.py"
+old = '''"lean": judged(one) if one else no_line'''
+new = '''"lean": judged(one) if one else dict(no_line, status=0)'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_run_that_is_cut_keeps_what_was_done"
+reason = "a file without a result counts as accepted"
+
+[[fault]]
+id = "sections-again-for-ever"
+file = "scripts/mathlib-sections.py"
+old = '''return line.get("at", 0) < started and any'''
+new = '''return any'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_again_runs_the_files_whose_line_holds_the_text_once"
+reason = "--again never ends"
+
+[[fault]]
+id = "sections-stop-writes-lines"
+file = "scripts/mathlib-sections.py"
+old = '''        if bounded_run.STOP.is_set():
+            return False
+        for path in files:'''
+new = '''        for path in files:'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_stop_writes_no_line"
+reason = "a run that was stopped is written down as a result"
+
+[[fault]]
+id = "sections-quiet-passed-over"
+file = "scripts/mathlib-sections.py"
+old = '''while self.args.quiet and self.args.quiet.exists()'''
+new = '''while False'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_it_waits_while_another_measures"
+reason = "another's measurement is disturbed"
+
+[[fault]]
+id = "sections-day-passed-over"
+file = "scripts/mathlib-sections.py"
+old = '''return a.day_jobs if day else a.jobs'''
+new = '''return a.jobs'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_the_file_of_the_day_says_how_many_at_once"
+reason = "too many processes by day"
+
+[[fault]]
+id = "sections-renumbered-is-a-cause"
+file = "scripts/mathlib-sections.py"
+old = '''if group not in PASSING'''
+new = '''if True'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_kind_of_failure_has_its_cause"
+reason = "made-up numbers are told as a cause"
+
+[[fault]]
+id = "sections-not-in-import-order"
+file = "scripts/mathlib-sections.py"
+old = '''return import_order.in_order(found)'''
+new = '''return sorted(found)'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_each_file_goes_three_ways_and_only_the_text_stays"
+reason = "the files do not go in the order of their imports"
