@@ -383,6 +383,14 @@
   "shuffles": 13,
   "words": 384
  },
+ "src/cli/code-mode.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 2
+ },
  "src/cli/elab-all.fs": {
   "globals": 0,
   "long lines": 0,
@@ -430,6 +438,14 @@
   "rstack": 21,
   "shuffles": 9,
   "words": 527
+ },
+ "src/cli/machine-code.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 7
  },
  "src/cli/print-lf.fs": {
   "globals": 1,
@@ -2359,6 +2375,86 @@
   "shuffles": 0,
   "words": 4
  },
+ "src/lib/native/asm.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 23,
+  "shuffles": 4,
+  "words": 83
+ },
+ "src/lib/native/body.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 39
+ },
+ "src/lib/native/engine.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 16
+ },
+ "src/lib/native/known-engine.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 5
+ },
+ "src/lib/native/labels.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 1,
+  "words": 32
+ },
+ "src/lib/native/noted.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 1,
+  "words": 7
+ },
+ "src/lib/native/prims.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 11,
+  "shuffles": 3,
+  "words": 49
+ },
+ "src/lib/native/regs.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 8,
+  "shuffles": 2,
+  "words": 57
+ },
+ "src/lib/native/small-words.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 2,
+  "words": 27
+ },
+ "src/lib/native/translate.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 5,
+  "shuffles": 1,
+  "words": 58
+ },
  "src/lib/node.fs": {
   "globals": 0,
   "long lines": 0,
@@ -2520,6 +2616,14 @@
   "words": 8
  },
  "src/load/cli.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 0
+ },
+ "src/load/elab-native.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,

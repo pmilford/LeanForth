@@ -69,7 +69,8 @@ also assembler context @ previous constant asm-words
   name>interpret alias ;
 asm: mov g-mov  asm: lea g-lea  asm: xchg g-xchg  asm: test g-test  asm: test# g-test#
 asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor
-asm: cmp g-cmp  asm: shl g-shl  asm: shr g-shr  asm: sar g-sar  asm: not g-not  asm: neg g-neg
+asm: cmp g-cmp  asm: shl g-shl  asm: shr g-shr  asm: sar g-sar
+asm: not g-not  asm: neg g-neg
 asm: push g-push   asm: ret ret,  asm: imul g-imul  asm: call g-call
 asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d) 
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
@@ -92,7 +93,8 @@ create our-codes ' code-byte , ' code-here , ' code-allot , ' c! , ' ours+rel ,
 create reg-table 16 numbers,
 : reg ( n -- r ) cells reg-table + @ ;
 : n8? ( n -- flag ) -128 128 within ;
-: n32? ( n -- flag ) -2147483648 2147483648 within ;
+1 31 lshift constant 2^31
+: n32? ( n -- flag ) 2^31 negate 2^31 within ;
 : usable ( n32 -- n32 ) dup n32? 0= if native-form throw then ;
 : mem ( disp base -- m ) dup 12 = if native-form throw then swap usable swap reg g-d) ;
 \ disp + base + index; the scale is the assembler's *8 when wanted.
@@ -137,7 +139,7 @@ create reg-table 16 numbers,
 : imul, ( src dst -- ) from-to swap 175 two-byte ;
 : imul#, ( src n32 dst -- ) rot reg swap reg rot usable g-l# g-imul ;
 \ A number: 0 by xor, which changes the flags; keep-lit, never does.
-: 0..u32? ( n -- flag ) dup 4294967295 and = ;
+: 0..u32? ( n -- flag ) 32 rshift 0= ;
 : keep-lit, ( n reg -- )
   reg over 0..u32? if long swap g-l# g-mov exit then
   over n32? if swap g-l# 0 199 g-modf exit then  swap g-# g-mov ;

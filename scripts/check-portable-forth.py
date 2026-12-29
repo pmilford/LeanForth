@@ -63,6 +63,10 @@ BYTE_MODULES = {
     "src/lib/message.fs": "the line feeds of a text are counted",
     "src/lib/shell-word.fs": "a text is quoted for the shell a byte at a time",
     "src/lib/process.fs": "the machine code of the system's calls (x86-64, Linux)",
+    "src/lib/native/asm.fs": "machine code is written byte by byte (x86-64 only)",
+    "src/lib/native/known-engine.fs": "the engine's machine code is summed byte by byte (x86-64 only)",
+    "src/lib/native/prims.fs": "the machine code of c@, w@, l@ and the like, by their names (x86-64 only)",
+    "src/lib/native/small-words.fs": "a word that tries the machine code of c@ (x86-64 only)",
     "src/text/notation.fs": "a pattern's operands are the characters _ of a kind's name",
     "src/text/piece.fs": "the - of a step's name is Lean's _, changed in place in the text made",
     "src/text/write.fs": "the last character of the text made: a blank, a line feed",
@@ -165,7 +169,10 @@ BYTE_MODULES = {
 # Program files that the program words read in correctness mode (ADR 0019),
 # which refuses REQUIRE, so they cannot load portability.fs themselves; each
 # says in its header what run mode must load first on a host that lacks a word.
+# And the note of primitives, which runs on Gforth 1.0 alone and comes first.
 PROGRAM_FILES = {
+    "src/lib/native/noted.fs":
+        "what a file loaded before it defines gets no notes; it does nothing but on Gforth 1.0",
     "src/program/sha-words.fs":
         "SHA-256's helper words use -rot; run mode loads src/lib/portability.fs first on a "
         "Forth without it",

@@ -100,11 +100,12 @@ end-structure
 : store-number ( n place -- )
   over n32? if cells r13 st#, exit then  swap rdx keep-lit,  rdx swap cells r13 st, ;
 \ The deepest item to its place in memory.
+: store-item ( reg disp place -- )   \ and gives the register back
+  {: reg disp place :}
+  reg 0< if disp place store-number else reg disp place store-reg  reg let-go then ;
 : spill ( -- )
   nw w-items @ 0= if unknown then
-  -1 nw w-memory +!  0 item@ {: reg disp :}
-  reg 0< if disp nw w-memory @ store-number else
-    reg disp nw w-memory @ store-reg  reg let-go then
+  -1 nw w-memory +!  0 item@ nw w-memory @ store-item
   1 nw w-low +!  -1 nw w-items +! ;
 : free-reg ( -- reg | -1 )
   pool# 0 do i cells pool + @ dup uses @ 0= if unloop exit then drop loop -1 ;

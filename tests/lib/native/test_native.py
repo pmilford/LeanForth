@@ -199,6 +199,8 @@ class NativeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.reports = [run(Program(seed).text(WORDS)) for seed in SEEDS]
+        if "no assembler" in cls.reports[0]:
+            raise unittest.SkipTest("no assembler on this Gforth")
         cls.used = field(cls.reports[0], "translated") > 0
 
     def test_same_results(self):
@@ -207,8 +209,6 @@ class NativeTest(unittest.TestCase):
                 self.assertEqual(field(report, "different"), 0, report[-400:])
 
     def test_nearly_all_are_translated(self):
-        if not self.used:
-            self.skipTest("this Gforth is not the one that the machine code is made for")
         for report in self.reports:
             self.assertEqual(field(report, "coded"), WORDS, report[-400:])
 
@@ -230,8 +230,9 @@ class NativeTest(unittest.TestCase):
         self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, 0, 0])
 
     def test_another_engine(self):
+        """Its machine code is made all the same (unused.fs), and no word is changed."""
         report = self.planted("0 engines-known !")
-        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, 0, 0])
+        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, WORDS, 0])
 
     def test_small_region(self):
         """When the region is full the words left stay Forth; without room for the first ones, all."""

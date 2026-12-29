@@ -4,11 +4,15 @@
 \ later, words made later, the three classes, a caller's return address (refused, its
 \ callers too, and a message where it is reached by a deferred word), floating point, a body
 \ too long; THROW codes of the system; replace-word refused. Where the engine is another
-\ one nothing changes. T{ }T checks results and data-stack depth.
+\ one the same words get code and nothing changes. T{ }T checks results and data-stack
+\ depth.
 include ../../support/tester.fs
 include ../../support/checks.fs
 require ../../../src/lib/native/noted.fs
 native-host? 0= [if] .( native/rules.fs: no assembler on this Gforth) cr bye [then]
+
+\ (No counters of make coverage in the words that are translated.)
+[defined] coverage? [if] coverage? false to coverage? [else] false [then] constant counted?
 
 \ ---- The words, each ( a b -- n ), run both ways by every-input.
 require ../../../src/lib/portability.fs   \ max-n
@@ -99,27 +103,29 @@ create before 200 144 * cells allot   create after 200 144 * cells allot
   tried# @ 0 ?do i cells tried + @ over i 144 * cells + on-all loop drop ;
 before every-word
 
+counted? [if] true to coverage? [then]
 require ../../../src/lib/native/translate.fs
+include ./unused.fs
 : class-given ( addr -- class )
   dup ['] the-threaded >body = if drop threaded-word exit then
   ['] the-inner >body = if inner-word else translated-word then ;
 native-engine? constant here?
-' class-given words-translated constant made
+' class-given translated-or-tried constant made
 : made-later ( a b -- n ) 1+ value-user ;
 after every-word
 
 : differs? ( i -- flag )
   144 * cells dup before + swap after + 144 cells tuck compare 0<> ;
-: .word ( i -- ) cells tried + @ >name name>string type ."  differs when translated" cr ;
-: compared ( -- ) tried# @ 0 ?do i differs? if i .word -1 throw then loop ;
+: .differs ( i -- ) cells tried + @ >name name>string type ."  differs when translated" cr ;
+: compared ( -- ) tried# @ 0 ?do i differs? if i .differs -1 throw then loop ;
 compared
 T{ noted# -> 0 }T
 here? 0= [if]
-  T{ made ' by-address native-word? ' by-address why-threaded -> 0 false native-unknown }T
+  T{ made -> 0 }T
   T{ ' by-turns ' fib replace-word 3 1 fib -> 3 }T   \ (replace-word is as ever)
-  .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
+[else]
+  T{ made 100 > -> true }T
 [then]
-T{ made 100 > -> true }T
 
 \ ---- Which have machine code, and why others have none.
 : reason ( "name" -- n ) ' why-threaded ;
@@ -132,6 +138,10 @@ T{ reason with-float reason hooked reason too-long -> native-unknown 0 native-un
 T{ reason the-threaded reason the-inner reason the-translated -> native-unknown 0 0 }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
 T{ reason made-later reason + -> native-unknown native-unknown }T
+
+here? 0= [if]
+  .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
+[then]
 
 \ ---- A definition's cell changed: who reaches the definition, and who the machine code?
 : literal-of ( xt -- a-addr ) >body cell+ ;

@@ -22,8 +22,8 @@ variable checkers-last   \ files are numbered in the order they were loaded
 : files-loaded ( -- n ) included-files $[]# ;
 : holds? ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : checker-file? ( c-addr u -- flag )
-  2dup s" src/kernel/" holds? >r  2dup s" src/core/" holds? >r
-  s" src/import/" holds? r> or r> or ;
+  {: a u :}
+  a u s" src/kernel/" holds?  a u s" src/core/" holds? or  a u s" src/import/" holds? or ;
 : file-class ( n -- class )
   dup checkers-last @ > if drop translated-word exit then
   loadfilename#>str checker-file? if threaded-word else inner-word then ;

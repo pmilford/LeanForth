@@ -77,12 +77,13 @@ lf-native module-open
 2variable ways   0 0 ways 2!   \ the end, the start
 : ways-end ( addr -- ) code-here ways 2! ;
 : way-bound, ( a-addr cc -- at )  >r rdx lea-abs, 0 rdx rcx cmp-with, r> jump-if-later, ;
+\ Jumps, whose places are left, when the word of xt rax has no way in; else rcx is its.
+: no-way-in, ( -- at at at )
+  code-field rax rcx ld,  enter-colon rdx lit,  rdx rcx cmp,  cc-<> jump-if-later,
+  0 rax rcx ld,  ways cell+ cc-u< way-bound,  ways cc-u>= way-bound, ;
 : execute-code, ( -- addr )
-  code-aligned  code-field rax rcx ld,
-  enter-colon rdx lit,  rdx rcx cmp,  cc-<> jump-if-later,
-  0 rax rcx ld,  ways cell+ cc-u< way-bound,  ways cc-u>= way-bound,
-  -8 rcx jump-by,  lands lands lands
-  rax rdx mov,  engine-jump,  swap-stacks, ret, ;
+  code-aligned  no-way-in,  -8 rcx jump-by,
+  lands lands lands  rax rdx mov,  engine-jump,  swap-stacks, ret, ;
 ' execute-code, with-codes constant execute-code
 module-close
 base !

@@ -213,9 +213,10 @@ prim1: (/loop) ( i -- )
 prim: >l ( -- ) -1 cells locals+ 0 local! ;
 prim: lp+ ( -- ) 1 cells locals+ ;       prim: lp+2 ( -- ) 2 cells locals+ ;
 prim: lp- ( -- ) -1 cells locals+ ;
-prim: lp+! ( -- )
-  item> over 0< if nip locals+ exit then
+: locals-moved ( reg disp -- )
+  over 0< if nip locals+ exit then
   cleaned  locals-settled  dup rbp add,  let-go forget-all ;
+prim: lp+! ( -- ) item> locals-moved ;
 : local-address ( n -- ) nw w-locals @ + rbp new-reg dup >r lea, r> >reg ;
 prim: lp@ ( -- ) 0 local-address ;
 prim: @local0 ( -- ) 0 local@ ;          prim: !local0 ( -- ) 0 local! ;
@@ -242,9 +243,10 @@ prim1: ?branch ( i -- ) clean> dup tested let-go cc-= swap goes-if ;   jumps ?br
   cc-= its-target goes-if  new-reg rax over mov, >reg ;
 : ?dup-0=-if ( -- )
   step-used step-used  clean> dup tested >reg  cc-<> its-target goes-if  dropped ;
-prim: ?dup ( -- )
+: ?dup-joined ( -- )
   next-prim dup ['] ?branch = if drop ?dup-if exit then
   ['] 0= =  2 joined-prim ['] ?branch = and if ?dup-0=-if else unknown then ;
+prim: ?dup ( -- ) ?dup-joined ;
 
 \ ---- Calls and returns; a spliced body has its own part of the return stack.
 create floors /slab allot   1 cells 16 floors slab-init ok-or-full

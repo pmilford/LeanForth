@@ -165,7 +165,7 @@ DIFFERENTIAL_TARGETS := \
 
 .PHONY: test test-differential check check-docs check-doc-examples check-lean-sources check-forth-quality \
 	check-portable-forth smoke \
-	test-harness test-lib test-core \
+	test-harness test-lib test-native test-core \
 	test-composition-fixture test-program test-present profile-existing profile-history \
 	forth-metrics $(DIFFERENTIAL_TARGETS)
 
@@ -175,7 +175,7 @@ DIFFERENTIAL_TARGETS := \
 TEST_CLI_PARTS := test-cli-4 test-cli-1 test-cli-3 test-cli-2 test-cli-engines test-cli-forth
 test: $(TEST_CLI_PARTS) test-elab-data-e2e test-author-e2e test-front-e2e
 test: test-core test-composition-fixture test-bignum test-run-records test-environment
-test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-core \
+test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-native test-core \
 	test-composition-fixture test-program test-present check-doc-examples check-test-classes
 
 # Fails on broken documentation links or missing docs/ paths.
@@ -441,6 +441,13 @@ test-lib:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_json_write.py
 	$(RUN) $(GFORTH) tests/lib/task-overflow.fs
 	$(RUN) $(GFORTH) tests/lib/task-overflow-serial.fs
+
+# The generator of machine code (src/lib/native/, docs/design/MACHINE_CODE.md). What it makes runs on gforth-fast
+# 1.0 alone; plain gforth, and so the coverage check, runs the generator and leaves its code unused.
+test-native:
+	$(RUN) $(GFORTH) tests/lib/native/asm.fs
+	$(RUN) $(GFORTH) tests/lib/native/rules.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/native/test_native.py
 
 test-core:
 	$(RUN) $(GFORTH) tests/core/terms.fs

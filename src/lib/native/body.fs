@@ -13,8 +13,8 @@
 \ colon word of at most n cells is replaced by that word's own steps, between a step
 \ entered-op and a step left-op, unless it is being read already. A jump's operand
 \ becomes the number of the step it goes to, whose step-label is set to wanted.
-\ body-end ( xt -- addr ) the address after a body, whose last primitive is the first ;s or
-\ branch that no jump goes over.
+\ body-end ( xt -- addr ) the address after a body, whose last primitive is the first
+\ ;s or branch that no jump goes over.
 \
 \ THROW code: native-unknown (-4144).
 \ State: the table, filled while loading; the notes by address, from notes-indexed to
@@ -76,12 +76,12 @@ create noted-ops /memo allot
 : farther ( farthest addr op -- farthest' )
   op-jumps @ if cell+ @ umax else drop then ;
 : may-end? ( op -- flag ) op-prim @ dup ['] ;s =  swap ['] branch =  or ;
+: scan-step ( farthest addr -- farthest' addr' ended? )
+  dup op-at {: farthest addr op :}
+  farthest addr op farther  addr op past  2dup u<  op may-end? and ;
 : body-scan ( xt most -- addr true | false )   \ false: most bytes were not enough
-  over >body + swap >body dup begin
-    dup op-at {: limit farthest addr op :}
-    addr limit u< 0= if false exit then
-    limit  farthest addr op farther  addr op past  2dup u<  op may-end? and until
-  nip nip true ;
+  swap >body tuck + {: limit :}  dup begin
+    dup limit u< 0= if 2drop false exit then  scan-step until  nip true ;
 : body-end ( xt -- addr ) max-n body-scan 0= if unknown then ;
 
 \ ---- The steps.
@@ -106,9 +106,7 @@ defer entered  defer left  defer returned  defer called  ( xt -- )
 0 ' returned 1 op, constant returned-op   \ its operand: the number of the body's left-op
 0 ' called 1 op, constant called-op       \ its operand: the xt
 
-: being-read? ( xt -- flag )
-  reading slab-data cells bounds ?do dup i @ = if drop true unloop exit then cell +loop
-  drop false ;
+: being-read? ( xt -- flag ) reading slab-data cells-has? ;
 : short? ( xt n -- flag )   \ at most n cells
   cells ['] body-scan catch if 2drop false else dup if nip then then ;
 defer stays-called? ( xt -- flag )   \ translate.fs's: its class is threaded-word
@@ -129,10 +127,11 @@ defer stays-called? ( xt -- flag )   \ translate.fs's: its class is threaded-wor
 : return-resolved ( step -- )   \ out of a spliced body: to its last step
   reading slab-count 1 = if drop exit then
   steps slab-count 1- swap goes-to ;
+: step-resolved ( from step -- )
+  dup step-op @ returned-op = if return-resolved drop exit then
+  dup step-op @ op-jumps @ if jump-resolved else 2drop then ;
 : resolved ( from -- )
-  steps slab-count over ?do
-    dup i step dup step-op @ returned-op = if return-resolved drop else
-      dup step-op @ op-jumps @ if jump-resolved else 2drop then then loop
+  steps slab-count over ?do dup i step step-resolved loop
   steps slab-count swap ?do 0 i step step-at ! loop ;
 defer body-steps ( n xt -- )
 : call-step ( n addr -- )
@@ -147,13 +146,16 @@ defer body-steps ( n xt -- )
   op op-prim @ ['] call = if n addr call-step exit then
   op op-prim @ ['] ;s <> if addr op other-step exit then
   addr cell+ end <> if addr 0 returned-op step, then ;
+: all-steps ( n end addr -- )
+  begin 2dup u> while
+    dup op-at {: n end addr op :}  n end addr op one-step  n end addr op past repeat
+  2drop drop ;
 \ (A jump to the last ;s goes to the left-op, which so stands for its cell.)
 : body-steps-1 ( n xt -- )
-  dup reading slab-push ok-or-full  steps slab-count over body-end rot >body
-  {: n from end addr :}
-  addr begin dup end u< while
-    dup op-at {: a op :}  n end a op one-step  a op past repeat drop
-  end cell - 0 left-op step,  from resolved  reading slab-drop ;
+  dup reading slab-push ok-or-full
+  steps slab-count over body-end {: n xt from end :}
+  n end xt >body all-steps  end cell - 0 left-op step,
+  from resolved  reading slab-drop ;
 ' body-steps-1 is body-steps
 : body-read ( xt n -- )
   steps slab-clear reading slab-clear  swap body-steps ;

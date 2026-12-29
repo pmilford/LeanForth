@@ -3,7 +3,10 @@
 \ The script includes this file, then a file of words that end with random-word, then calls
 \ both-ways. Not a test by itself.
 require ../../../src/lib/native/noted.fs
+native-host? 0= [if] .( no assembler on this Gforth) cr bye [then]
 require ../../../src/lib/portability.fs
+\ (No counters of make coverage in the words that are translated.)
+[defined] coverage? [if] coverage? false to coverage? [else] false [then] constant counted?
 
 create buf 4096 allot
 : mbuf ( n -- a-addr ) 2047 and buf + ;
@@ -54,7 +57,10 @@ create seen 500 cells allot   variable seen#
 : seen-named ( -- )
   ." reached"  seen# @ 0 ?do space i cells seen + @ >name name>string type loop cr ;
 
+counted? [if] true to coverage? [then]
 require ../../../src/lib/native/translate.fs
+include ./unused.fs
+counted? [if] false to coverage? [then]
 [defined] lf-native [if] lf-native order+ [then]   \ (taken off again below)
 : always ( addr -- class ) drop translated-word ;
 : differ? ( i -- flag )
@@ -69,10 +75,10 @@ require ../../../src/lib/native/translate.fs
   ." table"  [: ( a-addr -- )
     @ dup op-run @ dup ['] refuse = swap ['] refuse1 = or if drop exit then
     op-prim @ ?dup if space >name name>string type then ;] ops memo-each cr ;
-: coded# ( -- n ) 0 all-words# @ 0 ?do i nth-word native-word? if 1+ then loop ;
+: coded# ( -- n ) 0 all-words# @ 0 ?do i nth-word why-threaded 0= if 1+ then loop ;
 : both-ways ( -- )
   table-named  ['] see-one noted-each seen-named  before run-all
-  ['] always words-translated ." translated " . cr
+  ['] always translated-or-tried ." translated " . cr
   after run-all  left-threaded  compared ." words " all-words# @ . ." coded " coded# . ." thrown " thrown @ .
   ." different " . cr ;
 [defined] lf-native [if] previous [then]

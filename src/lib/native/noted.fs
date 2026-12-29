@@ -8,7 +8,8 @@
 \
 \ Load it before every file whose words are to be translated (translate.fs): words
 \ compiled before it have no notes and stay threaded. So it requires nothing but
-\ module.fs, whose words only load files.
+\ module.fs, whose words only load files; it runs on Gforth 1.0 alone, which has every
+\ word that it uses.
 \
 \ Interface: noted-each ( xt -- ) runs xt ( prim addr -- ) on every note, oldest first;
 \ of two notes of one address the later one holds, as compiled code can be taken back.

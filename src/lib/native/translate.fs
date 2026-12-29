@@ -33,8 +33,8 @@
 \ of such a one from a translated word would hand it an address it cannot read, so its
 \ callers stay threaded too, and it THROWs native-caller when machine code reaches it by
 \ an execution token.
-\ A change of a finished body would not reach its machine code, so Gforth's replace-word is
-\ refused afterwards (native-replace).
+\ A change of a finished body would not reach its machine code, so Gforth's replace-word
+\ is refused afterwards (native-replace).
 \
 \ State: the region (asm.fs), written before the first translated word runs, and the
 \ list of words. Single-threaded while it translates; the code itself may run in any
@@ -104,12 +104,14 @@ create word-of /memo allot       1 1 word-of memo-init ok-or-full   \ xt to its 
   if colon? else drop false then ;
 defer class-of ( addr -- class )
 :noname ( xt -- flag ) >body class-of threaded-word = ; is stays-called?
-: word-wanted ( x -- )
-  dup colon-xt? 0= if drop exit then  dup word-found if drop exit then
+: word-entered ( xt -- )
   words-found slab-claim-one ok-or-full {: xt word :}
   words-found slab-count xt 0 word-of memo! ok-or-full
   xt word word-xt !  0 word word-code !  0 word word-calls !
   xt >body class-of word word-class ! ;
+: word-wanted ( x -- )
+  dup colon-xt? 0= if drop exit then
+  dup word-found if drop else word-entered then ;
 : deferred? ( xt -- flag ) >code-address ['] a-deferred >code-address = ;
 \ A name's word, or the one that a deferred name runs now. (One of another class only when
 \ a translated word calls it: steps-wanted.)
@@ -134,13 +136,13 @@ defer class-of ( addr -- class )
   dup splice-most attempt if nip exit then
   native-full = if drop native-full exit then  0 attempt drop ;
 \ A threaded word is only looked at: whether it uses its caller's return address.
+: looked-at ( xt -- code )
+  code-here calls slab-count 2>r  best-attempt
+  2r> calls slab-cut code-state !  dup 0> if drop native-unknown then ;
 : word-tried ( word -- )
   calls slab-count over word-calls !
-  code-here calls slab-count {: word at n :}
-  word word-xt @ best-attempt
-  word word-class @ threaded-word = if
-    at code-state !  n calls slab-cut  dup 0> if drop native-unknown then then
-  word word-code ! ;
+  dup word-xt @ over word-class @ threaded-word = if looked-at else best-attempt then
+  swap word-code ! ;
 : all-tried ( -- )
   0 begin dup words-found slab-count < while
     dup found dup word-tried  word-class @ if steps-wanted then 1+ repeat drop ;
@@ -151,9 +153,9 @@ create engine-ways /memo allot   \ an xt and its engine-call,
 : engine-way ( xt -- addr )
   dup 0 engine-ways memo@ if nip exit then
   dup engine-call, tuck swap 0 engine-ways memo! ok-or-full ;
-: calls-of ( i -- end first )
-  dup 1+ dup words-found slab-count < if found word-calls @ else drop calls slab-count then
-  swap found word-calls @ ;
+: first-call ( i -- k )
+  dup words-found slab-count < if found word-calls @ else drop calls slab-count then ;
+: calls-of ( i -- end first ) dup 1+ first-call swap first-call ;
 : call-target ( k -- xt ) calls slab-at @ ;
 : uses-caller? ( xt -- flag )
   word-found dup if word-code @ native-caller = then ;
@@ -220,7 +222,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 lf-lib set-current
 : words-translated ( xt -- n )
   native-engine? 0= if noted-end drop 0 exit then
-  notes-indexed noted-end  ['] made-and-tried catch if drop nothing-made then  given-back ;
+  notes-indexed noted-end
+  ['] made-and-tried catch if drop nothing-made then  given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then
   word-code @ dup 0> if drop 0 then ;

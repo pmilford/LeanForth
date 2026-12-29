@@ -45,8 +45,8 @@ create small-words ' t-stack , ' t-most , ' t-recursion , ' t-sum , ' t-down , '
 create inputs 0 , 1 , -1 , 7 , -20 , 65535 , max-n , 3 , 256 , -5 , 12 , 40 ,
 : input ( k i -- x ) + 12 mod cells inputs + @ ;
 : small-run ( k xt -- n )   \ (a missing or extra item changes the sum too)
-  depth >r  over 0 input  2 pick 5 input  3 pick 10 input  3 roll execute
-  depth r> - 1000 * + nip ;
+  depth {: k xt was :}  k 0 input  k 5 input  k 10 input  xt execute
+  depth was - 1000 * + ;
 : small-sum ( -- sum )
   0 small-words# 0 do 12 0 do
     16777619 *  i j cells small-words + @ small-run xor loop loop ;
