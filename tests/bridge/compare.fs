@@ -120,21 +120,31 @@ T{ A 7 at-byte s" _recAppPos" 1 2 made 0 lam-n noted t-of A 9 at-byte s" _recApp
 T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
 \ ---- A made-up name that a constant holds as data, r._@.M.N._hygCtx._hyg.K written out: another N
-\ or K is a class of its own, and not Lean's until quoted-pass? says so.
+\ or K in Lean's helper of a file's own sign is a class of its own, and not Lean's until
+\ quoted-pass? says so. In any other constant it is a difference.
 include quoted-names.fs
 : ninth ( c1 c2 -- n1 .. n6 n9 alike? ) lone drop cmp-quoted compared# compared-alike? ;
-T{ 1 2 q around under 1 3 q around under ninth -> 0 0 0 0 0 0 1 false }T
-T{ s" d " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T
+T{ 1 2 q around in-sign 1 3 q around in-sign ninth -> 0 0 0 0 0 0 1 false }T
+T{ s" _private.M.0._aux_M___macroRules__private_M_0_term_x__1 " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T
 T{ ' true is quoted-pass?  compared-alike? compared-same?  ' false is quoted-pass?  compared-alike? -> true false false }T
-T{ 1 2 q under 4 2 q under ninth  A 1 2 q t-of A 4 3 q t-of ninth -> 0 0 0 0 0 0 1 false 0 0 0 0 0 0 1 false }T
-T{ 1 2 q around under 1 2 q around under ninth -> 1 0 0 0 0 0 0 true }T
+T{ 1 2 q in-sign 4 2 q in-sign ninth -> 0 0 0 0 0 0 1 false }T
+T{ A 1 2 q t-of A 4 3 q t-of ninth  1 2 q s" p" cst t-of 1 3 q s" p" cst t-of ninth
+   -> 0 0 1 0 0 0 0 false 0 0 0 1 0 0 0 false }T
+: no-sign-differs? ( i -- flag )   \ (of the theorems the proof)
+  no-signs-with ninth {: equal near proof other here lean quoted alike? :}
+  proof other + 1 = equal near here lean quoted + + + + 0= and alike? 0= and ;
+: no-signs-differ? ( -- flag ) true #no-signs 0 do i no-sign-differs? and loop ;
+T{ no-signs-differ? -> true }T
+T{ 1 2 q in-sign 1 3 q own-named ninth  1 2 q in-sign 1 3 q other-typed ninth
+   -> 0 0 0 0 1 1 0 false 0 0 0 1 0 0 0 false }T
+T{ 1 2 q around in-sign 1 2 q around in-sign ninth -> 1 0 0 0 0 0 0 true }T
 \ (With a bound variable's made-up number beside it.)
 : lam-q ( K N e -- e' ) >r made prop r> 0 expr-mk-lambda ;
-T{ 5 6 1 2 q lam-q under 7 8 1 3 q lam-q under ninth -> 0 0 0 0 0 0 1 false }T
+T{ 5 6 1 2 q lam-q in-sign 7 8 1 3 q lam-q in-sign ninth -> 0 0 0 0 0 0 1 false }T
 \ Any other number, and the same number elsewhere, is a difference: in a name that is not made up, in
 \ no name, where only one of the numeral's two literals is another, or behind a made-up name.
 : differs ( e1 e2 -- flag )
-  under swap under swap lone 2drop 2drop 2drop drop cmp-different compared# 1 = ;
+  in-sign swap in-sign swap lone 2drop 2drop 2drop drop cmp-different compared# 1 = ;
 T{ q0 s" x" q. 2 q# around q0 s" x" q. 3 q# around differs -> true }T
 T{ 2 2 num-of around 3 3 num-of around differs  2 nat-lit around 3 nat-lit around differs -> true true }T
 T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with differs -> true }T

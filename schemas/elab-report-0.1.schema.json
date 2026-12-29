@@ -24,7 +24,7 @@
         "onlyInLean": {"$ref": "#/$defs/group"},
         "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"},
         "noted": {"$ref": "#/$defs/group", "description": "theorems equal but for a position note, the number by which Lean notes in a proof by termination_by where a recursive call stands in the file (and for such numbers in names); for a .lf file they count as the same"},
-        "quoted": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up, at least one of these names written out in the constant as data (Lean.Name.mkStr, Lean.Name.mkNum); they do not count as the same, for a .lf file neither"}
+        "quoted": {"$ref": "#/$defs/group", "description": "Lean's helpers of a sign of this file only (private, of type Lean.Macro), equal but for the numbers in names that Lean makes up, at least one of these names written out in the helper as data (Lean.Name.mkStr, Lean.Name.mkNum); they do not count as the same, for a .lf file neither"}
       }
     }
   },

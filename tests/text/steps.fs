@@ -139,6 +139,7 @@ T{ s" by by by-simp by-end double by-exact by-end double by-exact" s" ~ exact do
 \ A step with settings takes a value, which stands behind them; with rules it takes none.
 T{ s" a by-simp[ +b ]" s" ~ simp +b a" steps  s" a by-simp[ +b ] a by-exact" s" ~ simp +b a~ exact a" steps -> true true }T
 T{ s" a a by-simp[ +b ]" s" this value is left over: a step takes one value" refused-with -> 0 true }T
+T{ s" a by-simp[ ]" s" this value is left over: no word" refused-with -> 0 true }T
 T{ s" a by-simp[ +b b ]" s" this value is left over: no word" refused-with -> 0 true }T
 \ A pair that by-intro takes apart.
 T{ s" by-intro[ tuple[ x y ] z ] x by-exact" s" ~ intro ( x , y ) z~ exact x" steps

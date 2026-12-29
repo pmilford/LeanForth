@@ -1,7 +1,10 @@
 /-! A sign of this file only, whose meaning is a variable: Lean's helper for it holds the variable's
-made-up name as data. -/
+made-up name as data. There are two variables r: the sign means the second. -/
 variable
   Type implicit: α
+  α α Prop → → implicit: r
+end variable
+variable
   α α Prop → → implicit: r
 end variable
 
@@ -9,7 +12,26 @@ local infixl :50 " ≼ " := r end infixl
 
 theorem all_of
   α explicit: x x x ≼ ∀ explicit: h
-  var: x r x $ x $ ∀
+  α explicit: x x x ≼ ∀
 := h
 end all_of
-\ Made by bin/leanforth convert; SHA-256 of all before this line: a1827abb7911d0ef448cf4b67cf7e2ce223baf1be25a623be40225da2274a7bb
+
+theorem both_ways
+  α explicit:[ x y ] x y ≼ r y $ x $ → ∀ explicit: h
+  α explicit:[ x y ] x y ≼ r y $ x $ → ∀
+:= h
+end both_ways
+
+/-! Names like that in a value and in a statement: there each number counts. -/
+def which
+  Lean.Name
+:= Lean.Name.anonymous lean[ "_hyg" ]lean Lean.Name.mkStr 1 Lean.Name.mkNum
+end which
+
+theorem named
+  Lean.Name explicit: n
+    n Lean.Name.anonymous lean[ "_hyg" ]lean Lean.Name.mkStr 1 Lean.Name.mkNum =
+  ∃
+:= << _ rfl >>
+end named
+\ Made by bin/leanforth convert; SHA-256 of all before this line: de58c0b12d7b79f1a99e8ac6ac0320468caffab60fd0aaa840b727a610b2e879

@@ -5,6 +5,9 @@
 \ helper of the same command written as a LeanForth text holds another N. expr-quoted
 \ takes two such names as equal when level.fs's like-name? does, the rule that
 \ expr-renumbered has for the names of bound variables. Untrusted.
+\ The numbers say which variable of that name is meant. So --compare asks expr-quoted of
+\ such helpers only (sign-name?, of type Lean.Macro): no statement and no value that a
+\ file gives rests on one, and what a sign stands for is compared where a constant uses it.
 \
 \ Words (lf-bridge), all arguments borrowed:
 \   const-of? ( e c-addr u -- flag )  e is the constant of that name, whatever its levels
@@ -16,6 +19,8 @@
 \       like-name? holds of the two
 \   of-both ( x1 x2 xt -- flag )  xt ( x1 x2 -- flag ) on two new objects, false when one
 \       is 0; both are let go
+\   sign-name? ( name -- flag )  of the helper that Lean makes for a file's own sign:
+\       _private.M.0._aux_M___macroRules__private_M_0_term_≼__1
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
 \
 \ State: none.
@@ -59,6 +64,13 @@ lf-bridge set-current
 : quoted-alike? ( a b -- flag )   \ (the cheap question first: it is asked of every pair)
   over 2 s" Lean.Name.mkNum" called? 0= if 2drop false exit then
   ['] quoted-name 2each ['] like-name? of-both ;
+lf-bridge-private set-current
+: sign-text? ( c-addr u -- flag )
+  2dup s" _aux_" string-prefix? >r s" ___macroRules__private_" search nip nip r> and ;
+lf-bridge set-current
+: sign-name? ( name -- flag )
+  dup numbered? over private? 0= or if drop false exit then
+  name-last string-text sign-text? ;
 : expr-quoted ( a b -- u8 ) ['] like-name? false ['] quoted-alike? eq-run ;
 bridge-close
 base !

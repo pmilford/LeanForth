@@ -260,7 +260,12 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : renumbered? ( d1 d2 -- flag )
   2dup same-marks? 0= if 2drop false exit then
   sd sd-pairs duo-free  ['] near? true sd sd-named cell-with ;
+: staged-sign? ( d -- flag )   \ as compare.fs's
+  dup staged-kind kind-defn <> if drop false exit then
+  dup held-stage staged-type@ s" Lean.Macro" const-is? 0= if drop false exit then
+  staged-name dup sign-name? swap dec ;
 : quoted? ( d1 d2 -- flag )
+  2dup ['] staged-sign? 2each and 0= if 2drop false exit then
   ['] renumbered? true sd sd-quoted cell-with sd sd-pairs duo-free ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
@@ -268,7 +273,6 @@ lf-bridge set-current
 lf-bridge-private set-current
 : one-statement? ( d1 d2 -- flag )   \ of two theorems
   2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then ;
-lf-bridge set-current
 lf-bridge-private set-current
 : numbered-how ( d1 d2 -- how | 0 )   \ but for made-up numbers
   2dup renumbered? if 2drop cmp-renumbered else quoted? cmp-quoted and then ;
