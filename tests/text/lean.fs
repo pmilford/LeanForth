@@ -244,7 +244,10 @@ descriptors ! kinds' !
 : sign-now ( c-addr u -- flag ) context ['] token-now? asking ;
 T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }T
 \ What is no token is no sign; nor is a variable whose name ends as a sign with a hole does.
-T{ context [: s" cons" sign-name? ;] asking  context [: s" v_" local+ s" v_" holed-sign? ;] asking -> false false }T
+: sign-name-now ( c-addr u -- flag ) context ['] sign-name? asking ;
+: own-holed ( c-addr u -- flag ) 2dup local+ holed-sign? ;   \ of a variable of that name
+: variable-holed ( c-addr u -- flag ) context ['] own-holed asking ;
+T{ s" cons" sign-name-now  s" v_" variable-holed -> false false }T
 :noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
 T{ asks-signs leaked-by -> 0 }T
 \ `asking` gives back what was asked before, after a THROW too.
