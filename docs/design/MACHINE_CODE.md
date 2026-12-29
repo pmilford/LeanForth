@@ -66,7 +66,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 
 ## Gforth's assembler writes every instruction (owner, 2026-12-28)
 
-`arch/amd64/asm.fs` is in every `gforth-fast`. Against the trial's own byte writers it costs 3.5 to 7.7 % more instructions, so it is fast enough. It writes through a table of words, `>codes`; ours leads to our region while a word is translated. Its state is one set of variables for the process. A THROW in the middle of an instruction leaves a remnant that changed the next one in silence, so each translation begins with its reset, `sclear`. Its names (`and`, `if`, `here`) hide Forth's, so only `asm.fs` opens its word list. Seven forms are wrong in 1.0.0; each has a repair out of its own inner words, or is refused. The test holds 3,079 instructions as GNU `objdump` read them back:
+`arch/amd64/asm.fs` is in every `gforth-fast`. Against the trial's own byte writers it costs 3.5 to 7.7 % more instructions, so it is fast enough. It writes through a table of words, `>codes`; ours leads to our region while a word is translated. Its state is one set of variables for the process. A THROW in the middle of an instruction leaves a remnant that changed the next one in silence, so each translation begins with its reset, `sclear`. Its names (`and`, `if`, `here`) hide Forth's, so only `asm.fs` opens its word list. Seven forms are wrong in 1.0.0; each has a repair out of its own inner words, or is refused. The test holds 3,079 instructions as GNU `objdump` read them back. Examples, and changes for Gforth's authors: [GFORTH_ASSEMBLER_NOTES.md](../development/GFORTH_ASSEMBLER_NOTES.md).
 
 | Fault | Repair |
 |---|---|
