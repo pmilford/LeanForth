@@ -228,7 +228,8 @@ class Section:
                    "--results", str(results), *more]
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_KEPT=str(self.out / "kept.bin"))
         env.pop("LEAN_PATH", None)
-        ran = bounded_run.bounded(survey.limited(command, a.nproc, a.nice, math.inf), cwd=folder, env=env, poll=2)
+        ran = bounded_run.bounded(survey.limited(command, a.nproc, a.nice, math.inf), cwd=folder, env=env,
+                                  poll=min(a.poll, 2))
         (self.out / f"{name}.err").write_text(ran.stderr[-20000:], encoding="utf-8")
         told, end = lines_of(ran.stdout, ran.returncode, results, set(files))
         results.unlink(missing_ok=True)       # (large: every statement; what counts goes into lines.ndjson)
@@ -267,7 +268,7 @@ class Section:
         text = (one or {}).get("text", {})
         source = hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest()[:16]
         without = dict(no_line, cause=f"no text: {text.get('reason', 'the Lean file gave none')}") if one else no_line
-        line = {"file": path, "at": round(time.time()), "commit": self.commit, "source": source,
+        line = {"file": path, "at": time.time(), "commit": self.commit, "source": source,
                 "lean": judged(one) if one else no_line,
                 "text": judged(two) if two else no_line if text.get("written") else without,
                 "module": self.module(path, one) if one else {"written": False, "reason": no_line["cause"]},
