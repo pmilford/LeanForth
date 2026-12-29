@@ -160,7 +160,7 @@ reaches, before any full test: every unit test file whose `require` closure hold
 the merge base of `BASE` and the working tree, changed test files among them. The finder is `make cover-changed`'s
 (`scripts/coverage.py`'s `UnitTests`), and each file runs as its own line of the Makefile's recipes, so with the
 stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, "machine code"
-(gforth-fast, the words of `src/` that the test loads translated first: `tests/support/gforth-native.sh`,
+(gforth-fast, the words of `src/` that the test loads translated first: `tests/support/gforth-native.sh`, which fails when none was,
 [MACHINE_CODE.md](../design/MACHINE_CODE.md)), Gforth 0.7.3 (`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
 stopped after 600 seconds. The first host with a failure ends the run and every failing file of it is listed; a
 line that could not be started counts as a failure. When the change reaches more than 60 files, the changed test

@@ -38,26 +38,27 @@ begin-structure /notes
   field: notes-used      \ bytes of it in use
   field: notes-size
 end-structure
-create notes /notes allot
+create noted-state /notes allot
 1048576 constant notes-first   \ bytes: LeanForth's own words fill four times that
 : notes-begun ( -- )
-  notes-first allocate throw notes notes-base !  0 notes notes-used !
-  notes-first notes notes-size ! ;
+  notes-first allocate throw noted-state notes-base !  0 noted-state notes-used !
+  notes-first noted-state notes-size ! ;
 : notes-doubled ( -- )
-  notes notes-base @ notes notes-size @ 2* tuck resize throw
-  notes notes-base ! notes notes-size ! ;
+  noted-state notes-base @ noted-state notes-size @ 2* tuck resize throw
+  noted-state notes-base ! noted-state notes-size ! ;
 : note-room ( -- addr )
-  notes notes-used @ notes notes-size @ = if notes-doubled then
-  notes notes-base @ notes notes-used @ + ;
+  noted-state notes-used @ noted-state notes-size @ = if notes-doubled then
+  noted-state notes-base @ noted-state notes-used @ + ;
 : note-primitive ( prim -- prim )
-  dup here note-room 2!  2 cells notes notes-used +! ;
+  dup here note-room 2!  2 cells noted-state notes-used +! ;
 lf-lib set-current
-: notes-count ( -- n ) notes notes-used @ 2 cells / ;
+: notes-count ( -- n ) noted-state notes-used @ 2 cells / ;
 : noted-each ( xt -- )
-  notes notes-base @ notes notes-used @ bounds ?do
+  noted-state notes-base @ noted-state notes-used @ bounds ?do
     i 2@ 2 pick execute 2 cells +loop drop ;
 : noted-end ( -- )
-  ['] noop is prim-check  notes notes-base @ ?dup if free throw then  notes /notes erase ;
+  ['] noop is prim-check  noted-state notes-base @ ?dup if free throw then
+  noted-state /notes erase ;
 notes-begun  ' note-primitive is prim-check
 [then]
 module-close
