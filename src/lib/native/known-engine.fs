@@ -5,9 +5,11 @@
 \ The engine's code of every primitive that prims.fs replaces, and of one for each thing
 \ that the replacements rely on (the register of each stack, the user area, a colon
 \ word's way in, THROW), up to its first jump, gives one sum; it is among those recorded
-\ here. (Of a primitive with two ends, such as ?branch, the second is not compared; the
+\ here, and so is Gforth's version: how a colon word is laid down is Forth of Gforth's own,
+\ which the sum does not see. (Of a primitive with two ends, such as ?branch, the second is not compared; the
 \ small words of small-words.fs take both.)
 \ A new build is added when the tests have passed with it: engine-sum gives the number.
+\ (1.0.0 and 1.0.2 have the same sum, and the same files that compile: compared 2026-12-29.)
 
 base @ decimal
 require ./prims.fs
@@ -28,9 +30,12 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   0  ['] op-sum ops memo-each
   roles# 0 do i cells roles + @ code-sum loop
   dup 32 rshift xor 2147483647 and ;
-create engines-known 561263324 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
+create engines-known 561263324 ,   \ sums: gforth-fast 1.0.0 and 1.0.2, GCC 13.3
 1 constant engines#
+: known-version? ( c-addr u -- flag ) 2dup s" 1.0.0" str= -rot s" 1.0.2" str= or ;
+: known-build? ( c-addr u sum -- flag )   \ the version, and the sum of its engine
+  engines-known engines# cells-has? >r known-version? r> and ;
 lf-lib set-current
-: native-engine? ( -- flag ) engine-sum engines-known engines# cells-has? ;
+: native-engine? ( -- flag ) version-string engine-sum known-build? ;
 module-close
 base !

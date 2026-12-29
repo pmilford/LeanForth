@@ -193,10 +193,18 @@ reason = "a loop with a step ends at once: the small words that run at each star
 [[fault]]
 id = "native-any-engine"
 file = "src/lib/native/known-engine.fs"
-old = '''engine-sum engines-known engines# cells-has? ;'''
+old = '''version-string engine-sum known-build? ;'''
 new = '''true ;'''
 test = "$GFORTH tests/lib/native/rules.fs"
 reason = "machine code runs on an engine that it was not made for"
+
+[[fault]]
+id = "native-any-version"
+file = "src/lib/native/known-engine.fs"
+old = '''>r known-version? r> and ;'''
+new = '''nip nip ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a Gforth whose compiler was never looked at counts as known when its primitives are the same"
 
 [[fault]]
 id = "native-both-ways-unasked"
@@ -410,6 +418,14 @@ old = '''gforths-file? if inner-word exit then'''
 new = '''gforths-file? if translated-word exit then'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
+
+[[fault]]
+id = "machine-code-gforths-folder"
+file = "src/cli/machine-code.fs"
+old = '''s" /gforth/" version-string s+ s" /" s+ ] sliteral'''
+new = '''s" /gforth/1.0/" ] sliteral'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the folder of no version: Gforth's own words count as LeanForth's"
 
 [[fault]]
 id = "machine-code-checker-way"
