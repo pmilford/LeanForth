@@ -1799,8 +1799,10 @@ defer cli-convert-run ( -- code )
 : cli-elab-form. ( -- )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
   ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr
-  ."         [--kept | --no-kept | --final [--rested-on LIST]] [--jobs N] FILE.lean" cr ;
+  ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr ;
+: cli-elab-ways. ( -- )
+  ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
+  ."         FILE.lean" cr ;
 : cli-elab-kept. ( -- )
   ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
   ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;
@@ -1820,7 +1822,7 @@ defer cli-convert-run ( -- code )
   ."         [option of elab]..." cr
   ."       the same for each file that LIST names, a path a line, in one run" cr ;
 : cli-elab-usage. ( -- )
-  cli-elab-form.
+  cli-elab-form. cli-elab-ways.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
   cli-elab-kept. cli-elab-trust. cli-elab-final. cli-elab-all. cli-lf-text. ;

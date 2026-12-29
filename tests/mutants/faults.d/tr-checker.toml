@@ -269,7 +269,7 @@ file = "src/kernel/level-substitute.fs"
 old = '''if drop lf-lmk-sync lf-lsubst-build then ;'''
 new = '''if drop lf-lsubst-build then ;'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "a level in a place given back is built with the facts of the level before it: max where Lean makes imax"
+reason = "a level in a place given back is built with the facts of the level before it: the result comes back with its parameters not replaced"
 
 [[fault]]
 id = "tc-duo-more-keeps-table"

@@ -38,8 +38,8 @@
 \ keeps every result its pass gives it, which changes the work, never the
 \ result. The memo costs no fuel (Lean's hash lookups cost no steps either).
 \ A call that THROWs leaves its entries: an unstamped call's no later call
-\ finds; the passes' recovery (lf-open-reset, lf-mixed-rebuild-reset)
-\ empties both tables.
+\ finds; the passes' recovery (lf-open-reset, lf-mixed-rebuild-reset,
+\ lf-mls-reset) empties both tables.
 \
 \ Interface: /lf-rmemo (all zero bytes before its first use), lf-rmemo-begin
 \ ( stamp memo -- ), lf-rmemo@ ( node offset memo -- result true | false ),
