@@ -234,9 +234,9 @@ lf-bridge set-current
   md compare-data  mod md outers-like? and ;
 : compared ( how loose? -- n names ) tally cell-pair@ ;
 : compared# ( how -- n ) dup false compared drop swap true compared drop + ;
-: compared-same? ( -- flag ) 0 #cmp 1 ?do i compared# + loop 0= ;
-: compared-alike? ( -- flag )
-  0 cmp-renumbered 1 ?do i compared# + loop 0= ;
+: none-below? ( how -- flag ) 0 swap 1 ?do i compared# + loop 0= ;   \ but cmp-equal
+: compared-same? ( -- flag ) #cmp none-below? ;
+: compared-alike? ( -- flag ) cmp-renumbered none-below? ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

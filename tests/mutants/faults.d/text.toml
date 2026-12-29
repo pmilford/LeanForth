@@ -760,8 +760,8 @@ reason = "a Lean file whose made-up names differ from Lean's counts as Lean's ow
 [[fault]]
 id = "renumbered-hides-near"
 file = "src/bridge/compare.fs"
-old = '''0 cmp-renumbered 1 ?do'''
-new = '''0 cmp-renumbered 2 ?do'''
+old = '''cmp-renumbered none-below?'''
+new = '''cmp-near none-below?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a text whose binders differ counts as Lean's"
 
