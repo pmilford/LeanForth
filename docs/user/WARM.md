@@ -132,11 +132,11 @@ again by itself, from the start file, and the answer is that of this second run.
   it means alone. (Lean's own server keeps such things from one edit to the next too: there you see it when you open the file anew.) If Lean finds an error only in the run alone, a `note` says so.
 - **An error that is `judged` `after` can come from such a leftover too.** It is rare: an attempt has to change such a thing first. If you do not believe an error, ask again without `after`.
 - With `"quick":true` you get the answer of the quick run also when it met no error, with the kernel's check. It is called `accepted-after`, never `accepted`, and its `code` is 2. Ask without `quick` before you rely on it.
-- The run alone has the attempt's whole time again. `ms` has both: `after` is the quick run.
-- If the attempt named is gone, this one begins at the start file, and its answer has no `after`.
+- The run alone has the attempt's whole time again. `ms` has both: `after` is the quick run. An attempt that hangs is given up some seconds after its time, 4 and 1.5 more for each step of the chain.
+- If the attempt named is gone or was not kept, this one begins at the start file, and its answer has no `after`. The chain that was there is given up then: name an attempt whose answer said `"kept":true`.
 - What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
   nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
-- Not kept (`"kept":false`): an attempt that was stopped, one with another header, one of which the kernel refused something, and one that asked for something that LeanForth does not support.
+- Not kept (`"kept":false`): an attempt that was stopped, one of which the kernel refused something, one that asked for something that LeanForth does not support, and one that sets `internal.cmdlineSnapshots`. One with another header (`other-imports`) is not kept either.
 - Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
 
 ## Answers
@@ -209,27 +209,27 @@ separate account or a container.
 ## Measurements
 
 Seconds by the clock, from the request to the answer, one attempt at a time, on one machine with 10 processors on
-2026-12-29. Other programs kept 3 to 5 of the processors busy throughout. gforth-fast 1.0.0; the proofs of the imports
+2026-12-29. Other programs kept 3 to 5 of the processors busy while Lean was measured, and 5 to 8 while `warm` was. gforth-fast 1.0.0; the proofs of the imports
 were kept from an earlier attempt. Medians of 2 to 4 attempts, each with another text. Three files with one theorem each: a small proof,
 once with `import Mathlib.Tactic.Linarith` and once with `import Mathlib`, and a dear one with `import Mathlib` whose
 tactics take Lean itself about 1.3 s.
 
 | | small proof, narrow import | small proof, `import Mathlib` | dear proof, `import Mathlib` |
 |---|---|---|---|
-| **an attempt by itself**, accepted | 3.5 s | 4.6 s | 12.0 s |
-| ... wrong | 2.3 s | 3.3 s | 5.7 s |
-| **with `after`**: the last line changed, accepted | **1.6 s** | **2.2 s** | **5.1 s** |
-| ... a line in the middle | 1.8 s | 2.1 s | 5.9 s |
-| ... the first line, so the whole proof again | 1.7 s | 2.3 s | 7.7 s |
-| ... wrong, near the end | **0.6 s** | **0.8 s** | **0.5 s** |
-| a new process of Lean 4.35.0, right or wrong | 1.3 s | 4.5 s | 8.8 s |
+| **an attempt by itself**, accepted | 3.5 s | 5.3 s | 13.1 s |
+| ... wrong | 2.5 s | 3.7 s | 6.4 s |
+| **with `after`**: wrong, near the end | **0.6 s** | **1.1 s** | **0.9 s** |
+| ... accepted, the last line changed (the quick run and then the text alone) | 4.4 s | 6.1 s | 15.5 s |
+| ... the same with `quick`: `accepted-after` | 1.6 s | 2.6 s | 5.4 s |
+| ... with `quick`, the first line changed, so the whole proof again | 1.8 s | 2.8 s | 8.6 s |
+| a new process of Lean 4.35.0 (the small proofs: right or wrong) | 1.3 s | 4.5 s | 8.8 s |
 | Lean's server, a change near the end | 0.2 s | 0.2 s | 0.25 to 0.4 s |
 | Lean's server, the first line changed | 0.2 s | 0.2 s | 1.3 to 1.5 s |
 
-- An attempt that goes on from an earlier one takes less time than a new process of Lean when the file imports all of
-  Mathlib, and with the narrow import only when the attempt is wrong. Lean's server is the fastest by far: its 0.2 s is a wait built into it, so its own work is less than that.
+- `after` pays when most attempts fail: a wrong one takes about a quarter of the time, or less, and an accepted one 0.8 to 2.4 s more than it takes by itself.
+- Lean's server is the fastest by far: its 0.2 s is a wait built into it, so its own work is less than that.
 - They do not do the same work. The server and `lean` check with the kernel in the process that ran the text's code; `warm`
-  has a clean process judge each accepted attempt and says in the answer what it rests on. That check is 1.1, 1.4 and 2.9 s of an accepted attempt.
+  has a clean process judge each accepted attempt and says in the answer what it rests on.
 - `warm` was ready after 9 s (narrow) and 27 to 29 s (all of Mathlib); Lean's server answered first after 2.0 s and 5.4 s.
   The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
 - `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.

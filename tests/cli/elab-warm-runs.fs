@@ -30,9 +30,12 @@ get-order lf-il order+
 get-order lf-il-private order+
 s" Lean.Elab.Command.elabCommandTopLevel" info-make constant command-info
 ' command-double command-info info-xt !  info-function command-info info-kind !
+: command-run ( stx -- ) 0 box 0 box 0 box 0 box command-info info-xt @ execute drop ;
 : command ( xt -- )   \ one more of the text
-  is command-body  one-boxed dup commands' held+
-  0 box 0 box 0 box 0 box command-info info-xt @ execute drop ;
+  is command-body  one-boxed dup commands' held+  command-run ;
+\ One that runs another, as `#guard_msgs in` does; and one whose Syntax Lean did not keep.
+: inner-command ( xt -- ) is command-body  one-boxed command-run ;
+: bare-command ( xt -- ) is command-body  0 box commands' held+  one-boxed command-run ;
 : header-run ( -- )
   no-commands ['] noop command  import-world text-imported  env @ env-first !
   header-fails @ if failed then ;
@@ -63,6 +66,7 @@ set-order
 : count-chars ( c-addr u xt -- n )
   {: xt :}  0 rot rot bounds ?do i c@ xt execute if 1+ then loop ;
 : less-one ( -- ) s" less" type0 prop 1 def add 0 ends ;
+: guarded-one ( -- ) ['] one-example inner-command  0 ends ;
 : refused-one ( -- ) s" bad" prop prop thm add good ;
 : lacks-one ( -- ) s" u" gap+ good ;
 : children-told ( -- )   \ how many copies the process has that made this one
@@ -80,6 +84,8 @@ variable left-behind   left-behind off
   s" OPENS" in-text? if io-refused-mask@ 1 or io-refused-mask! good exit then
   s" WRONG" in-text? if errors-only exit then
   s" LEAVES" in-text? if left-behind on then
+  s" GUARDED" in-text? if guarded-one exit then
+  s" WORKS" in-text? if works then
   s" HANGS" in-text? if hangs-on-it exit then
   s" ENDS" in-text? if ends-itself exit then
   s" LOOPS" in-text? if loops exit then
@@ -93,9 +99,13 @@ variable left-behind   left-behind off
   s" COUNTS" in-text? if children-told then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   ." said by the attempt" cr  good ;
+variable texts-run   texts-run off   \ by this process and those it is a copy of
 : from-first ( xt -- ) no-commands  env-first @ counted env !  command ;
 :noname ( -- )
-  s" MORE" in-text? if ['] more-one command else ['] text-does from-first then ; is by-text
+  1 texts-run +!  s" TELLS" in-text? if ." texts: " texts-run ? cr then
+  s" MORE" in-text? if ['] more-one command exit then
+  s" BARE" in-text? if no-commands ['] guarded-one bare-command exit then
+  ['] text-does from-first ; is by-text
 
 : warm-of{ ( c-addr u -- )
   begun{ false el el-no-kept !  ['] noop is file  ['] noop is import-world  parsed-imports off  arg+ ;
@@ -171,6 +181,20 @@ T{ s\" ,\"kept\":true," told#  s\" ,\"after\":\"g\",\"kept\":true," told#
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"keep\":false,\"quick\":true}\n" asked$
    s\" \"id\":\"l\",\"status\":\"accepted-after\"" told?  s" p" declares?  s" less" declares?  s" example" declares?
    s\" ,\"after\":\"g\"," told?  s\" ,\"kept\":true," told# -> 0 true 1 1 1 true 1 }T
+\ An example that a command within a command added is that one's: told with its text, and
+\ not with the next. One of a command that nobody knows is told, and that text is not kept.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GUARDED\",\"keep\":true}\n" asked$  s" example" declares?  s\" ,\"kept\":true" told? -> 0 1 true }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GUARDED\",\"keep\":true}\n{\"text\":\"LESS\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$
+   s" example" declares?  s" less" declares? -> 0 1 1 }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"BARE\",\"keep\":true}\n" asked$  s" example" declares?  s\" ,\"kept\":false" told? -> 0 1 true }T
+\ Each goes on from the one that it names, not from the first of the chain.
+T{ warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"b\",\"text\":\"LESS\",\"after\":\"a\"}\n{\"id\":\"c\",\"text\":\"LESS\",\"after\":\"b\"}\n{\"id\":\"d\",\"text\":\"TELLS LESS\",\"after\":\"c\",\"quick\":true}\n" asked$
+   s" texts: 4 " told# -> 0 1 }T
+\ A kept attempt has no more time than it asked for, and its own work is counted.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"WAITS\",\"seconds\":1,\"keep\":true}\n" asked$
+   s\" \"status\":\"limit\",\"code\":3," told?  s\" ,\"kept\":false" told? -> 0 true true }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"WORKS\",\"keep\":true}\n" asked$  s\" \"cpu\":" told-number 199 > -> 0 true }T
+T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-seconds !  ms-left -> 3 0 }T
 \ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
 \ no error. An error is told at once.
 : judged# ( -- alone after ) s\" \"judged\":\"alone\"" told#  s\" \"judged\":\"after\"" told# ;

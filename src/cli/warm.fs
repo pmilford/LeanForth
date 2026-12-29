@@ -292,7 +292,7 @@ texts-end constant warm-words
   heard? run-timed 0= if helper-lost exit then
   lean-failed? wm wm-differs !  heard-told ;
 : tried-anew ( -- )
-  item-anew drop  0 ap ap-kept !  0 wm wm-elaborate !  0 wm wm-check !
+  item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
   false wm wm-goable !  false wm wm-again !  false wm wm-differs !
   0 wm wm-first !  0 wm wm-first-spent ! ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers

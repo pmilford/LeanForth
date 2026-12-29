@@ -323,6 +323,8 @@ DEFINES = "def P (n : Nat) : Prop := n = n\ntheorem a2 (n : Nat) : P n := rfl\n"
 EXAMPLE = "example : 2 = 2 := rfl\n"
 LAST = "theorem a3 (a b : Nat) (h : a < b) : a < b + 1 := by\n  have k : a ≤ b := Nat.le_of_lt h\n  exact Nat.lt_succ_of_le k\n"
 WHOLE = FIRST + DEFINES + EXAMPLE + LAST
+WITHIN = "#guard_msgs(drop warning) in\nexample : 1 = 2 := sorry\n"   # (the example is not one of the text's own commands)
+BARE = "set_option internal.cmdlineSnapshots true\n"   # (Lean keeps no Syntax of the commands after it)
 OTHERS = ("structure S where\n  x : Nat\n  y : Nat := x\n  deriving Repr, DecidableEq\ninductive T | leaf | node (l r : T)\nmutual\ndef ev : Nat → Bool\n  | 0 => true\n"
           "  | n + 1 => od n\ndef od : Nat → Bool\n  | 0 => false\n  | n + 1 => ev n\nend\nmacro \"two\" : term => `(2)\n#eval ev two\n")
 EDITS = (   # each goes on from the one before it; what became of it is asked of elab --kept
@@ -332,7 +334,9 @@ EDITS = (   # each goes on from the one before it; what became of it is asked of
     ("an example less", FIRST + DEFINES + LAST), ("another example, not proved", WHOLE.replace("example : 2 = 2 := rfl", "example : 2 = 3 := sorry")), ("and proved", WHOLE),
     ("lines before it", "\n-- a remark\n\n" + WHOLE + "#check k\n"), ("an axiom", "axiom no : False\n" + WHOLE.replace("Nat.lt_succ_of_le k", "no.elim")), ("without it", WHOLE),
     ("a section", "section\nvariable (m : Nat)\nset_option maxRecDepth 700\n" + WHOLE + "end\n"), ("other kinds", FIRST + OTHERS + LAST), ("other kinds, more", FIRST + OTHERS + "theorem a4 : ev 4 = true := rfl\n" + LAST),
-    ("the first wrong", WHOLE.replace("a1 : 1 = 1", "a1 : 1 = 2")), ("not finished", WHOLE[:-20]), ("nothing", ""), ("all", WHOLE))
+    ("the first wrong", WHOLE.replace("a1 : 1 = 1", "a1 : 1 = 2")), ("not finished", WHOLE[:-20]), ("nothing", ""), ("all", WHOLE),
+    ("an example within a command, not proved", WITHIN + WHOLE), ("and proved", WITHIN.replace("1 = 2 := sorry", "2 = 2 := rfl") + WHOLE), ("without it", WHOLE), ("no Syntax kept", BARE + WHOLE + WITHIN),
+    ("one theorem more", BARE + WHOLE + WITHIN + "theorem a4 : 4 = 4 := rfl\n"))
 
 
 # What an attempt's code can leave in its process, outside Lean's environment, and a statement that hangs on it: True with it, False alone.
@@ -374,7 +378,7 @@ def after(expect, tree):
                and (quick["judged"] == "alone" or quick["code"] != 0) and quick.get("status") == (
                    "accepted-after" if quick["judged"] == "after" and alone["status"] == "accepted" else alone["status"]))
         before = f"e{turn}"
-    expect(f"{went_on} of {len(EDITS)} went on from the one before", went_on >= len(EDITS) - 4)
+    expect(f"{went_on} of {len(EDITS)} went on from the one before", went_on >= len(EDITS) - 5)
     # What an earlier attempt did to the process is not believed: the check is a clean process's.
     for what, text in CHEATS.items():
         header, body = text.split("\n", 1) if text.startswith("import") else ("", text)

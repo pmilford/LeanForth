@@ -204,11 +204,14 @@ end-structure
 
 \ The first answer of one that others can go on from.
 : spent-here ( -- us ) cpu-clock d>s ;
-: seconds-left ( -- n )
-  wa wa-seconds @  steady-us wa wa-since @ - 1000000 /  - 1 max ;
+: ms-left ( -- n )   \ of the attempt's time
+  wa wa-seconds @ 1000 *  steady-us wa wa-since @ - 1000 /  - 0 max ;
+: seconds-left ( -- n ) ms-left 999 + 1000 / ;
 : goable? ( -- flag )
-  refusals wa wa-refusals @ =  ks-broken? 0= and  lesser wa wa-lesser @ = and ;
+  refusals wa wa-refusals @ =  ks-broken? 0= and  lesser wa wa-lesser @ = and
+  text-known? and ;
 : own-answer ( -- )
+  ms-left 0= if over-limit exit-limit spent-here reason-told exit then
   seconds-left copy-limits  ['] attempt-ended copy-waited
   ?dup 0= if no-copy-made exit then
   {: c :}  spent-here goable? c just-told  c copy-done ;

@@ -12,8 +12,10 @@ reason = "an attempt goes on from a text of which something was refused, and the
 [[fault]]
 id = "after-lacks-kept"
 file = "src/cli/warm-attempt.fs"
-old = '''ks-broken? 0= and  lesser wa wa-lesser @ = and ;'''
-new = '''ks-broken? 0= and ;'''
+old = '''ks-broken? 0= and  lesser wa wa-lesser @ = and
+'''
+new = '''ks-broken? 0= and
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt goes on from a text that asked for what LeanForth lacks, and is undecided for it"
 
@@ -28,16 +30,16 @@ reason = "a question runs down the whole chain, and is answered by nobody"
 [[fault]]
 id = "after-old-examples-stay"
 file = "src/cli/warm-marks.fs"
-old = '''  commands-known  0 mk mk-commands memo@ dup if nip then ;'''
-new = '''  commands-known  drop true ;'''
+old = '''  commands-known  mark mk mk-commands held-in?'''
+new = '''  true exit  mark mk mk-commands held-in?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an example of an earlier text is reported as the new one's"
 
 [[fault]]
 id = "after-commands-of-before"
 file = "src/cli/warm-marks.fs"
-old = ''': text-commands! ( snap -- ) counted mk mk-text ! ;'''
-new = ''': text-commands! ( snap -- ) mk mk-text @ if drop else counted mk mk-text ! then ;'''
+old = ''' then  counted mk mk-text ! ;'''
+new = ''' drop else counted mk mk-text ! then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the examples of the text are left out of its report"
 
@@ -267,3 +269,69 @@ old = ''' s" e" compare 0= or ;] lines-each'''
 new = ''' s" e" string-prefix? or ;] lines-each'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "a line that begins with e counts as Lean's errors"
+
+[[fault]]
+id = "marks-inner-command"
+file = "src/cli/warm-marks.fs"
+old = '''  task-mark @ if mk mk-process @ execute exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example within `#guard_msgs in` belongs to no command of the text"
+
+[[fault]]
+id = "marks-unknown-dropped"
+file = "src/cli/warm-marks.fs"
+old = '''held-in?  mark mk mk-earlier held-in? 0= or ;'''
+new = '''held-in? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example whose command nobody knows is left out of the report: accepted, with nothing said of it"
+
+[[fault]]
+id = "marks-earlier-lost"
+file = "src/cli/warm-marks.fs"
+old = '''?dup if mk mk-earlier commands-into then'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the examples of an earlier text are told as this one's"
+
+[[fault]]
+id = "marks-bare-kept"
+file = "src/cli/warm-marks.fs"
+old = '''1 ctor-get scalar? 0= and ;]'''
+new = '''drop ;]'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text whose commands Lean did not keep is gone on from"
+
+[[fault]]
+id = "after-time-over"
+file = "src/cli/warm-attempt.fs"
+old = '''  ms-left 0= if over-limit exit-limit spent-here reason-told exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a kept attempt has 1.5 s more than it asked for"
+
+[[fault]]
+id = "after-first-always"
+file = "src/cli/warm-attempt.fs"
+old = '''  way-ms wa wa-steps @ 1- chain-asked'''
+new = '''  way-ms 0 chain-asked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "every attempt goes on from the first two of the chain"
+
+[[fault]]
+id = "after-own-work-lost"
+file = "src/cli/warm-attempt.fs"
+old = '''  {: c :}  spent-here goable? c just-told'''
+new = '''  {: c :}  0 goable? c just-told'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a kept attempt used of the processor is not counted"
+
+[[fault]]
+id = "after-time-whole"
+file = "src/cli/warm-attempt.fs"
+old = ''': seconds-left ( -- n ) ms-left 999 + 1000 / ;'''
+new = ''': seconds-left ( -- n ) wa wa-seconds @ ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second part of a kept attempt has the whole time again"
