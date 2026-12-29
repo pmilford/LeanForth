@@ -231,6 +231,14 @@ T{ ' taken copied status-code -> 0 true }T
   w open-now? 0= 1 and  r open-now? 2 and or  2 open-now? 0= 4 and or
   epiper @ ?dup if fileno open-now? 0= 8 and or then ;
 T{ ' one-left copied status-code -> 0 true }T
+\ Neither the list nor the empty input leaves a descriptor of its own; the list has those
+\ of two digits.
+: after ( xt -- n ) next-fd >r execute next-fd r> - abs ;
+: input-left ( -- n ) [: input-none drop ;] after ;
+: list-left ( -- n ) [: fds-open 0 ?do drop loop ;] after ;
+: sixty ( -- n ) 1 60 fd-onto drop  60 open-now? 61 open-now? 0= and 0= 1 and ;
+T{ ' input-left copied status-code  ' list-left copied status-code  ' sixty copied status-code
+   -> 0 true 0 true 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T

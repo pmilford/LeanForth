@@ -19,7 +19,8 @@
 \   kept-fetch ( path-addr path-u digest -- ), kept-taken ( -- why-addr why-u )  the same
 \       in two steps: the file read into memory, as it is now, before kept-keys and before
 \       any code of a Lean file runs; and its rows put, after kept-keys. Nothing looks at
-\       the file in between or in the second
+\       the file in between or in the second. kept-dropped ( -- ) in place of the second:
+\       what was read is not wanted
 \   kept-place? ( path-addr path-u -- flag )  nothing is there, or an empty file, or one
 \       of these files, damaged or not; false: something else, which kept-write lets be
 \   kept-store? ( path-addr path-u -- flag )  such a file is there, not empty, by this
@@ -200,6 +201,7 @@ lf-bridge set-current
   ['] file-held catches? if 2drop drop unreadable-file then  ksf st-why 2! ;
 : kept-taken ( -- why-addr why-u )
   ['] rows-joined catches? if unreadable-file then  st-left ;
+: kept-dropped ( -- ) st-left ;
 : kept-read ( path-addr path-u digest -- why-addr why-u ) kept-fetch kept-taken ;
 
 \ ---- Writing.

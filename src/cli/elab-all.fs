@@ -507,7 +507,11 @@ end-structure
 \ each file that needs it.)
 : modules-kept ( c-addr u -- )
   ['] file-of ['] 2drop ['] 2drop mp-start  ['] module-kept lines-each ;
-: modules-indexed ( -- ) mp-closure mp-index-all mp-proofs-compared ;
+: copies-read ( -- ) al al-copies copies-heard ;
+\ (Copies run already that can print more than a pipe holds.)
+: modules-indexed ( -- )
+  ['] copies-read mp-meanwhile!  mp-closure mp-index-all mp-proofs-compared
+  0 mp-meanwhile! ;
 \ The data of the module that Lean built of a file: read now, before any file's code can
 \ write to it, or found when the index is made, of a module that another file imports; 0
 \ for none.
@@ -550,7 +554,7 @@ end-structure
     2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
-  0 bytes-used!  0 bytes-wanted!  hasher-shut ;
+  0 bytes-used!  0 bytes-wanted!  0 al al-file !  hasher-shut ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then

@@ -121,3 +121,101 @@ old = '''over i arg fd-named = or loop nip ;'''
 new = '''over i arg fd-named = and loop nip ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a Lean file given as <( COMMAND ) cannot be read"
+
+# ---- The Forth review of 2026-12-28 (W1 to W6).
+
+[[fault]]
+id = "wait-pipes-unread"
+file = "src/cli/elab-all.fs"
+old = '''  ['] copies-read mp-meanwhile!  mp-closure'''
+new = '''  mp-closure'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file that prints more than a pipe holds stands still while the index is made, and its time runs out"
+
+[[fault]]
+id = "wait-socket-in-copy"
+file = "src/cli/elab-all.fs"
+old = '''  0 al al-file !  hasher-shut ;'''
+new = '''  0 al al-file ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a hash in a copy closes whatever has the number of its maker's socket by then"
+
+[[fault]]
+id = "wait-results-in-copy"
+file = "src/cli/elab-all.fs"
+old = '''  0 al al-file !  hasher-shut ;'''
+new = '''  hasher-shut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a copy's record names a file that is closed there"
+
+[[fault]]
+id = "wait-socket-in-helper"
+file = "src/cli/elab-all.fs"
+old = '''copies-own-shut hasher-shut ;'''
+new = '''copies-own-shut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a hash in a helper closes whatever has the number of its maker's socket by then"
+
+[[fault]]
+id = "wait-input-descriptor-left"
+file = "src/lib/process.fs"
+old = '''  dup 0 fd-onto  swap ?dup if fd-close then ;'''
+new = '''  dup 0 fd-onto  swap drop ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "each empty input leaves a descriptor open"
+
+[[fault]]
+id = "wait-list-folder-left"
+file = "src/lib/process.fs"
+old = '''  dir fds-of  dir close-dir throw ;'''
+new = '''  dir fds-of ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "each list of the descriptors leaves a folder open"
+
+[[fault]]
+id = "wait-list-one-digit"
+file = "src/lib/process.fs"
+old = '''2dup decimal-digits? if decimal>u'''
+new = '''2dup decimal-digits? if 1 min decimal>u'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a descriptor of two digits is not in the list, and stays open in a copy"
+
+[[fault]]
+id = "wait-store-held"
+file = "src/cli/kept-run.fs"
+old = '''if rows-taken-in else kept-dropped then ;'''
+new = '''if rows-taken-in then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "up to 64 MB of a store that is not used stay in memory, in each copy too"
+
+[[fault]]
+id = "wait-module-read-twice"
+file = "src/cli/elab-all.fs"
+old = '''  item-module dup if dup mp-met? swap dec then ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the module of a file that another one imports is read from the disk a second time"
+
+[[fault]]
+id = "wait-index-looks-away"
+file = "src/bridge/module-view.fs"
+old = '''i module-viewed meanwhile loop'''
+new = '''i module-viewed loop'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "what the copies print is not read during the longest part of the index"
+
+[[fault]]
+id = "wait-proofs-look-away"
+file = "src/bridge/module-view.fs"
+old = '''vw vw-unlike noted-in else drop then  meanwhile ;'''
+new = '''vw vw-unlike noted-in else drop then ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "what the copies print is not read while proofs are compared"
+
+[[fault]]
+id = "wait-look-forgotten"
+file = "src/bridge/module-view.fs"
+old = '''  vw vw-meanwhile @ mp-view-free vw vw-meanwhile !  mk-empty-array'''
+new = '''  mp-view-free  mk-empty-array'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "an index made anew forgets whom to call"

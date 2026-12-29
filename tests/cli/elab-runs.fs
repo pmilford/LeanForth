@@ -31,6 +31,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" loops.lean" named? if loops exit then
   s" bare.lean" named? if asks-fun exit then
   s" peeks.lean" named? if open# if ends-itself then then
+  s" holds.lean" named? if hsh hsh-kept @ al al-file @ or if ends-itself then then
   ." said by the file" cr good ;
 : begun{ ( -- )   \ a new run; then its options and its file
   al-free  ['] by-name is file  world{ full-view'  nothing-imported
@@ -124,9 +125,10 @@ T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
 \ What the library is planned from: the module that Lean built of a file, read for it, or
 \ the very one that another file of the list imports.
 : plan-told ( -- )
-  [: drop md-names array-size ." planned from " .decimal ."  names" cr true ;]
+  [: drop md-names array-size ." planned from " .decimal ."  names; read: "
+    mp-files# .decimal cr true ;]
   ['] library-plan replace-word ;
-: planned? ( -- flag ) s\" planned from 1 names\n" told? ;
+: planned? ( -- flag ) s\" planned from 1 names; read: 1\n" told? ;
 ' plan-told is before-run
 T{ s" PlainModule.lean" listed{ ran$ planned? -> 0 true }T
 T{ s\" good.lean\nPlainModule.lean" listed{ importing ran$ planned? -> 0 true }T
@@ -159,6 +161,22 @@ T{ s\" \"file\":\"good.lean\",\"status\":0," told?
 ' check-loops is header-read'
 T{ s" long.lean" listed{ s" --json" arg+ s" --max-seconds" arg+ s" 3" arg+ ran$ -> 3 }T
 T{ s\" \"checkedAgain\"" told?  s\" \"filesCheckedAgain\":0," told? -> false true }T
+\ While the index of the modules is made, which takes seconds, what a copy prints is read:
+\ one that prints more than a pipe holds does not lose its time to that. (Here 5 s, and
+\ the file has 2.)
+: talks ( -- ) s" talks.lean" named? if 900 0 do ." a line of a hundred characters, with a number after it"
+  50 0 do ." ." loop loop then ;
+: slow-index ( -- )
+  [: 50 0 do 100 sleep-ms meanwhile loop ;] ['] mp-proofs-compared replace-word ;
+' talks is by-name'   ' slow-index is before-run
+T{ s" talks.lean" listed{ s" --max-seconds" arg+ s" 2" arg+ ran$  printed# @ 90000 > -> 0 true }T
+' noop is by-name'   ' noop is before-run
+\ A copy's record names none of the descriptors that were closed in it: the way to the
+\ system's hash, and the file of --results.
+: hashed-before ( -- ) s" abc" pad system-sha256 0= throw ;
+' hashed-before is before-run
+T{ s" holds.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
+' noop is before-run
 \ A file's time is that of both its copies: the one that runs its code works 0.2 s here,
 \ the one that checks it hardly at all.
 : works ( -- ) cpu-clock d>s 200000 + begin cpu-clock d>s over > until drop ;
@@ -583,6 +601,14 @@ T{ s" LeanForth's own source was changed while" nothing-kept -> true true false 
 T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false }T
 ' moved-module is before-run
 T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+\ The same when that is seen only by the keys: what was read of the store is let go before
+\ a check begins.
+: store-held? ( -- flag ) false [: slab-live? or ;] parts-each ;
+: held-dies ( -- ) s" t.lean" in-check? store-held? and if signalled then ;
+: refused-keys ( -- ) settled [: drop false ;] ['] kept-keys replace-word ;
+' refused-keys is before-run   ' held-dies is header-read'
+T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+' noop is header-read'
 ' no-room is before-run
 T{ s" no memory" nothing-kept -> true true false }T
 \ A check whose message about its proofs is damaged is made again, by itself, and then the

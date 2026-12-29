@@ -19,7 +19,8 @@
 \ for.
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
-\ copies-running copies-own-shut copy-start copies-next copies-now copy-item copy-message
+\ copies-running copies-own-shut copy-start copies-next copies-now copies-heard copy-item
+\ copy-message
 \ copy-printed copy-over? copy-status copy-spent copy-own
 \ copies-stop copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs, macro.fs, texts.fs
@@ -45,6 +46,9 @@
 \   copies-now ( copies -- copy | 0 )  one that has ended; no wait; 0: none yet. For
 \       a caller with work of its own, who asks often: a copy whose message is longer than
 \       a pipe holds waits until it is read
+\   copies-heard ( copies -- )  what has come is read, no wait, and no copy taken: for such
+\       a caller where it cannot take one yet. A copy that prints more than a pipe holds
+\       stands still until then, while its time by the clock goes on
 \   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
 \   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
 \   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
@@ -302,7 +306,8 @@ lf-lib-private set-current
   {: cs :} cs jobs# 0 ?do
     i cs cs-copy dup copy-pid @ if dup copy-ended? if unloop exit then then drop loop 0 ;
 lf-lib set-current
-: copies-now ( copies -- copy | 0 ) 0 over looked ended-one ;
+: copies-heard ( copies -- ) 0 swap looked ;
+: copies-now ( copies -- copy | 0 ) dup copies-heard ended-one ;
 : copies-next ( copies -- copy | 0 )
   begin dup copies-running while
     dup ended-one ?dup if nip exit then  copy-look-ms over looked repeat drop 0 ;

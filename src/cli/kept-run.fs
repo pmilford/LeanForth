@@ -111,7 +111,7 @@ end-structure
   kept-any? if kept-on then ;
 : rows-ready ( -- )
   keeping? if kr kr-sums kept-keys ?sums-whole then  kr kr-sums sums-free
-  keeping? if rows-taken-in then ;
+  keeping? if rows-taken-in else kept-dropped then ;
 : keeping-ended ( -- )
   keeping? 0= if exit then
   kept-path kr kr-own kept-write kr kr-not-kept 2!  saved-now ;
