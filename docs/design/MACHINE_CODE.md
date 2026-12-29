@@ -88,14 +88,14 @@ Nothing in the checker's source is changed, and the generator has no rule for it
 
 | What | How much | Result |
 |---|---|---|
-| every call of every word: inputs, results, order (`tests/cli/words-both-ways.fs`) | @@CALLS@@ | none differs |
+| every call of every word: inputs, results, order (`tests/cli/words-both-ways.fs`) | 957 of the 980 exports named below, 565 of which are refused, and 100 rounds of random calls of single kernel words on random terms: 1.87 billion calls of 5,604 words (18 exports over 1 MB, four whose checking takes minutes and an endless one are left out) | none differs |
 | `check` of 980 exports, those of `tests/` and the arena | 28,130 declarations; 292 exports end with a refusal, 265 are malformed | verdict, reason, axioms and number of steps the same for each: 547,035,499 steps |
 | 806 hostile declarations given to `addDecl`, against pinned Lean 4.35.0 as well | 470 taken, 336 refused | the same three ways; for the 8,144 declarations of the whole run, imports included, the fuel left and the diagnostic are the same |
 | a stack that ends within the checker, at each cell from 2 to 200 left | a right and a wrong proof, return stack and data stack | the right answer or a fault; the wrong proof never accepted, no hang |
 | the unit tests with every word as machine code (`make test-hosts`) | 330 of 352 files; the rest put another word in place of one of ours, compare compiled cells, or test the generator itself | 327 pass; 3 stop where they put another word in place, and are listed with the others now |
 | faults planted in the generator | 53, one of which translates the checker's *no* to two types that differ (`lf-mconvert-no`) as a *yes* | all caught; with that one 10 of 44 wrong exports are accepted, and the comparison of calls says so |
 
-**What this cannot show.** A word that no run calls (@@NEVER@@). An input that no run had: for the words that were called, the comparison is only as good as the inputs. A write to memory that no word reads again. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's; the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
+**What this cannot show.** A word that no run calls: 267 of the 2,841 words in the kernel's rule files (all of `src/kernel/` but the environments' stores, sessions and snapshots) were never called in the comparison of calls, most of them for setting up, for full stores and for asking one step at a time; of all 11,960 words 6,356, most of which belong to other commands. The whole reports run some of them, how many was not counted. An input that no run had: for the words that were called, the comparison is only as good as the inputs. A write to memory that no word reads again. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's; the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
 
 ## What a stray write could reach, compared with today
 
