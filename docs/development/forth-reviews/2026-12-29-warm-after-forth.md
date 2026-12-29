@@ -17,7 +17,7 @@ Findings: 1 high, 0 medium, 6 low. **FIX FIRST** (H1).
 | `warm` at 139655586, before this branch | `not-proved` | `example`, not proved |
 | `warm` at 16c43b6bb | **`accepted`**, 0 | **no declaration**, and no message |
 
-`elab --kept` says NOT PROVED too. The same with `set_option internal.cmdlineSnapshots true` before the example. A *proved* example under `#guard_msgs in` is lost as well (`accepted` 0 in place of 1).
+`elab --kept` says "example: accepted; NOT PROVED: depends on sorryAx". The same with `set_option internal.cmdlineSnapshots true` before the example. A *proved* example under `#guard_msgs in` is lost as well (`accepted` 0 in place of 1).
 So a plain text, without any trick, loses what C should judge, and WARM.md says: take only `accepted` for a success. The kernel's verdicts themselves are not touched.
 
 Why, `src/cli/warm-marks.fs`:
@@ -45,7 +45,7 @@ Repair, tried in a private copy: the mark is the outermost command's; and an exa
       commands-known  dup mk mk-commands held-in? swap mk mk-earlier held-in? 0= or ;
 
 With it both cases say `not-proved` again, alone, kept and gone on from, and nine pairs with such examples (put in, taken out, changed, moved, made by a macro) equal the text alone.
-Not finished with it: UNFINISHED-HERE
+With it `tests/cli/elab.fs` passes, and the 57 texts in a chain equal the texts alone (one first answer differed in `keptNotUsed` alone: another copy had written the file of kept proofs). The real part `after` was not run with it.
 Tests to add: both cases alone, kept, and gone on from; planted faults for each of the two rules. The unit double should have a command that runs another one.
 
 ## Low
@@ -72,7 +72,7 @@ L1: `helper-ask` has a limit (my fault in `poll-room!` is caught). L3 to L6: tes
 ## What was tried and holds
 - **Answers equal to those of the text alone.** 57 texts (first, middle and last line, insert, delete, comments, doc comment, blank lines, characters of several bytes, `namespace`, `open`, `open in`, `set_option`, `pp.all`, notation made and changed, macro, `variable`, `universe`, attribute,
   instances, structures with `deriving`, recursion, `mutual`, private, `sorry`, axiom, a name twice, an error made and repaired, a cut text, an empty one): 57 pairs each from one kept text, 57 in a chain, 114 in a chain in random order. 31 more on output, examples, `#exit`, comments opened and closed.
-  Compared: status, code, messages with places, printed text, each declaration with axioms and `checked`. **259 pairs, none different.** An attempt took 1.2 to 1.35 s with `after` and 2.3 to 2.7 s alone (`import Init`, busy machine).
+  Compared: status, code, messages with places, printed text, each declaration with axioms and `checked`. **259 pairs, none different** (the last nine, with examples under `#guard_msgs in`, on the repaired copy: H1). In a chain each ninth begins at the start file. An attempt took 1.2 to 1.35 s with `after` and 2.3 to 2.7 s alone (`import Init`, busy machine).
 - **Processes.** One for the start file and at most eight kept, one chain; a not-kept attempt adds none. A new kept one ends what was after its base; `end`, the end of the input, Ctrl-C (to one or to all) and signal 9 to the clean process end them all: none one second later.
 - **200 in a chain:** never more than nine processes below the clean one; begins again after each eight. **200 that go on from the same:** first ten 1.07 s, last ten 1.03 s. Private memory of the clean and the first waiting process unchanged (1003 and 1057 MB), at most 60 descriptors allowed.
   The memory of the whole system went up and down by 4 GB with other people's programs, so I cannot say how much a chain holds.
@@ -93,10 +93,11 @@ Searched `LIBRARY_WORDS.md` and `src/` for a search in a slab by value (`base-of
 `import Mathlib`, dear proofs, `--jobs` above 1, the parts `same`, `closed`, `stated` and `ends` of `elab_warm.py`, the seconds in WARM.md, `closed` against other processes of the user. Trust needs its own review; H1 concerns it.
 
 ## Answered
-By the author, on the branch; no reviewer has seen it. (The line `UNFINISHED-HERE` under H1 is the reviewer's own, saved as it was.)
-- **H1** taken, with the reviewer's repair: the mark is the outermost command's, and an example is left out only when its command is known to be of an earlier text and not of this one. In a process of one text nothing is left out. Tests: both rules with the double of Lean's front end, and with Lean's own code an example within `#guard_msgs in`, not proved, proved and taken out, against `elab --kept`; faults `marks-inner-command`, `marks-unknown-dropped`, `marks-earlier-lost`.
+By the author, on the branch; no reviewer has seen it.
+- **H1** taken, with the reviewer's repair: the mark is the outermost command's, and an example is left out only when its command is known to be of an earlier text and not of this one. What cannot be placed is told, and in a process of one text nothing is left out. Tests: both rules with the double of Lean's front end; with Lean's own code (part `within`) ten forms (`open`, `set_option`, `#guard_msgs`, `variable`, three of them nested in two orders, a macro of several commands, `mutual`), each with `sorry`, a wrong proof and an axiom, alone and going on, against `elab --kept`. Faults `marks-inner-command`, `marks-unknown-dropped`, `marks-earlier-lost`.
+- *Added at the coordinator's word:* `declarations` in each judged answer says how many declarations and examples the kernel accepted; an accepted text with none has a `note` that nothing is proved (faults `warm-nothing-untold`, `warm-declared-unread`). So a text whose only error `#guard_msgs(drop all)` hides, which Lean accepts too, shows it.
 - **L1** taken: a text of which a command has no Syntax is not kept (`text-known?`; fault `marks-bare-kept`).
 - **L2** taken: a kept attempt whose time is over is answered `limit` and not kept (fault `after-time-over`).
 - **L3, L4, L6** taken as text in WARM.md.
-- **L5:** (a) a test that sees how deep an attempt goes on (fault `after-first-always`). (b) Tests for the kept process's own processor time and for the time that is left (faults `after-own-work-lost`, `after-time-whole`); the reset of `ap-kept` is gone, as it is read only from an answer that came. *No test yet* for the grace of each step and for `ks-broken?` in `goable?`.
+- **L5:** (a) a test that sees how deep an attempt goes on (fault `after-first-always`). (b) Tests for the kept process's own processor time and for the time that is left (faults `after-own-work-lost`, `after-time-whole`); the reset of `ap-kept` is gone, as it is read only from an answer that came. Tests for the grace of each step and for `ks-broken?` (faults `after-no-step-grace`, `after-broken-kept`).
 - The parting of `warm-attempt.fs` into three files is not done here.

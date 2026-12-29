@@ -73,6 +73,10 @@ set-order
   s" /proc/" 0 110 call-1 u>decimal s+ 2dup s" /task/" s+ 0 110 call-1 u>decimal s+ s" /children" s+ 2nip
   r/o open-file throw {: f :}  pad 200 f read-file throw  f close-file throw
   pad swap [: ( char -- flag ) bl = ;] count-chars ." copies: " . cr ;
+\ Another context's kernel session stops this one's, which takes nothing more.
+: session-stopped ( -- )
+  context-new throw context-use  s" less" type0 prop 1 def add drop  context-main context-use ;
+: broken-one ( -- ) less-one  session-stopped ;
 \ What an attempt's code leaves in its process, and texts whose meaning hangs on it.
 variable left-behind   left-behind off
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
@@ -85,6 +89,8 @@ variable left-behind   left-behind off
   s" WRONG" in-text? if errors-only exit then
   s" LEAVES" in-text? if left-behind on then
   s" GUARDED" in-text? if guarded-one exit then
+  s" BREAKS" in-text? if broken-one exit then
+  s" NOTHING" in-text? if 0 ends exit then
   s" WORKS" in-text? if works then
   s" HANGS" in-text? if hangs-on-it exit then
   s" ENDS" in-text? if ends-itself exit then
@@ -187,6 +193,9 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GUARDED\",\"keep\":true}\n" asked$  s" exa
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GUARDED\",\"keep\":true}\n{\"text\":\"LESS\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$
    s" example" declares?  s" less" declares? -> 0 1 1 }T
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"BARE\",\"keep\":true}\n" asked$  s" example" declares?  s\" ,\"kept\":false" told? -> 0 1 true }T
+\ An accepted text that declares nothing says so; no other does.
+T{ warm{ s\" {\"text\":\"NOTHING\"}\n" asked$  s\" \"status\":\"accepted\",\"code\":0" told?  s\" ,\"declarations\":0,\"note\":\"the kernel accepted no" told? -> 0 true true }T
+T{ warm{ s\" {\"text\":\"LESS\"}\n" asked$  s\" ,\"declarations\":1," told?  s\" \"note\"" told? -> 0 true false }T
 \ Each goes on from the one that it names, not from the first of the chain.
 T{ warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"b\",\"text\":\"LESS\",\"after\":\"a\"}\n{\"id\":\"c\",\"text\":\"LESS\",\"after\":\"b\"}\n{\"id\":\"d\",\"text\":\"TELLS LESS\",\"after\":\"c\",\"quick\":true}\n" asked$
    s" texts: 4 " told# -> 0 1 }T
@@ -195,6 +204,9 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"WAITS\",\"seconds\":1,\"keep\":true}\n" as
    s\" \"status\":\"limit\",\"code\":3," told?  s\" ,\"kept\":false" told? -> 0 true true }T
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"WORKS\",\"keep\":true}\n" asked$  s\" \"cpu\":" told-number 199 > -> 0 true }T
 T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-seconds !  ms-left -> 3 0 }T
+\ One whose kernel session has stopped is a fault and not gone on from; there is time for each step.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"BREAKS\",\"keep\":true}\n" asked$  s\" \"status\":\"fault\",\"code\":5" told?  s\" ,\"kept\":false" told? -> 0 true true }T
+T{ 9 rq rq-seconds !  0 wm wm-steps !  ms-granted  2 wm wm-steps !  ms-granted  0 wm wm-steps ! -> 13000 16000 }T
 \ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
 \ no error. An error is told at once.
 : judged# ( -- alone after ) s\" \"judged\":\"alone\"" told#  s\" \"judged\":\"after\"" told# ;
@@ -202,7 +214,7 @@ T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-
   s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"after\":\"g\",\"text\":\"" 2swap s+
   s\" }\n" s+ asked$ ;
 T{ warm{ s\" MORE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?
-   s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"restsOn\"" told?  s" more" declares?  judged#
+   s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"declarations\":2," told?  s" more" declares?  judged#
    s\" ,\"after\":" told# -> 0 true true 1 2 0 2 }T
 T{ warm{ s\" WRONG\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged#
    s\" ,\"after\":" told# -> 0 true 1 1 1 }T

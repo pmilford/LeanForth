@@ -160,7 +160,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 | `stopped` | as `elab`'s | the command ends, for the `reason` given |
 | `ending` | | the answer to `end` |
 
-**Read `status`, and take only `accepted` for a success.** `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
+**Read `status`, and take only `accepted` for a success, with `declarations` not 0.** `declarations` is how many declarations and examples of the text the kernel accepted. A text that has none, such as an empty one, is `accepted`, as Lean accepts it: `declarations` is 0 then, and a `note` says that nothing is proved. `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
 
 An answer to an attempt has, beside these, `file`, `textSha256` (of the text that was tried), `report` (the lines of [`elab --json`](ELAB.md)),
 `messages` (Lean's, with `severity`, `line` from 1, `column` from 0, `text`), `printed` (what else the attempt printed) and `ms` (milliseconds: by the clock for the

@@ -428,6 +428,47 @@ def after(expect, tree):
     expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
+# A command within a command, and how the declaration in it is not proved. "accepted" would be wrong for each of these.
+WRAPS = {
+    "open": "open Nat in\n{}", "set_option": "set_option maxRecDepth 1000 in\n{}", "guard_msgs": "#guard_msgs(drop all) in\n{}",
+    "variable": "variable (n : Nat) in\n{}", "three": "open Nat in\nset_option maxRecDepth 1000 in\n#guard_msgs(drop all) in\n{}",
+    "guard_msgs first": "#guard_msgs(drop all) in\nopen Nat in\nvariable (n : Nat) in\n{}",
+    "macro": 'macro "several" : command => `(theorem m1 : 1 = 1 := rfl\n{}\ntheorem m2 : 2 = 2 := rfl)\nseveral\n',
+    "macro, guarded": 'macro "one" : command => `({})\n#guard_msgs(drop all) in\none\n',
+    "mutual": "mutual\ntheorem u1 : 1 = 1 := rfl\n{}\nend\n",
+    "mutual, guarded": "#guard_msgs(drop all) in\nmutual\ntheorem u1 : 1 = 1 := rfl\n{}\nend\n",
+}
+UNPROVED = {"sorry": ("", "sorry"), "a wrong proof": ("", "rfl"), "an axiom": ("axiom no : False\n", "no.elim")}
+
+
+def within(expect, tree):
+    tree.write("Start.lean", "")
+    warm = Warm(tree, "Start.lean", "--max-seconds", "60")
+    warm.line()
+    for turn, (wrap, form) in enumerate(WRAPS.items()):
+        name = "w" if wrap.startswith("mutual") else "example"   # (Lean takes no example beside a theorem there)
+        head = "theorem w" if name == "w" else name
+        proved = lambda answer: [line["proved"] for line in answer["report"] if line.get("declaration") == name]
+        first = warm.ask({"id": f"g{turn}", "text": form.format(head + " : 2 = 2 := rfl"), "keep": True})
+        expect(f"{wrap}: what is proved is told {first.get('status')} {verdicts_of(first)}",
+               first.get("status") == "accepted" and first.get("kept") is True and proved(first) == [True])
+        for what, (before, proof) in UNPROVED.items():
+            text = before + form.format(head + " : 1 = 2 := " + proof)
+            tree.write("Edit.lean", text)
+            _, code, _, wanted = tree.told("--kept", "Edit.lean")
+            alone = warm.ask({"text": text})
+            quick = warm.ask({"text": text, "after": f"g{turn}", "quick": True, "keep": False})
+            expect(f"{wrap}, {what}: {alone.get('status')} {alone.get('code')}, elab --kept {code} {wanted}",
+                   alone.get("status") in ("not-proved", "rejected") and alone["code"] == code and verdicts_of(alone) == wanted)
+            expect(f"{wrap}, {what}: told as not proved, or Lean's error is {alone.get('declarations')}", alone["status"] == "rejected" or proved(alone) == [False])
+            expect(f"{wrap}, {what}, going on: {quick.get('status')} {quick.get('judged')}", quick.get("status") == alone["status"] and quick["judged"] == "after"
+                   and told_of(quick) == told_of(alone))
+    for what, text in ("a text that declares nothing", "\n"), ("one whose only error is dropped", "#guard_msgs(drop all) in\nmutual\nexample : 1 = 2 := sorry\ntheorem w : 1 = 2 := sorry\nend\n"):
+        answer = warm.ask({"text": text})
+        expect(f"{what}, says so: {answer.get('status')} {answer.get('note')}", answer.get("status") == "accepted" and answer.get("declarations") == 0 and "note" in answer)
+    expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+
+
 def ends(expect, tree):
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
     looping = {"text": "import M\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"}
@@ -472,7 +513,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "after": after, "ends": ends}
+    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "after": after, "within": within, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

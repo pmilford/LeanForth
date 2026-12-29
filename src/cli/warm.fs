@@ -48,6 +48,7 @@ begin-structure /wm
   field: wm-first   field: wm-first-spent   \ milliseconds, microseconds of the first
   field: wm-judged        \ true: a clean process has checked what the attempt declares
   field: wm-unproved   field: wm-checked   field: wm-kept    \ of the report
+  field: wm-declared      \ the declarations and examples that the kernel accepted
   2 cells +field wm-from   2 cells +field wm-to
 end-structure
 /wm context-record: wm
@@ -99,9 +100,9 @@ end-structure
   >r seen-json json-find if seen-json json-string-of 0= if 0 0 then else 0 0 then r> 2! ;
 : report-read ( index -- )
   last-line {: line :}  c" stopped" line seen-json json-has? 0= wm wm-judged !
-  c" notProved" line said-u wm wm-unproved !  c" importedKept" line said-u wm wm-kept !
-  c" importedChecked" line said-u wm wm-checked !
-  c" keptFrom" line wm wm-from said-text  c" keptTo" line wm wm-to said-text ;
+  c" notProved" line said-u wm wm-unproved !  c" accepted" line said-u wm wm-declared !
+  c" importedKept" line said-u wm wm-kept !  c" keptFrom" line wm wm-from said-text
+  c" importedChecked" line said-u wm wm-checked !  c" keptTo" line wm wm-to said-text ;
 
 \ ---- The words for what elab's status says, and one more: an attempt with status 0 of
 \ which something is not proved (it rests on `sorry` or an axiom) is never "accepted".
@@ -174,6 +175,12 @@ texts-end constant warm-words
   wm wm-differs @ if differs-text s" note" jl-text then ;
 
 \ ---- The answer to an attempt that was judged, or stopped.
+: nothing-text ( -- c-addr u )
+  s" the kernel accepted no declaration or example of this text: nothing is proved" ;
+\ (A text without any is accepted, as by Lean: who tries a proof has to see that.)
+: declared-told ( -- )
+  wm wm-judged @ 0= if exit then  wm wm-declared @ dup s" declarations" jl-n
+  this it-status @ or 0= if nothing-text s" note" jl-text then ;
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
   wm wm-hex 64 ;
@@ -193,7 +200,7 @@ texts-end constant warm-words
 : answer-head ( -- )
   this it-status @ dup answer-word warm-begun  answer-code s" code" jl-n
   this it-file @ string-text s" file" jl-text
-  wm wm-told @ if text-sum s" textSha256" jl-text went-on then ;
+  wm wm-told @ if text-sum s" textSha256" jl-text went-on declared-told then ;
 : answer-parts ( report -- )
   {: report :}  report report-read  answer-head  wm wm-judged @ if rests-on then
   s" report" jl jw-key report seen-json jl jw-copy ;
@@ -229,9 +236,9 @@ texts-end constant warm-words
 : printed-all ( -- )
   ap-before msg-new ap-printed msg+ {: s :}  s string-text 1 item printed-kept  s dec ;
 \ How long the waiting processes may take: the attempt's time and a grace, from its begin.
-: ms-asked ( -- ms )
-  rq rq-seconds @ 1000 * helper-grace +  wm wm-steps @ step-grace * +
-  ms-of-item - 0 max ;
+: ms-granted ( -- ms )
+  rq rq-seconds @ 1000 * helper-grace +  wm wm-steps @ step-grace * + ;
+: ms-asked ( -- ms ) ms-granted ms-of-item - 0 max ;
 \ What is left of the attempt's time, a second at least.
 : check-limits ( -- )
   rq rq-megabytes @ 20 lshift

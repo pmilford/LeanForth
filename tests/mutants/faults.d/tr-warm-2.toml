@@ -335,3 +335,37 @@ old = ''': seconds-left ( -- n ) ms-left 999 + 1000 / ;'''
 new = ''': seconds-left ( -- n ) wa wa-seconds @ ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the second part of a kept attempt has the whole time again"
+
+[[fault]]
+id = "warm-nothing-untold"
+file = "src/cli/warm.fs"
+old = '''  this it-status @ or 0= if nothing-text s" note" jl-text then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text that proves nothing is accepted without a word of it"
+
+[[fault]]
+id = "warm-declared-unread"
+file = "src/cli/warm.fs"
+old = '''said-u wm wm-declared !'''
+new = '''said-u drop  1 wm wm-declared !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the number of declarations is not the report's"
+
+[[fault]]
+id = "after-broken-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  ks-broken? 0= and  lesser wa'''
+new = '''  lesser wa'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from one whose kernel session takes nothing more"
+
+[[fault]]
+id = "after-no-step-grace"
+file = "src/cli/warm.fs"
+old = ''' wm wm-steps @ step-grace * + ;
+'''
+new = ''' ;
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the answer of a long chain is given up while it is on its way"
