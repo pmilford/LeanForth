@@ -439,9 +439,9 @@ reason = "a report says that the checker ran as Forth when it ran as machine cod
 id = "machine-code-checker-unasked"
 file = "src/cli/machine-code.fs"
 old = '''checker-translated? named-class ;'''
-new = '''true named-class ;'''
+new = '''false named-class ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
-reason = "the checker runs as machine code although the one word that decides it says no"
+reason = "the checker runs as Forth although the one word that decides it says yes"
 
 [[fault]]
 id = "machine-code-kernels-late-file"
@@ -451,6 +451,7 @@ old = '''require ../kernel/env-told.fs
 new = ''''''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "a word of the checker that runs as Forth calls a library word that has machine code"
+equivalent = "while checker-translated? (src/cli/code-mode.fs) says yes, as it does since 2026-12-29: the checker's words and all others get machine code alike, so it does not matter which file counts as the checker's"
 
 [[fault]]
 id = "machine-code-json-checker"

@@ -303,8 +303,10 @@ def main():
                 got, report = server.run(line)
                 runs += 1
                 bad = []
-                if machine and as_forth(machine.run(line)) != (got, report):
-                    bad.append("the run on machine code prints otherwise")
+                other = as_forth(machine.run(line)) if machine else (got, report)
+                if other != (got, report):
+                    bad.append("the run on machine code prints otherwise: "
+                               f"{other[0]}, " + "\n".join(difflib.unified_diff(report.split("\n"), other[1].split("\n"), lineterm="", n=0)))
                 if lean_status != case.lean if kind == "file" else lean_status == 0:
                     bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
                 if case.same_output and kind == "file" and report.split(BEGIN)[0] != lean_text:
