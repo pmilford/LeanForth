@@ -124,10 +124,17 @@ T{ s" x/one" file-opened s" x one" file-opened s" x/one" file-opened  fine-world
 T{ one-text texts-told  fine-world written  out$ text?  handed# 0>  0 texts-of  0 0 text-of s" 1 = 1" compare
    0 1 text-of nip  handed-texts 0 array-uget-borrowed hd A-name name-eq 0<> -> true true 2 0 0 true }T
 mk-empty-array texts-told
+\ How many functions ran as Forth, handed over with the end of a file and with a stop.
+T{ s" m 7" lines? handed-bodies  s" m" lines?  s" m x" lines?  s" m 1000001" lines?  s" m 1 1" lines?
+   -> true 7 false false false false }T
+variable as-forth  :noname ( -- n ) as-forth @ ; is bodies-now
+T{ 3 as-forth !  fine-world written  out$ text? handed-bodies
+   0 as-forth !  fine-world written  out$ text? handed-bodies -> true 3 true 0 }T
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
 T{ stopped-text out$ files-of -> 2 }T
+T{ 4 as-forth !  stopped-text  0 as-forth !  out$ text? handed-bodies -> true 4 }T
 refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free
 T{ out$ text? handed-stop swap string-text s" it stopped" compare handed-told? handed-finished? refusals
    -> true 3 0 true false 1 }T

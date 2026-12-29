@@ -1387,6 +1387,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 : unwritten ( -- )   \ (the words of a second check that cannot begin, ?rechecked)
   ?imports-changed
   recheck-why ?dup if string-text cl-outcome outcome>code fail then  unreadable ;
+:noname ( -- n ) bodies-refused @ ; is bodies-now
 : handed-over ( slab -- )
   {: slab :}  elaborated ?undisturbed ?broken  el el-env @ if ?paired ?readable then
   el el-final @ el el-env @ el el-public @ slab units-write 0= if unwritten then ;
@@ -1406,14 +1407,16 @@ lf-bridge-private set-current
 : ?handed-stop ( -- )
   handed-stop dup 0= if 2drop exit then
   swap counted why! handed-told? el el-told ! elab-stop ;
+: bodies-handed ( -- ) handed-bodies bodies-refused +! ;
 : handed-report ( c-addr u xt -- )
-  {: xt :}  ?handed  handed-notes!  statements-handed  true el el-elaborating !
-  ?handed-stop  file-text module-header? el el-module !  true el el-told !
-  handed-finished? if xt handed-checked then  ?text-imports
+  {: xt :}  ?handed  handed-notes!  bodies-handed  statements-handed
+  true el el-elaborating !  ?handed-stop  file-text module-header? el el-module !
+  true el el-told !  handed-finished? if xt handed-checked then  ?text-imports
   report  cli-worst @ ?dup if elab-stop then ;
 lf-bridge set-current
+\ (What was counted in bodies-refused before the two halves, the second one tells.)
 : elab-first-half ( slab -- )
-  {: slab :}  true el el-handed !  ['] code-ended io-exit!
+  {: slab :}  0 bodies-refused !  true el el-handed !  ['] code-ended io-exit!
   slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then
   io-flush-all ;
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.

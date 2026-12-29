@@ -134,6 +134,17 @@ T{ ' unpaired-module stops-same? -> true }T
   ['] good first-half second-begins json-on  told$ rot - ['] no-modules ['] elab-second-half >string-execute ;
 T{ 1 cut-text s" did not say all that it declares" holds  2 cut-text s\" \"verdict\":\"accepted" holds
    -> 5 true 5 false }T
+\ The functions that ran as Forth are counted in either half, also when the first one
+\ stopped; what was counted before the two began, once.
+: good-refusing ( -- ) 2 bodies-refused +! good ;
+: ends-refusing ( -- ) 3 bodies-refused +! module-unread ;
+: refused-by ( xt -- n c-addr u )   \ 10 before the copies, 5 more in the second half
+  10 bodies-refused !  first-half second-begins json-on  15 bodies-refused !
+  ['] second-half >string-execute ;
+code-mode @ constant mode-was  machine-code code-mode !
+T{ ' good-refusing refused-by s\" \"machineCodeRefused\":17," holds -> 0 true }T
+T{ ' ends-refusing refused-by s\" \"machineCodeRefused\":18," holds -> 2 true }T
+mode-was code-mode !  0 bodies-refused !
 \ How many constants the file ended with is counted: one more, and nothing is reported.
 : miscounted ( -- n c-addr u )
   ['] good first-half second-begins json-on  told$ 2dup s\" \nc 2\n" search 0= abort" no count"
