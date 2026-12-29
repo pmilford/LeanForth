@@ -5,8 +5,8 @@
 \
 \ lean-functions-native ( -- )  from now on: bodies are compiled to machine code
 \     (emit.fs's compile-decl), and what stands for one not compiled yet is an entry of
-\     routines.fs (stubs.fs's function-stub). For a Gforth that native-engine? knows,
-\     after words-translated, and before the first seed is loaded.
+\     routines.fs (stubs.fs's function-stub). Nothing changes on a Gforth that
+\     native-engine? does not know. After words-translated, before the first seed.
 \ lean-functions-threaded ( -- )  back to Forth words; entries made before go on working
 \ lean-functions? ( -- flag )  whether machine code is made
 \
@@ -113,6 +113,7 @@ lf-il-native set-current
   dup native-entry? if swap ['] entry-code with-codes swap ! else defer! then ;
 lf-il set-current
 : lean-functions-native ( -- )
+  native-engine? 0= if exit then
   ['] native-stub-set is stub-set
   ['] native-or-threaded is compile-decl  ['] native-stub is function-stub ;
 : lean-functions? ( -- flag )

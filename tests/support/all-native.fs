@@ -17,12 +17,20 @@ create first-order 17 cells allot   \ (Gforth has room for 16)
 : src-class ( addr -- class )
   addr>view view>filename# loadfilename#>str
   2dup s" src/" holds? -rot s" src/lib/native/" holds? 0= and 2 and ;
+\ Lean's functions too, where the test loaded what compiles them (src/il/emit.fs): its
+\ compiler of machine code stands at the end of src/il/, beside the translator's folder.
+: emitter? ( -- flag ) s" lf-il-private" find-name dup if
+    name>interpret execute s" compile-threaded" rot search-wordlist dup if nip then then 0<> ;
+: lean-native ( -- )
+  emitter? 0= if exit then
+  translator 2@ s" lib/native/translate.fs" nip - s" il/native/compile.fs" s+ required
+  s" lf-il order+ lean-functions-native order-" evaluate ;
 \ The translator is loaded only now: what it requires may be what the test prepares.
 : all-native ( -- )
   0 to native-after  get-order get-current 2>r  order-first definitions
   translator 2@ required
   ['] src-class s" words-translated" evaluate
-  0< abort" all-native.fs: no word got machine code"
+  0< abort" all-native.fs: no word got machine code"  lean-native
   2r> set-current set-order ;
 warnings @  warnings off
 : require ( "file" -- )

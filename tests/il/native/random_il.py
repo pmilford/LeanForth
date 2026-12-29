@@ -33,6 +33,8 @@ def ctype(kind):
     """The type that Lean writes for a value of this kind."""
     if kind in SCALARS or kind == "float":
         return kind
+    if kind == "bool":
+        return "u8"
     return "tobj" if kind in ("tree", "nat", "token", "box", 0) else "obj"
 
 
@@ -52,6 +54,8 @@ def externs():
                                 ("usize_to_uint64", "u64", "usize"), ("uint8_to_uint32", "u32", "u8"),
                                 ("uint32_to_usize", "usize", "u32")):
         found[name] = (result, (given,))
+    found["bool_to_uint64"] = ("u64", ("bool",))
+    found["strict_and"] = found["strict_or"] = ("bool", ("bool", "bool"))
     for op in ("add", "sub", "mul"):
         found[f"nat_{op}"] = ("nat", ("nat", "nat"))
     for op in ("dec_eq", "dec_lt", "dec_le"):
@@ -545,11 +549,10 @@ class Program:
 
     def text(self, functions):
         self.out = [HEAD, "M Random 0"]
-        types = {"bool": "u8"}
         for name, (result, given) in {**EXTERNS, "string_append": ("text", ("text", "text"))}.items():
             fields = " ".join(f"{i + 1} {0 if name == 'string_append' and not i else 1} {ctype(kind)}"
                               for i, kind in enumerate(given))
-            self.emit(f"E x.{name} {ctype(types.get(result, result))} {len(given)} {fields} 1 standard all lean_{name}")
+            self.emit(f"E x.{name} {ctype(result)} {len(given)} {fields} 1 standard all lean_{name}")
         first = Function("R.first", [("tree", True)], "tree", False)
         self.emit("F R.first tobj 1 1 0 tobj\nR 1")
         self.boxed(first)

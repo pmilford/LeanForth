@@ -75,7 +75,8 @@ def stay_forth(path):
 
 
 def machine_code_here():
-    done = subprocess.run([GFORTH, "-e", 'include src/lib/native/noted.fs native-host? . bye'], text=True,
+    known = "include src/lib/native/noted.fs include src/lib/native/translate.fs lf-native order+ native-engine? . bye"
+    done = subprocess.run([GFORTH, "-m", "64M", "-e", known], text=True,
                           stdin=subprocess.DEVNULL, capture_output=True, cwd=os.path.join(HERE, "../../.."))
     return done.stdout.strip() == "-1"
 

@@ -831,14 +831,16 @@ T{ ld load-verbose body-of s" V 2 tobj fap Unit.noSuch2 1 1" l+ s" R 2" l+
    s" F Unit.vbad obj 1 1 1 obj" l+ s" V 2 obj ctor E.err 1 1 0 0 1 1" l+ s" R 2" l+
    s" N init Unit.vbad %" l+ s" end 1 2 0" l+ }seed loaded -> outcome-ok }T
 
-\ ---- a case wider than the control-flow shadow: its function is not compiled (no room)
+\ ---- a case wider than the control-flow shadow: its function is not compiled (no room),
+\ but to machine code, which has none (the host "machine code" of make test-hosts)
+[defined] lean-functions? [if] lean-functions? [else] false [then] constant machine-code?
 : alt+ ( i -- ) s" A Unit.c " text+ 0 <# #s #> text+ s"  0 0 0" l+ s" G 1 1 1" l+ ;
 : wide ( -- c-addr u ) seed{ s" M Unit.W 0" l+ s" F Unit.wide tobj 1 1 1 tobj" l+
   s" J 1 1 2 0 tobj" l+ s" R 2" l+ s" C Unit.T 1 tobj " text+ cf-room 1+ 0 <# #s #> l+
   cf-room 1+ 0 do i alt+ loop
   s" end 1 1 0" l+ }seed ;
 : rooms ( -- n ) ld load-emitter why-room emit-count ;
-T{ rooms wide loaded swap rooms swap - -> outcome-ok 1 }T
+T{ rooms wide loaded swap rooms swap - -> outcome-ok machine-code? 1+ }T
 
 \ ---- a name declared twice: the second load of a module is refused
 : once-seed ( -- c-addr u ) seed{ s" M Once.A 0" l+ s" F Once.f tobj 1 1 1 tobj" l+

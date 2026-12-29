@@ -47,7 +47,7 @@ variable pieces
     ." not as objdump read it: " a u type cr -1 throw then
   1 pieces +! ;
 : all-pieces ( fid -- )
-  begin dup line-buffer 256 2 pick read-line throw while
+  begin line-buffer 256 2 pick read-line throw while
     line-buffer swap piece repeat 2drop ;
 s" ./asm-bytes.txt" open-fpath-file throw 2drop all-pieces
 T{ pieces @ 3000 > -> true }T
@@ -56,6 +56,12 @@ T{ pieces @ 3000 > -> true }T
 : skips ( -- ) jump-later, 5 rax lit, lands ;
 T{ s" skips" laid nip -> 20 }T
 T{ s" skips" laid drop 10 s" E905000000" compare -> 0 }T
+\ The same in two bytes: at most 127 of them are skipped.
+: hops ( -- ) jump-soon, 5 rax lit, lands-soon ;
+: hops-if ( -- ) cc-u< jump-if-soon, 5 rax lit, lands-soon ;
+T{ s" hops" laid s" EB05B805000000" compare s" hops-if" laid s" 7205B805000000" compare -> 0 0 }T
+: hop-over ( n -- ) jump-soon, swap 0 ?do ret, loop lands-soon ;
+T{ s" 127 hop-over" laid drop 4 s" EB7F" compare -> 0 }T
 
 \ ---- What has no right encoding or is out of reach is refused; nothing is laid down.
 : refused ( c-addr u -- code n )   \ and by how much the region grew
@@ -69,6 +75,8 @@ T{ s" 2147483648 0 rsi st#," refused -> native-form 0 }T
 T{ s" code-here 1 40 lshift + call," refused -> native-far 0 }T
 T{ s" code-here 1 40 lshift - jump," refused -> native-far 0 }T
 T{ s" 0 rax lea-abs," refused -> native-far 0 }T
+T{ s" 0 rax ld-abs," refused s" 0 call-abs," refused -> native-far 0 native-far 0 }T
+T{ s" 128 hop-over" refused drop -> native-far }T
 
 \ ---- A THROW in the middle of an instruction leaves nothing for the next one.
 T{ s" rsi rdi add," laid s" 4803FE" compare -> 0 }T
@@ -87,7 +95,8 @@ T{ code-used theirs theirs code-used 3 roll = -> 3 3 true }T
 \ ---- A full region: refused at its last byte, and the pointer stays inside.
 : short-by ( n -- ) code-here + code-end ! ;
 T{ 2 short-by  s" rsi rdi add," refused nip 3 < -> true }T
-T{ 5 short-by  s" 5 rax lit," laid nip -> 10 }T
+\ (The 0: Gforth's mov, looks at two items also where it takes one.)
+T{ 0 5 short-by  s" 5 rax lit," laid nip -> 0 10 }T
 T{ code-here code-end @ u> -> false }T
 T{ 0 short-by  s" ret," refused -> native-full 0 }T
 T{ code-end @ 1 + code-here - ' code-allot catch nip -> native-full }T
