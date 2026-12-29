@@ -48,14 +48,15 @@ end-structure
 : file-text ( -- s ) tr tr-input @ input-string ;
 : stretch ( from to -- substring )
   2>r file-text counted 2r> box swap box swap 0 ctor-3 ;
-: info-of ( from to end -- info )   \ SourceInfo.original: blanks from to to end, none before
+\ SourceInfo.original: the token from .. to, blanks behind it to end, none before it.
+: info-of ( from to end -- info )
   {: from to end :}  from dup stretch from box  to end stretch to box  0 4 0 ctor-n ;
 : info-at ( from to -- info ) dup info-of ;   \ without blanks around the token
 : substring-text ( substring -- c-addr u )
   dup 0 ctor-get string-text drop over 1 ctor-get unbox +
   swap dup 2 ctor-get unbox swap 1 ctor-get unbox - ;
-\ Behind a token of a Lean text its blanks and comments stay as Lean's parser had them, where
-\ they stand so in the file: a macro can read them (the text between two tags of
+\ Behind a token of a Lean text its blanks and comments stay as Lean's parser had them,
+\ where they stand so in the file: a macro can read them (the text between two tags of
 \ ProofWidgets). to' is where they end, to when they do not.
 : blanks-end ( info to -- to' )
   swap 2 ctor-get substring-text {: to a u :}
