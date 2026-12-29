@@ -5,12 +5,12 @@
 \ room. Regression pins for five stack faults on these paths (found by
 \ the coverage tests COV2, 2026-11-12; fixed the same day):
 \ B1 lf-mls-audit-from dropped the cell below the outcome when the set of
-\    reached terms could not be made (lf-mixed-level-substitute and
-\    lf-mls-audit-formals each lost a cell of their caller).
+\    reached terms could not be made (lf-mls-audit-formals lost a cell of
+\    its caller).
 \ B2 lf-mls-crowded, B4 lf-lsubst-crowded ( n -- n ) left n twice: a
 \    reached list the heap could not grow gave an extra cell.
-\ B3 lf-mls-image-room left the reached count, which the build then
-\    reported as its status.
+\ B3 the build's room, once its list of images, left a count that was then
+\    reported as its status; since ADR 0033 the walk's frames and the memo.
 \ B5 lf-mls-substituted dropped a cell of its caller when the new level
 \    pairs of a constant could not be held.
 \ Test-only; nothing here accepts a theorem.
@@ -71,17 +71,26 @@ sort-p var-u lf-hterm-app must 2constant app-u
 : c-sized ( -- outcome ) c-pq subst-run outcome-of ;
 T{ sized -> outcome-ok }T
 T{ c-sized -> outcome-ok }T
-\ B2: the reached list trimmed to one cell; listing the second term is
-\ refused (one listed, room for one).
-T{ lf-mls-reached-cells slab-trim drop 1 refused -> outcome-full 0 1 }T
+\ B2: the audit's reached list trimmed to one cell; listing the second term
+\ is refused (one listed, room for one), the root's one unit spent, and the
+\ caller's cell below is kept.
+: audit-run ( k -- mark fuel' status )
+  lf-diag-clear heap-refusals ! 7 app-u drop formals 2 500 lf-mls-audit-formals ;
+: audit-refused ( k -- mark fuel' status code cells )
+  depth >r ['] audit-run catch 0 heap-refusals ! depth r> - ;
+T{ 0 audit-run -> 7 496 outcome-ok }T
+T{ lf-mls-reached-cells slab-trim drop 1 audit-refused -> 7 498 outcome-full 0 3 }T
 T{ noted -> 1 1 lf-diag-work-stack-full }T
-T{ sized -> outcome-ok }T
-\ B3: the images trimmed to one cell; room for the three is refused
-\ before the build makes anything.
+T{ 0 audit-run -> 7 496 outcome-ok }T
+\ B3, since ADR 0033 of the build's walk: its frames given back, the room
+\ for the root's visit is refused before anything is made; and its memo's
+\ first table refused: nothing is kept and the result is the same.
 lf-term-count @ constant terms-before
-T{ lf-mls-image-cells slab-trim drop 1 refused -> outcome-full 0 1 }T
-T{ noted -> 3 1 lf-diag-work-stack-full }T
+T{ lf-mls-builder frame-free 1 refused -> outcome-full 0 1 }T
+T{ noted -> 0 0 lf-diag-frame-limit }T
 T{ lf-term-count @ -> terms-before }T
+T{ sized -> outcome-ok }T
+T{ lf-mls-memo lf-rmemo-release 1 refused -> outcome-ok 0 1 }T
 T{ sized -> outcome-ok }T
 \ B4: level substitution of max p q, its reached list trimmed; listing
 \ the second node is refused (one listed, room for one).
@@ -125,19 +134,29 @@ T{ lf-term-count @ -> ac-terms-before }T
 T{ lf-term-serial @ ac-serial-before - -> 1 }T
 T{ app-c subst-run outcome-of -> outcome-ok }T
 T{ sized -> outcome-ok }T
-\ B1: the set freed, its making refused: full, with nothing reached and
-\ no slots; then the set is made again.
-T{ lf-mls-set htab-free 1 refused -> outcome-full 0 1 }T
+\ B1: the audit's set freed, its making refused: full, with nothing reached
+\ and no slots, the fuel given back unspent; then the set is made again.
+T{ lf-mls-set htab-free 1 audit-refused -> 7 500 outcome-full 0 3 }T
 T{ noted -> 0 0 lf-diag-work-stack-full }T
-T{ sized -> outcome-ok }T
-\ B1 through the audit alone: the caller's cell below is kept, and the
-\ fuel is given back unspent.
-: audit-run ( -- mark fuel' status )
-  lf-diag-clear 1 heap-refusals ! 7 app-u drop formals 2 500 lf-mls-audit-formals ;
-: audit-refused ( -- mark fuel' status code cells )
-  lf-mls-set htab-free depth >r ['] audit-run catch 0 heap-refusals ! depth r> - ;
-T{ audit-refused -> 7 500 outcome-full 0 4 }T
-T{ noted -> 0 0 lf-diag-work-stack-full }T
-T{ app-u drop formals 2 500 lf-mls-audit-formals nip -> outcome-ok }T
-T{ sized -> outcome-ok }T
+T{ 0 audit-run -> 7 496 outcome-ok }T
+\ A context that is freed gives back the walk's frames and its memo: after a
+\ substitution of some thousand nodes in it, as many blocks are held as
+\ before it was made.
+: fresh-stores ( -- )
+  lf-name-reset lf-level-reset lf-term-reset lf-lscope-context-reset lf-cref-reset
+  11 lf-lscope-context-add must  22 lf-lscope-context-add must  33 lf-lscope-context-add must
+  lf-ssession-begin must ;
+: sort-param ( id -- index id ) lf-level-param must dup lf-level-identity must lf-hterm-sort must ;
+: spine ( n -- index id )
+  11 sort-param 22 sort-param {: id2 | i2 :} to i2
+  rot 0 ?do i2 id2 lf-hterm-app must loop ;
+: actuals-here ( -- )
+  22 lf-level-param must actuals level-pair!  33 lf-level-param must actuals 2 cells + level-pair! ;
+: context-work ( -- outcome )
+  20000 lf-term-capacity! throw  fresh-stores actuals-here 3000 spine formals actuals 2 100000 lf-mixed-level-substitute outcome-of ;
+: context-round ( -- outcome memo? blocks )
+  live-blocks @ >r  context-new throw dup context-use
+  context-work  lf-mls-memo lf-rmemo-scratch duo-count 3000 >
+  rot context-main context-use context-free throw  live-blocks @ r> - ;
+T{ context-round -> outcome-ok true 0 }T
 bye

@@ -613,7 +613,7 @@ receipt's, abridged:
     "lean": "ProgramVC.LfClamp0.contract",
     "file": {"path": "tests/program/contracts/lf-clamp.contract", "sha256": "841a7163bb05f9f7519606cf49c2cd33b228ea2ce7c50c70dcd512f4a5783af2"}},
   "check": {"status": "accepted-by-leanforth",
-    "checker": {"name": "leanforth", "version": "0.1.0-dev, verdict version 10"},
+    "checker": {"name": "leanforth", "version": "0.1.0-dev, verdict version 11"},
     "theorems": [
       {"name": "ProgramVC.LfClamp0.contract", "axioms": ["propext", "Classical.choice", "Quot.sound"]},
       {"name": "ProgramVC.LfClamp0.O1", "axioms": ["propext", "Quot.sound"]},
@@ -640,9 +640,9 @@ receipt's, abridged:
     {"id": "A5", "kind": "stack-capacity", "text": "The data and return stacks have room for the word's items; …"},
     {"id": "A6", "kind": "trusted-lean", "text": "Lean 4.35.0 elaborated verify-out/lf-clamp/obligations.lean and its exporter wrote the export faithfully: …"},
     {"id": "A7", "kind": "untrusted-generator", "text": "The obligations come from an untrusted generator (scripts/program_vc.py); safe because the contract theorem is stated against the IR semantics …"},
-    {"id": "A8", "kind": "trusted-leanforth", "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 10) checked every declaration of the export correctly: …"}],
+    {"id": "A8", "kind": "trusted-leanforth", "text": "LeanForth's checker (bin/leanforth-checker check, 0.1.0-dev, verdict version 11) checked every declaration of the export correctly: …"}],
   "tools": [{"name": "lean", "version": "4.35.0", "commit": "eb6cafb7290e8bd5f2937522d8d804f58f02bafc"},
-    {"name": "leanforth", "version": "0.1.0-dev, verdict version 10"},
+    {"name": "leanforth", "version": "0.1.0-dev, verdict version 11"},
     {"name": "gforth", "version": "1.0.0"},
     {"name": "python", "version": "program_vc.py 0.1"}]
 }

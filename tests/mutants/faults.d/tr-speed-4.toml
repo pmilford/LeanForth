@@ -47,9 +47,9 @@ reason = "home slots by the low bits: a node at many depths, its depth in the hi
 [[fault]]
 id = "duo-entries-not-placed"
 file = "src/lib/duo.fs"
-old = '''  duo ['] duo-place duo duo-entries slab-each drop ;
+old = '''  dup duo-entries ['] duo-place swap slab-each drop ;
 '''
-new = '''  ;
+new = '''  drop ;
 '''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "an index that grew has lost the entries of before"
@@ -57,8 +57,8 @@ reason = "an index that grew has lost the entries of before"
 [[fault]]
 id = "duo-room-not-halved"
 file = "src/lib/duo.fs"
-old = '''  1 log2 1- lshift duo duo-count - duo duo-room !'''
-new = '''  1 log2 lshift duo duo-count - 1- duo duo-room !'''
+old = '''  dup duo-slots 2/ over duo-count - over duo-room !'''
+new = '''  dup duo-slots over duo-count - 1- over duo-room !'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "the index fills up: searches grow long, and the slab is passed"
 
@@ -121,16 +121,18 @@ reason = "the oldest entry is passed over: a walk's first result is never let go
 [[fault]]
 id = "duo-free-keeps-entries"
 file = "src/lib/duo.fs"
-old = '''  dup duo-index heap-release  dup duo-entries slab-free  /duo erase ;'''
-new = '''  dup duo-index heap-release  /duo erase ;'''
+old = '''  dup duo-index heap-release  dup duo-entries slab-free
+'''
+new = '''  dup duo-index heap-release
+'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "the entries' memory is not given back"
 
 [[fault]]
 id = "duo-free-not-empty"
 file = "src/lib/duo.fs"
-old = '''dup duo-entries slab-free  /duo erase ;'''
-new = '''duo-entries slab-free ;'''
+old = '''  dup duo-more @ over /duo erase swap duo-more ! ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "a table given back is not empty: it says that there is room, in no memory"
 

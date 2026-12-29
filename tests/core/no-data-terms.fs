@@ -109,6 +109,21 @@ s" proj.data" ' beta outcome-ok cs-probe-gives
 s" proj.data" ' literals outcome-ok cs-probe-gives
 
 \ ---------------------------------------------------------------------------
+\ With the caches on, instantiate gives a node with a free variable back
+\ unvisited while the variable is live (one unit of fuel); after the local
+\ context and the caches are emptied, as a new job empties them, the same
+\ node is visited and the dead variable refused.
+variable on-prop   variable kept-node
+: over-local! ( -- ) prop dup on-prop ! lf-lctx-local drop prop app kept-node ! ;
+: put-in ( -- same? outcome fuel )
+  100 lf-open-fuel ! kept-node @ on-prop 1 lf-instantiate-rev
+  swap kept-node @ = swap lf-open-fuel @ ;
+: liveness ( -- )
+  T{ job over-local! lf-caches-on? put-in lf-lctx-reset lf-caches-clear put-in unjob
+     -> true true outcome-ok 99 false outcome-invalid 98 }T ;
+s" proj.data" ' liveness outcome-ok cs-probe-gives
+
+\ ---------------------------------------------------------------------------
 \ The caches' counts for reports (lf-cache-stats ( cache -- hits misses )):
 \ the target's check looks up the inference cache, so the context's
 \ count of its lookups, hits and misses together, grows across it.

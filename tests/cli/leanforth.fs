@@ -337,8 +337,9 @@ cli-options
 \ universe arguments has its stored type, agent EX; 1039 with Lean's
 \ caches and cached node data, plan task 4.2.7; 1184
 \ since the block check uses Lean's whnf, plan task 5.2.1b; 1187 since
-\ conversion is Lean's is_def_eq, plan task 4.2.2b; 1520 before.)
-T{ inductive run-facts inductive run-facts -> 0 6 412 0 6 412 }T
+\ conversion is Lean's is_def_eq, plan task 4.2.2b; 1520 before; 412 until
+\ universe levels are put into a term in one walk, ADR 0033 A.)
+T{ inductive run-facts inductive run-facts -> 0 6 395 0 6 395 }T
 cli-no-manifest
 kinds run-facts constant kinds-fuel drop drop
 T{ kinds run-facts -> 2 94 kinds-fuel }T

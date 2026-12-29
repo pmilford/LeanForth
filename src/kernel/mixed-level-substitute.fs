@@ -6,32 +6,32 @@
 \ Caller arrays must be aligned, readable and disjoint from the stores,
 \ contexts and module data. Handles are forgeable. On failure the stores
 \ roll back to a scratch mark, but identities never rewind.
-\ State: one walk record, lf-mls-walker (the source audit and the fuel left,
-\ shared by every pass), one job record, lf-mls-job (the substitution, the
-\ mark to roll back to, the count of reached terms and their sorter), the replacement
-\ levels, new level pairs, reached terms and their images
-\ (lf-mls-actual-cells, lf-mls-arg-pairs, lf-mls-reached-cells,
-\ lf-mls-image-cells), and the set of reached terms, a hash table
-\ lf-mls-set (lib/htab.fs), all members of the checker context
+\ The method (ADR 0033): one walk (open-walk.fs), as Lean's
+\ instantiate_lparams is one replace (instantiate.cpp 236-253). It checks
+\ each node it visits and builds the new one on its way back. A node
+\ without a universe parameter is its own image and is not visited below
+\ (Lean's has_param_univ, instantiate.cpp 232-237); a node met again has its
+\ image from the call's memo (replace-memo.fs), and a level its own
+\ (lf-lsubst-next). So a call costs the nodes and edges with a parameter
+\ and each level once, whatever the term's size or the number of its paths.
+\ What was asked of the whole term before the walk is asked of the nodes
+\ it visits; the parts without a parameter come back as they were.
+\ State: one walk record, lf-mls-walker (the source audit, and the fuel
+\ left between the passes), one job record, lf-mls-job (the substitution,
+\ the mark to roll back to, the count of reached terms), the build's walker
+\ and memo (lf-mls-builder, lf-mls-memo), the replacement levels, new level
+\ pairs and reached terms (lf-mls-actual-cells, lf-mls-arg-pairs,
+\ lf-mls-reached-cells), and the set of the terms an audit reached, a hash
+\ table lf-mls-set (lib/htab.fs), all members of the checker context
 \ (lib/context.fs). Single-threaded within one context.
 \ mixed-signature-audit runs the source audit alone through
 \ lf-mls-audit-formals.
-\ Cost (plan task 6.5.5; steps S0 and S3 of the compact-store plan): a
-\ call's work and room are proportional to the terms it reaches, not to
-\ the store's size: the audit keeps the terms it reached in a set of the
-\ call, emptied after it, and the build visits only the reached terms,
-\ sorted, finding a child's image by binary search, instead of every index
-\ up to the root. Nothing is kept per index of the whole store (before
-\ step S3, two columns of it). Since step S4 a term whose data word shows
-\ no universe parameter is neither audited nor rebuilt (Lean's
-\ has_param_univ test, lf-mls-closed?).
 
 require ../lib/lib.fs
 require ../lib/bits.fs
 require ../lib/slab.fs
 require ../lib/hash32.fs
 require ../lib/htab.fs
-require ../lib/sort.fs
 require ../core/constant-references.fs
 require ../core/constant-term-boundary.fs
 require ../core/derivation-log.fs
@@ -42,24 +42,25 @@ require ../core/scratch-marks.fs
 require ../core/tagged-sort-boundary.fs
 require ../core/terms.fs
 require ./level-substitute.fs
+require ./open-walk.fs
+require ./replace-memo.fs
 
 begin-structure /lf-mlsrec
   field: lf-mlsrec-formals     \ address of the formal parameter IDs
   field: lf-mlsrec-count       \ number of formals
   /lf-scratch +field lf-mlsrec-mark  \ the stores to roll back to
   field: lf-mlsrec-reached     \ terms it reached (lf-mls-reached-cells)
-  /sorter +field lf-mlsrec-sorter  \ their sort (lib/sort.fs)
 end-structure
 lf-walk-room context-walk: lf-mls-walker
 /lf-mlsrec context-record: lf-mls-job
-\ The replacement levels, a rebuilt reference's new level pairs, the
-\ terms the audit reached, each listed once, and their images, in the
-\ same order: growable arrays with no fixed limit (plan task 6.2.0); one
-\ the heap cannot grow is full.
+\ The replacement levels, a rebuilt reference's new level pairs, and the
+\ terms the audit reached, each listed once: growable arrays with no fixed
+\ limit (plan task 6.2.0); one the heap cannot grow is full.
 1 cells context-slab: lf-mls-actual-cells
 2 cells context-slab: lf-mls-arg-pairs
 1 cells context-slab: lf-mls-reached-cells
-1 cells context-slab: lf-mls-image-cells
+/lf-walker context-record: lf-mls-builder
+/lf-rmemo context-record: lf-mls-memo
 \ The set of the terms an audit reached: entry n is the n-th listed term,
 \ found by its index (a hash is only a hint, an entry is equal only when
 \ its term is the one sought).
@@ -71,8 +72,6 @@ create lf-mls-set-hooks /htab-hooks allot
 ' lf-mls-set-rehash ' lf-mls-set-same lf-mls-set-hooks htab-hooks!
 : lf-mls-set-make ( -- ) 4 lf-mls-set-hooks lf-mls-set htab-init drop ;
 ' lf-mls-set-make context-setup
-: lf-mls-sorter ( -- sorter ) lf-mls-job lf-mlsrec-sorter ;
-:noname ( -- ) ['] sort-signed lf-mls-sorter sorter-cells drop ; context-setup
 :noname ( -- ) lf-mls-set htab-free ; context-teardown
 
 \ Fuel left after a call; the signature probe continues with it, and tests
@@ -89,29 +88,22 @@ create lf-mls-set-hooks /htab-hooks allot
 \ The rollback point: a scratch mark of the term, level and reference
 \ stores (core/scratch-marks.fs), taken before the replacements are read
 \ and given back after a failed build: ok, or invalid. LIFO: nothing this
-\ module calls between the two takes a mark of its own except level
-\ substitution, whose level mark is younger and given back first, and a
-\ substitution never runs inside another (its walk is busy: refused
-\ before the mark is taken). A refused rollback makes the outcome
-\ invalid.
+\ module calls between the two takes a mark of its own, and nothing
+\ called there begins another substitution. A refused rollback makes the
+\ outcome invalid.
 : lf-mls-scratch ( -- scratch ) lf-mls-job lf-mlsrec-mark ;
 : lf-mls-snapshot ( -- outcome ) lf-mls-scratch lf-scratch-mark ;
 : lf-mls-rollback ( status -- status )
   lf-mls-scratch lf-scratch-rollback lf-scratch-settled ;
 
-\ Level passes of level-substitute, charging this module's fuel. The full
-\ substitution revalidates every actual on each call, as metered work.
-: lf-mls-reclaim ( -- ) lf-lsubst-fuel @ lf-mls-fuel ! ;
+\ The formals and replacements checked, once a call, on this module's fuel.
 : lf-mls-substitution ( -- formals actuals count )
   lf-mls-formals @ lf-mls-actuals lf-mls-count @ ;
 : lf-mls-inputs ( -- outcome )
   lf-mls-substitution lf-lsubst-use lf-mls-walker lf-lsubst-inputs ;
-: lf-mls-level ( root -- result outcome )
-  lf-mls-substitution lf-mls-fuel @ lf-lsubst lf-mls-reclaim
-  dup ok? 0= if 0 swap then ;
 
 \ The audit marks every reachable term and checks every source level
-\ against the formals before anything is allocated: a symbolic Sort's level
+\ against the formals, allocating nothing: a symbolic Sort's level
 \ and each level of a constant's reference. The whole graph was validated
 \ first, so children are earlier nodes. A term is marked as reached by
 \ listing it and entering it in the set, the first time the audit
@@ -155,12 +147,12 @@ macro: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;macro
 \ 236; compact-store plan step S4): a term without universe parameters
 \ is its own image, so the
 \ audit neither visits nor lists it (it costs no unit as a child, one as
-\ the root) and the build gives it back unchanged (lf-mls-image@). Its
+\ the root) and the build gives it back unchanged (lf-mls-look). Its
 \ data word tells (core/terms.fs: the parameter bit, from its levels when
-\ they were made); a term without a data word is walked as before. Its
-\ levels need no check against the formals (none is a parameter); their
-\ shape, and the rest of its graph, the graph audit (lf-cterm-check)
-\ checked before.
+\ they were made); a term without a data word is walked. Its levels need
+\ no check against the formals (none is a parameter). Their shape and the
+\ rest of its graph were checked when the declaration was taken in (ADR
+\ 0033), and before the audit of a signature by lf-cterm-check.
 macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
 : lf-mls-children ( first second walk -- outcome )
   ['] lf-mls-closed? walk-children-unless ;
@@ -175,7 +167,6 @@ macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
     lf-tag-lit of drop 2drop outcome-ok endof
     lf-tag-str of drop 2drop outcome-ok endof
     walk-bad-tag endcase ;
-: lf-mls-again? ( walk -- flag ) walk-node @ lf-mls-reached? ;
 : lf-mls-skip? ( walk -- flag ) walk-node @ dup lf-mls-reached? swap lf-mls-closed? or ;
 : lf-mls-dispatch ( first second walk tag -- outcome )
   over lf-mls-skip? if lf-walk-skip else lf-mls-first then ;
@@ -213,20 +204,22 @@ macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
   2dup lf-mls-audit-input? 0= if nip nip nip outcome-invalid exit then
   lf-mls-fuel ! 0 swap lf-lsubst-use lf-mls-audit-from lf-mls-fuel @ swap ;
 
-\ Building, in index order, so children come before parents: each reached
-\ term gets an image, the term itself when nothing under it changes. Every
-\ input of a constructor here is live, so a failed allocation means a full
-\ store or a spent serial: full.
+\ ---- The build. The walk's fuel is lent to a level's walk and taken back.
+: lf-mls-level ( root -- result outcome )
+  lf-mls-builder frame-fuel @ lf-lsubst-fuel !  lf-lsubst-next
+  lf-lsubst-fuel @ lf-mls-builder frame-fuel ! ;
 : lf-mls-made ( index identity true | false -- index outcome )
   if drop outcome-ok else 0 outcome-full then ;
-: lf-mls-failed ( x y outcome -- 0 outcome ) nip nip 0 swap ;
-\ A symbolic Sort over its substituted level.
+: lf-mls-bad ( x -- 0 outcome ) drop 0 outcome-invalid ;
+\ A symbolic Sort over its substituted level: stamped, or invalid.
 : lf-mls-new-sort ( level -- index outcome )
-  dup lf-level-identity
-  if lf-hterm-sort lf-mls-made else drop 0 outcome-invalid then ;
-: lf-mls-sort ( node level -- index outcome )
-  dup lf-mls-level ok-then? 0= if lf-mls-failed exit then
+  dup lf-level-identity if lf-hterm-sort lf-mls-made else lf-mls-bad then ;
+: lf-mls-sorted ( node level -- index outcome )
+  dup lf-mls-level ok-then? 0= if nip nip 0 swap exit then
   tuck = if drop outcome-ok else nip lf-mls-new-sort then ;
+: lf-mls-sort ( node -- index outcome )
+  dup lf-term-first@ over lf-term-second@ 2 pick lf-cterm-sort?
+  if dup lf-term-first@ lf-mls-sorted else lf-mls-bad then ;
 \ A constant over a new reference whose levels are the substituted ones in
 \ lf-mls-args; the levels are unchanged exactly when the pairs are equal,
 \ since a live level's identity does not change during a call.
@@ -243,72 +236,67 @@ macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
 : lf-mls-changed? ( addr count -- flag ) 2* lf-mls-args swap cells= 0= ;
 : lf-mls-arg-room ( addr count -- addr count outcome )
   dup lf-mls-arg-pairs slab-hold ;
-: lf-mls-substituted ( slot -- changed outcome )
-  lf-cref-pairs lf-mls-arg-room ok-then? 0= if nip false swap exit then
+: lf-mls-substituted ( addr count -- changed outcome )
+  lf-mls-arg-room ok-then? 0= if nip false swap exit then
   2dup lf-mls-args! dup ok?
   if drop lf-mls-changed? outcome-ok else nip nip false swap then ;
 : lf-mls-new-constant ( slot -- index outcome )
   dup lf-cref-name@ rot lf-crec-arity @ >r lf-mls-args r> lf-cref-new
   if lf-cterm-new lf-mls-made else 0 outcome-full then ;
-: lf-mls-rebuild ( node slot -- index outcome )
-  dup lf-mls-substituted ok-then? 0= if lf-mls-failed exit then
-  if nip lf-mls-new-constant else drop outcome-ok then ;
-: lf-mls-constant ( node first second -- index outcome )
-  lf-cterm-pair lf-cref-record if lf-mls-rebuild else drop 0 outcome-invalid then ;
-\ An application, lambda or Pi over the images of its children. A child
-\ of a reached term is reached, so it is in the sorted list: found by
-\ binary search, its image at the same place.
-macro: lf-mls-image-cell ( i -- addr ) lf-mls-image-cells slab-at ;macro
-macro: lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;macro
-: lf-mls-search ( node lo hi -- i ) ['] lf-mls-below? lower-bound nip ;
-\ A reached term's image, or the term itself when the audit did not list
-\ it (no universe parameter, lf-mls-closed?).
-macro: lf-mls-listed? ( node i -- flag )
-  dup lf-mls-reached @ < if lf-mls-node = else 2drop false then ;macro
-: lf-mls-image@ ( node -- image )
-  dup 0 lf-mls-reached @ lf-mls-search 2dup lf-mls-listed?
-  if nip lf-mls-image-cell @ else drop then ;
-: lf-mls-images ( first second -- first' second' )
-  lf-mls-image@ swap lf-mls-image@ swap ;
-: lf-mls-kept? ( first second -- flag ) 2dup lf-mls-images rot = >r = r> and ;
-: lf-mls-binary ( node first second tag -- index outcome )
-  >r 2dup lf-mls-kept? if 2drop r> drop outcome-ok exit then
-  rot drop lf-mls-images r> lf-term-binary
-  if outcome-ok else 0 outcome-full then ;
-: lf-mls-image-of ( node first second tag -- index outcome )
-  case lf-tag-symbolic-sort of drop lf-mls-sort endof
+: lf-mls-rebuilt ( node -- index outcome )
+  lf-term-first@ dup lf-cref-current lf-cref-record
+  if lf-mls-new-constant else 0 outcome-invalid then ;
+\ A constant node carries its own stamp, a zero and a live reference (the
+\ same questions as constant-term-boundary.fs's lf-cterm-reference).
+: lf-mls-node-pairs ( node -- addr count true | false )
+  dup lf-term-stamped? over lf-term-second@ 0= and
+  if lf-cterm-ref lf-cref-levels else drop false then ;
+: lf-mls-constant ( node -- index outcome )
+  dup lf-mls-node-pairs 0= if lf-mls-bad exit then
+  lf-mls-substituted ok-then? 0= if nip 0 swap exit then
+  if lf-mls-rebuilt else outcome-ok then ;
+\ A bound variable too far out for a data word (core/terms.fs) is met here
+\ and stays; any other leaf has no universe parameter and is never met.
+: lf-mls-bvar ( node -- index outcome )
+  dup lf-term-first@ over lf-term-second@ lf-repr-leaf?
+  if outcome-ok else lf-mls-bad then ;
+: lf-mls-leaf ( node -- index outcome )
+  dup lf-term-tag@ case lf-tag-symbolic-sort of lf-mls-sort endof
     lf-tag-constant of lf-mls-constant endof
-    lf-tag-bvar of 2drop outcome-ok endof  lf-tag-proj of 2drop outcome-ok endof
-    lf-tag-lit of 2drop outcome-ok endof
-    lf-tag-str of 2drop outcome-ok endof
-    dup >r lf-mls-binary r> endcase ;
-: lf-mls-image ( node -- index outcome )
-  dup lf-term-read if rot lf-mls-image-of else drop 0 outcome-invalid then ;
-: lf-mls-build-at ( i -- outcome )
-  dup lf-mls-node lf-mls-image ok-then?
-  if swap lf-mls-image-cell ! outcome-ok else nip then ;
-\ The reached terms, sorted: the order of every index up to the root,
-\ skipping the terms not reached, at a cost of the terms reached. Room
-\ for their images first (none is full). The audit listed each term once,
-\ so the indices are distinct and any sort gives the one ascending order;
-\ lib/sort.fs sorts up to 32 of them by insertion, more by a merge whose
-\ scratch is the images' cells, not written yet (so never full).
-: lf-mls-sort-buffer! ( -- )
-  0 lf-mls-image-cells slab-at lf-mls-reached @ cells lf-mls-sorter sorter-buffer! ;
-: lf-mls-sorted ( -- outcome )
-  lf-mls-sort-buffer! 0 lf-mls-reached-cells slab-at lf-mls-reached @ lf-mls-sorter
-  sort-records ;
-: lf-mls-image-room ( -- outcome )
-  lf-mls-reached @ lf-mls-image-cells slab-hold dup outcome-full = if
-    lf-mls-reached @ lf-mls-image-cells slab-capacity lf-mls-site
-    lf-diag-work-stack-full lf-diag-note then ;
-: lf-mls-ready ( -- outcome ) lf-mls-image-room ['] lf-mls-sorted ok-and ;
-: lf-mls-build-all ( -- outcome ) lf-mls-reached @ ['] lf-mls-build-at ok-each ;
-: lf-mls-build ( -- outcome ) lf-mls-ready ['] lf-mls-build-all ok-and ;
+    lf-tag-bvar of lf-mls-bvar endof  >r lf-mls-bad r> endcase ;
+
+\ The walk's look and join. An image belongs to the node, not to the
+\ binders above it: it is kept under offset 0.
+: lf-mls-keep ( image node -- ) 0 lf-mls-memo lf-rmemo! ;
+: lf-mls-kept ( image outcome node -- image outcome )
+  over ok? if 2 pick swap lf-mls-keep else drop then ;
+: lf-mls-look ( node frames -- image outcome true | node false )
+  drop dup lf-mls-closed? if outcome-ok true exit then
+  dup 0 lf-mls-memo lf-rmemo@ if nip outcome-ok true exit then
+  dup lf-term-binary? 0= if dup >r lf-mls-leaf r> lf-mls-kept true exit then
+  dup lf-walk-children? if false else lf-mls-bad true then ;
+: lf-mls-join ( image1 node image2 -- image outcome )
+  over >r lf-replace-update r> lf-mls-kept ;
+:noname ( -- )
+  ['] lf-mls-look ['] lf-mls-join ['] lf-walk-enter lf-mls-builder lf-walker-init ;
+context-setup
+:noname ( -- ) lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown
+\ Recovery after a THROW out of the walk (which leaves the frames busy, so
+\ that every later substitution refuses as invalid): the frames idle again,
+\ the memo emptied; as lf-mixed-rebuild-reset (mixed-beta.fs) for the
+\ other passes. The code that catches it discards what the walk made.
+: lf-mls-reset ( -- ) lf-mls-builder frame-reset lf-mls-memo lf-rmemo-empty ;
+
+\ The root's image, from the fuel in lf-mls-fuel, what is left kept there.
+: lf-mls-explain ( outcome -- outcome ) lf-mls-builder lf-mls-site lf-diag-frames ;
+: lf-mls-build ( index -- index' outcome )
+  lf-mls-fuel @ lf-mls-builder frame-fuel !  0 lf-mls-memo lf-rmemo-begin
+  0 lf-mls-builder frame-run lf-mls-explain dup lf-mls-memo lf-rmemo-end
+  lf-mls-builder frame-fuel @ lf-mls-fuel ! ;
 
 \ The passes in order: the root handle and stores, the replacements (live,
-\ and in level scope), the whole graph (lf-cterm-check), the source audit,
-\ then the build. A failed build rolls the stores back to the snapshot.
+\ and in level scope), then the build. A failed build rolls the stores back
+\ to the snapshot.
 : lf-mls-serials? ( -- flag ) lf-term-serial @ 0< 0= lf-level-serial @ 0< 0= and ;
 : lf-mls-ready? ( index id -- flag )
   lf-hterm-valid? lf-cref-state-valid? and lf-mls-serials? and ;
@@ -317,18 +305,16 @@ macro: lf-mls-listed? ( node i -- flag )
   if drop swap cells lf-mls-actuals + ! true else 2drop drop false then ;
 : lf-mls-actual-at ( pairs i -- pairs flag ) over swap lf-mls-actual ;
 : lf-mls-actuals! ( pairs count -- flag ) ['] lf-mls-actual-at all? nip ;
-: lf-mls-graph ( index id -- outcome )
-  lf-mls-fuel @ lf-cterm-check lf-cterm-fuel @ lf-mls-fuel ! ;
-: lf-mls-checks ( index id -- index id outcome )
-  lf-mls-inputs dup ok? if drop 2dup lf-mls-graph then
-  dup ok? if drop over lf-mls-audit-from then ;
+\ Every source parameter must be a formal and in the context.
+: lf-mls-checks ( -- outcome )
+  lf-mls-inputs dup ok? if true lf-lsubst-scoped ! lf-lsubst-unseen then ;
 : lf-mls-finish ( index -- index id 0 | status )
-  lf-mls-image@ dup lf-term-identity
+  dup lf-term-identity
   if outcome-ok else drop outcome-invalid lf-mls-rollback then ;
 : lf-mls-apply ( index -- index id 0 | status )
-  lf-mls-build dup ok? if drop lf-mls-finish else nip lf-mls-rollback then ;
+  lf-mls-build ok-then? if lf-mls-finish else lf-mls-rollback then ;
 : lf-mls-run ( index id -- index id 0 | status )
-  lf-mls-checks dup ok? if 2drop lf-mls-apply else nip nip then ;
+  drop lf-mls-checks dup ok? if drop lf-mls-apply else nip then ;
 : lf-mls-use ( formals pairs count -- pairs count )
   dup lf-mls-count ! rot lf-mls-formals ! ;
 : lf-mls-prepare ( index id pairs count -- index id outcome )
@@ -337,12 +323,11 @@ macro: lf-mls-listed? ( node i -- flag )
   lf-mls-snapshot ok-then2? if lf-mls-actuals! flag>outcome then ;
 
 \ Substitute count actual (index identity) level pairs for count formal IDs
-\ in a live term. All syntax, source levels and replacements are audited
-\ before allocation.
-\ Audit and substitution share fuel; each term/level occurrence consumes fuel
-\ (one reached before only its unit), and so does each repeated replacement
-\ validation. Bounded list scans, identity
-\ checks and topological staging are additional bounded work. Status is invalid
+\ in a live term. The replacements are checked before the walk, the term by
+\ the walk; a refusal gives the stores back what the walk made, but not the
+\ identities. Fuel: each visit of a term or level node costs a unit, one
+\ reached before too; the replacements' levels cost theirs once a call.
+\ Bounded list scans and identity checks are not charged. Status is invalid
 \ for malformed, stale or out-of-scope input, exhausted when the fuel runs
 \ out, and full for a full work stack or store or a spent identity serial.
 : lf-mls-pass

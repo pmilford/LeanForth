@@ -106,7 +106,7 @@ require ./replace-memo.fs
 \ The frames come first, so the visitor finds the job record at the
 \ address of the frames it is given (checked here), as in mixed-shift.fs.
 begin-structure /lf-openjob
-  /frames +field lf-openjob-frames     \ fuel, nesting, the offset as context
+  /lf-walker +field lf-openjob-frames  \ fuel, nesting, the offset as context; the steps
   field: lf-openjob-mode               \ one of the lf-open-mode-* constants
   /store-mark +field lf-openjob-start  \ the term store before the pass
   field: lf-openjob-count              \ n
@@ -125,8 +125,8 @@ macro: lf-open-frames ( -- frames ) lf-open-job lf-openjob-frames ;macro
 macro: lf-open-fuel ( -- addr ) lf-open-frames frame-fuel ;macro
 
 \ Reading the job from the frames of the visit.
-: lf-open-n ( frames -- n ) lf-openjob-count @ ;
-: lf-open-s ( i frames -- node ) drop lf-open-terms slab-base cell-at@ ;
+macro: lf-open-n ( frames -- n ) lf-openjob-count @ ;macro
+macro: lf-open-s ( i frames -- node ) drop lf-open-terms slab-base cell-at@ ;macro
 macro: lf-open-mode ( frames -- mode ) lf-openjob-mode @ ;macro
 macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract = ;macro
 
@@ -136,11 +136,6 @@ macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract =
 \ pass's rollback is the rebuild's scratch mark, mixed-rebuild.fs).
 macro: lf-open-readable? ( node frames -- flag )
   lf-openjob-start lf-term-mark-end over 0 rot within swap lf-term-valid? and ;macro
-macro: lf-open-below? ( child node -- flag ) 0 swap within ;macro
-macro: lf-open-children? ( node -- flag )
-  dup lf-term-first@ over lf-open-below?
-  swap dup lf-term-second@ swap lf-open-below? and ;macro
-
 \ Lean's replace keeps the result of each node per offset for the rest of
 \ the call and gives it back when the node is met again at that offset
 \ (replace_fn.cpp 26-40, m_cache): the replace memo (replace-memo.fs),
@@ -154,17 +149,6 @@ macro: lf-open-keep ( result node frames -- )
 \ the node at the offset of its visit.
 : lf-open-update ( r1 node r2 -- result outcome )
   over >r lf-replace-update dup ok? if over r@ lf-open-frames lf-open-keep then r> drop ;
-\ A binary node: the first child at this offset, the second one binder
-\ deeper for a lambda or Pi (mixed-rebuild.fs's limits apply).
-: lf-open-updated ( r2 outcome frames -- result outcome frames 0 )
-  ['] lf-open-update lf-rebuild-joined ;
-: lf-open-second ( r1 outcome frames -- second frames next | -1 outcome frames 0 )
-  ['] lf-open-updated lf-rebuild-next ;
-: lf-open-binary ( node frames -- ... frames next )
-  over lf-open-children? 0= if lf-rebuild-refuse exit then
-  2dup lf-rebuild-stuck? if nip >r lf-rebuild-deep r> 0 exit then
-  ['] lf-open-second lf-rebuild-first ;
-
 \ A bound-variable leaf of index i: the live one an earlier pass made for
 \ i, else a new one, then kept for i; no room is full. While the term
 \ store hash-conses (core/terms.fs, compact-store plan step S3) it gives
@@ -184,10 +168,12 @@ macro: lf-open-keep ( result node frames -- )
 \ instantiate and instantiate_rev on bound variable i at offset d
 \ (instantiate.cpp 22-33, 103-114): kept below d; for k = i - d < n the
 \ term s(k), or s(n - k - 1) reversed; else bound variable i - n.
-: lf-open-rev? ( frames -- flag )
-  lf-open-mode dup lf-open-mode-rev = swap lf-open-mode-scope = or ;
-: lf-open-k ( k frames -- j ) dup lf-open-rev? if lf-open-n swap - 1- else drop then ;
-: lf-open-put ( k frames -- result outcome ) tuck lf-open-k swap lf-open-s outcome-ok ;
+macro: lf-open-rev? ( frames -- flag )
+  lf-open-mode dup lf-open-mode-rev = swap lf-open-mode-scope = or ;macro
+macro: lf-open-k ( k frames -- j )
+  dup lf-open-rev? if lf-open-n swap - 1- else drop then ;macro
+macro: lf-open-put ( k frames -- result outcome )
+  tuck lf-open-k swap lf-open-s outcome-ok ;macro
 : lf-open-outer ( i frames -- result outcome )
   2dup frame-context @ - over lf-open-n <
   if tuck frame-context @ - swap lf-open-put else lf-open-n - lf-open-leaf-at then ;
@@ -208,7 +194,8 @@ macro: lf-open-keep ( result node frames -- )
 \ Leaves. A bound variable is a well-formed leaf (first field
 \ nonnegative, second zero); a free variable is live; constants and Sorts
 \ are kept, as Lean's replace keeps every leaf it is not asked to change.
-: lf-open-bvar? ( node -- flag ) dup lf-term-first@ swap lf-term-second@ lf-repr-leaf? ;
+macro: lf-open-bvar? ( node -- flag )
+  dup lf-term-first@ swap lf-term-second@ lf-repr-leaf? ;macro
 : lf-open-bvar ( node frames -- result outcome )
   over lf-open-bvar? 0= if lf-rebuild-bad exit then
   dup lf-open-abstract? if lf-rebuild-keep else lf-open-loose then ;
@@ -222,64 +209,52 @@ macro: lf-open-keep ( result node frames -- )
     lf-tag-str of lf-rebuild-keep endof
     lf-tag-symbolic-sort of lf-rebuild-keep endof
     >r lf-rebuild-bad r> endcase ;
-\ Whether a binary node comes back unchanged, so that Lean's replace
-\ keeps it without a visit below it (instantiate.cpp 103: its
-\ loose_bvar_range at most the offset; abstract.cpp 19: no free
-\ variable), read from its data word (see the header): decided (flag
-\ true), or false when the word has no data, or names a free variable a
-\ kept node would hide from instantiate's liveness check. Undecided, the
-\ hook answers: by default never unchanged; the caches set it
-\ (kernel/caches.fs), whose memo checks that the free variables are live.
-: lf-open-inst-word ( data offset -- flag true | false )
-  over lf-data-loose < if drop false true exit then
-  lf-data-fvar? if false else true true then ;
-: lf-open-abs-word ( data -- flag true ) lf-data-fvar? 0= true ;
-macro: lf-open-mode-word ( data frames -- flag true | false )
-  dup lf-open-abstract? if drop lf-open-abs-word else frame-context @ lf-open-inst-word then ;macro
-: lf-open-word ( node frames -- flag true | false )
-  swap lf-term-data@ 0= if drop false exit then swap lf-open-mode-word ;
+\ The walk's look (open-walk.fs): a result, or false for a binary node to
+\ rebuild; the join is lf-open-update. A node whose data word shows that
+\ the pass gives it back comes back at once, as Lean's replace keeps it
+\ without a visit below it (instantiate.cpp 103: its loose_bvar_range at
+\ most the offset; abstract.cpp 19: no free variable). When the word names
+\ a free variable, which a kept node would hide from instantiate's
+\ liveness check, the hook lf-open-unchanged? answers: by default never
+\ unchanged; the caches set it (kernel/caches.fs), who know whether the
+\ free variables are live. Abstract does not ask it. A node without a data
+\ word is visited.
 defer lf-open-unchanged? ( node frames -- flag )
 :noname ( node frames -- flag ) 2drop false ; is lf-open-unchanged?
-macro: lf-open-skip? ( node frames -- flag )
-  2dup lf-open-word if nip nip else lf-open-unchanged? then ;macro
-\ A node rebuilt before at this offset in this call: its result again,
-\ for the visit's unit of fuel only.
-: lf-open-again ( node frames -- ... frames next )
-  2dup lf-open-known? if lf-replace-recall else lf-open-binary then ;
-: lf-open-pair ( node frames -- ... frames next )
-  2dup lf-open-skip? if lf-replace-same else lf-open-again then ;
-\ The visit's first step (lib/frame.fs).
-: lf-open-visit ( node frames -- ... frames next )
-  2dup lf-open-readable? lf-rebuild-tag
-  dup lf-term-binary-tag? if drop lf-open-pair else over >r lf-open-leaf r> 0 then ;
-\ The same tests in the same order for the lean walk of instantiate,
-\ instantiate_rev and the scope mode (open-walk.fs, group kernel-speed-3):
-\ a result, or false for a binary node to rebuild; the join is
-\ lf-open-update. Abstract keeps the visits above, so the per-node
-\ decision is written twice, in step by hand: group kernel-speed-3
-\ changed only the passes its prototype measured and compared with main
-\ (instantiation, P3), and the walk's look and join are one pair of
-\ global DEFERs, so it has one client. Sending abstract through the walk,
-\ with its look and join from a walker record, so that this decision
-\ exists once, is plan row 9.4.8z9 (the shared replace walker).
+macro: lf-open-same ( x frames -- x outcome true ) drop outcome-ok true ;macro
 : lf-open-pair? ( x frames -- r outcome true | x false )
-  2dup lf-open-skip? if drop outcome-ok true exit then
   2dup lf-open-known? if nip nip outcome-ok true exit then
-  over lf-open-children? 0= if lf-rebuild-bad true exit then
+  over lf-walk-children? 0= if lf-rebuild-bad true exit then
   2dup lf-rebuild-stuck? if 2drop lf-rebuild-deep true exit then drop false ;
-: lf-open-look ( x frames -- r outcome true | x false )
-  2dup lf-open-readable? 0= if lf-rebuild-bad true exit then
+: lf-open-visit ( x frames -- r outcome true | x false )
   over lf-term-tag@ dup lf-term-binary-tag? if drop lf-open-pair? exit then
+  dup lf-tag-bvar = if drop lf-open-bvar true exit then
   lf-open-leaf true ;
-' lf-open-look is lf-walk-look
-' lf-open-update is lf-walk-join
-\ The frames' visitor: abstract visits every node on the frames; the
-\ other modes walk the root's subtree leanly within the root's visit.
-: lf-open-enter ( node frames -- ... frames next )
-  dup lf-open-abstract? if lf-open-visit exit then lf-walk-node 0 ;
+macro: lf-open-within? ( data frames -- flag )
+  swap lf-data-loose swap frame-context @ > 0= ;macro
+\ A node with a free variable: a leaf gives its own answer, live or not.
+: lf-open-inst-fvar ( x frames -- r outcome true | x false )
+  over lf-term-binary? 0= if lf-open-visit exit then
+  2dup lf-open-unchanged? if lf-open-same else lf-open-visit then ;
+: lf-open-inst-look ( x frames -- r outcome true | x false )
+  over lf-term-data-word dup lf-data-known? 0= if drop lf-open-visit exit then
+  2dup swap lf-open-within? 0= if drop lf-open-visit exit then
+  lf-data-fvar? if lf-open-inst-fvar else lf-open-same then ;
+: lf-open-abs-look ( x frames -- r outcome true | x false )
+  over lf-term-data-word dup lf-data-known? if lf-data-fvar? 0= else drop false then
+  if lf-open-same else lf-open-visit then ;
+: lf-open-look! ( mode -- )
+  lf-open-mode-abstract = if ['] lf-open-abs-look else ['] lf-open-inst-look then
+  lf-open-frames lf-walker-look ! ;
+\ The frames' visitor: the root is a node the pass may read, and so are its
+\ children then, each older than its parent (lf-walk-children?).
+: lf-open-enter ( node frames -- r outcome frames 0 )
+  2dup lf-open-readable? if lf-walk-enter else lf-rebuild-refuse then ;
 \ The frames and their visitor, set up once in every context; their stack
 \ is freed with the context.
-: lf-open-setup ( -- ) ['] lf-open-enter lf-open-frames frame-init ;
+: lf-open-setup ( -- )
+  ['] lf-open-inst-look ['] lf-open-update ['] lf-open-enter
+  lf-open-frames lf-walker-init ;
 ' lf-open-setup context-setup
 : lf-open-release ( -- ) lf-open-frames frame-free ;
 ' lf-open-release context-teardown
@@ -313,7 +288,7 @@ macro: lf-open-skip? ( node frames -- flag )
   else 2drop outcome-invalid then ;
 : lf-open-ready ( subst n mode -- outcome )
   lf-open-frames frame-busy? if drop 2drop outcome-invalid exit then
-  dup lf-open-job lf-openjob-mode ! lf-open-load ;
+  dup lf-open-look! dup lf-open-job lf-openjob-mode ! lf-open-load ;
 : lf-open-marked ( -- outcome ) lf-open-job lf-openjob-start lf-terms store-mark ;
 \ The call's stamp in the memo (replace-memo.fs): 0, so that the call
 \ keeps nothing beyond itself; a closing with a scope's free variables,
@@ -331,7 +306,7 @@ macro: lf-open-skip? ( node frames -- flag )
   lf-open-begin 0 lf-open-frames lf-rebuild-run nip lf-open-explain lf-open-end ;
 \ A closed root (group kernel-speed-3): a binary node of an instantiation
 \ whose data word shows no loose bound variable and no free variable, as
-\ lf-open-skip? keeps it at offset 0, is given back for its one unit once
+\ lf-open-inst-look keeps it at offset 0, is given back for its one unit once
 \ the checks its visit would make hold -- the stores' counts (the marks'
 \ refusal), the frames sound, fuel left, a readable binary node -- without
 \ a mark or a frame; the scope mode's memo call made as the pass would
@@ -375,7 +350,7 @@ macro: lf-open-skip? ( node frames -- flag )
 : lf-open-remembered ( node subst n -- node' true | false )
   dup 1 < lf-open-frames frame-busy? or if 2drop drop false exit then
   lf-open-scope-top lf-open-stamp-of ?dup 0= if drop false exit then
-  lf-open-memo lf-rmemo-stamp ! 0 lf-open-memo lf-rmemo@ ;
+  lf-open-memo lf-rmemo-recall ;
 : lf-instantiate-scope ( node subst n -- node' outcome )
   2 pick 2 pick 2 pick lf-open-remembered if >r 2drop drop r> outcome-ok exit then
   lf-open-mode-scope lf-open-pass ;

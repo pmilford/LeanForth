@@ -3,15 +3,16 @@
 \ search for its slot starts; values written and read; sets of keys; growth, with every
 \ entry kept, in the order they came; a heap that refuses each block in turn (nothing
 \ changed, nothing leaked); the record all zero before use and after duo-free; and 4,000
-\ random operations against a plain list.
+\ random operations against a plain list; tables cut back, emptied, and with wider values.
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/heap-watch.fs
 hex require ../../src/lib/duo.fs base @ decimal constant base-after-load
 T{ base-after-load -> 16 }T
 T{ [defined] /duo [defined] duo-find [defined] duo@ [defined] duo-claim [defined] duo-met?
-   [defined] duo-each [defined] duo-count [defined] duo-free
-   -> true true true true true true true true }T
+   [defined] duo-each [defined] duo-count [defined] duo-free [defined] duo-empty
+   [defined] duo-cut [defined] duo-more! [defined] duo-small
+   -> true true true true true true true true true true true true }T
 T{ [defined] duo-seek [defined] duo-grow [defined] duo-entries -> false false false }T
 lf-lib-private order+
 
@@ -105,6 +106,47 @@ T{ 2 9 9 refused d duo-count 16 wrong 9 9 at slots -> 0 outcome-full 16 0 false 
 T{ 1 heap-refusals ! 9 9 d duo-met? 16 wrong -> false outcome-full 0 }T
 T{ 7 9 9 put 9 9 at 16 wrong d duo-count slots blocks -> 7 true 0 17 64 2 }T
 T{ d duo-free blocks zeroes? -> 0 true }T
+
+\ ---- A cut leaves the oldest entries, each found with its value, and the others not; the
+\ room they had is there again. A cut to as many as there are, or more, changes nothing.
+T{ 100 filled 40 d duo-cut d duo-count 40 wrong half? 40 16 * 40 7 and at
+   -> 40 0 true false }T
+T{ 100 filled d duo-count 100 wrong slots half? -> 100 0 256 true }T
+T{ 100 d duo-cut 101 d duo-cut d duo-count 100 wrong -> 100 0 }T
+T{ 99 d duo-cut d duo-count 99 wrong 99 16 * 99 7 and at -> 99 0 false }T   \ one entry less
+T{ 0 d duo-cut d duo-count 0 0 at 0 0 d duo-find 3 filled 3 wrong -> 0 false 0 0 }T
+d duo-free
+T{ 0 d duo-cut 5 d duo-cut blocks zeroes? -> 0 true }T   \ one that never held an entry
+
+\ ---- Emptied: nothing is found, and the memory stays for the next entries; a table of
+\ more than duo-small slots gives it back.
+T{ 100 filled blocks d duo-empty d duo-count blocks 0 0 at taken slots
+   -> 2 0 2 false 0 256 }T
+T{ 100 filled 100 wrong blocks d duo-empty d duo-empty d duo-count -> 0 2 0 }T
+d duo-free
+T{ duo-small 2/ filled slots d duo-empty blocks -> duo-small 2 }T
+T{ duo-small 2/ 1+ filled slots d duo-empty blocks zeroes? -> duo-small 2* 0 true }T
+T{ d duo-empty blocks -> 0 }T
+\ (Also one whose entries were cut away before.)
+T{ duo-small filled 0 d duo-cut slots blocks d duo-empty blocks zeroes? -> duo-small 2* 2 0 true }T
+
+\ ---- Wider values: all cells of a new one 0, each entry's apart, kept over growth, a cut
+\ and an emptying; the number stays when the table is freed.
+2 d duo-more!
+: wide-put ( x k -- ) dup d duo-claim throw {: x a :} x a ! x 1+ a cell+ ! x 2 + a 2 cells + ! ;
+: wide-at ( k -- x y z ) dup d duo-find {: a :} a @ a cell+ @ a 2 cells + @ ;
+: wide-wrong ( n -- k ) 0 swap 0 ?do i wide-at i 10 * 2 + = swap i 10 * 1+ = and swap i 10 * = and 0= - loop ;
+: wide-filled ( n -- ) 0 ?do i 10 * i wide-put loop ;
+T{ 50 wide-filled 50 wide-wrong 20 d duo-cut 20 wide-wrong d duo-count -> 0 0 20 }T
+T{ 20 20 d duo-claim throw dup @ swap cell+ dup @ swap cell+ @ -> 0 0 0 }T
+T{ d duo-free d duo-more @ 30 wide-filled 30 wide-wrong -> 2 0 }T
+\ A new width for a table that has entries, or that was emptied and keeps its memory: they
+\ and it are gone, and no value runs into the next. The same width changes nothing.
+T{ 2 d duo-more! 30 wide-wrong d duo-count -> 0 30 }T
+T{ 0 d duo-more! d duo-count blocks -> 0 0 }T
+T{ 5 7 0 put d duo-empty blocks 2 d duo-more! 40 wide-filled 40 wide-wrong -> 2 0 }T
+d duo-free 0 d duo-more!
+T{ zeroes? blocks -> true 0 }T
 
 \ ---- A record that moved is the same table; two tables are two.
 create d2 /duo allot
