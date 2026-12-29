@@ -635,8 +635,7 @@ create cli-fed-ops
 : cli-way ( -- c-addr u )
   machine-code? if checker-way exit then
   code-mode-note dup if exit then 2drop
-  checker-translated? 0= if s" machine code not used: the checker runs as Forth" exit then
-  s" machine code not used: it is for an export, on gforth-fast and x86-64" ;
+  checker-translated? why-forth ;
 : cli-machine? ( -- flag )   \ asked for, or so already
   machine-code? cli-state opt-engines @ 4 and or 0<> ;
 : cli-way-asked? ( -- flag ) code-mode @ cli-machine? or ;
@@ -749,8 +748,8 @@ create cli-fed-ops
 \ The engine bin/leanforth ran: gforth, or gforth-fast with --fast.
 : cli-engine-name. ( c-addr u -- ) nt-text if type else cli-unshown then ;
 : cli-engine. ( -- )
-  ."   engine: " ck-engine dup if cli-engine-name. else 2drop ." not known" then
-  machine-code? if ." , machine code" then cr ;
+  ."   engine: " ck-engine dup if cli-engine-name. else 2drop ." not known" then cr ;
+: cli-coded. ( -- ) machine-code? if ."   checker: machine code" cr then ;
 : cli-input. ( -- )
   ck-loaded? 0= if exit then
   ."   input: " ck-input-declarations .decimal ."  declarations, "
@@ -835,8 +834,8 @@ create cli-fed-ops
 : cli-tasks. ( -- ) cli-plan. cli-tasks-head. cli-driver. cli-workers-spent. ;
 : cli-spent. ( -- ) ck-spent? if cli-tasks. then ;
 : cli-resources. ( -- )
-  ." resources:" cr cli-times. cli-memory. cli-engine. cli-jobs. cli-spent. cli-input.
-  cli-fuel. cli-tops. ;
+  ." resources:" cr cli-times. cli-memory. cli-engine. cli-coded. cli-jobs. cli-spent.
+  cli-input. cli-fuel. cli-tops. ;
 
 \ An export whose metadata names another exporter or Lean version (read
 \ with --any-lean-version): what it names, escaped as names are, so it
@@ -1755,8 +1754,8 @@ defer cli-convert-run ( -- code )
   ."       --strict-axioms makes a NOT PROVED declaration exit 6;" cr
   ."       --any-lean-version (check, print) reads an export of another Lean or" cr
   ."       exporter version in format 3.1.0, its verdicts still Lean 4.35.0's;" cr
-  ."       --machine-code runs the checker as machine code, as an export of 2 MB" cr
-  ."       or more does by itself; --no-machine-code runs it as Forth;" cr
+  ."       --machine-code asks that the checker run as machine code (the report" cr
+  ."       says whether it did); --no-machine-code runs it as Forth;" cr
   ."       --save-snapshot FILE writes the checked environment to FILE" cr
   ."   check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources]" cr
   ."         [--save-snapshot FILE] [...]" cr

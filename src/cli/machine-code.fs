@@ -37,11 +37,13 @@ variable checkers-last   \ files are numbered in the order they were loaded
 : beside-checker ( n -- class )
   dup loadfilename#>str checker-file? if drop threaded-word exit then
   checkers-last @ > if translated-word else inner-word then ;
+: ours-class ( n translated? -- class )   \ the checker's too?
+  if drop translated-word else beside-checker then ;
 \ Gforth's own words get code for the calls from ours alone, and stay threaded for the
 \ rest. A word whose place in the source is not known stays threaded.
 : file-class ( n -- class )
   dup loadfilename#>str gforths-file? if drop inner-word exit then
-  checker-translated? if drop translated-word else beside-checker then ;
+  checker-translated? ours-class ;
 : word-class-of ( addr -- class )
   addr>view dup if view>filename# file-class else drop threaded-word then ;
 : reason-of ( code -- mode )

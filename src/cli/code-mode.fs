@@ -11,6 +11,7 @@
 \   code-mode-name ( -- c-addr u )  of the words that decide: kept results of one mode
 \       are not believed by a run of the other (ADR 0034, G6)
 \   code-mode-note ( -- c-addr u )  why there is none, if it was asked for, or nothing
+\   why-forth ( translated? -- c-addr u )  the note of check --machine-code without it
 \   checker-way ( -- c-addr u )  how the checker ran: a line of every report of elab that
 \       has verdicts
 \ State: the mode, written once, before the command begins.
@@ -33,5 +34,8 @@ variable code-mode   threaded-code code-mode !
   dup other-gforth = if drop
     s" machine code not used: this Gforth is not the one it was made for"
   else why-no-code then ;
+: why-forth ( translated? -- c-addr u )   \ the checker ran, though asked otherwise
+  if s" machine code not used: it is for an export, on gforth-fast and x86-64"
+  else s" machine code not used: the checker runs as Forth" then ;
 : code-mode-note ( -- c-addr u )
   code-mode @ dup other-gforth < if drop 0 0 else why-unused then ;

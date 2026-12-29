@@ -74,13 +74,15 @@ variable seed#   create text 400000 allot   variable text#
   s" V 7 tobj fap N.sub 2 2 3" l+  s" V 8 tobj fap N.add 2 7 4" l+  s" R 8" l+  s" O" l+
   s" V 9 tobj num 1" l+  s" V 10 tobj fap N.sub 2 1 9" l+
   s" V 11 tobj fap N.swap 4 10 3 2 4" l+  s" R 11" l+ ;
-\ N.gone x: a jump that gives nothing to a parameter that nothing reads, and an extern that
-\ does not take the variable it is given; N.big: a constructor of more
+\ N.gone x: a jump that gives nothing to a parameter that nothing reads (N.lost x: that
+\ gives it a variable), and an extern that does not take what it is given; N.big: a constructor of more
 \ than 4,096 bytes, 600 of its fields usize.
 : gone+ ( -- )
   s" E N.second tobj 3 1 1 void 2 1 tobj 3 1 tobj 1 standard all lean_nat_add" l+
   s" F N.gone tobj 1 1 1 tobj" l+  s" J 1 1 2 0 tobj" l+
-  s" V 3 tobj fap N.second 3 1 1 1" l+  s" R 3" l+  s" G 1 1 _" l+ ;
+  s" V 3 tobj fap N.second 3 1 1 1" l+  s" R 3" l+  s" G 1 1 _" l+
+  s" F N.lost tobj 1 1 1 tobj" l+  s" J 1 1 2 0 tobj" l+
+  s" V 3 tobj fap N.second 3 1 1 1" l+  s" R 3" l+  s" G 1 1 1" l+ ;
 : largest+ ( -- )
   s" F N.big tobj 1 1 1 tobj" l+  s" V 2 tobj num 7" l+
   s" V 3 obj ctor N.B 0 1 600 0 1 2" l+  s" V 4 tobj proj 0 3" l+  s" R 4" l+ ;
@@ -132,7 +134,7 @@ variable seed#   create text 400000 allot   variable text#
   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
   s" F N.after tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.over 1 1" l+  s" R 2" l+ ;
 T{ seed{ s" M N 0" l+ externs+ floats+ wide+ many+ gap+ read+ pad+ which+ deep+ turn+ swap+ gone+ largest+ over+
-   s" end 1 18 6" l+ }seed loaded
+   s" end 1 19 6" l+ }seed loaded
    -> outcome-ok }T
 
 \ ---- An execution token: by EXECUTE, compiled, by CATCH, in a closure.
@@ -177,7 +179,8 @@ T{ 0 turned 1 turned 2 turned 3 turned -> 77 123 30 77 }T
 lean' N.swap constant swaps
 : swapped ( n -- n' ) box 100 box 30 box 7 box swaps execute unbox ;
 T{ 0 swapped 1 swapped 2 swapped -> 77 7 77 }T
-T{ 8 box lean' N.gone execute  8 box lean' N.big execute -> 16 box 7 box }T
+T{ 8 box lean' N.gone execute  8 box lean' N.lost execute  8 box lean' N.big execute
+   -> 16 box dup 7 box }T
 
 \ ---- Without end: a THROW, and the stacks as they were.
 lean' N.deep constant deep
@@ -195,11 +198,14 @@ T{ lean' N.wide native-entry?  lean' N.nth native-entry?  down native-entry?
 order- order-
 [then]
 
-\ ---- For the parts that follow: P.two calls P.one; P.kept is made and not run.
+\ ---- For the parts that follow: P.two calls P.one; P.kept is made and not run; P.over is
+\ refused, as N.over.
 T{ seed{ s" M P 0" l+  s" F P.kept tobj 1 1 1 tobj" l+  s" R 1" l+
    s" F P.one tobj 1 1 1 tobj" l+  s" V 2 tobj fap N.down 1 1" l+  s" R 2" l+
    s" F P.two tobj 1 1 1 tobj" l+  s" V 2 tobj fap P.one 1 1" l+  s" R 2" l+
-   s" end 1 3 0" l+ }seed loaded -> outcome-ok }T
+   s" F P.over tobj 1 1 1 tobj" l+  s" V 2 obj pap N.first 0" l+
+   s" V 3 tobj ap 2 17 " text+ seventeen+  s" R 3" l+
+   s" end 1 4 0" l+ }seed loaded -> outcome-ok }T
 native-host? [if]
 \ ---- Small parts by themselves, on an engine not known too: a record's entry, or a Forth
 \ word there, which is refused; an entry compiled, and its cell; the address of a body.
@@ -223,7 +229,13 @@ T{ s" at-once" ' runtime catch nip nip 0<> -> true }T   \ (no immediate word can
 : room-back ( end -- ) code-end ! ;
 : entry? ( c-addr u -- flag ) info-find made info-xt @ native-entry? ;
 chosen-here
-T{ s" P.kept" entry?  lean-functions? -> true true }T
+0 bodies-refused !
+T{ s" P.kept" entry?  lean-functions?  bodies-refused @ -> true true 0 }T
+T{ s" P.over" entry?  bodies-refused @  7 box lean' P.over execute -> false 1 7 box }T
+\ More arguments than there is room for, which only a wrong count of them would give.
+create no-room /lean-work allot   no-room /lean-work erase
+: too-many ( -- code ) 0 ['] number+ catch nip ;
+T{ ' too-many no-room now-made cell-with -> emit-throw-base why-other - }T
 code-size 4 / leaving
 0 bodies-refused !
 T{ 8 box lean' P.two execute  bodies-refused @  lean-functions? -> 8 box 2 true }T

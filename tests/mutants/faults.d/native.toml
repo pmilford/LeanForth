@@ -414,8 +414,8 @@ reason = "a report says that the checker ran as Forth when it ran as machine cod
 [[fault]]
 id = "machine-code-checker-unasked"
 file = "src/cli/machine-code.fs"
-old = '''checker-translated? if drop translated-word else beside-checker then ;'''
-new = '''drop translated-word ;'''
+old = '''checker-translated? ours-class ;'''
+new = '''true ours-class ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "the checker runs as machine code although the one word that decides it says no"
 

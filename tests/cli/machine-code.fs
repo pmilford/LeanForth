@@ -33,8 +33,11 @@ T{ s" *terminal*" gforths-file?  s" /a/share/gforth/1.0.0/see.fs" gforths-file?
    s" /a/src/lib/slab.fs" gforths-file? -> true true false }T
 T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now-class
    -> threaded-word checkers threaded-word checkers inner-word checkers }T
-T{ ' lf-check-verdict. file-of beside-checker  ' slab-push file-of beside-checker
-   ' elab-run file-of beside-checker -> threaded-word inner-word translated-word }T
+: class-if ( xt translated? -- class ) swap file-of swap ours-class ;
+T{ ' lf-check-verdict. false class-if  ' slab-push false class-if
+   ' elab-run false class-if -> threaded-word inner-word translated-word }T
+T{ ' lf-check-verdict. true class-if  ' slab-push true class-if
+   ' elab-run true class-if -> translated-word translated-word translated-word }T
 T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T

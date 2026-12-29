@@ -658,7 +658,7 @@
   "src/il/native/compile.fs": {
    "blocks": 118,
    "never_run": 1,
-   "reason": "unreachable: compile.fs:119 the way of the one engine that the machine code is made for: tests/il/native/native.fs runs it on gforth-fast, the coverage check runs on plain gforth"
+   "reason": "unreachable: compile.fs:118 the way of the one engine that the machine code is made for: tests/il/native/native.fs runs it on gforth-fast, the coverage check runs on plain gforth"
   },
   "src/import/checker-input.fs": {
    "blocks": 292,
@@ -1027,7 +1027,7 @@
   "src/lib/native/translate.fs": {
    "blocks": 267,
    "never_run": 2,
-   "reason": "unreachable: translate.fs:98 a body ends at ;s or branch (body.fs, may-end?), after which nothing runs on: the line checks only that; translate.fs:249 the way of success, on the one engine that the machine code is made for: tests/lib/native/rules.fs and both-ways.fs run it on gforth-fast, the coverage check runs on plain gforth"
+   "reason": "unreachable: translate.fs:98 a body ends at ;s or branch (body.fs, may-end?), after which nothing runs on: the line checks only that; translate.fs:254 the way of success, on the one engine that the machine code is made for: tests/lib/native/rules.fs and both-ways.fs run it on gforth-fast, the coverage check runs on plain gforth"
   },
   "src/lib/node.fs": {
    "blocks": 12,
