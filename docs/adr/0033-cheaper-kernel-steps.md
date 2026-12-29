@@ -75,6 +75,8 @@ All with `gforth-fast` 1.0.0 on one machine, 2026-12-28, against `7276bd1cc`.
 | `BigOperators/Group/List` | 94.8 | 94.3 | | 93.2 | 1.7 % |
 | `Discrete/SumsProducts` | 112.7 | 111.1 | | 107.3 | 4.8 % |
 
+In seconds (three runs each in turn, the middle one, other work on the machine): `New5`, everything checked, 20.7 to 17.5; `Core`, imported proofs believed, 17.2 to 16.3.
+
 What `elab` does besides the kernel's checks did not change; that is most of a run, so a whole run gains less than the kernel does.
 
 **The unit tests.** Of the seven that failed on the trial, five pass as they were (`iota`, `mixed-compare`, `env-signature`, `failure-paths`, `generated-recursor`): the refusals and the step counts that the trial left out are there. `mixed-level-substitute` asked for the old numbers of new nodes, which are now made depth first; `mixed-instantiate` looked inside the old table. Six more have a new figure or a new inside, each with the reason beside it: step counts (`mixed-infer`, `mixed-definition-probe`, `mixed-signature-probe`, `walker-interface`), the lists and the sorter that are gone (`mixed-level-substitute-crowded`), a count of bytes (`check-declaration`). One question fell away with its subject: that no identity is spent before a parameter outside the formals is refused (A, third row).
