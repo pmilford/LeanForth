@@ -37,6 +37,14 @@ class Rows(unittest.TestCase):
         self.assertIn(":2: not 'NAME CLASS", problems[1])
         self.assertIn(":4: test-cli is given twice", problems[2])
 
+    def test_rows_that_run_one_way(self):
+        """Owner, 2026-12-29: every other target runs as Forth and as machine code."""
+        rows, problems = tc.once_of("# x unit once: a comment\ntest-lib unit\ncheck-docs unit once: no Forth\n"
+                                    "test-cli e2e it runs once: says the note\n")
+        self.assertEqual((rows, problems), ({"check-docs": "once"}, []))
+        for row in ("test-lib unit once:\n", "tests/lib/bench.fs manual once: by hand\n"):
+            self.assertEqual(len(tc.once_of(row)[1]), 1, row)
+
     def test_problems(self):
         rows = {"test-lib": "unit", "reference": "e2e", "gone": "unit", "smoke": "manual",
                 "tests/lib/bench.fs": "manual", "tests/lib/run.fs": "unit", "tests/lib/missing.fs": "manual"}
@@ -202,6 +210,10 @@ class Discovery(unittest.TestCase):
             self.assertIn("tests/front/tactics/decide/test.fs", run("test-unit"))
             self.assertNotIn("tests/front/tactics/decide/check.py", run("test-unit"))
             self.assertIn("tests/front/tactics/decide/check.py", run("test-e2e"))
+            ways = run("test-both-ways")
+            self.assertIn("tests/front/tactics/decide/test.fs", ways)
+            self.assertIn("tests/front/tactics/decide/check.py", ways)
+            self.assertNotIn("scripts/check-doc-links.py", ways, "it runs no Forth")
             both = run("test")
             self.assertIn("tests/front/tactics/decide/test.fs", both)
             self.assertIn("tests/front/tactics/decide/check.py", both)
@@ -274,6 +286,13 @@ class RealTree(unittest.TestCase):
             self.assertIn(name, e2e)
         for name in ("test-cli-forth", "test-front", "test-core", "test-lib", "smoke", "test-tiers"):
             self.assertEqual(rows[name], "unit", name)
+
+    def test_the_tests_of_proofs_run_both_ways(self):
+        once = tc.once(str(ROOT / tc.TABLE))
+        for name in ("test-core", "test-lib", "test-cli-1", "test-olean", "test-elab-final-verdicts", "reference-compact-init",
+                     "test-tactic-omega-e2e"):
+            self.assertIsNone(tc.class_of(once, name), name)
+        self.assertEqual(tc.class_of(once, "test-elab-1"), "once", "it runs each file both ways itself")
 
 
 if __name__ == "__main__":

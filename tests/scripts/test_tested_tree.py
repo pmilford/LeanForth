@@ -390,6 +390,29 @@ class Tier(Base):
         for argv in suites:
             self.assertRan(self.records_tool("record", "--", "make", *argv))
 
+    def code(self):
+        return str(self.repo.path / "tests/support/gforth-native.sh")
+
+    def test_machine_code_has_records_of_its_own(self):
+        """A pass as Forth on gforth-fast is none on machine code, and a change of what makes the machine code voids
+        those on machine code alone."""
+        lib = ("make", "test-lib", f"GFORTH={self.code()}")
+        self.assertRan(self.records_tool("record", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
+        self.assertRan(self.records_tool("lookup", "--", *lib), 1)
+        self.assertRan(self.records_tool("record", "--", *lib))
+        self.assertIn("(machine code)", self.records()[-1]["gforth"] + self.records()[0]["gforth"])
+        self.assertRan(self.records_tool("lookup", "--", *lib))
+        self.repo.write("./docs/A.md", "# docs\n")
+        self.repo.commit("docs")
+        self.assertRan(self.records_tool("lookup", "--", *lib))
+        for name in ("src/lib/native/asm.fs", "src/load/elab-native.fs", "tests/support/all-native.fs"):
+            self.repo.write(name, "\\ changed\n")
+            self.repo.commit(name)
+            self.assertRan(self.records_tool("lookup", "--", *lib), 1)
+            self.assertRan(self.records_tool("lookup", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
+            self.assertRan(self.records_tool("record", "--", *lib))
+            self.assertRan(self.records_tool("lookup", "--", *lib))
+
     def fast(self):
         return str(self.repo.path / ".tools/gforth/bin/gforth-fast")
 
@@ -404,6 +427,7 @@ class Tier(Base):
         for text in ("coverage-check would run: make coverage-check JOBS=2 LEAN_CACHE=0",
                      "testfast would run: make test-unit JOBS=2 LEAN_CACHE=0 GFORTH=",
                      "check-rest would run: make check-rest JOBS=2 LEAN_CACHE=0",
+                     "testcode would run: make test-both-ways JOBS=2 LEAN_CACHE=0 GFORTH=",
                      "test073 would run: make test-unit JOBS=2 LEAN_CACHE=0 GFORTH=",
                      "parallel-init would run: make parallel-init JOBS=2 LEAN_CACHE=0",
                      "reference-decide-init would run: make reference-decide-init JOBS=2 LEAN_CACHE=0",
@@ -422,14 +446,17 @@ class Tier(Base):
                           ("reference-convert-init", "0"), ("reference-decide-init", "0"), ("reference-eqn-moves", "0"),
                           ("reference-hand-init", "0"), ("reference-mathlib-imports", "0"), ("reference-omega-init", "0"),
                           ("reference-parse-init", "0"), ("reference-simp-init", "0"),
-                          ("test-unit", "0"),
+                          ("test-both-ways", "0"), ("test-unit", "0"),
                           ("test-unit", "0")])
         self.assertIn("already recorded", self.assertRan(self.records_tool("daily", "--jobs", "2")))
 
     def test_daily_run_needs_every_suite_without_narrowing(self):
         gforth073 = str(self.repo.path / ".tools/gforth073")
         self.daily(["coverage-check"], ["test-unit", f"GFORTH={gforth073}"], ["test-unit", f"GFORTH={self.fast()}"],
-                   ["check-rest", "LEAN_CACHE=1"], ["check-rest", "LEAN_CACHE=0", "FAULTS=free-one"])
+                   ["test-both-ways"], ["check-rest", "LEAN_CACHE=1"], ["check-rest", "LEAN_CACHE=0", "FAULTS=free-one"])
+        out = self.assertRan(self.records_tool("tag-check"), 1)
+        self.assertIn("missing make test-both-ways on machine code", out, "a run of the same tests as Forth is no such run")
+        self.daily(["test-both-ways", f"GFORTH={self.code()}"])
         out = self.assertRan(self.records_tool("tag-check"), 1)
         self.assertIn("missing make check-rest with LEAN_CACHE=0, make parallel-init, "
                       "make reference-decide-init, make reference-simp-init, make reference-eqn-moves, "
@@ -477,7 +504,7 @@ class Tier(Base):
     def test_full_tier_after_a_documentation_commit(self):
         self.repo.write("Makefile", self.repo.path.joinpath("Makefile").read_text() + "\n")
         self.repo.commit("Makefile")
-        for argv in (["test"], ["check-rest"], ["test-unit", f"GFORTH={self.fast()}"]):
+        for argv in (["test"], ["check-rest"], ["test-unit", f"GFORTH={self.fast()}"], ["test-both-ways", f"GFORTH={self.code()}"]):
             self.assertRan(self.records_tool("record", "--", "make", *argv))
         self.repo.write("./docs/A.md", "# the review log, after the merge\n")
         self.repo.commit("docs")
@@ -799,7 +826,7 @@ class Push(Base):
         tested_head = self.repo.git("rev-parse", "HEAD")
         self.assertRan(self.push())
         line = (self.repo.path / "docs/development/ci-results.log").read_text().splitlines()[-1]
-        for text in ("tier full", "test ran: exit 0", "testfast ran: exit 0", "check-rest ran: exit 0"):
+        for text in ("tier full", "test ran: exit 0", "testfast ran: exit 0", "check-rest ran: exit 0", "testcode ran: exit 0"):
             self.assertIn(text, line)
         self.assertNotIn("LEAN_CACHE=0", line)
         self.assertNotIn("test073 ran", line)

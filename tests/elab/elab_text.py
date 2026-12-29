@@ -203,7 +203,7 @@ def main():
         shutil.copytree(TEXTS, folder)
         for path in sorted(folder.glob("*.lf")):
             status, output = elab(folder, path.name)
-            told, golden = f"{output}status {status}\n", (TEXTS / path.name).with_suffix(".out")
+            told, golden = re.sub("(?m)^the checker ran as .*\n", "", f"{output}status {status}\n"), (TEXTS / path.name).with_suffix(".out")
             if options.write:
                 golden.write_text(told)
             expect(f"{path.name} says what {golden.name} has", golden.exists() and told == golden.read_text(), told)

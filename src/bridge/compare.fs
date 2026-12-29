@@ -80,6 +80,8 @@ require ./placed.fs
 
 bridge-open
 lf-bridge set-current
+\ (The order counts: every class from cmp-renumbered on is Lean's for a LeanForth text, by
+\ compared-alike?. One that is not has to stand before it.)
 0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
 3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
 6 constant cmp-renumbered   7 constant cmp-noted   8 constant cmp-quoted

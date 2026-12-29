@@ -161,9 +161,20 @@ def gforth_fast():
         "gforth/bin/gforth-fast", "gforth-fast")
 
 
+def gforth_code():
+    """This tree's script that runs a test with LeanForth's words as machine code; it reads its gforth-fast from
+    LF_NATIVE_GFORTH, which the suite's make inherits."""
+    os.environ.setdefault("LF_NATIVE_GFORTH", gforth_fast())
+    return os.path.abspath(test_tier.MACHINE_CODE)
+
+
+def on_machine_code(variables):
+    return os.path.basename(variables.get("GFORTH") or "") == os.path.basename(test_tier.MACHINE_CODE)
+
+
 def engine_gforth(engine):
     """The GFORTH of a suite run on ENGINE (test-tier.py's ENGINES)."""
-    return {"fast": gforth_fast, "073": gforth073}[engine]()
+    return {"fast": gforth_fast, "073": gforth073, "code": gforth_code}[engine]()
 
 
 def now():
@@ -251,6 +262,8 @@ def toolchain(variables):
     # gforth-fast prints the version of Gforth's checking engine: the record names the engine.
     if os.path.basename(os.path.realpath(gforth)).startswith("gforth-fast"):
         found += " (gforth-fast)"
+    if on_machine_code(variables):
+        found += " (machine code)"
     return {"gforth": found, "lean": version(lean) or "none", "lean_cache": cache}
 
 
@@ -293,7 +306,9 @@ class Make:
                     self.baseline = None
             targets = self.built(variables.get("COVERAGE_TARGETS", "").split())
             return self.inputs.coverage(item[len("coverage:"):], targets, self.baseline) if targets else None
-        return self.inputs.target(item) if item in self.recipes else None
+        if item not in self.recipes:
+            return None
+        return self.inputs.on_machine_code(item) if on_machine_code(variables) else self.inputs.target(item)
 
     def digests(self, items, variables):
         return {item: self.digest(item, variables) for item in sorted(items)}
@@ -315,6 +330,11 @@ class Make:
                     reached |= {"coverage"} if test_tier.reaches_coverage(result) else set()
                 self.deltas[commit] = (reached, result["tier"])
         return self.deltas[commit]
+
+    def same_machine_code(self, commit):
+        """Whether nothing that makes the machine code changed from COMMIT to HEAD."""
+        self.inputs = self.inputs or test_tier.Inputs()
+        return self.ancestor(commit) and not self.inputs.code_files() & {p for _, p in test_tier.changed_since(commit)}
 
     def covers(self, goals, variables):
         """Everything a pass of make GOALS VARIABLES stands for."""
@@ -439,6 +459,8 @@ def lookup(argv, make=None, records=None):
             if hits and make.ancestor(record["commit"]):
                 take(record, hits, "inputs unchanged")
     for commit in list(dict.fromkeys(r["commit"] for r in earlier))[:MAX_EARLIER_COMMITS]:
+        if on_machine_code(variables) and not make.same_machine_code(commit):
+            continue   # what the generator reads changed: that reaches every target
         if not needs - gained(have, needs):
             break
         reached, tier = make.since(commit)
@@ -549,6 +571,7 @@ def daily_needs():
     return {
         "make coverage-check": lambda r: r["suite"] == "coverage-check" and r["gforth"] == chain["gforth"],
         "make test-unit on gforth-fast": lambda r: r["suite"] == "test-unit" and r["gforth"] == engines["fast"],
+        "make test-both-ways on machine code": lambda r: r["suite"] == "test-both-ways" and r["gforth"] == engines["code"],
         "make check-rest with LEAN_CACHE=0": lambda r: r["suite"] in ("check-rest", "check")
         and r["gforth"] == chain["gforth"] and r["lean_cache"] in ("0", "verify"),
         "make test-unit on Gforth 0.7.3": lambda r: r["suite"] in ("test-unit", "test")
@@ -628,6 +651,7 @@ def run_daily(args):
         return 0
     status, lines = 0, []
     need_of = {"coverage-check": "make coverage-check", "testfast": "make test-unit on gforth-fast",
+               "testcode": "make test-both-ways on machine code",
                "check-rest": "make check-rest with LEAN_CACHE=0", "test073": "make test-unit on Gforth 0.7.3",
                "parallel-init": "make parallel-init",
                "reference-decide-init": "make reference-decide-init",

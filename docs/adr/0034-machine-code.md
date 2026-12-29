@@ -69,6 +69,8 @@ May a slice reach `main`? Asked for each, with its results and reviews.
 
 ## Amendment 2026-12-29: the checker as machine code, `--final` too
 
+Approval status: accepted 2026-12-29, gate: kernel (what a verdict of `--final` rests on), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch four: a LeanForth that stays loaded, machine code, two classes of the comparison, twelve spellings; Gforth 1.0.2 (2026-12-29)": the owner's words there; the kernel reviewer's look at the exact change is still to come.
+
 **The owner** was asked whether ordinary runs may run the checker as machine code while `--final` stays Forth. His answer: "approve the 4 items", and: "I don't see a good reason not to use the assembly language versions even for the final mode -- why would they be any less trusted? It is improtant to keep both versions fully tested, I could easily see a mac/arm64 version being used and will need a good port so both versions require full testing. the assembler version is usually harder to read/understand, so humans likely to only ever read the forth versions."
 
 **Decided.** G4 falls: `--final` runs like every other `elab`. What else it promises stays: nothing kept, no imports on trust, no `sorry`, three axioms only, a process that ran none of the file's code.
