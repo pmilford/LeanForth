@@ -183,6 +183,7 @@ def lost(expect, folder, options):
 def kept(expect, folder, options):
     tree = Parallel(folder, options)
     tree.wrongs()
+    elab_kept.settled(tree.program)
     for file, status, again in (("Chain.lean", 0, 0), ("OverMiddle.lean", 1, 1)):
         runs, stores = {}, {}
         for n in (1, 4):
