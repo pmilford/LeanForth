@@ -59,6 +59,8 @@ Can change what the words after it mean: lean[ (1); the first at 1:0
 - Nothing is left out for its depth or as a proof. A statement of more than 2,000 characters is cut in this line, which says so and how long it is; `--json` has
   it whole. Each constant of the file itself that the statement uses, also where Lean's custom hides it, is named in the line below: `uses of this file: odd`.
   Look at those before you believe the statement.
+- `autoParam T steps →` and `optParam T v →` before a statement are ordinary conditions: the argument is one of type T, which Lean fills in by the steps, or with v, where a
+  call leaves it out. So `proved: autoParam (1 = 2) h1._auto_1 → 1 = 2` says no more than "if 1 = 2, then 1 = 2".
 - Lean writes a sign without the instance that gives it its meaning, and leaves out implicit arguments; its own `#check` does so for every term. A notation of a
   file can use that: with an addition made for it, `2 2 +  5 =` holds. So this line shows more than `#check` does:
   - The statement is written with **every argument** (`@HAdd.hAdd Nat Nat Nat (@HAdd.mk ...) ...`, long and hard to read) when it holds an instance that the imports
@@ -97,7 +99,8 @@ Can change what the words after it mean: attribute macro (1); the first at 11:11
 
   Behind that list of words stands a second look: before each command LeanForth asks whether the one before it changed Lean's own tables of macros, elaborators, syntax, printers,
   aliases (`export`) or default instances. A command that did, and has none of the words above, is named with the table, by the name that it declares: `evil, which changed Lean's
-  macros (1)`. So also a program that runs in a way that is not on the list is told. Not seen is a change that is taken back within the same command, and a change of anything
+  macros (1)`. So also a program that runs in a way that is not on the list is told. Of the words above, a Lean text, an attribute, a notation, and an `open`,
+  `export` or `namespace` that is the command itself stand for such a change; behind `open ... in`, `set_option` or a word that runs a program, a table that changed is named all the same. Not seen is a change that is taken back within the same command, and a change of anything
   else than these tables, such as an instance. Without the line, words mean what this page and the imports say, except for what the file itself declares: an `instance` of the file (then the statement shows every
   argument) and a definition with a known name are told below the statement that uses them, not here.
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
@@ -482,7 +485,8 @@ end _
 ```
 
 - **Between the command's name and `:=` stands the picture of the finished line, in Lean's order**: the signs in quotes, with their blanks, a name for each operand, and behind a
-  `:` how tightly it binds. It is Lean's pattern token for token; it does not make the command mixed.
+  `:` how tightly it binds. It is Lean's pattern token for token. A term in it, as Mathlib's
+  `r:60:(scoped f => average volume f)` has one, is Lean text: such a command counts as mixed ([where the line is](#from-lean-to-leanforth)).
 - **Behind `:=` stand Forth words** with those names as variables, then `end` and the command's name.
 - The new word is the picture without the names, `_` for each operand: `⟪_,_⟫`. A sign between two operands is the sign alone: `⊹`.
 - `local` and `scoped` stand before the command, and so does `scoped[ NAMESPACE ]`, Mathlib's `scoped[NAMESPACE]`, which can also stand before `attribute[`.
@@ -507,7 +511,8 @@ end _
 | `set_option a.b true`, `assert_not_exists[ A B ]`, `assert_not_imported[ A B ]` | Lean's |
 
 An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_additive[[ ( attr := simp ) ]]`, `stacks[[ 09G3 "first part" ]]`. One `[[ ... ]]` holds the arguments of one attribute: a comma that begins another one there is an error at its place. **What stands between `[[` and `]]` is Lean's own order of signs**, with the blanks that Lean's
-text has, not a Forth order; it does not make a command mixed (see [below](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
+text has, not a Forth order. Names, numbers and flags there are arguments of the word; a term or a step there is Lean text, and the command counts as mixed
+([where the line is](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
@@ -557,12 +562,20 @@ end double_pos
 **What has no words yet stays Lean's own text** between `lean[` and `]lean`: the smallest term or step that has no word, or the whole command. Such text is not translated,
 and the last lines of the report say how much there is, with three names:
 
-- **translated**: every part of the command stands in Forth words, with nothing between `lean[` and `]lean`;
+- **translated**: every part of the command stands in Forth words, with nothing between `lean[` and `]lean` and no term or step of Lean's in the two places below;
 - **mixed**: the command stands in Forth words with a Lean part inside;
 - **still Lean**: the whole command stands as Lean text.
 
 A file is *translated in full* only when all its commands are translated; else the first line says *not fully translated*. (The header, `import` and `module`, is Lean's to read and
-is no command. An attribute's arguments between `[[` and `]]` are in Lean's own order and do not make a command mixed.) In a sample of 202 files from all of Mathlib
+is no command.)
+
+**Where the line is.** Two places take signs in Lean's own order: the arguments of an attribute, between `[[` and `]]`, and the pattern of a notation, before `:=`. What stands there
+is an argument of the word, and the command is translated, when it is only names (also with a dot before them, `.lemmasOnly`, or `_` for none), numbers, texts in quotes, a comment, flags (`+simpRhs`) and
+the attribute's or the notation's own signs and words: `simp[[ high ]]`, `to_additive[[ (attr := simp) foo ]]`, `simps[[ (config := .lemmasOnly) fst ]]`, `aesop[[ unsafe 20% apply ]]`.
+It is Lean text, and the command is mixed, as soon as Lean's tree of it has a term or a step of any other kind, however small: `simps[[ (config := { simpRhs := true }) ]]`,
+`positivity[[ _ + _ ]]`, `fun_prop[[ (disch := assumption) ]]`. Lean's grammar decides: a term or a step is what its categories `term` and `tactic` list.
+
+In a sample of 202 files from all of Mathlib
 (28 December 2026) 8,701 of the 8,800 commands (98.9%) are translated, 58 (0.7%) are mixed and 41 (0.5%) are still Lean; 159 of the 202 files are translated in full.
 
 Comments stay: `--` becomes `\`, and one inside a command goes on a line of its own, above the line that it stood in or behind, or before `end`.
@@ -577,8 +590,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   None of them is let through where Lean keeps the text as data: in the default steps of a field or a variable, and in a `notation` or its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
-  A function by `termination_by` can hold the place of its recursive call as a number; the text has another place, so the proof of its `eq_def` counts as `same statement, other proof` and
-  the status is 7, though nothing else differs ([ELAB.md](ELAB.md)).
+  In the proof of `f.eq_def` of a function by `termination_by` Lean notes the place of each recursive call in the file as a number, and the text has another place. The comparison counts a
+  theorem that differs in nothing else as `equal but for a position note`, apart from the equal ones, and names the first five; the status stays 0 ([ELAB.md](ELAB.md)).
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
   and says how many they are.
 - **No text is written** when Lean's parser reports an error, when the file holds a character that a text may not have (see above), or when the run stops early. The line says

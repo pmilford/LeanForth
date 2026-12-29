@@ -2716,7 +2716,7 @@ reason = "the same with a step"
 [[fault]]
 id = "text-argument-name-mixed"
 file = "src/cli/text-out.fs"
-old = '''node s" dotIdent" kind-is? if false exit then'''
+old = '''node no-more-than-name? if false exit then'''
 new = ''''''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name with a dot before it is counted as a term"

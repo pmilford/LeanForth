@@ -92,9 +92,11 @@ end-structure
 \ What stands in the [[ ]] of an attribute, and the pattern of a notation, is in Lean's
 \ order. Names, numbers, texts and the attribute's own words are arguments, as of any
 \ word; a term or a step is Lean text: all that Lean's grammar has as one, but for a name
-\ with a dot before it, .lemmasOnly.
+\ with a dot before it, .lemmasOnly, and _ for none.
+: no-more-than-name? ( node -- flag )
+  dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
 : term-or-step? ( node terms steps -- flag )
-  {: node terms steps :}  node s" dotIdent" kind-is? if false exit then
+  {: node terms steps :}  node no-more-than-name? if false exit then
   node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
 : lean-inside? ( terms steps stx -- flag )
   {: terms steps stx :}  stx node? 0= if false exit then

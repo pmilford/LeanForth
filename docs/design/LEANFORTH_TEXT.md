@@ -380,7 +380,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |
-| the place of a recursive call, which Lean notes in the proof of `f.eq_def` for a function by `termination_by` (`_recAppPos`) | a note on a term, which no check reads; the statement is equal | C: "same statement, other proof", status 7. 72 files of Mathlib have `termination_by` or `decreasing_by`; the one of them that ran both ways (`ModelTheory/Encoding`) was equal |
+| the place of a recursive call, which Lean notes in the proof of `f.eq_def` for a function by `termination_by` (`_recAppPos`) | a note on a term, which no check reads; the statement is equal | C: a class of its own, "equal but for a position note", counted, only when nothing else in the theorem differs; a text's status stays 0. Not seen where the constants are kept as lines (`--final`, `--kept`, `--all`), which hold no notes. 72 files of Mathlib have `termination_by` or `decreasing_by` |
 | numbers in made-up names (`x._@...hyg.K`) | made from the command's characters | C: a class of its own, counted |
 | `include_str "x"`, and other programs of the file that read a file or their own text | a relative name is looked for beside the text | an error, or C |
 | `private` names, which hold the module's name | the same when the text is run as the same module | C |
@@ -521,8 +521,13 @@ rests on is seen first. That order is for us, not for the verdicts: every file r
 
 **Three names, for commands and for files** (owner, 2026-12-28: Lean text inside a file must not be called converted, it misleads). A command is **translated** when every
 part of it stands in Forth words, with nothing between `lean[` and `]lean`; **mixed** when it stands in Forth words with a Lean part inside; **still Lean** when the whole
-command stands as Lean text. A file is **translated in full** only when all its commands are. Reports give the translated share first, for commands and for files. (The
-arguments of an attribute, `simp[[ high ]]`, are in Lean's own order and do not make a command mixed; section 3.)
+command stands as Lean text. A file is **translated in full** only when all its commands are. Reports give the translated share first, for commands and for files.
+
+*Where the line is* (after the review of 2026-12-28). Two places take signs in Lean's own order: the `[[ ]]` of an attribute and the pattern of a notation. Names (with a dot before them too, or `_`),
+numbers, texts, comments, flags and the attribute's own signs there are arguments of the word: `simp[[ high ]]`. A term or a step there is Lean text and makes the command mixed:
+`positivity[[ _ + _ ]]`, `simps[[ (config := { simpRhs := true }) ]]`, `r:60:(scoped f => average volume f)`. The converter asks Lean's grammar, as it is at that command: what the categories `term` and
+`tactic` list. In all of Mathlib some 250 commands are of this kind, by a text search: `positivity` 118, `norm_num` 85, `notation3` 41, the settings of `simps` and others a handful.
+*No word for them is planned:* the 203 are Mathlib's own extensions of two tactics, whose bodies are programs over quoted terms (`q( )`) and so mixed in any case; for the 41 the value inside would need a reader within a pattern.
 
 **What runs for one file:**
 

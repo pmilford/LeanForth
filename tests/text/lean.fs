@@ -686,12 +686,13 @@ T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end exa
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
 \ none, nor is what is no term or step; what stands outside of attributes is not asked.
-s" app" name s" dotIdent" name 2 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
+s" app" name s" dotIdent" name s" hole" name 3 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
 : argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
 : of-kind-too ( stx c-addr u -- stx' ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;   \ the node itself
 : in-attribute ( c-addr u -- stx ) argument s" attrInstance" of-kind ;
 s" namespace A" 0 command-read drop
 T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
+T{ s" hole" in-attribute tree-counts -> true false }T
 T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
    -> true false true false true false }T
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
