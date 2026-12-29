@@ -75,7 +75,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
-- `--jobs N`, not with `--no-kept`: [the imports are checked on N processors](#on-several-processors). Without it: on one.
+- `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -99,7 +99,7 @@ LeanForth has of a Lean file. Use it when you think that a theorem is proved, an
 - a copy of that process runs Lean's code on the file and hands over what the file declares;
 - another copy, which has run none of the file's code, checks all of that and every imported constant that it rests on, and gives the report;
 - nothing is taken on trust;
-- `--strict-axioms` is on: a proof that still has `sorry`, or rests on an axiom of its own, gives status 6 and not Lean's 0.
+- `--strict-axioms` is on: a theorem or an ordinary definition (`def`, `instance`, `opaque`) that rests on `sorry`, or on an axiom of your own, gives status 6 and not Lean's 0. [What that leaves out](#sorry-and-status-0).
 
 ```
 $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --final --rested-on good.list Good.lean
@@ -128,6 +128,16 @@ about 4 GB of memory. The constants are checked again each time, with or without
 A final run also hands each constant to the kernel in another way, as the text of a Lean export; an ordinary run leaves the text out, which is faster.
 
 **For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
+
+### `sorry` and status 0
+
+With `--final` or `--strict-axioms` no file gets status 0 while a theorem or an ordinary definition of it rests on `sorry`. A `sorry` can still stand in a file with status 0, where nothing that was proved rests on it:
+
+- *in the code of a `partial def`:* for Lean's logic such a function is an unknown one of its type, `loop: accepted; axioms: none`; its code is only in the helper `loop._unsafe_rec`, which proves nothing. If the *type*, or the reason why the type has a value at all, rests on `sorry`, the status is 6;
+- *in an `unsafe def`:* `u: relaxed (unsafe); proves nothing`. A theorem that uses it is rejected, status 1;
+- *in a default `h : 1 = 2 := by sorry` of a structure:* it is only text until a value of the structure is made without giving `h`; that value then rests on `sorry`, status 6.
+
+Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth accepted are those that Lean 4.35.0 made, none with status 0 has `sorryAx` in it, and Lean's `#print axioms` names none for them. For the helper and the `unsafe def` it does name `sorryAx`.
 
 ### What the run rested on
 
@@ -171,9 +181,10 @@ Everything else is checked in every run: your own declarations, and the definiti
 $ bin/leanforth elab --kept --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" Good.lean     (the second run)
 
 ---- LeanForth's report ----
-em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier checks
-accepted: 1 declarations; refused: 0
-imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03 (UTC)
+good: accepted; axioms: none; uses 37 imported constants, all checked in this run
+em2: accepted; axioms: propext, Classical.choice, Quot.sound; uses 8 imported constants, 7 checked in this run, 1 proofs kept from earlier checks
+accepted: 2 declarations; refused: 0
+imported constants: 49 reached; 48 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03 (UTC)
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
@@ -288,7 +299,7 @@ Once the proofs are kept, more processors bring nothing: few imports are left to
 - **What a verdict then rests on.** That a copy of our own process says rightly what its kernel accepted. That process asks again that everything a theorem rests on is accepted, and forms the list of axioms itself. A copy that dies, is stopped, passes 10 minutes or 4 GB of memory of its own, or whose message is not whole, never counts as a yes: its constants are checked by the first process.
 - **A wrong import** is found and named as without `--jobs`. It takes longer, as the search for what the file needs is then made once more on one processor.
 - `N` counts the copies. The process that writes the constants works beside them, so `--jobs 1` is the way without copies, and `--jobs 4` keeps up to five processors busy.
-- Not with `--no-kept`, `--trust-imports` or `--times` (status 4): there the process that ran the file's code checks the imports, and it makes no copies. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
+- Only with `--final`, `--kept` or a list, else status 4: in a run without them the process that ran the file's code checks the imports, and it makes no copies. (`--final --no-kept --jobs 2` runs: a final run keeps no proofs anyway.) Nor with `--trust-imports` or `--times`. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
 
 ## What each kind of line gives (2026-12-21)
 
