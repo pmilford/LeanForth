@@ -82,7 +82,7 @@
 \ context-offset context-in context-walk: context-walk2: context-frames:
 \ context-slab: context-setup context-teardown context-need context-needs
 \ context-new context-free context-claim context-release context-catch
-\ member-code. Every other word is private (lf-lib-private; ADR 0010): tests
+\ member-code member-colon. Every other word is private (lf-lib-private; ADR 0010): tests
 \ reach it with `lf-lib-private order+`.
 \
 \ State: the layout record, context-layout, with the stated stack needs
@@ -230,7 +230,8 @@ context-bytes allocate0 throw dup context-sized context-main!
 \ and is sealed at the first context-new), and the context is read afresh
 \ at every use, so the main context may move while modules load. Where
 \ in-place? (macro.fs) says so a use compiles that code, not a call.
-\ member-code compiles it (also for a record's fields, rt/heap.fs);
+\ member-code compiles it; member-colon defines name so, and gives the offset back (also
+\ for a record's fields, rt/heap.fs);
 \ member-body does so after : and ends the definition, taking the offset
 \ from above the colon-sys that : left;
 \ member-optimizer makes the word that compiles it for a use.
@@ -245,8 +246,10 @@ in-place? [if]
 [else]
 : member-optimizer ( offset -- 0 ) drop 0 ;
 [then]
+lf-lib set-current
 : member-colon ( offset "name" -- offset )
   {: offset :} offset member-optimizer : offset member-body in-place offset ;
+lf-lib-private set-current
 \ Grow the layout by size, then define name as a member with initialiser init.
 : member: ( size init "name" -- member )
   swap context-open member-colon swap member, ;

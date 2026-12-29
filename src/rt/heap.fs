@@ -104,13 +104,10 @@ lf-rt set-current
 /rt-heap context-record: rt-heap
 lf-rt-private set-current
 \ Define name ( -- addr ) as the field at addr of the current task's record: lf-context
-\ @, then the field's offset in the context as one literal (context.fs's member-code); on
-\ Gforth 1.0 the three are compiled in place of a call (opt:), a third of a hot path's
+\ @, then the field's offset in the context as one literal (context.fs's member-colon); on
+\ Gforth 1.0 the three are compiled in place of a call, a third of a hot path's
 \ cost (tests/rt/timings.fs).
-: heap-field ( addr "name" -- )
-  context-offset 0 <# #s #> parse-name 2swap gen-names
-  s" : ~ ( -- a ) lf-context @ ^ + ;" gen
-  [defined] opt: [if] s" opt: drop ^ member-code ;" gen [then] ;
+: heap-field ( addr "name" -- ) context-offset member-colon drop ;
 rt-heap heap-classes heap-field classes
 rt-heap heap-page-next heap-field page-next
 rt-heap heap-page-limit heap-field page-limit
