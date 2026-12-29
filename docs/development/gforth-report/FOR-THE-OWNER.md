@@ -8,7 +8,7 @@ Gforth's manual (appendix "Bugs") asks for reports in the Savannah bug tracker: 
 
 1. In `REPORT.md`, fill in `[NAME OF THE SENDER]`, and keep or delete the two `[OPTIONAL ...]` lines.
 2. Log in to Savannah. Without a login that address showed me only the list of bugs, so you probably need an account.
-3. I recommend five items: part one as one item, with `asm.patch` and `repro.fs` attached, and A, B, C and D of part two as one item each, with the version section copied into each.
+3. I recommend six items: part one as one item, with `asm.patch` and `repro.fs` attached, and A, B, C, D and E of part two as one item each, with the version section copied into each.
 4. The other way is the mailing list gforth@gnu.org. You must subscribe before you can post: <http://lists.gnu.org/mailman/listinfo/gforth>. The README allows reports there and in comp.lang.forth.
 
 ## For you to decide
@@ -20,12 +20,12 @@ Gforth's manual (appendix "Bugs") asks for reports in the Savannah bug tracker: 
 
 - Part one: 22 faults. All eleven rows of our notes are right; they come from 6 causes. The other 16 are new. Each was seen in the bytes, and all but no. 14 also by running a word.
 - The patch: 24,672 wrong forms repaired, none of 45,133 right ones changed. Tested by loading the file, not by building Gforth.
-- Part two: A to D were each seen on both engines, in plain Gforth.
+- Part two: five faults, A to E, each seen on both engines, in plain Gforth.
 
 ## What is not certain
 
-- **Current source.** Looked at: the GitHub mirror (commit 1d5eb4082462) and snapshot 1.0.2. `asm.fs` is the same file as in 1.0.0, so nothing of part one is repaired. Savannah's own repository did not answer (error 502). I did not run 1.0.2, so A to D are "source unchanged", not "seen there".
-- **B:** the cause is unknown.
+- **Current source.** Looked at: the GitHub mirror (commit 1d5eb4082462) and snapshot 1.0.2. `asm.fs` is the same file as in 1.0.0, so nothing of part one is repaired. Savannah's own repository did not answer (error 502). I did not run 1.0.2, so A to E are "source unchanged", not "seen there".
+- **B:** the cause is found and was seen at work (`(try)` in `prim`), but the suggested C line was not built or tried; only the same idea in Forth was. **E:** the new `general-compile,` was tried under another name, not in a rebuilt image.
 - **No. 12:** that `A7` was the first 486's opcode is from memory.
 - **No. 21** (`movntq`) and the section "these may be intended" are matters of opinion. The report says so for the section.
 
@@ -38,4 +38,4 @@ Gforth's manual (appendix "Bugs") asks for reports in the Savannah bug tracker: 
 
 ## Our own notes
 
-`GFORTH_ASSEMBLER_NOTES.md` and the header of `src/lib/native/asm.fs` said that there is no `cmov`. That was wrong, and is corrected (2026-12-28). The last section of those notes describes one more fault, `general-compile,` without end, which is not in `REPORT.md`.
+`GFORTH_ASSEMBLER_NOTES.md` and the header of `src/lib/native/asm.fs` say that there is no `cmov`. That is wrong: `cmovz`, `cmovl` and the others exist and gave the right bytes in the comparison.

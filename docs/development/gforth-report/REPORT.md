@@ -1,8 +1,8 @@
-# Gforth 1.0.0: wrong encodings in the x86-64 assembler, and four other faults
+# Gforth 1.0.0: wrong encodings in the x86-64 assembler, and five other faults
 
 Hello,
 
-thank you for Gforth. While using `arch/amd64/asm.fs` from a code generator written in Forth, I found instructions that are assembled to wrong bytes. Most of them give no message. A systematic comparison with GNU `as` then showed more. This report lists them by cause, with a program that shows each one (`repro.fs`) and a small patch (`asm.patch`). Part two describes four faults outside the assembler.
+thank you for Gforth. While using `arch/amd64/asm.fs` from a code generator written in Forth, I found instructions that are assembled to wrong bytes. Most of them give no message. A systematic comparison with GNU `as` then showed more. This report lists them by cause, with a program that shows each one (`repro.fs`) and a small patch (`asm.patch`). Part two describes five faults outside the assembler.
 
 [OPTIONAL, FOR THE SENDER: "The generator belongs to the project ... (address)."]
 [OPTIONAL, FOR THE SENDER: "The comparison, the patch and this text were prepared with the help of an AI model and read by me."]
@@ -170,7 +170,7 @@ These places are the same in the manual of 1.0.2.
 
 # Part two: outside the assembler
 
-I saw all four on Gforth 1.0.0, with both `gforth` and `gforth-fast`. The Forth source files concerned (`unix/pthread.fs`, `except.fs`, `kernel/int.fs`) differ in the snapshot 1.0.2 only in their copyright lines, but I did not run that version.
+I saw all five on Gforth 1.0.0, with both `gforth` and `gforth-fast`. The source files concerned (`unix/pthread.fs`, `except.fs`, `kernel/int.fs`, `kernel/comp.fs`, `fold.fs`) differ in the snapshot 1.0.2 only in their copyright lines, but I did not run that version.
 
 ## A. A new task shares two heap strings with its creator, and THROW corrupts the heap
 
@@ -190,10 +190,9 @@ Expected: "all done". Got, in each of eleven runs (six with `gforth`, five with 
 
     :noname defers thread-init  stored-backtrace off  error-stack off ; is thread-init
 
-## B. A THROW close to the end of the return stack never returns
+## B. A CATCH close to the end of the return stack never returns
 
-    : thrower ( -- ) 1 throw ;
-    : inner ( -- ) ['] thrower catch drop ;
+    : inner ( -- ) ['] noop catch drop ;
     : down ( n -- ) dup if 1- recurse else drop inner then ;
     : t ( n -- ior ) ['] down catch dup if nip then ;
     : scan ( -- ) 4200 3900 do cr i . i t . loop ;
@@ -206,7 +205,13 @@ Expected: 0 for each depth that fits, then -5. Got: the program stops at some de
 | `gforth` | up to 4069 | 4070 to 4075 | from 4076 |
 | `gforth-fast` | up to 3941 | 3942 to 3947 | from 3948 |
 
-`included` and `evaluate` have such depths too (seen with `gforth`). I do not know the cause. It is not `store-backtrace`: with `' noop is store-backtrace` the same depths hang.
+*Cause:* `(try)` in `prim` pushes six cells, but sets `SPs->handler = rp-6` before the pushes are done. When the stack has room for fewer than six cells, a push faults in the guard page, and `handler` already points there. The signal handler enters `throw` with -5, `fast-throw` reads its frame at `handler`, this faults again, `throw` is entered again, and so on without end. I looked at `handler` in `store-backtrace`: at the six depths it points 1 to 6 cells below the last readable cell, and the same -5 comes again and again. From 4076 (3948) on, `down` itself faults first, and `handler` is still the outer frame. `included` and `evaluate` have such depths too (seen with `gforth`). `(try)` is the same in the snapshot 1.0.2.
+
+*Change:* touch the last of the six cells before `handler` is set, for example with this line at the start of `(try)`:
+
+    (void)*(volatile Cell *)(rp-6);
+
+I have not built Gforth with it. The same idea in Forth works: with a word before the CATCH that pushes eight cells and drops them, no depth hangs on either engine (4040 to 4090 with `gforth`, 3920 to 3960 with `gforth-fast`).
 
 ## C. `-$10` is not a number after `$-10`
 
@@ -219,6 +224,23 @@ Expected: `-16 -16`, since the manual says of base prefix and sign that "Gforth 
 ## D. Exit status 0 after an uncaught error, when BASE is 0
 
 A file with the line `0 base ! foo`, run as `gforth file.fs`, ends with "uncaught exception: Division by zero", because the error report divides by `BASE`. The exit status is 0; for `foo` alone it is 1. A test script therefore takes the failed run for a good one. Setting `BASE` to 0 is my mistake, of course, but the status should not be 0.
+
+## E. A word made with `;code` or `set-execute` cannot be compiled
+
+    create five 5 ,  docon: set-execute
+    five .                        \ 5
+    : t five ;                    \ error: Return stack overflow
+    t .
+
+Expected: `5 5`. Got: `5`, then "Return stack overflow" at `five` in the definition of `t`. A child of a defining word with `;code` fails in the same way, and so does any word after `' general-compile, set-optimizer`.
+
+*Cause:* these words get `general-compile,` as their `compile,` method, "a (slow) implementation of `compile,` that works for every word": `postpone literal postpone execute`. But `fold.fs` optimizes `execute` after a known literal into `lits> compile,`. That calls the word's `compile,` method, which is `general-compile,` again, and so on until the return stack is full. `kernel/comp.fs` and `fold.fs` have the same code in the snapshot 1.0.2.
+
+*Change:* write the literal out before `execute`, so that it is not folded:
+
+    : general-compile, ( xt -- )  postpone literal lits, postpone execute ;
+
+I did not rebuild the image with this. Given to a word by `set-optimizer` under another name, it works on both engines.
 
 ---
 

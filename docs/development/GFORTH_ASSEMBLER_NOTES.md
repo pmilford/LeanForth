@@ -1,6 +1,6 @@
 # Gforth's x86-64 assembler: what our generator uses and repairs
 
-LeanForth's machine code ([ADR 0034](../adr/0034-machine-code.md)) is written by Gforth's own assembler, `arch/amd64/asm.fs`. In Gforth 1.0.0 that file assembles some instructions to wrong bytes, mostly without a message. The full list, 22 causes found by comparing 69,956 instructions with GNU `as`, is in the [report for Gforth's authors](gforth-report/REPORT.md), with a program that shows them and a patch. It has not been sent; [sending it](gforth-report/FOR-THE-OWNER.md) is the owner's step. LeanForth does not need the patch.
+LeanForth's machine code ([ADR 0034](../adr/0034-machine-code.md)) is written by Gforth's own assembler, `arch/amd64/asm.fs`. In Gforth 1.0.0 that file assembles some instructions to wrong bytes, mostly without a message. The full list, 22 causes found by comparing 69,956 instructions with GNU `as`, is in the [report for Gforth's authors](gforth-report/REPORT.md), with a program that shows them and a patch. Its second part has five faults outside the assembler. It has not been sent; [sending it](gforth-report/FOR-THE-OWNER.md) is the owner's step. LeanForth does not need the patch.
 
 ## What we would meet
 
@@ -30,4 +30,8 @@ How this is made sure: `tests/lib/native/asm.fs` compares every instruction word
 
 ## A fault in the compiler: `general-compile,` without end
 
-A `create` word given `' general-compile, set-optimizer` cannot be compiled on gforth-fast 1.0.0: `create ee ' general-compile, set-optimizer  : t [ ' ee compile, ] ;` ends with "Return stack overflow". `general-compile,` compiles the token as a number and then `execute`; the optimizer of `execute`, which sees a number known at that moment, compiles that word directly, by `general-compile,` again. `src/il/native/routines.fs` writes the waiting numbers first: `: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;`. This one is not in the report.
+A `create` word given `' general-compile, set-optimizer` cannot be compiled on Gforth 1.0.0, by any of its engines: `create ee ' general-compile, set-optimizer  : t [ ' ee compile, ] ;` ends with "Return stack overflow". `general-compile,` compiles the token as a number and then `execute`; the optimizer of `execute`, which sees a number known at that moment, compiles that word directly, by `general-compile,` again. `src/il/native/routines.fs` writes the waiting numbers first: `: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;`. It is section E of the [report](gforth-report/REPORT.md).
+
+## A CATCH that never returns
+
+Gforth's CATCH (0.7.3 and 1.0) never comes back when fewer than six cells of the return stack are left (section B of the report). `src/lib/portability.fs`, which every file loads, has a CATCH that writes twelve cells first, so a full stack is an ordinary THROW; `tests/lib/catch-room.fs` tries every depth around the end.
