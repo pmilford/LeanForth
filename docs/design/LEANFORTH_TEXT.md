@@ -207,6 +207,26 @@ In the rows "built 2026-12-28" the owner's yes is to a page of pairs and the rul
 | `where constructor NAME field ...` | | Lean's `NAME ::` of a structure (built 2026-12-28; the owner's yes of that day: the word of inductive types, for the same thing) |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
+### Proposed after `Mathlib/Order`, not built (2026-12-29)
+
+What stayed Lean text there and needs a spelling (section 9). The first count is that of the Lean parts in the section's texts, the second a text search in all of Mathlib, by lines, so only a size.
+Recommendation: yes to all; the first four take most of it.
+
+| Lean | Proposed | Order | Mathlib |
+| --- | --- | --- | --- |
+| `grind [= f, → h]` | `by-grind[ ' f [=] ' h [→] ]`: the mark behind its name, in the brackets that Lean's messages give it, since `=` alone would take two values | 42 | 43 and more over several lines |
+| a field in brackets, `(x : A)`, `{x : A}`, `[C x]` | the words of a header: `A explicit: x`, `A implicit: x`, `x C instance: _` | 25 | not counted |
+| `@fun a b => e` | `var:[ a b ] e @fun` | 21 | 166 |
+| `to_dual_insert_cast f := v`, `to_dual_for f := v` | `to_dual_insert_cast f := v end to_dual_insert_cast` | 30 | 70 |
+| `recommended_spelling "le" for "≤" in [LE.le]`, `to_dual_name_hint A B`, `extend_docs A before "..."` | the command's words in Lean's order, `recommended_spelling[[ ... ]]`, as `initialize_simps_projections[[ ]]` | 27 | 66 |
+| `grind_pattern h => p, q` | `grind_pattern[[ h => p, q ]]`, mixed, for its terms are Lean text | 13 | 74 |
+| `if h : c then s else t` as a step | `c by-if: h { s } else { t }` | 7 | not counted |
+| `aesop (add simp [a, b])` | `by-aesop[ add[ simp a simp b ] ]` is another tree; so `add[ simp [ a b ] ]` | 6 | 112 |
+| the patterns `@⟨a, b⟩` | `@<< a b >>` | 6 | 39 |
+| `{(a, b) : T \| p}` | `T var: tuple[ a b ] p {_\|_}` | 10 | 21 |
+| a field alone behind `where`, `le_total`, which takes the value of that name | `field le_total`, as in `struct[ ]` already; today it is refused as a field without a value | 3 | not counted |
+| `{ x := a, .. }` | `struct[ field x := a .. ]` | 4 | 82 |
+
 ### Commands that define a sign
 
 (Written 2026-12-28, before they were built; built the same day as it stands here; the owner's yes of that day.) `notation` and its like are defining words: each makes a word that the text behind it can use.
