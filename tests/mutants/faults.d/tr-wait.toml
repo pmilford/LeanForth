@@ -1,0 +1,27 @@
+# Planted faults of the shorter wait of --kept (plan 9.4.9zzzd, 2026-12-28).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "wait-socket-not-kept"
+file = "src/lib/span-sha256.fs"
+old = '''if dup 1+ hsh hsh-kept ! then ;'''
+new = '''if dup 1+ drop then ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "each hash binds a socket again, half a millisecond of waiting, and loses its descriptor"
+
+[[fault]]
+id = "wait-socket-outlives-context"
+file = "src/lib/span-sha256.fs"
+old = '''' hasher-shut context-teardown
+'''
+new = ''''''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a context that is freed leaves the socket open"
+
+[[fault]]
+id = "wait-socket-kept-after-failure"
+file = "src/lib/span-sha256.fs"
+old = '''  dup 0= if hasher-shut then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a socket that gave no hash is asked again for every file"
