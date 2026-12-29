@@ -116,6 +116,11 @@ T{ s\" [\"same\",1]\n" told-compared -> false 1 }T
 T{ s" A.lean" listed drop  0 item to-copy?  apart-two 0 item set-apart  0 item to-copy? 0 item to-begin?
    0 item to-check? -> true false true false }T
 T{ s" B.lean" listed -> 1 }T
+\ How many of Lean's functions got no machine code, over all files; no line when none.
+: refused-said ( -- c-addr u ) ['] .refused-code >string-execute ;
+T{ refused-said nip  s\" {\"machineCodeRefused\":3}\n{\"a\":1}\n{\"machineCodeRefused\":4}\n" 0 s" fine" 0 item item-done
+   refused-said s\" machine code refused, run as Forth: 7 of Lean's functions, over all files\n" compare
+   ' t-all >string-execute s" 7 of Lean's functions" holds  0 al al-refused ! -> 0 0 true }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
 T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T
 

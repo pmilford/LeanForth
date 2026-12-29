@@ -33,12 +33,18 @@ T{ s" *terminal*" gforths-file?  s" /a/share/gforth/1.0.0/see.fs" gforths-file?
    s" /a/src/lib/slab.fs" gforths-file? -> true true false }T
 T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now-class
    -> threaded-word checkers threaded-word checkers inner-word checkers }T
-: class-if ( xt translated? -- class ) swap file-of swap ours-class ;
+: class-if ( xt translated? -- class )
+  {: ours? :}  file-of dup loadfilename#>str ours? named-class ;
 T{ ' lf-check-verdict. false class-if  ' slab-push false class-if
    ' elab-run false class-if -> threaded-word inner-word translated-word }T
 T{ ' lf-check-verdict. true class-if  ' slab-push true class-if
    ' elab-run true class-if -> translated-word translated-word translated-word }T
 T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
+\ (LeanForth in a folder of the name that Gforth's own have: the checker's files first.)
+T{ 0 s" /x/gforth/1.0.0/lf/src/kernel/check.fs" false named-class
+   0 s" /x/gforth/1.0.0/lf/src/core/lf.fs" true named-class
+   0 s" /x/gforth/1.0.0/see.fs" false named-class  0 s" /x/gforth/1.0.0/see.fs" true named-class
+   -> threaded-word translated-word inner-word inner-word }T
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T
 
@@ -46,11 +52,13 @@ T{ 0 word-class-of  ' type now-class  ' see now-class
 : mode-after ( n -- mode )
   code-mode @ >r  code-mode-set code-mode @  r> code-mode ! ;
 T{ 9 mode-after native-other mode-after -> machine-code other-gforth }T
-T{ native-differs mode-after native-full mode-after -> code-differs no-code-room }T
+T{ native-differs mode-after native-full mode-after native-none mode-after
+   -> code-differs no-code-room no-words }T
 : note-of ( mode -- c-addr u ) code-mode @ >r  code-mode ! code-mode-note  r> code-mode ! ;
 T{ code-differs note-of s" machine code not used: its test words gave other results than their definitions" compare
    no-code-room note-of s" machine code not used: there was no room to make it" compare
-   threaded-code note-of nip -> 0 0 0 }T
+   no-words note-of s" machine code not used: no word was translated" compare
+   threaded-code note-of nip -> 0 0 0 0 }T
 
 native-engine? 0= [if]
   T{ code-mode @ code-mode-name s" threaded code" compare -> other-gforth 0 }T

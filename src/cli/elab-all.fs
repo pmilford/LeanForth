@@ -114,6 +114,7 @@ begin-structure /al
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
+  field: al-refused         \ the files' machineCodeRefused, their sum
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
   /copies +field al-copies
@@ -266,9 +267,12 @@ end-structure
 : jl-n ( n key-addr key-u -- ) jl jw-key jl jw-n ;
 \ Whether the line read is that of a comparison made (elab.fs's j-compared).
 : tells-same? ( -- flag ) c" same" 0 seen-json json-has? ;
+: uncoded-told ( -- )   \ what the line says of Lean's functions without machine code
+  c" machineCodeRefused" 0 seen-json json-find if
+    seen-json json-u if al al-refused +! then then ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
-  seen-json json-parse ok? if 0 seen-json jl jw-copy  tells-same? or
+  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
@@ -889,13 +893,16 @@ end-structure
 : .placed ( -- )
   outputs? 0= if exit then
   ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
+: .refused-code ( -- )   \ (each file's process makes its own)
+  al al-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
+    ."  of Lean's functions, over all files" cr then ;
 : .report-begins ( -- )
   cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept .checker-way ;
+  .checked .texts .placed .library .stated .handed .over-kept .refused-code .checker-way ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then ;

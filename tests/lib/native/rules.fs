@@ -220,7 +220,7 @@ here? 0= [if]
   lf-native order+  engine-sum engines-known !  previous
   T{ ' class-given words-translated 0< -> true }T
   lf-native order+
-  T{ 0 ' noop ' made-and-tried catch nip nip -> native-full }T   \ (none had room)
+  T{ 0 ' noop ' made-and-tried catch nip nip -> native-none }T   \ (no word had code)
   2 cells 4 changes slab-init throw
   a-body 7 changes slab-2push throw
   T{ 0 ' noop made-and-tried a-body @ -> 1 7 }T  0 changes slab-cut

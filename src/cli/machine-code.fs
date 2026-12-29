@@ -33,21 +33,24 @@ variable checkers-last   \ files are numbered in the order they were loaded
   a u s" src/kernel/" holds?  a u s" src/core/" holds? or  a u s" src/import/" holds? or ;
 : gforths-file? ( c-addr u -- flag )
   {: a u :}  a u s" *terminal*" compare 0=  a u s" /gforth/1.0.0/" holds? or ;
-\ The class of a word of ours when the checker runs as Forth.
+\ The class of a word of the n-th file, of that name; ours?: the checker is translated.
+\ The checker's files are asked for first, wherever LeanForth lies. Gforth's own words
+\ get code for the calls from ours alone, and stay threaded for the rest.
 : beside-checker ( n -- class )
-  dup loadfilename#>str checker-file? if drop threaded-word exit then
   checkers-last @ > if translated-word else inner-word then ;
-: ours-class ( n translated? -- class )   \ the checker's too?
-  if drop translated-word else beside-checker then ;
-\ Gforth's own words get code for the calls from ours alone, and stay threaded for the
-\ rest. A word whose place in the source is not known stays threaded.
+: named-class ( n c-addr u translated? -- class )
+  {: n a u ours? :}
+  a u checker-file? if ours? if translated-word else threaded-word then exit then
+  a u gforths-file? if inner-word exit then
+  ours? if translated-word else n beside-checker then ;
+\ A word whose place in the source is not known stays threaded.
 : file-class ( n -- class )
-  dup loadfilename#>str gforths-file? if drop inner-word exit then
-  checker-translated? ours-class ;
+  dup loadfilename#>str checker-translated? named-class ;
 : word-class-of ( addr -- class )
   addr>view dup if view>filename# file-class else drop threaded-word then ;
 : reason-of ( code -- mode )
   dup native-other = if drop other-gforth exit then
+  dup native-none = if drop no-words exit then
   native-differs = if code-differs else no-code-room then ;
 : code-mode-set ( n -- )   \ n words have machine code, or a THROW code says why none
   dup 0< if reason-of else drop machine-code then code-mode ! ;

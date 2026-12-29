@@ -40,8 +40,8 @@
 \
 \ THROW codes: native-refused (-4146). What words-translated gives when it changed
 \ nothing: native-other (-4147), another Gforth than the one known; native-differs
-\ (-4148), a small word gave another result as machine code; or the code of a THROW that
-\ ended it, such as native-full or no memory.
+\ (-4148), a small word gave another result as machine code; native-none (-4149), no
+\ word was translated; or the code of a THROW that ended it, such as native-full.
 \ A change of a finished body would not reach its machine code, so Gforth's replace-word
 \ is refused afterwards (native-replace).
 \
@@ -64,6 +64,7 @@ lf-lib set-current
 -4145 constant native-replace
 -4146 constant native-refused   \ the word was read to its end, but stays threaded
 -4147 constant native-other     -4148 constant native-differs
+-4149 constant native-none
 0 constant threaded-word   1 constant inner-word   2 constant translated-word
 module-close
 
@@ -237,7 +238,7 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   steps slab-free  labels slab-free  jumps-open slab-free ;
 : no-replacing ( xt xt -- ) native-replace throw ;
 : all-changed ( -- n )
-  changes slab-count 0= if native-full throw then
+  changes slab-count 0= if native-none throw then
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
 \ making is all-made ( x -- n ) but in a test. (After a THROW in both-ways-same? the small

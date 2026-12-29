@@ -51,10 +51,13 @@ module-close
 
 lf-native module-open
 \ ---- The region: 256 MB, or a quarter of a smaller dictionary. LeanForth's words fill
-\ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory.
+\ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory. (So
+\ it is a section of Gforth's of its own: for each cell allotted in the dictionary Gforth
+\ writes down a place in the source, which took as much memory again, and 0.15 seconds.)
 268435456 unused 4 / umin constant code-size
-here 4095 + -4096 and here - allot
-create code-base code-size allot
+code-size 4096 + extra-section in-region
+: region-made ( -- addr ) here 4095 + -4096 and dup code-size + here - allot ;
+' region-made in-region constant code-base
 create code-state code-base , code-base code-size + ,   \ the next free byte, the end
 : code-here ( -- addr ) code-state @ ;
 : code-end ( -- a-addr ) code-state cell+ ;

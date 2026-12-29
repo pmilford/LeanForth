@@ -133,6 +133,19 @@ class Checked(unittest.TestCase):
         with mock.patch.dict(os.environ, GFORTH=str(engine)):
             return run(self.tool, [["check", *arguments]])[0]
 
+    def snapshot_says(self, note):
+        """A check from a snapshot, alone or of an export over it, says how the checker ran, as one of an export does."""
+        save = ["check", "--save-snapshot", "OUT/s.lfsnap", B]
+        with mock.patch.dict(os.environ, GFORTH=str(FAST)):
+            for more in ([], [AX]):
+                with self.subTest(over=more):
+                    asked, plain = (run(self.tool, [save, ["check", way, "--snapshot", "OUT/s.lfsnap", *more]])[1]
+                                    for way in ("--machine-code", "--no-machine-code"))
+                    self.assertIn(note, asked[1])
+                    self.assertEqual((asked[0], asked[1].replace(note, ""), *asked[2:]), plain)
+                    said = run(self.tool, [save, ["check", "--json", "--machine-code", "--snapshot", "OUT/s.lfsnap", *more]])[1]
+                    self.assertNotIn("note:", said[1])
+
 
 @unittest.skipUnless(FAST.exists() and platform.machine() == "x86_64", "machine code is for gforth-fast on x86-64")
 class CheckerAsForth(Checked):
@@ -146,6 +159,9 @@ class CheckerAsForth(Checked):
                 self.assertNotIn("the checker ran as machine code", out + err)
                 plain = self.checked("--no-machine-code", *(a for a in argv if a != "--machine-code"))
                 self.assertEqual((code, out.replace(AS_FORTH, ""), err, files), plain)
+
+    def test_a_snapshot_says_so(self):
+        self.snapshot_says(AS_FORTH)
 
 
 @unittest.skipUnless(FAST.exists() and platform.machine() == "x86_64", "machine code is for gforth-fast on x86-64")
@@ -162,6 +178,9 @@ class MachineCode(Checked):
                 code, out, err, files = self.checked("--machine-code", *argv[1:])
                 self.assertEqual({"--json", "--steps", "no-such.ndjson"} & set(argv) == set(), NOTE in out)
                 self.assertEqual((code, out.replace(NOTE, ""), err.replace(NOTE, ""), files), plain)
+
+    def test_a_snapshot_says_so(self):
+        self.snapshot_says(NOTE)
 
     def test_json_says_so(self):
         with mock.patch.dict(os.environ, GFORTH=str(FAST)):
