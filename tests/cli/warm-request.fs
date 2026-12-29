@@ -33,14 +33,15 @@ T{ a.lean fine?  a.lean file?  s\" theorem t : 1 = 1 := rfl\n" text?
    rq rq-op @  60 4096 limits?  rq rq-id @ -> true true true op-try true 0 }T
 T{ s" none.lean" read s" the file cannot be read" compare  rq rq-text @ -> 0 0 }T
 \ A pipe with a name or a folder is not opened: nobody may write there.
-: pipe-made ( c-addr u -- ) s" mkfifo '" 2swap s+ s" '" s+ system $? abort" mkfifo" ;
+: shell ( c-addr u -- ) system $? 0<> abort" shell" ;
+: pipe-made ( c-addr u -- ) s" mkfifo '" 2swap s+ s" '" s+ shell ;
 : pipe$ ( -- c-addr u ) s" A.pipe" scratch-file ;
 pipe$ pipe-made
 T{ pipe$ read s" the file cannot be read" compare  s" ." read s" the file cannot be read" compare
    -> 0 0 }T
 pipe$ delete-file throw
 \ A plain file that this user may not read.
-s" chmod 000 '" a.lean s+ s" '" s+ system $? abort" chmod"
+s" chmod 000 '" a.lean s+ s" '" s+ shell
 T{ a.lean read s" the file cannot be read" compare -> 0 }T
 \ Ctrl-C while the file is read is not a file that cannot be read.
 : breaks-in ( c-addr u -- ) 2drop user-interrupt throw ;
