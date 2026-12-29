@@ -791,13 +791,15 @@ end-structure
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
 : option+ ( flag c-addr u -- ) {: a u :} if a u byte+ then ;
-: flags+ ( -- )
+: way+ ( -- )   \ how it is run
   json? s" --json " option+  final-run? s" --final " option+
+  el el-threaded @ s" --no-machine-code " option+ ;
+: flags+ ( -- )
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
   el el-over @ s" --write-over " option+ ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
+  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  way+ flags+
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )
@@ -903,12 +905,12 @@ end-structure
   outputs? 0= if exit then
   ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept ;
+  .checked .texts .placed .library .stated .handed .over-kept .checker-way ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then ;

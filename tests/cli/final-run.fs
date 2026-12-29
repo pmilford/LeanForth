@@ -239,7 +239,7 @@ T{ fresh apart-two al al-apart ! s" report" ?apart s" report" is-text -> true }T
 T{ 0 false said-of s" report" is-text  apart-two false said-of apart-two apart-why is-text
    apart-two true said-of apart-two apart-why is-text  apart-unknown false said-of apart-unknown apart-why is-text
    apart-unknown true said-of s" report" is-text -> true true true true true }T
-: flags$ ( final? -- c-addr u ) one drop bytes-new flags+ bytes$ ;
+: flags$ ( final? -- c-addr u ) one drop bytes-new way+ flags+ bytes$ ;
 T{ true flags$ s" --final " holds  false flags$ s" --final" holds -> true false }T
 \ --final has --strict-axioms with it.
 T{ fresh false el el-final-run !  s" --final" (all-option) final-run? cli-tally-state tallied-strict @

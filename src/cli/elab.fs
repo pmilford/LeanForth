@@ -87,6 +87,7 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
+require ./code-mode.fs
 require ../bridge/add-decl.fs
 require ../bridge/ask.fs
 require ../bridge/recheck.fs
@@ -168,6 +169,7 @@ begin-structure /el
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
   field: el-trust           \ true: --trust-imports
+  field: el-threaded        \ true: --no-machine-code
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
   field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
@@ -217,8 +219,12 @@ end-structure
 : .trust-unused ( -- )
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;
+: .code-mode ( -- )
+  code-mode-note dup 0= json? or if 2drop else type cr then ;
+\ The last line of every report with verdicts: how the checker that gave them ran.
+: .checker-way ( -- ) checker-way type cr ;
 : .trust ( -- )
-  el el-trust @ json? 0= and 0= if exit then
+  .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
@@ -247,7 +253,7 @@ end-structure
   s"  [--jobs N] START.lean" msg+ ;
 : usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
 : elab-usage ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
   s"  [-o FILE.lf [--write-over]]" msg+
@@ -272,8 +278,11 @@ end-structure
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --write-over" option-is if true el el-over ! true exit then
   s" --times" option-is if times-on true else false then ;
+: threaded-option ( c-addr u -- true | c-addr u false )
+  s" --no-machine-code" option-is dup if true el el-threaded ! then ;
 : flag-option ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
+  threaded-option if true exit then
   s" --strict-axioms" option-is if true cli-strict-axioms! true else run-flag then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 \ -o: a LeanForth text (cli/text-out.fs) for `convert` and by the ending .lf, else the
@@ -305,6 +314,8 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : ?to-lf-kept ( -- )
   to-lf? keeps? and el el-all @ 0= and
   s" -o FILE.lf is not given with --kept, but with a list: --all" ?malformed ;
+: ?final-code ( -- )
+  final-run? machine-code? and s" --final runs without machine code" ?malformed ;
 : ?to-lf ( -- )
   to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed  ?to-lf-kept
   el el-convert @ to-lf? 0= and
@@ -321,7 +332,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
-  el el-rested 2@ nip 0<> final-one? 0= and if usage then
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then  ?final-code
   output? if ?-o then ;
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
@@ -1074,10 +1085,15 @@ texts-end constant cmp-texts
   trusting? if j-trusted# else j-accepted# then
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
+: j-code ( -- )
+  s" machineCode" jw jw-key machine-code? jw jw-bool
+  machine-code? 0= if exit then
+  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool
+  bodies-refused @ s" machineCodeRefused" j-n ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
-  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then ;
+  el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then  j-code ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool
   j-text-notes  j-totals 0= if j-counts then
@@ -1093,6 +1109,10 @@ texts-end constant cmp-texts
 : t-accepted# ( -- )
   accepted-text type ." : " el el-shown @ .decimal ."  declarations"
   cut-short? if t-made# t-unproved# else t-unproved# t-made# then ;
+\ (Lean's functions that the generator of machine code gave back: slower, not wrong.)
+: t-refused-code ( -- )
+  bodies-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
+    ."  of Lean's functions" cr then ;
 : t-declared ( -- )
   t-accepted#
   el el-relaxed @ ?dup if ." ; relaxed (they prove nothing): " .decimal then
@@ -1128,7 +1148,9 @@ texts-end constant cmp-texts
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
-  .text-notes  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .text-notes  t-refused-code  t-declared
+  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .checker-way
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -1315,7 +1337,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 : t-stopped ( partial? -- )
   0= if exit then  t-cut-short t-declared
   ." imported constants: " ['] any-slot library# .decimal
-  ."  reached and checked in this run" t-relaxed# cr ;
+  ."  reached and checked in this run" t-relaxed# cr .checker-way ;
 \ (Once the report has begun a new line is begun: a fault may have cut one off.)
 : .why ( -- )
   el el-begun @ if cr else .begin then  json? if exit then

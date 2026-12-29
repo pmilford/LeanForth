@@ -159,13 +159,14 @@ lacks). `make test-hosts [BASE=main] [JOBS=4]` (`scripts/test-hosts.py`) runs th
 reaches, before any full test: every unit test file whose `require` closure holds a `.fs` file that differs from
 the merge base of `BASE` and the working tree, changed test files among them. The finder is `make cover-changed`'s
 (`scripts/coverage.py`'s `UnitTests`), and each file runs as its own line of the Makefile's recipes, so with the
-stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, Gforth 0.7.3
-(`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
+stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, "machine code"
+(gforth-fast, the words of `src/` that the test loads translated first: `tests/support/gforth-native.sh`, which fails when none was,
+[MACHINE_CODE.md](../design/MACHINE_CODE.md)), Gforth 0.7.3 (`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
 stopped after 600 seconds. The first host with a failure ends the run and every failing file of it is listed; a
 line that could not be started counts as a failure. When the change reaches more than 60 files, the changed test
-files and one file of each folder of `tests/` run first, on all three hosts, and the rest afterwards, so a word a host
+files and one file of each folder of `tests/` run first, on all hosts, and the rest afterwards, so a word a host
 lacks shows early. A file a host cannot run is a row `FILE HOST REASON` of `tests/ratchets/hosts-excluded.ratchet` (host
-`gforth`, `fast` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
+`gforth`, `fast`, `native` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
 A missing host is said and left out (exit 0). `--list` prints the files and runs nothing. A changed source that no
 unit test loads is said; `make cover-changed` is what fails on it. The end-to-end tests are not run. Tests:
 `tests/scripts/test_test_hosts.py` (`make test-coverage`).
@@ -510,6 +511,7 @@ time, as `scripts/export.sh` builds `export_manifest.py`'s, is not seen).
 | You change | Focused targets |
 | --- | --- |
 | `src/lib/` | `test-lib`; `test-compact` (slab, htab, hash32, cons, pools), `test-bignum`, `test-sha256`, `test-environment` (store marks) |
+| `src/lib/native/`, `src/il/native/` | `test-native`, and `test-native-fast` on gforth-fast: only there the machine code runs; `make_asm_bytes.py` when an instruction form is added; for `src/lib/native/` also `tests/cli/words-both-ways.fs` on gforth-fast (`-m 1G`): every call of the checker's words as Forth and as machine code, with exports as arguments for more |
 | `src/core/` | `test-core`; `test-compact`, `test-stage` (compact store) |
 | `src/kernel/` | `test-core`, `test-environment`, `test-check-block` (inductive blocks); the matching `test-*-differential`, `test-first-checker-differential` and `test-inductive-table` |
 | `src/import/` | `test-core` (NDJSON reader, load), `test-manifest`, `test-stage`, `test-reexport`, `test-run-records`, `test-compact` |
@@ -1689,7 +1691,7 @@ seconds (2026-12-21): `.tools` not tracked, the facts the pages restate, the dem
 words, the front end's imports, omega's tables, the elaboration data's fixtures, the program IR's copied blocks,
 the verification conditions, the program receipts and the two catalogues (diagnostics, derivation log). Last it
 runs `make test-hosts` ("Running the suites") against `BASE` (default `main`): the unit tests the branch
-reaches, on gforth, gforth-fast and Gforth 0.7.3; that takes seconds to minutes by what the branch touches. An
+reaches, on gforth, gforth-fast (as machine code too) and Gforth 0.7.3; that takes seconds to minutes by what the branch touches. An
 implementing agent runs it before handing a branch back, and it is run before every `make tier`: a
 tier is then never the first place such a failure shows. In a worktree without `.tools`, give `GFORTH=` and
 `LEAN=` as absolute paths. The branch coverage check (`make cover-changed`) is not part of it: it took 29-73 s

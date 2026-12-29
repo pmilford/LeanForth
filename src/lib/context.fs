@@ -81,9 +81,9 @@
 \ context? context-idle? context-use context-record: context-store:
 \ context-offset context-in context-walk: context-walk2: context-frames:
 \ context-slab: context-setup context-teardown context-need context-needs
-\ context-new context-free context-claim context-release context-catch. Every
-\ other word is private (lf-lib-private; ADR 0010): tests reach it with
-\ `lf-lib-private order+`.
+\ context-new context-free context-claim context-release context-catch
+\ member-code member-colon. Every other word is private (lf-lib-private; ADR 0010): tests
+\ reach it with `lf-lib-private order+`.
 \
 \ State: the layout record, context-layout, with the stated stack needs
 \ and the teardown words, and the lists of walk, frames and slab members
@@ -100,6 +100,7 @@ require ./blocks.fs
 require ./bounds.fs
 require ./portability.fs
 require ./module.fs
+require ./macro.fs
 require ./outcome.fs
 require ./store.fs
 require ./walk.fs
@@ -227,12 +228,28 @@ context-bytes allocate0 throw dup context-sized context-main!
 \ colon definition that adds the offset, compiled as a literal, to
 \ lf-context @. An offset never changes once given (the layout only grows,
 \ and is sealed at the first context-new), and the context is read afresh
-\ at every call, so the main context may move while modules load.
-\ member-body compiles the body after : and ends the definition, taking
-\ the offset from above the colon-sys that : left.
-: member-body ( colon-sys offset -- )
-  postpone lf-context postpone @ postpone literal postpone + postpone ; ;
-: member-colon ( offset "name" -- offset ) dup >r : r> member-body ;
+\ at every use, so the main context may move while modules load. Where
+\ in-place? (macro.fs) says so a use compiles that code, not a call.
+\ member-code compiles it; member-colon defines name so, and gives the offset back (also
+\ for a record's fields, rt/heap.fs);
+\ member-body does so after : and ends the definition, taking the offset
+\ from above the colon-sys that : left;
+\ member-optimizer makes the word that compiles it for a use.
+lf-lib set-current
+: member-code ( offset -- ) postpone lf-context postpone @ postpone literal postpone + ;
+lf-lib-private set-current
+: member-body ( colon-sys offset -- ) member-code postpone ; ;
+in-place? [if]
+: member-optimizer ( offset -- xt )
+  {: offset :}
+  :noname postpone drop offset postpone literal postpone member-code postpone ; ;
+[else]
+: member-optimizer ( offset -- 0 ) drop 0 ;
+[then]
+lf-lib set-current
+: member-colon ( offset "name" -- offset )
+  {: offset :} offset member-optimizer : offset member-body in-place offset ;
+lf-lib-private set-current
 \ Grow the layout by size, then define name as a member with initialiser init.
 : member: ( size init "name" -- member )
   swap context-open member-colon swap member, ;

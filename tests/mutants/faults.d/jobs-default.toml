@@ -144,8 +144,10 @@ reason = "the JSON report of a run with workers has no measured workers member"
 [[fault]]
 id = "jd-spent-unreported"
 file = "src/cli/leanforth.fs"
-old = '''  ." resources:" cr cli-times. cli-memory. cli-engine. cli-jobs. cli-spent. cli-input.'''
-new = '''  ." resources:" cr cli-times. cli-memory. cli-engine. cli-jobs. cli-input.'''
+old = '''cli-coded. cli-jobs. cli-spent.
+  cli-input.'''
+new = '''cli-coded. cli-jobs.
+  cli-input.'''
 test = "python3 tests/cli/test_leanforth.py Jobs.test_spent"
 reason = "--resources leaves out the plan, the jobs' run and every task's busy and waiting time"
 

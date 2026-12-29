@@ -138,6 +138,7 @@ require ./tally.fs
 require ../present/name-text.fs
 require ./check-run.fs
 require ./check-json.fs
+require ./code-mode.fs
 
 100000000 constant cli-default-fuel   \ fuel of each declaration's check
 : cli-version-text ( -- c-addr u ) s" 0.1.0-dev" ;   \ LeanForth's version
@@ -208,7 +209,8 @@ begin-structure /cli-run
   field: arg-seen#              \ how many
   field: arg-paths              \ the files the command reads and writes (/cli-path each)
   field: arg-paths#             \ how many
-  field: opt-engines            \ 1: --fast given, 2: --checked given (both: a mistake)
+  field: opt-engines            \ 1: --fast given, 2: --checked given (both: a mistake);
+                                \ 4: --machine-code, 8: --no-machine-code (both: too)
   2 cells +field opt-syntax     \ parse: the syntax data (--syntax), or 0 0
   field: opt-all                \ parse: true with --all (every command, not only theorems)
   2 cells +field opt-out        \ convert: the text's file (-o), or 0 0 for stdout
@@ -252,6 +254,7 @@ manifest: cli-manifest
 8388608 constant takes-syntax
 16777216 constant takes-convert
 33554432 constant takes-olean
+67108864 constant takes-machine
 
 \ Options. cli-options also forgets the file names, any mistake and an
 \ earlier command's memory limit per check (cli-fed-run sets this one's).
@@ -627,6 +630,17 @@ create cli-fed-ops
 : cli-unchecked-note ( -- )
   cli-unchecked @ 0= if exit then
   c" the export's manifest is not checked (--no-manifest)" cli-note ;
+\ How the checker ran, when an entry that makes machine code was chosen (bin/leanforth,
+\ for a large export) or --machine-code asked for it; without this note: as Forth.
+: cli-way ( -- c-addr u )
+  machine-code? if checker-way exit then
+  code-mode-note dup if exit then 2drop
+  checker-translated? why-forth ;
+: cli-machine? ( -- flag )   \ asked for, or so already
+  machine-code? cli-state opt-engines @ 4 and or 0<> ;
+: cli-way-asked? ( -- flag ) code-mode @ cli-machine? or ;
+: cli-way-note ( -- ) cli-way-asked? if ." note: " cli-way type cr then ;
+: cli-first-notes ( -- ) cli-way-note cli-unchecked-note ;
 \ The export, file 0, must open, so that a wrong name is not reported as
 \ a missing manifest.
 : cli-opens? ( -- flag )
@@ -735,6 +749,7 @@ create cli-fed-ops
 : cli-engine-name. ( c-addr u -- ) nt-text if type else cli-unshown then ;
 : cli-engine. ( -- )
   ."   engine: " ck-engine dup if cli-engine-name. else 2drop ." not known" then cr ;
+: cli-coded. ( -- ) machine-code? if ."   checker: machine code" cr then ;
 : cli-input. ( -- )
   ck-loaded? 0= if exit then
   ."   input: " ck-input-declarations .decimal ."  declarations, "
@@ -819,8 +834,8 @@ create cli-fed-ops
 : cli-tasks. ( -- ) cli-plan. cli-tasks-head. cli-driver. cli-workers-spent. ;
 : cli-spent. ( -- ) ck-spent? if cli-tasks. then ;
 : cli-resources. ( -- )
-  ." resources:" cr cli-times. cli-memory. cli-engine. cli-jobs. cli-spent. cli-input.
-  cli-fuel. cli-tops. ;
+  ." resources:" cr cli-times. cli-memory. cli-engine. cli-coded. cli-jobs. cli-spent.
+  cli-input. cli-fuel. cli-tops. ;
 
 \ An export whose metadata names another exporter or Lean version (read
 \ with --any-lean-version): what it names, escaped as names are, so it
@@ -1041,7 +1056,7 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
   catch ck-release throw cli-restored
   cli-worst @ ;
 : cli-library ( -- code )
-  cli-json? 0= if cli-unchecked-note then ['] cli-library-run cli-fed-run ;
+  cli-json? 0= if cli-first-notes then ['] cli-library-run cli-fed-run ;
 \ An export that does not open: the JSON report says so too.
 : cli-unopened-run ( -- ) ck-unopened exit-malformed cli-code! cli-fed-json ;
 : cli-not-opened ( -- code )
@@ -1071,7 +1086,7 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 : cli-recorded ( -- )
   cli-record? 0= if exit then cli-saved dup ok? if drop else cli-record-failed then ;
 : cli-checks ( -- code )
-  cli-recorded-ops cli-state run-ops ! cli-unchecked-note cli-settings
+  cli-recorded-ops cli-state run-ops ! cli-first-notes cli-settings
   cli-recording? if cli-run cli-recorded then rr-release cli-worst @ ;
 \ --record keeps the run of small exports, whose record has no resource
 \ report: --json and --resources do not go with it (a mistake, code 4).
@@ -1118,6 +1133,8 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
     exit then 0 ;
 : cli-snap-misuse ( -- code|0 )
   cli-snap-misused? if s" --snapshot and --save-snapshot do not go with --record"
+    cli-misuse-snap exit then
+  cli-save? cli-machine? and if s" --save-snapshot runs without machine code"
     cli-misuse-snap exit then
   cli-snap-both? if
   s" --save-snapshot without an export writes one snapshot again, not its layers"
@@ -1728,7 +1745,8 @@ defer cli-convert-run ( -- code )
 : cli-check-usage. ( -- )
   ."   check [--no-manifest] [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--strict-axioms] [--any-lean-version] [--jobs N] [--progress[=SECONDS]]" cr
-  ."         [--memory-per-check MB] [--save-snapshot FILE] EXPORT" cr
+  ."         [--memory-per-check MB] [--save-snapshot FILE]" cr
+  ."         [--machine-code | --no-machine-code] EXPORT" cr
   ."       check every declaration of a Lean export, in file order, any size;" cr
   ."       --jobs N checks with N workers at once, same output (default 4, or" cr
   ."       the cores if fewer; --jobs 1 one at a time);" cr
@@ -1739,6 +1757,8 @@ defer cli-convert-run ( -- code )
   ."       --strict-axioms makes a NOT PROVED declaration exit 6;" cr
   ."       --any-lean-version (check, print) reads an export of another Lean or" cr
   ."       exporter version in format 3.1.0, its verdicts still Lean 4.35.0's;" cr
+  ."       --machine-code asks that the checker run as machine code (the report" cr
+  ."       says whether it did); --no-machine-code runs it as Forth;" cr
   ."       --save-snapshot FILE writes the checked environment to FILE" cr
   ."   check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources]" cr
   ."         [--save-snapshot FILE] [...]" cr
@@ -1805,7 +1825,7 @@ defer cli-convert-run ( -- code )
   ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
-  ."         FILE.lean" cr ;
+  ."         [--no-machine-code] FILE.lean" cr ;
 : cli-elab-kept. ( -- )
   ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
   ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;
@@ -1980,8 +2000,13 @@ end-structure
 : cli-engine-option ( c-addr u bit -- ) cli-state opt-engines tuck @ or swap ! 2drop ;
 : cli-fast-option ( c-addr u -- ) 1 cli-engine-option ;
 : cli-checked-option ( c-addr u -- ) 2 cli-engine-option ;
+\ --machine-code, --no-machine-code: bin/leanforth's too, which chose the entry by them.
+: cli-machine-option ( c-addr u -- ) 4 cli-engine-option ;
+: cli-no-machine-option ( c-addr u -- ) 8 cli-engine-option ;
 : cli-engines ( -- )
-  cli-state opt-engines @ 3 = if s" " c" --fast and --checked together" cli-wrong then ;
+  cli-state opt-engines @
+  dup 3 and 3 = if s" " c" --fast and --checked together" cli-wrong then
+  12 and 12 = if s" " c" --machine-code and --no-machine-code together" cli-wrong then ;
 : cli-lf-option ( c-addr u -- ) 2drop true cli-state opt-lf ! ;
 : cli-kernel-option ( c-addr u -- ) 2drop true cli-state opt-kernel ! ;
 : cli-any-lean-option ( c-addr u -- ) 2drop cli-any-lean ;
@@ -2030,6 +2055,8 @@ name-table: cli-option-table
 ' cli-strict-option takes-strict cli-option, --strict-axioms
 ' cli-fast-option takes-fast cli-option, --fast
 ' cli-checked-option takes-checked cli-option, --checked
+' cli-machine-option takes-machine cli-option, --machine-code
+' cli-no-machine-option takes-machine cli-option, --no-machine-code
 ' cli-lf-option takes-lf cli-option, --lf
 ' cli-kernel-option takes-kernel cli-option, --kernel
 ' cli-any-lean-option takes-any-lean cli-option, --any-lean-version
@@ -2073,7 +2100,8 @@ name-table: cli-option-table
 takes-no-manifest takes-fuel or takes-fast or takes-checked or constant checking-set
 checking-set takes-record or takes-resources or takes-json or takes-strict or
 takes-any-lean or takes-jobs or takes-save or takes-snapshot or takes-progress or takes-stale or
-takes-memory or takes-env or takes-elab or takes-olean or constant check-set
+takes-memory or takes-env or takes-elab or takes-olean or takes-machine or
+constant check-set
 checking-set constant replay-set
 checking-set takes-detail or takes-name or takes-latex or takes-statement or
 takes-lf or takes-any-lean or takes-kernel or constant print-set

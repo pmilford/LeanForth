@@ -46,6 +46,8 @@ smoke                              unit
 check-layers                       unit    scripts/check-layers.py: the layer entries of src/load/ keep to their layers
 test-harness                       unit
 test-lib                           unit
+test-native                        unit    the generator of machine code: its code runs on gforth-fast 1.0 alone
+test-native-fast                   unit    on gforth-fast, where the machine code runs: the generators' rules, which words have it, each word of the checker as Forth and as machine code
 test-core                          unit
 test-core-whole                    unit    tests/core/tag-sets.fs and contexts-main.fs: the tag sets and contexts of every layer
 test-composition-fixture           unit
@@ -275,6 +277,7 @@ reference-constructions            e2e
 reference-reexport                 e2e
 
 # Test programs a target runs through a path built at run time (in the class of that target)
+tests/lib/native/both-ways.fs      unit    test-native: test_native.py includes it in the programs it writes
 tests/harness/bad-depth.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/harness/bad-value.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/present/fixture-reader.fs    unit    test-present: check_golden.py runs HERE / "fixture-reader.fs"
@@ -284,6 +287,7 @@ tests/present/print-cases.fs       unit    test-present: check_golden.py runs HE
 tests/core/compact-bench.fs        manual  report-only benchmark
 tests/lib/bignum-bench.fs          manual  report-only benchmark
 tests/lib/lib-bench.fs             manual  report-only benchmark of every library (make lib-bench)
+tests/lib/native/make_asm_bytes.py manual  makes and checks asm.fs's fixture with GNU objdump
 tests/lib/bignum_bench.py          manual  report-only benchmark against Python
 tests/rt/timings.fs                manual  report-only timings of the runtime's callers (RUNTIME.md)
 tests/syntax/mini_syntax.py        manual  writes tests/syntax/mini.syntax.ndjson, the parser's small grammar (run by hand when it changes)

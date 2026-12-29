@@ -6,7 +6,8 @@
 \ both hooks. Loaded under HEX.
 include ../support/tester.fs
 include ../support/checks.fs
-hex require ../../src/lib/htab.fs require ../../src/lib/hash32.fs decimal
+hex require ../../src/lib/htab.fs
+require ../../src/lib/hash32.fs decimal
 lf-lib-private order+
 
 \ Entries are numbers of values kept in an array; the key is a value.

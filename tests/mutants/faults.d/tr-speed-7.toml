@@ -530,7 +530,7 @@ reason = "an engine that may not know the option gets it"
 [[fault]]
 id = "launcher-quick-start-after-file"
 file = "scripts/leanforth-run.sh"
-old = '''"$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs"'''
-new = '''"$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" ${lf_quick:+"$lf_quick"}'''
+old = '''"$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs"'''
+new = '''"$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs" ${lf_quick:+"$lf_quick"}'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_lean_routes_quick_start"
 reason = "after the first file Gforth takes an option for a file's name"

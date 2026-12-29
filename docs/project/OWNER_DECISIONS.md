@@ -2646,3 +2646,18 @@ Recommendation: yes to all.
 - Read as yes to the merge and the push of this batch with all four parts, under the condition that was asked: the full test run is clean.
 - What he was shown of the spellings: a page of pairs, Lean and LeanForth, and the rules they follow. Not on that page, and formed by its rules: `IsOpen[_]`, `Continuous[_,_]`, `𝓝[≠]_`, `_=ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`; `s μ var: x f x $ ∫in_∂_`; `by-haveI:=`, `by-letI:=`; `by-simpa-using!`, `by-by-contra!:`, `by-wlog!:`, `by-ext:`; `by-conv-rhs`, `by-conv-in`, `by-conv-at:`, `by-arg`, `by-enter[ ]` (the page has `by-conv-lhs`); `K ⟮ x y ⟯`; `mod_cast`, `fast_instance%`, `_[_]!`, `Σ'`; `#adaptation_note`; `by-congr with[ ]`, `by-apply at[ ]`; an attribute before a field. They are told to him with the merge, and a spelling can still be changed.
 - Not covered, and asked by themselves: kept proofs as the default ([ADR 0029](../adr/0029-kept-results.md), slice 4), imports of a list on several processors and another default than one processor (ADR 0031, slices 2 and 4), machine code made by LeanForth, and a LeanForth that stays loaded between runs.
+
+## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)
+
+**What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words, built on a
+branch of its own? He was told: about half of the gain comes from there; the risk is a fault in the generator, and in the trial one had given a wrong answer in place of a crash. (Counted after his
+answer, 47 files of `Mathlib/Logic`: 2,566 billion instructions today, 1,852 with the checker left as it is, 1,128 with its words translated.)
+
+**Answered** (2026-12-28): "approve the checker translastion to machine language." It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator.
+
+- Not covered: the merge. Before anything of it reaches `main` there is a question of its own.
+
+**Which assembler** (2026-12-28): "my preference would be to reuse the gforth assembler - you will need a very good reason to not use it."
+
+- Decided so: Gforth's `arch/amd64/asm.fs` writes every instruction. Counted the same day, it costs 3.5 % more instructions on a small theorem and 6.4 and 7.7 % on two files of Mathlib, which is no such reason.
+- An exception, even for a part, would be asked for with numbers.

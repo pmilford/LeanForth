@@ -661,7 +661,7 @@ T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
 T{ ' writer-off spoiled  ' kernel-off spoiled -> true true 2 true true 2 }T
 0 header !
 T{ ' writer-on spoiled  ' kernel-on spoiled -> true true 2 true true 2 }T
-T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
+T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
 1 header !
 \ Code of the file that Lean's writer runs (a predicate of reserved names) runs before the
 \ report's first line, and with --json before its empty line; how it ends the run is said.
@@ -852,7 +852,7 @@ T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
 T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- --compare: beside a module file that Lean made of another file. After the verdicts,
 \ before the summary; 7 only when nothing else gives a status; no verdict changes.
@@ -1214,7 +1214,7 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
    -> 2 1 2 1 }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
-T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ No line says "accepted" or "relaxed" over a session that has an import assumed (ADR 0024): a fault, in
 \ a run that ends and in one cut short. Two locks, each alone: the session's count, and the mark on a
@@ -1612,6 +1612,32 @@ printer-fails off
 T{ ' honest s\" ---- LeanForth's report ----\nTRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check\nt: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed, not checked\naccepted on trust: 1 declarations; refused: 0\nimported constants: 1 reached; 0 checked as the file sees them, 1 believed, not checked\n" trusted-says
    -> 6 true }T
 T{ ' honest s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module -> 0 true }T
+\ A Gforth that the machine code is not made for: the report says so first. How the checker
+\ ran is the last line of every report, and always in its JSON.
+other-gforth code-mode !
+T{ ' honest s\" ---- LeanForth's report ----\nmachine code not used: this Gforth is not the one it was made for\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
+\ Machine code, but for the checker's words, as the one word that decides it says; then of
+\ them too (the default is tested by neither).
+: untranslated ( -- false ) false ;   : translated ( -- true ) true ;
+: checker-by ( xt -- ) lf-lib order+  ['] checker-translated? s" replace-word" evaluate  previous ;
+machine-code code-mode !   ' untranslated checker-by
+T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":false,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+' translated checker-by
+T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as machine code (--no-machine-code: as Forth)\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+7 bodies-refused !   \ (Lean's functions that the generator gave back)
+T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
+T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
+0 bodies-refused !
+T{ ' honest s" machine code refused" as-module -> 0 false }T
+threaded-code code-mode !
+T{ ' honest s" machine code" as-module -> 0 false }T
+T{ ' honest s\" believed, not checked\nthe checker ran as Forth\n" trusted-says -> 6 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
 \ Status 6 without --strict-axioms too, and nothing about that switch is said.
 strict? off
 T{ ' honest status-of ' honest trusted 2drop ' honest s" --strict-axioms" trusted-says -> 2 6 6 false }T
@@ -1933,18 +1959,18 @@ T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the fil
    ' honest-stops s\" \nt: " trusted-says -> 2 true 2 true 2 true 2 false }T
 \ As JSON.
 T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[],\"importedConstants\":1,\"importedBelieved\":1}\n" trusted-json
-   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
+   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"machineCode\":false,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
    ' honest s\" \"importedNotChecked\":899,\"importedChecked\":0,\"importedHidden\":0,\"importedBelieved\":1,\"status\":6}\n" trusted-json
    -> 6 true 6 true 6 true }T
 T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
    ' honest s\" \"proved\":true" trusted-json ' honest s\" \"axioms\":" trusted-json -> 6 true 6 false 6 false }T
-T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trusted-json -> 2 true }T
+T{ ' honest-stops s\" \"importsTrusted\":true,\"machineCode\":false,\"stopped\":\"not supported" trusted-json -> 2 true }T
 \ A file without the header is checked in full, and a line says that the switch did nothing.
 : trusted-plain ( xt c-addr u json? -- n flag )
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !
   2>r ['] ran >string-execute 2r> holds ;
 T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and is checked as without it\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
-   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
+   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"machineCode\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
    -> 0 true 0 true }T
 \ Without the switch nothing of it is left from the run before, nor said.
 T{ ' honest trusted 2drop ' honest s" rust" as-module ' honest s" rust" module-json
@@ -1983,6 +2009,11 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
+\ Nor does it run machine code, whichever entry was loaded.
+: final-parsed ( mode -- code )
+  code-mode @ >r  code-mode !  arguments{ s" --final" arg+ s" a.lean" arg+ parsed-code
+  r> code-mode ! ;
+T{ machine-code final-parsed threaded-code final-parsed other-gforth final-parsed -> 4 0 0 }T
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T
@@ -2000,6 +2031,8 @@ T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.
    arguments{ s" --trust-imports" arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ refused-together
    -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
+T{ arguments{ s" --no-machine-code" arg+ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 true }T
+T{ arguments{ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 false }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" there is no file none.olean" holds -> 104 true }T

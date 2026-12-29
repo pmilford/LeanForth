@@ -1,0 +1,481 @@
+# The generator of machine code (ADR 0034, docs/design/MACHINE_CODE.md), slice 1. What it makes runs on gforth-fast
+# alone, so most of these run there (scripts/gforth-fast finds it beside $GFORTH).
+[[fault]]
+id = "native-jump-if-place"
+file = "src/lib/native/asm.fs"
+old = ''': jump-if, ( addr cc -- ) >r near g-plain r> g-jmpif ;'''
+new = ''': jump-if, ( addr cc -- ) >r near r> g-jmpif ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "a conditional jump lands one byte too far, as Gforth's own does"
+
+[[fault]]
+id = "native-index-of-rsp"
+file = "src/lib/native/asm.fs"
+old = '''  dup rsp = if native-form throw then  swap reg'''
+new = '''  swap reg'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "rsp as an index is laid down as no index at all, without a word"
+
+[[fault]]
+id = "native-form-without-a-line"
+file = "src/lib/native/asm.fs"
+old = ''': not, ( reg -- ) reg g-not ;'''
+new = ''': not, ( reg -- ) reg g-not ;  : again-not, ( reg -- ) reg g-not ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "an instruction word that the table of bytes does not hold is used untested"
+
+[[fault]]
+id = "native-assembler-not-reset"
+file = "src/lib/native/asm.fs"
+old = '''our-codes g->codes !  g-reset  catch  g-reset '''
+new = '''our-codes g->codes !  catch '''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "what a THROW left in the assembler changes the next instruction in silence"
+
+[[fault]]
+id = "native-attempt-not-reset"
+file = "src/lib/native/translate.fs"
+old = '''nip nip  g-reset  at code-state !'''
+new = '''nip nip  at code-state !'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_region"
+reason = "the same inside a translation: the next word after a full region gets a wrong instruction"
+
+[[fault]]
+id = "native-region-end"
+file = "src/lib/native/asm.fs"
+old = '''dup code-end @ u> if native-full'''
+new = '''dup code-end @ 64 + u> if native-full'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "machine code is written past the end of the region"
+
+[[fault]]
+id = "native-body-ends-early"
+file = "src/lib/native/body.fs"
+old = '''  farthest addr op farther  addr op past  2dup u<'''
+new = '''  farthest  addr op past  2dup u<'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a body ends at its first ;s though a jump goes over it"
+
+[[fault]]
+id = "native-checker-spliced"
+file = "src/lib/native/translate.fs"
+old = ''':noname ( xt -- flag ) >body class-of threaded-word = ; is stays-called?'''
+new = ''':noname ( xt -- flag ) drop false ; is stays-called?'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a word that has to stay threaded is copied into its callers"
+
+[[fault]]
+id = "native-inner-reached"
+file = "src/lib/native/translate.fs"
+old = '''dup word-class @ translated-word <> if drop exit then
+  code-here 7'''
+new = '''dup word-class @ threaded-word = if drop exit then
+  code-here 7'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "the definition of an inner word leads to machine code: the checker would run it"
+
+[[fault]]
+id = "native-threaded-looked-at"
+file = "src/lib/native/translate.fs"
+old = '''2r> calls slab-cut code-state !  dup 0> if drop native-refused then ;'''
+new = '''2r> 2drop ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a word of the class that stays threaded gets machine code"
+
+[[fault]]
+id = "native-shared-local"
+file = "src/lib/native/regs.fs"
+old = ''': keep? ( kind -- flag ) local = nw w-shared @ and 0= ;'''
+new = ''': keep? ( kind -- flag ) drop true ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a local whose address is taken is read from a register after a store by its address"
+
+[[fault]]
+id = "native-caller-address"
+file = "src/lib/native/regs.fs"
+old = '''nw w-returns @ swap - nw w-floor @ > 0= if'''
+new = '''nw w-returns @ swap - nw w-floor @ < if'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a word that takes its caller's return address is translated"
+
+[[fault]]
+id = "native-callers-of-users"
+file = "src/lib/native/translate.fs"
+old = '''i calls-user? if native-refused'''
+new = '''i calls-user? 0 and if native-refused'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "machine code calls a word that wants its caller's return address"
+
+[[fault]]
+id = "native-guard-turned"
+file = "src/lib/native/engine.fs"
+old = '''code-size rax cmp#,
+  cc-u< jump-if-later,'''
+new = '''code-size rax cmp#,
+  cc-u>= jump-if-later,'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "the guard stops the engine's callers and lets machine code through"
+
+[[fault]]
+id = "native-returns-unlike"
+file = "src/lib/native/labels.fs"
+old = '''  nw w-returns @ over label-returns @ <> if native-caller throw then
+'''
+new = ''''''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "two ways meet with unlike return stacks and the word is translated"
+
+[[fault]]
+id = "native-locals-key"
+file = "src/lib/native/regs.fs"
+old = '''do dup negate i known rekeyed'''
+new = '''do dup i known rekeyed'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "after a call a known local is looked for at another place"
+
+[[fault]]
+id = "native-spliced-jumps"
+file = "src/lib/native/body.fs"
+old = '''  dup step-at @ 0= if 2drop exit then
+'''
+new = ''''''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "no short word with a jump is put in place of its call, in silence"
+
+[[fault]]
+id = "native-known-over-call"
+file = "src/lib/native/regs.fs"
+old = '''  forget-all  0 th-item 2drop  begin'''
+new = '''  0 th-item 2drop  begin'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "what a register held before a call is believed after it"
+
+[[fault]]
+id = "native-ring-of-registers"
+file = "src/lib/native/labels.fs"
+old = '''reg in-the-way? if false exit then'''
+new = '''reg in-the-way? drop'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "at a label an item is moved over one that is still to go"
+
+[[fault]]
+id = "native-far-number"
+file = "src/lib/native/regs.fs"
+old = '''over 0< if exit then  dup n32? 0= if far-item then ;'''
+new = '''over 0< if exit then ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "an offset of more than 32 bits stays in the item: the word is refused, or wrong"
+
+[[fault]]
+id = "native-condition"
+file = "src/lib/native/prims.fs"
+old = '''prim: u<= ( -- ) cc-u<= compare-items ;'''
+new = '''prim: u<= ( -- ) cc-u< compare-items ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "one primitive of a kind with another's condition"
+
+[[fault]]
+id = "native-within-order"
+file = "src/lib/native/prims.fs"
+old = '''low high sub,  low u sub,  high u cmp,'''
+new = '''low u sub,  high u cmp,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "within compares with the upper bound itself"
+
+[[fault]]
+id = "native-plus-loop"
+file = "src/lib/native/prims.fs"
+old = '''rcx rax test,  n let-go  cc-0>= to goes-if ;   jumps (+loop)'''
+new = '''rcx rax test,  n let-go  cc-0< to goes-if ;   jumps (+loop)'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_nearly_all_are_translated"
+reason = "a loop with a step ends at once: the small words that run at each start see it"
+
+[[fault]]
+id = "native-any-engine"
+file = "src/lib/native/known-engine.fs"
+old = '''engine-sum engines-known engines# cells-has? ;'''
+new = '''true ;'''
+test = "$GFORTH tests/lib/native/rules.fs"
+reason = "machine code runs on an engine that it was not made for"
+
+[[fault]]
+id = "native-both-ways-unasked"
+file = "src/lib/native/translate.fs"
+old = '''both-ways-same? if all-changed'''
+new = '''both-ways-same? drop true if all-changed'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_words_stop_wrong_code"
+reason = "the small words differ and the words are changed all the same"
+
+[[fault]]
+id = "native-region-half"
+file = "src/lib/native/translate.fs"
+old = '''code-end @ >r  code-here r@ + 2/ code-end !  all-coded'''
+new = '''code-end @ >r  all-coded'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_region"
+reason = "words fill the region and nothing is left for the calls and the ways in: no word is translated"
+
+[[fault]]
+id = "native-replace-allowed"
+file = "src/lib/native/translate.fs"
+old = '''  ['] no-replacing ['] replace-word replace-word
+'''
+new = ''''''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a finished body is changed and its machine code is not"
+
+[[fault]]
+id = "native-notes-doubled"
+file = "src/lib/native/noted.fs"
+old = '''noted-state notes-size @ 2* tuck resize throw
+  noted-state notes-base ! noted-state notes-size ! ;'''
+new = '''noted-state notes-size @ 2* tuck allocate throw nip
+  noted-state notes-base ! noted-state notes-size ! ;'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the notes made before the block grew are lost"
+
+[[fault]]
+id = "machine-code-not-said"
+file = "src/cli/machine-code.fs"
+old = '''dup 0< if reason-of else drop machine-code then code-mode !'''
+new = '''0> if machine-code else threaded-code then code-mode !'''
+test = "$GFORTH -m 256M tests/cli/machine-code.fs"
+reason = "a run that could not use machine code does not say so"
+
+[[fault]]
+id = "machine-code-kept-name"
+file = "src/cli/kept-run.fs"
+old = '''  code-mode-name hash+  true gforth+'''
+new = '''  true gforth+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "kept results of machine code are believed by a run without it"
+
+[[fault]]
+id = "machine-code-list-switch"
+file = "src/cli/elab-all.fs"
+old = '''option+
+  el el-threaded @ s" --no-machine-code " option+ ;'''
+new = '''option+ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "the processes of elab --all --separate do not hear of the switch"
+
+[[fault]]
+id = "machine-code-note-left-out"
+file = "src/cli/elab.fs"
+old = '''  .code-mode  el el-trust @ json?'''
+new = '''  el el-trust @ json?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the report does not say that machine code was not used"
+
+[[fault]]
+id = "launcher-final-machine-code"
+file = "scripts/leanforth-run.sh"
+old = '''case $lf_arg in --final | --no-machine-code) lf_code= ;; esac'''
+new = '''case $lf_arg in --no-machine-code) lf_code= ;; esac'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_machine_code_entry"
+reason = "a final run loads the generator of machine code"
+
+[[fault]]
+id = "layers-generator-anywhere"
+file = "scripts/check-layers.py"
+old = '''entry_problems() + native_problems() + folder'''
+new = '''entry_problems() + folder'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_check_layers.py CheckLayers.test_only_elab_native_loads_the_generator_of_machine_code"
+reason = "the checker's entry may load the generator of machine code"
+
+[[fault]]
+id = "native-unread-callee"
+file = "src/lib/native/translate.fs"
+old = '''  native-caller = swap noted-word? or ;'''
+new = '''  native-caller = nip ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a word not read to its end leaves its caller, and the caller is machine code"
+
+[[fault]]
+id = "native-gforths-own-unread"
+file = "src/lib/native/translate.fs"
+old = '''  native-caller = swap noted-word? or ;'''
+new = '''  2drop true ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "every word that calls one of Gforth's own stays threaded, in silence"
+
+[[fault]]
+id = "native-after-a-context"
+file = "src/lib/native/translate.fs"
+old = '''  context-sealed? abort" translate.fs: words-translated after context-new"
+'''
+new = ''''''
+test = "$GFORTH tests/lib/native/rules.fs"
+reason = "module state is written while contexts run"
+
+[[fault]]
+id = "native-twice"
+file = "src/lib/native/translate.fs"
+old = '''  ways cell+ @ abort" translate.fs: words-translated twice" ;'''
+new = '''  ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a second call forgets which words have machine code"
+
+[[fault]]
+id = "native-why-forgotten"
+file = "src/lib/native/translate.fs"
+old = '''else native-differs throw then'''
+new = '''else native-other throw then'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_words_stop_wrong_code"
+reason = "wrong code is told as another Gforth"
+
+[[fault]]
+id = "native-loop-bound"
+file = "src/lib/native/prims.fs"
+old = '''n rax cmp,  n let-go  cc-u>= to goes-if'''
+new = '''n rax cmp,  n let-go  cc-u> to goes-if'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a loop whose start is its limit ends after one round"
+
+[[fault]]
+id = "native-ring-too-long"
+file = "src/lib/native/regs.fs"
+old = '''60 constant items-most'''
+new = '''65 constant items-most'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "one item more than the ring holds overwrites the deepest"
+
+[[fault]]
+id = "native-floor-not-raised"
+file = "src/lib/native/prims.fs"
+old = '''floors slab-push ok-or-full  nw w-returns @ nw w-floor ! ;'''
+new = '''floors slab-push ok-or-full ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "no short word is put in place while its caller holds a return cell, in silence"
+
+[[fault]]
+id = "elab-final-on-machine-code"
+file = "src/cli/elab.fs"
+old = '''final-one? 0= and if usage then  ?final-code'''
+new = '''final-one? 0= and if usage then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "elab-native.fs loaded by hand gives a final run on machine code"
+
+[[fault]]
+id = "test-hosts-native-as-fast"
+file = "tests/support/gforth-native.sh"
+old = '''-m 256M "$here/tests/support/all-native.fs"'''
+new = '''"$@"; exit; : "$here/tests/support/all-native.fs"'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "the host machine code runs the threaded words"
+
+[[fault]]
+id = "test-hosts-native-silent"
+file = "tests/support/gforth-native.sh"
+old = '''[ -s "$made" ] || none'''
+new = '''[ -s "$made" ] || : none'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a test for which no machine code was made counts as passed"
+
+[[fault]]
+id = "test-hosts-native-support-files"
+file = "tests/support/native_line.py"
+old = '''return any(reaches_source(name, seen) for'''
+new = '''return any("/src/" in name for'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a test that loads src/ through a support file that loads another gets no machine code"
+
+[[fault]]
+id = "catch-without-room"
+file = "src/lib/portability.fs"
+old = ''': catch ( i*x xt -- j*x 0 | i*x n ) 12 returns-tried catch ;'''
+new = ''': catch ( i*x xt -- j*x 0 | i*x n ) catch ;'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "a CATCH within six cells of the return stack's end never returns"
+
+[[fault]]
+id = "catch-room-short"
+file = "src/lib/portability.fs"
+old = '''12 returns-tried catch'''
+new = '''2 returns-tried catch'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "too few cells are tried before the CATCH, which then never returns"
+
+[[fault]]
+id = "machine-code-gforths-own"
+file = "src/cli/machine-code.fs"
+old = '''gforths-file? if drop inner-word exit then'''
+new = '''gforths-file? if drop translated-word exit then'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
+
+[[fault]]
+id = "machine-code-checker-way"
+file = "src/cli/code-mode.fs"
+old = '''checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+new = '''false if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a report says that the checker ran as Forth when it ran as machine code"
+
+[[fault]]
+id = "machine-code-checker-unasked"
+file = "src/cli/machine-code.fs"
+old = '''checker-translated? ours-class ;'''
+new = '''true ours-class ;'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the checker runs as machine code although the one word that decides it says no"
+
+[[fault]]
+id = "machine-code-kernels-late-file"
+file = "src/load/elab-native.fs"
+old = '''require ../kernel/env-told.fs
+'''
+new = ''''''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "a word of the checker that runs as Forth calls a library word that has machine code"
+
+[[fault]]
+id = "machine-code-json-checker"
+file = "src/cli/elab.fs"
+old = '''jw-key checker-native? jw jw-bool'''
+new = '''jw-key machine-code? jw jw-bool'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the JSON report says that the checker ran as machine code when it ran as Forth"
+
+[[fault]]
+id = "machine-code-check-unasked"
+file = "src/load/check-native.fs"
+old = '''checker-translated? [if]
+require'''
+new = '''true [if]
+require'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py CheckerAsForth"
+reason = "check runs the checker as machine code although the one word that decides it says no"
+
+[[fault]]
+id = "machine-code-way-left-out"
+file = "src/cli/elab.fs"
+old = '''  .checker-way
+  true el el-ended ! ;'''
+new = '''  true el el-ended ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the report does not say how the checker ran"
+
+[[fault]]
+id = "native-small-words-callees"
+file = "src/lib/native/translate.fs"
+old = '''  its-file#  small-words @ >body its-file# =
+  if translated-word else inner-word then ;'''
+new = '''  drop translated-word ;'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "what the test words call, CATCH's helper among it, is changed for the threaded checker too"
+
+[[fault]]
+id = "native-no-taken-for-yes"
+file = "src/lib/native/translate.fs"
+old = ''': word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ over'''
+new = ''': always-yes ( left right -- outcome ) 2drop 0 ;
+: wrongly ( xt -- xt' )   \ the checker's no when two types differ
+  dup >name dup if name>string s" lf-mconvert-no" compare 0= then
+  if drop ['] always-yes then ;
+: word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ wrongly over'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs"
+reason = "one word of the checker translated wrongly, so that its no to two types that differ is a yes: wrong proofs are accepted"

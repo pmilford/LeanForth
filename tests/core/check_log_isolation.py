@@ -107,13 +107,20 @@ RUNS_TEXT = {"author", "program", "rt"}
 # keeps it from loading the kernel, core and import layers.
 LAYER_LOOKUPS = {"il": {"search-wordlist"}}
 # The library files that define a text-running word for those layers: evaluate-in, and the
-# parts of macro: that read an entry's text, run it, or say what a use compiles. Each is
-# itself in NAME_LOOKUP, so no other layer may name it.
+# parts of macro: that read an entry's text, run it, or say what a use compiles (which
+# context.fs says of a context's members too). Each is itself in NAME_LOOKUP, so no other layer may name it.
 DEFINES_TEXT_WORD = {
     pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"},
     pathlib.Path("src/lib/macro.fs"): {"evaluate", "evaluate-in", "search-wordlist", "find",
                                        "macro-read", "macro-define", "macro-optimizer",
                                        "macro-words", "set-optimizer", "in-place"},
+    # A member's name says what its use compiles: the four words of its own body (member-code),
+    # no text and no name looked up; tests/core/words-in-place.fs compares the two for each.
+    pathlib.Path("src/lib/context.fs"): {"in-place"},
+    # An entry of the machine code of Lean's functions (ADR 0034, slice 2) says that a use of
+    # it compiles LITERAL EXECUTE of itself (entry-compile,), which is what it does when
+    # interpreted; no text and no name looked up. The checker's entries never load the file.
+    pathlib.Path("src/il/native/routines.fs"): {"set-optimizer"},
 }
 # The words that open a definition, each with the one that closes it. Every layer may define a
 # word with macro: (src/lib/macro.fs; rt-macro: is the runtime's), whose text is the file's own,

@@ -3,8 +3,9 @@
 \ NDROP, 3DUP, SIGNUM ...), its locals notation, quotations, the standard
 \ structure words and standard streams, and env-cells, an environment query
 \ of a stack size. Each host word is compiled only when the host lacks it;
-\ under Gforth 1.0 this file defines only max-n, ndrop, 3dup, 3drop, signum
-\ and env-cells (TOUPPER, a Gforth word, is defined on a host that lacks it).
+\ under Gforth 1.0 this file defines only max-n, ndrop, 3dup, 3drop, signum,
+\ env-cells and a CATCH without a fault of Gforth's (TOUPPER, a Gforth word, is
+\ defined on a host that lacks it).
 \ No state, no dependencies but the streams' (below).
 \ Host assumption: cells are two's complement and arithmetic wraps, as on
 \ every current host (Forth-2012 itself does not require it). upto? and
@@ -89,6 +90,18 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 [undefined] traverse-wordlist [if]
 : traverse-wordlist ( i*x xt wid -- j*x ) wordlist-id @ {: xt nt :}
   begin nt while nt xt execute 0= if exit then nt @ to nt repeat ; [then]
+
+\ CATCH near the end of the return stack: Gforth's own (0.7.3 and 1.0) needs six cells for
+\ its frame, and where fewer are left it never returns: it notes the frame before it is
+\ written, and the THROW for the full stack looks for it there, again and again
+\ (found in December 2026). Here twelve cells are written first, so that a full stack is
+\ an ordinary THROW (-5 or -9) to the CATCH before. Every file that loads this one has
+\ this CATCH, on every host.
+: returns-tried ( n -- )   \ n cells of the return stack are written, by n calls
+  dup if dup 1- recurse then drop ;
+[defined] warnings [if] warnings @ warnings off [then]   \ (on purpose the host's name)
+: catch ( i*x xt -- j*x 0 | i*x n ) 12 returns-tried catch ;
+[defined] warnings [if] warnings ! [then]
 
 \ The standard output and error streams' file ids, which both Gforths
 \ name and Forth-2012 does not: elsewhere the POSIX device files, opened

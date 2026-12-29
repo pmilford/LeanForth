@@ -391,6 +391,7 @@
       "additionalProperties": false,
       "required": ["microseconds", "peakResidentBytes", "stageBytes", "engine"],
       "properties": {
+        "machineCode": {"description": "Present, true, only when LeanForth's own words ran as machine code, the checker's among them (bin/leanforth check --machine-code, or an export of 2 MB or more); an optional member added on 2026-12-29.", "const": true},
         "microseconds": {
           "anyOf": [
             {"type": "null"},

@@ -76,7 +76,7 @@ T{ s\" two\nA.lean: fine" msg-new exit-limit 0 item lost
    0 item it-short @ string-text s" stopped: two\nA.lean: fine" compare -> 0 }T
 T{ s" it was \n lost" msg-new exit-limit 0 item lost -> }T
 T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
-   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
+   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"declarations\":\"as the file's code handed them over\",\"printed\":\"\"}" holds
    -> true true true true }T
 \ The processor time of its copies, in milliseconds; none for one in a process of its own.
@@ -167,6 +167,9 @@ s" /l f/leanforth" al al-launcher 2!
 T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '/s d' 'it'\''s.lean' 2>&1 </dev/null" holds
    -> true }T
 3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!  true el el-trust !
+T{ command-of s" --no-machine-code" holds  true el el-threaded !  command-of s"  --no-machine-code " holds
+   -> false true }T
+false el el-threaded !
 s" -Dx=1" define-arg
 T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s"  --json " holds command-of s"  --strict-axioms " holds

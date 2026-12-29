@@ -1,0 +1,269 @@
+# Lean's functions as machine code (ADR 0034, docs/design/MACHINE_CODE.md), slice 2: random programs of the
+# intermediate language and native.fs, on gforth-fast, where the machine code runs.
+
+[[fault]]
+id = "il-native-up-persistent"
+file = "src/il/native/calls.fs"
+old = '''0 0 reg cmp#-with32,  cc-= jump-if-soon,'''
+new = '''0 0 reg cmp#-with32,  cc-< jump-if-soon,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a persistent object is counted, and is freed one day"
+
+[[fault]]
+id = "il-native-up-by-one"
+file = "src/il/native/calls.fs"
+old = '''n 0 reg add#-to32,'''
+new = '''1 0 reg add#-to32,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "three references counted as one"
+
+[[fault]]
+id = "il-native-up-scalar"
+file = "src/il/native/calls.fs"
+old = '''if bit0-tested, cc-<> jump-if-soon,'''
+new = '''if bit0-tested, cc-= jump-if-soon,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a boxed number is counted as an object, an object not at all"
+
+[[fault]]
+id = "il-native-down-dies-at-two"
+file = "src/il/native/calls.fs"
+old = '''1 rax sub32#,  cc-u<'''
+new = '''2 rax sub32#,  cc-u<'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "an object with an owner left is freed"
+
+[[fault]]
+id = "il-native-live-not-flushed"
+file = "src/il/native/calls.fs"
+old = '''-1 uses-moved flushed 1 uses-moved'''
+new = '''-1 uses-moved 1 uses-moved'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a value in a register is lost in a call"
+
+[[fault]]
+id = "il-native-home-late"
+file = "src/il/native/places.fs"
+old = '''dup live? if home r13 st, else 2drop then ;'''
+new = '''2drop ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a register given up without its value written home"
+
+[[fault]]
+id = "il-native-victim-pinned"
+file = "src/il/native/places.fs"
+old = '''dup pinned? while drop repeat ;'''
+new = '''false while drop repeat ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a register of this statement is taken for another value"
+
+[[fault]]
+id = "il-native-home-params"
+file = "src/il/native/places.fs"
+old = '''lw lw-frame @ swap - else'''
+new = '''lw lw-frame @ swap - 1- else'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a parameter read from its neighbour's cell"
+
+[[fault]]
+id = "il-native-scalar-offset"
+file = "src/il/native/values.fs"
+old = '''e expr-i @ field-at e expr-offset @ +'''
+new = '''e expr-i @ field-at'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "each scalar field read at the first one's place"
+
+[[fault]]
+id = "il-native-heartbeat"
+file = "src/il/native/routines.fs"
+old = '''rdx context,  1 heartbeat-at rdx add#-to,'''
+new = '''rdx context,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "objects made without a heartbeat: maxHeartbeats stops later than Lean"
+
+[[fault]]
+id = "il-native-reset-shared"
+file = "src/il/native/values.fs"
+old = '''reg exclusive-tested,  cc-<> jump-if-later,'''
+new = '''reg exclusive-tested,  cc-0< jump-if-later,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a shared object is taken apart in place"
+
+[[fault]]
+id = "il-native-reuse-tag"
+file = "src/il/native/values.fs"
+old = '''over expr-updt @ 0= if 2drop'''
+new = '''over expr-updt @ if 2drop'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "an object used again keeps its old constructor"
+
+[[fault]]
+id = "il-native-free-list"
+file = "src/il/native/routines.fs"
+old = '''rdx 0 rax st,  rax classes-at 32 - rcx st, ;'''
+new = '''rax classes-at 32 - rcx st, ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "the rest of a size class's free list is lost"
+
+[[fault]]
+id = "il-native-children-first-only"
+file = "src/il/native/routines.fs"
+old = '''1 rdx sub32#,  cc-<> jump-if,'''
+new = '''1 rdx sub32#,  drop'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "only the first field of a dead object is let go"
+
+[[fault]]
+id = "il-native-arm-state"
+file = "src/il/native/statements.fs"
+old = '''swap arm,  lands  places-back ;'''
+new = '''swap arm,  lands  drop ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "an arm reads registers as the arm before left them"
+
+[[fault]]
+id = "il-native-join-remembered"
+file = "src/il/native/statements.fs"
+old = '''dup node-j @ joined  all-forgotten'''
+new = '''dup node-j @ joined'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a join point's body reads registers of one of its jumps"
+
+[[fault]]
+id = "il-native-own-params"
+file = "src/il/native/statements.fs"
+old = '''and if true unloop exit then
+  loop false ;'''
+new = '''and drop
+  loop false ;'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "parameters exchanged by a call of itself: the second reads the first's new value"
+
+[[fault]]
+id = "il-native-box-scalar"
+file = "src/il/native/statements.fs"
+old = '''1 rax shr#,  jump-soon,'''
+new = '''jump-soon,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a case on a boxed constructor compares the box"
+
+[[fault]]
+id = "il-native-constant-asked"
+file = "src/il/native/values.fs"
+old = '''reg tested  cc-<> jump-if-soon,'''
+new = '''reg tested  cc-= jump-if-soon,'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "a constant that has its value is computed, one without is read as 0"
+
+[[fault]]
+id = "il-native-nat-sub-zero"
+file = "src/il/native/words.fs"
+old = '''cc-u>= jump-if-soon,  0 to lit,  lands-soon'''
+new = ''''''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "2 - 3 is not 0"
+
+[[fault]]
+id = "il-native-shift-count"
+file = "src/il/native/words.fs"
+old = '''[: swap 63 and swap shl#, ;]'''
+new = '''[: swap 31 and swap shl#, ;]'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_words_by_value"
+reason = "a shift by 32 or more in a known number"
+
+[[fault]]
+id = "il-native-entry-late-call"
+file = "src/il/native/calls.fs"
+old = '''  lw lw-late @ begin ?dup while dup cell+ call-directed @ repeat ;'''
+new = '''  ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_same"
+reason = "calls of the runtime's words go nowhere"
+
+[[fault]]
+id = "il-native-full-goes-on"
+file = "src/il/native/compile.fs"
+old = '''  room-left? 0= if otherwise-made exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "functions take the region's last quarter, which the ways into the engine need"
+
+[[fault]]
+id = "il-native-entry-compiled"
+file = "src/il/native/routines.fs"
+old = '''['] entry-compile, set-optimizer'''
+new = '''['] general-compile, set-optimizer'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "compiling a call of a function's token recurses without end on gforth-fast"
+
+[[fault]]
+id = "il-native-unknown-engine"
+file = "src/il/native/compile.fs"
+old = '''native-engine? if machine-code-chosen then'''
+new = '''machine-code-chosen'''
+test = "GFORTH=$GFORTH scripts/with-scratch.sh $GFORTH -m 256M tests/il/native/native.fs"
+reason = "machine code made for another engine"
+
+[[fault]]
+id = "il-native-stub-record"
+file = "src/il/native/compile.fs"
+old = '''room-left? if stub-made else deferred-stub then ;'''
+new = '''stub-made ;'''
+test = "GFORTH=$GFORTH scripts/with-scratch.sh $GFORTH -m 256M tests/il/native/native.fs"
+reason = "a stub is asked for where the region has no room for it"
+
+[[fault]]
+id = "il-native-half-kept"
+file = "src/il/native/words.fs"
+old = '''['] low32, one-to-one'''
+new = '''['] mov, one-to-one'''
+test = "GFORTH=scripts/gforth-fast python3 tests/il/native/test_il_native.py BothWays.test_words_by_value"
+reason = "UInt64.toUInt32 keeps the high half (Forth review of 2026-12-28, M1)"
+
+[[fault]]
+id = "il-native-float32-wide"
+file = "src/il/native/values.fs"
+old = '''' ld32, ty-float32 loads xt-table!'''
+new = '''' ld, ty-float32 loads xt-table!'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a Float32 field is read with its neighbour's bits"
+
+[[fault]]
+id = "il-native-tail-left"
+file = "src/il/native/values.fs"
+old = '''  room u <> if n room tail-cleared, then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "the bytes after an object's last field are those of the object before it"
+
+[[fault]]
+id = "il-native-frame-untouched"
+file = "src/il/native/compile.fs"
+old = '''  frame-touched,  lw lw-params @'''
+new = '''  lw lw-params @'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a frame of more than a page may step over the guard page under the stack"
+
+[[fault]]
+id = "il-native-obj-number"
+file = "src/il/native/statements.fs"
+old = '''  {: reg :}  reg bit0-tested,  cc-= jump-if-soon,'''
+new = '''  {: reg :}  tag-at reg rax ld8, exit  reg bit0-tested,  cc-= jump-if-soon,'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "a case takes a number for an object"
+
+[[fault]]
+id = "il-native-refusal-uncounted"
+file = "src/il/native/compile.fs"
+old = '''1 bodies-refused +!  compile-threaded'''
+new = '''compile-threaded'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "functions that the generator gave back are not told"
+
+[[fault]]
+id = "il-native-arguments-over"
+file = "src/il/native/compile.fs"
+old = '''  dup items args-expected  item-bounds'''
+new = '''  item-bounds'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 256M tests/il/native/native.fs"
+reason = "the room for a call's arguments is not made for the longest list"
