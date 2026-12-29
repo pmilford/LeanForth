@@ -1,0 +1,17 @@
+# Planted faults of branch tr-sections-2 (Mathlib by sections, the second batch).
+
+[[fault]]
+id = "sections-later-run-anyway"
+file = "scripts/mathlib-sections.py"
+old = '''if f not in later]'''
+new = ''']'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file left for later is run"
+
+[[fault]]
+id = "sections-blocks-of-all"
+file = "scripts/mathlib-sections.py"
+old = '''if b and set(b.get("folders", self.args.folder)) <= set(self.args.folder)]'''
+new = '''if b]'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a folder's time counts the blocks of the others"
