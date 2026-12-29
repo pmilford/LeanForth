@@ -22,6 +22,11 @@ T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now
 T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
 T{ ' slab-push >body cell+ word-class-of  0 word-class-of -> inner-word threaded-word }T
 
+\ ---- What the run says of itself when words were translated, and when none was.
+: mode-after ( n -- mode )
+  code-mode @ >r  code-mode-set code-mode @  r> code-mode ! ;
+T{ 9 mode-after 0 mode-after -> machine-code no-machine-code }T
+
 native-engine? 0= [if]
   T{ code-mode @ code-mode-name s" threaded code" compare -> no-machine-code 0 }T
   T{ code-mode-note s" machine code not used: this Gforth is not the one it was made for" compare -> 0 }T

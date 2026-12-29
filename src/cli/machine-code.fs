@@ -31,11 +31,11 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ A word whose place in the source is not known stays threaded.
 : word-class-of ( addr -- class )
   addr>view dup if view>filename# file-class else drop threaded-word then ;
+: code-mode-set ( n -- )   \ n words have machine code
+  if machine-code else no-machine-code then code-mode ! ;
 forth-wordlist set-current
 : checker-loaded ( -- ) files-loaded 1- checkers-last ! ;
-: machine-code-made ( -- )
-  ['] word-class-of words-translated
-  if machine-code else no-machine-code then code-mode ! ;
+: machine-code-made ( -- ) ['] word-class-of words-translated code-mode-set ;
 module-close
 [else]
 : checker-loaded ( -- ) ;
