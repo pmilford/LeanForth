@@ -635,14 +635,14 @@ different, the default steps of two fields of `Equiv`, which Lean keeps as data 
 files with such steps or with signs of their own ran again: 7 of `Mathlib/Logic` and 8 of the 57 both ways, and 31 of the sample, whose figures stayed as they were.
 
 **`Mathlib/Order`, the first section by the script (M, 2026-12-29, branch `tr-sections`).** All 335 files three ways, with `scripts/mathlib-sections.py`
-([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Mathlib by sections"), proofs of imports kept (`--kept`). A first pass with the code of `5b14c87ef`, repairs, and a second with `b91dbb6b1`. (The second pass stopped at 300 files, as another agent measured times; the other 35 stand here with the first pass, which had no difference in them.)
+([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Mathlib by sections"), proofs of imports kept (`--kept`). A first pass with the code of `5b14c87ef`, repairs, and a second with `b91dbb6b1`.
 
 | | |
 | --- | --- |
 | as the Lean file | 335 of 335 with status 0; all 34,936 constants equal |
 | as LeanForth text | 330 with status 0, 5 with status 7; 34,209 constants equal, 719 equal but for numbers in names that Lean makes up, 8 but for such a number in a quoted name, none otherwise different |
 | module file by `-o` | 335 of 335 byte for byte Mathlib's own |
-| commands | 21,256 of 21,534 (98.7%) translated, 157 (0.7%) mixed, 121 (0.6%) still Lean; 225 files (67%) translated in full. Before the repairs 21,243, 160 and 131; 220 files |
+| commands | 21,265 of 21,534 (98.8%) translated, 149 (0.7%) mixed, 120 (0.6%) still Lean; 225 files (67%) translated in full. Before the repairs 21,243, 160 and 131; 220 files |
 | time, first pass | 1.99 processor hours (1.75 the files' own, 0.24 the library's), 0.75 h by the clock with three files at once beside the process of the library; at most 20 GB for all processes together, counted by process |
 
 All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for it

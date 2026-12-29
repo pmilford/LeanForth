@@ -222,6 +222,23 @@ class Sections(unittest.TestCase):
         self.assertEqual((status, seen), (0, [[]]))
         self.assertIn("waiting: ", said)
 
+    def test_a_wait_between_the_two_runs_of_a_block_is_not_its_time(self):
+        quiet, ends = self.top / "QUIET", []
+        def end():
+            while not self.calls():
+                time.sleep(0.01)
+            quiet.touch()              # (after the first block's first run began, or later: a wait all the same)
+            time.sleep(3)
+            quiet.unlink()
+            ends.append(time.time())
+        waiter = threading.Thread(target=end)
+        waiter.start()
+        status, said = self.run_it("--quiet", str(quiet))
+        waiter.join()
+        self.assertEqual((status, len(ends)), (0, 1))
+        self.assertIn("waiting: ", said)
+        self.assertRegex(said, r"block of \d+: [01] s")
+
     def test_the_file_of_the_day_says_how_many_at_once(self):
         day = self.top / "mode"
         def jobs(text):

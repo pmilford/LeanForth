@@ -247,21 +247,21 @@ class Section:
         return found
 
     def block(self, files):
-        """Runs files all three ways and writes their lines; false when that gave no result."""
+        """Runs files all three ways and writes their lines; the seconds of its two runs, or None when they gave no result."""
         self.texts.mkdir(parents=True, exist_ok=True)
         self.modules.folder.mkdir(parents=True, exist_ok=True)
         start = time.time()
         first, took = self.run("lean", files, self.tree.folder, "-o", str(self.texts), "-o", str(self.modules.folder), "--write-over")
         if bounded_run.STOP.is_set() or not self.quiet():
-            return False
+            return None
         written = {f: f[:-len(".lean")] + ".lf" for f in files if first.get(f, {}).get("text", {}).get("written")}
         second, took_2 = self.run("text", list(written.values()), self.texts) if written else ({}, None)
         if bounded_run.STOP.is_set():
-            return False
+            return None
         for path in files:
             self.keep(path, first.get(path), second.get(written.get(path)))
         add(self.blocks, {"at": round(start), "commit": self.commit, "lean": took, "text": took_2})
-        return bool(first)
+        return took["wall"] + (took_2["wall"] if took_2 else 0) if first else None
 
     def keep(self, path, one, two):
         no_line = {"status": None, "cause": "no result: the run ended before this file"}
@@ -283,10 +283,10 @@ class Section:
         while (files := self.waiting()) and (not self.args.blocks or done < self.args.blocks):
             if not self.quiet():
                 return 130
-            start = time.monotonic()
-            if not self.block(files[:size]):
+            took = self.block(files[:size])
+            if took is None:
                 return 130 if bounded_run.STOP.is_set() else 1
-            took, done = time.monotonic() - start, done + 1
+            done += 1
             self.summary()
             print(f"block of {len(files[:size])}: {took:.0f} s; {len(files[size:])} files left", flush=True)
             size = next_size(size, took, self.args.minutes * 60)

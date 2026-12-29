@@ -44,11 +44,19 @@ reason = "--again never ends"
 id = "sections-stop-writes-lines"
 file = "scripts/mathlib-sections.py"
 old = '''        if bounded_run.STOP.is_set():
-            return False
+            return None
         for path in files:'''
 new = '''        for path in files:'''
 test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_stop_writes_no_line"
 reason = "a run that was stopped is written down as a result"
+
+[[fault]]
+id = "sections-wait-counted-as-work"
+file = "scripts/mathlib-sections.py"
+old = '''return took["wall"] + (took_2["wall"] if took_2 else 0) if first else None'''
+new = '''return time.time() - start if first else None'''
+test = "python3 tests/scripts/test_mathlib_sections.py Sections.test_a_wait_between_the_two_runs_of_a_block_is_not_its_time"
+reason = "after a wait for another agent the next block has a few files only, and the line says 47 minutes"
 
 [[fault]]
 id = "sections-quiet-passed-over"
