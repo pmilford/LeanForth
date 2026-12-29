@@ -59,9 +59,9 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `body.fs` | a finished body read as a list of primitives, short words spliced | 164 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
 | `prims.fs` | one table: a primitive and its instructions | 290 |
-| `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 89 |
-| `translate.fs` | one word; all words; the first cells changed | 242 |
-| `src/cli/machine-code.fs` | which words: those of the checker's folders never; the library's for the calls of others only, the checker runs the definition | 70 |
+| `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
+| `translate.fs` | one word; all words; the first cells changed | 266 |
+| `src/cli/machine-code.fs` | which words: those of the checker's folders (`src/kernel`, `src/core`, `src/import`) never, whichever entry loads them; the library's for the calls of others only, the checker runs the definition | 47 |
 | `src/il/native*.fs` | slice 2: Lean's functions, today's emitter being the reference | 800 (E) |
 
 ## Gforth's assembler writes every instruction (owner, 2026-12-28)
@@ -84,17 +84,17 @@ A slice that gives less than half of its gain in the finished code stops the wor
 - `rbx` is the instruction pointer, `r8` the top of the data stack, `r13` the data stack, `r14` the return stack, `rbp` the locals; `next` is `mov rax,[rbx]; jmp rax`. A colon word's body holds addresses of machine code.
 - In our code `rsp` is Forth's return stack, so `call` and `ret` use it. `CATCH`, `THROW` and a change of task work unchanged.
 - **Another build is recognised** by the bytes of every primitive that we replace and of one for each role (one hash). Then twenty small words run both ways. Only one build was looked at (GCC 13.3); another gets threaded code until its hash is recorded.
-- **Otherwise** all runs as today. The report says once `machine code not used: this Gforth is not the one it was made for`. With plain `gforth`, 0.7.3, another processor or `--final` the launcher does not load the generator, and nothing is said.
+- **Otherwise** all runs as today. The report says once `machine code not used:` and why: another Gforth, test words that gave other results, or no room. With plain `gforth`, 0.7.3, another processor or `--final` the launcher does not load the generator, and nothing is said. `elab` itself refuses `--final` when words have machine code, whoever loaded it.
 
 ## How a wrong generator is caught
 
 1. **Random programs,** by class of primitive, run threaded and translated on eight inputs; stack, memory and THROW code compared. The test says which primitives it does not reach. Slice 2: the same in the intermediate language (cases, joins, tail calls, reuse, closures with too few and too many arguments), reference counts compared.
 2. **Words written for a rule:** a local whose address is taken, a caller's return address reached through `DEFER`, loops left early, `CATCH`, long jumps, a full region.
-3. **Unit tests both ways** for files that a change reaches; all of them nightly and before a merge.
-4. **Reports of whole files** equal byte for byte.
+3. **Unit tests both ways** for the files that a change reaches: `make test-hosts` runs each also with all words of `src/` that it loads as machine code, the checker's too (`tests/support/gforth-native.sh`). For slice 1: 290 of 298 files; the other eight exchange words, or compare compiled cells, and are listed with that reason. *Not built yet:* all unit tests that way each night (plan 9.4.9zzzh).
+4. **Reports of whole files** equal byte for byte: `make test-elab` runs each file of its corpus and each wrong twin a second time on machine code and compares all that is printed.
 5. **Planted faults in the generator,** at least one for each class and rule. A comparing test must first catch a planted difference: in the trial two of them compared nothing, as a word of the assembler had hidden Forth's.
 
-What all of these can miss: a stray write that hits nothing a test looks at. The nightly run puts guard pages round the region.
+What all of these can miss: a stray write that hits nothing a test looks at. No guard stands against that; writing past the region's end alone is refused, by the word that lays down each byte.
 
 ## What happens when
 
@@ -107,7 +107,7 @@ What all of these can miss: a stray write that hits nothing a test looks at. The
 | Coverage, counting, tracing | The generator is off. In its own tests it runs on plain `gforth` too, and what it makes is left unused. |
 | A name defined again; `IS` | As in Forth: old callers keep the old word; a deferred word is read at each call. |
 | `replace-word` (tests) | Refused after translating, with a message. |
-| Words that use their caller's return address | Not translated. Reached from machine code through a deferred word, they stop with a message. |
+| Words that use their caller's return address | Not translated, nor are their callers. A word whose reading stopped early counts as one of them. Reached from machine code through a deferred word, they stop with a message. |
 | An error's backtrace | Does not name words inside machine code. For a full one: the switch. |
 | Kept results | The mode is in the store's name, so rows made with and without the generator do not mix. |
 

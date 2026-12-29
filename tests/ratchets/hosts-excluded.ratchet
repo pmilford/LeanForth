@@ -1,8 +1,16 @@
 # The unit test files a Gforth host cannot run, read by scripts/test-hosts.py (make test-hosts):
-# FILE HOST REASON, HOST one of gforth, fast, 073. A file listed is said on every run, with its
+# FILE HOST REASON, HOST one of gforth, fast, native (words of src/ as machine code), 073. A file listed is said on every run, with its
 # reason, and not run on that host. A row for no unit test file of make test is refused.
 tests/cli/elab.fs 073 the test captures output with >string-execute, a word of Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/elab-all.fs 073 the reports of its files are captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/final-run.fs 073 its report is captured, and there is no final run there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
 tests/cli/elab-kept.fs 073 its reports are captured, and there is no --kept there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
 tests/bridge/kept-store.fs 073 the system tells nothing of a file there (no system call), so no store is believed; and no process is copied, so --kept is refused before it
+tests/core/words-in-place.fs native the test compares the code that Gforth compiles, cell by cell
+tests/core/env-snapshot.fs native the test puts another word in place of one of ours (replace-word), which a word with machine code does not allow
+tests/bridge/recheck.fs native replace-word, as for env-snapshot.fs
+tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
+tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
+tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
+tests/cli/elab-kept.fs native replace-word, as for env-snapshot.fs
+tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; a final run has no machine code

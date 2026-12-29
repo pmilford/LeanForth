@@ -236,24 +236,26 @@ class NativeTest(unittest.TestCase):
         self.assertGreater(field(report, "different"), 5)
 
     def test_small_words_stop_wrong_code(self):
-        """xor as or: the small words that run both ways differ, so no word is changed."""
+        """xor as or: the small words that run both ways differ, so no word is changed, and that is the reason."""
         report = self.planted(":noname ['] or, ['] or#, both ; ' xor op-of op-run !")
-        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, 0, 0])
+        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")],
+                         [-4148, 0, 0])
 
     def test_another_engine(self):
         """Its machine code is made all the same (unused.fs), and no word is changed."""
         report = self.planted("0 engines-known !")
-        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, WORDS, 0])
+        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [-4147, WORDS, 0])
 
     def test_small_region(self):
         """When the region is full the words left stay Forth; without room for the first ones, all."""
-        for size in range(90000, 210000, 10000):   # it ends in the middle of another instruction
+        for size in range(130000, 250000, 10000):
             report = self.planted(f"code-here {size} + code-end !")
             self.assertTrue("threaded -4140" in report, f"{size}: {report[-400:]}")
             self.assertGreater(field(report, "coded"), 10, size)
             self.assertEqual(field(report, "different"), 0, size)
         report = self.planted("code-here 900 + code-end !")
-        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, 0, 0])
+        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")],
+                         [-4140, 0, 0])
 
     def test_every_primitive_is_reached(self):
         """But for the operands' and calls' own cells, and those with a reason."""

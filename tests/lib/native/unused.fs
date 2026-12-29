@@ -5,7 +5,7 @@
 lf-native order+
 : made-unused ( xt -- )   \ then why-threaded answers as after words-translated
   notes-indexed noted-end  ['] all-made with-codes drop
-  small-sum drop  given-back ;
+  small-sum drop  given-back  0 0 ways 2! ;   \ (no word leads to it)
 create a-body 5 ,   \ how a first cell is changed, and back
 a-body 7 changes slab-2push throw
 1 0 exchanged-from  a-body @ 7 <> throw

@@ -124,7 +124,7 @@
         "version": {"const": "0.1"},
         "final": {"type": "boolean", "description": "true: --final: a process that ran none of the file's code checked it with all that it uses of its imports, nothing on trust"},
         "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the report does not know it: the run stopped before its header was read, or its process was ended from outside"},
-        "machineCode": {"const": false, "description": "there only when LeanForth's own words were to run as machine code and did not, as this Gforth is not the one that it is made for: the answers are the same, the run is slower"},
+        "machineCode": {"type": "boolean", "description": "there only when LeanForth's own words were to run as machine code; false: they did not, as this Gforth is not the one that it is made for, or its test words gave other results, or there was no room for it: the answers are the same, the run is slower. Not there: --final, --no-machine-code or another Gforth than gforth-fast on x86-64"},
         "leanErrors": {"type": "boolean"},
         "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
         "leanErrorsShown": {"type": "boolean", "description": "whether Lean ended the file and so printed its messages before the run stopped"},

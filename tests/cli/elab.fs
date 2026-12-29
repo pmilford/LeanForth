@@ -1589,13 +1589,14 @@ T{ ' honest s\" ---- LeanForth's report ----\nTRUSTED IMPORTS (--trust-imports):
    -> 6 true }T
 T{ ' honest s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module -> 0 true }T
 \ A Gforth that the machine code is not made for: the report says so first, also as JSON.
-no-machine-code code-mode !
+other-gforth code-mode !
 T{ ' honest s\" ---- LeanForth's report ----\nmachine code not used: this Gforth is not the one it was made for\nt: accepted; axioms: none;" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
 machine-code code-mode !
 T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
-T{ ' honest s" machineCode" trusted-json -> 6 false }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true," trusted-json -> 6 true }T
 threaded-code code-mode !
+T{ ' honest s" machineCode" trusted-json -> 6 false }T
 \ Status 6 without --strict-axioms too, and nothing about that switch is said.
 strict? off
 T{ ' honest status-of ' honest trusted 2drop ' honest s" --strict-axioms" trusted-says -> 2 6 6 false }T
@@ -1957,6 +1958,11 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
+\ Nor does it run machine code, whichever entry was loaded.
+: final-parsed ( mode -- code )
+  code-mode @ >r  code-mode !  arguments{ s" --final" arg+ s" a.lean" arg+ parsed-code
+  r> code-mode ! ;
+T{ machine-code final-parsed threaded-code final-parsed other-gforth final-parsed -> 4 0 0 }T
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T

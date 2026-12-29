@@ -9,30 +9,39 @@
 \
 \   words-translated ( xt -- n )  translates every colon word that a word list, a
 \       deferred word or a translated word names, and gives how many have machine code
-\       now. xt
-\       ( addr -- class ) says of a word, by the address of its body, what may become of
-\       it: threaded-word    it stays as it is, and is called in the engine
+\       now, or, when nothing was changed, a THROW code (below). Once in a process, and
+\       before the first context-new (lib/context.fs): its state is only read after that.
+\       xt ( addr -- class ) says of a word, by the address of its body, what may become
+\       of it: threaded-word    it stays as it is, and is called in the engine
 \       inner-word       translated for calls from translated words; other callers, and
 \                        its execution token, reach the definition
 \       translated-word  every caller reaches the machine code
 \   native-engine? ( -- flag )  whether this Gforth is the one that all this was made
 \       for: the code of every primitive that is replaced, and of those that lay down
 \       what the replacements rely on, gives the recorded sum. words-translated asks it,
-\       and then runs some small words both ways, before it changes the first word; else
-\       it changes nothing and gives 0.
+\       and then runs some small words both ways, before it changes the first word.
 \   native-word? ( xt -- flag )  whether the machine code is reached by xt
 \   why-threaded ( xt -- n )  0 for a word with machine code, else the THROW code that
-\       ended its translation: native-unknown, native-caller, native-form, native-full
+\       ended its translation: native-unknown, native-refused, native-caller, native-form,
+\       native-full
 \
 \ Load noted.fs before every file whose words are to be translated, then this file, and
 \ call words-translated once, when all is loaded. Words made later stay threaded, and
 \ run beside the translated ones.
 \
-\ What stays threaded: a word with a primitive that prims.fs does not know, one longer
-\ than steps-most, and one that uses its caller's return address (r> drop exit). A call
-\ of such a one from a translated word would hand it an address it cannot read, so its
-\ callers stay threaded too, and it THROWs native-caller when machine code reaches it by
-\ an execution token.
+\ What stays threaded: a word with a primitive that is refused (native-refused: it was
+\ read to its end), one that could not be read to its end, and one that uses its caller's
+\ return address (r> drop exit). A call of such a one from a translated word would hand
+\ it an address it cannot read, so its callers stay threaded too; so do those of a word
+\ not read to its end, which may do the same. When machine code reaches it by an execution
+\ token it THROWs native-caller; only a word of the class threaded-word has no such guard.
+\ (Words compiled before noted.fs, Gforth's own, cannot be read; none that a word of ours
+\ calls uses its caller's return address.)
+\
+\ THROW codes: native-refused (-4146). What words-translated gives when it changed
+\ nothing: native-other (-4147), another Gforth than the one known; native-differs
+\ (-4148), a small word gave another result as machine code; or the code of a THROW that
+\ ended it, such as native-full or no memory.
 \ A change of a finished body would not reach its machine code, so Gforth's replace-word
 \ is refused afterwards (native-replace).
 \
@@ -48,10 +57,13 @@
 
 base @ decimal
 require ./noted.fs
+require ../context.fs
 
 lf-lib-private module-open
 lf-lib set-current
 -4145 constant native-replace
+-4146 constant native-refused   \ the word was read to its end, but stays threaded
+-4147 constant native-other     -4148 constant native-differs
 0 constant threaded-word   1 constant inner-word   2 constant translated-word
 module-close
 
@@ -83,7 +95,8 @@ lf-native module-open
 \ The machine code of a word, words of at most n cells in place of their calls.
 : translated ( xt n -- addr )
   body-read work-begun  shares-locals? nw w-shared !  code-aligned
-  steps-coded  nw w-dead @ 0= nw w-refused @ or if unknown then  jumps-landed ;
+  steps-coded  nw w-dead @ 0= if unknown then
+  nw w-refused @ if native-refused throw then  jumps-landed ;
 
 \ ---- The words. word-code is an address, or the THROW code (negative) for none.
 begin-structure /word
@@ -139,7 +152,7 @@ defer class-of ( addr -- class )
 \ A threaded word is only looked at: whether it uses its caller's return address.
 : looked-at ( xt -- code )
   code-here calls slab-count 2>r  best-attempt
-  2r> calls slab-cut code-state !  dup 0> if drop native-unknown then ;
+  2r> calls slab-cut code-state !  dup 0> if drop native-refused then ;
 : word-tried ( word -- )
   calls slab-count over word-calls !
   dup word-xt @ over word-class @ threaded-word = if looked-at else best-attempt then
@@ -158,14 +171,17 @@ create engine-ways /memo allot   \ an xt and its engine-call,
   dup words-found slab-count < if found word-calls @ else drop calls slab-count then ;
 : calls-of ( i -- end first ) dup 1+ first-call swap first-call ;
 : call-target ( k -- xt ) calls slab-at @ ;
-: uses-caller? ( xt -- flag )
-  word-found dup if word-code @ native-caller = then ;
-\ A caller of a word that uses its caller's return address stays threaded.
+: noted-word? ( xt -- flag ) >body 0 noted-ops memo-at 0<> ;
+: may-use-caller? ( xt -- flag )
+  dup word-found dup 0= if nip exit then
+  word-code @ dup 0> over native-refused = or if 2drop false exit then
+  native-caller = swap noted-word? or ;
+\ A caller of a word that may use its caller's return address stays threaded.
 : calls-user? ( i -- flag )
-  calls-of ?do i call-target uses-caller? if true unloop exit then loop false ;
+  calls-of ?do i call-target may-use-caller? if true unloop exit then loop false ;
 : users-callers-left ( -- )
   words-found slab-count 0 ?do
-    i found coded? if i calls-user? if native-unknown i found word-code ! then then loop ;
+    i found coded? if i calls-user? if native-refused i found word-code ! then then loop ;
 : target-code ( xt -- addr )
   dup word-found dup if dup coded? if nip word-code @ exit then then drop engine-way ;
 : call-directed ( k -- ) calls slab-at 2@ target-code swap lands-at ;
@@ -210,21 +226,28 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : all-made ( xt -- n )   \ how many of the changes are theirs
   code-end @ >r  code-here r@ + 2/ code-end !  all-coded  r> code-end !
   users-callers-left calls-directed ways-in-made  small-changes ;
-: nothing-made ( -- 0 ) words-found slab-clear  word-of memo-clear  0 ;
+: nothing-made ( -- ) words-found slab-clear  word-of memo-clear ;
 : given-back ( -- )
   notes-forgotten  changes slab-free  calls slab-free
   steps slab-free  labels slab-free  jumps-open slab-free ;
 : no-replacing ( xt xt -- ) native-replace throw ;
 : all-changed ( -- n )
+  changes slab-count 0= if native-full throw then
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
-: made-and-tried ( x making -- n )   \ making is all-made ( x -- n ) but in a test
-  with-codes both-ways-same? if all-changed else nothing-made then ;
+\ making is all-made ( x -- n ) but in a test. (After a THROW in both-ways-same? the small
+\ words may stay changed: nothing but this test runs them.)
+: made-and-tried ( x making -- n )
+  with-codes both-ways-same? if all-changed else native-differs throw then ;
+: open? ( -- )   \ the state is still ours to write
+  context-sealed? abort" translate.fs: words-translated after context-new"
+  ways cell+ @ abort" translate.fs: words-translated twice" ;
 lf-lib set-current
 : words-translated ( xt -- n )
-  native-engine? 0= if noted-end drop 0 exit then
+  open?  native-engine? 0= if noted-end drop native-other exit then
   notes-indexed noted-end
-  ['] all-made ['] made-and-tried catch if 2drop nothing-made then  given-back ;
+  ['] all-made ['] made-and-tried catch dup if nip nip nothing-made else drop then
+  given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then
   word-code @ dup 0> if drop 0 then ;
@@ -234,7 +257,8 @@ module-close
 [else]
 lf-lib-private module-open
 lf-lib set-current
-: words-translated ( xt -- 0 ) drop 0 ;
+-4147 constant native-other
+: words-translated ( xt -- n ) drop native-other ;
 : native-engine? ( -- false ) false ;
 : native-word? ( xt -- false ) drop false ;
 module-close
