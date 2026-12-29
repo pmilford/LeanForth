@@ -423,6 +423,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/intlist.fs
 	$(RUN) $(GFORTH) tests/lib/hash64.fs
 	$(RUN) $(GFORTH) tests/lib/lib.fs
+	$(RUN) $(GFORTH) tests/lib/catch-room.fs
 	$(RUN) $(GFORTH) tests/lib/lib-model.fs
 	$(RUN) $(GFORTH) tests/lib/context.fs
 	$(RUN) $(GFORTH) tests/lib/module.fs
