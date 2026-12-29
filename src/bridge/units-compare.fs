@@ -55,7 +55,7 @@ lf-bridge-private set-current
   if cmp-lean tally+ else drop then ;
 lf-bridge set-current
 : units-compare ( imports md -- flag )
-  {: imports md :} tallies-new  imports md readable? 0= if false exit then
+  {: imports md :} tallies-new  imports md module-taken? 0= if false exit then
   handed# 0 ?do i handed@ handed-final @ if i unit-compared then loop  staged-free
   handed-unowned ['] unowned-compared array-each
   md md-constants ['] only-lean array-each  true ;

@@ -910,6 +910,16 @@ T{ cmp-placed s" a.lf" s" are not all Lean's" tallied-says
   dup >r ['] .names >string-execute r> dec ;
 T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
+\ The imports are asked for only to compare them: Lean's code panics at a header with an error.
+variable imports-asked
+: asked-with ( xt -- n )   \ how often, in a run of xt beside a module file
+  imports-asked off  [: 1 imports-asked +! ;] is header-read'
+  beside 2drop drop  ['] noop is header-read'  imports-asked @ ;
+T{ ' plain asked-with  ' errors-only asked-with -> 1 0 }T
+\ The same imports, listed otherwise: a remark in both forms, and no other status.
+: relisted ( xt -- n c-addr u ) plain-olean el el-olean 2!  tallies-new  cp cp-relisted on  >string-execute 0 -rot ;
+T{ ' t-compared relisted s\" all Lean's\n  the imports are those of Lean's file, listed otherwise (order, or one twice): a file that imports this one can find other instances first\n  equal: 0" holds -> 0 true }T
+T{ ' j-compared relisted s\" \"same\":true,\"importsListedOtherwise\":true,\"checked\":" holds -> 0 true }T
 T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
 T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"

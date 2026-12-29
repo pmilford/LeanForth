@@ -164,7 +164,7 @@ begin-structure /el
   field: el-env             \ its kernel environment, or 0
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
-  field: el-imports         \ the imports of its header, an Array, as Lean reads them
+  field: el-header          \ its header, a Syntax, read before any code of the file runs
   field: el-trust           \ true: --trust-imports
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
@@ -367,9 +367,11 @@ texts-end constant seed-files
 : header-syntax ( s -- stx ) {: s :}
   s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value 0 ctor-get ;
-: header-read! ( s -- )   \ (Init is one of its imports, but for a `prelude`)
-  header-syntax dup counted module-syntax? 0<> el el-module !
-  1 syntax-imports el el-imports held! ;
+: header-read! ( s -- )
+  header-syntax dup counted module-syntax? 0<> el el-module !  el el-header held! ;
+\ As Lean reads them, Init among them but for a `prelude`. (Only of a header without an
+\ error: Lean's code panics at a broken import.)
+: header-imports ( -- imports ) el el-header @ counted 1 syntax-imports ;
 \ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
 : defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
 : options ( -- o )
@@ -949,6 +951,7 @@ texts-end constant cmp-texts
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key leans? jw jw-bool
   imports-same? 0= if s" imports" jw jw-key j-imports then
+  imports-relisted? if s" importsListedOtherwise" jw jw-key true jw jw-bool then
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
@@ -958,8 +961,11 @@ texts-end constant cmp-texts
 : .import-texts ( leans? -- )
   compared-imports dup array-size dup .decimal
   if ."  (" 0 swap [: string-text .item ;] array-each drop ." )" else drop then ;
-: .imports ( -- )   \ only where they differ
-  imports-same? if exit then
+: .relisted ( -- )
+  ."   the imports are those of Lean's file, listed otherwise (order, or one twice): "
+  ." a file that imports this one can find other instances first" cr ;
+: .imports ( -- )   \ only where the lists differ
+  imports-relisted? if .relisted then  imports-same? if exit then
   ."   the imports are not those of Lean's file: only here: " false .import-texts
   ." ; only in Lean's: " true .import-texts cr ;
 : .how ( how loose? -- )
@@ -992,9 +998,9 @@ texts-end constant cmp-texts
   el el-own @ ;
 \ (Handed over, the file's constants are lines and no objects.)
 : compared-now ( -- flag )
-  el el-handed @ 0= if own-list then
-  el el-imports @ main-module el el-olean 2@ msg-new
-  el el-handed @ if units-compare-with else compare-with then ;
+  header-imports {: imports :}  el el-handed @ 0= if own-list then
+  imports main-module el el-olean 2@ msg-new
+  el el-handed @ if units-compare-with else compare-with then  imports dec ;
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then

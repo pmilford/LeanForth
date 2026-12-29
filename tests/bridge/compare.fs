@@ -348,6 +348,16 @@ T{ 0 box refused-so?  0 box 1 set refused-so?  s" x" mk-string 1 set refused-so?
    s" M" nm 0 1 0 alloc-ctor 0 field! 1 set refused-so?  0 set shaped-so -> true true true true true true }T
 :noname inits m-and-init 2dup imports-beyond dec dec dec ; constant beyond-once
 T{ beyond-once leaked-by -> 0 }T
+\ A whole comparison, over other imports and with a constant of each side alone, gives all back.
+: d-one ( name-addr name-u -- cinfos ) prop d-of 1 set ;
+s" d" d-one inits m-and-init s" e" d-one 1 md-of constant other-md constant own-i constant own-d
+: compared-once ( -- ) own-d own-i other-md compare-data drop  compare-free ;
+T{ ' compared-once leaked-by -> 0 }T
+\ The same imports, listed otherwise: a remark, and Lean's all the same.
+: relisted ( ours leans -- same? relisted? ) with-both imports-relisted? ;
+: init-and-m ( -- imports ) s" Init" nm import-of s" M" nm import-of 2 set ;
+T{ m-and-init init-and-m relisted  m-and-init m-and-init relisted  m-and-init inits relisted -> true true true false false false }T
+T{ s" M" nm import-of dup inc dup 2 set 1 other-imports relisted -> true true }T
 \ ---- What a part of a module shows of a constant, beside the constant (ADR 0024 R9).
 : shows ( shown real -- flag ) shown-as? ;
 : t-real ( -- cinfo ) A s" p" cst t-of ;
