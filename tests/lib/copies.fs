@@ -181,6 +181,9 @@ next-fd constant fd-then
 T{ 0 with-files 1 with-files 2 with-files ' tried 0 limit-processes with-limit next-fd fd-then =
    -> outcome-invalid outcome-full outcome-full outcome-full true }T
 T{ tried tried tried next-is next-is next-fd -> outcome-ok outcome-ok outcome-invalid 1 1 false 1 1 false next-fd }T
+\ No descriptor for an empty input: said, and the input stays as it is.
+: no-input ( -- flag ) ['] input-none next-fd limit-files with-limit ;
+T{ no-input  next-fd fd-then = -> false true }T
 \ One that can have no event pipe of its own ends before its work: here two pipes are what
 \ this process may still have. Without Gforth's pipe there is none to make.
 : message? ( copy -- flag ) copy-message dup if nip nip then ;
@@ -191,6 +194,9 @@ T{ 6 with-files next-is -> outcome-ok 1 1 false }T
 : without-pipe ( -- flag n )   \ n: how many descriptors it took
   epiper @ epiper off  next-fd events-anew next-fd rot - rot epiper ! ;
 T{ without-pipe -> true 0 }T
+: without-events ( fd -- flag ) epiper @ epiper off  swap events-fd?  swap epiper ! ;
+epiper @ fileno constant event-fd
+T{ event-fd events-fd?  event-fd without-events  0 events-fd? -> true false false }T
 [then]
 \ A limit that the system does not let a copy set: no message.
 :noname ( -- ) 1 1 limit-cpu process-limit! drop ; cs copies-setup!  0 5 0 cs copies-limits!
