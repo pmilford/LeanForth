@@ -109,9 +109,12 @@ defer entered  defer left  defer returned  defer called  ( xt -- )
   drop false ;
 : short? ( xt n -- flag )
   swap ['] body-cells catch if 2drop false else swap u> 0= then ;
+defer stays-called? ( xt -- flag )   \ translate.fs's: its class is threaded-word
+: spliceable? ( xt -- flag )
+  dup colon? 0= if drop false exit then  dup being-read? if drop false exit then
+  stays-called? 0= ;
 : spliced? ( xt n -- flag )
-  dup 0= if 2drop false exit then  over colon? 0= if 2drop false exit then
-  over being-read? if 2drop false exit then
+  dup 0= if 2drop false exit then  over spliceable? 0= if 2drop false exit then
   reading slab-count reading slab-limit < if short? else 2drop false then ;
 
 \ ---- One body's steps, then its jumps. (A return out of the word itself has no label.)

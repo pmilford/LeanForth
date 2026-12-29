@@ -10,7 +10,7 @@
 \   movzx               a prefix in the wrong place: another instruction
 \   sil and bpl         the encodings of dl and cl; the low byte of si is .b with si
 \   DI) with r8 to r15  as the index: its high bit is lost
-\   rel) call           one byte too far
+\   rel) call, jmpif     one byte too far
 \   R#)                 takes the distance and not the address
 \   r12 as a base       another address: refused here (native-form)
 \ and none is there for: cmov, a multiplication into ax by ax's name, a jump that keeps
@@ -21,8 +21,9 @@
 \ disp base. Offsets and immediate numbers have 32 bits (n32? asks).
 \
 \ An instruction waits in the assembler's variables until its last word writes it, and a
-\ THROW between leaves a remnant that would change the next one. So with-codes begins
-\ with the assembler's reset.
+\ THROW between leaves a remnant that would change the next one, in silence. So with-codes
+\ begins with the assembler's reset, and whoever catches a THROW inside it calls g-reset
+\ before the next instruction.
 \
 \ THROW codes: native-full (-4140), the region has no room; native-far (-4141), a target
 \ out of reach; native-form (-4142), an operand that has no right encoding.
@@ -46,8 +47,8 @@ wordlist constant lf-native
 module-close
 
 lf-native module-open
-\ ---- The region.
-8388608 constant code-size
+\ ---- The region: 8 MB (LeanForth's words fill a fifth), or half of a small dictionary.
+8388608 unused 2/ umin constant code-size
 here 4095 + -4096 and here - allot
 create code-base code-size allot
 create code-state code-base , code-base code-size + ,   \ the next free byte, the end
@@ -59,7 +60,6 @@ create code-state code-base , code-base code-size + ,   \ the next free byte, th
 : code-byte ( c -- ) code-here 1 code-allot c! ;
 : code-cell ( x -- ) code-here cell code-allot ! ;
 : code-aligned ( -- addr ) code-here negate 15 and code-allot code-here ;
-: code? ( addr -- flag ) code-base code-here within ;
 : far-throw ( flag -- ) if native-far throw then ;
 
 \ ---- Gforth's words that are used, under names of our own.
@@ -70,8 +70,8 @@ also assembler context @ previous constant asm-words
 asm: mov g-mov  asm: lea g-lea  asm: xchg g-xchg  asm: test g-test  asm: test# g-test#
 asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor
 asm: cmp g-cmp  asm: shl g-shl  asm: shr g-shr  asm: sar g-sar  asm: not g-not  asm: neg g-neg
-asm: push g-push  asm: pop g-pop  asm: ret ret,  asm: imul g-imul  asm: call g-call
-asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d)  asm: ) g-)
+asm: push g-push   asm: ret ret,  asm: imul g-imul  asm: call g-call
+asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d) 
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
 asm: # g-#  asm: l# g-l#  asm: .d long  asm: .w short  asm: .b byte  asm: -rex g-plain
 asm: >mod g->mod  asm: modf, g-modf  asm: finish0f g-finish0f  asm: >codes g->codes
@@ -116,7 +116,6 @@ create reg-table 16 numbers,
 : lea+, ( base index reg -- ) >r 0 -rot mem+index r> reg g-lea ;
 : add-to, ( reg disp base -- ) mem swap reg swap g-add ;
 : cmp-with, ( disp base reg -- ) >r mem r> reg g-cmp ;
-: add#-to, ( n8 disp base -- ) mem swap g-# g-add ;
 
 \ ---- Registers.
 : mov, ( src dst -- ) 2dup = if 2drop exit then from-to swap g-mov ;
@@ -125,7 +124,7 @@ create reg-table 16 numbers,
 : xor, ( src dst -- ) from-to swap g-xor ;   : cmp, ( src dst -- ) from-to swap g-cmp ;
 : tested ( reg -- ) reg dup g-test ;         : test, ( src dst -- ) from-to swap g-test ;
 : with# ( n32 reg -- r ) reg swap usable g-# ;
-: add#, ( n32 reg -- ) with# g-add ;         : sub#, ( n32 reg -- ) with# g-sub ;
+: add#, ( n32 reg -- ) with# g-add ;
 : and#, ( n32 reg -- ) with# g-and ;         : or#, ( n32 reg -- ) with# g-or ;
 : xor#, ( n32 reg -- ) with# g-xor ;         : cmp#, ( n32 reg -- ) with# g-cmp ;
 : test#, ( n32 reg -- ) reg swap usable g-l# g-test# ;
@@ -133,7 +132,7 @@ create reg-table 16 numbers,
 : shr#, ( n reg -- ) with# g-shr ;           : shr-cl, ( reg -- ) reg g-shr ;
 : sar#, ( n reg -- ) with# g-sar ;           : sar-cl, ( reg -- ) reg g-sar ;
 : not, ( reg -- ) reg g-not ;                : neg, ( reg -- ) reg g-neg ;
-: push, ( reg -- ) reg g-push ;              : pop, ( reg -- ) reg g-pop ;
+: push, ( reg -- ) reg g-push ;
 : xchg, ( reg reg -- ) from-to g-xchg ;
 : imul, ( src dst -- ) from-to swap 175 two-byte ;
 : imul#, ( src n32 dst -- ) rot reg swap reg rot usable g-l# g-imul ;
@@ -158,7 +157,7 @@ create reg-table 16 numbers,
 : near ( addr -- addr ) dup code-here - n32? 0= far-throw ;
 : call, ( addr -- ) near g-rel) g-plain g-call ;
 : jump, ( addr -- ) near g-rel) g-jmp ;
-: jump-if, ( addr cc -- ) >r near r> g-jmpif ;
+: jump-if, ( addr cc -- ) >r near g-plain r> g-jmpif ;
 : later ( -- addr ) code-here 1048576 + ;
 : its-place ( -- at ) code-here 4 - ;
 : call-later, ( -- at ) later call, its-place ;
@@ -168,7 +167,6 @@ create reg-table 16 numbers,
 : lands ( at -- ) code-here swap lands-at ;
 : jump-reg, ( reg -- ) reg g-jmp ;
 : jump-by, ( disp base -- ) mem g-jmp ;      \ to the address that the cell holds
-: jump-through, ( base -- ) reg g-) g-jmp ;
 
 \ ---- An address of the dictionary or of the region, held by its distance.
 7 constant lea-size

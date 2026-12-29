@@ -25,7 +25,7 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   0  ['] op-sum ops memo-each
   roles# 0 do i cells roles + @ code-sum loop
   dup 32 rshift xor 4294967295 and ;
-create engines-known 1149966792 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
+create engines-known 2205304777 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
 1 constant engines#
 lf-lib set-current
 : native-engine? ( -- flag )

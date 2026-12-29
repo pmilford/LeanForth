@@ -33,7 +33,8 @@
 \ of such a one from a translated word would hand it an address it cannot read, so its
 \ callers stay threaded too, and it THROWs native-caller when machine code reaches it by
 \ an execution token.
-\ replace-word and other changes of a finished body do not reach its machine code.
+\ A change of a finished body would not reach its machine code, so Gforth's replace-word is
+\ refused afterwards (native-replace).
 \
 \ State: the region (asm.fs), written before the first translated word runs, and the
 \ list of words. Single-threaded while it translates; the code itself may run in any
@@ -50,6 +51,7 @@ require ./noted.fs
 
 lf-lib-private module-open
 lf-lib set-current
+-4145 constant native-replace
 0 constant threaded-word   1 constant inner-word   2 constant translated-word
 module-close
 
@@ -101,6 +103,7 @@ create word-of /memo allot       1 1 word-of memo-init ok-or-full   \ xt to its 
   dup dup in-dictionary? swap code-field + in-dictionary? and
   if colon? else drop false then ;
 defer class-of ( addr -- class )
+:noname ( xt -- flag ) >body class-of threaded-word = ; is stays-called?
 : word-wanted ( x -- )
   dup colon-xt? 0= if drop exit then  dup word-found if drop exit then
   words-found slab-claim-one ok-or-full {: xt word :}
@@ -121,7 +124,7 @@ defer class-of ( addr -- class )
 : attempt ( xt n -- addr true | code false )
   code-here calls slab-count {: at calls-then :}
   ['] translated catch dup 0= if drop true exit then
-  nip nip  at code-state !  calls-then calls slab-cut  false ;
+  nip nip  g-reset  at code-state !  calls-then calls slab-cut  false ;
 : best-attempt ( xt -- addr | code )
   dup splice-most attempt if nip exit then
   native-full = if drop native-full exit then  0 attempt drop ;
@@ -191,21 +194,28 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : both-ways-same? ( n -- flag )
   small-sum  over 0 exchanged-from  small-sum  rot 0 exchanged-from  = ;
 
-\ ---- All together.
-: all-made ( xt -- n )   \ how many of the changes are the small words'
+\ ---- All together. Machine code of words fills half of the region at most: when that is
+\ full the rest stays threaded, and calls and ways in still have room.
+: all-coded ( xt -- words )   \ how many of the words are small-words.fs's
   ['] own-class is class-of  small-wanted all-tried  words-found slab-count
-  swap is class-of  ['] list-wanted map-vocs all-tried
+  swap is class-of  ['] list-wanted map-vocs all-tried ;
+: all-made ( xt -- n )   \ how many of the changes are theirs
+  code-end @ >r  code-here r@ + 2/ code-end !  all-coded  r> code-end !
   users-callers-left calls-directed ways-in-made  small-changes ;
+: nothing-made ( -- 0 ) words-found slab-clear  word-of memo-clear  0 ;
 : given-back ( -- )
   notes-forgotten  engine-ways memo-free  changes slab-free  calls slab-free
   steps slab-free  labels slab-free  jumps-open slab-free ;
+: no-replacing ( xt xt -- ) native-replace throw ;
+: all-changed ( -- n )
+  ['] no-replacing ['] replace-word replace-word
+  changes slab-count dup 0 exchanged-from ;
 : made-and-tried ( xt -- n )
-  ['] all-made with-codes both-ways-same? if
-    changes slab-count dup 0 exchanged-from else 0 then ;
+  ['] all-made with-codes both-ways-same? if all-changed else nothing-made then ;
 lf-lib set-current
 : words-translated ( xt -- n )
   native-engine? 0= if noted-end drop 0 exit then
-  notes-indexed noted-end  ['] made-and-tried catch if drop 0 then  given-back ;
+  notes-indexed noted-end  ['] made-and-tried catch if drop nothing-made then  given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then
   word-code @ dup 0> if drop 0 then ;

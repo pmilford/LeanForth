@@ -199,8 +199,7 @@ def gforth_problems(gforth):
     for entry in ENTRIES:
         if not os.path.isfile(entry):
             continue
-        room = ["-m", "64M"] if entry in NATIVE_ENTRIES else []   # the region of machine code
-        run = subprocess.run([gforth, *room, entry, "-e", ".included bye"], stdin=subprocess.DEVNULL,
+        run = subprocess.run([gforth, entry, "-e", ".included bye"], stdin=subprocess.DEVNULL,
                              capture_output=True, text=True, timeout=300)
         loaded = {os.path.normpath(line.strip()) for line in run.stdout.splitlines()
                   if line.strip().startswith("src/")}

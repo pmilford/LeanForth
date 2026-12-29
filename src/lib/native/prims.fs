@@ -218,14 +218,17 @@ prim: lp+! ( -- )
   cleaned  locals-settled  dup rbp add,  let-go forget-all ;
 : local-address ( n -- ) nw w-locals @ + rbp new-reg dup >r lea, r> >reg ;
 prim: lp@ ( -- ) 0 local-address ;
-prim: lp+n ( -- ) item> swap 0< 0= if unknown then local-address ;
 prim: @local0 ( -- ) 0 local@ ;          prim: !local0 ( -- ) 0 local! ;
 prim: @local1 ( -- ) 1 cells local@ ;    prim: !local1 ( -- ) 1 cells local! ;
 prim: @local2 ( -- ) 2 cells local@ ;    prim: !local2 ( -- ) 2 cells local! ;
 prim: @local3 ( -- ) 3 cells local@ ;    prim: !local3 ( -- ) 3 cells local! ;
 prim: @local4 ( -- ) 4 cells local@ ;    prim: !local4 ( -- ) 4 cells local! ;
 prim: @local5 ( -- ) 5 cells local@ ;    prim: !local5 ( -- ) 5 cells local! ;
-prim: @local6 ( -- ) 6 cells local@ ;    prim: @local7 ( -- ) 7 cells local@ ;
+prim: @local6 ( -- ) 6 cells local@ ;    prim: !local6 ( -- ) 6 cells local! ;
+prim: @local7 ( -- ) 7 cells local@ ;    prim: !local7 ( -- ) 7 cells local! ;
+: offset> ( -- n ) item> swap 0< 0= if unknown then ;
+prim: lp+n ( -- ) offset> local-address ;
+prim: @localn ( -- ) offset> local@ ;    prim: !localn ( -- ) offset> local! ;
 \ Whether a step takes a local's address: then its locals stay in memory.
 : takes-address? ( step -- flag )
   step-op @ op-prim @ dup ['] lp@ = swap ['] lp+n = or ;
@@ -262,7 +265,7 @@ prim: noop ( -- ) ;
 prim: ;s ( -- ) unknown ;                prim1: call ( addr -- ) drop unknown ;
 
 \ ---- What runs in the engine.
-engine: /f /f-stage2m modf modf-stage2m /modf-stage2m
+engine: /f /f-stage2m /modf modf modf-stage2m /modf-stage2m
 engine: um* um/mod sm/rem m* m+ d+ d- d= d< du< abs pick move compare fill scan toupper
 engine: open-file close-file create-file read-file write-file flush-file file-size
 engine: file-status file-position reposition-file resize-file delete-file rename-file

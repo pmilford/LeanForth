@@ -1,0 +1,162 @@
+\ Tests of src/lib/native/translate.fs: words written for one rule each, run as Forth, then
+\ translated and run again; the random programs are test_native.py's. Results and refusals:
+\ locals by address, loops left early, recursion, CATCH and THROW, deferred words set again
+\ later, words made later, the three classes, a caller's return address (refused, its
+\ callers too, and a message where it is reached by a deferred word), floating point, a body
+\ too long; THROW codes of the system; replace-word refused. Where the engine is another
+\ one nothing changes. T{ }T checks results and data-stack depth.
+include ../../support/tester.fs
+include ../../support/checks.fs
+require ../../../src/lib/native/noted.fs
+native-host? 0= [if] .( native/rules.fs: no assembler on this Gforth) cr bye [then]
+
+\ ---- The words, each ( a b -- n ), run both ways by every-input.
+require ../../../src/lib/portability.fs   \ max-n
+create tried 200 cells allot   variable tried#
+: word+ ( -- ) latestxt tried tried# @ cells + !  1 tried# +! ;
+
+: by-address ( a b -- n ) {: a W^ b :}  5 b +!  a b @ -  3 b ! b @ * ; word+
+: both-by-address ( a b -- n )
+  {: W^ a W^ b :}  a @ b @ a ! b !  a @ 2* b @ + ; word+
+: in-buffer ( a b -- n ) {: | c[ 24 ] :}  c[ 2! c[ cell+ @ c[ @ -  c[ c@ + ; word+
+: many-locals ( a b -- n )
+  2dup 2dup + 2dup xor 2dup - 2dup and 2over {: a b c d e f g h i j :}
+  a c - e g - * i + b d f h j max max xor xor + to a  a b + c d + xor ; word+
+: by-pointer ( a b -- n ) lp- lp@ !  lp@ @ -  lp@ c@ + lp+ ; word+
+: leaves-inner ( a b -- n )
+  7 and 0 ?do 9 0 do i j + 6 = if j + leave then i + loop loop ; word+
+: exits-inner ( a b -- n )
+  8 0 do 5 0 do over i j * = if 2drop i j unloop unloop 100 * + exit then loop loop + ; word+
+: down-by-7 ( a b -- n ) 40 mod 60 do i xor -7 +loop ; word+
+: up-by-n ( a b -- n ) 15 and 1+ 100 0 do i rot + swap dup +loop drop ; word+
+: whole-circle ( a b -- n ) drop max-n dup 5 - do i xor loop ; word+
+: fib ( n -- n' ) dup 2 < if exit then dup 1- recurse swap 2 - recurse + ;
+: calls-fib ( a b -- n ) 11 and fib swap 7 and fib - ; word+
+defer odd-one
+: even-one ( n -- flag ) dup 0= if drop true exit then 1- odd-one ;
+: odd-one-1 ( n -- flag ) dup 0= if drop false exit then 1- even-one ;
+' odd-one-1 is odd-one
+: by-turns ( a b -- n ) 15 and even-one xor ; word+
+: throws ( a b -- n ) over 3 and dup 3 = if drop else throw then + ;
+: catches ( a b -- n ) ['] throws catch if 2drop 77 then ; word+
+: catches-in-loop ( a b -- n )
+  0 5 0 do i 2 = if >r 2dup ['] throws catch if 2drop 7 then r> + then i + loop
+  nip nip ; word+
+: catches-with-locals ( a b -- n )
+  {: a b :}  a b ['] throws catch if 2drop 3 then a b xor + ; word+
+\ An error of the system. The same codes come from machine code.
+: bad-place ( a b -- n ) 2drop 16 @ ;
+: zero-divided ( a b -- n ) drop 0 / ;
+: endless ( a b -- n ) recurse 1+ ;
+: code-of ( a b xt -- code ) catch nip nip ;
+: bad-codes ( a b -- n ) 2dup ['] bad-place code-of  >r ['] zero-divided code-of r> 100 * + ; word+
+: value-user ( a b -- n ) - ;   100 value stored
+: two-values ( a b -- n ) to stored stored + stored 2* - ; word+
+2variable pair
+: doubles ( a b -- n ) pair 2! pair 2@ swap pair 2@ um* xor + + ; word+
+: all-bytes ( a b -- n )
+  pair 2!  0 pair 16 bounds do i c@ + loop  pair w@ + pair 4 + l@ + pair count + + ; word+
+: far-constants ( a b -- n ) 12345678901234 + swap -98765432109876 xor and ; word+
+: all-shifts ( a b -- n )
+  63 and 2dup lshift >r 2dup arshift >r rshift r> xor r> + ; word+
+: compares ( a b -- n )
+  2dup u< 1 and >r 2dup > 2 and >r 2dup <= 4 and >r 2dup u>= 8 and >r = 16 and
+  r> + r> + r> + r> + ; word+
+: tick-user ( a b -- n ) ['] value-user execute  ['] negate execute ; word+
+: many-items ( a b -- n )
+  2dup + 2dup + 2dup + 2dup + 2dup + 2dup + 2dup + 2dup + 2dup + 2dup +
+  dup 0< if 1+ then  - xor + - xor + - xor + - xor ; word+
+: in-string ( a b -- n ) s" text" bounds do i c@ xor loop + ; word+
+: noname-user ( a b -- n ) [: ( a b -- n ) 2* - ;] execute ; word+
+
+\ ---- What stays threaded, and still gives the same.
+: to-caller ( a b -- a b | n )   \ leaves its caller when a is negative
+  over 0< if r> drop 2drop -5 then ;
+: asks-caller ( a b -- n ) to-caller - ; word+
+: asks-by-token ( a b -- n ) asks-caller 2* ; word+
+defer hook   ' noop is hook
+: hooked ( a b -- n ) hook + ; word+
+: with-float ( a b -- n ) + s>f fdup f+ f>s ; word+
+: steps, ( -- ) 1500 0 do postpone over postpone + postpone 1+ loop ; immediate
+: too-long ( a b -- n ) steps, + ; word+
+
+\ ---- The classes: three words that are the same, a literal in each.
+: the-threaded ( -- n ) 1000 ;  : the-inner ( -- n ) 1000 ;  : the-translated ( -- n ) 1000 ;
+: asks-threaded ( a b -- n ) the-threaded + + ; word+
+: asks-inner ( a b -- n ) the-inner + + ; word+
+: asks-translated ( a b -- n ) the-translated + + ; word+
+
+\ ---- Every word on every pair of these numbers.
+create inputs 0 , 1 , -1 , 7 , -20 , 1000 , max-n invert , max-n , 4294967295 , 12 , -3 , 64 ,
+12 constant inputs#
+: nth-input ( i -- n ) cells inputs + @ ;
+create before 200 144 * cells allot   create after 200 144 * cells allot
+: on-pair ( xt k -- n )   \ also whether it leaves one item
+  {: xt k :}  depth {: d :}  k 12 / nth-input  k 12 mod nth-input  xt execute
+  depth d - 1000003 * xor ;
+: on-all ( xt a-addr -- ) 144 0 do over i on-pair over i cells + ! loop 2drop ;
+: every-word ( a-addr -- )
+  tried# @ 0 ?do i cells tried + @ over i 144 * cells + on-all loop drop ;
+before every-word
+
+require ../../../src/lib/native/translate.fs
+: class-given ( addr -- class )
+  dup ['] the-threaded >body = if drop threaded-word exit then
+  ['] the-inner >body = if inner-word else translated-word then ;
+native-engine? constant here?
+' class-given words-translated constant made
+: made-later ( a b -- n ) 1+ value-user ;
+after every-word
+
+: differs? ( i -- flag )
+  144 * cells dup before + swap after + 144 cells tuck compare 0<> ;
+: .word ( i -- ) cells tried + @ >name name>string type ."  differs when translated" cr ;
+: compared ( -- ) tried# @ 0 ?do i differs? if i .word -1 throw then loop ;
+compared
+T{ noted# -> 0 }T
+here? 0= [if]
+  T{ made ' by-address native-word? ' by-address why-threaded -> 0 false native-unknown }T
+  T{ ' by-turns ' fib replace-word 3 1 fib -> 3 }T   \ (replace-word is as ever)
+  .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
+[then]
+T{ made 100 > -> true }T
+
+\ ---- Which have machine code, and why others have none.
+: reason ( "name" -- n ) ' why-threaded ;
+: all-coded ( end first -- flag )
+  true -rot ?do i cells tried + @ native-word? and loop ;
+: numbered ( xt -- i ) tried# @ 0 ?do dup i cells tried + @ = if drop i unloop exit then loop ;
+T{ ' noname-user numbered 1+ 0 all-coded -> true }T
+T{ reason to-caller reason asks-caller reason asks-by-token -> native-caller native-unknown 0 }T
+T{ reason with-float reason hooked reason too-long -> native-unknown 0 native-unknown }T
+T{ reason the-threaded reason the-inner reason the-translated -> native-unknown 0 0 }T
+T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
+T{ reason made-later reason + -> native-unknown native-unknown }T
+
+\ ---- A definition's cell changed: who reaches the definition, and who the machine code?
+: literal-of ( xt -- a-addr ) >body cell+ ;
+: 7-put ( xt -- ) 7 swap literal-of ! ;
+' the-threaded 7-put  ' the-inner 7-put  ' the-translated 7-put
+T{ 0 0 asks-threaded 0 0 asks-inner 0 0 asks-translated -> 7 1000 1000 }T
+T{ the-threaded the-inner the-translated -> 7 7 1000 }T
+
+\ ---- A word made later, beside the translated ones; a deferred word set again.
+T{ 5 9 made-later -> -5 }T
+: odd-again ( n -- flag ) drop 5 ;
+T{ ' odd-again is odd-one 1 4 by-turns 1 0 by-turns -> 4 -2 }T
+
+\ ---- A word that uses its caller's return address: from Forth as ever; from machine code
+\ by a deferred word or a token a message in place of a jump to nowhere.
+: later-asks ( a b -- n ) to-caller + ;
+T{ -3 4 later-asks 3 4 later-asks -> -5 7 }T
+' to-caller is hook
+T{ 3 4 ' hooked catch nip nip -> native-caller }T
+T{ ' noop is hook 3 4 hooked -> 7 }T
+
+\ ---- The same codes from the system, and the stacks are as before.
+T{ 1 2 ' bad-place code-of 1 2 ' zero-divided code-of -> -9 -10 }T
+T{ 1 2 ' endless code-of 0< -> true }T
+T{ 1 2 bad-codes 1 2 bad-codes = -> true }T
+
+T{ ' + ' odd-one-1 ' replace-word catch nip nip -> native-replace }T
+.( native/rules.fs: all tests passed) cr bye

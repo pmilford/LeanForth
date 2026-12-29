@@ -66,7 +66,6 @@ lf-native module-open
 : way-in, ( addr -- addr' )
   dup code-cell  code-here swap
   swap-stacks, call, swap-stacks,  0 r14 rbx ld,  cell r14 r14 lea,  0 rbx jump-by, ;
-: way-out ( addr' -- addr ) cell - @ ;
 : caller-refused ( -- ) native-caller throw ;
 : guard, ( prim -- addr' )
   code-aligned swap
