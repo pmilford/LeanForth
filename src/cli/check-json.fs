@@ -43,6 +43,7 @@ require ../import/run-record.fs
 require ./tally.fs
 require ../present/name-text.fs
 require ./check-run.fs
+require ./code-mode.fs
 
 8 0 json-writer: cj-writer
 : cj-schema ( -- c-addr u ) s" leanforth-check-report" ;
@@ -226,6 +227,9 @@ require ./check-run.fs
 \ display text; null when not known.
 : cj-engine ( -- )
   s" engine" cj-key ck-engine dup if nt-text cj-shown cj-string else 2drop cj-null then ;
+\ Only when LeanForth's words, the checker's among them, ran as machine code
+\ ("machineCode", an optional member added within versions 0.4 and 0.5 on 2026-12-29).
+: cj-way ( -- ) machine-code? if true s" machineCode" cj-flag then ;
 \ A run with workers on a host with clocks, with --resources (ck-spent?;
 \ "workers", an optional member added within versions 0.4 and 0.5 on
 \ 2026-11-24, so a report without --resources is as before): the plan's and the
@@ -256,8 +260,8 @@ require ./check-run.fs
 : cj-took ( -- )
   cj-took? if s" declarationMicroseconds" cj-key cj-array cj-took-each cj-end-array then ;
 : cj-measured ( -- )
-  s" measured" cj-key cj-object cj-times cj-peak cj-stage-bytes cj-engine cj-workers
-  cj-took cj-end-object ;
+  s" measured" cj-key cj-object cj-times cj-peak cj-stage-bytes cj-engine cj-way
+  cj-workers cj-took cj-end-object ;
 
 \ ---- The snapshot of a 0.3 report: the file, its identity (its header's
 \ SHA-256), its format and verdict versions, the export it was written

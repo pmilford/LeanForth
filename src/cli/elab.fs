@@ -217,7 +217,7 @@ end-structure
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;
 : .code-mode ( -- )
-  code-mode-note dup 0= json? or if 2drop else type cr then ;
+  json? if exit then  code-mode-note dup if type cr else 2drop then  checker-way type cr ;
 : .trust ( -- )
   .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
@@ -1074,7 +1074,7 @@ texts-end constant cmp-texts
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
   el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then
-  code-mode @ if s" machineCode" jw jw-key machine-code? jw jw-bool then ;
+  s" machineCode" jw jw-key machine-code? jw jw-bool ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool
   j-text-notes  j-totals 0= if j-counts then

@@ -17,7 +17,7 @@ stderr) when:
      and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
      (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
      file of src/cli loads (every module comes in through a layer);
-  3. an entry but elab-native.fs loads the generator of machine code (NATIVE; ADR 0034);
+  3. an entry but those of NATIVE_ENTRIES loads the generator of machine code (NATIVE; ADR 0034);
   4. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
      whole load itself: any other test requires the entries it needs (the command line's are
      src/load/cli-checker.fs for exports and src/load/cli.fs with a LeanForth text);
@@ -59,9 +59,10 @@ CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "s
 # The run entry loads of cli/ only the checker's run; no other file.
 RUN_CLI = {"src/cli/check-run.fs"}
 # The generator of machine code and its caller (ADR 0034): of the files of src/load/ only
-# elab-native.fs may load them, never the kernel's or the checker's entry.
+# these may load them, each beside the entry of the same name without it, which --final,
+# --no-machine-code and bin/leanforth-checker load; never the kernel's or the checker's entry.
 NATIVE = ("src/lib/native/", "src/il/native/", "src/cli/machine-code.fs")
-NATIVE_ENTRY = "src/load/elab-native.fs"
+NATIVE_ENTRIES = ("src/load/elab-native.fs", "src/load/check-native.fs", "src/load/olean-native.fs")
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
@@ -152,8 +153,8 @@ def entry_problems():
 
 
 def native_problems():
-    return [f"{entry} loads {path}: only {NATIVE_ENTRY} makes machine code"
-            for entry in sorted(glob.glob("src/load/*.fs") + ["src/main.fs"]) if entry != NATIVE_ENTRY
+    return [f"{entry} loads {path}: only {', '.join(NATIVE_ENTRIES)} make machine code"
+            for entry in sorted(glob.glob("src/load/*.fs") + ["src/main.fs"]) if entry not in NATIVE_ENTRIES
             for path in sorted(closure(entry)) if path.startswith(NATIVE)]
 
 
