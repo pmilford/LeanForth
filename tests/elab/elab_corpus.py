@@ -263,6 +263,11 @@ def known(only, names):
     return only
 
 
+def as_forth(run):
+    """A run's status and report, whose last line may name either way of the checker (checker-translated?, ADR 0034)."""
+    return run[0], run[1].replace("the checker ran as machine code (--no-machine-code: as Forth)", "the checker ran as Forth")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -298,7 +303,7 @@ def main():
                 got, report = server.run(line)
                 runs += 1
                 bad = []
-                if machine and machine.run(line) != (got, report):
+                if machine and as_forth(machine.run(line)) != (got, report):
                     bad.append("the run on machine code prints otherwise")
                 if lean_status != case.lean if kind == "file" else lean_status == 0:
                     bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
