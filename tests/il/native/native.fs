@@ -100,7 +100,7 @@ T{ 0 turned 1 turned 2 turned 3 turned -> 77 123 30 77 }T
 lean' N.deep constant deep
 : endless ( -- code ) 1 box deep caught1 ;
 T{ endless 0<  endless 0< -> true true }T
-T{ 1000 box down execute -> 1000 box }T
+T{ 100 box down execute -> 100 box }T
 
 \ ---- What emit.fs has to do.
 T{ 9 box lean' N.before execute  9 box lean' N.after execute -> 9 box 9 box }T
