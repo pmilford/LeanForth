@@ -18,6 +18,7 @@ variable stat-refused  variable stat-more
 : file-size ( fid -- ud ior ) stat-refused @ if drop 0 0 -514 exit then file-size
   rot stat-more @ + -rot ;
 require ../../src/rt/region.fs
+require ../../src/lib/span-sha256.fs
 include ../support/scratch.fs
 lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 
@@ -372,7 +373,6 @@ T{ sweep 5 > sweep-bad @ -> true 0 }T
 kept-free
 \ ---- What the reader tells of a file: its path and its bytes as they are on the disk,
 \ before a pointer in them is changed; nothing of one that is refused.
-require ../../src/lib/span-sha256.fs
 create told-hash 32 allot  create disk-hash 32 allot  variable tellings
 : told ( name-addr name-u c-addr u -- ) told-hash span-sha256 2drop 1 tellings +! ;
 : on-disk ( c-addr u -- ) slurp-file 2dup disk-hash span-sha256 drop free throw ;

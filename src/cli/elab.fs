@@ -79,6 +79,8 @@ require ../lib/dates.fs
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs
+require ../lib/fields.fs
+require ../lib/process.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
@@ -142,6 +144,7 @@ begin-structure /el
   field: el-defines         \ the -D options' texts, an Array of Strings, or 0
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
+  field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
   field: el-convert         \ true: the command is `convert`, which needs -o
@@ -238,15 +241,20 @@ end-structure
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
+: warm-usage ( -- s )
+  s" usage: warm [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
+  s"  [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB]" msg+
+  s"  [--jobs N] START.lean" msg+ ;
 : usage-options ( -- )
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
-: usage-text ( -- s )
+: elab-usage ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
   s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
-: usage ( -- ) usage-text string-text exit-malformed fail ;
+: usage ( -- )
+  el el-warm @ if warm-usage else elab-usage then string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define-arg ( c-addr u -- )
@@ -463,9 +471,14 @@ defer statements-handed ( -- )  ' noop is statements-handed
 defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
+\ What Lean needs before the file's text; done already in a process that goes on from the
+\ imports of this very header (cli/warm-attempt.fs).
+: imports-begun ( -- )
+  file-text module-header? dup el el-module ! begin-pass ?main-name run-begun ;
+defer imports-made? ( -- flag )  ' false is imports-made?
 : (elaborated) ( -- )
-  file-text dup module-header? dup el el-module ! begin-pass ?main-name
-  run-begun  front-end front-end-code io-value  true el el-told !
+  imports-made? 0= if imports-begun then
+  file-text front-end front-end-code io-value  true el el-told !
   finalize-task-manager final!  ?final-told  text-out
   ?none-waits  output-elsewhere? if output-left then ;
 \ In a run over many files the process says after it what became of the text, for the
@@ -1384,6 +1397,16 @@ lf-bridge set-current
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
+\ What the caller of leanforth has open is no business of the file's code: the launcher's
+\ first word closes it (as a copy does, lib/copies.fs), but what a word of the command
+\ line names, /dev/fd/N or /proc/self/fd/N, as the shell does for <( COMMAND ).
+: fd-named ( c-addr u -- n | -1 )
+  2dup s" /dev/fd/" string-prefix? if 8 /string else
+    2dup s" /proc/self/fd/" string-prefix? if 14 /string else drop 0 then then
+  field-number 0= if -1 then ;
+: asked-fd? ( x fd -- flag )
+  nip false argc @ 0 ?do over i arg fd-named = or loop nip ;
+: caller-shut ( -- ) process-copies? if 0 ['] asked-fd? fds-shut-but then ;
 defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the text
 : elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
 \ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.

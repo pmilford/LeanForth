@@ -452,6 +452,8 @@ areas? [if]
   others? if 0 ['] drained? wait-until then ;
 
 lf-rt set-current
+\ Every task that waits to run is run to its end.
+: tasks-done ( -- ) drain ;
 \ No task runs and none waits to run: what a copy of the process needs.
 : tasks-idle? ( -- flag )
   current-task @ 0=  #task-levels 0 do i queue-at fifo-count 0= and loop ;

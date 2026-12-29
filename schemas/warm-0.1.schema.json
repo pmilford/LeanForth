@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leanforth-warm 0.1: the lines that bin/leanforth warm writes to standard output, and (at $defs/request) the JSON lines that it reads (docs/user/WARM.md)",
+  "oneOf": [
+    {"$ref": "#/$defs/state"},
+    {"$ref": "#/$defs/answer"},
+    {"$ref": "#/$defs/short"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "description": "the request's"},
+    "count": {"type": "integer", "minimum": 0},
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "start", "attempts", "moduleFiles", "secondsMost", "memoryMBMost"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["ready", "ending"], "description": "ready: the first line, when the imports are loaded, and the answer to the operation status; ending: the answer to end, the last line"},
+        "start": {"type": "string", "description": "the start file"},
+        "attempts": {"$ref": "#/$defs/count"},
+        "moduleFiles": {"$ref": "#/$defs/count"},
+        "secondsMost": {"type": "integer", "minimum": 1},
+        "memoryMBMost": {"type": "integer", "minimum": 1}
+      }
+    },
+    "short": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "code", "reason"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["line-refused", "other-imports", "imports-changed", "stopped", "fault"], "description": "line-refused: the request cannot be read, nothing was tried; other-imports: the attempt's header is not the start file's, nothing was tried; imports-changed: a module file on the disk is no longer the one that was read, and the command ends; stopped: the command ends, for the reason given; fault: no report was made of the attempt"},
+        "code": {"type": "integer", "minimum": 1, "maximum": 7},
+        "reason": {"type": "string"}
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "text"],
+      "properties": {
+        "severity": {"type": "string"},
+        "line": {"type": "integer", "minimum": 0, "description": "from 1, as Lean counts"},
+        "column": {"type": "integer", "minimum": 0, "description": "from 0"},
+        "text": {"type": "string"}
+      }
+    },
+    "restsOn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declarations", "listOfDeclarations", "importedChecked", "importedKept", "importedTrusted", "moduleFiles"],
+      "properties": {
+        "declarations": {"const": "checked in this attempt by a process that ran none of its code"},
+        "listOfDeclarations": {"const": "as the file's code handed them over", "description": "the attempt's own code can make it declare something else than its text says: compare the statement and the axioms in report"},
+        "importedChecked": {"type": "integer", "minimum": 0, "description": "constants of the imports that this attempt reached and that were checked for it"},
+        "importedKept": {"type": "integer", "minimum": 0, "description": "theorems of the imports whose statement was checked for it and whose proof was checked earlier, by this command or a run of elab"},
+        "importedTrusted": {"const": 0},
+        "keptFrom": {"type": "string", "description": "the oldest day of such a proof's check"},
+        "keptTo": {"type": "string"},
+        "moduleFiles": {"$ref": "#/$defs/count"}
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "code", "file", "report", "messages", "ms"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["accepted", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
+        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given"},
+        "file": {"type": "string"},
+        "textSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "of the text that was tried, in UTF-8; not of a start file"},
+        "restsOn": {"$ref": "#/$defs/restsOn"},
+        "report": {"type": "array", "items": {"type": "object"}, "description": "the lines of elab --json (elab-report-0.1.schema.json), from the process that checked"},
+        "messages": {"type": "array", "items": {"$ref": "#/$defs/message"}, "description": "what Lean said. This and printed are the word of the process that ran the attempt's code, which can write there what it likes"},
+        "printed": {"type": "string", "description": "what else was printed"},
+        "ms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["elaborate", "check", "cpu", "all"],
+          "properties": {
+            "elaborate": {"$ref": "#/$defs/count"},
+            "check": {"$ref": "#/$defs/count"},
+            "cpu": {"type": "integer", "minimum": 0, "description": "processor time of the attempt's processes"},
+            "all": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "op": {"enum": ["try", "status", "end"], "description": "try when it is not given"},
+        "file": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
+        "seconds": {"type": "integer", "minimum": 1},
+        "memoryMB": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

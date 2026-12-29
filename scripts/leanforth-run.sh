@@ -150,6 +150,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 lf_route=
 case ${1:-} in
   run | elab) lf_route=$1 ;;
+  warm) lf_route=elab ;;
   convert)
     lf_route=elab
     for lf_arg in "$@"; do
@@ -158,7 +159,7 @@ case ${1:-} in
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
+  case $lf_command in elab | convert | warm) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do
@@ -185,6 +186,12 @@ if [ -n "$lf_route" ]; then
     gforth-fast*:x86_64) lf_quick=--ss-number=0 ;;
     *) lf_quick= ;;
   esac
+  # warm (docs/user/WARM.md) reads its requests from standard input. Gforth takes this
+  # process's place, so that whoever ends it ends the command itself; the status is its own.
+  if [ "$lf_command" = warm ]; then
+    exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
+      "$root/src/load/elab.fs" -e "caller-shut warm-run (bye)" "${lf_args[@]}" "$@"
+  fi
   "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?

@@ -153,9 +153,6 @@ texts-end constant start-scripts
   if s" /proc/self/exe" else image-path then hashed-file ;
 
 \ ---- The second part: what the process that ran the file's code opened.
-: plain-file? ( c-addr u -- flag )   \ no device or pipe, whose reading may never end
-  {: | st[ /stat ] :}  st[ true name-stat 0=
-  if st[ stat-mode stat-plain? else false then ;
 : no-file+ ( c-addr u -- )
   s" # not read after the run: " hash+  list-name+ ;
 : read-after+ ( c-addr u -- )

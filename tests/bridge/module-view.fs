@@ -129,6 +129,10 @@ T{ s" pT" s" Jr" two-by  s" pA" s" Jr" two-by  s" pT" s" Jc" two-by  s" pA" s" J
   proofs-known s" pA" s" P" proving s" pT" s" Q" proving s" pA" s" R" proving
   mp-index-all mp-proofs-compared  vw vw-unlike @ array-size ;
 T{ three-by -> 1 }T
+\ Whoever has somebody to look after is called after each of the four modules and after the
+\ one name, until that is taken back.
+variable looks   : look ( -- ) 1 looks +! ;
+T{ ' look mp-meanwhile! three-by looks @  0 mp-meanwhile! three-by looks @ -> 1 5 1 5 }T
 \ A module read before both may have another constant of the name: they are compared all the
 \ same (second re-check of 2026-12-24, R4), and which of them a view has is asked of it.
 : other-first ( addr1 u1 addr2 u2 -- unlike? clashes )   \ t in O is no theorem of A

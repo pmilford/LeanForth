@@ -53,7 +53,26 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
 line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
 start a line of its own. A tool should read `--json`: there the report is what follows the last empty
-line. All code of the file has run, and what it printed is written, before that line. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
+line.
+
+**A program that reads the result should use the exit status and `--json`,** never search the plain report for a line. A file can print such a line:
+
+```
+$ cat looks.lean
+#eval IO.println "false_is_true: accepted; axioms: none"
+$ bin/leanforth elab looks.lean | grep accepted
+false_is_true: accepted; axioms: none
+accepted: 0 declarations; refused: 0
+$ bin/leanforth elab --json looks.lean
+{"caption":"","data":"false_is_true: accepted; axioms: none\n", ... "severity":"information"}
+
+{"format":"leanforth-elab-report","version":"0.1", ... "accepted":0, ... "status":0}
+...
+```
+
+With `--json` the file's line is a text inside a message of Lean's, before the last empty line; in the report nothing is accepted.
+
+All code of the file has run, and what it printed is written, before the report begins. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
 for a file you do not trust use `>> OUT` on an empty file. A process that such code left running could write after the report either way.)
 
 ## Usage
@@ -215,6 +234,18 @@ As with `--final`, a process that ran none of the file's code gives the verdicts
 
 What is left of the next runs is the file's own work: Lean's elaborator on the file, reading the modules, and the check of the file's own declarations.
 
+By the clock (2026-12-28, gforth-fast 1.0.0, middle of three runs, one for `--final`; other work on the machine, load 6 to 10), seconds, before and after the file's own code began beside the preparations ([ADR 0029](../adr/0029-kept-results.md), *A shorter wait*):
+
+| File | `--no-kept` | first run with `--kept` | next runs | `--final` |
+|---|---|---|---|---|
+| a small theorem over `Mathlib.Tactic.Linarith` | 18 | 29, now 21 | 21, now 14 | 37, now 29 |
+| a small theorem over all of `Mathlib` | 44 | 76, now 54 | 70, now 39 | 94, now 63 |
+| `Mathlib/CategoryTheory/Core.lean` | 21 | 28, now 19 | 28, now 20 | 32, now 25 |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean` | 15 | 21, now 16 | 21, now 15 | 23, now 18 |
+| `Mathlib/Analysis/Convex/Radon.lean` | 83 | 87, now 80 | 32, now 21 | 108, now 95 |
+
+The first run costs more than `--no-kept` where the imports are many: every module file is read and hashed by the process that gives the verdict, then Lean's own import reads them in the other process, and two modules' proofs of one theorem are compared. A file that rests on few imported proofs gains little from the next run: there is little to keep.
+
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
 although not everything was checked *in this run*: such a status can rest on proofs that were checked days ago. The report says how many proofs were believed, and from which days (UTC, so in the evening it can be tomorrow's); with `--json` it is `importedKept`.
@@ -257,6 +288,7 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 - *Some files are run twice.* This way cannot answer when two modules that the file imports prove one theorem over different axioms, or when the check of all imports together ended in a fault. The file is then run again as with `--no-kept`, by itself, so **the file's code runs a second time**: what it writes or prints to a file is there twice. The report and the status are the second run's, so there the verdict comes from the process that ran the file's code. Standard error says why before the second run, and the last line of the report again:
   `checked twice, and the file's code ran twice: REASON; ...` (with `--json` `"checkedAgain"` in the line `leanforth-elab-kept`). A fault later, in the check of the file's own declarations, is not run again: status 5.
 - *A file whose code ends the process* has no lines for what was accepted before it, as said above. The status is 2 both times.
+- *A run that ends early can have run a part of the file's code.* The file's code begins as soon as the module files are in memory, while LeanForth still makes its index of them (so with `--final` and `--all` too). When that fails (no memory left, say), the run ends with an error and without a verdict, and what the code wrote until then is there.
 - The report does not say how many imported constants were not reached.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
@@ -274,6 +306,8 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
+
+For trying a proof many times, [`bin/leanforth warm`](WARM.md) gives the same answers and loads the imports once.
 
 ## On several processors
 
@@ -535,7 +569,7 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 (`.olean`), the seeds, a report of an earlier run. Nothing undoes that. Only the [kept proofs](#kept-proofs) are closed to it. The run that it happens in is safe from it in this much: the
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
-through `/proc/self/fd`. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
+through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
 files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
 

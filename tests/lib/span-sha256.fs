@@ -28,20 +28,49 @@ T{ 1000 value-of  bytes c@ 1 xor bytes c! 1000 value-of compare 0=
 \ No descriptor is left open: far more hashes than a process may have files.
 : many-times ( n -- flag ) true swap 0 ?do s" abc" d1 system-sha256 here? = and loop ;
 T{ 3000 many-times -> true }T
-: next-fd ( -- fd ) hasher-open dup fd-close ;   \ (the lowest number that is free)
-T{ next-fd 10 many-times drop next-fd = -> true }T
-\ Without the system's hash the value is the same, by sha256.fs: here the system is asked
-\ for one that it does not have.
+\ The lowest number that is free. (0 where there is no system call, on Gforth 0.7.3.)
+: free-fd ( -- fd ) process-copies? if pipe-open drop fd-close dup fd-close else 0 then ;
+T{ free-fd 10 many-times drop free-fd = -> true }T
+
+\ ---- The socket is kept: one for all hashes, until it is closed, by the caller or with
+\ its context.
+: kept ( -- n ) hsh hsh-kept @ ;
+: kept? ( -- flag ) kept 0<> ;
+: abc-hashed ( -- ) s" abc" d1 span-sha256 ;
+: abc? ( -- flag )
+  s" abc" spanned s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" compare 0= ;
+T{ abc? kept abc? swap kept = kept? here? = -> true true true true }T
+T{ hasher-shut kept? hasher-shut kept? abc? kept? here? = -> false false true true }T
+hasher-shut free-fd constant lowest
+T{ abc-hashed free-fd lowest <> here? =  hasher-shut free-fd lowest = -> true true }T
+context-new throw constant other
+: hashed-there ( -- kept? ) other context-use abc-hashed kept? context-main context-use ;
+T{ hashed-there here? = kept?  other context-free free-fd lowest = -> true false 0 true }T
+
+\ ---- A copy of the process has the socket too. Both use it at once, and each has its own
+\ hashes.
+: nth-hashed? ( k -- flag )
+  4000 mod bytes over d1 span-sha256  bytes swap d2 forth-sha256  d1 32 d2 32 compare 0= ;
+: hashes? ( n from -- flag ) true swap rot bounds ?do i nth-hashed? and loop ;
+: copy-hashes ( -- ) 400 1 hashes? if 0 else 1 then process-end ;
+process-copies? [if]
+  : both-hash ( -- here? there )
+    abc-hashed process-fork dup 0= if copy-hashes then
+    400 2001 hashes? swap process-ended status-code drop ;
+  T{ both-hash -> true 0 }T
+[then]
+
+\ ---- Without the system's hash the value is the same, by sha256.fs: here the system is
+\ asked for one that it does not have. No descriptor is lost by it.
 : no-name ( -- c-addr u ) s" sha999" ;
+: alg-named ( -- c-addr u ) s" sha256" ;   \ the right one again
+hasher-shut
 [defined] replace-word [if]   \ (Gforth 1.0; on 0.7.3 there is no system call either)
   ' no-name ' alg-name replace-word
 [then]
 d1 32 erase
 : refused-often ( n -- flag ) false swap 0 ?do s" abc" d1 system-sha256 or loop ;
-here? [if]   \ (next-fd's hasher is refused here, so a pipe's number tells)
-  : free-fd ( -- fd ) pipe-open drop fd-close dup fd-close ;
-  T{ free-fd 10 refused-often swap free-fd = -> false true }T
-[then]
+here? [if] T{ 10 refused-often kept? free-fd lowest = -> false false true }T [then]
 T{ s" abc" d1 system-sha256
    s" abc" spanned s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" compare
    -> false 0 }T
@@ -49,8 +78,12 @@ T{ s" abc" d1 system-sha256
 T{ s" abc" -1 message-taken?  d1 -1 hash-given? -> false false }T
 \ A system that takes, or gives, one byte less than all: no hash of a part is given out.
 : one-short ( a1 a2 a3 nr -- r ) drop nip nip 1- ;
-[defined] replace-word [if] ' one-short ' again-3 replace-word
+[defined] replace-word [if]
+  ' alg-named ' alg-name replace-word  abc-hashed
+  ' one-short ' again-3 replace-word
   T{ s" abc" 0 message-taken?  d1 0 hash-given? -> false false }T
+  \ A hash that did not come: the socket is not kept, and the value is right.
+  T{ kept? here? = abc? kept? -> true true false }T
 [then]
 \ A system that gives no socket at all.
 : refuses ( n1 n2 n3 nr -- -1 ) 2drop 2drop -1 ;

@@ -1,0 +1,221 @@
+# Planted faults of the shorter wait of --kept (plan 9.4.9zzzf, 2026-12-28).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "wait-socket-not-kept"
+file = "src/lib/span-sha256.fs"
+old = '''if dup 1+ hsh hsh-kept ! then ;'''
+new = '''if dup 1+ drop then ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "each hash binds a socket again, half a millisecond of waiting, and loses its descriptor"
+
+[[fault]]
+id = "wait-socket-outlives-context"
+file = "src/lib/span-sha256.fs"
+old = '''' hasher-shut context-teardown
+'''
+new = ''''''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a context that is freed leaves the socket open"
+
+[[fault]]
+id = "wait-socket-kept-after-failure"
+file = "src/lib/span-sha256.fs"
+old = '''  dup 0= if hasher-shut then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "a socket that gave no hash is asked again for every file"
+
+# ---- The file's own run beside the index of the modules.
+
+[[fault]]
+id = "wait-code-after-index"
+file = "src/cli/elab-all.fs"
+old = '''  copies-filled  modules-indexed  keeps?'''
+new = '''  modules-indexed  keeps?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the file's code waits for the index, the comparison of proofs and the keys"
+
+[[fault]]
+id = "wait-store-read-with-code"
+file = "src/cli/kept-run.fs"
+old = '''  today kept-day!  kept-taken dup'''
+new = '''  today kept-day!  kept-path kr kr-own kept-read dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the store is read when a file's code has run and can have written a row into it: a false theorem accepted"
+
+[[fault]]
+id = "wait-built-read-with-code"
+file = "src/cli/elab-all.fs"
+old = '''['] built-kept al al-items slab-each  copy-done ;'''
+new = '''copy-done  copies-filled  ['] built-kept al al-items slab-each ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file's code can change the module file that the run is compared with"
+
+[[fault]]
+id = "wait-built-not-found"
+file = "src/cli/elab-all.fs"
+old = '''  copies-filled  modules-indexed  keeps? if rows-ready then  builts-found ;'''
+new = '''  copies-filled  modules-indexed  keeps? if rows-ready then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the library is not planned for a file that another file of the list imports"
+
+[[fault]]
+id = "wait-rows-not-sound"
+file = "src/bridge/kept-store.fs"
+old = '''ksf st-why 2@ held-sound dup 0='''
+new = '''ksf st-why 2@ dup 0='''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "a damaged store's rows are put"
+
+[[fault]]
+id = "wait-key-without-sum"
+file = "src/bridge/kept.fs"
+old = '''  m summed? 0= if exit then
+'''
+new = '''
+'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "a module file that was not hashed gets a key"
+
+# ---- What a copy holds open: its own and nothing else.
+
+[[fault]]
+id = "wait-others-left-open"
+file = "src/lib/copies.fs"
+old = '''input-none ?set  dup others-shut  limited ;'''
+new = '''input-none ?set  limited ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a file's code can write into what the caller of leanforth had open"
+
+[[fault]]
+id = "wait-input-shared"
+file = "src/lib/copies.fs"
+old = '''execute  input-none ?set  dup'''
+new = '''execute  dup'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy reads this process's input, or writes into it by its number"
+
+[[fault]]
+id = "wait-own-pipe-shut"
+file = "src/lib/copies.fs"
+old = '''2dup 1+ swap cs-out @ = if 2drop true'''
+new = '''2dup 1+ swap cs-out @ = if 2drop false'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "no message can come"
+
+[[fault]]
+id = "wait-caller-left-open"
+file = "src/lib/process.fs"
+old = '''    if drop else fd-close then loop ;
+'''
+new = '''    if drop else drop then loop ;
+'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "the code of a file run by the process that gives the verdict can write into what the caller of leanforth had open"
+
+[[fault]]
+id = "wait-named-descriptor-shut"
+file = "src/cli/elab.fs"
+old = '''over i arg fd-named = or loop nip ;'''
+new = '''over i arg fd-named = and loop nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a Lean file given as <( COMMAND ) cannot be read"
+
+# ---- The Forth review of 2026-12-28 (W1 to W6).
+
+[[fault]]
+id = "wait-pipes-unread"
+file = "src/cli/elab-all.fs"
+old = '''  ['] copies-read mp-meanwhile!  mp-closure'''
+new = '''  mp-closure'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file that prints more than a pipe holds stands still while the index is made, and its time runs out"
+
+[[fault]]
+id = "wait-socket-in-copy"
+file = "src/cli/elab-all.fs"
+old = '''  0 al al-file !  hasher-shut ;'''
+new = '''  0 al al-file ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a hash in a copy closes whatever has the number of its maker's socket by then"
+
+[[fault]]
+id = "wait-results-in-copy"
+file = "src/cli/elab-all.fs"
+old = '''  0 al al-file !  hasher-shut ;'''
+new = '''  hasher-shut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a copy's record names a file that is closed there"
+
+[[fault]]
+id = "wait-socket-in-helper"
+file = "src/cli/elab-all.fs"
+old = '''copies-own-shut hasher-shut ;'''
+new = '''copies-own-shut ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a hash in a helper closes whatever has the number of its maker's socket by then"
+
+[[fault]]
+id = "wait-input-descriptor-left"
+file = "src/lib/process.fs"
+old = '''  dup 0 fd-onto  swap ?dup if fd-close then ;'''
+new = '''  dup 0 fd-onto  swap drop ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "each empty input leaves a descriptor open"
+
+[[fault]]
+id = "wait-list-folder-left"
+file = "src/lib/process.fs"
+old = '''  dir fds-of  dir close-dir throw ;'''
+new = '''  dir fds-of ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "each list of the descriptors leaves a folder open"
+
+[[fault]]
+id = "wait-list-one-digit"
+file = "src/lib/process.fs"
+old = '''2dup decimal-digits? if decimal>u'''
+new = '''2dup decimal-digits? if 1 min decimal>u'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a descriptor of two digits is not in the list, and stays open in a copy"
+
+[[fault]]
+id = "wait-store-held"
+file = "src/cli/kept-run.fs"
+old = '''if rows-taken-in else kept-dropped then ;'''
+new = '''if rows-taken-in then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "up to 64 MB of a store that is not used stay in memory, in each copy too"
+
+[[fault]]
+id = "wait-module-read-twice"
+file = "src/cli/elab-all.fs"
+old = '''  item-module dup if dup mp-met? swap dec then ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the module of a file that another one imports is read from the disk a second time"
+
+[[fault]]
+id = "wait-index-looks-away"
+file = "src/bridge/module-view.fs"
+old = '''i module-viewed meanwhile loop'''
+new = '''i module-viewed loop'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "what the copies print is not read during the longest part of the index"
+
+[[fault]]
+id = "wait-proofs-look-away"
+file = "src/bridge/module-view.fs"
+old = '''vw vw-unlike noted-in else drop then  meanwhile ;'''
+new = '''vw vw-unlike noted-in else drop then ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "what the copies print is not read while proofs are compared"
+
+[[fault]]
+id = "wait-look-forgotten"
+file = "src/bridge/module-view.fs"
+old = '''  vw vw-meanwhile @ mp-view-free mp-meanwhile!'''
+new = '''  mp-view-free'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "an index made anew forgets whom to call"

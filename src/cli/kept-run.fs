@@ -15,7 +15,9 @@
 \ Words (lf-bridge-private, for cli/elab-all.fs and elab-kept.fs), in this order:
 \   keeping-begun ( -- )  before the seeds are loaded
 \   keeping-ready ( -- )  after; then the modules of the run are read between
-\   modules-begun ( -- ) and modules-ended ( -- ), which reads the file and puts its rows
+\   modules-begun ( -- ) and modules-ended ( -- ), which reads the file, also before any
+\       code of a Lean file runs
+\   rows-ready ( -- )  the rows of what it read put, when the modules are in their index
 \   keeping-ended ( -- )  the rows of this run written; a run that goes on does it when
 \   saving-due? ( -- flag )  the last time is a minute ago
 \   keeping? ( -- flag )  proofs can be kept in this run
@@ -98,14 +100,18 @@ end-structure
   keeping? 0= if exit then  path-found  keeping? 0= if exit then
   kr kr-sums sums-begin ok? 0= if s" no memory" keeping-off exit then
   ['] module-about bytes-wanted!  ['] module-read bytes-used! ;
-: rows-read ( -- )
-  kept-path kr kr-own kept-read dup if kept-off exit then 2drop
-  kept-any? if kept-on then ;
-: keyed? ( -- flag ) kr kr-sums sums-end if kr kr-sums kept-keys else false then ;
+: ?sums-whole ( flag -- )
+  0= if s" a module file changed while it was read" keeping-off then ;
 : modules-ended ( -- )
   0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
-  keyed?  kr kr-sums sums-free  saved-now  if today kept-day! rows-read
-  else s" a module file changed while it was read" keeping-off then ;
+  saved-now  kr kr-sums sums-end ?sums-whole
+  keeping? if kept-path kr kr-own kept-fetch then ;
+: rows-taken-in ( -- )
+  today kept-day!  kept-taken dup if kept-off exit then 2drop
+  kept-any? if kept-on then ;
+: rows-ready ( -- )
+  keeping? if kr kr-sums kept-keys ?sums-whole then  kr kr-sums sums-free
+  keeping? if rows-taken-in else kept-dropped then ;
 : keeping-ended ( -- )
   keeping? 0= if exit then
   kept-path kr kr-own kept-write kr kr-not-kept 2!  saved-now ;

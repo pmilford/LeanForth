@@ -19,6 +19,7 @@
 \           number, when the two are not one theorem;
 \   mp-read-named ( c-addr u -- )  the module of a dotted name, by mp-read
 \   mp-last? ( c-addr u -- flag )  the module of that dotted name is the newest known
+\   mp-met? ( mod -- flag )  mp-read was asked for that module, whether it could be read
 \   mp-read ( mod -- )  the module mod, after every module it imports, by any kind of
 \       import, that is not known yet: its files read as Lean's readModuleDataPartsOfMod
 \       reads them (Environment.lean 2079-2097);
@@ -92,6 +93,7 @@
 base @ decimal
 require ../lib/bytes.fs
 require ../lib/find.fs
+require ../lib/xt-table.fs   \ ?execute
 require ../rt/region.fs
 require ./names.fs
 require ./eq.fs
@@ -285,7 +287,7 @@ lf-bridge-private set-current
 : imports-read ( mod md -- )
   md-imports dup array-shaped? if nip mp-imports
   else drop s" malformed imports of " of-module then ;
-: after-read ( -- ) mp mp-after @ ?dup if execute then ;
+: after-read ( -- ) mp mp-after @ ?execute ;
 : imported ( mod md -- )
   2dup imports-read cl-ok? if datum+ after-read else 2drop then ;
 \ A module met again: a cycle while its imports are read (state 1), else known.
@@ -297,6 +299,7 @@ lf-bridge-private set-current
   1 over state! dup module-data ?dup if over swap imported then 2 swap state! ;
 is mp-read
 lf-bridge set-current
+: mp-met? ( mod -- flag ) state 0<> ;
 \ The module c-addr u, a dotted name from the command line, and all it imports.
 : mp-read-named ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then

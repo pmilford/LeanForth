@@ -19,7 +19,8 @@
 \ Words (lf-bridge), over module-view.fs's index of all modules of a run:
 \   kept-keys ( sums -- flag )  the keys made from the sums of the modules' files, told
 \       to file-sums.fs in the order they were read; no rows yet. False: the sums are not
-\       those files'
+\       those files'. (Files read after them have none: a module of such a file gets no
+\       key.)
 \   kept-key ( m -- digest | 0 ), module-rows# ( m -- n )  a module's key, 0 when it can
 \       be in no view; how many rows it can have
 \   kept-row@ ( k m -- row ), row-put ( k m row -- flag )  the row of its k-th constant,
@@ -153,8 +154,10 @@ lf-bridge-private set-current
   mp-name@ s" " msg-new swap msg-name+ dup string-text key+ dec  s\" \n" key+ ;
 \ (A module that can be in no view has none, nor one that imports such a one: a module's
 \ number comes after those of its imports.)
+: summed? ( sums m -- sums flag )   \ each of its files has a sum
+  md@ mp-files-of + over sums# > 0= ;
 : module-keyed ( sums m -- sums )
-  {: m :}  kp kp-text slab-clear  m fit @ 0= if exit then
+  {: m :}  kp kp-text slab-clear  m fit @ 0= if exit then  m summed? 0= if exit then
   m name-key+  m part-sums+  m imports+ if
     kp kp-text slab-data m kept-module km-key span-sha256
     true m kept-module km-keyed ! then ;
@@ -162,8 +165,8 @@ lf-bridge-private set-current
 : sum-named? ( sums k -- sums flag )
   2dup swap sum-file rot file@ drop string-text compare 0= ;
 : sums-named? ( sums -- flag )
-  dup sums# mp-files# <> if drop false exit then
-  true swap mp-files# 0 ?do i sum-named? 0= if nip false swap leave then loop drop ;
+  dup sums# mp-files# > if drop false exit then
+  true swap dup sums# 0 ?do i sum-named? 0= if nip false swap leave then loop drop ;
 : rows-placed ( -- )
   0 mp-modules 0 ?do dup i kept-module km-rows !  i module-rows# + loop
   /row kp kp-rows units-zeroed ;

@@ -597,6 +597,9 @@ lf-lib-private order+
   pipe-open 0= abort" no pipe"  1+ al al-copies cs-out !
   open#  ah ah-shut @ execute  open# -  swap fd-close ;
 T{ way-shut al al-copies cs-out @ -> 1 0 }T
+\ ... and that to the system's hash, which its record then does not name.
+T{ s" abc" pad system-sha256  hsh hsh-kept @ 0<>  ah ah-shut @ execute  hsh hsh-kept @
+   -> true true 0 }T
 [then]
 output /output erase
 s" rm -r '" out-dir s+ s" '" s+ shell
