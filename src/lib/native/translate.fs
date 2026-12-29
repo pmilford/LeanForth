@@ -127,7 +127,8 @@ defer class-of ( addr -- class )
 : steps-wanted ( -- ) steps slab-count 0 ?do i step step-operand @ word-wanted loop ;
 
 \ ---- All of them: first with short words in place, then without.
-9 constant splice-most   \ cells; measured with elab: 6 to 12 give the same, 24 costs time and room
+9 constant splice-most   \ cells. Measured with elab: 6 to 12 give the same counts, 24
+                         \ costs more at the start than it saves.
 : attempt ( xt n -- addr true | code false )
   code-here calls slab-count {: at calls-then :}
   ['] translated catch dup 0= if drop true exit then

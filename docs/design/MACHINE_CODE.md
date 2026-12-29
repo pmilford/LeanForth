@@ -41,7 +41,7 @@ Whole runs as a user starts them, imports believed (`--trust-imports`), trial, G
 | Slice | A user gets | Core | Group/List |
 |---|---|---|---|
 | today | | 135.9 | 95.0 |
-| 1 our words outside the checker | `elab` and `convert` in less time, the same report; `--no-machine-code` | 108.9 (built: @CORE@) | 72.4 (built: @LIST@) |
+| 1 our words outside the checker | `elab` and `convert` in less time, the same report; `--no-machine-code` | 108.9 (built: 103.3) | 72.4 (built: 68.9) |
 | 2 Lean's functions, the runtime's words in place | the same | 92.0 | 61.6 |
 | 3 the checker's words | the same, and long runs of `check` | 76.1 | 58.5 |
 
@@ -54,13 +54,13 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | File | What | Lines |
 |---|---|---|
 | `noted.fs` | the primitives noted while words compile, by Gforth's hook `prim-check`; loaded before everything else | 64 |
-| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (8 MB; a sixth is used) | 179 |
-| `engine.fs` | change of stacks; calls between threaded and machine code | 89 |
-| `body.fs` | a finished body read as a list of primitives, short words spliced | 163 |
+| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (8 MB; a sixth is used) | 176 |
+| `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
+| `body.fs` | a finished body read as a list of primitives, short words spliced | 164 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
-| `prims.fs` | one table: a primitive and its instructions | 289 |
-| `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 88 |
-| `translate.fs` | one word; all words; the first cells changed | 241 |
+| `prims.fs` | one table: a primitive and its instructions | 290 |
+| `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 89 |
+| `translate.fs` | one word; all words; the first cells changed | 242 |
 | `src/cli/machine-code.fs` | which words: those of the checker's folders never; the library's for the calls of others only, the checker runs the definition | 70 |
 | `src/il/native*.fs` | slice 2: Lean's functions, today's emitter being the reference | 800 (E) |
 

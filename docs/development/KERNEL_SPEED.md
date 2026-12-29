@@ -731,15 +731,15 @@ Slice 1 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` transla
 
 | gforth-fast, whole runs as a user starts them; without (`--no-machine-code`) and with | G instructions | | seconds |
 |---|---:|---:|---:|
-| `New5.lean`, one theorem by `linarith` (no `module` header: imports checked) | 155.0, 128.8 | -17 % | 24.3, 20.1 |
-| `Core.lean`, `List.lean`, imports checked | 168.4, 138.2; 109.2, 83.8 | -18, -23 % | 26.4, 21.1; 16.2, 14.1 |
-| the same two, imports believed (`--trust-imports`) | 133.2, 103.6; 94.3, 69.3 | -22, -27 % | 18.3, 17.1; 14.8, 11.5 |
-| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | @47@ |
+| `New5.lean`, one theorem by `linarith` (no `module` header: imports checked) | 155.0, 128.4 | -17 % | 23.2, 20.1 |
+| `Core.lean`, `List.lean`, imports checked | 168.4, 137.9; 109.2, 83.4 | -18, -24 % | 23.9, 22.7; 15.2, 14.1 |
+| the same two, imports believed (`--trust-imports`) | 133.2, 103.3; 94.3, 68.9 | -22, -27 % | 19.0, 16.6; 15.1, 12.2 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | 2408, 2022 | -16 % | 348, 303 |
 | a file with nothing in it but `prelude` | 23.2, 22.0 | -5 % | 4.4, 3.7 |
 
-One run each, other work on the machine (load 8 to 10), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes).
+One run each, other work on the machine (load 8 to 11), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes).
 
 - **What it costs:** 0.45 s and 2.7 G at each start, for 9,200 words and 1.3 MB of code. So `run` does without: a small function there takes 0.4 s in all.
 - **Not in** `--final`, on plain `gforth`, on another build of Gforth or another processor: as before.
 - **What stays Forth outside the checker:** 100 words, nearly all with floating point.
-- **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 33 planted faults (`tests/mutants/faults.d/native.toml`).
+- **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 34 planted faults (`tests/mutants/faults.d/native.toml`).
