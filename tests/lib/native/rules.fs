@@ -218,6 +218,7 @@ here? 0= [if]
   T{ 0 ' noop made-and-tried a-body @ -> 1 7 }T  0 changes slab-cut
   small-inputs 2 changes slab-2push throw   \ the small words get another number: they differ
   T{ 1 ' noop ' made-and-tried catch nip nip  changes slab-count -> native-differs 1 }T  0 changes slab-cut
+  T{ 1 ways cell+ !  refused-again  0 ways cell+ ! -> -2 }T   \ (as if done before)
   previous
   T{ ' + ' by-turns ' replace-word catch nip nip -> native-replace }T
   T{ context-new throw refused-again swap context-free -> -2 0 }T
