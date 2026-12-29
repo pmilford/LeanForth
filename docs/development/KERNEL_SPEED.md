@@ -742,4 +742,5 @@ One run each, other work on the machine (load 8 to 11), so the counts decide. Al
 - **What it costs:** 0.45 s and 2.7 G at each start, for 9,200 words and 1.3 MB of code. So `run` does without: a small function there takes 0.4 s in all.
 - **Not in** `--final`, on plain `gforth`, on another build of Gforth or another processor: as before.
 - **What stays Forth outside the checker:** 100 words, nearly all with floating point.
+- **After the review** (words of `src/core` and `src/import` that the checker's entry does not load stay threaded too) `New5` takes 129.8 G instead of 128.4 G; the other rows were not measured again.
 - **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 45 planted faults (`tests/mutants/faults.d/native.toml`); the unit tests that a change reaches (`make test-hosts`) and the corpus of `make test-elab` run on machine code too.
