@@ -6,7 +6,7 @@
 \ (1) Names of our own in the word list lf-native: the assembler's (AND, IF, HERE) hide
 \ Forth's, so its word list is searched only while this file loads. (2) Its writing
 \ words go through a table, >codes; with-codes puts ours in, which writes to the region
-\ and stops at its end. (3) Repairs. Of the forms that Gforth 1.0.0 gets wrong
+\ and stops at its end. (3) Repairs. Of the forms that Gforth 1.0 gets wrong
 \ (docs/development/gforth-report/) these would be met here:
 \   movzx               a prefix in the wrong place: another instruction
 \   sil and bpl         the encodings of dl and cl; the low byte of si is .b with si

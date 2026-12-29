@@ -31,8 +31,10 @@ variable checkers-last   \ files are numbered in the order they were loaded
 : checker-file? ( c-addr u -- flag )
   {: a u :}
   a u s" src/kernel/" holds?  a u s" src/core/" holds? or  a u s" src/import/" holds? or ;
+\ The folder of Gforth's own files, whichever version runs: /gforth/1.0.2/
+: gforths-folder ( -- c-addr u ) [ s" /gforth/" version-string s+ s" /" s+ ] sliteral ;
 : gforths-file? ( c-addr u -- flag )
-  {: a u :}  a u s" *terminal*" compare 0=  a u s" /gforth/1.0.0/" holds? or ;
+  {: a u :}  a u s" *terminal*" compare 0=  a u gforths-folder holds? or ;
 \ The class of a word of the n-th file, of that name; ours?: the checker is translated.
 \ The checker's files are asked for first, wherever LeanForth lies. Gforth's own words
 \ get code for the calls from ours alone, and stay threaded for the rest.

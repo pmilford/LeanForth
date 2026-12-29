@@ -102,7 +102,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
     false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
     `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line.
   - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
-  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
+  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
   - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
   - Give the switch to compare the two, or for a fault's full backtrace.

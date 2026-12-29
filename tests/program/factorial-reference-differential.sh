@@ -15,8 +15,8 @@ revision=$("$lean" --githash)
 }
 version=$("$gforth" --version 2>&1)
 case "$version" in
-  'gforth 1.0.0 '*) ;;
-  *) printf 'Expected Gforth 1.0.0; got: %s\n' "$version" >&2; exit 1 ;;
+  'gforth 1.0.0 '* | 'gforth 1.0.2 '*) ;;
+  *) printf 'Expected Gforth 1.0.0 or 1.0.2; got: %s\n' "$version" >&2; exit 1 ;;
 esac
 temporary=$(mktemp -d)
 trap 'rm -f "$temporary/FactorialReference.olean" "$temporary/lean.txt" "$temporary/forth.txt"; rmdir "$temporary"' EXIT
