@@ -1298,6 +1298,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/two-ways.fs
+	$(RUN) $(GFORTH) tests/bridge/term-sum.fs
 	$(RUN) $(GFORTH) tests/bridge/module-view.fs
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs

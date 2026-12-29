@@ -5,6 +5,7 @@ include ../support/heap-watch.fs
 include support.fs
 include leaks.fs
 require ../../src/lib/sha256.fs
+require ../../src/bridge/term-sum.fs
 create one sha-digest-bytes allot   create two sha-digest-bytes allot
 : sum-of ( e addr -- )   \ e taken
   {: e at :}  e term-sum throw  term-digest at sha-digest-bytes move  e dec ;

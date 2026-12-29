@@ -171,10 +171,11 @@ def asks(expect, tree):
     answer = warm.ask({"text": "\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n", "seconds": 2})
     expect(f"a loop ends at its limit: {answer.get('status')}, after {time.time() - begun:.0f} s", answer.get("status") == "limit" and answer["code"] == 3
            and "restsOn" not in answer and time.time() - begun < 25)
-    for most, status in ({}, "accepted"), ({"memoryMB": 200}, "fault"):   # (the array has 640 MB)
+    # (The array has 640 MB. What meets the limit first is the array or a task's stacks.)
+    for most, ways in ({}, ["accepted"]), ({"memoryMB": 200}, ["fault", "limit"]):
         answer = warm.ask({"text": "\n#eval (Array.replicate 80000000 0).size\ntheorem t : 1 = 1 := rfl\n", **most})
-        expect(f"one that takes much memory, {most}: {answer.get('status')} {str(answer)[:300]}", answer.get("status") == status
-               and ("INTERNAL PANIC: out of memory" in answer.get("printed", "")) == bool(most))
+        expect(f"one that takes much memory, {most}: {answer.get('status')} {str(answer)[:300]}", answer.get("status") in ways
+               and ("INTERNAL PANIC: out of memory" in answer.get("printed", "") or "too many tasks wait" in str(answer.get("report"))) == bool(most))
     warm.say("\r".join(["Two.lean", ""]))
     expect("a name's carriage return is none of it", (warm.line() or {}).get("status") == "line-refused")
     expect(f"after all that an attempt is accepted, and the count is right {warm.ask({'op': 'status'})}", warm.ask({"text": good}).get("status") == "accepted")

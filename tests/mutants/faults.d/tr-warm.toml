@@ -265,24 +265,24 @@ reason = "the check of an attempt gets the whole time again"
 [[fault]]
 id = "warm-sum-order-lost"
 file = "src/bridge/term-sum.fs"
-old = '''[char] a node-of swap expr-sum+ expr-sum+ expr-end'''
-new = '''[char] a node-of 2dup umin expr-sum+ umax expr-sum+ expr-end'''
+old = '''s" a" node-of swap expr-sum+ expr-sum+ expr-end'''
+new = '''s" a" node-of 2dup umin expr-sum+ umax expr-sum+ expr-end'''
 test = "$GFORTH tests/bridge/term-sum.fs"
 reason = "two statements that differ in the order of two terms have one sum"
 
 [[fault]]
 id = "warm-sum-text-cut"
 file = "src/bridge/term-sum.fs"
-old = '''[char] " node-of chars+ expr-end'''
-new = '''[char] " node-of 0 before-char chars+ expr-end'''
+old = '''s\" \q" node-of chars+ expr-end'''
+new = '''s\" \q" node-of 0 before-char chars+ expr-end'''
 test = "$GFORTH tests/bridge/term-sum.fs"
 reason = "two texts that begin alike and go on after a zero byte have one sum"
 
 [[fault]]
 id = "warm-sum-kind-lost"
 file = "src/bridge/term-sum.fs"
-old = '''[char] p sum-binder'''
-new = '''[char] l sum-binder'''
+old = '''s" p" sum-binder'''
+new = '''s" l" sum-binder'''
 test = "$GFORTH tests/bridge/term-sum.fs"
 reason = "a statement for all x and a function of x have one sum"
 
