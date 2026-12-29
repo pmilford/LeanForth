@@ -634,23 +634,24 @@ full. Imports checked, compared with Lean's module files: as Lean files all 3,84
 different, the default steps of two fields of `Equiv`, which Lean keeps as data with their `;`; the comparison takes the signs exactly there since `0635d2ec5`. After that repair the
 files with such steps or with signs of their own ran again: 7 of `Mathlib/Logic` and 8 of the 57 both ways, and 31 of the sample, whose figures stayed as they were.
 
-**`Mathlib/Order`, the first section by the script (M, 2026-12-29, branch `tr-sections`, code of `5b14c87ef`).** All 335 files three ways, with `scripts/mathlib-sections.py`
-([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Mathlib by sections"), proofs of imports kept (`--kept`), three files at once beside the process of the library:
+**`Mathlib/Order`, the first section by the script (M, 2026-12-29, branch `tr-sections`).** All 335 files three ways, with `scripts/mathlib-sections.py`
+([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Mathlib by sections"), proofs of imports kept (`--kept`). A first pass with the code of `5b14c87ef`, repairs, and a second with `b91dbb6b1`. (The second pass stopped at 300 files, as another agent measured times; the other 35 stand here with the first pass, which had no difference in them.)
 
 | | |
 | --- | --- |
 | as the Lean file | 335 of 335 with status 0; all 34,936 constants equal |
 | as LeanForth text | 330 with status 0, 5 with status 7; 34,209 constants equal, 719 equal but for numbers in names that Lean makes up, 8 but for such a number in a quoted name, none otherwise different |
 | module file by `-o` | 335 of 335 byte for byte Mathlib's own |
-| commands | 21,247 of 21,534 (98.7%) translated, 156 (0.7%) mixed, 131 (0.6%) still Lean; 221 files (66%) translated in full |
-| time | 1.99 processor hours (1.75 the files' own, 0.24 the library's), 0.75 h by the clock; at most 20 GB for all processes together, counted by process |
+| commands | 21,256 of 21,534 (98.7%) translated, 157 (0.7%) mixed, 121 (0.6%) still Lean; 225 files (67%) translated in full. Before the repairs 21,243, 160 and 131; 220 files |
+| time, first pass | 1.99 processor hours (1.75 the files' own, 0.24 the library's), 0.75 h by the clock with three files at once beside the process of the library; at most 20 GB for all processes together, counted by process |
 
-All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for it since
-`3ce8d113f`; whether it should count as Lean's is a question for the owner. The figures are those after nine of the files had run once more, with the rules of `apply_rules` and `solve_by_elim` and the step `order` in words
-(four commands more, one file more in full) and with that class. No fault of `elab`, of the checker or of `-o` turned up.
+All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for it
+now; whether it should count as Lean's is a question for the owner. No fault of `elab`, of the checker or of `-o` turned up.
 
-*What stays Lean there*, 287 commands, by number of Lean parts: `grind [= x]` and its like 42; `structure` and `class` with fields in brackets 25; `@fun` 21; `do` and quotations 18; `to_dual_insert_cast` 16, `to_dual_for` 14,
-`to_dual_name_hint` 9; `recommended_spelling` 14; `∃! y ∈ Q` 11; `grind_pattern` 13; steps in braces or with `;` 12; `if` as a step 7; `aesop (add ...)` 6; patterns `@⟨a, b⟩` 6; set-builders over a pattern 10; `{ ... .. }` 4. Each needs a spelling of its own.
+*Repaired*, each found because a whole theorem had stayed Lean text: a step with settings and a value (`push +distrib Not`); `(by simpa) b` behind a `let`; `(n + 1)!` before a step's dot; `⟩` at the column of the last
+step; `intro (x, y)`; default steps with `↦`, now a Lean part in a mixed command. Also in words now: the rules of `apply_rules` and `solve_by_elim`, the step `order`, `∃! x ∈ s, p`.
+
+*What stays Lean there* needs spellings: the table "Proposed after `Mathlib/Order`" in section 3.
 
 *From this, all of Mathlib.* File by file the Lean run took 0.52 of its time in December, 0.50 to 0.56 for cheap and dear files alike, and the text as long as the Lean file. December's 116.5 hours of the files become
 E 60 for the Lean files and E 60 for the texts, and with the library's part **E 130 processor hours (120 to 160) for all 8,625 files three ways**, in place of the 170 above: about 50 hours by the clock with four
