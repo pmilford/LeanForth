@@ -1357,10 +1357,10 @@ accepted: 6; axioms: none
 resources:
   time (s)     wall      cpu
   input: 6 declarations, 92 term nodes, 3 levels, 5 constant references, 31 names
-  fuel: 412 steps in all, at most 100000000 per declaration
+  fuel: 395 steps in all, at most 100000000 per declaration
   most fuel used:
-          241 Two.cases (accepted)
-          113 Two.swap (accepted)
+          237 Two.cases (accepted)
+          100 Two.swap (accepted)
            58 Two (accepted)
 ```
 
