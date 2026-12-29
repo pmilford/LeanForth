@@ -26,7 +26,20 @@ variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
   swap 2 ctor-get swap array-get-core 0 ctor-get dup 1 ctor-get unbox swap 3 ctor-get unbox ;
 include ./same-leaf.fs
+\ Lean's tables (src/cli/lean-tables.fs): an extension is its number k, a table the k-th of
+\ tables'. The constants of an attribute, a scoped extension and a plain one differ in shape.
+create tables' 9 cells allot
+variable term-kinds'   variable step-kinds'   \ the kinds of two categories, Lists of names
+0 box term-kinds' !   0 box step-kinds' !
+: table! ( k -- ) 0 box 0 box 0 box 0 3 0 ctor-n swap cells tables' + ! ;   \ another object
+: in-stack ( table -- stack ) 0 box 0 ctor-2  0 box 1 ctor-2  0 1 0 ctor-n ;
+2variable open-scope   s" " open-scope 2!   \ the one namespace that is open
+: tables-new ( -- ) 9 0 do i table! loop ;   tables-new
+: scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
+: attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
 get-current lean-code set-current
+: Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
+  drop drop dec nip unbox dup cells tables' + @ counted swap 7 < if in-stack then ;
 : Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
 : Lean.stringToMessageData ( s -- data ) ;
@@ -37,7 +50,17 @@ get-current lean-code set-current
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.NameSet.contains ( set name -- u8 )
+  nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
+: Lean.Parser.getCategory ( categories name -- option )   \ categories borrowed
+  nip dup name-last string-text s" term" str= if term-kinds' else step-kinds' then @ counted swap dec
+  0 box swap 0 ctor-2 option-some ;
+: Lean.PersistentHashMap.contains._redArg ( beq hash map name -- u8 )
+  2swap 2drop  2dup swap member? 1 and >r dec dec r> ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
+: Lean.Parser.getTokenTable ( env -- trie ) dec s" const" mk-string ;   \ its one token
+: Lean.Data.Trie.find?._redArg ( trie s -- option )   \ both borrowed
+  string-text rot string-text compare if 0 box else 1 box option-some then ;
 : Lean.privateToUserName ( name -- name ) ;
 : Lean.Syntax.getPos? ( stx canonical -- option ) drop dup 0 token-of drop swap dec box option-some ;
 : Lean.Syntax.getTailPos? ( stx canonical -- option )
@@ -46,6 +69,15 @@ get-current lean-code set-current
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
+0 box s" Lean.Name.instBEq" constant!   0 box s" Lean.instHashableName" constant!
+0 box attribute-of s" Lean.Elab.macroAttribute" constant!
+1 box attribute-of s" Lean.Elab.Term.termElabAttribute" constant!
+2 box attribute-of s" Lean.Elab.Command.commandElabAttribute" constant!
+3 box attribute-of s" Lean.Elab.Tactic.tacticElabAttribute" constant!
+4 box attribute-of s" Lean.PrettyPrinter.Delaborator.delabAttribute" constant!
+5 box attribute-of s" Lean.PrettyPrinter.Delaborator.appUnexpanderAttribute" constant!
+6 box scoped-of s" Lean.Parser.parserExtension" constant!
+7 box s" Lean.aliasExtension" constant!  8 box s" Lean.Meta.defaultInstanceExtension" constant!
 \ What the interpreter's exports ask: no `sorry`, every name but `lost` a constant of an
 \ object type, whose value is in `descriptors`, pairs (name, value).
 variable descriptors
@@ -96,7 +128,8 @@ T{ asks-once leaked-by -> 0 }T
 
 \ ---- How a sign binds: notations by their nodes' names and descriptors.
 : cat ( n -- descr ) >r s" term" name r> box 7 ctor-2 ;
-: symbol ( -- descr ) s" +" mk-string 5 ctor-1 ;
+: symbol-of ( c-addr u -- descr ) mk-string 5 ctor-1 ;
+: symbol ( -- descr ) s"  + " symbol-of ;
 : both ( p1 p2 -- descr ) s" andthen" name -rot 2 ctor-3 ;
 : infix-descr ( level left p -- descr ) >r >r >r s" k" name r> box r> box r> 4 4 0 ctor-n ;
 : notation ( descr c-addr u -- pair name ) name dup counted >r swap 0 ctor-2 r> ;
@@ -115,8 +148,9 @@ symbol s" term_~_" known  0 box s" term_%_" known      \ no trailing notation
 0 box s" term_+__x" known  0 box s" term_+x" known  0 box s" term_+_x" known
 kinds' @ s" term" name 3 box name-mk-num swap list-cons 0 box swap list-cons kinds' !
 T{ s" +" asked-sign s" =" asked-sign -> 65 65 66 true 50 51 51 true }T
-\ Two with one sign: the least level, the most of each side.
-T{ s" |" asked-sign -> 30 36 40 true }T
+\ Two with one sign: that of an open namespace, or of none, goes before the other; of two
+\ such the least level, the most of each side. One of no open namespace serves alone.
+T{ s" |" asked-sign  s" M" open-scope 2!  s" |" asked-sign  s" " open-scope 2! -> 35 36 35 true 30 36 40 true }T
 T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" asked-sign s" -" asked-sign
    -> false false false false false false }T
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
@@ -126,7 +160,7 @@ T{ signs-once leaked-by -> 0 }T
 \ ---- How another notation binds: its own level, and each operand's in order.
 slabs-ready
 kinds' @ descriptors @
-: unary ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: unary ( p -- descr ) s" group" name swap 1 ctor-2 ;
 : space ( -- descr ) s" ppSpace" name 0 ctor-1 ;
 : other-part ( -- descr ) s" ident" name 8 ctor-1 ;   \ another parser
 : leading ( level p -- descr ) >r >r s" k" name r> box r> 3 ctor-3 ;
@@ -144,12 +178,86 @@ T{ s" ℵ" asked-levels s" ω" asked-levels -> 0 1000 true 0 999 true }T
 \ None: a part that Lean reads otherwise, first or second; no notation at all; no such kind.
 T{ s" ◇_" asked-levels s" □_" asked-levels s" △" asked-levels s" ▽" asked-levels s" none" asked-levels
    -> false false false false false }T
+\ Of two of one kind the one that is open, though the other stands first; a private one is.
+8 8 symbol leading s" S.term♯" known   9 9 symbol leading s" S.term♭" known  7 7 symbol leading s" R.term♭" known
+T{ s" ♯" asked-levels  s" S" open-scope 2!  s" ♭" asked-levels  s" " open-scope 2!  s" ♭" asked-levels
+   -> 0 8 true 0 9 true 0 7 true }T
+5 5 symbol leading s" _private.S.term♮" known   6 6 symbol leading s" R.term♮" known
+T{ s" ♮" asked-levels -> 0 5 true }T
 \ One that Lean cannot evaluate. The whole name of the kind, too, and `_×_` only so.
 T{ 0 box s" term_lost_" known s" term_lost_" asked-levels -> false }T
+\ The signs of a notation, a hole for each operand; a sign that holds the hole's byte is none.
+5 s" ℤ_[" symbol-of 0 cat s" ] " symbol-of both both leading s" termℤ_[_]" known
+5 s\" a\zb" symbol-of 0 cat both leading s" terma_" known   5 0 box leading s" termnothing" known
+: worded ( kind-addr kind-u -- c-addr u ) context ['] notation-word asking ;
+: signs-are ( c-addr u c-addr2 u2 -- flag ) 2>r asked-levels if drop 0 ?do drop loop then  rd rd-signs slab-data 2r> str= ;
+5 0 s" noWs" name 0 ctor-1 s" ⟦" symbol-of 7 cat both both infix-descr s" term__⟦_" known
+: tight-part ( -- descr ) s" noWs" name 0 ctor-1 ;
+5 s" ⌈" symbol-of tight-part both 0 cat tight-part s" ⌉" symbol-of tight-part s" !" symbol-of both both both both both
+leading s" term⌈_⌉!" known
+\ (Behind an operand the mark stays; between two signs it goes, and they are one.)
+T{ s" ⌈_⌉!" s\" ⌈\x02\z\x02⌉!" signs-are -> true }T
+T{ s" __⟦_" asked-levels s" __⟦_" s\" \z\x02⟦\z" signs-are -> 0 7 2 5 true true }T
+T{ s" ℤ_[_]" asked-levels  s" a_" asked-levels -> 0 1 5 true false }T
+T{ s" ℤ_[_]" s\" ℤ_[\z]" signs-are  s" term_×_" s\" \z+\z" signs-are  s" nothing" s" " signs-are -> true true true }T
 T{ s" term_×_" asked-levels  s" ×_" asked-levels -> 5 6 2 5 true false }T
+\ A sign that is a word has a capital in the kind's name: term_Mod_ and termDim.
+5 5 s"  mod " symbol-of 6 cat both infix-descr s" term_Mod_" known   999 s" dim" symbol-of leading s" termDim" known
+T{ s" _mod_" s\" \zmod\z" signs-are  s" dim" s" dim" signs-are  s" _Mod_" s\" \zmod\z" signs-are -> true true true }T
+1024 s" const" symbol-of leading s" termConst_1" known
+\ A kind that has a _ for the blank before each value, too.
+1024 s" MDiff" symbol-of 1023 cat both leading s" termMDiff__" known
+1024 s" XDiff" symbol-of 1023 cat both leading s" termXDiff_" known
+T{ s" termXDiff_" worded s" XDiff_" str= -> true }T
+\ A word that goes on where the kind has ended.
+T{ s" ____" s" _____" kinds-alike?  s" ___" s" ______" kinds-alike? -> false true }T
+1024 s" CMDiff" symbol-of 1023 cat 1023 cat both both leading s" termCMDiff____" known
+T{ s" termMDiff__" worded s" MDiff_" str=  s" termCMDiff____" worded s" CMDiff__" str= -> true true }T
+T{ s" MDiff_" s\" MDiff\z" signs-are  s" CMDiff__" s\" CMDiff\z\z" signs-are  s" CMDiff_" asked-levels  s" MDif_" asked-levels
+   -> true true false false }T
+T{ s" termConst_1" worded s" const" str= -> true }T
+5 5 s"  nEd " symbol-of 6 cat both infix-descr s" term_NEd_" known
+T{ s" _mOd_" asked-levels s" _mo_" asked-levels s" diM" asked-levels s" _ned_" asked-levels -> false false false false }T
+T{ s" term_Mod_" worded s" _mod_" str=  s" termDim" worded s" dim" str=  s" term‖_‖" worded s" ‖_‖" str=
+   s" termnokind_" worded s" nokind_" str= -> true true true true }T
+\ One that binds a variable: its word is made of its signs, with Lean's parser of the
+\ variable by its kind (tags 3, 8, 9) and a part that need not be there left out.
+: bound-by ( -- descr ) s" extBinder" mk-string s" B.extBinders" name 0 box 9 ctor-3 ;
+: sum-variable ( -- descr ) s" M.bigOpBinders" name 8 ctor-1 ;
+: node-variable ( -- descr ) s" B.extBinders" name 0 box 0 box 3 ctor-3 ;
+: maybe ( p -- descr ) s" optional" name swap 1 ctor-2 ;
+: comma ( -- descr ) s" , " symbol-of ;
+60 s" ⨆ " symbol-of bound-by comma 60 cat both both both leading s" M.term⨆_,_" known
+60 s" ∫ " symbol-of bound-by s"  in " symbol-of 0 cat comma 61 cat s"  ∂" symbol-of 70 cat both both both both both both both
+leading s" term∫_In_,_∂_" known
+60 s" ∫⁻ " symbol-of bound-by s"  in " symbol-of 0 cat comma 61 cat s"  ∂" symbol-of 70 cat both both both both both both both
+leading s" term∫⁻_In_,_∂_" known
+67 s" ∑ " symbol-of sum-variable s"  with " symbol-of 0 cat both maybe comma 67 cat both both both both leading s" M.bigsum" known
+5 s" ⨅ " symbol-of node-variable 9 cat both both leading s" term⨅_,_" known      \ no comma: it binds nothing
+T{ 0 box parser-name -> 0 }T   \ a parser without parts has no name
+T{ s" ⨆" asked-levels  s" ∫in_∂_" asked-levels  s" bigsum" asked-levels -> 0 60 2 60 true 0 0 61 70 4 60 true 0 67 2 67 true }T
+\ Whether a word is a name's is known without a question to Lean that would lose it.
+: word-kept ( kind-addr kind-u -- c-addr u )
+  context [: levels-of 2drop binding-word 2dup name-like? drop ;] asking ;
+T{ s" term∫_In_,_∂_" word-kept s" ∫in_∂_" str= -> true }T
+T{ s" ⨆_,_" asked-levels s" ∫" asked-levels s" ∫in_" asked-levels s" ⨅" asked-levels s" ⨆x" asked-levels
+   -> 0 60 2 60 true false false false false }T
+T{ s" ∫in_∂_" s\" ∫\x01in\z,\z∂\z" signs-are  s" bigsum" s\" ∑\x01,\z" signs-are -> true true }T
+:noname s" ∫in_∂_" asked-levels drop drop 0 ?do drop loop ; constant bound-once
+T{ bound-once leaked-by bound-once leaked-by -> 0 0 }T
 :noname s" ‖_‖" asked-levels 2drop 2drop s" ▽" asked-levels drop ; constant levels-once
 T{ levels-once leaked-by -> 0 }T
 descriptors ! kinds' !
+\ A sign of Lean's grammar now: its token table says so. Outside `asking` nothing is known.
+: sign-now ( c-addr u -- flag ) context ['] token-now? asking ;
+T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }T
+\ What is no token is no sign; nor is a variable whose name ends as a sign with a hole does.
+: sign-name-now ( c-addr u -- flag ) context ['] sign-name? asking ;
+: own-holed ( c-addr u -- flag ) 2dup local+ holed-sign? ;   \ of a variable of that name
+: variable-holed ( c-addr u -- flag ) context ['] own-holed asking ;
+T{ s" cons" sign-name-now  s" v_" variable-holed -> false false }T
+:noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
+T{ asks-signs leaked-by -> 0 }T
 \ `asking` gives back what was asked before, after a THROW too.
 : throws ( n -- ) throw ;
 : asks-inside ( -- code flag ) 1 0 ['] throws ['] asking catch >r 2drop drop r> ak ak-context @ context = ;
@@ -319,8 +427,20 @@ variable plain   \ how often it was given a text that is not made here
   repeat drop node ;
 : doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
   -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
+: end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
+  -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" end" name ctor-set else drop then ;
+: in-at ( stx -- k | -1 )   \ which of its tokens is `in`
+  dup children# 0 ?do dup i child-of leaf-text s" in" str= if drop i unloop exit then loop drop -1 ;
+: children-of ( stx to from -- stx' )   \ a node of these
+  {: stx to from :}  to from ?do stx i child-of counted loop  to from - node ;
+defer in-noted ( stx -- stx' )
+: split-at ( stx k -- stx' )   \ open A in def f ..: Lean's node of three
+  {: stx k :}  stx k 0 children-of  stx k child-of counted  stx dup children# k 1+ children-of in-noted
+  3 node dup 1 ctor-release dup 1 s" in" name ctor-set  stx dec ;
+:noname ( stx -- stx' )
+  dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
 : tree-of ( c-addr u -- stx )
-  2dup words-tree 3dup doc-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup words-tree in-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -359,6 +479,32 @@ T{ s" d.lf" s" open A def g := 2 end g" 0 command drop  tx tx-acts @ array-size 
 T{ s" d.lf" s" def f := by by-lean[ a ]lean 1 by-run_tac by-lean[ run_tac ]lean end f" 0 command drop
    tx tx-acts @ array-size  1 act-kept s" 1:31 by-run_tac" str=  2 act-kept s" 1:42 by-lean[" str= -> 3 true true }T
 T{ s" d.lf" s" def f := by 1 by-run-tac end f" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:14 by-run-tac" str= -> 1 true }T
+\ A command that changed one of Lean's tables and has no word that can: named at its place
+\ when the next one is read; the first of the tables that changed. Not one with such a
+\ word, which is named already; not an `end`, behind which the older tables stand again;
+\ and nothing before the first command.
+: told-after ( text-addr text-u k -- n )   \ how many are named when k changes behind the first command
+  {: a u k :}  s" d.lf" a u 0 command {: r :}  k 0< 0= if k table! then
+  s" d.lf" a u r r-at next-command drop  tx tx-acts @ array-size ;
+T{ s" def f := 1 end f def g := 2 end g" 0 told-after  0 act-kept s" 1:4 f, which changed Lean's macros" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" 6 told-after  0 act-kept s" 1:4 f, which changed Lean's syntax" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" 8 told-after  0 act-kept s" 1:4 f, which changed Lean's defaults" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" -1 told-after -> 0 }T
+T{ s" universe u def g := 2 end g" 0 told-after  0 act-kept s" 1:0 universe, which changed Lean's macros" str= -> 1 true }T
+T{ s" end A def g := 2 end g" 0 told-after -> 0 }T
+T{ s" /-! a -/ def g := 2 end g" 0 told-after  0 act-kept s" 1:0 /-!, which changed Lean's macros" str= -> 1 true }T
+T{ s" open A def g := 2 end g" 0 told-after  0 act-kept s" 1:0 open" str= -> 1 true }T
+\ An `open` before `in` is in force for its command alone: what that changed is told beside it,
+\ and so it is behind set_option and a word that runs a program; not where the command itself
+\ has a word that can, or all of it is Lean text.
+T{ s" open A in def f := 1 end f def g := 2 end g" 0 told-after  0 act-kept s" 1:0 open" str=
+   1 act-kept s" 1:14 f, which changed Lean's macros" str= -> 2 true true }T
+T{ s" open A in open B in universe u def g := 2 end g" 0 told-after
+   2 act-kept s" 1:20 universe, which changed Lean's macros" str= -> 3 true }T
+T{ s" set_option a 1 def g := 2 end g" 0 told-after  1 act-kept s" 1:0 set_option, which changed Lean's macros" str= -> 2 true }T
+T{ s" def f := by by-run_tac end f def g := 2 end g" 0 told-after  0 act-kept s" 1:12 by-run_tac" str= -> 2 true }T
+T{ s" open A in @[ macro ] def f := 1 end f def g := 2 end g" 0 told-after
+   s" open A in lean[ x ]lean def g := 2 end g" 0 told-after  s" lean[ open A in x ]lean def g := 2 end g" 0 told-after -> 2 2 1 }T
 \ An attribute that Lean reads and the reader did not: refused where it stands. Those read,
 \ one taken off, one in a Lean text and one inside another are none.
 T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup r-first swap 0 r-says
@@ -366,6 +512,20 @@ T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup
 T{ s" d.lf" s" @[ A_simp[[ , A_a , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 1 14 }T
 T{ s" d.lf" s" @[ A_a[[ x ]] lean[ A_b ]lean A_c N_d ] def f := 1 end f" 0 command dup outcome 3 roll drop -> false 0 56 }T
 T{ s" d.lf" s" attribute[ E_a A_b ] x end attribute" 0 command dup outcome 3 roll drop -> false 0 36 }T
+\ An attribute of the text read before is none of this one's, at the same place too.
+T{ s" d.lf" s" @[ A_a[[ x ]] A_b ] def f := 1 end f" 0 command outcome drop nip
+   s" d.lf" s" @[ A_a[[ x  , A_b ]] ] def f := 1 end f" 0 command dup r-errors swap r-first -> 0 1 14 }T
+\ Each word that runs a program is on the list.
+true value all-listed
+: listed ( "names" -- )
+  begin parse-name dup while programs name-table-find 0= if false to all-listed then
+  repeat 2drop ;
+listed run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq autoParam
+listed _root_.autoParam eval% #eval #eval! initialize builtin_initialize
+listed simproc dsimproc simproc_decl dsimproc_decl
+T{ all-listed -> true }T
+listed simp
+T{ all-listed -> false }T
 \ The converter asks the same of what it wrote; and a leaf that no text has is at no place.
 : tree-read? ( c-addr u -- flag )
   context [: 0 command-read drop command-text tree-of all-read? ;] asking ;
@@ -507,7 +667,7 @@ s" out.lf" el el-out 2!  writing-begun
   while dup r-at swap dec repeat dec 2drop ;
 : written= ( text-addr text-u at c-addr u -- flag )
   2>r file-read text-made 2r> str= dup 0= if text-made type cr then ;
-: tallies ( -- worded lean ended? ) wt wt-worded @ wt wt-lean @ wt wt-ended @ ;
+: tallies ( -- worded lean ended? ) wt wt-translated @ wt wt-lean @ wt wt-ended @ ;
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
@@ -519,11 +679,37 @@ T{ s" /-! x -/ a ." 0 s\" /-! x -/ \nlean[ a . ]lean" written= -> true }T
 \ Words begin their line; the Lean text that takes their place keeps the blanks before it.
 T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" written= -> true }T
 \ What a command counts as: the reader has read it back, with a Lean text in it or without.
-: counts-as ( c-addr u -- worded? mixed? )
-  0 command-read drop  s" a" tree-of dup worded-count swap dec
-  dup wt wt-worded = swap wt wt-mixed = ;
+: tree-counts ( stx -- worded? mixed? )
+  context [: dup worded-count swap dec ;] asking  dup wt wt-translated = swap wt wt-mixed = ;
+: counts-as ( c-addr u -- worded? mixed? ) 0 command-read drop  s" a" tree-of tree-counts ;
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
+\ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
+\ none, nor is what is no term or step; what stands outside of attributes is not asked.
+s" app" name s" dotIdent" name s" hole" name 3 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
+: argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
+: of-kind-too ( stx c-addr u -- stx' ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;   \ the node itself
+: in-attribute ( c-addr u -- stx ) argument s" attrInstance" of-kind ;
+s" namespace A" 0 command-read drop
+T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
+T{ s" hole" in-attribute tree-counts -> true false }T
+T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
+   -> true false true false true false }T
+T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
+   -> false true false true }T
+\ So it is in the pattern of a notation, behind `open A in` and scoped[ A ] too; not in the
+\ command's other parts, nor in one that defines no sign.
+: of-parts ( c-addr u part-addr part-u -- stx )   \ a command with that term as its fifth part of seven
+  2swap 2>r  4 0 do s" null" argument -rot loop  argument  2 0 do s" app" argument loop  7 node 2r> of-kind-too ;
+: in-scoped ( stx -- stx' ) >r 6 0 do s" null" argument loop r> 7 node s" scopedNS" of-kind-too ;
+: behind-open ( stx -- stx' ) >r s" null" argument 4 6 atom r> 3 node s" in" of-kind-too ;
+T{ s" notation" s" app" of-parts tree-counts  s" notation3" s" app" of-parts tree-counts  s" mixfix" s" exact" of-parts tree-counts
+   -> false true false true false true }T
+T{ s" notation" s" num" of-parts tree-counts  s" section" s" app" of-parts tree-counts -> true false true false }T
+T{ s" notation" s" app" of-parts in-scoped tree-counts  s" notation3" s" app" of-parts behind-open tree-counts
+   s" notation" s" num" of-parts in-scoped behind-open tree-counts -> false true false true true false }T
+: attributes-counted ( -- ) s" num" in-attribute s" app" in-attribute 2 node tree-counts 2drop ;
+T{ ' attributes-counted leaked-by -> 0 }T
 \ The column counts characters, and a Lean text of several lines begins there.
 T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" written= -> true }T
 \ #exit ends the text, with a word on it.
@@ -554,17 +740,25 @@ T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
 : heard ( c-addr u -- )   \ as cli/elab-all.fs reads a process's last line
   10 al al-json json-init drop  al al-json json-parse drop  c" text" 0 al al-json json-find drop
   wt wt-why held-go  wt /written erase  al al-json said-read ;
-: numbers ( -- put worded lean comments ) wt wt-put @ wt wt-worded @ wt wt-lean @ wt wt-comments @ ;
+: numbers ( -- put worded lean comments ) wt wt-put @ wt wt-translated @ wt wt-lean @ wt wt-comments @ ;
 s" a . b ." 0 file-read
 T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
-T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0 in words, 0 in words with a part in Lean, 2 whole in Lean between lean[ and ]lean; and 2 comments on the module\n" str= -> true }T
+T{ ' .text-end >string-execute s\" LeanForth file written, not fully translated: out.lf\nout.lf: 2 commands: 0 translated, 0 mixed, 2 still Lean; and 2 comments on the module\nmixed: " string-prefix? -> true }T
+\ Translated in full: no command keeps a Lean part, and none is still Lean.
+: ending ( translated mixed lean -- c-addr u )
+  wt wt-lean ! wt wt-mixed ! wt wt-translated !  ['] .text-end >string-execute ;
+T{ 2 0 0 ending s\" LeanForth file written, translated in full: out.lf\nout.lf: 2 commands: 2 translated, 0 mixed, 0 still Lean; and 2 comments on the module\n" str=
+   said-text s\" \"translatedInFull\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0," search nip nip -> true true }T
+T{ 2 1 0 ending s" LeanForth file written, not fully translated: " string-prefix?
+   2 0 1 ending s" LeanForth file written, not fully translated: " string-prefix?
+   said-text s\" \"translatedInFull\":false," search nip nip -> true true true }T
 s" BAD ." 0 file-read
 T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this place" why= -> false 0 0 0 true }T
-T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T
+T{ ' .text-end >string-execute s" no LeanForth file was written: at 1:0:" string-prefix? -> true }T
 \ Read in what a process said: a field that is no number, one that is not there.
-T{ s\" {\"text\":{\"inWords\":\"a\",\"inLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
+T{ s\" {\"text\":{\"translated\":\"a\",\"stillLean\":3}}" heard numbers wt wt-why @ -> false 0 3 0 0 }T
 another-run  wt wt-why held-go
-T{ ' .text-end >string-execute s\" no LeanForth text was written: the file was not read to its end\n" str= -> true }T
+T{ ' .text-end >string-execute s\" no LeanForth file was written: the file was not read to its end\n" str= -> true }T
 [then]
 \ The last line of a process: no other line, whatever a file's code prints, is taken for it.
 T{ s\" x\ny\n{\"text\":1}\n" told-cut s\" {\"text\":1}" str= -rot s\" x\ny" str= -> true true }T

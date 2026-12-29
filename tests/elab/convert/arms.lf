@@ -46,12 +46,12 @@ instance _
 where
   field add var: x var: y := tuple[ x .1 y .1 + x .2 y .2 + ]
 end instance
-lean[
-structure W where
-  n : Nat
-  f : Nat → Nat
-  h : ∀ x, f x = x
-]lean
+structure W
+where
+  field n Nat
+  field f Nat Nat →
+  field h var: x f x $ x = ∀
+end W
 def w
   W
 where
@@ -83,4 +83,4 @@ theorem by_f
   end h
   << rfl h >> by-exact
 end by_f
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 94972c93b25d72f38e4cd9f87dcb9836368aa9d3853c61ccfc64d7e57c9273d1
+\ Made by bin/leanforth convert; SHA-256 of all before this line: f9460b91a76700f55dabc701b03bfa815b487cd7e6375276520d9cc0670fc84c

@@ -849,10 +849,14 @@ end-structure
 \ How many texts there are, and the sum of a field of wt over them.
 : texts-written ( -- n ) 0 [: wt wt-put @ 0<> - ;] with-texts ;
 : texts-sum ( addr -- n ) 0 [: wt wt-put @ if over @ + then ;] with-texts nip ;
+: in-full# ( -- n ) 0 [: wt wt-put @ 0<> in-full? and - ;] with-texts ;
+: .sums ( -- )
+  ." LeanForth files written: " texts-written .decimal
+  ." , translated in full: " in-full# .decimal ." ; of their commands "
+  wt wt-translated texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum .shares cr ;
 : .texts ( -- )
-  texts? 0= if exit then  [: ."   " .text-end ;] with-texts
-  ." LeanForth texts written: " texts-written .decimal  ." ; of their commands "
-  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum .shares cr ;
+  texts? 0= if exit then  [: ."   " .text-end ;] with-texts  .sums
+  in-full# texts-written < if .names-said then ;
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
@@ -899,8 +903,9 @@ end-structure
   j-believed  again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
 : j-lf-texts ( -- )
-  texts-written s" textsWritten" j-n  wt wt-worded texts-sum s" inWords" j-n
-  wt wt-mixed texts-sum s" inPart" j-n  wt wt-lean texts-sum s" inLean" j-n ;
+  texts-written s" textsWritten" j-n  in-full# s" filesTranslatedInFull" j-n
+  wt wt-translated texts-sum s" translated" j-n
+  wt wt-mixed texts-sum s" mixed" j-n  wt wt-lean texts-sum s" stillLean" j-n ;
 : j-counts-all ( -- )
   j-library  outputs? if placed# s" moduleFiles" j-n then
   items# s" files" j-n  0 with-status s" status0" j-n

@@ -66,7 +66,7 @@ def group(n=0, *names):
 
 def hows(**given):
     return {k: given.get(k, group()) for k in
-            ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered")}
+            ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered", "noted")}
 
 def operation(verdict):
     return {"operation": "Lean.Environment.addDeclCore", "verdict": verdict, "reason": "it may differ"}

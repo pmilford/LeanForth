@@ -7,6 +7,8 @@
 \   let-begun valued-let-begun ( T e | e  c-addr u "x" -- )   T e let: x  body  in, and
 \       e let:= x  body  in; c-addr u is Lean's word, let or have
 \   let-ended ( body -- v )   the word in
+\   inferred ( T -- v )   inferInstanceAs <| T
+\   taken-in ( e -- v )   $(e)
 \   shown ( e T -- v )   show T from e; and show T by ..., where e is steps
 \
 \ Example (rows.fs has the spellings):
@@ -40,34 +42,55 @@ bracket: let-signs let: in
   s" then" +sign a +alone s" else" +sign b +alone ;
 
 \ let x : T := e ; body. The name can be a pair, 1 let:= << a b >>, or _ for none.
+\ Behind steps a ; would begin another step (show and have are steps too): a new line,
+\ which Lean takes when it begins no further left than the have. (One in the other: the
+\ lines of both begin in one column.)
+: on-lines ( body head -- p )
+  level-lead 0 whole dup lines-on  swap as-line part+
+  over lines? if over lines-off else swap as-line swap then  swap part+ ;
+: ends-in-steps? ( p -- flag )
+  begin dup while dup lines? if drop true exit then last-part repeat drop false ;
+: ?semicolon ( p e -- p ) ends-in-steps? if else s" ;" +sign then ;
 : let-begun ( T e c-addr u "x" -- )
-  {: a u :}  ?open s" a type and a value stand before this word" 2 ?at-most 2 ?values
+  {: a u :}  ?open 2 ?values
   locals# {: T e before :}  a u open-headed name-pair-or-none T typed e is-value
-  s" ;" +sign  before let-signs part-opened ;
+  e ?semicolon  before let-signs part-opened ;
 : valued-let-begun ( e c-addr u "x" -- )
   {: a u :}  ?type  locals# {: e before :}  a u open-headed name-pair-or-none e is-value
-  s" ;" +sign  before let-signs part-opened ;
+  e ?semicolon  before let-signs part-opened ;
 : let-ended ( body -- v )   \ in
   ?open let-signs ?its-own  s" one value stands before this word" 1 ?at-most 1 ?values
-  newest op-head @ newest-forgotten swap +alone ;
+  alone newest op-head @ newest-forgotten
+  dup last-part ends-in-steps? if on-lines else swap part+ then ;
 
-: steps? ( v -- flag ) first-part dup if piece-text s" by" lfa-token= then ;
 : shown ( e T -- v )   \ show
-  ?open 2 ?values {: e T :}  s" show" open-headed T +alone
-  e steps? 0= if s" from" +sign then  e +alone ;
+  ?open 2 ?values {: e T :}  s" show" open-headed T +alone  e from+ ;
+
+: inferred ( T -- v )   \ inferInstanceAs
+  ?open 1 ?values  s" inferInstanceAs" open-headed s" <|" +sign  swap +alone ;
+
+: taken-in ( e -- v )   \ $(e), a proof that congr( ) takes in: one sign in Lean
+  ?open 1 ?values  level-max closed whole  s" $(" +sign  swap +alone  s" )" +sign ;
+
+: dsimped ( e -- v )   \ dsimp% e
+  ?open 1 ?values  s" dsimp%" open-headed  swap +alone ;
 
 \ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
+\ Its level is Lean's minPrec, that of <| too: h <| a |>.f takes no parentheses.
 bracket: pipe-signs |>. ]
+10 constant level-pipe
 : pipe-head ( e c-addr u -- p )   \ the text behind |>.
-  rot 0 0 placed 0 closed whole swap part+  s" |>." +sign  -rot
+  rot 0 level-pipe placed  level-pipe closed whole swap part+  s" |>." +sign  -rot
   here-place token glued part+ ;
 : pipe ( e c-addr u -- | v )
   {: a u :}  ?type  a u 3 /string  2dup s" [" text-ends? 0= if pipe-head exit then
   1- pipe-head pipe-signs list-open ;
+: piped ( v1 .. vn p n -- p' )   \ its arguments, the last of them on top
+  0 ?do swap i if argument-before else argument then +part loop ;
 : pipe-ended? ( i*v -- v true | i*v false )   \ ]
   pipe-signs newest-is? 0= if false exit then
   values 0= s" an argument is missing before this word" ?refuse
-  0 closed whole values 1- 0 ?do swap argument-before +part loop
+  level-pipe closed whole values 1- piped
   newest op-head @ newest-forgotten swap part+ true ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" |>." string-prefix? if pipe true else false then ; is term-token

@@ -1,4 +1,8 @@
-lean[ def g (x : Nat := 3) : Nat → Nat := (x + ·) ]lean
+def g
+  Nat 3 default: x
+  Nat Nat →
+:= x · + parens
+end g
 def h
 := ' g parens 1 $
 end h
@@ -55,4 +59,4 @@ theorem w
   True True parens → ∧
 := << rfl ' id parens >>
 end w
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 0129b53fbc0a89c41395a084139c98058401b04c23e4d2ba65c1795ca6bc1168
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 87cb745a629fb772b2628a2aecf3487376f4eee98f61b889798b254a1cad635f

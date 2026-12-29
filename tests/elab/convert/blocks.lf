@@ -1,0 +1,164 @@
+/-! Structures, inductive types and the steps that hold others (words of 2026-12-28). -/
+
+/-- Two of one type. -/
+structure Two
+  Type explicit: α
+where
+  /-- one -/
+  field one α
+  field other α := one
+deriving[ DecidableEq ]
+end Two
+
+class Named
+  Type explicit: α
+  extends[ α Inhabited ]
+where
+  field name α String →
+end Named
+
+priority: low instance _
+  Nat Named
+:= struct[ field default := 0 field name := var: _ lean[ "n" ]lean fun ]
+end instance
+
+/-- A tree. -/
+inductive Tree
+  Type explicit: α
+  Type
+  /-- nothing in it -/
+  constructor leaf α Tree
+  constructor node α Tree explicit: l α explicit: a α Tree explicit: r α Tree
+end Tree
+
+inductive Light
+where
+  constructor red
+  constructor green
+deriving[ DecidableEq Repr ]
+end Light
+
+inductive Even
+  Nat Prop →
+  constructor zero Even 0 $
+  constructor step Nat implicit: n Even n $ explicit: h Even n 2 + $
+end Even
+
+def Tree.size
+  Type implicit: α
+  α Tree Nat →
+  | leaf => 0
+  | node l $ _ $ r $ => l.size 1 + r.size +
+end Tree.size
+
+def next
+  Nat explicit: n
+  Nat 1 default: by_
+  Nat
+:= n by_ +
+end next
+
+theorem matched
+  Nat explicit: n
+  n 3 < explicit: h
+  n 0 = n 1 = n 2 = ∨ ∨
+:= by
+  n equation: hn h by-match-with
+  | 0 _ => by-simp
+  | 1 _ | 2 _ => by-simp
+  by-end
+end matched
+
+theorem firsts
+  Nat explicit: n
+  n 1 = explicit: h
+  1 n =
+:= by
+  by-first
+  | h by-exact
+  | by-rw[ h ]
+  | by-simp[ 100 setting: maxSteps h ]
+  by-end
+end firsts
+
+theorem converted
+  Nat explicit:[ n m ]
+  n 0 + m = explicit: h
+  m n =
+:= by
+  by-conv-at: h
+    by-lhs
+    by-rw[ ' Nat.add_zero ]
+  by-end
+  by-conv
+    by-enter[ 2 ]
+    by-rw[ h ]
+  by-end
+end converted
+
+theorem either
+  Prop explicit:[ p q r ]
+  p q ∨ r ∨ explicit: h
+  r q p ∨ ∨
+:= by
+  h by-rcases[ ( h | h ) | h ]
+  { ' .inr ' .inr h $ $ by-exact }
+  { ' .inr ' .inl h $ $ by-exact }
+  { ' .inl h $ by-exact }
+end either
+
+theorem pairs
+  Nat Nat × explicit: x
+  x tuple[ x .1 x .2 ] =
+:= by
+  x by-cases-with
+  | mk a b
+  by-end
+  by-rfl
+end pairs
+
+theorem both
+  Nat Nat ⊕ explicit: x
+  x x =
+:= by
+  x by-cases-with
+  | inl a | inr a => by-rfl
+  by-end
+end both
+
+theorem local_
+  Nat explicit: n
+  n 0 + n =
+:= by
+  by-def f Nat explicit: k Nat := k 0 + end f
+  by-fact g Nat explicit: k f k $ k = := rfl end g
+  n 0 + m = equation: hm by-generalize
+  by-simp-only[ disch[ by-assumption ] hm <- ' Nat.add_zero ' reduceIte ↓ ]
+end local_
+
+theorem lines
+  Nat explicit: n
+  n 0 + n =
+:=
+  n n = by by-rfl by-end have: h
+  n 0 + n = by by-simp by-end have: h2
+  h2 n 0 + n = show in in
+end lines
+
+theorem again
+  Nat explicit: n
+  n 0 + n = n n = ∧
+:= by
+  by-constructor
+  by-repeat' by-simp by-end
+end again
+
+theorem depth
+  Nat Nat Nat → → explicit:[ f g ]
+  var: x f x $ g x $ = ∀ explicit: h
+  f g =
+:= by
+  1 by-ext: x
+  by-with-reducible h x $ by-exact by-end
+end depth
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 1612c5e32f5be9e977b02ed7293fd9cf1b67345ea444cd39f617d9cda73cfbec

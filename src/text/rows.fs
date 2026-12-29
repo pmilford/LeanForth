@@ -12,12 +12,17 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./arms.fs
+require ./structure.fs
 require ./notation.fs
+require ./signs.fs
 
 text-open
 lf-text-private set-current
 : spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
+\ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
+: step-row ( "word" "lean" "spelling" -- )
+  ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
+  spelled ;
 
 \ ---- Commands.
 ' declaration spelled theorem
@@ -29,32 +34,64 @@ lf-text-private set-current
 ' instance-named spelled instance
 ' unnamed spelled example
 ' variables spelled variable
+' variables spelled omit
 ' any-ended spelled end
 ' any-assigned spelled :=
-' doc-comment spelled /--
+: doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
+: attributes-here ( "attributes ]" -- )
+  fields-open? if field-attributes else attributes then ;
+: mark-here ( -- )
+  value-awaited? if field-private exit then
+  fields-open? if field-marked else marked then ;
+' doc-here spelled /--
+' structure-named spelled structure
+' structure-named spelled class
+' inductive-named spelled inductive
+' derived spelled deriving[
+' measured spelled termination-by
+' measured-with spelled termination-by[
+' decreasing spelled decreasing-by
+' parents-begun spelled extends[
 ' module-comment spelled /-!
-' marked spelled protected
-' marked spelled private
-' marked spelled public
-' marked spelled noncomputable
-' marked spelled nonrec
-' marked spelled meta
-' marked spelled partial
-' marked spelled unsafe
-' attributes spelled @[
+' mark-here spelled protected
+' mark-here spelled private
+' mark-here spelled public
+' mark-here spelled noncomputable
+' mark-here spelled nonrec
+' mark-here spelled meta
+' mark-here spelled partial
+' mark-here spelled unsafe
+' mark-here spelled scoped
+' mark-here spelled local
+' priority-given spelled priority:
+' attributes-here spelled @[
 ' namespace-named spelled namespace
 ' block-named spelled section
 ' opened-one spelled open
 ' opened-all spelled open[
 ' scoped-all spelled open-scoped[
-' names-command spelled assert_not_exists
-' names-all spelled assert_not_exists[
+' names-command spelled assert_not_exists   ' names-command spelled assert_not_imported
+' names-all spelled assert_not_imported[   ' names-all spelled assert_not_exists[
+' opened-all spelled export[
+' names-command spelled add_decl_doc
 ' option-set spelled set_option
 ' attribute-given spelled attribute[
+' sign-begun spelled notation
+' sign-begun spelled notation3
+' sign-begun spelled infix
+' sign-begun spelled infixl
+' sign-begun spelled infixr
+' sign-begun spelled prefix
+' sign-begun spelled postfix
+' scoped-in spelled scoped[
+' names-command spelled initialize_simps_projections
+' projections-with spelled initialize_simps_projections[[
+' noted-text spelled #adaptation_note
 ' names-command spelled universe
 ' names-all spelled universe[
 ' names-command spelled include
 ' names-all spelled include[
+' names-all spelled omit[
 \ Attributes that change no word's meaning; the report names any other. And what stands
 \ in the arguments of an attribute, beside attributes: to_additive[[ ( attr := simp ) ]].
 quiet simp simps ext refl symm trans congr gcongr mono norm_cast push_cast grind aesop
@@ -62,8 +99,10 @@ quiet fun_prop continuity measurability to_additive to_dual reassoc elementwise 
 quiet inline noinline always_inline nolint inherit_doc deprecated
 s" scoped" quiet-options name-entry   quiet-option local existing
 quiet-option := = ← ↓ → self none safe unsafe norm low high
-\ Words of Lean's, and of Mathlib's, that run a program of the file.
-program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab eval% #eval
+\ Words of Lean's, and of Mathlib's, that run a program of the file. (autoParam holds the
+\ steps, as data, that Lean runs where a call leaves the argument out.)
+program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
+program autoParam _root_.autoParam eval% #eval
 program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
@@ -77,6 +116,8 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 \ ---- Variables, and the words that close them.
 ' explicit spelled explicit:
 ' explicit-all spelled explicit:[
+' defaulted spelled default:
+' defaulted-all spelled default:[
 ' implicit spelled implicit:
 ' implicit-all spelled implicit:[
 ' strict-implicit spelled strict-implicit:
@@ -85,6 +126,8 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' untyped spelled var:
 ' untyped-all spelled var:[
 \ In a set, below something: the sign with a colon.
+' together spelled together
+' narrowed spelled with
 ' bounded spelled ∈:
 ' bounded spelled ∉:
 ' bounded spelled ⊆:
@@ -98,8 +141,11 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' bounded spelled ≠:
 ' arrow-closed spelled fun
 ' comma-closed spelled ∀
+' comma-closed spelled Π
 ' exists-closed spelled ∃
 ' exists-closed spelled ∃!
+' exists-closed spelled Σ
+' exists-closed spelled Σ'
 ' set-closed spelled {_|_}
 ' subtype-closed spelled {_//_}
 
@@ -112,7 +158,9 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 \ · a + parens is (· + a), a function.
 : function-dot ( -- v ) itself with-dot ;
 ' function-dot spelled ·
+' hole-type spelled '_
 ' itself spelled Prop
+' itself spelled nofun
 ' itself spelled Type*
 ' itself spelled Sort*
 ' sort-word spelled Type
@@ -133,20 +181,31 @@ bracket: list-signs [ ]
 : list-opened ( -- ) list-signs bracket-opened ;
 bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
+bracket: vector-signs ![ ]
+: vector-opened ( -- ) vector-signs bracket-opened ;
+\ K ⟮ x y ⟯ is K⟮x, y⟯: the field K with x and y in it.
+bracket: adjoined-signs ⟮ ⟯
+: adjoined-begun ( v -- v ) ?open 1 ?values adjoined-signs bracket-opened ;
+: adjoined ( v v1 .. vn -- v )
+  adjoined-signs bracket-closed swap at-the-left swap part+ ;
 bracket: tuple-signs ( )
 : tuple-opened ( -- ) tuple-signs bracket-opened ;
 : opened-square ( -- bracket )   \ which of those that ] closes is open
   set-signs opened-by? if set-signs exit then
+  vector-signs opened-by? if vector-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then  arms-ended? if exit then
-  struct-ended? if exit then  pipe-ended? if exit then
+  step-list-ended? if exit then  each-ended? if exit then  arms-ended? if exit then
+  struct-ended? if exit then  parents-ended? if exit then  pipe-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
 ' list-closed spelled ]
 ' set-opened spelled set[
+' vector-opened spelled ![
+' adjoined-begun spelled ⟮
+' adjoined spelled ⟯
 ' tuple-opened spelled tuple[
 
 \ ---- Comments.
@@ -167,14 +226,16 @@ bracket: tuple-signs ( )
 ' goal-begun spelled {
 ' goal-ended spelled }
 ' then-step spelled <;>
+' each-begun spelled <;>[
 ' located spelled at[
 ' using-name spelled using:
 ' generalized spelled generalizing[
+' with-names spelled with[
+' using-given spelled by-using
 \ ( "patterns ]" -- ): the names in them are new.
 ' patterned spelled by-intro[
 ' patterned spelled by-intros[
 ' patterned spelled by-rintro[
-' patterned spelled by-ext[
 ' patterned spelled by-funext[
 ' patterned spelled by-rename-i[
 \ ( "names ]" -- ): names that are there.
@@ -185,6 +246,7 @@ bracket: tuple-signs ( )
 ' names-given spelled by-revert[
 \ ( v "pattern ]" -- )
 ' taken-apart spelled by-rcases[
+' equation spelled equation:
 ' obtained spelled by-obtain[
 \ ( v1 .. vn -- ) with commas and no brackets
 ' commas-begun spelled by-exists[
@@ -193,16 +255,24 @@ bracket: tuple-signs ( )
 ' struct-begun spelled struct[
 ' if-begun spelled if:
 ' if-ended spelled then-else
-:noname ( T e "x" -- ) s" let" let-begun ; spelled let:
-:noname ( T e "x" -- ) s" have" let-begun ; spelled have:
-:noname ( e "x" -- ) s" let" valued-let-begun ; spelled let:=
-:noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
+step-row let-begun let let:
+step-row let-begun have have:
+step-row let-begun letI letI:
+step-row let-begun haveI haveI:
+step-row valued-let-begun let let:=
+step-row valued-let-begun letI letI:=
+step-row valued-let-begun haveI haveI:=
+step-row valued-let-begun have have:=
 ' let-ended spelled in
 ' shown spelled show
+' inferred spelled inferInstanceAs
+' dsimped spelled dsimp%
+' taken-in spelled $(_)
 ' fun-arms spelled fun[
 ' match-arms spelled match[
 ' fields-begun spelled where
 ' field-begun spelled field
+' constructor-begun spelled constructor
 ' by-chain-begun spelled by-calc[
 \ Steps with steps in them, up to by-end.
 ' block-begun spelled by-all-goals
@@ -210,28 +280,77 @@ bracket: tuple-signs ( )
 ' block-begun spelled by-try
 ' block-begun spelled by-repeat
 ' block-begun spelled by-focus
+' block-begun spelled by-repeat'
+' block-begun spelled by-with-reducible
+' block-begun spelled by-with-reducible-and-instances
+' block-begun spelled by-with-unfolding-all
+' block-begun spelled by-fail-if-success
 ' block-begun spelled by-iterate
-' group-begun spelled by-group
+' group-begun spelled by-parens
+' match-begun spelled by-match-with
+' first-begun spelled by-first
+' conv-begun spelled by-conv
+' conv-begun spelled by-conv-lhs
+' conv-begun spelled by-conv-rhs
+' conv-begun spelled by-conv-at:
+' conv-begun spelled by-conv-lhs-at:
+' conv-begun spelled by-conv-rhs-at:
+' conv-begun spelled by-conv-in
+' conv-begun spelled by-conv-lhs-in
+' conv-begun spelled by-conv-rhs-in
 ' case-begun spelled by-case:
 ' next-begun spelled by-next
+' numbered-begun spelled by-on-goal
+' numbered-begun spelled by-slice-lhs
+' numbered-begun spelled by-slice-rhs
+' values-step spelled by-cases
+' values-step spelled by-induction
 ' cases-begun spelled by-cases-with
 ' cases-begun spelled by-induction-with
 ' arm spelled |
 ' arm-assigned spelled =>
-\ ( T e "name" -- ), ( e "name" -- ) and ( e -- )
-:noname ( T e "x" -- ) s" have" typed-step ; spelled by-have:
-:noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:
-:noname ( T e "x" -- ) s" let" typed-step ; spelled by-let:
-:noname ( T e "x" -- ) s" letI" typed-step ; spelled by-letI:
-:noname ( T e "x" -- ) s" replace" typed-step ; spelled by-replace:
-:noname ( e "x" -- ) s" have" valued-step ; spelled by-have:=
-:noname ( e "x" -- ) s" let" valued-step ; spelled by-let:=
-:noname ( e "x" -- ) s" replace" valued-step ; spelled by-replace:=
+\ typed-step ( T e "name" -- ), valued-step ( e "name" -- ), the others ( | T "name" -- )
+step-row typed-step have by-have:
+step-row typed-step haveI by-haveI:
+step-row typed-step let by-let:
+step-row typed-step letI by-letI:
+step-row typed-step set by-set:
+step-row typed-step replace by-replace:
+step-row valued-step have by-have:=
+step-row valued-step let by-let:=
+step-row valued-step haveI by-haveI:=
+step-row valued-step letI by-letI:=
+step-row valued-step set by-set:=
+step-row valued-step replace by-replace:=
 ' this-had spelled by-have
-' by-cases-named spelled by-cases:
+step-row by-cases-named by_cases by-cases:
+step-row by-cases-named by_cases! by-cases!:
+step-row named-of-type by_contra by-by-contra:
+step-row named-of-type by_contra! by-by-contra!:
+step-row by-cases-named wlog by-wlog:
+step-row by-cases-named wlog! by-wlog!:
+' patterned spelled by-by-contra![
+' lifted spelled by-lift
+' lifted spelled by-lift-using
+' patterned spelled by-ext1[
+' patterned spelled by-introv[
+' depth-named spelled by-ext:   ' depth-alone spelled by-ext
+' depth-patterned spelled by-ext[
+' cleared-except spelled by-clear-except[
+' setting-given spelled setting:
+' rules-given spelled add[   ' rules-given spelled erase[
+' discharger-begun spelled disch[   ' discharger-begun spelled discharger[
+' sufficed spelled by-suffices:
+' tfae-step spelled by-tfae-have:
+' chosen spelled by-choose[
+' chosen spelled by-choose![
 ' fact spelled by-fact
+' fact-again spelled by-replace
+' local-def spelled by-def
 \ Items of a list.
 ' leftward spelled <-
+' simp-early spelled ↓
+' simp-early spelled ↑
 ' erased spelled -'
 ' all-hypotheses spelled '*
 ' named-hole spelled ?:
@@ -249,12 +368,45 @@ name-table: sign-rows
 75 0 75 sign-row ▸
 
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
-pattern-row ¬ ¬_ term¬_
-pattern-row if_then_else_ if_then_else_ termIfThenElse
-pattern-row _on_ _on_ term_On_
-pattern-row ↑_ ↑_ coeNotation
-pattern-row ⇑_ ⇑_ coeFunNotation
-pattern-row ↥_ ↥_ coeSortNotation
+kind-row ¬ term¬_
+kind-row if_then_else_ termIfThenElse
+kind-row bif_then_else_ boolIfThenElse
+kind-row _on_ term_On_
+kind-row ↑_ coeNotation
+kind-row ⇑_ coeFunNotation
+kind-row ↥_ coeSortNotation
+kind-row ∑ bigsum
+kind-row ∏ bigprod
+kind-row 𝔼 bigexpect
+kind-row _⟦_⟧ term__⟦_⟧
+kind-row _=ᶠ[_]_ eventuallyEqStx
+kind-row _≤ᶠ[_]_ eventuallyLEStx
+kind-row _→ₑ[_]_ MulActionHomLocal≺
+kind-row _→[_]_ MulActionHomIdLocal≺
+kind-row _→ₑ+[_]_ DistribMulActionHomLocal≺
+kind-row _→+[_]_ DistribMulActionHomIdLocal≺
+kind-row _→ₑ*[_]_ MulDistribMulActionHomLocal≺
+kind-row _→*[_]_ MulDistribMulActionHomIdLocal≺
+kind-row _→ₑ+*[_]_ MulSemiringActionHomLocal≺
+kind-row _→+*[_]_ MulSemiringActionHomIdLocal≺
+kind-row ∘ₗ compNotation
+kind-row ≪≫ₗ transNotation
+kind-row 𝓝[≠]_ nhdsNE
+kind-row 𝓝[≥]_ nhdsGE
+kind-row 𝓝[≤]_ nhdsLE
+kind-row 𝓝[>]_ nhdsGT
+kind-row 𝓝[<]_ nhdsLT
+kind-row IsOpen[_] IsOpen_of
+kind-row IsClosed[_] IsClosed_of
+kind-row IsClopen[_] IsClopen_of
+kind-row closure[_] closure_of
+kind-row Continuous[_,_] Continuous_of
+kind-row |_| term|___|
+kind-row _[_]! term__[_]_!
+kind-row _[_]? term__[_]_?
+kind-row mod_cast modCast
+kind-row fast_instance% fastInstance
+kind-row congr(_) termCongr
 name-table: binding-signs
 s" →" binding-signs name-entry   s" ->" binding-signs name-entry
 s" ×" binding-signs name-entry   s" ×'" binding-signs name-entry
@@ -270,8 +422,16 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
-opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener omit  opener omit[
+opener add_decl_doc
+opener export[  opener universe  opener universe[  opener alias  opener alias[
+opener attribute[
+opener structure  opener class  opener inductive
 opener @[  opener /--  opener /-!
+opener notation  opener notation3  opener infix  opener infixl  opener infixr
+opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections
+opener initialize_simps_projections[[
+opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )
   2dup lean-opener lfa-token= if 2drop between? exit then
@@ -282,7 +442,7 @@ opener protected  opener private  opener public  opener noncomputable
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
 
 \ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
-' ascribed spelled :
+' ascribed spelled :   ' ascribed-to-none spelled :)
 
 text-close
 base !   \ the BASE this file was loaded with

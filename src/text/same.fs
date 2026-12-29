@@ -1,16 +1,21 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for four things that LeanForth's words do not tell apart, and Lean's elaborators
+\ for six things that LeanForth's words do not tell apart, and Lean's elaborators
 \ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
 \ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
 \ between two steps, and `,` or one between two fields; parentheses in a pattern of
-\ rcases. other-signs? says that there was one. Places, blanks and comments are not
+\ rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
+\ show T by ... or show T from by ..., which Lean's macro makes of the first.
+\ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
+\ variable or a field has when none are given, and the right side of a sign of one's own.
+\ other-signs? says that there was one. Places, blanks and comments are not
 \ compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
-\   other-signs? ( -- flag )   the last two differed in one of the four
+\   other-signs? ( -- flag )   the last two differed in one of the six
 \   pairs-missing ( -- a-addr n )   the terms in parentheses that only the first of the
 \       last two has: the n places of the `(`, a cell each. (A writer adds these.)
+\   pairs-all ( stx -- )   all the terms in parentheses of a tree, as if they were missing
 \   compared-none ( -- )   nothing compared yet
 \
 \ Example:  tree1 tree2 same-tree? .     \ prints 0 for `(a) + b` and `a + b`
@@ -90,25 +95,71 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
 : of-exists ( stx -- names T ) 1 child-of exists-names+type ;
 name-table: binder-readers
 binder-readers ' of-forall has-words forall
+binder-readers ' of-forall has-words piNotation   \ Mathlib's Π, a macro for ∀
 binder-readers ' of-fun has-words basicFun
 \ (Of ∃ and what is written like it: the kind of its variables tells it.)
 : binder-reader ( stx -- xt | 0 )
   dup binder-readers kind-value ?dup if nip exit then
   1 child-of s" explicitBinders" kind-is? if ['] of-exists else 0 then ;
+: last-part-of ( stx -- stx' ) dup children# 1- child-of ;
+: alike-but-signs? ( node1 node2 xt -- flag )
+  {: xt :} xt execute swap xt execute swap alike? dup if signs-differ then ;
+name-table: collections
+collections these-names extBinderCollection bigOpBinderCollection
+: collection? ( stx -- flag ) collections kind-value 0<> ;
+\ ⨆ (i : A), of one variable, and ⨆ i : A: Lean's macros take both for the same.
+: only-group ( stx -- stx' )   \ of extBinders: the variable in it, in parentheses or not
+  0 child-of dup collection? if
+    0 child-of dup children# 1 = if 0 child-of 1 child-of then then ;
+\ For each kind the part of it that must be alike: xt ( node -- stx ).
+name-table: said-otherwise
+said-otherwise ' only-group has-words extBinders
+said-otherwise ' only-group has-words bigOpBinders
+said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, or not
 : same-but-signs? ( node1 node2 -- flag )
+  dup said-otherwise kind-value ?dup if alike-but-signs? exit then
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;
+\ The steps behind `show T`, with `from` before them or not.
+: shown-steps ( stx -- stx' | missing )
+  dup s" fromTerm" kind-is? if 1 child-of dup s" byTactic" kind-is?
+  else dup s" byTactic'" kind-is? then  if 1 child-of else drop 0 box then ;
+: shown-alike? ( node1 node2 -- flag )
+  shown-steps swap shown-steps {: s2 s1 :}
+  s1 scalar? s2 scalar? or if false exit then
+  s1 s2 alike? dup if signs-differ then ;
 : same-node? ( node1 node2 -- flag )
-  2dup one-kind? 0= if 2drop false exit then
+  2dup one-kind? 0= if shown-alike? exit then
   2dup same-children? if 2drop true else same-but-signs? then ;
+\ What Lean keeps as data has the signs in it, so they must be the same ones.
+name-table: kept-as-data
+kept-as-data these-names binderTactic notation mixfix notation3
+: same-to-the-sign? ( node1 node2 -- flag )
+  cp cp-signs @ {: before :}  cp cp-signs off
+  same-node? cp cp-signs @ 0= and  before cp cp-signs ! ;
+: nodes-alike? ( node1 node2 -- flag )
+  dup kept-as-data kind-value if same-to-the-sign? else same-node? then ;
 \ ---- Parentheses.
 : pair-noted ( stx -- )
   pair-place dup 0< if drop exit then  cp cp-missing slab-push ?room ;
+\ All those of a tree, as if they were missing: without them Lean can have read another
+\ tree, whose parts stand beside none of these.
+lf-text set-current
+defer pairs-all ( stx -- )
+lf-text-private set-current
+:noname ( stx -- )
+  dup node? 0= if drop exit then
+  dup pair? if dup pair-noted then  ['] pairs-all children-each ; is pairs-all
 : more-pairs? ( stx1 stx2 -- flag ) pair? 0= swap pair? and ;
+\ ((a)) beside (a): the inner pair is missing. A writer who adds that one alone has made
+\ (a) again, so the outer one is noted with it.
+: ?outer-noted ( stx1 stx2 -- stx1 stx2 )
+  over pair? over pair? and 0= if exit then
+  2dup 1 child-of swap 1 child-of swap more-pairs? if over pair-noted then ;
 : pairs-apart ( stx1 stx2 -- stx1' stx2' )
   begin 2dup more-pairs? while swap dup pair-noted 1 child-of swap repeat
-  begin 2dup swap more-pairs? while 1 child-of cp cp-extra on repeat ;
+  begin 2dup swap more-pairs? while 1 child-of cp cp-extra on repeat  ?outer-noted ;
 : bare-pattern ( stx -- stx' pairs? )
   false swap begin unwrapped-pattern dup pattern-pair? while
     nip true swap 1 child-of repeat swap ;
@@ -118,7 +169,7 @@ binder-readers ' of-fun has-words basicFun
   patterns-apart pairs-apart
   over scalar? over scalar? or if = exit then
   over obj-tag over obj-tag <> if separates-alike? exit then
-  dup node? if same-node? else same-leaf? then ; is alike?
+  dup node? if nodes-alike? else same-leaf? then ; is alike?
 lf-text set-current
 : same-tree? ( stx1 stx2 -- flag )
   compared-none alike?  pairs-missing nip 0=  cp cp-extra @ 0= and and ;
