@@ -1,0 +1,27 @@
+# Planted faults: a file's text is read once (a pipe, a file that changes itself).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "text-read-again"
+file = "src/cli/elab.fs"
+old = '''  text-once  file-text header-read!'''
+new = '''  file-text header-read!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file that is a pipe is empty the second time: accepted, 0 declarations"
+
+[[fault]]
+id = "text-read-out-any"
+file = "src/cli/elab-all.fs"
+old = '''a u absent? a u plain-file? or 0= ;'''
+new = '''a u absent? a u plain-file? 0= or 0= ;'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a pipe is read again by a process of its own, and found empty"
+
+[[fault]]
+id = "text-read-out-kept"
+file = "src/cli/elab-kept.fs"
+old = '''  0 item read-out? if read-out-why exit-undecided fail then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the run without kept proofs reads an empty pipe, and accepts 0 declarations"
