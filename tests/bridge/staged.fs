@@ -96,6 +96,22 @@ T{ prop s" _hyg" q. 1 q# prop s" _hyg" q. 2 q# unlike-both  q0 s" _hyg" q. prop 
 \ A name of more parts than are read is none; Lean's objects have no such limit.
 : long-q ( n K -- e ) >r q0 swap 0 ?do s" a" q. loop s" _hyg" q. r> q# ;
 T{ 9 1 long-q 9 2 long-q unlike-both  110 1 long-q 110 2 long-q unlike-both -> cmp-quoted true cmp-quoted false }T   \ (both tells how the objects compare)
+\ The place of a panic (placed.fs), and every other difference beside it.
+include panic-terms.fs
+: placed-both ( e1 e2 -- how same? ) under swap under both ;
+T{ 1 2 panic-at 3 4 panic-at placed-both  1 2 bare-panic 1 4 bare-panic placed-both -> cmp-placed true cmp-placed true }T
+T{ 1 nat-lit 2 nat-lit panic-of 3 3 num-of 2 nat-lit panic-of placed-both  1 2 panic-at 1 2 panic-at placed-both
+   -> cmp-placed true cmp-equal true }T
+T{ 1 2 panic-at s" p" cst t-of 1 3 panic-at s" p" cst t-of both -> cmp-placed true }T
+T{ 1 2 other-text 1 3 panic-at placed-both  1 2 panic-at 1 3 s" e" panic-in placed-both -> cmp-different true cmp-different true }T
+T{ 1 2 panic-at 1 3 bare-panic placed-both  1 2 own-panic 1 3 own-panic placed-both -> cmp-different true cmp-different true }T
+T{ 1 2 panic-at 5 5 num-of app 1 3 panic-at 6 6 num-of app placed-both  5 5 num-of around 6 6 num-of around placed-both
+   -> cmp-different true cmp-different true }T
+T{ s" n" cst 2 nat-lit panic-of s" m" cst 2 nat-lit panic-of placed-both
+   1 nat-lit s" n" cst panic-of 1 nat-lit 2 nat-lit panic-of placed-both -> cmp-different true cmp-different true }T
+T{ 2 2 num-of 1 nat-lit panic-of 2 3 num-of 1 nat-lit panic-of placed-both -> cmp-different true }T
+T{ s" d" A 1 2 panic-at 1 def ci s" d" type0 1 3 panic-at 1 def ci both -> cmp-different true }T
+T{ 5 6 made 0 lam-n 1 2 panic-at app under 7 8 made 0 lam-n 1 3 panic-at app under both -> cmp-placed true }T
 \ (A pair found alike without its names, then asked with them: not one.)
 T{ staged-new 1 2 made 0 lam-n let-of under put' s" y" nm 0 lam-n let-of under put'
    2dup staged-how -rot staged-how -> cmp-near cmp-near }T

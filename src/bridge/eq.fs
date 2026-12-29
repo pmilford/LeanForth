@@ -132,9 +132,10 @@ defer eq-node ( a b eq root -- flag )
     over app? 0= if 3drop false exit then
     ['] app-arg sub= 0= if 3drop false exit then  >r ['] app-fn 2each r>
   repeat false eq-node ;
-: app-alike? ( a b eq -- flag ) eq-alike @ ?dup if execute else 2drop false then ;
+: app-decided ( a b eq -- flag true | false )
+  dup eq-alike @ dup if execute else 2drop 2drop false then ;
 : app= ( a b eq -- flag )
-  3dup app-alike? if 3drop true exit then
+  3dup app-decided if >r 3drop r> exit then
   ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
 : bad= ( a b eq -- flag ) 3drop internal-panic-unreachable false ;
 12 ' bad= xt-table: compounds

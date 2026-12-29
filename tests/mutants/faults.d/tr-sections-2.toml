@@ -15,3 +15,27 @@ old = '''if b and set(b.get("folders", self.args.folder)) <= set(self.args.folde
 new = '''if b]'''
 test = "python3 tests/scripts/test_mathlib_sections.py"
 reason = "a folder's time counts the blocks of the others"
+
+[[fault]]
+id = "blanks-lost"
+file = "src/text/tree.fs"
+old = '''string-prefix? if to u + else to then ;'''
+new = '''string-prefix? drop to ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a macro that reads the blanks behind a sign finds none in a Lean part"
+
+[[fault]]
+id = "blanks-unlike"
+file = "src/text/tree.fs"
+old = '''string-prefix? if to u + else to then ;'''
+new = '''string-prefix? drop to u + ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "blanks that the file does not have there"
+
+[[fault]]
+id = "blanks-behind-words"
+file = "src/text/tree.fs"
+old = '''w if to else info to blanks-end then'''
+new = '''info to blanks-end'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a word of the text gets blanks that Lean's parser had in the made text"
