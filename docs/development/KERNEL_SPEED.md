@@ -766,3 +766,36 @@ One run each, other work on the machine (load 5 to 7), so the counts decide. All
 - **Cycles go down more than instructions** (`Core.lean` 102.6 to 78.6 G, -23 %): fewer indirect jumps and fewer reads and writes of the stack.
 - **Left out, as they gave less than 1 % each:** arrays, hashes and a closure's call in place.
 - **Tests:** random programs of the intermediate language run both ways (`tests/il/native/`), `native.fs`, `random.fs` and `forms.fs` there, 27 planted faults (`tests/mutants/faults.d/native-lean.toml`), the unit tests on the host "machine code", half of the corpus of `make test-elab` (parts 1/4 and 3/4).
+
+## 23. Machine code for the checker's words, and how far native Lean is (2026-12-29)
+
+Slice 3 of [ADR 0034](../adr/0034-machine-code.md): the checker's words get machine code as our other words do. It is built and switched off by one word, `checker-translated?`; the
+column *all three* is LeanForth with that word true. Slices 1 and 2 are what a user of this branch gets. All three columns contain the third batch (ADR 0033 and others), so their
+figures are lower than those of section 22.
+
+Whole runs of `bin/leanforth elab FILE` on gforth-fast as a user starts them, one thread, the middle of three rounds taken in turn, load 3.0 to 4.0 on 10 processors; Lean is
+4.35.0, `lean -j1`, the same files in the same hour:
+
+| File, imports checked | Forth alone: G, s | slices 1 and 2 | all three | native Lean: G, s |
+|---|---:|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` | 137.6, 15.1 | 109.5, 13.0 | 80.7, 9.3 | 3.0, 1.1 |
+| `CategoryTheory/Core.lean` | 147.9, 16.9 | 107.9, 12.1 | 85.5, 9.8 | 10.0, 1.9 |
+| `Order/BigOperators/Group/List.lean` | 104.7, 12.3 | 74.7, 9.0 | 65.8, 7.9 | 6.1, 1.3 |
+| `Analysis/Convex/Radon.lean` | 554.7, 65.5 | 494.8, 57.9 | 279.2, 31.0 | 8.9, 2.1 |
+| `Data/Nat/Digits/Defs.lean` | 350.8, 39.8 | 303.9, 33.9 | 182.6, 19.4 | 9.1, 1.9 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job (one round) | 2103, 221 | 1497, 139 | 1012, 110 | 187, 44 |
+
+Native Lean believes the theorems of the module files it imports; LeanForth checks those that the file rests on, unless it is told to believe them. So the work that both do is the
+file itself, imports believed (`--trust-imports`), less a file with the same imports and nothing else:
+
+| After import: G, s, and times native Lean | Forth alone | slices 1 and 2 | all three | native Lean |
+|---|---:|---:|---:|---:|
+| `Core.lean` | 61.6, 7.8: 7.7 and 6.6 times | 40.8, 4.4: 5.1 and 3.7 | 30.3, 3.1: 3.8 and 2.6 | 8.0, 1.2 |
+| `List.lean` | 32.0, 4.0: 7.6 and 6.0 | 20.3, 2.1: 4.8 and 3.1 | 17.0, 1.8: 4.0 and 2.7 | 4.2, 0.7 |
+| `Radon.lean` | 68.1, 9.4: 11.6 and 9.0 | 45.8, 5.4: 7.8 and 5.2 | 32.7, 3.7: 5.6 and 3.5 | 5.9, 1.1 |
+| `Digits/Defs.lean` | 61.4, 8.5: 8.9 and 7.7 | 38.7, 4.4: 5.6 and 3.9 | 30.8, 3.4: 4.5 and 3.0 | 6.9, 1.1 |
+
+- **Which slice gives what.** Slices 1 and 2 take 33 to 37 % of the instructions after import away, and all three 47 to 52 %. Slice 3 gives most where many imported proofs are checked: `Radon.lean` 495 to 279 G, 58 to 31 s.
+- **`New5.lean` has no factor after import:** Lean needs 0.16 G for the theorem, too little beside its start. LeanForth needs 60 G there (31 with all three): it calls about 80,000 of Lean's functions for the first time, and each is made at its first call.
+- **The start** (a file with the same imports and nothing in it) is 5.6 to 6.8 s here, against 0.7 to 1.1 s; no slice changes the reading of module files, only the words that do it.
+- **Results:** the reports of the three columns are equal byte for byte but for the last line, which says how the checker ran; the records of the 47 files are equal but for times, sizes and the fields that name the way. Native Lean ran the 47 files one after the other, each with its own start; LeanForth reads their imports once.

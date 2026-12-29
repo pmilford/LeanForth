@@ -77,7 +77,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--no-machine-code`: everything runs as Forth. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words but the
-  checker's, in about half a second at the start, and of each of Lean's functions at its first call: @@LESS@@ less work, the same answers.
+  checker's, in about half a second at the start, and of each of Lean's functions at its first call: 11 to 29 % less work for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
   - **The checker** runs as Forth, and the report's last line says so. (It can be machine code too: that is built and switched off, by one word of the source. A fault in the
     part of LeanForth that makes the machine code could then make an ordinary run accept a false proof; a run with `--final` or `--no-machine-code` would not.)
   - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or there is no room, the report begins with `machine code not used: ...` and all runs as Forth.

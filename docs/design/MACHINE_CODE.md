@@ -43,7 +43,9 @@ Whole runs as a user starts them, imports believed (`--trust-imports`), trial, G
 | today | | 135.9 | 95.0 |
 | 1 our words outside the checker | `elab` and `convert` in less time, the same report; `--no-machine-code` | 108.9 (built: 104.4) | 72.4 (built: 70.0) |
 | 2 Lean's functions, the runtime's words in place | the same | 92.0 (built: 92.5) | 61.6 (built: 63.5) |
-| 3 the checker's words | the same, and long runs of `check` | 76.1 | 58.5 |
+| 3 the checker's words | the same, and long runs of `check` | 76.1 (built: 74.2) | 58.5 (built: 60.3) |
+
+(The built figures of slice 3 contain the third batch too; that day slices 1 and 2 took 84.7 and 63.6.)
 
 A slice that gives less than half of its gain in the finished code stops the work. `--final` gains nothing in any slice: the generator is not loaded there.
 
