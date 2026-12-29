@@ -171,7 +171,7 @@ class MachineCode(Checked):
 
     def test_same_reports(self):
         for argv in COMMANDS:
-            if argv[:1] != ["check"] or not argv[1:] or "--save-snapshot" in argv or "--env" in argv or "--checked" in argv:
+            if argv[:1] != ["check"] or not argv[1:] or {"--save-snapshot", "--record", "--env", "--checked"} & set(argv):
                 continue
             with self.subTest(command=" ".join(argv)):
                 plain = self.checked("--no-machine-code", *argv[1:])
@@ -197,6 +197,20 @@ class MachineCode(Checked):
         self.assertEqual((0, out.replace(NOTE, "")), plain[:2])
         self.assertNotIn("machine code", self.checked(C)[1])
 
+    def test_large_wrong_export(self):
+        """Four workers at once, whose scheduling and publishing words machine code runs too, and many wrong proofs."""
+        lines = (ROOT / LARGE).read_text().split("\n")
+        theorems = [k for k, line in enumerate(lines) if line.startswith('{"thm":')]
+        for before, k in zip(theorems[::5], theorems[1::5]):   # with the proof of the one before
+            lines[k] = re.sub(r'"value":\d+', re.search(r'"value":\d+', lines[before])[0], lines[k])
+        with tempfile.TemporaryDirectory() as folder:
+            wrong = pathlib.Path(folder) / "wrong.ndjson"
+            wrong.write_text("\n".join(lines))
+            code, out, err, _ = self.checked("--no-manifest", "--jobs", "4", str(wrong))
+            plain = self.checked("--no-manifest", "--jobs", "4", "--no-machine-code", str(wrong))
+        self.assertEqual((code, out.count(NOTE), out.count(": rejected\n") > 400), (1, 1, True), out[-300:])
+        self.assertEqual((code, out.replace(NOTE, ""), err), plain[:3])
+
     def test_not_used(self):
         """Another engine runs as Forth, and says so when machine code was asked for."""
         plain = toolchain.gforth()   # (from make: scripts/gforth-strict.sh)
@@ -206,7 +220,8 @@ class MachineCode(Checked):
 
     def test_refused(self):
         for arguments, said in ((["--machine-code", "--no-machine-code", C], "--machine-code and --no-machine-code together"),
-                                (["--machine-code", "--save-snapshot", "OUT/s", C], "--save-snapshot runs without machine code")):
+                                (["--machine-code", "--save-snapshot", "OUT/s", C], "--save-snapshot runs without machine code"),
+                                (["--machine-code", "--record", "OUT/r", C], "--record runs without machine code")):
             code, out, err, files = self.checked(*arguments)
             self.assertEqual((code, files), (4, {}))
             self.assertIn(said, out + err)

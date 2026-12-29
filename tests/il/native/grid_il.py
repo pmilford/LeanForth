@@ -17,7 +17,7 @@ SMALL = {**{ty: sorted({n % 2**bits for n in EDGES}) for ty, bits in BITS.items(
 CALLS = """: number ( c-addr u -- x ) cstr-to-nat ;
 : shown ( x -- ) dup scalar? if u. else dup nat-repr dup string-text type space dec dec then ;
 variable xt
-: function ( "name" -- ) parse-name il-find dup 0= abort" no such function" xt ! ;
+: function ( "name" -- ) parse-name il-find dup 0= abort" no such function" dup native-counted xt ! ;
 """
 
 
@@ -73,5 +73,5 @@ def grid(folder):
     with open(seed, "w", encoding="ascii") as file:
         file.write("\n".join([HEAD, "M G 0", *out, f"end 1 {functions} {len(names)}"]) + "\n")
     with open(os.path.join(folder, "g.fs"), "w", encoding="ascii") as file:
-        file.write(f's" {seed}" program\n' + CALLS + "\n".join(calls) + "\ncr\n")
+        file.write(f's" {seed}" program\n' + CALLS + "\n".join(calls) + "\ncr natives\n")
     return functions, count

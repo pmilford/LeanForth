@@ -3,3 +3,4 @@
 require ../../../src/il/native/compile.fs
 include ./unused.fs
 lean-functions-tried
+native-host? [if] lf-native order+  lean-functions? native-engine? <> throw  order- [then]

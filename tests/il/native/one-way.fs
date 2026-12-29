@@ -66,6 +66,10 @@ variable beats
 
 \ How many of the run words are machine code.
 native-host? [if] lf-il-native order+ [else] : native-entry? ( xt -- false ) drop false ; [then]
-: native-runs ( n -- )
-  0 swap 0 ?do i run-word native-entry? - loop ." as machine code: " . cr ;
+: native-runs# ( n -- n' ) 0 swap 0 ?do i run-word native-entry? - loop ;
+: native-runs ( n -- ) native-runs# ." as machine code: " . cr ;
+\ The same of any functions, and that none of them was given back to emit.fs.
+variable native#
+: native-counted ( xt -- ) native-entry? if 1 native# +! then ;
+: natives ( -- ) ." as machine code: " native# @ bodies-refused @ - . cr ;
 native-host? [if] order- [then]

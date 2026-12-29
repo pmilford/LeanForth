@@ -79,8 +79,12 @@ create noted-ops /memo allot
 : scan-step ( farthest addr -- farthest' addr' ended? )
   dup op-at {: farthest addr op :}
   farthest addr op farther  addr op past  2dup u<  op may-end? and ;
+\ Gforth's replace-word writes a branch over a finished body, of which no note tells.
+: replaced? ( body -- flag )
+  dup @ ['] branch >code-address =  swap op-at op-prim @ ['] branch <> and ;
 : body-scan ( xt most -- addr true | false )   \ false: most bytes were not enough
-  swap >body tuck + {: limit :}  dup begin
+  swap >body dup replaced? if unknown then
+  tuck + {: limit :}  dup begin
     dup limit u< 0= if 2drop false exit then  scan-step until  nip true ;
 : body-end ( xt -- addr ) max-n body-scan drop ;
 

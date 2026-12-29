@@ -76,10 +76,13 @@ counted? [if] false to coverage? [then]
     @ dup op-run @ dup ['] refuse = swap ['] refuse1 = or if drop exit then
     op-prim @ ?dup if space >name name>string type then ;] ops memo-each cr ;
 : coded# ( -- n ) 0 all-words# @ 0 ?do i nth-word why-threaded 0= if 1+ then loop ;
+: leading# ( -- n ) 0 all-words# @ 0 ?do i nth-word leads-to-code? - loop ;
+: ?ways ( n -- )   \ else the two runs would not be of the two ways
+  leading# <> abort" both-ways.fs: the words are not what this run compares" ;
 : both-ways ( -- )
-  table-named  ['] see-one noted-each seen-named  before run-all
-  ['] always translated-or-tried ." translated " . cr
-  after run-all  left-threaded  compared ." words " all-words# @ . ." coded " coded# . ." thrown " thrown @ .
+  table-named  ['] see-one noted-each seen-named  0 ?ways  before run-all
+  ['] always translated-or-tried dup ." translated " . cr
+  0> if coded# else 0 then ?ways  after run-all  left-threaded  compared ." words " all-words# @ . ." coded " coded# . ." thrown " thrown @ .
   ." different " . cr ;
 [defined] lf-native [if] previous [then]
 

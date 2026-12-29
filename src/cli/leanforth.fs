@@ -1136,6 +1136,8 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
     cli-misuse-snap exit then
   cli-save? cli-machine? and if s" --save-snapshot runs without machine code"
     cli-misuse-snap exit then
+  cli-record? cli-machine? and if s" --record runs without machine code"
+    cli-misuse-snap exit then
   cli-snap-both? if
   s" --save-snapshot without an export writes one snapshot again, not its layers"
     cli-misuse-snap exit then

@@ -43,7 +43,8 @@
 \ (-4148), a small word gave another result as machine code; native-none (-4149), no
 \ word was translated; or the code of a THROW that ended it, such as native-full.
 \ A change of a finished body would not reach its machine code, so Gforth's replace-word
-\ is refused afterwards (native-replace).
+\ is refused afterwards (native-replace). A word that was replaced before stays threaded
+\ (native-unknown): its notes are the old body's.
 \
 \ State: the region (asm.fs), written before the first translated word runs, and the
 \ list of words. Single-threaded while it translates; the code itself may run in any
@@ -210,8 +211,13 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : exchanged-from ( end first -- ) ?do i changes slab-at exchanged loop ;
 
 \ ---- The small words (small-words.fs), run both ways.
-: small-wanted ( -- )
-  small-words# 0 do i cells small-words + @ word-wanted loop ;
+: each-small ( xt -- )   \ xt ( xt' -- )
+  small-words# 0 do i cells small-words + @ swap dup >r execute r> loop drop ;
+: small-wanted ( -- ) ['] word-wanted each-small ;
+\ Without machine code of each, running them both ways would show less than it says, or
+\ nothing. The reason why one has none ends it all.
+: small-coded ( xt -- ) word-found word-code @ 0 min throw ;
+: small-made ( -- ) ['] small-coded each-small ;
 \ What they call, such as CATCH and its helper, gets code for their calls alone: a
 \ threaded word, the checker's too, goes on to run the definition.
 : its-file# ( addr -- n ) addr>view view>filename# ;
@@ -231,7 +237,7 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   swap is class-of  ['] list-wanted map-vocs all-tried ;
 : all-made ( xt -- n )   \ how many of the changes are theirs
   code-end @ >r  code-here r@ + 2/ code-end !  all-coded  r> code-end !
-  users-callers-left calls-directed ways-in-made  small-changes ;
+  users-callers-left small-made  calls-directed ways-in-made  small-changes ;
 : nothing-made ( -- ) words-found slab-clear  word-of memo-clear ;
 : given-back ( -- )
   notes-forgotten  changes slab-free  calls slab-free
