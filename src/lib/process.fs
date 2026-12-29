@@ -17,7 +17,8 @@
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! limit-memory
-\ limit-cpu limit-files process-alarm! process-stop oom-score oom-score-open oom-score-put
+\ limit-cpu limit-files process-alarm! process-stop process-number? link-text
+\ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
@@ -66,6 +67,8 @@
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
 \       (a pipe would be waited for)
 \   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
+\   link-text ( c-addr u b-addr n -- n' )  the name that a symbolic link holds, at most n
+\       bytes of it, at b-addr; a negative n': that is no link
 \   name-claimed ( c-addr u -- errno | 0 )  an empty file of that name made, new and this
 \       process's own; errno-there when anything has the name already, also a link,
 \       which is not followed. The rights are the system's default (umask)
@@ -97,6 +100,8 @@
 \   process-stop ( pid -- flag )  that copy ended at once by signal-kill, also one that
 \       was stopped. Only for a copy of this process that it has not let go yet
 \       (process-ended): until then the system gives its number to no other
+\   process-number? ( n -- flag )  the number that one process other than the system's
+\       first can have: from 2 to 2^22 - 1. process-stop ends nothing for another one
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
 \       that ended waits to be let go, whatever was set before
 \
@@ -161,7 +166,8 @@ end-code
 : call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
-4 constant nr-stat  6 constant nr-lstat  2 constant nr-open  316 constant nr-renameat2
+4 constant nr-stat  6 constant nr-lstat  89 constant nr-readlink
+2 constant nr-open  316 constant nr-renameat2
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  62 constant nr-kill
@@ -190,8 +196,11 @@ lf-lib set-current
 : process-ended ( pid -- status ) 0 ended status-of ;
 : process-ended-now ( pid -- status true | false )
   no-hang ended over 0= if 2drop false else status-of true then ;
+: process-number? ( n -- flag ) dup 1 > swap [ 1 22 lshift ] literal < and ;
+\ (Of another number the system is only asked, by signal 0, which it sends to nobody: 0
+\ and the negative ones stand for many processes.)
 : process-stop ( pid -- flag )
-  dup 0> if signal-kill nr-kill call-2 0= else drop false then ;
+  dup process-number? tuck signal-kill and nr-kill call-2 0= and ;
 : process-spent ( -- us )   \ user, then system
   scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;
 : process-pages ( -- n ) scratch 9 cells + @ ;   \ ru_minflt
@@ -312,6 +321,9 @@ lf-lib set-current
   {: a u st follow? :}  a u z-new {: z :}
   z if z st follow? file-stat else errno-no-room then
   z free drop ;
+: link-text ( c-addr u b-addr n -- n' )
+  {: a u b n :}  a u z-new {: z :}
+  z if z b n nr-readlink call-3 else errno-no-room negate then  z free drop ;
 : name-claimed ( c-addr u -- errno | 0 )
   z-new {: z :}  z if z file-claimed else errno-no-room then  z free drop ;
 : name-placed ( c-addr u c-addr2 u2 -- errno | 0 )

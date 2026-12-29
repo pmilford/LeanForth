@@ -57,7 +57,11 @@ LAST = f"theorem mine : f {LINKS - 1} = {LINKS} := t{LINKS - 1}.1\n"
 RIGHT = {"Chain.lean": LAST + "theorem sets (p : Nat → Prop) : p = p := set_eq p p fun _ => Iff.rfl\ntheorem any (p : Prop) : p ∨ ¬ p := mem p\n"
                        "noncomputable def size (t : Tree Nat) : Nat := t.rec 0 fun _ _ _ a b => a + b + 1\nnoncomputable def roses (r : Rose) : Nat := r.rec "
                        "(motive_1 := fun _ => Nat) (motive_2 := fun _ => Nat) (fun _ n => n + 1) 0 (fun _ _ a b => a + b)\n",
-         "Loose.lean": "unsafe def mineToo (n : Nat) : Nat := loose n\n" + LAST}
+         "Loose.lean": "unsafe def mineToo (n : Nat) : Nat := loose n\n" + LAST,
+         # Its code says which open numbers its process has: no pipe of a helper's, so the same for every N (ADR 0031 D9, F1).
+         "Held.lean": "def held : IO Unit := do\n  let mut open' := []\n  for i in [3:100] do\n"
+                      "    if ← System.FilePath.pathExists s!\"/proc/self/fd/{i}\" then open' := i :: open'\n"
+                      "  IO.println s!\"the file's process has {open'}\"\n#eval held\n" + LAST}
 WRONG = {"First": 1, "Middle": LINKS // 2, "Last": LINKS - 1}
 
 # What the copy of the tree has otherwise: small chunks, and a line for each walk in the file that the environment names.
@@ -146,6 +150,9 @@ def right(expect, folder, options):
     for file in RIGHT:
         text = same(expect, tree, file, 0, 0)
         expect(f"{file}: mine is accepted", "mine: accepted" in text)
+        if file == "Held.lean":
+            told = [line for line in text.splitlines() if "the file's process has [" in line]
+            expect(f"the file's code sees its own open numbers {told}", len(told) == 1 and "[]" not in told[0])
         if file == "Chain.lean":
             expect("all three axioms are named", all(axiom in text for axiom in ("propext", "Classical.choice", "Quot.sound")))
     for arguments, says in {("--jobs", "2", "Chain.lean"): "--jobs goes with --final, --kept or a list", ("--final", "--jobs", "0", "Chain.lean"): "usage"}.items():

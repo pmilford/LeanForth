@@ -158,7 +158,7 @@ reason = "a helper holds the pipe that the file's verdict goes through"
 [[fault]]
 id = "copies-stop-leaves"
 file = "src/lib/copies.fs"
-old = '''  dup [: copy-pid @ process-stop drop ;] swap copies-each
+old = '''  dup [: copy-pid @ dup let-go = if drop else process-stop drop then ;] swap copies-each
 '''
 new = ''''''
 test = "timeout 60 $GFORTH tests/lib/copies.fs"
@@ -225,3 +225,27 @@ old = '''  if dup step-slots rot ahs-owner @ owned  1 ah'''
 new = '''  if dup step-slots rot drop 1 owned  1 ah'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "a slot published from a copy's finding forgets whose it is, and that a kept proof's statement stands in it (review L2)"
+
+[[fault]]
+id = "copies-number-kept"
+file = "src/lib/copies.fs"
+old = '''  let-go over copy-pid !'''
+new = ''''''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a process number that the system gave to another program is signalled (trust review L1)"
+
+[[fault]]
+id = "process-number-low"
+file = "src/lib/process.fs"
+old = '''dup 1 > swap [ 1 22 lshift ] literal < and ;'''
+new = '''dup -2 > swap [ 1 22 lshift ] literal < and ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "0 and -1, which stand for many processes, count as the number of one (asked of the flag word alone, which signals nobody)"
+
+[[fault]]
+id = "process-number-high"
+file = "src/lib/process.fs"
+old = '''swap [ 1 22 lshift ] literal < and ;'''
+new = '''swap 0 > and ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "of a number above 32 bits the system reads the low half, another process's"

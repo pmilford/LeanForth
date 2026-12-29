@@ -239,6 +239,17 @@ T{ 11 ' slow-square start  660000000 set-forward !  ' asked-late cs copies-each 
 : seconds-to-stop ( -- n ) steady-us cs copies-stop steady-us swap - 1000000 / ;
 T{ 1 ' sleeps start 2 ' stops start  seconds-to-stop 10 <  cs copies-running -> true 0 }T
 T{ 7 ' square start next-is -> 7 2 false }T   \ and there is room again
+\ One that has ended and is not done yet: the system can have given its number to another
+\ program, so nobody is ended by it. Until it is done it is given again, with its message.
+T{ 7 ' square start  cs copies-next dup copy-pid @  cs copies-next 2 pick =  cs copies-running
+   -> cs copies-next let-go true 1 }T
+[defined] replace-word [if]
+variable signalled
+: counted-stop ( pid -- flag ) drop 1 signalled +! true ;
+' counted-stop ' process-stop replace-word
+[then]
+T{ cs copies-stop  cs copies-running  cs copies-room? -> 0 true }T
+[defined] replace-word [if]  T{ signalled @ -> 0 }T  [then]
 cs copies-free
 \ A system that gives no way to the score makes no copies: it could stop this process first.
 : opens-again ( flag -- flag ) 1 and pr-set-dumpable swap nr-prctl call-2 0= ;

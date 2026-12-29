@@ -9,6 +9,12 @@ include ../support/open-files.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
+\ The numbers that process-stop ends something for. (Only this question is tested: the word
+\ itself is never called with another number, as 0 and -1 stand for many processes.)
+T{ -4194304 process-number?  -1 process-number?  0 process-number?  1 process-number?
+   4194304 process-number?  1 32 lshift 5 + process-number? -> false false false false false false }T
+T{ 2 process-number?  4194303 process-number? -> true true }T
+
 process-copies? [if]
 variable to-us  variable from-it
 : channel ( -- ) pipe-open drop to-us ! from-it ! ;
@@ -94,6 +100,11 @@ T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode sta
 T{ errno-there errno>ior  errno-invalid errno>ior -> -529 -534 }T
 T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
    st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
+\ What a link holds, all of it or its beginning; no link; nothing there; no memory.
+create link 100 allot
+T{ s" /proc/self" link 100 link-text link swap 0 0 2swap >number nip nip nip
+   s" /proc/self/cwd" link 3 link-text  s" tests/lib" link 100 link-text  s" none" link 100 link-text
+   s" x" drop 1 62 lshift link 100 link-text -> 0 3 -22 -2 -12 }T
 \ (A name for which there is no memory: none is that long.)
 T{ s" x" drop 1 62 lshift st true name-stat -> 12 }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T

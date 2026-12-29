@@ -78,7 +78,7 @@ lf-lib-private module-open
 begin-structure /copy
   field: copy-of            \ the /copies it is one of
   field: copy-number        \ and which
-  field: copy-pid           \ 0: free
+  field: copy-pid           \ 0: free; let-go: ended, its number the system's again
   field: copy-serial
   field: copy-item-cell
   field: copy-status-cell
@@ -279,15 +279,20 @@ lf-lib-private set-current
 : ?stopped ( copy -- )
   dup overdue? 0= if drop exit then  dup 0 more-to-read? if drop exit then
   true over copy-late !  copy-pid @ process-stop drop ;
+\ No process has this number, and it stands for no group: the system would find nobody.
+1 30 lshift constant let-go
 \ What an ended copy had written before its end.
 : drained ( copy -- )
   2 0 do begin dup i more-to-read? while dup i one-read repeat loop copy-shut ;
 : copy-measured ( copy -- )
   process-spent over copy-spent-cell !  process-pages swap copy-pages-cell ! ;
+: copy-over-now? ( copy -- flag )   \ what it left is taken over
+  dup copy-pid @ process-ended-now 0= if drop false exit then
+  over copy-status-cell !  let-go over copy-pid !  dup copy-measured  drained true ;
+\ (Let go but not yet done: it is given again.)
 : copy-ended? ( copy -- flag )
-  dup copy-pid @ process-ended-now if
-    over copy-status-cell !  dup copy-measured  drained true
-  else ?stopped false then ;
+  dup copy-pid @ let-go = if drop true exit then
+  dup copy-over-now? if drop true else ?stopped false then ;
 : ended-one ( copies -- copy | 0 )
   {: cs :} cs jobs# 0 ?do
     i cs cs-copy dup copy-pid @ if dup copy-ended? if unloop exit then then drop loop 0 ;
@@ -297,7 +302,7 @@ lf-lib set-current
   begin dup copies-running while
     dup ended-one ?dup if nip exit then  copy-look-ms over looked repeat drop 0 ;
 : copies-stop ( copies -- )
-  dup [: copy-pid @ process-stop drop ;] swap copies-each
+  dup [: copy-pid @ dup let-go = if drop else process-stop drop then ;] swap copies-each
   begin dup copies-next ?dup while copy-done repeat drop ;
 module-close
 base !
