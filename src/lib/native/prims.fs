@@ -5,11 +5,13 @@
 \ items off regs.fs's stack and puts the results on. Comparisons look one step ahead:
 \ before 0=, 0<> or ?branch no flag is made. engine: names primitives that run in the
 \ engine, by a call, as any word that is not translated: those that only take and give
-\ items of the data stack. A primitive in neither list makes a word stay threaded: what
-\ moves a stack pointer, uses the floating-point stack or reads cells of the body.
+\ items of the data stack. refused: names those that make their word stay threaded, as
+\ they use the floating-point stack or move a stack pointer. Such a word is still read
+\ to its end: it may also use its caller's return address, which its callers must know.
+\ A primitive in none of the lists ends the reading at once.
 \
-\ call-word ( xt -- ) lays down a call whose target is set later (translate.fs): the list
-\ calls holds its place and the xt. op-number is the step being translated.
+\ call-word ( xt -- ) lays down a call whose target is set later (translate.fs): the
+\ list calls holds its place and the xt. op-number is the step being translated.
 \ State: the list of calls, op-number. Single-threaded.
 
 base @ decimal
@@ -28,7 +30,7 @@ create calls /slab allot   2 cells 2000000 calls slab-init ok-or-full   \ place,
     primitive dup engine-run  align over swap 0 op, swap op-entered
   repeat 2drop ;
 
-\ ---- The step after this one, when it can be joined with this one: no jump comes to it.
+\ ---- The step after this one, when they can be joined: no jump comes to it.
 : joined-prim ( n -- prim | 0 )
   op-number @ + dup steps slab-count < 0= if drop 0 exit then
   dup label? if drop 0 else step step-op @ op-prim @ then ;
@@ -195,15 +197,16 @@ prim1: (?do) ( i -- )
 prim1: (loop) ( i -- )
   index-loaded  1 rax add#,  index-stored  cell rsp rax cmp-with,  cc-<> swap goes-if ;
 jumps (loop)
-\ The loop ends where index - limit changes its sign, unless the step's own sign says that
-\ it cannot have: Gforth's rule.
+\ The loop ends where index - limit changes its sign, unless the step's own sign says
+\ that it cannot have: Gforth's rule.
 prim1: (+loop) ( i -- )
   clean> {: to n :}  index-loaded  rax rdx mov,  n rax add,  index-stored
   cell rsp rcx ld,  rcx rdx sub,  n rax mov,  rdx rax add,  rdx rax xor,
   n rcx mov,  rdx rcx xor,  rcx rax test,  n let-go  cc-0>= to goes-if ;   jumps (+loop)
 prim1: (/loop) ( i -- )
   clean> {: to n :}  index-loaded  n rax add,  index-stored
-  cell rsp rcx ld,  rcx rax sub,  n rax cmp,  n let-go  cc-u>= to goes-if ;   jumps (/loop)
+  cell rsp rcx ld,  rcx rax sub,
+  n rax cmp,  n let-go  cc-u>= to goes-if ;   jumps (/loop)
 
 \ ---- Locals.
 : locals+ ( n -- ) nw w-locals +! ;
@@ -240,7 +243,7 @@ prim: ?dup ( -- )
   next-prim dup ['] ?branch = if drop ?dup-if exit then
   ['] 0= =  2 joined-prim ['] ?branch = and if ?dup-0=-if else unknown then ;
 
-\ ---- Calls and returns; a spliced body's part of the return stack begins where it does.
+\ ---- Calls and returns; a spliced body has its own part of the return stack.
 create floors /slab allot   1 cells 16 floors slab-init ok-or-full
 : own-part-left? ( -- flag ) nw w-returns @ nw w-floor @ <> ;
 : balanced ( -- ) own-part-left? if native-caller throw then ;
@@ -264,5 +267,18 @@ engine: um* um/mod sm/rem m* m+ d+ d- d= d< du< abs pick move compare fill scan 
 engine: open-file close-file create-file read-file write-file flush-file file-size
 engine: file-status file-position reposition-file resize-file delete-file rename-file
 engine: open-dir close-dir utime ntime cputime getenv strerror stdout stderr
+engine: d2/ pagesize =mkdir get-dir open-pipe close-pipe (bye)
+
+\ ---- What makes a word stay threaded.
+: refuse ( -- ) true nw w-refused ! ;
+: refuse1 ( x -- ) drop refuse ;
+: refused: ( xt n "name1 .. namen" -- )
+  {: run n :}  begin parse-name dup while
+    primitive  align dup run n op, swap op-entered  repeat 2drop ;
+' refuse1 1 refused: flit
+' refuse 0 refused: f@ f! sf@ sf! df@ df! f+ f- f* f/ f** f= f< f<= f0= f0< fdup fdrop
+' refuse 0 refused: fover fswap frot fnegate fabs floor fsqrt fln flog fexp f>d d>f s>f
+' refuse 0 refused: fsin fcos ftan fasin facos fatan fatan2 fsinh fcosh ftanh fasinh
+' refuse 0 refused: facosh fatanh sp@ rp@ fp@
 module-close
 base !

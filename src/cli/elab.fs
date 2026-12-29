@@ -260,11 +260,13 @@ end-structure
 : run-flag ( c-addr u -- true | c-addr u false )
   kept-option if true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
-  s" --no-machine-code" option-is if true el el-threaded ! true exit then
   s" --write-over" option-is if true el el-over ! true exit then
   s" --times" option-is if times-on true else false then ;
+: threaded-option ( c-addr u -- true | c-addr u false )
+  s" --no-machine-code" option-is dup if true el el-threaded ! then ;
 : flag-option ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
+  threaded-option if true exit then
   s" --strict-axioms" option-is if true cli-strict-axioms! true else run-flag then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 \ -o: a LeanForth text (cli/text-out.fs) for `convert` and by the ending .lf, else the

@@ -1,16 +1,16 @@
-\ Machine code for LeanForth's own words but the checker's: which word may get it, and what
-\ a run says of it (docs/design/MACHINE_CODE.md, ADR 0034). Untrusted. Loaded by the
-\ entries elab-native.fs and run-native.fs alone, never by a run with --final.
+\ Machine code for LeanForth's own words but the checker's: which word may get it, and
+\ what a run says of it (docs/design/MACHINE_CODE.md, ADR 0034). Untrusted. Loaded by
+\ the entries elab-native.fs and run-native.fs alone, never by a run with --final.
 \
-\ The checker (src/load/checker.fs and what it loads) stays threaded, whoever calls it: the
-\ words of src/kernel, src/core and src/import are never translated. The library's words
-\ that it loads are inner words: translated for the calls of others, while the checker, and
-\ any execution token, reach the definition.
+\ The checker (src/load/checker.fs and what it loads) stays threaded, whoever calls it:
+\ the words of src/kernel, src/core and src/import are never translated. The library's
+\ words that it loads are inner words: translated for the calls of others, while the
+\ checker, and any execution token, reach the definition.
 \
-\   checker-loaded ( -- )  every file loaded so far is the checker's: the entry says so once
-\   machine-code-made ( -- )  translates, when all is loaded. Where this Gforth is not the
-\       one it was made for, or its test words answer differently, nothing is changed, and
-\       code-mode (code-mode.fs) says so
+\   checker-loaded ( -- )  the files loaded so far are the checker's
+\   machine-code-made ( -- )  translates, when all is loaded. Where this Gforth is not
+\       the one it was made for, or its test words answer differently, nothing is
+\       changed, and code-mode (code-mode.fs) says so
 \ State: the number of the checker's last file, written while loading.
 
 require ../lib/module.fs

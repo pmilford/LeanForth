@@ -1,9 +1,9 @@
 \ The places a word's jumps go to: the state each must be reached in, and the jumps laid
-\ down before their target. A general tool with no Lean knowledge; untrusted. Loaded only
-\ where native-host? is true (noted.fs). The rules are in regs.fs's header.
+\ down before their target. A general tool with no Lean knowledge; untrusted. Loaded
+\ only where native-host? is true (noted.fs). The rules are in regs.fs's header.
 \
-\   goes ( i -- )  a jump to step i;  goes-if ( cc i -- )  the same on a condition, whose
-\   flags were set before;  arrived ( i -- )  the code of step i, a label, begins here;
+\   goes ( i -- )  a jump to step i;  goes-if ( cc i -- )  the same on a condition,
+\   whose flags were set before;  arrived ( i -- )  step i, a label, begins here;
 \   jumps-landed ( -- )  each jump gets its target.
 \ State: the labels and jumps of the word being translated. Single-threaded.
 
@@ -29,7 +29,8 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
 
 \ ---- The first to reach a label settles its state.
 : earlier-same? ( i -- flag )   \ whether a deeper item has the same register
-  dup item@ drop swap 0 ?do dup i item@ drop = if drop true unloop exit then loop drop false ;
+  dup item@ drop swap 0 ?do
+    dup i item@ drop = if drop true unloop exit then loop drop false ;
 : plain? ( i -- flag ) dup item@ 0= swap 0< 0= and swap earlier-same? 0= and ;
 \ (At most five items and eight registers: once nothing is known, one is free.)
 : label-reg ( -- reg ) unused dup 0< if drop forget-all unused then dup held ;
@@ -44,8 +45,8 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
   nw w-items @ over label-items !  nw w-returns @ over label-returns !
   nw w-items @ 0 ?do i item@ drop over label-regs i cells + ! loop drop ;
 
-\ ---- A later one moves its items to the registers the label has. An item can go when no
-\ item still to go is in its register; when none can, one register's value goes to rcx.
+\ ---- A later one moves its items to the registers the label has. An item can go
+\ when none still to go is in its register; when none can, one register goes to rcx.
 : placed? ( i -- flag ) 1 swap lshift nw w-placed @ and 0<> ;
 : now-placed ( i -- ) 1 swap lshift nw w-placed @ or nw w-placed ! ;
 : waits-in? ( reg i -- flag ) dup placed? if 2drop false else item@ drop = then ;
@@ -80,11 +81,13 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
 : open-jump ( i at -- ) jumps-open slab-2push ok-or-full ;
 : goes ( i -- ) dup label settled  jump-later, open-jump  true nw w-dead ! ;
 : goes-if ( cc i -- ) dup label settled  swap jump-if-later, open-jump ;
-: revived ( label -- )
+: items-revived ( label -- )
   dup label-items @ dup 0< if unknown then
-  dup nw w-items !  nw w-memory !  0 nw w-low !  0 nw w-locals !
-  nw w-items @ 0 ?do dup i its-reg 0 i item! loop
-  label-returns @ nw w-returns !  nw w-known /known known# * erase  recounted
+  dup nw w-items !  nw w-memory !  0 nw w-low !
+  nw w-items @ 0 ?do dup i its-reg 0 i item! loop drop ;
+: revived ( label -- )
+  dup items-revived  label-returns @ nw w-returns !  0 nw w-locals !
+  nw w-known /known known# * erase  recounted
   false nw w-dead ! ;
 : arrived ( i -- )
   label nw w-dead @ if dup revived else dup settled forget-all then

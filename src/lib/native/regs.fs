@@ -1,30 +1,30 @@
-\ Where a word's stack items are while its machine code is written. A general tool with no
-\ Lean knowledge; untrusted. Loaded only where native-host? is true (noted.fs).
+\ Where a word's stack items are while its machine code is written. A general tool with
+\ no Lean knowledge; untrusted. Loaded only where native-host? is true (noted.fs).
 \
-\ An item of the data stack is a register and an offset, reg disp: its value is their sum.
-\ With reg none it is the number disp itself. So lit, +, 1+ and cells of numbers make no
-\ code. The newest items are held so (w-items of them, a ring); older ones lie in memory,
-\ the newest of those at [r13 + 8*w-memory]. r13 itself moves only at calls and labels.
-\ Eight registers hold items; rax, rcx and rdx are for the code of one step.
+\ An item of the data stack is a register and an offset, reg disp: its value is their
+\ sum. With reg none it is the number disp itself. So lit, +, 1+ and cells of numbers
+\ make no code. The newest items are held so (w-items of them, a ring); older ones lie
+\ in memory, the newest of those at [r13 + 8*w-memory]. r13 itself moves only at calls
+\ and labels. Eight registers hold items; rax, rcx and rdx are for the code of one step.
 \
 \ A register may also be known to equal a local, a cell of the return stack or the user
 \ area's address (kinds local, returned, user): a second read then makes no code. w-uses
 \ counts for each register the items and the known things that name it.
 \
-\ Taking an item off the stack (item>, clean>, own>) gives its register to the caller, who
-\ gives it back with let-go or puts it on with >item. clean> gives a plain register, own>
-\ one that nothing else names and that may be changed.
+\ Taking an item off the stack (item>, clean>, own>) gives its register to the caller,
+\ who gives it back with let-go or puts it on with >item. clean> gives a plain register,
+\ own> one that nothing else names and that may be changed.
 \
-\ Locals: rbp moves only at calls and labels too; w-locals is the distance in bytes. A word
-\ that takes a local's address (w-shared) reads its locals from memory each time.
-\ The return stack: w-returns cells are this word's own; under w-floor of them lie those of
-\ the words that a spliced body stands in. A word that reaches below its own part uses its
-\ caller's return address: below-own? THROWs native-caller.
+\ Locals: rbp moves only at calls and labels too; w-locals is the distance in bytes. A
+\ word that takes a local's address (w-shared) reads its locals from memory each time.
+\ The return stack: w-returns cells are this word's own; under w-floor of them lie those
+\ of the words that a spliced body stands in. A word that reaches below its own part
+\ uses its caller's return address: below-own? THROWs native-caller.
 \
-\ Labels. The first jump to a label, or the code that runs into it, settles its state: at
-\ most five items, each in a register of its own, the rest in memory. Later ones move
-\ theirs there (fit-label). The flags live through all of it, so a condition may be tested
-\ before and used after.
+\ Labels. The first jump to a label, or the code that runs into it, settles its state:
+\ at most five items, each in a register of its own, the rest in memory. Later ones move
+\ theirs there (fit-label). The flags live through all of it, so a condition may be
+\ tested before and used after.
 \ canonical is the state at a call: one item, in r8.
 \
 \ State: one record, valid while one word is translated. Single-threaded.
@@ -42,6 +42,7 @@ begin-structure /native-work
   field: w-floor       \ of these, those below the body being read
   field: w-dead        \ true after a jump: nothing comes here but by a label
   field: w-shared      \ true when a local's address is taken
+  field: w-refused     \ true when a primitive met makes the word stay threaded
   field: w-known-next  \ the known thing to be forgotten next
   field: w-placed      \ fit-label: a bit for each item that has its register
   16 cells +field w-uses

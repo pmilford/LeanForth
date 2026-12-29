@@ -1,18 +1,18 @@
-\ A finished colon body read as a list of steps, short words spliced in. A general tool with
-\ no Lean knowledge; untrusted. Loaded only where native-host? is true (noted.fs).
+\ A finished colon body read as a list of steps, short words spliced in. A general tool
+\ with no Lean knowledge; untrusted. Loaded only where native-host? is true (noted.fs).
 \
 \ A body is a row of cells: primitives (known by the notes of noted.fs), each with its
-\ operands. Macros, locals and constants are resolved in it. Only primitives of one table
-\ are understood; prim:, prim1: and prim2: enter one, with no, one or two operands:
+\ operands. Macros, locals and constants are resolved in it. Only primitives of one
+\ table are understood; prim:, prim1: and prim2: enter one, with 0, 1 or 2 operands:
 \   prim: dup ( -- ) 0 th-item copied ;
-\ defines the word that makes dup's machine code (prims.fs), in a word list of its own, so
-\ that dup stays Forth's. jumps marks the newest as one whose operand is a place in the
-\ body. Whatever is not in the table makes body-read THROW native-unknown.
+\ defines the word that makes dup's machine code (prims.fs), in a word list of its own,
+\ so that dup stays Forth's. jumps marks the newest as one whose operand is a place in
+\ the body. Whatever is not in the table makes body-read THROW native-unknown.
 \
-\ body-read ( xt n -- ) puts the steps of xt's body into the list steps. A call of a colon
-\ word of at most n cells is replaced by that word's own steps, between a step entered-op
-\ and a step left-op, unless it is being read already. A jump's operand becomes the number
-\ of the step it goes to, whose step-label is set to wanted.
+\ body-read ( xt n -- ) puts the steps of xt's body into the list steps. A call of a
+\ colon word of at most n cells is replaced by that word's own steps, between a step
+\ entered-op and a step left-op, unless it is being read already. A jump's operand
+\ becomes the number of the step it goes to, whose step-label is set to wanted.
 \ body-cells ( xt -- n ) the length of a body, up to the last ;s or branch that no jump
 \ goes over.
 \
@@ -92,7 +92,8 @@ end-structure
 -1 constant wanted
 4000 constant steps-most
 create steps /slab allot   /step steps-most steps slab-init ok-or-full
-create reading /slab allot   1 cells 8 reading slab-init ok-or-full   \ the words being read
+create reading /slab allot   \ the words being read
+1 cells 8 reading slab-init ok-or-full
 : step ( i -- a-addr ) steps slab-at ;
 : step, ( at operand op -- )
   steps slab-claim-one if unknown then {: s :}
@@ -113,15 +114,16 @@ defer entered  defer left  defer returned  defer called  ( xt -- )
   over being-read? if 2drop false exit then
   reading slab-count reading slab-limit < if short? else 2drop false then ;
 
-\ ---- One body's steps, then its jumps. (Out of the word itself a return needs no label.)
+\ ---- One body's steps, then its jumps. (A return out of the word itself has no label.)
 : step-from ( addr from -- i )   \ the step read from addr
-  steps slab-count swap ?do dup i step step-at @ = if drop i unloop exit then loop unknown ;
-: goes-to ( i step -- ) step-operand !  ;
+  steps slab-count swap ?do
+    dup i step step-at @ = if drop i unloop exit then loop unknown ;
+: goes-to ( i step -- ) over step step-label wanted swap !  step-operand ! ;
 : jump-resolved ( from step -- )
-  {: from s :}  s step-operand @ from step-from  wanted over step step-label !  s goes-to ;
+  tuck step-operand @ swap step-from swap goes-to ;
 : return-resolved ( step -- )   \ out of a spliced body: to its last step
   reading slab-count 1 = if drop exit then
-  steps slab-count 1- wanted over step step-label !  swap goes-to ;
+  steps slab-count 1- swap goes-to ;
 : resolved ( from -- )
   steps slab-count over ?do
     dup i step dup step-op @ returned-op = if return-resolved drop else
@@ -144,7 +146,8 @@ defer body-steps ( n xt -- )
 : body-steps-1 ( n xt -- )
   dup reading slab-push ok-or-full  steps slab-count over body-end rot >body
   {: n from end addr :}
-  addr begin dup end u< while dup op-at {: a op :}  n end a op one-step  a op past repeat drop
+  addr begin dup end u< while
+    dup op-at {: a op :}  n end a op one-step  a op past repeat drop
   end cell - 0 left-op step,  from resolved  reading slab-drop ;
 ' body-steps-1 is body-steps
 : body-read ( xt n -- )

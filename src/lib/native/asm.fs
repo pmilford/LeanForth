@@ -4,9 +4,9 @@
 \
 \ Gforth's assembler writes every byte of an instruction. This file adds three things.
 \ (1) Names of our own in the word list lf-native: the assembler's (AND, IF, HERE) hide
-\ Forth's, so its word list is searched only while this file loads. (2) Its writing words
-\ go through a table, >codes; with-codes puts ours in, which writes to the region and
-\ stops at its end. (3) Repairs. In Gforth 1.0.0 these forms are wrong:
+\ Forth's, so its word list is searched only while this file loads. (2) Its writing
+\ words go through a table, >codes; with-codes puts ours in, which writes to the region
+\ and stops at its end. (3) Repairs. In Gforth 1.0.0 these forms are wrong:
 \   movzx               a prefix in the wrong place: another instruction
 \   sil and bpl         the encodings of dl and cl; the low byte of si is .b with si
 \   DI) with r8 to r15  as the index: its high bit is lost
@@ -68,8 +68,8 @@ also assembler context @ previous constant asm-words
   parse-name asm-words find-name-in dup 0= abort" not in Gforth's assembler"
   name>interpret alias ;
 asm: mov g-mov  asm: lea g-lea  asm: xchg g-xchg  asm: test g-test  asm: test# g-test#
-asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor  asm: cmp g-cmp
-asm: shl g-shl  asm: shr g-shr  asm: sar g-sar  asm: not g-not  asm: neg g-neg
+asm: add g-add  asm: sub g-sub  asm: and g-and  asm: or g-or  asm: xor g-xor
+asm: cmp g-cmp  asm: shl g-shl  asm: shr g-shr  asm: sar g-sar  asm: not g-not  asm: neg g-neg
 asm: push g-push  asm: pop g-pop  asm: ret ret,  asm: imul g-imul  asm: call g-call
 asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d)  asm: ) g-)
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
