@@ -120,7 +120,7 @@ After a7cb30e77 the code region moved (dd1b6f041): not reviewed, only the repair
 
 For `ask` the calls are equal for 329 million records, up to the first full stack. After it two runs of Forth with return stacks of different size come apart as well: another order of freed memory, another number of calls, the same output.
 
-**The evidence again**, at `48e6a8f98` with the word set to true in a private copy (what came after changes no word of the checker or the generator):
+**The evidence again**, at `48e6a8f98` with the word set to true in a private copy (after it no word of the checker changed, and in the generator only the place where `small-made` is asked):
 
 | what | result |
 |---|---|

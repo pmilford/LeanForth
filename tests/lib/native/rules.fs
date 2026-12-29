@@ -156,6 +156,7 @@ T{ ' many-items ' attempt-in-little with-codes -> native-full }T
 T{ native-full ' many-items asked  native-form ' many-items asked  native-caller ' many-items asked
    native-refused ' many-items asked  code-here ' many-items asked -> true true true false false }T
 \ (A small word that has no code ends the translation, with the reason.)
+T{ small-wanted  native-form small-words @ word-found word-code !  ' small-made catch -> native-form }T
 T{ native-form ' many-items asked ' many-items ' small-coded catch nip
    code-here ' many-items asked ' many-items small-coded -> true native-form false }T
 T{ native-unknown ' place asked  native-caller ' place asked  ' many-kept may-use-caller?

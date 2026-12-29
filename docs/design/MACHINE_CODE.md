@@ -62,7 +62,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
-| `translate.fs` | one word; all words; the first cells changed | 277 |
+| `translate.fs` | one word; all words; the first cells changed | 278 |
 | `src/cli/machine-code.fs` | which words: all of ours, the checker's only when `checker-translated?` says so (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 59 |
 | `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
 | `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
@@ -98,7 +98,7 @@ Nothing in the checker's source is changed, and the generator has no rule for it
 | the unit tests with every word as machine code (`make test-hosts`) | 330 of 352 files; the rest put another word in place of one of ours, compare compiled cells, or test the generator itself | 327 pass; 3 stop where they put another word in place, and are listed with the others now |
 | faults planted in the generator (`tests/mutants/faults.d/native.toml`) | 46, one of which translates the checker's *no* to two types that differ (`lf-mconvert-no`) as a *yes* | all caught; with that one 10 of 44 wrong exports are accepted, and each of the three comparisons (calls, memory, reports) sees it by itself |
 
-The ends of the stacks, the fuel left of the 8,144 declarations and the unit tests were run at `a7cb30e77`, all else at `48e6a8f98`; between the two the generator changed only in which words it refuses.
+The ends of the stacks, the fuel left of the 8,144 declarations and the unit tests were run at `a7cb30e77`, all else at `48e6a8f98`; between the two the generator changed only in which words it refuses. (After `48e6a8f98` it changed in one step more: where it asks whether its twenty small words have machine code.)
 
 **That each comparison compares the two.** The first one of single calls did not: by a mistake of the test its Forth side ran machine code too, and the kernel review found it. Its figures are withdrawn; those above were made anew. Now either side stops unless its words lead to what it is to run (`tests/support/two-ways.fs`), and the Forth side overwrites the machine code. Faults planted in the test itself, so that it compares one way with itself, are caught.
 

@@ -212,7 +212,7 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 
 \ ---- The small words (small-words.fs), run both ways.
 : each-small ( xt -- )   \ xt ( xt' -- )
-  small-words# 0 do i cells small-words + @ swap dup >r execute r> loop drop ;
+  {: xt :}  small-words# 0 do i cells small-words + @ xt execute loop ;
 : small-wanted ( -- ) ['] word-wanted each-small ;
 \ Without machine code of each, running them both ways would show less than it says, or
 \ nothing. The reason why one has none ends it all.
@@ -237,7 +237,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   swap is class-of  ['] list-wanted map-vocs all-tried ;
 : all-made ( xt -- n )   \ how many of the changes are theirs
   code-end @ >r  code-here r@ + 2/ code-end !  all-coded  r> code-end !
-  users-callers-left small-made  calls-directed ways-in-made  small-changes ;
+  users-callers-left  calls-directed ways-in-made  small-changes ;
+: made-for-use ( xt -- n ) all-made small-made ;
 : nothing-made ( -- ) words-found slab-clear  word-of memo-clear ;
 : given-back ( -- )
   notes-forgotten  changes slab-free  calls slab-free
@@ -247,8 +248,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   changes slab-count 0= if native-none throw then
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
-\ making is all-made ( x -- n ) but in a test. (After a THROW in both-ways-same? the small
-\ words may stay changed: nothing but this test runs them.)
+\ making is made-for-use ( x -- n ) but in a test. (After a THROW in both-ways-same? the
+\ small words may stay changed: nothing but this test runs them.)
 : made-and-tried ( x making -- n )
   with-codes both-ways-same? if all-changed else native-differs throw then ;
 : open? ( -- )   \ the state is still ours to write
@@ -258,7 +259,7 @@ lf-lib set-current
 : words-translated ( xt -- n )
   open?  native-engine? 0= if noted-end drop native-other exit then
   notes-indexed noted-end
-  ['] all-made ['] made-and-tried catch dup if nip nip nothing-made else drop then
+  ['] made-for-use ['] made-and-tried catch dup if nip nip nothing-made else drop then
   given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then

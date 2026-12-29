@@ -645,8 +645,8 @@ reason = "a word that replace-word changed before the translation gets machine c
 [[fault]]
 id = "native-small-words-uncoded"
 file = "src/lib/native/translate.fs"
-old = '''users-callers-left small-made  calls-directed'''
-new = '''users-callers-left  calls-directed'''
+old = '''( xt -- n ) all-made small-made ;'''
+new = '''( xt -- n ) all-made ;'''
 test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_words_have_code"
 reason = "the small words run at each start have no machine code, and the comparison says that they are the same"
 

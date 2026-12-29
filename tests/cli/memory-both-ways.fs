@@ -16,7 +16,8 @@ require ../../src/load/cli-checker.fs
 require ../../src/lib/process.fs
 require ../../src/lib/native/translate.fs
 require ../support/two-ways.fs
-words-both-ways 10000 < abort" memory-both-ways.fs: too few words have machine code"
+: ?enough ( n -- ) 10000 < abort" memory-both-ways.fs: too few words have machine code" ;
+words-both-ways ?enough
 
 lf-native order+
 : .own ( addr u -- ) over + swap ." own " u. u. cr ;
@@ -39,7 +40,8 @@ outs-opened
 : its-way ( i -- )
   copies# 1- = if as-code plant? @ written ! else as-forth then ;
 19 constant line-fd   \ standard output as it was
-1 line-fd fd-onto 0= abort" memory-both-ways.fs: no descriptor"
+: ?copied ( flag -- ) 0= abort" memory-both-ways.fs: no descriptor" ;
+1 line-fd fd-onto ?copied
 create gate 0 ,
 : waits ( -- ) s\" ready\n" line-fd fd-write-all drop  gate 1 0 fd-read drop ;
 : its-work ( i -- )   \ (a THROW is printed, as it must be the same one)
