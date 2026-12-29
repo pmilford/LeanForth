@@ -217,7 +217,9 @@ end-structure
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;
 : .code-mode ( -- )
-  json? if exit then  code-mode-note dup if type cr else 2drop then  checker-way type cr ;
+  code-mode-note dup 0= json? or if 2drop else type cr then ;
+\ The last line of every report with verdicts: how the checker that gave them ran.
+: .checker-way ( -- ) checker-way type cr ;
 : .trust ( -- )
   .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
@@ -1126,6 +1128,7 @@ texts-end constant cmp-texts
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
   .text-notes  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .checker-way
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -1312,7 +1315,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 : t-stopped ( partial? -- )
   0= if exit then  t-cut-short t-declared
   ." imported constants: " ['] any-slot library# .decimal
-  ."  reached and checked in this run" t-relaxed# cr ;
+  ."  reached and checked in this run" t-relaxed# cr .checker-way ;
 \ (Once the report has begun a new line is begun: a fault may have cut one off.)
 : .why ( -- )
   el el-begun @ if cr else .begin then  json? if exit then

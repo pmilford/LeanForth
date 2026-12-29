@@ -7,7 +7,7 @@
 \   code-mode-name ( -- c-addr u )  of the words that decide: kept results of one mode
 \       are not believed by a run of the other (ADR 0034, G6)
 \   code-mode-note ( -- c-addr u )  why there is none although it was asked for, or nothing
-\   checker-way ( -- c-addr u )  how the checker ran: every report of elab has this line
+\   checker-way ( -- c-addr u )  how the checker ran: every report with verdicts of elab has this line
 \ State: the mode, written once, before the command begins.
 0 constant threaded-code   1 constant machine-code   2 constant other-gforth
 3 constant code-differs    4 constant no-code-room
