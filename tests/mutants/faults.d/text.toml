@@ -915,11 +915,19 @@ reason = "a tactic with a dash in its name is written as the one with _"
 id = "step-words-names-stay"
 file = "src/text/step-words.fs"
 old = '''  names names-back ;
-: closed-block'''
+: case-steps-out'''
 new = '''  names drop ;
-: closed-block'''
+: case-steps-out'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "a name that a step brought hides the library name behind its block"
+
+[[fault]]
+id = "step-words-case-names-stay"
+file = "src/text/step-words.fs"
+old = '''then  names names-back ;'''
+new = '''then  names drop ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "a name that a step of an alternative brought hides the library name in the next alternative and behind them all"
 
 [[fault]]
 id = "step-words-two-values"

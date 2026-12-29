@@ -231,6 +231,9 @@ T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ e ': ] x ] ', matchD
    s" match[ 'match null[ ] null[ x ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ ] ] ]" s"   by-lean[ match x x with ]lean" steps -> true true true }T
 T{ s" first[ 'first null[ group[ '| tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] group[ '| tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] '; tacticRfl[ 'rfl ] ] ] ] ] ] ]"
    s"   by-first~  | by-rfl~  |~    by-rfl~    by-rfl~  by-end" steps -> true }T
+\ A name that a step brought ends with its alternative.
+T{ s" first[ 'first null[ group[ '| tacticSeq[ tacticSeq1Indented[ null[ intro[ 'intro null[ one ] ] 'nl exact[ 'exact one ] ] ] ] ] group[ '| tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] ] ] 'nl exact[ 'exact one ]"
+   s"   by-first~  |~    by-intro: one~    one by-exact~  | ' one by-exact~  by-end~  ' one by-exact" steps -> true }T
 T{ s" convRHS[ 'conv_rhs null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ arg[ 'arg argArg[ null[ ] null[ ] num[ '1 ] ] ] '; enter[ 'enter '[ null[ enterArg[ argArg[ null[ ] null[ ] num[ '1 ] ] ] ', enterArg[ binderIdent[ x ] ] ] '] ] ] ] ] ]"
    s"   by-conv-rhs~    1 by-arg~    by-enter[ 1 x ]~  by-end" steps
    s" conv[ 'conv null[ 'at h ] null[ ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   by-conv-at: h by-lhs by-end" steps

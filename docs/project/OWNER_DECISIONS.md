@@ -2644,6 +2644,7 @@ Recommendation: yes to all.
 **Answered** (2026-12-28, about 22:05): "approval for the 4 questions."
 
 - Read as yes to the merge and the push of this batch with all four parts, under the condition that was asked: the full test run is clean.
+- What he was shown of the spellings: a page of pairs, Lean and LeanForth, and the rules they follow. Not on that page, and formed by its rules: `IsOpen[_]`, `Continuous[_,_]`, `𝓝[≠]_`, `_=ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`; `s μ var: x f x $ ∫in_∂_`; `by-haveI:=`, `by-letI:=`; `by-simpa-using!`, `by-by-contra!:`, `by-wlog!:`, `by-ext:`; `by-conv-rhs`, `by-conv-in`, `by-conv-at:`, `by-arg`, `by-enter[ ]` (the page has `by-conv-lhs`); `K ⟮ x y ⟯`; `mod_cast`, `fast_instance%`, `_[_]!`, `Σ'`; `#adaptation_note`; `by-congr with[ ]`, `by-apply at[ ]`; an attribute before a field. They are told to him with the merge, and a spelling can still be changed.
 - Not covered, and asked by themselves: kept proofs as the default ([ADR 0029](../adr/0029-kept-results.md), slice 4), imports of a list on several processors and another default than one processor (ADR 0031, slices 2 and 4), machine code made by LeanForth, and a LeanForth that stays loaded between runs.
 
 ## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)

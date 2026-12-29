@@ -135,6 +135,8 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 
 ## 3. The words as a Forth programmer sees them
 
+In the rows "built 2026-12-28" the owner's yes is to a page of pairs and the rules they follow; some spellings in these rows were not on that page and only follow its rules (listed in [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), 2026-12-28).
+
 | Word | Stack effect | What it does |
 | --- | --- | --- |
 | a library name | `( v1 ... vk -- v )` | applies it to its k explicit arguments |
