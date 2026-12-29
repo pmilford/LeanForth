@@ -54,8 +54,12 @@ lf-native module-open
 \ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory. (So
 \ it is a section of Gforth's of its own: for each cell allotted in the dictionary Gforth
 \ writes down a place in the source, which took as much memory again, and 0.15 seconds.)
-268435456 unused 4 / umin constant code-size
-code-size 4096 + extra-section in-region
+\ Where the system gives no such stretch of addresses, a page: nothing finds room in it,
+\ so that all stays Forth, and the run goes on.
+: region-of ( u -- ) s" in-region" ['] extra-section execute-parsing ;
+: region-got ( u -- u' )
+  dup 4096 + ['] region-of catch if 2drop 4096 8192 region-of then ;
+268435456 unused 4 / umin region-got constant code-size
 : region-made ( -- addr ) here 4095 + -4096 and dup code-size + here - allot ;
 ' region-made in-region constant code-base
 create code-state code-base , code-base code-size + ,   \ the next free byte, the end

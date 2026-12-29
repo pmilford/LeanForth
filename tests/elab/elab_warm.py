@@ -287,7 +287,7 @@ def closed(expect, tree):
     expect("nothing stays", warm.gone() and not warm.wrong)
 
 
-RUN_BY = ("machineCode", "checkerMachineCode", "machineCodeRefused", "keptNotUsed", "keptFrom", "keptTo")
+RUN_BY = ("machineCode", "checkerMachineCode", "machineCodeRefused", "machineCodeWords", "machineCodeWordsNoRoom", "keptNotUsed", "keptFrom", "keptTo")
 
 
 def untimed(answer):

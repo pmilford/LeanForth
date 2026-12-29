@@ -112,6 +112,8 @@ create word-of /memo allot       1 1 word-of memo-init ok-or-full   \ xt to its 
 : found ( i -- word ) words-found slab-at ;
 : word-found ( xt -- word | 0 ) 0 word-of memo-or-0 dup if 1- found then ;
 : coded? ( word -- flag ) word-code @ 0> ;
+: roomless? ( word -- flag )
+  dup word-class @ translated-word = swap word-code @ native-full = and ;
 \ Whether x is the xt of a colon word: any cell may be asked.
 : colon-xt? ( x -- flag )
   dup 7 and if drop false exit then
@@ -264,6 +266,8 @@ lf-lib set-current
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then
   word-code @ dup 0> if drop 0 then ;
+: without-room ( -- n )
+  0 words-found slab-count 0 ?do i found roomless? - loop ;
 : native-word? ( xt -- flag )
   dup why-threaded if drop false exit then  word-found word-class @ translated-word = ;
 module-close
@@ -273,6 +277,7 @@ lf-lib set-current
 : words-translated ( xt -- n ) drop native-other ;
 : native-engine? ( -- false ) false ;
 : native-word? ( xt -- false ) drop false ;
+: without-room ( -- 0 ) 0 ;
 module-close
 [then]
 base !

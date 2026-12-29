@@ -48,6 +48,9 @@ T{ 0 s" /x/gforth/1.0.0/lf/src/kernel/check.fs" false named-class
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T
 
+\ How many words that is, for the reports; and none found the region full.
+T{ code-words @ 5000 > words-without-room @ without-room -> native-engine? 0 0 }T
+
 \ ---- What the run says of itself when words were translated, and when none was.
 : mode-after ( n -- mode )
   code-mode @ >r  code-mode-set code-mode @  r> code-mode ! ;
@@ -67,10 +70,12 @@ native-engine? 0= [if]
   .( cli/machine-code.fs: another engine, nothing changed; all tests passed) cr bye
 [then]
 T{ code-mode @ code-mode-note nip code-mode-name s" machine code" compare -> machine-code 0 0 }T
-: way-of ( mode -- c-addr u ) code-mode @ >r  code-mode ! checker-way  r> code-mode ! ;
+: way-of ( mode -- c-addr u )
+  code-mode @ >r  code-mode !  ['] .checker-way >string-execute  r> code-mode ! ;
 T{ machine-code way-of s" the checker ran as Forth" compare 0= -> checker-translated? 0= }T
-T{ machine-code way-of s" the checker ran as machine code (--no-machine-code: as Forth)" compare 0=
-   checker-native? -> checker-translated? dup }T
+T{ machine-code way-of
+   s" the checker ran as machine code; to check all of it as Forth: --no-machine-code"
+   compare 0= -> checker-native? }T
 T{ threaded-code way-of s" the checker ran as Forth" compare
    code-differs way-of s" the checker ran as Forth" compare -> 0 0 }T
 

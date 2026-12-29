@@ -1,7 +1,7 @@
 \ Machine code for LeanForth's own words, and what a run says of it
 \ (docs/design/MACHINE_CODE.md, ADR 0034). The checker's words are among them only when
 \ checker-translated? (code-mode.fs) says so. Loaded by the entries elab-native.fs,
-\ check-native.fs and olean-native.fs alone, never by a run with --final or with
+\ check-native.fs and olean-native.fs alone, never by a run with
 \ --no-machine-code: there no generator is loaded.
 \
 \ A run whose checker is translated rests on the generator: a wrong translation of a
@@ -53,6 +53,7 @@ variable checkers-last   \ files are numbered in the order they were loaded
   dup native-none = if drop no-words exit then
   native-differs = if code-differs else no-code-room then ;
 : code-mode-set ( n -- )   \ n words have machine code, or a THROW code says why none
+  dup 0 max code-words !  without-room words-without-room !
   dup 0< if reason-of else drop machine-code then code-mode ! ;
 forth-wordlist set-current
 : checker-loaded ( -- ) files-loaded 1- checkers-last ! ;

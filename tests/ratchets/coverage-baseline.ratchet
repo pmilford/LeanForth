@@ -1025,9 +1025,9 @@
    "reason": "unreachable: prims.fs:273 the step of (bye): the coverage prelude puts a colon word of the same name before Gforth's, so a word that ends the process calls that one; tests/lib/native/rules.fs translates it on gforth and gforth-fast"
   },
   "src/lib/native/translate.fs": {
-   "blocks": 277,
+   "blocks": 283,
    "never_run": 2,
-   "reason": "unreachable: translate.fs:100 a body ends at ;s or branch (body.fs, may-end?), after which nothing runs on: the line checks only that; translate.fs:262 the way of success, on the one engine that the machine code is made for: tests/lib/native/rules.fs and both-ways.fs run it on gforth-fast, the coverage check runs on plain gforth"
+   "reason": "unreachable: translate.fs:100 a body ends at ;s or branch (body.fs, may-end?), after which nothing runs on: the line checks only that; translate.fs:264 the way of success, on the one engine that the machine code is made for: tests/lib/native/rules.fs and both-ways.fs run it on gforth-fast, the coverage check runs on plain gforth"
   },
   "src/lib/node.fs": {
    "blocks": 12,

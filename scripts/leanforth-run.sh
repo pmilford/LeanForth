@@ -162,15 +162,15 @@ if [ -n "$lf_route" ]; then
   case $lf_command in elab | convert | warm) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
   # elab, convert and warm run LeanForth's own words as machine code, made when they have loaded
-  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for: never in a
-  # final run, nor with --no-machine-code. (Not run: a small function takes less time than
+  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for, but not
+  # with --no-machine-code, which runs everything as Forth, --final too. (Not run: a small function takes less time than
   # making the machine code.)
   case $lf_route:${GFORTH##*/}:$HOSTTYPE in
     elab:gforth-fast*:x86_64) lf_code=-native ;;
     *) lf_code= ;;
   esac
   for lf_arg in "$@"; do
-    case $lf_arg in --final | --no-machine-code) lf_code= ;; esac
+    case $lf_arg in --no-machine-code) lf_code= ;; esac
   done
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do
@@ -229,14 +229,15 @@ lf_gforth_options "$root/scripts"
 # (docs/design/MACHINE_CODE.md), which is made when they have loaded, in half a second: an
 # export of 2 MB or more, --olean, or --machine-code. Its entry is the checker's command line
 # without the front end, so not for a LeanForth text. Never with --no-machine-code, nor when a
-# snapshot is written, which other runs believe.
+# snapshot is written, which other runs believe, or a run record, the evidence of one check,
+# nor with --checked (GFORTH may name gforth-fast all the same).
 lf_long_check() {   # the arguments after check
   local long=false value=false argument
   case ${GFORTH##*/}:$HOSTTYPE in gforth-fast*:x86_64) ;; *) return 1 ;; esac
   for argument in "$@"; do
     if $value; then value=false; continue; fi
     case $argument in
-      --no-machine-code | --save-snapshot | --env | *.lf) return 1 ;;
+      --no-machine-code | --save-snapshot | --record | --checked | --env | *.lf) return 1 ;;
       --machine-code | --olean) long=true ;;
       --snapshot) value=true ;;
       *) if [ -f "$argument" ] && [ "$(stat -Lc %s -- "$argument")" -ge 2000000 ]; then long=true; fi ;;

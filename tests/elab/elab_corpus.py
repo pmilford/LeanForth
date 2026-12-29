@@ -265,7 +265,7 @@ def known(only, names):
 
 def as_forth(run):
     """A run's status and report, whose last line may name either way of the checker (checker-translated?, ADR 0034)."""
-    return run[0], run[1].replace("the checker ran as machine code (--no-machine-code: as Forth)", "the checker ran as Forth")
+    return run[0], re.sub("the checker ran as machine code; .*", "the checker ran as Forth", run[1])
 
 
 def main():

@@ -122,6 +122,8 @@ T{ code-here code-end @ u> -> false }T
 T{ 0 short-by  s" ret," refused -> native-full 0 }T
 \ (The region is not in the dictionary, where each cell of it would cost another.)
 T{ code-base section-start @ here within -> false }T
+\ (More than any system gives: a page, in which nothing finds room.)
+T{ 1 60 lshift region-got -> 4096 }T
 T{ code-end @ 1 + code-here - ' code-allot catch nip -> native-full }T
 
 \ ---- A name that the assembler does not have; the hook for a relocation does nothing.

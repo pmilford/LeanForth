@@ -539,12 +539,12 @@ declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 
 `accepted on trust` and the status is 6 at best ([the risk](ELAB.md#trusting-the-imports)).
 `--no-machine-code` runs everything as Forth: slower, the same answers ([options](ELAB.md#usage)).
 
-**`check` and [machine code](../design/MACHINE_CODE.md).** In this version `check` runs the checker as Forth, always. The checker as machine code is built and
-switched off, by one word of the source; `--machine-code` then changes nothing but a line that says so, `note: machine code not used: the checker runs as Forth`.
-(Switched on, on `gforth-fast` 1.0.0 and x86-64: an export of 2 MB or more, `--olean`, and `--machine-code` use it; verdicts, reasons and numbers of steps are the same; the
-report has the line `note: the checker ran as machine code (--no-machine-code: as Forth)`, with `--json` `"machineCode":true` in `measured`. A fault in the part of LeanForth
-that makes the machine code could make such a run accept a false proof; with `--no-machine-code` it could not. `--save-snapshot`, `--record`, a LeanForth text and `--checked` run
-as Forth even then: `--machine-code` with one of the first two is refused, status 4.)
+**`check` and [machine code](../design/MACHINE_CODE.md).** On `gforth-fast` 1.0.0 and x86-64 `check` runs the checker as machine code for an export of 2 MB or more,
+with `--olean`, and with `--machine-code`; a smaller export is checked before the machine code would be made. Verdicts, reasons and numbers of steps are the same. The
+report has the line `note: the checker ran as machine code; to check all of it as Forth: --no-machine-code`, with `--json` `"machineCode":true` and the number of words
+in `measured`. The machine code is made by a part of LeanForth, in which a fault could make such a run accept a false proof; with `--no-machine-code` that part is not
+used. `--save-snapshot`, `--record`, a LeanForth text and `--checked` run
+as Forth always: `--machine-code` with one of the first two is refused, status 4.
 
 ### The engine
 

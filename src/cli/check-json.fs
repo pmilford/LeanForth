@@ -228,8 +228,12 @@ require ./code-mode.fs
 : cj-engine ( -- )
   s" engine" cj-key ck-engine dup if nt-text cj-shown cj-string else 2drop cj-null then ;
 \ Only when LeanForth's words, the checker's among them, ran as machine code
-\ ("machineCode", an optional member added within versions 0.4 and 0.5 on 2026-12-29).
-: cj-way ( -- ) machine-code? if true s" machineCode" cj-flag then ;
+\ ("machineCode" and its two numbers, optional members added within versions 0.4 and 0.5
+\ on 2026-12-29).
+: cj-way ( -- )
+  machine-code? 0= if exit then  true s" machineCode" cj-flag
+  s" machineCodeWords" cj-key code-words @ cj-n
+  s" machineCodeWordsNoRoom" cj-key words-without-room @ cj-n ;
 \ A run with workers on a host with clocks, with --resources (ck-spent?;
 \ "workers", an optional member added within versions 0.4 and 0.5 on
 \ 2026-11-24, so a report without --resources is as before): the plan's and the

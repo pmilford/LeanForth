@@ -1652,12 +1652,14 @@ T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":false,\"machineCodeRefused\":0," trusted-json -> 6 true }T
 ' translated checker-by
 T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
-T{ ' honest s\" not checked\nthe checker ran as machine code (--no-machine-code: as Forth)\n" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as machine code; to check all of it as Forth: --no-machine-code\n" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
 7 bodies-refused !   \ (Lean's functions that the generator gave back)
-T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
+5 words-without-room !   \ (words of ours that found no room, which the line tells)
+T{ ' honest s\" \nthe checker ran as machine code, but for 5 words that found no room; to check " as-module -> 0 true }T
+T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7,\"machineCodeWords\":0,\"machineCodeWordsNoRoom\":5," trusted-json -> 6 true }T
 T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
-0 bodies-refused !
+0 bodies-refused !  0 words-without-room !
 T{ ' honest s" machine code refused" as-module -> 0 false }T
 threaded-code code-mode !
 T{ ' honest s" machine code" as-module -> 0 false }T
@@ -2034,11 +2036,6 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
-\ Nor does it run machine code, whichever entry was loaded.
-: final-parsed ( mode -- code )
-  code-mode @ >r  code-mode !  arguments{ s" --final" arg+ s" a.lean" arg+ parsed-code
-  r> code-mode ! ;
-T{ machine-code final-parsed threaded-code final-parsed other-gforth final-parsed -> 4 0 0 }T
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T

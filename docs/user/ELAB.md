@@ -95,16 +95,17 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
-- `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words but the
-  checker's, in about half a second at the start, and of each of Lean's functions at its first call: 11 to 29 % less work for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
-  - **The checker** runs as Forth, and the report's last line says so. (It can be machine code too: that is built and switched off, by one word of the source. A fault in the
-    part of LeanForth that makes the machine code could then make an ordinary run accept a false proof; a run with `--final` or `--no-machine-code` would not. With
-    `--kept` such a fault would last: a proof that the checker accepted as machine code is kept, and later runs of the same kind believe it without checking it
-    again. `--kept --no-machine-code` has a file of its own and does not believe it, and `--final` believes nothing that was kept.)
-  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or no room, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
-  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
+- `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
+  checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
+  - **The checker** runs as machine code too, with `--final` as well, and the report's last line says so: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
+    LeanForth is written in Forth, and that is the text to read. The machine code is made from it by another part of LeanForth, so a fault in that part could make a run accept a
+    false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
+    `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line.
+  - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
+  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
+  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
-  - Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
+  - Give the switch to compare the two, or for a fault's full backtrace.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.

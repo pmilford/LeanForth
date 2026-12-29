@@ -235,7 +235,7 @@ tactics take Lean itself about 1.3 s.
   The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
 - `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.
 
-**With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth), against `--no-machine-code`, taken in turns on the same day
+**With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth then; it is machine code too since, and `--no-machine-code` runs all as Forth), against `--no-machine-code`, taken in turns on the same day
 with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 accepted and 4 wrong, seconds by the clock (processor time): small import 3.9 (3.4)
 against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) against 7.2 (6.3), ready after 31 against 37. So 19 to 23 % less processor time, and the same answers.
 `machineCodeRefused` in an answer's `report` counts the functions of Lean that ran as Forth for it: in the attempt and its check, while the header was made, and with
