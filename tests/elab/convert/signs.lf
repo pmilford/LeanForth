@@ -41,7 +41,7 @@ theorem const_three
 end const_three
 end _
 
-local postfix :max "!" := Nat explicit: n n 1 + fun end postfix
+lean[ local postfix:max "!" => fun n : Nat => n + 1 ]lean
 theorem apart
   Nat explicit: n
   n ! n 1 + =
@@ -265,4 +265,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 73dc63a327a1072fbc8c345fb3df038d34c2c5587c54784457ae7079f8fc538e
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 208c9e0b536ccc5e290efd4e49775fdacb78aedf0b4bbef06ab5186e84d6415d

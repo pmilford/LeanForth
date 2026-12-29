@@ -380,6 +380,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |
 | places, blanks, plain comments | they are no part of the tree | C, for what reads them (next lines); a macro that asks for its place can make another theorem |
 | `panic!`, `unreachable!`, `assert!`, `get!`, which hold a line and column; ranges of declarations | the message differs, a proof does not | C: "different", when a constant holds it |
+| the place of a recursive call, which Lean notes in the proof of `f.eq_def` for a function by `termination_by` (`_recAppPos`) | a note on a term, which no check reads; the statement is equal | C: "same statement, other proof", status 7. 72 files of Mathlib have `termination_by` or `decreasing_by`; the one of them that ran both ways (`ModelTheory/Encoding`) was equal |
 | numbers in made-up names (`x._@...hyg.K`) | made from the command's characters | C: a class of its own, counted |
 | `include_str "x"`, and other programs of the file that read a file or their own text | a relative name is looked for beside the text | an error, or C |
 | `private` names, which hold the module's name | the same when the text is run as the same module | C |

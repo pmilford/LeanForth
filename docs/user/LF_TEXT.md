@@ -577,6 +577,8 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   None of them is let through where Lean keeps the text as data: in the default steps of a field or a variable, and in a `notation` or its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
+  A function by `termination_by` can hold the place of its recursive call as a number; the text has another place, so the proof of its `eq_def` counts as `same statement, other proof` and
+  the status is 7, though nothing else differs ([ELAB.md](ELAB.md)).
   Names that Lean makes up for variables without one hold numbers that depend on the characters of the text; the comparison counts constants that differ in nothing else as Lean's,
   and says how many they are.
 - **No text is written** when Lean's parser reports an error, when the file holds a character that a text may not have (see above), or when the run stops early. The line says

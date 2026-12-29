@@ -45,6 +45,11 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
              (["-o", "own.lf", "exit.lean"], "own.lf is kept: convert did not make it"),
              (["--all", "outside", "-o", "out"], "a file that is not below this folder")]
 
+# What --compare says of a text: all Lean's, but where Lean notes the place of a recursive call in the file (termination_by;
+# docs/user/ELAB.md, "A place that Lean stores as a number is compared").
+ALL_LEANS = (0, "the file's constants are all Lean's")
+COMPARED = {"signs.lf": (7, "same statement, other proof: 2 (ack._unary.eq_def, halves.eq_def); different: 0; only here: 0; only in Lean's: 0;")}
+
 
 def conversions(folder, lean, run, expect, write):
     """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
@@ -60,7 +65,8 @@ def conversions(folder, lean, run, expect, write):
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
         subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
         status, output = run("elab", folder, "--compare", "built.olean", str(text))
-        expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's" in output, output)
+        wanted, says = COMPARED.get(str(text), ALL_LEANS)
+        expect(f"{text} has the constants of Lean's {name}", status == wanted and says in output, output)
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
         expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
