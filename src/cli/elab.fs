@@ -1382,8 +1382,8 @@ lf-bridge set-current
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
 \ What the caller of leanforth has open is no business of the file's code: the launcher's
-\ first word closes it (as a copy does, lib/copies.fs), but what a word of the command line
-\ names, /dev/fd/N or /proc/self/fd/N, as the shell does for <( COMMAND ).
+\ first word closes it (as a copy does, lib/copies.fs), but what a word of the command
+\ line names, /dev/fd/N or /proc/self/fd/N, as the shell does for <( COMMAND ).
 : fd-named ( c-addr u -- n | -1 )
   2dup s" /dev/fd/" string-prefix? if 8 /string else
     2dup s" /proc/self/fd/" string-prefix? if 14 /string else drop 0 then then

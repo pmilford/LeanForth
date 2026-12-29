@@ -121,11 +121,12 @@ lf-bridge-private set-current
 : module-viewed ( number -- )
   {: m :}  m m mp-name@ vw vw-numbers number-put!
   m md@ md-shaped? if m indexed? m fit ! then ;
-: meanwhile ( -- ) vw vw-meanwhile @ ?dup if execute then ;
+: meanwhile ( -- ) vw vw-meanwhile @ ?execute ;
 lf-bridge set-current
 : mp-meanwhile! ( xt | 0 -- ) vw vw-meanwhile ! ;
 : mp-index-all ( -- )
-  vw vw-meanwhile @ mp-view-free vw vw-meanwhile !  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
+  vw vw-meanwhile @ mp-view-free vw vw-meanwhile !
+  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
   mk-empty-array vw vw-unlike !  ['] place+ mp mp-more !
   mp-modules dup vw vw-fit cells-zeroed  vw vw-ranks cells-zeroed
   mp-modules 0 ?do i module-viewed meanwhile loop  mp-modules mp mp-indexed ! ;

@@ -93,6 +93,7 @@
 base @ decimal
 require ../lib/bytes.fs
 require ../lib/find.fs
+require ../lib/xt-table.fs   \ ?execute
 require ../rt/region.fs
 require ./names.fs
 require ./eq.fs
@@ -286,7 +287,7 @@ lf-bridge-private set-current
 : imports-read ( mod md -- )
   md-imports dup array-shaped? if nip mp-imports
   else drop s" malformed imports of " of-module then ;
-: after-read ( -- ) mp mp-after @ ?dup if execute then ;
+: after-read ( -- ) mp mp-after @ ?execute ;
 : imported ( mod md -- )
   2dup imports-read cl-ok? if datum+ after-read else 2drop then ;
 \ A module met again: a cycle while its imports are read (state 1), else known.
