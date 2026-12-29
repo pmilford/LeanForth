@@ -32,6 +32,6 @@ lf-bridge-private set-current
   a b ['] unplaced 2each eq false eq-node
   dup if drop a b eq ['] app-arg child= then  true ;
 lf-bridge set-current
-: expr-placed ( a b -- u8 ) ['] like-name? false ['] placed-decide eq-run ;
+: expr-placed ( a b -- u8 ) ['] placed-decide expr-renumbered-or ;
 bridge-close
 base !
