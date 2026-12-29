@@ -158,4 +158,23 @@ separate account or a container.
 
 ## Measurements
 
-Not made yet for this version: they follow when the machine is free (2026-12-28).
+Seconds by the clock, from the request to the answer, one attempt at a time, on one machine with 10 processors on
+2026-12-29. Other programs kept 5 to 6 of the processors busy throughout. gforth-fast 1.0.0. Medians of 4 attempts
+(`warm`), 5 (`lean`) and 3 (`elab --kept`). Two small files, one with `import Mathlib.Tactic.Linarith` and one with
+`import Mathlib`; "wrong" is the same file with a proof that fails.
+
+| | `import Mathlib.Tactic.Linarith` | `import Mathlib` |
+|---|---|---|
+| `leanforth warm`, an attempt that is accepted | **3.5 s** (Lean's own code 2.4, check 1.1) | **4.9 s** (3.4 and 1.5) |
+| `leanforth warm`, a wrong attempt | 2.3 s | 3.4 s |
+| `leanforth warm`, first attempt when no proof of the imports is kept yet | 11 s | 16 s |
+| `leanforth warm`, from its start until it is ready | 10 s | 28 and 37 s |
+| `leanforth elab --kept`, a later run | 13.0 s | 33 s |
+| a new process of Lean 4.35.0 | 1.1 s | 4.4 s |
+
+So an attempt costs a quarter of `elab --kept` with the small import and a seventh with all of Mathlib. A new process
+of Lean is still faster: three times with the small import, about a tenth with all of Mathlib. Lean's server, which
+also keeps the imports in memory, was not measured on this day.
+
+Memory: with `import Mathlib`, the machine had about 7 GB less to give while `warm` waited, and about 9 GB less during
+an attempt. This is read from the system's total while other programs ran, so it is rough.
