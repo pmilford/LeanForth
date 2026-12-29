@@ -2768,3 +2768,35 @@ old = '''  2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered'''
 new = '''  ['] expr-renumbered'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a note in a definition passes"
+
+[[fault]]
+id = "text-pattern-translated"
+file = "src/cli/text-out.fs"
+old = '''if xt sign pattern-each then'''
+new = '''drop'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a term in the pattern of a notation is called translated"
+
+[[fault]]
+id = "text-pattern-behind-in"
+file = "src/cli/text-out.fs"
+old = '''  behind-in drop  dup s" scopedNS"'''
+new = '''  dup s" scopedNS"'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the same behind open A in"
+
+[[fault]]
+id = "text-pattern-scoped"
+file = "src/cli/text-out.fs"
+old = '''s" scopedNS" kind-is? if 6 child-of then'''
+new = '''drop'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the same behind scoped[ A ]"
+
+[[fault]]
+id = "text-pattern-value"
+file = "src/cli/text-out.fs"
+old = '''stx children# 2 - 4 ?do'''
+new = '''stx children# 4 ?do'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the value of a notation, which is in words, counts as Lean text"

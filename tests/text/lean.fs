@@ -688,6 +688,7 @@ T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ none, nor is what is no term or step; what stands outside of attributes is not asked.
 s" app" name s" dotIdent" name 2 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
 : argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
+: of-kind-too ( stx c-addr u -- stx' ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;   \ the node itself
 : in-attribute ( c-addr u -- stx ) argument s" attrInstance" of-kind ;
 s" namespace A" 0 command-read drop
 T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
@@ -695,6 +696,17 @@ T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" a
    -> true false true false true false }T
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
+\ So it is in the pattern of a notation, behind `open A in` and scoped[ A ] too; not in the
+\ command's other parts, nor in one that defines no sign.
+: of-parts ( c-addr u part-addr part-u -- stx )   \ a command with that term as its fifth part of seven
+  2swap 2>r  4 0 do s" null" argument -rot loop  argument  2 0 do s" app" argument loop  7 node 2r> of-kind-too ;
+: in-scoped ( stx -- stx' ) >r 6 0 do s" null" argument loop r> 7 node s" scopedNS" of-kind-too ;
+: behind-open ( stx -- stx' ) >r s" null" argument 4 6 atom r> 3 node s" in" of-kind-too ;
+T{ s" notation" s" app" of-parts tree-counts  s" notation3" s" app" of-parts tree-counts  s" mixfix" s" exact" of-parts tree-counts
+   -> false true false true false true }T
+T{ s" notation" s" num" of-parts tree-counts  s" section" s" app" of-parts tree-counts -> true false true false }T
+T{ s" notation" s" app" of-parts in-scoped tree-counts  s" notation3" s" app" of-parts behind-open tree-counts
+   s" notation" s" num" of-parts in-scoped behind-open tree-counts -> false true false true true false }T
 : attributes-counted ( -- ) s" num" in-attribute s" app" in-attribute 2 node tree-counts 2drop ;
 T{ ' attributes-counted leaked-by -> 0 }T
 \ The column counts characters, and a Lean text of several lines begins there.

@@ -14,8 +14,8 @@
 \ What is told, after all else: whether the file is translated in full, how many commands
 \ there are, and how many of them are translated (all in words), mixed (words with a Lean
 \ part inside: between lean[ and ]lean, or a term or step of Lean's in the [[ ]] of an
-\ attribute) or still Lean; Lean text is never called translated or converted (owner,
-\ 2026-12-28). No text is status 2 at least. FILE.lf is written whole beside its place and
+\ attribute or in a notation's pattern) or still Lean; Lean text is never called
+\ translated or converted (owner, 2026-12-28). No text is status 2 at least. FILE.lf is written whole beside its place and
 \ then renamed into it (lib/partial.fs), so that an old text survives a full disk; a link
 \ there is refused, never followed or replaced, unless it leads to a stream (a pipe,
 \ /dev/null), which is written to as it is.
@@ -89,9 +89,10 @@ end-structure
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
-\ What stands in the [[ ]] of an attribute is in Lean's order. Names, numbers, texts and
-\ the attribute's own words are arguments, as of any word; a term or a step is Lean text:
-\ all that Lean's grammar has as one, but for a name with a dot before it, .lemmasOnly.
+\ What stands in the [[ ]] of an attribute, and the pattern of a notation, is in Lean's
+\ order. Names, numbers, texts and the attribute's own words are arguments, as of any
+\ word; a term or a step is Lean text: all that Lean's grammar has as one, but for a name
+\ with a dot before it, .lemmasOnly.
 : term-or-step? ( node terms steps -- flag )
   {: node terms steps :}  node s" dotIdent" kind-is? if false exit then
   node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
@@ -100,12 +101,22 @@ end-structure
   stx terms steps term-or-step? if true exit then
   stx children# 0 ?do
     terms steps stx i child-of recurse if true unloop exit then loop  false ;
-: attribute-lean ( terms steps flag stx -- terms steps flag' )
+\ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
+: defines-sign? ( stx -- flag )
+  dup s" notation" kind-is? over s" notation3" kind-is? or swap s" mixfix" kind-is? or ;
+: sign-command-of ( stx -- stx' )   \ behind `open A in` and scoped[ A ]
+  behind-in drop  dup s" scopedNS" kind-is? if 6 child-of then ;
+: pattern-each ( i*x xt stx -- j*x )   \ as sign-pattern-out writes them
+  {: xt stx :}  stx children# 2 - 4 ?do stx i child-of xt execute loop ;
+: lean-ordered-each ( i*x xt stx -- j*x )
+  {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
+  sign defines-sign? if xt sign pattern-each then ;
+: part-lean ( terms steps flag stx -- terms steps flag' )
   {: terms steps met? stx :}  terms steps
   met? if true else terms steps stx lean-inside? then ;
 : lean-argument? ( stx -- flag )
   {: stx :}  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds
-  false ['] attribute-lean stx attributes-each {: met? :}  dec dec met? ;
+  false ['] part-lean stx lean-ordered-each {: met? :}  dec dec met? ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
@@ -207,8 +218,8 @@ end-structure
 : .shares ( translated mixed lean -- )
   rot .decimal ."  translated, " swap .decimal ."  mixed, " .decimal ."  still Lean" ;
 : .names-said ( -- )   \ what two of the three names say
-  ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the [[ ]]"
-  ."  of an attribute; "
+  ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
+  ."  [[ ]] of an attribute or a notation's pattern; "
   ." still Lean: the whole command stands as Lean text" cr ;
 : t-other-signs ( n -- )
   .decimal ."  of the translated and mixed commands have other signs of the same"
