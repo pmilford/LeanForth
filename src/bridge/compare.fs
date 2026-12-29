@@ -23,15 +23,16 @@
 \   compare-data ( cinfos md -- flag )  the same beside a module's data
 \   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
 \   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
-\   none of the name), cmp-lean (the file has none) or cmp-renumbered (equal but for the
-\   numbers in names that Lean made up, level.fs's like-name?), 0 .. #cmp-1; apart for
-\   unsafe and
-\   partial constants (loose? true):
+\   none of the name), cmp-lean (the file has none), cmp-renumbered (equal but for the
+\   numbers in names that Lean made up, level.fs's like-name?) or cmp-noted (a theorem
+\   whose proof is equal but for the noted places of recursive calls, eq.fs's
+\   expr-noted, and such numbers), 0 .. #cmp-1; apart for unsafe and partial constants
+\   (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
 \   compared# ( how -- n )  all that compare so, the unsafe and partial too
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
-\   compared-alike? ( -- flag )  every one is cmp-equal or cmp-renumbered
+\   compared-alike? ( -- flag )  every one is cmp-equal, cmp-renumbered or cmp-noted
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
 \ and R9; on the trust boundary):
@@ -65,7 +66,7 @@ bridge-open
 lf-bridge set-current
 0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
 3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean
-6 constant cmp-renumbered   7 constant #cmp
+6 constant cmp-renumbered   7 constant cmp-noted   8 constant #cmp
 5 constant names-most
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
@@ -192,11 +193,17 @@ lf-bridge-private set-current
 : other-proof? ( c1 c2 -- flag )   \ asked of two whose proofs differ
   ['] expr-equal cp cp-same !
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
-: how ( c1 c2 -- how )
-  2dup ['] expr-equal same? if 2drop cmp-equal exit then
+\ (Its statement holds no such place; the proof of f.eq_def by termination_by does.)
+: but-notes? ( c1 c2 -- flag )
+  2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered cp cp-same !
+  2dup ['] cinfo-val 2each heads-same? if ['] expr-noted same? else 2drop false then ;
+: unequal-how ( c1 c2 -- how )
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
+  2dup but-notes? if 2drop cmp-noted exit then
   2dup ['] expr-eqv same? if 2drop cmp-near exit then
   other-proof? if cmp-proof else cmp-different then ;
+: how ( c1 c2 -- how )
+  2dup ['] expr-equal same? if 2drop cmp-equal else unequal-how then ;
 \ (One of the two unsafe or partial, the other not: counted with those that are neither.)
 : pair+ ( own lean -- ) 2dup how >r  dup left-out? if drop else nip then r> tally+ ;
 : own-one ( cinfo -- )
@@ -229,7 +236,7 @@ lf-bridge set-current
 : compared# ( how -- n ) dup false compared drop swap true compared drop + ;
 : compared-same? ( -- flag ) 0 #cmp 1 ?do i compared# + loop 0= ;
 : compared-alike? ( -- flag )
-  0 #cmp 1 ?do i cmp-renumbered <> if i compared# + then loop 0= ;
+  0 cmp-renumbered 1 ?do i compared# + loop 0= ;
 
 \ ---- A name of a tier as Lean's.
 lf-bridge-private set-current

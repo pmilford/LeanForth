@@ -19,6 +19,10 @@ require ./signs.fs
 text-open
 lf-text-private set-current
 : spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
+\ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
+: step-row ( "word" "lean" "spelling" -- )
+  ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
+  spelled ;
 
 \ ---- Commands.
 ' declaration spelled theorem
@@ -98,7 +102,7 @@ quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ Words of Lean's, and of Mathlib's, that run a program of the file. (autoParam holds the
 \ steps, as data, that Lean runs where a call leaves the argument out.)
 program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
-program autoParam eval% #eval
+program autoParam _root_.autoParam eval% #eval
 program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
@@ -251,14 +255,14 @@ bracket: tuple-signs ( )
 ' struct-begun spelled struct[
 ' if-begun spelled if:
 ' if-ended spelled then-else
-:noname ( T e "x" -- ) s" let" let-begun ; spelled let:
-:noname ( T e "x" -- ) s" have" let-begun ; spelled have:
-:noname ( T e "x" -- ) s" letI" let-begun ; spelled letI:
-:noname ( T e "x" -- ) s" haveI" let-begun ; spelled haveI:
-:noname ( e "x" -- ) s" let" valued-let-begun ; spelled let:=
-:noname ( e "x" -- ) s" letI" valued-let-begun ; spelled letI:=
-:noname ( e "x" -- ) s" haveI" valued-let-begun ; spelled haveI:=
-:noname ( e "x" -- ) s" have" valued-let-begun ; spelled have:=
+step-row let-begun let let:
+step-row let-begun have have:
+step-row let-begun letI letI:
+step-row let-begun haveI haveI:
+step-row valued-let-begun let let:=
+step-row valued-let-begun letI letI:=
+step-row valued-let-begun haveI haveI:=
+step-row valued-let-begun have have:=
 ' let-ended spelled in
 ' shown spelled show
 ' inferred spelled inferInstanceAs
@@ -305,26 +309,26 @@ bracket: tuple-signs ( )
 ' cases-begun spelled by-induction-with
 ' arm spelled |
 ' arm-assigned spelled =>
-\ ( T e "name" -- ), ( e "name" -- ) and ( e -- )
-:noname ( T e "x" -- ) s" have" typed-step ; spelled by-have:
-:noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:
-:noname ( T e "x" -- ) s" let" typed-step ; spelled by-let:
-:noname ( T e "x" -- ) s" letI" typed-step ; spelled by-letI:
-:noname ( T e "x" -- ) s" set" typed-step ; spelled by-set:
-:noname ( T e "x" -- ) s" replace" typed-step ; spelled by-replace:
-:noname ( e "x" -- ) s" have" valued-step ; spelled by-have:=
-:noname ( e "x" -- ) s" let" valued-step ; spelled by-let:=
-:noname ( e "x" -- ) s" haveI" valued-step ; spelled by-haveI:=
-:noname ( e "x" -- ) s" letI" valued-step ; spelled by-letI:=
-:noname ( e "x" -- ) s" set" valued-step ; spelled by-set:=
-:noname ( e "x" -- ) s" replace" valued-step ; spelled by-replace:=
+\ typed-step ( T e "name" -- ), valued-step ( e "name" -- ), the others ( | T "name" -- )
+step-row typed-step have by-have:
+step-row typed-step haveI by-haveI:
+step-row typed-step let by-let:
+step-row typed-step letI by-letI:
+step-row typed-step set by-set:
+step-row typed-step replace by-replace:
+step-row valued-step have by-have:=
+step-row valued-step let by-let:=
+step-row valued-step haveI by-haveI:=
+step-row valued-step letI by-letI:=
+step-row valued-step set by-set:=
+step-row valued-step replace by-replace:=
 ' this-had spelled by-have
-:noname ( p "x" -- ) s" by_cases" by-cases-named ; spelled by-cases:
-:noname ( p "x" -- ) s" by_cases!" by-cases-named ; spelled by-cases!:
-:noname ( | T "x" -- ) s" by_contra" named-of-type ; spelled by-by-contra:
-:noname ( | T "x" -- ) s" by_contra!" named-of-type ; spelled by-by-contra!:
-:noname ( P "x" -- ) s" wlog" by-cases-named ; spelled by-wlog:
-:noname ( P "x" -- ) s" wlog!" by-cases-named ; spelled by-wlog!:
+step-row by-cases-named by_cases by-cases:
+step-row by-cases-named by_cases! by-cases!:
+step-row named-of-type by_contra by-by-contra:
+step-row named-of-type by_contra! by-by-contra!:
+step-row by-cases-named wlog by-wlog:
+step-row by-cases-named wlog! by-wlog!:
 ' patterned spelled by-by-contra![
 ' lifted spelled by-lift
 ' lifted spelled by-lift-using

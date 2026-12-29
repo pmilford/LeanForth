@@ -29,7 +29,9 @@ include ./same-leaf.fs
 \ Lean's tables (src/cli/lean-tables.fs): an extension is its number k, a table the k-th of
 \ tables'. The constants of an attribute, a scoped extension and a plain one differ in shape.
 create tables' 9 cells allot
-: table! ( k -- ) 0 box 0 1 0 ctor-n swap cells tables' + ! ;   \ another object
+variable term-kinds'   variable step-kinds'   \ the kinds of two categories, Lists of names
+0 box term-kinds' !   0 box step-kinds' !
+: table! ( k -- ) 0 box 0 box 0 box 0 3 0 ctor-n swap cells tables' + ! ;   \ another object
 : in-stack ( table -- stack ) 0 box 0 ctor-2  0 box 1 ctor-2  0 1 0 ctor-n ;
 2variable open-scope   s" " open-scope 2!   \ the one namespace that is open
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
@@ -50,6 +52,11 @@ get-current lean-code set-current
   list-first swap dec  dup if counted option-some else drop 0 box then ;
 : Lean.NameSet.contains ( set name -- u8 )
   nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
+: Lean.Parser.getCategory ( categories name -- option )   \ categories borrowed
+  nip dup name-last string-text s" term" str= if term-kinds' else step-kinds' then @ counted swap dec
+  0 box swap 0 ctor-2 option-some ;
+: Lean.PersistentHashMap.contains._redArg ( beq hash map name -- u8 )
+  2swap 2drop  2dup swap member? 1 and >r dec dec r> ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
 : Lean.Parser.getTokenTable ( env -- trie ) dec s" const" mk-string ;   \ its one token
 : Lean.Data.Trie.find?._redArg ( trie s -- option )   \ both borrowed
@@ -62,6 +69,7 @@ get-current lean-code set-current
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
+0 box s" Lean.Name.instBEq" constant!   0 box s" Lean.instHashableName" constant!
 0 box attribute-of s" Lean.Elab.macroAttribute" constant!
 1 box attribute-of s" Lean.Elab.Term.termElabAttribute" constant!
 2 box attribute-of s" Lean.Elab.Command.commandElabAttribute" constant!
@@ -421,8 +429,18 @@ variable plain   \ how often it was given a text that is not made here
   -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
 : end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
   -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" end" name ctor-set else drop then ;
+: in-at ( stx -- k | -1 )   \ which of its tokens is `in`
+  dup children# 0 ?do dup i child-of leaf-text s" in" str= if drop i unloop exit then loop drop -1 ;
+: children-of ( stx to from -- stx' )   \ a node of these
+  {: stx to from :}  to from ?do stx i child-of counted loop  to from - node ;
+defer in-noted ( stx -- stx' )
+: split-at ( stx k -- stx' )   \ open A in def f ..: Lean's node of three
+  {: stx k :}  stx k 0 children-of  stx k child-of counted  stx dup children# k 1+ children-of in-noted
+  3 node dup 1 ctor-release dup 1 s" in" name ctor-set  stx dec ;
+:noname ( stx -- stx' )
+  dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
 : tree-of ( c-addr u -- stx )
-  2dup words-tree 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup words-tree in-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -476,6 +494,17 @@ T{ s" universe u def g := 2 end g" 0 told-after  0 act-kept s" 1:0 universe, whi
 T{ s" end A def g := 2 end g" 0 told-after -> 0 }T
 T{ s" /-! a -/ def g := 2 end g" 0 told-after  0 act-kept s" 1:0 /-!, which changed Lean's macros" str= -> 1 true }T
 T{ s" open A def g := 2 end g" 0 told-after  0 act-kept s" 1:0 open" str= -> 1 true }T
+\ An `open` before `in` is in force for its command alone: what that changed is told beside it,
+\ and so it is behind set_option and a word that runs a program; not where the command itself
+\ has a word that can, or all of it is Lean text.
+T{ s" open A in def f := 1 end f def g := 2 end g" 0 told-after  0 act-kept s" 1:0 open" str=
+   1 act-kept s" 1:14 f, which changed Lean's macros" str= -> 2 true true }T
+T{ s" open A in open B in universe u def g := 2 end g" 0 told-after
+   2 act-kept s" 1:20 universe, which changed Lean's macros" str= -> 3 true }T
+T{ s" set_option a 1 def g := 2 end g" 0 told-after  1 act-kept s" 1:0 set_option, which changed Lean's macros" str= -> 2 true }T
+T{ s" def f := by by-run_tac end f def g := 2 end g" 0 told-after  0 act-kept s" 1:12 by-run_tac" str= -> 2 true }T
+T{ s" open A in @[ macro ] def f := 1 end f def g := 2 end g" 0 told-after
+   s" open A in lean[ x ]lean def g := 2 end g" 0 told-after  s" lean[ open A in x ]lean def g := 2 end g" 0 told-after -> 2 2 1 }T
 \ An attribute that Lean reads and the reader did not: refused where it stands. Those read,
 \ one taken off, one in a Lean text and one inside another are none.
 T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup r-first swap 0 r-says
@@ -492,7 +521,7 @@ true value all-listed
   begin parse-name dup while programs name-table-find 0= if false to all-listed then
   repeat 2drop ;
 listed run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq autoParam
-listed eval% #eval #eval! initialize builtin_initialize
+listed _root_.autoParam eval% #eval #eval! initialize builtin_initialize
 listed simproc dsimproc simproc_decl dsimproc_decl
 T{ all-listed -> true }T
 listed simp
@@ -650,11 +679,24 @@ T{ s" /-! x -/ a ." 0 s\" /-! x -/ \nlean[ a . ]lean" written= -> true }T
 \ Words begin their line; the Lean text that takes their place keeps the blanks before it.
 T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" written= -> true }T
 \ What a command counts as: the reader has read it back, with a Lean text in it or without.
-: counts-as ( c-addr u -- worded? mixed? )
-  0 command-read drop  s" a" tree-of dup worded-count swap dec
-  dup wt wt-translated = swap wt wt-mixed = ;
+: tree-counts ( stx -- worded? mixed? )
+  context [: dup worded-count swap dec ;] asking  dup wt wt-translated = swap wt wt-mixed = ;
+: counts-as ( c-addr u -- worded? mixed? ) 0 command-read drop  s" a" tree-of tree-counts ;
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
+\ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
+\ none, nor is what is no term or step; what stands outside of attributes is not asked.
+s" app" name s" dotIdent" name 2 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
+: argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
+: in-attribute ( c-addr u -- stx ) argument s" attrInstance" of-kind ;
+s" namespace A" 0 command-read drop
+T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
+T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
+   -> true false true false true false }T
+T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
+   -> false true false true }T
+: attributes-counted ( -- ) s" num" in-attribute s" app" in-attribute 2 node tree-counts 2drop ;
+T{ ' attributes-counted leaked-by -> 0 }T
 \ The column counts characters, and a Lean text of several lines begins there.
 T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" written= -> true }T
 \ #exit ends the text, with a word on it.

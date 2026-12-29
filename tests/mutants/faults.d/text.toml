@@ -484,8 +484,8 @@ reason = "an indented command cuts the text back to a length that it no longer h
 [[fault]]
 id = "words-part-uncounted"
 file = "src/cli/text-out.fs"
-old = '''lean-parts if wt wt-mixed else wt wt-translated then'''
-new = '''wt wt-translated'''
+old = '''lean-argument? lean-parts or if'''
+new = '''lean-argument? if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a command with Lean text in it counts as translated"
 
@@ -760,8 +760,8 @@ reason = "a Lean file whose made-up names differ from Lean's counts as Lean's ow
 [[fault]]
 id = "renumbered-hides-near"
 file = "src/bridge/compare.fs"
-old = '''i cmp-renumbered <> if i compared# + then'''
-new = '''i cmp-near > if i compared# + then'''
+old = '''0 cmp-renumbered 1 ?do'''
+new = '''0 cmp-renumbered 2 ?do'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a text whose binders differ counts as Lean's"
 
@@ -1064,7 +1064,7 @@ reason = "+simpRhs of an attribute falls into two words, which Lean does not rea
 [[fault]]
 id = "meaning-attribute-unsaid"
 file = "src/text/command.fs"
-old = '''quiet-arguments?  a u quiet? and 0= if from true act-at then ;'''
+old = '''quiet-arguments?  a u quiet? and 0= if from by-attribute act-at then ;'''
 new = '''quiet-arguments? drop ;'''
 test = "$GFORTH tests/text/command.fs"
 reason = "a macro given by @[ macro[[ ... ]] ] changes what + means, and the report says nothing"
@@ -1123,8 +1123,8 @@ reason = "namespace, which brings its scoped notations, is not told"
 [[fault]]
 id = "meaning-option-unsaid"
 file = "src/text/command.fs"
-old = '''  act+ heading'''
-new = '''  heading'''
+old = '''  heading here-place drop named-only act-at  name-token'''
+new = '''  heading  name-token'''
 test = "$GFORTH tests/text/command.fs"
 reason = "set_option is not told"
 
@@ -1303,24 +1303,24 @@ reason = "new syntax is called a printer"
 [[fault]]
 id = "tables-told-twice"
 file = "src/cli/text.fs"
-old = '''acts# 0<> or if drop -1 exit then'''
-new = '''if drop -1 exit then'''
+old = '''how named-only <> and  changes? or ;'''
+new = '''how named-only = and  changes? or ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "open A, named already, is named again when the next command is read"
 
 [[fault]]
 id = "tables-place-of-comment"
 file = "src/cli/text.fs"
-old = '''['] any-leaf first-leaf leaf-place drop then ;'''
-new = '''drop command-place then ;'''
+old = '''if command-place else stx tree-place then ;'''
+new = '''if command-place else drop command-place then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a command without a name is told at a place of the one before, or not at all"
 
 [[fault]]
 id = "tables-end-told"
 file = "src/cli/text.fs"
-old = '''dup s" end" kind-is? acts# 0<> or if'''
-new = '''acts# 0<> if'''
+old = '''stx s" end" kind-is? or if'''
+new = '''if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "each `end` of a section with a local notation is told as a change of meaning"
 
@@ -1777,7 +1777,7 @@ reason = "a program behind by_elab is not named by its own word"
 [[fault]]
 id = "program-steps-missing"
 file = "src/text/rows.fs"
-old = '''program autoParam eval%'''
+old = '''program autoParam _root_.autoParam eval%'''
 new = '''program eval%'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a program that Lean runs for an argument left out is not named by its own word"
@@ -2646,3 +2646,125 @@ old = '''dup semicolons? if kept-steps-out ['] steps-ended say exit then'''
 new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "the same for a variable"
+
+[[fault]]
+id = "text-sign-takes-below"
+file = "src/text/steps.fs"
+old = '''  {: a u :}  ?open 1 ?values
+  a u stands-for  0 closed'''
+new = '''  {: a u :}  ?open
+  a u stands-for  0 closed'''
+test = "$GFORTH tests/text/every-word.fs"
+reason = "<-, ↓ or ↑ with no value before it takes a cell of the caller and is skipped in silence"
+
+[[fault]]
+id = "text-contra-outside"
+file = "src/text/blocks.fs"
+old = '''{: a u :}  ?steps  values if'''
+new = '''{: a u :}  values if'''
+test = "$GFORTH tests/text/every-word.fs"
+reason = "by-by-contra: outside a proof stops the whole run without a place"
+
+[[fault]]
+id = "text-in-excuses"
+file = "src/cli/text.fs"
+old = '''at first <  at in > or'''
+new = '''true'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an open before in hides that the command behind it changed the tables of Lean"
+
+[[fault]]
+id = "text-program-excuses"
+file = "src/cli/text.fs"
+old = '''how named-only <> and'''
+new = '''how drop'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "set_option or a word that runs a program hides that a table changed"
+
+[[fault]]
+id = "text-whole-lean-told"
+file = "src/cli/text.fs"
+old = '''at first <  at in > or'''
+new = '''at in >'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command that is all Lean text is told a second time"
+
+[[fault]]
+id = "text-export-unnamed"
+file = "src/text/rows.fs"
+old = '''' opened-all spelled export['''
+new = '''' names-all spelled export['''
+test = "$GFORTH tests/text/command.fs"
+reason = "export[ is not named among the words that change what later ones mean"
+
+[[fault]]
+id = "text-argument-term-translated"
+file = "src/cli/text-out.fs"
+old = '''lean-argument? lean-parts or if'''
+new = '''drop lean-parts if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command with a term of Lean in the [[ ]] of an attribute is called translated"
+
+[[fault]]
+id = "text-argument-step-translated"
+file = "src/cli/text-out.fs"
+old = '''kind terms kind-among? kind steps kind-among? or'''
+new = '''kind terms kind-among?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the same with a step"
+
+[[fault]]
+id = "text-argument-name-mixed"
+file = "src/cli/text-out.fs"
+old = '''node s" dotIdent" kind-is? if false exit then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a name with a dot before it is counted as a term"
+
+[[fault]]
+id = "text-argument-last-counts"
+file = "src/cli/text-out.fs"
+old = '''met? if true else terms steps stx lean-inside? then'''
+new = '''terms steps stx lean-inside?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "only the last attribute of a command is asked"
+
+[[fault]]
+id = "note-any-key"
+file = "src/bridge/eq.fs"
+old = '''dup hd dup s" _recAppPos" last-text? 0= if 2drop false exit then'''
+new = '''dup hd'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "any number in metadata passes for the place of a call"
+
+[[fault]]
+id = "note-any-value"
+file = "src/bridge/eq.fs"
+old = '''swap tl ptr-tag nat-value = and'''
+new = '''nip'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "what is no number passes for the place of a call"
+
+[[fault]]
+id = "note-one-side"
+file = "src/bridge/eq.fs"
+old = '''['] noted-place? 2each and then'''
+new = '''nip noted-place? then'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a note beside another entry counts as equal"
+
+[[fault]]
+id = "note-hides-statement"
+file = "src/bridge/compare.fs"
+old = '''2dup ['] cinfo-val 2each heads-same? if'''
+new = '''true if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a note in a statement passes, not only one in a proof"
+
+[[fault]]
+id = "note-in-definition"
+file = "src/bridge/compare.fs"
+old = '''  2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered'''
+new = '''  ['] expr-renumbered'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a note in a definition passes"

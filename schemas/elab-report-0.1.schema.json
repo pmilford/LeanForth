@@ -14,7 +14,7 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered", "noted"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
         "otherBinders": {"$ref": "#/$defs/group"},
@@ -22,7 +22,8 @@
         "different": {"$ref": "#/$defs/group"},
         "onlyHere": {"$ref": "#/$defs/group"},
         "onlyInLean": {"$ref": "#/$defs/group"},
-        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"}
+        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"},
+        "noted": {"$ref": "#/$defs/group", "description": "theorems equal but for a position note, the number by which Lean notes in a proof by termination_by where a recursive call stands in the file (and for such numbers in names); for a .lf file they count as the same"}
       }
     }
   },
@@ -268,8 +269,8 @@
           "written": {"type": "boolean"},
           "translatedInFull": {"type": "boolean", "description": "true: every command of the file is translated"},
           "commands": {"type": "integer", "minimum": 0},
-          "translated": {"type": "integer", "minimum": 0, "description": "the commands that are translated: every part in LeanForth's words, nothing between lean[ and ]lean"},
-          "mixed": {"type": "integer", "minimum": 0, "description": "those in words with a Lean part inside, between lean[ and ]lean"},
+          "translated": {"type": "integer", "minimum": 0, "description": "the commands that are translated: every part in LeanForth's words, nothing between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] of an attribute"},
+          "mixed": {"type": "integer", "minimum": 0, "description": "those in words with a Lean part inside, between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] of an attribute"},
           "stillLean": {"type": "integer", "minimum": 0, "description": "those that are still Lean: the whole command stands as Lean text"},
           "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
           "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the translated and mixed commands differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},

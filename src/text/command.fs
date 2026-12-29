@@ -87,9 +87,9 @@ name-table: programs
 : with-arguments ( c-addr u "tokens ]]" -- p to ) here-place 2 - token arguments-to ;
 : argued ( c-addr u "tokens ]]" -- p )
   here-place {: a u from to :}  a u with-arguments
-  to swap span quiet-arguments?  a u quiet? and 0= if from true act-at then ;
+  to swap span quiet-arguments?  a u quiet? and 0= if from by-attribute act-at then ;
 : ?loud ( c-addr u -- )   \ the last token's attribute
-  quiet? 0= if rd rd-from @ true act-at then ;
+  quiet? 0= if rd rd-from @ by-attribute act-at then ;
 : taken-off ( c-addr u -- p )   \ -simp
   over 1 here-place token wrapped -rot 1 /string here-place token glued part+ ;
 : less-one? ( c-addr u -- flag )
@@ -174,7 +174,7 @@ name-table: programs
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
   names-to command+ command-done ;
 : option-set ( "name" "value" -- )   \ set_option
-  act+ heading name-token 2drop here-token command+
+  heading here-place drop named-only act-at  name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse
   here-token command+ command-done ;
 \ attribute[ simp ] a b end attribute

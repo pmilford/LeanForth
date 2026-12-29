@@ -16,6 +16,10 @@
 \   notations-open? ( env name -- flag )   both borrowed: whether the notations that this
 \       namespace has for those who open it are in force
 \
+\   category-kinds ( env c-addr u -- set )   env borrowed; the kinds of syntax that Lean's
+\       category of this name has now, `term` or `tactic` (owned)
+\   kind-among? ( kind set -- flag )   both borrowed
+\
 \ Example:  env1 tables-of env2 tables-of table-changed if type then   \ prints macros
 \
 \ State: none after loading.
@@ -28,6 +32,8 @@ bridge-open
 \ ( default ext env mode name -- state )
 import: extension-state Lean.PersistentEnvExtension.getState._redArg
 import: set-has Lean.NameSet.contains ( set name -- u8 )
+import: category-of Lean.Parser.getCategory ( categories name -- option )
+import: map-has Lean.PersistentHashMap.contains._redArg ( beq hash map name -- u8 )
 \ A table's constant, its word, and where its extension is: in field 1 of the constant, a
 \ scoped extension; in that of field 2, an attribute's; or it is the constant itself.
 texts-begin
@@ -57,6 +63,15 @@ texts-end constant table-words
   tuck extension-state-of swap #scoped < if 0 newest-field then ;
 : notations-open? ( env name -- flag )
   counted swap scoped-table extension-state-of 1 newest-field swap set-has 0<> ;
+\ (The parsers' table holds the tokens, all kinds and the categories; a category its name
+\ and its kinds.)
+: category-kinds ( env c-addr u -- set )
+  {: env a u :}  env scoped-table table-of {: parsers :}
+  parsers 2 ctor-get a u dotted category-of option-take {: category :}
+  category 1 ctor-get counted  category dec parsers dec ;
+: kind-among? ( kind set -- flag )
+  {: kind set :}  s" Lean.Name.instBEq" elab-constant counted
+  s" Lean.instHashableName" elab-constant counted  set counted kind counted map-has 0<> ;
 : tables-of ( env -- tables )
   mk-empty-array #tables 0 do over i table-of array-push loop nip ;
 : table-changed ( tables1 tables2 -- c-addr u true | false )

@@ -13,7 +13,8 @@ gives both their verdicts; and same.lf with one word changed is refused, or has 
 
 And bin/leanforth convert on tests/elab/convert (docs/user/LF_TEXT.md, "From Lean to LeanForth"): the texts of kinds.lean, which
 has every kind of command, of words.lean, which has what stands in words, of pairs.lean, whose parentheses change what is
-proved, of steps.lean, which has proofs by steps, of signs.lean, which defines signs, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
+proved, of steps.lean, which has proofs by steps, of signs.lean, which defines signs, of attributes.lean,
+whose attributes have terms and steps in them, of a file with a `module` header and of one that ends with #exit are the .lf files beside them;
 elaborated, they have the constants that pinned Lean makes of the Lean files; a file with an error, or with a character that
 turns the line, has no text; a list written into a folder has the same texts as each file alone. --write makes the .out files
 again, to be read before they are committed.
@@ -36,7 +37,9 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "Pack/Named.lean", "exit.lean"]
+# How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
+COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
@@ -45,10 +48,10 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
              (["-o", "own.lf", "exit.lean"], "own.lf is kept: convert did not make it"),
              (["--all", "outside", "-o", "out"], "a file that is not below this folder")]
 
-# What --compare says of a text: all Lean's, but where Lean notes the place of a recursive call in the file (termination_by;
-# docs/user/ELAB.md, "A place that Lean stores as a number is compared").
+# What --compare says of a text: all Lean's, and which are so but for the place of a recursive call that Lean notes in a proof
+# (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
-COMPARED = {"signs.lf": (7, "same statement, other proof: 2 (ack._unary.eq_def, halves.eq_def); different: 0; only here: 0; only in Lean's: 0;")}
+COMPARED = {"signs.lf": (0, "same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)")}
 
 
 def conversions(folder, lean, run, expect, write):
@@ -63,6 +66,7 @@ def conversions(folder, lean, run, expect, write):
             (LEAN_FILES / text).write_text(made)
         expect(f"{name} is written as {text}", status == 0 and "\nLeanForth file written, " in output
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
+        expect(f"the commands of {name} are counted", COUNTED.get(name, "") in output, output)
         subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
         status, output = run("elab", folder, "--compare", "built.olean", str(text))
         wanted, says = COMPARED.get(str(text), ALL_LEANS)

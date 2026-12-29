@@ -170,19 +170,30 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   {: at :}  input-text at /string lfa-token-of ;
 : attribute-word ( from -- c-addr u ) act-word 2dup s" [[" text-ends? if 2 - then ;
 : act-told ( a-addr -- )
-  2@ {: at attribute? :}  s" " msg-new at file-place+ s"  " msg+
-  attribute? if s" attribute " msg+ at attribute-word else at act-word then msg+
+  2@ {: at how :}  s" " msg-new at file-place+ s"  " msg+
+  how by-attribute = if s" attribute " msg+ at attribute-word else at act-word then msg+
   tx tx-acts held+ ;
 \ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
 : command-answer ( n -- stx | 0 )
   lean-parts tx tx-lean +!
   text-command = if command-tree else refusal-told 0 then  ['] act-told acts-each ;
 \ ---- A command that changed one of Lean's tables without a word that can: told at its
-\ place, before the next one is read. An `end` only takes back what stood before.
+\ place, before the next one is read. An `end` only takes back what stood before. In
+\ `open Nat in ...` the `open` is in force for that command alone, and is no such word:
+\ one counts behind the last `in`, or before all that Lean read, as lean[ does.
+: tree-place ( stx -- from ) ['] any-leaf first-leaf leaf-place drop ;
+: behind-in ( stx -- stx' from | stx -1 )   \ the command itself, and where that `in` is
+  -1 swap begin dup s" in" kind-is? while
+    nip dup 1 child-of leaf-place drop swap 2 child-of
+  repeat swap ;
+: can-change ( from in-from flag a-addr -- from in-from flag' )
+  2@ {: first in changes? at how :}
+  first in  at first <  at in > or  how named-only <> and  changes? or ;
 : suspect ( stx -- from | -1 )
-  dup s" end" kind-is? acts# 0<> or if drop -1 exit then
-  command-name nip if drop command-place else
-  ['] any-leaf first-leaf leaf-place drop then ;
+  dup tree-place swap behind-in {: first stx in :}
+  first in false ['] can-change acts-each nip nip
+  stx s" end" kind-is? or if -1 exit then
+  command-name nip if command-place else stx tree-place then ;
 : changed-told ( c-addr u -- )
   tx tx-suspect @ dup 0< if drop 2drop exit then
   {: a u at :}  s" " msg-new at file-place+ s"  " msg+  at act-word msg+

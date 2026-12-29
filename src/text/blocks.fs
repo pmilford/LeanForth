@@ -72,7 +72,7 @@ bracket: discharger-signs disch[ ]
   ?steps  step-name s" -using" text-ends? {: using? :}  using? ?lifted
   using? if -rot lift-head swap 5 using+ else lift-head then  step+ ;
 : named-of-type ( | T c-addr u "name" -- )
-  values 2 > if by-cases-named else naming-step then ;
+  {: a u :}  ?steps  values if a u by-cases-named else a u naming-step then ;
 : depth-behind ( | n p -- | p' )
   values 1 > if s" :" stands-for part+ swap alone part+ then ;
 : ?depth ( | n -- | n ) ?steps s" one number stands before this step" 1 ?at-most ;

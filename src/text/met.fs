@@ -57,7 +57,7 @@ lf-text set-current
 lf-text-private set-current
 : program-noted ( leaf -- )
   dup leaf-text programs name-table-find 0= if drop exit then
-  own-place if false act-at then ;
+  own-place if named-only act-at then ;
 lf-text set-current
 : programs-noted ( stx -- ) ['] program-noted swap leaves-each ;
 text-close

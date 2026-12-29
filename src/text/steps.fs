@@ -184,7 +184,8 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 
 \ ---- Items of a list.
 : with-sign ( v c-addr u -- v )   \ Lean's sign before it, which counts in a list only
-  ?open 1 ?values stands-for  0 closed whole swap part+ swap alone part+ ;
+  {: a u :}  ?open 1 ?values
+  a u stands-for  0 closed whole swap part+ swap alone part+ ;
 : leftward ( v -- v ) s" ←" with-sign ;   \ <-
 : simp-early ( v -- v ) the-token with-sign ;   \ ↓ and ↑: when simp uses it
 : erased ( "name" -- v )   \ -' NAME

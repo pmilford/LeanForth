@@ -127,10 +127,14 @@ end-structure
   s"  write parens where its function ends" why+
   piece-place drop refuse-at ; is dot-open
 
-\ ---- What can change the meaning of the words after it: pairs, its place and whether it
-\ is an attribute.
-: act-at ( from attribute? -- ) rd rd-acts slab-2push ?room ;
-: act+ ( -- ) rd rd-from @ false act-at ;     \ the last token can
+\ ---- What can change the meaning of the words after it: pairs, its place and how it can.
+\ That is as a word, or as an attribute; one that is named-only does not say by itself
+\ that one of Lean's tables changes: if one did, that is told beside it (cli/text.fs).
+lf-text set-current
+0 constant by-word   -1 constant by-attribute   1 constant named-only
+lf-text-private set-current
+: act-at ( from how -- ) rd rd-acts slab-2push ?room ;
+: act+ ( -- ) rd rd-from @ by-word act-at ;     \ the last token can
 : attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
 : lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
 
@@ -516,7 +520,7 @@ lf-text set-current
 : attribute-from ( k -- from | -1 )
   rd rd-attributes 2dup slab-count u< if slab-at @ else 2drop -1 then ;
 \ xt ( a-addr -- ) on each word that can change what those after it mean, in the text's
-\ order: its place and whether it is an attribute, by 2@.
+\ order: its place and how it can (by-word and so on), by 2@.
 : acts-each ( i*x xt -- j*x )
   rd rd-acts slab-data rd rd-act-sorter sort-records ?room  rd rd-acts slab-each ;
 text-close

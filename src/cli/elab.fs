@@ -893,13 +893,14 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
-texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered
+texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered noted
 texts-end constant cmp-keys
 texts-begin
 s" equal" text, s" equal but for binders or hints" text,
 s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
 s" equal but for numbers in names that Lean makes up" text,
+s" equal but for a position note" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
 : j-how ( how loose? -- )
@@ -909,8 +910,8 @@ texts-end constant cmp-texts
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
 \ A LeanForth text is another text than the Lean file: other parentheses, for one, and
-\ Lean counts those in the names it makes up. For a Lean file such a difference is a
-\ fault.
+\ Lean counts those in the names it makes up; and other places of what it notes the place
+\ of. For a Lean file such a difference is a fault.
 : lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 : leans? ( -- flag ) lf-file? if compared-alike? else compared-same? then ;
 \ (A final run's report goes into a list that is the same on every machine: no path.)
@@ -928,15 +929,19 @@ texts-end constant cmp-texts
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
   over 0= how cmp-equal = or if 2drop else .names then ;
-\ (The renumbered are named only where there are some.)
+\ (The renumbered and the noted are named only where there are some.)
 : how-shown? ( how loose? -- flag )
-  over cmp-renumbered = if compared drop 0<> else 2drop true then ;
+  over cmp-renumbered < 0= if compared drop 0<> else 2drop true then ;
 : .hows ( loose? -- ) {: loose? :}
   #cmp 0 do i loose? how-shown? if i if ." ; " then i loose? .how then loop cr ;
 : loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
+: .but-for ( -- )   \ what a text's constants differ in
+  cmp-renumbered compared# dup if ." , but for numbers in names that Lean makes up" then
+  cmp-noted compared# if if ."  and" else ." , but" then ."  for position notes"
+  else drop then ;
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
-  leans? compared-same? 0= and if ." , but for numbers in names that Lean makes up" then
+  leans? compared-same? 0= and if .but-for then
   cr  ."   " false .hows
   loose# if ."   unsafe and partial, apart: " true .hows then ;
 : t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
