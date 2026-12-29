@@ -13,3 +13,10 @@ def half (n : Nat) : Nat :=
   if n % 2 = 0 then n / 2 else panic! "odd"
 
 theorem third_short : third [1, 2] = 0 := rfl
+
+/-! A panic that is a function, before its argument; and one in a function by `termination_by`, whose `eq_def` holds position notes too. -/
+def applied (n : Nat) : Nat := (panic! "none" : Nat → Nat) n
+
+def summed (a : Array Nat) (i : Nat) : Nat :=
+  if h : i < a.size then summed a (i + 1) + a[i] else panic! "end"
+termination_by a.size - i

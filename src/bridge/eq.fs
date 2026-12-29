@@ -126,17 +126,16 @@ defer eq-node ( a b eq root -- flag )
   ['] let-value sub= 0= if 3drop false exit then
   ['] let-body sub= 0= if 3drop false exit then
   >r 2dup ['] let-nondep kind-fields= r> swap if let-name= else 3drop false then ;
-\ The arguments along the spines, from the last; then the heads.
-: spine= ( a b eq -- flag )
-  begin 2 pick app? while
-    over app? 0= if 3drop false exit then
-    ['] app-arg sub= 0= if 3drop false exit then  >r ['] app-fn 2each r>
-  repeat false eq-node ;
 : app-decided ( a b eq -- flag true | false )
   dup eq-alike @ dup if execute else 2drop 2drop false then ;
+\ The arguments along the spines, from the last; then the heads. (Each step is asked of
+\ eq-alike: a panic of a function's type stands before an argument.)
+: spine-step ( a b eq -- a' b' eq false | flag true )
+  over app? 0= if 3drop false true exit then
+  3dup app-decided if >r 3drop r> true exit then
+  ['] app-arg sub= 0= if 3drop false true exit then  >r ['] app-fn 2each r> false ;
 : app= ( a b eq -- flag )
-  3dup app-decided if >r 3drop r> exit then
-  ['] app-arg sub= 0= if 3drop false exit then >r ['] app-fn 2each r> spine= ;
+  begin 2 pick app? while spine-step if exit then repeat  false eq-node ;
 : bad= ( a b eq -- flag ) 3drop internal-panic-unreachable false ;
 12 ' bad= xt-table: compounds
 ' const= k-const compounds xt-table!   ' app= k-app compounds xt-table!
@@ -184,8 +183,10 @@ lf-rt set-current
 lf-bridge set-current
 \ As expr-equal, but for the numbers in names that Lean made up (level.fs, like-name?).
 : expr-renumbered ( a b -- u8 ) ['] like-name? eq ;
-\ As that, but also where alike ( a b eq -- flag true | false ) decides a pair itself.
-: expr-renumbered-or ( a b alike -- u8 ) {: alike :}  ['] like-name? false alike eq-run ;
+\ As one of these two (notes?: the second), but also where alike ( a b eq -- flag true |
+\ false ) decides a pair itself.
+: expr-renumbered-or ( a b notes? alike -- u8 )
+  {: notes? alike :}  ['] like-name? notes? alike eq-run ;
 \ As that, but also for the places of recursive calls that Lean noted.
 : expr-noted ( a b -- u8 ) ['] like-name? true eq-by ;
 bridge-close

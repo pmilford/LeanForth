@@ -29,7 +29,8 @@
 \   expr-noted, and such numbers) or cmp-quoted (equal but for such numbers, some of them
 \   in a name that Lean's helper of a file's own sign holds as data, quoted.fs) or
 \   cmp-placed (equal but for the place of a panic, placed.fs, and such numbers in the
-\   names of bound variables), 0 .. #cmp-1; apart for unsafe and partial constants
+\   names of bound variables, and in a proof the noted places), 0 .. #cmp-1; the last two
+\   only of a module that imports Init; apart for unsafe and partial constants
 \   (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
@@ -90,6 +91,7 @@ begin-structure /cp
   /memo +field cp-lean      \ the module file's
   field: cp-find  field: cp-told   \ unlike-each's hooks
   field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
+  field: cp-init            \ true: the module imports Init (leans-own?)
 end-structure
 /cp context-record: cp
 lf-bridge set-current
@@ -206,18 +208,32 @@ lf-bridge-private set-current
   ['] expr-equal cp cp-same !
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
 \ (Its statement holds no such place; the proof of f.eq_def by termination_by does.)
-: but-notes? ( c1 c2 -- flag )
-  2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered cp cp-same !
-  2dup ['] cinfo-val 2each heads-same? if ['] expr-noted same? else 2drop false then ;
+: theorems-as? ( c1 c2 statement-xt proof-xt -- flag )
+  {: st pr :}  2dup theorems? 0= if 2drop false exit then  st cp cp-same !
+  2dup ['] cinfo-val 2each heads-same? if pr same? else 2drop false then ;
+: but-notes? ( c1 c2 -- flag ) ['] expr-renumbered ['] expr-noted theorems-as? ;
 : sign-helper? ( cinfo -- flag )   \ what quoted.fs is for: a definition, a Lean.Macro
   dup cinfo-kind kind-defn <> if drop false exit then
   dup info-name sign-name? swap cinfo-val val-type s" Lean.Macro" const-of? and ;
+\ The two classes that go by names of Lean's own functions and types hold only where those
+\ are Lean's: a module that imports Init cannot declare them again, one that does not (a
+\ `prelude`) can.
+: init-import? ( import -- flag )
+  import-of dup if s" Init" name-is? then ;
+: imports-init? ( md -- flag )
+  md-imports dup array-shaped? if ['] init-import? array-first 0<> else drop false then ;
+: leans-own? ( -- flag ) cp cp-init @ ;
 : but-quoted? ( c1 c2 -- flag )
-  2dup ['] sign-helper? 2each and 0= if 2drop false exit then  ['] expr-quoted same? ;
+  leans-own? 0= if 2drop false exit then
+  2dup ['] sign-helper? 2each and if ['] expr-quoted same? else 2drop false then ;
+: but-places? ( c1 c2 -- flag )
+  leans-own? 0= if 2drop false exit then
+  2dup ['] expr-placed same? if 2drop true exit then
+  ['] expr-placed ['] expr-placed-noted theorems-as? ;
 : made-up-how ( c1 c2 -- how | 0 )   \ but for what Lean's elaborator counts or notes
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup but-notes? if 2drop cmp-noted exit then
-  2dup ['] expr-placed same? if 2drop cmp-placed exit then
+  2dup but-places? if 2drop cmp-placed exit then
   but-quoted? cmp-quoted and ;
 : unequal-how ( c1 c2 -- how )
   2dup made-up-how ?dup if nip nip exit then
@@ -240,7 +256,8 @@ lf-bridge-private set-current
 : lean-known ( cinfo name k -- )
   drop 2dup well-named? 0= if 2drop exit then
   dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
-: readable? ( md -- flag ) ['] lean-known md-each cl-ok? ;
+: readable? ( md -- flag )
+  dup ['] lean-known md-each  cl-ok? dup if over imports-init? cp cp-init ! then nip ;
 : lean-of ( x name -- x cinfo | x 0 ) cp cp-lean nmap-of ;
 : outer-like ( mod outer -- mod ) ['] lean-of ['] unlike-refused unlike-each ;
 \ The module file is Lean's of one build: its other parts agree with the private one.

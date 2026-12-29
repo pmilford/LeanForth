@@ -2780,8 +2780,8 @@ reason = "a note in a statement passes, not only one in a proof"
 [[fault]]
 id = "note-in-definition"
 file = "src/bridge/compare.fs"
-old = '''  2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered'''
-new = '''  ['] expr-renumbered'''
+old = '''  {: st pr :}  2dup theorems? 0= if 2drop false exit then'''
+new = '''  {: st pr :}'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a note in a definition passes"
 
