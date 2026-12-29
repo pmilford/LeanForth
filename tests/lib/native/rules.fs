@@ -116,6 +116,7 @@ before every-word
 counted? [if] true to coverage? [then]
 require ../../../src/lib/native/translate.fs
 include ./unused.fs
+counted? [if] false to coverage? [then]
 : class-given ( addr -- class )
   dup ['] the-threaded >body = if drop threaded-word exit then
   ['] the-inner >body = if inner-word else translated-word then ;

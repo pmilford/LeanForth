@@ -723,3 +723,23 @@ The first two rows with `--trust-imports` and `--ss-number=0` on both sides. All
 - **Where a use stays a call:** wherever `in-place?` is false (Gforth 0.7.3, gforth-itc, coverage runs).
 - **Tests:** `tests/lib/context.fs` (in place, the same address as the word's own, also after the main context has moved); `tests/core/words-in-place.fs` compares the code of each with the word's own, 1,583 words in place now; two planted faults.
 - **What is left:** calls to words of 12 cells or less are still about one in six of all calls. Taking them all in would save perhaps 2 to 3 % more (estimate).
+
+## 21. Machine code for our own words but the checker's (2026-12-28)
+
+Slice 1 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` translate LeanForth's finished colon words to x86-64 code when they have loaded
+([MACHINE_CODE.md](../design/MACHINE_CODE.md)). The checker's own words, and the library's for the checker, run as Forth.
+
+| gforth-fast, whole runs as a user starts them; without (`--no-machine-code`) and with | G instructions | | seconds |
+|---|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` (no `module` header: imports checked) | 155.0, 128.8 | -17 % | 24.3, 20.1 |
+| `Core.lean`, `List.lean`, imports checked | 168.4, 138.2; 109.2, 83.8 | -18, -23 % | 26.4, 21.1; 16.2, 14.1 |
+| the same two, imports believed (`--trust-imports`) | 133.2, 103.6; 94.3, 69.3 | -22, -27 % | 18.3, 17.1; 14.8, 11.5 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | @47@ |
+| a file with nothing in it but `prelude` | 23.2, 22.0 | -5 % | 4.4, 3.7 |
+
+One run each, other work on the machine (load 8 to 10), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes).
+
+- **What it costs:** 0.45 s and 2.7 G at each start, for 9,200 words and 1.3 MB of code. So `run` does without: a small function there takes 0.4 s in all.
+- **Not in** `--final`, on plain `gforth`, on another build of Gforth or another processor: as before.
+- **What stays Forth outside the checker:** 100 words, nearly all with floating point.
+- **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 33 planted faults (`tests/mutants/faults.d/native.toml`).

@@ -12,8 +12,10 @@ hex require ../../../src/lib/native/noted.fs base @ decimal constant base-after-
 T{ base-after-load -> 16 }T
 native-host? 0= [if] .( native/asm.fs: no assembler on this Gforth) cr bye [then]
 
-\ ---- noted.fs: (+ lit 7 xor ;s, five cells)
+\ ---- noted.fs: (+ lit 7 xor ;s, five cells, and none of make coverage's counters)
+[defined] coverage? [if] coverage? false to coverage? [then]
 : noted-one ( a b -- n ) + 7 xor ;
+[defined] coverage? [if] to coverage? [then]
 create kept 16 cells allot   variable kept#
 : keep ( x -- ) kept kept# @ cells + !  1 kept# +! ;
 : cell-of ( addr -- i ) ['] noted-one >body - cell / ;
