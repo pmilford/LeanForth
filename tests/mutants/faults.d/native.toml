@@ -538,3 +538,35 @@ old = '''' region-made in-region constant code-base'''
 new = '''region-made constant code-base'''
 test = "$GFORTH -m 256M tests/lib/native/asm.fs"
 reason = "Gforth writes down a source place for each cell of the empty region: 256 MB and 0.15 seconds in every run"
+
+[[fault]]
+id = "native-refused-first-half-lost"
+file = "src/cli/elab.fs"
+old = '''handed-bodies bodies-refused +!'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "with --all and --kept the functions that ran as Forth in the file's own process are not told"
+
+[[fault]]
+id = "native-refused-counted-twice"
+file = "src/cli/elab.fs"
+old = '''{: slab :}  0 bodies-refused !  true'''
+new = '''{: slab :}  true'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what was counted before the two processes is counted in both"
+
+[[fault]]
+id = "native-refused-not-asked"
+file = "src/cli/elab.fs"
+old = ''':noname ( -- n ) bodies-refused @ ; is bodies-now'''
+new = ''':noname ( -- n ) 0 ; is bodies-now'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the file's own process always says that it refused none"
+
+[[fault]]
+id = "native-refused-any-number"
+file = "src/bridge/units.fs"
+old = '''number dup bodies-most u> ?bad un un-bodies !'''
+new = '''number un un-bodies !'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "a file's code can hand over any number as the count"
