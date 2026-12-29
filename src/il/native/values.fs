@@ -139,8 +139,7 @@ defer in-place ( xt -- xt' | 0 )
   nip swap expr-lit @ cell-count  2dup utf8-count >r text+ r> number+
   s" mk-string-unchecked" runtime called, ;
 
-: bad-value ( e ty x -- ) why-other emit-fail ;
-14 ' bad-value xt-table: values
+14 ' bad-form xt-table: values
 ' ctor-value, il-ctor values xt-table!     ' reset-value, il-reset values xt-table!
 ' reuse-value, il-reuse values xt-table!   ' proj-value, il-proj values xt-table!
 ' proj-value, il-uproj values xt-table!    ' scalar-value, il-sproj values xt-table!

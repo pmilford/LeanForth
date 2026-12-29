@@ -122,8 +122,7 @@ defer statements, ( node -- )
 \ ---- The ends, and the table.
 : returned, ( node -- 0 ) node-y @ r8 arg-to  lw lw-frame @ r13-moved, ret,  0 ;
 : unreachable, ( node -- 0 ) drop never, 0 ;
-: bad-statement ( node -- next ) why-other emit-fail ;
-13 ' bad-statement xt-table: statement-kinds
+13 ' bad-form xt-table: statement-kinds
 : handles ( xt kind -- ) statement-kinds xt-table! ;
 ' variable, il-vdecl handles   ' join-point, il-jdecl handles
 ' set-field, il-set handles   ' set-tag, il-settag handles

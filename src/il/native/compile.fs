@@ -32,11 +32,11 @@ lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
 : use-counted ( a -- )
   dup 0< if drop exit then  lw lw-em @ swap in-range nip  1 swap uses-of +! ;
 : uses-counted ( ys -- ) item-bounds ?do i @ use-counted cell +loop ;
-: kind-bit ( kind -- mask ) 1 swap lshift ;
-il-ctor kind-bit il-fap kind-bit or il-pap kind-bit or il-num kind-bit or
-il-str kind-bit or constant without-x   \ those that read no variable of their own
+\ The kinds that read no variable but their arguments.
+create without-x il-ctor , il-fap , il-pap , il-num , il-str ,
+: reads-x? ( e -- flag ) expr-kind @ without-x 5 cells-has? 0= ;
 : value-uses ( e -- )
-  dup expr-kind @ kind-bit without-x and 0= if dup expr-x @ use-counted then
+  dup reads-x? if dup expr-x @ use-counted then
   expr-ys @ ?dup if uses-counted then ;
 : variable-uses ( node -- ) dup known? if drop else node-e @ value-uses then ;
 : x-use ( node -- ) node-x @ use-counted ;

@@ -1752,12 +1752,12 @@
   "words": 22
  },
  "src/il/native/compile.fs": {
-  "globals": 1,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 7,
   "shuffles": 1,
-  "words": 35
+  "words": 36
  },
  "src/il/native/places.fs": {
   "globals": 1,
@@ -1781,7 +1781,7 @@
   "long words": 0,
   "rstack": 5,
   "shuffles": 5,
-  "words": 42
+  "words": 41
  },
  "src/il/native/values.fs": {
   "globals": 4,
@@ -1789,7 +1789,7 @@
   "long words": 0,
   "rstack": 11,
   "shuffles": 5,
-  "words": 37
+  "words": 36
  },
  "src/il/native/words.fs": {
   "globals": 1,
