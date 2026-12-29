@@ -1,7 +1,7 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
 \ [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]
-\ [--kept | --no-kept | --final [--rested-on LIST]] FILE.lean:
+\ [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every

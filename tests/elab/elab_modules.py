@@ -22,7 +22,7 @@ checks go on over the library's constants, and a run (or part) where none does f
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 from elab_all import differences, shared
-from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, lean_run, part, toolchain
+from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, known, lean_run, part, toolchain
 
 FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says",
           "trusted", "trusted-says", "trusted-never")
@@ -222,6 +222,7 @@ def main():
                         help="every N-th case from the I-th on")
     options = parser.parse_args()
     failures, runs, parts = [], 0, sections(HERE / "modules.txt")
+    known(options.only, [case[1] for case in parts if case[0] == "case"])
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
         library = toolchain(options.lean) / "lib" / "lean"

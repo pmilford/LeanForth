@@ -619,7 +619,7 @@ class DataOutsideGit(unittest.TestCase):
             "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
             **{f"test-elab-parallel-{part}": "SEED" for part in ("right", "refused", "lost", "kept")},
-            "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",
+            "test-elab-fast-words": "SEED", "test-elab-fast-command": "SEED", "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",
             "test-elab-output": "SEED", "test-elab-output-all": "SEED",
             **{f"test-elab-kept-{part}": "SEED" for part in ("same", "default", "modules", "store", "closed", "list", "twins", "output")},
             "test-il-mathlib": "MATHLIB",
@@ -670,6 +670,12 @@ class DataOutsideGit(unittest.TestCase):
         for text in ("0/3", "4/3", "3", "a/3", "1/"):
             with self.subTest(text=text), self.assertRaises(argparse.ArgumentTypeError):
                 elab_corpus.part(text)
+        self.assertEqual((elab_corpus.known(None, corpus), elab_corpus.known(["term"], corpus)), (None, ["term"]))
+        with self.assertRaisesRegex(SystemExit, "there is no gone"):
+            elab_corpus.known(["term", "gone"], corpus)
+        for name, cases in (("ELAB_FAST_FILES", corpus), ("ELAB_FAST_MODULES", modules)):   # what runs on gforth-fast
+            chosen = re.search(rf"^{name} := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
+            self.assertTrue(elab_corpus.known(chosen, cases))
 
 
 class Push(Base):
