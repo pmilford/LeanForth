@@ -13,8 +13,8 @@ require ./prims.fs
 lf-native module-open
 defer a-deferred
 create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , ' flit ,
-  ' f+ , ' um* , ' fast-throw ,
-11 constant roles#
+  ' f+ , ' um* , ' fast-throw , ' ;s , ' call ,
+13 constant roles#
 : jump-rax? ( addr -- flag ) dup c@ 255 =  swap 1+ c@ 224 =  and ;
 : code-sum ( sum xt -- sum' )
   >code-address dup 200 + swap ?do
@@ -25,7 +25,7 @@ create roles ' a-colon , ' a-deferred , ' lp! , ' rp! , ' sp! , ' fp! , ' up! , 
   0  ['] op-sum ops memo-each
   roles# 0 do i cells roles + @ code-sum loop
   dup 32 rshift xor 2147483647 and ;
-create engines-known 57821129 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
+create engines-known 561263324 ,   \ sums: Gforth 1.0.0, gforth-fast, GCC 13.3
 1 constant engines#
 lf-lib set-current
 : native-engine? ( -- flag )

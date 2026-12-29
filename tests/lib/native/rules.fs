@@ -96,9 +96,12 @@ defer hook   ' noop is hook
 
 \ ---- The classes: three words that are the same, a literal in each.
 : the-threaded ( -- n ) 1000 ;  : the-inner ( -- n ) 1000 ;  : the-translated ( -- n ) 1000 ;
+: threaded-asker ( a b -- n ) r@ drop - ;
 : asks-threaded ( a b -- n ) the-threaded + + ; word+
 : asks-inner ( a b -- n ) the-inner + + ; word+
 : asks-translated ( a b -- n ) the-translated + + ; word+
+
+include ./prim-words.fs
 
 \ ---- Every word on every pair of these numbers.
 create inputs 0 , 1 , -1 , 7 , -20 , 1000 , max-n invert , max-n , 4294967295 , 12 , -3 , 64 ,
@@ -118,7 +121,8 @@ require ../../../src/lib/native/translate.fs
 include ./unused.fs
 counted? [if] false to coverage? [then]
 : class-given ( addr -- class )
-  dup ['] the-threaded >body = if drop threaded-word exit then
+  dup ['] the-threaded >body = over ['] threaded-asker >body = or if
+    drop threaded-word exit then
   ['] the-inner >body = if inner-word else translated-word then ;
 native-engine? constant here?
 ' class-given translated-or-tried constant made
@@ -138,6 +142,13 @@ here? 0= [if]
   T{ made 100 > -> true }T
 [then]
 
+\ ---- Small parts by themselves.
+lf-native order+
+T{ 0 ok-or-full  5 ' ok-or-full catch nip -> native-full }T
+T{ s" no-such-word" ' primitive catch nip nip -> -2 }T
+T{ a-colon ' caller-refused catch -> native-caller }T
+previous
+
 \ ---- Which have machine code, and why others have none.
 : reason ( "name" -- n ) ' why-threaded ;
 : all-coded ( end first -- flag )
@@ -147,12 +158,24 @@ T{ ' noname-user numbered 1+ 0 all-coded -> true }T
 T{ reason to-caller reason asks-caller reason asks-by-token -> native-caller native-unknown 0 }T
 T{ reason gives-up reason asks-one-who -> native-caller 0 }T
 T{ reason its-caller reason unlike -> native-caller native-caller }T
+T{ reason with-doubles reason with-texts reason with-files reason with-system -> 0 0 0 0 }T
+T{ reason with-remainders reason leaves-one reason loop-after-exit -> 0 native-caller native-unknown }T
+T{ reason with-number reason loose-offset reason loose-dup -> native-unknown native-unknown native-unknown }T
 T{ reason with-float reason hooked reason too-long -> native-unknown 0 native-unknown }T
 T{ reason the-threaded reason the-inner reason the-translated -> native-unknown 0 0 }T
+T{ reason threaded-asker -> native-caller }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
 T{ reason made-later reason + -> native-unknown native-unknown }T
 
 here? 0= [if]
+  \ Told that this is its engine, but with its tables given back: nothing is changed. And
+  \ the last steps by themselves, with no change to make.
+  lf-native order+  engine-sum engines-known !  previous
+  T{ ' class-given words-translated -> 0 }T
+  lf-native order+
+  T{ 0 both-ways-same? all-changed -> true 0 }T
+  previous
+  T{ ' + ' by-turns ' replace-word catch nip nip -> native-replace }T
   .( native/rules.fs: another engine, nothing changed; all tests passed) cr bye
 [then]
 

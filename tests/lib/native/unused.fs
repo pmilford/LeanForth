@@ -6,9 +6,10 @@ lf-native order+
 : made-unused ( xt -- )   \ then why-threaded answers as after words-translated
   notes-indexed noted-end  ['] all-made with-codes drop
   small-sum drop  given-back ;
-create a-body 5 ,   create a-change 7 , a-body ,   \ how a first cell is changed, and back
-a-change exchanged  a-body @ a-change @ 5 = swap 7 = and 0= throw
-a-change exchanged  a-body @ 5 <> throw
+create a-body 5 ,   \ how a first cell is changed, and back
+a-body 7 changes slab-2push throw
+1 0 exchanged-from  a-body @ 7 <> throw
+1 0 exchanged-from  a-body @ 5 <> throw  0 changes slab-cut
 : translated-or-tried ( xt -- n )
   native-engine? 0= if dup made-unused then words-translated ;
 previous

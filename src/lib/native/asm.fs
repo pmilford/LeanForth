@@ -92,15 +92,12 @@ create our-codes ' code-byte , ' code-here , ' code-allot , ' c! , ' ours+rel ,
 : numbers, ( n -- ) 0 ?do i its-number , loop ;
 create reg-table 16 numbers,
 : reg ( n -- r ) cells reg-table + @ ;
-: n8? ( n -- flag ) -128 128 within ;
 1 31 lshift constant 2^31
 : n32? ( n -- flag ) 2^31 negate 2^31 within ;
 : usable ( n32 -- n32 ) dup n32? 0= if native-form throw then ;
 : mem ( disp base -- m ) dup 12 = if native-form throw then swap usable swap reg g-d) ;
-\ disp + base + index; the scale is the assembler's *8 when wanted.
-: disp-size ( disp -- mode size ) n8? if 64 1 else 128 4 then ;
-: mem+index ( disp base index -- m )
-  swap reg swap reg g-i) swap dup g-disp ! disp-size g-disp# ! or ;
+\ base + index, with an offset 0 of one byte.
+: mem+index ( base index -- m ) swap reg swap reg g-i)  0 g-disp !  1 g-disp# !  64 or ;
 : from-to ( src dst -- r-dst r-src ) reg swap reg ;
 : two-byte ( m r opcode -- ) -rot g->mod g-finish0f ;
 
@@ -115,7 +112,7 @@ create reg-table 16 numbers,
 : st8, ( reg disp base -- ) byte st, ;
 : st#, ( n32 disp base -- ) mem swap usable g-l# g-mov ;
 : lea, ( disp base reg -- ) >r mem r> reg g-lea ;
-: lea+, ( base index reg -- ) >r 0 -rot mem+index r> reg g-lea ;
+: lea+, ( base index reg -- ) >r mem+index r> reg g-lea ;
 : add-to, ( reg disp base -- ) mem swap reg swap g-add ;
 : cmp-with, ( disp base reg -- ) >r mem r> reg g-cmp ;
 

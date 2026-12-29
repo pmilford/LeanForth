@@ -263,8 +263,6 @@ create floors /slab allot   1 cells 16 floors slab-init ok-or-full
 ' call-word is called
 prim: noop ( -- ) ;
 
-\ In the body's end and its calls body.fs sees to these two itself.
-prim: ;s ( -- ) unknown ;                prim1: call ( addr -- ) drop unknown ;
 
 \ ---- What runs in the engine.
 engine: /f /f-stage2m /modf modf modf-stage2m /modf-stage2m
@@ -285,5 +283,8 @@ engine: d2/ pagesize =mkdir get-dir open-pipe close-pipe (bye)
 ' refuse 0 refused: fover fswap frot fnegate fabs floor fsqrt fln flog fexp f>d d>f s>f
 ' refuse 0 refused: fsin fcos ftan fasin facos fatan fatan2 fsinh fcosh ftanh fasinh
 ' refuse 0 refused: facosh fatanh sp@ rp@ fp@
+\ (Of these two body.fs makes steps of its own.)
+' refuse 0 refused: ;s
+' refuse1 1 refused: call
 module-close
 base !

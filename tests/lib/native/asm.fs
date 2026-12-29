@@ -92,6 +92,10 @@ T{ code-here code-end @ u> -> false }T
 T{ 0 short-by  s" ret," refused -> native-full 0 }T
 T{ code-end @ 1 + code-here - ' code-allot catch nip -> native-full }T
 
+\ ---- A name that the assembler does not have; the hook for a relocation does nothing.
+T{ s" asm: no-such-one g-none" ' evaluate catch nip nip -> -2 }T
+T{ 1 ours+rel -> 1 }T
+
 \ ---- noted-end: nothing more is noted, and the hook is Gforth's again.
 noted-end
 : later ( -- ) ;

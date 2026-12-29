@@ -21,7 +21,7 @@ defer t-later
 : t-recursion ( a b c -- n ) 7 and t-deep -rot 2drop ;
 : t-sum ( a b c -- n ) 15 and 0 ?do i + swap 1+ swap loop - ;
 : t-down ( a b c -- n ) drop 7 and -20 swap do i xor -3 +loop ;
-: t-early ( a b c -- n ) 0 do i 9 = if drop i unloop exit then 1+ loop 5 * + ;
+: t-early ( a b c -- n ) 0 do i 5 = if drop i + unloop exit then 1+ loop 5 * + ;
 : t-ends ( a b c -- n ) 7 and 1+ t-early ;
 : t-locals ( a b c -- n ) {: a b c :} a b and c or  b to a  a c - xor ;
 : t-address ( a b c -- n ) {: a W^ b c :} a b +!  c b @ + ;

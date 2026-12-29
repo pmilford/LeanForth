@@ -82,7 +82,7 @@ create noted-ops /memo allot
 : body-scan ( xt most -- addr true | false )   \ false: most bytes were not enough
   swap >body tuck + {: limit :}  dup begin
     dup limit u< 0= if 2drop false exit then  scan-step until  nip true ;
-: body-end ( xt -- addr ) max-n body-scan 0= if unknown then ;
+: body-end ( xt -- addr ) max-n body-scan drop ;
 
 \ ---- The steps.
 begin-structure /step
@@ -127,7 +127,8 @@ defer stays-called? ( xt -- flag )   \ translate.fs's: its class is threaded-wor
 : return-resolved ( step -- )   \ out of a spliced body: to its last step
   reading slab-count 1 = if drop exit then
   steps slab-count 1- swap goes-to ;
-: step-resolved ( from step -- )
+: step-resolved ( from step -- )   \ those of a spliced body are, already: step-at is 0
+  dup step-at @ 0= if 2drop exit then
   dup step-op @ returned-op = if return-resolved drop exit then
   dup step-op @ op-jumps @ if jump-resolved else 2drop then ;
 : resolved ( from -- )

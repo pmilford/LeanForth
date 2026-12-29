@@ -42,7 +42,6 @@ lf-native module-open
 -16 constant code-field   \ from an xt to its code's address
 : colon? ( xt -- flag ) >code-address enter-colon = ;
 : swap-stacks, ( -- ) rsp r14 xchg, ;
-: next, ( -- ) cell rbx add#, 0 rbx rax ld, rax jump-reg, ;
 \ The user area's address, in our code.
 : user-area, ( reg -- ) 8 r14 rot ld, ;
 
