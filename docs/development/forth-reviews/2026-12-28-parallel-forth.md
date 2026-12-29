@@ -106,3 +106,83 @@ Not run: the tiers, `test-elab-parallel`, `test-elab-kept`, any file over Mathli
 - **L5, done** by the header: with M2 the tables are empty whenever no walk runs.
 - **The dictionary:** the note is corrected; `-m 32M` for every run is plan row 9.4.9zzy, not done here, because it changes how every Forth run starts.
 - The two suggestions of names (`memo-taken`, `jobs-to-helpers`) are not taken up.
+
+## Second look
+
+- Range `a8c62bc52..cff4336ed` (`tr-parallel`, five commits), 2026-12-28, the same Forth reviewer (Claude Opus 5.6, effort high).
+- **GO.** M1, M2 and L1 to L5 are answered. New: 0 high, 0 medium, 4 low (S1 to S4). None has to hold up the join; S1 and S2 are one line each.
+- An AI review does not replace the owner's approval.
+
+### The answers
+
+| Finding | Answer | Seen |
+|---|---|---|
+| M1 clock | `steady-us`, one cell; a test sets the time of day forward by 11 minutes | right |
+| M2 THROW | `finally` with a `walk-ended` that also closes and forgets what is not published. That goes further than my repair, and rightly: a slot left open would count as known | the hook left on, and the forgetting left out: both caught |
+| L1 a helper's way of the message | test in `tests/cli/elab-all.fs`; the end-to-end test asks the file's own process too | `['] noop` is caught now |
+| L2 whose slot | `owner@` in the hash | the wrong owner is caught now |
+| L3 words of a refusal | `elab --free 2 FILE` is told "a list's options with --all" | run |
+| L4 silent second run | a line on standard error at once, and one in the report (text and JSON), which also says that the file's code ran twice | read; tests there |
+| L5 tables | the header says why they need no teardown; true with M2 | read |
+
+### New findings
+
+**S1. On Gforth 0.7.3 the usual folder of the kept proofs is not closed.** `src/cli/kept-closed.fs`, `lies-in?`.
+`folder-of` ends in `/`, the store's folder does not. Where the system can be asked that makes no difference; on 0.7.3 `same-file?` has only the text, and they differ.
+Run there with a private HOME: `~/.cache/leanforth/kept-1.bin` and every new name in that folder are open, the file of `LEANFORTH_KEPT` is closed. No proofs are kept by a run
+on 0.7.3, but a run on 1.0 of the same user believes what lies there. Repair, tried (closed on 0.7.3, `kept-closed.fs` passes on 1.0):
+
+    : lies-in? ( c-addr u folder-addr folder-u -- c-addr u flag )
+      {: a u f n :}  a u  a u folder-of plain-name f n same-file? ;
+
+Links stay unseen on 0.7.3, as the header of `ways.fs` says; `kept-closed.fs` should say it too.
+
+**S2. No working folder is taken for the root.** `src/lib/ways.fs`, `here-gone`.
+When the folder cannot be told (its name is longer than 4,096 bytes, or it was removed) `get-dir` gives an empty text, and `x` is asked about as `/x`. In the long folder a file can be
+made all the same (tried), so a guard is asked about the wrong name. The header promises true where the answer cannot be had. Rare. Repair, tried:
+
+    : here-gone ( i*x way text -- i*x flag )   \ true: the system names no working folder
+      name-most get-dir dup if rot way-along else 2drop drop true then ;
+
+**S3. Three faults in `ways.fs` that no test sees.** The most links set to 2 in place of 40: a chain of three links to the store would then be open. The name not given back; the room for a
+link's text not given back. Tests, tried: they pass on the code, and catch 39 links and both losses.
+
+    \ Forty links one after another, as many as the system goes by, lead to the file.
+    s" echo x > end; ln -s end n1; for i in $(seq 2 40); do ln -s n$((i-1)) n$i; done" in-shell
+    T{ s" /n40" in-top file-opens?  s" /n40" goes  s" /end" by? -> true true }T
+
+and, with `dup 0= negate blocks +!` after the test's own `allocate` and `: free ( addr -- ior ) -1 blocks +! free ;` after it:
+
+    T{ blocks @  s" src/lib" way  blocks @ rot - -> false 0 }T
+
+**S4. Small things.** `src/rt/io.fs` has `lf-rt set-current` twice in a row before `alloc-external`. In `tests/lib/ways.fs`, `s"  /home " passes?  drop` tests nothing.
+
+### What was asked
+
+- **Is `ways.fs` general?** Yes. It knows nothing of Lean or of the store: a name, a question, each name on the way. It has a caller, a header with an example, a test, and rows in both library lists.
+- **Does it repeat something?** No. `folders.fs` compares two places and makes folders, `process.fs` asks about one name; neither follows links. It takes `before-char`, `after-char`,
+  `slab-append`, `finally` and the new `link-text` from where they belong. `up?` and `folders.fs`'s `goes-up?` share only the text `..`.
+- **Are its words right?** But for S2, yes. Its 40 links are the system's: 40 lead to the file; at 41 the way ends, and the system opens nothing either. A link of 800 parts that names itself ends after 32,062 names, 0.12 s. The
+  nested use (a way inside a way) is sound: each has its own block. `defer way-along` is a forward reference, set once while loading.
+- **`kept-closed.fs`:** asks the disk each time and keeps no state. Run as a user would: a file whose code writes, renames and removes the store gets "permission denied" three times; the report says so,
+  status 2; the store stays whole and the next run uses it.
+- **`io.fs`:** `io-state` is moved up, its bit 62 is far above the operations and tested against their number, and `io-closed!` is per context (the runtime makes no other). Its xt is asked before each open to write, remove,
+  rename and save of a module file; `src/rt` has no other word that changes a file by name.
+- **`process-stop`:** right. For a number that is no copy's it now sends signal 0, which reaches nobody, where before a branch returned. I would have kept the branch, which is easier to read; the reason given (no branch that no test can run) holds.
+  `let-go` is marked before the copy's text is read, so no way out signals a number that the system may have given away.
+- **The test left out on 0.7.3:** the reason is good for the test itself (there is no `setenv`). "There are no kept proofs there" is true of what 0.7.3 writes, not of what lies there: it hid S1. The guard is also loaded and set there.
+  With HOME set by the shell, four names can be asked on 0.7.3 too.
+
+### Faults, checks, style
+
+15 planted, 12 caught, 3 are S3. No number was signalled but the two processes that one of my faults left behind, by their own numbers.
+Passing on 0.7.3: `tests/lib/{ways,process,copies}.fs`, `tests/rt/io.fs`, `tests/bridge/ahead.fs`. `check-duplicates`, `check-lib-callers`, `check-portable-forth`, `check-layers` and `check-doc-links` pass; `check-forth-quality.py --strict` asks for
+the log row of these five commits. `forth-metrics.py` over 10 files: 1,103 words, 59 % of one or two lines, 40 % of three to five, one of six (`planning-ended`), none without a stack comment. No new module-level state.
+Not run: tiers, the end-to-end scripts, any file over Mathlib, any speed. Whether the guard is enough is the trust reviewer's question.
+
+### Answered (2026-12-28, by the author)
+
+- **S1, done** as proposed. `tests/cli/kept-closed.fs` asks it on 1.0 with `same-file?` comparing texts, as 0.7.3 does (fault `kept-closed-folder-as-text`); and on Gforth 0.7.3 itself, by hand with a private HOME: the store, a new name in its folder, the folder and the file of `LEANFORTH_KEPT` closed, two others open. The header says that links are not seen there.
+- **S2, done** as proposed; the header names the case. Test: a working folder that was removed (fault `ways-nowhere-is-the-root`).
+- **S3, done:** both tests, with three planted faults (39 links in place of 2).
+- **S4, done.**

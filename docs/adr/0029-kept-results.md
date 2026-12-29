@@ -336,7 +336,9 @@ Approval status: proposed 2026-12-28; asked for by the owner on 2026-12-27; revi
    - *What it does not stop,* and `ELAB.md` says so: any other program with the user's rights, so also one that starts later because the file's code changed a script, a start file or LeanForth's own source; the same file run by Lean itself; two files of a list, at the same moment, one of which changes a link between the question and the opening in the other. And a link inside a folder that is not there yet is not known. K9 stands: `--final` is the way for a file that one does not trust.
 6. **Something else in the store's place** (trust review, T3). For a run without a switch it is no reason to stop: the run keeps nothing, the report says why with the file's name, and verdicts and status are those without the store. With `--kept` by name it stays status 4. (Same for a store that the run has for something else, and a name through `..` of a folder that is not there.)
 7. **The words for a user** (trust review, T2): plain `elab` is the quick way, `--final` the one that counts, and one plain sentence on what a forged row does.
-8. **Still open:** the command `leanforth kept`.
+8. **The default is one word,** `kept-unasked?` in `src/cli/elab-kept.fs`: true for `--kept`, false for `--no-kept`. The usage, the report and the manual name the switches and are right for both; one sentence of `ELAB.md` ("Kept proofs") says which it is, and a unit test compares it with the word. The unit tests and `tests/elab/elab_kept.py`, part `default`, try both answers whichever is in force. So the owner can choose either, on the day of the merge or later, without a commit taken back.
+   (A measurement of 2026-12-28 found processor time saved on two small files but no waiting time, and a longer first run.) The guard K10 holds under both.
+9. **Still open:** the command `leanforth kept`.
 
 ## Rejected alternatives
 

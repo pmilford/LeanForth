@@ -4,9 +4,11 @@
 include ../support/tester.fs
 include ../support/scratch.fs
 \ A test ALLOCATE: it refuses the no-room-th request from now on (0: none).
-variable no-room
+variable no-room   variable blocks   blocks off   \ and how many are not given back
 : allocate ( u -- addr ior )
-  no-room @ if -1 no-room +!  no-room @ 0= if drop 0 77 exit then then allocate ;
+  no-room @ if -1 no-room +!  no-room @ 0= if drop 0 77 exit then then
+  allocate dup 0= negate blocks +! ;
+: free ( addr -- ior ) -1 blocks +! free ;
 require ../../src/lib/ways.fs
 lf-lib order+ lf-lib-private order+
 
@@ -59,14 +61,28 @@ T{ s" /whole/in/f" goes  s" /whole" by?  s" /real/in/f" by? -> true true }T
 T{ s" /gone" goes  s" /gone" by?  s" /nowhere/x" by? -> true true }T
 \ Two links that lead to each other: 40 times, then the end.
 T{ s" /round1" goes  s" /round2" by? -> true }T
+\ Forty links one after another, as many as the system goes by, lead to the file.
+s" echo x > end; ln -s end n1; for i in $(seq 2 40); do ln -s n$((i-1)) n$i; done" in-shell
+T{ s" /n40" in-top file-opens?  s" /n40" goes  s" /end" by? -> true true }T
 \ A name from the working folder; the file behind an open one's number.
 : now-in ( -- c-addr u ) pad 1000 get-dir ;
-T{ s" tests/lib/ways.fs" way  s"  " now-in s+ s" /tests/lib/ways.fs " s+ passes?  s"  /home " passes?  drop -> false true }T
+T{ s" tests/lib/ways.fs" way  s"  " now-in s+ s" /tests/lib/ways.fs " s+ passes? -> false true }T
 : by-number ( -- flag )
   s" /real/in/f" in-top r/o open-file throw {: fid :}
   s" /proc/self/fd/" fid fileno 0 <# #s #> s+ way abort" stopped"  s" /real/in/f" by?  fid close-file throw ;
 T{ by-number -> true }T
 [then]
+
+\ Every block is given back.
+T{ blocks @  s" src/lib" way  blocks @ rot - -> false 0 }T
+\ A working folder that the system cannot name (removed meanwhile): true.
+create here-was 4096 allot   variable here-was#
+: from-nowhere ( c-addr u -- flag )
+  here-was 4096 get-dir nip here-was# !
+  s" mkdir gone-soon" in-shell  s" /gone-soon" in-top set-dir throw
+  s" rmdir '" top s+ s" /gone-soon'" s+ shell  way
+  here-was here-was# @ set-dir throw ;
+T{ s" x" from-nowhere  s" /none" way -> true false }T
 
 \ No memory: true, for a name and for the first one.
 : refused-at ( n c-addr u -- flag ) rot no-room ! ['] noted way-any?  no-room off ;

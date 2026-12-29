@@ -1800,7 +1800,7 @@ defer cli-convert-run ( -- code )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
   ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
   ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr
-  ."         [--kept | --final [--rested-on LIST]] FILE.lean" cr ;
+  ."         [--kept | --no-kept | --final [--rested-on LIST]] FILE.lean" cr ;
 : cli-elab-kept. ( -- )
   ."       --kept uses the imports' proofs that earlier runs checked, and keeps this" cr
   ."       run's; -o FILE.olean writes the module files of an accepted file" cr ;

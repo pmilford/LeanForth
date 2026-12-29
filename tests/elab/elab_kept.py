@@ -4,17 +4,20 @@
   python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|default|modules|store|closed|list|twins|output]
 
 same: a file's verdicts, axioms and status are those of a plain run, in its first run and in the next ones.
-default: a run without a switch is that with --kept; where it cannot answer, that with --no-kept.
+default: a run without a switch, on copies of LeanForth in which it is that with --kept and that with --no-kept, whichever
+  is the default here; where --kept cannot answer, --no-kept does. (All other parts name the switch they mean.)
 modules: module files that are wrong, changed, or of the same names with other contents (the attack files of ADR 0029).
 store: a file of kept proofs that is damaged, another LeanForth's, or written by the Lean file's own code; where it is.
 closed: the code of a Lean file tries to write, rename or remove the kept proofs, by every way that Lean's IO has.
 list: --all --kept: a list's verdicts in its first and next runs, one and two files at a time, two lists at once, killed ones.
 twins: one theorem in two modules, reached by different files of a list: its axioms and its day.
-output: -o beside --kept: the module files of a run without it."""
+output: -o beside --kept: the module files of a run without it.
+Each part makes its own folder, module files and store, and runs alone. It needs the seeds of this LeanForth and pinned Lean."""
 import argparse
 import json
 import os
 import pathlib
+import re
 import resource
 import shutil
 import signal
@@ -55,6 +58,12 @@ NONE = ("Wrong.lean", "Exits.lean", "Half.lean")   # no line for a declaration i
 SURE = "theorem sure (a b c : Nat) : a + b + c = a + (b + c) := Nat.add_assoc a b c\n"
 
 TEXT = "import A1\n\ntheorem worded\n  Nat explicit:[ a b ]   a b +  b a +  =\n:=  a b Nat.add_comm\nend worded\n"   # (LeanForth text)
+
+
+def settled(program):
+    """Waits until LeanForth's source is 5 seconds old. (A run that begins right after a change of it keeps nothing.)"""
+    newest = max(path.stat().st_ctime for path in (program / "src").rglob("*.fs"))
+    time.sleep(max(0, newest + 5 - time.time()))
 
 
 class Kept(elab_final.Tree):
@@ -101,6 +110,15 @@ class Kept(elab_final.Tree):
     def kept(self, file):
         return self.told("--kept", file)
 
+    def filled(self, file):
+        """As kept, for the first run of a part that goes on with its store."""
+        told = self.kept(file)
+        if not self.store.is_file():
+            run = self.run("--kept", file)
+            sys.exit(f"elab_kept: {file} with --kept made no store {self.store}: status {told[1]}, then {run.returncode}; are {self.options.seeds} "
+                     f"the seeds of this LeanForth? It ended with:\n{run.stdout[-1500:]}{run.stderr[-1500:]}")
+        return told
+
 
 def same(expect, tree, schemas):
     files = {name: text for name, (text, _, _) in elab_final.VERDICTS.items() if name not in ("Spoils.lean", "Forges.lean")}
@@ -138,8 +156,38 @@ def same(expect, tree, schemas):
                run.returncode == 4 and says in run.stdout + run.stderr and "accepted" not in run.stdout)
 
 
+def with_default(program, kept):
+    """A copy of LeanForth in which a run without a switch keeps proofs, or does not: its one word says so."""
+    for part in ("bin", "scripts", "src"):
+        shutil.copytree(ROOT / part, program / part, symlinks=True)
+    source = program / "src/cli/elab-kept.fs"
+    text, found = re.subn(r"(?m)^: kept-unasked\? \( -- flag \) (true|false) ;$",
+                          f": kept-unasked? ( -- flag ) {'true' if kept else 'false'} ;", source.read_text())
+    assert found == 1, "elab-kept.fs has not one kept-unasked?"
+    source.write_text(text)
+    settled(program)
+    return program
+
+
+def not_by_default(expect, tree):
+    """The other default: a run without a switch is that with --no-kept, and --kept is there by name."""
+    tree.filled("Good.lean")
+    store = tree.store.read_bytes()
+    for args in (("Good.lean",), ("--all", "LIST")):
+        plain, run = tree.run(*args), tree.run(DEFAULT, *args)
+        expect(f"not by default, {' '.join(args)}: status {run.returncode}, no word of kept proofs, the store as it was",
+               run.returncode == plain.returncode == 0 and "Good.lean" in " ".join(args) + run.stdout and "kept" not in run.stdout
+               and "believed" not in run.stdout and tree.store.read_bytes() == store)
+        expect(f"not by default, {' '.join(args)}: the report of --no-kept", "--all" in args or run.stdout == plain.stdout)
+    expect("not by default: --kept by name believes them", tree.kept("Good.lean")[2].get("importedKept", 0) > 0)
+    run = tree.run(DEFAULT, "--jobs", "2", "Good.lean")
+    expect(f"not by default: --jobs asks for a way that makes copies, status 4 ({run.returncode})",
+           run.returncode == 4 and "--jobs goes with --final, --kept or a list" in run.stdout + run.stderr)
+
+
 def default(expect, tree):
-    """Without a switch: the run is the one of --kept, and what that cannot answer the run of --no-kept answers."""
+    """Without a switch: the run is the one of --kept, and what that cannot answer the run of --no-kept answers. Then the other."""
+    tree.program = with_default(tree.folder / "keeps", True)
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
     first = tree.run(DEFAULT, "Good.lean")
     expect(f"the first run keeps proofs {first.returncode}", first.returncode == 0 and "the checked proofs are kept for the next run in " in first.stdout)
@@ -177,6 +225,19 @@ def default(expect, tree):
     run = tree.run(DEFAULT, "--jobs", "2", "-o", "default/Two.olean", "Two.lean")
     expect(f"so with -o and --jobs: the same status ({run.returncode}) and module file", run.returncode == plain.returncode == 0
            and (tree.folder / "default/Two.olean").read_bytes() == (tree.folder / "plain/Two.olean").read_bytes())
+    # Nobody asked for the store: something else in its place, a link too, stays there, and the run goes on without one.
+    mine = "theorem mine : 1 = 1 := rfl\n" * 20
+    (tree.folder / "whole.bin").write_bytes(store)
+    for what in ("another file", "a link"):
+        tree.store.unlink()
+        tree.store.write_text(mine) if what == "another file" else tree.store.symlink_to(tree.folder / "whole.bin")
+        run = tree.run(DEFAULT, "Good.lean")
+        expect(f"{what} in its place, and no switch: a verdict, status 0 ({run.returncode}), and why nothing is kept", run.returncode == 0
+               and f"no checked proof is kept: there is another file '{tree.store}'" in run.stdout and "--kept" not in run.stdout + run.stderr
+               and (tree.store.read_text() == mine if what == "another file" else tree.store.is_symlink()))
+    tree.store.unlink()
+    tree.program = with_default(tree.folder / "keeps-not", False)
+    not_by_default(expect, tree)
 
 
 def like_final(expect, tree, what, file):
@@ -266,7 +327,7 @@ def modules(expect, tree):
 def store(expect, tree, options, away):
     tree.write("Sure.lean", SURE)
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
-    first = tree.kept("Good.lean")
+    first = tree.filled("Good.lean")
     whole = tree.store.read_bytes()
     count = tree.kept("Good.lean")[2]["importedKept"]
     middle = whole.find(b"\x80", 12000)
@@ -295,16 +356,7 @@ def store(expect, tree, options, away):
     expect(f"others can write the store: nothing of it is believed {summary.get('keptNotUsed')}",
            status == 0 and verdicts == first[3] and "importedKept" not in summary and "others can write" in summary.get("keptNotUsed", ""))
     expect("the new one is this user's alone", tree.store.stat().st_mode & 0o777 == 0o600)
-    # Nobody asked for the store in a run without a switch: something else in its place, a link too, stays there.
     away.mkdir()
-    (away / "whole.bin").write_bytes(whole)
-    for what in ("another file", "a link"):
-        tree.store.unlink()
-        tree.store.write_text(mine) if what == "another file" else tree.store.symlink_to(away / "whole.bin")
-        run = tree.run(DEFAULT, "Good.lean")
-        expect(f"{what} in its place, and no switch: a verdict, status 0 ({run.returncode}), and why nothing is kept", run.returncode == 0
-               and f"no checked proof is kept: there is another file '{tree.store}'" in run.stdout and "--kept" not in run.stdout + run.stderr
-               and (tree.store.read_text() == mine if what == "another file" else tree.store.is_symlink()))
     tree.store.unlink()
     # Another copy of LeanForth, with one byte of a source file changed after it was made.
     program = away / "another"
@@ -382,7 +434,7 @@ def closed(expect, tree):
     tree.environment = {"LEANFORTH_KEPT": str(tree.store)}
     tree.write("mine.txt", "mine")
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
-    tree.kept("Good.lean")
+    tree.filled("Good.lean")
     whole = tree.store.read_bytes()
     tries = TRIES.replace("STORE", str(tree.store)).replace("FOLDER", str(shut))
     tree.write("Tries.lean", tries)
@@ -405,13 +457,12 @@ def closed(expect, tree):
     tree.write("Tries.lean", tries.replace("theorem sure", WAYS.replace("NUMBER", str(tree.store.stat().st_ino)) + "theorem sure"))
     tree.write("LIST", "Tries.lean\nGood.lean\n")
     told = "a change to the kept proofs: refused: no code of a file may write, rename or remove them"
-    for args in ((DEFAULT, "Tries.lean"), ("--kept", "Tries.lean"), ("--no-kept", "Tries.lean"), ("--final", "Tries.lean"),
-                 (DEFAULT, "--all", "LIST")):
+    for args in (("--kept", "Tries.lean"), ("--no-kept", "Tries.lean"), ("--final", "Tries.lean"), ("--kept", "--all", "LIST")):
         before = tree.store.read_bytes()
         run = tree.run(*args)
         expect(f"{' '.join(args)}: every way is refused, the store is as it was, the report says so, status 2 ({run.returncode})",
                run.returncode == 2 and run.stdout.count("permission denied") == 17 and shut.is_dir()
-               and (tree.store.read_bytes() == before or args[0] in (DEFAULT, "--kept") and tree.store.stat().st_nlink == 1)
+               and (tree.store.read_bytes() == before or args[0] == "--kept" and tree.store.stat().st_nlink == 1)
                and told.split(": refused")[0] in run.stdout and (told in run.stdout or "--all" in args)
                and not [line for line in run.stdout.splitlines() if line.endswith(": done")])
         for name, holds in {"mine.txt": True, "taken.bin": False, "elsewhere": False, "to-other": False, "other": True}.items():
@@ -420,7 +471,7 @@ def closed(expect, tree):
         os.replace(tree.folder / "again", tree.folder / "hard")
         (tree.folder / "again").unlink(missing_ok=True)
         tree.write("Tries.lean", tries.replace("theorem sure", WAYS.replace("NUMBER", str(tree.store.stat().st_ino)) + "theorem sure"))
-    lines, _, _, _ = tree.told(DEFAULT, "Tries.lean")
+    lines, _, _, _ = tree.told("--kept", "Tries.lean")
     expect("as JSON too", any(line.get("operation") == "a change to the kept proofs" and line["verdict"] == "refused" for line in lines))
     expect("the next run believes the proofs still", tree.kept("Good.lean")[2].get("importedKept", 0) > 0)
     # In the user's cache, before there is a store: a folder with a store of the file's own cannot be put in its place.
@@ -436,7 +487,7 @@ def closed(expect, tree):
            and not (tree.folder / "cache/leanforth").exists())
     # A file that writes elsewhere is not disturbed.
     tree.write("Free.lean", '#eval IO.FS.writeFile "free.txt" "free"\n#eval IO.FS.rename "free.txt" "freed.txt"\n' + SURE)
-    run = tree.run(DEFAULT, "Free.lean")
+    run = tree.run("--kept", "Free.lean")
     expect(f"what the file writes elsewhere is written: status 0 ({run.returncode})", run.returncode == 0
            and (tree.folder / "freed.txt").read_text() == "free" and "a change to the kept proofs" not in run.stdout)
 
@@ -606,6 +657,7 @@ def main():
         print(f"{'ok' if passed else 'FAILED'}: {what}", flush=True)
         failures.extend([] if passed else [what])
 
+    settled(ROOT)
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name)
         parts = {"same": lambda tree: same(expect, tree, schemas), "modules": lambda tree: modules(expect, tree),

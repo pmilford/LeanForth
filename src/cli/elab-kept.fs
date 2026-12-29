@@ -1,4 +1,4 @@
-\ bin/leanforth elab [--kept] [the options of elab] FILE.lean: one file, with the proofs
+\ bin/leanforth elab --kept [the options of elab] FILE.lean: one file, with the proofs
 \ of its imports kept between runs (ADR 0029; docs/user/ELAB.md, "Kept proofs"), for the
 \ time in which a proof is being written. It is the run of a list of one file
 \ (cli/elab-all.fs), as final-run.fs's is, and so no process that ran code of the file
@@ -11,10 +11,10 @@
 \ run goes on without it and says so in a line; nothing is accepted or refused for that.
 \ (Something else in its place ends a run with --kept by name, status 4: elab-all.fs.)
 \
-\ This is the way of a run without a switch too (kept-default), unless it asks for
-\ something that does not go with it or the system makes no copies: then, and with
-\ --no-kept, the file is checked as elab.fs's elab-one does, and a list as elab-all.fs
-\ does.
+\ Whether this is the way of a run without a switch too, kept-unasked? says, and nothing
+\ else does. If so, then not where the run asks for something that does not go with it or
+\ the system makes no copies: there, and with --no-kept, the file is checked as elab.fs's
+\ elab-one does, and a list as elab-all.fs does.
 \
 \ What this way cannot answer for one file (two proofs of one theorem over different
 \ axioms, a check of the imports that ended in a fault) the run with --no-kept answers, in
@@ -45,14 +45,18 @@ lf-bridge-private set-current
 : ?kept-copies ( -- )
   s" this system makes no copies of a process: --kept cannot be used here"
   ?copies-there ;
-\ What a run without a switch does: as with --kept, where nothing asked for forbids it.
+\ THE DEFAULT. True: a run without a switch is one with --kept; false: with --no-kept.
+\ (docs/user/ELAB.md says which in one sentence, held to this by tests/cli/elab-kept.fs.)
+: kept-unasked? ( -- flag ) true ;
+\ Whether a run without a switch can be one with --kept: nothing asked for forbids it.
 \ (What is refused then is refused in words that name no switch that was not given.)
 : kept-goes? ( -- flag )
   final-run? el el-trust @ or times? or packed? or el el-convert @ or
   al al-separate @ or  to-lf? el el-all @ 0= and or  0= process-copies? and ;
 : (kept-default) ( -- )
   keeps? el el-no-kept @ or if both-ways? s" --no-kept" ?with exit then
-  kept-goes? dup el el-kept !  list-options? and el el-all @ 0= and without-list ;
+  kept-goes? kept-unasked? and dup el el-kept !
+  list-options? and el el-all @ 0= and without-list ;
 ' (kept-default) is kept-default
 
 \ ---- The run that answers where this one cannot.
