@@ -77,6 +77,18 @@ class LookupRule(unittest.TestCase):
     def test_no_layer_gives_a_word_an_optimizer(self):
         self.refused(": k ( xt -- ) in-place ;\n", "looks names up or runs text: ['in-place']")
 
+    def test_one_file_of_the_machine_code_gives_an_entry_an_optimizer(self):
+        text = "noname create ' e set-optimizer 0 ,\n"
+        self.write("src/il/native/routines.fs", text)
+        self.assertEqual(self.run_check().returncode, 0)
+        self.write("src/il/native/routines.fs", text + ": k ( xt -- ) in-place ;\n")
+        self.assertIn("runs text: ['in-place']", self.run_check().stdout)
+        self.write("src/il/native/routines.fs", "")
+        self.write("src/il/native/words.fs", text)
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("src/il/native/words.fs: looks names up or runs text: ['set-optimizer']", run.stdout)
+
     def refused(self, text, why):
         self.write("src/kernel/k.fs", text)
         run = self.run_check()

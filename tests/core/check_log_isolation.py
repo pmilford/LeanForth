@@ -117,6 +117,10 @@ DEFINES_TEXT_WORD = {
     # A member's name says what its use compiles: the four words of its own body (member-code),
     # no text and no name looked up; tests/core/words-in-place.fs compares the two for each.
     pathlib.Path("src/lib/context.fs"): {"in-place"},
+    # An entry of the machine code of Lean's functions (ADR 0034, slice 2) says that a use of
+    # it compiles LITERAL EXECUTE of itself (entry-compile,), which is what it does when
+    # interpreted; no text and no name looked up. The checker's entries never load the file.
+    pathlib.Path("src/il/native/routines.fs"): {"set-optimizer"},
 }
 # The words that open a definition, each with the one that closes it. Every layer may define a
 # word with macro: (src/lib/macro.fs; rt-macro: is the runtime's), whose text is the file's own,

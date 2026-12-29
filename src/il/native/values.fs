@@ -4,7 +4,7 @@
 \
 \ value, ( e ty x -- )  makes the code of expression e, of type ty, for variable x. Each
 \ word here reads its variables with use, takes a register for the result and says so with
-\ now-in; or it calls a word of the runtime. in-place ( xt -- xt' | 0 ) is asked first for
+\ now-in; or it calls a word of the runtime. maker-of ( xt -- xt' | 0 ) is asked first for
 \ a runtime word: words.fs has the code of some, xt' ( x -- ), arguments gathered.
 \ What emit.fs refuses is refused here, by the same THROW; a constructor above 4,096 bytes
 \ and an application to more than 16 arguments are refused too and stay with emit.fs.
@@ -89,14 +89,14 @@ rt-needs known-ctor? known-ctor alloc-closure cstr-to-nat mk-string-unchecked
   info made? if x cell cell-read, else x info cell cell-or-asked, then ;
 
 \ ---- Calls.
-defer in-place ( xt -- xt' | 0 )
+defer maker-of ( xt -- xt' | 0 )
 : failed-call, ( x info -- ) number+ ['] failed-call called, ;
 : args-kept ( ys skip -- )   \ but those that the callee does not take, a bit for each
   swap item-bounds ?do
     i @ over 1 and if dup 0< if drop else used then else arg+ then  1 rshift
   cell +loop drop ;
 : word-called, ( x info -- )
-  dup info-xt @ in-place ?dup if nip execute exit then
+  dup info-xt @ maker-of ?dup if nip execute exit then
   dup info-imm @ if why-type emit-fail then  info-xt @ called, ;
 : call-value, ( e ty x -- ) nip swap dup callee {: x e info :}
   info unusable? if x info failed-call, exit then

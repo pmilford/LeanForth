@@ -22,7 +22,7 @@ create places-of /memo allot   1 1 places-of memo-init ok-or-full
   begin parse-name dup while
     lf-rt find-name-in name>interpret over swap 0 places-of memo! ok-or-full
   repeat 2drop drop ;
-:noname ( xt -- xt' | 0 ) 0 places-of memo-or-0 ; is in-place
+:noname ( xt -- xt' | 0 ) 0 places-of memo-or-0 ; is maker-of
 
 \ ---- Fixed-size numbers.
 : argument ( i -- reg ) nth-arg if number-in else use then ;
