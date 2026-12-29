@@ -43,7 +43,8 @@
 \ (-4148), a small word gave another result as machine code; native-none (-4149), no
 \ word was translated; or the code of a THROW that ended it, such as native-full.
 \ A change of a finished body would not reach its machine code, so Gforth's replace-word
-\ is refused afterwards (native-replace).
+\ is refused afterwards (native-replace). A word that was replaced before stays threaded
+\ (native-unknown): its notes are the old body's.
 \
 \ State: the region (asm.fs), written before the first translated word runs, and the
 \ list of words. Single-threaded while it translates; the code itself may run in any
@@ -210,8 +211,13 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
 : exchanged-from ( end first -- ) ?do i changes slab-at exchanged loop ;
 
 \ ---- The small words (small-words.fs), run both ways.
-: small-wanted ( -- )
-  small-words# 0 do i cells small-words + @ word-wanted loop ;
+: each-small ( xt -- )   \ xt ( xt' -- )
+  {: xt :}  small-words# 0 do i cells small-words + @ xt execute loop ;
+: small-wanted ( -- ) ['] word-wanted each-small ;
+\ Without machine code of each, running them both ways would show less than it says, or
+\ nothing. The reason why one has none ends it all.
+: small-coded ( xt -- ) word-found word-code @ 0 min throw ;
+: small-made ( -- ) ['] small-coded each-small ;
 \ What they call, such as CATCH and its helper, gets code for their calls alone: a
 \ threaded word, the checker's too, goes on to run the definition.
 : its-file# ( addr -- n ) addr>view view>filename# ;
@@ -231,7 +237,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   swap is class-of  ['] list-wanted map-vocs all-tried ;
 : all-made ( xt -- n )   \ how many of the changes are theirs
   code-end @ >r  code-here r@ + 2/ code-end !  all-coded  r> code-end !
-  users-callers-left calls-directed ways-in-made  small-changes ;
+  users-callers-left  calls-directed ways-in-made  small-changes ;
+: made-for-use ( xt -- n ) all-made small-made ;
 : nothing-made ( -- ) words-found slab-clear  word-of memo-clear ;
 : given-back ( -- )
   notes-forgotten  changes slab-free  calls slab-free
@@ -241,8 +248,8 @@ create changes /slab allot   2 cells 1000000 changes slab-init ok-or-full
   changes slab-count 0= if native-none throw then
   ['] no-replacing ['] replace-word replace-word
   changes slab-count dup 0 exchanged-from ;
-\ making is all-made ( x -- n ) but in a test. (After a THROW in both-ways-same? the small
-\ words may stay changed: nothing but this test runs them.)
+\ making is made-for-use ( x -- n ) but in a test. (After a THROW in both-ways-same? the
+\ small words may stay changed: nothing but this test runs them.)
 : made-and-tried ( x making -- n )
   with-codes both-ways-same? if all-changed else native-differs throw then ;
 : open? ( -- )   \ the state is still ours to write
@@ -252,7 +259,7 @@ lf-lib set-current
 : words-translated ( xt -- n )
   open?  native-engine? 0= if noted-end drop native-other exit then
   notes-indexed noted-end
-  ['] all-made ['] made-and-tried catch dup if nip nip nothing-made else drop then
+  ['] made-for-use ['] made-and-tried catch dup if nip nip nothing-made else drop then
   given-back ;
 : why-threaded ( xt -- n )
   word-found dup 0= if drop native-unknown exit then

@@ -58,11 +58,11 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `noted.fs` | the primitives noted while words compile, by Gforth's hook `prim-check`; loaded before everything else | 64 |
 | `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 1.3 MB for our words, 126 MB if all of Lean's functions were made) | 190 |
 | `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
-| `body.fs` | a finished body read as a list of primitives, short words spliced | 164 |
+| `body.fs` | a finished body read as a list of primitives, short words spliced | 168 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
-| `translate.fs` | one word; all words; the first cells changed | 266 |
+| `translate.fs` | one word; all words; the first cells changed | 278 |
 | `src/cli/machine-code.fs` | which words: all of ours, the checker's only when `checker-translated?` says so (slice 3); Gforth's own for the calls of ours only, Gforth itself runs the definition | 59 |
 | `src/il/native/routines.fs` | slice 2: the execution token that Lean's functions share; routines that all of them call: a small object's memory, an object that dies, a constant's value, a function's first call | 130 |
 | `places.fs`, `calls.fs` | where a variable is: a register or its home in the frame; arguments put in place, calls, counting of references | 185 |
@@ -90,14 +90,19 @@ Nothing in the checker's source is changed, and the generator has no rule for it
 
 | What | How much | Result |
 |---|---|---|
-| every call of every word: inputs, results, order (`tests/cli/words-both-ways.fs`) | 957 of the 980 exports named below, 565 of which are refused, and 100 rounds of random calls of single kernel words on random terms: 1.87 billion calls of 5,604 words (18 exports over 1 MB, four whose checking takes minutes and an endless one are left out) | none differs |
+| every call of every word: inputs, results, order (`tests/cli/words-both-ways.fs`) | 957 of the 980 exports named below, 565 of which are refused, and 100 rounds of random calls of single kernel words on random terms: 1.41 billion calls of 5,605 words (18 exports over 1 MB, four whose checking takes minutes and an endless one are left out) | none differs |
+| all writable memory after a check, whether or not a word reads it (`tests/cli/test_memory_both_ways.py`) | 1,500 exports made by changing one of the recorded ones at random, 1,288 of which are refused, and the 957 exports above, each in the product's own machine code | no cell differs, but for the stacks, the code itself and the first cells that lead to it; cells that two runs of Forth do not agree on are left out |
 | `check` of 980 exports, those of `tests/` and the arena | 28,130 declarations; 292 exports end with a refusal, 265 are malformed | verdict, reason, axioms and number of steps the same for each: 547,035,499 steps |
-| 806 hostile declarations given to `addDecl`, against pinned Lean 4.35.0 as well | 470 taken, 336 refused | the same three ways; for the 8,144 declarations of the whole run, imports included, the fuel left and the diagnostic are the same |
+| 805 hostile declarations given to `addDecl`, against pinned Lean 4.35.0 as well | 470 taken, 335 refused | the same three ways; for the 8,144 declarations of the whole run, imports included, the fuel left and the diagnostic are the same |
 | a stack that ends within the checker, at each cell from 2 to 200 left | a right and a wrong proof, return stack and data stack | the right answer or a fault; the wrong proof never accepted, no hang |
 | the unit tests with every word as machine code (`make test-hosts`) | 330 of 352 files; the rest put another word in place of one of ours, compare compiled cells, or test the generator itself | 327 pass; 3 stop where they put another word in place, and are listed with the others now |
-| faults planted in the generator | 53, one of which translates the checker's *no* to two types that differ (`lf-mconvert-no`) as a *yes* | all caught; with that one 10 of 44 wrong exports are accepted, and the comparison of calls says so |
+| faults planted in the generator (`tests/mutants/faults.d/native.toml`) | 46, one of which translates the checker's *no* to two types that differ (`lf-mconvert-no`) as a *yes* | all caught; with that one 10 of 44 wrong exports are accepted, and each of the three comparisons (calls, memory, reports) sees it by itself |
 
-**What this cannot show.** A word that no run calls: 267 of the 2,841 words in the kernel's rule files (all of `src/kernel/` but the environments' stores, sessions and snapshots) were never called in the comparison of calls, most of them for setting up, for full stores and for asking one step at a time; of all 11,960 words 6,356, most of which belong to other commands. The whole reports run some of them, how many was not counted. An input that no run had: for the words that were called, the comparison is only as good as the inputs. A write to memory that no word reads again. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's; the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
+The ends of the stacks, the fuel left of the 8,144 declarations and the unit tests were run at `a7cb30e77`, all else at `48e6a8f98`; between the two the generator changed only in which words it refuses. (After `48e6a8f98` it changed in one step more: where it asks whether its twenty small words have machine code.)
+
+**That each comparison compares the two.** The first one of single calls did not: by a mistake of the test its Forth side ran machine code too, and the kernel review found it. Its figures are withdrawn; those above were made anew. Now either side stops unless its words lead to what it is to run (`tests/support/two-ways.fs`), and the Forth side overwrites the machine code. Faults planted in the test itself, so that it compares one way with itself, are caught.
+
+**What this cannot show.** A word that no run calls: 267 of the 2,841 words in the kernel's rule files (all of `src/kernel/` but the environments' stores, sessions and snapshots) were never called in the comparison of calls, most of them for setting up, for full stores and for asking one step at a time; of all 11,964 words 6,359, most of which belong to other commands. The whole reports run some of them, how many was not counted. An input that no run had: for the words that were called, the comparison is only as good as the inputs. Several workers: single calls are compared with one worker, so the words that share out the work and publish its results are compared only by whole reports, one of them a large export with 495 wrong proofs and four workers. And the comparison of single calls has its counting inside the words, so its machine code is not to the byte the product's (the short words that the product puts in place of their calls are put there too, with their counting); the whole reports are the product's own. The machine code was looked at on one processor (x86-64) and one build of Gforth.
 
 ## What a stray write could reach, compared with today
 
@@ -159,7 +164,7 @@ What all of these can miss: a stray write that hits nothing a test looks at. No 
 | Real threads | Only `check --jobs` has them: all is translated before the first starts. |
 | Coverage, counting, tracing | The generator is off. In its own tests it runs on plain `gforth` too, and what it makes is left unused. |
 | A name defined again; `IS` | As in Forth: old callers keep the old word; a deferred word is read at each call. |
-| `replace-word` (tests) | Refused after translating, with a message. |
+| `replace-word` (tests) | A word replaced before the translation stays Forth, as the notes are the old body's (seen on 29 December 2026: it got wrong machine code). Refused after translating, with a message. |
 | Words that use their caller's return address | Not translated, nor are their callers. A word whose reading stopped early counts as one of them. Reached from machine code through a deferred word, they stop with a message. |
 | An error's backtrace | Does not name words inside machine code. For a full one: the switch. |
 | Kept results | The mode is in the store's name, so rows made with and without the generator do not mix. |

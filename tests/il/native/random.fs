@@ -20,4 +20,5 @@ T{ 6 second-outcome -> $EB5C846589DECBCE $11 0 }T
 T{ 7 second-outcome -> $7411AA900C97DB7B $11 0 }T
 T{ 8 second-outcome -> $44F0155102E4B652 $24 0 }T
 T{ 9 second-outcome -> $9723E0E53E8A46F0 $D 0 }T
+native-host? [if] lf-native order+  T{ 10 native-runs# -> native-engine? 10 and }T  order- [then]
 .( il/native/random.fs: all tests passed) cr bye

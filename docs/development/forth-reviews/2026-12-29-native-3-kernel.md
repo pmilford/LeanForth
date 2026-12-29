@@ -1,0 +1,130 @@
+# Kernel and trust review: machine code, slice 3, the checker's own words
+
+Range `5b14c87ef..a7cb30e77` (tr-native-3). Findings: **1 high (blocking), 2 medium, 2 low.** Verdict: **FIX FIRST**. The fault
+is in the evidence; I found no wrong translation. With the setting that ships (`checker-translated?` false) no verdict is at risk.
+Independent reviewer (Opus 5.6), 2026-12-29, read-only, own clones. This does not replace the owner's approval.
+
+## Findings
+
+**H1 (high, blocking). The comparison of single calls compared machine code with itself.** `tests/support/both-ways.fs:18`:
+`of-ours` takes every file under `src/`, the generator's own too. So the generator's `given-back`, which the test had replaced by
+`kept`, gets machine code that calls `kept` and *then frees the lists as before*. `changes` is empty, and `as-forth` (`:22`)
+switches nothing back. Printed after line 34 of `words-both-ways.fs` (the newer head 6ed593a6b has the same mistake):
+
+| | entries in `changes` | `lf-mconvert-no` runs as machine code before / after `as-forth` |
+|---|---|---|
+| as committed | 0 | yes / **yes** |
+| repaired | 11,944 | yes / no |
+
+With the author's own planted fault (`native-no-taken-for-yes`) and four wrong exports the committed comparison says "4 exports, 0
+of them refused; **0 differ**"; repaired, "4 differ". The default test fails with that fault only by its count of refusals.
+So "1.87 billion calls, none differs" (`MACHINE_CODE.md:93`) and "the comparison of calls says so" (`:98`) are not evidence.
+The comparisons of whole reports (980 exports, 806 hostile declarations) do not use this file and stand. Repair:
+
+```forth
+: of-ours ( addr -- class )   \ as src-class of all-native.fs, which has it right: share one word
+  addr>view dup if view>filename# loadfilename#>str
+    2dup s" src/" search nip nip -rot s" src/lib/native/" search nip nip 0= and then
+  if translated-word else threaded-word then ;
+: coded-now? ( xt -- flag ) >body @ ways cell+ @ ways @ within ;
+: as-forth ( -- )
+  changes slab-count 0= abort" both-ways: nothing to switch back"  changes slab-count 0 exchanged-from
+  ['] lf-mconvert-no coded-now? abort" both-ways: this copy is not Forth" ;
+```
+Run as written: it switches back, and its guard stops the committed version. Then run the evidence again on the final head, correct both documents, and let the planted fault be seen by the comparison itself.
+
+**M1 (medium). "What this cannot show" (`MACHINE_CODE.md:100`) leaves out two things.** (a) The log makes every word longer than 9
+cells, so words that the product splices into their callers are never compared as spliced. My fault in splicing alone (a spliced
+word's return falls on) passes this comparison, repaired too; `rules.fs` and `test_native.py` catch it. (b) The environment's
+scheduling and publishing words, which `check` uses with its default of several workers, are outside the 2,841 counted, and the
+comparison runs with `--jobs 1`. Add both to the text, and one comparison with `--jobs 4` of a large wrong export.
+
+**M2 (medium). Kept results rest on machine code for good.** The stores are separate (below), but with the word true a later run
+believes rows that machine code made and nobody checked again. `ELAB.md:81` warns of ordinary runs, not of this: say it there.
+
+**L1 (low). A run record does not say that machine code ran.** `check --record R --machine-code` writes `"mode":"final"`, the
+"evidence of one check" (`src/import/run-record.fs`), without it. Add the field, or refuse the pair.
+
+**L2 (low). No test guards the comparison.** See `as-forth` above; the same guard belongs wherever `given-back` is replaced.
+
+`check --snapshot` did not tell the way either: M1 of the Forth review, answered in dd1b6f041; not looked at again.
+
+## What I ran in its place (repaired: really Forth against machine code)
+
+| what | result |
+|---|---|
+| calls compared: 957 exports, 565 refused, and random calls (10 rounds a part) | 1,458,852,288 calls, **0 differ**; the default test also on 6ed593a6b: 24,885,534, 0 differ |
+| the product's code without a log, *all writable memory* compared after the check: 1,500 mutated exports, 240 exports | outputs 0 differ; memory the same, 17 cases only on a second run (cells that change from run to run) |
+| 4,380 words of kernel and core, each alone, 60 rows of random arguments | at least 22 differ. Of 18 I saw the values: junk below a THROW, or a junk index or address that reads or runs memory outside a table (`lf-log-limit-at!` stores by one: inferred, not traced). Weak evidence |
+| 197 lines of unit tests, calls compared | 158 same, 29 differ, 10 gave no log. The kernel ones I followed up: threads, addresses, tests that fill a stack (machine code uses less). **Not all 39 followed up** |
+| 15 faults of mine in the generator | each caught by `rules.fs` or `test_native.py`, most by both |
+| stacks full, bad address, division by zero in threads; memory limits; code region cut to 60 KB | the same THROW codes; a refusal or exit 5; never "accepted" |
+
+**1. Words not called.** By my count 107 kernel words are reached by no export and no unit test; 24 of them can refuse. Those are
+short words without a branch that give a fixed refusal or free a record. Among the 565 refused exports are: universes, positivity,
+nested and mutual types, recursors, K, projections, quotients, literals, eta, unsafe/partial/opaque marks, postulates, name
+clashes, parameters, forged `Nat` operations. Running out of steps is reached only by random calls.
+**2. The comparison, repaired,** sees inputs, results, depth, order, exact flags and THROW codes. It does not see a write that
+nothing reads (my memory comparison does) or spliced words (M1).
+**3. Limits:** no path to "accepted" found. Signals I did not try.
+**4. The switch.** With false, in one small file: 8,354 entries into machine code, 16 words entered while a checker word ran, all
+callbacks of the command line, bridge or generator; no checker word, no library word. With true (set in a clone) the text and JSON
+of plain, `--all --jobs 2`, `--kept`, `--trust-imports`, `--no-machine-code` and `--final` are truthful; `--final` ran as Forth.
+**5. Kept proofs.** The store's name holds the mode: `--kept` and `--kept --no-machine-code` used different files, and `--final`
+uses none. So a run with the checker as Forth does *not* believe what machine code checked. That is right.
+
+## What stays unproved, and my recommendation to the owner
+
+No proof exists that the translation is right; there are only comparisons on the inputs that were run. With the word true, about
+1,550 more lines of Forth, Gforth's assembler and one exact build of gforth-fast must be right for a verdict of an ordinary run.
+A mistake there could accept a false proof in silence; `--final` is the protection, as it loads none of it.
+
+**Leave it off until H1 is repaired and the evidence is recorded again on the final head. Then I would switch it on for ordinary
+runs, and never for `--final`, saved snapshots, or a result that is given to others as checked.** Reason: once really made, the
+comparison found nothing, and the faults I planted do not get past the tests; what is left is small, and `--final` covers it.
+
+## Style, reuse, state
+
+`forth-metrics.py`: 416 words in 12 files, none over 5 lines; no style finding. Reuse: `check-duplicates.py` and
+`check-lib-callers.py` pass; `of-ours` is a second, wrong version of `src-class` (H1). State: 28 globals, the generator's tables,
+filled before the command begins; I found none that a check writes.
+
+**Not run:** pinned Lean, signals, Gforth 0.7.3, `check --jobs` above 1 with calls compared, the tier, the author's recorded runs.
+After a7cb30e77 the code region moved (dd1b6f041): not reviewed, only the repaired default test ran there.
+
+## Answered
+
+2026-12-29, by the author, on branch `tr-native-3`. No reviewer has seen these repairs yet. `checker-translated?` stays false.
+
+- **H1.** Right, and the cause lies one step deeper. Gforth's `replace-word` writes a branch over a finished body, but the generator reads the notes made while the *old* body was compiled. So a word replaced before the translation got wrong machine code: here `given-back`, and in a test of mine a caller that gave garbage in place of 100. The product's source never uses `replace-word`; tests do. Such a word now stays Forth (`replaced?` in `body.fs`; tested, planted). `src-class` is one shared word (`tests/support/of-src.fs`).
+  - The guard is `tests/support/two-ways.fs`, used by every comparison that switches back. The machine-code copy stops unless each changed word leads to machine code. The Forth copy stops unless none does, and then the whole code region is overwritten with an instruction that no program may run.
+  - The comparisons of slices 1 and 2, each looked at: `rules.fs`, `both-ways.fs`, the random programs and the grid of runtime words now state how many functions ran as machine code in either run. The small words compared at each start must all have machine code, or nothing is translated (`small-made`). The 980 exports' scripts had recorded the way of each file already.
+  - A wrong translation is planted for each comparison and seen by that comparison itself: calls, memory, whole reports, a splicing fault, and a copy that did not switch back.
+- **M1.** (a) Words that the product splices are spliced in the comparison too, their log with them (`short-without?`); a fault in splicing alone is planted and seen. (b) Said in `MACHINE_CODE.md`; `test_large_wrong_export` checks an export of 1,320 theorems, 495 of them given a wrong proof, with `--jobs 4` both ways.
+- **M2.** Said in `ELAB.md`, beside `--no-machine-code`.
+- **L1.** The pair is refused, status 4.
+- **L2.** The guard above.
+- **Your memory comparison** is taken over as `tests/cli/test_memory_both_ways.py`. A second Forth copy shows which cells change from run to run, so nothing is excused by hand but the stacks, the code region and the changed first cells.
+- **Found meanwhile:** `test_native.py`'s `test_small_region` had failed on `gforth-fast` since dd1b6f041 (it gave "no word was translated" in place of "no room"). `make test-native` runs that file on plain `gforth`, where its machine-code tests are skipped. Repaired, and `make test-native-fast` runs both Python files on `gforth-fast` now.
+- **The 39 lines of unit tests** that differed or gave no log, each followed up with every call compared in order:
+
+| what differs | files |
+|---|---|
+| nothing, or addresses only | store-growth, diagnostics, ndjson, environment, stage, macro, intlist, context, task-serial, json-write, verify, every-word, words, step-words, mvars, inner, ways, units |
+| distance of an address to another block | session, add-decl (slab bytes) |
+| what lies below a THROW code on the stack, which the standard leaves open | manifest, ir-reader, inductive, add-decl |
+| a measured depth of the return stack, 15 cells against 14 | derivation-log |
+| tests that fill a stack: equal up to its end, which comes at another depth | deep, catch-room, add-decl, mdata, ask |
+| threads: two runs of Forth differ as well; the tests pass both ways | contexts, contexts-main, environment-tasks, env-import, task, task-overflow |
+| your stopped clock breaks tests of the clock, both ways alike | cli/leanforth, stopwatch, dates, process |
+
+For `ask` the calls are equal for 329 million records, up to the first full stack. After it two runs of Forth with return stacks of different size come apart as well: another order of freed memory, another number of calls, the same output.
+
+**The evidence again**, at `48e6a8f98` with the word set to true in a private copy (after it no word of the checker changed, and in the generator only the place where `small-made` is asked):
+
+| what | result |
+|---|---|
+| calls of single words: 957 exports, 565 refused, 100 rounds of random calls | 1,411,036,705 calls of 5,605 words, 0 differ; never called: 267 of the 2,841 words in the kernel's rule files, as before |
+| all writable memory: your 1,500 mutated exports (1,288 refused) and the 957 exports | 0 differ |
+| `check` of 980 exports as the product runs it | 980 equal, 547,035,499 steps both ways; by the reports' own word 980 ran as machine code, and none in the other run |
+| 805 hostile declarations through `addDecl` | machine code, Forth and pinned Lean 4.35.0 give the same answers: 470 taken, 335 refused |

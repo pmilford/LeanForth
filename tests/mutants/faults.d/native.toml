@@ -558,10 +558,18 @@ reason = "with --all and --kept the functions that ran as Forth in the file's ow
 [[fault]]
 id = "native-refused-counted-twice"
 file = "src/cli/elab.fs"
-old = '''{: slab :}  0 bodies-refused !  true'''
-new = '''{: slab :}  true'''
+old = ''': elab-first-half ( slab -- ) 0 bodies-refused !  elab'''
+new = ''': elab-first-half ( slab -- ) elab'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what was counted before the two processes is counted in both"
+
+[[fault]]
+id = "native-refused-outer-lost"
+file = "src/cli/elab.fs"
+old = '''  {: slab :}  true el el-handed !  ['] code'''
+new = '''  {: slab :}  0 bodies-refused !  true el el-handed !  ['] code'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a header's own first half counted is lost when an attempt goes on from it"
 
 [[fault]]
 id = "native-refused-not-asked"
@@ -578,3 +586,90 @@ old = '''number dup bodies-most u> ?bad un un-bodies !'''
 new = '''number un un-bodies !'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "a file's code can hand over any number as the count"
+
+# Each comparison of the two ways must see a wrong translation by itself, and must not compare one way with itself.
+[[fault]]
+id = "native-no-taken-for-yes-memory"
+file = "src/lib/native/translate.fs"
+old = ''': word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ over'''
+new = ''': always-yes ( left right -- outcome ) 2drop 0 ;
+: wrongly ( xt -- xt' )
+  dup >name dup if name>string s" lf-mconvert-no" compare 0= then
+  if drop ['] always-yes then ;
+: word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ wrongly over'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_memory_both_ways.py SameMemory.test_same"
+reason = "the checker's no to two types that differ is a yes: the comparison of memory after a check must see it"
+
+[[fault]]
+id = "native-no-taken-for-yes-reports"
+file = "src/lib/native/translate.fs"
+old = ''': word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ over'''
+new = ''': always-yes ( left right -- outcome ) 2drop 0 ;
+: wrongly ( xt -- xt' )
+  dup >name dup if name>string s" lf-mconvert-no" compare 0= then
+  if drop ['] always-yes then ;
+: word-tried ( word -- )
+  calls slab-count over word-calls !
+  dup word-xt @ wrongly over'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_large_wrong_export"
+reason = "the same, for the comparison of whole reports with four workers"
+
+[[fault]]
+id = "two-ways-one-way"
+file = "tests/support/two-ways.fs"
+old = '''  as-code  changes slab-count 0 exchanged-from
+'''
+new = '''  as-code
+'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs"
+reason = "the copy that is to run Forth runs machine code, so the comparison compares it with itself (kernel review of slice 3, H1)"
+
+[[fault]]
+id = "two-ways-one-way-memory"
+file = "tests/support/two-ways.fs"
+old = '''  as-code  changes slab-count 0 exchanged-from
+'''
+new = '''  as-code
+'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_memory_both_ways.py SameMemory.test_same"
+reason = "the same in the comparison of memory"
+
+[[fault]]
+id = "native-replaced-word"
+file = "src/lib/native/body.fs"
+old = '''  swap >body dup replaced? if unknown then
+'''
+new = '''  swap >body
+'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a word that replace-word changed before the translation gets machine code of a mixture of the two bodies"
+
+[[fault]]
+id = "native-small-words-uncoded"
+file = "src/lib/native/translate.fs"
+old = '''( xt -- n ) all-made small-made ;'''
+new = '''( xt -- n ) all-made ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py NativeTest.test_small_words_have_code"
+reason = "the small words run at each start have no machine code, and the comparison says that they are the same"
+
+[[fault]]
+id = "native-spliced-number"
+file = "src/lib/native/body.fs"
+old = '''    0 of 0 endof  1 of addr cell+ @ endof'''
+new = '''    0 of 0 endof  1 of addr cell+ @ reading slab-count 1 > over 3 = and if 1+ then endof'''
+test = "scripts/with-scratch.sh scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs"
+reason = "in the words that are put in place of their calls, and only there, a 3 is a 4: the comparison of calls must put the same words there"
+
+[[fault]]
+id = "native-record-pair"
+file = "src/cli/leanforth.fs"
+old = '''  cli-record? cli-machine? and if s" --record runs without machine code"'''
+new = '''  false if s" --record runs without machine code"'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_refused"
+reason = "the record of a check does not say that machine code ran"

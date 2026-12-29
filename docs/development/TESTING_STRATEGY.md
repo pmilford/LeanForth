@@ -511,7 +511,7 @@ time, as `scripts/export.sh` builds `export_manifest.py`'s, is not seen).
 | You change | Focused targets |
 | --- | --- |
 | `src/lib/` | `test-lib`; `test-compact` (slab, htab, hash32, cons, pools), `test-bignum`, `test-sha256`, `test-environment` (store marks) |
-| `src/lib/native/`, `src/il/native/` | `test-native`, and `test-native-fast` on gforth-fast: only there the machine code runs; `make_asm_bytes.py` when an instruction form is added; for `src/lib/native/` also `tests/cli/words-both-ways.fs` on gforth-fast (`-m 1G`): every call of the checker's words as Forth and as machine code, with exports as arguments for more |
+| `src/lib/native/`, `src/il/native/` | `test-native`, and `test-native-fast` on gforth-fast: only there the machine code runs; `make_asm_bytes.py` when an instruction form is added; for `src/lib/native/` also `tests/cli/words-both-ways.fs` on gforth-fast (`-m 1G`): every call of the checker's words as Forth and as machine code, with exports as arguments for more; and `tests/cli/test_memory_both_ways.py`: all memory after a check, the same way |
 | `src/core/` | `test-core`; `test-compact`, `test-stage` (compact store) |
 | `src/kernel/` | `test-core`, `test-environment`, `test-check-block` (inductive blocks); the matching `test-*-differential`, `test-first-checker-differential` and `test-inductive-table` |
 | `src/import/` | `test-core` (NDJSON reader, load), `test-manifest`, `test-stage`, `test-reexport`, `test-run-records`, `test-compact` |

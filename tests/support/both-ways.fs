@@ -3,27 +3,32 @@
 \ one process, addresses are equal too. Test-only.
 \ Before it: lib/native/noted.fs, word-log.fs, then the files of src/ to be compared; then
 \ false to log-on?, src/lib/native/translate.fs, src/lib/process.fs, scratch.fs and this
-\ file, and all-both-ways, which makes the machine code.
-\   all-both-ways ( -- n )  how many words have machine code
+\ file, and words-both-ways, which makes the machine code (two-ways.fs: each copy first shows
+\ that it runs what it is to run).
 \   both-ways? ( xt -- flag )  xt ( -- ) printed the same, and all calls were the same;
 \       the first words that differ are named
 \   machine-text ( -- c-addr u )  what the machine code printed in the last comparison
 \   .both-ways ( -- )  how many calls were compared so far, and of how many words
 \   never-called ( xt -- )  xt ( c-addr u -- ) gets the name of each word not called
 
-lf-native order+
-\ The list of changed words is kept, to change them back.
-: kept ( -- ) ;
-' kept ' given-back replace-word
-: of-ours ( addr -- class )
-  addr>view dup if view>filename# loadfilename#>str s" src/" search nip nip then
-  if translated-word else threaded-word then ;
-: all-both-ways ( -- n ) ['] of-ours words-translated ;
-: as-forth ( -- ) changes slab-count 0 exchanged-from ;
-previous
+require ./two-ways.fs
 
 s" words-forth" scratch-file 2constant forth-file
 s" words-machine" scratch-file 2constant machine-file
+
+\ ---- The log (word-log.fs) makes each word longer. The words that the product puts in place
+\ of their calls are put there here too, their log with them: its cells do not count.
+lf-native order+
+4 constant log-cells   \ of one call: the word's number and the call, two cells each
+64 constant logged-most
+: logs ( end first -- n )
+  0 -rot ?do i @ ['] log-in = i @ ['] log-out = or - cell +loop ;
+: short-without? ( xt n -- flag )   \ body.fs's short?, but for the log
+  {: xt n :}  xt logged-most cells ['] body-scan catch if 2drop false exit then
+  dup if drop xt >body {: end first :}
+    end first - cell /  end first logs log-cells * -  n <= then ;
+' short-without? ' short? replace-word
+previous
 
 \ ---- In a copy: the work's text and then the log go to a file.
 defer both-ways-work ( -- )
@@ -31,14 +36,16 @@ defer both-ways-work ( -- )
   log-clear ['] both-ways-work catch ?dup if ." THROW " . cr clearstack then ;
 : log-written ( fid -- )
   log-sums log-words 1+ 2* cells 2 pick write-file throw close-file throw ;
-: copy-does ( xt c-addr u -- )   \ xt ( -- ) first; the file's name
-  w/o create-file throw {: xt fid :}
-  xt execute  ['] work-caught fid outfile-execute  fid log-written ;
+: copy-does ( c-addr u -- )   \ the file's name
+  w/o create-file throw >r  ['] work-caught r@ outfile-execute  r> log-written ;
 : in-a-copy ( xt c-addr u -- status )
   process-fork ?dup if nip nip nip process-ended exit then
-  ['] copy-does catch process-end ;
+  \ xt ( -- ) says which way. (Not within CATCH, which is a word of ours and may itself be
+  \ machine code: the end of its call would be there no more.)
+  rot execute  ['] copy-does catch process-end ;
 
 \ ---- The two files compared: the text, then the words whose sums differ.
+defer code-copy ( -- )   ' as-code is code-copy   \ (a test plants a fault there)
 variable first-status   \ (not on the stack: both copies begin with the same depth)
 2variable machine-got   machine-got off   machine-got cell+ off
 create ever log-most allot   ever log-most erase
@@ -68,7 +75,7 @@ variable calls-ever   variable differ
 : both-ways? ( xt -- flag )
   is both-ways-work
   ['] as-forth forth-file in-a-copy first-status !
-  ['] noop machine-file in-a-copy first-status @ or if false else files-same? then ;
+  ['] code-copy machine-file in-a-copy first-status @ or if false else files-same? then ;
 : ever# ( -- n ) 0 log-words 1+ 1 ?do ever i + c@ + loop ;
 : .both-ways ( -- )
   calls-ever @ . ." calls the same both ways, of " ever# . ." words of " log-words . cr ;

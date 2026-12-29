@@ -241,6 +241,12 @@ class NativeTest(unittest.TestCase):
         self.assertEqual([field(report, name) for name in ("translated", "coded", "different")],
                          [-4148, 0, 0])
 
+    def test_small_words_have_code(self):
+        """Without machine code of one of them, a table without xor, nothing is changed, and the reason is given."""
+        report = self.planted("' refuse ' xor op-of op-run !")
+        self.assertEqual([field(report, name) for name in ("translated", "coded", "different")],
+                         [-4146, 0, 0])
+
     def test_another_engine(self):
         """Its machine code is made all the same (unused.fs), and no word is changed."""
         report = self.planted("0 engines-known !")

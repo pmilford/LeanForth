@@ -100,6 +100,11 @@ defer hook   ' noop is hook
 : steps, ( -- ) 1500 0 do postpone over postpone + postpone 1+ loop ; immediate
 : too-long ( a b -- n ) steps, + ; word+
 
+\ ---- A word that another one replaced before all this: its notes are the old body's.
+: replaced ( a b -- n ) - ;   : in-its-place ( a b -- n ) + 3 * ;
+' in-its-place ' replaced replace-word
+: asks-replaced ( a b -- n ) replaced 2* ; word+
+
 \ ---- The classes: three words that are the same, a literal in each.
 : the-threaded ( -- n ) 1000 ;  : the-inner ( -- n ) 1000 ;  : the-translated ( -- n ) 1000 ;
 : threaded-asker ( a b -- n ) r@ drop - ;
@@ -150,12 +155,20 @@ T{ ' many-items ' attempt-in-little with-codes -> native-full }T
   dup word-wanted  tuck word-found word-code !  may-use-caller? ;
 T{ native-full ' many-items asked  native-form ' many-items asked  native-caller ' many-items asked
    native-refused ' many-items asked  code-here ' many-items asked -> true true true false false }T
+\ (A small word that has no code ends the translation, with the reason.)
+T{ small-wanted  native-form small-words @ word-found word-code !  ' small-made catch -> native-form }T
+T{ native-form ' many-items asked ' many-items ' small-coded catch nip
+   code-here ' many-items asked ' many-items small-coded -> true native-form false }T
 T{ native-unknown ' place asked  native-caller ' place asked  ' many-kept may-use-caller?
    -> false true false }T
 nothing-made
 previous
 ' class-given translated-or-tried constant made
 : made-later ( a b -- n ) 1+ value-user ;
+\ The words' own first cells: all that have machine code lead to it now; before, none was made.
+: leading# ( -- n ) 0 tried# @ 0 ?do i cells tried + @ leads-to-code? - loop ;
+: native# ( -- n ) 0 tried# @ 0 ?do i cells tried + @ native-word? - loop ;
+T{ leading#  native# 50 > -> here? native# and  true }T
 after every-word
 
 : differs? ( i -- flag )
@@ -200,6 +213,7 @@ T{ reason with-number reason loose-offset reason loose-dup -> native-refused nat
 T{ reason with-float reason hooked reason too-long -> native-refused 0 native-unknown }T
 T{ reason the-threaded reason the-inner reason the-translated -> native-refused 0 0 }T
 T{ reason threaded-asker -> native-caller }T
+T{ reason replaced reason asks-replaced -> native-unknown native-refused }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T
 T{ reason made-later reason + -> native-unknown native-unknown }T
 \ (The generator's test words call CATCH: its helper has code for them, and is unchanged for

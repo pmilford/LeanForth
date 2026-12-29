@@ -6,9 +6,11 @@
 \ With arguments (evidence, by hand): only these exports, or --trials N, or --never, the
 \ words not called:
 \   scripts/with-scratch.sh gforth-fast -m 1G -r 1M tests/cli/words-both-ways.fs FILE ...
+\ Then a fault is planted in the machine code, which the comparison must see.
 \ What it cannot show: the log's calls stand in the words, so the machine code compared
 \ is not to the byte the product's (tests of whole reports run that); a word that no run
-\ calls; and a write to memory that no word reads again.
+\ calls; several workers, as an export is checked with one here; and a write to memory
+\ that no word reads again (test_memory_both_ways.py sees those).
 include ../support/tester.fs
 include ../support/scratch.fs
 require ../../src/lib/native/noted.fs
@@ -31,7 +33,7 @@ native-engine? 0= [if]
   .( cli/words-both-ways.fs: no machine code on this Gforth) cr bye
 [then]
 include ../support/both-ways.fs
-T{ all-both-ways 10000 > -> true }T
+T{ words-both-ways 10000 > -> true }T
 
 \ ---- An export checked, as bin/leanforth check does; its exit code is printed.
 2variable export
@@ -58,7 +60,24 @@ variable seed
 : .result ( -- )
   tried @ . ." exports, " refused @ . ." of them refused; "
   wrong @ . ." differ; " .both-ways ;
-argc @ 1 > [if] arguments .result bye [then]
+\ ---- That a wrong translation is seen: the machine code of the checker's answer on two
+\ types is always yes, in the copy that runs machine code. The calls must differ, and
+\ the wrong proof is accepted there.
+: always-yes ( left right flag outcome -- outcome ) 2drop 2drop outcome-ok ;
+lf-native order+
+: planted ( -- )   \ a jump over the first bytes, to a call of always-yes
+  as-code  ['] lf-mconvert-answer word-found word-code @
+  ['] always-yes ['] engine-call, with-codes  over 5 + -  over 1+ l!  $E9 swap c! ;
+previous
+: fault-seen? ( -- flag )
+  ['] planted is code-copy  ['] export-checked both-ways? 0=  differ @ 0> and
+  ['] as-code is code-copy ;
+: wrong-proof ( -- c-addr u ) s" tests/core/check-block-cases/lie.indexed-then-unit-like.ndjson" ;
+: fault-is-seen ( -- )
+  wrong-proof export 2!  T{ fault-seen? accepted-all? -> true true }T
+  0 calls-ever !  ever log-most erase ;
+
+argc @ 1 > [if] fault-is-seen arguments .result bye [then]
 
 T{ 4 trials -> 0 }T
 
@@ -93,6 +112,7 @@ s" tests/core/check-block-cases" s" lie" folder-tried
 s" tests/core/check-block-cases" s" iota" folder-tried
 s" tests/cli/nested.ndjson" tried+
 T{ tried @ 50 >  refused @ 25 >  wrong @ -> true true 0 }T
+.result  fault-is-seen
 
 \ ---- A stack that ends within the checker: whatever is left of it, the right answer or a
 \ fault, never an acceptance of a wrong proof. On machine code alone, as the frames of the
@@ -122,4 +142,4 @@ T{ ' all-room its-code  ' short-return codes some-of-both?
    ' short-data codes some-of-both? -> 0 true true }T
 s" tests/core/check-block-cases/forged.pow-field.ndjson" export 2!
 T{ ' all-room its-code 1 =  ' short-return codes drop  ' short-data codes drop -> true 0 0 }T
-.result .( cli/words-both-ways.fs: all tests passed) cr bye
+.( cli/words-both-ways.fs: all tests passed) cr bye

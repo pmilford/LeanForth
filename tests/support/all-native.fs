@@ -6,6 +6,7 @@
 \       name it, the line
 \ State: these three and the search order that the translator is loaded with, set once.
 require ../../src/lib/native/noted.fs
+require ./of-src.fs
 0 value native-after   2variable the-test   2variable translator
 create first-order 17 cells allot   \ (Gforth has room for 16)
 : order-kept ( -- ) get-order  dup 1+ 0 ?do first-order i cells + ! loop ;
@@ -14,10 +15,7 @@ create first-order 17 cells allot   \ (Gforth has room for 16)
   to native-after  save-mem translator 2!  save-mem the-test 2!  order-kept ;
 : here? ( -- flag )
   sourceline# native-after =  sourcefilename the-test 2@ compare 0= and ;
-: holds? ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
-: src-class ( addr -- class )
-  addr>view view>filename# loadfilename#>str
-  2dup s" src/" holds? -rot s" src/lib/native/" holds? 0= and 2 and ;
+: src-class ( addr -- class ) of-src? 2 and ;
 \ Lean's functions too, where the test loaded what compiles them (src/il/emit.fs): its
 \ compiler of machine code stands at the end of src/il/, beside the translator's folder.
 : emitter? ( -- flag ) s" lf-il-private" find-name dup if

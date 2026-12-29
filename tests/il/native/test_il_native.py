@@ -116,7 +116,9 @@ class BothWays(unittest.TestCase):
             program = [os.path.join(folder, "g.fs")]
             threaded, native = printed(program), printed(program, way=MACHINE_CODE)
             self.assertGreater(len(threaded), functions)
-            self.assertEqual([(a, b) for a, b in zip(threaded, native) if a != b][:3], [])
+            self.assertEqual([(a, b) for a, b in zip(threaded[:-1], native[:-1]) if a != b][:3], [])
+            made = functions if machine_code_here() else 0
+            self.assertEqual((threaded[-1], native[-1]), ("as machine code: 0 ", f"as machine code: {made} "))
             self.assertEqual(len(threaded), len(native))
 
     def test_kept_program(self):

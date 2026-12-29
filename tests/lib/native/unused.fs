@@ -2,6 +2,7 @@
 \ and of the coverage check: the generator runs all the same, and its code stays unused.
 \ So its refusals and its counts are tested there too; what it makes runs on gforth-fast.
 \ Included by rules.fs and both-ways.fs after translate.fs. Not a test by itself.
+require ../../support/leads.fs
 lf-native order+
 : made-unused ( xt -- )   \ then why-threaded answers as after words-translated
   notes-indexed noted-end  ['] all-made with-codes drop
