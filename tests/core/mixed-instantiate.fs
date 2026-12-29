@@ -533,9 +533,12 @@ T{ 7 v-call v-rmemo lf-rmemo-count  n11 -1 0 v-rmemo lf-rmemo!  v-rmemo lf-rmemo
    -1 0 v-rmemo lf-rmemo@ outcome-ok v-end -> true false }T
 v-rmemo lf-rmemo-release
 T{ 7 v-call 0 v-refused heap-refusals @ 0 v-keep 0 v-find outcome-ok v-end -> false 0 true }T
+\ A result without an identity is not found again, and a right one then is.
+T{ 7 v-call  -1 twice-0 3 v-rmemo lf-rmemo!  3 v-find  3 v-keep  3 v-find outcome-ok v-end
+   -> false true }T
 \ A stamp's table over its most entries is emptied when the next call begins.
 : v-filled ( n -- ) 0 ?do i 5 v-rmemo lf-rmemo-table duo-claim drop drop loop ;
-T{ lf-rmemo-cap 1- v-filled  7 v-call 0 v-find outcome-ok v-end -> true }T
+T{ lf-rmemo-cap 2 - v-filled  7 v-call 0 v-find outcome-ok v-end -> true }T
 T{ lf-rmemo-cap v-filled  7 v-call v-rmemo lf-rmemo-count 0 v-find outcome-ok v-end -> 0 false }T
 v-rmemo lf-rmemo-release
 \ A stamped result is given only while its node is the one that was kept,
