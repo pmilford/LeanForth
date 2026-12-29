@@ -52,3 +52,5 @@ Seven files, 449 words, 99 % of five lines or fewer; one of ten lines (`lf-mls-f
 ## Answered
 
 On `tr-batch-3`, by the session that joins the branches: B1, the help and both places of the manual have the form of `elab`'s own usage; B2, the reason says what the test sees; B3, the comment names `lf-mls-reset`. The three rows of the log are in.
+
+Answered: B1 to B3, in af263488e; read by the same reviewer on 2026-12-29 with all up to d2ae529b4, no new finding.
