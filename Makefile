@@ -1056,12 +1056,13 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
 	$(RUN) $(GFORTH) tests/core/environment.fs
-	$(RUN) $(GFORTH) -m 16M --no-dynamic tests/core/words-in-place.fs
+	$(RUN) $(GFORTH) --no-dynamic -m 32M tests/core/words-in-place.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
 	$(RUN) $(GFORTH) tests/core/env-session.fs
+	$(RUN) $(GFORTH) tests/core/env-told.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
 	$(RUN) $(GFORTH) tests/core/session-room.fs
@@ -1299,6 +1300,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
+	$(RUN) $(GFORTH) tests/bridge/ahead.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
@@ -1352,6 +1354,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
 	$(RUN) $(GFORTH) -m 64M tests/cli/machine-code.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1404,6 +1407,7 @@ $(LISTED_PARTS):
 test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) tests/text/every-word.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
 	$(RUN) $(GFORTH) tests/text/steps.fs
@@ -1411,6 +1415,8 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/words.fs
 	$(RUN) $(GFORTH) tests/text/step-words.fs
 	$(RUN) $(GFORTH) tests/text/arm-words.fs
+	$(RUN) $(GFORTH) tests/text/signs.fs
+	$(RUN) $(GFORTH) tests/text/sign-words.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 test-elab-text: RUN := timeout 3600
 test-elab-text:
@@ -1423,12 +1429,37 @@ $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
 # elab --kept, proofs of the imports kept between runs, in six parts: about 10 minutes each, twins and output less.
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list test-elab-kept-twins test-elab-kept-output
+ELAB_PARALLEL_PARTS := test-elab-parallel-right test-elab-parallel-refused test-elab-parallel-lost test-elab-parallel-kept
+# (Alone: bin/leanforth elab --jobs N FILE.lean, its imports checked on N processors, ADR 0031.)
+test-elab-parallel: $(ELAB_PARALLEL_PARTS)
+$(ELAB_PARALLEL_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-parallel-%=%)
+.PHONY: test-elab-parallel $(ELAB_PARALLEL_PARTS)
+
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-closed test-elab-kept-list \
+  test-elab-kept-twins test-elab-kept-output
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
+# The engine that users get (scripts/leanforth-run.sh): some of the above on gforth-fast, with what is expected of them there.
+# words: files of each kind through elab's words: accepted, wrong, sorry, an axiom, a false import, tasks; `module` headers.
+# command: bin/leanforth itself: lists, --final, a run without a switch, copies that check the imports.
+ELAB_FAST_PARTS := test-elab-fast-words test-elab-fast-command
+ELAB_FAST_FILES := definition inductive-mutual sorry axiom false-import skip-check-wrong kernel-forms swapped-constants task-streams
+ELAB_FAST_MODULES := hidden-theorem false-hidden-proof smuggled other-value line-from-the-writer-json
+$(ELAB_FAST_PARTS): RUN := timeout 3600
+test-elab-fast: $(ELAB_FAST_PARTS)
+test-elab-fast-words:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_FILES:%=--only %) && \
+	  $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_MODULES:%=--only %)
+test-elab-fast-command:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_MODULES:%=--only %) && \
+	  $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part verdicts && \
+	  $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part default && \
+	  $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part right
+.PHONY: test-elab-fast $(ELAB_FAST_PARTS)
 # Every step of the kernel's session staged without text and as text, compared byte for byte
 # (ADR 0030); for Mathlib: make two-ways-mathlib SEED=DIR TWO_WAYS_PATH=FOLDERS TWO_WAYS_LIST=LIST
 .PHONY: test-two-ways two-ways-mathlib
@@ -1439,7 +1470,7 @@ two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -1466,6 +1497,7 @@ test-sha256:
 test-sections:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/folders.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py

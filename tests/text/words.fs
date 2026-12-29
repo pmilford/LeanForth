@@ -32,27 +32,68 @@ T{ s" term‖_‖[ '‖ null[ x ] '‖ ]" s" lean[ ‖ x ‖ ]lean" term  s" ter
    -> true true }T
 T{ s" num[ '12 ]" s" 12" term  s" num[ '0x1 ]" s" lean[ 0x1 ]lean" term  s" hole[ '_ ]" s" _" term
    s" type[ 'Type null[ ] ]" s" Type" term  s" type[ 'Type null[ u ] ]" s" u Type" term
-   s" sort[ 'Sort null[ num[ '1 ] ] ]" s" lean[ Sort 1 ]lean" term  s" termType*[ 'Type* ]" s" Type*" term
+   s" sort[ 'Sort null[ num[ '1 ] ] ]" s" 1 Sort" term  s" termType*[ 'Type* ]" s" Type*" term
    -> true true true true true true true }T
 T{ s" anonymousCtor[ '⟨ null[ x ', y ] '⟩ ]" s" << x y >>" term  s" anonymousCtor[ '⟨ null[ ] '⟩ ]" s" << >>" term
    s" term[_][ '[ null[ x ', y ', z ] '] ]" s" [ x y z ]" term
    s" choice[ term{_}[ '{ null[ x ] '} ] structInst[ x ] ]" s" set[ x ]" term
    s" choice[ k[ x ] j[ x ] ]" s" lean[ x x ]lean" term -> true true true true true }T
-T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" lean[ ( x : ) ]lean" term
+T{ s" typeAscription[ '( x ': null[ y ] ') ]" s" x y :" term  s" typeAscription[ '( x ': null[ ] ') ]" s" x :)" term
    s" proj[ x '. fieldIdx[ '1 ] ]" s" x .1" term  s" explicit[ '@ ~f ]" s" @f" term -> true true true true }T
 
 T{ s" explicitUniv[ one '~.{ '~u '~} ]" s" ' one.{u}" term  s" app[ explicitUniv[ one '~.{ '~u '~} ] null[ x ] ]" s" x one.{u}" term
-   s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" lean[ one.{u , v} ]lean" term -> true true true }T
+   s" explicitUniv[ one '~.{ '~u ', 'v '~} ]" s" ' one.{u , v}" term -> true true true }T
+T{ s" explicitUniv[ one '~.{ '~u #c '~} ]" s\" lean[\n           one.{u\n--c\n}\n  ]lean" term -> true }T
 T{ s" dotIdent[ '. ~refl ]" s" ' .refl" term  s" app[ dotIdent[ '. ~refl ] null[ x ] ]" s" ' .refl x $" term -> true true }T
+T{ s" scientific[ '2.5 ]" s" 2.5" term  s" scientific[ '1e5 ]" s" lean[ 1e5 ]lean" term -> true true }T
+T{ s" type[ 'Type null[ max[ 'max null[ u addLit[ u '+ num[ '1 ] ] ] ] ] ]" s" u u 1 + max Type" term
+   s" type[ 'Type null[ paren[ '( addLit[ u '+ num[ '1 ] ] ') ] ] ]" s" u 1 + parens Type" term
+   s" type[ 'Type null[ max[ 'max null[ u u u ] ] ] ]" s" lean[ max u u u ]lean Type" term
+   s" type[ 'Type null[ imax[ 'imax null[ u u ] ] ] ]" s" lean[ imax u u ]lean Type" term -> true true true true }T
 T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tuple[ '( null[ ] ') ]" s" tuple[ ]" term
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
-   s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
+   s" term__[_][ x '[ y '] ]" s" x y _[_]" term  s" term__[_][ x null[ ] '[ y '] ]" s" x y _[_]" term
+   -> true true true true true }T
+T{ s" term{_}[ '{ null[ x ] '} ]" s" set[ x ]" term -> true }T
+T{ s" term_⟮_,,⟯[ x '⟮ null[ x ', y ] '⟯ ]" s" x ⟮ x y ⟯" term -> true }T
+T{ s" vecNotation[ '![ null[ x ', y ] '] ]" s" ![ x y ]" term
+   s" vecNotation[ '! 2 '[ null[ x ] '] ]" s" lean[ ! 2 [ x ] ]lean" term -> true true }T
+\ A sign with two notations: one of the readings, the one whose kind has no number.
+T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" term
+   s" choice[ k_1[ x ] k_2[ x ] ]" s" lean[ x x ]lean" term
+   s" choice[ OtherName[ '? x ] termIfThenElse[ 'if x 'then y 'else x ] ]" s" x y x if_then_else_" term
+   s" choice[ termIfThenElse[ 'if x 'then y 'else x ] k[ x ] ]" s" x y x if_then_else_" term -> true true true true }T
+\ A sign in a group is a sign. inferInstanceAs, with <| or without; $h of congr( ).
+T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
+   s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
+   s" inferInstanceAs[ 'inferInstanceAs x ]" s" x inferInstanceAs" term
+   s" antiquot[ '$h ]" s" $h" term  s" antiquot[ '$ '( x ') ]" s" lean[ $ ( x ) ]lean" term
+   s" antiquot[ '$ null[ ] nested[ '( app[ one null[ x ] ] ') ] null[ ] ]" s" x one $(_)" term
+   -> true true true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
    s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
 
 \ A notation that reads as a name does, where the library has no such name that takes values.
 T{ s" termnone[ 'none ]" s" none" term  s" termone[ 'one ]" s" lean[ one ]lean" term -> true true }T
+
+\ ---- Notations that bind a variable: the other operands, the variable, the body, the word.
+T{ s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" var: y y ⨆" term  s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ group[ ': x ] ] ] ] ', y ]" s" x explicit: y y ⨆" term
+   s" term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ y ] null[ binderPred∈_[ '∈ x ] ] ] ] ', y ]" s" x ∈: y y ⨆" term -> true true true }T
+T{ s" termΘ_In_,_[ 'Θ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y ]" s" x var: y y Θin_" term -> true }T
+T{ s" term∫_In_,_∂_[ '∫ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] 'in x ', y '∂ num[ '3 ] ]" s" x 3 var: y y ∫in_∂_" term
+   s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ ] ', y ]" s" var: y y ∑" term -> true true }T
+\ Several variables in parentheses. Lean text: a part that need not be there, a kind that
+\ nothing is known of, a word that is a name.
+T{ s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ ] ] ') ] ] ] ] ', y ]" s" var: y y ⨆" term
+   s" term⨆_,_[ '⨆ extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( extBinder[ binderIdent[ y ] null[ group[ ': x ] ] ] ') ] extBinderParenthesized[ '( extBinder[ binderIdent[ one ] null[ ] ] ') ] ] ] ] ', y ]" s" x explicit: y var: one together y ⨆" term
+   s" bigsum[ '∑ bigOpBinders[ bigOpBinder[ y null[ ] ] ] null[ with[ 'with x ] ] ', y ]" s" lean[ ∑ y with x , y ]lean" term
+   s" term⨅_,_[ '⨅ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ⨅ y , y ]lean" term
+   s" termℕ_,_[ 'ℕ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ', y ]" s" lean[ ℕ y , y ]lean" term -> true true true true true }T
+\ A notation with such a part that binds nothing.
+T{ s" term¬_[ '¬ extBinders[ extBinder[ binderIdent[ y ] null[ ] ] ] ]" s" lean[ y ]lean ¬" term -> true }T
+\ The variable ends with the word: behind it y is Lean's to find.
+T{ s" term_+_[ term⨆_,_[ '⨆ extBinders[ extBinder[ binderIdent[ one ] null[ ] ] ] ', one ] '+ one ]" s" var: one one ⨆ ' one +" term -> true }T
 
 \ ---- Variables: hidden library names inside, not behind.
 T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> one ] ]" s" var: one one fun" term
@@ -75,6 +116,8 @@ T{ s" forall[ '∀ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] instBind
 T{ s" term∃_,_[ '∃ explicitBinders[ unbracketedExplicitBinders[ null[ binderIdent[ x ] ] null[ ': A ] ] ] ', x ]" s" A explicit: x x ∃" term
    s" term∃_,_[ '∃ explicitBinders[ null[ bracketedExplicitBinders[ '( null[ binderIdent[ x ] ] ': A ') ] bracketedExplicitBinders[ '( null[ binderIdent[ y ] ] ': B ') ] ] ] ', x ]"
    s" A explicit: x B explicit: y x ∃ ∃" term  s" term∃_,_[ '∃ x ', x ]" s" lean[ ∃ x , x ]lean" term -> true true true }T
+T{ s" piNotation[ 'Π null[ x ] null[ ] ', x ]" s" var: x x Π" term  s" termΠ__,_[ 'Π binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x Π" term
+   -> true true }T
 T{ s" term∀__,_[ '∀ binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x ∀" term
    s" term∀__,_[ '∀ binderIdent[ x ] binderPred?_[ '? s ] ', x ]" s" lean[ ∀ x ? s , x ]lean" term -> true true }T
 T{ s" arrow[ x '→ y ]" s" x y →" term  s" depArrow[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] '→ x ]" s" A explicit: x x →" term
@@ -93,15 +136,23 @@ T{ s" lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ]
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ declId[ i null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance i\n  B\n:= x\nend i" becomes
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance _\n  B\n:= x\nend instance" becomes
    -> true true true }T
+T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'scoped ] ] 'instance null[ namedPrio[ '( 'priority ': num[ '100 ] ') ] ] null[ declId[ t null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
+   s\" scoped priority: 100 instance t\n  B\n:= x\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instance null[ namedPrio[ '( 'priority ': k[ num[ '1 ] num[ '2 ] ] ') ] ] null[ declId[ t null[ ] ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless -> true }T
+\ A comment in an attribute's arguments, and a choice: one of its readings.
+T{ s" declaration[ declModifiers[ null[ ] null[ attributes[ '@[ null[ attrInstance[ attrKind[ null[ ] ] k[ 'to_add x docComment[ '/-- 'c-/ ] ] ] ] '] ] ] ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]"
+   s\" @[ to_add[[ x\n/-- c-/\n]] ] theorem t\n  B\n:= x\nend t" becomes -> true }T
+T{ s" omit[ 'omit null[ instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  A instance: _\nend omit" becomes
+   s" omit[ 'omit null[ x y ] ]" s" omit[ x y ]" becomes  s" omit[ 'omit null[ x ] ]" s" omit[ x ]" becomes  s" omit[ 'omit null[ x instBinder[ '[ null[ ] A '] ] ] ]" s\" omit\n  var: x\n  A instance: _\nend omit" becomes -> true true true true }T
 \ What has no words: the whole command.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ ] ] suffix[ y ] null[ ] ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ u ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ y ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] declValSimple[ ': x suffix[ ] null[ ] ] null[ z ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ':= y ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
-   s" declaration[ declModifiers[ null[ ] null[ ] null[ k[ 'local ] ] ] theorem[ x ] ]" wordless
+   s" declaration[ declModifiers[ null[ ] null[ ] null[ k[ 'macro ] ] ] theorem[ x ] ]" wordless
    s" declaration[ declModifiers[ ] structure[ x ] ]" wordless  s" macro[ x ]" wordless
-   s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'local ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
+   s" declaration[ declModifiers[ ] instance[ attrKind[ null[ 'macro ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
    -> true true true true true true true true true }T
 
 \ ---- Other commands.
@@ -115,8 +166,9 @@ T{ s" open[ 'open openSimple[ null[ A ] ] ]" s" open A" becomes  s" open[ 'open 
 
 T{ s" set_option[ 'set_option a.b null[ ] 'true ]" s" set_option a.b true" becomes  s" set_option[ 'set_option a.b null[ x ] 'true ]" wordless
    s" assertNotExists[ 'assert_not_exists null[ A B ] ]" s" assert_not_exists[ A B ]" becomes
+   s" assertNotImported[ 'assert_not_imported null[ A ] ]" s" assert_not_imported A" becomes
    s" open[ 'open openOnly[ A '( null[ b c ] ') ] ]" s" open[ A ] only[ b c ]" becomes
-   s" open[ 'open openHiding[ A 'hiding null[ b ] ] ]" wordless -> true true true true true }T
+   s" open[ 'open openRenaming[ A 'renaming null[ b ] ] ]" wordless -> true true true true true true }T
 T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c" becomes
    s" aliasLR[ declModifiers[ ] 'alias '⟨ binderIdent[ a ] ', binderIdent[ hole[ '_ ] ] '⟩ ': x ]" s" alias[ a _ ] := ' x end alias" becomes
    s" attribute[ 'attribute '[ null[ attrInstance[ attrKind[ null[ 'local ] ] simp[ 'simp ] ] ', eraseAttr[ '- ~foo ] ] '] null[ a b ] ]"
@@ -131,8 +183,12 @@ T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[
    s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
 \ The arguments of one have blanks where the file has them.
+T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"
+   s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps cfg[ '+ ~r ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T
+T{ s\" attribute[ 'attribute '[ null[ simps[ 'simps '\"b\" foo ] ] '] null[ a ] ]"
+   s\" attribute[ simps[[ \"b\" foo ]] ] a end attribute" becomes -> true }T
 T{ s" attribute[ 'attribute '[ null[ k[ '= x ] ] '] null[ a ] ]" s" attribute[ lean[ = x ]lean ] a end attribute" becomes -> true }T
 
 \ ---- Comments: before the line whose text they stood in or after, or in the Lean text.
@@ -145,6 +201,7 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSi
   s" k[ x #a y ]" tree-of dup counted {: k k' :}
   0 box s" choice" dotted mk-empty-array k array-push k' array-push 1 ctor-3 ;
 T{ twice-read file$ wording-ready comments-noted ww ww-comments slab-count -> 1 }T
+T{ s" addDocString[ docComment[ '/-- 'd-/ ] 'add_decl_doc one ]" s\" /-- d-/\nadd_decl_doc one" becomes -> true }T
 T{ s" namespace[ 'namespace #a A ]" s\" namespace A\n\\ a\n" becomes -> true }T
 \ A long statement goes on over several lines, none over 96 characters wide.
 : many ( n -- c-addr u )   \ f applied to that many arguments
@@ -185,6 +242,10 @@ T{ 1 1 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienic
 T{ s" Term.paren[ %missing x ]" s" x" term -> true }T
 \ A Lean text keeps its own, asked for or not.
 T{ 0 s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ]" s" lean[ ( x y z ) ]lean" term-with -> true }T
+\ But for one before a field, behind which the reader puts them.
+T{ s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] k[ x y z ] ') ] '. f ]" s" lean[ x y z ]lean .f" term
+   s" proj[ k[ x y z ] '. f ]" s" lean[ x y z ]lean .f" term
+   s" proj[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] '. f ]" s" f x $ .f" term -> true true true }T
 \ Whether there is a new one among them: no writing twice for the same.
 T{ pairs-forgotten 0 7 2 kept-at pairs-kept pairs-kept 7 9 2 kept-at pairs-kept pairs-kept 0 kept-at pairs-kept pairs-forgotten
    -> true false true false false }T
@@ -205,6 +266,7 @@ T{ s" term_→_[ forall[ '∀ null[ x ] null[ ] ', app[ % null[ % x ] ] ] '→ y
    s" forall[ '∀ null[ x ] null[ ] ', term_+_[ app[ % null[ % x ] ] '+ % ] ]" s\" var: x\n    % % $ x $\n    % +\n  ∀" lined -> true true }T
 T{ s" app[ f null[ x % % y ] ]" s\" f x $ % $ % $\n    y $" lined
    s" app[ two null[ app[ f null[ % % ] ] f_and_x ] ]" s\" ' two\n    f % $ % $ $\n    f_and_x $" lined -> true true }T
+T{ s" app[ f null[ namedArgument[ '( h ': % ') ] x ] ]" s\" f % named: h $ x $" lined -> true }T
 T{ s" anonymousCtor[ '⟨ null[ % ', app[ % null[ % ] ] ] '⟩ ]" s\" <<\n    %\n    % % $\n  >>" lined -> true }T
 \ (Nor does one of a term that became Lean text after it had named the variable.)
 T{ s" term_=_[ fun[ 'fun basicFun[ null[ two explicitBinder[ '( null[ x ] null[ ': A ] null[ ':= y ] ') ] ] null[ ] '=> x ] ] '= two ]"
@@ -229,25 +291,45 @@ T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" 
 \ (Where the pairs stand in the first tree's file; one that only the second has is no
 \ missing one, and one that both have is the same. Another node called paren is compared.)
 T{ s" k[ x y ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] y ]" alike pairs-missing nip
-   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" 2dup alike pairs-missing nip  s" k[ Level.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
+   s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" 2dup alike pairs-missing nip  s" k[ Other.paren[ '( x ') ] ]" s" k[ x ]" alike pairs-missing nip
    -> false 0 true 0 false 0 }T
+T{ s" k[ Level.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" s" k[ x ]" alike pairs-missing nip -> false 1 }T
 : missed-at ( c-addr1 u1 c-addr2 u2 -- n1 .. nk k )
   2>r tree-of tree1 ! 2r> tree-of tree1 @ swap same-tree? drop pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
 T{ s" k[ x Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ x x ]" missed-at -> 3 5 2 }T
+\ (Of two pairs around one term the outer is told with the inner that is missing.)
+T{ s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ]" s" k[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ]" missed-at -> 1 3 2 }T
+\ All pairs of a tree, wherever they stand.
+: pairs-told ( c-addr u -- n1 .. nk k )
+  compared-none tree-of pairs-all  pairs-missing dup >r cells bounds ?do i @ cell +loop r> ;
+T{ s" k[ x j[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] x ') ] ') ] ] ]" pairs-told  s" k[ x Other.paren[ '( x ') ] ]" pairs-told -> 3 5 2 0 }T
 \ A pair whose signs are missing is no place to remember.
 T{ s" k[ Term.paren[ %missing x ] ]" s" k[ x ]" alike  pairs-missing nip -> true 0 }T
 \ What means the same is said: the arrow, `;` for a new line, a pattern's parentheses.
 T{ s" k[ x ]" 2dup alike other-signs?  s" k[ rcasesPat.paren[ '( x ') ] ]" s" k[ x ]" alike other-signs?
    s" k[ rcasesPat.paren[ '( x ') ] ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '; ]" s" k[ null[ ] ]" alike other-signs?  s" k[ 'a ]" s" k[ null[ ] ]" alike other-signs? -> true true false false }T
+\ What Lean keeps as data is alike only with the same signs; what stands beside it, as ever.
+T{ s" binderTactic[ '; ]" s" binderTactic[ null[ ] ]" alike  s" notation[ k[ '=> ] ]" s" notation[ k[ '↦ ] ]" alike
+   s" mixfix[ '=> ]" s" mixfix[ '↦ ]" alike  s" notation3[ '=> ]" s" notation3[ '↦ ]" alike -> false false false false }T
+T{ s" binderTactic[ '; ]" 2dup alike other-signs?  s" k[ '=> binderTactic[ '; ] ]" s" k[ '↦ binderTactic[ '; ] ]" alike other-signs?
+   s" k[ binderTactic[ '; ] '=> ]" 2dup alike other-signs? -> true false true true true false }T
 T{ s" k[ '=> ]" s" k[ '↦ ]" alike other-signs?  s" k[ '=> ]" s" k[ '→ ]" alike other-signs? -> true true false false }T
 : ∀1 ( -- c-addr u ) s" forall[ '∀ null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" ;
+\ ⨆ (x), of one variable, is ⨆ x; a second variable, or another one, is another tree.
+T{ s" extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( x ') ] ] ] ]" s" extBinders[ x ]" alike other-signs?
+   s" extBinders[ extBinderCollection[ null[ extBinderParenthesized[ '( x ') ] ] ] ]" s" extBinders[ y ]" alike
+   s" bigOpBinders[ bigOpBinderCollection[ null[ bigOpBinderParenthesized[ '( x ') ] bigOpBinderParenthesized[ '( y ') ] ] ] ]" s" bigOpBinders[ x ]" alike
+   -> true true false false }T
+T{ s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i x ]" alike other-signs?
+   s" inferInstanceAs[ 'i '<| x ]" s" inferInstanceAs[ 'i y ]" alike  s" k[ 'i '<| x ]" s" k[ 'i x ]" alike -> true true false false }T
 T{ ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': B ] null[ ] ') ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x z ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', q ]" alike
    ∀1 s" forall[ '∀ null[ implicitBinder[ '{ null[ x y ] null[ ': A ] '} ] ] null[ ] ', p ]" alike
    ∀1 s" forall[ '∀ null[ x y ] null[ ] ', p ]" alike -> true false false false false false }T
+T{ s" piNotation[ 'Π null[ x y ] null[ typeSpec[ ': A ] ] ', p ]" s" piNotation[ 'Π null[ explicitBinder[ '( null[ x y ] null[ ': A ] null[ ] ') ] ] null[ ] ', p ]" alike other-signs? and -> true }T
 \ (Two groups of variables that are both of another form are not the same for that.)
 T{ s" forall[ '∀ null[ x ] null[ ] ', p ]" s" forall[ '∀ null[ y ] null[ ] ', p ]" alike -> false }T
 T{ s" basicFun[ null[ x y ] null[ typeSpec[ ': A ] ] '=> p ]" s" basicFun[ null[ typeAscription[ '( app[ x null[ y ] ] ': null[ A ] ') ] ] null[ ] '↦ p ]" alike

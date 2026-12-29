@@ -81,6 +81,7 @@ require ../lib/marks.fs
 require ../lib/find.fs
 require ./module-parts.fs
 require ./add-decl.fs
+require ./ahead.fs
 
 bridge-open
 import: module-index Lean.Environment.getModuleIdxFor?
@@ -156,7 +157,6 @@ lf-bridge set-current
 \ ---- Names.
 : example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current
-: private? ( name -- flag ) name-root s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
 : home ( name -- number | -1 ) 0 source-home source perform ;
 \ (Lean code can write any number there: one that is no module's names none.)
@@ -426,7 +426,7 @@ lf-bridge-private set-current
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
 : env-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
 : session-opened ( -- outcome ) 0 source-opened source perform ;
-: imports-checked ( -- ) twins-found library-needs ;
+: imports-checked ( -- ) twins-found ['] library-needs ahead-over ;
 
 \ ---- The slots a unit is checked over: every library slot, and those of the units it
 \ rests on (one still without an owner is the unit's own). For a unit with a twin, the

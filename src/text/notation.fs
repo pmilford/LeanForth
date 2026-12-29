@@ -3,67 +3,95 @@
 \
 \ Such a notation is written behind its operands and named by its pattern, _ for each of
 \ them: x ‖_‖ is ‖x‖, a b n _≡_[MOD_] is a ≡ b [MOD n]. A sign that follows its one
-\ operand needs none: x ⁻¹; nor does one without operands: ∅. How it binds: `levels-of`.
-\ Where Lean's kind has another name than the pattern, or where another word is used here,
-\ a row says so: pattern-row ( "word" "pattern" "kind" -- ).
+\ operand needs none: x ⁻¹; nor does one without operands: ∅. Its signs and how it binds
+\ are Lean's (`levels-of`), so an _ in a sign is no operand: p ℤ_[_] is ℤ_[p].
+\ Where Lean's kind has another name than the word, a row says so:
+\ kind-row ( "word" "kind" -- ).
 \
 \   notation-value ( v1 .. vn c-addr u -- v )   for a token that read.fs does not know
-\   pattern-of ( c-addr u -- pattern-addr pattern-u kind-addr kind-u )  of a word
+\   kind-of ( c-addr u -- kind-addr kind-u )  the kind that a word is looked for by
 \   word-of ( kind-addr kind-u -- c-addr u )  the word for a kind of Lean's; no text: none
 \
 \ Example (rows.fs has the rows):  s" term_⁻¹" word-of type     \ prints ⁻¹
 \
-\ State: none after loading, but for rd-levels of read.fs's record during a word.
+\ State: none after loading, but for rd-levels and rd-signs of read.fs's record during a
+\ word.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./read.fs
+require ./binding.fs
 
 text-open
 lf-text-private set-current
-name-table: patterns
-: pattern-row ( "word" "pattern" "kind" -- )
-  parse-name patterns name-entry parse-name counted, parse-name counted, ;
-: row-pattern ( entry -- c-addr u ) name-entry-data count ;
-: row-kind ( entry -- c-addr u ) name-entry-data counted-next count ;
+name-table: kinds
+: kind-row ( "word" "kind" -- ) parse-name kinds name-entry parse-name counted, ;
+: row-kind ( entry -- c-addr u ) name-entry-data count ;
 lf-text set-current
-: pattern-of ( c-addr u -- pattern-addr pattern-u kind-addr kind-u )
-  2dup patterns name-table-find dup if nip nip dup row-pattern rot row-kind
-  else drop 2dup then ;
-:noname ( c-addr u -- flag ) patterns name-table-find 0<> ; is row-word?
+: kind-of ( c-addr u -- kind-addr kind-u )
+  2dup kinds name-table-find ?dup if nip nip row-kind then ;
 lf-text-private set-current
+:noname ( c-addr u -- flag )
+  2dup token-now? if kind-of levels-of dup if nip then else 2drop false then ;
+is sign-name?
+:noname ( c-addr u -- flag )
+  2dup name? 0= if 2drop false exit then
+  2dup s" _" text-ends? 0= if 2drop false exit then
+  {: a u :}  a u variable?  a u takes-of takes-unknown <>  or if false exit then
+  a u kind-of levels-of dup if nip then ;
+is holed-sign?
+\ A name that is a sign now: a notation of the file made it one, and is still open.
+: own-sign? ( c-addr u -- flag )
+  2dup noted-sign? if sign-name? else 2drop false then ;
+:noname ( c-addr u -- flag )
+  2dup kinds name-table-find if 2drop true else own-sign? then ; is row-word?
 
 \ ---- The word for a kind.
 : of-kind? ( entry kind-addr kind-u -- flag ) rot row-kind compare 0= ;
 : row-of ( kind-addr kind-u -- entry | 0 )
-  patterns @ begin dup while
+  kinds @ begin dup while
     dup 2over of-kind? if nip nip exit then @ repeat nip nip ;
-: operand-char? ( char -- flag ) [char] _ = ;
-: operands# ( c-addr u -- n ) 0 -rot over + swap ?do i c@ operand-char? if 1+ then loop ;
 \ _⁻¹ is written ⁻¹.
 : shortest ( c-addr u -- c-addr' u' )
-  2dup operands# 1 = if 2dup s" _" string-prefix? if 1 /string then then ;
+  2dup s" _" string-prefix? 0= if exit then
+  2dup 1 /string s" _" search nip nip 0= if 1 /string then ;
 lf-text set-current
 : word-of ( kind-addr kind-u -- c-addr u )
   2dup row-of ?dup if nip nip name-entry-name exit then
   2dup s" term" string-prefix? if 4 /string shortest else + 0 then ;
 lf-text-private set-current
 
-\ ---- The value: the pattern's signs with the operands between them, from the last on.
+\ ---- The value: the signs with the operands between them, from the last on. Their
+\ pattern is rd-signs: a hole for each operand.
 : levels# ( -- n ) rd rd-levels slab-count ;
 : level-at ( k -- level ) rd rd-levels slab-at @ ;
 \ What follows the operand k: a sign, or for the first one the notation as a whole. (That
-\ one must bind as tightly as the whole: f x ^[n] is f (x ^[n]), whatever its row says.)
+\ one must bind as tightly as the whole: f x ^[n] is f (x ^[n]), whatever its row says; no
+\ value binds tighter than a name, though a notation can say 9000.)
 : operand-in ( v p level k first? -- p' )
   {: v p level k first? :}
-  p  v k level-at first? if level max level else nothing then placed +part ;
+  p  v k level-at first? if level max level-max min level else nothing then placed +part ;
 \ No blank goes before the sign that ends the pattern: in ‖ x ‖ the second one would begin
-\ an argument of x. more?: something stands before it.
+\ an argument of x. more?: something stands before it. (But n ! has one: n! is a name.)
+: ends-name? ( c-addr u -- flag )
+  dup if lean-char drop tactic-char? else nip then ;
+\ (And f .. with a blank is f with its arguments left out: ∫ x in a..b, f x.)
+: untight ( c-addr u -- c-addr' u' flag )   \ true: no blank may stand before it
+  2dup s" .." lfa-token= if true exit then
+  over c@ tight = dup if >r 1 /string r> then ;
+\ | of |x|: no blank stands behind it either, before what p begins with.
+: tight-behind ( p c-addr u -- p c-addr u' )
+  dup 0= if exit then  2dup + 1- c@ tight <> if exit then
+  1-  2 pick first-part ?dup if leftmost glued drop then ;
 : sign-in ( p c-addr u more? -- p' )
-  >r stands-for  over first-part 0= r> and if glued then +part ;
-: ends-in-operand? ( c-addr u -- flag ) + 1- c@ operand-char? ;
+  {: more? :}  untight {: joined? :}  tight-behind
+  2dup ends-name? 0= {: apart? :}
+  here-place kept-token  over first-part 0= more? and apart? and joined? or
+  if glued then +part ;
+: ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
+: after-last-mark ( c-addr u -- c-addr' u' )
+  dup begin dup while 2 pick over + 1- c@ mark? 0= while 1- repeat then /string ;
 \ The pattern's last sign put into p; what is left of the pattern has the length u'.
 : sign-part ( p k c-addr u -- p' u' )
-  {: k a u :}  a u [char] _ after-last-char  u over - >r  r@ k or 0<> sign-in  r> ;
+  {: k a u :}  a u after-last-mark  u over - >r  r@ k or 0<> sign-in  r> ;
 \ Its last part, a sign or the operand k, whichever it is.
 : part-in ( v1 .. vk p level k c-addr u -- v1 .. p' level k' c-addr u' )
   {: level k a u :}
@@ -73,14 +101,10 @@ lf-text-private set-current
   piece-end levels# 1- level-at min open-to ;
 : put-together ( v1 .. vn level c-addr u -- p )
   {: level a u :}  level closed whole  a u ends-in-operand? if over last-open then
-  level levels# a u begin dup while part-in repeat 2drop
-  if 0 true operand-in else drop then ;   \ (an operand that no place stands for)
-\ As many operands as places; or one that no place stands for: x ⁻¹.
-: fits? ( c-addr u -- flag ) operands# levels# over = swap 0= levels# 1 = and or ;
+  level levels# a u begin dup while part-in repeat 2drop 2drop ;
 :noname ( v1 .. vn c-addr u -- v )
-  ?open  2dup pattern-of levels-of 0= if 2drop refuse-sign then
-  {: a u pattern p# level :}
-  pattern p# fits? 0= if a u refuse-sign then
-  levels# ?values  level pattern p# put-together ; is notation-value
+  ?open  2dup kind-of levels-of 0= if refuse-sign then
+  {: level :} 2drop  binds? if ?closing in-lean-order else levels# ?values then
+  level rd rd-signs slab-data put-together ; is notation-value
 text-close
 base !   \ the BASE this file was loaded with

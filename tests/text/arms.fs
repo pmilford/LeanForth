@@ -12,6 +12,7 @@ lf-text order+
 ' takes-double is takes-of
 : sign-double ( c-addr u -- level left right true | false )
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  2dup s" <|" is= if 2drop 10 11 10 true exit then
   s" =" is= if 50 51 51 true else false then ;
 ' sign-double is sign-of
 
@@ -71,11 +72,20 @@ T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h
 T{ s" def f := 1 let:= h1 h1 in a h1 = end f" s" def f := ( let h1 := 1 ; h1 ) = h1 a" reads -> true }T
 T{ s" def f := a 1 let: x x b = in end f" s" def f := let x : a := 1 ; x = b" reads
    s" def f := 1 let:= << h1 y >> h1 in end f" s" def f := let ⟨ h1 , y ⟩ := 1 ; h1" reads -> true true }T
+T{ s" def f := a 1 letI: x b in end f" s" def f := letI x : a := 1 ; b" reads  s" def f := a 1 haveI: x b in end f" s" def f := haveI x : a := 1 ; b" reads
+   s" def f := 1 letI:= x b in end f" s" def f := letI x := 1 ; b" reads  s" def f := 1 haveI:= x b in end f" s" def f := haveI x := 1 ; b" reads -> true true true true }T
 T{ s" def f := a 1 have: _ b in end f" s" def f := have : a := 1 ; b" reads  s" def f := 1 have:= x x in end f" s" def f := have x := 1 ; x" reads -> true true }T
 T{ s" def f := 1 a show end f" s" def f := show a from 1" reads
    s" def f := 1 have:= _ b in end f" s" def f := have := 1 ; b" reads
    s" def f := by by-rfl by-end a show end f" s" def f := show a by~ rfl" reads -> true true true }T
 T{ s" def f := 1 2 let: << x y >> x in end f" s" def f := let ⟨ x , y ⟩ : 1 := 2 ; x" reads -> true }T
+T{ s" def f := x a |>.b[ 1 ] <| end f" s" def f := x <| a |>.b 1" reads
+   s" def f := x a <| |>.b end f" s" def f := ( x <| a ) |>.b" reads
+   s" def f := a |>.b[ var: x x fun 1 ] end f" s" def f := a |>.b ( fun x => x ) 1" reads
+   s" def f := a |>.b[ 1 var: x x fun ] end f" s" def f := a |>.b 1 fun x => x" reads
+   s" def f := a |>.b[ var: x x fun ] |>.c end f" s" def f := ( a |>.b fun x => x ) |>.c" reads -> true true true true true }T
+\ A value that is still to be used can stand below a have.
+T{ s" def f := 2 1 a have: h h in = end f" s" def f := 2 = have h : 1 := a ; h" reads -> true }T
 \ |>. takes all that stands before it, but what would read on; · keeps no parentheses of a field.
 T{ s" def f := a |>.b end f" s" def f := a |>.b" reads  s" def f := a |>.b[ 1 a double ] end f" s" def f := a |>.b 1 ( double a )" reads
    s" def f := var: x x fun |>.b |>.c end f" s" def f := ( fun x => x ) |>.b |>.c" reads
@@ -118,6 +128,8 @@ T{ s" def f := match[ | a => 1 ] end f" s" a value to match is missing before '|
 T{ s" def f := fun[ | a => 1 end f" s" a bracket is not closed before this word" refused-with -> 23 true }T
 T{ s" def f := fun[ | a => by-rfl ] end f" s" a step stands in a block" refused-with -> 21 true }T
 T{ s" def f | a => 1 ] end f" s" what is open here" refused-with -> 15 true }T
+T{ s" def f where field a := private 1 field b := private by by-rfl by-end end f" s" def f where~ a := private 1~ b := private by~  rfl" reads -> true }T
+T{ s" def f where field a := 1 private end f" s" 'f' is not closed" refused-with -> 25 true }T
 T{ s" def f where field a field b := 1 end f" s" ':=' and a value are missing" refused-with -> 20 true }T
 T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 true }T
 T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T
@@ -127,6 +139,81 @@ T{ s" def f := field a := 1 end f" s" a field stands behind where or in struct["
 T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 true }T
 T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T
 T{ s" def f where field 1 := 1 end f" s" a name must stand here" refused-with -> 18 true }T
+
+\ ---- Small words of terms.
+T{ s" def f := a inferInstanceAs end f" s" def f := inferInstanceAs <| a" reads -> true }T
+T{ s" def f := a double inferInstanceAs a $ end f" s" def f := ( inferInstanceAs <| double a ) a" reads -> true }T
+T{ s" def f := inferInstanceAs end f" s" a value is missing" refused-with -> 9 true }T
+T{ s" def f := $h double end f" s" def f := double $h" reads -> true }T
+T{ s" def f := $1 end f" result -> text-refused }T
+
+\ ---- Variables with a value for calls that leave them out: they count for none.
+T{ s" def f a a default: x a explicit: y a := y f end f" s" def f ( x : a := a ) ( y : a ) : a := f y" reads -> true }T
+T{ s" def f a by by-rfl by-end default:[ x y ] a := x end f" s" def f ( x y : a := by~ rfl ) : a := x" reads -> true }T
+T{ s" def f _ a default: x a := x end f" s" def f ( x := a ) : a := x" reads -> true }T
+T{ s" def f a default: x a := x end f" s" a value is missing" refused-with -> 8 true }T
+T{ s" def f a a default:[ ] a := x end f" s" a name must stand between the brackets" refused-with -> 20 true }T
+
+\ ---- Structures and classes: the header, what is extended, the fields with their types.
+T{ s" structure C a explicit: x where field one x field y a explicit: n one n = := x end C"
+   s" structure C ( x : a ) where~ one : x~ y ( n : a ) : one = n := x" reads -> true }T
+T{ s" class C a explicit: x a extends[ x a ] where end C"
+   s" class C ( x : a ) : a extends x , a where" reads -> true }T
+T{ s" class C a explicit: x extends[ x ] Prop end C"
+   s" class C ( x : a ) extends x : Prop" reads -> true }T
+T{ s" class C end C" s" class C" reads  s" class C a end C" s" class C : a" reads -> true true }T
+T{ s" structure C where field x a implicit: y y field f a a → | 0 => 1 end C"
+   s" structure C where~ x { y : a } : y~ f : a → a~  | 0 => 1" reads -> true }T
+T{ s" class C where field f a explicit: x a end C" s" class C where~ f ( x : a ) : a" reads -> true }T
+T{ s" class C where /-- one -/ field x a := by by-rfl /-- two -/ field y a end C"
+   s" class C where~ /-- one -/~  ~ x : a := by~  rfl~ /-- two -/~  ~ y : a" reads -> true }T
+\ A field is a name for those behind it, not for the next command: double takes one value.
+T{ s" class C where field double a field y double end C"
+   s" class C where~ double : a~ y : double" reads -> true }T
+T{ s" class C where field double a end C" result drop
+   s" def f := double end f" s" a value is missing" refused-with -> 9 true }T
+T{ s" class C where field a a end C" result drop  s" /-- d -/ def g := 1 end g" s" ~/-- d -/~ def g := 1" reads -> true }T 
+\ What stands behind the steps of a have begins a line, no further left than the have.
+T{ s" def C a := a by by-rfl by-end have: h a by by-rfl by-end have: k h in in end C"
+   s" def C : a :=~ have h : a := by~  rfl~ have k : a := by~  rfl~ h" reads -> true }T
+
+\ ---- inductive, its constructors, and deriving[ ].
+T{ s" inductive C constructor a constructor b end C" s" inductive C~ | a~ | b" reads -> true }T
+T{ s" inductive C a where /-- d -/ constructor a constructor b a explicit: x C x $ deriving[ a b ] end C"
+   s" inductive C : a where~ /-- d -/~  ~ | a~ | b ( x : a ) : C x deriving a , b" reads -> true }T
+T{ s" inductive C a /-- d -/ constructor a a constructor b deriving[ a ] end C"
+   s" inductive C : a~ /-- d -/~  ~ | a : a~ | b deriving a" reads -> true }T
+T{ s" structure C a deriving[ a ] end C" s" structure C : a deriving a" reads
+   s" structure C a where field b c deriving[ a ] end C" s" structure C : a where~ b : c deriving a" reads
+   s" def C := a deriving[ a ] end C" s" def C := a deriving a" reads -> true true true }T
+T{ s" inductive C constructor h1 constructor b a explicit: x x h1 end C" s" inductive C~ | h1~ | b ( x : a ) : h1 x" reads -> true }T
+T{ s" inductive C extends[ a ] end C" s" only a structure or a class" refused-with -> 12 true }T
+T{ s" inductive C a field x a end C" s" an inductive type has constructors" refused-with -> 14 true }T
+\ In a structure it names what makes one, before the fields.
+T{ s" structure C a explicit: k where constructor m field b a end C" s" structure C ( k : a ) where~ m ::~ b : a" reads
+   s" structure C where /-- d -/ constructor m field b a end C" s" structure C where~ /-- d -/~  ~ m ::~ b : a" reads -> true true }T
+T{ s" def f := constructor x a end f" s" a constructor stands in an inductive type or a structure" refused-with -> 9 true }T
+T{ s" structure C where constructor 1 field b a end C" s" a name must stand here" refused-with -> 30 true }T
+T{ s" inductive C constructor a b c end C" s" this value is left over: one statement" refused-with -> 26 true }T
+T{ s" def C := a deriving[ a ] b end C" s" this value is left over: only 'end'" refused-with -> 25 true }T
+T{ s" def C := a deriving[ a ] := end C" s" ':=' stands once" refused-with -> 25 true }T
+T{ s" def C := a deriving[ ] end C" s" a name must stand between" refused-with -> 21 true }T
+T{ s" def C := a deriving[ a ] deriving[ a ] end C" s" only 'end' stands here" refused-with -> 25 true }T
+T{ s" deriving[ a ]" s" 'deriving[' stands before the 'end'" refused-with -> 0 true }T
+
+T{ s" class C extends[ ] end C" s" what is extended is missing" refused-with -> 17 true }T
+T{ s" def f extends[ a ] := 1 end f" s" only a structure or a class" refused-with -> 6 true }T
+T{ s" class C a b end C" s" this value is left over: one statement at most" refused-with -> 8 true }T
+T{ s" class C extends[ a ] a b where end C" s" this value is left over: one statement at most" refused-with -> 21 true }T
+T{ s" class C where field x a b end C" s" this value is left over: one statement at most" refused-with -> 22 true }T
+T{ s" class C where field x a := end C" s" a value is missing" refused-with -> 27 true }T
+T{ s" class C where a end C" s" this value is left over: no word behind it takes it" refused-with -> 14 true }T
+T{ s" class C := 1 end C" s" the fields of a structure stand behind where" refused-with -> 8 true }T
+T{ s" class C where field x a end D" s" this must be 'C'" refused-with -> 28 true }T
+T{ s" class C where field x a extends[ a ] end C" s" ':=' stands once" refused-with -> 24 true }T
+T{ s" class C extends[ a where" s" a bracket is not closed" refused-with -> 19 true }T
+T{ s" instance _ a where /-- d -/ field x := 1 end instance"
+   s" 'instance' is not closed" refused-with -> 19 true }T
 
 order-
 .( tests/text/arms.fs: all tests passed) cr bye

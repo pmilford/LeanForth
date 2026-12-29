@@ -260,6 +260,10 @@ compiled callers.
   `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)).
   The bridge notes a refused question to the kernel in the same list (`io-asked-noted`). The
   network has no words.
+  A program can keep files from the Lean code that it runs (`io-closed!`, a question about a name): opening one but to
+  read, renaming to or from it, removing it and saving a module file over it then give Lean's error for a file that one may not write,
+  and this is noted (`io-closed-tried?`). `elab` closes the kept proofs so ([ADR 0029](../adr/0029-kept-results.md), K10). A `~` at the
+  beginning of a name is a character, as for Lean, though Gforth's file words read it as the home folder. An error of a rename names both files.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
   only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:

@@ -173,6 +173,8 @@ lf-bridge-private set-current
 : last-part? ( name c-addr u -- flag )   \ the name's last part is that text
   {: name a u :}  name scalar? if false exit then
   name name-str? if name name-last string-text a u compare 0= else false then ;
+\ Lean's own prefix of a private name: _private.MODULE.0.
+: private? ( name -- flag ) name-root s" _private" last-part? ;
 : made ( c-addr u a-addr -- ) >r dotted r> ! ;
 texts-begin texts+ Quot Quot.mk Quot.lift Quot.ind
 texts-end constant quot-texts

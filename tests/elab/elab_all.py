@@ -354,7 +354,7 @@ def main():
 
         def elab(*more):
             return subprocess.run(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds,
+                [ROOT / "bin" / "leanforth", "elab", "--no-kept", "--seeds", options.seeds,
                  "--lean-path", f"{built}:{library}", *more],
                 cwd=folder, env=environment, capture_output=True, text=True)
 
@@ -369,13 +369,13 @@ def main():
         def into(out, *more):
             """The exit status of a run whose output goes to out."""
             return subprocess.run(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", library, *more],
+                [ROOT / "bin" / "leanforth", "elab", "--no-kept", "--seeds", options.seeds, "--lean-path", library, *more],
                 cwd=folder, env=environment, stdin=subprocess.DEVNULL, stdout=out).returncode
 
         def begun(*more):
             """In a process group of its own, as a shell starts it."""
             return subprocess.Popen(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", library, *more],
+                [ROOT / "bin" / "leanforth", "elab", "--no-kept", "--seeds", options.seeds, "--lean-path", library, *more],
                 cwd=folder, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT, start_new_session=True)
 

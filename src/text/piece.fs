@@ -11,6 +11,7 @@
 \ ( p -- c-addr u ) and piece-end ( p -- level ) read one.
 \
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
+\   kept-token ( c-addr u from to -- p ) the same, for a text that will not stay: a copy
 \   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
 \                                        right end and +part ( p part -- p ) at its left
@@ -79,7 +80,8 @@ lf-text set-current
 max-n constant closed          \ piece-right of a piece whose right end is not open
 -1 constant nothing            \ the level of the sign that follows, when none does
 1024 constant level-max        \ Lean's `max`: what binds as a name does
-1023 constant level-lead       \ `lead`: a function applied to its arguments
+1023 constant level-arg        \ `arg`: what each argument of a function asks
+1022 constant level-lead       \ `lead`: a function applied to its arguments
 
 begin-structure /place
   field: place-made   \ the token's first byte in Lean's text
@@ -105,6 +107,7 @@ begin-structure /piece
   field: piece-level
   field: piece-right          \ the lower of its own (piece-own) and its last part's
   field: piece-own
+  field: piece-kept           \ true: piece-word is a place in pc-kept and a length
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
@@ -119,6 +122,7 @@ end-structure
 begin-structure /pieces
   2 cells +field pc-text      \ the LeanForth text
   /slab +field pc-pieces
+  /slab +field pc-kept        \ the texts of the tokens that kept-token made
   /slab +field pc-made        \ the bytes of Lean's text
   /slab +field pc-places      \ a /place for each token of it, in order
   field: pc-column            \ where the lines of the block being written begin, or -1
@@ -135,10 +139,13 @@ end-structure
 lf-text set-current
 : pieces-clear ( -- )
   /piece pc pc-pieces slab-ready  1 chars pc pc-made slab-ready
+  1 chars pc pc-kept slab-ready  pc pc-kept slab-clear
   /place pc pc-places slab-ready
   pc pc-pieces slab-clear  pc pc-made slab-clear  pc pc-places slab-clear ;
 : pieces-text! ( c-addr u -- ) pc pc-text 2! ;
-: pieces-free ( -- ) pc pc-pieces slab-free pc pc-made slab-free pc pc-places slab-free ;
+: pieces-free ( -- )
+  pc pc-pieces slab-free  pc pc-kept slab-free
+  pc pc-made slab-free  pc pc-places slab-free ;
 : piece-place ( p -- from to ) piece piece-from cell-pair@ ;
 : whole ( level right -- p )
   piece-new dup >r piece  2dup piece-own !  tuck piece-right !  tuck piece-level !
@@ -147,7 +154,13 @@ lf-text set-current
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;
-: piece-text ( p -- c-addr u ) piece piece-word 2@ ;
+\ A token whose text will not stay where it is: it is copied.
+: kept-token ( c-addr u from to -- p )
+  pc pc-kept slab-count {: a u from to at :}  a u pc pc-kept slab-append ?room
+  at u from to token  dup piece piece-kept on ;
+: piece-text ( p -- c-addr u )   \ valid until the next kept-token
+  piece dup piece-word 2@ {: a at u :}
+  a piece-kept @ if at pc pc-kept slab-at else at then u ;
 \ More can go into its last part: only what binds more loosely than that level ends it.
 : open-to ( p level -- p )
   over piece 2dup piece-own min!  piece-right min! ;
@@ -199,7 +212,11 @@ lf-text set-current
   0 over piece piece-last @ piece piece-next ! ;
 : glued ( p -- p ) dup piece piece-glued on ;
 : last-part ( p -- p' | 0 ) piece piece-last @ ;
-: lines-new ( -- p ) 0 closed whole  dup piece piece-lines on ;
+: lines-on ( p -- ) piece piece-lines on ;
+\ Its lines are then those of the block around it.
+: lines-off ( p -- ) piece piece-lines off ;
+: lines-new ( -- p ) 0 closed whole  dup lines-on ;
+: lines? ( p -- flag ) piece piece-lines @ ;
 : as-line ( p -- p ) dup piece piece-line on ;
 \ Its text with _ where the LeanForth text has a -: simp-all.
 : with-under ( p -- p ) dup piece piece-under on ;
@@ -276,7 +293,8 @@ defer piece+ ( p -- )
 : block+ ( p -- )
   pc pc-column @ >r  dup block-column pc pc-column !  parts+  r> pc pc-column ! ;
 :noname ( p -- )
-  dup piece piece-line @ if pc pc-column @ line-begun then
+  \ (outside any block a line begins at the left edge)
+  dup piece piece-line @ if pc pc-column @ 0 max line-begun then
   dup first-part 0= if dup piece-text nip if token+ else drop then exit then
   dup piece piece-lines @ if block+ else parts+ then ; is piece+
 : made-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;

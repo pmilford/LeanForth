@@ -14,7 +14,7 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered", "noted"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
         "otherBinders": {"$ref": "#/$defs/group"},
@@ -22,7 +22,8 @@
         "different": {"$ref": "#/$defs/group"},
         "onlyHere": {"$ref": "#/$defs/group"},
         "onlyInLean": {"$ref": "#/$defs/group"},
-        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"}
+        "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"},
+        "noted": {"$ref": "#/$defs/group", "description": "theorems equal but for a position note, the number by which Lean notes in a proof by termination_by where a recursive call stands in the file (and for such numbers in names); for a .lf file they count as the same"}
       }
     }
   },
@@ -89,7 +90,7 @@
       "required": ["operation", "verdict", "reason"],
       "properties": {
         "operation": {"type": "string"},
-        "verdict": {"enum": ["not supported yet by LeanForth", "answered without binder names"]},
+        "verdict": {"enum": ["not supported yet by LeanForth", "answered without binder names", "refused"], "description": "refused: the file's code would have written to the kept proofs of the imports (elab, docs/user/ELAB.md, Kept proofs)"},
         "reason": {"type": "string"}
       }
     },
@@ -135,7 +136,7 @@
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},
-        "changesMeaning": {"type": "array", "description": "only for a .lf file, in the order of the text: each word that can change what the words after it mean", "items": {"type": "object", "required": ["at", "word"], "additionalProperties": false, "properties": {"at": {"type": "string", "description": "LINE:COLUMN, as in Lean's messages"}, "word": {"type": "string", "description": "the word, or attribute NAME"}}}},
+        "changesMeaning": {"type": "array", "description": "only for a .lf file, in the order of the text: each word that can change what the words after it mean", "items": {"type": "object", "required": ["at", "word"], "additionalProperties": false, "properties": {"at": {"type": "string", "description": "LINE:COLUMN, as in Lean's messages"}, "word": {"type": "string", "description": "the word, or attribute NAME; or WORD, which changed Lean's TABLE, for a command without such a word that changed macros, elaborators, syntax, printers, aliases or defaults"}}}},
         "refused": {"type": "integer", "minimum": 0},
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
@@ -178,7 +179,8 @@
         "format": {"const": "leanforth-elab-kept"},
         "version": {"const": "0.1"},
         "file": {"type": "string", "description": "the file that keeps them; empty when none could be named"},
-        "notKept": {"type": "string", "description": "why they were not written"}
+        "notKept": {"type": "string", "description": "why they were not written"},
+        "checkedAgain": {"type": "string", "description": "why the file was checked a second time without kept proofs: its code ran twice, and the report before this line is of the process that ran it the second time"}
       }
     },
     {
@@ -263,16 +265,17 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["file", "written"],
-        "oneOf": [{"required": ["commands", "inWords", "inPart", "inLean", "comments"]}, {"required": ["reason"]}],
+        "oneOf": [{"required": ["translatedInFull", "commands", "translated", "mixed", "stillLean", "comments"]}, {"required": ["reason"]}],
         "properties": {
           "file": {"type": "string", "description": "the LeanForth text's name"},
           "written": {"type": "boolean"},
+          "translatedInFull": {"type": "boolean", "description": "true: every command of the file is translated"},
           "commands": {"type": "integer", "minimum": 0},
-          "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
-          "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
-          "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
+          "translated": {"type": "integer", "minimum": 0, "description": "the commands that are translated: every part in LeanForth's words, nothing between lean[ and ]lean, and no term or step of Lean's in the [[ ]] of an attribute or in a notation's pattern"},
+          "mixed": {"type": "integer", "minimum": 0, "description": "those in words with a Lean part inside, between lean[ and ]lean, or with a term or a step of Lean's in the [[ ]] of an attribute or in a notation's pattern"},
+          "stillLean": {"type": "integer", "minimum": 0, "description": "those that are still Lean: the whole command stands as Lean text"},
           "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
-          "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the commands in words differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},
+          "otherSigns": {"type": "integer", "minimum": 0, "description": "how many of the translated and mixed commands differ from the Lean file in signs that mean the same: => for ↦, the parentheses of a variable behind fun, ∀ or ∃ or of a pattern, ; for a new line"},
           "cutAtExit": {"const": true, "description": "only when it is so: the Lean file ends at #exit, and what is behind it is not in the text"},
           "reason": {"type": "string", "description": "why there is no text"}
         }

@@ -107,6 +107,29 @@ lf-lctx-reset lf-caches-clear
 T{ cfvar lf-term-facts -> false }T
 \ Nor has a node above it (the free-variable memo walks to the leaf).
 T{ cfvar 1 cb capp lf-term-facts -> false }T
+\ The answer "live" is kept beside the node (ADR 0033, lf-live-seen?), as its
+\ identity: for a node made since the tables were emptied, never for a dead
+\ one, and not for the next node at a place given back.
+: cfacts? ( node -- flag ) lf-term-facts dup if nip nip then ;
+create clive /lf-scratch allot
+T{ ctype0 lf-lctx-local ok? swap constant cfresh -> true }T
+T{ clive lf-scratch-mark -> outcome-ok }T
+cfresh ctype0 capp constant cabove
+T{ cabove lf-live-seen?  cabove cfacts?  cabove lf-live-seen? -> false true true }T
+T{ cfvar ctype0 capp dup cfacts? swap lf-live-seen? -> false false }T
+T{ clive lf-scratch-rollback -> outcome-ok }T
+cfvar ctype1 capp constant cagain
+T{ cagain cabove =  cagain lf-live-seen?  cagain cfacts? -> true false false }T
+\ Tables emptied while the local context stays, as between the types of a
+\ mutual block: the older node is answered again, by the memo.
+cfresh ctype0 capp constant colder
+T{ colder cfacts?  lf-caches-clear  colder lf-live-seen?  colder cfacts?  colder lf-live-seen?
+   -> true false true false }T
+T{ cfresh ctype1 capp dup cfacts? swap lf-live-seen? -> true true }T
+\ Both emptied, as a job starts: no answer of before is one.
+cfresh ctype1 capp constant clast
+T{ clast cfacts?  lf-lctx-reset lf-caches-clear  clast lf-live-seen? clast cfacts?
+   -> true false false }T
 \ m_whnf_core keeps the result of a whnf_core visit without cheap_proj,
 \ never with it (type_checker.cpp 547; whnf.fs, plan task 5.2.2): the
 \ storing step at the end of a visit, its key (and the count of open
@@ -131,6 +154,7 @@ cframes frame-free
 T{ cache-mark lf-scratch-rollback -> outcome-ok }T lf-caches-clear
 \ A number that names no node has no key in the free-variable memo, and no answer.
 T{ -1 lf-fvmemo-key -1 lf-live@ -> false false }T
+T{ -1 true lf-live-memo! -> false }T
 
 \ ---------------------------------------------------------------------------
 \ Accepted (A1): idProp : ∀ (P : Prop), P → P := fun P h => h. Nothing is
@@ -920,13 +944,14 @@ T{ 20000 16 mem-sweep swap 16 > -> true true }T
 \ found shared, so a check is refused exactly when a record would take
 \ its scratch past the limit: one byte below the first limit at which it
 \ is accepted, it asks for exactly that limit, the most its scratch held
-\ (1,744 bytes on a 64-bit host).
+\ (1,616 bytes on a 64-bit host; 1,744 until ADR 0033, when the answer
+\ "its free variables are live" left the memo: two entries less).
 T{ mem-first @ 1- mem-run mem-code @ mem-asked @
    -> outcome-full lf-diag-memory-limit mem-first @ }T
 \ That most is exact on a 64-bit host, which pins that the scratch of steps
-\ 4-6 stays for steps 7 and 8 (fault lt-scratch-rolled-back): 1,680 bytes
-\ when step 7 gave it back.
-1 cells 8 = [if] T{ mem-first @ -> 1744 }T [then]
+\ 4-6 stays for steps 7 and 8 (fault lt-scratch-rolled-back): less when
+\ step 7 gives it back.
+1 cells 8 = [if] T{ mem-first @ -> 1616 }T [then]
 \ So with room for less than one record (fake readings), a term or level
 \ found shared is given, and a new one refused (before, the charge came
 \ first and refused both).

@@ -292,8 +292,8 @@ reason = "--final goes without text, and the comparison of whole runs compares n
 [[fault]]
 id = "taker-stays-after-throw"
 file = "src/bridge/session.fs"
-old = '''  ['] kss-add catch bx-let-go throw ;'''
-new = '''  ['] kss-add catch throw ;'''
+old = '''  catch bx-let-go throw ;'''
+new = '''  catch throw ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "after a THROW in a step the next writer's pieces would go to that step's stage"
 

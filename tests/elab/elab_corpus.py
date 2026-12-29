@@ -256,6 +256,13 @@ def part(text):
     return slice(int(which) - 1, None, int(parts))
 
 
+def known(only, names):
+    """The names given with --only, none of them unknown: a part of the tests that names a case which is gone fails."""
+    if gone := sorted(set(only or ()) - set(names)):
+        raise SystemExit(f"--only: there is no {', '.join(gone)}")
+    return only
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -264,6 +271,7 @@ def main():
     parser.add_argument("--only", action="append")
     parser.add_argument("--part", type=part, default=slice(None), metavar="I/N")
     options = parser.parse_args()
+    known(options.only, [case.name for case in corpus(HERE / "corpus.txt")])
     lean_path = toolchain(options.lean) / "lib" / "lean"
     os.environ.update(LEANFORTH_SEEDS=options.seeds, LEAN_PATH=str(lean_path))
     failures, runs, verdicts = [], 0, collections.Counter()

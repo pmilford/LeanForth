@@ -1,0 +1,139 @@
+inductive.lf:35:22: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+
+---- LeanForth's report ----
+Tree: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Type → Type
+Tree.leaf: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {α : Type} → Tree α
+    uses of this file: Tree
+Tree.node: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {α : Type} → Tree α → α → Tree α → Tree α
+    uses of this file: Tree
+Tree.rec: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → motive Tree.leaf → ((l : Tree α) → (a : α) → (r : Tree α) → motive l → motive r → motive (l.node a r)) → (t : Tree α) → motive t
+    uses of this file: Tree, Tree.leaf, Tree.node
+Tree.casesOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → motive Tree.leaf → ((l : Tree α) → (a : α) → (r : Tree α) → motive (l.node a r)) → motive t
+    uses of this file: Tree, Tree.leaf, Tree.node
+Tree.recOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → motive Tree.leaf → ((l : Tree α) → (a : α) → (r : Tree α) → motive l → motive r → motive (l.node a r)) → motive t
+    uses of this file: Tree, Tree.leaf, Tree.node
+Tree.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: {α : Type} → Tree α → Nat
+    uses of this file: Tree
+Tree.ctorElimType: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → Nat → Sort (max 1 u)
+    uses of this file: Tree
+Tree.ctorElim: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (ctorIdx : Nat) → (t : Tree α) → ctorIdx = t.ctorIdx → Tree.ctorElimType ctorIdx → motive t
+    uses of this file: Tree, Tree.ctorIdx, Tree.ctorElimType
+Tree.leaf.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → t.ctorIdx = 0 → motive Tree.leaf → motive t
+    uses of this file: Tree, Tree.ctorIdx, Tree.leaf
+Tree.node.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → t.ctorIdx = 1 → ((l : Tree α) → (a : α) → (r : Tree α) → motive (l.node a r)) → motive t
+    uses of this file: Tree, Tree.ctorIdx, Tree.node
+Tree.noConfusionType: accepted; axioms: none; uses 3 imported constants, all checked in this run
+  type: Sort u → {α : Type} → Tree α → {α' : Type} → Tree α' → Sort u
+    uses of this file: Tree
+Tree.noConfusion: accepted; axioms: none; uses 10 imported constants, all checked in this run
+  type: {P : Sort u} → {α : Type} → {t : Tree α} → {α' : Type} → {t' : Tree α'} → α = α' → t ≍ t' → Tree.noConfusionType P t t'
+    uses of this file: Tree, Tree.noConfusionType
+Tree.node.noConfusion: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  type: {α : Type} → {P : Sort u} → {l : Tree α} → {a : α} → {r l' : Tree α} → {a' : α} → {r' : Tree α} → l.node a r = l'.node a' r' → (l ≍ l' → a ≍ a' → r ≍ r' → P) → P
+    uses of this file: Tree, Tree.node
+Tree.below: accepted; axioms: none; uses 6 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → Tree α → Sort (max 1 u)
+    uses of this file: Tree
+Tree.brecOn.go: accepted; axioms: none; uses 6 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → ((t : Tree α) → Tree.below t → motive t) → motive t ×' Tree.below t
+    uses of this file: Tree, Tree.below
+Tree.brecOn: accepted; axioms: none; uses 6 imported constants, all checked in this run
+  type: {α : Type} → {motive : Tree α → Sort u} → (t : Tree α) → ((t : Tree α) → Tree.below t → motive t) → motive t
+    uses of this file: Tree, Tree.below
+Tree.brecOn.eq: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ {α : Type} {motive : Tree α → Sort u} (t : Tree α) (F_1 : (t : Tree α) → Tree.below t → motive t), Tree.brecOn t F_1 = F_1 t (Tree.brecOn.go t F_1).2
+    uses of this file: Tree, Tree.below, Tree.brecOn, Tree.brecOn.go
+Tree.leaf.sizeOf_spec: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: ∀ {α : Type} [inst : SizeOf α], sizeOf Tree.leaf = 1
+    uses of this file: Tree, Tree._sizeOf_inst, Tree.leaf
+Tree.node.sizeOf_spec: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: ∀ {α : Type} [inst : SizeOf α] (l : Tree α) (a : α) (r : Tree α), sizeOf (l.node a r) = 1 + sizeOf l + sizeOf a + sizeOf r
+    uses of this file: Tree, Tree._sizeOf_inst, Tree.node
+Tree.node.inj: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: ∀ {α : Type} {l : Tree α} {a : α} {r l_1 : Tree α} {a_1 : α} {r_1 : Tree α}, l.node a r = l_1.node a_1 r_1 → l = l_1 ∧ a = a_1 ∧ r = r_1
+    uses of this file: Tree, Tree.node
+Tree.node.injEq: accepted; axioms: propext; uses 24 imported constants, all checked in this run
+  proved: ∀ {α : Type} (l : Tree α) (a : α) (r l_1 : Tree α) (a_1 : α) (r_1 : Tree α), (l.node a r = l_1.node a_1 r_1) = (l = l_1 ∧ a = a_1 ∧ r = r_1)
+    uses of this file: Tree, Tree.node
+Light: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Type
+Light.red: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Light
+    uses of this file: Light
+Light.green: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: Light
+    uses of this file: Light
+Light.rec: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → motive Light.red → motive Light.green → (t : Light) → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.casesOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → motive Light.red → motive Light.green → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.recOn: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → motive Light.red → motive Light.green → motive t
+    uses of this file: Light, Light.red, Light.green
+Light.ctorIdx: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: Light → Nat
+    uses of this file: Light
+Light.ctorElimType: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → Nat → Sort (max 1 u)
+    uses of this file: Light
+Light.ctorElim: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (ctorIdx : Nat) → (t : Light) → ctorIdx = t.ctorIdx → Light.ctorElimType ctorIdx → motive t
+    uses of this file: Light, Light.ctorIdx, Light.ctorElimType
+Light.red.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → t.ctorIdx = 0 → motive Light.red → motive t
+    uses of this file: Light, Light.ctorIdx, Light.red
+Light.green.elim: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: {motive : Light → Sort u} → (t : Light) → t.ctorIdx = 1 → motive Light.green → motive t
+    uses of this file: Light, Light.ctorIdx, Light.green
+Light.noConfusionType: accepted; axioms: none; uses 25 imported constants, all checked in this run
+  type: Sort v✝ → Light → Light → Sort v✝
+    uses of this file: Light
+Light.noConfusion: accepted; axioms: none; uses 46 imported constants, all checked in this run
+  type: {P : Sort v✝} → {x y : Light} → x = y → Light.noConfusionType P x y
+    uses of this file: Light, Light.noConfusionType
+Light.red.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Light.red = 1
+    uses of this file: Light, Light._sizeOf_inst, Light.red
+Light.green.sizeOf_spec: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: sizeOf Light.green = 1
+    uses of this file: Light, Light._sizeOf_inst, Light.green
+Light.ofNat: accepted; axioms: none; uses 26 imported constants, all checked in this run
+  type: Nat → Light
+    uses of this file: Light
+Light.ofNat_ctorIdx: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  proved: ∀ (x : Light), Light.ofNat x.ctorIdx = x
+    uses of this file: Light, Light.ofNat, Light.ctorIdx
+instDecidableEqLight: accepted; axioms: none; uses 65 imported constants, all checked in this run
+  type: DecidableEq Light
+    uses of this file: Light
+instReprLight.repr: accepted; axioms: none; uses 394 imported constants, all checked in this run
+  type: Light → Nat → Std.Format
+    uses of this file: Light
+instReprLight: accepted; axioms: none; uses 397 imported constants, all checked in this run
+  type: Repr Light
+    uses of this file: Light
+small: accepted; axioms: propext, Quot.sound; uses 1506 imported constants, all checked in this run
+  proved: ∀ (n : Nat), n < 3 → n = 0 ∨ n = 1 ∨ n = 2
+half: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  type: Nat → Nat
+accepted: 44 declarations and 11 more the elaborator made for them; refused: 0
+imported constants: 1553 reached and checked in this run; the other 64419 were not reached and not checked
+status 0

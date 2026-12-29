@@ -67,6 +67,9 @@ BYTE_MODULES = {
     "src/lib/native/known-engine.fs": "the engine's machine code is summed byte by byte (x86-64 only)",
     "src/lib/native/prims.fs": "the machine code of c@, w@, l@ and the like, by their names (x86-64 only)",
     "src/lib/native/small-words.fs": "a word that tries the machine code of c@ (x86-64 only)",
+    "src/text/ask.fs": "a notation's word and its kind's name are compared letter by letter",
+    "src/text/binding.fs": "Lean's signs stand in a row, one byte for each operand and variable",
+    "src/text/steps.fs": "the setting of a step begins with a small letter",
     "src/text/notation.fs": "a pattern's operands are the characters _ of a kind's name",
     "src/text/piece.fs": "the - of a step's name is Lean's _, changed in place in the text made",
     "src/text/write.fs": "the last character of the text made: a blank, a line feed",
@@ -91,6 +94,7 @@ BYTE_MODULES = {
     "src/convert/convert.fs":
         "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",
     "src/lib/folders.fs": "looks for the / in the bytes of a file's path",
+    "src/lib/ways.fs": "looks for the / in the bytes of a file's path",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",

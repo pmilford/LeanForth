@@ -1,4 +1,5 @@
-\ Patterns of a LeanForth text: x, _, -, rfl, << a b >>, a | b (docs/user/LF_TEXT.md).
+\ Patterns of a LeanForth text: x, _, -, rfl, << a b >>, a | b, hx of[ x 1 = ]
+\ (docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
 \   one-pattern ( c-addr u -- p c-addr' u' )   the pattern that this token begins, and the
@@ -17,43 +18,71 @@ require ./open.fs
 
 text-open
 lf-text-private set-current
+\ ---- The type of a pattern, hx of[ x 1 = ]: values up to a `]` of its own.
+bracket: type-signs of[ ]
+: type-ends? ( c-addr u -- flag )
+  s" ]" lfa-token= if newest op-style @ type-signs = else false then ;
+: type-read ( "T ]" -- p )
+  0 0 0 type-signs opened+
+  begin next-token 2dup type-ends? 0= while
+    dup 0= if ?finished then token-run repeat 2drop
+  s" one type stands between of[ and ]" 1 ?at-most  1 ?values  newest-forgotten ;
+: typed-pattern ( p -- p' )   \ ( hx : T )
+  type-read {: p T :}  s" (" stands-for wrapped p part+ T typed s" )" stands-for part+ ;
+
+: list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
 \ ---- Patterns: x, _, -, rfl, << a b >>, a | b; a bar binds before a blank does.
 defer pattern ( c-addr u -- p )
 : no-name? ( c-addr u -- flag )
   2dup s" -" lfa-token= >r 2dup s" rfl" lfa-token= >r anonymous? 2r> or or ;
 : pattern-name ( c-addr u -- p )
   2dup no-name? 0= if 2dup ?name 2dup local+ then 2drop here-token ;
-: bars ( p "text" -- p c-addr u )   \ and the token behind them
-  begin next-token 2dup s" |" lfa-token= while
-    2drop here-token part+ next-token pattern part+ 0 over piece piece-level !
-  repeat ;
-: one-pattern ( c-addr u -- p c-addr' u' ) pattern wrapped bars ;
+\ (Each of these has read the token behind it, which is the-token then.)
+: single ( c-addr u -- p )   \ without a bar
+  pattern begin next-token s" of[" lfa-token= while typed-pattern repeat ;
+: bars ( p -- p )
+  begin the-token s" |" lfa-token= while
+    here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
+: one-pattern ( c-addr u -- p c-addr' u' ) single wrapped bars the-token ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
-: tuple-pattern ( "patterns >>" -- p )
-  s" ⟨" stands-for wrapped 0 {: p n :}  next-token
-  begin 2dup tuple-end? 0= while
+\ ends? ( c-addr u -- flag ) tells the word that closes it.
+: parts-with-commas ( p ends? "patterns end" -- p )
+  0 {: p ends? n :}  next-token
+  begin 2dup ends? execute 0= while
     n if p comma part+ to p then  one-pattern rot p swap part+ to p  n 1+ to n
-  repeat 2drop  p s" ⟩" stands-for part+ ;
+  repeat 2drop p ;
+: tuple-pattern ( "patterns >>" -- p )
+  s" ⟨" stands-for wrapped ['] tuple-end? parts-with-commas s" ⟩" stands-for part+ ;
 : tuple-begins? ( c-addr u -- flag )
   2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
+: alternatives ( -- p )   \ ( p | q ) in another pattern
+  here-token wrapped  next-token one-pattern s" )" lfa-token= 0=
+  s" ')' stands behind these patterns" ?refuse  part+ here-token part+ ;
 :noname ( c-addr u -- p )
-  2dup tuple-begins? if 2drop tuple-pattern else pattern-name then ; is pattern
-: list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
+  2dup tuple-begins? if 2drop tuple-pattern exit then
+  s" (" lfa-token= if alternatives else the-token pattern-name then ; is pattern
 : patterns-to ( p "patterns ]" -- p )
   next-token begin 2dup list-end? 0= while
     one-pattern 2>r level-max level-max placed part+ 2r> repeat 2drop ;
 
-\ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>.
+\ ---- Variables without a type. The parts of a pair can have the names: var: << a b >>,
+\ and var: tuple[ a b ] for (a, b).
+: tuple-names ( "patterns ]" -- p )
+  s" (" stands-for wrapped ['] list-end? parts-with-commas s" )" stands-for part+ ;
 : names-or-pattern ( p c-addr u -- p )
-  2dup tuple-begins? if 2drop tuple-pattern part+ exit then  2dup ?name name+ ;
+  2dup tuple-begins? if 2drop tuple-pattern part+ exit then
+  2dup s" tuple[" lfa-token= if 2drop tuple-names part+ exit then  2dup ?name name+ ;
 : one-untyped ( p "x" -- p ) next-token names-or-pattern ;
 : untyped-to ( p "names ]" -- p )
   0 {: n :}  begin next-token 2dup list-end? 0= while names-or-pattern n 1+ to n repeat
   2drop  n 0= s" a name must stand between the brackets" ?refuse ;
 : untyped ( "x" -- ) ['] one-untyped bare-opened ;
 : untyped-all ( "names ]" -- ) ['] untyped-to bare-opened ;
-\ The name of have and let: a pair can have its place, and _ stands for none.
+\ The name of have and let: a pair can have its place, _ stands for none, and '_ for
+\ Lean's own _, which is a name that nothing can say.
+: blank-name$ ( -- c-addr u ) s" '_" ;
 : name-pair-or-none ( p "x" -- p )
-  next-token 2dup anonymous? if 2drop else names-or-pattern then ;
+  next-token 2dup anonymous? if 2drop exit then
+  2dup blank-name$ lfa-token= if 2drop s" _" stands-for part+ else names-or-pattern then ;
 text-close
 base !   \ the BASE this file was loaded with

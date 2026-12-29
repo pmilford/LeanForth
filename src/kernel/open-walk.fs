@@ -13,8 +13,8 @@
 \ exhausted): a binary node's first child after the node's own tests (so
 \ the binder check comes before any child is charged), its second child
 \ only after the first child's subtree has returned, one binder deeper
-\ under a lambda or Pi. The pass gives two steps, set while loading
-\ (mixed-open.fs):
+\ under a lambda or Pi. The walk's record is a frames record with the
+\ pass's two steps behind it (/lf-walker, lf-walker-init):
 \
 \   look ( x frames -- r outcome true | x false )   x's visit, its unit spent:
 \       a result, or false for a binary node to rebuild
@@ -29,16 +29,33 @@
 \ declared in TERM_STORE.md). Depth is bounded only by the heap, as the
 \ frame machine's.
 \
-\ Interface: lf-walk-look, lf-walk-join (deferred, set while loading),
-\ lf-walk-node ( x frames -- r outcome frames ). State: the two steps,
-\ fixed once loaded; every word works on the frames record it is given.
+\ Interface: /lf-walker, lf-walker-init ( look join visitor walker -- ),
+\ lf-walk-node ( x frames -- r outcome frames ), lf-walk-enter ( x frames --
+\ r outcome frames 0 ), a visitor that walks the root's whole subtree, and
+\ lf-walk-children? ( node -- flag ), both children older than the node.
+\ Clients: mixed-open.fs, mixed-level-substitute.fs. State: none; every word
+\ works on the record it is given.
 
 require ../lib/lib.fs
 require ../core/terms.fs
 require ./mixed-rebuild.fs
 
-defer lf-walk-look ( x frames -- r outcome true | x false )
-defer lf-walk-join ( r1 node r2 -- result outcome )
+begin-structure /lf-walker
+  /frames +field lf-walker-frames   \ first: a walker is its frames' address
+  field: lf-walker-look
+  field: lf-walker-join
+end-structure
+0 lf-walker-frames 0<> [if] .( open-walk.fs: the frames come first) cr abort [then]
+macro: lf-walk-look ( x frames -- r outcome true | x false )
+  dup lf-walker-look @ execute ;macro
+macro: lf-walk-join ( r1 node r2 frames -- result outcome )
+  lf-walker-join @ execute ;macro
+\ Both children come before the node: a record changed in place is refused
+\ before a child is read, so no walk can go round.
+macro: lf-walk-below? ( child node -- flag ) 0 swap within ;macro
+macro: lf-walk-children? ( node -- flag )
+  dup lf-term-first@ over lf-walk-below?
+  swap dup lf-term-second@ swap lf-walk-below? and ;macro
 \ The mark of a node whose first child is being walked (no result is
 \ negative but -1, a failure's).
 -2 constant lf-walk-first
@@ -49,13 +66,17 @@ macro: lf-walk-fuel? ( frames -- flag )
 \ A visit's result, or a failure, with the frames on top.
 macro: lf-walk-result ( frames r outcome -- r outcome frames true ) rot true ;macro
 : lf-walk-failed ( frames outcome -- -1 outcome frames true ) -1 swap lf-walk-result ;
+\ frame-save without its test: the room was asked for just before.
+macro: lf-walk-save ( x frames -- )
+  tuck dup frame-used @ cells swap frame-block @ + ! 1 swap frame-used +! ;macro
 \ x to rebuild: kept with the mark, its first child walked next.
-: lf-walk-into ( x frames -- x' frames false | -1 outcome frames true )
-  2 over frame-room? 0= if nip outcome-full lf-walk-failed exit then
-  2dup frame-save lf-walk-first over frame-save swap lf-term-first@ swap false ;
+macro: lf-walk-into ( x frames -- x' frames false | -1 outcome frames true )
+  2 over frame-room? if
+    2dup lf-walk-save lf-walk-first over lf-walk-save swap lf-term-first@ swap false
+  else nip outcome-full lf-walk-failed then ;macro
 \ x visited, its unit spent; then x charged its unit first.
-: lf-walk-seen ( x frames -- x' frames false | r outcome frames true )
-  tuck lf-walk-look if lf-walk-result exit then swap lf-walk-into ;
+macro: lf-walk-seen ( x frames -- x' frames false | r outcome frames true )
+  tuck lf-walk-look if lf-walk-result else swap lf-walk-into then ;macro
 : lf-walk-visit ( x frames -- x' frames false | r outcome frames true )
   dup lf-walk-fuel? 0= if nip outcome-exhausted lf-walk-failed exit then lf-walk-seen ;
 : lf-walk-down ( x frames -- r outcome frames ) begin lf-walk-visit until ;
@@ -66,10 +87,10 @@ macro: lf-walk-deeper ( frames node -- frames node )
   dup lf-rebuild-binder? if over 1 swap frame-context+! then ;macro
 macro: lf-walk-shallower ( frames node -- frames node )
   dup lf-rebuild-binder? if over -1 swap frame-context+! then ;macro
-: lf-walk-second ( r1 frames -- x' frames false )
-  tuck frame-save 1 over frame-pick lf-walk-deeper lf-term-second@ swap false ;
+macro: lf-walk-second ( r1 frames -- x' frames false )
+  tuck lf-walk-save 1 over frame-pick lf-walk-deeper lf-term-second@ swap false ;macro
 : lf-walk-joined ( r2 r1 frames -- r outcome frames true )
-  dup frame-restore lf-walk-shallower swap >r rot lf-walk-join r> true ;
+  dup frame-restore lf-walk-shallower swap >r rot r@ lf-walk-join r> true ;
 : lf-walk-up ( r frames -- x' frames false | r' outcome frames true )
   dup frame-restore dup lf-walk-first = if drop lf-walk-second exit then
   swap lf-walk-joined ;
@@ -93,3 +114,6 @@ macro: lf-walk-on? ( r outcome frames -- r outcome frames flag )
 \ x's subtree walked, x's unit spent (the visit that runs this): its result.
 : lf-walk-node ( x frames -- r outcome frames )
   dup frame-used @ over frame-job ! lf-walk-seen 0= if lf-walk-run then ;
+: lf-walk-enter ( x frames -- r outcome frames 0 ) lf-walk-node 0 ;
+: lf-walker-init ( look join visitor walker -- )
+  tuck frame-init tuck lf-walker-join ! lf-walker-look ! ;

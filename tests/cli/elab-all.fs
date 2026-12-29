@@ -319,10 +319,10 @@ fresh  new-lf el el-out 2!
 \ The end of a run: nothing without -o; with it a line, and status 2 when there is no text.
 : told-end ( put? -- n c-addr u )   \ of a run that would have ended with 0
   wt wt-put !  cli-worst off  [: 0 text-told ;] >string-execute ;
-T{ true told-end s" LeanForth text written: " string-prefix?  false told-end s" no LeanForth text was written: " string-prefix?
+T{ true told-end s" LeanForth file written, " string-prefix?  false told-end s" no LeanForth file was written: " string-prefix?
    -> 0 true 2 true }T
 \ Signs of the same meaning are told.
-T{ true 3 wt wt-alike ! told-end s" 3 of the commands in words have other signs of the same meaning" holds nip
+T{ true 3 wt wt-alike ! told-end s" 3 of the translated and mixed commands have other signs of the same meaning" holds nip
    0 wt wt-alike !  true told-end s" other signs" holds nip -> true false }T
 \ What #exit cuts off is told.
 T{ true wt wt-cut !  true told-end s" the Lean file ends at #exit" holds nip
@@ -335,26 +335,31 @@ T{ ' line-told >string-execute nip  s" M" el el-mark 2!  ' line-told >string-exe
 \ lines and the status; and the process of --separate gets the name.
 : line-of ( c-addr u -- ) 0 item printed-kept ;
 : finished ( k -- ) >r s" " 0 s" fine" r> item item-done ;
-: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}}\n" ;
+: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"mixed\":4,\"stillLean\":3,\"comments\":1}}\n" ;
 s\" A/b.lean\nc.lean\nd.lf" names-code drop  json-tools-made  said-one line-of  0 finished 1 finished 2 finished
 T{ 0 item it-printed @ string-text s\" hello" compare -> 0 }T
-T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}," holds
+T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"translatedInFull\":false,\"commands\":9,\"translated\":2,\"mixed\":4,\"stillLean\":3,\"comments\":1}," holds
    1 record s\" \"text\":null," holds 2 record s\" \"text\":null," holds -> true true true }T
-T{ texts-written  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum -> 1 2 4 3 }T
+T{ texts-written  wt wt-translated texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum -> 1 2 4 3 }T
 : texts-said ( -- c-addr u ) ['] .texts >string-execute ;
-T{ texts-said s\" b.lf, 9 commands: 2 in words, 4 in words with a part in Lean, 3 whole in Lean between lean[ and ]lean; and 1 comments on the module\n" holds
-   texts-said s\" no LeanForth text was written: the file's process did not say that it was\n" holds
-   texts-said s\" LeanForth texts written: 1; of their commands 2 in words, 4 in words with a part in Lean, 3 whole in Lean\n" holds -> true true true }T
+T{ texts-said s\" b.lf: 9 commands: 2 translated, 4 mixed, 3 still Lean; and 1 comments on the module\n" holds
+   texts-said s\" no LeanForth file was written: the file's process did not say that it was\n" holds
+   texts-said s\" LeanForth files written: 1, translated in full: 0; of their commands 2 translated, 4 mixed, 3 still Lean\nmixed: " holds -> true true true }T
 : json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
-T{ json-counts s\" \"textsWritten\":1,\"inWords\":2,\"inPart\":4,\"inLean\":3," holds -> true }T
+T{ json-counts s\" \"textsWritten\":1,\"filesTranslatedInFull\":0,\"translated\":2,\"mixed\":4,\"stillLean\":3," holds -> true }T
 T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
 T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over ! command-of s" --write-over" holds
    el el-over off -> true false true }T
 \ All of them written: status 0. A line cut off is no line.
 s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
-T{ cli-worst off worst-coded cli-worst @ -> 0 }T
+T{ cli-worst off worst-coded cli-worst @  in-full# -> 0 0 }T
+\ One translated in full: counted, and the other names need no telling.
+s\" A/b.lean" names-code drop  json-tools-made
+s\" {\"text\":{\"file\":\"f\",\"written\":true,\"commands\":2,\"translated\":2,\"mixed\":0,\"stillLean\":0,\"comments\":0}}\n" line-of  0 finished
+T{ in-full#  texts-said s\" LeanForth files written: 1, translated in full: 1; of their commands 2 translated, 0 mixed, 0 still Lean\n" holds
+   texts-said s" mixed: " holds -> 1 true false }T
 s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
-T{ 0 record s\" \"text\":null," holds texts-written wt wt-worded texts-sum -> true 0 0 }T
+T{ 0 record s\" \"text\":null," holds texts-written wt wt-translated texts-sum -> true 0 0 }T
 \ A line that is no JSON, though it begins as the line does.
 s\" A/b.lean" names-code drop  json-tools-made  s\" {\"text\":" msg-new 0 item it-said held!
 T{ 0 item said-object -> false }T
@@ -461,9 +466,10 @@ T{ results-taken s" /A/results" at-out? al al-file @ dup close-file swap 0<> -> 
 T{ fresh s" /A/B.olean" in-out al al-results 2!  al al-results 2@ part-met -> 0 }T
 s" /A/results" in-out delete-file throw
 \ Nor does the store of --kept: one of these files that is empty now would count as its own.
+variable by-name   by-name on
 : kept-at ( kept-addr kept-u -- status flag )
-  msg-new kr kr-path held!  ['] ?kept-place caught
-  s" --kept: the run itself reads or writes the file '" why-has ;
+  msg-new kr kr-path held!  true kr kr-known !  by-name @ el el-kept-named !
+  ['] ?kept-place caught  s" --kept: the run itself reads or writes the file '" why-has ;
 s" " s" /A/F" put   s" " s" /A/E.lean" put
 : results-too ( -- ) s" /A/F" in-out al al-results 2! ;
 : kept-beside ( kept-addr kept-u xt -- status flag )   \ xt sets what the run has besides
@@ -472,6 +478,18 @@ T{ s" /A/../A/F" in-out ' results-too kept-beside -> 4 true }T
 T{ s" /A/F" in-out :noname s" /A/F" in-out el el-olean 2! ; kept-beside -> 4 true }T
 T{ s" /A/E.lean" in-out 2dup listed drop kept-at -> 4 true }T
 T{ s" /A/F" in-out ' noop kept-beside -> 0 false }T
+\ Without a switch the run goes on, keeps nothing, and says which file is in the way; the
+\ first reason stands.
+: unkept ( kept-addr kept-u xt -- status flag )   \ and s" ..." not-because
+  by-name off kept-beside by-name on drop keeping? ;
+: not-because ( c-addr u -- flag ) unwritten-why compare 0= ;
+T{ s" /A/../A/F" in-out ' results-too unkept
+   s" the run itself reads or writes the file '" s" /A/../A/F" in-out s+ s" '" s+ not-because -> 0 false true }T
+T{ s" /A/none/../F" in-out ' results-too unkept
+   s" '..' after a folder that is not there, in '" s" /A/none/../F" in-out s+ s" '" s+ not-because -> 0 false true }T
+T{ s" src/README.md" ' noop unkept  s" there is another file 'src/README.md'" not-because -> 0 false true }T
+kr-free
+T{ s" /A/F" in-out ' noop unkept  unwritten-why nip -> 0 true 0 }T
 T{ s" /A/B.ir" in-out ' noop kept-beside -> 4 true }T
 T{ s" " ' noop kept-beside nip -> false }T
 \ A part of -o is there after the check only: its folder and its name tell. And a name that
@@ -573,6 +591,16 @@ s" /l/leanforth" al al-launcher 2!
 T{ begin-B s" /l/leanforth" al al-launcher 2!  s" ma'th" package!
    command-of s"  --package 'ma'\''th' " holds  command-of s" /A/B.olean' 'A/B.lean' 2>&1" holds
    -> true true }T
+\ ---- A helper of a copy (--jobs with one file) closes the way of its maker's message.
+include ../support/open-files.fs
+2 al al-helpers !  helpers-allowed
+process-copies? [if]
+lf-lib-private order+
+: way-shut ( -- n )   \ how many descriptors fewer there are when a helper begins
+  pipe-open 0= abort" no pipe"  1+ al al-copies cs-out !
+  open#  ah ah-shut @ execute  open# -  swap fd-close ;
+T{ way-shut al al-copies cs-out @ -> 1 0 }T
+[then]
 output /output erase
 s" rm -r '" out-dir s+ s" '" s+ shell
 fresh

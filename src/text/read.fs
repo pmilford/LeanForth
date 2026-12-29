@@ -31,9 +31,10 @@
 \   s" theorem t  Nat explicit: a  a a =  :=  a rfl'  end t" 0 command-read .
 \   command-text type     \ prints 1 theorem t ( a : Nat ) : a = a := rfl' a
 \
-\ State: one record in the task's context, rd, of the command being read. Nothing in it
-\ is needed from one command to the next. Memory that runs out THROWs text-full. The words
-\ run inside command-read alone, whose stack floor they count from. No recursion.
+\ State: one record in the task's context, rd, of the command being read. Of it only the
+\ names that the file made signs (rd-own-signs) are asked for by later commands. Memory
+\ that runs out THROWs text-full. The words run inside command-read alone, whose stack
+\ floor they count from. No recursion.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
@@ -55,7 +56,8 @@ name-table: lf-spellings
 defer takes-of ( c-addr u -- n )
 :noname ( c-addr u -- n ) 2drop takes-unknown ; is takes-of
 \ How a notation binds that is no sign between two values: its level is left, and in
-\ rd-levels the least of each of its operands, in order (level+). c-addr u is the last
+\ rd-levels the least of each of its operands, in order (level+); in rd-signs its signs
+\ (sign+), with a mark for each operand. c-addr u is the last
 \ part of the name of its kind, without `term` before it; without `term_` when no other _
 \ is in it: ‖_‖ ⁻¹.
 defer levels-of ( c-addr u -- level true | false )
@@ -67,6 +69,7 @@ defer sign-of ( c-addr u -- level left right true | false )
 lf-text-private set-current
 -4461 constant refused-throw
 0 constant between   1 constant in-header   2 constant in-body   3 constant in-variables
+4 constant in-end   \ only `end NAME` is missing
 begin-structure /reading
   2 cells +field rd-text
   field: rd-at                  \ the text is read up to here
@@ -79,6 +82,7 @@ begin-structure /reading
   field: rd-before              \ what stands before its first word, `protected`; or 0
   2 cells +field rd-name        \ the name that its `end` repeats
   field: rd-declares            \ true: it declares a constant of that name
+  field: rd-record              \ not 0: a structure, or an inductive type (arms.fs)
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
@@ -88,6 +92,9 @@ begin-structure /reading
   /sorter +field rd-act-sorter  \ puts them in the text's order
   /slab +field rd-attributes    \ where each attribute in words begins
   /slab +field rd-levels        \ what the operands of a notation need at least
+  /slab +field rd-signs         \ its signs in a row, a mark for each operand
+  /slab +field rd-own-signs     \ names that a notation of the file made signs: from, to
+  /slab +field rd-word          \ the word of one that binds a variable (binding.fs)
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
 end-structure
@@ -120,10 +127,14 @@ end-structure
   s"  write parens where its function ends" why+
   piece-place drop refuse-at ; is dot-open
 
-\ ---- What can change the meaning of the words after it: pairs, its place and whether it
-\ is an attribute.
-: act-at ( from attribute? -- ) rd rd-acts slab-2push ?room ;
-: act+ ( -- ) rd rd-from @ false act-at ;     \ the last token can
+\ ---- What can change the meaning of the words after it: pairs, its place and how it can.
+\ That is as a word, or as an attribute; one that is named-only does not say by itself
+\ that one of Lean's tables changes: if one did, that is told beside it (cli/text.fs).
+lf-text set-current
+0 constant by-word   -1 constant by-attribute   1 constant named-only
+lf-text-private set-current
+: act-at ( from how -- ) rd rd-acts slab-2push ?room ;
+: act+ ( -- ) rd rd-from @ by-word act-at ;     \ the last token can
 : attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
 : lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
 
@@ -135,22 +146,30 @@ end-structure
 : span ( from to -- c-addr u ) over - rd rd-text 2@ drop rot + swap ;
 : here-place ( -- from to ) rd rd-from cell-pair@ ;   \ of the last token
 : the-token ( -- c-addr u ) here-place span ;
-\ A name between « and » may hold blanks: the token goes on to the last ».
+\ A token that is not closed goes on over blanks: a name between « and » to the last »,
+\ and NAME.{u, v} to its }.
 : quote-open? ( c-addr u -- flag )
   begin s" «" search while 2 /string s" »" search 0= if 2drop true exit then 2 /string
   repeat 2drop false ;
-: quote-ended ( c-addr u -- c-addr u' )   \ to the end of the token that has the next »
-  drop rest s" »" search 0= s" no » ends this name" ?refuse
-  2 /string 2dup lfa-word-end nip + over - ;
+: universes-open? ( c-addr u -- flag )
+  s" .{" search if s" }" search nip nip 0= else 2drop false then ;
+\ To the end of the token behind it that has c-addr2 u2 in it; false: there is none.
+: to-next ( c-addr u c-addr2 u2 -- c-addr u' flag )
+  {: a u b v :}  rest b v search 0= if 2drop a u false exit then
+  v /string 2dup lfa-word-end nip + a - a swap true ;
+: quote-ended ( c-addr u -- c-addr u' )
+  s" »" to-next 0= s" no » ends this name" ?refuse ;
+: universes-ended ( c-addr u -- c-addr u' )
+  s" }" to-next 0= s" no } ends these universes" ?refuse ;
 : token! ( c-addr u -- ) over offset rd rd-from ! + offset dup rd rd-to ! read-to! ;
 : ?shown ( c-addr u -- )
   lfa-bad-offset 0< 0=
   s" this word holds a character that does not show, or bytes that are not UTF-8"
   ?refuse ;
-: next-token ( -- c-addr u )
-  rest lfa-token-of 2dup token!
+: all-of-token ( c-addr u -- c-addr u' )
   begin 2dup quote-open? while quote-ended 2dup token! repeat
-  2dup ?shown ;
+  2dup universes-open? if universes-ended 2dup token! then ;
+: next-token ( -- c-addr u ) rest lfa-token-of 2dup token! all-of-token 2dup ?shown ;
 \ Whether a token begins as Lean's names do; what does not is a sign.
 : name? ( c-addr u -- flag )
   dup 0= if nip exit then  2dup s" «" string-prefix? if 2drop true exit then
@@ -199,12 +218,15 @@ $ab constant quote-opens   $bb constant quote-closes
 : ?open ( -- )
   between? s" a command begins with a word like theorem, def, section or lean[" ?refuse ;
 \ A function's last argument, one with more behind it, and a command's term or type.
-: argument ( p -- p' ) level-max nothing placed ;
-: argument-before ( p -- p' ) level-max dup placed ;
+: argument ( p -- p' ) level-arg nothing placed ;
+: argument-before ( p -- p' ) level-arg level-lead placed ;
+\ (What is applied binds as a name does, but f x applied to y is f x y.)
+: head ( f -- f' )
+  dup piece piece-applied @ if level-lead else level-max then level-lead placed ;
 : alone ( p -- p' ) 0 nothing placed ;
 : applied ( f arg -- p )
   level-lead closed whole application
-  rot level-lead level-max placed part+ swap argument part+ ;
+  rot head part+ swap argument part+ ;
 \ f with the n values below it as its arguments, the first the deepest.
 : applied-to ( v1 .. vn f n -- p )
   dup 0= if drop exit then
@@ -225,7 +247,14 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  write its full name" refuse ;
 : own-name? ( c-addr u -- flag ) rd rd-name 2@ lfa-token= ;
 \ (h.symm of a variable h is Lean's to read: it takes nothing either.)
-: level+ ( n -- ) rd rd-levels slab-push ?room ;
+\ The marks: an operand, and a variable that the notation binds. No sign holds them, nor
+\ the byte before a sign that no blank may stand before.
+0 constant hole   1 constant slot   2 constant tight
+: mark? ( char -- flag ) tight u< ;
+: sign+ ( c-addr u -- ) rd rd-signs slab-append ?room ;
+: level+ ( n -- ) rd rd-levels slab-push ?room  s\" \z" sign+ ;
+: slot+ ( -- ) 0 rd rd-levels slab-push ?room  s\" \x01" sign+ ;
+: levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
 : variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
 : name-part ( c-addr u -- c-addr u' )   \ without the universes
@@ -262,16 +291,23 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   {: level left right :}  closes-one? nip nip if level right binding exit then
   2 ?values level left right signed ;
 \ A field of the value before it, or what its type's names hold: .1, .symm. A name with
-\ .symm behind it would be one longer name, so it goes in parentheses.
+\ .symm behind it would be one longer name, so it goes in parentheses; not x.{u}.
 : field? ( c-addr u -- flag )
   2dup s" ." string-prefix? 0= if 2drop false exit then  1 /string
   2dup decimal-digits? if 2drop true else name? then ;
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false exit then
-  dup first-part if drop false else piece-text s" ·" lfa-token= 0= then ;
+  dup first-part if drop false exit then
+  piece-text 2dup with-universes? if 2drop false else s" ·" lfa-token= 0= then ;
+\ f (n := x).g is a field of all of f (n := x): no argument by name has one.
+: next-if ( p | 0 -- p' | 0 ) dup if next-part then ;
+: by-name? ( p | 0 -- flag )   \ its parts: ( n := ..
+  dup if first-part then next-if next-if dup if piece-text s" :=" lfa-token= then ;
+: field-of ( v c-addr u -- p )   \ what the field stands behind, in parentheses or not
+  {: a u :}  dup last-part by-name? if exit then
+  dup a u joins-field? if parenthesized else level-max level-max placed then ;
 : field-value ( v c-addr u -- v )
-  ?open {: a u :}  1 ?values  dup a u joins-field?
-  if parenthesized else level-max level-max placed then
+  ?open {: a u :}  1 ?values  a u field-of
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
 : itself ( -- v ) ?open here-token ;
@@ -285,10 +321,14 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : ?tickable ( c-addr u -- )
   2dup with-universes? if 2drop exit then  2dup dot-name? if 2drop else ?name then ;
 
+\ foo.{u, v} declares foo.
+: declared-name ( "name" -- c-addr u )   \ without its universes
+  next-token 2dup with-universes? if name-part then 2dup ?name ;
+
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
-  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !
+  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !
   rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
@@ -334,6 +374,21 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   read-to-here ;
 : comment-piece ( -- p )
   here-place comment-skipped drop rd rd-at @ lean-span ;
+\ ---- A name that a notation of the file has made a sign: const, σ. Lean reads it as that
+\ sign alone, while the notation is open. (Places in the text: those behind the place
+\ where the reading begins are of a text that was taken back.)
+: sign-noted ( from to -- ) rd rd-own-signs slab-2push ?room ;
+: newest-sign ( -- from to ) rd rd-own-signs slab-last 2@ ;
+: stale-sign? ( from -- from flag )
+  rd rd-own-signs slab-count dup if drop newest-sign drop over < 0= then ;
+: signs-from ( from -- )
+  begin stale-sign? while rd rd-own-signs slab-drop repeat drop ;
+: noted-at? ( c-addr u slab k -- c-addr u slab flag )
+  {: a u slab k :}  a u slab
+  k slab slab-at 2@ rd rd-text 2@ nip min span a u lfa-token= ;
+: noted-sign? ( c-addr u -- flag )
+  rd rd-own-signs dup slab-count ['] noted-at? any? nip nip nip ;
+
 \ What stands before a command's first word.
 : before+ ( p -- )
   rd rd-before @ ?dup 0= if 0 closed whole then swap part+ rd rd-before ! ;
@@ -344,22 +399,39 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- One command.
 \ Whether a row of notation.fs has the word, and whether it would be read as a name.
 defer row-word? ( c-addr u -- flag )
+\ Whether Lean's grammar has that text for a sign now: no more behind the section of a
+\ local notation. ask.fs
+defer token-now? ( c-addr u -- flag )
+:noname ( c-addr u -- true ) 2drop true ; is token-now?
+\ Whether a notation of Lean's has that name alone for its sign, now: ℕ. notation.fs
+defer sign-name? ( c-addr u -- flag )
+\ MDiff_ is a sign, where Lean has a notation MDiff x and nothing has that name.
+defer holed-sign? ( c-addr u -- flag )
+: sign-word? ( c-addr u -- flag ) 2dup row-word? if 2drop true else holed-sign? then ;
 : name-like? ( c-addr u -- flag )
-  2dup row-word? if 2drop false else one-name? then ;
+  2dup sign-word? if 2drop false else one-name? then ;
 \ _≡_[MOD_] and ℕ+ begin as names do.
 : odd-name? ( c-addr u -- flag ) 2dup name? if all-name? 0= else 2drop false then ;
 \ @NAME: Lean's name with all its arguments, which `$` gives.
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
+\ $NAME, a proof that congr( ) takes in: Lean's own token.
+: taken-in? ( c-addr u -- flag )
+  2dup s" $" string-prefix? if 1 /string one-name? else 2drop false then ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
 defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
-: stands-alone? ( c-addr u -- flag ) 2dup decimal-digits? >r all-explicit? r> or ;
+\ 2 and 2.5
+: numeral? ( c-addr u -- flag )
+  2dup [char] . byte-scan {: a u b n :}  n 0= if a u decimal-digits? exit then
+  a u n - decimal-digits?  b n 1 /string decimal-digits? and ;
+: stands-alone? ( c-addr u -- flag )
+  {: a u :}  a u numeral?  a u all-explicit? or  a u taken-in? or ;
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
-  2dup row-word? if 2drop true else odd-name? then ;
+  2dup sign-word? if 2drop true else odd-name? then ;
 : other-value ( i*v c-addr u -- j*v )
   step-token if exit then  term-token if exit then
   2dup stands-alone? if 2drop itself exit then
@@ -405,13 +477,16 @@ defer passed-over? ( "text" c-addr u -- flag )
 : act-sorter-ready ( -- )
   2 cells ['] sort-signed rd rd-act-sorter sorter-init ?room
   ['] act-from rd rd-act-sorter sorter-key! ;
+: signs-ready ( -- )
+  cell rd rd-levels slab-ready
+  1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
 : slabs-ready ( -- )
   act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
-  /opened rd rd-opened slab-ready  cell rd rd-levels slab-ready
+  2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
   1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
-  slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
+  slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
   none-taken  rd rd-acts slab-clear  rd rd-attributes slab-clear ;
@@ -444,7 +519,7 @@ lf-text set-current
 : attribute-from ( k -- from | -1 )
   rd rd-attributes 2dup slab-count u< if slab-at @ else 2drop -1 then ;
 \ xt ( a-addr -- ) on each word that can change what those after it mean, in the text's
-\ order: its place and whether it is an attribute, by 2@.
+\ order: its place and how it can (by-word and so on), by 2@.
 : acts-each ( i*x xt -- j*x )
   rd rd-acts slab-data rd rd-act-sorter sort-records ?room  rd rd-acts slab-each ;
 text-close

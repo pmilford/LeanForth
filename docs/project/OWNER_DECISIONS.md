@@ -2630,6 +2630,22 @@ LeanForth text (93 % of the commands of `Mathlib/Logic` wholly in words, 79 % of
 **Asked and answered the same morning:** may the repair of `elab --trust-imports` (plan 9.4.9zzu, four of five honest files of Mathlib that ended "undecided"; branch `tr-speed-6`) be merged and pushed with the
 next batch, once its full tests are clean? "ok, for the trust-imports." It goes with the batch after this one, whose long tests had passed already.
 
+## Library facts passed directly, checks on several processors, cheaper checker steps and new spellings (2026-12-28)
+
+**What was asked** (2026-12-28, in the evening, after a summary of each part with its evidence and its risk): "May I merge this batch into `main` and push it to GitHub, with all four parts, once the full test run is clean?" The four parts:
+
+1. *Library facts passed directly to the checker* ([ADR 0030](../adr/0030-constants-without-text.md)). Names, levels and expressions of the imports go to the kernel without being written as text and read again; the checks behind the reader are the same code. 6.9 % fewer instructions over 67 files of Mathlib, all 144,257 steps equal both ways. It changes how the checker gets what it checks; `--final` still goes by the text.
+2. *Import checks on several processors* ([ADR 0031](../adr/0031-import-checks-in-parallel.md), slices 1 and 3). `elab --final --jobs N FILE` and `elab --kept --jobs N FILE`: copies of LeanForth's own process check the imports, and the first process believes what they say of it. Two small theorems over Mathlib with `--final`: 119, 80 and 63 s for N = 1, 2, 4, with the same report. Without `--jobs` nothing changes.
+3. *The cheaper checker steps* ([ADR 0033](../adr/0033-cheaper-kernel-steps.md), parts A, B and C). The rules stay. All of `Init`: 565 to 433 s of processor time, every declaration accepted as before. Fewer steps are reported, so the verdict version is 11, and saved libraries are checked again once.
+4. *The converter's new spellings* ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 3, the rows "built 2026-12-28"), shown to the owner as pairs of Lean and LeanForth text, with the rules by which the rest is formed. 8,697 of 8,800 commands in a sample of 202 files of Mathlib are wholly in words.
+
+Recommendation: yes to all.
+
+**Answered** (2026-12-28, about 22:05): "approval for the 4 questions."
+
+- Read as yes to the merge and the push of this batch with all four parts, under the condition that was asked: the full test run is clean.
+- Not covered, and asked by themselves: kept proofs as the default ([ADR 0029](../adr/0029-kept-results.md), slice 4), imports of a list on several processors and another default than one processor (ADR 0031, slices 2 and 4), machine code made by LeanForth, and a LeanForth that stays loaded between runs.
+
 ## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)
 
 **What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words, built on a

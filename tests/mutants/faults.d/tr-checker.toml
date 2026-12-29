@@ -1,0 +1,337 @@
+# Planted faults of the cheaper kernel steps (ADR 0033, 2026-12-28).
+# Read with tests/mutants/faults.toml as one list.
+
+# ---- B: the replace memo on lib/duo.fs, one walk for all modes.
+
+[[fault]]
+id = "tc-duo-cut-keeps-slots"
+file = "src/lib/duo.fs"
+old = '''  n duo duo-entries slab-cut  duo duo-refill ;'''
+new = '''  n duo duo-entries slab-cut ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a cut leaves the slots of the entries it took out: a search finds an entry that is gone"
+
+[[fault]]
+id = "tc-duo-empty-keeps-large"
+file = "src/lib/duo.fs"
+old = '''  dup duo-slots duo-small > if duo-free else 0 swap duo-cut then ;'''
+new = '''  0 swap duo-cut ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a large table never gives its memory back when it is emptied"
+
+[[fault]]
+id = "tc-duo-wide-not-zero"
+file = "src/lib/duo.fs"
+old = '''  0 entry duo-value !  entry duo duo-rest0
+'''
+new = '''  0 entry duo-value !
+'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a wide new value shows what the memory held before"
+
+[[fault]]
+id = "tc-duo-free-forgets-width"
+file = "src/lib/duo.fs"
+old = '''  dup duo-more @ over /duo erase swap duo-more ! ;'''
+new = '''  /duo erase ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a freed table's next entries are too narrow: values run into each other"
+
+[[fault]]
+id = "tc-rmemo-far-kept"
+file = "src/kernel/replace-memo.fs"
+old = '''macro: lf-rmemo-far? ( offset -- flag ) lf-rmemo-offsets u< 0= ;macro'''
+new = '''macro: lf-rmemo-far? ( offset -- flag ) drop false ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "an offset too large for its part of the key names the next call or stamp"
+
+[[fault]]
+id = "tc-rmemo-stamp-too-large"
+file = "src/kernel/replace-memo.fs"
+old = '''macro: lf-rmemo-stamp? ( x -- flag ) 1 lf-rmemo-stamps within ;macro'''
+new = '''macro: lf-rmemo-stamp? ( x -- flag ) 0> ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a stamp too large for its part of the key names another stamp"
+
+[[fault]]
+id = "tc-rmemo-numbers-run-out"
+file = "src/kernel/replace-memo.fs"
+old = '''  swap lf-rmemo-calls @ 1+ lf-rmemo-stamps = or ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "the numbers of unstamped calls run past their part of the key"
+
+[[fault]]
+id = "tc-rmemo-result-gone"
+file = "src/kernel/replace-memo.fs"
+old = '''    dup lf-kept-node? if @ true else drop false then then ;'''
+new = '''    @ true then ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a kept result is given although its node is gone and another has its number"
+
+[[fault]]
+id = "tc-rmemo-key-is-index"
+file = "src/kernel/replace-memo.fs"
+old = '''  rot lf-term-identity 0= if 2drop false exit then
+  -rot lf-rmemo-table duo-find'''
+new = '''  rot dup lf-term-identity 0= if drop 2drop false exit then drop
+  -rot lf-rmemo-table duo-find'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a stamped result is looked up by the node's number, which another node may have now"
+
+[[fault]]
+id = "tc-walk-children-unchecked"
+file = "src/kernel/mixed-open.fs"
+old = '''  over lf-walk-children? 0= if lf-rebuild-bad true exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a node whose child is not older than itself is walked"
+
+[[fault]]
+id = "tc-open-look-stays"
+file = "src/kernel/mixed-open.fs"
+old = '''  dup lf-open-look! dup lf-open-job lf-openjob-mode !'''
+new = '''  dup lf-open-job lf-openjob-mode !'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "abstract runs with instantiate's look: a node with free variables is given back unvisited"
+
+# ---- A: universe substitution as one walk.
+
+[[fault]]
+id = "tc-mls-memo-not-asked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  dup 0 lf-mls-memo lf-rmemo@ if nip outcome-ok true exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a node met again is walked again: a shared term costs its paths, exponentially many"
+
+[[fault]]
+id = "tc-mls-not-kept"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  over ok? if 2 pick swap lf-mls-keep else drop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "no image is kept: a shared term costs its paths"
+
+[[fault]]
+id = "tc-mls-images-stay"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  0 lf-mls-memo lf-rmemo-begin
+'''
+new = '''  7 lf-mls-memo lf-rmemo-begin
+'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "images outlive their call: the next call, with other levels, finds them"
+
+[[fault]]
+id = "tc-mls-children-unchecked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  dup lf-walk-children? if false else lf-mls-bad true then ;'''
+new = '''  false ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a node whose child is not older than itself is walked"
+
+[[fault]]
+id = "tc-mls-sort-unchecked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  if dup lf-term-first@ lf-mls-sorted else lf-mls-bad then ;'''
+new = '''  drop dup lf-term-first@ lf-mls-sorted ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a Sort met without its own stamp is rebuilt"
+
+[[fault]]
+id = "tc-mls-constant-stamp-unchecked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  dup lf-term-stamped? over lf-term-second@ 0= and
+'''
+new = '''  dup lf-term-second@ 0=
+'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a constant met without its own stamp is rebuilt"
+
+[[fault]]
+id = "tc-mls-bvar-unchecked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  dup lf-term-first@ over lf-term-second@ lf-repr-leaf?
+'''
+new = '''  true
+'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a bound variable with a second field is kept"
+
+[[fault]]
+id = "tc-mls-unscoped"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  lf-mls-inputs dup ok? if true lf-lsubst-scoped ! lf-lsubst-unseen then ;'''
+new = '''  lf-mls-inputs dup ok? if lf-lsubst-unseen then ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a source parameter outside the context is accepted because it is a formal"
+
+[[fault]]
+id = "tc-mls-levels-stay"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  lf-mls-inputs dup ok? if true lf-lsubst-scoped ! lf-lsubst-unseen then ;'''
+new = '''  lf-mls-inputs dup ok? if true lf-lsubst-scoped ! then ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "levels substituted by the last call keep that call's images"
+
+[[fault]]
+id = "tc-mls-no-rollback"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  lf-mls-build ok-then? if lf-mls-finish else lf-mls-rollback then ;'''
+new = '''  lf-mls-build ok-then? if lf-mls-finish then ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a failed build leaves its nodes in the stores"
+
+[[fault]]
+id = "tc-mls-inputs-unchecked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  lf-mls-inputs dup ok? if true lf-lsubst-scoped ! lf-lsubst-unseen then ;'''
+new = '''  outcome-ok true lf-lsubst-scoped ! lf-lsubst-unseen  lf-mls-inputs drop ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "formals and actuals are not checked"
+
+[[fault]]
+id = "tc-mls-fuel-not-lent"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''  lf-lsubst-fuel @ lf-mls-builder frame-fuel ! ;'''
+new = '''  ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "the levels' visits are not taken from the call's fuel"
+
+[[fault]]
+id = "tc-lsubst-known-free"
+file = "src/kernel/level-substitute.fs"
+old = '''  dup lf-lsubst-known? if -1 lf-lsubst-fuel +! lf-lsubst-image outcome-ok exit then'''
+new = '''  dup lf-lsubst-known? if lf-lsubst-image outcome-ok exit then'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a level met again costs nothing: the count of visits is not that of the walk"
+
+[[fault]]
+id = "tc-lsubst-known-out-of-fuel"
+file = "src/kernel/level-substitute.fs"
+old = '''  lf-lsubst-reached? lf-lsubst-fuel @ 0> and ;'''
+new = '''  lf-lsubst-reached? ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a level met again with no fuel left is given, and the fuel falls below zero"
+
+[[fault]]
+id = "tc-lsubst-list-not-emptied"
+file = "src/kernel/level-substitute.fs"
+old = '''  0 lf-lsubst-reached !  dup lf-lsubst-ready? if'''
+new = '''  dup lf-lsubst-ready? if'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a level's walk builds the levels of before again: new nodes, and work that grows with the term's levels"
+
+# ---- C: "are its free variables live", the answer kept beside the node.
+
+[[fault]]
+id = "tc-live-floor-stays"
+file = "src/kernel/caches.fs"
+old = '''  lf-term-serial @ lf-caches lf-caches-floor !  ['] lf-cache-empty'''
+new = '''  ['] lf-cache-empty'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "the answers beside the nodes outlive the job: a dead variable passes as live"
+
+[[fault]]
+id = "tc-live-any-identity"
+file = "src/kernel/caches.fs"
+old = '''  lf-live-young if swap lf-live-cell @ = else false then ;macro'''
+new = '''  lf-live-young if drop lf-live-cell @ 0<> else false then ;macro'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node at a place given back has the answer of the node before it"
+
+[[fault]]
+id = "tc-live-dead-too"
+file = "src/kernel/caches.fs"
+old = '''  2dup if lf-live-see else drop false then
+'''
+new = '''  over lf-live-see
+'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node with a dead variable is kept as live"
+
+[[fault]]
+id = "tc-live-older-too"
+file = "src/kernel/caches.fs"
+old = '''    dup lf-caches lf-caches-floor @ > dup 0= if nip nip then'''
+new = '''    true'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a node made before the tables were emptied keeps its answer"
+
+# ---- After the reviews (2026-12-28).
+
+[[fault]]
+id = "tc-lsubst-no-sync"
+file = "src/kernel/level-substitute.fs"
+old = '''if drop lf-lmk-sync lf-lsubst-build then ;'''
+new = '''if drop lf-lsubst-build then ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a level in a place given back is built with the facts of the level before it: the result comes back with its parameters not replaced"
+
+[[fault]]
+id = "tc-duo-more-keeps-table"
+file = "src/lib/duo.fs"
+old = '''  2dup duo-more @ = if 2drop exit then  dup duo-free duo-more ! ;'''
+new = '''  duo-more ! ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a new width with the slab of the old one: values run into each other"
+
+[[fault]]
+id = "tc-duo-empty-count-first"
+file = "src/lib/duo.fs"
+old = '''  dup duo-slots duo-small > if duo-free'''
+new = '''  dup duo-count 0= if drop exit then
+  dup duo-slots duo-small > if duo-free'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a large table whose entries were cut away keeps its memory when it is emptied"
+
+[[fault]]
+id = "tc-duo-cut-not-one"
+file = "src/lib/duo.fs"
+old = '''{: n duo :}  n duo duo-count < 0= if exit then'''
+new = '''{: n duo :}  n duo duo-count 1- < 0= if exit then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a cut of one entry leaves it"
+
+[[fault]]
+id = "tc-mls-memo-lost"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown'''
+new = '''lf-mls-builder frame-free ; context-teardown'''
+test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
+reason = "a freed context leaves the memo's blocks behind"
+
+[[fault]]
+id = "tc-mls-frames-lost"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown'''
+new = '''lf-mls-memo lf-rmemo-release ; context-teardown'''
+test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
+reason = "a freed context leaves the walk's frames behind"
+
+[[fault]]
+id = "tc-mls-reset-busy"
+file = "src/kernel/mixed-level-substitute.fs"
+old = ''': lf-mls-reset ( -- ) lf-mls-builder frame-reset lf-mls-memo'''
+new = ''': lf-mls-reset ( -- ) lf-mls-memo'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "after a THROW out of the walk every later substitution is refused"
+
+[[fault]]
+id = "tc-mls-closed-walked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro'''
+new = '''macro: lf-mls-closed? ( node -- flag ) drop false ;macro'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a part without a parameter is walked, not given back for one visit"
+
+[[fault]]
+id = "tc-open-closed-walked"
+file = "src/kernel/mixed-open.fs"
+old = '''  swap lf-data-loose swap frame-context @ > 0= ;macro'''
+new = '''  swap lf-data-loose swap frame-context @ < ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a closed part is walked, not given back for one visit"

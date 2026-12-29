@@ -597,8 +597,8 @@ reason = "two input nodes of one page share a mark, so that a marking walk skips
 [[fault]]
 id = "trlib1-grow-in-the-middle"
 file = "src/kernel/env-session.fs"
-old = '''0> if swap lf-vset-length @ u< 0= else'''
-new = '''0> if 2drop true else'''
+old = '''first vset lf-vset-length @ lf-input-count within  first n +'''
+new = '''true  first n +'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a set takes a slot below others it has, whose lookups are not asked again"
 

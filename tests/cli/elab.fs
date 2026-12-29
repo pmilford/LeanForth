@@ -872,9 +872,19 @@ T{ ' plain-abbrev s" not all Lean's" compared-says
 T{ cmp-renumbered s" a.lf" s\" are all Lean's, but for numbers in names that Lean makes up\n" tallied-says
    cmp-renumbered s" a.lf" s\" ; only in Lean's: 0; equal but for numbers in names that Lean makes up: 1 (h)\n" tallied-says
    cmp-renumbered s" a.lean" s" are not all Lean's" tallied-says
+   cmp-noted s" a.lf" s\" are all Lean's, but for position notes\n" tallied-says
+   cmp-noted s" a.lf" s\" ; only in Lean's: 0; equal but for a position note: 1 (h)\n" tallied-says
+   cmp-noted s" a.lean" s" are not all Lean's" tallied-says
    cmp-near s" a.lf" s" are not all Lean's" tallied-says
+   cmp-proof s" a.lf" s" are not all Lean's" tallied-says
+   cmp-different s" a.lf" s" are not all Lean's" tallied-says
+   cmp-here s" a.lf" s" are not all Lean's" tallied-says
+   cmp-lean s" a.lf" s" are not all Lean's" tallied-says
    cmp-equal s" a.lf" s\" are all Lean's\n" tallied-says
-   -> true true true true true false true false true true }T
+   -> true true true true true false true true true true true false true false true false true false true false true false true true }T
+: both-tallied ( -- c-addr u )
+  cmp-renumbered s" a.lf" tallied  s" k" nm dup false cmp-noted tally-name+ dec  ['] t-compared >string-execute ;
+T{ both-tallied s\" are all Lean's, but for numbers in names that Lean makes up and for position notes\n" holds -> true }T
 \ Of more names than are kept, "..." says so.
 : some-names ( n -- c-addr u )
   mk-empty-array s" p" nm array-push s" q" nm array-push
@@ -888,7 +898,7 @@ T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: L
 T{ ' good s" compared with" says -> 0 false }T
 : json-beside ( xt c-addr u -- n flag )
   2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
-T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]}}}\n" json-beside
+T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
 T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
@@ -1944,7 +1954,9 @@ full-view'
 create args 24 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
 : arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
-: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start ;
+\ (With --no-kept: this file's subject is the check in the process that ran the file's code.)
+: arguments{ ( -- )
+  args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start  true el el-no-kept ! ;
 : parsed-code ( -- n )
   [: ['] command-line catch ?dup if stopped else 0 then ;] >string-execute 2drop ;
 T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T
@@ -1953,6 +1965,11 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+: switch-of ( c-addr u -- no-kept? kept? )
+  2>r arguments{ false el el-no-kept !  2r> arg+ s" a.lean" arg+ parsed-code drop
+  el el-no-kept @ el el-kept @ ;
+T{ s" --no-kept" switch-of  s" --kept" switch-of  s" --json" switch-of
+   -> true false false true false false }T
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
    text-file s" M.lf" compare el el-over @ -> 0 0 true }T
 \ A final run writes nothing beside its report.

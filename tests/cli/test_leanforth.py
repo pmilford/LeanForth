@@ -2075,10 +2075,10 @@ class Resources(unittest.TestCase):
         self.assertEqual(rest[6], "  engine: " + os.path.basename(GFORTH))
         self.assertEqual(rest[7:], [
             "  input: 6 declarations, 92 term nodes, 3 levels, 5 constant references, 31 names",
-            "  fuel: 412 steps in all, at most 100000000 per declaration",
+            "  fuel: 395 steps in all, at most 100000000 per declaration",
             "  most fuel used:",
-            "          241 Two.cases (accepted)",
-            "          113 Two.swap (accepted)",
+            "          237 Two.cases (accepted)",
+            "          100 Two.swap (accepted)",
             "           58 Two (accepted)"])
 
     def test_stable_but_for_time_and_memory(self):
@@ -2345,11 +2345,16 @@ def pinned_digest(*args):
 # (number 46 of reexport/kinds.ndjson, 391 for 389), and the numbers of terms in
 # diagnostics; every verdict, diagnostic and count is unchanged (each of the 26 reports
 # compared field by field with main 305c9456d's).
+# Ten of them are re-pinned at verdict version 11 (2026-12-28, ADR 0033): only the steps
+# moved, and with them the order of the list of the most used; 223 for 216 in one
+# declaration that seven of them have, fewer in every other that moved; every verdict,
+# diagnostic and count is unchanged (each of the 26 reports compared field by field with
+# 7276bd1cc's).
 PINNED = {
     "tests/reference/composition.ndjson": "e522db620fb6ddf8",
-    "tests/reference/constant-fixture.ndjson": "e4c727bb835ac9e7",
+    "tests/reference/constant-fixture.ndjson": "943b245001121c61",
     "tests/cli/chain.ndjson": "b1f8b7b04071cc6a",
-    "tests/cli/inductive.ndjson": "3b4de166db6cbb98",
+    "tests/cli/inductive.ndjson": "5c2ac5a6365d530d",
     "tests/cli/unfold.ndjson": "03d81b9359c06390",  # CK
     f"{CASES}/composition-wrong-argument.ndjson": "f0a9dc145b6000df",
     f"--no-manifest {CASES}/composition-wrong-argument.ndjson": "f840d07c81e64bde",
@@ -2359,23 +2364,23 @@ PINNED = {
     "--no-manifest README.md": "37b9bcecc9e4fa22",
     "tests/cli/no-such.ndjson": "9bb0bf1002d40192",
     "--no-manifest tests/cli/composition-huge-number.ndjson": "b04f25902757c91e",
-    "--no-manifest tests/core/reexport/kinds.ndjson": "adefed54ae154844",  # IO, R5, MO
+    "--no-manifest tests/core/reexport/kinds.ndjson": "6da72f2e43274c4d",  # IO, R5, MO
     f"--fuel 0 {FIXTURE}": "f935e2d2bf3631d9",
     f"--no-manifest {EMPTY_BLOCK}": "e14d55a114b54710",
     "tests/cli/sharing.ndjson": "e1b21f61f90a0373",  # re-pinned (IO)
-    "tests/cli/sharing-universe.ndjson": "f39e5dc52e2dbcb0",  # re-pinned (IO)
-    "tests/cli/nested.ndjson": "d6f9ae48d93f6d3d",  # re-pinned, see above; R5, MO
+    "tests/cli/sharing-universe.ndjson": "26186883623de102",  # re-pinned (IO)
+    "tests/cli/nested.ndjson": "f2fee6604af5aa36",  # re-pinned, see above; R5, MO
     "tests/cli/irrelevance.ndjson": "555e877268a8c86b",
     f"--no-manifest {CASES}/composition-literal.ndjson": "ecaba8d3d589abce",
     # tests/cli/shared-depths.lean P4's exports (agent R5, ADR 0014 Amendment 9):
     # 48-argument spines typed aside; accepted with 15,749 units, and rejected.
-    f"--no-manifest {CASES}/spine-good.ndjson": "140dfbced4715921",
-    f"--no-manifest {CASES}/spine-bad.ndjson": "2aa1e8dd94f6d5ec",
-    f"--no-manifest {CASES}/infer-only.ndjson": "40ec301b7e1c88aa",  # CK
+    f"--no-manifest {CASES}/spine-good.ndjson": "d1b38400f8ce3cf8",
+    f"--no-manifest {CASES}/spine-bad.ndjson": "b36a656c732aefc6",
+    f"--no-manifest {CASES}/infer-only.ndjson": "2d7eb4122329268b",  # CK
     # P6 (agent CT, review rvCK 3): the fourteen probe rows, p6all.
-    f"--no-manifest {CASES}/infer-only-p6.ndjson": "c77ad74ebd7e9992",
+    f"--no-manifest {CASES}/infer-only-p6.ndjson": "1c46650b97d4b836",
     "--no-manifest tests/core/check-block-cases/primitive.string-opaque-expansion.ndjson":
-        "097358fe042d8e50",  # re-pinned (IO, R5)
+        "72be6ec41f56bca8",  # re-pinned (IO, R5)
 }
 
 

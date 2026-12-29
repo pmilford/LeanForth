@@ -278,16 +278,6 @@
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 7
  },
- "28f41f13b2d8": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/author/namespaces.fs:lfa-known-of",
-   "src/kernel/mixed-open.fs:lf-open-skip?"
-  ],
-  "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
-  "tokens": 8
- },
  "2aafd475eabf": {
   "copies": 2,
   "kind": "shape",
@@ -1318,13 +1308,14 @@
   "tokens": 7
  },
  "9f2b5e2a7f90": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
    "src/cli/leanforth.fs:cli-same-file?",
-   "src/front/tactics/change.fs:tch-unified?"
+   "src/front/tactics/change.fs:tch-unified?",
+   "src/text/read.fs:sign-word?"
   ],
-  "reason": "false positive: `2dup p if 2drop true else q then`, one test or another (two files the same, a pattern unified with or without opaque goals assignable)",
+  "reason": "false positive: `2dup p if 2drop true else q then`, one test or another (two files the same, a pattern unified with or without opaque goals assignable, a sign by a row or by Lean)",
   "tokens": 8
  },
  "9f563b7c6bf9": {

@@ -727,7 +727,7 @@
   "src/kernel/caches.fs": {
    "blocks": 451,
    "never_run": 37,
-   "reason": "COV2 2026-11-12, unreachable by design: the answers of lf-cs-known (343-344, with lf-bits-open? 275), lf-co-unchanged? (349) and lf-ci-range (354-356) need a data word, and their callers ask them only for a node without one (whnf.fs, mixed-open.fs and mixed-infer.fs read the word first; inference audits terms closed, so lf-ci-range is never asked). The table and memo refusals and the rest are not yet reviewed"
+   "reason": "COV2 2026-11-12, unreachable by design: the answers of lf-cs-known (343-344, with lf-bits-open? 275) and lf-ci-range (354-356) need a data word, and their callers ask them only for a node without one (whnf.fs, mixed-open.fs and mixed-infer.fs read the word first; inference audits terms closed, so lf-ci-range is never asked). The table and memo refusals and the rest are not yet reviewed"
   },
   "src/kernel/check-block.fs": {
    "blocks": 728,
@@ -876,7 +876,7 @@
   "src/kernel/mixed-level-substitute.fs": {
    "blocks": 361,
    "never_run": 23,
-   "reason": "KFIX 2026-11-12, measured at 5c5aad6: the full paths of the reached set, the reached list, the images and a constant's level pairs (bugs B1-B3 and B5, fixed) run in tests/core/mixed-level-substitute-crowded.fs. Unreachable by design: the projection, literal and string arms of the audit and the build (175-178, 291-293: those leaves always have a data word without a universe parameter, constant-term-boundary.fs, so lf-mls-closed? skips them) and lf-mls-again? (180), used nowhere. Not yet reviewed: a set that refuses to grow while marking (142), a term found again when marked (143), a refused second push (165) and the invalid exits behind the graph audit (149, 168, 179, 228, 237, 264, 296, 332)"
+   "reason": "KFIX 2026-11-12, measured at 5c5aad6: the full paths of the reached set, the reached list, the images and a constant's level pairs (bugs B1-B3 and B5, fixed) run in tests/core/mixed-level-substitute-crowded.fs. Unreachable by design: the projection, literal and string arms of the audit and the build (175-178, 291-293: those leaves always have a data word without a universe parameter, constant-term-boundary.fs, so lf-mls-closed? skips them); the line numbers are those before ADR 0033, whose changed lines all ran 2026-12-28. Not yet reviewed: a set that refuses to grow while marking (142), a term found again when marked (143), a refused second push (165) and the invalid exits behind the graph audit (149, 168, 179, 228, 237, 264, 296, 332)"
   },
   "src/kernel/mixed-open.fs": {
    "blocks": 276,

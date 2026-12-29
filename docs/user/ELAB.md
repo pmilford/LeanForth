@@ -39,7 +39,7 @@ The double of a number is twice the number:
   the theorem.
 
 ```
-$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
+$ bin/leanforth elab --no-kept --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
 
 ---- LeanForth's report ----
 double: accepted; axioms: none; uses 28 imported constants, all checked in this run
@@ -73,8 +73,9 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   full check: status 6 at best. Not with `--compare`.
 - `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
-- `--kept`: [the proofs of the imports are kept between runs](#kept-proofs), for the time in which you write a proof: the
-  second run is much faster.
+- `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
+- `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
+- `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--no-machine-code`: LeanForth's own words and Lean's functions run as Forth only. Without it `elab` and `convert` make [machine code](../design/MACHINE_CODE.md) of
   those that are not the checker's, in half a second at the start, and of each of Lean's functions at its first call: a fifth to a third less work, the same answers. That needs `gforth-fast` 1.0.0 on
   x86-64; where this Gforth is another build, or there is no room, the report begins with `machine code not used: ...` and all runs as Forth. With `--json`
@@ -102,7 +103,7 @@ LeanForth has of a Lean file. Use it when you think that a theorem is proved, an
 - a copy of that process runs Lean's code on the file and hands over what the file declares;
 - another copy, which has run none of the file's code, checks all of that and every imported constant that it rests on, and gives the report;
 - nothing is taken on trust;
-- `--strict-axioms` is on: a proof that still has `sorry`, or rests on an axiom of its own, gives status 6 and not Lean's 0.
+- `--strict-axioms` is on: a theorem or an ordinary definition (`def`, `instance`, `opaque`) that rests on `sorry`, or on an axiom of your own, gives status 6 and not Lean's 0. [What that leaves out](#sorry-and-status-0).
 
 ```
 $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --final --rested-on good.list Good.lean
@@ -131,6 +132,16 @@ about 4 GB of memory. The constants are checked again each time, with or without
 A final run also hands each constant to the kernel in another way, as the text of a Lean export; an ordinary run leaves the text out, which is faster.
 
 **For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
+
+### `sorry` and status 0
+
+With `--final` or `--strict-axioms` no file gets status 0 while a theorem or an ordinary definition of it rests on `sorry`. A `sorry` can still stand in a file with status 0, where nothing that was proved rests on it:
+
+- *in the code of a `partial def`:* for Lean's logic such a function is an unknown one of its type, `loop: accepted; axioms: none`; its code is only in the helper `loop._unsafe_rec`, which proves nothing. If the *type*, or the reason why the type has a value at all, rests on `sorry`, the status is 6;
+- *in an `unsafe def`:* `u: relaxed (unsafe); proves nothing`. A theorem that uses it is rejected, status 1;
+- *in a default `h : 1 = 2 := by sorry` of a structure:* it is only text until a value of the structure is made without giving `h`; that value then rests on `sorry`, status 6.
+
+Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth accepted are those that Lean 4.35.0 made, none with status 0 has `sorryAx` in it, and Lean's `#print axioms` names none for them. For the helper and the `unsafe def` it does name `sorryAx`.
 
 ### What the run rested on
 
@@ -167,22 +178,34 @@ machine to machine as they were built there; of Gforth the list has the version.
 
 ## Kept proofs
 
-`bin/leanforth elab --kept FILE.lean`, with the options of `elab` but `--final`, `--trust-imports` and `--times` (status 4), is for the time in which you write a proof and run its file again and again. An ordinary
-run checks each time every imported theorem that your file rests on. With `--kept` the proof of an imported theorem is checked once and remembered; the next run gives the kernel its *statement* and does not check its proof again.
+`bin/leanforth elab --kept FILE.lean` is for the time in which you write a proof and run its file again and again. The proof of an imported theorem is checked once and remembered; the next run gives the kernel its *statement* and does not check its proof again.
 Everything else is checked in every run: your own declarations, and the definitions, statements and axioms of the imports.
 
 ```
-$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --kept Good.lean     (the second run)
+$ bin/leanforth elab --kept --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" Good.lean     (the second run)
 
 ---- LeanForth's report ----
-em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier checks
-accepted: 1 declarations; refused: 0
-imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03 (UTC)
+good: accepted; axioms: none; uses 37 imported constants, all checked in this run
+em2: accepted; axioms: propext, Classical.choice, Quot.sound; uses 8 imported constants, 7 checked in this run, 1 proofs kept from earlier checks
+accepted: 2 declarations; refused: 0
+imported constants: 49 reached; 48 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03 (UTC)
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
+
+**Without a switch, `elab` is the run with `--no-kept`.** Say the switch by name where it matters which of the two it is, in a script above all.
+
+**The three ways.**
+
+| Command | reads and writes kept proofs | who gives the verdict |
+|---|---|---|
+| `elab --kept FILE`, `elab --kept --all LIST` | yes | a process that ran none of the file's code |
+| `elab --no-kept FILE` | no | the process that ran the file's code (in a list, one that did not) |
+| `elab --final FILE` | no | a process that ran none of the file's code, with everything checked anew |
+
+`--kept` is refused beside `--trust-imports`, `--times` and `--separate`, for `convert`, for one file with `-o FILE.lf`, and where the system makes no copies of a process; there a run without a switch is always one with `--no-kept`.
 
 **How long it takes.** Over Mathlib (2026-12-27, other work on the machine), processor seconds:
 
@@ -200,11 +223,25 @@ What is left of the next runs is the file's own work: Lean's elaborator on the f
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
 although not everything was checked *in this run*: such a status can rest on proofs that were checked days ago. The report says how many proofs were believed, and from which days (UTC, so in the evening it can be tomorrow's); with `--json` it is `importedKept`.
 
-**What it does not protect from.** The file with the kept proofs is an ordinary file of yours. A program that runs under your name could write into it that a false theorem was checked, and no check in that file could tell.
-**The code of any Lean file that you run can do that, also in a run without `--kept`.** One run of a bad file can so spoil all later runs with `--kept`, until you delete the file with the kept proofs, or until LeanForth or the modules change. `--final` never reads it and is not touched by it. So use `--kept` for your own work and for files whose authors you trust, and `--final` before you
-show a result to others.
+**Which way counts.** `--kept` is the quick way, `--final` is the one that counts:
 
-**When kept proofs are not used.** Then the run checks everything, as one without the switch, and says why in one line, `kept proofs not used: ...`:
+- `elab --kept FILE` for your own work, and for files whose authors you trust;
+- `elab --final FILE` for everything else, and always before you show a result to others. It never reads the kept proofs, so nothing that is wrong with them touches it.
+
+The reason: the file with the kept proofs is an ordinary file of yours, and a run believes what stands in it. **One forged entry there is enough for a run with `--kept` to call a false theorem accepted, with status 0**, in every later such run, until you delete that file or until LeanForth or the modules change.
+No check inside the file could tell, since whoever can write it can make the check fit.
+
+The code of the Lean files that you run cannot write it: `IO.FS.writeFile`, `Handle.mk`, `rename`, `removeFile` and the writer of module files refuse the file, an unfinished one beside it, everything in the folder `leanforth` of your cache, and the folders and links that lead there, by whatever path or link they are named.
+The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below, and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
+
+```
+a change to the kept proofs: refused: no code of a file may write, rename or remove them; the run may differ from Lean's
+```
+
+**What that does not stop:** any program that runs with your rights, and anybody who can write your files. A file's code cannot start a program in LeanForth, but it can write your other files: your shell's start file, a script of yours, LeanForth's own source. What you start later from there can write the kept proofs too.
+Nor does it stop the same Lean file when Lean itself, an editor or `lake` runs it: there its code can start programs and write everything. After you ran a file that you do not trust in any of these ways, believe `--final` only, and delete the file with the kept proofs.
+
+**When kept proofs are not used.** Then the run checks everything, as one with `--no-kept`, and says why in one line, `kept proofs not used: ...`:
 
 - there is a file, but it is damaged, or another version of LeanForth or other seeds wrote it (each change of LeanForth's source or of the seeds forgets all kept proofs);
 - LeanForth's own source was changed while the run was starting;
@@ -215,8 +252,16 @@ show a result to others.
 
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
 at most 64 MB; delete it whenever you like. Only you can read and write it. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays.
-If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over: the run ends at once with status 4 and names it. The same holds for a symbolic link, wherever it leads: name the file itself. So it is when the name is that of another file of the same run (the Lean file, a file of `--results`, `--compare` or `-o`), by any path. A name that goes up by `..` from a folder that is not there yet is refused, status 4. If another file comes to that name while the run goes on, it stays too, and the report says that nothing was kept. An empty file is taken as one that may be written (the report calls it damaged). A run that is killed while it writes can leave an unfinished file beside it (`NAME.partial`, or `NAME.1.partial` and so on when that name is taken), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
-Where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
+If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over. The same holds for a symbolic link, wherever it leads (name the file itself), for the name of another file of the same run (the Lean file, a file of `--results`, `--compare` or `-o`), by any path, and for a name that goes up by `..` from a folder that is not there yet.
+With `--kept` by name the run then ends at once with status 4 and names the file. A run that keeps proofs without having been told to goes on without them, with the verdicts and the status that it has then, and the report says `no checked proof is kept: there is another file 'NAME'`. If another file comes to that name while the run goes on, it stays too, and the report says that nothing was kept. An empty file is taken as one that may be written (the report calls it damaged). A run that is killed while it writes can leave an unfinished file beside it (`NAME.partial`, or `NAME.1.partial` and so on when that name is taken), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
+Where the system makes no copies of a process (anything but Linux on x86-64) `--kept` gives status 2, and a run without a switch keeps nothing.
+
+**What differs from a run with `--no-kept`,** beside the time.
+- *A wrong import.* When a module holds a theorem that LeanForth's kernel refuses, the declarations of your file that rest on it are refused, one by one, and the others count as accepted. With `--no-kept` it is an error of Lean's at the line that uses it, and then no declaration of the file counts. The status is 1 both times.
+- *Some files are run twice.* This way cannot answer when two modules that the file imports prove one theorem over different axioms, or when the check of all imports together ended in a fault. The file is then run again as with `--no-kept`, by itself, so **the file's code runs a second time**: what it writes or prints to a file is there twice. The report and the status are the second run's, so there the verdict comes from the process that ran the file's code. Standard error says why before the second run, and the last line of the report again:
+  `checked twice, and the file's code ran twice: REASON; ...` (with `--json` `"checkedAgain"` in the line `leanforth-elab-kept`). A fault later, in the check of the file's own declarations, is not run again: status 5.
+- *A file whose code ends the process* has no lines for what was accepted before it, as said above. The status is 2 both times.
+- The report does not say how many imported constants were not reached.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
 
@@ -233,6 +278,32 @@ Where the system makes no copies of a process (anything but Linux on x86-64) the
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
+
+## On several processors
+
+```text
+bin/leanforth elab --final --jobs 4 FILE.lean
+bin/leanforth elab --kept --jobs 4 FILE.lean
+```
+
+Most of the time of a short file goes into checking the theorems that it imports. With `--jobs N` up to N copies of the process that gives the verdict check them, 400 constants each, while that process goes on finding and writing the next ones.
+It enters what the copies found in the old order, so the report is the same for every N: the same verdicts, axioms, counts and words, and with `--kept` the same file of kept proofs. (`make test-elab-parallel` compares the reports of small files for N = 1, 2 and 4.)
+
+Measured on 2026-12-28 on a machine with 10 processors and other work on it (load 7 to 10), one run each, seconds by the clock of the whole run. The reports of each row were the same byte for byte:
+
+| File | run | `--jobs 1` | `--jobs 2` | `--jobs 4` |
+|---|---|---|---|---|
+| two small theorems over `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` (13,644 imported constants) | `--final` | 119 | 80 | 63 |
+| the same | `--kept`, first run | 124 | 80 | 69 |
+| the same | `--kept`, next runs | 44 | 44 | 46 |
+| a small file with fewer imported constants | `--final` | 40 | 35 | 32 |
+
+Once the proofs are kept, more processors bring nothing: few imports are left to check. The instructions grow by 4 % with two copies and by 6 % with four.
+
+- **What a verdict then rests on.** That a copy of our own process says rightly what its kernel accepted. That process asks again that everything a theorem rests on is accepted, and forms the list of axioms itself. A copy that dies, is stopped, passes 10 minutes or 4 GB of memory of its own, or whose message is not whole, never counts as a yes: its constants are checked by the first process.
+- **A wrong import** is found and named as without `--jobs`. It takes longer, as the search for what the file needs is then made once more on one processor.
+- `N` counts the copies. The process that writes the constants works beside them, so `--jobs 1` is the way without copies, and `--jobs 4` keeps up to five processors busy.
+- Only with `--final`, `--kept` or a list, else status 4: in a run without them the process that ran the file's code checks the imports, and it makes no copies. (`--final --no-kept --jobs 2` runs: a final run keeps no proofs anyway.) Nor with `--trust-imports` or `--times`. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
 
 ## What each kind of line gives (2026-12-21)
 
@@ -465,7 +536,7 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 (network, timers, signals, facts about the machine); the LLVM functions.
 
 **Files.** As in Lean, the code reads, writes, renames and removes files with your rights, by their path: your sources, module files
-(`.olean`), the seeds, a report of an earlier run. Nothing undoes that. The run that it happens in is safe from it in this much: the
+(`.olean`), the seeds, a report of an earlier run. Nothing undoes that. Only the [kept proofs](#kept-proofs) are closed to it. The run that it happens in is safe from it in this much: the
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
 through `/proc/self/fd`. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
@@ -618,14 +689,18 @@ names and kinds of bound variables (`(a)` or `{a}`), reducibility hints (`def` o
 numbers, flags and lists of names. `equal but for binders or hints` counts those that differ only in the names or kinds of
 bound variables or in the hints: they mean the same, but a later file may use them otherwise (`f (n := 1)`, `f 1`, what
 `simp` unfolds). In a piece of source text that a type or proof carries with it (Lean's `Syntax`) the place in the file is
-not compared, as in Lean's own `==`. A place that Lean stores as a number is compared: with
-`termination_by` it notes where each recursive call stands, so when text before such a function was changed, its
-`_unary.eq_def` counts as `same statement, other proof`. The first five names are given of each group but the equal.
+not compared, as in Lean's own `==`. One place Lean stores as a number, a position note: in the
+proof of `f.eq_def` (or `f._unary.eq_def`, or `f._mutual.eq_def` for functions of a `mutual` block) of a function by `termination_by`, where each recursive call stands. A theorem that differs in
+nothing else counts as `equal but for a position note`, a class of its own that is there only when some constant is in it, with the key `noted` in `--json`; the statement and all else in the proof must be
+equal, but for the made-up numbers of the next paragraph. For a [LeanForth text](LF_TEXT.md) it counts as Lean's (status 0, and the line says so); for a Lean file it does not (status 7).
+A run that keeps its constants as lines (`--final`, `--kept`, a list with `--all`) has no such notes and does not see the difference: there these theorems count as `equal`, for a Lean file too. So a Lean file whose lines moved gets status 7 from a plain run, and status 0 and `all Lean's`, with no class named, from one with `--final`, `--kept` or `--all`. The first five names are given of each group but the equal.
 `equal but for numbers in names that Lean makes up` is there only when some constant is so. Lean names the variable of `fun _`, and those of a
 macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of the command and `K` counts the macros opened so far, a pair of
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
-the line says `all Lean's, but for numbers in names that Lean makes up`); for a Lean file they do not (status 7), since the same text must give the same numbers.
+the line says `all Lean's, but for numbers in names that Lean makes up`, or with `and for position notes` behind it); for a Lean file they do not (status 7), since the same text must give the same numbers.
 The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
+One case is not in the class: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`. The helper that Lean makes for it holds such a number as data, inside a quoted
+name, and counts as `different` when the text has another layout: status 7, though no theorem differs (Mathlib/Order/Zorn, written as LeanForth text). The constant is then named in the report, `..._macroRules_...term_≺__1`.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
@@ -746,6 +821,9 @@ axioms that its report names are those of that proof: the same for `elab FILE.le
 A `#print axioms` in the file itself runs Lean's own code and prints exactly what Lean prints, so in such a file its line and LeanForth's report can differ. The report is the one that goes by the
 proof that was checked.
 
+**When both proofs rest on the same axioms, a list and a final run can check the other one.** In a file with a `module` header Lean keeps the proof of the module that shows it, and so does a plain run of one file; in a list and with `--final` it is that of the module read last.
+Status and axioms are the same, as proofs over different axioms are not chosen between there: a list gives such a file a process of its own, a final run ends with status 2. Only `uses N imported constants` can be another number (seen 2026-12-28: 5 in a list and with `--final`, 6 alone and with `--separate`).
+
 In a run with `--all`, a file whose imports reach two proofs of one theorem that rest on *different* axioms, however indirectly, is checked by a process of its own, as with `--separate`. A file with a `module` header can reach one
 of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. So is a file for which that cannot be found out,
 and one that is checked again with all its imports is asked the same. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
@@ -761,7 +839,7 @@ bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-a
 verdicts, axioms and status that `elab FILE.lean` gives it. Five small files, one with a wrong proof and one that ends its process:
 
 ```
-$ bin/leanforth elab --all list --jobs 2 --results results.ndjson
+$ bin/leanforth elab --no-kept --all list --jobs 2 --results results.ndjson
 ...
 ---- LeanForth's report ----
 Good.lean: accepted: 2 declarations; refused: 0 (status 0)

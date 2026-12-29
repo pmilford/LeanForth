@@ -1,0 +1,114 @@
+\ Unit test of src/text over all its words at once, without Lean: each word of the table
+\ (rows.fs), some words by- and some names, put into each of the places below; and made-up
+\ commands of words picked at random. Whatever stands where, the text is a command, a refusal or
+\ nothing: never another THROW, a place outside the text, or a change in the cells that
+\ lay on the stack before (a word that finds no value of its own takes one of those).
+include ../support/tester.fs
+include ../support/checks.fs
+require ../../src/lib/texts.fs
+require ../../src/text/rows.fs
+lf-text order+   lf-text-private order+
+
+\ ---- A text, and what stands under it on the stack.
+create tried-text 4000 allot   variable tried-text#
+: text+ ( c-addr u -- ) tuck tried-text tried-text# @ + swap move  tried-text# +! ;
+: word+ ( c-addr u -- ) text+ s"  " text+ ;
+: cells-under ( -- 11 22 33 44 ) 11 22 33 44 ;
+: as-they-were? ( x1 x2 x3 x4 -- flag ) 44 = swap 33 = and swap 22 = and swap 11 = and ;
+: answered? ( -- flag )   \ one of the three answers, and a place in the text
+  tried-text tried-text# @ 0 ['] command-read catch if 2drop drop false exit then
+  3 u<  read-to tried-text# @ 1+ u< and ;
+variable tried   variable wrong   variable to-show   20 to-show !
+: trial ( -- )
+  1 tried +!  cells-under answered? >r as-they-were? r> and if exit then
+  1 wrong +!  wrong @ to-show @ < if cr tried-text tried-text# @ type then ;
+
+\ ---- Each word in each place: @ is the word.
+texts-begin
+s" @" text, s" @ x" text, s" @ x end x" text, s" @ x ]" text, s" @ x := 1 end x" text,
+s" 1 @" text, s" @[ @ ] def f := 1 end f" text, s" @[ simp[[ @ ]] ] def f := 1 end f" text,
+s" def @ := 1 end f" text, s" def f @ := 1 end f" text, s" def f 1 @ := 1 end f" text,
+s" def f Nat @ x x := 1 end f" text, s" def f 1 2 @ x := 1 end f" text,
+s" def f := @ end f" text, s" def f := 1 @ end f" text, s" def f := 1 2 @ end f" text,
+s" def f := 1 2 3 @ end f" text, s" def f := @ x end f" text, s" def f := 1 @ x end f" text,
+s" def f := 1 2 @ x end f" text, s" def f := 1 @ x ] end f" text,
+s" def f := 1 2 @ x ] end f" text, s" def f := Nat @ x x fun end f" text,
+s" def f := [ @ ] end f" text, s" def f := [ 1 @ ] end f" text,
+s" def f := << 1 @ >> end f" text, s" def f := 1 @ 2 end f" text,
+s" def f := 1 let:= x @ in end f" text, s" def f := 1 end @" text,
+s" def f := by @ by-end end f" text, s" def f := by 1 @ by-end end f" text,
+s" def f := by 1 2 @ by-end end f" text, s" def f := by 1 2 3 @ by-end end f" text,
+s" def f := by @ x by-end end f" text, s" def f := by 1 @ x by-end end f" text,
+s" def f := by 1 2 @ x by-end end f" text, s" def f := by @ x ] by-end end f" text,
+s" def f := by 1 @ x ] by-end end f" text, s" def f := by @ by-rfl by-end by-end end f" text,
+s" def f := by by-simp[ @ ] by-end end f" text, s" def f := by by-simp[ 1 @ ] by-end end f" text,
+s" def f := by by-rfl <;> @ by-end end f" text, s" def f := by { @ } by-end end f" text,
+s" def f := by 1 by-cases-with | a => @ end by-cases by-end end f" text,
+s" def f := 1 calc[ @ 2 = _ by by-rfl by-end ] end f" text,
+s" def f := 1 match[ | a => @ ] end f" text, s" def f := struct[ field a @ ] end f" text,
+s" def f := where field a @ end f" text, s" structure S where @ end S" text,
+s" structure S where field a @ end S" text, s" inductive I | @ end I" text,
+s" theorem t @" text, s" lean[ x ]lean @" text,
+texts-end constant places
+
+: texts# ( table -- n ) 0 swap begin dup c@ while count + swap 1+ swap repeat drop ;
+: with-word ( place-addr place-u word-addr word-u -- )
+  {: p n a u :}  0 tried-text# !
+  p n bounds ?do i c@ [char] @ = if a u else i 1 then text+ loop ;
+: in-place ( c-addr u k -- c-addr u ) places texts-at 2over with-word trial ;
+: everywhere ( c-addr u -- ) places texts# 0 ?do i in-place loop 2drop ;
+
+\ ---- The words: the table's, and these.
+texts-begin
+texts+ zer o tw add_comm.{u} h.symm .1 .symm 0 17 + × = f x := end by by-rfl by-exact by-simp
+texts+ by-simp[ by-simp-only[ by-simp-only-using[ by-nth-rw[ by-convert-using by-rfl? by- by-:
+texts+ by-specialize: +contextual -zeta f} «odd } , ( ) | => ← ]] lean[ ]lean -/ simp[[
+s\" \"a\"" text, s\" \"" text, s\" \\" text, s\" \n" text,
+texts-end constant other-words
+: other-word ( k -- c-addr u ) other-words texts-at ;
+: others# ( -- n ) other-words texts# ;
+create table-words 1000 cells allot   variable table#
+: table-word+ ( entry -- ) table# @ cells table-words + !  1 table# +! ;
+0 table# !   lf-spellings ' table-word+ name-table-each
+: words# ( -- n ) table# @ others# + ;
+: a-word ( k -- c-addr u )
+  dup others# < if other-word else others# - cells table-words + @ name-entry-name then ;
+
+\ ---- Doubles: a name takes as many values as it has letters, or the rest by 3; + and =
+\ are signs, and every notation has two operands.
+: takes-double ( c-addr u -- n ) nip 3 mod ;
+: sign-double ( c-addr u -- level left right true | false )
+  2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  2dup s" +" compare 0= >r s" =" compare 0= r> or if 65 65 66 true else false then ;
+: levels-double ( c-addr u -- level true )
+  levels-none  0 level+ sign+ 0 level+ 65 true ;
+: every-word ( -- ) words# 0 ?do i a-word everywhere loop ;
+
+T{ words# 300 u> table# @ 1000 u< -> true true }T
+T{ every-word wrong @ -> 0 }T       \ without Lean every name is unknown and no sign binds
+' takes-double is takes-of   ' sign-double is sign-of   ' levels-double is levels-of
+T{ every-word wrong @ -> 0 }T
+
+\ ---- Commands of words picked at random, the same in each run.
+variable newest-number   2026 newest-number !
+: picked ( n -- u )   \ below n
+  newest-number @ 1103515245 * 12345 + $7fffffff and dup newest-number !  8 rshift swap mod ;
+texts-begin s"  " text, s" def f := " text, s" theorem t " text, s" def f := by " text,
+s" structure S where " text, s" @[ " text, s" theorem t 0 0 = := by 1 by-cases-with | a => " text,
+texts-end constant beginnings
+texts-begin s"  " text, s" end f" text, s" by-end end f" text, s" ] by-end end t" text,
+s" end S" text, texts-end constant endings
+: one-of ( texts -- c-addr u ) dup texts# picked swap texts-at ;
+: random-words ( n -- ) 0 ?do words# picked a-word word+ loop ;
+: random-command ( -- )
+  0 tried-text# !  beginnings one-of text+  12 picked 1+ random-words  endings one-of text+ ;
+: random-commands ( n -- ) 0 ?do random-command trial loop ;
+T{ 20000 random-commands wrong @ -> 0 }T
+
+\ ---- The test sees a word that takes a cell of the caller's, and one that THROWs.
+: cell-taken ( x -- 'x ) drop 0 ;
+: other-throw ( -- ) -4 throw ;
+' cell-taken spelled takes-a-cell   ' other-throw spelled throws-another
+: seen? ( c-addr u -- flag ) 0 to-show !  0 wrong !  everywhere wrong @ 0<> ;
+T{ s" takes-a-cell" seen? s" throws-another" seen? -> true true }T
+.( tests/text/every-word.fs: all tests passed) cr bye

@@ -4,18 +4,22 @@
 \ 5). Untrusted: no verdict rests on the text, which is run like any other.
 \
 \ Each command that Lean's parser read is written by text/write.fs, in words if it has
-\ some and else whole in Lean between lean[ and ]lean, and read back at once: the text's
+\ some and else as Lean text between lean[ and ]lean, and read back at once: the text's
 \ own reader and Lean's parser must make of it the tree that Lean has of the file's own
 \ command (text/same.fs says what it passes over). What does not come back as words
 \ stays in Lean; a Lean text that does not come back ends the writing, with the reason and
 \ the place. FILE.lf is written only when every command was: then it holds what the Lean
 \ file does, but for blanks inside a line that Lean does not see.
 \
-\ What is told, after all else: the file, how many commands there are and how many of them
-\ stand in words, whole in Lean, or are comments. No text is status 2 at least. FILE.lf is
+\ What is told, after all else: whether the file is translated in full, how many commands
+\ there are, and how many of them are translated (all in words), mixed (words with a Lean
+\ part inside: between lean[ and ]lean, or a term or step of Lean's in the [[ ]] of an
+\ attribute or in a notation's pattern) or still Lean; Lean text is never called
+\ translated or converted (owner, 2026-12-28). No text is status 2 at least. FILE.lf is
 \ written whole beside its place and then renamed into it (lib/partial.fs), so that an old
 \ text survives a full disk; a link there is refused, never followed or replaced, unless
-\ it leads to a stream (a pipe, /dev/null), which is written to as it is.
+\ it leads to a stream (a pipe,
+\ /dev/null), which is written to as it is.
 \
 \ State: one record in the task's context, wt.
 
@@ -24,7 +28,7 @@ require ./statement.fs
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
-require ../text/command-words.fs
+require ../text/sign-words.fs
 require ../text/met.fs
 
 bridge-open
@@ -35,9 +39,9 @@ begin-structure /written
   field: wt-at           \ the Lean file is written up to here
   field: wt-ended        \ true: to its end
   field: wt-why          \ why nothing more is written, a String, or 0
-  field: wt-worded       \ the commands wholly in words,
-  field: wt-mixed        \ those in words with a part in Lean,
-  field: wt-lean         \ those whole in Lean,
+  field: wt-translated   \ the commands with every part in words,
+  field: wt-mixed        \ those in words with a Lean part inside,
+  field: wt-lean         \ those that are still Lean, the whole command,
   field: wt-comments     \ and the comments on the module
   field: wt-alike        \ how many of them differ from Lean's in what means the same
   field: wt-put          \ true: FILE.lf is written
@@ -69,11 +73,14 @@ end-structure
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
 \ In words, if it has some and they come back; and once more with the parentheses that the
-\ comparison missed, until it misses no others.
+\ comparison missed, until it misses no others; then with all that the file has: Lean can
+\ have read another tree without them, or none.
+: more-pairs-kept? ( stx -- flag )
+  pairs-kept if drop true else pairs-all pairs-kept then ;
 : words-from ( stx k -- flag )
   {: stx k :}  compared-none
   stx input-text command-words if stx k comes-back? else false then
-  dup if exit then  pairs-kept if drop  k text-back  stx k recurse then ;
+  dup if exit then  stx more-pairs-kept? if drop  k text-back  stx k recurse then ;
 \ (Words begin their line, whatever blanks the Lean file has before the command: the text
 \ is measured without them.)
 : words-tried ( stx -- flag )
@@ -83,9 +90,40 @@ end-structure
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
+\ What stands in the [[ ]] of an attribute, and the pattern of a notation, is in Lean's
+\ order. Names, numbers, texts and the attribute's own words are arguments, as of any
+\ word; a term or a step is Lean text: all that Lean's grammar has as one, but for a name
+\ with a dot before it, .lemmasOnly, and _ for none.
+: no-more-than-name? ( node -- flag )
+  dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
+: term-or-step? ( node terms steps -- flag )
+  {: node terms steps :}  node no-more-than-name? if false exit then
+  node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
+: lean-inside? ( terms steps stx -- flag )
+  {: terms steps stx :}  stx node? 0= if false exit then
+  stx terms steps term-or-step? if true exit then
+  stx children# 0 ?do
+    terms steps stx i child-of recurse if true unloop exit then loop  false ;
+\ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
+: defines-sign? ( stx -- flag )
+  dup s" notation" kind-is? over s" notation3" kind-is? or swap s" mixfix" kind-is? or ;
+: sign-command-of ( stx -- stx' )   \ behind `open A in` and scoped[ A ]
+  behind-in drop  dup s" scopedNS" kind-is? if 6 child-of then ;
+: pattern-each ( i*x xt stx -- j*x )   \ as sign-pattern-out writes them
+  {: xt stx :}  stx children# 2 - 4 ?do stx i child-of xt execute loop ;
+: lean-ordered-each ( i*x xt stx -- j*x )
+  {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
+  sign defines-sign? if xt sign pattern-each then ;
+: lean-found ( terms steps flag stx -- terms steps flag' )
+  {: terms steps met? stx :}  terms steps
+  met? if true else terms steps stx lean-inside? then ;
+: lean-argument? ( stx -- flag )
+  {: stx :}  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds
+  false ['] lean-found stx lean-ordered-each {: met? :}  dec dec met? ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
-  comment? if wt wt-comments exit then  lean-parts if wt wt-mixed else wt wt-worded then ;
+  dup comment? if drop wt wt-comments exit then
+  lean-argument? lean-parts or if wt wt-mixed else wt wt-translated then ;
 : counted-as ( addr -- ) 1 swap +! ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
@@ -177,31 +215,45 @@ end-structure
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
-: commands# ( -- n ) wt wt-worded @ wt wt-mixed @ + wt wt-lean @ + ;
-: .shares ( words mixed lean -- )
-  rot .decimal ."  in words, " swap .decimal ."  in words with a part in Lean, "
-  .decimal ."  whole in Lean" ;
+: with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
+: commands# ( -- n ) wt wt-translated @ with-lean# + ;
+: in-full? ( -- flag ) with-lean# 0= ;
+: .shares ( translated mixed lean -- )
+  rot .decimal ."  translated, " swap .decimal ."  mixed, " .decimal ."  still Lean" ;
+: .names-said ( -- )   \ what two of the three names say
+  ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
+  ."  [[ ]] of an attribute or a notation's pattern; "
+  ." still Lean: the whole command stands as Lean text" cr ;
 : t-other-signs ( n -- )
-  .decimal ."  of the commands in words have other signs of the same"
+  .decimal ."  of the translated and mixed commands have other signs of the same"
   ."  meaning than the Lean file: => for ↦, (x : A) for x : A,"
-  ."  a new line for ; or , and a pattern's parentheses" cr ;
+  ."  a new line for ; or , inferInstanceAs <| T for (T), show T from by for show T by,"
+  ."  and a pattern's parentheses" cr ;
 : t-text-notes ( -- )   \ what the counts leave open
   wt wt-alike @ ?dup if t-other-signs then
   wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
   then ;
+: .how-far ( -- )
+  in-full? if ." translated in full" else ." not fully translated" then ;
+: .counts ( -- )
+  commands# .decimal ."  commands: "
+  wt wt-translated @ wt wt-mixed @ wt wt-lean @ .shares
+  ." ; and " wt wt-comments @ .decimal ."  comments on the module" cr ;
 : t-text-written ( -- )
-  ." LeanForth text written: " text-file .text ." , " commands# .decimal ."  commands: "
-  wt wt-worded @ wt wt-mixed @ wt wt-lean @ .shares
-  ."  between lean[ and ]lean; and " wt wt-comments @ .decimal
-  ."  comments on the module" cr  t-text-notes ;
+  ." LeanForth file written, " .how-far ." : " text-file .text cr
+  text-file .text ." : " .counts
+  in-full? of-a-list? or 0= if .names-said then  t-text-notes ;
 : why-unwritten ( -- c-addr u )
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
 : t-text-unwritten ( -- )
-  ." no LeanForth text was written: " why-unwritten .text cr ;
+  ." no LeanForth file was written: " why-unwritten .text cr ;
 \ Its fields, but for the first two.
+: j-shares ( -- )
+  s" translatedInFull" jw jw-key in-full? jw jw-bool
+  commands# s" commands" j-n  wt wt-translated @ s" translated" j-n
+  wt wt-mixed @ s" mixed" j-n  wt wt-lean @ s" stillLean" j-n ;
 : j-put ( -- )
-  commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
-  wt wt-mixed @ s" inPart" j-n  wt wt-lean @ s" inLean" j-n
+  j-shares
   wt wt-comments @ s" comments" j-n  wt wt-alike @ s" otherSigns" j-n
   wt wt-cut @ if s" cutAtExit" jw jw-key true jw jw-bool then ;
 : j-text-out ( -- )
@@ -237,8 +289,8 @@ is lean-file-parse
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
 : counts-read ( object view -- )
   {: o v :}
-  c" inWords" o v said-n wt wt-worded !  c" inPart" o v said-n wt wt-mixed !
-  c" inLean" o v said-n wt wt-lean !
+  c" translated" o v said-n wt wt-translated !  c" mixed" o v said-n wt wt-mixed !
+  c" stillLean" o v said-n wt wt-lean !
   c" comments" o v said-n wt wt-comments !  c" otherSigns" o v said-n wt wt-alike ! ;
 : said-read ( object view -- )
   2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !

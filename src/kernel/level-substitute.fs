@@ -21,8 +21,9 @@
 \ (lib/context.fs); the facts of level-make.
 \ Single-threaded within one context: the store, the parameter context and
 \ the arrays must not change during a call. mixed-level-substitute sets
-\ the substitution with lf-lsubst-use and runs the checks below from its
-\ own passes, and sorts its own reached terms (lib/sort.fs).
+\ the substitution with lf-lsubst-use, checks the inputs once and then
+\ asks lf-lsubst-next for each level it meets; its audit runs the source
+\ check alone.
 \ Cost (plan task 6.5.5; step S0 of the compact-store plan): a call's work
 \ is proportional to the nodes it reaches, not to the store's size: a new
 \ walk takes a new stamp instead of erasing a column, and the build visits
@@ -41,6 +42,7 @@ begin-structure /lf-lsrec
   field: lf-lsrec-formals      \ address of the formal parameter IDs
   field: lf-lsrec-actuals      \ address of their replacement levels
   field: lf-lsrec-count        \ number of formals
+  field: lf-lsrec-scoped       \ whether a source parameter must be in the context too
   field: lf-lsrec-stamp        \ the source walk's stamp, 0 before the first
   field: lf-lsrec-reached      \ nodes it reached (lf-lsubst-reached-cells)
   /store-mark +field lf-lsrec-mark                  \ the level store before a build
@@ -73,8 +75,12 @@ lf-level-walk-room context-walk: lf-lsubst-walker
 macro: lf-lsubst-formals ( -- addr ) lf-lsubst-job lf-lsrec-formals ;macro
 : lf-lsubst-actuals ( -- addr ) lf-lsubst-job lf-lsrec-actuals ;
 : lf-lsubst-count ( -- addr ) lf-lsubst-job lf-lsrec-count ;
+\ A substitution in use asks of a source parameter only that it is a
+\ formal; with lf-lsubst-scoped set true after it, also that it is in the
+\ context.
+: lf-lsubst-scoped ( -- addr ) lf-lsubst-job lf-lsrec-scoped ;
 : lf-lsubst-use ( formals actuals count -- )
-  lf-lsubst-count ! lf-lsubst-actuals ! lf-lsubst-formals ! ;
+  false lf-lsubst-scoped !  lf-lsubst-count ! lf-lsubst-actuals ! lf-lsubst-formals ! ;
 
 \ Entries of the substitution; the position is in 0..count-1 (a formal
 \ is read by level-scope.fs's lf-lscope-fresh?, below).
@@ -122,8 +128,11 @@ macro: lf-lsubst-reached ( -- addr ) lf-lsubst-job lf-lsrec-reached ;macro
 : lf-lsubst-mark ( index -- outcome )
   lf-lsubst-stamp @ over lf-lsubst-seen ! lf-lsubst-list ;
 : lf-lsubst-formal? ( id -- flag ) lf-lsubst-count @ lf-lsubst-in? ;
+: lf-lsubst-param-in ( id -- outcome )
+  lf-lsubst-scoped @ if lf-lscope-param-in else drop outcome-ok then ;
 : lf-lsubst-param ( first second walk -- outcome )
-  drop 0= over 0> and if lf-lsubst-formal? flag>outcome else drop-invalid then ;
+  drop 0= over 0> and 0= if drop-invalid exit then
+  dup lf-lsubst-formal? if lf-lsubst-param-in else drop-invalid then ;
 : lf-lsubst-binary ( first second walk -- outcome ) >r swap r> walk-children ;
 : lf-lsubst-refused ( first second walk tag outcome -- outcome ) >r 2drop 2drop r> ;
 \ The first visit of a node: mark it, check it, push its children.
@@ -243,6 +252,21 @@ macro: lf-lsubst-reached ( -- addr ) lf-lsubst-job lf-lsrec-reached ;macro
 : lf-lsubst-build ( -- outcome ) lf-lsubst-sorted ['] lf-lsubst-build-all ok-and ;
 : lf-lsubst-setup ( -- ) ['] sort-signed lf-lsubst-sorter sorter-cells drop ;
 ' lf-lsubst-setup context-setup
+
+\ One of the many levels of a term (mixed-level-substitute.fs), by the
+\ substitution in use, on the fuel in lf-lsubst-fuel: every node is
+\ checked and gets its image once for the whole term, since its stamp
+\ stays; a level reached before costs its one unit. The caller begins
+\ with lf-lsubst-unseen, checks its inputs, and rolls the store back.
+: lf-lsubst-known? ( root -- flag )
+  lf-lsubst-reached? lf-lsubst-fuel @ 0> and ;
+: lf-lsubst-reach ( root -- outcome )
+  0 lf-lsubst-reached !  dup lf-lsubst-ready? if lf-lsubst-walk else drop-invalid then ;
+: lf-lsubst-more ( root -- outcome )
+  lf-lsubst-reach dup ok? if drop lf-lmk-sync lf-lsubst-build then ;
+: lf-lsubst-next ( root -- result outcome )
+  dup lf-lsubst-known? if -1 lf-lsubst-fuel +! lf-lsubst-image outcome-ok exit then
+  dup lf-lsubst-more ok-then? if lf-lsubst-image outcome-ok else 0 swap then ;
 
 \ The level store is marked before the build and rolled back after a
 \ failure, so no node stays appended (identities already issued are not

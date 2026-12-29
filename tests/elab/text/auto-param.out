@@ -1,0 +1,21 @@
+
+---- LeanForth's report ----
+text: accepted; axioms: none; uses 377 imported constants, all checked in this run
+  type: List Nat → String
+same: accepted; axioms: none; uses 496 imported constants, all checked in this run
+  type: Lean.Macro
+act: accepted; axioms: propext, Quot.sound, Classical.choice; uses 7343 imported constants, all checked in this run
+  type: Lean.Elab.Tactic.TacticM Unit
+steps: accepted; axioms: propext; uses 812 imported constants, all checked in this run
+  type: Lean.Syntax
+twice: accepted; axioms: propext; uses 813 imported constants, all checked in this run
+  type: Nat → autoParam True steps → Nat
+    uses of this file: steps
+four: accepted; axioms: propext; uses 813 imported constants, all checked in this run
+  type: Nat
+add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a * b = b * a
+Can change what the words after it mean: autoParam (1), four, which changed Lean's macros (1); the first at 29:4
+accepted: 7 declarations; refused: 0
+imported constants: 7375 reached and checked in this run; the other 94500 were not reached and not checked
+status 0

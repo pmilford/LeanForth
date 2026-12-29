@@ -681,16 +681,20 @@ reason = "4.2.2a: the term audit accepts any node of the free-variable tag, live
 [[fault]]
 id = "open-rev-not-reversed"
 file = "src/kernel/mixed-open.fs"
-old = ''': lf-open-k ( k frames -- j ) dup lf-open-rev? if lf-open-n swap - 1- else drop then ;'''
-new = ''': lf-open-k ( k frames -- j ) drop ;'''
+old = '''macro: lf-open-k ( k frames -- j )
+  dup lf-open-rev? if lf-open-n swap - 1- else drop then ;macro'''
+new = '''macro: lf-open-k ( k frames -- j )
+  drop ;macro'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "4.2.2a: instantiate_rev puts s(k) instead of s(n - k - 1) for loose variable k (Lean's instantiate.cpp 110)"
 
 [[fault]]
 id = "open-rev-not-reversed-infer"
 file = "src/kernel/mixed-open.fs"
-old = ''': lf-open-k ( k frames -- j ) dup lf-open-rev? if lf-open-n swap - 1- else drop then ;'''
-new = ''': lf-open-k ( k frames -- j ) drop ;'''
+old = '''macro: lf-open-k ( k frames -- j )
+  dup lf-open-rev? if lf-open-n swap - 1- else drop then ;macro'''
+new = '''macro: lf-open-k ( k frames -- j )
+  drop ;macro'''
 test = "$GFORTH tests/core/mixed-infer.fs"
 reason = "4.2.2a: as open-rev-not-reversed; inference of a telescope of two or more binders then types the wrong variable"
 
@@ -1025,18 +1029,10 @@ test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
 reason = "B2: a reached list the heap cannot grow leaves its count twice"
 
 [[fault]]
-id = "mls-image-room-extra-cell"
-file = "src/kernel/mixed-level-substitute.fs"
-old = '''    lf-mls-reached @ lf-mls-image-cells slab-capacity lf-mls-site'''
-new = '''    lf-mls-reached @ dup lf-mls-image-cells slab-capacity lf-mls-site'''
-test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
-reason = "B3: images the heap cannot hold leave the reached count, reported as the build's status"
-
-[[fault]]
 id = "mls-arg-room-nip"
 file = "src/kernel/mixed-level-substitute.fs"
-old = '''  lf-cref-pairs lf-mls-arg-room ok-then? 0= if nip false swap exit then'''
-new = '''  lf-cref-pairs lf-mls-arg-room ok-then? 0= if nip nip false swap exit then'''
+old = '''  lf-mls-arg-room ok-then? 0= if nip false swap exit then'''
+new = '''  lf-mls-arg-room ok-then? 0= if nip nip false swap exit then'''
 test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
 reason = "B5: a constant's new level pairs the heap cannot hold drop a cell of the caller"
 
@@ -1077,21 +1073,19 @@ reason = "an infer-only type answers a checking inference, which then skips its 
 [[fault]]
 id = "cache-never-emptied"
 file = "src/kernel/caches.fs"
-old = ''': lf-caches-clear ( -- ) ['] lf-cache-empty'''
-new = ''': lf-caches-clear ( -- ) lf-cache-memo lf-cache-table htab-live? if exit then
-  ['] lf-cache-empty'''
+old = '''  lf-term-serial @ lf-caches lf-caches-floor !  ['] lf-cache-empty lf-caches-each ;'''
+new = '''  lf-term-serial @ lf-caches lf-caches-floor !
+  lf-cache-memo lf-cache-table memo-live? if exit then  ['] lf-cache-empty lf-caches-each ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "entries outlive their check and their job's local context"
 
 [[fault]]
 id = "cache-skip-early"
 file = "src/kernel/caches.fs"
-old = '''  swap lf-cs-facts 0= if drop false exit then
-  over lf-open-abstract?'''
-new = '''  swap lf-cs-facts 0= if drop true exit then
-  over lf-open-abstract?'''
+old = '''  drop lf-caches-on? if lf-cs-facts dup if nip then else drop false then ;'''
+new = '''  drop lf-caches-on? if drop true else drop false then ;'''
 test = "$GFORTH tests/core/no-data-terms.fs"
-reason = "instantiate keeps a node whose loose bound variable it should replace: the caches' hook lf-co-unchanged? answers unchanged for a node it has no facts of, so no-data-terms.fs's beta keeps the body x #(U+1), which has no data word, as it is (re-targeted 2026-11-20 from the hook's comparison of the loose range with the offset, which has decided nothing since e5b24ca8, mixed-open.fs's lf-open-word deciding every node with data first: plan 9.4.8l BC)"
+reason = "instantiate keeps a node whose free variable is dead: the caches' hook lf-co-unchanged? answers unchanged without asking whether it is live"
 
 [[fault]]
 id = "cache-scope-ignored"
@@ -6869,9 +6863,8 @@ reason = "5.2.2, S5: a projection leaf alone, malformed, is inferred as unknown 
 [[fault]]
 id = "let-open-refuses-let"
 file = "src/kernel/mixed-open.fs"
-old = '''  dup lf-term-binary-tag? if drop lf-open-pair else over >r lf-open-leaf r> 0 then ;'''
-new = '''  dup lf-term-binder-tag? over lf-tag-app = or
-  if drop lf-open-pair else over >r lf-open-leaf r> 0 then ;'''
+old = '''  over lf-term-tag@ dup lf-term-binary-tag? if drop lf-open-pair? exit then'''
+new = '''  over lf-term-tag@ dup lf-term-binder-tag? over lf-tag-app = or if drop lf-open-pair? exit then'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "4.2.3, S5: abstract refuses a let (and a projection) as no node it knows; a lambda whose body's type is a let term (let-dependent-body) is invalid"
 
@@ -7708,14 +7701,6 @@ test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S0/S3: a listed term is never entered in the set, so a term is listed once per occurrence"
 
 [[fault]]
-id = "s0-mls-build-unsorted"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-ready ( -- outcome ) lf-mls-image-room ['] lf-mls-sorted ok-and ;'''
-new = ''': lf-mls-ready ( -- outcome ) lf-mls-image-room ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "S0: the build follows the audit's order, so a parent is built before its children"
-
-[[fault]]
 id = "s0-lsubst-stamp-not-bumped"
 file = "src/kernel/level-substitute.fs"
 old = '''  1 lf-lsubst-stamp +! 0 lf-lsubst-reached ! ;'''
@@ -7918,7 +7903,7 @@ reason = "EX: no result is kept, so a shared node is rebuilt per path (seven vis
 [[fault]]
 id = "ex-open-same-run"
 file = "src/kernel/replace-memo.fs"
-old = '''  tuck lf-rmemo-keeps? if drop else lf-rmemo-drop then ;'''
+old = '''  swap ok? if drop exit then dup lf-rmemo-base @ swap lf-rmemo-table duo-cut ;'''
 new = '''  2drop ;'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "EX: a stamped call that fails keeps its results, so a later call of its stamp finds them (an unstamped call keeps none since kernel-speed-3)"
@@ -8178,8 +8163,7 @@ reason = "S2: the free-variable bit of the data word read as the parameter bit (
 # Review rvPSE M1 (agent FX7): the level passes check and push a shared node's
 # children only the first time a walk reaches it.
 # (Since 93f21729, 2026-11-11, the audit asks lf-mls-skip?, which also skips a term
-# without universe parameters; lf-mls-again? is called by nothing, so the two faults
-# below, planted there until 2026-11-20, changed nothing: they plant in lf-mls-skip?.)
+# without universe parameters. Since ADR 0033 the substitution itself has no audit.)
 
 [[fault]]
 id = "fx7-mls-every-path"
@@ -8192,10 +8176,11 @@ reason = "FX7: a term reached again is checked again and its children pushed, so
 [[fault]]
 id = "fx7-mls-every-path-cli"
 file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-skip? ( walk -- flag ) walk-node @ dup lf-mls-reached? swap lf-mls-closed? or ;'''
-new = ''': lf-mls-skip? ( walk -- flag ) walk-node @ lf-mls-closed? ;'''
+old = '''  dup 0 lf-mls-memo lf-rmemo@ if nip outcome-ok true exit then
+'''
+new = ''''''
 test = "python3 tests/cli/test_leanforth.py ExitCodes.test_1_shared_universe"
-reason = "FX7: the audit walks the 2^40 paths of sharedAndU's type, so useU runs out of fuel where Lean accepts"
+reason = "FX7: the substitution walks the 2^40 paths of sharedAndU's type, so useU runs out of fuel where Lean accepts (re-targeted 2026-12-28, ADR 0033: the audit before the walk is gone)"
 
 [[fault]]
 id = "fx7-mls-again-any-stamp"
@@ -8294,14 +8279,6 @@ old = '''  lf-mls-unseen ok-then? if lf-mls-walk lf-mls-forget then ;'''
 new = '''  lf-mls-unseen ok-then? if lf-mls-walk then ;'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S3: the reached set keeps its entries after an audit"
-
-[[fault]]
-id = "s3-mls-search-past"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;'''
-new = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over <= ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "S3: a child's image is read one place past it in the sorted list"
 
 # --- audits once per node per check (compact-store plan step S6 (c):
 # src/core/constant-term-boundary.fs's memo, the data-word V1 and U2) -------
@@ -8403,20 +8380,16 @@ reason = "S6C: U2 passes a root without a data word, so an unsupported form is r
 [[fault]]
 id = "s6a-memo-no-offset"
 file = "src/kernel/replace-memo.fs"
-old = ''': lf-rmemo-place ( offset memo -- )
-  dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
-new = ''': lf-rmemo-place ( offset memo -- )
-  nip 0 swap dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
+old = '''macro: lf-rmemo-second ( offset memo -- k2 memo ) tuck lf-rmemo-place @ + swap ;macro'''
+new = '''macro: lf-rmemo-second ( offset memo -- k2 memo ) nip dup lf-rmemo-place @ swap ;macro'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: the memo keyed without the offset gives a node met under a binder the result of its visit outside it"
 
 [[fault]]
 id = "s6a-memo-no-stamp"
 file = "src/kernel/replace-memo.fs"
-old = ''': lf-rmemo-place ( offset memo -- )
-  dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
-new = ''': lf-rmemo-place ( offset memo -- )
-  0 rot rot lf-rmemo-key cell+ 2! ;'''
+old = '''macro: lf-rmemo-second ( offset memo -- k2 memo ) tuck lf-rmemo-place @ + swap ;macro'''
+new = '''macro: lf-rmemo-second ( offset memo -- k2 memo ) ;macro'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: the memo keyed without the call's stamp gives a closing under one scope the results kept under another"
 
@@ -8431,24 +8404,26 @@ reason = "6.5.5: a kept result is given back after it was discarded and its inde
 [[fault]]
 id = "s6a-open-skip-reaches"
 file = "src/kernel/mixed-open.fs"
-old = '''  over lf-data-loose < if drop false true exit then'''
-new = '''  over lf-data-loose 1- < if drop false true exit then'''
+old = '''  swap lf-data-loose swap frame-context @ > 0= ;macro'''
+new = '''  swap lf-data-loose 1- swap frame-context @ > 0= ;macro'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: instantiate keeps a node whose loose range reaches the offset, its outermost loose variable not replaced"
 
 [[fault]]
 id = "s6a-open-skip-fvar"
 file = "src/kernel/mixed-open.fs"
-old = '''  lf-data-fvar? if false else true true then ;'''
-new = '''  drop true true ;'''
+old = '''  lf-data-fvar? if lf-open-inst-fvar else lf-open-same then ;'''
+new = '''  drop lf-open-same ;'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: instantiate keeps a node with a free variable unvisited, so a dead free variable is not refused"
 
 [[fault]]
 id = "s6a-abstract-skip-fvar"
 file = "src/kernel/mixed-open.fs"
-old = ''': lf-open-abs-word ( data -- flag true ) lf-data-fvar? 0= true ;'''
-new = ''': lf-open-abs-word ( data -- flag true ) drop true true ;'''
+old = '''  if lf-open-same else lf-open-visit then ;
+: lf-open-look!'''
+new = '''  drop true if lf-open-same else lf-open-visit then ;
+: lf-open-look!'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: abstract keeps a node with free variables unvisited, so they are not made bound variables"
 
@@ -8827,14 +8802,6 @@ old = '''macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro'''
 new = '''macro: lf-mls-closed? ( node -- flag ) drop true ;macro'''
 test = "$GFORTH tests/core/mixed-level-substitute.fs"
 reason = "S4: universe substitution skips every term, parameters or not"
-
-[[fault]]
-id = "s4-mls-image-unlisted"
-file = "src/kernel/mixed-level-substitute.fs"
-old = '''  if nip lf-mls-image-cell @ else drop then ;'''
-new = '''  drop nip lf-mls-image-cell @ ;'''
-test = "$GFORTH tests/core/check-declaration.fs"
-reason = "S4: a term the audit skipped takes the image of the term listed where it would be"
 
 [[fault]]
 id = "s4-lcmp-memo-no-generation"
@@ -17905,7 +17872,6 @@ new = '''  false ;'''
 test = "python3 tests/front/check_elab.py"
 reason = "a text of only #check lines ends with error 49 (exit 4), not Lean's exit 0"
 
-
 # ---- s1-elab review fixes (H1's surviving faults F1-F9, M1-M3, L; the
 # run mode, slab-remove's callers, the delta trace hook).
 
@@ -18944,14 +18910,6 @@ old = '''  over + swap >r lf-whnf-arg-open? r> -rot ;'''
 new = '''  over + 1+ swap >r lf-whnf-arg-open? r> -rot ;'''
 test = "$GFORTH tests/core/whnf.fs"
 reason = "review reuse-out M1: the open-argument test reads each argument's right-hand neighbour"
-
-[[fault]]
-id = "mls-below-upper-bound"
-file = "src/kernel/mixed-level-substitute.fs"
-old = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;'''
-new = ''': lf-mls-below? ( node i -- node flag ) lf-mls-node over 1+ < ;'''
-test = "$GFORTH tests/core/mixed-level-substitute.fs"
-reason = "review reuse-out M1: the search finds the first reached term above the node, so a reached term's image is never found"
 
 [[fault]]
 id = "axd-bit-next"

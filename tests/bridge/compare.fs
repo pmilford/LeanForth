@@ -91,6 +91,31 @@ T{ s" d " cmp-renumbered false named -> true }T
 T{ 1 2 made 0 lam-n under 1 2 made 0 lam-n under seventh -> 1 0 true true }T
 T{ 1 2 made 0 lam-n under 1 2 made 1 lam-n under seventh -> 0 0 false false }T   \ another kind
 T{ 1 2 made 0 lam-n under s" x" nm 0 lam-n under seventh -> 0 0 false false }T   \ a name of one's own
+\ ---- The place of a recursive call, which Lean notes as a number in a proof by termination_by.
+: noted ( value key-addr key-u e -- e' )   \ the note on e: _recApp and the place
+  >r nm swap 0 ctor-2  s" _recApp" nm s" f a" mk-string 0 ctor-1 0 ctor-2  swap 0 box list-cons list-cons
+  r> expr-mk-mdata ;
+: at-byte ( n -- value ) box 3 ctor-1 ;
+: proof-at ( n -- e ) at-byte s" _recAppPos" s" p" cst noted ;
+: eighth ( c1 c2 -- n7 n8 same? alike? )
+  lone nip nip nip nip nip nip cmp-renumbered compared# cmp-noted compared# rot compared-alike? ;
+T{ A 7 proof-at t-of A 9 proof-at t-of eighth -> 0 1 false true }T
+T{ s" t " cmp-noted false named -> true }T
+T{ A 7 proof-at t-of A 7 proof-at t-of eighth -> 0 0 true true }T
+\ Beside a note, any other difference counts: another proof below it, another key, a text for the
+\ number, no note, another statement; and so does a note in a statement, or in a definition.
+T{ A 7 proof-at t-of A 9 at-byte s" _recAppPos" s" q" cst noted t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 7 proof-at t-of A 9 at-byte s" place" s" p" cst noted t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 9 at-byte s" place" s" p" cst noted t-of A 7 proof-at t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 7 at-byte s" place" s" p" cst noted t-of A 9 at-byte s" place" s" p" cst noted t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 7 proof-at t-of A s" a" mk-string 0 ctor-1 s" _recAppPos" s" p" cst noted t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 7 proof-at t-of A s" p" cst t-of lone -> 0 0 1 0 0 0 false }T
+T{ A 7 proof-at t-of prop 9 proof-at t-of lone -> 0 0 0 1 0 0 false }T
+T{ 7 at-byte s" _recAppPos" A noted s" p" cst t-of 9 at-byte s" _recAppPos" A noted s" p" cst t-of lone -> 0 0 0 1 0 0 false }T
+T{ 7 proof-at under 9 proof-at under lone -> 0 0 0 1 0 0 false }T
+\ With made-up numbers beside it, it is still the note's.
+T{ A 7 at-byte s" _recAppPos" 1 2 made 0 lam-n noted t-of A 9 at-byte s" _recAppPos" 3 4 made 0 lam-n noted t-of eighth
+   -> 0 1 false true }T
 : let-n ( name -- e ) prop A 0 bv 0 expr-mk-let ;
 T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T

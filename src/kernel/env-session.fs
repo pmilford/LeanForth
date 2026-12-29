@@ -95,7 +95,8 @@
 \     all n in the environment: then the slots below first are the same
 \     before and after, and by the argument above only the new ones are
 \     asked the rules (i)-(iv). A slot added below another of the set could
-\     change what that one's lookups find, so it is refused.
+\     change what that one's lookups find, so it is refused. The set then ends
+\     with the last of the n: slots above it (kss-add-open's) are none of its.
 \   kss-add ( xt set -- first n outcome ) one step: xt ( -- outcome )
 \     hands the step's export lines to the session stage (stage-line;
 \     import/stage-session.fs's stage-step) and does nothing else to the
@@ -114,6 +115,12 @@
 \     A name no step or base ever declared refuses the step (invalid, no
 \     slot: stage.fs's unknown constant); one a step of another branch
 \     declared is seen as missing by the check: rejected, a slot.
+\   kss-add-open ( xt set -- first n outcome ) kss-add without its checks
+\     (ADR 0031): the step's n slots stay open, so no check, no set and no
+\     later step may use them, until kss-told (kernel/env-told.fs) or
+\     kss-checks ( set first n -- ), which is what kss-add does then, has
+\     published them, in slot order. The outcome is ok, or that of a step
+\     refused before its checks.
 \   kss-relaxed? ( first n -- flag ) whether the n slots of a step,
 \     one at least, all passed the relaxed check. They prove nothing;
 \     what later steps may name them is their set's and their mode's rule.
@@ -352,14 +359,13 @@ end-structure
   over kss-set-room @ 2dup u> 0= if drop 2drop outcome-ok exit then
   2* max 2dup cells swap lf-vset-bits block-resize
   dup ok? if >r kss-cleared r> else nip nip then ;
-\ One slot at least, from first on, none of them below the set's length. (Whether they are
-\ there, kss-join asks of each.)
+\ One slot at least, from first on, all of them there and none below the set's length.
 : kss-above? ( vset first n -- flag )
-  0> if swap lf-vset-length @ u< 0= else 2drop false then ;
-: kss-covering ( vset -- ok ) lf-input-count swap lf-vset-length ! outcome-ok ;
-: kss-lengthened ( vset -- vset outcome )
-  dup lf-input-count over lf-vset-base @ - bits>cells kss-widened
-  ['] kss-covering ok-with ;
+  {: vset first n :}  n 0> 0= if false exit then
+  first vset lf-vset-length @ lf-input-count within  first n + lf-input-count upto? and ;
+: kss-lengthened ( vset end -- vset outcome )
+  {: end :} dup end over lf-vset-base @ - bits>cells kss-widened
+  dup ok? if end 2 pick lf-vset-length ! then ;
 : kss-shortened ( vset length -- )   \ the slots from length on out again
   over lf-vset-length @ over ?do over i swap kss-bit bit-off loop swap lf-vset-length ! ;
 : kss-joins ( vset first n -- flag )
@@ -367,7 +373,7 @@ end-structure
 : kss-joined-from ( vset first n -- outcome )
   >r 2dup r> kss-joins if kss-rules else 2drop outcome-invalid then ;
 : kss-grown-by ( vset first n -- outcome )
-  2>r kss-lengthened ok-then? if 2r> kss-joined-from else 2r> 2drop then ;
+  2dup + -rot 2>r kss-lengthened ok-then? if 2r> kss-joined-from else 2r> 2drop then ;
 \ The new slots in, and a new number; or the outcome, and only the old slots in.
 : kss-grows ( vset first n -- outcome )
   3dup kss-above? 0= if 3drop outcome-invalid exit then
@@ -411,10 +417,14 @@ end-structure
 : kss-span ( set first -- first n ) dup >r dup kss-added# kss-checks r> dup kss-added# ;
 : kss-span-outcome ( first n -- first n outcome )
   kss-sound? 0= if outcome-invalid else 2dup ['] kss-nth-outcome ok-each nip then ;
+\ The step written: true, or why not and false.
+: kss-added ( xt set -- set first true | first n outcome false )
+  dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid false exit then
+  lf-input-count >r swap kss-stepped ok-then? if r> true else r> 0 rot false then ;
 : kss-add ( xt set -- first n outcome )
-  dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid exit then
-  lf-input-count >r swap kss-stepped ok-then? 0= if r> 0 rot exit then
-  r> kss-span kss-span-outcome ;
+  kss-added if kss-span kss-span-outcome then ;
+: kss-add-open ( xt set -- first n outcome )
+  kss-added if nip dup kss-added# outcome-ok then ;
 \ Whether every one of the n slots from first is relaxed.
 : kss-nth-relaxed? ( first k -- first flag ) over + lf-env lf-env-slot lf-slot-relaxed? ;
 : kss-relaxed? ( first n -- flag )

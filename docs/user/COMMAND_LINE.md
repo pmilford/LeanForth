@@ -435,10 +435,10 @@ wrong word builds a different term, which the checker checks as it is.
 | `check [--no-manifest] [--fuel N] [--checked] [--strict-axioms] --record RECORD EXPORT` | Check a small export (read straight into the checker's stores) and also write its [run record](#run-records-and-replay) |
 | `replay [--no-manifest] [--fuel N] [--checked] EXPORT RECORD` | Check the export again and compare the new run record with RECORD; print the replay report |
 | `print [--no-manifest] [--fuel N] [--checked] [--detail] [--name NAME] [--latex] [--statement FORMS] [--kernel] [--any-lean-version] EXPORT`, or `print --lf [--no-manifest] [--fuel N] [--checked] [--any-lean-version] EXPORT` | Check the export and print each accepted declaration's [readable proof](#printing-a-readable-proof), or with `--detail` every step of the checker's log; `--name` prints one declaration; `--lf` writes the whole export as one [LeanForth text](#writing-an-export-as-leanforth-text) |
-| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code] [-o FILE.lf [--write-over]] [--kept \| --final [--rested-on LIST]] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's, 6 at best with `--trust-imports` (for a file with a `module` header), which believes what the imports hide. `--final` is [the final run](ELAB.md#the-final-run) of a finished proof: checked by a process that ran none of the file's code, status 6 with a `sorry` left, and one SHA-256 over the list of the files it rested on (`--rested-on` writes it). `bin/leanforth` only. The manual is [ELAB.md](ELAB.md). `--kept` remembers which proofs of the imports were checked, so that the next run is faster ([ELAB.md](ELAB.md#kept-proofs)). |
+| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code] [-o FILE.lf [--write-over]] [--kept [--jobs N] \| --no-kept \| --final [--jobs N] [--rested-on LIST]] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's, 6 at best with `--trust-imports` (for a file with a `module` header), which believes what the imports hide. `--final` is [the final run](ELAB.md#the-final-run) of a finished proof: checked by a process that ran none of the file's code, status 6 with a `sorry` left, and one SHA-256 over the list of the files it rested on (`--rested-on` writes it). `bin/leanforth` only. The manual is [ELAB.md](ELAB.md). `--kept` remembers which proofs of the imports were checked, so that the next run is faster ([ELAB.md](ELAB.md#kept-proofs)). |
 | `elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [-o DIR] [--final] [options of elab]` | The same for every file that `LIST` names, one path a line, in one run that reads Lean's module files once and checks each library constant that they need once; with `--separate` each file is checked from nothing by a process of its own, with `--final` by a final run of its own. A file that crashes or passes a limit costs only itself; one that never ends needs `--max-seconds`. The status is the most severe of the files'. `bin/leanforth` only. [Many files in one run](ELAB.md#many-files-in-one-run) |
 | `parse FILE.lean --syntax SYNTAX.ndjson [--all]` | Print Lean's syntax tree of each theorem command of a Lean source file (every command with `--all`), node for node as pinned Lean parses it, from the [syntax data](../programming/SYNTAX_DATA.md) SYNTAX; errors with Lean's line and column, exit 4; forms not parsed yet exit 2. `bin/leanforth` only. The manual is [PARSE.md](PARSE.md) |
-| `convert [option of elab]... FILE.lean -o FILE.lf`, `convert --all LIST -o FOLDER` | `elab`, and the Lean file written as [LeanForth text](LF_TEXT.md#from-lean-to-leanforth), which `elab` reads: in LeanForth's words where there are some, else in Lean between `lean[` and `]lean`. Not with `--final`, and with `--kept` only for a list. `bin/leanforth` only |
+| `convert [option of elab]... FILE.lean -o FILE.lf`, `convert --all LIST -o FOLDER` | `elab`, and the Lean file written as a [LeanForth file](LF_TEXT.md#from-lean-to-leanforth), which `elab` reads. What has no words yet stays Lean text between `lean[` and `]lean`; the last lines say whether the file is translated in full, and how many commands are translated, mixed or still Lean. Not with `--final`, and with `--kept` only for a list. `bin/leanforth` only |
 | `convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT \| --snapshot SNAP) [--elab-data ELAB] [-o FILE.lf] [--decl NAME]` | Write each theorem of a Lean source file as LeanForth text for `check`, from the syntax data and the library; a theorem it cannot write is a comment line and a line on standard error naming why, the form and where (exit 2), never a guess. `bin/leanforth` only. The manual is [CONVERT.md](CONVERT.md) |
 | `count [--no-manifest] EXPORT` | Count the export's records by kind ([the reader's counter](../development/NDJSON_READER.md#using-it)), for exports of any size |
 | `reexport [--no-manifest] EXPORT COPY` | Write the export again into COPY, byte for byte as Lean's exporter writes it ([re-export](../development/NDJSON_READER.md#re-export)); after an error COPY is incomplete and must be discarded |
@@ -528,7 +528,7 @@ Options:
 
 ### Lean files (`elab`)
 
-`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean` elaborates a Lean file
+`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
 `bin/leanforth elab --all LIST` does so for many files ([options](ELAB.md#many-files-in-one-run)).
 What is not supported yet ends with status 2; a file is accepted only when all its
@@ -1358,10 +1358,10 @@ accepted: 6; axioms: none
 resources:
   time (s)     wall      cpu
   input: 6 declarations, 92 term nodes, 3 levels, 5 constant references, 31 names
-  fuel: 412 steps in all, at most 100000000 per declaration
+  fuel: 395 steps in all, at most 100000000 per declaration
   most fuel used:
-          241 Two.cases (accepted)
-          113 Two.swap (accepted)
+          237 Two.cases (accepted)
+          100 Two.swap (accepted)
            58 Two (accepted)
 ```
 
@@ -1433,8 +1433,14 @@ A LeanForth text is checked one declaration at a time under the default, so
 waited about 40% of the run (measured 2026-11-24: 1.89 s against 4.13 s at
 `--jobs 1`), because close dependencies leave fewer declarations ready at once.
 
-**Fuel**, a check's unit of work, is read from the checker's own counters
-after each check. For an accepted declaration it is exact: with a budget
+**Fuel**, a check's unit of work, is one *step*: one visit of a node of a
+term or of a universe level by a walk of the checker (a node that a walk
+meets again costs its visit, not its parts). A declaration's number is the
+same on every machine, in every run and with any `--jobs`. It is
+LeanForth's own count, not Lean's, and moves with the verdict version:
+since version 11 (2026-12-28) putting universe levels into a term is one
+walk, so most checks report fewer steps than before for the same work.
+The number is read from the checker's own counters after each check. For an accepted declaration it is exact: with a budget
 of exactly that much (`--fuel N`) it is accepted, with one less it is not
 (`make test` checks this on the fixtures). An exhausted check used the
 whole budget, and the text and JSON reports both say so, wherever in the
@@ -1553,7 +1559,7 @@ Two.first: accepted (from snapshot, not re-checked in this run); axioms: none
 ...
 6 declarations: 6 accepted
 accepted: 6; axioms: none
-snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 6 results taken from it, not re-checked in this run
+snapshot: two.lfsnap (sha256 d8e13691…), export sha256 5c14b3b4…, verdict version 11, written by LeanForth 990733d3…: 6 results taken from it, not re-checked in this run
 note: development and research mode: a final run re-checks everything from the
 note: export and reads no snapshot; only its results support a claim
 ```
@@ -1700,8 +1706,8 @@ The report names each layer loaded, after the snapshot's line (and in
 JSON in `snapshot.layers`):
 
 ```text
-snapshot: two.lfsnap (sha256 26fd7615…), export sha256 5c14b3b4…, verdict version 10, written by LeanForth a144d31c…: 13 results taken from it and its layers, not re-checked in this run
-layer: dep.lfsnap (sha256 42d025d6…), export sha256 0a286479…, verdict version 10, on the snapshot above
+snapshot: two.lfsnap (sha256 d8e13691…), export sha256 5c14b3b4…, verdict version 11, written by LeanForth 990733d3…: 13 results taken from it and its layers, not re-checked in this run
+layer: dep.lfsnap (sha256 18805f0a…), export sha256 0a286479…, verdict version 11, on the snapshot above
 ```
 
 Refused (status 4, nothing listed): a layer written on another base
@@ -1736,21 +1742,21 @@ text report says how many it will check again and why ("at most" while
 some wait for their turn):
 
 ```text
-carry: a snapshot of verdict version 9, this build's 10: 0 results carried; to check again: 2 (2 inside the reach of verdict version 10's change)
-Implies: accepted (checked in this run: inside the reach of verdict version 10's change); axioms: none
+carry: a snapshot of verdict version 10, this build's 11: 0 results carried; to check again: 2 (2 inside the reach of verdict version 11's change)
+Implies: accepted (checked in this run: inside the reach of verdict version 11's change); axioms: none
 ...
-snapshot: unfold.lfsnap (sha256 5b977398…), export sha256 99b7bfa6…, verdict version 9 (this build: 10), written by LeanForth 025f4ebb…: 0 results carried from it, not re-checked in this run
+snapshot: unfold.lfsnap (sha256 05635db8…), export sha256 99b7bfa6…, verdict version 10 (this build: 11), written by LeanForth d26ee82b…: 0 results carried from it, not re-checked in this run
 carried: this build's changes since that verdict version cannot affect them
-checked again: 2 (2 inside the reach of verdict version 10's change)
+checked again: 2 (2 inside the reach of verdict version 11's change)
 ```
 
-A carried result reads `accepted (from snapshot of verdict version 9,
+A carried result reads `accepted (from snapshot of verdict version 10,
 carried: this build's changes since cannot affect it; not re-checked in
 this run)`; in JSON it is `provenance` `snapshot`, with
 `snapshot.verdictVersion` the file's (the report's members for the
 carried and checked-again counts come with its next version, a [format]
-decision). Today's steps 10 and 9 (and 3-5) reach every declaration, so a
-snapshot of version 8 or 9 is checked again whole, as the tests show on
+decision). Today's steps 11, 10 and 9 (and 3-5) reach every declaration, so a
+snapshot of version 9 or 10 is checked again whole, as the tests show on
 the fixtures in `tests/snapshots/` (every result equal to a fresh
 check's); narrower steps carry more. With an export (`check --snapshot
 OLD EXPORT`) the same rule decides what the import pass takes.

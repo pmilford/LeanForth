@@ -44,9 +44,11 @@ create printed 100000 allot   variable printed#
 : all-heard ( fd -- )   \ what comes until the end of the pipe, in printed
   printed# off begin dup printed printed# @ + 100000 printed# @ - rot fd-read dup 0> while
     printed# +! repeat drop fd-close ;
-\ The command run in a copy of this process: its status; what it said in printed.
+\ The command run in a copy of this process: its status; what it said in printed. (It
+\ begins open to others, as from a shell: this process closed itself in an earlier run.)
 defer before-run   ' noop is before-run   \ what is done in the copy first
-: run-in ( fd -- ) dup 1 fd-onto drop fd-close  before-run  elab-run stdout flush-file drop 100 - process-end ;
+: run-in ( fd -- )
+  dup 1 fd-onto drop fd-close  true process-dumpable! drop  before-run  elab-run stdout flush-file drop 100 - process-end ;
 : ran$ ( -- n )
   stdout flush-file drop  pipe-open drop {: from to :}  process-fork ?dup 0= if from fd-close to run-in then
   to fd-close from all-heard process-ended status-code drop ;
@@ -72,7 +74,7 @@ T{ s\" ; refused: 0; Lean.Kernel.check: answered without binder names: its binde
 s" elab-runs-texts" scratch-file 2constant texts$
 :noname ( -- ) true el el-convert ! ; is before-run   \ (the command `convert`)
 T{ s" good.lean" listed{ s" -o" arg+ texts$ arg+ ran$
-   s" no LeanForth text was written: the file was not read to its end" told? -> 2 true }T
+   s" no LeanForth file was written: the file was not read to its end" told? -> 2 true }T
 ' noop is before-run
 \ A limit ends one file, and its record says so; as JSON, and shown in F.
 : shown-good? ( -- flag )
@@ -390,8 +392,9 @@ T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0
 \ (A run that stops early leaves no list of an earlier one.)
 T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T
 \ (Its options, and what belongs to a list.)
+T{ s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ ran$ -> 0 }T
 T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
-   s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ s" usage: elab" refused-as
+   s" good.lean" final{ s" --free" arg+ s" 2" arg+ s" usage: elab" refused-as
    s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
    -> 4 true 4 true 4 true }T
 results$ delete-file throw
@@ -413,7 +416,12 @@ s" elab-runs-kept" scratch-file 2constant store$
   s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
   s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
 : uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
-: kept{ ( c-addr u -- ) begun{ s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
+\ (A run without a switch is tried as both, whichever is the default.)
+: by-default! ( xt -- ) ['] kept-unasked? replace-word ;
+:noname ( -- flag ) true ; by-default!
+: quietly{ ( c-addr u -- )   \ without a switch (begun{ has put --no-kept there)
+  begun{ false el el-no-kept !  arg+  kept-imports parsed-imports ! ;
+: kept{ ( c-addr u -- ) begun{ false el el-no-kept !  s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
 \ A run of the file that uses the theorem: its status.
 : using$ ( -- n ) ['] uses-kept is file ran$ ;
 : t{ ( -- ) s" t.lean" kept{ ;
@@ -430,6 +438,8 @@ s" elab-runs-kept" scratch-file 2constant store$
   written? ;
 s" LEANFORTH_KEPT" store$ 1 setenv drop
 ' settled is before-run
+\ With a copy that checks the import beside the process that gives the verdict.
+T{ s" t.lean" final{ s" --jobs" arg+ s" 2" arg+ using$ checked-now? -> 0 true }T
 \ A file that needs no proof of an import leaves nothing for the next run.
 T{ s" good.lean" kept{ ran$
    s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? -> 0 true }T
@@ -467,6 +477,16 @@ s" not a store" store$ written
   s" --kept: there is another file '" msg-new store$ msg+ s" '" msg+ string-text told? ;
 T{ t{ using$  place-told?  s" accepted" told?
    store$ slurp-file s" not a store" compare -> 4 true false 0 }T
+\ Nobody asked for the store in a run without a switch: it goes on without one.
+: no-place ( c-addr u -- c-addr' u' ) s\" : there is another file '" s+ store$ s+ s\" '\n" s+ ;
+T{ s" t.lean" quietly{ using$  checked-now?  s" no checked proof is kept" no-place told?
+   s" kept proofs not used" no-place told?  s" --kept" told?
+   store$ slurp-file s" not a store" compare -> 0 true true true false 0 }T
+\ With the other default it asks for no store.
+:noname ( -- flag ) false ; by-default!
+T{ s" t.lean" quietly{ using$  s\" \nt: accepted; axioms: none" told?  s"  kept" told?
+   store$ slurp-file s" not a store" compare -> 0 true false 0 }T
+:noname ( -- flag ) true ; by-default!
 store$ delete-file throw
 T{ t{ using$  checked-now? -> 0 true }T
 \ What throws while the file is read or written, after the report: the verdicts stand, once.
@@ -534,7 +554,7 @@ T{ t{ using$  s" internal fault: a proof was believed that no earlier check is k
 \ A list (--all --kept): the proof that the check of the first file made is believed for the
 \ second, and in the next run for both. (The double has no Eq, so the run has no library;
 \ tests/elab/elab_kept.py has.)
-: kept-list{ ( c-addr u -- ) listed{ s" --kept" arg+  kept-imports parsed-imports ! ;
+: kept-list{ ( c-addr u -- ) listed{ false el el-no-kept !  s" --kept" arg+  kept-imports parsed-imports ! ;
 : two{ ( -- ) s\" t.lean\nu.lean\n" kept-list{ ;
 : over-kept? ( c-addr u -- flag )   \ how many files, as told
   s\" \ndevelopment run: proofs checked before were believed for " told? >r told? r> and ;
@@ -574,9 +594,24 @@ T{ two{ using$ stored? -> 5 false }T
 T{ two{ using$ stored? -> 5 true }T
 ' settled is before-run
 T{ two{ using$ 2-over? -> 0 true }T
+: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
+\ The file's code cannot remove the store, or write it, through the runtime's words: the
+\ report says that it tried, and the status is 2. So in a run that uses no store.
+: clears ( -- ) in-first? if store$ mk-string dup io-remove-file dec dec then uses-kept ;
+: clears-told? ( -- flag )
+  s\" \na change to the kept proofs: refused: no code of a file may write" told? ;
+T{ two{ ' clears is file ran$  written?
+   s" not supported, or can differ from Lean: 1, the first: a change to the kept proofs: no code of a file may" told?
+   -> 2 true true }T
+: plainly{ ( -- ) s" t.lean" begun{ arg+  kept-imports parsed-imports !  ['] clears is file ;
+T{ plainly{ ran$  clears-told?  store$ file-opens? -> 2 true true }T
+T{ s" t.lean" final{ kept-imports parsed-imports !  ' clears is file ran$  clears-told?  store$ file-opens?
+   -> 2 true true }T
+T{ plainly{ s" --json" arg+ ran$
+   s\" {\"operation\":\"a change to the kept proofs\",\"verdict\":\"refused\",\"reason\":\"no code of a file may" told?
+   -> 2 true }T
 \ What a file's code writes into the store while the list runs is believed by no file of
 \ it: a damaged store is made anew at the end, something else stays there.
-: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
 : spoils ( -- ) in-first? if cut-off then uses-kept ;
 : puts-other ( -- ) in-first? if s" gone" store$ written then uses-kept ;
 T{ two{ ' spoils is file ran$  2-over? written? -> 0 true true }T
@@ -586,12 +621,21 @@ T{ two{ ' puts-other is file ran$  2-over? written?
 T{ two{ s" --kept: there is another file '" refused-as -> 4 true }T
 store$ delete-file throw   two{ using$ drop
 T{ two{ using$  2-over? -> 0 true }T
-\ A check of the library that ended in a fault leaves the file without an answer; a system
+\ A check of the library that ended in a fault leaves the file without an answer: the
+\ command itself gives it, with --no-kept, and its report and status are the run's. A system
 \ that makes no copies has no such run.
 : none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
 ' none-copied is before-run
-T{ t{ using$  s" the check of the imports ended in a fault; try without --kept" told?
-   s" accepted" told? -> 5 true false }T
+T{ t{ using$  s\" plain run: --seeds tests/cli/elab-seeds t.lean\n" told?
+   s" accepted" told? -> 3 true false }T
+\ The report has a line on it, after the other run's.
+T{ s\" t.lean\nchecked twice, and the file's code ran twice: the check of the imports ended in a fault; the report above is of the second run" told? -> true }T
+T{ s" t.lean" quietly{ s" --json" arg+ using$
+   s\" \"checkedAgain\":\"the check of the imports ended in a fault\"}\n" told? -> 3 true }T
+T{ t{ s" --json" arg+ s" -D" arg+ s" a=b" arg+ using$  s" -D a=b t.lean" told?  s" --json" told?
+   -> 3 true true }T
+T{ t{ s" -D" arg+ s" fine=1" arg+ using$   t{ s" -D" arg+ s" gone=1" arg+ using$ -> 0 5 }T
+T{ 0 answer-status  6 8 lshift answer-status  9 answer-status  127 8 lshift answer-status -> 0 6 5 5 }T
 : copyless ( -- ) [: false ;] ['] copies? replace-word ;
 ' copyless is before-run
 T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T

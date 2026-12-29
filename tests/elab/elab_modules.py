@@ -22,10 +22,10 @@ checks go on over the library's constants, and a run (or part) where none does f
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 from elab_all import differences, shared
-from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, lean_run, part, toolchain
+from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, known, lean_run, part, toolchain
 
 FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says",
-          "trusted", "trusted-says", "trusted-never")
+          "listed-uses", "trusted", "trusted-says", "trusted-never")
 FIRST = "TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check"
 
 
@@ -67,7 +67,7 @@ def compiled(lean, folder, parts):
 
 def command_run(gforth, path, options):
     """(status, all that is printed) of the command itself."""
-    run = subprocess.run([ROOT / "bin" / "leanforth", "elab", *options, path.name], text=True, timeout=600,
+    run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", *options, path.name], text=True, timeout=600,
                          env=dict(os.environ, GFORTH=gforth), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return run.returncode, run.stdout
 
@@ -133,6 +133,16 @@ def without_users(report):
     return report
 
 
+def uses_failures(counts, ways):
+    """What is wrong with the imported constants that a "listed-uses" case names for each way; they are
+    then taken out of the reports, as all else must be equal."""
+    bad = []
+    for wanted, (way, record) in zip(counts.split(), ways.items(), strict=True):
+        found = [line.pop("importedConstants") for line in record.get("report", []) if "importedConstants" in line]
+        bad += [] if found == [int(wanted)] else [f"{way}: uses {found}, not {wanted}"]
+    return bad
+
+
 def refusals(record):
     """The lines that `elab` prints as text for the refusals and the stop of a file's record."""
     lines = record.get("report", [])
@@ -166,7 +176,7 @@ def listed_runs(gforth, lean, folder, cases):
         (folder / "list").write_text("".join(f"{file}\n" for file in files))
         ways = {}
         for way, *more in (("in-this-run",), ("with-file", "--separate")):
-            run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--all", "list", "--json", "--jobs", "2", *more],
+            run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", "--all", "list", "--json", "--jobs", "2", *more],
                                  text=True, env=dict(os.environ, GFORTH=gforth), capture_output=True)
             records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith('{"format"')]
             ways[way] = {record["file"]: record for record in records if "file" in record}
@@ -188,6 +198,8 @@ def listed_failures(file, fields, ways):
                 if (REASONED.search(start) or start.startswith("error: "))
                 and not any(line.startswith(without_user(start.replace("_private.Test.", f"_private.{module}.")))
                             for line in lines)]
+    for counts in fields["listed-uses"]:
+        bad += uses_failures(counts, ways)
     if all(ways.values()) and not apart:
         bad += [f"the ways differ: {d}" for d in differences(*(without_users(shared(r)) for r in ways.values()))]
     return bad
@@ -222,6 +234,7 @@ def main():
                         help="every N-th case from the I-th on")
     options = parser.parse_args()
     failures, runs, parts = [], 0, sections(HERE / "modules.txt")
+    known(options.only, [case[1] for case in parts if case[0] == "case"])
     with tempfile.TemporaryDirectory() as folder:
         folder = pathlib.Path(folder)
         library = toolchain(options.lean) / "lib" / "lean"

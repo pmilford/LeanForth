@@ -84,7 +84,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
 
 ## Amendment 2026-12-28: a theorem that two modules hold
 
-Approval status: proposed 2026-12-28; built on branch `tr-speed-6` with its tests (plan 9.4.9zzu). The independent review says GO ([report](../development/forth-reviews/2026-12-28-trust-twins.md)); it waits for the owner's yes before it reaches `main`.
+Approval status: accepted 2026-12-28, gate: trust in imports, the merge ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "ok, for the trust-imports."); built on branch `tr-speed-6` with its tests (plan 9.4.9zzu), in the batch approved for `main`. The independent review says GO ([report](../development/forth-reviews/2026-12-28-trust-twins.md)); it reaches `main` when the full tests of the batch are clean.
 
 **In plain words.** Lean makes some small theorems on demand, so two modules can hold the same one. `ite.congr_simp` is such a theorem: `Init.Data.NeZero` has it and hides the proof, `Init.ByCases` has it and shows the proof.
 Lean then uses the one with the proof, but goes on naming the *first* module for it. With `--trust-imports` our kernel checked that theorem, proof and all, and afterwards asked whether the module that Lean names shows it. That one shows only an axiom, so honest files ended with status 2: "it uses 'ite.congr_simp', which is not what its module holds".

@@ -35,6 +35,8 @@ import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
+import: token-table Lean.Parser.getTokenTable ( env -- trie )
+import: token-found Lean.Data.Trie.find?._redArg ( trie s -- option )
 text-open
 lf-text set-current
 \ Whether a value of Lean's is an object of that constructor.
@@ -45,6 +47,7 @@ begin-structure /asked
   field: ak-level        \ the sign asked for: what the notations found so far need
   field: ak-left
   field: ak-right
+  field: ak-all          \ true: notations count too whose namespace is not open
 end-structure
 /asked context-record: ak
 : asked ( i -- x ) ak ak-context @ swap ctor-get ;   \ a field of the context, borrowed
@@ -111,12 +114,26 @@ lf-text-private set-current
 : names-sign? ( sign-addr sign-u name -- flag )
   dup ends-in-text? 0= if drop 2drop false exit then
   name-last string-text 2swap kind-of? ;
+\ Lean lists the scoped notations of every import, open or not. One in an open namespace
+\ goes before the others: X ≫ Y of an unopened one binds otherwise.
+defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
+' 0<> is scope-open?
+: counts? ( name -- flag )
+  ak ak-all @ if drop true exit then
+  name-pre dup scalar? if drop true exit then
+  dup private? if drop true else scope-open? then ;
+\ xt ( i*x kinds -- j*x true | i*x false ) with the open ones, and then with all.
+: open-first ( i*x xt -- j*x true | i*x false )
+  asked-env counted syntax-kinds {: xt kinds :}
+  ak ak-all off  kinds xt execute dup 0= if drop ak ak-all on  kinds xt execute then
+  kinds dec ;
 : kind-tried ( c-addr u name -- c-addr u )
-  3dup names-sign? if notation-noted else drop then ;
+  3dup names-sign? if dup counts? if notation-noted exit then then drop ;
+: notations-in ( c-addr u kinds -- c-addr u flag )
+  ['] kind-tried list-each  ak ak-level @ max-n <> ;
 : notations-asked ( c-addr u -- )
   max-n ak ak-level !  0 ak ak-left !  0 ak ak-right !
-  asked-env counted syntax-kinds {: kinds :}
-  kinds ['] kind-tried list-each 2drop  kinds dec ;
+  ['] notations-in open-first drop 2drop ;
 :noname ( c-addr u -- level left right true | false )
   2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
   notations-asked  ak ak-level @ dup max-n = if drop false exit then
@@ -124,18 +141,48 @@ lf-text-private set-current
 
 \ ---- How another notation binds: ‖_‖, -_, ⁻¹.
 0 constant descr-const   1 constant descr-unary
+8 constant descr-parser  9 constant descr-named
 3 constant descr-node    5 constant descr-symbol
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another
 \ parser) makes the notation none of these.
+\ The parsers of Lean's libraries for the variable of ⨆ i ∈ s, f i.
+: parser-name ( descr -- name|0 )   \ of a parser with a name; 0 for another part
+  dup scalar? if drop 0 exit then  dup obj-tag
+  dup descr-parser = over descr-node = or if drop 0 ctor-get exit then
+  descr-named = if 1 ctor-get else drop 0 then ;
+: variables? ( descr -- flag )
+  parser-name dup 0= if exit then
+  dup s" extBinders" last-part?  over s" bigOpBinders" last-part? or
+  swap s" explicitBinders" last-part? or ;
+\ A part that need not be there has no place in a word: ∑ i ∈ s with p i, f i.
+: optional? ( descr -- flag ) 0 ctor-get s" optional" last-part? ;
 defer operands+ ( descr -- flag )
-: sign-only? ( descr -- flag )
-  dup scalar? if drop true exit then  obj-tag dup descr-const = swap descr-symbol = or ;
+: holds-mark? ( c-addr u -- flag )
+  bounds ?do i c@ tight u> 0= if true unloop exit then loop  false ;
+\ ] and ! with no blank between them, of l[0]!, are one sign.
+: ends-tight? ( c-addr u -- flag )   \ rd-signs ends with a sign and the mark `tight`
+  dup 2 < if 2drop false exit then  + 2 - dup c@ tight > swap 1+ c@ tight = and ;
+: sign-joined ( -- ) rd rd-signs slab-data ends-tight? if rd rd-signs slab-drop then ;
+\ A sign, without the blanks that Lean's printer puts around it; not one with the byte
+\ of a mark.
+: sign-read ( descr -- flag )
+  0 ctor-get string-text lfa-trim
+  2dup holds-mark? if 2drop false else sign-joined sign+ true then ;
+\ A part without a text of its own: a rule for the printer, or that no blank stands here.
+: silent-read ( descr -- )
+  0 ctor-get s" noWs" last-part? if s\" \x02" sign+ then ;
+: sign-only? ( descr -- flag )   \ a sign is read
+  dup scalar? if drop true exit then
+  dup descr-symbol tagged? if sign-read exit then
+  dup descr-const tagged? dup if swap silent-read else nip then ;
 : both-operands+ ( descr -- flag )
   dup 1 ctor-get operands+ if 2 ctor-get operands+ else drop false then ;
+: unary-operands+ ( descr -- flag )
+  dup optional? if drop true else 1 ctor-get operands+ then ;
 :noname ( descr -- flag )
-  dup sign-only? if drop true exit then  dup obj-tag
-  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
-  dup descr-unary = if drop 1 ctor-get operands+ exit then
+  dup sign-only? if drop true exit then  dup variables? if drop slot+ true exit then
+  dup obj-tag  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
+  dup descr-unary = if drop unary-operands+ exit then
   descr-binary = if both-operands+ else drop false then ; is operands+
 : leading-levels ( descr -- level flag )
   dup 1 ctor-get unbox  swap 2 ctor-get operands+ ;
@@ -147,12 +194,39 @@ defer operands+ ( descr -- flag )
   dup trailing? if trailing-levels else drop 0 false then then
   dup 0= if nip then ;
 : no-operand? ( c-addr u -- flag ) s" _" search nip nip 0= ;
+\ Lean writes each sign in a kind's name with a capital: term_Mod_ is the kind of a mod b.
+: capital-of? ( char kind-char i kind-addr -- flag )
+  {: c k i a :}  c k = if true exit then
+  i if a i + 1- c@ [char] _ <> if false exit then then  c toupper k = ;
+: capitals-alike? ( c-addr u kind-addr kind-u -- flag )
+  {: a u k n :}  u n <> if false exit then
+  u 0 ?do a i + c@ k i + c@ i k capital-of? 0= if false unloop exit then loop true ;
+\ A blank before a value is a _ of its own in some kinds: MDiff f has termMDiff__.
+: next-alike? ( char j kind-addr kind-u -- flag )
+  {: c j k n :}  j n < if c  k j + c@  j k capital-of? else false then ;
+: hole-skipped ( char j kind-addr kind-u -- j' )   \ behind a _ of the word one more goes
+  {: c j k n :}  c [char] _ =  j n < and if k j + c@ [char] _ = else false then
+  if j 1+ else j then ;
+: with-blanks-alike? ( c-addr u kind-addr kind-u -- flag )
+  0 {: k n j :}  bounds ?do
+    i c@ j k n next-alike? 0= if false unloop exit then
+    i c@ j 1+ k n hole-skipped to j loop  j n = ;
+: kinds-alike? ( c-addr u kind-addr kind-u -- flag )
+  {: a u k n :}  a u k n capitals-alike?
+  if true else u n < if a u k n with-blanks-alike? else false then then ;
+\ Lean numbers a second notation with the signs of another: termConst_1.
+: without-number ( c-addr u -- c-addr u' )
+  2dup [char] _ after-last-char {: a u d n :}
+  a u d n decimal-digits? if n - 1- 0 max then ;
+: in-kind? ( c-addr u rest-addr rest-u -- flag )   \ the kind's name behind `term`
+  {: a u k n :}  a u k n without-number kinds-alike? if true exit then
+  k n s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
 : writes? ( c-addr u kind-addr kind-u -- flag )
   {: a u k n :}  a u k n compare 0= if true exit then
-  k n s" term" behind 0= if false exit then  2dup a u compare 0= if 2drop true exit then
-  s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
+  k n s" term" behind if {: r s :} a u r s in-kind? else false then ;
 : of-that-kind? ( c-addr u name -- c-addr u flag )
-  dup ends-in-text? if name-last string-text 2over 2swap writes? else drop false then ;
+  {: a u name :}  a u  name ends-in-text? 0= if false exit then
+  a u name name-last string-text writes? if name counts? else false then ;
 \ The first notation of that kind: its name, borrowed from the list.
 : kind-found ( c-addr u kinds -- name | 0 )
   begin dup scalar? 0= while
@@ -161,10 +235,33 @@ defer operands+ ( descr -- flag )
 : levels-asked ( name -- level true | false )
   descr-value ?dup 0= if false exit then
   dup >r notation-levels r> dec ;
+\ One that binds a variable has a word made of its signs (binding.fs), so those that begin
+\ as the word does are looked at.
+: bound-part ( name -- c-addr u true | false )   \ of a kind like term⨆_,_
+  dup ends-in-text? if name-last string-text else drop s" " then
+  s" term" behind 0= if false exit then
+  2dup s" ,_" search nip nip if true else 2drop false then ;
+: begins-as? ( c-addr u name -- flag )   \ with the first character of c-addr u
+  {: a u name :}  name bound-part if a a u lean-char nip string-prefix? else false then ;
+: says-word? ( c-addr u name -- flag )
+  levels-none levels-asked dup if nip binds? and then
+  if binding-word compare 0= else 2drop false then ;
+: binding-of ( c-addr u name -- c-addr u name | c-addr u 0 )
+  {: a u name :}  a u  a u name begins-as? 
+  if a u name says-word? name counts? and name and else 0 then ;
+: kind-asked ( c-addr u kinds -- name | 0 )
+  {: a u kinds :}  a u kinds kind-found ?dup if exit then
+  a u kinds ['] binding-of list-first nip nip ;
+: levels-in ( c-addr u kinds -- level true true | false true | c-addr u false )
+  >r 2dup r> kind-asked dup if nip nip levels-none levels-asked true then ;
 :noname ( c-addr u -- level true | false )
-  rd rd-levels slab-clear
-  asked-env counted syntax-kinds dup >r kind-found
-  dup if levels-asked then  r> dec ; is levels-of
+  ['] levels-in open-first 0= if 2drop levels-none false then ; is levels-of
+
+\ (Lean forgets the tokens of a local notation where its section ends, not its kind.)
+:noname ( c-addr u -- flag )
+  ak ak-context @ 0= if 2drop true exit then
+  msg-new asked-env counted token-table {: s trie :}
+  trie s token-found  dup scalar? 0= swap dec  trie dec s dec ; is token-now?
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )

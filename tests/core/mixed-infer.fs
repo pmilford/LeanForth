@@ -103,7 +103,8 @@ variable term-serial-before variable level-serial-before variable cref-serial-be
 \ universe substitution skips the terms without a universe parameter
 \ (Lean's has_param_univ test, plan step S4), 62 since x is not closed to
 \ be put into the body A of id A's type, which Lean's instantiate gives
-\ back without reading x (agent PF; the case below).
+\ back without reading x (agent PF; the case below), 55 since universe
+\ substitution is one walk (ADR 0033: no audits of id's type before it).
 \ fun (A : Sort u) => id (A -> A) (fun (x : A) => x): the inner lambda,
 \ an argument, begins a chain of lambdas under A's binder, so its type is
 \ closed there (A's bound variable becomes A's free variable; plan task
@@ -116,7 +117,7 @@ variable term-serial-before variable level-serial-before variable cref-serial-be
   4 h 50000 lf-mixed-convert outcome-ok <> abort" chain argument type" ;
 : poly-case ( -- )
   setup 9 50000 infer outcome-ok expect-status
-  lf-minfer-fuel @ 49938 <> abort" poly fuel"
+  lf-minfer-fuel @ 49945 <> abort" poly fuel"
   4 h 50000 lf-mixed-convert outcome-ok <> abort" poly type" ;
 : invalid-argument-case ( -- )
   \ id.{u} (Sort u): the argument has type Sort (u+1) where id.{u} wants a
