@@ -81,9 +81,28 @@ T{ s\" {\"text\":1}" refused kinds  s\" {\"id\":1}" refused kinds  s\" {\"op\":[
    s\" {\"file\":null}" refused kinds  s\" {\"after\":2}" refused kinds -> true true true true true }T
 T{ s\" {\"text\":\"\",\"text\":\"\"}" refused known  s\" {\"text\":\"\",\"y\":\"\"}" refused known
    s\" {\"y\":{\"text\":\"\"}}" refused known -> true true true }T
-T{ s\" {\"op\":\"stop\"}" read s" op is try, status or end" compare
-   s\" {\"text\":\"\",\"after\":\"a\"}" read s" after (going on from an earlier attempt) is not supported yet" compare
-   -> 0 0 }T
+T{ s\" {\"op\":\"stop\"}" read s" op is try, status or end" compare -> 0 }T
+\ An earlier attempt to go on from: `after` names it, `keep` is for the next ones; with
+\ `after` it is meant when it is not given. The next request has neither.
+: keep? ( -- flag ) rq rq-keep @ ;
+: after? ( c-addr u -- flag ) rq rq-after @ dup if string-text compare 0= else drop 2drop false then ;
+T{ s\" {\"text\":\"\",\"id\":\"g\",\"keep\":true}" fine? keep? rq rq-after @
+   s\" {\"text\":\"\",\"id\":\"h\",\"after\":\"g\"}" fine? keep? s" g" after?
+   s\" {\"text\":\"\",\"after\":\"g\",\"keep\":false}" fine? keep? s" g" after?
+   s\" {\"text\":\"\"}" fine? keep? rq rq-after @
+   -> true true 0  true true true  true false true  true false 0 }T
+: bool-kind ( c-addr u -- flag ) s" keep and quick are true or false" compare 0= ;
+T{ s\" {\"text\":\"\",\"id\":\"i\",\"keep\":1}" refused bool-kind  s\" {\"text\":\"\",\"id\":\"i2\",\"keep\":\"true\"}" refused bool-kind
+   s\" {\"text\":\"\",\"id\":\"i3\",\"keep\":null}" refused bool-kind -> true true true }T
+: quick? ( -- flag ) rq rq-quick @ ;
+T{ s\" {\"text\":\"\",\"quick\":true}" fine? quick?  s\" {\"text\":\"\",\"quick\":false}" fine? quick?
+   s\" {\"text\":\"\"}" fine? quick?  s\" {\"text\":\"\",\"quick\":\"no\"}" refused bool-kind
+   -> true true true false true false true }T
+: nameless ( c-addr u -- flag ) s" an attempt that is kept for others to go on from has an id" compare 0= ;
+T{ s\" {\"text\":\"\",\"keep\":true}" refused nameless  s\" {\"text\":\"\",\"after\":\"g\"}" refused nameless
+   s\" {\"text\":\"\",\"id\":\"j\",\"after\":\"none\"}" read s" after: no request before this one had that id" compare
+   s\" {\"text\":\"\",\"id\":\"j2\",\"after\":\"j2\"}" read s" after: that is the id of this request" compare
+   -> true true 0 0 }T
 T{ s" {}" refused one-of  s\" {\"text\":\"\",\"file\":\"A.lean\"}" refused one-of  s\" {\"op\":\"try\"}" refused one-of
    -> true true true }T
 T{ s\" {\"file\":\"none.lean\",\"id\":\"n\"}" read s" the file cannot be read" compare  s" n" id? -> 0 true }T

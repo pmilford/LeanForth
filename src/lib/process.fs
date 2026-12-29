@@ -18,7 +18,7 @@
 \ fid-stat name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
-\ process-limit! limit-memory
+\ process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told
@@ -103,6 +103,7 @@
 \   process-limit! ( soft hard limit -- flag )  limit-memory (bytes of address space),
 \       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
 \       limit-files (descriptors); true when the system says it is so now
+\   process-limit@ ( limit -- soft hard true | false )  what it is now; -1: none
 \   process-alarm! ( seconds -- flag )  ended by signal-alarm after that time by the clock
 \   oom-score ( -- n )  how soon the system ends this process when memory is short, 0 to
 \       1000 (-1: not known); a copy begins with that of the process it is made from
@@ -442,10 +443,13 @@ lf-lib set-current
   pr-set-pdeathsig signal-kill nr-prctl call-2 0= ;
 0 constant limit-cpu  7 constant limit-files  9 constant limit-memory
 \ (Set, then asked for again: the system's word is what counts.)
+: process-limit@ ( limit -- soft hard true | false )
+  {: limit :}  0 limit 0 scratch-new nr-prlimit call-4
+  if false else scratch cell-pair@ true then ;
 lf-lib-private set-current
 : limit-is? ( soft hard limit -- flag )
-  {: soft hard limit :}  0 limit 0 scratch-new nr-prlimit call-4 0=
-  scratch cell-pair@ hard = swap soft = and and ;
+  {: soft hard limit :}
+  limit process-limit@ if hard = swap soft = and else false then ;
 lf-lib set-current
 : process-limit! ( soft hard limit -- flag )
   {: soft hard limit :}  soft hard scratch-new cell-pair!

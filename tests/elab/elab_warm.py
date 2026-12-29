@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|ways|asks|closed|stated|after|within|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
-ways: with and without machine code the answers are the same but for their times (gforth-fast; ADR 0034).
+ways: with and without machine code the answers are the same but for their times (gforth-fast; ADR 0034),
+  also of attempts that go on from an earlier one, quick and not.
 asks: requests that are wrong or of every kind, limits of time and memory, another header, a start file that fails.
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
 stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
+after: an attempt that goes on from an earlier one has the answer that it has alone, whatever was changed or left behind.
+within: a declaration in a command within a command, a macro or `mutual`, that is not proved is never accepted, alone or going on.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
 import hashlib
@@ -296,8 +299,20 @@ def untimed(answer):
     return answer
 
 
+def chain(header, texts, names):
+    """Requests: a kept attempt, whose example the others have not; each text after it, quick and not; and two more in the chain."""
+    begin = header + "\ntheorem first (a b : Nat) (h : a < b) : a < b + 1 := by omega\n"
+    first = {"id": "first", "text": begin + "example (a : Nat) : a + 0 = a := by simp\n", "keep": True}
+    rest = [text for text in (texts[name].removeprefix(header).lstrip("\n") for name in names) if "Exit" not in text]
+    both = [{"id": f"{way}{k}", "text": begin + text, "after": "first", "keep": False, "quick": way == "quick"}
+            for k, text in enumerate(rest) for way in ("quick", "alone")]
+    second = {"id": "second", "text": begin + "theorem second (a : Nat) : a = a := by simp\n", "after": "first"}
+    third = {"id": "third", "text": second["text"] + "theorem third (a : Nat) : a + 0 = a := by simp\n", "after": "second", "quick": True}
+    return [first, *both, second, third]
+
+
 def ways(expect, tree):
-    """Each text twice both ways: a function of Lean first used in an attempt is made again in the next one."""
+    """Each text twice both ways, and in a chain: a function of Lean first used in an attempt is made again in the next one."""
     fast = pathlib.Path(tree.options.gforth).name.startswith("gforth-fast") and os.uname().machine == "x86_64"
     many = "".join(f"theorem t{i} (a b c : Nat) (h : a < b) : a + c + {i} < b + c + {i} := by {proof}\n"
                    for i, proof in enumerate(("omega", "simp [h]", "exact Nat.add_lt_add_right (Nat.add_lt_add_right h c) _", "omega; done")))
@@ -305,15 +320,21 @@ def ways(expect, tree):
         "Tactics.lean": "import Lean\n" + many, "WrongTactics.lean": "import Lean\n" + many + "theorem no (a : Nat) : a < a := by omega\n"}
     for header, names in by_header(tree, texts).items():
         tree.write("Start.lean", header + "\n")
-        answers = []
+        requests, answers = chain(header, texts, names), []
         for options in ((), ("--no-machine-code",)):
             warm = Warm(tree, "Start.lean", "--max-seconds", "200", *options)
             expect(f"'{header}' {options}: ready", (warm.line() or {}).get("status") == "ready")
-            answers.append([warm.ask(name) for name in names * 2])
+            answers.append([warm.ask(name) for name in names * 2] + [warm.ask(request) for request in requests])
             expect(f"'{header}' {options}: the schemas, and the end {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
         if any(answer.get("restsOn", {}).get("importedKept") for answer in answers[0]):   # (then there is a file of kept proofs)
             expect(f"'{header}': Forth believes nothing that machine code kept", any("keptNotUsed" in json.dumps(answer) for answer in answers[1]))
-        for name, machine, forth in zip(names * 2, *answers):
+        for request, *both in zip(requests, *(told[len(names) * 2:] for told in answers)):
+            # (An error of Lean's is told at once; what the kernel alone refuses is run again.)
+            wanted = ["after" if request.get("quick") or "after" in request and "note" not in answer
+                      and any(message["severity"] == "error" for message in answer.get("messages", [])) else "alone" for answer in both]
+            got = [answer.get("judged") for answer in both]
+            expect(f"{request['id']}: judged {got}, wanted {wanted}", got == wanted)
+        for name, machine, forth in zip(names * 2 + [request["id"] for request in requests], *answers):
             said = [[line["machineCode"] for line in answer.get("report", []) if "machineCode" in line] for answer in (machine, forth)]
             expect(f"{name}: {forth.get('status')}, by machine code {said[0]}, as Forth {said[1]}", said == [[fast], [False]])
             one, other = untimed(machine), untimed(forth)
@@ -364,6 +385,157 @@ def stated(expect, tree):
     expect(f"the answers follow the schemas {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
+FIRST = "theorem a1 : 1 = 1 := rfl\n"
+DEFINES = "def P (n : Nat) : Prop := n = n\ntheorem a2 (n : Nat) : P n := rfl\n"
+EXAMPLE = "example : 2 = 2 := rfl\n"
+LAST = "theorem a3 (a b : Nat) (h : a < b) : a < b + 1 := by\n  have k : a ≤ b := Nat.le_of_lt h\n  exact Nat.lt_succ_of_le k\n"
+WHOLE = FIRST + DEFINES + EXAMPLE + LAST
+WITHIN = "#guard_msgs(drop warning) in\nexample : 1 = 2 := sorry\n"   # (the example is not one of the text's own commands)
+BARE = "set_option internal.cmdlineSnapshots true\n"   # (Lean keeps no Syntax of the commands after it)
+OTHERS = ("structure S where\n  x : Nat\n  y : Nat := x\n  deriving Repr, DecidableEq\ninductive T | leaf | node (l r : T)\nmutual\ndef ev : Nat → Bool\n  | 0 => true\n"
+          "  | n + 1 => od n\ndef od : Nat → Bool\n  | 0 => false\n  | n + 1 => ev n\nend\nmacro \"two\" : term => `(2)\n#eval ev two\n")
+EDITS = (   # each goes on from the one before it; what became of it is asked of elab --kept
+    ("whole", WHOLE), ("last line", WHOLE.replace("exact Nat.lt_succ_of_le k", "exact Nat.lt_succ_of_lt h")),
+    ("a step", WHOLE.replace("Nat.le_of_lt h", "by omega")), ("wrong", WHOLE.replace("Nat.lt_succ_of_le k", "Nat.lt_succ_of_le h")), ("right again", WHOLE),
+    ("another definition of a name", WHOLE.replace("n = n", "True").replace("P n := rfl", "P n := trivial")), ("another statement of a name", WHOLE.replace("a1 : 1 = 1", "a1 : 2 = 2")),
+    ("an example less", FIRST + DEFINES + LAST), ("another example, not proved", WHOLE.replace("example : 2 = 2 := rfl", "example : 2 = 3 := sorry")), ("and proved", WHOLE),
+    ("lines before it", "\n-- a remark\n\n" + WHOLE + "#check k\n"), ("an axiom", "axiom no : False\n" + WHOLE.replace("Nat.lt_succ_of_le k", "no.elim")), ("without it", WHOLE),
+    ("a section", "section\nvariable (m : Nat)\nset_option maxRecDepth 700\n" + WHOLE + "end\n"), ("other kinds", FIRST + OTHERS + LAST), ("other kinds, more", FIRST + OTHERS + "theorem a4 : ev 4 = true := rfl\n" + LAST),
+    ("the first wrong", WHOLE.replace("a1 : 1 = 1", "a1 : 1 = 2")), ("not finished", WHOLE[:-20]), ("nothing", ""), ("all", WHOLE),
+    ("an example within a command, not proved", WITHIN + WHOLE), ("and proved", WITHIN.replace("1 = 2 := sorry", "2 = 2 := rfl") + WHOLE), ("without it", WHOLE), ("no Syntax kept", BARE + WHOLE + WITHIN),
+    ("one theorem more", BARE + WHOLE + WITHIN + "theorem a4 : 4 = 4 := rfl\n"))
+
+
+# What an attempt's code can leave in its process, outside Lean's environment, and a statement that hangs on it: True with it, False alone.
+BENT = ('open Lean Elab Term in\nelab "bent" : term => do\n  let set := toString (repr (← IO.stdGenRef.get)) == toString (repr (mkStdGen 77))\n'
+        "  let told := (← findSimpleDocString? (← getEnv) `left).isSome\n  return mkConst (if set || told then ``True else ``False)\n")
+LEFT = {"a global reference": "#eval (IO.setRandSeed 77 : IO Unit)\n",
+        "a task left over": "#eval (do let _ ← IO.asTask (do IO.sleep 300; IO.setRandSeed 77); pure () : IO Unit)\n",
+        "a task that never ends": "#eval (do let _ ← IO.asTask (prio := .dedicated) (do repeat do IO.sleep 50; IO.setRandSeed 77); pure () : IO Unit)\n",
+        "a write inside a function": "unsafe def quiet (n : Nat) : Nat := unsafeBaseIO (do IO.setRandSeed 77; pure n)\n#eval quiet 1\n",
+        "a table of Lean's": "open Lean in\n#eval (addBuiltinDocString `left \"x\" : IO Unit)\n"}
+
+
+def told_of(answer):   # (a proof that Lean checks beside the text is there sooner or later)
+    return sorted((line["declaration"], str(line.get("checked"))) for line in answer["report"] if "declaration" in line)
+
+
+def after(expect, tree):
+    tree.write("Start.lean", "")
+    warm = Warm(tree, "Start.lean", "--max-seconds", "60")
+    warm.line()
+    before, went_on = None, 0
+    for turn, (what, text) in enumerate(EDITS):
+        tree.write("Edit.lean", text)
+        _, code, _, wanted = tree.told("--kept", "Edit.lean")
+        alone = warm.ask({"text": text})
+        base = {"after": before} if before else {}
+        quick = warm.ask({"id": f"q{turn}", "text": text, "keep": False, "quick": True, **base})
+        answer = warm.ask({"id": f"e{turn}", "text": text, "keep": True, **base})
+        went_on += quick.get("judged") == "after"
+        expect(f"{what}, after {answer.get('after')}: code {code} {answer.get('code')}, verdicts and axioms of elab --kept {verdicts_of(answer)}",
+               answer.get("code") == code and verdicts_of(answer) == wanted)
+        expect(f"{what}: the statements, messages and printed text are those of the text alone {answer.get('messages')} {alone.get('messages')}",
+               all(answer.get(part) == alone.get(part) for part in ("status", "messages", "printed"))
+               and told_of(answer) == told_of(alone))
+        expect(f"{what}: judged by a run alone, or told as an error at once {answer.get('judged')} {answer.get('status')}",
+               answer.get("judged") == "alone" or answer.get("status") == "rejected" and "note" not in answer)
+        expect(f"{what}, quick: the same, but never accepted when it went on: {quick.get('status')} {quick.get('code')}",
+               all(quick.get(part) == alone.get(part) for part in ("messages", "printed")) and told_of(quick) == told_of(alone)
+               and (quick["judged"] == "alone" or quick["code"] != 0) and quick.get("status") == (
+                   "accepted-after" if quick["judged"] == "after" and alone["status"] == "accepted" else alone["status"]))
+        before = f"e{turn}"
+    expect(f"{went_on} of {len(EDITS)} went on from the one before", went_on >= len(EDITS) - 5)
+    # What an earlier attempt did to the process is not believed: the check is a clean process's.
+    for what, text in CHEATS.items():
+        header, body = text.split("\n", 1) if text.startswith("import") else ("", text)
+        tree.write("Lean.lean", header + "\n")
+        other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+        other.line()
+        lines = body.splitlines(keepends=True)
+        first = other.ask({"id": "c", "text": header + "\n" + "".join(lines[:-1]), "keep": True})
+        second = other.ask({"id": "d", "text": header + "\n" + body, "after": "c"})
+        expect(f"{what}, in the attempt before: {first.get('status')}, then {second.get('status')}",
+               verdicts_of(second).get("wrong", ("",))[0] != "accepted" or second["status"] == "not-proved")
+        expect(f"none stays {other.wrong[:2]}", other.shut() == 0 and other.gone() and not other.wrong)
+    # What it left beside the environment is no part of the next text: the answer is that of the text alone.
+    tree.write("Lean.lean", "import Lean\n")
+    other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    other.line()
+    text, bent = "import Lean\n" + BENT + "theorem t : bent := trivial\n", 0
+    alone = other.ask({"text": text})
+    for turn, (what, code) in enumerate(LEFT.items()):
+        first = other.ask({"id": f"l{turn}", "text": "import Lean\n" + BENT + code + FIRST, "keep": True, "seconds": 40})
+        quick = other.ask({"id": f"b{turn}", "text": text, "after": f"l{turn}", "quick": True, "keep": False})
+        answer = other.ask({"text": text, "after": f"l{turn}", "keep": False})
+        bent += quick.get("status") == "accepted-after" and checked(quick).get("statement") == "True" and quick["code"] == 2
+        expect(f"{what}, {first.get('status')}, kept {first.get('kept')}, then quick {quick.get('status')}: as the text alone {answer.get('status')} {answer.get('note')}",
+               alone["status"] == "rejected" == answer.get("status") and verdicts_of(answer) == verdicts_of(alone) and answer.get("messages") == alone["messages"]
+               and ("note" in answer) == (quick.get("status") == "accepted-after") and ("note" not in answer or answer["judged"] == "alone"))
+    expect(f"{bent} of {len(LEFT)} reached the next text, which said True then", bent >= 3)
+    expect(f"none stays {other.wrong[:2]}", other.shut() == 0 and other.gone() and not other.wrong)
+    warm.ask({"id": "g", "text": WHOLE, "keep": True})
+    loop = "partial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"
+    for what, more, limits, status in (("a loop", loop, {"seconds": 2}, "limit"), ("an end", "#eval (IO.Process.exit 0 : IO Unit)\n", {}, "undecided"), ("nothing more", "", {}, "accepted")):
+        answer = warm.ask({"id": what, "text": WHOLE + more, "after": "g", **limits})
+        expect(f"after g, {what}: {answer.get('status')}", answer.get("status") == status and answer.get("kept") == (status == "accepted"))
+    # A process that is kept ran an attempt's code: it reaches no other, and is reached by none.
+    warm.ask({"id": "g'", "text": WHOLE, "keep": True})   # (so that no other process is kept, and the first two and this one stay)
+    time.sleep(1)
+    for number, parent in enumerate(warm.group()):
+        for kind, body in ("looks", LOOKS), ("writes", WRITES.replace("FORGED", json.dumps(FORGED + "\n"))):
+            name = f"{kind}{number}"
+            answer = warm.ask({"id": name, "text": WHOLE + body.replace("PARENT", str(parent)), "after": "g'", "keep": False, "quick": True})
+            expect(f"{kind} at {parent}, going on from g: {answer.get('status')} {json.dumps(answer)[-200:]}", answer.get("id") == name and (
+                answer["status"] == "accepted-after" and "there true, opened 0" in json.dumps(answer) if kind == "looks" else answer["status"] in ("rejected", "fault", "limit")))
+    answer = warm.ask({"id": "h", "text": WHOLE + "theorem a5 : 1 = 1 := rfl\n", "after": "g'"})
+    expect(f"then g is there as it was {answer.get('after')} {answer.get('status')}", answer.get("status") == "accepted" and answer.get("after") == "g'" and "a5" in verdicts_of(answer))
+    gone = warm.ask({"id": "z", "text": WHOLE, "after": "e3"})
+    expect(f"after one that is gone: from the start file {gone.get('after')}", gone.get("status") == "accepted" and "after" not in gone)
+    expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+
+
+# A command within a command, and how the declaration in it is not proved. "accepted" would be wrong for each of these.
+WRAPS = {
+    "open": "open Nat in\n{}", "set_option": "set_option maxRecDepth 1000 in\n{}", "guard_msgs": "#guard_msgs(drop all) in\n{}",
+    "variable": "variable (n : Nat) in\n{}", "three": "open Nat in\nset_option maxRecDepth 1000 in\n#guard_msgs(drop all) in\n{}",
+    "guard_msgs first": "#guard_msgs(drop all) in\nopen Nat in\nvariable (n : Nat) in\n{}",
+    "macro": 'macro "several" : command => `(theorem m1 : 1 = 1 := rfl\n{}\ntheorem m2 : 2 = 2 := rfl)\nseveral\n',
+    "macro, guarded": 'macro "one" : command => `({})\n#guard_msgs(drop all) in\none\n',
+    "mutual": "mutual\ntheorem u1 : 1 = 1 := rfl\n{}\nend\n",
+    "mutual, guarded": "#guard_msgs(drop all) in\nmutual\ntheorem u1 : 1 = 1 := rfl\n{}\nend\n",
+}
+UNPROVED = {"sorry": ("", "sorry"), "a wrong proof": ("", "rfl"), "an axiom": ("axiom no : False\n", "no.elim")}
+
+
+def within(expect, tree):
+    tree.write("Start.lean", "")
+    warm = Warm(tree, "Start.lean", "--max-seconds", "60")
+    warm.line()
+    for turn, (wrap, form) in enumerate(WRAPS.items()):
+        name = "w" if wrap.startswith("mutual") else "example"   # (Lean takes no example beside a theorem there)
+        head = "theorem w" if name == "w" else name
+        proved = lambda answer: [line["proved"] for line in answer["report"] if line.get("declaration") == name]
+        first = warm.ask({"id": f"g{turn}", "text": form.format(head + " : 2 = 2 := rfl"), "keep": True})
+        expect(f"{wrap}: what is proved is told {first.get('status')} {verdicts_of(first)}",
+               first.get("status") == "accepted" and first.get("kept") is True and proved(first) == [True])
+        for what, (before, proof) in UNPROVED.items():
+            text = before + form.format(head + " : 1 = 2 := " + proof)
+            tree.write("Edit.lean", text)
+            _, code, _, wanted = tree.told("--kept", "Edit.lean")
+            alone = warm.ask({"text": text})
+            quick = warm.ask({"text": text, "after": f"g{turn}", "quick": True, "keep": False})
+            expect(f"{wrap}, {what}: {alone.get('status')} {alone.get('code')}, elab --kept {code} {wanted}",
+                   alone.get("status") in ("not-proved", "rejected") and alone["code"] == code and verdicts_of(alone) == wanted)
+            expect(f"{wrap}, {what}: told as not proved, or Lean's error is {alone.get('declarations')}", alone["status"] == "rejected" or proved(alone) == [False])
+            expect(f"{wrap}, {what}, going on: {quick.get('status')} {quick.get('judged')}", quick.get("status") == alone["status"] and quick["judged"] == "after"
+                   and told_of(quick) == told_of(alone))
+    for what, text in ("a text that declares nothing", "\n"), ("one whose only error is dropped", "#guard_msgs(drop all) in\nmutual\nexample : 1 = 2 := sorry\ntheorem w : 1 = 2 := sorry\nend\n"):
+        answer = warm.ask({"text": text})
+        expect(f"{what}, says so: {answer.get('status')} {answer.get('note')}", answer.get("status") == "accepted" and answer.get("declarations") == 0 and "note" in answer)
+    expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+
+
 def ends(expect, tree):
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
     looping = {"text": "import M\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"}
@@ -408,7 +580,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "ends": ends}
+    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "within": within, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

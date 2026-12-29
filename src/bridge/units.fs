@@ -21,6 +21,8 @@
 \       answers (io.fs, ask.fs). False: that part cannot be read, or the
 \       modules (then recheck-why says why, cl-outcome how). Without
 \       kenv (0: Lean reported errors) only the refusals and what was refused or lesser
+\   units-failed? ( c-addr u -- flag )  such a text says that Lean reported errors: a
+\       look at it that reads and changes nothing, and gives no verdict
 \   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
 \       String, borrowed), its status, whether Lean's messages were printed; with
 \       the refusals and the operations
@@ -259,6 +261,8 @@ lf-bridge set-current
 : units-write ( env kenv public|0 slab -- flag )
   writing {: public :}  dup 0= if 2drop s" e" put line. true exit then
   recheck-units  public imports-told dup if own-told finished-line then ;
+: units-failed? ( c-addr u -- flag )
+  {: a u :}  false a u [: ( flag c-addr u -- flag' ) s" e" compare 0= or ;] lines-each ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
 

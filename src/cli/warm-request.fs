@@ -12,6 +12,10 @@
 \       rq-file  the file's name, a String, or 0
 \       rq-text  the attempt's text, a String: of the file, read here once
 \       rq-seconds, rq-megabytes  its limits
+\       rq-after  the id of the attempt to go on from, a String, or 0
+\       rq-keep  true: later ones may go on from this one
+\       rq-quick  true: what an attempt that went on from another came to is told, with
+\                 no run of the text alone
 \ State: one context record, rq.
 
 base @ decimal
@@ -25,6 +29,7 @@ lf-bridge-private set-current
 200 constant id-most          \ bytes
 begin-structure /rq
   field: rq-id  field: rq-op  field: rq-file  field: rq-text
+  field: rq-after  field: rq-keep  field: rq-quick
   field: rq-seconds  field: rq-megabytes
   field: rq-most-seconds  field: rq-most-megabytes
   2 cells +field rq-sought  \ a text looked for in a table
@@ -33,7 +38,7 @@ begin-structure /rq
 end-structure
 /rq context-record: rq
 : rq-free ( -- )
-  rq rq-id held-go  rq rq-file held-go  rq rq-text held-go
+  rq rq-id held-go  rq rq-file held-go  rq rq-text held-go  rq rq-after held-go
   rq rq-json json-free  rq rq-ids slab-free  rq /rq erase ;
 ' rq-free context-teardown
 : request-json ( -- view ) rq rq-json ;
@@ -56,7 +61,7 @@ end-structure
 : text-among ( c-addr u table -- i | -1 )
   -rot rq rq-sought 2!  rq rq-sought ['] text-at= rot texts-index ;
 texts-begin
-texts+ id op file text after seconds memoryMB
+texts+ id op file text after keep quick seconds memoryMB
 texts-end constant request-keys
 : known-key? ( c-addr u -- flag ) request-keys text-among 0< 0= ;
 \ Twice the same key: which of the two was meant?
@@ -89,18 +94,18 @@ texts-end constant request-keys
 \ ---- The id. It has no control character, so that a line of the list is one id.
 : printing? ( c-addr u -- flag )
   [: ( char -- flag ) bl < ;] text-any? 0= ;
-: id-line ( -- s ) s\" \n" msg-new rq rq-id @ string-text msg+ s\" \n" msg+ ;
-: id-used? ( -- flag )
+: id-line ( s -- s' ) s\" \n" msg-new swap string-text msg+ s\" \n" msg+ ;
+: used-id? ( s -- flag )
   id-line {: s :}  rq rq-ids slab-data s string-text search nip nip  s dec ;
 : id-noted ( -- )
-  id-line dup string-text 1 /string rq rq-ids slab-append ?room dec ;
+  rq rq-id @ id-line dup string-text 1 /string rq rq-ids slab-append ?room dec ;
 : id-fault ( c-addr u -- why-addr why-u )
   dup 1 id-most 1+ within 0= if 2drop s" an id has from 1 to 200 bytes" exit then
   printing? if no-fault else s" an id has no control character" then ;
 : id-asked ( -- c-addr u )
   c" id" given-text 0= if no-fault exit then
   2dup id-fault dup if 2nip exit then  2drop msg-new rq rq-id !
-  id-used? if s" this id was used before" else id-noted no-fault then ;
+  rq rq-id @ used-id? if s" this id was used before" else id-noted no-fault then ;
 
 \ ---- What is asked for.
 texts-begin
@@ -111,9 +116,28 @@ texts-end constant asked-ops
   c" op" given-text 0= if no-fault exit then
   asked-ops text-among dup rq rq-op !
   0< if s" op is try, status or end" else no-fault then ;
+: bool-or-none? ( key -- flag )
+  dup given? 0= if drop true exit then
+  0 request-json json-find drop request-json json-bool dup if nip then ;
+: bool-asked ( key default -- flag )
+  over given? 0= if nip exit then
+  drop 0 request-json json-find drop request-json json-bool drop ;
+\ Who goes on from an attempt will do so again, unless he says otherwise.
+: keep-asked? ( -- flag ) c" keep"  rq rq-after @ 0<>  bool-asked ;
+\ (An id of its own is one that was used by now.)
+: after-id ( -- c-addr u )
+  c" after" given-text 0= if no-fault exit then  msg-new rq rq-after !
+  rq rq-after @ used-id? 0= if s" after: no request before this one had that id" exit then
+  rq rq-id @ ?dup if string-text rq rq-after @ string-text compare 0= else false then
+  if s" after: that is the id of this request" else no-fault then ;
+: ways-asked ( -- c-addr u )
+  c" keep" bool-or-none?  c" quick" bool-or-none? and
+  0= if s" keep and quick are true or false" exit then
+  c" quick" false bool-asked rq rq-quick !  no-fault ;
 : after-asked ( -- c-addr u )
-  c" after" given? if s" after (going on from an earlier attempt) is not supported yet"
-  else no-fault then ;
+  ways-asked  ['] after-id then-asked  dup if exit then 2drop
+  keep-asked? rq rq-keep !  rq rq-keep @ rq rq-id @ 0= and
+  if s" an attempt that is kept for others to go on from has an id" else no-fault then ;
 \ Its bytes, to be freed. (No pipe or device: no limit runs while it is read.)
 : file-bytes ( c-addr u -- c-addr' u' true | false )
   2dup plain-file? 0= if 2drop false exit then
@@ -136,6 +160,7 @@ texts-end constant asked-ops
   ['] attempt-asked-for then-asked ;
 : request-anew ( -- )
   rq rq-id held-go  rq rq-file held-go  rq rq-text held-go  op-try rq rq-op !
+  rq rq-after held-go  false rq rq-keep !  false rq rq-quick !
   rq rq-most-seconds @ rq rq-seconds !  rq rq-most-megabytes @ rq rq-megabytes ! ;
 : request-read ( c-addr u -- why-addr why-u )
   request-anew  2dup s" {" string-prefix?

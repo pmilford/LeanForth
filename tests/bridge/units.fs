@@ -132,6 +132,9 @@ T{ 3 as-forth !  fine-world written  out$ text? handed-bodies
    0 as-forth !  fine-world written  out$ text? handed-bodies -> true 3 true 0 }T
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
+\ A text that says Lean reported errors: one line of its own, wherever it is.
+T{ s\" u 0 1 0\ne\n" units-failed?  s" e" units-failed?  s\" f 1\n" units-failed?  s\" w e\nee\n" units-failed?
+   s" " units-failed? -> true true false false false }T
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
 T{ stopped-text out$ files-of -> 2 }T
 T{ 4 as-forth !  stopped-text  0 as-forth !  out$ text? handed-bodies -> true 4 }T

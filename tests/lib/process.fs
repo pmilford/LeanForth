@@ -181,6 +181,12 @@ T{ ' heir copied status-code -> 1 true }T
 T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
 T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
 T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
+T{ 5 5 -1 limit-is? -> false }T
+\ Asked for alone: what was set; of no such limit nothing.
+: limit-told ( -- n )
+  5 9 limit-cpu process-limit! drop  limit-cpu process-limit@ if 9 = swap 5 = and else false then
+  1 and  -1 process-limit@ if 2drop else 2 + then ;
+T{ ' limit-told copied status-code -> 3 true }T
 : no-room ( -- n )
   s" VmSize:" proc-status-bytes 0= if 9 exit then 10000000 + dup limit-memory process-limit!
   1 and 100000000 allocate nip if 2 + then 1000000 allocate nip 0= if 4 + then ;

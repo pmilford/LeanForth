@@ -35,8 +35,9 @@
 \       anything: its copies end as soon as it does when memory is short (a copy's score
 \       is the highest there is)
 \   copies-limits! ( memory cpu wall copies -- )  of each copy: the bytes it may take
-\       beside what it has when it is made, seconds of processor time, seconds by the
-\       clock (its work alone: not while its message is sent); 0: none
+\       beside what it has when it is made, and never more than this process may have
+\       (its own limit, as of a copy that makes copies), seconds of processor time,
+\       seconds by the clock (its work alone: not while its message is sent); 0: none
 \   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before its limits: what
 \       the caller must close in its own way. (Descriptors are closed after it, whatever
 \       they are; a record of the caller's that names one has to be told so here)
@@ -205,7 +206,8 @@ lf-lib set-current
 : copies-own-shut ( copies -- ) cs-out cell-take ?dup if 1- fd-close then ;
 lf-lib-private set-current
 : memory-limited ( bytes -- )   \ beside what the copy has
-  s" VmSize:" proc-status-bytes ?set + dup limit-memory process-limit! ?set ;
+  s" VmSize:" proc-status-bytes ?set +
+  limit-memory process-limit@ ?set nip umin  dup limit-memory process-limit! ?set ;
 : limited ( copies -- )
   process-signals-plain  process-dies-with-parent ?set
   dup cs-memory @ ?dup if memory-limited then
