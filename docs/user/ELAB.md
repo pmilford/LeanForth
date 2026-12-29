@@ -180,7 +180,7 @@ the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
 
-**Without a switch, `elab` is the run with `--kept`.** Say the switch by name where it matters which of the two it is, in a script above all.
+**Without a switch, `elab` is the run with `--no-kept`.** Say the switch by name where it matters which of the two it is, in a script above all.
 
 **The three ways.**
 
