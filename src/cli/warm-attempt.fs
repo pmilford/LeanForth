@@ -83,7 +83,7 @@ end-structure
 ' wa-free context-teardown
 : chain-made ( -- outcome )
   chain-next if outcome-ok exit then
-  /helper allocate if drop outcome-full exit then {: hp :}
+  /helper allocate throw {: hp :}
   hp /helper erase  hp wa wa-next !
   wa wa-run @ hp helper-init  ['] set-up hp helper-setup! ;
 
@@ -231,7 +231,7 @@ end-structure
   chain-made ?room  wa wa-megabytes @ 20 lshift chain-next helper-memory!
   0 ['] attempt-kept chain-next helper-start ok? ;
 : told-kept? ( -- flag )
-  wa wa-text slab-data heard-parts if ap ap-kept @ 0<> else false then ;
+  wa wa-text slab-data heard-parts  ap ap-kept @ 0<> and ;
 : base-made ( -- )
   chain-begun 0= if no-copy-made exit then
   start-ask-ms s" " chain-next helper-ask drop
@@ -241,11 +241,10 @@ end-structure
 : way-ms ( -- n ) question-ms way-grace +  wa wa-steps @ base-grace * + ;
 : no-base-told ( -- )
   text-anew  s" " ahead+  0 0 0 false 0 numbers+  no-base msgs+  reply-told ;
+\ (One that is not there, or cannot be asked, gives no answer either.)
 : handed-down ( -- )
-  chain-next 0= if no-base-told exit then
-  way-ms wa wa-steps @ 1- chain-asked ok? 0= if no-base-told exit then
-  way-ms chain-next helper-answer
-  if asker-told else no-base-told then ;
+  chain-made ?room  way-ms wa wa-steps @ 1- chain-asked drop
+  way-ms chain-next helper-answer if asker-told else no-base-told then ;
 : question-answered ( c-addr u -- )
   question-read  wa wa-steps @ if handed-down exit then
   wa wa-keep @ if base-made else attempt-made then ;

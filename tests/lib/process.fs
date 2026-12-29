@@ -181,6 +181,7 @@ T{ ' heir copied status-code -> 1 true }T
 T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
 T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
 T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
+T{ 5 5 -1 limit-is? -> false }T
 \ Asked for alone: what was set; of no such limit nothing.
 : limit-told ( -- n )
   5 9 limit-cpu process-limit! drop  limit-cpu process-limit@ if 9 = swap 5 = and else false then

@@ -386,3 +386,19 @@ old = '''  this it-spent @ wm wm-first-spent @ + 1000 /'''
 new = '''  this it-spent @ 1000 /'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the processor time of the quick run is not told"
+
+[[fault]]
+id = "marks-stray-dropped"
+file = "src/cli/warm-marks.fs"
+old = '''  0 mk mk-added memo@ 0= if true exit then  {: mark :}'''
+new = '''  0 mk mk-added memo@ 0= if false exit then  {: mark :}'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example that no command is known for is not told"
+
+[[fault]]
+id = "after-lost-no-answer"
+file = "src/cli/warm-attempt.fs"
+old = '''if asker-told else no-base-told then ;'''
+new = '''if asker-told then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "when the process gone on from is lost, the asker waits until the whole time is over"

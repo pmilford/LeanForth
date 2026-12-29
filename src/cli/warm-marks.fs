@@ -80,10 +80,10 @@ order- order-
   true mk mk-text @ [: ( flag command -- flag' ) 1 ctor-get scalar? 0= and ;]
   command-each ;
 : commands-known ( -- )
-  mk mk-commands memo-live? if mk mk-commands memo-count if exit then then
+  1 1 mk mk-earlier memo-once ?room  mk mk-commands memo-live? if exit then
   mk mk-text @ mk mk-commands commands-into ;
 : marked-in? ( mark memo -- flag )
-  dup memo-live? 0= if 2drop false exit then  0 swap memo@ dup if nip then ;
+  0 swap memo@ dup if nip then ;
 : of-the-text? ( cinfo -- flag )
   0 mk mk-added memo@ 0= if true exit then  {: mark :}
   commands-known  mark mk mk-commands marked-in?  mark mk mk-earlier marked-in? 0= or ;

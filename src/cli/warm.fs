@@ -56,7 +56,7 @@ end-structure
   begin dup wm wm-bases slab-count < while
     wm wm-bases slab-pop dec repeat drop ;
 : wm-free ( -- )
-  wm wm-bases slab-live? if 0 bases-cut wm wm-bases slab-free then
+  0 bases-cut  wm wm-bases slab-free
   wm wm-lines fd-lines-end  wm wm-files slab-free  wm /wm erase ;
 ' wm-free context-teardown
 

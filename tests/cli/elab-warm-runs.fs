@@ -103,6 +103,9 @@ variable left-behind   left-behind off
   s" WAITS" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
   s" COUNTS" in-text? if children-told then
+  s" STRAY" in-text? if 0 task-mark ! one-example 0 ends exit then
+  s" REFUSES" in-text? if [: 2drop drop outcome-full ;] ['] copy-start replace-word then
+  s" FELLS" in-text? if left-behind @ if 0 110 call-1 9 62 call-2 drop loops then then
   s" STRIKES" in-text? if left-behind @ 0= if 0 110 call-1 9 62 call-2 drop loops then then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   ." said by the attempt" cr  good ;
@@ -208,6 +211,8 @@ T{ steady-us 7500000 - wa wa-since !  10 wa wa-seconds !  seconds-left  2 wa wa-
 \ One whose kernel session has stopped is a fault and not gone on from; there is time for each step.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"BREAKS\",\"keep\":true}\n" asked$  s\" \"status\":\"fault\",\"code\":5" told?  s\" ,\"kept\":false" told? -> 0 true true }T
 T{ 9 rq rq-seconds !  0 wm wm-steps !  ms-granted  2 wm wm-steps !  ms-granted  0 wm wm-steps ! -> 13000 16000 }T
+\ An example that no command is known for is told.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"STRAY\",\"keep\":true}\n" asked$  s" example" declares? -> 0 1 }T
 \ `accepted` is said of a text by itself alone: it is run once more, when the quick run met
 \ no error. An error is told at once.
 : judged# ( -- alone after ) s\" \"judged\":\"alone\"" told#  s\" \"judged\":\"after\"" told# ;
@@ -236,6 +241,9 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"quick\":true}\n" asked$  s\" \"st
 T{ warm{ s\" WAITS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
    s\" \"all\":" h-number 2200 >  s\" \"elaborate\":" h-number 2100 < -> 0 true true true }T
 T{ warm{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
+\ The process that it goes on from is lost: then the text is run from the start file.
+T{ warm{ s\" FELLS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged#
+   s\" ,\"after\":" told# -> 0 true 2 0 0 }T
 \ The first waiting process is lost during the run alone: a limit, and that attempt is not kept.
 T{ warm{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3," told?
    s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
@@ -399,6 +407,20 @@ variable hears#
 T{ warm{ ' refuses-one is import-world  s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
    s\" \"id\":\"a\",\"status\":\"limit\",\"code\":3," told?  s" the system refused to make a copy of the process" told?
    s" was lost: it is made again" told? -> 0 true true true }T
+\ One that is kept: refused before it is made, and when it makes a copy to hand over. (A
+\ process that is stopped is waited for here, so that its counts are written.)
+: refuses-base ( -- ) [: 2drop drop outcome-full ;] ['] helper-start replace-word ;
+: ends-by-itself ( copies -- )
+  begin dup copies-now ?dup if copy-done then  dup copies-running while 5 sleep-ms repeat drop ;
+: lets-end ( -- ) ['] ends-by-itself ['] copies-stop replace-word ;
+: not-kept? ( c-addr u -- n flag1 flag2 )   \ a text's word, asked with keep
+  s\" {\"id\":\"g\",\"keep\":true,\"seconds\":1,\"text\":\"" 2swap s+ s\" \"}\n" s+ asked$
+  s\" \"id\":\"g\",\"status\":\"limit\",\"code\":3," told?  s\" ,\"kept\":false" told? ;
+T{ warm{ ' refuses-base is import-world  s" GOOD" not-kept?
+   s" the system refused to make a copy of the process" told? -> 0 true true true }T
+T{ warm{ ' lets-end is import-world  s" REFUSES" not-kept?
+   s" the system refused to make a copy of the process" told? -> 0 true true true }T
+T{ warm{ ' lets-end is import-world  s" WAITS" not-kept? -> 0 true true }T
 : hears-one ( -- ) 1 hears ;
 T{ warm{ ' hears-one is import-world  one$  s" was lost: it is made again" told? -> 0 true }T
 : hears-none ( -- ) 0 hears ;
