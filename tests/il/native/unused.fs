@@ -4,6 +4,7 @@
 \ runs. So the generator's refusals and its ways are tested there too. Included after
 \ compile.fs. Not a test by itself.
 \   lean-functions-tried ( -- )  as lean-functions-native, and there as said above
+native-host? [if]
 lf-il order+ lf-il-private order+ lf-native order+ lf-il-native order+
 create record-before /lean-info allot
 : record-kept ( info -- ) record-before /lean-info move ;
@@ -21,3 +22,6 @@ create record-before /lean-info allot
   machine-code-chosen
   ['] tried-then-threaded is compile-decl  ['] deferred-stub is function-stub ;
 order- order- order- order-
+[else]
+: lean-functions-tried ( -- ) ;
+[then]

@@ -14,11 +14,12 @@ require ../../../src/il/native/compile.fs
 include ./unused.fs
 
 lf-il order+  lf-rt order+
-lean-functions-tried
+lean-functions-native
 lean-functions? constant machine-code?
 native-host? [if]
 lf-native order+  T{ machine-code? -> native-engine? }T  order-
 [then]
+lean-functions-tried
 
 \ ---- A program written to a scratch file.
 variable seed#   create text 400000 allot   variable text#
