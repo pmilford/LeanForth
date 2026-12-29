@@ -710,8 +710,8 @@ bound variables, so under another path they differ.
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
 constant is right. It covers constants and imports, not simp sets, instances or other attributes that a later file reads.
 
-The imports of the file's header must be those of Lean's module file, since the same names can mean something else over others. The order is no
-difference; a module's name is, and so are `public`, `meta` and `all`, and `prelude`: without it Lean adds `Init` twice, the second time as `meta`. When they differ, the constants are never `all Lean's`, the status is 7, and a line names them as Lean writes an import, where one in a file without a `module` header is `public`:
+The imports of the file's header must be those of Lean's module file, since the same names can mean something else over others. A module's name
+counts, and so do `public`, `meta` and `all`, and `prelude`: without it Lean adds `Init` twice, the second time as `meta`. When they differ, the constants are never `all Lean's`, the status is 7, and a line names them as Lean writes an import, where one in a file without a `module` header is `public`:
 
 ```
 compared with H.olean: the file's constants are not all Lean's
@@ -720,6 +720,14 @@ compared with H.olean: the file's constants are not all Lean's
 ```
 
 With `--json` they are in the key `imports` (`onlyHere`, `onlyInLean`), which is there only then. The word `module` itself is not compared: it shows only where it changes what an import is, as `import X` is `public` without it.
+
+Another order of the same imports, or one of them listed twice, changes no status: what it does to this file shows in its constants. A later file can depend on it, as Lean tries the instances of the module that was imported last first. So a line says it, and `"importsListedOtherwise": true` with `--json`:
+
+```
+  the imports are those of Lean's file, listed otherwise (order, or one twice): a file that imports this one can find other instances first
+```
+
+The imports are compared by name, since Lean's module file holds no more of them. Another module of the same name, in another folder of `--lean-path`, with other contents, cannot be seen here: the file can then be `all Lean's` although its constants rest on other ones. That `--lean-path` leads to the modules that Lean's file was built with is for you to see to.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
 
 ## Writing the module file

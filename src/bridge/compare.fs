@@ -27,6 +27,8 @@
 \       module: an Array of Strings, written as Lean shows an Import (borrowed). The order
 \       is no difference; `public`, `meta`, `all` are, and Init, which a `prelude` lacks
 \   imports-same? ( -- flag )  there are none
+\   imports-relisted? ( -- flag )  there are none, but the lists are not one: another
+\       order, or an import listed twice
 \   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
 \   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
 \   none of the name), cmp-lean (the file has none), cmp-renumbered (equal but for the
@@ -100,6 +102,7 @@ begin-structure /cp
   field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
   field: cp-init            \ true: file and module import Init (leans-own?)
   2 cells +field cp-imports \ compared-imports's two Arrays
+  field: cp-relisted        \ true: the two lists are not one, import by import
 end-structure
 /cp context-record: cp
 lf-bridge set-current
@@ -292,9 +295,10 @@ lf-bridge-private set-current
   dup array-size ['] nth-same? all? nip nip ;
 : imports-taken ( imports leans -- )
   2dup ['] imports-init? 2each and cp cp-init !
-  2dup in-one-order? if 2drop exit then
+  2dup in-one-order? dup 0= cp cp-relisted ! if 2drop exit then
   2dup imports-beyond cp cp-imports held!  swap imports-beyond cp cp-imports cell+ held! ;
-: readable? ( imports md -- flag )
+\ What the module file has: its constants by name, its imports beside the file's.
+: module-taken? ( imports md -- flag )
   dup ['] lean-known md-each  cl-ok? 0= if 2drop false exit then
   md-imports dup imports-shaped? if imports-taken true exit then
   2drop s" malformed imports of the module file" msg-new invalid false ;
@@ -304,7 +308,7 @@ lf-bridge-private set-current
 : outers-like? ( mod md -- flag ) ['] outer-like outer-each drop cl-ok? ;
 lf-bridge set-current
 : compare-data ( cinfos imports md -- flag )
-  {: own imports md :} tallies-new  imports md readable? 0= if false exit then
+  {: own imports md :} tallies-new  imports md module-taken? 0= if false exit then
   own ['] own-known array-each
   own ['] own-one array-each  md md-constants ['] lean-one array-each  true ;
 : compare-with ( cinfos imports mod s -- flag )
@@ -316,6 +320,7 @@ lf-bridge set-current
 : compared-imports ( leans? -- texts ) 1 and cells cp cp-imports + @ ;
 : imports-same? ( -- flag )
   false compared-imports array-size true compared-imports array-size or 0= ;
+: imports-relisted? ( -- flag ) imports-same? cp cp-relisted @ and ;
 : compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
 : compared-alike? ( -- flag )
   imports-same? cmp-renumbered none-below? and

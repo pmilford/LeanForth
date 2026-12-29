@@ -111,7 +111,8 @@ def heads(folder, lean, library, run, expect):
             expect(f"a text with other imports is not Lean's{' '.join(['', *how])}: {says}",
                    status == 7 and OTHERS in output and says in output and "all Lean's" not in output.replace("not all Lean's", ""), output)
     status, output = run("elab", folder, "--no-kept", "--compare", "Order.olean", "Order.lf")
-    expect("the order of the imports is no difference", status == ALL_LEANS[0] and ALL_LEANS[1] in output, output)
+    expect("another order of the imports is a remark, and the constants are Lean's",
+           status == ALL_LEANS[0] and ALL_LEANS[1] in output and "\n  the imports are those of Lean's file, listed otherwise (" in output, output)
     status, output = run("elab", folder, "--no-kept", "--json", "--lean-path", f"{library}:{folder}", "--compare", "H.olean", "H.lf")
     lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
     validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text()))

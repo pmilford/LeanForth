@@ -755,3 +755,44 @@ old = '''imports-same? 0= if s" imports" jw'''
 new = '''false if s" imports" jw'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the JSON report does not name the imports"
+
+[[fault]]
+id = "imports-freed-not"
+file = "src/bridge/compare.fs"
+old = '''  cp cp-imports 2 cells bounds held-all-go
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the lists of the imports are kept for good, once for each comparison"
+
+[[fault]]
+id = "relisted-never"
+file = "src/bridge/compare.fs"
+old = '''dup 0= cp cp-relisted ! if'''
+new = '''if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "another order of the imports is not told"
+
+[[fault]]
+id = "relisted-beside-others"
+file = "src/bridge/compare.fs"
+old = '''imports-same? cp cp-relisted @ and ;'''
+new = '''cp cp-relisted @ ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "other imports are told as the same ones in another order"
+
+[[fault]]
+id = "relisted-line-lost"
+file = "src/cli/elab.fs"
+old = '''  imports-relisted? if .relisted then  imports-same?'''
+new = '''  imports-same?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no word of another order in the text report"
+
+[[fault]]
+id = "relisted-key-lost"
+file = "src/cli/elab.fs"
+old = '''  imports-relisted? if s" importsListed'''
+new = '''  false if s" importsListed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no word of another order in the JSON report"

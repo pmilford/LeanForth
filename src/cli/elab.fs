@@ -949,6 +949,7 @@ texts-end constant cmp-texts
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key leans? jw jw-bool
   imports-same? 0= if s" imports" jw jw-key j-imports then
+  imports-relisted? if s" importsListedOtherwise" jw jw-key true jw jw-bool then
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
@@ -958,8 +959,11 @@ texts-end constant cmp-texts
 : .import-texts ( leans? -- )
   compared-imports dup array-size dup .decimal
   if ."  (" 0 swap [: string-text .item ;] array-each drop ." )" else drop then ;
-: .imports ( -- )   \ only where they differ
-  imports-same? if exit then
+: .relisted ( -- )
+  ."   the imports are those of Lean's file, listed otherwise (order, or one twice): "
+  ." a file that imports this one can find other instances first" cr ;
+: .imports ( -- )   \ only where the lists differ
+  imports-relisted? if .relisted then  imports-same? if exit then
   ."   the imports are not those of Lean's file: only here: " false .import-texts
   ." ; only in Lean's: " true .import-texts cr ;
 : .how ( how loose? -- )
