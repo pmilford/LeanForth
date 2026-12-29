@@ -1,0 +1,330 @@
+\ bin/leanforth warm START.lean (docs/user/WARM.md; ADR 0035): one attempt after the other
+\ over the imports of START.lean, which are loaded once. A request comes in as a line, an
+\ answer goes out as a line of JSON (schemas/warm-0.1.schema.json).
+\
+\ Three kinds of processes. This one is clean: it runs no code of an attempt nor of an
+\ import, speaks with whoever asks, and holds the module files, the seeds and the kept
+\ proofs. The waiting process (warm-attempt.fs) has made the imports and runs each attempt
+\ in a copy of itself. What that hands over is checked in a copy of this process, by
+\ elab-all.fs's second half of a check: status and report are those of elab --kept.
+\ The two ways to the asker are open in this process alone: every copy closes them
+\ (lib/copies.fs), so no code of an attempt can write an answer or ask in its place.
+\
+\ Entry: warm-run ( -- n ), the exit status of bin/leanforth warm: 0 when the input ended
+\ or `end` was asked for, else why it ended (elab's codes), 130 after Ctrl-C.
+\ State: one context record, wm, and elab-all.fs's, whose item 0 is the start file and
+\ whose item 1 the attempt.
+
+base @ decimal
+require ../lib/fd-lines.fs
+require ./elab-kept.fs
+require ./warm-attempt.fs
+require ./warm-request.fs
+
+bridge-open
+lf-bridge-private set-current
+1 22 lshift constant line-most     \ bytes of a request
+begin-structure /wm
+  field: wm-out             \ the way to the asker
+  /fd-lines +field wm-lines
+  /slab +field wm-files     \ a /stat for each module file, as it was when it was read
+  field: wm-changed         \ true: one of them is another now
+  field: wm-attempts        \ how many were tried
+  field: wm-failed          \ true: the start file's own answer was given
+  field: wm-told            \ the item that an answer is of: 1, or 0 for the start file
+  sha-digest-bytes +field wm-sum   64 +field wm-hex
+  field: wm-elaborate   field: wm-check   \ milliseconds
+  field: wm-judged        \ true: a clean process has checked what the attempt declares
+  field: wm-unproved   field: wm-checked   field: wm-kept    \ of the report
+  2 cells +field wm-from   2 cells +field wm-to
+end-structure
+/wm context-record: wm
+: wm-free ( -- )
+  wm wm-lines fd-lines-end  wm wm-files slab-free  wm /wm erase ;
+' wm-free context-teardown
+
+\ ---- The two ways.
+\ They get other numbers; under theirs is an empty input and standard error, where what
+\ this process prints by mistake is no answer.
+: ways-apart ( -- )
+  pipe-open 0= throw {: r w :}
+  0 r fd-onto 0= throw  1 w fd-onto 0= throw  w wm wm-out !
+  input-none 0= throw  2 1 fd-onto 0= throw
+  r line-most wm wm-lines fd-lines-begin ;
+\ A text out, and a line feed; false: nobody reads any more.
+: line-out ( c-addr u -- flag )
+  wm wm-out @ fd-write-all  s\" \n" wm wm-out @ fd-write-all and ;
+
+\ ---- An answer.
+: warm-begun ( status-addr status-u -- )
+  bytes-new ['] byte+ jl jw-start jl jw-open-object
+  s" leanforth-warm" s" format" jl-text  s" 0.1" s" version" jl-text
+  rq rq-id @ ?dup if string-text s" id" jl-text then  s" status" jl-text ;
+: warm-ended ( -- flag )   \ false: nobody reads, or it is no JSON text
+  jl jw-close-object jl jw-end ok? if bytes$ line-out else false then ;
+: told-short ( reason-addr reason-u code status-addr status-u -- flag )
+  warm-begun s" code" jl-n s" reason" jl-text warm-ended ;
+: line-refused ( reason-addr reason-u -- flag )
+  exit-malformed s" line-refused" told-short ;
+
+\ The file that the answer is of: the attempt, or the start file when that fails.
+: this ( -- item ) wm wm-told @ item ;
+
+\ ---- The report of its check, read for what the answer says of it.
+: report-of ( -- index true | false )   \ of the array in the record
+  this it-record @ string-of seen-json json-parse ok?
+  if c" report" 0 seen-json json-find else false then ;
+: last-line ( index -- index' )   \ (there is one)
+  seen-json json-contents swap {: end :} begin
+    dup seen-json json-next dup end < while nip repeat drop ;
+: said-u ( key line -- u )
+  seen-json json-find if seen-json json-u 0= if 0 then else 0 then ;
+: said-text ( key line a-addr -- )
+  >r seen-json json-find if seen-json json-string-of 0= if 0 0 then else 0 0 then r> 2! ;
+: report-read ( index -- )
+  last-line {: line :}  c" stopped" line seen-json json-has? 0= wm wm-judged !
+  c" notProved" line said-u wm wm-unproved !  c" importedKept" line said-u wm wm-kept !
+  c" importedChecked" line said-u wm wm-checked !
+  c" keptFrom" line wm wm-from said-text  c" keptTo" line wm wm-to said-text ;
+
+\ ---- The words for what elab's status says, and one more: an attempt with status 0 of
+\ which something is not proved (it rests on `sorry` or an axiom) is never "accepted".
+texts-begin
+texts+ accepted rejected undecided limit malformed fault not-proved
+texts-end constant warm-words
+: warm-word ( code -- c-addr u )
+  dup 0= wm wm-unproved @ 0<> and if drop exit-not-proved then
+  dup exit-not-proved > if drop exit-fault then  warm-words texts-at ;
+\ (A start file that comes to its end here has failed, whatever its status.)
+: this-word ( code -- c-addr u )
+  wm wm-told @ if warm-word else drop s" start-failed" then ;
+
+\ ---- What Lean said and what the attempt printed: its own word, from the process that
+\ ran it. A line of Lean's --json is a message, any other text is what was printed.
+: lean-message? ( c-addr u -- flag )
+  dup 0= if 2drop false exit then  seen-json json-parse ok? 0= if false exit then
+  c" severity" seen-json member-text dup if nip nip then
+  c" data" seen-json member-text dup if nip nip then and ;
+: j-place ( -- )
+  c" pos" 0 seen-json json-find 0= if exit then {: pos :}
+  c" line" pos said-u s" line" jl-n  c" column" pos said-u s" column" jl-n ;
+: j-message ( c-addr u -- )
+  lean-message? 0= if exit then  jl jw-open-object
+  c" severity" seen-json member-text drop s" severity" jl-text  j-place
+  c" data" seen-json member-text drop s" text" jl-text  jl jw-close-object ;
+: printed+ ( slab c-addr u -- slab )
+  2dup msg-new {: s :} lean-message? 0= if   \ (a text that is parsed can be changed)
+    s string-text 2 pick slab-append ?room  s\" \n" 2 pick slab-append ?room then  s dec ;
+
+\ Each line of a copy, as reading JSON changes it.
+: printed-lines ( i*x xt -- j*x )
+  this it-printed @ string-of msg-new {: s :}
+  s string-text rot lines-each  s dec ;
+: said-by-attempt ( -- )
+  s" messages" jl jw-key jl jw-open-array  ['] j-message printed-lines  jl jw-close-array
+  1 wa wa-text units-anew  wa wa-text ['] printed+ printed-lines slab-data
+  dup if s" printed" jl-text else 2drop then ;
+
+\ ---- What the answer rests on.
+: own-way ( -- c-addr u )
+  s" checked in this attempt by a process that ran none of its code" ;
+: imported-told ( -- )
+  wm wm-checked @ s" importedChecked" jl-n  wm wm-kept @ s" importedKept" jl-n
+  0 s" importedTrusted" jl-n
+  wm wm-from 2@ dup if s" keptFrom" jl-text else 2drop then
+  wm wm-to 2@ dup if s" keptTo" jl-text else 2drop then ;
+: rests-on ( -- )
+  s" restsOn" jl jw-key jl jw-open-object
+  own-way s" declarations" jl-text  this handed-way s" listOfDeclarations" jl-text
+  imported-told
+  wm wm-files slab-count s" moduleFiles" jl-n  jl jw-close-object ;
+
+\ ---- The answer to an attempt that was judged, or stopped.
+: text-sum ( -- c-addr u )
+  rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
+  wm wm-hex 64 ;
+: told-times ( -- )
+  s" ms" jl jw-key jl jw-open-object  wm wm-elaborate @ s" elaborate" jl-n
+  wm wm-check @ s" check" jl-n  this it-spent @ 1000 / s" cpu" jl-n
+  this it-begun 2@ ms-since s" all" jl-n  jl jw-close-object ;
+\ (A run that stopped has a report too: its last line says why.)
+: answer-head ( -- )
+  this it-status @ dup this-word warm-begun  s" code" jl-n
+  this it-file @ string-text s" file" jl-text
+  wm wm-told @ if text-sum s" textSha256" jl-text then ;
+: answer-parts ( report -- )
+  {: report :}  report report-read  answer-head  wm wm-judged @ if rests-on then
+  s" report" jl jw-key report seen-json jl jw-copy ;
+: answer-told ( -- flag )
+  report-of 0= if s" there is no report" exit-fault s" fault" told-short exit then
+  answer-parts said-by-attempt told-times  warm-ended ;
+: told-stop ( c-addr u code -- flag )   \ no process answered for it
+  >r msg-new r> this lost  answer-told ;
+
+\ ---- The module files: is each one still the file that was read?
+: file-seen ( slab s n -- slab )
+  drop string-text 2 pick slab-claim-one ?room {: st :}
+  st /stat erase  st true name-stat drop ;
+: files-seen ( slab -- ) /stat over slab-open ?room  ['] file-seen mp-each-file drop ;
+: file-same ( k s n -- k' )
+  drop {: k s | st[ /stat ] :}  st[ /stat erase
+  s string-text st[ true name-stat  st[ k wm wm-files slab-at stat-unchanged? 0= or
+  if true wm wm-changed ! then  k 1+ ;
+: ?files-same ( -- flag )
+  wm wm-changed @ 0= if 0 ['] file-same mp-each-file drop then  wm wm-changed @ 0= ;
+
+\ ---- An attempt. Its first half is run by the waiting process, its second by
+\ elab-all.fs in a copy of this one, which had none of the attempt's code.
+2000 constant helper-grace     \ milliseconds beside its limit, for the answer's way
+5000 constant end-ms            \ for a waiting process that closed its way
+600 constant start-seconds     \ the most that the imports may take
+: item-anew ( -- item )
+  1 item dup item-free dup /item erase
+  rq rq-file @ ?dup 0= if 0 item it-file @ then counted over it-file !
+  rq rq-text @ counted over it-text !  it-done over it-state !  dup begun ;
+: ms-of-item ( -- n ) 1 item it-begun 2@ ms-since ;
+\ What is left of the attempt's time, a second at least.
+: check-limits ( -- )
+  rq rq-megabytes @ 20 lshift
+  rq rq-seconds @ ms-of-item 1000 / - 1 max dup al al-copies copies-limits! ;
+: units-in ( -- )
+  1 item {: it :}  ap-printed it printed-kept  ap ap-spent @ it it-spent !
+  ap ap-own @ it it-own !  true it it-planned !
+  1 it it-units slab-open ?room  ap-units it it-units slab-append ?room
+  it-declared it it-state ! ;
+: check-made ( -- )
+  check-limits units-in all-copied  ms-of-item wm wm-elaborate @ - wm wm-check ! ;
+\ (Two proofs of one theorem over different axioms: elab asks a process of its own.)
+: apart-told ( -- flag )
+  s" two of its modules may prove one theorem over different axioms: use leanforth elab"
+  exit-undecided told-stop ;
+: checked-told ( -- flag )
+  check-made  1 item it-alone @ if apart-told else answer-told then ;
+: attempt-stopped ( -- flag )
+  ap-printed 1 item printed-kept  ap ap-spent @ 1 item it-spent !
+  ap-units ap ap-status @ 1- told-stop ;
+: header-told ( -- flag )
+  s" the header is not that of the start file: another `leanforth warm` is needed for it"
+  exit-malformed s" other-imports" told-short ;
+: heard-told ( -- flag )
+  ap ap-status @ if attempt-stopped exit then
+  ap-units other-header compare 0= if header-told else checked-told then ;
+
+\ ---- The waiting process: made, waited for, and made again when it is lost.
+: waiting? ( ms -- flag )
+  attempt-heard if s" waiting" compare 0= else false then ;
+: start-begun ( -- ) 0 attempts-begun drop ;   \ (what became of it, start-waits? says)
+: start-waits? ( -- flag ) start-seconds 1000 * waiting? ;
+: helper-lost ( -- flag )
+  s" the process that holds the imports was lost: it is made again" exit-limit told-stop
+  start-begun start-waits? 0= if
+    s" the imports could not be loaded again" exit-fault fail then ;
+: asked-ok? ( -- flag )
+  rq rq-seconds @ rq rq-megabytes @ 1 item it-file @ string-text
+  rq rq-text @ string-text attempt-asked ok? ;
+: attempt-tried ( -- flag )   \ false: nobody reads the answers
+  item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
+  asked-ok? 0= if helper-lost exit then
+  rq rq-seconds @ 1000 * helper-grace + attempt-heard  ms-of-item wm wm-elaborate !
+  if heard-parts else false then if heard-told else helper-lost then ;
+
+\ ---- The start.
+: warm-refused ( flag c-addr u -- )
+  rot 0= if 2drop exit then
+  s" warm is not given with " msg-new -rot msg+ string-text exit-malformed fail ;
+: of-a-list-only? ( -- flag )
+  el el-all @ al al-spare @ or al al-separate @ or al al-compare @ or
+  al al-results 2@ nip or 0<> ;
+: ?warm-options ( -- )
+  of-a-list-only? s" the options of a list of files" warm-refused
+  final-run? s" --final" warm-refused  el el-trust @ s" --trust-imports" warm-refused
+  el el-no-kept @ s" --no-kept" warm-refused  times? s" --times" warm-refused
+  compare? s" --compare" warm-refused  output? to-lf? or s" -o" warm-refused ;
+60 constant seconds-given   4096 constant megabytes-given
+: most-given ( -- )
+  seconds-given al al-seconds cell-first!  megabytes-given al al-megabytes cell-first! ;
+: warm-options ( -- )
+  true el el-warm !  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
+  cli-start command-line  packed? if usage then  ?warm-options
+  true dup el el-json ! el el-kept !  most-given
+  al al-seconds @ al al-megabytes @ requests-begin ;
+\ The start file is item 0, the attempts are item 1, one after the other.
+: start-listed ( -- )
+  /item al al-items slab-open ?room  el el-file 2@ item+  true el el-all ! ;
+: warm-copies ( -- )
+  one-at-a-time  s" this system makes no copies of a process: warm cannot be used here"
+  ?copies-there
+  al al-run @ attempts-ready ok? 0= if s" no memory" exit-limit fail then ;
+: copies-as-asked ( -- )
+  limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup! ;
+\ In the order of elab-all.fs's in-this-run: all that is read of the disk is in memory
+\ before a file's code runs.
+: disk-read ( -- )
+  keeping-begun  ['] seeds-loaded part-seeds during  keeping-ready  search-path
+  texts-read  copies-as-asked  0 item it-record @ if exit then
+  0 ['] planned copy-made planning-ended  wm wm-files files-seen
+  s" " item+ it-done 0 item it-state ! ;
+\ What the start file itself reports: its header is wrong, or an import is.
+: start-checked ( c-addr u -- flag )   \ what its first half handed over
+  0 item {: it :}  1 it it-units slab-open ?room  it it-units slab-append ?room
+  true it it-planned !  it-declared it it-state !  all-copied answer-told ;
+: start-heard ( c-addr u -- flag )
+  2dup module-start compare 0= if 2drop
+    s" a start file with a `module` header is not supported yet" exit-undecided told-stop
+  else start-checked then ;
+: start-ended ( -- flag )
+  end-ms attempts-helper helper-ended ?dup if
+    dup copy-printed this printed-kept  copy-message if start-heard exit then then
+  s" the imports could not be loaded" exit-fault told-stop ;
+: start-told ( -- )   \ the run ends with the start file's status
+  0 wm wm-told !  true wm wm-failed !
+  0 item it-record @ if answer-told else start-ended then drop
+  s" the start file cannot be used: its answer says why" msg-new why!
+  0 item it-status @ dup 0= if drop exit-fault then elab-stop ;
+
+\ ---- The answers, until no more is asked.
+: told-state ( status-addr status-u -- flag )
+  warm-begun  0 item it-file @ string-text s" start" jl-text
+  wm wm-attempts @ s" attempts" jl-n  wm wm-files slab-count s" moduleFiles" jl-n
+  al al-seconds @ s" secondsMost" jl-n  al al-megabytes @ s" memoryMBMost" jl-n
+  warm-ended ;
+: changed-told ( -- )
+  s" a module file that this run has read is another now: start `leanforth warm` again"
+  exit-limit s" imports-changed" told-short drop
+  s" a module file was changed" exit-limit fail ;
+: try-asked ( -- flag )
+  ?files-same 0= if changed-told then  1 wm wm-attempts +!  1 wm wm-told !
+  attempt-tried  ?rows-saved ;
+: end-asked ( -- flag ) s" ending" told-state drop false ;
+: status-asked ( -- flag ) s" ready" told-state ;
+: op-done ( op -- flag )
+  dup op-try = if drop try-asked exit then
+  op-status = if status-asked else end-asked then ;
+: line-asked ( c-addr u -- flag )   \ false: no more is to be answered
+  wm wm-lines fd-line-cut? if
+    2drop rq rq-id held-go s" the line is too long" line-refused exit then
+  request-read dup if line-refused exit then  2drop
+  rq rq-op @ op-done ;
+: warm-served ( -- )
+  begin wm wm-lines fd-line while line-asked 0= if exit then repeat ;
+\ (What the checks need is made while the imports load.)
+: warm-started ( -- )   \ comes back when attempts can be made
+  start-listed warm-copies disk-read
+  0 item it-record @ if start-told then
+  start-begun  modules-indexed rows-ready  start-waits? 0= if start-told then ;
+: (warm) ( -- )
+  json-tools-made run-numbered ways-apart  warm-options warm-started
+  s" ready" told-state if warm-served then  attempts-helper helper-stop  keeping-ended ;
+\ Why the run ended by itself: an answer line, and for a reader standard error.
+: stop-told ( n -- )
+  {: n :}  wm wm-out @ 0= if exit then  rq rq-id held-go
+  wm wm-failed @ 0= if stop-text n s" stopped" told-short drop then
+  s" leanforth warm: " stderr write-file drop  stop-text stderr write-line drop ;
+-28 constant ctrl-c
+: warm-ended-with ( code -- n )
+  dup 0= if exit then  dup ctrl-c = if drop 130 exit then
+  status-of-stop dup stop-told ;
+lf-bridge set-current
+: warm-run ( -- n ) ['] (warm) catch warm-ended-with ;
+bridge-close
+base !

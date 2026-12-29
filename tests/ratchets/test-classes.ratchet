@@ -125,6 +125,10 @@ test-elab-kept-store               e2e     the same script: a store that is dama
 test-elab-kept-list                e2e     the same script: elab --all --kept: the verdicts, axioms and status of a plain list in the first and the next runs, one and two files at a time, over modules and without; a file whose code writes the store; two lists at once; lists that are killed
 test-elab-kept-twins               e2e     the same script: one theorem in two modules, the files of a list reaching one each: every file is told its axioms and a real day, and so is a later run
 test-elab-kept-output              e2e     the same script: -o beside --kept, alone and in a list: the module files of a run without it, byte for byte; another file in their place stays
+test-elab-warm-same                e2e     tests/elab/elab_warm.py: bin/leanforth warm: attempts that pass, fail, rest on an axiom, end their process or need the proofs of imports, twice each, one after the other: code, verdicts and axioms of elab --kept with the file, the answers by their schema (SEED=DIR)
+test-elab-warm-asks                e2e     the same script: requests of every kind and wrong ones, limits of time and memory, another header, a start file that fails, options that are refused
+test-elab-warm-closed              e2e     the same script: an attempt's code against the command: it writes to every descriptor it finds and through /proc, over the kept proofs, puts a theorem in place without Lean's kernel; the waiting process ended by a signal
+test-elab-warm-ends                e2e     the same script: the end of the input, Ctrl-C and other signals, an asker that is gone, a module file that changes: the exit status, and no process left
 test-two-ways                      e2e     tests/elab/two_ways.py: elab over eight corpus files with every step of the kernel's session staged without text and as text: the same outcome, reason and bytes (SEED=DIR)
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3

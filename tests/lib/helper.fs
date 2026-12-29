@@ -72,6 +72,11 @@ hp helper-stop
 :noname 2drop 0 process-end ; begun
 T{ 5000 hp helper-ended copy-status status-code  s" q" hp helper-ask  hp helper-live?
    -> 0 true outcome-full false }T
+\ What it said as it ended is still there after a question that found nobody.
+:noname ( item slab -- ) nip s" why" rot slab-append throw ; begun
+T{ 300 ms s" q" hp helper-ask  hp helper-live?  5000 hp helper-ended copy-message drop s" why" compare
+   -> outcome-full false 0 }T
+hp helper-stop
 \ One that says nothing in time is stopped, and one that goes on is seen to.
 T{ :noname 2drop 20000 ms ; 300 refused? -> true }T
 :noname 2drop 20000 ms ; begun

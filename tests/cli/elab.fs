@@ -61,6 +61,12 @@ variable publics   \ a List of ConstantInfos
 variable kept-public
 variable writer-header   \ the header that the finished file's Environment has, or 0
 defer text-imported ( -- )
+: header-length ( s -- n )   \ (a line `import? ...` is one that the parser cannot read)
+  string-text  2dup s" import?" string-prefix? if -59 throw then  2dup s" import" string-prefix? if 10 before-char nip 1+ else 2drop 0 then ;
+\ What Lean's front end asks its function for a text for, and what that came to
+\ (elab-warm-runs.fs).
+defer processed ( -- )   ' noop is processed
+defer final-command ( -- option )   ' false is final-command
 defer in-writer ( -- )   \ code of the file that Lean's writer runs
 : in-publics? ( cinfo -- flag )
   cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
@@ -78,11 +84,17 @@ get-current lean-code set-current
   drop string-text unread?
   if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
 \ (The input is its text and the header's answer, a syntax boxed: `header` says whether it
-\ has the word `module`.)
+\ has the word `module`, and twice the length of a first line `import ...` is added. The
+\ parser's state is where that line ends.)
 : Lean.Parser.mkInputContext._redArg ( s name crlf? end -- ctx )
   parsed-to ! parsed-crlf ! drop ;
-: Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
-: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
+: Lean.Parser.parseHeader ( ctx w -- r )
+  drop header-length {: n :}  n 2* header @ 0<> 1 and + box
+  n box 0 ctor-1 0 box 0 ctor-2  0 ctor-2 0 ctor-1 ;
+: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox 1 and ;
+: Lean.Language.Lean.waitForFinalCmdState? ( snap -- option ) drop final-command ;
+: Lean.Syntax.unsetTrailing ( stx -- stx ) ;
+: Lean.Syntax.eqWithInfo ( stx stx' -- u8 ) = 1 and ;
 : Lean.Elab.HeaderSyntax.imports ( stx init? -- imports )
   2drop header-read' parsed-imports @ ?dup if counted else mk-empty-array then ;
 : _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
@@ -94,7 +106,7 @@ get-current lean-code set-current
 \ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
   drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
-  main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
+  main ! drop opts ! drop  processed file text-imported writes final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -2012,6 +2024,7 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
+include elab-warm-runs.fs   \ (the same)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T

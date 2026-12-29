@@ -479,6 +479,14 @@
   "shuffles": 4,
   "words": 48
  },
+ "src/cli/warm-attempt.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 4,
+  "words": 37
+ },
  "src/convert/command.fs": {
   "globals": 0,
   "long lines": 0,

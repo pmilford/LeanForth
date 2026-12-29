@@ -296,6 +296,8 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
 
+For trying a proof many times, [`bin/leanforth warm`](WARM.md) gives the same answers and loads the imports once.
+
 ## On several processors
 
 ```text

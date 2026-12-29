@@ -408,6 +408,8 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
+	$(RUN) $(GFORTH) tests/lib/helper.fs
+	$(RUN) $(GFORTH) tests/lib/fd-lines.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
 	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
@@ -1343,6 +1345,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/warm-request.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1428,6 +1431,13 @@ test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
+# bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
+ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-ends
+$(ELAB_WARM_PARTS): RUN := timeout 3600
+test-elab-warm: $(ELAB_WARM_PARTS)
+$(ELAB_WARM_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-warm-%=%)
+.PHONY: test-elab-warm $(ELAB_WARM_PARTS)
 # The engine that users get (scripts/leanforth-run.sh): some of the above on gforth-fast, with what is expected of them there.
 # words: files of each kind through elab's words: accepted, wrong, sorry, an axiom, a false import, tasks; `module` headers.
 # command: bin/leanforth itself: lists, --final, a run without a switch, copies that check the imports.
@@ -1443,6 +1453,7 @@ test-elab-fast-command:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_MODULES:%=--only %) && \
 	  $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part verdicts && \
 	  $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part default && \
+	  $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part ends && \
 	  $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part right
 .PHONY: test-elab-fast $(ELAB_FAST_PARTS)
 # Every step of the kernel's session staged without text and as text, compared byte for byte
@@ -1455,7 +1466,7 @@ two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

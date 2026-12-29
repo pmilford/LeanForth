@@ -134,13 +134,15 @@ lf-lib set-current
 : helper-start ( item xt helper -- outcome )
   {: hp :}  hp helper-stop  0 hp hp-serial !
   two-pipes 0= if 2drop outcome-full exit then  hp hp-begun ;
+lf-lib-private set-current
+\ This process asks no more; what the helper said as it ended can still be read.
+: hp-left ( helper -- ) dup hp-shut false swap hp-live ! ;
+lf-lib set-current
 : helper-ask ( c-addr u helper -- outcome )
   {: hp :}  hp helper-live? 0= if 2drop outcome-full exit then
   hp hp-anew  true hp hp-due !
-  hp hp-sent if outcome-ok else hp helper-stop outcome-full then ;
+  hp hp-sent if outcome-ok else hp hp-left outcome-full then ;
 lf-lib-private set-current
-\ It asks no more (its end can say why).
-: hp-left ( helper -- ) dup hp-shut false swap hp-live ! ;
 \ Something came, or the way was closed, within so many milliseconds. What the helper
 \ prints is read meanwhile: it would wait for that when its pipe is full.
 : hp-comes? ( ms helper -- flag )

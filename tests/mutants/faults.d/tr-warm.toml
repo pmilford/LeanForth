@@ -1,0 +1,164 @@
+# Planted faults of bin/leanforth warm (ADR 0035, 2026-12-28).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "warm-helper-same-number"
+file = "src/lib/helper.fs"
+old = ''': hp-anew ( helper -- ) 1 over hp-serial +!'''
+new = ''': hp-anew ( helper -- ) 0 over hp-serial +!'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a late answer to an earlier question is taken for the answer to this one"
+
+[[fault]]
+id = "warm-helper-answer-twice"
+file = "src/lib/helper.fs"
+old = '''{: hp :}  hp hp-due cell-take hp helper-live?'''
+new = '''{: hp :}  hp hp-due @ hp helper-live?'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "what the helper sends unasked is taken for an answer"
+
+[[fault]]
+id = "warm-helper-bad-answer-stays"
+file = "src/lib/helper.fs"
+old = '''  hp hp-heard dup 0= if hp helper-stop then ;'''
+new = '''  hp hp-heard ;'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper that sent what is no answer is asked again"
+
+[[fault]]
+id = "warm-helper-late-stays"
+file = "src/lib/helper.fs"
+old = '''if hp helper-stop false exit then then repeat'''
+new = '''if false exit then then repeat'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper past its time is left running and asked again"
+
+[[fault]]
+id = "warm-pipe-ends-process"
+file = "src/lib/helper.fs"
+old = '''{: run hp :}  pipe-ends-told  hp'''
+new = '''{: run hp :}  hp'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a write to a helper that has ended ends the asking process"
+
+[[fault]]
+id = "warm-file-kept-unseen"
+file = "src/cli/warm.fs"
+old = '''or
+  if true wm wm-changed ! then'''
+new = '''or
+  if false wm wm-changed ! then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt is answered over module files that are other ones now"
+
+[[fault]]
+id = "warm-sorry-accepted"
+file = "src/cli/warm.fs"
+old = '''dup 0= wm wm-unproved @ 0<> and if drop exit-not-proved then'''
+new = '''dup 0= wm wm-unproved @ 0<> and if then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that rests on an axiom is called accepted"
+
+[[fault]]
+id = "warm-rests-unjudged"
+file = "src/cli/warm.fs"
+old = '''c" stopped" line seen-json json-has? 0= wm wm-judged !'''
+new = '''c" stopped" line seen-json json-has? drop true wm wm-judged !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that no clean process judged is said to be checked"
+
+[[fault]]
+id = "warm-apart-answered"
+file = "src/cli/warm.fs"
+old = '''it-alone @ if apart-told else answer-told then'''
+new = '''it-alone @ if answer-told else answer-told then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "two proofs of one theorem over different axioms: the answer names the axioms of either"
+
+[[fault]]
+id = "warm-start-accepted"
+file = "src/cli/warm.fs"
+old = '''if warm-word else drop s" start-failed" then'''
+new = '''if warm-word else warm-word then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a start file that failed is reported with the word for an attempt"
+
+[[fault]]
+id = "warm-header-not-compared"
+file = "src/cli/warm-attempt.fs"
+old = '''goes-on? if slab elab-first-half'''
+new = '''goes-on? drop true if slab elab-first-half'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt with other imports is judged; Lean loads them again, without a word"
+
+[[fault]]
+id = "warm-header-not-given"
+file = "src/cli/warm-attempt.fs"
+old = '''if counted option-some else old then'''
+new = '''if drop old else old then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "each attempt loads its imports again"
+
+[[fault]]
+id = "warm-id-twice"
+file = "src/cli/warm-request.fs"
+old = '''id-used? if s" this id was used before" else'''
+new = '''id-used? drop false if s" this id was used before" else'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "two answers have the same id"
+
+[[fault]]
+id = "warm-limit-over-most"
+file = "src/cli/warm-request.fs"
+old = '''dup a !  1 most 1+ within ;'''
+new = '''dup a !  1 max-n within ;'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "a request raises the limits of the run"
+
+[[fault]]
+id = "warm-key-unknown"
+file = "src/cli/warm-request.fs"
+old = '''dup request-json json-text@ known-key? over'''
+new = '''dup request-json json-text@ 2drop true over'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "a misspelt member of a request is passed over in silence"
+
+[[fault]]
+id = "warm-text-and-file"
+file = "src/cli/warm-request.fs"
+old = '''c" file" given? c" text" given? = if'''
+new = '''c" file" given? c" text" given? or 0= if'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "an attempt with a text and a file: which was tried?"
+
+[[fault]]
+id = "warm-old-limits"
+file = "src/cli/warm-request.fs"
+old = '''rq rq-most-seconds @ rq rq-seconds !  rq rq-most-megabytes @'''
+new = '''rq rq-most-megabytes @'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "a request by a file's name has the limit of time of the one before"
+
+[[fault]]
+id = "warm-stopped-time-lost"
+file = "src/cli/warm.fs"
+old = '''  ap-printed 1 item printed-kept  ap ap-spent @ 1 item it-spent !'''
+new = '''  ap-printed 1 item printed-kept'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that was stopped seems to have cost no processor time"
+
+[[fault]]
+id = "warm-named-way-shut"
+file = "src/lib/copies.fs"
+old = '''over = rot or swap ;] swap'''
+new = '''over <> rot and swap ;] swap'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper has lost the way that questions come by"
+
+[[fault]]
+id = "warm-last-word-lost"
+file = "src/lib/helper.fs"
+old = '''hp hp-sent if outcome-ok else hp hp-left outcome-full then ;'''
+new = '''hp hp-sent if outcome-ok else hp helper-stop outcome-full then ;'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "why a start file is refused is lost when its process ends before it is asked"

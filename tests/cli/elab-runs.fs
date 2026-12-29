@@ -443,9 +443,10 @@ s" elab-runs-kept" scratch-file 2constant store$
   s" tests/bridge/fixtures/KeptModule.olean" mk-string mk-empty-array compacted-region-read
   0 ctor-get 0 ctor-get md-constants ;
 : kept-part ( -- md ) no-imports counted kept-consts counted 1 md-of ;
+: over-kept ( -- )   \ the imports of the file: that module
+  world{ full-view'  s" KeptModule" nm kept-part kept-part module+ ;
 : with-t ( proof -- )   \ the file: t : PP := proof, over that module
-  world{ full-view'  s" KeptModule" nm kept-part kept-part module+
-  >r s" t" PP r> thm add  1 ends-with ;
+  over-kept  >r s" t" PP r> thm add  1 ends-with ;
 : uses-kept ( -- ) s" kept" cst with-t ;
 \ t := (fun x : Box.rec (fun _ => Prop) (fun _ => PP) box => x) kept: its type is PP only by
 \ the proof of `box`, which the kernel needs.
