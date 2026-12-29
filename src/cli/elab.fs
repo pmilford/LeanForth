@@ -79,6 +79,8 @@ require ../lib/dates.fs
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs
+require ../lib/fields.fs
+require ../lib/process.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
@@ -1379,6 +1381,16 @@ lf-bridge set-current
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
+\ What the caller of leanforth has open is no business of the file's code: the launcher's
+\ first word closes it (as a copy does, lib/copies.fs), but what a word of the command line
+\ names, /dev/fd/N or /proc/self/fd/N, as the shell does for <( COMMAND ).
+: fd-named ( c-addr u -- n | -1 )
+  2dup s" /dev/fd/" string-prefix? if 8 /string else
+    2dup s" /proc/self/fd/" string-prefix? if 14 /string else drop 0 then then
+  field-number 0= if -1 then ;
+: asked-fd? ( x fd -- flag )
+  nip false argc @ 0 ?do over i arg fd-named = or loop nip ;
+: caller-shut ( -- ) process-copies? if 0 ['] asked-fd? fds-shut-but then ;
 defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the text
 : elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
 \ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.

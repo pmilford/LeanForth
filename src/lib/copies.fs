@@ -199,11 +199,8 @@ lf-lib-private set-current
   dup cs-memory @ ?dup if memory-limited then
   dup cs-cpu @ ?dup if dup 5 + limit-cpu process-limit! ?set then
   cs-wall @ ?dup if process-alarm! ?set then ;
-\ What a copy keeps: what the three standard ones are for it, the pipe that its message
-\ goes into, and its own events.
-: copy-keeps? ( message-fd fd -- flag ) tuck =  over 3 < or  swap events-fd? or ;
-: others-shut ( message-fd -- )
-  {: own :}  fds-open 0 ?do own over copy-keeps? if drop else fd-close then loop ;
+\ What a copy keeps besides (fds-shut-but): the pipe that its message goes into.
+: others-shut ( message-fd -- ) ['] = fds-shut-but ;
 \ (Both were so when the copy was made: asked, as the caller relies on them.)
 : apart ( fd copies -- )
   process-closed? ?set  dup cs-scored @ if oom-score copy-oom-score = ?set then

@@ -158,7 +158,7 @@ case ${1:-} in
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
+  case $lf_command in elab | convert) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do

@@ -10,7 +10,7 @@
 \ Interface: process-copies? process-fork process-ended process-ended-now process-spent
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
-\ fds-open events-fd? input-none
+\ fds-open fds-shut-but events-fd? input-none
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
 \ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
@@ -46,6 +46,8 @@
 \       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
 \   fds-open ( -- fd1 .. fdn n )  every descriptor that this process has open, and one
 \       more, closed by then (by it the list was read). Throws when there is no list
+\   fds-shut-but ( x xt -- )  closes them all but those of which xt ( x fd -- flag ) is
+\       true, 0 to 2 and those of Gforth's events
 \   events-fd? ( fd -- flag )  one of the two of Gforth's event pipe
 \   input-none ( -- flag )  standard input is empty from now on (/dev/null)
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
@@ -269,6 +271,11 @@ lf-lib-private set-current
 lf-lib set-current
 : events-fd? ( fd -- flag ) drop false ;
 [then]
+lf-lib set-current
+: fds-shut-but ( x xt -- )
+  {: x xt :}  fds-open 0 ?do
+    dup 3 <  over events-fd? or  over x swap xt execute or
+    if drop else fd-close then loop ;
 lf-lib-private set-current
 99 constant copy-failed-code
 : ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends

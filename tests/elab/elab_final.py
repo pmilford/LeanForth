@@ -152,7 +152,8 @@ def handed(expect, tree):
     """What the caller of leanforth had open, a pipe here, is not there for a file's code; nor, in a list, the run's input."""
     (tree.folder / "Writes.lean").write_text(WRITES)
     (tree.folder / "writes").write_text("Writes.lean\nWrites.lean\n")
-    for args, final, numbers in ((("Writes.lean",), True, [HANDED]), (("--all", "writes", "--jobs", "2"), False, [0, HANDED])):
+    for args, final, numbers in ((("Writes.lean",), True, [HANDED]), (("Writes.lean",), False, [HANDED]),
+                                 (("--all", "writes", "--jobs", "2"), False, [0, HANDED])):
         for number in numbers:
             out, into = os.pipe()
             os.set_blocking(out, False)
@@ -165,8 +166,16 @@ def handed(expect, tree):
                 came = b""
             for descriptor in {out, into, number} - {0}:
                 os.close(descriptor)
-            expect(f"{args[0]}: descriptor {number} of the caller: status 0 ({run.returncode}), and nothing came into it {came}",
+            expect(f"{' '.join(args)}{', final' if final else ''}: descriptor {number} of the caller: status 0 ({run.returncode}), and nothing came into it {came}",
                    run.returncode == 0 and "accepted" in run.stdout and "tried" in run.stdout and not came)
+    # One that a word of the command line names, as the shell does for <( COMMAND ), is there.
+    out, into = os.pipe()
+    os.write(into, b"theorem given : 1 + 1 = 2 := rfl\n")
+    os.close(into)
+    run = tree.elab(f"/dev/fd/{out}", final=False, pass_fds=[out])
+    os.close(out)
+    expect(f"a Lean file named by a descriptor of the caller: status 0 ({run.returncode})",
+           run.returncode == 0 and "given: accepted" in run.stdout)
 
 
 def listed(expect, tree):

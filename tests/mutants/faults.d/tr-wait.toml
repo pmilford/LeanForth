@@ -99,7 +99,25 @@ reason = "a copy reads this process's input, or writes into it by its number"
 [[fault]]
 id = "wait-own-pipe-shut"
 file = "src/lib/copies.fs"
-old = '''tuck =  over 3 < or  swap events-fd? or ;'''
-new = '''nip dup 3 < swap events-fd? or ;'''
+old = '''['] = fds-shut-but ;'''
+new = '''['] <> fds-shut-but ;'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "no message can come"
+
+[[fault]]
+id = "wait-caller-left-open"
+file = "src/lib/process.fs"
+old = '''    if drop else fd-close then loop ;
+'''
+new = '''    if drop else drop then loop ;
+'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "the code of a file run by the process that gives the verdict can write into what the caller of leanforth had open"
+
+[[fault]]
+id = "wait-named-descriptor-shut"
+file = "src/cli/elab.fs"
+old = '''over i arg fd-named = or loop nip ;'''
+new = '''over i arg fd-named = and loop nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a Lean file given as <( COMMAND ) cannot be read"

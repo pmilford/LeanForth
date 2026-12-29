@@ -222,6 +222,15 @@ T{ disturbed heard nip -> 3 true 1 }T  all-done
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
 : taken ( -- n ) next-fd events-anew drop next-fd swap - ;
 T{ ' taken copied status-code -> 0 true }T
+\ All closed but the one named, the three standard ones and Gforth's: in a copy, as this
+\ process has files of the test open.
+: open-now? ( fd -- flag )
+  {: fd | seen :}  false to seen  fds-open 0 ?do fd = if true to seen then loop  seen ;
+: one-left ( -- n )   \ 0: so it is
+  pipe-open drop {: r w :}  w ['] = fds-shut-but
+  w open-now? 0= 1 and  r open-now? 2 and or  2 open-now? 0= 4 and or
+  epiper @ ?dup if fileno open-now? 0= 8 and or then ;
+T{ ' one-left copied status-code -> 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
