@@ -151,7 +151,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 | `not-proved` | 0, or 6 with `--strict-axioms`; 2 when `judged` `after` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
 | `rejected` | 1 | Lean reported an error, or the kernel refused a declaration |
 | `undecided` | 2 | something that LeanForth does not support; try `elab`, and [see what is missing](ELAB.md) |
-| `limit` | 3 | a limit of time, or of memory where the system ended the process |
+| `limit` | 3 | a limit of time, or of memory where the system ended the process. When it comes again for each text, the proofs of the imports may need more time than an attempt has: a check that is stopped keeps nothing. Give `warm` a larger `--max-seconds` and the request more `seconds`, or run `elab --kept FILE` once and start `warm` again |
 | `malformed`, `fault` | 4, 5 | as for `elab`; no verdict. `fault` too when Lean's code found no memory within `memoryMB`: `printed` has `INTERNAL PANIC: out of memory` then |
 | `other-imports` | 4 | the header is not the start file's, the same words at the same places: nothing was tried |
 | `line-refused` | 4 | the request cannot be read, for the `reason` given: nothing was tried |

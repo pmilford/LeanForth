@@ -101,3 +101,36 @@ By the author, on the branch; no reviewer has seen it.
 - **L3, L4, L6** taken as text in WARM.md.
 - **L5:** (a) a test that sees how deep an attempt goes on (fault `after-first-always`). (b) Tests for the kept process's own processor time and for the time that is left (faults `after-own-work-lost`, `after-time-whole`); the reset of `ap-kept` is gone, as it is read only from an answer that came. Tests for the grace of each step and for `ks-broken?` (faults `after-no-step-grace`, `after-broken-kept`).
 - The parting of `warm-attempt.fs` into three files is not done here.
+
+# Second look (2026-12-29)
+
+Range: `16c43b6bb..692be89e5` (three commits), the same reviewer, read only, in a clone. Findings: 0 high, 0 medium, 4 low. **GO.** H1 and L1 to L6 are closed.
+
+## The answers
+- **H1 closed.** The repair is in as proposed, and what cannot be placed is told. Forty forms that `within` lacks, each with `elab --kept`, alone, kept, gone on from with `quick`, run again, and then taken out of the text:
+  examples and theorems made by a macro of the file, by a macro of a macro, by an `elab` command, by `run_cmd elabCommand` and `elabCommandTopLevel` (also with the messages wiped); `set_option ... in` over a `namespace`, `open ... in` over a `section`; `deriving` that works, stands alone or fails;
+  `mutual` with examples or theorems; a parser error in the middle, inside a proof and junk between commands; `#guard_msgs` twice, matching a warning, hiding one of two; `where`, `let rec`, `termination_by` with `sorry`, `private`, `opaque`, `native_decide`, `include ... in`, `#exit`.
+  **None was called `accepted` where `elab` says not proved or an error.** 37 are equal at once. Two were `limit` at 60 s and equal with 400 s (N4). One differs in the name of an instance alone, `instInhabitedNat_start` for `..._try`: named after the start file, as WARM.md says.
+- **L1** closed: the text with the option is `accepted` and `"kept":false`; the next one begins at the start file. **L2** closed: 2.1 s of sleep under 2 s is `limit`, kept or not. **L5** closed: tests and faults are there.
+- **L3, L4, L6 as text in WARM.md: enough for each.** L3 says that the chain is given up and what to name; L4 no longer promises the member; L6 gives the numbers (4 s, and 1.5 for each step), and they fit what I measured.
+- **An accepted text with nothing in it:** `declarations` 0 and the `note` came for `#exit` first and for a text of `#check` and `#print` alone.
+- **Status 0 only after a run of the text alone:** read, and it holds. `answer-code` is the only place that writes the code of a judged attempt; a run that went on has `wm-steps` other than 0 and gets 2 in place of 0; with 0 steps the run is a copy of the first waiting process, which ran no attempt's code. In all runs no answer
+  `judged` `after` had the code 0. That the trust reviewer's attack is closed was not tried again here: it is his to say.
+- **Pairs again:** the 57 texts in a chain with `quick`, and nine with examples under `#guard_msgs in`: none differs from the text alone (but for the new names of the status).
+
+## Low
+- **N1. `"kept":true` for an attempt that is gone.** When the first waiting process is lost during the run alone (I ended it by signal 9 there), the answer is `limit`, `"kept":true`, and the chain has just been given up. Harmless, as the next one begins at the start file. Repair: `false wm wm-goable !` first in `helper-lost` (`src/cli/warm.fs:274`).
+- **N2. Three faults of mine that no unit test sees:** `ms.cpu` without the quick run's part (`told-times`); `item-anew` left out of `tried-alone`, so that the run alone has the quick run's clock and its check too little time; `wm-goable` not reset in `tried-anew` (the case of N1).
+- **N3. `declarations` and `partial`:** the schema says "none that is unsafe or partial", but `partial def pd (n : Nat) : Nat := pd n` alone is answered with 1 (its opaque constant). Correct the sentence.
+- **N4. A `limit` during the first check of the imports' proofs comes again each time:** the stopped check keeps nothing, so the same text was `limit` in each of its four runs of 60 s. WARM.md could say: give more `--max-seconds`, or run `elab --kept` on it once and start `warm` anew.
+
+## Run and not run
+My faults: 10, 5 caught, 5 missed: three are N2, two change nothing that matters (a second run for another header; `declarations` told of a stopped attempt). `check-duplicates`, `-lib-callers`, `-portable-forth`, `-layers`, `-doc-links`, the ratchet: clean. Metrics of the five files: 329 words, none over five lines, none without a stack comment.
+Not run: the branch's own parts of `elab_warm.py` and its planted faults (recorded by the author), 0.7.3, `import Mathlib`, `--jobs` above 1.
+**A slip of mine:** QUIET was set at 09:00:54, and my runs went on until about 09:05 (one or two processes of `warm`, nice 10). What `warm-table j` measured in these four minutes may be too slow.
+
+## Answered: the second look
+By the author, on the branch.
+- **N1, N2** taken: `helper-lost` says that nobody goes on from the attempt, and the reset at an attempt's begin is gone, as nothing else needed it. Tests for a waiting process lost during the run alone, for the quick run's processor time and for the second run's clock (faults `warm-lost-kept`, `after-quick-cpu-lost`, `after-again-old-time`).
+- **N3** taken: the schema says that a partial definition counts. **N4** taken: WARM.md, at `limit`.
+- Found by the branch's own checks after this look: `held-in?` of `warm-marks.fs` had the name of a word of `bridge/recheck.fs`; it is `marked-in?` now.

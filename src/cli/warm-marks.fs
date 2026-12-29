@@ -82,11 +82,11 @@ order- order-
 : commands-known ( -- )
   mk mk-commands memo-live? if mk mk-commands memo-count if exit then then
   mk mk-text @ mk mk-commands commands-into ;
-: held-in? ( mark memo -- flag )
+: marked-in? ( mark memo -- flag )
   dup memo-live? 0= if 2drop false exit then  0 swap memo@ dup if nip then ;
 : of-the-text? ( cinfo -- flag )
   0 mk mk-added memo@ 0= if true exit then  {: mark :}
-  commands-known  mark mk mk-commands held-in?  mark mk mk-earlier held-in? 0= or ;
+  commands-known  mark mk mk-commands marked-in?  mark mk mk-earlier marked-in? 0= or ;
 \ (One that no command added, or before there was a text: as in a process of one text.)
 :noname ( cinfo -- flag )
   mk mk-added memo-live? mk mk-text @ 0<> and

@@ -271,7 +271,8 @@ texts-end constant warm-words
   attempt-heard if s" waiting" compare 0= else false then ;
 : start-begun ( -- ) 0 attempts-begun drop ;   \ (what became of it, start-waits? says)
 : start-waits? ( -- flag ) start-seconds 1000 * waiting? ;
-: helper-lost ( -- flag )
+: helper-lost ( -- flag )   \ (and nobody goes on from this one)
+  false wm wm-goable !
   s" the process that holds the imports was lost: it is made again" exit-limit told-stop
   0 bases-cut  start-begun start-waits? 0= if
     s" the imports could not be loaded again" exit-fault fail then ;
@@ -300,7 +301,7 @@ texts-end constant warm-words
   lean-failed? wm wm-differs !  heard-told ;
 : tried-anew ( -- )
   item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
-  false wm wm-goable !  false wm wm-again !  false wm wm-differs !
+  false wm wm-again !  false wm wm-differs !
   0 wm wm-first !  0 wm wm-first-spent ! ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers
   tried-anew  tried? run-timed  wm wm-steps @ wm wm-went !

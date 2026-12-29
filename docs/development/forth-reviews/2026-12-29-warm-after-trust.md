@@ -41,3 +41,58 @@ By the author, on the branch (commit "Call an attempt of leanforth warm accepted
 - *Lean's server*, asked on the same day: with the line that sets the reference taken out again it reports no error, though the text opened anew has one. WARM.md says so.
 - *What stays:* a leftover can make a right text fail in the quick run. The answer says `judged` `after`; the same request without `after` gives the text's own answer.
 - The wording "same verdicts, axioms, statements and messages" is gone from WARM.md; that a never-used id is refused and a gone one is not stands there as it was.
+
+## Second look — repair of the live poison (16c43b6bb..692be89e5), LIVE
+
+Head `692be89e5`. Private clone `.claude/work/speed/review-after2`, reusing `lib/M2.olean`
+(imported elaborator with a process-global `IO.Ref gRef` and a macro `mystmt` that reads it:
+gRef>0 -> `True`, else `2 + 2 = 5`). Server `leanforth warm Start.lean`, day mode, two
+procs max, `ulimit -v 20000000 -u 1200`. All results below were RUN, not read.
+
+The repair (read in `src/cli/warm.fs`): `goes-again?` fires when an attempt went on from
+another, was NOT `quick`, and Lean reported no error in the gone-on run; `tried-alone` then
+re-runs the same text from the START file with `wm-steps=0`, and THAT run is the answer
+(`judged:"alone"`). `answer-code`/`quick-yes?` turn a went-on status-0 into `exit-undecided`
+(code 2, word `accepted-after`) only when `quick:true`. So a status-0/accepted verdict is
+only ever produced by an alone run of the clean start process.
+
+**My poison no longer reaches accepted (RESOLVED — was the GO WITH CHANGES finding).**
+- `a1` = `#eval gRef.set 1` + a kept `base` (kept). `a2` after `a1`: `theorem t : mystmt := trivial`.
+  Old head: `accepted`, checked.statement `True`. New head: **`status=rejected code=1
+  judged=alone after=p1 declarations=0`**, with note "going on from the earlier attempt Lean
+  found no error, in the text alone it does". The verdict is the alone run (gRef=0 ->
+  `mystmt`=`2+2=5` -> `trivial` fails). Pinned Lean rejects the text alone; agrees.
+- Survival probe: `r1` sets gRef=77 (kept); `r2` after `r1` prints `GREF={gRef.get}` + a valid
+  `rfl` theorem. **`GREF=0`** in the answer (old head printed 77): the answer's run is a fresh
+  copy of the start process, not the gone-on one. This also covers a leftover background task of
+  `a1` — the alone copy forks from the start process, so `a1`'s task/state cannot reach it.
+
+**`quick:true` is the labelled fast path, never status 0 (as designed).** `q2` after `q1`
+(poison base), `quick:true`: **`status=accepted-after code=2 judged=after`**. Opt-in, code 2,
+not 0. No way found from `quick` to a status-0 verdict on a went-on process.
+
+**No other path to status 0 on a gone-on process (probed live).** id used twice -> second
+`line-refused code=4`. A `keep`+no-`after` attempt is itself alone (wm-steps=0), status 0 legit.
+The alone re-run is forced un-kept (`asked-ok?`: `rq-keep AND wm-again=0`), so it cannot become a
+base carrying poison forward. C still reports the honest `checked.statement` throughout.
+
+## H1 of the Forth review — examples now judged, LIVE
+- `#guard_msgs(drop warning) in / example : 1 = 2 := sorry`: old head accepted with no
+  declaration. New head: **`status=not-proved code=0 declarations=1`** (the example is judged,
+  not silently accepted); plain `example : 1 = 2 := sorry` the same. Agrees with Lean (a `sorry`
+  example elaborates but proves nothing).
+- Nothing-proved: `#check Nat` and a header-only text -> **`declarations=0`** with note "the
+  kernel accepted no declaration or example of this text: nothing is proved" (status accepted, as
+  Lean accepts an empty file, but the note is explicit).
+- Count is faithful: two theorems + an example -> **`declarations=3`** (`a`, `b`, `example`);
+  a theorem + a bad `sorry` example -> `not-proved declarations=2`. No declaration or example of
+  the text was left out of the judgement in any case I ran.
+
+## Second look — verdict: GO
+The repair closes the live poison I filed: every status-0/accepted verdict now rests on an alone
+run of the clean start process, confirmed by `GREF=0` and by the poison text turning to
+`rejected`. `quick` is an opt-in, code-2, labelled `accepted-after`. H1 is fixed; the declaration
+count and the nothing-proved note are honest. My earlier GO WITH CHANGES is superseded.
+
+## Answered: the second look
+Nothing was asked for.

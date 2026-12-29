@@ -30,8 +30,8 @@ reason = "a question runs down the whole chain, and is answered by nobody"
 [[fault]]
 id = "after-old-examples-stay"
 file = "src/cli/warm-marks.fs"
-old = '''  commands-known  mark mk mk-commands held-in?'''
-new = '''  true exit  mark mk mk-commands held-in?'''
+old = '''  commands-known  mark mk mk-commands marked-in?'''
+new = '''  true exit  mark mk mk-commands marked-in?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an example of an earlier text is reported as the new one's"
 
@@ -282,8 +282,8 @@ reason = "an example within `#guard_msgs in` belongs to no command of the text"
 [[fault]]
 id = "marks-unknown-dropped"
 file = "src/cli/warm-marks.fs"
-old = '''held-in?  mark mk mk-earlier held-in? 0= or ;'''
-new = '''held-in? ;'''
+old = '''marked-in?  mark mk mk-earlier marked-in? 0= or ;'''
+new = '''marked-in? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an example whose command nobody knows is left out of the report: accepted, with nothing said of it"
 
@@ -369,3 +369,20 @@ new = ''' ;
 '''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the answer of a long chain is given up while it is on its way"
+
+[[fault]]
+id = "warm-lost-kept"
+file = "src/cli/warm.fs"
+old = '''  false wm wm-goable !
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt whose waiting process was lost is said to be kept"
+
+[[fault]]
+id = "after-quick-cpu-lost"
+file = "src/cli/warm.fs"
+old = '''  this it-spent @ wm wm-first-spent @ + 1000 /'''
+new = '''  this it-spent @ 1000 /'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the processor time of the quick run is not told"

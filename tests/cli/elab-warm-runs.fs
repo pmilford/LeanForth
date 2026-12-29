@@ -103,6 +103,7 @@ variable left-behind   left-behind off
   s" WAITS" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
   s" COUNTS" in-text? if children-told then
+  s" STRIKES" in-text? if left-behind @ 0= if 0 110 call-1 9 62 call-2 drop loops then then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   ." said by the attempt" cr  good ;
 variable texts-run   texts-run off   \ by this process and those it is a copy of
@@ -213,6 +214,8 @@ T{ 9 rq rq-seconds !  0 wm wm-steps !  ms-granted  2 wm wm-steps !  ms-granted  
 : after-g ( c-addr u -- n )   \ texts, each to go on from one that leaves something behind
   s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"after\":\"g\",\"text\":\"" 2swap s+
   s\" }\n" s+ asked$ ;
+: h-number ( c-addr u -- n )   \ of the second answer
+  printed printed# @ s\" \"id\":\"h\"" search 0= throw number-in ;
 T{ warm{ s\" MORE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?
    s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"declarations\":2," told?  s" more" declares?  judged#
    s\" ,\"after\":" told# -> 0 true true 1 2 0 2 }T
@@ -231,8 +234,11 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"quick\":true}\n" asked$  s\" \"st
    -> 0 true 1 0 }T
 \ The run alone has the whole time again, and takes no one's place.
 T{ warm{ s\" WAITS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
-   s\" \"all\":" printed printed# @ s\" \"id\":\"h\"" search 0= throw number-in 2200 >
-   -> 0 true true }T
+   s\" \"all\":" h-number 2200 >  s\" \"elaborate\":" h-number 2100 < -> 0 true true true }T
+T{ warm{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
+\ The first waiting process is lost during the run alone: a limit, and that attempt is not kept.
+T{ warm{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3," told?
+   s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"MORE\",\"after\":\"h\",\"quick\":true}\n" asked$
    s\" ,\"after\":\"h\",\"kept\":true,\"judged\":\"after\"" told?  s" p" declares? -> 0 true 1 }T
 \ One that another took the place of is gone: from the start file then, and told so.

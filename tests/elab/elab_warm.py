@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|after|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|after|within|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
 asks: requests that are wrong or of every kind, limits of time and memory, another header, a start file that fails.
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
 stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
 after: an attempt that goes on from an earlier one has the answer that it has alone, whatever was changed or left behind.
+within: a declaration in a command within a command, a macro or `mutual`, that is not proved is never accepted, alone or going on.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
 import hashlib
