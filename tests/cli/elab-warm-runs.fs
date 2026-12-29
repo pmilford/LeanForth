@@ -397,6 +397,7 @@ T{ warm{ one$  s\" \"status\":\"fault\",\"code\":5,\"reason\":\"there is no repo
 T{ warm{ one$  s\" \"status\":\"undecided\"" told?  s" accepted" told? -> 0 true false }T
 \ (A status that elab does not have, and an answer that is no JSON text.)
 T{ 9 warm-word s" fault" compare -> 0 }T
+T{ s" " lean-message? -> false }T
 T{ bytes-new ' byte+ jl jw-start warm-ended -> false }T
 \ The waiting process gone before it is asked, and one that cannot be made again.
 : helper-gone ( -- ) settled [: attempts-end true ;] ['] ?files-same replace-word ;
@@ -447,6 +448,10 @@ T{ warm{ ' hears-none is import-world  one$  start-failed? -> 5 true }T
 : starts-none ( -- ) settled [: 2drop drop outcome-full ;] ['] helper-start replace-word ;
 ' starts-none is before-run
 T{ warm{ one$  start-failed? -> 5 true }T
+\ A start file that ends without a status is a fault too. (The word replaced stays so: only a
+\ start that fails asks for it, and none does below.)
+[: false ;] ' start-ended replace-word
+T{ warm{ one$ -> 5 }T
 \ Seeds that lack Lean's own function.
 : lacks-process ( -- )
   settled [: 2dup s" Lean.Language.Lean.process" compare 0= if 2drop 0 exit then

@@ -89,6 +89,13 @@ class LookupRule(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("src/il/native/words.fs: looks names up or runs text: ['set-optimizer']", run.stdout)
 
+    def test_the_region_of_the_machine_code_is_named_by_one_file(self):
+        text = """: region-of ( u -- ) s" in-region" ['] extra-section execute-parsing ;\n"""
+        self.write("src/lib/native/asm.fs", text)
+        self.assertEqual(self.run_check().returncode, 0)
+        self.write("src/lib/native/asm.fs", "")
+        self.refused(text, "looks names up or runs text: ['execute-parsing']")
+
     def refused(self, text, why):
         self.write("src/kernel/k.fs", text)
         run = self.run_check()

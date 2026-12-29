@@ -121,6 +121,10 @@ DEFINES_TEXT_WORD = {
     # it compiles LITERAL EXECUTE of itself (entry-compile,), which is what it does when
     # interpreted; no text and no name looked up. The checker's entries never load the file.
     pathlib.Path("src/il/native/routines.fs"): {"set-optimizer"},
+    # The region for the machine code is a section of Gforth's own, which extra-section names by
+    # the text behind it: the file gives it the one name in-region, while it loads, so that a
+    # system without room for it can be caught. No other text is run.
+    pathlib.Path("src/lib/native/asm.fs"): {"execute-parsing"},
 }
 # The words that open a definition, each with the one that closes it. Every layer may define a
 # word with macro: (src/lib/macro.fs; rt-macro: is the runtime's), whose text is the file's own,
