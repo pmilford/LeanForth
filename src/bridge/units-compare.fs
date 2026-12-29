@@ -6,9 +6,10 @@
 \ do not hold is not compared: metadata, and whether a `let` was written `have`.
 \
 \ Words (lf-bridge), after units-check (its units and names):
-\   units-compare ( md -- flag )  the finished file's constants beside a module's data;
+\   units-compare ( imports md -- flag )  the finished file's constants, and its imports
+\       as compare.fs's compare-with has them, beside a module's data;
 \       true: compared, with the results in compare.fs's words. False: compare-why
-\   units-compare-with ( mod s -- flag )  the same beside a module's file, as
+\   units-compare-with ( imports mod s -- flag )  the same beside a module's file, as
 \       compare.fs's compare-with, its other parts asked too
 \ A constant of a name that Lean code put into the file (handed-unowned) has only its name
 \ here: different from Lean's of that name.
@@ -53,13 +54,14 @@ lf-bridge-private set-current
   dup info-name dup uc uc-final number-in 0< swap unowned? 0= and
   if cmp-lean tally+ else drop then ;
 lf-bridge set-current
-: units-compare ( md -- flag )
-  {: md :} tallies-new  md readable? 0= if false exit then
+: units-compare ( imports md -- flag )
+  {: imports md :} tallies-new  imports md readable? 0= if false exit then
   handed# 0 ?do i handed@ handed-final @ if i unit-compared then loop  staged-free
   handed-unowned ['] unowned-compared array-each
   md md-constants ['] only-lean array-each  true ;
-: units-agree ( mod md -- flag ) {: mod md :} md units-compare  mod md outers-like? and ;
-: units-compare-with ( mod s -- flag )
-  cl-again  over swap mp-file dup if units-agree else nip then ;
+: units-agree ( imports mod md -- flag )
+  {: mod md :} md units-compare  mod md outers-like? and ;
+: units-compare-with ( imports mod s -- flag )
+  cl-again  over swap mp-file dup if units-agree else nip nip then ;
 bridge-close
 base !

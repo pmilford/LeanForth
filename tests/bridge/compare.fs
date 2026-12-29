@@ -15,8 +15,7 @@ include module-double.fs
 \ only here, only in Lean's; the names as one text.
 : set ( c1 .. cn n -- cinfos ) exprs ;
 : inits ( -- imports ) s" Init" nm import-of 1 set ;   \ as each file has that is no `prelude`
-: beside-with ( own lean imports -- flag ) swap 1 md-of compare-data ;
-: beside ( own lean -- flag ) inits beside-with ;
+: beside ( own lean -- flag ) inits inits rot 1 md-of compare-data ;
 : ways ( loose? -- n1 .. n6 ) {: l :} cmp-renumbered 0 do i l compared drop loop ;
 : names ( how loose? -- c-addr u )
   compared nip s" " msg-new swap [: ( s name -- s' ) msg-name+ s"  " msg+ ;] array-each string-text ;
@@ -179,20 +178,22 @@ include panic-terms.fs
 T{ 1 2 panic-at under 3 4 panic-at under tenth -> 1 0 false }T
 T{ s" d " cmp-placed false named  ' true is placed-pass?  compared-alike? compared-same?
    ' false is placed-pass?  compared-alike? -> true true false false }T
-\ Only where the two functions, and Lean.Macro, are Lean's: the module imports Init.
-: lone-with ( own lean imports how -- n' different# )
-  {: o l i how :}  o 1 set l 1 set i beside-with drop  how compared# cmp-different compared# ;
-: other-imports ( i -- imports )   \ none, another module, one of Lean's below Init, no Array, no Import
-  case 0 of 0 set endof  1 of s" M" nm import-of 1 set endof
-    2 of s" Init.Prelude" nm import-of 1 set endof  3 of 0 box endof  drop 0 box 1 set 0 endcase ;
-: with-import ( i how -- n different# )
-  {: i how :} how cmp-placed = if 1 2 panic-at under 3 4 panic-at under else 1 2 q in-sign 1 3 q in-sign then
-  i other-imports how lone-with ;
-: none-with? ( i how -- flag ) with-import 1 = swap 0= and ;
-T{ 0 cmp-placed none-with? 1 cmp-placed none-with? 2 cmp-placed none-with? 3 cmp-placed none-with? 4 cmp-placed none-with?
+\ Only where the two functions, and Lean.Macro, are Lean's: the file and the module import Init.
+: lone-with ( own lean ours leans how -- n' different# )   \ ours, leans: imports
+  {: o l i j how :}  o 1 set i j l 1 set 1 md-of compare-data drop  how compared# cmp-different compared# ;
+: other-imports ( i -- imports )   \ none, another module, one of Lean's below Init
+  case 0 of 0 set endof  1 of s" M" nm import-of 1 set endof  2 of s" Init.Prelude" nm import-of 1 set endof endcase ;
+: moved ( how -- own lean )
+  cmp-placed = if 1 2 panic-at under 3 4 panic-at under else 1 2 q in-sign 1 3 q in-sign then ;
+: none-with? ( how ours leans -- flag )
+  {: how i j :} how moved i j how lone-with 1 = swap 0= and ;
+: none-of? ( i how -- flag ) swap dup other-imports swap other-imports none-with? ;
+T{ 0 cmp-placed none-of? 1 cmp-placed none-of? 2 cmp-placed none-of? 0 cmp-quoted none-of? 2 cmp-quoted none-of?
    -> true true true true true }T
-T{ 0 cmp-quoted none-with? 2 cmp-quoted none-with? -> true true }T
-T{ 1 2 panic-at under 3 4 panic-at under s" M" nm import-of s" Init" nm import-of 2 set cmp-placed lone-with -> 1 0 }T
+T{ cmp-placed inits 1 other-imports none-with?  cmp-placed 1 other-imports inits none-with?  cmp-quoted 0 set inits none-with?
+   -> true true true }T
+: m-and-init ( -- imports ) s" M" nm import-of s" Init" nm import-of 2 set ;
+T{ cmp-placed moved m-and-init m-and-init cmp-placed lone-with -> 1 0 }T
 \ Of a function's type, before an argument; and beside a position note in a proof, not in a statement.
 T{ 1 2 panic-at A app under 1 3 panic-at A app under tenth  1 2 panic-at A app under 1 3 panic-at prop app under tenth
    -> 1 0 false 0 1 false }T
@@ -296,27 +297,57 @@ T{ 5 many 5 many beside compared-same? -> true true }T   \ nothing is left of th
 \ cl-again then forgets a refusal.)
 ' mp-find ' none-pass ' cl-at-once cl-start
 : why? ( c-addr u -- flag ) compare-why dup if string-text 2swap search nip nip else nip nip then ;
-T{ 0 set 0 box compare-data s" malformed module data" why? -> false true }T
+T{ 0 set 0 set 0 box compare-data s" malformed module data" why? -> false true }T
 T{ cl-again 0 set  s" t" A A thm decl-val 9 ctor-1 1 set beside s" is malformed" why? -> false true }T
 \ A constant whose name is no Name or not the one the file gives; two of one name; names
 \ and constants that differ in number.
 : data-with ( names consts -- md )
   mk-empty-array -rot mk-empty-array mk-empty-array 0 5 1 ctor-n 1 swap 5 cells u8-field! ;
-: beside-named ( names consts -- flag ) cl-again data-with 0 set swap compare-data ;
+: beside-named ( names consts -- flag ) cl-again data-with >r 0 set 0 set r> compare-data ;
 : d1 ( -- cinfo ) s" d" prop d-of ;
 T{ 3 box 1 set d1 1 set beside-named s" the constant" why? -> false true }T
 T{ s" e" nm 1 set d1 1 set beside-named s" 'e' is malformed" why? -> false true }T
 T{ 0 set d1 1 set beside-named s" differ in number" why? -> false true }T
 T{ s" d" nm s" d" nm 2 set d1 d1 2 set beside-named s" two constants 'd'" why? -> false true }T
 T{ s" d" nm 1 set d1 1 set beside-named -> true }T
-: file ( c-addr u -- flag ) msg-new >r 0 set s" M" nm r> compare-with ;
+: file ( c-addr u -- flag ) msg-new >r 0 set 0 set s" M" nm r> compare-with ;
 T{ s" tests/bridge/fixtures/none.olean" file s" does not exist" why? -> false true }T
 : plain ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
 T{ plain file cmp-lean false compared drop 0> compared-same? -> true true false }T
 \ Its own constants beside themselves.
-: own-of ( c-addr u -- cinfos ) msg-new s" M" nm swap mp-file md-constants ;
+: data-of ( c-addr u -- md ) msg-new s" M" nm swap mp-file ;
+: own-of ( c-addr u -- cinfos imports ) data-of dup md-constants swap md-imports ;
 T{ plain own-of plain msg-new s" M" nm swap compare-with compared-same?
    cmp-equal false compared drop 0> -> true true true }T
+\ ---- The imports: names and marks count, the order does not; each that only one has is told.
+: marked ( c-addr u all public meta -- import )
+  2>r >r nm import-of  1 cells r> flag-at  1 cells 1+ 2r> >r flag-at  1 cells 2 + r> flag-at ;
+: texts ( leans? -- c-addr u )
+  compared-imports s" " msg-new swap [: string-text msg+ s" ;" msg+ ;] array-each string-text ;
+: with-both ( ours leans -- same? )   \ one constant, equal
+  s" d" prop d-of 1 set {: i j l :}  s" d" prop d-of 1 set i j l 1 md-of compare-data 0= abort" not compared"
+  imports-same? dup compared-same? <> over compared-alike? <> or abort" two answers" ;
+: texts-are? ( c-addr u c-addr2 u2 -- flag )   \ only here, only in Lean's
+  true texts compare 0= >r  false texts compare 0= r> and ;
+: P-with ( all public meta -- imports ) 2>r >r s" A.P" r> 2r> marked 1 set ;
+T{ inits inits with-both  0 set 0 set with-both  s" " s" " texts-are? -> true true true }T
+T{ m-and-init s" Init" nm import-of s" M" nm import-of 2 set with-both  s" " s" " texts-are? -> true true }T
+T{ m-and-init inits with-both  s" import M;" s" " texts-are?  inits m-and-init with-both  s" " s" import M;" texts-are?
+   -> false true false true }T
+T{ inits 1 other-imports with-both  s" import Init;" s" import M;" texts-are? -> false true }T
+T{ 1 0 0 P-with 1 0 0 P-with with-both  0 1 0 P-with 0 1 0 P-with with-both  0 0 1 P-with 0 0 1 P-with with-both -> true true true }T
+T{ 1 0 0 P-with 0 0 0 P-with with-both  s" import all A.P;" s" import A.P;" texts-are? -> false true }T
+T{ 0 1 1 P-with 0 1 0 P-with with-both  s" public meta import A.P;" s" public import A.P;" texts-are? -> false true }T
+T{ 0 1 0 P-with 0 0 1 P-with with-both  s" public import A.P;" s" meta import A.P;" texts-are? -> false true }T
+T{ 1 1 1 P-with 0 1 1 P-with with-both  s" public meta import all A.P;" s" public meta import A.P;" texts-are? -> false true }T
+\ (Nothing is left of them for the next comparison.) Imports of another shape are refused.
+T{ s" d" prop d-of s" d" prop d-of lone -> 1 0 0 0 0 0 true }T
+: shaped-so ( imports -- flag ) cl-again >r 0 set 0 set r> 0 set 1 md-of compare-data ;
+: refused-so? ( imports -- flag ) shaped-so s" malformed imports of the module file" why? swap 0= and ;
+T{ 0 box refused-so?  0 box 1 set refused-so?  s" x" mk-string 1 set refused-so?  3 box 0 1 3 alloc-ctor 0 field! 1 set refused-so?
+   s" M" nm 0 1 0 alloc-ctor 0 field! 1 set refused-so?  0 set shaped-so -> true true true true true true }T
+:noname inits m-and-init 2dup imports-beyond dec dec dec ; constant beyond-once
+T{ beyond-once leaked-by -> 0 }T
 \ ---- What a part of a module shows of a constant, beside the constant (ADR 0024 R9).
 : shows ( shown real -- flag ) shown-as? ;
 : t-real ( -- cinfo ) A s" p" cst t-of ;
@@ -362,7 +393,7 @@ T{ cl-again 7  s" e" nm 1 set A 0 t-ax 1 set data-with ' real-t ' told+ unlike-e
 : with-outers ( public server real -- flag )   \ each one constant
   {: p s r :} cl-again  r 1 set mk-empty-array r 1 set 1 md-of {: own md :}
   mk-empty-array p 1 set 1 md-of mk-empty-array s 1 set 1 md-of md outers!
-  own md compare-data  s" M" nm md outers-like? and ;
+  own md md-imports md compare-data  s" M" nm md outers-like? and ;
 ' mp-find ' none-pass ' cl-at-once mp-start
 T{ A 0 t-ax A 0 t-ax t-real with-outers -> true }T
 T{ prop 0 t-ax A 0 t-ax t-real with-outers

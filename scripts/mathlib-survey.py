@@ -720,12 +720,15 @@ def stopped_cause(status, stdout, stderr):
 
 def other_groups(comparison):
     """{group of --compare's report whose constants are not Lean's: the first names}, over the
-    checked and the unsafe or partial: every group of the report but `equal`."""
+    checked and the unsafe or partial: every group of the report but `equal`; and the imports
+    that only one of the two has."""
     found = {}
     for part in ("checked", "unsafeOrPartial"):
         for group, held in comparison.get(part, {}).items():
             if group != "equal" and held.get("constants"):
                 found.setdefault(group, []).extend(held.get("first", []))
+    if "imports" in comparison:
+        found["imports"] = [*comparison["imports"]["onlyHere"], *comparison["imports"]["onlyInLean"]]
     return found
 
 

@@ -67,7 +67,9 @@ COUNTS = ("commands", "translated", "mixed", "stillLean")
 # ---- What a run said of a file.
 
 def kind_of(name):
-    """What sort of constant a name is of, so that equal causes group."""
+    """What sort of constant a name is of, so that equal causes group (or an import: `public import X`)."""
+    if " " in name and re.match(r"(public )?(meta )?import ", name):
+        return "not those of Lean's file"
     helper = re.search(r"_aux_.*___(macroRules|unexpand|elabRules|delab\w*)_", name)
     if helper:
         return f"Lean's helper {helper[1]} of a sign" + (" of this file only" if "_private_" in name else "")
@@ -86,6 +88,9 @@ def comparison(report):
                 known = others.setdefault(group, [0, []])
                 known[0] += held["constants"]
                 known[1] += held["first"]
+    if "imports" in said:
+        names = [*said["imports"]["onlyHere"], *said["imports"]["onlyInLean"]]
+        others["imports"] = [len(names), names]
     return equal, others
 
 

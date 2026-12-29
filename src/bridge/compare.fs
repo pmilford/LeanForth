@@ -16,11 +16,17 @@
 \ variable or a metavariable, which no module file holds, is never found equal.
 \
 \ Words (lf-bridge):
-\   compare-with ( cinfos mod s -- flag )  the Lean Array cinfos (borrowed) beside the
-\       module whose main part is the file s (a new String, consumed); mod, a name for the
-\       messages; true: compared. False: compare-why ( -- s ) says why the file could not
-\       be read, or that its other parts do not agree with the private one (borrowed)
-\   compare-data ( cinfos md -- flag )  the same beside a module's data
+\   compare-with ( cinfos imports mod s -- flag )  the Lean Array cinfos (borrowed) of a
+\       file with these imports (a Lean Array of Import, borrowed, as Lean reads them from
+\       the header) beside the module whose main part is the file s (a new String,
+\       consumed); mod, a name for the messages; true: compared. False: compare-why
+\       ( -- s ) says why the file could not be read, or that its other parts do not agree
+\       with the private one (borrowed)
+\   compare-data ( cinfos imports md -- flag )  the same beside a module's data
+\   compared-imports ( leans? -- texts )  the imports that only the file has, or only the
+\       module: an Array of Strings, written as Lean shows an Import (borrowed). The order
+\       is no difference; `public`, `meta`, `all` are, and Init, which a `prelude` lacks
+\   imports-same? ( -- flag )  there are none
 \   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
 \   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
 \   none of the name), cmp-lean (the file has none), cmp-renumbered (equal but for the
@@ -30,13 +36,14 @@
 \   in a name that Lean's helper of a file's own sign holds as data, quoted.fs) or
 \   cmp-placed (equal but for the place of a panic, placed.fs, and such numbers in the
 \   names of bound variables, and in a proof the noted places), 0 .. #cmp-1; the last two
-\   only of a module that imports Init; apart for unsafe and partial constants
+\   only when the file and the module import Init; apart for unsafe and partial constants
 \   (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
 \   compared# ( how -- n )  all that compare so, the unsafe and partial too
-\   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
-\   compared-alike? ( -- flag )  every one is cmp-equal, cmp-renumbered or cmp-noted;
+\   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal, and
+\       the imports are the same: over others a name can mean another thing
+\   compared-alike? ( -- flag )  so, but each is cmp-equal, cmp-renumbered or cmp-noted;
 \       cmp-quoted counts too when quoted-pass? says so, cmp-placed when placed-pass? does
 \   compare-free ( -- )
 \ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
@@ -91,12 +98,14 @@ begin-structure /cp
   /memo +field cp-lean      \ the module file's
   field: cp-find  field: cp-told   \ unlike-each's hooks
   field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
-  field: cp-init            \ true: the module imports Init (leans-own?)
+  field: cp-init            \ true: file and module import Init (leans-own?)
+  2 cells +field cp-imports \ compared-imports's two Arrays
 end-structure
 /cp context-record: cp
 lf-bridge set-current
 : compare-free ( -- )
   #cmp 2* 0 ?do i /tally * cp cp-tallies + tally-names held-go loop
+  cp cp-imports 2 cells bounds held-all-go
   cp cp-own nmap-free  cp cp-lean nmap-free  cp /cp erase ;
 ' compare-free context-teardown
 : compare-why ( -- s ) cl-reason ;
@@ -104,6 +113,7 @@ lf-bridge-private set-current
 : tally ( how loose? -- a-addr ) if #cmp + then /tally * cp cp-tallies + ;
 : tallies-new ( -- )
   compare-free #cmp 2* 0 ?do mk-empty-array i /tally * cp cp-tallies + tally-names ! loop
+  mk-empty-array mk-empty-array cp cp-imports 2!
   1 1 cp cp-own memo-init ?room  1 1 cp cp-lean memo-init ?room ;
 : tally-name+ ( name loose? how -- )
   swap tally {: name t :}
@@ -216,12 +226,11 @@ lf-bridge-private set-current
   dup cinfo-kind kind-defn <> if drop false exit then
   dup info-name sign-name? swap cinfo-val val-type s" Lean.Macro" const-of? and ;
 \ The two classes that go by names of Lean's own functions and types hold only where those
-\ are Lean's: a module that imports Init cannot declare them again, one that does not (a
-\ `prelude`) can.
+\ are Lean's: a file that imports Init cannot declare them again, nor see others of the
+\ name; one that does not (a `prelude`) can. So both must, the file and the module.
 : init-import? ( import -- flag )
   import-of dup if s" Init" name-is? then ;
-: imports-init? ( md -- flag )
-  md-imports dup array-shaped? if ['] init-import? array-first 0<> else drop false then ;
+: imports-init? ( imports -- flag ) ['] init-import? array-first 0<> ;
 : leans-own? ( -- flag ) cp cp-init @ ;
 : but-quoted? ( c1 c2 -- flag )
   leans-own? 0= if 2drop false exit then
@@ -256,26 +265,61 @@ lf-bridge-private set-current
 : lean-known ( cinfo name k -- )
   drop 2dup well-named? 0= if 2drop exit then
   dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
-: readable? ( md -- flag )
-  dup ['] lean-known md-each  cl-ok? dup if over imports-init? cp cp-init ! then nip ;
+\ The imports. (The file's are Lean's own reading of the header, the module's any object.)
+: import-mark? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;   \ all, public, meta
+: import-marks ( import -- u ) 0 3 0 do 2* over i import-mark? - loop nip ;
+: unshaped-import? ( x -- flag )
+  dup import-of 0<> swap 0 1 3 shaped? and 0= ;
+: imports-shaped? ( x -- flag )
+  dup array-shaped? if ['] unshaped-import? array-first 0= else drop false then ;
+: marks-alike? ( import1 import2 -- flag ) ['] import-marks 2each = ;
+: same-import? ( import1 import2 -- flag )
+  2dup marks-alike? if ['] import-of 2each name= else 2drop false then ;
+: import-spelled ( import -- s ) {: im :}  s" " msg-new
+  im 1 import-mark? if s" public " msg+ then
+  im 2 import-mark? if s" meta " msg+ then
+  s" import " msg+  im 0 import-mark? if s" all " msg+ then  im import-of msg-name+ ;
+: import-in? ( import imports -- flag )
+  [: over same-import? ;] array-first nip 0<> ;
+: beyond+ ( imports texts import -- imports texts' )
+  {: im :}  over im swap import-in? 0= if im import-spelled array-push then ;
+: imports-beyond ( imports1 imports2 -- texts )   \ those of 1 that 2 lacks
+  swap mk-empty-array swap ['] beyond+ array-each nip ;
+: nth-same? ( imports1 imports2 i -- imports1 imports2 flag )
+  {: a b i :}  a b  a i array-uget-borrowed b i array-uget-borrowed same-import? ;
+: in-one-order? ( imports1 imports2 -- flag )   \ (Mathlib.lean has thousands)
+  2dup ['] array-size 2each <> if 2drop false exit then
+  dup array-size ['] nth-same? all? nip nip ;
+: imports-taken ( imports leans -- )
+  2dup ['] imports-init? 2each and cp cp-init !
+  2dup in-one-order? if 2drop exit then
+  2dup imports-beyond cp cp-imports held!  swap imports-beyond cp cp-imports cell+ held! ;
+: readable? ( imports md -- flag )
+  dup ['] lean-known md-each  cl-ok? 0= if 2drop false exit then
+  md-imports dup imports-shaped? if imports-taken true exit then
+  2drop s" malformed imports of the module file" msg-new invalid false ;
 : lean-of ( x name -- x cinfo | x 0 ) cp cp-lean nmap-of ;
 : outer-like ( mod outer -- mod ) ['] lean-of ['] unlike-refused unlike-each ;
 \ The module file is Lean's of one build: its other parts agree with the private one.
 : outers-like? ( mod md -- flag ) ['] outer-like outer-each drop cl-ok? ;
 lf-bridge set-current
-: compare-data ( cinfos md -- flag )
-  {: own md :} tallies-new  md readable? 0= if false exit then
+: compare-data ( cinfos imports md -- flag )
+  {: own imports md :} tallies-new  imports md readable? 0= if false exit then
   own ['] own-known array-each
   own ['] own-one array-each  md md-constants ['] lean-one array-each  true ;
-: compare-with ( cinfos mod s -- flag )
-  cl-again  over swap mp-file {: mod md :}  md 0= if drop false exit then
+: compare-with ( cinfos imports mod s -- flag )
+  cl-again  over swap mp-file {: mod md :}  md 0= if 2drop false exit then
   md compare-data  mod md outers-like? and ;
 : compared ( how loose? -- n names ) tally cell-pair@ ;
 : compared# ( how -- n ) dup false compared drop swap true compared drop + ;
 : none-below? ( how -- flag ) 0 swap 1 ?do i compared# + loop 0= ;   \ but cmp-equal
-: compared-same? ( -- flag ) #cmp none-below? ;
+: compared-imports ( leans? -- texts ) 1 and cells cp cp-imports + @ ;
+: imports-same? ( -- flag )
+  false compared-imports array-size true compared-imports array-size or 0= ;
+: compared-same? ( -- flag ) #cmp none-below? imports-same? and ;
 : compared-alike? ( -- flag )
-  cmp-renumbered none-below?  cmp-quoted compared# 0= quoted-pass? or and
+  imports-same? cmp-renumbered none-below? and
+  cmp-quoted compared# 0= quoted-pass? or and
   cmp-placed compared# 0= placed-pass? or and ;
 
 \ ---- A name of a tier as Lean's.
