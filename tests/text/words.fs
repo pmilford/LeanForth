@@ -118,6 +118,7 @@ T{ s" term∃_,_[ '∃ explicitBinders[ unbracketedExplicitBinders[ null[ binder
    s" A explicit: x B explicit: y x ∃ ∃" term  s" term∃_,_[ '∃ x ', x ]" s" lean[ ∃ x , x ]lean" term -> true true true }T
 T{ s" piNotation[ 'Π null[ x ] null[ ] ', x ]" s" var: x x Π" term  s" termΠ__,_[ 'Π binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x Π" term
    -> true true }T
+T{ s" term∃!__,_[ '∃! binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x ∃!" term -> true }T
 T{ s" term∀__,_[ '∀ binderIdent[ x ] binderPred∈_[ '∈ s ] ', x ]" s" s ∈: x x ∀" term
    s" term∀__,_[ '∀ binderIdent[ x ] binderPred?_[ '? s ] ', x ]" s" lean[ ∀ x ? s , x ]lean" term -> true true }T
 T{ s" arrow[ x '→ y ]" s" x y →" term  s" depArrow[ explicitBinder[ '( null[ x ] null[ ': A ] null[ ] ') ] '→ x ]" s" A explicit: x x →" term

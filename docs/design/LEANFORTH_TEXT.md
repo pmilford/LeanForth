@@ -376,7 +376,7 @@ The rule: what the writer leaves out or makes regular either gives the same tree
 | parentheses | not let through: exact, since the review's H1 | level A |
 | `=>` or `↦` behind `fun` | one parser alternative, dropped by Lean's elaborator; a macro that matches on it could tell | counted, `otherSigns`; C |
 | `∀ x y : A, p` or `∀ (x y : A), p`, where the group stands alone behind `fun`, `∀`, `Π`, `∃` | Lean's elaborator makes one binder list of both | counted; C |
-| `;` or a new line between steps; `,` or a new line between the fields of `{ s with ... }` | both are the separator of one list | counted; C |
+| `;` or a new line between steps, and the empty separator that Lean reads behind the last step when `⟩` stands on the next line at its column; `,` or a new line between the fields of `{ s with ... }` | they are the separators of one list | counted; C |
 | `inferInstanceAs <\| T` or `inferInstanceAs (T)` | Lean's elaborator takes the last part of either (`BuiltinTerm.lean`, `elabInferInstanceAs`) | counted; C |
 | `show T by ...` or `show T from by ...` | Lean's macro makes the second of the first (`BuiltinNotation.lean`, `expandShow`) | counted; C |
 | parentheses in a pattern of `rcases`, `obtain`, `rintro` | they only group alternatives; the reader puts in those that are needed | counted; C |

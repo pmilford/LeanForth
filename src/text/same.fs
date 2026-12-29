@@ -55,7 +55,7 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
-\ (Steps with a line behind them at their column, as `⟩` can stand there: Lean's parser has
+\ (Steps with a line behind them at their column, as `⟩` can stand: Lean's parser has
 \ read a separator behind the last one.)
 : separator-behind? ( node n -- flag )
   dup 0= over 1 and or if 2drop false exit then

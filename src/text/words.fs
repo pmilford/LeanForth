@@ -537,6 +537,7 @@ term-forms ' set-builder-out has-words setBuilder
 term-forms ' within-out has-words term∀__,_
 term-forms ' within-out has-words termΠ__,_
 term-forms ' within-out has-words term∃__,_
+term-forms ' within-out has-words term∃!__,_   \ Mathlib's
 
 \ ---- What stands before a declaration.
 : raw-out ( c-addr u -- ) 0 fresh-line out+ 0 fresh-line ;
