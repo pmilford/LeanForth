@@ -765,4 +765,4 @@ One run each, other work on the machine (load 5 to 7), so the counts decide. All
 - **Why `New5` gains least:** it calls about 80,000 functions once or a few times each; making their code takes as long as making Forth words of them.
 - **Cycles go down more than instructions** (`Core.lean` 102.6 to 78.6 G, -23 %): fewer indirect jumps and fewer reads and writes of the stack.
 - **Left out, as they gave less than 1 % each:** arrays, hashes and a closure's call in place.
-- **Tests:** random programs of the intermediate language run both ways (`tests/il/native/`), `native.fs`, `random.fs` and `forms.fs` there, 27 planted faults (`tests/mutants/faults.d/native-lean.toml`), the unit tests on the host "machine code", the corpus of `make test-elab`.
+- **Tests:** random programs of the intermediate language run both ways (`tests/il/native/`), `native.fs`, `random.fs` and `forms.fs` there, 27 planted faults (`tests/mutants/faults.d/native-lean.toml`), the unit tests on the host "machine code", half of the corpus of `make test-elab` (parts 1/4 and 3/4).

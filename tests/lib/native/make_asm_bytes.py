@@ -133,9 +133,39 @@ def pieces():
     yield "jump-later, code-base 78 + swap lands-at", ["jmp 78"]
 
 
+def to_each(first, forth, instruction):
+    """A line for the register `first`: the Forth text with each register after it on the stack."""
+    listed = [instruction(first, r) for r in R]
+    return f'{first} s" {forth}" to-each', [text for text in listed if text]
+
+
+def all_pairs():
+    """Every form of two registers, over all pairs of them."""
+    for a in R:
+        yield to_each(a, "mov,", lambda s, d: s != d and f"mov %{s},%{d}")
+        for name in "add sub and or xor cmp test xchg imul".split():
+            yield to_each(a, f"{name},", lambda s, d: f"{name} %{s},%{d}")
+        yield to_each(a, "low32,", lambda s, d: f"mov %{long(s)},%{long(d)}")
+        yield to_each(a, "low8,", lambda s, d: f"movzbq %{low(s)},%{d}")
+        yield to_each(a, "7 swap imul#,", lambda s, d: f"imul {x(7)},%{s},%{d}")
+        for cc, name in CC.items():
+            yield to_each(a, f"{cc} cmov,", lambda s, d: f"cmov{name} %{s},%{d}")
+        if a != "rsp":
+            yield to_each(a, "swap rax lea+,", lambda i, b: f"lea {m(0, b, i)},%rax")
+            yield to_each(a, "over swap lea+,", lambda s, d: f"lea {m(0, s, s)},%{d}")
+        for n in (0, 8, 128):
+            for name, text, operand in (("ld", "mov", str), ("ld32", "mov", long), ("lea", "lea", str),
+                                        ("ld16", "movzwl", long), ("ld8", "movzbl", long),
+                                        ("cmp-with", "cmp", str)):
+                yield to_each(a, f"{n} -rot {name},", lambda b, d: f"{text} {m(n, b)},%{operand(d)}")
+            for name, text, operand in (("st", "mov", str), ("st32", "mov", long), ("st16", "mov", word),
+                                        ("st8", "mov", low), ("add-to", "add", str)):
+                yield to_each(a, f"{n} rot {name},", lambda b, s: f"{text} %{operand(s)},{m(n, b)}")
+
+
 def assembled(texts):
     """The bytes of each piece, as hex, all in one region from its beginning."""
-    forth = [f"require {ROOT}/src/lib/native/asm.fs", "lf-native order+", "variable from",
+    forth = [f"require {ROOT}/src/lib/native/asm.fs", f"include {HERE}/to-each.fs", "lf-native order+", "variable from",
              ": .new ( -- ) base @ hex code-here from @ ?do i c@ 0 <# # # #> type loop base ! cr ;",
              ": all ( -- )", *(f"  code-here from ! {t} .new" for t in texts), ";",
              "' all with-codes bye"]
@@ -179,14 +209,14 @@ def plain(text):
 
 
 def same(got, want):
-    if got == want:
+    if got == want or (got, want) == ("nop", "xchg %rax,%rax"):   # one and the same encoding
         return True
     swapped = re.fullmatch(r"(xchg|test) (%\w+),(%\w+)", want)   # either order is the same instruction
     return bool(swapped) and got == f"{swapped[1]} {swapped[3]},{swapped[2]}"
 
 
 def main():
-    listed = list(pieces())
+    listed = [*pieces(), *all_pairs()]
     lines = assembled([text for text, _ in listed])
     found, at, wrong = read_back(bytes.fromhex("".join(lines))), 0, 0
     for (text, wanted), line in zip(listed, lines):

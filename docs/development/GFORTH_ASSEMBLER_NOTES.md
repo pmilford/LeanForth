@@ -1,58 +1,33 @@
-# Faulty forms in Gforth's x86-64 assembler
+# Gforth's x86-64 assembler: what our generator uses and repairs
 
-Notes for Gforth's authors, if the owner wants to send them (his decision; nothing has been sent). They are about `arch/amd64/asm.fs` as Gforth 1.0.0 installs it, in 64-bit mode. Found while LeanForth's generator of machine code was built ([ADR 0034](../adr/0034-machine-code.md)); its own repairs are in `src/lib/native/asm.fs`.
+LeanForth's machine code ([ADR 0034](../adr/0034-machine-code.md)) is written by Gforth's own assembler, `arch/amd64/asm.fs`. In Gforth 1.0.0 that file assembles some instructions to wrong bytes, mostly without a message. The full list, 22 causes found by comparing 69,956 instructions with GNU `as`, is in the [report for Gforth's authors](gforth-report/REPORT.md), with a program that shows them and a patch. It has not been sent; [sending it](gforth-report/FOR-THE-OWNER.md) is the owner's step. LeanForth does not need the patch.
 
-## How to see them
+## What we would meet
 
-This file shows the bytes of an instruction. The third column below is what GNU `objdump -D -b binary -mi386:x86-64` made of them (2026-12-28).
+The numbers are the report's. All repairs are in `src/lib/native/asm.fs`.
 
-```
-variable at  : go here at ! ;
-: show ( -- ) cr at @ here over - bounds ?do i c@ hex 0 <# # # #> type space decimal loop ;
-also assembler
-go  .b cl dx movzx  show
-```
-
-| Source | Bytes | What they are | What they should be |
-|---|---|---|---|
-| `.b cl dx movzx` | `48 0F 48 B6 D1` | `cmovs` with an address | `48 0F B6 D1` |
-| `r8 cx movzx` | `48 0F 49 B7 C8` | `cmovns` with an address | `49 0F B7 C8` |
-| `sil al mov` | `48 8A C2` | `mov al, dl` | `48 8A C6` |
-| `bpl al mov` | `48 8A C1` | `mov al, cl` | `48 8A C5` |
-| `r8l al mov` | `48 8A C0` | `mov al, al` | `49 8A C0` |
-| `here rel) call` | `48 E8 FB FF FF FF` | a call to one byte after `here` | `E8 FB FF FF FF` |
-| `here $100000 + 4 jmpif` | `48 0F 84 FA FF 0F 00` | `je` to one byte too far | `0F 84 FA FF 0F 00` |
-| `0 dx r9 di) ax mov` | `48 8B 44 0A 00` | `mov rax, [rdx+rcx]` | `4A 8B 44 0A 00` |
-| `r12 ) ax mov` | `49 8B 04` | half an instruction: the next byte is taken as its index | `49 8B 04 24` |
-| `8 r12 d) ax mov` | `49 8B 44 08` | the same | `49 8B 44 24 08` |
-| `bp ) ax mov`, `r13 ) ax mov` | `48 8B 05`, `49 8B 05` | an address relative to the next instruction, four bytes missing | `48 8B 45 00`, `49 8B 45 00` |
-
-No message comes in any of these cases.
-
-## Why, and a change for each
-
-The changes were tried together on a copy of the file: each row above but the last then gives the bytes of the last column, and twelve other forms gave the same bytes as before. Nothing else of Gforth was run with them. The file counts in octal there.
-
-| Form | Cause | Change that worked |
+| No. | Form | What we do |
 |---|---|---|
-| `movzx`, `movsx`, and by reading `cmpxchg`, `xadd` | `movx` lays down `0F` with a prefix before the registers are known, and then a second prefix | `: movx -rot >mod  byte? @ xor finish0F ;` |
-| `spl` to `dil`, `r8l` to `r15l` | `breg` keeps the register with `c,`, which cuts off its high bits; and `2000300 3 bregs` begins at register 0 in place of 4 | `Create [F] , [A] DOES> @ .b`, and `2000344 3 bregs` |
-| `rel) call` | the prefix `48` is not counted in the distance | `-rex` before `$E8` |
-| `jmpif` with a far target, and so `jz` and the others | the same; its `-rex` comes after `0F,` | `-rex` as its first word |
-| `di)` with an index `r8` to `r15` | `)`, which `d)` calls, masks with `200077` and so drops the index's high bit | the mask `600077` |
-| `r12` as a base | it needs an index byte, as `sp` does | in `)`: `dup R12 = IF SP I) EXIT THEN` |
-| `bp )` and `r13 )` | without an offset this encoding means another address | none tried; `0 bp d)` is right |
+| 2 | `r12` as a base | refused (`native-form`) |
+| 3 | `bp` or `r13` as a base without an offset | always an offset, also when it is 0 |
+| 4 | `di)` with an index `r8` to `r15` | `i)`, and the offset 0 set by hand |
+| 7 | `sil`, `bpl` and the like | `.b` with the register's full name |
+| 11 | `movzx` | `mod0f` with its opcode |
+| 13 | `rel) call`, and `jmpif` with a far target | `-rex` before it |
 
-## Not faults, but easy to trip over
+The other causes concern forms that `asm.fs` does not have. Nothing else in LeanForth uses Gforth's assembler.
 
-- `r#)` takes the distance from the next instruction, though its stack comment does not say so; `rel)` takes the address.
+How this is made sure: `tests/lib/native/asm.fs` compares every instruction word of `asm.fs` with 5,790 lines of bytes (`asm-bytes.txt`), which GNU `objdump` read back as the instruction meant. The forms with two registers are there over all pairs of registers, since most of the faults show with some registers only. An instruction word without a line fails the test. `make_asm_bytes.py` writes the table; only it needs Binutils.
+
+## Easy to trip over
+
+- `r#)` takes the distance from the next instruction; `rel)` takes the address.
 - `cx ax imul` is the form with one operand: it also writes `dx`. `cx dx imul` is the form with two.
-- There is no `cmov`.
+- `cmovz`, `cmovl` and the others exist; `cmovif` takes the condition as a number. `min` and `max` use it.
+- The processor has no form with `sp` as an index; Gforth lays down one without an index. We refuse it.
 - A THROW in the middle of an instruction leaves its operands behind, and they change the next instruction. `sclear` (or `.amd64`) clears them.
 - `arch/arm64/asm.fs` holds only the licence text.
 
-## One more, in the compiler: `general-compile,` without end
+## A fault in the compiler: `general-compile,` without end
 
-A `create` word given `' general-compile, set-optimizer` cannot be compiled on gforth-fast 1.0.0: `create ee ' general-compile, set-optimizer  : t [ ' ee compile, ] ;` ends with "Return stack overflow". `general-compile,` compiles the token as a number and then `execute`; the optimizer of `execute`, which sees a number known at that moment, compiles that word directly, by `general-compile,` again. `src/il/native/routines.fs` writes the waiting numbers first: `: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;`.
-
-An earlier look at the vendor's current source (2026-12-28) found `movzx`, `sil` and `bpl`, `rel) call`, `di)` and `r12` there too. The others were found later and looked at in 1.0.0 only.
+A `create` word given `' general-compile, set-optimizer` cannot be compiled on gforth-fast 1.0.0: `create ee ' general-compile, set-optimizer  : t [ ' ee compile, ] ;` ends with "Return stack overflow". `general-compile,` compiles the token as a number and then `execute`; the optimizer of `execute`, which sees a number known at that moment, compiles that word directly, by `general-compile,` again. `src/il/native/routines.fs` writes the waiting numbers first: `: entry-compile, ( xt -- ) postpone literal lits, postpone execute ;`. This one is not in the report.

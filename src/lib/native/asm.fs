@@ -6,15 +6,18 @@
 \ (1) Names of our own in the word list lf-native: the assembler's (AND, IF, HERE) hide
 \ Forth's, so its word list is searched only while this file loads. (2) Its writing
 \ words go through a table, >codes; with-codes puts ours in, which writes to the region
-\ and stops at its end. (3) Repairs. In Gforth 1.0.0 these forms are wrong:
+\ and stops at its end. (3) Repairs. Of the forms that Gforth 1.0.0 gets wrong
+\ (docs/development/gforth-report/) these would be met here:
 \   movzx               a prefix in the wrong place: another instruction
 \   sil and bpl         the encodings of dl and cl; the low byte of si is .b with si
 \   DI) with r8 to r15  as the index: its high bit is lost
 \   rel) call, jmpif     one byte too far
 \   R#)                 takes the distance and not the address
 \   r12 as a base       another address: refused here (native-form)
-\ and none is there for: cmov, a multiplication into ax by ax's name, a jump that keeps
-\ four bytes for a target not known yet.
+\   bp or r13 as a base without an offset: ours always has one, also when it is 0
+\ Of two registers imul into ax means another instruction, so imul, takes the opcode's
+\ own word. No jump keeps four bytes for a target not known yet: see jump-later,.
+\ The processor has no form with rsp as an index: refused here too.
 \
 \ Registers are numbers, rax = 0 to r15 = 15; reg ( n -- r ) is the assembler's operand.
 \ Operands come in the assembler's order, source before destination; a cell of memory is
@@ -76,7 +79,7 @@ asm: push g-push  asm: pop g-pop  asm: ret ret,  asm: imul g-imul  asm: call g-c
 asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d) 
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
 asm: # g-#  asm: l# g-l#  asm: .d long  asm: .w short  asm: .b byte  asm: -rex g-plain
-asm: >mod g->mod  asm: modf, g-modf  asm: finish0f g-finish0f  asm: >codes g->codes
+asm: modf, g-modf  asm: mod0f two-byte  asm: cmovif g-cmovif  asm: >codes g->codes
 asm: .amd64 g-reset
 : ours+rel ( -- ) ;
 create our-codes ' code-byte , ' code-here , ' code-allot , ' c! , ' ours+rel ,
@@ -98,9 +101,9 @@ create reg-table 16 numbers,
 : usable ( n32 -- n32 ) dup n32? 0= if native-form throw then ;
 : mem ( disp base -- m ) dup 12 = if native-form throw then swap usable swap reg g-d) ;
 \ base + index, with an offset 0 of one byte.
-: mem+index ( base index -- m ) swap reg swap reg g-i)  0 g-disp !  1 g-disp# !  64 or ;
+: mem+index ( base index -- m )
+  dup rsp = if native-form throw then  swap reg swap reg g-i)  0 g-disp !  1 g-disp# !  64 or ;
 : from-to ( src dst -- r-dst r-src ) reg swap reg ;
-: two-byte ( m r opcode -- ) -rot g->mod g-finish0f ;
 
 \ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
 : ld, ( disp base reg -- ) >r mem r> reg g-mov ;
@@ -155,7 +158,7 @@ create reg-table 16 numbers,
 2 constant cc-u<   3 constant cc-u>=   4 constant cc-=    5 constant cc-<>
 6 constant cc-u<=  7 constant cc-u>    8 constant cc-0<   9 constant cc-0>=
 12 constant cc-<   13 constant cc->=   14 constant cc-<=  15 constant cc->
-: cmov, ( src dst cc -- ) 64 or >r from-to swap r> two-byte ;
+: cmov, ( src dst cc -- ) >r from-to swap r> g-cmovif ;
 \ From a condition 1 or 0, or a Forth flag, which loses the flags.
 : bool, ( cc reg -- ) tuck reg swap g-setif  dup low8, ;
 : flag, ( cc reg -- ) tuck bool, neg, ;

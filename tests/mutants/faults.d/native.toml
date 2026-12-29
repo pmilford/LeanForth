@@ -9,6 +9,22 @@ test = "scripts/gforth-fast tests/lib/native/asm.fs"
 reason = "a conditional jump lands one byte too far, as Gforth's own does"
 
 [[fault]]
+id = "native-index-of-rsp"
+file = "src/lib/native/asm.fs"
+old = '''  dup rsp = if native-form throw then  swap reg'''
+new = '''  swap reg'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "rsp as an index is laid down as no index at all, without a word"
+
+[[fault]]
+id = "native-form-without-a-line"
+file = "src/lib/native/asm.fs"
+old = ''': not, ( reg -- ) reg g-not ;'''
+new = ''': not, ( reg -- ) reg g-not ;  : again-not, ( reg -- ) reg g-not ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "an instruction word that the table of bytes does not hold is used untested"
+
+[[fault]]
 id = "native-assembler-not-reset"
 file = "src/lib/native/asm.fs"
 old = '''our-codes g->codes !  g-reset  catch  g-reset '''

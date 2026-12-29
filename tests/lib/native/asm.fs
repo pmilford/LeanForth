@@ -1,7 +1,8 @@
 \ Tests of src/lib/native/noted.fs, and of asm.fs, Gforth's assembler with its repairs.
 \ Notes: each primitive of a word with its place. Instructions: every form, over registers,
 \ offsets and numbers, has the bytes that GNU objdump read back as the instruction meant
-\ (asm-bytes.txt, made by make_asm_bytes.py). Refusals: an operand without an encoding, a
+\ (asm-bytes.txt, made by make_asm_bytes.py); every pair of registers too, as most faults of
+\ Gforth's assembler show with some registers only. Refusals: an operand without an encoding, a
 \ target out of reach, a full region; and nothing left over from a THROW in the middle of
 \ an instruction. On a host without the hook or the assembler only that it says so.
 \ T{ }T checks results and data-stack depth.
@@ -38,7 +39,9 @@ lf-native order+
   code-here r> ['] .bytes >string-execute ;
 
 \ ---- Every form against objdump's reading: a line each, in the file's order.
-create line-buffer 256 allot
+include ./to-each.fs
+512 constant line-size
+create line-buffer line-size allot
 variable pieces
 : right? ( bytes n c-addr u -- ) laid compare 0= ;
 : piece ( c-addr u -- )   \ "BYTES FORTH"
@@ -47,10 +50,27 @@ variable pieces
     ." not as objdump read it: " a u type cr -1 throw then
   1 pieces +! ;
 : all-pieces ( fid -- )
-  begin line-buffer 256 2 pick read-line throw while
+  begin line-buffer line-size 2 pick read-line throw while
     line-buffer swap piece repeat 2drop ;
 s" ./asm-bytes.txt" open-fpath-file throw 2drop all-pieces
-T{ pieces @ 3000 > -> true }T
+T{ pieces @ 5000 > -> true }T
+
+\ ---- Every instruction word of asm.fs has a line there, so that a new form without one is
+\ seen. The two jumps of two bytes are tested below; numbers, makes a table.
+s" ./asm-bytes.txt" open-fpath-file throw 2drop slurp-fid 2constant all-lines
+: ours-too? ( c-addr u -- flag )
+  2dup s" jump-soon," str= >r  2dup s" jump-if-soon," str= >r  s" numbers," str= r> r> or or ;
+: in-a-line? ( c-addr u -- flag )
+  s"  " 2swap s+ {: a u :} all-lines a u search nip nip  a free throw ;
+: instruction? ( c-addr u -- flag ) dup 1 > -rot + 1- c@ [char] , = and ;
+variable without
+: looked-at ( nt -- true )
+  name>string 2dup instruction? if
+    2dup ours-too? if 2drop else
+      2dup in-a-line? if 2drop else type ."  has no line" cr 1 without +! then then
+  else 2drop then true ;
+' looked-at lf-native traverse-wordlist
+T{ without @ -> 0 }T
 
 \ ---- The place of a jump that is patched: forward, both signs.
 : skips ( -- ) jump-later, 5 rax lit, lands ;
@@ -70,6 +90,7 @@ T{ s" 127 hop-over" laid drop 4 s" EB7F" compare -> 0 }T
 T{ s" 0 12 rax ld," refused -> native-form 0 }T
 T{ s" 2147483648 rsi rax ld," refused -> native-form 0 }T
 T{ s" 1 12 rax lea," refused -> native-form 0 }T
+T{ s" rax rsp rcx lea+," refused -> native-form 0 }T   \ an index that no form has
 T{ s" 4294967295 rax add#," refused -> native-form 0 }T
 T{ s" 2147483648 0 rsi st#," refused -> native-form 0 }T
 T{ s" code-here 1 40 lshift + call," refused -> native-far 0 }T
