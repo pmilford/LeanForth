@@ -428,3 +428,12 @@ old = '''12 returns-tried catch'''
 new = '''2 returns-tried catch'''
 test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
 reason = "too few cells are tried before the CATCH, which then never returns"
+
+[[fault]]
+id = "native-small-words-callees"
+file = "src/lib/native/translate.fs"
+old = '''  its-file#  small-words @ >body its-file# =
+  if translated-word else inner-word then ;'''
+new = '''  drop translated-word ;'''
+test = "scripts/gforth-fast -m 64M tests/cli/machine-code.fs"
+reason = "what the test words call, CATCH's helper among it, is changed for the threaded checker too"
