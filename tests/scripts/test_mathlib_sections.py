@@ -188,8 +188,16 @@ class Sections(unittest.TestCase):
 
     def test_names_of_one_sort_have_one_cause(self):
         for name, kind in (("A._aux_A___unexpand_f_1", "Lean's helper unexpand of a sign"), ("f.match_1", "a made-up constant match"),
-                           ("f._proof_1_2", "a made-up constant _proof"), ("f.left", "a constant of the file")):
+                           ("f._proof_1_2", "a made-up constant _proof"), ("f.left", "a constant of the file"), ("public meta import all X.Y", "not those of Lean's file"),
+                           ("import X", "not those of Lean's file")):
             self.assertEqual(ms.kind_of(name), kind)
+
+    def test_other_imports_are_a_cause(self):
+        said = {"checked": {"equal": {"constants": 2, "first": ["a", "b"]}},
+                "imports": {"onlyHere": ["import X"], "onlyInLean": ["public import X"]}}
+        equal, others = ms.comparison({"comparison": said})
+        self.assertEqual((equal, others), (2, {"imports": [2, ["import X", "public import X"]]}))
+        self.assertEqual(ms.cause_of(7, {}, others, ""), "imports: not those of Lean's file")
 
     def test_it_goes_on_with_the_files_that_have_no_line(self):
         self.assertEqual(self.run_it("--blocks", "1", "--first", "1")[0], 0)

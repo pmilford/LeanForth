@@ -859,6 +859,11 @@ T{ ' good s" ; only in Lean's: " compared-says -> 7 true }T
   s" A" nm none type0 cval prop 1 box s" A" nm 0 box list-cons 1 defn-val 1 decl add  0 ends ;
 T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file's constants are all Lean's\n  equal: 1; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0\naccepted: 1 declarations" compared-says
    -> 0 true }T
+\ The same constant over other imports than the module file's (which has none) is not Lean's.
+: importing-m ( xt -- )   \ xt while the header has `import M`
+  mk-empty-array s" M" nm import-of array-push parsed-imports !  execute  parsed-imports @ dec  parsed-imports off ;
+T{ [: ['] plain s\" the file's constants are not all Lean's\n  the imports are not those of Lean's file: only here: 1 (import M); only in Lean's: 0\n  equal: 1; " compared-says ;]
+   importing-m -> 7 true }T
 T{ ' plain-abbrev s" not all Lean's" compared-says
    ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
    -> 7 true 7 true }T
@@ -915,6 +920,8 @@ T{ ' good s" compared with" says -> 0 false }T
 T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
+T{ [: ['] plain s\" \"same\":false,\"imports\":{\"onlyHere\":[\"import M\"],\"onlyInLean\":[]},\"checked\":{\"equal\":{\"constants\":1," json-beside ;]
+   importing-m -> 7 true }T
 T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
 T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
 T{ ' good s\" \"unsafeOrPartial\":{\"equal\":{\"constants\":0," json-beside -> 7 true }T

@@ -164,6 +164,7 @@ begin-structure /el
   field: el-env             \ its kernel environment, or 0
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
+  field: el-imports         \ the imports of its header, an Array, as Lean reads them
   field: el-trust           \ true: --trust-imports
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
@@ -366,7 +367,9 @@ texts-end constant seed-files
 : header-syntax ( s -- stx ) {: s :}
   s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value 0 ctor-get ;
-: module-header? ( s -- flag ) header-syntax module-syntax? 0<> ;
+: header-read! ( s -- )   \ (Init is one of its imports, but for a `prelude`)
+  header-syntax dup counted module-syntax? 0<> el el-module !
+  1 syntax-imports el el-imports held! ;
 \ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
 : defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
 : options ( -- o )
@@ -464,7 +467,7 @@ defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
 : (elaborated) ( -- )
-  file-text dup module-header? dup el el-module ! begin-pass ?main-name
+  file-text dup header-read!  el el-module @ begin-pass ?main-name
   run-begun  front-end front-end-code io-value  true el el-told !
   finalize-task-manager final!  ?final-told  text-out
   ?none-waits  output-elsewhere? if output-left then ;
@@ -937,14 +940,28 @@ texts-end constant cmp-texts
 \ (A final run's report goes into a list that is the same on every machine: no path.)
 : compared-file ( -- c-addr u ) el el-olean 2@ final-run? if file-part then ;
 : j-comparison ( -- ) j-open compared-file s" comparedWith" j-text ;
+: j-import-texts ( leans? key-addr key-u -- )
+  jw jw-key jw jw-open-array
+  compared-imports [: string-text jw jw-string ;] array-each  jw jw-close-array ;
+: j-imports ( -- )
+  jw jw-open-object  false s" onlyHere" j-import-texts
+  true s" onlyInLean" j-import-texts  jw jw-close-object ;
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key leans? jw jw-bool
+  imports-same? 0= if s" imports" jw jw-key j-imports then
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " compared-file .text ;
 \ Names, of n (past names-most only the first are kept).
 : .names ( n names -- )
   ."  (" 0 over [: spelled .item ;] array-each nip  over < if ." , ..." then drop ." )" ;
+: .import-texts ( leans? -- )
+  compared-imports dup array-size dup .decimal
+  if ."  (" 0 swap [: string-text .item ;] array-each drop ." )" else drop then ;
+: .imports ( -- )   \ only where they differ
+  imports-same? if exit then
+  ."   the imports are not those of Lean's file: only here: " false .import-texts
+  ." ; only in Lean's: " true .import-texts cr ;
 : .how ( how loose? -- )
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
@@ -966,7 +983,7 @@ texts-end constant cmp-texts
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
   leans? compared-same? 0= and if .but-for then
-  cr  ."   " false .hows
+  cr  .imports  ."   " false .hows
   loose# if ."   unsafe and partial, apart: " true .hows then ;
 : t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
 : uncompared ( c-addr u -- ) ['] j-uncompared ['] t-uncompared reported ;
@@ -975,8 +992,9 @@ texts-end constant cmp-texts
   el el-own @ ;
 \ (Handed over, the file's constants are lines and no objects.)
 : compared-now ( -- flag )
-  main-module el el-olean 2@ msg-new
-  el el-handed @ if units-compare-with else 2>r own-list 2r> compare-with then ;
+  el el-handed @ 0= if own-list then
+  el el-imports @ main-module el el-olean 2@ msg-new
+  el el-handed @ if units-compare-with else compare-with then ;
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then
@@ -1377,7 +1395,7 @@ lf-bridge-private set-current
   swap counted why! handed-told? el el-told ! elab-stop ;
 : handed-report ( c-addr u xt -- )
   {: xt :}  ?handed  handed-notes!  statements-handed  true el el-elaborating !
-  ?handed-stop  file-text module-header? el el-module !  true el el-told !
+  ?handed-stop  file-text header-read!  true el el-told !
   handed-finished? if xt handed-checked then  ?text-imports
   report  cli-worst @ ?dup if elab-stop then ;
 lf-bridge set-current

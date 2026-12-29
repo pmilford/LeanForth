@@ -161,6 +161,16 @@
       "properties": {
         "comparedWith": {"type": "string"},
         "same": {"type": "boolean"},
+        "imports": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["onlyHere", "onlyInLean"],
+          "description": "only when the imports of the file's header are not those of Lean's module file; then same is false. Each as Lean writes an import (public meta import all X); the order is no difference",
+          "properties": {
+            "onlyHere": {"type": "array", "items": {"type": "string"}},
+            "onlyInLean": {"type": "array", "items": {"type": "string"}}
+          }
+        },
         "checked": {"$ref": "#/$defs/comparison"},
         "unsafeOrPartial": {"$ref": "#/$defs/comparison"}
       }

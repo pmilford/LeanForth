@@ -703,13 +703,23 @@ compared by itself. So a theorem that comes to say something else is `different`
 `panic!` and `unreachable!` write their own line and column into the term (`panicWithPosWithDecl MODULE DECLARATION LINE COLUMN TEXT`, or `panicWithPos` without the declaration), and in a LeanForth text they stand on another line. A constant that differs in nothing but these two numbers, in made-up numbers in the names of bound variables, and in position notes of a proof, counts as
 `equal but for the place of a panic`, with the key `placed`. By definition both functions give `default`, whatever the numbers are, so two such terms are equal in Lean; the numbers show only in what a running program prints. The text, the module, the declaration, and the same numbers anywhere else count as they are. This class **does not count as Lean's** either: status 7.
 `assert!` writes such a place too, but is not in the class: its message holds the text of the condition as it stands in the file, `n > 0` in the Lean file and `n>0` in the LeanForth text, so the constant is `different`, and rightly.
-Both classes rest on functions and types of Lean's own (`panicWithPosWithDecl`, `panicWithPos`, `Lean.Macro`). They are used only for a file whose module imports `Init`, as every file does that does not begin with `prelude`: a `prelude` file can define the same names itself, and there every such difference is `different`.
+Both classes rest on functions and types of Lean's own (`panicWithPosWithDecl`, `panicWithPos`, `Lean.Macro`). They are used only when the file and Lean's module both import `Init`, as every file does that does not begin with `prelude`: a `prelude` file can define the same names itself or import others of the name, and there every such difference is `different`.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
-constant is right. It covers constants only: not the list of what the module imports, nor simp sets, instances or other attributes that a later file reads.
-So `all Lean's` does not say that Lean's module file imports what the file's text does.
+constant is right. It covers constants and imports, not simp sets, instances or other attributes that a later file reads.
+
+The imports of the file's header must be those of Lean's module file, since the same names can mean something else over others. The order is no
+difference; a module's name is, and so are `public`, `meta` and `all`, and `prelude`: without it Lean adds `Init` twice, the second time as `meta`. When they differ, the constants are never `all Lean's`, the status is 7, and a line names them as Lean writes an import, where one in a file without a `module` header is `public`:
+
+```
+compared with H.olean: the file's constants are not all Lean's
+  the imports are not those of Lean's file: only here: 1 (public import X); only in Lean's: 2 (public import Init, public meta import Init)
+  equal: 1; equal but for binders or hints: 0; ...
+```
+
+With `--json` they are in the key `imports` (`onlyHere`, `onlyInLean`), which is there only then. The word `module` itself is not compared: it shows only where it changes what an import is, as `import X` is `public` without it.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
 
 ## Writing the module file

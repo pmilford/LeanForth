@@ -84,6 +84,43 @@ def unlike(folder, lean, run, expect):
         (folder / f"{stem}.lf").write_text(text)
 
 
+# A text whose header has other imports than Lean's file: X has a panicWithPos of its own, whose value is the line, so the same
+# words mean another thing there. A text without Lean's own names has no constant that is equal but for the place of a panic.
+STATED = '@Eq Nat (@panicWithPos Nat _ "m" 1 2 "t") n'
+HEADS = {"X.lean": "prelude\nimport Init.Prelude\nuniverse u\ndef panicWithPos {α : Sort u} [Inhabited α] (m : String) (line col : Nat) "
+                   "(t : String) : Nat := line\n",
+         "H.lean": f"theorem k (n : Nat) (h : {STATED}) : {STATED} := h\n",
+         "H.lf": f"prelude\nimport X\nlean[ theorem k (n : Nat) (h : {STATED}) : {STATED} := h ]lean\n",
+         "Order.lean": "import Init.Data.Nat.Basic\nimport Init.Data.List.Basic\ntheorem k : True := trivial\n",
+         "Order.lf": "import Init.Data.List.Basic\nimport Init.Data.Nat.Basic\nlean[ theorem k : True := trivial ]lean\n"}
+OTHERS = ("  the imports are not those of Lean's file: only here: 1 (public import X); "
+          "only in Lean's: 2 (public import Init, public meta import Init)\n")
+
+
+def heads(folder, lean, library, run, expect):
+    """The import lists of a text and of Lean's module file, as objects, as lines (--final) and as JSON."""
+    folder.mkdir()
+    for name, text in HEADS.items():
+        (folder / name).write_text(text)
+    for name in ("X", "H", "Order"):
+        subprocess.run([lean, "-R", ".", "-o", f"{name}.olean", f"{name}.lean"], check=True, cwd=folder)
+    for moved, says in ((False, "  equal: 1; "), (True, "; different: 1 (k);")):
+        (folder / "H.lf").write_text(HEADS["H.lf"].replace('"m" 1 2', '"m" 4 2') if moved else HEADS["H.lf"])
+        for how in ([], ["--final"]):
+            status, output = run("elab", folder, "--no-kept", *how, "--lean-path", f"{library}:{folder}", "--compare", "H.olean", "H.lf")
+            expect(f"a text with other imports is not Lean's{' '.join(['', *how])}: {says}",
+                   status == 7 and OTHERS in output and says in output and "all Lean's" not in output.replace("not all Lean's", ""), output)
+    status, output = run("elab", folder, "--no-kept", "--compare", "Order.olean", "Order.lf")
+    expect("the order of the imports is no difference", status == ALL_LEANS[0] and ALL_LEANS[1] in output, output)
+    status, output = run("elab", folder, "--no-kept", "--json", "--lean-path", f"{library}:{folder}", "--compare", "H.olean", "H.lf")
+    lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+    validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text()))
+    wrong = [line for line in lines if validator.errors(line)]
+    said = [line["imports"] for line in lines if "imports" in line]
+    expect("the JSON report names them and follows the schema", status == 7 and not wrong and said == [
+        {"onlyHere": ["public import X"], "onlyInLean": ["public import Init", "public meta import Init"]}], wrong or output)
+
+
 def conversions(folder, lean, run, expect, write):
     """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
     for golden in folder.rglob("*.lf"):   # (convert would keep these)
@@ -213,6 +250,7 @@ def main():
         shutil.copytree(LEAN_FILES, converted)
         conversions(converted, lean, run, expect, options.write)
         unlike(converted, lean, run, expect)
+        heads(folder.parent / "heads", lean, f"{prefix}/lib/lean", run, expect)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 
