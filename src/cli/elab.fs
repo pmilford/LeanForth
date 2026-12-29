@@ -60,7 +60,7 @@
 \ --all LIST, many files in one run, is cli/elab-all.fs's, by the deferred all-option and
 \ elab-all. It runs a file in two halves, in two copies of this process: elab-first-half
 \ runs Lean's code and hands over what it declared (bridge/units.fs), elab-second-half
-\ checks that and reports. --packed MARK, for a file that elab --all --separate starts,
+\ checks that and reports; elab-first-goes-on is a first half within a first half. --packed MARK, for a file that elab --all --separate starts,
 \ prints the report as JSON after a line that begins with MARK; no user needs it.
 \ --final, the final run of one file, is cli/final-run.fs's, by the deferred elab-final:
 \ it too checks the file by those two halves.
@@ -1401,11 +1401,14 @@ lf-bridge-private set-current
   true el el-told !  handed-finished? if xt handed-checked then  ?text-imports
   report  cli-worst @ ?dup if elab-stop then ;
 lf-bridge set-current
-\ (What was counted in bodies-refused before the two halves, the second one tells.)
-: elab-first-half ( slab -- )
-  {: slab :}  0 bodies-refused !  true el el-handed !  ['] code-ended io-exit!
+\ In a process that goes on from one whose own first half began (cli/warm-attempt.fs): what
+\ was counted in bodies-refused since then is handed over too.
+: elab-first-goes-on ( slab -- )
+  {: slab :}  true el el-handed !  ['] code-ended io-exit!
   slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then
   io-flush-all ;
+\ (What was counted before the two halves, the second one tells.)
+: elab-first-half ( slab -- ) 0 bodies-refused !  elab-first-goes-on ;
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;

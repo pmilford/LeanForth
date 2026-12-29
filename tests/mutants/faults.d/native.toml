@@ -550,10 +550,18 @@ reason = "with --all and --kept the functions that ran as Forth in the file's ow
 [[fault]]
 id = "native-refused-counted-twice"
 file = "src/cli/elab.fs"
-old = '''{: slab :}  0 bodies-refused !  true'''
-new = '''{: slab :}  true'''
+old = ''': elab-first-half ( slab -- ) 0 bodies-refused !  elab'''
+new = ''': elab-first-half ( slab -- ) elab'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what was counted before the two processes is counted in both"
+
+[[fault]]
+id = "native-refused-outer-lost"
+file = "src/cli/elab.fs"
+old = '''  {: slab :}  true el el-handed !  ['] code'''
+new = '''  {: slab :}  0 bodies-refused !  true el el-handed !  ['] code'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a header's own first half counted is lost when an attempt goes on from it"
 
 [[fault]]
 id = "native-refused-not-asked"

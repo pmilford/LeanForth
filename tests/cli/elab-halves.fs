@@ -144,6 +144,11 @@ T{ 1 cut-text s" did not say all that it declares" holds  2 cut-text s\" \"verdi
 code-mode @ constant mode-was  machine-code code-mode !
 T{ ' good-refusing refused-by s\" \"machineCodeRefused\":17," holds -> 0 true }T
 T{ ' ends-refusing refused-by s\" \"machineCodeRefused\":18," holds -> 2 true }T
+\ (A first half that goes on within another, as warm's attempts do after the header: what
+\ was counted since the outer one began is handed over too.)
+: goes-on-refusing ( -- )
+  ['] good-refusing fresh json-on told-new  4 bodies-refused !  told elab-first-goes-on ;
+T{ ' goes-on-refusing >string-execute 2drop  told$ units-read handed-bodies -> true 6 }T
 mode-was code-mode !  0 bodies-refused !
 \ How many constants the file ended with is counted: one more, and nothing is reported.
 : miscounted ( -- n c-addr u )
