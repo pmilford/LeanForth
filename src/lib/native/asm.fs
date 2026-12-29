@@ -102,7 +102,8 @@ create reg-table 16 numbers,
 : mem ( disp base -- m ) dup 12 = if native-form throw then swap usable swap reg g-d) ;
 \ base + index, with an offset 0 of one byte.
 : mem+index ( base index -- m )
-  dup rsp = if native-form throw then  swap reg swap reg g-i)  0 g-disp !  1 g-disp# !  64 or ;
+  dup rsp = if native-form throw then  swap reg swap reg g-i)
+  0 g-disp !  1 g-disp# !  64 or ;
 : from-to ( src dst -- r-dst r-src ) reg swap reg ;
 
 \ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
