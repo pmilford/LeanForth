@@ -181,7 +181,7 @@ def run(words, plant="", after=""):
         with open(path, "w", encoding="ascii") as out:
             out.write(f"include {HERE}/both-ways.fs\n{words}{plant} both-ways {after} bye\n")
         done = subprocess.run([GFORTH, "-m", "64M", path], stdin=subprocess.DEVNULL, capture_output=True,
-                              text=True, timeout=120)
+                              text=True, timeout=20)
     if done.returncode or "Backtrace" in done.stderr:
         raise AssertionError(done.stdout[-500:] + done.stderr[-1500:])
     return done.stdout
@@ -237,11 +237,10 @@ class NativeTest(unittest.TestCase):
     def test_small_region(self):
         """When the region is full the words left stay Forth; without room for the first ones, all."""
         for size in range(90000, 210000, 10000):   # it ends in the middle of another instruction
-            with self.subTest(size=size):
-                report = self.planted(f"code-here {size} + code-end !")
-                self.assertTrue("threaded -4140" in report, report[-400:])
-                self.assertGreater(field(report, "coded"), 10)
-                self.assertEqual(field(report, "different"), 0)
+            report = self.planted(f"code-here {size} + code-end !")
+            self.assertTrue("threaded -4140" in report, f"{size}: {report[-400:]}")
+            self.assertGreater(field(report, "coded"), 10, size)
+            self.assertEqual(field(report, "different"), 0, size)
         report = self.planted("code-here 900 + code-end !")
         self.assertEqual([field(report, name) for name in ("translated", "coded", "different")], [0, 0, 0])
 
@@ -258,7 +257,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--seed", type=int)
     parser.add_argument("--words", type=int, default=WORDS)
-    options = parser.parse_args()
+    options, tests = parser.parse_known_args()
     if options.seed is None:
-        unittest.main()
+        unittest.main(argv=sys.argv[:1] + tests)
     print(run(Program(options.seed).text(options.words)), end="")

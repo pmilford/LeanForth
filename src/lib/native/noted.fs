@@ -39,7 +39,7 @@ begin-structure /notes
   field: notes-size
 end-structure
 create notes /notes allot
-4194304 constant notes-first   \ bytes: LeanForth's own words fill four times that
+1048576 constant notes-first   \ bytes: LeanForth's own words fill four times that
 : notes-begun ( -- )
   notes-first allocate throw notes notes-base !  0 notes notes-used !
   notes-first notes notes-size ! ;

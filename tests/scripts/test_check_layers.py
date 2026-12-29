@@ -134,6 +134,17 @@ class CheckLayers(unittest.TestCase):
         self.write("src/load/program.fs", "require ../program/g.fs\nrequire ./extra.fs\n")
         self.fails("src/load/program.fs loads src/load/extra.fs, which is no entry")
 
+    def test_only_elab_native_loads_the_generator_of_machine_code(self):
+        self.write("src/lib/native/translate.fs", "require ../l.fs\n")
+        self.write("src/cli/machine-code.fs", "require ../lib/native/translate.fs\n")
+        self.write("src/load/elab-native.fs", "require ../cli/machine-code.fs\n")
+        self.assertEqual(self.run_check().returncode, 0)
+        self.write("src/kernel/k.fs", "require ../core/c.fs\nrequire ../lib/native/translate.fs\n")
+        self.write("src/cli/x.fs", "require ../load/checker.fs\nrequire ./machine-code.fs\n")
+        self.fails("src/load/kernel.fs loads src/lib/native/translate.fs: only src/load/elab-native.fs",
+                   "src/load/checker.fs loads src/lib/native/translate.fs: only",
+                   "src/load/cli.fs loads src/cli/machine-code.fs: only")
+
     def test_a_missing_entry_fails(self):
         os.remove(os.path.join(self.top, "src/load/present.fs"))
         self.fails("src/load/present.fs is missing")

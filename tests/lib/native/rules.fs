@@ -23,6 +23,10 @@ create tried 200 cells allot   variable tried#
 : both-by-address ( a b -- n )
   {: W^ a W^ b :}  a @ b @ a ! b !  a @ 2* b @ + ; word+
 : in-buffer ( a b -- n ) {: | c[ 24 ] :}  c[ 2! c[ cell+ @ c[ @ -  c[ c@ + ; word+
+: beside-pointer ( a b -- n )   \ a local changed by its address, between two reads
+  {: a b :}  a b -  12 lp@ !  34 lp@ cell+ !  a 3 * + b + ; word+
+: in-scope ( a b -- n )   \ an inner local gone, then a jump, then the outer ones again
+  {: a b :}  a b + scope {: c :} c c * endscope  1 and if b else a then  a 5 * + b - ; word+
 : many-locals ( a b -- n )
   2dup 2dup + 2dup xor 2dup - 2dup and 2over {: a b c d e f g h i j :}
   a c - e g - * i + b d f h j max max xor xor + to a  a b + c d + xor ; word+
@@ -78,6 +82,11 @@ defer odd-one
   over 0< if r> drop 2drop -5 then ;
 : asks-caller ( a b -- n ) to-caller - ; word+
 : asks-by-token ( a b -- n ) asks-caller 2* ; word+
+: its-caller ( a b -- n ) r@ drop - ;
+: unlike ( a b -- n ) over if >r 1 >r else >r then 9 throw r> drop ;
+: gives-up ( a b -- n )   \ two ways that meet with unlike return stacks, as only a THROW may
+  >r dup 3 and 3 = if r> drop 9 throw then r> + ;
+: asks-one-who ( a b -- n ) ['] gives-up catch if 2drop 9 then ; word+
 defer hook   ' noop is hook
 : hooked ( a b -- n ) hook + ; word+
 : with-float ( a b -- n ) + s>f fdup f+ f>s ; word+
@@ -134,6 +143,8 @@ here? 0= [if]
 : numbered ( xt -- i ) tried# @ 0 ?do dup i cells tried + @ = if drop i unloop exit then loop ;
 T{ ' noname-user numbered 1+ 0 all-coded -> true }T
 T{ reason to-caller reason asks-caller reason asks-by-token -> native-caller native-unknown 0 }T
+T{ reason gives-up reason asks-one-who -> native-caller 0 }T
+T{ reason its-caller reason unlike -> native-caller native-caller }T
 T{ reason with-float reason hooked reason too-long -> native-unknown 0 native-unknown }T
 T{ reason the-threaded reason the-inner reason the-translated -> native-unknown 0 0 }T
 T{ ' the-inner native-word? ' the-translated native-word? -> false true }T

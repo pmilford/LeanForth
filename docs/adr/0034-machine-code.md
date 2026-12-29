@@ -19,7 +19,7 @@ How it works, an example, files and tests: [MACHINE_CODE.md](../design/MACHINE_C
 - **G2 Only on an engine that it recognises,** by the bytes of every primitive it replaces, and after a self-test. Otherwise threaded code, and one line in the report.
 - **G3 Three slices:** (1) our words outside the checker, (2) Lean's functions and the runtime's words, (3) the checker's words. Until slice 3 the checker, with the library words that it calls, runs threaded. Each slice starts when the one before has passed all suites both ways.
 - **G4 `--final` loads no generator, in any process.** The process that checks there is a copy of one that has run Lean's start-up functions, so a rule for the checking copy alone would promise too much.
-- **G5 A switch turns it off:** `--no-machine-code`. The report says so.
+- **G5 A switch turns it off:** `--no-machine-code`. The report says when it could not be used.
 - **G6 Kept results know the mode, from slice 1.** It is part of the store's name. A run with the switch believes nothing that a run with the generator kept.
 - **G7 No generated code is stored or downloaded.** It is made in each run.
 - **G8 Gforth's own assembler writes every instruction** (the owner's decision, 2026-12-28). An exception, even for a part, is his to grant.

@@ -377,8 +377,8 @@ reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byt
 [[fault]]
 id = "rt-heap-inline-offset"
 file = "src/rt/heap.fs"
-old = '''rt-heap heap-page-limit heap-field page-limit'''
-new = '''rt-heap heap-page-next heap-field page-limit'''
+old = '''rt-heap heap-marking heap-field marking'''
+new = '''rt-heap heap-heartbeat heap-field marking'''
 test = "$GFORTH tests/rt/heap.fs"
 reason = "the word of one field of the runtime's record reaches the field before it"
 quick = true

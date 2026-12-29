@@ -160,7 +160,7 @@ end-structure
 : canonical ( -- )
   forget-all  0 th-item 2drop  begin nw w-items @ 1 > while spill repeat
   0 item@ r8 plain-move  only-r8  1 stack-settled locals-settled ;
-: after-call ( -- ) forget-all only-r8  1 nw w-memory ! ;
+: after-call ( -- ) only-r8  1 nw w-memory ! ;
 
 \ ---- The return stack.
 : below-own? ( n -- )   \ the word must have more than n cells there
