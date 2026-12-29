@@ -18,6 +18,8 @@
 \       that is another user's or that others can write
 \   kept-place? ( path-addr path-u -- flag )  nothing is there, or an empty file, or one
 \       of these files, damaged or not; false: something else, which kept-write lets be
+\   kept-store? ( path-addr path-u -- flag )  such a file is there, not empty, by this
+\       name or a link
 \   kept-write ( path-addr path-u digest -- why-addr why-u )  the rows of this run's
 \       modules, joined with those that the file has now, written beside it and put in its
 \       place at once; file and folder made for this user alone. Why it was not done, or
@@ -128,6 +130,9 @@ lf-bridge-private set-current
 lf-bridge set-current
 : kept-place? ( path-addr path-u -- flag )
   ['] begins-ours? -rot may-place? ;
+: kept-store? ( path-addr path-u -- flag )
+  {: a u | st[ /stat ] :}  a u st[ true name-stat if false exit then
+  st[ stat-mode stat-plain?  st[ stat-size 0<>  and if a u begins-ours? else false then ;
 lf-bridge-private set-current
 
 \ ---- Reading.

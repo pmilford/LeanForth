@@ -602,8 +602,8 @@ reason = "a snapshot or store that the memory had no room for is reported as a f
 [[fault]]
 id = "kept-up-from-none"
 file = "src/cli/elab-all.fs"
-old = '''  ?kept-known  ?kept-own  kept-path'''
-new = '''  ?kept-own  kept-path'''
+old = '''  ?kept-known  keeping? if ?kept-own'''
+new = '''  keeping? if ?kept-own'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "LEANFORTH_KEPT=new/../R with --results R: the folder is made at the end, and the store takes the results' place"
 

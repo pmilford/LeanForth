@@ -1341,6 +1341,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1419,7 +1420,7 @@ $(ELAB_PARALLEL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-parallel-%=%)
 .PHONY: test-elab-parallel $(ELAB_PARALLEL_PARTS)
 
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-list \
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-closed test-elab-kept-list \
   test-elab-kept-twins test-elab-kept-output
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
@@ -1455,6 +1456,7 @@ test-sha256:
 test-sections:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/folders.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py

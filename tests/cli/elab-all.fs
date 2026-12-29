@@ -448,9 +448,10 @@ T{ results-taken s" /A/results" at-out? al al-file @ dup close-file swap 0<> -> 
 T{ fresh s" /A/B.olean" in-out al al-results 2!  al al-results 2@ part-met -> 0 }T
 s" /A/results" in-out delete-file throw
 \ Nor does the store of --kept: one of these files that is empty now would count as its own.
+variable by-name   by-name on
 : kept-at ( kept-addr kept-u -- status flag )
-  msg-new kr kr-path held!  ['] ?kept-place caught
-  s" --kept: the run itself reads or writes the file '" why-has ;
+  msg-new kr kr-path held!  true kr kr-known !  by-name @ el el-kept-named !
+  ['] ?kept-place caught  s" --kept: the run itself reads or writes the file '" why-has ;
 s" " s" /A/F" put   s" " s" /A/E.lean" put
 : results-too ( -- ) s" /A/F" in-out al al-results 2! ;
 : kept-beside ( kept-addr kept-u xt -- status flag )   \ xt sets what the run has besides
@@ -459,6 +460,18 @@ T{ s" /A/../A/F" in-out ' results-too kept-beside -> 4 true }T
 T{ s" /A/F" in-out :noname s" /A/F" in-out el el-olean 2! ; kept-beside -> 4 true }T
 T{ s" /A/E.lean" in-out 2dup listed drop kept-at -> 4 true }T
 T{ s" /A/F" in-out ' noop kept-beside -> 0 false }T
+\ Without a switch the run goes on, keeps nothing, and says which file is in the way; the
+\ first reason stands.
+: unkept ( kept-addr kept-u xt -- status flag )   \ and s" ..." not-because
+  by-name off kept-beside by-name on drop keeping? ;
+: not-because ( c-addr u -- flag ) unwritten-why compare 0= ;
+T{ s" /A/../A/F" in-out ' results-too unkept
+   s" the run itself reads or writes the file '" s" /A/../A/F" in-out s+ s" '" s+ not-because -> 0 false true }T
+T{ s" /A/none/../F" in-out ' results-too unkept
+   s" '..' after a folder that is not there, in '" s" /A/none/../F" in-out s+ s" '" s+ not-because -> 0 false true }T
+T{ s" src/README.md" ' noop unkept  s" there is another file 'src/README.md'" not-because -> 0 false true }T
+kr-free
+T{ s" /A/F" in-out ' noop unkept  unwritten-why nip -> 0 true 0 }T
 T{ s" /A/B.ir" in-out ' noop kept-beside -> 4 true }T
 T{ s" " ' noop kept-beside nip -> false }T
 \ A part of -o is there after the check only: its folder and its name tell. And a name that

@@ -416,8 +416,9 @@ s" elab-runs-kept" scratch-file 2constant store$
   s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
   s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
 : uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
-: kept{ ( c-addr u -- )   \ (begun{ has put --no-kept there)
-  begun{ false el el-no-kept !  s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
+: quietly{ ( c-addr u -- )   \ without a switch (begun{ has put --no-kept there)
+  begun{ false el el-no-kept !  arg+  kept-imports parsed-imports ! ;
+: kept{ ( c-addr u -- ) begun{ false el el-no-kept !  s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
 \ A run of the file that uses the theorem: its status.
 : using$ ( -- n ) ['] uses-kept is file ran$ ;
 : t{ ( -- ) s" t.lean" kept{ ;
@@ -473,6 +474,11 @@ s" not a store" store$ written
   s" --kept: there is another file '" msg-new store$ msg+ s" '" msg+ string-text told? ;
 T{ t{ using$  place-told?  s" accepted" told?
    store$ slurp-file s" not a store" compare -> 4 true false 0 }T
+\ Nobody asked for the store in a run without a switch: it goes on without one.
+: no-place ( c-addr u -- c-addr' u' ) s\" : there is another file '" s+ store$ s+ s\" '\n" s+ ;
+T{ s" t.lean" quietly{ using$  checked-now?  s" no checked proof is kept" no-place told?
+   s" kept proofs not used" no-place told?  s" --kept" told?
+   store$ slurp-file s" not a store" compare -> 0 true true true false 0 }T
 store$ delete-file throw
 T{ t{ using$  checked-now? -> 0 true }T
 \ What throws while the file is read or written, after the report: the verdicts stand, once.
@@ -580,9 +586,24 @@ T{ two{ using$ stored? -> 5 false }T
 T{ two{ using$ stored? -> 5 true }T
 ' settled is before-run
 T{ two{ using$ 2-over? -> 0 true }T
+: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
+\ The file's code cannot remove the store, or write it, through the runtime's words: the
+\ report says that it tried, and the status is 2. So in a run that uses no store.
+: clears ( -- ) in-first? if store$ mk-string dup io-remove-file dec dec then uses-kept ;
+: clears-told? ( -- flag )
+  s\" \na change to the kept proofs: refused: no code of a file may write" told? ;
+T{ two{ ' clears is file ran$  written?
+   s" not supported, or can differ from Lean: 1, the first: a change to the kept proofs: no code of a file may" told?
+   -> 2 true true }T
+: plainly{ ( -- ) s" t.lean" begun{ arg+  kept-imports parsed-imports !  ['] clears is file ;
+T{ plainly{ ran$  clears-told?  store$ file-opens? -> 2 true true }T
+T{ s" t.lean" final{ kept-imports parsed-imports !  ' clears is file ran$  clears-told?  store$ file-opens?
+   -> 2 true true }T
+T{ plainly{ s" --json" arg+ ran$
+   s\" {\"operation\":\"a change to the kept proofs\",\"verdict\":\"refused\",\"reason\":\"no code of a file may" told?
+   -> 2 true }T
 \ What a file's code writes into the store while the list runs is believed by no file of
 \ it: a damaged store is made anew at the end, something else stays there.
-: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
 : spoils ( -- ) in-first? if cut-off then uses-kept ;
 : puts-other ( -- ) in-first? if s" gone" store$ written then uses-kept ;
 T{ two{ ' spoils is file ran$  2-over? written? -> 0 true true }T
@@ -599,6 +620,10 @@ T{ two{ using$  2-over? -> 0 true }T
 ' none-copied is before-run
 T{ t{ using$  s\" plain run: --seeds tests/cli/elab-seeds t.lean\n" told?
    s" accepted" told? -> 3 true false }T
+\ The report has a line on it, after the other run's.
+T{ s\" t.lean\nchecked twice, and the file's code ran twice: the check of the imports ended in a fault; the report above is of the second run" told? -> true }T
+T{ s" t.lean" quietly{ s" --json" arg+ using$
+   s\" \"checkedAgain\":\"the check of the imports ended in a fault\"}\n" told? -> 3 true }T
 T{ t{ s" --json" arg+ s" -D" arg+ s" a=b" arg+ using$  s" -D a=b t.lean" told?  s" --json" told?
    -> 3 true true }T
 T{ t{ s" -D" arg+ s" fine=1" arg+ using$   t{ s" -D" arg+ s" gone=1" arg+ using$ -> 0 5 }T

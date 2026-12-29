@@ -9,6 +9,7 @@
 \
 \ Whatever is wrong with the file of kept proofs (cli/kept-run.fs says where it is), the
 \ run goes on without it and says so in a line; nothing is accepted or refused for that.
+\ (Something else in its place ends a run with --kept by name, status 4: elab-all.fs.)
 \
 \ This is the way of a run without a switch too (kept-default), unless it asks for
 \ something that does not go with it or the system makes no copies: then, and with
@@ -17,7 +18,8 @@
 \
 \ What this way cannot answer for one file (two proofs of one theorem over different
 \ axioms, a check of the imports that ended in a fault) the run with --no-kept answers, in
-\ a process of its own, whose report and status are this run's.
+\ a process of its own, whose report and status are this run's. The file's code runs twice
+\ then, and the process that ran it gives the verdict: a line after the report says so.
 \
 \ Entry: elab.fs's elab-kept. State: elab-all.fs's and kept-run.fs's.
 
@@ -69,9 +71,17 @@ lf-bridge-private set-current
 : again-said ( item -- )   \ (not in the report, which is the other run's)
   s" leanforth elab: " stderr write-file drop  why-again stderr write-file drop
   s" ; checking again without kept proofs" stderr write-line drop ;
+: j-kept-begun ( -- )
+  j-open s" leanforth-elab-kept" s" format" j-text s" 0.1" s" version" j-text
+  kept-path s" file" j-text ;
+: j-again ( -- ) j-kept-begun  0 item why-again s" checkedAgain" j-text  j-close ;
+: t-again ( -- )
+  ." checked twice, and the file's code ran twice: " 0 item why-again type
+  ." ; the report above is of the second run, without kept proofs, by the process that"
+  ."  ran the code" cr ;
 : plain-instead ( -- )   \ its report is printed by itself
   ?launcher  0 item again-said  stdout flush-file drop
-  plain-command system  $? answer-status
+  plain-command system  $? answer-status  ['] j-again ['] t-again reported
   dup cli-code!  true el el-ended !  ?dup if elab-stop then ;
 
 \ ---- After the report: whether there is something for the next run.
@@ -79,9 +89,7 @@ lf-bridge-private set-current
   unwritten-why dup kept-any? or 0= if
     2drop s" no proof of an imported theorem was checked" then ;
 : j-keeping ( -- )
-  j-open s" leanforth-elab-kept" s" format" j-text s" 0.1" s" version" j-text
-  kept-path s" file" j-text
-  none-why dup if s" notKept" j-text else 2drop then  j-close ;
+  j-kept-begun  none-why dup if s" notKept" j-text else 2drop then  j-close ;
 : t-keeping ( -- )
   none-why dup if ." no checked proof is kept: " type cr exit then  2drop
   ." the checked proofs are kept for the next run in " kept-path .text cr ;

@@ -721,8 +721,14 @@ end-structure
 : library-planned ( -- ) ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
 : limits ( -- memory cpu wall ) al al-megabytes @ 20 lshift  al al-seconds @ dup ;
-\ --kept: a file in the store's place that is none stays, and the run ends before a check.
-\ So does one that the run has for something else, though it is empty now (--results).
+\ A file in the store's place that is none stays, and so does one that the run has for
+\ something else, though it is empty now (--results). With --kept by name the run ends
+\ before a check; without a switch it keeps nothing, says why and goes on.
+: kept-unfit ( file-addr file-u why-addr why-u -- )
+  msg-new s"  '" msg+ string-text {: b v :}
+  el el-kept-named @ if
+    s" --kept: " msg-new b v msg+ string-text exit-malformed cannot then
+  {: a u :}  b v msg-new a u msg+ s" '" msg+ string-text keeping-off ;
 : kept-met? ( c-addr u -- flag )
   {: a u :}  u 0= if false exit then
   a u listed? if true exit then  a u part-met if true exit then
@@ -730,18 +736,21 @@ end-structure
   a u al al-results 2@ same-file?  a u el el-olean 2@ same-file? or ;
 : ?kept-own ( -- )
   kept-path 2dup kept-met? 0= if 2drop exit then
-  s" --kept: the run itself reads or writes the file '" exit-malformed cannot ;
+  s" the run itself reads or writes the file" kept-unfit ;
 \ (Its folder made, X/../F is F: asked before that, the system knows of no such file.)
 : ?kept-known ( -- )
   kept-path 2dup up-from-none? 0= if 2drop exit then
-  s" --kept: '..' after a folder that is not there, in '" exit-malformed cannot ;
+  s" '..' after a folder that is not there, in" kept-unfit ;
+: ?kept-none ( -- )
+  kept-path 2dup kept-place? if 2drop exit then  s" there is another file" kept-unfit ;
+\ (Each asked only while nothing was wrong before it.)
 : ?kept-place ( -- )
-  ?kept-known  ?kept-own  kept-path 2dup kept-place? if 2drop exit then
-  s" --kept: there is another file '" exit-malformed cannot ;
+  ?kept-known  keeping? if ?kept-own then  keeping? if ?kept-none then ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep  keeps? if modules-begun ?kept-place then  modules-kept
+  true regions-keep  keeps? if modules-begun then  keeping? if ?kept-place then
+  modules-kept
   keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of

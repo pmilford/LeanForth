@@ -118,7 +118,7 @@ A slot that was accepted before the refusal showed (its set could not grow, or i
 **D9. One record of copies: a trust rule** (F1). A copy closes only the pipes of its own `/copies` record. If a file's copy were begun while helpers of *another* record run, it would inherit their pipes, and the file's code could open them and write a finding of its own. The review did that with two test programs. So:
 
 - while helpers run, no copy that will run a file's code is begun, unless it is begun from the same `/copies` record;
-- for one file this holds by the order of work: the library is not checked beside the file (the plan of ADR 0025 is left out when there are helpers), and the helpers are made by the checking copy, which begins no other;
+- for one file this holds by the order of work (`tests/elab/elab_parallel.py`, `Held.lean`: the file's code lists the open numbers of its process, the same for every N): the library is not checked beside the file (the plan of ADR 0025 is left out when there are helpers), and the helpers are made by the checking copy, which begins no other;
 - for a list (slice 2) helpers and files' copies come from one record, with one budget, a file that is ready first. It needs a test that a file's copy begun beside a helper holds only its own pipes, and a planted fault with two records.
 
 **D10. Only where no file's code ran.** `--final` and `--kept` have such a process. A plain run that checks its imports in the process that ran the file's code gets no helpers, and `--jobs` with it says so and stops.

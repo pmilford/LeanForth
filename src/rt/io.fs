@@ -172,7 +172,36 @@ lf-rt-private set-current
 : ior-result ( ior -- r ) ?dup if 0 io-error else io-ok-unit then ;
 : name-result ( fname ior -- r ) ?dup if swap io-error else drop io-ok-unit then ;
 
+\ ---- What a program that runs Lean code keeps for itself in its context: its own way
+\ out (io-exit! below), and the files that such code may not write, remove or rename:
+\   io-closed! ( xt | 0 -- )  xt ( c-addr u -- flag ) says it of a name; 0: none
+\   io-closed? ( c-addr u -- flag )  asked before each such act; when true it is noted,
+\   io-closed-tried? ( -- flag ), and the act ends as Lean's does for a file that the
+\       user may not write
+begin-structure /io-state
+  field: io-way-out         \ the command's own way out, or 0
+  field: io-refused         \ the operations refused, a bit for each
+  field: io-closed          \ xt, or 0
+end-structure
+/io-state context-record: io-state
+: op-note ( op -- ) 1 swap lshift io-state io-refused dup @ rot or swap ! ;
+cell-bits 2 - constant noted-closed   \ its bit, far above those of the operations
+lf-rt set-current
+: io-closed! ( xt | 0 -- ) io-state io-closed ! ;
+: io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
+: io-closed? ( c-addr u -- flag )
+  io-state io-closed @ ?dup 0= if 2drop false exit then
+  execute dup if noted-closed op-note then ;
+\ A name as Lean's system calls read it: Gforth takes a ~ at its beginning for the user's
+\ home folder, Lean for a character. Owned; fname is borrowed.
+: io-own-name ( fname -- fname' )
+  dup string-text if c@ [char] ~ = else drop false then
+  if s" ./" mk-string swap string-append else dup inc then ;
+lf-rt-private set-current
+-525 constant ior-closed      \ EACCES, Lean's "permission denied"
+
 \ ---- Handles: external objects of a class ( finalize-xt foreach-xt ) and data.
+lf-rt set-current
 lf-rt set-current
 : alloc-external ( class data -- o )
   tag-external 0 /external alloc-small tuck external-m-data ! tuck external-m-class ! ;
@@ -208,10 +237,17 @@ lf-rt set-current
 stdin std-handle constant stdin-handle
 stdout std-handle constant stdout-handle
 stderr std-handle constant stderr-handle
+lf-rt-private set-current
+: shut? ( c-addr u mode -- flag )   \ (mode 0 only reads)
+  if io-closed? else 2drop false then ;
+: file-opened ( c-addr u mode -- fid ior )
+  {: mode :}  2dup mode shut? if 2drop 0 ior-closed exit then
+  2dup bytes-wanted  mode cells open-modes + @ execute ;
+lf-rt set-current
 \ lean_io_prim_handle_mk (borrows fname): a handle, or the error naming the file.
 : io-prim-handle-mk ( fname mode -- r )
-  over string-text 2dup bytes-wanted
-  rot cells open-modes + @ execute ?dup if nip swap io-error exit then
+  over io-own-name {: mode own :}  own string-text mode file-opened  own dec
+  ?dup if nip swap io-error exit then
   nip handle-class swap alloc-external io-result-mk-ok ;
 \ The handle operations (io.cpp 526-682); each borrows its handle and its argument.
 : io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;
@@ -279,8 +315,24 @@ lf-rt set-current
 : get-set-stderr ( s -- old ) get-stderr dec 2 set-stream ;
 
 \ ---- Files by name, time, randomness, environment, exit
-: io-remove-file ( fname -- r ) dup string-text delete-file name-result ;
-: io-rename ( from to -- r ) over string-text rot string-text rename-file name-result ;
+lf-rt-private set-current
+: removed ( c-addr u -- ior ) 2dup io-closed? if 2drop ior-closed else delete-file then ;
+: renamed ( c-addr u c-addr2 u2 -- ior )
+  {: a u b v :}  a u io-closed?  b v io-closed? or
+  if ior-closed else a u b v rename-file then ;
+\ The name in an error of a rename, both (io.cpp's lean_io_rename): owned.
+: rename-names ( from to -- s )
+  {: from to :}  from string-text mk-string s"  and/or " push-chars
+  to string-text push-chars ;
+: rename-result ( from to ior -- r )
+  {: ior :}  ior 0= if 2drop io-ok-unit exit then
+  rename-names {: names :}  names ior name-result  names dec ;
+lf-rt set-current
+: io-remove-file ( fname -- r )
+  dup io-own-name {: own :}  own string-text removed  own dec  name-result ;
+: io-rename ( from to -- r )
+  over io-own-name over io-own-name {: from to :}
+  from string-text to string-text renamed  from dec to dec  rename-result ;
 lf-rt-private set-current
 \ IO.FS.SystemTime, FileType and Metadata (io.cpp metadata_core): when last read and
 \ written, size, links, type. The system is asked (stat) and the file never opened: to
@@ -339,13 +391,6 @@ lf-rt set-current
 \ lean_io_exit and lean_io_force_exit: the process ends with code (standard out flushed).
 \ A command whose exit status says something of its own, elab, sets another way out for
 \ its context: io-exit! ( xt -- ), xt ( u8 -- ); 0 for the process's own.
-lf-rt-private set-current
-begin-structure /io-state
-  field: io-way-out         \ the command's own way out, or 0
-  field: io-refused         \ the operations refused, a bit for each
-end-structure
-/io-state context-record: io-state
-lf-rt set-current
 : io-exit! ( xt | 0 -- ) io-state io-way-out ! ;
 : io-exit ( u8 -- )
   stdout flush-file drop io-state io-way-out @ ?dup if execute else (bye) then ;
@@ -394,10 +439,9 @@ texts-end constant asked-names
 #ops 6 + constant #noted
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
-#noted cell-bits >
+#noted noted-closed >
 [if] .( io.fs: more operations than bits of a cell) cr abort [then]
 : args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
-: op-note ( op -- ) 1 swap lshift io-state io-refused dup @ rot or swap ! ;
 : op-refused ( op -- r )
   op-note
   0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
@@ -415,7 +459,8 @@ lf-rt set-current
 : io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-mask@ ( -- mask ) io-state io-refused @ ;
-: io-refused-mask! ( mask -- ) [ 1 #noted lshift 1- ] literal and io-state io-refused ! ;
+: io-refused-mask! ( mask -- )
+  [ 1 #noted lshift 1-  1 noted-closed lshift or ] literal and io-state io-refused ! ;
 : io-refused-each ( xt -- )
   #noted 0 do i op-noted? if i op-name 2 pick execute then loop drop ;
 
