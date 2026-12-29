@@ -284,6 +284,8 @@ T{ 9 0 rev lf-open-fuel @ -> 9 outcome-ok 1000 }T
 1 2 lf-term-lam drop constant closed
 lf-term-count @ constant count-closed
 T{ closed 2 rev lf-term-count @ -> closed outcome-ok count-closed }T
+\ A closed part under the root costs its one visit: app closed #0, three.
+T{ closed 2 lf-term-app nip  lf-term-count @ 1- 1 rev lf-open-fuel @ nip nip -> true 997 }T
 \ abstract makes x #1 and y #0 again; a leaf of an index made before is
 \ shared, not made again.
 : round-trip ( -- tag i j ) 9 2 rev drop 2 abstracted drop fields >r index-of r> index-of ;

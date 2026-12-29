@@ -306,7 +306,7 @@ macro: lf-open-within? ( data frames -- flag )
   lf-open-begin 0 lf-open-frames lf-rebuild-run nip lf-open-explain lf-open-end ;
 \ A closed root (group kernel-speed-3): a binary node of an instantiation
 \ whose data word shows no loose bound variable and no free variable, as
-\ lf-open-skip? keeps it at offset 0, is given back for its one unit once
+\ lf-open-inst-look keeps it at offset 0, is given back for its one unit once
 \ the checks its visit would make hold -- the stores' counts (the marks'
 \ refusal), the frames sound, fuel left, a readable binary node -- without
 \ a mark or a frame; the scope mode's memo call made as the pass would

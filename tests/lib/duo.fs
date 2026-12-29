@@ -113,6 +113,7 @@ T{ 100 filled 40 d duo-cut d duo-count 40 wrong half? 40 16 * 40 7 and at
    -> 40 0 true false }T
 T{ 100 filled d duo-count 100 wrong slots half? -> 100 0 256 true }T
 T{ 100 d duo-cut 101 d duo-cut d duo-count 100 wrong -> 100 0 }T
+T{ 99 d duo-cut d duo-count 99 wrong 99 16 * 99 7 and at -> 99 0 false }T   \ one entry less
 T{ 0 d duo-cut d duo-count 0 0 at 0 0 d duo-find 3 filled 3 wrong -> 0 false 0 0 }T
 d duo-free
 T{ 0 d duo-cut 5 d duo-cut blocks zeroes? -> 0 true }T   \ one that never held an entry
@@ -126,6 +127,8 @@ d duo-free
 T{ duo-small 2/ filled slots d duo-empty blocks -> duo-small 2 }T
 T{ duo-small 2/ 1+ filled slots d duo-empty blocks zeroes? -> duo-small 2* 0 true }T
 T{ d duo-empty blocks -> 0 }T
+\ (Also one whose entries were cut away before.)
+T{ duo-small filled 0 d duo-cut slots blocks d duo-empty blocks zeroes? -> duo-small 2* 2 0 true }T
 
 \ ---- Wider values: all cells of a new one 0, each entry's apart, kept over growth, a cut
 \ and an emptying; the number stays when the table is freed.
@@ -137,6 +140,11 @@ T{ d duo-empty blocks -> 0 }T
 T{ 50 wide-filled 50 wide-wrong 20 d duo-cut 20 wide-wrong d duo-count -> 0 0 20 }T
 T{ 20 20 d duo-claim throw dup @ swap cell+ dup @ swap cell+ @ -> 0 0 0 }T
 T{ d duo-free d duo-more @ 30 wide-filled 30 wide-wrong -> 2 0 }T
+\ A new width for a table that has entries, or that was emptied and keeps its memory: they
+\ and it are gone, and no value runs into the next. The same width changes nothing.
+T{ 2 d duo-more! 30 wide-wrong d duo-count -> 0 30 }T
+T{ 0 d duo-more! d duo-count blocks -> 0 0 }T
+T{ 5 7 0 put d duo-empty blocks 2 d duo-more! 40 wide-filled 40 wide-wrong -> 2 0 }T
 d duo-free 0 d duo-more!
 T{ zeroes? blocks -> true 0 }T
 

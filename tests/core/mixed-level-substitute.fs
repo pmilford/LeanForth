@@ -255,6 +255,20 @@ create counted 3 cells allot
   counts! lf-mls-actual-cells slab-trim drop refused ;
 T{ actuals-refused kept? -> outcome-full 0 true true }T
 T{ app-u substituted outcome-of -> outcome-ok }T
+\ ---- A level's facts are kept by its place (level-make.fs). A place given back
+\ and taken by another level: the substitution asks for that one's facts.
+\ Here succ 0 is never zero, and max p q, in its place, can be.
+setup
+create before-one /store-mark allot
+: one-then-max ( -- same-place? )
+  before-one lf-levels store-mark drop  0 lf-level-succ drop dup lf-lmk-flags drop
+  before-one lf-level-rollback drop  1 2 lf-level-max drop = ;
+T{ one-then-max -> true }T
+: max-with-0 ( -- index id )
+  lf-level-count @ 1- 0 lf-level-max drop dup lf-level-identity 0= abort" id" lf-hterm-sort drop ;
+max-with-0 2constant over-max
+T{ over-max substituted outcome-of  over-max substituted 2drop over-max drop =
+   -> outcome-ok false }T
 \ ---- One walk (ADR 0033): it checks each node it meets and builds on its
 \ way back. The fuel spent of 1,000 is counted. The stores get room first.
 lf-term-capacity constant term-room  lf-level-capacity constant level-room
@@ -276,6 +290,11 @@ T{ 1 40 level-doubled sort-of spent -> outcome-ok 84 }T
 \ A level met again costs its one unit: app (Sort (max p q)) (Sort (max p q))
 \ over two Sort nodes spends 2, 3 terms, 3 levels and 1.
 T{ 4 sort-of 4 sort-of 2dup = -rot app spent -> false outcome-ok 9 }T
+\ A part without a parameter comes back for its one visit, whatever it holds:
+\ 2, the root, that part, Sort p and its level.
+0 sort-of 40 doubled constant no-params
+T{ no-params result @ app spent  lf-term-count @ 1- lf-term-first@ no-params =
+   -> outcome-ok 6 true }T
 \ With 8 units it runs out at that last visit, and none is owed.
 T{ 4 sort-of 4 sort-of app h formals actuals 2 8 lf-mixed-level-substitute lf-mls-fuel @
    -> outcome-exhausted 0 }T
@@ -318,6 +337,14 @@ T{ far-run  1 far-app drop lf-term-second@ term-second! far-run -> outcome-ok ou
 T{ -1 lf-mls-new-sort  -1 lf-lsubst-reach  11 1 0 lf-lsubst-param
    -> 0 outcome-invalid outcome-invalid outcome-invalid }T
 T{ far-app drop lf-term-second@ lf-mls-rebuilt -> 0 outcome-invalid }T
+\ A THROW out of the walk leaves it busy, so that the next call is refused
+\ and changes nothing; lf-mls-reset makes it idle again.
+setup
+: thrown-look ( node frames -- ) -77 throw ;
+: thrown-run ( -- code )
+  lf-mls-builder lf-walker-look @ >r  ['] thrown-look lf-mls-builder lf-walker-look !
+  500 ['] run-substitution catch nip  r> lf-mls-builder lf-walker-look ! ;
+T{ thrown-run  refuses  lf-mls-reset  500 run-substitution outcome-of -> -77 true outcome-ok }T
 \ A full reference store: the constant, whose levels change, needs a new
 \ reference, and there is no room for it. That is full, and every count
 \ is restored.

@@ -88,11 +88,9 @@ create lf-mls-set-hooks /htab-hooks allot
 \ The rollback point: a scratch mark of the term, level and reference
 \ stores (core/scratch-marks.fs), taken before the replacements are read
 \ and given back after a failed build: ok, or invalid. LIFO: nothing this
-\ module calls between the two takes a mark of its own except level
-\ substitution, whose level mark is younger and given back first, and a
-\ substitution never runs inside another (its walk is busy: refused
-\ before the mark is taken). A refused rollback makes the outcome
-\ invalid.
+\ module calls between the two takes a mark of its own, and nothing
+\ called there begins another substitution. A refused rollback makes the
+\ outcome invalid.
 : lf-mls-scratch ( -- scratch ) lf-mls-job lf-mlsrec-mark ;
 : lf-mls-snapshot ( -- outcome ) lf-mls-scratch lf-scratch-mark ;
 : lf-mls-rollback ( status -- status )
@@ -149,12 +147,12 @@ macro: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;macro
 \ 236; compact-store plan step S4): a term without universe parameters
 \ is its own image, so the
 \ audit neither visits nor lists it (it costs no unit as a child, one as
-\ the root) and the build gives it back unchanged (lf-mls-image@). Its
+\ the root) and the build gives it back unchanged (lf-mls-look). Its
 \ data word tells (core/terms.fs: the parameter bit, from its levels when
-\ they were made); a term without a data word is walked as before. Its
-\ levels need no check against the formals (none is a parameter); their
-\ shape, and the rest of its graph, the graph audit (lf-cterm-check)
-\ checked before.
+\ they were made); a term without a data word is walked. Its levels need
+\ no check against the formals (none is a parameter). Their shape and the
+\ rest of its graph were checked when the declaration was taken in (ADR
+\ 0033), and before the audit of a signature by lf-cterm-check.
 macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
 : lf-mls-children ( first second walk -- outcome )
   ['] lf-mls-closed? walk-children-unless ;
@@ -283,6 +281,11 @@ macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro
   ['] lf-mls-look ['] lf-mls-join ['] lf-walk-enter lf-mls-builder lf-walker-init ;
 context-setup
 :noname ( -- ) lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown
+\ Recovery after a THROW out of the walk (which leaves the frames busy, so
+\ that every later substitution refuses as invalid): the frames idle again,
+\ the memo emptied; as lf-mixed-rebuild-reset (mixed-beta.fs) for the
+\ other passes. The code that catches it discards what the walk made.
+: lf-mls-reset ( -- ) lf-mls-builder frame-reset lf-mls-memo lf-rmemo-empty ;
 
 \ The root's image, from the fuel in lf-mls-fuel, what is left kept there.
 : lf-mls-explain ( outcome -- outcome ) lf-mls-builder lf-mls-site lf-diag-frames ;

@@ -139,4 +139,24 @@ T{ sized -> outcome-ok }T
 T{ lf-mls-set htab-free 1 audit-refused -> 7 500 outcome-full 0 3 }T
 T{ noted -> 0 0 lf-diag-work-stack-full }T
 T{ 0 audit-run -> 7 496 outcome-ok }T
+\ A context that is freed gives back the walk's frames and its memo: after a
+\ substitution of some thousand nodes in it, as many blocks are held as
+\ before it was made.
+: fresh-stores ( -- )
+  lf-name-reset lf-level-reset lf-term-reset lf-lscope-context-reset lf-cref-reset
+  11 lf-lscope-context-add must  22 lf-lscope-context-add must  33 lf-lscope-context-add must
+  lf-ssession-begin must ;
+: sort-param ( id -- index id ) lf-level-param must dup lf-level-identity must lf-hterm-sort must ;
+: spine ( n -- index id )
+  11 sort-param 22 sort-param {: id2 | i2 :} to i2
+  rot 0 ?do i2 id2 lf-hterm-app must loop ;
+: actuals-here ( -- )
+  22 lf-level-param must actuals level-pair!  33 lf-level-param must actuals 2 cells + level-pair! ;
+: context-work ( -- outcome )
+  20000 lf-term-capacity! throw  fresh-stores actuals-here 3000 spine formals actuals 2 100000 lf-mixed-level-substitute outcome-of ;
+: context-round ( -- outcome memo? blocks )
+  live-blocks @ >r  context-new throw dup context-use
+  context-work  lf-mls-memo lf-rmemo-scratch duo-count 3000 >
+  rot context-main context-use context-free throw  live-blocks @ r> - ;
+T{ context-round -> outcome-ok true 0 }T
 bye

@@ -260,3 +260,78 @@ old = '''    dup lf-caches lf-caches-floor @ > dup 0= if nip nip then'''
 new = '''    true'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "a node made before the tables were emptied keeps its answer"
+
+# ---- After the reviews (2026-12-28).
+
+[[fault]]
+id = "tc-lsubst-no-sync"
+file = "src/kernel/level-substitute.fs"
+old = '''if drop lf-lmk-sync lf-lsubst-build then ;'''
+new = '''if drop lf-lsubst-build then ;'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a level in a place given back is built with the facts of the level before it: max where Lean makes imax"
+
+[[fault]]
+id = "tc-duo-more-keeps-table"
+file = "src/lib/duo.fs"
+old = '''  2dup duo-more @ = if 2drop exit then  dup duo-free duo-more ! ;'''
+new = '''  duo-more ! ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a new width with the slab of the old one: values run into each other"
+
+[[fault]]
+id = "tc-duo-empty-count-first"
+file = "src/lib/duo.fs"
+old = '''  dup duo-slots duo-small > if duo-free'''
+new = '''  dup duo-count 0= if drop exit then
+  dup duo-slots duo-small > if duo-free'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a large table whose entries were cut away keeps its memory when it is emptied"
+
+[[fault]]
+id = "tc-duo-cut-not-one"
+file = "src/lib/duo.fs"
+old = '''{: n duo :}  n duo duo-count < 0= if exit then'''
+new = '''{: n duo :}  n duo duo-count 1- < 0= if exit then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a cut of one entry leaves it"
+
+[[fault]]
+id = "tc-mls-memo-lost"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown'''
+new = '''lf-mls-builder frame-free ; context-teardown'''
+test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
+reason = "a freed context leaves the memo's blocks behind"
+
+[[fault]]
+id = "tc-mls-frames-lost"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''lf-mls-builder frame-free lf-mls-memo lf-rmemo-release ; context-teardown'''
+new = '''lf-mls-memo lf-rmemo-release ; context-teardown'''
+test = "$GFORTH tests/core/mixed-level-substitute-crowded.fs"
+reason = "a freed context leaves the walk's frames behind"
+
+[[fault]]
+id = "tc-mls-reset-busy"
+file = "src/kernel/mixed-level-substitute.fs"
+old = ''': lf-mls-reset ( -- ) lf-mls-builder frame-reset lf-mls-memo'''
+new = ''': lf-mls-reset ( -- ) lf-mls-memo'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "after a THROW out of the walk every later substitution is refused"
+
+[[fault]]
+id = "tc-mls-closed-walked"
+file = "src/kernel/mixed-level-substitute.fs"
+old = '''macro: lf-mls-closed? ( node -- flag ) lf-term-no-params? ;macro'''
+new = '''macro: lf-mls-closed? ( node -- flag ) drop false ;macro'''
+test = "$GFORTH tests/core/mixed-level-substitute.fs"
+reason = "a part without a parameter is walked, not given back for one visit"
+
+[[fault]]
+id = "tc-open-closed-walked"
+file = "src/kernel/mixed-open.fs"
+old = '''  swap lf-data-loose swap frame-context @ > 0= ;macro'''
+new = '''  swap lf-data-loose swap frame-context @ < ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a closed part is walked, not given back for one visit"

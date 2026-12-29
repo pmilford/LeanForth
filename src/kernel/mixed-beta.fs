@@ -108,7 +108,7 @@ require ./mixed-shift.fs
 \ catches it must discard those nodes (reset the store, or restore
 \ lf-term-count) and then make the records idle again; their replace
 \ memos (replace-memo.fs) are emptied, as the failed call's entries are
-\ stale.
+\ stale. Level substitution has its own, lf-mls-reset.
 : lf-mixed-rebuild-reset ( -- )
   lf-mbeta-frames frame-reset lf-minst-frames frame-reset lf-mshift-frames frame-reset
   lf-minst-memo lf-rmemo-empty lf-mshift-memo lf-rmemo-empty lf-open-reset ;

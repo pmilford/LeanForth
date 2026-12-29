@@ -32,7 +32,8 @@
 \       memory, so one often filled and emptied does not go to the heap each time
 \   duo-cut ( n duo -- )  only its n oldest entries stay (all, when it has no more); a
 \       cut costs a pass over the slots
-\   duo-more! ( n duo -- )  each value has n cells more than one; an empty table's only
+\   duo-more! ( n duo -- )  each value has n cells more than one from now on; a table of
+\       another width loses its entries and its memory
 \ The record is all zero bytes before its first use, and after duo-free (but for
 \ duo-more!'s number, which stays): an empty table that holds no memory. Full: the heap
 \ refused; nothing changed. The address of a value cell is good until the next duo-claim
@@ -150,7 +151,8 @@ lf-lib set-current
   dup duo-entries slab-base 0= if drop exit then   \ it holds no memory
   dup duo-index heap-release  dup duo-entries slab-free
   dup duo-more @ over /duo erase swap duo-more ! ;
-: duo-more! ( n duo -- ) duo-more ! ;
+: duo-more! ( n duo -- )
+  2dup duo-more @ = if 2drop exit then  dup duo-free duo-more ! ;
 lf-lib-private set-current
 \ Every slot free, then the entries that are left put in again.
 : duo-refill ( duo -- ) dup duo-index @ over duo-slots cells erase duo-fill ;
@@ -159,7 +161,6 @@ lf-lib set-current
   {: n duo :}  n duo duo-count < 0= if exit then
   n duo duo-entries slab-cut  duo duo-refill ;
 : duo-empty ( duo -- )
-  dup duo-count 0= if drop exit then
   dup duo-slots duo-small > if duo-free else 0 swap duo-cut then ;
 module-close
 base !

@@ -278,16 +278,6 @@
   "reason": "accepted: words of one file that differ in the steps, fields or continuations they call (a parallel store, a second test, the next state); one shared word would take those as execution tokens and be as long as each copy (cleanup-families-3; the clean-up's rule of 2026-11-19, plan 9.4.8l: a family stays as copies when a shared word would be as long as each copy or would cost an EXECUTE on a hot path)",
   "tokens": 7
  },
- "28f41f13b2d8": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/author/namespaces.fs:lfa-known-of",
-   "src/kernel/mixed-open.fs:lf-open-skip?"
-  ],
-  "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
-  "tokens": 8
- },
  "2aafd475eabf": {
   "copies": 2,
   "kind": "shape",
