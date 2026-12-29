@@ -35,6 +35,8 @@ T{ s" grind[ 'grind null[ '[ null[ grindParam[ grindLemma[ null[ ] x ] ] ', grin
    s"   by-grind[ ' x lean[ → y ]lean lean[ z ]lean ]" steps -> true }T
 T{ s" applyRules[ 'apply_rules args[ '[ null[ arg[ x ] ', arg[ erase[ '- y ] ] ', arg[ star[ '* ] ] ', arg[ app[ f null[ x ] ] ] ] '] ] ]"
    s"   by-apply-rules[ ' x -' y '* f x $ ]" steps -> true }T
+T{ s" order[ 'order orderArgs[ null[ ] null[ ] ] ] 'nl order[ 'order orderArgs[ null[ 'only ] null[ '[ null[ x ] '] ] ] ]"
+   s"   by-order~  by-order-only[ ' x ]" steps -> true }T
 T{ s" rwaAt[ 'rwa rwRuleSeq[ '[ null[ rwRule[ null[ ] x ] ] '] ] 'at h ]" s"   by-rwa[ ' x ] at[ h ]" steps -> true }T
 T{ s" simp[ 'simp null[ '[ null[ simpLemma[ null[ simpPre[ '↓ ] ] null[ ] x ] ] '] ] ]" s"   by-simp[ ' x ↓ ]" steps -> true }T
 \ What no word can say is one Lean text: another word in it, two values, a value and `using`.

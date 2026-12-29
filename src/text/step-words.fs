@@ -89,7 +89,7 @@ settings these-names valConfigItem discharger
 : setting-part? ( part -- flag ) settings kind-value 0<> ;
 name-table: part-holders     \ what only holds parts
 part-holders these-names null optConfig configItem simpaArgsRest
-part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
+part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
 : around? ( part -- flag ) part-holders kind-value 0<> ;
 : one-part? ( part -- flag )
   dup own-part? swap around? 0= or ;
