@@ -12,6 +12,8 @@
 \ State: the table, filled while loading.
 
 base @ decimal
+require ../../rt/fixed.fs
+require ../../rt/externs.fs
 require ./values.fs
 
 lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open

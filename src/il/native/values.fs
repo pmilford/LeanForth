@@ -12,6 +12,9 @@
 \ State: none of its own.
 
 base @ decimal
+require ../../rt/ctor.fs
+require ../../rt/closure.fs
+require ../../rt/string.fs
 require ./calls.fs
 
 lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open

@@ -28,6 +28,7 @@
 
 base @ decimal
 require ../../lib/native/translate.fs
+require ../../rt/ir.fs
 require ../emit.fs
 
 lf-il order+  lf-il-private order+
