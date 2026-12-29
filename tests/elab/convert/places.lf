@@ -22,14 +22,11 @@ end whole
 def half
   Nat explicit: n
   Nat
-:= lean[
-  assert! n % 2 = 0
-  n / 2
-  ]lean
+:= n 2 % 0 = n 2 / lean[ panic! "odd" ]lean if_then_else_
 end half
 
 theorem third_short
   [ 1 2 ] third 0 =
 := rfl
 end third_short
-\ Made by bin/leanforth convert; SHA-256 of all before this line: e1903fc03f3b3c561ba689915762336fdcc3176b5655386ac4421bc783811fab
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 4fac888dcbb50f6434dc66c8c0726ef16ec3244220f5dc9efa04fbcf93525b03

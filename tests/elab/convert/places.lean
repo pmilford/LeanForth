@@ -10,7 +10,6 @@ def whole (o : Option Nat) : Nat :=
   | none => unreachable!
 
 def half (n : Nat) : Nat :=
-  assert! n % 2 = 0
-  n / 2
+  if n % 2 = 0 then n / 2 else panic! "odd"
 
 theorem third_short : third [1, 2] = 0 := rfl

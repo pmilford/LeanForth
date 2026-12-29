@@ -64,7 +64,7 @@ UNLIKE = [("quoted", "1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend whi
           ("quoted", "1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
           ("quoted", f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways"),
           ("places", "too short", "too long", "third"),
-          ("places", "  n / 2\n", "  n / 3\n", "half")]
+          ("places", "n 2 /", "n 3 /", "half")]
 
 
 def unlike(folder, lean, run, expect):
