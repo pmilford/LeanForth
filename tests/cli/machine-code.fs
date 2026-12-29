@@ -18,11 +18,15 @@ native-host? 0= [if]
 [then]
 lf-native order+  lf-machine-code order+
 
-\ ---- The class of a word: every word of a known place in the source, the checker's too.
+\ ---- The class of a word: ours have ways in, the checker's too; Gforth's own have code
+\ for the calls from ours alone.
 : now-class ( xt -- class ) >body word-class-of ;
 T{ ' lf-check-verdict. now-class  ' slab-push now-class  ' elab-run now-class
    -> translated-word translated-word translated-word }T
-T{ 0 word-class-of -> threaded-word }T
+T{ 0 word-class-of  ' type now-class  ' see now-class
+   -> threaded-word inner-word inner-word }T
+T{ s" *terminal*" file-class  s" /a/share/gforth/1.0.0/see.fs" file-class
+   s" /a/src/lib/slab.fs" file-class -> inner-word inner-word translated-word }T
 
 \ ---- What the run says of itself when words were translated, and when none was.
 : mode-after ( n -- mode )
@@ -46,8 +50,10 @@ T{ checker-way s" the checker ran as machine code (--no-machine-code: as Forth)"
 T{ threaded-code way-of s" the checker ran as Forth" compare
    code-differs way-of s" the checker ran as Forth" compare -> 0 0 }T
 
-\ ---- Every word: nearly all have code, the checker's among them, and those without are
-\ few and known by reason.
+\ ---- Every word: nearly all have code. Of the checker's folders 11 have none: three,
+\ of the staged import and of a snapshot's tier, use their caller's return address, one of
+\ the manifest what is not translated, and seven call those. None decides whether a term
+\ is well typed.
 : has-way? ( word -- flag )   \ whether its first cell leads to a way in
   word-xt @ >body @ ways cell+ @ ways @ within ;
 : its-file ( word -- c-addr u ) word-xt @ >body addr>view view>filename# loadfilename#>str ;
@@ -63,12 +69,12 @@ T{ threaded-code way-of s" the checker ran as Forth" compare
 : caller-user? ( word -- flag ) word-code @ native-caller = ;
 : uncoded? ( word -- flag ) coded? 0= ;
 : checkers-uncoded? ( word -- flag ) dup of-the-checker? swap uncoded? and ;
-T{ ' of-the-checker? counted-if 5000 >  ' checkers-uncoded? counted-if -> true 0 }T
+T{ ' of-the-checker? counted-if 7000 >  ' checkers-uncoded? counted-if -> true 11 }T
 T{ threaded-word ' coded? classed  threaded-word ' has-way? classed -> 0 0 }T
-T{ inner-word ' coded? classed  inner-word ' uncoded? classed -> 0 0 }T   \ (none here)
+T{ inner-word ' coded? classed 0>  inner-word ' has-way? classed -> true 0 }T
 T{ translated-word ' coded? classed  translated-word ' has-way? classed = -> true }T
 T{ translated-word ' coded? classed 14000 > -> true }T
-T{ translated-word ' uncoded? classed 130 < -> true }T   \ (118 in December 2026: floating point)
-T{ translated-word ' caller-user? classed  threaded-word ' caller-user? classed -> 0 0 }T
+T{ translated-word ' uncoded? classed 150 < -> true }T   \ (138 in December 2026: floating point, processes)
+T{ translated-word ' caller-user? classed  threaded-word ' caller-user? classed -> 3 0 }T
 T{ code-used code-size 2/ < -> true }T   \ all found room
 .( cli/machine-code.fs: all tests passed) cr bye

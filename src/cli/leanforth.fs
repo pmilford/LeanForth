@@ -630,8 +630,8 @@ create cli-fed-ops
 : cli-unchecked-note ( -- )
   cli-unchecked @ 0= if exit then
   c" the export's manifest is not checked (--no-manifest)" cli-note ;
-\ How the checker ran, when an entry that makes machine code was chosen (bin/leanforth, for
-\ a large export) or --machine-code asked for it; a report without this note: as Forth.
+\ How the checker ran, when an entry that makes machine code was chosen (bin/leanforth,
+\ for a large export) or --machine-code asked for it; without this note: as Forth.
 : cli-way ( -- c-addr u )
   machine-code? if checker-way exit then
   code-mode-note dup if exit then 2drop
@@ -2092,7 +2092,8 @@ name-table: cli-option-table
 takes-no-manifest takes-fuel or takes-fast or takes-checked or constant checking-set
 checking-set takes-record or takes-resources or takes-json or takes-strict or
 takes-any-lean or takes-jobs or takes-save or takes-snapshot or takes-progress or takes-stale or
-takes-memory or takes-env or takes-elab or takes-olean or takes-machine or constant check-set
+takes-memory or takes-env or takes-elab or takes-olean or takes-machine or
+constant check-set
 checking-set constant replay-set
 checking-set takes-detail or takes-name or takes-latex or takes-statement or
 takes-lf or takes-any-lean or takes-kernel or constant print-set

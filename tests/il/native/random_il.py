@@ -128,6 +128,8 @@ class Body:
         kind, owned, _ = env[x]
         if kind in SCALARS or kind == "float":
             return x
+        if self.is_tree(kind) and self.random.random() < .08:
+            return "_"   # an erased argument, box 0, which is a leaf
         if owned and x not in kept and self.random.random() < .7:
             self.forget(env, x)
             return x
@@ -156,6 +158,8 @@ class Body:
 
     def made(self, env, kind):
         choose = self.random
+        if kind in SCALARS and choose.random() < .3:
+            return self.value(env, kind, f"fap {choose.choice(self.p.numbers[kind])} 0")
         if kind in SCALARS:
             return self.value(env, kind, f"num {choose.choice(NUMBERS) % 2 ** BITS[kind]}")
         if kind == "bool":
@@ -352,7 +356,12 @@ class Body:
                 if x in env:
                     self.drop(env, x)
             x = self.new()
-            self.say("V", x, ctype(self.f.result), "fap", self.f.name, len(given), *given)
+            callee = self.f.name + self.random.choice(("", "", "m"))   # itself, or its twin (twins)
+            self.say("V", x, ctype(self.f.result), "fap", callee, len(given), *given)
+            if self.f.result == "tree" and self.random.random() < .4:   # not in tail position
+                self.say("I", x, 1, 1, 0)
+                self.say("V", self.new(), f"obj ctor {info(1)} 2 {x} {x}")
+                x = self.next
             self.say("R", x)
             return
         x = self.take(env, set(), self.worth(env, self.f.result))
@@ -363,6 +372,9 @@ class Body:
 
     def parted(self, env, kept, join, depth):
         """A case: each alternative goes on to an end of its own."""
+        if self.random.random() < .2:
+            self.by_number(env, kept, join, depth)
+            return
         r = self.random.random()
         saved, selves = self.calls, self.selves
         most = saved
@@ -408,6 +420,22 @@ class Body:
                 self.say("Z")
                 continue
             self.block(here, kept, join, depth + 1)
+            most = max(most, self.calls)
+        self.calls = most
+
+    def by_number(self, env, kept, join, depth):
+        """A case on a number of any size, with or without an arm for the rest."""
+        ty = self.random.choice(SCALARS)
+        x = self.find(env, ty)
+        there = [n for n in NUMBERS if n < 2 ** min(BITS[ty], 16)]   # (an arm's number has 16 bits)
+        tags = self.random.sample(there, self.random.randint(1, 6))
+        rest = len(tags) < 2 or self.random.random() < .7
+        self.say(f"C E {x} {ty} {len(tags) + rest}")
+        saved, selves, most = self.calls, self.selves, self.calls
+        for line in [f"A E.c{i} {i} 0 0 0" for i in tags] + ["O"] * rest:
+            self.say(line)
+            self.calls, self.selves = saved, selves
+            self.block({y: list(fact) for y, fact in env.items()}, kept, join, depth + 1)
             most = max(most, self.calls)
         self.calls = most
 
@@ -512,6 +540,7 @@ class Program:
     def __init__(self, seed):
         self.random = random.Random(seed)
         self.functions, self.closed, self.constants, self.out = [], [], [], []
+        self.numbers = {ty: [] for ty in SCALARS}
         self.names = [name for name in EXTERNS if name != "uint64_to_float"]
         self.declared = 0
 
@@ -535,10 +564,33 @@ class Program:
     def function(self, name, params, result, fuel=False, first=None):
         f = Function(name, params, result, fuel)
         self.emit(Body(self, f, first).text())
+        if fuel:   # a twin that calls it, and that it calls
+            self.emit(self.twin(f))
         if f.shared() and not fuel and f.cost < 60:
             self.boxed(f)
             self.closed.append(f)
         return f
+
+    def twin(self, f):
+        """f once more under a second name, each calling the other where it called itself or the other."""
+        names = {f.name: f.name + "m", f.name + "m": f.name}
+        lines = [line.split(" ") for line in self.out[-1].split("\n")]
+        for fields in lines:
+            i = 1 if fields[0] == "F" else 4
+            if fields[0] in "FV" and len(fields) > i and (i == 1 or fields[3] == "fap"):
+                fields[i] = names.get(fields[i], fields[i])
+        return "\n".join(" ".join(fields) for fields in lines)
+
+    def scalars(self):
+        """Constants that are numbers, 0 and the largest too, some computed at their first read."""
+        for ty in SCALARS:
+            for n in (0, 1, 2 ** BITS[ty] - 1):
+                name = f"K.{ty}{n}"
+                if self.random.random() < .5:
+                    self.emit(f"L {name}")
+                self.emit(f"F {name} {ty} 0\nV 1 {ty} num {n}\nV 2 {ty} fap x.{CNAMES[ty]}_add 2 1 1\n"
+                          f"V 3 {ty} fap x.{CNAMES[ty]}_sub 2 2 1\nR 3")
+                self.numbers[ty].append(name)
 
     def parameters(self):
         n = self.random.choice((1, 1, 2, 2, 3, 3, 4, 5, 8, 14, 21))
@@ -553,6 +605,7 @@ class Program:
             fields = " ".join(f"{i + 1} {0 if name == 'string_append' and not i else 1} {ctype(kind)}"
                               for i, kind in enumerate(given))
             self.emit(f"E x.{name} {ctype(result)} {len(given)} {fields} 1 standard all lean_{name}")
+        self.scalars()
         first = Function("R.first", [("tree", True)], "tree", False)
         self.emit("F R.first tobj 1 1 0 tobj\nR 1")
         self.boxed(first)

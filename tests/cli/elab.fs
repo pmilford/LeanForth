@@ -1607,7 +1607,12 @@ T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 
 machine-code code-mode !
 T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
 T{ ' honest s\" not checked\nthe checker ran as machine code (--no-machine-code: as Forth)\n" as-module -> 0 true }T
-T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true," trusted-json -> 6 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+7 bodies-refused !   \ (Lean's functions that the generator gave back)
+T{ ' honest s\" \"machineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
+T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
+0 bodies-refused !
+T{ ' honest s" machine code refused" as-module -> 0 false }T
 threaded-code code-mode !
 T{ ' honest s" machine code" as-module -> 0 false }T
 T{ ' honest s\" believed, not checked\nthe checker ran as Forth\n" trusted-says -> 6 true }T
@@ -1938,7 +1943,7 @@ T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"prove
    -> 6 true 6 true 6 true }T
 T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
    ' honest s\" \"proved\":true" trusted-json ' honest s\" \"axioms\":" trusted-json -> 6 true 6 false 6 false }T
-T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trusted-json -> 2 true }T
+T{ ' honest-stops s\" \"importsTrusted\":true,\"machineCode\":false,\"stopped\":\"not supported" trusted-json -> 2 true }T
 \ A file without the header is checked in full, and a line says that the switch did nothing.
 : trusted-plain ( xt c-addr u json? -- n flag )
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !

@@ -16,7 +16,7 @@ lf-il order+ lf-il-private order+ lf-native order+ lf-il-native order+
 : function-tried ( em decl -- )   \ (the body is counted when emit.fs makes it)
   over em-info @ dup record-kept {: em decl info copy :}
   0 info info-xt !  em decl ['] native-made catch dup if
-    nip nip made-otherwise else drop  -1 em em-bodies +! then  copy info record-back ;
+    3drop else drop  -1 em em-bodies +! then  copy info record-back ;
 : tried-then-threaded ( em decl -- )
   2dup function-tried  over em-info @ stub-tried  compile-threaded ;
 : lean-functions-tried ( -- )

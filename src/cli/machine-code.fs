@@ -17,9 +17,15 @@ require ./code-mode.fs
 
 native-host? [if]
 wordlist constant lf-machine-code   lf-machine-code module-open
-\ A word whose place in the source is not known stays threaded.
+: holds? ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
+\ Gforth's own words get code for the calls from ours alone, and stay threaded for the
+\ rest. A word whose place in the source is not known stays threaded.
+: file-class ( c-addr u -- class )
+  {: a u :}  a u s" *terminal*" compare 0=  a u s" /gforth/1.0.0/" holds? or
+  if inner-word else translated-word then ;
 : word-class-of ( addr -- class )
-  addr>view if translated-word else threaded-word then ;
+  addr>view dup if view>filename# loadfilename#>str file-class
+  else drop threaded-word then ;
 : reason-of ( code -- mode )
   dup native-other = if drop other-gforth exit then
   native-differs = if code-differs else no-code-room then ;

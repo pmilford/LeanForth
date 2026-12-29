@@ -112,7 +112,7 @@ See also [obsolete/README.md](obsolete/README.md) for documents that a newer one
 - [TESTING_STRATEGY.md](development/TESTING_STRATEGY.md) — test layers, harness and CI; the pinned-Lean comparisons that replaced the retired tests of superseded code.
 - [WORKING_RULES.md](development/WORKING_RULES.md) — the project's rules in full, with dates and reasons; `AGENTS.md` is the short form every agent loads.
 - [GFORTH_ASSEMBLER_NOTES.md](development/GFORTH_ASSEMBLER_NOTES.md) — which faulty forms of Gforth 1.0.0's x86-64 assembler our generator meets and how it repairs them.
-- [gforth-report/REPORT.md](development/gforth-report/REPORT.md) — the full report for Gforth's authors: 22 faults of the assembler and four others, with a program (`repro.fs`) and a patch (`asm.patch`); not sent. For the owner: [how to send it](development/gforth-report/FOR-THE-OWNER.md).
+- [gforth-report/REPORT.md](development/gforth-report/REPORT.md) — the full report for Gforth's authors: 22 faults of the assembler and five others, with a program (`repro.fs`) and a patch (`asm.patch`); not sent. For the owner: [how to send it](development/gforth-report/FOR-THE-OWNER.md).
 - [FORTH_STYLE.md](development/FORTH_STYLE.md) — the project's Forth style rules: short words, the stack over globals, structures, one error convention.
 - [FORTH_REVIEWER.md](development/FORTH_REVIEWER.md) — checklist for reviewing Forth changes.
 - [DONE_CHECKER.md](development/DONE_CHECKER.md) — the independent check that work called done is integrated and works end to end; status stages.

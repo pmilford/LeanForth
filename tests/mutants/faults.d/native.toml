@@ -234,22 +234,6 @@ test = "scripts/gforth-fast -m 64M tests/cli/machine-code.fs"
 reason = "the notes made before the block grew are lost"
 
 [[fault]]
-id = "machine-code-core-left-out"
-file = "src/cli/machine-code.fs"
-old = '''a u s" src/core/" holds? or '''
-new = ''''''
-test = "$GFORTH -m 64M tests/cli/machine-code.fs"
-reason = "the data model's words are taken for the library's"
-
-[[fault]]
-id = "machine-code-checkers-last"
-file = "src/cli/machine-code.fs"
-old = '''files-loaded 1- checkers-last !'''
-new = '''0 checkers-last !'''
-test = "$GFORTH -m 64M tests/cli/machine-code.fs"
-reason = "the library's words that the checker loads are translated for the checker too"
-
-[[fault]]
 id = "machine-code-not-said"
 file = "src/cli/machine-code.fs"
 old = '''dup 0< if reason-of else drop machine-code then code-mode !'''
@@ -268,9 +252,9 @@ reason = "kept results of machine code are believed by a run without it"
 [[fault]]
 id = "machine-code-list-switch"
 file = "src/cli/elab-all.fs"
-old = '''  el el-threaded @ s" --no-machine-code " option+
-'''
-new = ''''''
+old = '''option+
+  el el-threaded @ s" --no-machine-code " option+ ;'''
+new = '''option+ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "the processes of elab --all --separate do not hear of the switch"
 
@@ -297,16 +281,6 @@ old = '''entry_problems() + native_problems() + folder'''
 new = '''entry_problems() + folder'''
 test = "GFORTH=$GFORTH python3 tests/scripts/test_check_layers.py CheckLayers.test_only_elab_native_loads_the_generator_of_machine_code"
 reason = "the checker's entry may load the generator of machine code"
-
-[[fault]]
-id = "machine-code-by-number-first"
-file = "src/cli/machine-code.fs"
-old = '''  dup loadfilename#>str checker-file? if drop threaded-word exit then
-  checkers-last @ > if translated-word else inner-word then ;'''
-new = '''  dup checkers-last @ > if drop translated-word exit then
-  loadfilename#>str checker-file? if threaded-word else inner-word then ;'''
-test = "scripts/gforth-fast -m 64M tests/cli/machine-code.fs"
-reason = "words of src/core and src/import that the checker's entry does not load get machine code (the first form)"
 
 [[fault]]
 id = "native-unread-callee"
@@ -406,9 +380,42 @@ test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
 reason = "a test that loads src/ through a support file that loads another gets no machine code"
 
 [[fault]]
-id = "machine-code-late-checker-library"
+id = "catch-without-room"
+file = "src/lib/portability.fs"
+old = ''': catch ( i*x xt -- j*x 0 | i*x n ) 12 returns-tried catch ;'''
+new = ''': catch ( i*x xt -- j*x 0 | i*x n ) catch ;'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "a CATCH within six cells of the return stack's end never returns"
+
+[[fault]]
+id = "catch-room-short"
+file = "src/lib/portability.fs"
+old = '''12 returns-tried catch'''
+new = '''2 returns-tried catch'''
+test = "timeout 20 $GFORTH tests/lib/catch-room.fs"
+reason = "too few cells are tried before the CATCH, which then never returns"
+
+[[fault]]
+id = "machine-code-gforths-own"
 file = "src/cli/machine-code.fs"
-old = '''files-loaded 1- checkers-last !'''
-new = '''files-loaded 60 - checkers-last !'''
-test = "scripts/gforth-fast -m 1G tests/cli/machine-code.fs"
-reason = "library files that the checker loads late are translated, and the checker runs their machine code"
+old = '''if inner-word else translated-word then ;'''
+new = '''drop translated-word ;'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
+
+[[fault]]
+id = "machine-code-checker-way"
+file = "src/cli/code-mode.fs"
+old = '''machine-code? if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+new = '''false if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a report says that the checker ran as Forth when it ran as machine code"
+
+[[fault]]
+id = "machine-code-way-left-out"
+file = "src/cli/elab.fs"
+old = '''  .checker-way
+  true el el-ended ! ;'''
+new = '''  true el el-ended ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the report does not say how the checker ran"

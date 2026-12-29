@@ -53,7 +53,8 @@ variable seed
   tried+ ;
 : arguments ( -- ) begin next-arg dup while argument repeat 2drop ;
 : .result ( -- )
-  tried @ . ." exports, " refused @ . ." of them refused; " wrong @ . ." differ; " .both-ways ;
+  tried @ . ." exports, " refused @ . ." of them refused; "
+  wrong @ . ." differ; " .both-ways ;
 argc @ 1 > [if] arguments .result bye [then]
 
 T{ 4 trials -> 0 }T
@@ -80,8 +81,8 @@ s" tests/cli/nested.ndjson" tried+
 T{ tried @ 50 >  refused @ 25 >  wrong @ -> true true 0 }T
 
 \ ---- A stack that ends within the checker: at every depth of what is left of it the
-\ right answer or a refusal, never an acceptance of a wrong proof; and afterwards the right
-\ answer again. (On machine code alone: the frames of the two ways are not the same.)
+\ right answer or a refusal, never an acceptance of a wrong proof; and afterwards the
+\ right answer again. (On machine code alone: the frames of the two ways are not the same.)
 s" /dev/null" w/o open-file throw constant nowhere
 variable its-code   variable room   variable stack-was
 : code-now ( -- )
@@ -92,14 +93,16 @@ variable its-code   variable room   variable stack-was
 rp@ last-page pagesize negate and constant return-end
 sp@ last-page pagesize negate and constant data-end
 : with-return-room ( -- )   \ ROOM cells of the return stack are left
-  rp@ stack-was !  room @ cells return-end + rp!  ['] quietly catch its-code @ or its-code !
+  rp@ stack-was !  room @ cells return-end + rp!
+  ['] quietly catch its-code @ or its-code !
   stack-was @ rp! ;
 : with-data-room ( -- )
   sp@ stack-was !  room @ cells data-end + sp!  ['] quietly catch its-code @ or its-code !
   stack-was @ sp! ;
 : codes ( xt -- accepted others )   \ over rooms of 16 cells to 4,000
   0 0 {: xt yes no :}  4000 16 do
-    i room !  xt execute  its-code @ if no 1+ to no else yes 1+ to yes then 23 +loop yes no ;
+    i room !  xt execute  its-code @ if no 1+ to no else yes 1+ to yes then
+  23 +loop yes no ;
 : some-of-both? ( accepted others -- flag ) 0> swap 0> and ;
 s" tests/cli/chain.ndjson" export 2!
 T{ quietly its-code @  ' with-return-room codes some-of-both?

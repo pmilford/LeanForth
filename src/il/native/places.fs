@@ -21,10 +21,11 @@
 \   places-kept ( -- a-addr ), places-back ( a-addr -- )  the registers' state, for the
 \       arms of a case
 \
-\ State: one record, lw, valid while one function is made. Single-threaded, like the
-\ emitter; no Lean code runs in between.
+\ State: a record, lw, for each function while it is made, in the arena of its emitter; a
+\ cell of the context says which one it is (compile.fs's function,).
 
 base @ decimal
+require ../../lib/context.fs
 require ./routines.fs
 
 lf-il order+  lf-il-private order+  lf-native order+  lf-il-native module-open
@@ -42,8 +43,13 @@ begin-structure /lean-work
   field: lw-params    \ how many parameters
   field: lw-frame     \ parameters and other variables with a home
   field: lw-loop      \ where a call of itself in tail position goes
+  field: lw-args      \ the arguments gathered for a call: pairs (calls.fs)
+  field: lw-args#     \ how many there are
+  field: lw-args-most \ and how many there is room for
+  field: lw-late      \ the calls to fill in after the function, linked (calls.fs)
 end-structure
-create lw /lean-work allot
+1 cells context-record: now-made
+: lw ( -- a-addr ) now-made @ ;
 : lw-arena ( -- arena ) lw lw-em @ em-arena @ ;
 
 \ ---- Variables.

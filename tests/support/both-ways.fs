@@ -48,7 +48,9 @@ variable calls-ever   variable differ
   slurp-file log-bytes - 2dup + ;
 : log-entry ( log k -- sum calls ) 2* cells + 2@ ;
 : word-differs ( calls1 calls2 k -- )
-  1 differ +!  differ @ 6 < if log-name type ."  differs, calls: " swap . . cr else drop 2drop then ;
+  1 differ +!  differ @ 6 < if
+    log-name type ."  differs, calls: " swap . . cr
+  else drop 2drop then ;
 : word-compared ( log1 log2 k -- )
   {: k :} k log-entry rot k log-entry {: s2 c2 s1 c1 :}
   c1 if 1 ever k + c! then

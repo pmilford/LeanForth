@@ -29,11 +29,10 @@ defer statements, ( node -- )
   {: ys xs :}  ys items 0 ?do
     ys i item @ dup xs i param-var <> swap xs a-param? and if true unloop exit then
   loop false ;
-: stays ( var -- ) dup held-in if stored then used ;
 : param-home ( i -- disp ) own-params swap param-var home ;
 : spare-cell ( i -- disp ) cells negate ;
 : new-param ( a i spare? -- )
-  {: a i spare? :}  own-params i param-var a = if a stays exit then
+  {: a i spare? :}  own-params i param-var a = if a used exit then
   a  i spare? if spare-cell else param-home then  r13 arg-stored ;
 : from-spare, ( ys i -- )
   dup >r item @ own-params r@ param-var = if r> drop exit then
@@ -101,17 +100,16 @@ defer statements, ( node -- )
   places-kept {: reg a b state :}
   state a dup alt-box reg arm-if,  b arm, ;
 : arms-by-box, ( cs reg -- flag )   \ false: neither is one scalar
-  over 0 triple 2 pick 1 triple {: reg a b :} drop
+  {: cs reg :}  cs 0 triple cs 1 triple {: a b :}
   a alt-scalar? if reg a b either-arm, true exit then
   b alt-scalar? if reg b a either-arm, true exit then  false ;
-: number-in-rax, ( reg ty -- )   \ obj-tag
-  swap {: reg :}  ty-obj = if tag-at reg rax ld8, exit then
-  reg bit0-tested,  cc-= jump-if-soon,  reg rax mov,  1 rax shr#,  jump-soon,
+: number-in-rax, ( reg -- )   \ obj-tag; asked of every type, as emit.fs and Lean's C do
+  {: reg :}  reg bit0-tested,  cc-= jump-if-soon,  reg rax mov,  1 rax shr#,  jump-soon,
   swap lands-soon  tag-at reg rax ld8,  lands-soon ;
 : many-arms, ( node n -- )
   over node-x @ use {: node n reg :}
   node n two-on-object? if node node-cs @ reg arms-by-box, if exit then then
-  node node-ty @ obj-type? if reg node node-ty @ number-in-rax,  rax to reg then
+  node node-ty @ obj-type? if reg number-in-rax,  rax to reg then
   node node-cs @ n reg arms, ;
 : never, ( -- ) args-begun s" internal-panic-unreachable" runtime called-with, ;
 : one-arm, ( node -- ) dup node-x @ used  node-cs @ 0 triple arm, ;

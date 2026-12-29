@@ -71,7 +71,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 
 `src/il/emit.fs` makes a Forth word of each function when it is first called. With machine code its deferred word `compile-decl` is `src/il/native/compile.fs`'s, which makes instructions from the same text and gives every body that it refuses back to `emit.fs`: a closure applied to more than 16 arguments at once, for one.
 
-- **A function's frame** is on the data stack: one cell for each variable that needs a home. A variable lives in one of seven registers from where it is made; it is written to its home only when a call comes before its last use. How often each variable is used is counted first, so one that is not used again costs nothing.
+- **A function's frame** is on the data stack: one cell for each variable that needs a home. A variable lives in one of eight registers from where it is made; it is written to its home only when a call comes before its last use. How often each variable is used is counted first, so one that is not used again costs nothing.
 - **An execution token** of a function is a nameless word of one cell, which holds the address of its code. Forth runs it by `EXECUTE`; machine code calls through the cell. Until the body is made, the cell leads to code that makes it. So nothing has to be changed in the callers later.
 - **In place of a call:** counting a reference up and down, a new small object from its free list, fields, tests of a constructor; adding, comparing and shifting numbers of fixed size; small natural numbers, with a call of the runtime's word when a number is large. All else of the runtime is called. Its words have machine code from slice 1.
 - **What was tried and left out:** arrays, hashes and closures in place (1 % together).
@@ -90,7 +90,7 @@ The same as today. Lean's functions run in the same process as the checker, with
 
 - **A function first used in a copy** (`fork`) is made there, for that copy: the region, the records and the dictionary are its own from the first write on. The parent and the other copies do not see it, and each makes it for itself at its first call, as the Forth words are made today.
 - **A task that waits** stops in the middle of its functions, on stacks of its own ([SUSPENDABLE_TASKS.md](SUSPENDABLE_TASKS.md)). All tasks take turns on one thread, so two never make a function at once. The switch is a Forth word, reached from machine code by a call that puts the engine's registers back; the frames of a task stay on its own data stack (64 MB, with a guard page).
-- **A recursion without end** meets the guard page, as each frame touches its new end, and gives the same THROW (`-3`, `-5`) that the bridge reports as Lean's deep recursion. In 64 MB one that counts down got more than 4 million calls deep, no less than the Forth words.
+@@STACKS@@
 
 ## Gforth's assembler writes every instruction (owner, 2026-12-28)
 
