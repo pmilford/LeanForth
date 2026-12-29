@@ -12,23 +12,42 @@
 \ gives Lean the kept header. So positions, messages and options are Lean's for the new
 \ text. With another header Lean would import again, without a word: that is asked before.
 \
+\ An attempt that others can go on from (`keep`, `after`) is a waiting process too, begun
+\ by the one that it goes on from (0 steps from the start file: that is the first). It
+\ runs the text, keeps what it came to, has a copy of itself hand that over as its first
+\ answer, and waits: the next text is given to Lean with what it kept. So the waiting
+\ processes are a chain, each with one after it at most; a question names how many steps
+\ down the chain it is for, and each passes it and its answer on. The chain ends with the
+\ first (lib/helper.fs: a copy ends with the process that made it).
+\ What such a process has beside Lean's own state is the kernel's session, where all that
+\ any text of the chain added is found: what is the file's now, the final environment
+\ says, and of examples cli/warm-marks.fs. A text of which something was refused, or
+\ whose code asked for what LeanForth lacks, is gone on from by nobody (goable?): whether
+\ that is the next text's too could not be told.
+\
 \ Words (lf-bridge-private, for cli/warm.fs):
-\   attempts-helper ( -- helper )  the waiting process
 \   attempts-ready ( run -- outcome )  first of all, with the run's number
 \   attempts-begun ( k -- outcome )  made for item k of elab-all.fs, the start file, and
 \       asked for its first answer (attempt-heard), a text of no use: it waits
-\   attempt-asked ( ms seconds MB file-addr file-u c-addr u -- outcome )  an attempt with
-\       that text, told of by that file name; ms: the most for giving it over
+\   attempt-asked ( ms seconds MB steps keep? file-addr file-u c-addr u -- outcome )  an
+\       attempt with that text, told of by that file name, that goes on from the process
+\       so many steps down the chain; keep?: another can go on from it. Then what was
+\       further down is gone. ms: the most for giving it over
 \   attempt-heard ( ms -- c-addr u true | false )  what became of it, for
 \   heard-parts ( c-addr u -- flag )  which takes it apart into the record ap: ap-status,
-\       ap-spent, ap-own, ap-printed ( -- c-addr u ), ap-units ( -- c-addr u )
+\       ap-spent, ap-own, ap-kept, ap-before and ap-printed ( -- c-addr u ), what was
+\       printed until the text was run and after it, ap-units ( -- c-addr u )
 \   other-header ( -- c-addr u )  what ap-units is for an attempt with another header
+\   no-base ( -- c-addr u )  and for one whose process to go on from is gone
+\   attempts-end ( -- )  the chain ended; attempts-ended ( ms -- copy | 0 )  the first of
+\       it, when it ended by itself (helper-ended)
 \ State: two context records, wa and ap.
 
 base @ decimal
 require ../lib/helper.fs
 require ./elab-all.fs
 require ./text.fs
+require ./warm-marks.fs
 
 bridge-open
 import: stx-equal? Lean.Syntax.eqWithInfo
@@ -36,30 +55,45 @@ import: untrailed Lean.Syntax.unsetTrailing
 import: final-state Lean.Language.Lean.waitForFinalCmdState?
 lf-bridge-private set-current
 begin-structure /wa
-  /helper +field wa-helper
-  field: wa-asks            \ true: wa-helper was begun
-  field: wa-serves          \ true: wa-copies was
+  field: wa-run             \ the run's number
+  field: wa-next            \ the helper after this process, a /helper, or 0
+  field: wa-asker           \ the helper that this process is, or 0
+  field: wa-serves          \ true: wa-copies was begun
   field: wa-process         \ Lean's function that the hook stands for
-  field: wa-snap            \ what the header came to, or 0
+  field: wa-keeps           \ true: the hook keeps what the text came to, and waits
+  field: wa-same            \ true: what it kept is of this very text
+  field: wa-snap            \ what the last text kept came to, or 0
   field: wa-start           \ the start file's header, a String
-  /copies +field wa-copies  \ of the waiting process: the attempt's
+  /copies +field wa-copies  \ of a waiting process: an attempt's
   /slab +field wa-text      \ a question or an answer being made
-  2 cells +field wa-file    \ of a question: the file's name,
-  2 cells +field wa-body    \ the attempt's text
+  field: wa-seconds  field: wa-megabytes      \ of a question,
+  field: wa-steps  field: wa-keep
+  2 cells +field wa-file    \ and its file's name,
+  2 cells +field wa-body    \ and the attempt's text
+  field: wa-since           \ when this process began its text, by steady-us
+  field: wa-refusals        \ how many refusals there were then
+  field: wa-lesser          \ and what had been asked for that LeanForth lacks
 end-structure
 /wa context-record: wa
+: chain-next ( -- helper ) wa wa-next @ ;
 : wa-free ( -- )
-  wa wa-asks @ if wa wa-helper helper-free then
+  chain-next ?dup if dup helper-free free throw then
   wa wa-serves @ if wa wa-copies copies-free then
   wa wa-text slab-free  wa wa-start held-go  wa /wa erase ;
 ' wa-free context-teardown
-: attempts-helper ( -- helper ) wa wa-helper ;
+: chain-made ( -- outcome )
+  chain-next if outcome-ok exit then
+  /helper allocate if drop outcome-full exit then {: hp :}
+  hp /helper erase  hp wa wa-next !
+  wa wa-run @ hp helper-init  ['] set-up hp helper-setup! ;
 
 \ ---- A line of numbers, and the texts that follow it.
 : text-anew ( -- ) 1 wa wa-text units-anew ;
 : msgs+ ( c-addr u -- ) wa wa-text slab-append ?room ;
 : text-n+ ( n -- ) u>decimal msgs+ s"  " msgs+ ;
 : text-line+ ( c-addr u -- ) msgs+ s\" \n" msgs+ ;
+: line-off ( c-addr u -- c-addr' u' c-addr n )   \ the rest, and the first line
+  2dup 10 after-char 2swap 10 before-char ;
 : n-taken ( c-addr u -- c-addr' u' n )
   2dup bl after-char 2swap bl before-char field-number 0= if 0 then ;
 
@@ -76,55 +110,171 @@ end-structure
 
 \ ---- In the copy for one attempt.
 : other-header ( -- c-addr u ) s" the header is not that of the start file" ;
+: no-base ( -- c-addr u ) s" the attempt to go on from is gone" ;
 \ (A header that Lean's parser refuses is the attempt's own fault: Lean reports it.)
 : goes-on? ( -- flag )
   file-text {: s :}  s ['] same-header? catch if drop true then ;
-: attempt ( item slab -- )
-  nip {: slab :}
-  wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text !
+: text-run ( slab -- )
+  {: slab :}  wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text !
   goes-on? if slab elab-first-half else other-header slab slab-append ?room then ;
+: attempt ( item slab -- ) nip  false wa wa-keeps !  text-run ;
+\ ... and in a copy of the process that ran the text and keeps it: only what comes after.
+: attempt-ended ( item slab -- )
+  nip  false wa wa-keeps !  true wa wa-same !  elab-first-half ;
+\ In one that others can go on from: the hook does not come back, unless Lean could not
+\ run the text at all.
+: helper-now ( -- )   \ this process is what was the next one
+  wa wa-next cell-take wa wa-asker ! ;
+\ More with each new such thing: a bit for each (bridge/ask.fs, rt/io.fs), which stays.
+: lesser ( -- n ) kernel-told@ + io-refused-mask@ + ;
+: attempt-kept ( item slab -- )
+  nip  helper-now  steady-us wa wa-since !  refusals wa wa-refusals !
+  lesser wa wa-lesser !  text-run ;
 
-\ ---- In the waiting process.
+\ ---- An answer, taken apart.
+begin-structure /ap
+  field: ap-status          \ 0: there are units; else 1 + the status, and why
+  field: ap-spent  field: ap-own  field: ap-kept
+  2 cells +field ap-before-at
+  2 cells +field ap-printed-at
+  2 cells +field ap-units-at
+end-structure
+/ap context-record: ap
+: ap-printed ( -- c-addr u ) ap ap-printed-at 2@ ;
+: ap-units ( -- c-addr u ) ap ap-units-at 2@ ;   \ or why there are none
+\ So many bytes of a text, and the rest of it.
+: bytes-off ( c-addr u n -- c-addr' u' c-addr n true | false )
+  {: a u n :}  n u u> if false exit then  a n + u n - a n true ;
+: numbers-taken ( c-addr u -- n )   \ how much was printed
+  n-taken ap ap-status !  n-taken ap ap-spent !  n-taken ap ap-own !
+  n-taken ap ap-kept !  n-taken nip nip ;
+: heard-parts ( c-addr u -- flag )
+  line-off n-taken nip nip
+  bytes-off 0= if false exit then  ap ap-before-at 2!
+  line-off numbers-taken
+  bytes-off 0= if false exit then  ap ap-printed-at 2!  ap ap-units-at 2!  true ;
+: ap-before ( -- c-addr u ) ap ap-before-at 2@ ;
+
+\ ---- In a waiting process.
+\ A question: a line of its numbers, its file's name, the text.
+: question+ ( steps -- )
+  text-anew  wa wa-seconds @ text-n+  wa wa-megabytes @ text-n+  text-n+
+  wa wa-keep @ 0<> 1 and text-n+  s" " text-line+
+  wa wa-file 2@ text-line+  wa wa-body 2@ msgs+ ;
+: chain-asked ( ms steps -- outcome )
+  question+ wa wa-text slab-data chain-next helper-ask ;
 : question-read ( c-addr u -- )
-  2dup 10 before-char n-taken >r n-taken >r 2drop r> r> {: megabytes seconds :}
-  megabytes 20 lshift seconds dup wa wa-copies copies-limits!
-  10 after-char  2dup 10 before-char wa wa-file 2!  10 after-char wa wa-body 2! ;
-\ Its message; or why there is none, and one more than the status of that.
+  line-off n-taken wa wa-seconds !  n-taken wa wa-megabytes !
+  n-taken wa wa-steps !  n-taken wa wa-keep !  2drop
+  line-off wa wa-file 2!  wa wa-body 2! ;
+
+\ An answer: what was printed before (a line of how many bytes, and they), a line of
+\ numbers, what the copy printed, its message. The numbers: 0, or one more than the
+\ status, and then the message is why there is none; the processor time; the memory;
+\ whether another can go on from this one; how many bytes were printed.
+: asker-told ( c-addr u -- ) wa wa-asker @ helper-reply drop ;
+: ahead+ ( c-addr u -- ) dup text-n+ s" " text-line+ msgs+ ;
+: numbers+ ( n spent own goable? printed# -- )
+  {: n s o k p :}
+  n text-n+ s text-n+ o text-n+ k 1 and text-n+ p text-n+ s" " text-line+ ;
 : became ( copy -- c-addr u n )
-  dup copy-message if rot drop 0 exit then  loss 1+ swap string-text rot ;
-: answer-made ( copy -- )
-  {: c :}  text-anew  c became text-n+  c copy-spent text-n+  c copy-own text-n+
-  c copy-printed dup text-n+ s" " text-line+ msgs+  msgs+  c copy-done ;
+  {: c :}  c copy-message if 0 exit then
+  c loss 1+ {: s n :}  s string-text n ;
+: copy-told ( spent goable? copy -- )   \ spent: by others for the same attempt
+  {: s k c :}  c became {: a u n :}
+  n  s c copy-spent +  c copy-own  k  c copy-printed nip  numbers+
+  c copy-printed msgs+  a u msgs+ ;
+: reply-told ( -- ) wa wa-text slab-data asker-told ;
+: just-told ( spent goable? copy -- )   \ nothing was printed before it
+  text-anew  s" " ahead+  copy-told  reply-told ;
+: reason-told ( s status spent -- )   \ s taken
+  {: s status spent :}  text-anew  s" " ahead+  status 1+ spent 0 false 0 numbers+
+  s string-text msgs+  reply-told  s dec ;
 : no-copy-made ( -- )
-  text-anew  exit-limit 1+ text-n+  s" 0 0 0" text-line+
-  s" the system refused to make a copy of the process" msgs+ ;
+  s" the system refused to make a copy of the process" msg-new exit-limit 0 reason-told ;
+\ One attempt in a copy; what it did not take of the time is another's.
+: copy-limits ( seconds -- )
+  {: s :}  wa wa-megabytes @ 20 lshift s s wa wa-copies copies-limits! ;
+: copy-waited ( xt -- copy | 0 )
+  {: xt :}  0 xt wa wa-copies copy-start ok? if wa wa-copies copies-next else 0 then ;
+: attempt-made ( -- )
+  wa wa-seconds @ copy-limits  ['] attempt copy-waited
+  ?dup 0= if no-copy-made exit then
+  {: c :}  0 false c just-told  c copy-done ;
+
+\ The first answer of one that others can go on from.
+: spent-here ( -- us ) cpu-clock d>s ;
+: seconds-left ( -- n )
+  wa wa-seconds @  steady-us wa wa-since @ - 1000000 /  - 1 max ;
+: goable? ( -- flag )
+  refusals wa wa-refusals @ =  ks-broken? 0= and  lesser wa wa-lesser @ = and ;
+: own-answer ( -- )
+  seconds-left copy-limits  ['] attempt-ended copy-waited
+  ?dup 0= if no-copy-made exit then
+  {: c :}  spent-here goable? c just-told  c copy-done ;
+
+\ The next process made, for the question's text; and its first answer, with what it had
+\ printed before. (One that ends by itself has a message, as an attempt has.)
+1000 constant start-ask-ms
+1500 constant base-grace   2000 constant way-grace   \ milliseconds beside the limit
+: question-ms ( -- n ) wa wa-seconds @ 1000 * ;
+: chain-first ( c-addr u -- )
+  10 after-char  text-anew  chain-next helper-printed ahead+  msgs+  reply-told ;
+: chain-ended ( -- )
+  base-grace chain-next helper-ended ?dup 0= if
+    over-limit exit-limit chain-next helper-spent reason-told exit then
+  {: c :}  0 false c just-told ;
+: chain-begun ( -- flag )
+  chain-made ?room  wa wa-megabytes @ 20 lshift chain-next helper-memory!
+  0 ['] attempt-kept chain-next helper-start ok? ;
+: told-kept? ( -- flag )
+  wa wa-text slab-data heard-parts if ap ap-kept @ 0<> else false then ;
+: base-made ( -- )
+  chain-begun 0= if no-copy-made exit then
+  start-ask-ms s" " chain-next helper-ask drop
+  question-ms base-grace + chain-next helper-answer if chain-first else chain-ended then
+  told-kept? 0= if chain-next helper-stop then ;
+\ For one further down.
+: way-ms ( -- n ) question-ms way-grace +  wa wa-steps @ base-grace * + ;
+: no-base-told ( -- )
+  text-anew  s" " ahead+  0 0 0 false 0 numbers+  no-base msgs+  reply-told ;
+: handed-down ( -- )
+  chain-next 0= if no-base-told exit then
+  way-ms wa wa-steps @ 1- chain-asked ok? 0= if no-base-told exit then
+  way-ms chain-next helper-answer
+  if asker-told else no-base-told then ;
 : question-answered ( c-addr u -- )
-  question-read
-  0 ['] attempt wa wa-copies copy-start ok? if wa wa-copies copies-next answer-made
-  else no-copy-made then
-  wa wa-text slab-data attempts-helper helper-reply drop ;
-\ Does not come back. The first answer, to a question of no bytes, is that it waits.
-: served ( -- )
-  attempts-helper helper-question 0= if 0 process-end then 2drop
-  1 1 wa wa-copies copies-init ok? dup wa wa-serves ! 0= if exit-fault process-end then
-  s" waiting" attempts-helper helper-reply drop
-  begin attempts-helper helper-question while question-answered repeat  0 process-end ;
+  question-read  wa wa-steps @ if handed-down exit then
+  wa wa-keep @ if base-made else attempt-made then ;
+
+\ Does not come back. The first question has no bytes; xt ( -- ) answers it.
+: waits-told ( -- ) s" waiting" asker-told ;
+: own-question ( -- c-addr u true | false ) wa wa-asker @ helper-question ;
+: served ( xt -- )
+  own-question 0= if 0 process-end then 2drop
+  1 wa wa-run @ wa wa-copies copies-init ok? dup wa wa-serves !
+  0= if exit-fault process-end then
+  execute  begin own-question while question-answered repeat  0 process-end ;
+
+\ ---- What takes the place of Lean's function for a text.
 \ None when it could not be imported: Lean reports that. (The other tasks that Lean began
-\ for the header are run too: no copy could.)
-: header-came? ( snap -- flag )
+\ are run too: no copy could.)
+: text-came? ( snap -- flag )
   counted final-state dup scalar? 0= swap dec  tasks-done tasks-idle? and ;
-: header-kept ( snap -- snap )
-  dup header-came? 0= if exit then
-  dup wa wa-snap !  ['] served catch drop exit-fault process-end ;
+: text-kept ( snap -- snap )
+  dup text-came? 0= if exit then
+  wa wa-snap @ 0<> {: snap base? :}  snap wa wa-snap !
+  base? if ['] own-answer else ['] waits-told then
+  ['] served catch drop exit-fault process-end ;
+: old-snap ( old -- old' ) wa wa-snap @ ?dup if nip counted option-some then ;
 : process-hook ( setup old ctx w -- snap )
-  {: setup old ctx w :}
-  setup  wa wa-snap @ ?dup if counted option-some else old then
-  ctx w  wa wa-process @ execute  wa wa-snap @ 0= if header-kept then ;
+  wa wa-same @ if 2drop 2drop wa wa-snap @ counted exit then
+  2>r old-snap 2r>  wa wa-process @ execute  dup text-commands!
+  wa wa-keeps @ if text-kept then ;
 lf-il order+ lf-il-private order+
 : hooked ( -- )
-  s" Lean.Language.Lean.process" info-find dup 0= if
-    drop s" the seeds lack Lean's front end" exit-malformed fail then
-  ['] process-hook swap function-replaced wa wa-process ! ;
+  s" Lean.Language.Lean.process" lean-function
+  ['] process-hook swap function-replaced wa wa-process !  commands-marked ;
 order- order-
 : warm-hook ( -- ) el el-warm @ if hooked then ;
 :noname ( -- flag ) wa wa-snap @ 0<> ; is imports-made?
@@ -135,37 +285,23 @@ lf-il-private order+
 order-
 
 \ ---- In the clean process.
-: attempts-ready ( run -- outcome )
-  attempts-helper helper-init dup ok? if
-    true wa wa-asks !  ['] set-up attempts-helper helper-setup! then ;
+: attempts-ready ( run -- outcome ) wa wa-run !  chain-made ;
 \ (With a `module` header Lean gives the attempt other parts of its imports than a check
 \ of one file has: not tried yet.)
 : module-start ( -- c-addr u ) s" the start file has a `module` header" ;
 : start-first ( k slab -- )   \ of the start file its header alone
-  {: k slab :}  k item {: it :}  it it-file @ string-text el el-file 2!
+  {: k slab :}  helper-now  true wa wa-keeps !
+  k item {: it :}  it it-file @ string-text el el-file 2!
   it it-text @ module-header? if module-start slab slab-append ?room exit then
   it it-text @ header-of dup counted wa wa-start !  it it-text !  k slab first-copy ;
-1000 constant start-ask-ms
 : attempts-begun ( k -- outcome )
-  0 wa wa-snap !  ?at-rest  ['] start-first attempts-helper helper-start ?dup if exit then
-  start-ask-ms s" " attempts-helper helper-ask ;
-: attempt-asked ( ms seconds megabytes file-addr file-u c-addr u -- outcome )
-  {: s mb f n a u :}  text-anew  s text-n+ mb text-n+ s" " text-line+
-  f n text-line+  a u msgs+  wa wa-text slab-data attempts-helper helper-ask ;
-: attempt-heard ( ms -- c-addr u true | false ) attempts-helper helper-answer ;
-begin-structure /ap
-  field: ap-status          \ 0: there are units; else 1 + the status, and why
-  field: ap-spent  field: ap-own
-  2 cells +field ap-printed-at
-  2 cells +field ap-units-at
-end-structure
-/ap context-record: ap
-: ap-printed ( -- c-addr u ) ap ap-printed-at 2@ ;
-: ap-units ( -- c-addr u ) ap ap-units-at 2@ ;   \ or why there are none
-: heard-parts ( c-addr u -- flag )
-  2dup 10 after-char 2swap 10 before-char  n-taken ap ap-status !
-  n-taken ap ap-spent !  n-taken ap ap-own !  n-taken nip nip {: a u n :}
-  n u u> if false exit then
-  a n ap ap-printed-at 2!  a u n /string ap ap-units-at 2!  true ;
+  0 wa wa-snap !  ?at-rest  ['] start-first chain-next helper-start ?dup if exit then
+  start-ask-ms s" " chain-next helper-ask ;
+: attempt-asked ( ms seconds megabytes steps keep? file-addr file-u c-addr u -- outcome )
+  wa wa-body 2!  wa wa-file 2!  wa wa-keep !  {: steps :}
+  wa wa-megabytes !  wa wa-seconds !  steps chain-asked ;
+: attempt-heard ( ms -- c-addr u true | false ) chain-next helper-answer ;
+: attempts-ended ( ms -- copy | 0 ) chain-next helper-ended ;
+: attempts-end ( -- ) chain-next helper-stop ;
 bridge-close
 base !

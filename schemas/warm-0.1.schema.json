@@ -76,6 +76,8 @@
         "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given"},
         "file": {"type": "string"},
         "textSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "of the text that was tried, in UTF-8; not of a start file"},
+        "after": {"$ref": "#/$defs/id", "description": "the earlier attempt whose process Lean went on from in this one. Not there: from the start file's imports, also when after was asked for and that process was gone"},
+        "kept": {"type": "boolean", "description": "there when keep was asked for; true: a later request can name this one in after"},
         "restsOn": {"$ref": "#/$defs/restsOn"},
         "report": {"type": "array", "items": {"type": "object"}, "description": "the lines of elab --json (elab-report-0.1.schema.json), from the process that checked"},
         "messages": {"type": "array", "items": {"$ref": "#/$defs/message"}, "description": "what Lean said. This and printed are the word of the process that ran the attempt's code, which can write there what it likes"},
@@ -101,6 +103,8 @@
         "op": {"enum": ["try", "status", "end"], "description": "try when it is not given"},
         "file": {"type": "string", "minLength": 1},
         "text": {"type": "string"},
+        "after": {"type": "string", "minLength": 1, "description": "the id of an earlier attempt that was kept: Lean goes on from what it came to, as an editor does"},
+        "keep": {"type": "boolean", "description": "whether later attempts may go on from this one, which needs an id then; when it is not given: true with after, else false"},
         "seconds": {"type": "integer", "minimum": 1},
         "memoryMB": {"type": "integer", "minimum": 1}
       }

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """bin/leanforth warm: one attempt after the other over imports loaded once (docs/user/WARM.md; make test-elab-warm SEED=DIR).
 
-  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|ends]
+  python3 tests/elab/elab_warm.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|asks|closed|stated|after|ends]
 
 same: an attempt's verdicts, axioms and code are those of elab --kept with the file, also after bad attempts.
 asks: requests that are wrong or of every kind, limits of time and memory, another header, a start file that fails.
 closed: an attempt's code tries to answer in the command's place, to reach the next attempt or the kept proofs, to stop it.
 stated: the statement that the kernel judged is in the answer, and another one under the same name is seen.
+after: an attempt that goes on from an earlier one has the answer that it has alone, whatever was changed.
 ends: the end of the input, Ctrl-C, a signal, an asker that is gone, a module file that changes: no process stays behind."""
 import argparse
 import hashlib
@@ -317,6 +318,78 @@ def stated(expect, tree):
     expect(f"the answers follow the schemas {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
+FIRST = "theorem a1 : 1 = 1 := rfl\n"
+DEFINES = "def P (n : Nat) : Prop := n = n\ntheorem a2 (n : Nat) : P n := rfl\n"
+EXAMPLE = "example : 2 = 2 := rfl\n"
+LAST = "theorem a3 (a b : Nat) (h : a < b) : a < b + 1 := by\n  have k : a ≤ b := Nat.le_of_lt h\n  exact Nat.lt_succ_of_le k\n"
+WHOLE = FIRST + DEFINES + EXAMPLE + LAST
+OTHERS = ("structure S where\n  x : Nat\n  y : Nat := x\n  deriving Repr, DecidableEq\ninductive T | leaf | node (l r : T)\nmutual\ndef ev : Nat → Bool\n  | 0 => true\n"
+          "  | n + 1 => od n\ndef od : Nat → Bool\n  | 0 => false\n  | n + 1 => ev n\nend\nmacro \"two\" : term => `(2)\n#eval ev two\n")
+EDITS = (   # each goes on from the one before it; what became of it is asked of elab --kept
+    ("whole", WHOLE), ("last line", WHOLE.replace("exact Nat.lt_succ_of_le k", "exact Nat.lt_succ_of_lt h")),
+    ("a step", WHOLE.replace("Nat.le_of_lt h", "by omega")), ("wrong", WHOLE.replace("Nat.lt_succ_of_le k", "Nat.lt_succ_of_le h")), ("right again", WHOLE),
+    ("another definition of a name", WHOLE.replace("n = n", "True").replace("P n := rfl", "P n := trivial")), ("another statement of a name", WHOLE.replace("a1 : 1 = 1", "a1 : 2 = 2")),
+    ("an example less", FIRST + DEFINES + LAST), ("another example, not proved", WHOLE.replace("example : 2 = 2 := rfl", "example : 2 = 3 := sorry")), ("and proved", WHOLE),
+    ("lines before it", "\n-- a remark\n\n" + WHOLE + "#check k\n"), ("an axiom", "axiom no : False\n" + WHOLE.replace("Nat.lt_succ_of_le k", "no.elim")), ("without it", WHOLE),
+    ("a section", "section\nvariable (m : Nat)\nset_option maxRecDepth 700\n" + WHOLE + "end\n"), ("other kinds", FIRST + OTHERS + LAST), ("other kinds, more", FIRST + OTHERS + "theorem a4 : ev 4 = true := rfl\n" + LAST),
+    ("the first wrong", WHOLE.replace("a1 : 1 = 1", "a1 : 1 = 2")), ("not finished", WHOLE[:-20]), ("nothing", ""), ("all", WHOLE))
+
+
+def told_of(answer):   # (a proof that Lean checks beside the text is there sooner or later)
+    return sorted((line["declaration"], str(line.get("checked"))) for line in answer["report"] if "declaration" in line)
+
+
+def after(expect, tree):
+    tree.write("Start.lean", "")
+    warm = Warm(tree, "Start.lean", "--max-seconds", "60")
+    warm.line()
+    before, went_on = None, 0
+    for turn, (what, text) in enumerate(EDITS):
+        tree.write("Edit.lean", text)
+        _, code, _, wanted = tree.told("--kept", "Edit.lean")
+        alone = warm.ask({"text": text})
+        answer = warm.ask({"id": f"e{turn}", "text": text, "keep": True, **({"after": before} if before else {})})
+        went_on += "after" in answer
+        expect(f"{what}, after {answer.get('after')}: code {code} {answer.get('code')}, verdicts and axioms of elab --kept {verdicts_of(answer)}",
+               answer.get("code") == code and verdicts_of(answer) == wanted)
+        expect(f"{what}: the statements, messages and printed text are those of the text alone {answer.get('messages')} {alone.get('messages')}",
+               all(answer.get(part) == alone.get(part) for part in ("status", "messages", "printed"))
+               and told_of(answer) == told_of(alone))
+        before = f"e{turn}"
+    expect(f"{went_on} of {len(EDITS)} went on from the one before", went_on >= len(EDITS) - 4)
+    # What an earlier attempt did to the process is not believed: the check is a clean process's.
+    for what, text in CHEATS.items():
+        header, body = text.split("\n", 1) if text.startswith("import") else ("", text)
+        tree.write("Lean.lean", header + "\n")
+        other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+        other.line()
+        lines = body.splitlines(keepends=True)
+        first = other.ask({"id": "c", "text": header + "\n" + "".join(lines[:-1]), "keep": True})
+        second = other.ask({"id": "d", "text": header + "\n" + body, "after": "c"})
+        expect(f"{what}, in the attempt before: {first.get('status')}, then {second.get('status')}",
+               verdicts_of(second).get("wrong", ("",))[0] != "accepted" or second["status"] == "not-proved")
+        expect(f"none stays {other.wrong[:2]}", other.shut() == 0 and other.gone() and not other.wrong)
+    warm.ask({"id": "g", "text": WHOLE, "keep": True})
+    loop = "partial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"
+    for what, more, limits, status in (("a loop", loop, {"seconds": 2}, "limit"), ("an end", "#eval (IO.Process.exit 0 : IO Unit)\n", {}, "undecided"), ("nothing more", "", {}, "accepted")):
+        answer = warm.ask({"id": what, "text": WHOLE + more, "after": "g", **limits})
+        expect(f"after g, {what}: {answer.get('status')}", answer.get("status") == status and answer.get("kept") == (status == "accepted"))
+    # A process that is kept ran an attempt's code: it reaches no other, and is reached by none.
+    warm.ask({"id": "g'", "text": WHOLE, "keep": True})   # (so that no other process is kept, and the first two and this one stay)
+    time.sleep(1)
+    for number, parent in enumerate(warm.group()):
+        for kind, body in ("looks", LOOKS), ("writes", WRITES.replace("FORGED", json.dumps(FORGED + "\n"))):
+            name = f"{kind}{number}"
+            answer = warm.ask({"id": name, "text": WHOLE + body.replace("PARENT", str(parent)), "after": "g'", "keep": False})
+            expect(f"{kind} at {parent}, going on from g: {answer.get('status')} {json.dumps(answer)[-200:]}", answer.get("id") == name and (
+                answer["status"] == "accepted" and "there true, opened 0" in json.dumps(answer) if kind == "looks" else answer["status"] in ("rejected", "fault", "limit")))
+    answer = warm.ask({"id": "h", "text": WHOLE + "theorem a5 : 1 = 1 := rfl\n", "after": "g'"})
+    expect(f"then g is there as it was {answer.get('after')} {answer.get('status')}", answer.get("status") == "accepted" and answer.get("after") == "g'" and "a5" in verdicts_of(answer))
+    gone = warm.ask({"id": "z", "text": WHOLE, "after": "e3"})
+    expect(f"after one that is gone: from the start file {gone.get('after')}", gone.get("status") == "accepted" and "after" not in gone)
+    expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+
+
 def ends(expect, tree):
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
     looping = {"text": "import M\npartial def f : Nat → Nat := fun n => f (n + 1)\n#eval f 0\n"}
@@ -361,7 +434,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "ends": ends}
+    parts = {"same": same, "asks": asks, "closed": closed, "stated": stated, "after": after, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())

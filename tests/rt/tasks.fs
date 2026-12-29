@@ -83,6 +83,15 @@ T{ log-clear 1 0 spawned to ta 2 0 spawned to tb tb task-get-own log@ 0 queued#
    -> 2 box 2 1 }T
 T{ ta task-get-own log@ 0 queued# -> 1 box 2 1 0 }T
 
+\ A task begins with the mark of the one that made it, and what it sets is its own and that
+\ of those it makes, not its maker's.
+: marks ( w -- x ) drop task-mark @ logged  0 box ;
+: marks-own ( w -- x )
+  drop task-mark @ logged  7 task-mark !  ['] marks c1 0 box task-spawn ;
+T{ 5 task-mark !  log-clear  ' marks-own c1 0 box task-spawn to ta  6 task-mark !
+   ' marks c1 0 box task-spawn to tb  drain  task-mark @  log@  0 task-mark !
+   ta task-get-own dec  tb task-get-own -> 6 5 6 7 0 box }T
+
 \ ---- map: waiting for its task, woken (queued) when it finishes.
 T{ 7 0 spawned to ta ' add1 c1 ta dup inc 0 box 0 task-map to tb
    tb waiting? tb imp imp-dep @ ta = ta imp imp-head-dep @ tb = -> true true true }T

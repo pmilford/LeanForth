@@ -82,6 +82,18 @@ T{ 1 ' spins start 2 ' square start  spent-next spent-next max
    spent-by cell+ @ 900000 >=  spent-by 2 cells + @ spent-by cell+ @ < -> signal-cpu true true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
+\ A copy that is limited makes copies too: one that may take more than its maker may is
+\ begun all the same, with what the maker has left.
+create inner /copies allot
+: maker ( n slab -- )
+  2drop 2 5 inner copies-init throw  2000000000 0 0 inner copies-limits!
+  2 ['] fits inner copy-start throw  3 ['] grows inner copy-start throw
+  true 2 0 do inner copies-next {: c :}
+    c copy-status status-code drop  c copy-item 3 = 99 and =  and  c copy-done loop
+  7 and process-end ;
+100000000 0 0 cs copies-limits!
+T{ 1 ' maker start  cs copies-next dup copy-status status-code rot copy-done -> 7 true }T
+50000000 1 0 cs copies-limits!
 \ Signal 9 that this process did not send is no limit of the copy's own, unless its
 \ processor time was used up (the system's last word on that is signal 9 too).
 : killed ( n slab -- ) 2drop 0 39 call-1 signal-kill 62 call-2 drop ;

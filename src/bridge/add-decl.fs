@@ -705,9 +705,12 @@ texts-end constant exc-reasons
 : own+ ( val kind -- ) cinfo-new kd kd-run held+ ;
 : own-vals ( array kind -- ) swap [: ( kind val -- kind ) over own+ ;] array-each drop ;
 : ran ( -- outcome ) kd kd-run @ kd kd-fuel @ ks-run ;
+\ Whom the ConstantInfos of a step that was not refused are shown to (an Array, borrowed),
+\ in the task that adds them: cli/warm-marks.fs.
+defer step-shown ( infos -- )  ' drop is step-shown
 \ Each of them into Lean's map, in the step's order.
 : accepted ( -- kenv' true )
-  kd kd-kenv @ 0 kd kd-kenv ! ks-insert give-back true ;
+  kd kd-run @ step-shown  kd kd-kenv @ 0 kd kd-kenv ! ks-insert give-back true ;
 \ (Lean's map takes what passed the relaxed check too.)
 : judged ( outcome -- r flag )
   dup ok? ks-relaxed? or if drop accepted else outcome-exc failed then ;

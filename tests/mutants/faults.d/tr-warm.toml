@@ -94,16 +94,16 @@ reason = "an attempt with other imports is judged; Lean loads them again, withou
 [[fault]]
 id = "warm-header-not-given"
 file = "src/cli/warm-attempt.fs"
-old = '''if counted option-some else old then'''
-new = '''if drop old else old then'''
+old = '''wa wa-snap @ ?dup if nip counted option-some then ;'''
+new = '''wa wa-snap @ drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "each attempt loads its imports again"
 
 [[fault]]
 id = "warm-id-twice"
 file = "src/cli/warm-request.fs"
-old = '''id-used? if s" this id was used before" else'''
-new = '''id-used? drop false if s" this id was used before" else'''
+old = '''rq rq-id @ used-id? if s" this id was used before" else'''
+new = '''rq rq-id @ used-id? drop false if s" this id was used before" else'''
 test = "$GFORTH tests/cli/warm-request.fs"
 reason = "two answers have the same id"
 
@@ -142,8 +142,8 @@ reason = "a request by a file's name has the limit of time of the one before"
 [[fault]]
 id = "warm-stopped-time-lost"
 file = "src/cli/warm.fs"
-old = '''  ap-printed 1 item printed-kept  ap ap-spent @ 1 item it-spent !'''
-new = '''  ap-printed 1 item printed-kept'''
+old = '''  printed-all  ap ap-spent @ 1 item it-spent !'''
+new = '''  printed-all'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt that was stopped seems to have cost no processor time"
 
@@ -231,16 +231,16 @@ reason = "a named pipe given as a file stops the command until somebody writes t
 [[fault]]
 id = "warm-attempt-no-memory-limit"
 file = "src/cli/warm-attempt.fs"
-old = '''megabytes 20 lshift seconds dup wa wa-copies'''
-new = '''megabytes 0 and seconds dup wa wa-copies'''
+old = '''megabytes @ 20 lshift s s wa wa-copies'''
+new = '''megabytes @ 0 and s s wa wa-copies'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt may take all the memory that there is"
 
 [[fault]]
 id = "warm-attempt-no-time-limit"
 file = "src/cli/warm-attempt.fs"
-old = '''megabytes 20 lshift seconds dup wa wa-copies'''
-new = '''megabytes 20 lshift seconds 0 and dup wa wa-copies'''
+old = '''megabytes @ 20 lshift s s wa wa-copies'''
+new = '''megabytes @ 20 lshift 0 0 wa wa-copies'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt is ended only as an answer that is late, with the process that holds the imports"
 

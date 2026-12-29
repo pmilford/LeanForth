@@ -3,16 +3,41 @@
 \ ones are tests/elab/elab_warm.py's. Included in elab.fs after elab-runs.fs, whose words
 \ are used; every run is in a copy of this process and ends by itself.
 
-\ ---- The double of Lean's own function for a text (Lean.Language.Lean.process), which the
-\ command replaces: it makes the imports, unless it gets what an earlier text came to.
-variable old-given   \ true: the last call got one
+\ ---- The doubles of two functions of Lean that the command replaces. The one for a text
+\ (Lean.Language.Lean.process) makes the imports, unless it gets what an earlier text came
+\ to: then it runs the text's commands. Each is run by the other
+\ (elabCommandTopLevel), a word here; what a text came to holds them, as Lean's does.
 variable header-fails   header-fails off
 defer import-world   ' noop is import-world   \ the imports of the start file
-get-order lf-il order+
+defer by-text ( -- )
+defer command-body ( -- )
+variable commands'   \ the commands of the text, an Array of objects
+variable env-first   \ the Environment of the imports
 : one-boxed ( -- obj ) 0 box 0 ctor-1 ;
-: process-double ( setup old ctx w -- snap )
-  drop drop  dup scalar? 0= dup old-given ! 0= if import-world text-imported then  2drop  one-boxed ;
+: result-task ( x -- task ) >r 0 box 0 box 0 box r> task-pure 0 4 0 ctor-n ;
+: command-snap ( next stx -- snap ) counted {: n s :}  0 box s 0 box 0 box n 0 5 0 ctor-n ;
+: commands-snap ( -- snap )   \ of the first, with those after it
+  0  commands' @ array-size 0 ?do
+    dup if result-task option-some else drop 0 box then
+    commands' @ dup array-size 1- i - array-uget-borrowed command-snap loop ;
+: text-snap ( -- snap )   \ where Lean/Language/Lean/Types.lean has them
+  0 box commands-snap result-task 0 ctor-2 option-some {: h :}
+  0 box 0 box h 0 ctor-3 result-task {: p :}
+  0 box 0 box 0 box 0 box  0 box p 0 ctor-2 option-some  0 5 0 ctor-n ;
+: no-commands ( -- ) mk-empty-array commands' ! ;
+get-order lf-il order+
+: command-double ( stx cmds ctx ref w -- r ) 2drop 2drop drop command-body one-boxed ;
 get-order lf-il-private order+
+s" Lean.Elab.Command.elabCommandTopLevel" info-make constant command-info
+' command-double command-info info-xt !  info-function command-info info-kind !
+: command ( xt -- )   \ one more of the text
+  is command-body  one-boxed dup commands' held+
+  0 box 0 box 0 box 0 box command-info info-xt @ execute drop ;
+: header-run ( -- )
+  no-commands ['] noop command  import-world text-imported  env @ env-first !
+  header-fails @ if failed then ;
+: process-double ( setup old ctx w -- snap )
+  drop drop nip scalar? if header-run else by-text then  text-snap ;
 s" Lean.Language.Lean.process" info-make constant process-info
 ' process-double process-info info-xt !  info-function process-info info-kind !
 set-order
@@ -31,7 +56,25 @@ set-order
 : large ( -- e ) prop 0 bv all  15 0 do dup dup inc all loop ;
 : large-one ( -- ) large {: a :}  a inc a inc a inc
   s" big" a a all  a 0 bv lam  thm add 0 ends  a dec ;
-: by-text ( -- )   \ what the code of an attempt does, by its text
+\ Commands of a text that others go on from, and of one that goes on: MORE is GOOD with one
+\ more at its end, LESS has none of what was there before.
+: one-example ( -- ) env @ dup inc s" _example" type0 prop 1 def add env ! ;
+: more-one ( -- ) s" more" type0 prop 1 def add one-example 0 ends ;
+: count-chars ( c-addr u xt -- n )
+  {: xt :}  0 rot rot bounds ?do i c@ xt execute if 1+ then loop ;
+: less-one ( -- ) s" less" type0 prop 1 def add 0 ends ;
+: refused-one ( -- ) s" bad" prop prop thm add good ;
+: lacks-one ( -- ) s" u" gap+ good ;
+: children-told ( -- )   \ how many copies the process has that made this one
+  s" /proc/" 0 110 call-1 u>decimal s+ 2dup s" /task/" s+ 0 110 call-1 u>decimal s+ s" /children" s+ 2nip
+  r/o open-file throw {: f :}  pad 200 f read-file throw  f close-file throw
+  pad swap [: ( char -- flag ) bl = ;] count-chars ." copies: " . cr ;
+: text-does ( -- )   \ what the code of an attempt does, by its text
+  s" LESS" in-text? if less-one exit then
+  s" REFUSED" in-text? if refused-one exit then
+  s" LACKS" in-text? if lacks-one exit then
+  s" ASKS" in-text? if kernel-told@ 1 or kernel-told! good exit then
+  s" OPENS" in-text? if io-refused-mask@ 1 or io-refused-mask! good exit then
   s" WRONG" in-text? if errors-only exit then
   s" ENDS" in-text? if ends-itself exit then
   s" LOOPS" in-text? if loops exit then
@@ -42,12 +85,15 @@ set-order
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
+  s" COUNTS" in-text? if children-told then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
-  old-given @ 0= if s" no header came" cr type cr then
   ." said by the attempt" cr  good ;
+: from-first ( xt -- ) no-commands  env-first @ counted env !  command ;
+:noname ( -- )
+  s" MORE" in-text? if ['] more-one command else ['] text-does from-first then ; is by-text
 
 : warm-of{ ( c-addr u -- )
-  begun{ false el el-no-kept !  ['] by-text is file  ['] noop is import-world  parsed-imports off  arg+ ;
+  begun{ false el el-no-kept !  ['] noop is file  ['] noop is import-world  parsed-imports off  arg+ ;
 : warm{ ( -- ) s" start.lean" warm-of{ ;
 : warm-in ( from to -- )
   dup 1 fd-onto drop fd-close  dup 0 fd-onto drop fd-close
@@ -72,7 +118,7 @@ T{ s\" \"version\":\"0.1\",\"status\":\"ready\",\"start\":\"start.lean\",\"attem
    s\" \"id\":\"c\",\"status\":\"not-proved\",\"code\":0," told?
    s\" \"id\":\"d\",\"status\":\"undecided\",\"code\":2," told?  s\" \"id\":\"e\",\"status\":\"limit\",\"code\":3," told?
    s\" \"id\":\"f\",\"status\":\"accepted\",\"code\":0," told? -> true true true true true true true }T
-T{ s" no header came" told?  s\" \"printed\":\"said by the attempt\\n\"" told# -> false 2 }T
+T{ s\" \"printed\":\"said by the attempt\\n\"" told# -> 2 }T
 \ (What no clean process has judged rests on nothing.)
 T{ s\" \"restsOn\":" told# -> 4 }T
 \ What the kernel judged is in the answer: the statement of each, its sum, the sum of a
@@ -107,6 +153,58 @@ T{ warm{ s\" {\"text\":\"WAITS\",\"seconds\":10,\"memoryMB\":100}\n" asked$
    s\" \"memory\":104857600," told?  s\" \"processor\":" told-number 1 10 within
    s\" \"clock\":" told-number 1 10 within -> 0 true true true }T
 ' settled is before-run
+\ ---- Going on from an earlier attempt. Of what the text before it had, the file has what
+\ the new one still has: its declarations by the final environment, its examples by
+\ their command.
+: declares? ( c-addr u -- n )   \ how many answers tell of it
+  s\" \"declaration\":\"" 2swap s+ s\" \"" s+ told# ;
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"GOOD MORE\",\"after\":\"g\"}\n" asked$
+   s\" \"id\":\"g\",\"status\":\"accepted\",\"code\":0," told?  s\" \"id\":\"m\",\"status\":\"accepted\",\"code\":0," told?
+   s" p" declares?  s" more" declares?  s" example" declares? -> 0 true true 2 1 3 }T
+T{ s\" ,\"kept\":true," told#  s\" ,\"after\":\"g\",\"kept\":true," told#
+   s\" \"printed\":\"said by the attempt\\n\"" told# -> 2 1 1 }T
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"keep\":false}\n" asked$
+   s\" \"id\":\"l\",\"status\":\"accepted\"" told?  s" p" declares?  s" less" declares?  s" example" declares?
+   s\" ,\"after\":\"g\"," told?  s\" ,\"kept\":true," told# -> 0 true 1 1 1 true 1 }T
+\ One that another took the place of is gone: from the start file then, and told so.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\"}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\"}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
+   s" p" declares?  s" more" declares? -> 0 5 2 false false 2 3 }T
+\ Errors of Lean's do no harm to the next one. A refusal, something not supported, or no
+\ end of the text: nobody goes on from that.
+T{ warm{ s\" {\"id\":\"w\",\"text\":\"WRONG\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"w\"}\n" asked$
+   s\" \"id\":\"w\",\"status\":\"rejected\"" told?  s\" \"id\":\"m\",\"status\":\"accepted\"" told?  s\" \"after\":\"w\"" told?
+   -> 0 true true true }T
+: gone-on? ( c-addr u -- n1 n2 flag )   \ after a text of that name, with keep; how often kept
+  s\" {\"id\":\"b\",\"keep\":true,\"seconds\":2,\"text\":\"" 2swap s+
+  s\" \"}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"b\"}\n" s+ asked$
+  s\" ,\"kept\":true," told#  s\" \"after\":\"b\"" told? ;
+T{ warm{ s" REFUSED" gone-on?  s\" \"wrongAttempts\":1," told? -> 0 1 false true }T
+\ ... and its process is ended.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"COUNTS\"}\n{\"id\":\"r\",\"text\":\"REFUSED\",\"keep\":true}\n{\"text\":\"COUNTS\"}\n" asked$
+   s" copies: 2 " told#  s" copies: 1 " told# -> 0 1 1 }T
+T{ warm{ s" LACKS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\"" told? -> 0 1 false true }T
+T{ warm{ s" ASKS" gone-on?  warm{ s" OPENS" gone-on? -> 0 1 false 0 1 false }T
+T{ warm{ s" ENDS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\",\"code\":2," told? -> 0 1 false true }T
+T{ warm{ s" LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 1000 >
+   -> 0 1 false true true }T
+T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-imports\"" told? -> 0 1 false true }T
+\ One that was stopped while it went on harms not the one it went on from.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"a\",\"text\":\"LOOPS\",\"after\":\"g\",\"seconds\":1}\n{\"id\":\"b\",\"text\":\"ENDS\",\"after\":\"g\"}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n" asked$
+   s\" \"after\":\"g\"" told#  s\" \"id\":\"a\",\"status\":\"limit\"" told?  s\" \"id\":\"m\",\"status\":\"accepted\"" told?
+   -> 0 3 true true }T
+\ More than there may be: the next one begins at the start file.
+: chain$ ( n -- c-addr u )
+  s\" {\"id\":\"0\",\"text\":\"GOOD\",\"keep\":true}\n" rot 1 do
+    s\" {\"text\":\"LESS\",\"id\":\"" s+ i u>decimal s+ s\" \",\"after\":\"" s+ i 1- u>decimal s+ s\" \"}\n" s+ loop ;
+T{ warm{ bases-most 3 + chain$ asked$  s\" \"status\":\"accepted\"" told#  s\" ,\"after\":\"" told#
+   s\" ,\"kept\":true," told# -> 0 bases-most 3 +  bases-most 1+  bases-most 3 + }T
+\ Its limits are those of any attempt.
+T{ warm{ s\" {\"id\":\"a\",\"text\":\"TAKES\",\"memoryMB\":1000,\"keep\":true}\n{\"id\":\"b\",\"text\":\"TAKES\",\"memoryMB\":100,\"keep\":true}\n" asked$
+   s" took it" told#  s" took none" told# -> 0 1 1 }T
+\ The process that is gone on from ended: from the start file.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"keep\":true,\"after\":\"g\"}\n{\"id\":\"k\",\"text\":\"KILLS\",\"after\":\"h\"}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\"}\n" asked$
+   s\" \"id\":\"k\",\"status\":\"limit\"" told?  s\" \"id\":\"m\",\"status\":\"accepted\"" told? -> 0 true true }T
 \ What the attempt said: Lean's messages, and other text.
 T{ warm{ s\" {\"text\":\"SAYS\"}\n" asked$
    s\" \"messages\":[{\"severity\":\"error\",\"line\":3,\"column\":4,\"text\":\"no\"},{\"severity\":\"warning\",\"text\":\"hm\"}],\"printed\":\"{\\\"severity\\\":1}\\n7\\nplain\\nsaid by the attempt\\n\"" told?
@@ -158,7 +256,7 @@ T{ warm{ over-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"GOOD\"}\n" asked$
 : start-failed? ( -- flag ) s\" \"status\":\"start-failed\"" told#  1 =  s\" \"ready\"" told? 0= and ;
 T{ s" gone.lean" warm-of{ one$ start-failed? -> 4 true }T
 header-fails on
-T{ warm{ one$ start-failed? -> 5 true }T
+T{ warm{ one$ start-failed? -> 1 true }T
 header-fails off   header on
 T{ warm{ one$ start-failed?  s" a start file with a `module` header is not supported yet" told? -> 2 true true }T
 header off
@@ -203,7 +301,7 @@ T{ warm{ one$  s\" \"status\":\"undecided\"" told?  s" accepted" told? -> 0 true
 T{ 9 warm-word s" fault" compare -> 0 }T
 T{ bytes-new ' byte+ jl jw-start warm-ended -> false }T
 \ The waiting process gone before it is asked, and one that cannot be made again.
-: helper-gone ( -- ) settled [: attempts-helper helper-stop true ;] ['] ?files-same replace-word ;
+: helper-gone ( -- ) settled [: attempts-end true ;] ['] ?files-same replace-word ;
 ' helper-gone is before-run
 T{ warm{ one$  s" was lost: it is made again" told#  s\" \"status\":\"limit\",\"code\":3," told? -> 0 1 true }T
 : once-only ( -- ) attempt$ file-status nip 0= if 3 process-end then ;
@@ -245,10 +343,12 @@ T{ warm{ s\" {\"id\":\"a\",\"text\":\"import? HEADLESS\"}\n{\"id\":\"b\",\"text\
    s\" \"id\":\"a\",\"status\":\"accepted\"" told?  s\" \"id\":\"a\",\"status\":\"other-imports\"" told?
    s\" \"id\":\"b\",\"status\":\"accepted\"" told? -> 0 false false true }T
 \ An answer of the waiting process that is none; and the records let go.
-T{ s\" 0 0 0 9\nabc" heard-parts  s\" 0 x 7 2\nabc" heard-parts  ap ap-spent @  ap ap-own @
-   ap-printed s" ab" compare  ap-units s" c" compare -> false true 0 7 0 0 }T
+T{ s\" 0 \n0 0 0 0 9 \nabc" heard-parts  s\" 99 \n0 0 0 0 1 \nabc" heard-parts
+   s\" 3 \nxyz0 x 7 1 2 \nabc" heard-parts -> false false true }T
+T{ ap ap-spent @  ap ap-own @  ap ap-kept @  ap-before s" xyz" compare
+   ap-printed s" ab" compare  ap-units s" c" compare -> 0 7 1 0 0 0 }T
 T{ 1 9 wa wa-copies copies-init ok?  dup wa wa-serves !  9 attempts-ready ok?  wa-free
-   wa wa-serves @  wa wa-asks @ -> true true false false }T
+   wa wa-serves @  chain-next -> true true false 0 }T
 \ Ctrl-C between two attempts: 130, and no answer that looks like one.
 : breaks-off ( -- ) settled [: -28 throw ;] ['] try-asked replace-word ;
 ' breaks-off is before-run

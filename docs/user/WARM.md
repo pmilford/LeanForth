@@ -105,10 +105,31 @@ A request is one line of at most 4 MiB. A line that begins with `{` is a JSON ob
 | `text` | the whole text of the attempt, header included; messages and names are made as for the start file |
 | `file` | or the name of a plain file, read once when the request comes. Its name is not looked at otherwise: `elab` and Lean refuse a file `nul.lean`, `warm` does not |
 | `id` | a text of 1 to 200 bytes that the answer repeats; one that was used before is refused |
+| `keep` | `true`: later attempts may go on from this one; it needs an `id` then. When it is not given: yes with `after`, else no |
+| `after` | the `id` of an earlier attempt that was kept: Lean goes on from there ([below](#going-on-from-an-earlier-attempt)) |
 | `seconds`, `memoryMB` | limits for this attempt, at most those of the command line |
 | `op` | `try` (when not given), `status` (answered by a line `ready`) or `end` |
 
-Requests are answered one after the other, in their order. `after`, to go on from an earlier attempt, is refused for now.
+Requests are answered one after the other, in their order.
+
+### Going on from an earlier attempt
+
+With `after`, only what follows the first change is elaborated again, as in an editor: earlier commands of the text keep what they came to, and
+inside a `by` block Lean goes on after the last step that is unchanged. The text is still given whole. The answer is the one that the text has by itself: same verdicts, axioms, statements and messages
+(declarations can come in another order in `report`).
+
+```text
+> {"id":"1","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  linarith","keep":true}
+> {"id":"2","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  nlinarith [h]","after":"1"}
+```
+
+- The answer says what was done: `"after":"1"` when Lean went on from attempt 1, and `"kept":true` when a later one can go on from this one. Also one that Lean rejected is kept: go on from it.
+- **`after` costs nothing when it cannot be done.** If the attempt named is gone, this one begins at the start file, and its answer has no `after`.
+- What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
+  nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
+- Not kept (`"kept":false`): an attempt that was stopped, one with another header, one of which the kernel refused something, and one that asked for something that LeanForth does not support.
+- Each one that is kept holds memory until it is gone ([how much](#measurements)). An attempt can have no more memory than the one that it goes on from had left.
+- What the earlier attempt's *code* did to Lean's state is still there, as in an editor. The check is made by a clean process as ever; `checked` says which statement it judged. Go on only from texts that you would go on from in an editor.
 
 ## Answers
 
@@ -173,30 +194,36 @@ separate account or a container.
 - **It is slower than Lean's own server** ([measurements](#measurements)): it answers with a check by another kernel in a clean process, and its compiled Lean code is slower than Lean's.
 - One set of imports for each `warm`; one attempt at a time. For several at once start several.
 - A start file with a `module` header is refused (status 2).
-- An attempt begins after the imports, not at the line that you changed: going on inside a file is the next step
-  ([ADR 0035](../adr/0035-warm.md)).
 - When a module file changes on the disk, it does not load again by itself.
 - When you close your side during an attempt, it ends when that attempt has ended, at its time limit at the latest.
 
 ## Measurements
 
 Seconds by the clock, from the request to the answer, one attempt at a time, on one machine with 10 processors on
-2026-12-29. Other programs kept 5 to 6 of the processors busy throughout. gforth-fast 1.0.0. Medians of 4 attempts
-(`warm`), 5 (`lean`) and 3 (`elab --kept`). Two small files, one with `import Mathlib.Tactic.Linarith` and one with
-`import Mathlib`; "wrong" is the same file with a proof that fails.
+2026-12-29. Other programs kept 3 to 5 of the processors busy throughout. gforth-fast 1.0.0; the proofs of the imports
+were kept from an earlier attempt. Medians of 2 to 4 attempts, each with another text. Three files with one theorem each: a small proof,
+once with `import Mathlib.Tactic.Linarith` and once with `import Mathlib`, and a dear one with `import Mathlib` whose
+tactics take Lean itself about 1.3 s.
 
-| | `import Mathlib.Tactic.Linarith` | `import Mathlib` |
-|---|---|---|
-| `leanforth warm`, an attempt that is accepted | **3.5 s** (Lean's own code 2.4, check 1.1) | **4.9 s** (3.4 and 1.5) |
-| `leanforth warm`, a wrong attempt | 2.3 s | 3.4 s |
-| `leanforth warm`, first attempt when no proof of the imports is kept yet | 11 s | 16 s |
-| `leanforth warm`, from its start until it is ready | 10 s | 28 and 37 s |
-| `leanforth elab --kept`, a later run | 13.0 s | 33 s |
-| a new process of Lean 4.35.0 | 1.1 s | 4.4 s |
+| | small proof, narrow import | small proof, `import Mathlib` | dear proof, `import Mathlib` |
+|---|---|---|---|
+| **an attempt by itself**, accepted | 3.5 s | 4.6 s | 12.0 s |
+| ... wrong | 2.3 s | 3.3 s | 5.7 s |
+| **with `after`**: the last line changed, accepted | **1.6 s** | **2.2 s** | **5.1 s** |
+| ... a line in the middle | 1.8 s | 2.1 s | 5.9 s |
+| ... the first line, so the whole proof again | 1.7 s | 2.3 s | 7.7 s |
+| ... wrong, near the end | **0.6 s** | **0.8 s** | **0.5 s** |
+| a new process of Lean 4.35.0, right or wrong | 1.3 s | 4.5 s | 8.8 s |
+| Lean's server, a change near the end | 0.2 s | 0.2 s | 0.25 to 0.4 s |
+| Lean's server, the first line changed | 0.2 s | 0.2 s | 1.3 to 1.5 s |
 
-So an attempt costs a quarter of `elab --kept` with the small import and a seventh with all of Mathlib. A new process
-of Lean is still faster: three times with the small import, about a tenth with all of Mathlib. Lean's server, which
-also keeps the imports in memory, was not measured on this day.
+- An attempt that goes on from an earlier one takes less time than a new process of Lean when the file imports all of
+  Mathlib, and with the narrow import only when the attempt is wrong. Lean's server is the fastest by far: its 0.2 s is a wait built into it, so its own work is less than that.
+- They do not do the same work. The server and `lean` check with the kernel in the process that ran the text's code; `warm`
+  has a clean process judge each accepted attempt and says in the answer what it rests on. That check is 1.1, 1.4 and 2.9 s of an accepted attempt.
+- `warm` was ready after 9 s (narrow) and 27 to 29 s (all of Mathlib); Lean's server answered first after 2.0 s and 5.4 s.
+  The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
+- `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.
 
-Memory: with `import Mathlib`, the machine had about 7 GB less to give while `warm` waited, and about 9 GB less during
-an attempt. This is read from the system's total while other programs ran, so it is rough.
+Memory: with `import Mathlib`, the machine had about 9 GB less to give while `warm` waited. Four attempts kept with
+`"keep":true` took 0.1 to 0.2 GB each more. This is read from the system's total while other programs ran, so it is rough.

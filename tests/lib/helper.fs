@@ -115,6 +115,19 @@ hp helper-stop
   200000 0 do ." x" loop s" done" hp helper-reply drop ; begun
 T{ s" q" say s" done" heard? -> true }T
 hp helper-stop
+\ What it has printed until now; the memory that it may take; and its time, once it ended.
+:noname ( item slab -- ) 2drop ." begun" stdout flush-file drop  hp helper-question drop 2drop
+  s" there" hp helper-reply drop  20000 ms ; begun
+T{ s" q" say s" there" heard?  hp helper-printed s" begun" compare -> true 0 }T
+hp helper-stop
+: room? ( -- c-addr u ) 200000000 allocate if drop s" none" else free drop s" room" then ;
+: asks-room ( item slab -- )
+  2drop hp helper-question drop 2drop room? hp helper-reply drop  0 3000000 0 do i + loop drop ;
+100000000 hp helper-memory!  ' asks-room begun
+T{ s" q" say s" none" heard?  5000 hp helper-ended 0<>  hp helper-spent 1000 20000000 within -> true true true }T
+0 hp helper-memory!  ' asks-room begun
+T{ s" q" say s" room" heard? -> true }T
+hp helper-stop
 \ What the helper has open: its own two ways, the message's, and Gforth's events; a copy
 \ that it makes has none of the two.
 create of-helper /copies allot

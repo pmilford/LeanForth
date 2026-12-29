@@ -257,9 +257,9 @@ end-structure
   el el-warm @ if warm-usage else elab-usage then string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
-: define-arg ( c-addr u -- )
-  2 /string dup 0= if 2drop value-arg then
+: define+ ( c-addr u -- )
   el el-defines @ 0= if mk-empty-array el el-defines ! then msg-new el el-defines held+ ;
+: define-arg ( c-addr u -- ) 2 /string dup 0= if 2drop value-arg then define+ ;
 \ Whether an argument is an option that a value or nothing follows: then it is done with.
 : option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )
   {: a u b v :}  a u b v compare 0= if true else a u false then ;

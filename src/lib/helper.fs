@@ -11,15 +11,18 @@
 \ harmed can answer wrongly, but not twice, not later, and not in another's name.
 \
 \ Interface: /helper helper-init helper-start helper-ask helper-answer helper-live?
-\ helper-ended helper-stop helper-free, and in the helper helper-question helper-reply.
+\ helper-memory! helper-printed helper-spent helper-ended helper-stop helper-free, and in
+\ the helper helper-question helper-reply.
 \ Requires portability.fs, bounds.fs, outcome.fs, process.fs, message.fs,
 \ copies.fs, slab.fs and module.fs.
 \   helper-init ( run helper -- outcome )  copies-init's, with the run's number. From then
 \       on this process is not ended by a write that nobody reads (pipe-ends-told)
 \   helper-setup! ( xt helper -- )  copies-setup!'s
+\   helper-memory! ( bytes helper -- )  the most that one begun from now on may take
+\       beside what it has when it is made; 0: no limit, as at first
 \   helper-start ( item xt helper -- outcome )  one that runs is stopped. The
 \       helper does xt ( item slab -- ), and in it asks for questions until there are no
-\       more. No limit of time or memory
+\       more. No limit of time
 \   helper-ask ( ms c-addr u helper -- outcome )  a question (as message-into's text), at
 \       most so many milliseconds to give it over. Full: the helper did not take it whole,
 \       or there is none; it is asked no more
@@ -32,6 +35,9 @@
 \   helper-ended ( ms helper -- copy | 0 )  waits at most so long until it has ended by
 \       itself, and gives the copy (copies.fs: copy-message is what xt left in its slab),
 \       until helper-stop
+\   helper-printed ( helper -- c-addr u )  what it has printed until now, from its start;
+\       until it is asked or stopped
+\   helper-spent ( helper -- us )  the processor time of the last one that ended
 \   helper-stop ( helper -- )  ended now, its pipes closed; another one can be started
 \   helper-free ( helper -- )
 \ In the helper:
@@ -125,6 +131,7 @@ lf-lib set-current
   1 copy-most 256 + 2dup hp hp-came slab-init throw  hp hp-frame slab-init throw
   1 run hp hp-copies copies-init ;
 : helper-setup! ( xt helper -- ) hp-copies copies-setup! ;
+: helper-memory! ( bytes helper -- ) >r 0 0 r> hp-copies copies-limits! ;
 : helper-live? ( helper -- flag ) hp-live @ ;
 : helper-stop ( helper -- )
   dup hp-shut  dup hp-copies copies-stop  false swap hp-live ! ;
@@ -171,6 +178,9 @@ lf-lib set-current
 : helper-answer ( ms helper -- c-addr u true | false )
   {: hp :}  hp hp-due cell-take hp helper-live? and 0= if drop false exit then
   1000 * steady-us + hp hp-answer ;
+: helper-printed ( helper -- c-addr u )
+  hp-copies dup copies-heard  0 swap cs-copy copy-printed ;
+: helper-spent ( helper -- us ) hp-copies 0 swap cs-copy copy-spent ;
 : helper-ended ( ms helper -- copy | 0 )
   hp-copies {: cs :}  1000 * steady-us + begin
     cs copies-now ?dup if nip exit then

@@ -1,0 +1,180 @@
+# Planted faults of bin/leanforth warm's `after` and `keep` (ADR 0035, 2026-12-29).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "after-refusals-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  refusals wa wa-refusals @ =  ks-broken? 0= and'''
+new = '''  true  ks-broken? 0= and'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from a text of which something was refused, and the refusal is told of the new text too"
+
+[[fault]]
+id = "after-lacks-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''ks-broken? 0= and  lesser wa wa-lesser @ = and ;'''
+new = '''ks-broken? 0= and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from a text that asked for what LeanForth lacks, and is undecided for it"
+
+[[fault]]
+id = "after-steps-stay"
+file = "src/cli/warm-attempt.fs"
+old = '''way-ms wa wa-steps @ 1- chain-asked'''
+new = '''way-ms wa wa-steps @ chain-asked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a question runs down the whole chain, and is answered by nobody"
+
+[[fault]]
+id = "after-old-examples-stay"
+file = "src/cli/warm-marks.fs"
+old = '''  commands-known  0 mk mk-commands memo@ dup if nip then ;'''
+new = '''  commands-known  drop true ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example of an earlier text is reported as the new one's"
+
+[[fault]]
+id = "after-commands-of-before"
+file = "src/cli/warm-marks.fs"
+old = ''': text-commands! ( snap -- ) counted mk mk-text ! ;'''
+new = ''': text-commands! ( snap -- ) mk mk-text @ if drop else counted mk mk-text ! then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the examples of the text are left out of its report"
+
+[[fault]]
+id = "after-example-unmarked"
+file = "src/cli/warm-marks.fs"
+old = '''  4 pick task-mark !  mk mk-process'''
+new = '''  mk mk-process'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no command is known for an example, so one of an earlier text stays"
+
+[[fault]]
+id = "after-attempt-keeps"
+file = "src/cli/warm-attempt.fs"
+old = ''': attempt ( item slab -- ) nip  false wa wa-keeps !'''
+new = ''': attempt ( item slab -- ) nip '''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the copy for an attempt waits for questions that nobody asks"
+
+[[fault]]
+id = "after-kept-run-again"
+file = "src/cli/warm-attempt.fs"
+old = '''nip  false wa wa-keeps !  true wa wa-same !'''
+new = '''nip  false wa wa-keeps !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text that is kept is run twice"
+
+[[fault]]
+id = "after-stays-when-not-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  told-kept? 0= if chain-next helper-stop then ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a process that nobody goes on from stays, and is gone on from by its place in the chain"
+
+[[fault]]
+id = "after-memory-unlimited"
+file = "src/cli/warm-attempt.fs"
+old = '''  chain-made ?room  wa wa-megabytes @ 20 lshift chain-next helper-memory!'''
+new = '''  chain-made ?room'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that is kept takes all the memory"
+
+[[fault]]
+id = "after-bases-stay"
+file = "src/cli/warm.fs"
+old = '''  wm wm-steps @ bases-cut
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from another one than the one it named"
+
+[[fault]]
+id = "after-chain-longer"
+file = "src/cli/warm.fs"
+old = '''if base-of dup bases-most = if drop 0 then then ;'''
+new = '''if base-of then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the chain of waiting processes, each with its memory, has no end"
+
+[[fault]]
+id = "after-gone-not-retried"
+file = "src/cli/warm.fs"
+old = '''  no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt whose process to go on from is gone is answered as malformed units"
+
+[[fault]]
+id = "after-not-told"
+file = "src/cli/warm.fs"
+old = '''  wm wm-steps @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "nobody learns from which attempt Lean went on"
+
+[[fault]]
+id = "after-printed-before-lost"
+file = "src/cli/warm.fs"
+old = '''  ap-before msg-new ap-printed msg+'''
+new = '''  ap-printed msg-new s" " msg+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a kept attempt printed is lost"
+
+[[fault]]
+id = "after-keep-not-meant"
+file = "src/cli/warm-request.fs"
+old = '''if rq rq-after @ 0<> exit then'''
+new = '''if false exit then'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "an attempt that goes on from another is not kept for the next"
+
+[[fault]]
+id = "after-any-id"
+file = "src/cli/warm-request.fs"
+old = '''  rq rq-after @ used-id? 0= if'''
+new = '''  false if'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "a mistyped id is taken for an attempt that is gone"
+
+[[fault]]
+id = "after-itself"
+file = "src/cli/warm-request.fs"
+old = '''string-text rq rq-after @ string-text compare 0= else false then'''
+new = '''drop false else false then'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "an attempt goes on from itself"
+
+[[fault]]
+id = "copies-memory-over-own"
+file = "src/lib/copies.fs"
+old = '''limit-memory process-limit@ ?set nip umin  dup'''
+new = '''dup'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that is limited itself can make no copies"
+
+[[fault]]
+id = "task-mark-not-inherited"
+file = "src/rt/tasks.fs"
+old = '''task-mark @ over imp-mark ! ;'''
+new = '''0 over imp-mark ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "an example that a task of its command adds has no command"
+
+[[fault]]
+id = "task-mark-for-all"
+file = "src/rt/tasks.fs"
+old = '''?dup if imp-mark else main-mark then ;'''
+new = '''drop main-mark ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a command that Lean runs beside another marks the other's examples"
+
+[[fault]]
+id = "helper-memory-not-set"
+file = "src/lib/helper.fs"
+old = '''>r 0 0 r> hp-copies copies-limits! ;'''
+new = '''2drop ;'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper with a limit of memory has none"

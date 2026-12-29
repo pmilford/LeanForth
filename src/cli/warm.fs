@@ -34,12 +34,19 @@ begin-structure /wm
   field: wm-told            \ the item that an answer is of: 1, or 0 for the start file
   sha-digest-bytes +field wm-sum   64 +field wm-hex
   field: wm-elaborate   field: wm-check   \ milliseconds
+  /slab +field wm-bases   \ the ids, Strings, of the attempts that can be gone on from:
+                          \ each from the one before it, the first from the start file
+  field: wm-steps         \ how many of them the attempt goes on from
   field: wm-judged        \ true: a clean process has checked what the attempt declares
   field: wm-unproved   field: wm-checked   field: wm-kept    \ of the report
   2 cells +field wm-from   2 cells +field wm-to
 end-structure
 /wm context-record: wm
+: bases-cut ( n -- )   \ all but the first n are gone
+  begin dup wm wm-bases slab-count < while
+    wm wm-bases slab-pop dec repeat drop ;
 : wm-free ( -- )
+  wm wm-bases slab-live? if 0 bases-cut wm wm-bases slab-free then
   wm wm-lines fd-lines-end  wm wm-files slab-free  wm /wm erase ;
 ' wm-free context-teardown
 
@@ -139,6 +146,20 @@ texts-end constant warm-words
   imported-told
   wm wm-files slab-count s" moduleFiles" jl-n  jl jw-close-object ;
 
+\ ---- What an attempt goes on from.
+8 constant bases-most      \ then the next one begins at the start file again
+: base-of ( s -- n )   \ how many steps down the chain the attempt of that id is, or 0
+  wm wm-bases slab-count 0 ?do
+    dup i wm wm-bases slab-at @ string-eq if drop i 1+ unloop exit then loop drop 0 ;
+: steps-asked ( -- n )
+  rq rq-after @ dup if base-of dup bases-most = if drop 0 then then ;
+: base-noted ( -- )   \ after an attempt that was asked to be kept
+  wm wm-steps @ bases-cut
+  ap ap-kept @ if rq rq-id @ counted wm wm-bases slab-push ?room then ;
+: went-on ( -- )
+  wm wm-steps @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+  rq rq-keep @ if s" kept" jl jw-key  ap ap-kept @ 0<> jl jw-bool then ;
+
 \ ---- The answer to an attempt that was judged, or stopped.
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
@@ -151,7 +172,7 @@ texts-end constant warm-words
 : answer-head ( -- )
   this it-status @ dup this-word warm-begun  s" code" jl-n
   this it-file @ string-text s" file" jl-text
-  wm wm-told @ if text-sum s" textSha256" jl-text then ;
+  wm wm-told @ if text-sum s" textSha256" jl-text went-on then ;
 : answer-parts ( report -- )
   {: report :}  report report-read  answer-head  wm wm-judged @ if rests-on then
   s" report" jl jw-key report seen-json jl jw-copy ;
@@ -175,7 +196,8 @@ texts-end constant warm-words
 
 \ ---- An attempt. Its first half is run by the waiting process, its second by
 \ elab-all.fs in a copy of this one, which had none of the attempt's code.
-2000 constant helper-grace     \ milliseconds beside its limit, for the answer's way
+4000 constant helper-grace     \ milliseconds beside its limit, for the answer's way:
+1500 constant step-grace       \ and more for each process that passes it on
 5000 constant end-ms            \ for a waiting process that closed its way
 600 constant start-seconds     \ the most that the imports may take
 : item-anew ( -- item )
@@ -183,14 +205,18 @@ texts-end constant warm-words
   rq rq-file @ ?dup 0= if 0 item it-file @ then counted over it-file !
   rq rq-text @ counted over it-text !  it-done over it-state !  dup begun ;
 : ms-of-item ( -- n ) 1 item it-begun 2@ ms-since ;
-\ How long the waiting process may take: the attempt's time and a grace, from its begin.
-: ms-asked ( -- ms ) rq rq-seconds @ 1000 * helper-grace + ms-of-item - 0 max ;
+: printed-all ( -- )
+  ap-before msg-new ap-printed msg+ {: s :}  s string-text 1 item printed-kept  s dec ;
+\ How long the waiting processes may take: the attempt's time and a grace, from its begin.
+: ms-asked ( -- ms )
+  rq rq-seconds @ 1000 * helper-grace +  wm wm-steps @ step-grace * +
+  ms-of-item - 0 max ;
 \ What is left of the attempt's time, a second at least.
 : check-limits ( -- )
   rq rq-megabytes @ 20 lshift
   rq rq-seconds @ ms-of-item 1000 / - 1 max dup al al-copies copies-limits! ;
 : units-in ( -- )
-  1 item {: it :}  ap-printed it printed-kept  ap ap-spent @ it it-spent !
+  1 item {: it :}  printed-all  ap ap-spent @ it it-spent !
   ap ap-own @ it it-own !  true it it-planned !
   1 it it-units slab-open ?room  ap-units it it-units slab-append ?room
   it-declared it it-state ! ;
@@ -203,7 +229,7 @@ texts-end constant warm-words
 : checked-told ( -- flag )
   check-made  1 item it-alone @ if apart-told else answer-told then ;
 : attempt-stopped ( -- flag )
-  ap-printed 1 item printed-kept  ap ap-spent @ 1 item it-spent !
+  printed-all  ap ap-spent @ 1 item it-spent !
   ap-units ap ap-status @ 1- told-stop ;
 : header-told ( -- flag )
   s" the header is not that of the start file: another `leanforth warm` is needed for it"
@@ -219,16 +245,22 @@ texts-end constant warm-words
 : start-waits? ( -- flag ) start-seconds 1000 * waiting? ;
 : helper-lost ( -- flag )
   s" the process that holds the imports was lost: it is made again" exit-limit told-stop
-  start-begun start-waits? 0= if
+  0 bases-cut  start-begun start-waits? 0= if
     s" the imports could not be loaded again" exit-fault fail then ;
 : asked-ok? ( -- flag )
-  ms-asked rq rq-seconds @ rq rq-megabytes @ 1 item it-file @ string-text
-  rq rq-text @ string-text attempt-asked ok? ;
+  ms-asked rq rq-seconds @ rq rq-megabytes @ wm wm-steps @ rq rq-keep @
+  1 item it-file @ string-text  rq rq-text @ string-text attempt-asked ok? ;
+: heard? ( -- flag )
+  asked-ok? if ms-asked attempt-heard if heard-parts exit then then false ;
+: no-base? ( -- flag ) ap ap-status @ 0=  ap-units no-base compare 0= and ;
+\ (The attempt to go on from can be gone: then this one begins at the start file.)
+: tried? ( -- flag )
+  steps-asked wm wm-steps !  heard? dup 0= if exit then
+  no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers
-  item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
-  asked-ok? 0= if helper-lost exit then
-  ms-asked attempt-heard  ms-of-item wm wm-elaborate !
-  if heard-parts else false then if heard-told else helper-lost then ;
+  item-anew drop  0 ap ap-kept !  0 wm wm-elaborate !  0 wm wm-check !
+  tried?  ms-of-item wm wm-elaborate !  0= if helper-lost exit then
+  rq rq-keep @ if base-noted then  heard-told ;
 
 \ ---- The start.
 : warm-refused ( flag c-addr u -- )
@@ -245,9 +277,12 @@ texts-end constant warm-words
 60 constant seconds-given   4096 constant megabytes-given
 : most-given ( -- )
   seconds-given al al-seconds cell-first!  megabytes-given al al-megabytes cell-first! ;
+\ (Lean keeps then what it needs to go on inside a proof, as its server has it. Read
+\ when the imports are made, for all attempts.)
+: whole-snapshots ( -- ) s" internal.cmdlineSnapshots=false" define+ ;
 : warm-options ( -- )
   true el el-warm !  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
-  cli-start command-line  packed? if usage then  ?warm-options
+  cli-start command-line  whole-snapshots  packed? if usage then  ?warm-options
   true dup el el-json ! el el-kept !  most-given
   al al-seconds @ al al-megabytes @ requests-begin ;
 \ The start file is item 0, the attempts are item 1, one after the other.
@@ -256,6 +291,7 @@ texts-end constant warm-words
 : warm-copies ( -- )
   one-at-a-time  s" this system makes no copies of a process: warm cannot be used here"
   ?copies-there
+  1 cells wm wm-bases slab-open ?room
   al al-run @ attempts-ready ok? 0= if s" no memory" exit-limit fail then ;
 : copies-as-asked ( -- )
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup! ;
@@ -275,7 +311,7 @@ texts-end constant warm-words
     s" a start file with a `module` header is not supported yet" exit-undecided told-stop
   else start-checked then ;
 : start-ended ( -- flag )
-  end-ms attempts-helper helper-ended ?dup if
+  end-ms attempts-ended ?dup if
     dup copy-printed this printed-kept  copy-message if start-heard exit then then
   s" the imports could not be loaded" exit-fault told-stop ;
 : start-told ( -- )   \ the run ends with the start file's status
@@ -316,14 +352,14 @@ texts-end constant warm-words
   start-begun  modules-indexed rows-ready  start-waits? 0= if start-told then ;
 : (warm) ( -- )
   json-tools-made run-numbered ways-apart  warm-options warm-started
-  s" ready" told-state if warm-served then  attempts-helper helper-stop  keeping-ended ;
+  s" ready" told-state if warm-served then  attempts-end  keeping-ended ;
 \ Why the run ended by itself: an answer line, and for a reader standard error.
 : stop-told ( n -- )
   {: n :}  wm wm-out @ 0= if exit then  rq rq-id held-go
   wm wm-failed @ 0= if stop-text n s" stopped" told-short drop then
   s" leanforth warm: " stderr write-file drop  stop-text stderr write-line drop ;
 : warm-ended-with ( code -- n )
-  dup 0= if exit then  dup user-interrupt = if drop 130 exit then
+  dup 0= if exit then dup user-interrupt = if drop 130 exit then
   status-of-stop dup stop-told ;
 lf-bridge set-current
 : warm-run ( -- n ) ['] (warm) catch warm-ended-with ;
