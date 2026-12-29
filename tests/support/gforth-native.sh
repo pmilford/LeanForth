@@ -59,7 +59,7 @@ case $file in
     [ "$line" -gt 0 ] || [ -z "$outside" ] || as_forth "written by a test, loads src/ later or not at all"
     [ "$line" -gt 0 ] || none "$file loads no file of src/ before a context-new"
     maker=$(realpath -s --relative-to="$(dirname "$file_at")" "$root/src/lib/native/translate.fs")
-    "$fast" "${before[@]}" -m 256M "$here/src/lib/native/noted.fs" "$support/tests/support/all-native.fs" \
+    "$fast" -m 256M "${before[@]}" "$here/src/lib/native/noted.fs" "$support/tests/support/all-native.fs" \
       -e "s\" $file_at\" s\" $maker\" $line native-at" "$file" "$@"; status=$? ;;
 esac
 [ -s "$made" ] || none "$file ended (exit $status) without it"

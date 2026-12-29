@@ -198,10 +198,10 @@ class MachineCode(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def run_test(self, text):
+    def run_test(self, text, before=()):
         test = self.folder / "t.fs"
         test.write_text(text)
-        return subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", str(test.relative_to(ROOT)), "x"],
+        return subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", *before, str(test.relative_to(ROOT)), "x"],
                               cwd=ROOT, env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast)), stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60)
 
@@ -215,6 +215,11 @@ class MachineCode(unittest.TestCase):
         late = "' slab-push >body @ before <> . [defined] cell-with . next-arg type bye\n"
         text = "require ../../../src/lib/slab.fs\n" + early + "require ../../../src/lib/bounds.fs\n" + late
         self.assertEqual(self.output(text), "-1 -1 x")
+
+    def test_forth_before_the_file_stays_before_it(self):
+        """-e before the test, a test's own switch: Gforth takes its own options, as -m, only ahead of that."""
+        run = self.run_test("require ../../../src/lib/slab.fs\nof-the-test . bye\n", ("-e", "7 constant of-the-test"))
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "7"), run.stderr)
 
     LATE = "' slab-push >body @ constant before\n"
     CHANGED = "' slab-push >body @ before <> . bye\n"
