@@ -1,6 +1,6 @@
 # ADR 0030: constants go from Lean's data to the kernel without being written as text
 
-Approval status: proposed 2026-12-28; **building approved by the owner, 2026-12-28; the merge needs a yes of its own**. Rewritten the same day after an independent design review (verdict on the first draft: change first). The second look says: build, once its points S1 to S4 stand in this page (worked in, same day) and the owner has said yes. The count that decides was made the same day (6.9 % less, below), and the step is built on branch `tr-speed-7`, not merged. Gate: import (how the checker gets what it checks).
+Approval status: accepted 2026-12-28, gate: import (how the checker gets what it checks), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Library facts passed directly, checks on several processors, cheaper checker steps and new spellings (2026-12-28)": the merge, once the full tests of the batch are clean; building was approved earlier that day. Rewritten the same day after an independent design review (verdict on the first draft: change first). The second look says: build, once its points S1 to S4 stand in this page (worked in, same day) and the owner has said yes. The count that decides was made the same day (6.9 % less, below), and the step was built on branch `tr-speed-7`.
 
 ## For the owner, in plain words
 

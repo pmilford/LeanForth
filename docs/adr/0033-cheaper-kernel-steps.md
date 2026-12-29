@@ -1,6 +1,6 @@
 # ADR 0033: the same kernel steps, made cheaper
 
-Approval status: proposed 2026-12-28. Gate: kernel. Built on branch `tr-checker`, not merged. No part changes an answer, and no part drops a question without an answer elsewhere; each part is a commit of its own, C the last, so that it can be left out.
+Approval status: accepted 2026-12-28, gate: kernel, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Library facts passed directly, checks on several processors, cheaper checker steps and new spellings (2026-12-28)": the merge of parts A, B and C, once the full tests of the batch are clean. Built on branch `tr-checker`. No part changes an answer, and no part drops a question without an answer elsewhere; each part is a commit of its own, C the last, so that it can be left out.
 
 ## For the owner, in plain words
 
