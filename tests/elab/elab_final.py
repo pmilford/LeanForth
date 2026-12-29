@@ -81,7 +81,7 @@ class Tree:
         environment = dict(os.environ, GFORTH=self.options.gforth)
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
-            [self.program / "bin" / "leanforth", "elab", *(["--final"] if final else []), "--seeds",
+            [self.program / "bin" / "leanforth", "elab", "--final" if final else "--no-kept", "--seeds",
              str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'lib'}:{self.library}", *more],
             cwd=self.folder, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
 
@@ -124,7 +124,7 @@ def verdicts(expect, tree, schemas):
     expect("a plain run says that it is no final one", '"final":false' in plain.stdout and "rested-on" not in plain.stdout)
     for args, says in {("--trust-imports", "Header.lean"): "a final run takes nothing on trust",
                        ("--times", "Good.lean"): "--times is not given with --final",
-                       ("--jobs", "2", "Good.lean"): "usage:",
+                       ("--free", "2", "Good.lean"): "usage:",
                        ("--rested-on", "Good.lean", "Good.lean"): "the run itself reads or writes the file 'Good.lean'",
                        ("--compare", "none.olean", "Good.lean"): "there is no file",
                        ("None.lean",): "no such file"}.items():

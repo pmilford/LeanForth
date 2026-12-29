@@ -138,6 +138,8 @@
 \       first copy the memory it is in
 \   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step,
 \       when a copy of the process may be made
+\   ks-ahead! ( xt | 0 -- )  from now on xt ( -- outcome ) has each unit of the closure
+\       in the place of its step (bridge/ahead.fs); ok, it will have its slots
 \   In a copy of a process that has a session (ADR 0025, stage B):
 \   ks-go-on ( -- )  the session goes on for one file: none of its library slots may be
 \       used but the base and those of ks-take; no constant is known; slots made from now
@@ -223,6 +225,7 @@ begin-structure /ks
   /slab +field ks-taken     \ those of its slots that may be used here, in slot order
   field: ks-first           \ the first slot made here
   field: ks-after           \ ( -- ) run after each library step, or 0
+  field: ks-ahead           \ ( -- outcome ) in the place of a unit's step, or 0
   field: ks-stray           \ 1 + a slot that strays-noted found, or 0
   field: ks-asked-for       \ ks-asked-names' names, an Array, or 0
   field: ks-asked-more      \ and its flag
@@ -315,8 +318,9 @@ lf-bridge-private set-current
 \ (The first set over the library's own is judged from where the two differ.)
 \ The step whose lines xt ( -- outcome ) writes, checked over a set:
 \ made ( -- set outcome ) makes that set.
-: step-added ( xt set -- first n outcome )   \ no taker stays after a THROW
-  ['] kss-add catch bx-let-go throw ;
+: step-given ( xt set add -- first n outcome )   \ no taker stays after a THROW
+  catch bx-let-go throw ;
+: step-added ( xt set -- first n outcome ) ['] kss-add step-given ;
 : (stepped) ( xt made -- first n outcome )
   step-set step-in ok-then? if step-added else nip -1 0 rot then ;
 \ The statements whose proof the kernel asked for, noted when the step did not end ok.
@@ -404,10 +408,12 @@ lf-bridge-private set-current
 : assumed-step ( -- first n outcome )
   true ks ks-assuming !  ['] unit-stepped catch  false ks ks-assuming !  throw
   dup ok? if 1 ks ks-assumed +! then ;
-: new-unit ( -- outcome )
-  ks ks-xt @ ['] bx-quot = if no-quot exit then
+: step-now ( -- outcome )
   default-fuel lf-check-budget  ks-assumes? if assumed-step else unit-stepped then
   dup ok? if drop unit-kept else nip nip with-reason then ;
+: new-unit ( -- outcome )
+  ks ks-xt @ ['] bx-quot = if no-quot exit then
+  ks ks-ahead @ ?dup if execute else step-now then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : found-in ( name kenv -- cinfo | 0 )
@@ -645,9 +651,10 @@ lf-bridge set-current
 : ks-go-on ( -- )
   closure-left  0 ks ks-asked-for !  false ks ks-asked-more !
   0 ks ks-taken cells-zeroed
-  0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
+  0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !  0 ks ks-ahead !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;
+: ks-ahead! ( xt | 0 -- ) ks ks-ahead ! ;
 : ks-closure ( write? had -- )
   swap if ['] library-step else ['] unit-passed then closure-begun cl-had! ;
 : ks-step-before ( name -- cinfo first true | false )

@@ -1,0 +1,228 @@
+# Planted faults of kept proofs as the default way of elab (branch tr-parallel, 2026-12-28, ADR 0029 slice 4). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "kept-default-over-trust"
+file = "src/cli/elab-kept.fs"
+old = '''  final-run? el el-trust @ or times? or'''
+new = '''  final-run? times? or'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a run with --trust-imports and no other switch is refused, as if --kept had been asked for"
+
+[[fault]]
+id = "kept-default-over-final"
+file = "src/cli/elab-kept.fs"
+old = '''  final-run? el el-trust @ or'''
+new = '''  el el-trust @'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a final run reads kept proofs"
+
+[[fault]]
+id = "no-kept-not-heard"
+file = "src/cli/elab-kept.fs"
+old = '''  keeps? el el-no-kept @ or if both-ways?'''
+new = '''  keeps? if both-ways?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "--no-kept believes kept proofs"
+
+[[fault]]
+id = "kept-unanswered-stays"
+file = "src/cli/elab-kept.fs"
+old = '''  dup it-alone @ swap it-state @ it-done <> or ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file that the way with kept proofs cannot answer has no answer"
+
+[[fault]]
+id = "kept-other-status-lost"
+file = "src/cli/elab-kept.fs"
+old = '''  $? answer-status'''
+new = '''  0'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the status of the run that answers instead is lost: 0 for a file that is refused"
+
+[[fault]]
+id = "kept-foreign-status-passed"
+file = "src/cli/elab-kept.fs"
+old = '''  dup exit-not-leans > if drop exit-fault then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a run that answers instead without a status of elab's, as one that the shell did not find, is passed on as it is"
+
+[[fault]]
+id = "kept-default-names-its-switch"
+file = "src/cli/elab-kept.fs"
+old = '''  kept-goes? dup el el-kept !  list-options? and el el-all @ 0= and without-list ;'''
+new = '''  kept-goes? el el-kept ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a list's option with one file is refused by the name of --kept, which was not given (review L3)"
+
+[[fault]]
+id = "kept-fault-told-as-two-proofs"
+file = "src/cli/elab-kept.fs"
+old = '''  it-alone @ if s" two of its modules'''
+new = '''  drop true if s" two of its modules'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a fault of LeanForth's own in the check of the imports is told as something else (review L4)"
+
+# The store closed to the code of a Lean file (ADR 0029 K10, cli/kept-closed.fs), and what a run without a switch does
+# when something else is in the store's place.
+[[fault]]
+id = "kept-closed-not-set"
+file = "src/cli/elab.fs"
+old = '''  ['] kept-closed? io-closed!
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the code of a file writes to the kept proofs, and a later run accepts a false theorem"
+
+[[fault]]
+id = "kept-closed-not-told"
+file = "src/cli/elab.fs"
+old = '''  refused-all closed-told
+'''
+new = '''  refused-all
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file whose code went for the kept proofs has status 0 and no line"
+
+[[fault]]
+id = "kept-closed-by-name-only"
+file = "src/cli/kept-closed.fs"
+old = '''  2dup ['] in-store? way-any? if'''
+new = '''  2dup in-store? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "a link to a store that is not there yet leads the file's code to it"
+
+[[fault]]
+id = "kept-closed-hard-link"
+file = "src/cli/kept-closed.fs"
+old = '''  2dup kept-store? if 2drop true exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "a hard link to the store is written to"
+
+[[fault]]
+id = "kept-closed-unfinished"
+file = "src/cli/kept-closed.fs"
+old = '''  u v = if true exit then  a u v /string partial-suffix text-ends? ;'''
+new = '''  u v = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "a store that another run is writing is written to by the file's code"
+
+[[fault]]
+id = "kept-closed-folder-moved"
+file = "src/cli/kept-closed.fs"
+old = '''if 2drop true exit then  leads-there? ;'''
+new = '''if 2drop true exit then  2drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "the file's code puts another folder in the place of the store's"
+
+[[fault]]
+id = "kept-closed-nul"
+file = "src/cli/kept-closed.fs"
+old = '''  plain-name dup 0= if nip exit then'''
+new = '''  dup 0= if nip exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "an unfinished store that is not there yet, with a 0 and more after its name, is another file for the guard and not for the system"
+
+[[fault]]
+id = "kept-closed-home-too"
+file = "src/cli/kept-closed.fs"
+old = '''if true exit then  xt home-store text-so? ;'''
+new = '''if true exit then  false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "with XDG_CACHE_HOME set for one run, the store that the others use is open to the file's code"
+
+[[fault]]
+id = "io-closed-mode"
+file = "src/rt/io.fs"
+old = '''  if io-closed? else 2drop false then ;'''
+new = '''  1 = if io-closed? else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file kept from Lean's code is opened to append or to read and write"
+
+[[fault]]
+id = "io-closed-rename-to"
+file = "src/rt/io.fs"
+old = '''a u io-closed?  b v io-closed? or'''
+new = '''a u io-closed?'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "another file is renamed over one that is kept from Lean's code"
+
+[[fault]]
+id = "io-closed-remove"
+file = "src/rt/io.fs"
+old = '''2dup io-closed? if 2drop ior-closed else delete-file then ;'''
+new = '''delete-file ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "a file kept from Lean's code is removed by it"
+
+[[fault]]
+id = "io-tilde-home"
+file = "src/rt/io.fs"
+old = '''  if s" ./" mk-string swap string-append else dup inc then ;'''
+new = '''  drop dup inc ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "Gforth reads a ~ as the home folder, which neither Lean nor the guard of the kept proofs does"
+
+[[fault]]
+id = "module-save-over-closed"
+file = "src/rt/region-write.fs"
+old = '''  own string-text io-closed? if 2drop own dec false exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/kept-closed.fs"
+reason = "the file's code saves a module file over the kept proofs"
+
+[[fault]]
+id = "kept-unfit-stops"
+file = "src/cli/elab-all.fs"
+old = '''el el-kept-named @ if'''
+new = '''true if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a run without a switch ends with status 4 over a file that nobody named"
+
+[[fault]]
+id = "kept-unfit-goes-on"
+file = "src/cli/elab-all.fs"
+old = '''el el-kept-named @ if'''
+new = '''false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "--kept by name says nothing of a mistyped store"
+
+[[fault]]
+id = "kept-again-not-told"
+file = "src/cli/elab-kept.fs"
+old = '''  ['] j-again ['] t-again reported
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the report does not say that the file's code ran twice"
+
+[[fault]]
+id = "ways-link-loop"
+file = "src/lib/ways.fs"
+old = '''  1 w way-links +!  w way-links @ links-most > if drop false exit then
+'''
+new = ''''''
+test = "timeout 60 scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "two links that lead to each other are followed without an end"
+
+[[fault]]
+id = "ways-link-folder"
+file = "src/lib/ways.fs"
+old = '''  w way-folder @ w way-name slab-cut  text swap'''
+new = '''  text swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "a link's text is taken from below the link and not from its folder: the way leads elsewhere"
+
+[[fault]]
+id = "ways-no-memory-open"
+file = "src/lib/ways.fs"
+old = '''name-most allocate if 2drop true exit then'''
+new = '''name-most allocate if 2drop false exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/ways.fs"
+reason = "without memory a guard hears that a name leads nowhere"

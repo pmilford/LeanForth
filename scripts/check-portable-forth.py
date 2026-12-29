@@ -87,6 +87,7 @@ BYTE_MODULES = {
     "src/convert/convert.fs":
         "the converter reads its rows' texts by bytes (a child's number, its suffix letter) and joins names with a dot",
     "src/lib/folders.fs": "looks for the / in the bytes of a file's path",
+    "src/lib/ways.fs": "looks for the / in the bytes of a file's path",
     "src/lib/bytes.fs": "line reader and UTF-8 checks read and write text bytes",
     "src/lib/json.fs": "JSON tokenizer reads text bytes and decodes escapes in place",
     "src/lib/decimal.fs": "decimal digits are read character by character, so BASE never matters",

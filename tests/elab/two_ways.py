@@ -35,7 +35,7 @@ def run(options, folder, path, *arguments):
                        LEAN_PATH=path)   # (as scripts/leanforth-run.sh hands it on)
     done = subprocess.run(
         [options.gforth, "-m", "3G", "-d", "64M", "-r", "128M", "-l", "64M", str(ROOT / "tests/bridge/two-ways-run.fs"),
-         "-e", "elab-run (bye)", "--seeds", options.seeds, *arguments],
+         "-e", "elab-run (bye)", "--no-kept", "--seeds", options.seeds, *arguments],
         env=environment, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL, timeout=MOST)
     said = done.stdout + done.stderr
     return done.returncode - 100, steps.stat().st_size, "TWO WAYS DIFFER" in said, said[-600:]

@@ -89,7 +89,7 @@
       "required": ["operation", "verdict", "reason"],
       "properties": {
         "operation": {"type": "string"},
-        "verdict": {"enum": ["not supported yet by LeanForth", "answered without binder names"]},
+        "verdict": {"enum": ["not supported yet by LeanForth", "answered without binder names", "refused"], "description": "refused: the file's code would have written to the kept proofs of the imports (elab, docs/user/ELAB.md, Kept proofs)"},
         "reason": {"type": "string"}
       }
     },
@@ -177,7 +177,8 @@
         "format": {"const": "leanforth-elab-kept"},
         "version": {"const": "0.1"},
         "file": {"type": "string", "description": "the file that keeps them; empty when none could be named"},
-        "notKept": {"type": "string", "description": "why they were not written"}
+        "notKept": {"type": "string", "description": "why they were not written"},
+        "checkedAgain": {"type": "string", "description": "why the file was checked a second time without kept proofs: its code ran twice, and the report before this line is of the process that ran it the second time"}
       }
     },
     {

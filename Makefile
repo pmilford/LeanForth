@@ -1045,12 +1045,13 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
 	$(RUN) $(GFORTH) tests/core/environment.fs
-	$(RUN) $(GFORTH) -m 16M --no-dynamic tests/core/words-in-place.fs
+	$(RUN) $(GFORTH) --no-dynamic -m 32M tests/core/words-in-place.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
 	$(RUN) $(GFORTH) tests/core/env-session.fs
+	$(RUN) $(GFORTH) tests/core/env-told.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
 	$(RUN) $(GFORTH) tests/core/session-room.fs
@@ -1288,6 +1289,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
+	$(RUN) $(GFORTH) tests/bridge/ahead.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
@@ -1340,6 +1342,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1411,7 +1414,15 @@ $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
 # elab --kept, proofs of the imports kept between runs, in six parts: about 10 minutes each, twins and output less.
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list test-elab-kept-twins test-elab-kept-output
+ELAB_PARALLEL_PARTS := test-elab-parallel-right test-elab-parallel-refused test-elab-parallel-lost test-elab-parallel-kept
+# (Alone: bin/leanforth elab --jobs N FILE.lean, its imports checked on N processors, ADR 0031.)
+test-elab-parallel: $(ELAB_PARALLEL_PARTS)
+$(ELAB_PARALLEL_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-parallel-%=%)
+.PHONY: test-elab-parallel $(ELAB_PARALLEL_PARTS)
+
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-closed test-elab-kept-list \
+  test-elab-kept-twins test-elab-kept-output
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
@@ -1427,7 +1438,7 @@ two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -1454,6 +1465,7 @@ test-sha256:
 test-sections:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/folders.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py

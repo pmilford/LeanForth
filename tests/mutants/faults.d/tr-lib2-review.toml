@@ -5,8 +5,8 @@
 [[fault]]
 id = "trlib2r-questions-unhanded"
 file = "src/rt/io.fs"
-old = '''[ 1 #noted lshift 1- ] literal'''
-new = '''[ 1 #ops lshift 1- ] literal'''
+old = '''[ 1 #noted lshift 1-  1'''
+new = '''[ 1 #ops lshift 1-  1'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "a question to the kernel without an answer is noted in the copy that ran the file's code, and the report of the other gives status 0"
 
@@ -208,8 +208,8 @@ reason = "the checking copy reads the source from the disk, which the file's cod
 [[fault]]
 id = "trlib2r-modules-not-only-kept"
 file = "src/cli/elab-all.fs"
-old = '''regions-only-kept  k as-packed'''
-new = '''k as-packed'''
+old = '''regions-only-kept  helpers-allowed'''
+new = '''helpers-allowed'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "the checking copy reads a module file that a file's code can have written"
 

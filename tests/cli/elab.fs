@@ -1935,7 +1935,9 @@ full-view'
 create args 24 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
 : arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
-: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start ;
+\ (With --no-kept: this file's subject is the check in the process that ran the file's code.)
+: arguments{ ( -- )
+  args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start  true el el-no-kept ! ;
 : parsed-code ( -- n )
   [: ['] command-line catch ?dup if stopped else 0 then ;] >string-execute 2drop ;
 T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T
@@ -1944,6 +1946,11 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+: switch-of ( c-addr u -- no-kept? kept? )
+  2>r arguments{ false el el-no-kept !  2r> arg+ s" a.lean" arg+ parsed-code drop
+  el el-no-kept @ el el-kept @ ;
+T{ s" --no-kept" switch-of  s" --kept" switch-of  s" --json" switch-of
+   -> true false false true false false }T
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ parsed-code
    text-file s" M.lf" compare el el-over @ -> 0 0 true }T
 \ A final run writes nothing beside its report.

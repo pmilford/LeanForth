@@ -23,11 +23,43 @@ T{ fresh ' ?kept-options refused-with keeps? one-file? final-run? -> 0 0 0 true 
 : with-list ( -- ) fresh true el el-all ! ?kept-options ;
 T{ ' with-list refused-with one-file? -> 0 0 0 false }T
 : with-jobs ( -- ) fresh 2 al al-jobs ! ?kept-options ;
+: with-free ( -- ) fresh 2 al al-spare ! ?kept-options ;
+T{ ' with-jobs refused-with al al-jobs @ -> 0 0 0 2 }T
 T{ ' with-final s" --kept is not given with --final" says ' with-trust s" with --trust-imports" says
    ' with-times s" with --times" says -> 4 true 4 true 4 true }T
 false tm tm-on !
 : with-apart ( -- ) fresh true el el-all ! true al al-separate ! ?kept-options ;
-T{ ' with-apart s" --kept is not given with --separate" says ' with-jobs s" the options of a list" says -> 4 true 4 true }T
+T{ ' with-apart s" --kept is not given with --separate" says ' with-free s" the options of a list" says -> 4 true 4 true }T
+
+\ ---- Without a switch: as with --kept, unless something asked for forbids it.
+: default? ( xt -- flag )   \ xt sets what else was asked for
+  fresh false el el-kept !  execute kept-default keeps? ;
+T{ ' noop default?  [: true el el-all ! ;] default?  [: 2 al al-jobs ! ;] default?
+   -> true true true }T
+T{ [: true el el-no-kept ! ;] default?  [: true el el-final-run ! ;] default?
+   [: true el el-trust ! ;] default?  [: s" m" el el-mark 2! ;] default?
+   [: true el el-convert ! ;] default?  [: true al al-separate ! ;] default?
+   -> false false false false false false }T
+T{ [: times-on ;] default?  false tm tm-on !
+   [: s" a.lf" el el-out 2! ;] default?  [: s" d" el el-out 2! true el el-all ! ;] default?
+   -> false false true }T
+: with-both ( -- ) fresh true el el-no-kept !  kept-default ;
+T{ ' with-both s" --kept is not given with --no-kept" says -> 4 true }T
+\ A list's option with one file is refused by its own name, not by that of a switch that
+\ nobody gave.
+: plain-with ( value a-addr -- ) ! kept-default ;
+: with-spare ( -- ) fresh false el el-kept !  2 al al-spare plain-with ;
+: with-memory ( -- ) fresh false el el-kept !  4000 al al-megabytes plain-with ;
+T{ ' with-spare s" a list's options with --all" says  ' with-memory s" --kept is not given" says
+   -> 4 true 4 false }T
+: listed-spare ( -- ) fresh false el el-kept !  true el el-all !  2 al al-spare plain-with ;
+T{ ' listed-spare refused-with keeps? -> 0 0 0 true }T
+
+\ ---- Why a run is made again without kept proofs.
+create one-item /item allot   one-item /item erase
+: again-for ( alone? -- c-addr u ) one-item it-alone !  one-item why-again ;
+T{ false again-for s" ended in a fault" holds  true again-for s" two of its modules" holds
+   -> true true }T
 
 \ ---- Whose rows. Each file of LeanForth decides the number, the seeds told between do.
 : seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;

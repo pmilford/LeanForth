@@ -112,6 +112,46 @@ T{ name-a file-b str 2dup io-rename ok-value -rot dec dec file-b str dup io-remo
 T{ file-b str dup io-remove-file io-result-get-error ptr-tag swap dec -> 11 }T
 T{ s" /nonexistent/x" str dup 0 io-prim-handle-mk io-result-get-error 0 ctor-get dup inc s" /nonexistent/x"
    text= swap dec -> true }T
+\ A program can keep names from the code it runs (io-closed!): each way to write, rename or
+\ remove ends with "permission denied" (13), naming the file, which stays as it is; reading does
+\ not; each refusal is noted, and handed on with the mask of those not supported.
+: closed-b? ( c-addr u -- flag ) file-b compare 0= ;
+: denied? ( r -- flag )   \ about file b, or about nothing
+  dup io-result-is-ok if drop false exit then
+  io-result-get-error dup ptr-tag 13 = swap 0 ctor-get 0 ctor-get string-text file-b compare 0= and ;
+: name-b ( -- s ) file-b str ;
+: shut-mode? ( mode -- flag ) name-b swap io-prim-handle-mk denied? ;
+: tried? ( -- flag ) io-closed-tried?  io-refused-clear ;
+: size-of ( c-addr u -- n ) r/o open-file throw dup file-size throw d>s swap close-file throw ;
+: made-b ( -- ) file-b w/o create-file throw >r s" mine" r@ write-file throw r> close-file throw ;
+made-b io-refused-clear
+T{ s" x" io-closed?  file-b io-closed?  tried? -> false false false }T
+' closed-b? io-closed!
+T{ 1 shut-mode? tried?  2 shut-mode? tried?  3 shut-mode? tried?  4 shut-mode? tried?  file-b size-of
+   -> true true true true true true true true 4 }T
+T{ name-b 0 io-prim-handle-mk ok-value dec  1 open-a dec  tried? -> false }T
+T{ name-b io-remove-file denied?  tried?  file-b size-of -> true true 4 }T
+\ (An error of a rename names both, as Lean's.)
+: moved-b ( -- r ) name-b name-a io-rename ;
+: both-named? ( r -- flag )
+  io-result-get-error 0 ctor-get 0 ctor-get string-text  file-b s"  and/or " s+ file-a s+ compare 0= ;
+T{ moved-b both-named?  tried?  file-b size-of -> true true 4 }T
+T{ name-a name-b io-rename dup io-result-is-ok swap io-result-get-error ptr-tag  tried?
+   file-b size-of  file-a size-of -> false 13 true 4 0 }T
+T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-refused-mask! tried?
+   -> true false true }T
+0 io-closed!
+T{ name-b io-remove-file ok-value tried? -> 0 box false }T
+\ A ~ at the beginning is a character of the name, as for Lean, and not the home folder.
+[defined] setenv [if]
+: folder-of-b ( -- c-addr u ) file-b [char] / before-last-char ;
+s" HOME" folder-of-b 1 setenv drop   made-b
+: tilde-b ( -- s ) s" ~/" str file-b [char] / after-last-char str swap over string-append swap dec ;
+: none? ( r -- flag ) io-result-get-error ptr-tag 11 = ;
+T{ tilde-b string-text file-opens?  tilde-b 0 io-prim-handle-mk none?  tilde-b 1 io-prim-handle-mk none?
+   tilde-b io-remove-file none?  tilde-b name-a io-rename none?  file-b size-of -> true true true true true 4 }T
+T{ s" " str 0 io-prim-handle-mk none?  s" " str io-remove-file none? -> true true }T   \ no name at all
+[then]
 T{ stdout-handle rc@ stdout-handle io-prim-handle-is-tty -> 0 0 }T
 T{ stdout-handle 1 io-prim-handle-try-lock ok-value stdout-handle io-prim-handle-unlock ok-value
    -> 1 box 0 box }T
@@ -173,6 +213,9 @@ T{ io-refused-clear asked-check io-asked-noted noted-ops noted 2@ s" Lean.Kernel
    -> 1 0 }T
 T{ io-refused-clear asked-def-eq io-asked-noted noted-ops noted 2@ s" Lean.Kernel.isDefEq" compare
    -> 1 0 }T
+\ A mask from outside: a bit for each of them and the one of io-closed?, no other.
+T{ -1 io-refused-mask! noted-ops io-refused-mask@ dup 0< swap #noted rshift 1 and  tried?
+   -> #noted false 0 true }T
 io-refused-clear
 
 \ ---- Init/Util.lean's debugging aids: the line goes to IO.eprintln's export.

@@ -98,6 +98,7 @@ require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ./elab-output.fs
+require ./kept-closed.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -154,7 +155,9 @@ begin-structure /el
   field: el-plain           \ true: between the marks the report is text (--final)
   field: el-final-run       \ true: --final (cli/final-run.fs)
   2 cells +field el-rested  \ --rested-on's file, or nothing
-  field: el-kept            \ true: --kept (cli/elab-kept.fs)
+  field: el-kept            \ true: --kept, asked for or by default (cli/elab-kept.fs)
+  field: el-kept-named      \ true: asked for by name
+  field: el-no-kept         \ true: --no-kept
   field: el-short           \ the report in a few words, another process's, a String, or 0
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
@@ -240,7 +243,9 @@ end-structure
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME]" msg+ ;
 : usage-text ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
-  s"  [-o FILE.lf [--write-over]] [--kept | --final [--rested-on LIST]] FILE.lean" msg+ ;
+  s"  [-o FILE.lf [--write-over]]" msg+
+  s"  [[--kept] [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
+  s"  FILE.lean" msg+ ;
 : usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -252,7 +257,8 @@ end-structure
   {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
 : kept-option ( c-addr u -- true | c-addr u false )
-  s" --kept" option-is if true el el-kept ! true else false then ;
+  s" --no-kept" option-is if true el el-no-kept ! true exit then
+  s" --kept" option-is if true el el-kept ! true el el-kept-named ! true else false then ;
 : run-flag ( c-addr u -- true | c-addr u false )
   kept-option if true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
@@ -378,7 +384,6 @@ texts-end constant seed-files
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
   {: a u :} a u [char] / after-char  a u [char] / before-char ;
-: file-part ( c-addr u -- c-addr' u' ) [char] / after-last-char ;   \ a path's file name
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
@@ -442,7 +447,10 @@ texts-end constant seed-files
 : begin-pass ( module? -- )
   dup trusting? and if drop lone-pass exit then
   dup exported-pass  0= el el-handed @ and if named-pass then ;
+\ (An import's code runs first, its initialisers: the kept proofs are closed to it too,
+\ and stay so in this process.)
 : run-begun ( -- )   \ all but the front end, which runs the file's code
+  ['] kept-closed? io-closed!
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   output? if el el-module @ output-begin then  io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
@@ -809,18 +817,29 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 : operation-text ( -- c-addr u )
   s" LeanForth refused it to the file's code, whose run may differ from Lean's" ;
 \ Its line, why ( -- c-addr u ) the reason.
-: j-unsupported ( c-addr u why -- ) {: why :}
-  j-open s" operation" j-text  s" not supported yet by LeanForth" s" verdict" j-text
+: j-operation ( c-addr u why verdict-addr verdict-u -- )
+  {: why v n :}  j-open s" operation" j-text  v n s" verdict" j-text
   why execute s" reason" j-text j-close ;
+: j-unsupported ( c-addr u why -- ) s" not supported yet by LeanForth" j-operation ;
 : t-unsupported ( c-addr u why -- )
   {: why :} type ." : not supported yet by LeanForth: " why execute type cr ;
 \ Told: the run may not be Lean's. The first of them is kept for .in-short.
 : cause-kept ( c-addr u why -- )
   {: why :} el el-cause @ if 2drop exit then
   msg-new s" : " msg+ why execute msg+ el el-cause ! ;
+: differs-noted ( c-addr u why -- )
+  1 el el-operations +!  exit-undecided cli-code!  cause-kept ;
 : differs ( c-addr u why -- )
-  1 el el-operations +!  exit-undecided cli-code!
-  3dup cause-kept  ['] j-unsupported ['] t-unsupported reported ;
+  3dup differs-noted  ['] j-unsupported ['] t-unsupported reported ;
+\ The file's code would have written to the kept proofs (kept-closed.fs): it was told that
+\ it may not.
+: closed-text ( -- c-addr u )
+  s" no code of a file may write, rename or remove them; the run may differ from Lean's" ;
+: j-closed ( c-addr u why -- ) s" refused" j-operation ;
+: t-closed ( c-addr u why -- ) {: why :} type ." : refused: " why execute type cr ;
+: closed-told ( -- )
+  io-closed-tried? 0= if exit then  s" a change to the kept proofs" ['] closed-text
+  3dup differs-noted  ['] j-closed ['] t-closed reported ;
 : operation-refused ( c-addr u -- ) ['] operation-text differs ;
 \ An answer that lacks no more than binder names and infos is right by Lean's ==, so the
 \ status stays; the file's code can look at them all the same.
@@ -847,7 +866,8 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
   {: a u :}  u 0=  a u s" 134217728" compare 0=  or if exit then
   s" LEAN_NAT_MAX_SIZE" ['] nat-size-text differs ;
 : all-refused ( -- )
-  refused-all ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
+  refused-all closed-told
+  ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
   ['] bare-told kernel-bare-each  s" LEAN_NAT_MAX_SIZE" getenv nat-size-told ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
@@ -1193,12 +1213,14 @@ texts-end constant times-texts
 defer elab-all ( -- )
 defer elab-final ( -- )   \ cli/final-run.fs's
 defer elab-kept ( -- )    \ cli/elab-kept.fs's
+defer kept-default ( -- ) \ the same's: without a switch, proofs are kept if they can be
+defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no use for
 : elab-one ( -- )
-  ?olean ?text-file output-numbered ?output
+  ?plain-options ?olean ?text-file output-numbered ?output
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  kept-default  keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of

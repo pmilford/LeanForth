@@ -250,8 +250,8 @@ reason = "every step that is not accepted is called relaxed"
 [[fault]]
 id = "relaxed-session-ok"
 file = "src/kernel/env-session.fs"
-old = '''  r> kss-span kss-span-outcome ;'''
-new = '''  r> kss-span kss-span-outcome >r 2dup dup if ['] kss-nth-outcome drop over lf-env lf-env-slot lf-slot-relaxed? else false then nip nip if r> drop outcome-ok else r> then ;'''
+old = '''kss-added if kss-span kss-span-outcome then ;'''
+new = '''kss-added if kss-span kss-span-outcome >r 2dup dup if ['] kss-nth-outcome drop over lf-env lf-env-slot lf-slot-relaxed? else false then nip nip if r> drop outcome-ok else r> then then ;'''
 test = "$GFORTH tests/core/session-relaxed.fs"
 reason = "a relaxed step ends ok"
 

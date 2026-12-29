@@ -134,7 +134,7 @@ class Run:
 
     def command(self):
         s, a = self.survey, self.survey.args
-        return [str(s.leanforth), "elab", *s.defines(self.files[0]), "--seeds", str(s.seeds), "--lean-path", s.path,
+        return [str(s.leanforth), "elab", "--no-kept", *s.defines(self.files[0]), "--seeds", str(s.seeds), "--lean-path", s.path,
                 "--json", "--all", str(self.file(".list")), "--compare-all", "--jobs", str(a.jobs),
                 "--max-seconds", str(int(a.time)), "--max-memory", str(int(a.memory)),
                 "--free", str(max(1, int(a.free))), "--results", str(self.file(".results")),

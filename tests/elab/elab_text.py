@@ -59,7 +59,7 @@ def conversions(folder, lean, run, expect, write):
         expect(f"{name} is written as {text}", status == 0 and "\nLeanForth text written: " in output
                and made == (LEAN_FILES / text).read_text(), f"{output}\n{made}")
         subprocess.run([lean, "-R", ".", "-o", "built.olean", name], check=True, cwd=folder, stdout=subprocess.DEVNULL)
-        status, output = run("elab", folder, "--compare", "built.olean", str(text))
+        status, output = run("elab", folder, "--no-kept", "--compare", "built.olean", str(text))
         expect(f"{text} has the constants of Lean's {name}", status == 0 and "the file's constants are all Lean's" in output, output)
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
@@ -113,7 +113,7 @@ def main():
         return done.returncode, done.stdout
 
     def elab(folder, *arguments):
-        return run("elab", folder, *arguments)
+        return run("elab", folder, "--no-kept", *arguments)
 
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name, "text")

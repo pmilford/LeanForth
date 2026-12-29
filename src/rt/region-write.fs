@@ -304,9 +304,13 @@ lf-rt-private set-current
   {: fname ior :}  ior ior-errno n>decimal mk-string s"  " push-chars
   ior ior-errno strerror push-capital {: why :}
   fname why string-text unwritten  why dec ;
+\ (A name that the file's code may not write, io.fs's io-closed?, is such a one.)
+: part-filled ( c-addr u fname -- flag )   \ false: the file being written is not made
+  io-own-name {: own :}  own string-text io-closed? if 2drop own dec false exit then
+  own string-text saves save-file partial-filled 0=  own dec ;
 : part-written ( fname c-addr u -- r | 0 )
   {: fname a u :}
-  a u fname string-text saves save-file partial-filled if fname not-made exit then
+  a u fname part-filled 0= if fname not-made exit then
   saves save-file partial-place ?dup if fname swap not-placed else 0 then ;
 : kept-or-written ( fname o start -- r | 0 )
   {: fname o start :}

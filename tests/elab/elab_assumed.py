@@ -63,7 +63,7 @@ def planted(folder, plant, left):
 
 def elab(tree, folder, *arguments):
     """(status, all that is printed) of bin/leanforth elab of a tree."""
-    run = subprocess.run([tree / "bin" / "leanforth", "elab", *arguments], cwd=folder, text=True, timeout=900,
+    run = subprocess.run([tree / "bin" / "leanforth", "elab", "--no-kept", *arguments], cwd=folder, text=True, timeout=900,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return run.returncode, run.stdout
 

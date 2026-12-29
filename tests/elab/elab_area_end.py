@@ -35,14 +35,14 @@ exec {shlex.quote(gforth)} "${{arguments[@]}}"
 """)
     double.chmod(0o755)
     (folder / "T.lean").write_text(TEXT)
-    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
+    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--no-kept", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
                           capture_output=True, text=True, env=dict(os.environ, GFORTH=str(double)))
     return done.returncode, done.stdout, done.stderr
 
 
 def started(gforth, seeds, folder, machine):
     """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors."""
-    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
+    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--no-kept", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
                           capture_output=True, text=True,
                           env=dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine))
     return done.returncode, done.stdout, done.stderr

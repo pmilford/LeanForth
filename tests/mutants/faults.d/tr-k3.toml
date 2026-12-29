@@ -416,7 +416,7 @@ reason = "a module read in the first check is let go while that check's session 
 [[fault]]
 id = "k3-twins-unfound"
 file = "src/bridge/recheck.fs"
-old = ''': imports-checked ( -- ) twins-found library-needs ;'''
-new = ''': imports-checked ( -- ) library-needs ;'''
+old = ''': imports-checked ( -- ) twins-found ['] library-needs ahead-over ;'''
+new = ''': imports-checked ( -- ) ['] library-needs ahead-over ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a name of the file's that an import has too is not found"

@@ -1057,7 +1057,7 @@ class Survey:
         stored (interrupted, or what it rests on changed meanwhile)."""
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_SEEDS=str(self.seeds))
         env.pop("LEAN_PATH", None)
-        run = self.bounded([str(self.leanforth), "elab", *self.defines(path), "--seeds", str(self.seeds),
+        run = self.bounded([str(self.leanforth), "elab", "--no-kept", *self.defines(path), "--seeds", str(self.seeds),
                             "--lean-path", self.path, "--times", "--json", "--compare", str(olean), *more, path], env)
         if bounded_run.STOP.is_set():
             print(f"{path}: interrupted", flush=True)

@@ -190,11 +190,78 @@ T{ 1 ' long start 4500 ms next-is -> 1 300000 false }T
 cs copies-free
 : init-and-free ( -- outcome ) 1 9 cs copies-init cs copies-free ;
 T{ next-fd init-and-free init-and-free rot next-fd = -> 0 0 true }T
+\ A process closed before is not opened for a moment, also not by a copy that makes copies:
+\ what opens a process counts how often it did.
+variable opened#   0 opened# !
+: dumpable-noted! ( flag -- flag' ) dup if 1 opened# +! then
+  1 and pr-set-dumpable swap nr-prctl call-2 0= ;
+' dumpable-noted! ' process-dumpable! replace-word
+T{ next-fd 1 9 cs copies-init  opened# @ process-dumpable? -> next-fd outcome-ok 0 false }T
+T{ 7 ' square start next-is kept$ s" 49" compare -> 7 2 false 0 }T
+cs copies-free
+\ A copy's own copy: the same message; it can close the way of its maker's.
+create inner /copies allot
+: own-shut ( -- ) cs copies-own-shut ;
+: counts ( n slab -- ) nip >r open# opened# @ 100 * + u>decimal r> slab-append throw ;
+: in-inner ( xt -- c-addr u )
+  1 9 inner copies-init throw  ['] own-shut inner copies-setup!
+  1 swap inner copy-start throw  inner copies-next copy-message 0= throw ;
+: through ( n slab -- ) nip ['] counts in-inner rot slab-append throw ;
+1 9 cs copies-init drop
+\ (Both have the pipe their message goes into and no other: as many, and none opened.)
+T{ 1 ' counts start next-is 2drop drop kept$ here place
+   1 ' through start next-is kept$ here count compare -> 1 here c@ false 0 }T
+\ One that was stopped hears no alarm; its maker ends it, by the clock, and says so.
+: stops ( n slab -- ) 2drop 0 39 call-1 19 nr-kill call-2 drop 60000 ms ;
+0 0 1 cs copies-limits!
+T{ 1 ' stops start next-is cs copies-next -> 1 -1 true 0 }T
+0 0 0 cs copies-limits!  cs copies-free
+2 9 cs copies-init drop
+\ One over its time whose message has come, but is not read yet, is waited for.
+variable late   0 0 1 cs copies-limits!
+: long-ago ( copy -- ) 0 over copy-since !  dup ?stopped copy-late @ late ! ;
+T{ 6 ' square start  300 ms  ' long-ago cs copies-each  late @  next-is
+   -> false 6 2 false }T
+0 0 0 cs copies-limits!
+\ The time of day set forward while one works: none is late by that.
+[defined] replace-word [if]
+variable set-forward
+: day-time ( -- d ) utime set-forward @ s>d d+ ;
+' day-time ' wall-clock replace-word
+: asked-late ( copy -- ) dup ?stopped copy-late @ late ! ;
+0 0 1 cs copies-limits!
+T{ 11 ' slow-square start  660000000 set-forward !  ' asked-late cs copies-each  late @
+   next-is  0 set-forward ! -> false 11 3 false }T
+0 0 0 cs copies-limits!
+[then]
+\ All of them ended at once, whatever they do: long before they would end.
+: sleeps ( n slab -- ) 2drop 20000 ms ;
+: seconds-to-stop ( -- n ) steady-us cs copies-stop steady-us swap - 1000000 / ;
+T{ 1 ' sleeps start 2 ' stops start  seconds-to-stop 10 <  cs copies-running -> true 0 }T
+T{ 7 ' square start next-is -> 7 2 false }T   \ and there is room again
+\ One that has ended and is not done yet: the system can have given its number to another
+\ program, so nobody is ended by it. Until it is done it is given again, with its message.
+T{ 7 ' square start  cs copies-next dup copy-pid @  cs copies-next 2 pick =  cs copies-running
+   -> cs copies-next let-go true 1 }T
+[defined] replace-word [if]
+variable signalled
+: counted-stop ( pid -- flag ) drop 1 signalled +! true ;
+' counted-stop ' process-stop replace-word
+[then]
+T{ cs copies-stop  cs copies-running  cs copies-room? -> 0 true }T
+[defined] replace-word [if]  T{ signalled @ -> 0 }T  [then]
+cs copies-free
 \ A system that gives no way to the score makes no copies: it could stop this process first.
+: opens-again ( flag -- flag ) 1 and pr-set-dumpable swap nr-prctl call-2 0= ;
+true opens-again drop
 : no-score ( -- 0 ) 0 ;
 ' no-score ' oom-score-open replace-word
 T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T
+\ Nor does one that does not say whether this process is closed: that is no yes.
+: unsaid ( a nr -- r ) 2drop -1 ;
+' unsaid ' call-1 replace-word
+T{ 2 9 cs copies-init  process-closed? -> outcome-unsupported false }T
 [else]
-T{ 2 9 cs copies-init -> outcome-unsupported }T
+T{ 2 9 cs copies-init  process-closed? -> outcome-unsupported false }T
 [then]
 cr .( src/lib/copies.fs: all tests passed) cr bye

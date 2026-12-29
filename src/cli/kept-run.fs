@@ -9,7 +9,8 @@
 \ written: what was hashed need not be what is running.
 \
 \ Where: the file that LEANFORTH_KEPT names, else leanforth/kept-HASH.bin in
-\ XDG_CACHE_HOME or ~/.cache, HASH the first 12 digits of that number.
+\ XDG_CACHE_HOME or ~/.cache, HASH the first 12 digits of that number. The code of a file
+\ cannot write there (kept-closed.fs).
 \
 \ Words (lf-bridge-private, for cli/elab-all.fs and elab-kept.fs), in this order:
 \   keeping-begun ( -- )  before the seeds are loaded
@@ -29,6 +30,7 @@ require ../lib/file-sums.fs
 require ../lib/proc-status.fs
 require ../lib/process.fs
 require ../bridge/kept-store.fs
+require ./kept-closed.fs
 require ./rested-on.fs
 
 bridge-open
@@ -82,12 +84,9 @@ end-structure
 \ ---- Where.
 12 constant name-digits
 : own-hex ( -- c-addr u ) kr kr-own rs rs-hex sha256-hex  rs rs-hex name-digits ;
-: cache-folder ( -- s | 0 )
-  s" XDG_CACHE_HOME" getenv dup if msg-new exit then 2drop
-  s" HOME" getenv dup if msg-new s" /.cache" msg+ else 2drop 0 then ;
 : made-path ( -- s | 0 )
-  s" LEANFORTH_KEPT" getenv dup if msg-new exit then 2drop
-  cache-folder dup if s" /leanforth/kept-" msg+ own-hex msg+ s" .bin" msg+ then ;
+  kept-named dup if msg-new exit then 2drop
+  kept-folder dup if s" /kept-" msg+ own-hex msg+ s" .bin" msg+ then ;
 : path-found ( -- )
   made-path dup kr kr-path !
   0= if s" there is no HOME folder to keep them in" keeping-off then ;
