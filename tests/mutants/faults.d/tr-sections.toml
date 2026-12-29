@@ -119,9 +119,8 @@ reason = "a number of another type is taken for a Nat"
 [[fault]]
 id = "quoted-as-different"
 file = "src/bridge/compare.fs"
-old = '''  2dup ['] expr-quoted same? if 2drop cmp-quoted exit then
-'''
-new = ''''''
+old = '''['] expr-quoted same? cmp-quoted and ;'''
+new = '''2drop 0 ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a made-up number as data hides among the real differences"
 

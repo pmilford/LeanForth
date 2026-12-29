@@ -1,4 +1,4 @@
-\ Names that Lean made up, written out inside a constant. `local infixl " ≼ " => r`, with r a
+\ Names that Lean made up, written out inside a constant. `local infixl " ≼ " => r`, r a
 \ variable of the file, makes a helper that holds the name of r as data:
 \   Lean.Name.mkNum (Lean.Name.mkStr ... "_hyg") 10
 \ for r._@.M.N._hygCtx._hyg.10, where N comes from the characters of the command. So the
@@ -10,8 +10,8 @@
 \   const-of? ( e c-addr u -- flag )  e is the constant of that name, whatever its levels
 \   called? ( e n c-addr u -- flag )  e is that constant applied to n arguments
 \   quoted-name ( e -- name | 0 )  the Name (a new one) that e writes out by
-\       Lean.Name.anonymous, mkStr and mkNum over literals, a number as Lean's quotation has
-\       it: OfNat.ofNat Nat k (instOfNatNat k); 0 for any other e
+\       Lean.Name.anonymous, mkStr and mkNum over literals, a number as Lean's quotation
+\       has it: OfNat.ofNat Nat k (instOfNatNat k); 0 for any other e
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
 \
 \ State: none.

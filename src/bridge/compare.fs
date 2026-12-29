@@ -204,10 +204,12 @@ lf-bridge-private set-current
 : but-notes? ( c1 c2 -- flag )
   2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered cp cp-same !
   2dup ['] cinfo-val 2each heads-same? if ['] expr-noted same? else 2drop false then ;
-: unequal-how ( c1 c2 -- how )
+: made-up-how ( c1 c2 -- how | 0 )   \ but for what Lean's elaborator counts or notes
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup but-notes? if 2drop cmp-noted exit then
-  2dup ['] expr-quoted same? if 2drop cmp-quoted exit then
+  ['] expr-quoted same? cmp-quoted and ;
+: unequal-how ( c1 c2 -- how )
+  2dup made-up-how ?dup if nip nip exit then
   2dup ['] expr-eqv same? if 2drop cmp-near exit then
   other-proof? if cmp-proof else cmp-different then ;
 : how ( c1 c2 -- how )
