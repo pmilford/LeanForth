@@ -107,8 +107,9 @@ lf-il-native set-current
 : stub-made ( info -- )
   dup entry-new {: info entry :}  ['] first-call, with-codes entry !
   entry info info-xt !  info-function info info-kind ! ;
-: native-stub ( info -- )
-  ['] stub-made catch dup if made-otherwise deferred-stub else drop then ;
+: native-stub ( info -- )   \ (after a THROW the cell that catch leaves is not the record)
+  {: info :}  info ['] stub-made catch ?dup if
+    nip made-otherwise  info deferred-stub then ;
 : native-stub-set ( xt stub -- )
   dup native-entry? if swap ['] entry-code with-codes swap ! else defer! then ;
 lf-il set-current

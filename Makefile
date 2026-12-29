@@ -449,6 +449,8 @@ test-native:
 	$(RUN) $(GFORTH) tests/lib/native/rules.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/native/test_native.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/native.fs
+	$(RUN) $(GFORTH) tests/il/native/random.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/forms.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
 
 test-core:

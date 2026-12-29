@@ -103,8 +103,6 @@ create lw /lean-work allot
   2>r  dup held-in if swap used else rax var-to rax then  2r> st, ;
 : arg-stored ( a disp base -- )
   2>r arg-number if 2r> number-stored else 2r> var-stored then ;
-: args-used ( ys -- )   \ of a value that is not computed
-  item-bounds ?do i @ arg-number if drop else used then cell +loop ;
 
 \ ---- The state at a branch.
 : places-kept ( -- a-addr )

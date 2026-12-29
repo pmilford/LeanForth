@@ -101,6 +101,11 @@ class BothWays(unittest.TestCase):
                 made = words - stay_forth(program.path) if words else 0
                 self.assertEqual(native[-1], f"as machine code: {made} ")
 
+    def test_kept_program(self):
+        """The program that random.fs runs on every Gforth is the generator's."""
+        with open(os.path.join(HERE, "fixtures", "random.seed"), encoding="ascii") as kept:
+            self.assertEqual(kept.read(), Program(1).text(10))
+
     def test_programs_count_right(self):
         """The runtime that checks each object finds no fault with the programs."""
         for seed in SEEDS:

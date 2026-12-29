@@ -655,6 +655,11 @@
    "never_run": 1,
    "reason": "unreachable: emit.fs:321 bad-form, the default of the expression and statement dispatch tables: seed-read.fs builds only the 13 statement and 13 expression kinds the tables fill, refusing any other letter or keyword as a malformed seed"
   },
+  "src/il/native/compile.fs": {
+   "blocks": 118,
+   "never_run": 1,
+   "reason": "unreachable: compile.fs:119 the way of the one engine that the machine code is made for: tests/il/native/native.fs runs it on gforth-fast, the coverage check runs on plain gforth"
+  },
   "src/import/checker-input.fs": {
    "blocks": 292,
    "never_run": 47,

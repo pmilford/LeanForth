@@ -45,7 +45,8 @@ order-
 
 create name-buffer 40 allot
 : run-name ( k -- c-addr u )
-  0 <# #s s" R.run" holds #> tuck name-buffer swap move name-buffer swap ;
+  s" R.run" name-buffer swap move  0 <# #s #> {: digits n :}
+  digits name-buffer 5 + n move  name-buffer n 5 + ;
 : run-word ( k -- xt ) run-name il-find dup 0= abort" no such run" ;
 : answered ( xt -- x 0 | code ) 0 box swap catch dup if nip then ;
 variable beats
@@ -64,8 +65,7 @@ variable beats
 : runs ( n -- ) 0 ?do i run loop ;
 
 \ How many of the run words are machine code.
-lf-il-native order+
-[defined] native-entry? 0= [if] : native-entry? ( xt -- false ) drop false ; [then]
+native-host? [if] lf-il-native order+ [else] : native-entry? ( xt -- false ) drop false ; [then]
 : native-runs ( n -- )
   0 swap 0 ?do i run-word native-entry? - loop ." as machine code: " . cr ;
-order-
+native-host? [if] order- [then]

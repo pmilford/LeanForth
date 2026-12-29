@@ -28,6 +28,7 @@ get-current  lf-il order+  lf-il set-current
 order-  set-current
 require ../../src/il/load.fs
 require ../../src/il/image.fs
+[defined] forms-as-machine-code [if] include ./native/tried.fs [then]   \ native/forms.fs
 lf-rt >order
 
 \ ---- il.fs: the arena
