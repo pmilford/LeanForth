@@ -123,9 +123,13 @@ def self_test():
     assert compare("error 3:1 expected term\n", "error 3:1 unexpected token\n") == (1, [])
 
 
+AT_ONCE = 12    # Lean keeps some 0.4 GB for each file until it ends: all 64 in one run took 25 GB (2026-12-28)
+
+
 def lean_files(files):
-    """[(path, Lean's trees)] of the files, one run."""
-    lean = lean_run(["file"] + [str(f) for f in files]).stdout
+    """[(path, Lean's trees)] of the files, a run of Lean for each AT_ONCE of them."""
+    lean = "".join(lean_run(["file"] + [str(f) for f in files[i:i + AT_ONCE]]).stdout
+                   for i in range(0, len(files), AT_ONCE))
     parts = re.split(r"^file (.*)\n", lean, flags=re.M)[1:]
     if len(parts) != 2 * len(files):
         sys.exit(f"check_parse: Lean printed {len(parts) // 2} of {len(files)} files")
