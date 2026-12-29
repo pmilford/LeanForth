@@ -263,6 +263,7 @@ lf-lib set-current
 : events-fd? ( fd -- flag )
   epiper @ 0= if drop false exit then
   dup epiper @ fileno = swap epipew @ fileno = or ;
+lf-lib-private set-current
 [else]
 : events-anew ( -- flag ) true ;
 lf-lib set-current
