@@ -258,6 +258,7 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 - *Some files are run twice.* This way cannot answer when two modules that the file imports prove one theorem over different axioms, or when the check of all imports together ended in a fault. The file is then run again as with `--no-kept`, by itself, so **the file's code runs a second time**: what it writes or prints to a file is there twice. The report and the status are the second run's, so there the verdict comes from the process that ran the file's code. Standard error says why before the second run, and the last line of the report again:
   `checked twice, and the file's code ran twice: REASON; ...` (with `--json` `"checkedAgain"` in the line `leanforth-elab-kept`). A fault later, in the check of the file's own declarations, is not run again: status 5.
 - *A file whose code ends the process* has no lines for what was accepted before it, as said above. The status is 2 both times.
+- *A run that ends early can have run a part of the file's code.* The file's code begins as soon as the module files are in memory, while LeanForth still makes its index of them (so with `--final` and `--all` too). When that fails (no memory left, say), the run ends with an error and without a verdict, and what the code wrote until then is there.
 - The report does not say how many imported constants were not reached.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
