@@ -36,6 +36,7 @@ set-order
   s" ENDS" in-text? if ends-itself exit then
   s" LOOPS" in-text? if loops exit then
   s" LARGE" in-text? if large-one exit then
+  s" REFUSES" in-text? if 2 bodies-refused +! then
   s" AXIOM" in-text? if by-axiom exit then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
@@ -82,6 +83,14 @@ T{ warm{ s\" {\"text\":\"GOOD\"}\n" asked$  s\" \"checked\":{\"statementSha256\"
    s\" \"ofThisFile\":[\"q\"]" told#  s\" \"valueSha256\":\"" told#  s\" \"statement\":\"Type\"" told#
    -> 0 3 3 3 3 }T
 mk-empty-array used-names' !
+\ Lean's functions that ran as Forth are counted for each attempt: its own, and those of
+\ the header, which the waiting process made once.
+: header-refuses ( -- ) [: 3 bodies-refused +! ;] is import-world ;
+code-mode @ constant mode-before  machine-code code-mode !
+T{ warm{ header-refuses
+   s\" {\"text\":\"GOOD\"}\n{\"text\":\"REFUSES\"}\n" asked$
+   s\" \"machineCodeRefused\":3," told#  s\" \"machineCodeRefused\":5," told# -> 0 1 1 }T
+mode-before code-mode !
 \ One that is too long to print has its sum all the same.
 T{ warm{ s\" {\"text\":\"LARGE\"}\n" asked$  s\" \"declaration\":\"big\",\"verdict\":\"accepted\"" told?
    s\" \"checked\":{\"statementSha256\":\"" told#  s\" \"statement\":\"" told?  -> 0 true 1 false }T

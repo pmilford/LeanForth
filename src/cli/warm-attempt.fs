@@ -8,7 +8,7 @@
 \ is one: Lean's own way for editors. Here that function is replaced by process-hook. In
 \ the waiting process it runs the start file's header alone, keeps what that came to, and
 \ never comes back: it answers questions. In the copy for an attempt the whole first half
-\ of a check (elab.fs's elab-first-half) is run over the attempt's text, and the hook
+\ of a check (elab.fs's elab-first-goes-on) is run over the attempt's text, and the hook
 \ gives Lean the kept header. So positions, messages and options are Lean's for the new
 \ text. With another header Lean would import again, without a word: that is asked before.
 \
@@ -82,7 +82,7 @@ end-structure
 : attempt ( item slab -- )
   nip {: slab :}
   wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text !
-  goes-on? if slab elab-first-half else other-header slab slab-append ?room then ;
+  goes-on? if slab elab-first-goes-on else other-header slab slab-append ?room then ;
 
 \ ---- In the waiting process.
 : question-read ( c-addr u -- )

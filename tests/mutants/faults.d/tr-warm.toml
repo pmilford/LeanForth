@@ -86,10 +86,18 @@ reason = "a start file that failed is reported with the word for an attempt"
 [[fault]]
 id = "warm-header-not-compared"
 file = "src/cli/warm-attempt.fs"
-old = '''goes-on? if slab elab-first-half'''
-new = '''goes-on? drop true if slab elab-first-half'''
+old = '''goes-on? if slab elab-first-goes-on'''
+new = '''goes-on? drop true if slab elab-first-goes-on'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt with other imports is judged; Lean loads them again, without a word"
+
+[[fault]]
+id = "warm-header-refused-lost"
+file = "src/cli/warm-attempt.fs"
+old = '''slab elab-first-goes-on'''
+new = '''slab elab-first-half'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "functions that ran as Forth since the header was made are in no answer"
 
 [[fault]]
 id = "warm-header-not-given"
