@@ -100,7 +100,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   - **The checker** runs as machine code too, with `--final` as well, and the report's last line says so: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
     LeanForth is written in Forth, and that is the text to read. The machine code is made from it by another part of LeanForth, so a fault in that part could make a run accept a
     false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
-    `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line.
+    `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
   - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
   - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
   - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran

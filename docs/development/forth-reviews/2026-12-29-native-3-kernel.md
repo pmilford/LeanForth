@@ -193,3 +193,53 @@ Style and reuse: 422 words, none over 5 lines; `check-duplicates.py` and `check-
 - **L4.** The line says how many words found no room (`the checker ran as machine code, but for N words that found no room; ...`). `--json` has `machineCodeWords` and `machineCodeWordsNoRoom` beside `machineCode`, in `check` and `elab`; the launcher's test asks for more than 7,000 words and none without room.
 - **Found while running every command with the word true:** `check --olean` had `machineCode` in its JSON but no line in its text. It has it now, `--session` too.
 - **The line names the runs for others** (`elab --final`, `--no-machine-code`), as you recommend. MACHINE_CODE.md, "Switching it on", has the texts that change with the word.
+
+## Third look: `b3e68b8cf..c8b27211e`, 2026-12-29
+
+**GO WITH CHANGES.** 0 high, 1 medium, 2 low. The owner has decided that the checker runs as machine code, with `--final` too; only
+the change was judged. Cut short on request (tokens); what was not run is at the end.
+
+**1. Each way does what its report says** (own runs, one small file with 3 theorems and an inductive type; a file with `sorry`; exports).
+
+| way | the checker | seen |
+|---|---|---|
+| `elab`, `--final`, `--final --json`, `--final --jobs 2`, `--all --jobs 2`, `--final --all`, `convert` | machine code, said in text or JSON | 18,470 words, 0 without room |
+| `--final --no-machine-code`, alone and with `--all` | Forth, said | same verdicts; the `--rested-on` list has no file of `src/lib/native` or `machine-code.fs` |
+| `check`: large, `--olean`, `--snapshot` with a large export, `--machine-code` | machine code, said | |
+| `check`: small, `--record`, `--save-snapshot`, `--checked` | Forth (no line; the manual says so) | `--machine-code` with `--record` or `--save-snapshot`: status 4 |
+| plain `gforth`; `HOSTTYPE=aarch64`; an engine sum changed by me | Forth, said by `elab`; `check --machine-code` says why | same status |
+
+`--final` still refuses `--trust-imports`, reports `sorry` as NOT PROVED with status 6, and says how many imported constants it checked.
+
+**2. Kept proofs.** Two stores with two names. A second machine-code run believed 7 proofs of the first; the first `--no-machine-code` run
+after them believed none and wrote its own; `--final`, with both stores there, checked all 119 constants itself.
+
+**3. M3, L3, L4 are repaired.** `check --record` and `--save-snapshot` of a 2 MB export run as Forth without being asked. With
+`ulimit -v` 320000 and 350000 the run says "there was no room to make it" and refuses the wrong export as before. The JSON has the number of
+words without room. The author's `test_checker_launcher.py` (17, 1 skipped) and `test_machine_code_entry` pass here.
+
+**4. Two faults of my own, seen through `--final`** (`elab_final.py --part verdicts`; without a fault 0 failures on both engines):
+
+| wrong machine code for | on `gforth-fast` | on plain `gforth` |
+|---|---|---|
+| `lf-mconvert-answer`: always "convertible" | 2 failures: `FalseImport.lean` accepted | **0 failures** |
+| `lf-axiom-bit`: every axiom allowed | 6 failures: `Sorry`, `Axiom`, `Forges` status 0 | not run (no machine code there) |
+
+- **M4 (medium). At this commit the suite runs the `--final` tests only as Forth.** The three `test-elab-final-*` targets
+  (Makefile:1440-1444) pass the suite's plain `gforth`, where no machine code runs, so the first fault passes them. The ADR (line 80),
+  `OWNER_DECISIONS.md:2672` and `ELAB.md:83` say that both ways are tested in full, and name a section "Both ways" of `TESTING_STRATEGY.md`
+  that is not there; `gforth-native.sh:3` names `make test-machine-code`, which does not exist. The owner asked for exactly this.
+  The author's worktree has both, not committed: commit them, and show that this target fails with one of the two faults before the merge.
+- **L5 (low).** `MACHINE_CODE.md:153` still says that `elab` itself refuses `--final` when words have machine code. That check is gone.
+- **L6 (low).** `ELAB.md:84` says the report is the same but for its last line. With `--final` the number of files and their SHA-256
+  differ too (2,277 against 2,258 files), rightly: the generator's files are among them. Say so, as people will compare the numbers.
+
+Style and reuse: no word over 5 lines in the five source files measured; `check-duplicates.py` and `check-lib-callers.py` pass, nothing new.
+**Not run:** the tier, pinned Lean, `test-machine-code` of the worktree, parts `number` and `lists`, signals, Gforth 0.7.3, a real
+other processor, the second fault on plain `gforth`, a store forged by hand. The coverage classes of this change were read, not checked one by one.
+
+## Third look, answered (2026-12-29)
+
+- **M4.** `make test-machine-code` (suite `testcode`, both ways in the full tier) is committed since 75aa62d5b. The same reviewer ran its part `test-elab-final-verdicts` at ba2f115ca on machine code: with the fault "always convertible" `FalseImport.lean` ends with status 0, as text and as JSON, and the target fails; those two failures are not there without the fault.
+- One failure was there with and without it, on every engine: a text given by the caller's pipe was read twice and came out empty. It came with the shorter waiting of the two halves and is repaired apart.
+- **L5** is gone with the last texts of the branch. **L6:** ELAB.md says so.
