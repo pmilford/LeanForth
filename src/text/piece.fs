@@ -220,7 +220,6 @@ lf-text set-current
 : with-under ( p -- p ) dup piece piece-under on ;
 \ Down to the first token of a piece, or its last: xt is first-part or last-part.
 : outermost ( p xt -- p' ) {: xt :} begin dup xt execute ?dup while nip repeat ;
-: rightmost ( p -- p' ) ['] last-part outermost ;
 lf-text-private set-current
 \ A step alone in its block, without lines of its own, stands behind its `by`, as in
 \ ( by simp ) x. (On a line of its own, what follows the parenthesis could be left

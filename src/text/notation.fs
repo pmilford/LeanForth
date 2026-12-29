@@ -68,7 +68,7 @@ lf-text-private set-current
 \ value binds tighter than a name, though a notation can say 9000.)
 \ ( n ) ! has no blank either: behind one, ! begins an argument, !x.
 : factorial-tight ( p v -- p v )
-  dup rightmost piece-text s" )" lfa-token= 0= if exit then
+  dup ['] last-part outermost piece-text s" )" lfa-token= 0= if exit then
   over first-part ?dup 0= if exit then
   dup piece-text s" !" lfa-token= if glued then drop ;
 : operand-in ( v p level k first? -- p' )
