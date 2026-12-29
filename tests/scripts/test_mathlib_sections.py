@@ -227,9 +227,15 @@ class Sections(unittest.TestCase):
         def stopped(*_, **__):
             ms.bounded_run.STOP.set()
             return ms.bounded_run.Run([], -2, "", "", "stopped", 0.0, 0.0, 0.0)
-        with unittest.mock.patch.object(ms.bounded_run, "bounded", stopped):
-            self.assertEqual(self.run_it()[0], 130)
-        self.assertEqual(self.lines(), {})
+        bounded, calls = ms.bounded_run.bounded, []
+        def stopped_at_the_text(command, **more):
+            calls.append(command)
+            return (bounded if len(calls) == 1 else stopped)(command, **more)
+        for run in (stopped, stopped_at_the_text):
+            ms.bounded_run.STOP.clear()
+            with self.subTest(run.__name__), unittest.mock.patch.object(ms.bounded_run, "bounded", run):
+                self.assertEqual(self.run_it()[0], 130)
+                self.assertEqual(self.lines(), {})
 
     def test_a_line_that_was_cut_does_not_spoil_the_next(self):
         file = self.top / "lines"
