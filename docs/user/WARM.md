@@ -199,5 +199,9 @@ So an attempt costs a quarter of `elab --kept` with the small import and a seven
 of Lean is still faster: three times with the small import, about a tenth with all of Mathlib. Lean's server, which
 also keeps the imports in memory, was not measured on this day.
 
+**With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth), against `--no-machine-code`, taken in turns on the same day
+with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 accepted and 4 wrong, seconds by the clock (processor time): small import 3.9 (3.4)
+against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) against 7.2 (6.3), ready after 31 against 37. So 19 to 23 % less processor time, and the same answers.
+
 Memory: with `import Mathlib`, the machine had about 7 GB less to give while `warm` waited, and about 9 GB less during
 an attempt. This is read from the system's total while other programs ran, so it is rough.

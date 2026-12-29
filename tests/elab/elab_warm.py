@@ -284,14 +284,14 @@ def closed(expect, tree):
     expect("nothing stays", warm.gone() and not warm.wrong)
 
 
-MACHINE = ("machineCode", "checkerMachineCode", "machineCodeRefused")
+RUN_BY = ("machineCode", "checkerMachineCode", "machineCodeRefused", "keptNotUsed", "keptFrom", "keptTo")
 
 
 def untimed(answer):
-    """An answer without its times and days, and without how it was run."""
+    """An answer without its times and days, and without how it was run and whose kept proofs it found."""
     answer = {key: value for key, value in answer.items() if key != "ms"}
     for part in [answer.get("restsOn", {})] + answer.get("report", []):
-        for key in MACHINE + ("keptFrom", "keptTo"):
+        for key in RUN_BY:
             part.pop(key, None)
     return answer
 
@@ -311,10 +311,14 @@ def ways(expect, tree):
             expect(f"'{header}' {options}: ready", (warm.line() or {}).get("status") == "ready")
             answers.append([warm.ask(name) for name in names * 2])
             expect(f"'{header}' {options}: the schemas, and the end {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+        if any(answer.get("restsOn", {}).get("importedKept") for answer in answers[0]):   # (then there is a file of kept proofs)
+            expect(f"'{header}': Forth believes nothing that machine code kept", any("keptNotUsed" in json.dumps(answer) for answer in answers[1]))
         for name, machine, forth in zip(names * 2, *answers):
             said = [[line["machineCode"] for line in answer.get("report", []) if "machineCode" in line] for answer in (machine, forth)]
             expect(f"{name}: {forth.get('status')}, by machine code {said[0]}, as Forth {said[1]}", said == [[fast], [False]])
-            expect(f"{name}: one answer both ways {str(untimed(machine))[:300]}", untimed(machine) == untimed(forth) and "status" in forth)
+            one, other = untimed(machine), untimed(forth)
+            differ = {key: (one.get(key), other.get(key)) for key in one.keys() | other.keys() if one.get(key) != other.get(key)}
+            expect(f"{name}: one answer both ways, but for {str(differ)[:600]}", not differ and "status" in forth)
 
 
 def checked(answer, name="t"):
