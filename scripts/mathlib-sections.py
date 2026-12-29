@@ -15,11 +15,14 @@ proofs that earlier blocks checked from OUT/kept.bin (--kept), a store that only
 Mathlib is changed, and no run imports what another wrote.
 
 OUT/lines.ndjson has a line for each file, written when its block is done; the last line of a file counts. Started
-again, the script goes on with the files that have none. --again TEXT runs once more those whose line holds
-TEXT: a path, a cause, a commit; after a repair, that is the way to run what it touches. --later FILE names files
-that are left out and counted as such (the dear ones, say), one at the start of each line. OUT/blocks.ndjson says what
-each block took, and for which folders. Several sections can share one OUT, and so its store of proofs; the summary
-is that of the folders named. The texts stay in OUT/texts.lf; a module file stays in OUT/modules only when it is not
+again, the script goes on with the files that have none, and with those that have changed since. A run that dies
+(of memory, say) has no result for some files: they are run once more, one by one, and when they have none then
+either, the summary names them and the exit status is 1. Three blocks in a row without any result end the script.
+--again TEXT runs once more those whose line holds TEXT: a path, a cause, a commit; after a repair, that is the way
+to run what it touches. --later FILE names files that are left out and counted as such (the dear ones, say), one at
+the start of each line. OUT/blocks.ndjson says what each block took, and for which folders. Several sections can
+share one OUT, and so its store of proofs; the summary is that of the folders named. The texts stay in
+OUT/texts.lf; a module file stays in OUT/modules only when it is not
 Mathlib's. OUT/summary.txt is made anew after each block (--summary: only that).
 
 Before each run it waits while the file --quiet exists (another measures times), and looks whether the file
@@ -27,7 +30,7 @@ Before each run it waits while the file --quiet exists (another measures times),
 under way; its block is run again next time.
 
 Words: a file is `translated` when all its commands stand in Forth words; whether its constants are accepted
-and Lean's is told apart from that. Exit status: 0 done, 1 a block gave no result, 2 usage, 130 interrupted.
+and Lean's is told apart from that. Exit status: 0 done, 1 files without a result, 2 usage, 130 interrupted.
 """
 import argparse
 import collections
@@ -55,6 +58,9 @@ SPEC.loader.exec_module(survey)
 FIRST, MOST = 8, 80             # files in the first block, and in the largest
 KEPT = "leanforth-elab-kept"
 WAYS = ("lean", "text", "module")
+NO_RESULT = "no result: the run ended before this file"
+TRIES = 2                       # of a file whose run ends before its result
+EMPTY = 3                       # blocks in a row without any result: something else is wrong
 COUNTS = ("commands", "translated", "mixed", "stillLean")
 
 
@@ -89,7 +95,7 @@ PASSING = ("renumbered", "noted")       # made-up numbers and position notes: a 
 def cause_of(status, report, others, printed):
     """Why a run's status is not 0, in words that are the same for the same cause."""
     if status == 0:
-        return None
+        return None if report["comparison"] else "not compared"
     if status == 7:
         return "; ".join(sorted(f"{group}: {kind}" for group, (_, names) in others.items() if group not in PASSING
                                 for kind in {kind_of(n) for n in names})) or "not compared"
@@ -196,6 +202,14 @@ class Section:
         later = self.later()
         return [f for f in self.chosen() if f not in later]
 
+    def source(self, path):
+        return hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest()[:16]
+
+    def tried(self, path):
+        """How often a run has ended before the file, since it last had a result."""
+        line = stored(self.lines).get(path)
+        return line.get("tries", 1) if line and without_result(line) else 0
+
     def waiting(self):
         """The files still to run."""
         done = stored(self.lines)
@@ -203,7 +217,7 @@ class Section:
         started = self.args.started
         def due(path):
             line = done.get(path)
-            if not line:
+            if not line or line["source"] != self.source(path) or without_result(line) and line.get("tries", 1) < TRIES:
                 return True
             text = json.dumps(line, ensure_ascii=False)
             return line.get("at", 0) < started and any(a in text for a in again)
@@ -276,34 +290,42 @@ class Section:
         return took["wall"] + (took_2["wall"] if took_2 else 0) if first else None
 
     def keep(self, path, one, two):
-        no_line = {"status": None, "cause": "no result: the run ended before this file"}
+        no_line = {"status": None, "cause": NO_RESULT}
         text = (one or {}).get("text", {})
-        source = hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest()[:16]
         without = dict(no_line, cause=f"no text: {text.get('reason', 'the Lean file gave none')}") if one else no_line
-        line = {"file": path, "at": time.time(), "commit": self.commit, "source": source,
+        line = {"file": path, "at": time.time(), "commit": self.commit, "source": self.source(path),
                 "lean": judged(one) if one else no_line,
                 "text": judged(two) if two else no_line if text.get("written") else without,
                 "module": self.module(path, one) if one else {"written": False, "reason": no_line["cause"]},
                 "translatedInFull": text.get("translatedInFull", False),
                 **{k: text.get(k, 0) for k in (*COUNTS, "otherSigns")}}
+        if without_result(line):
+            line["tries"] = 1 + self.tried(path)
         add(self.lines, line)
         print(short(line), flush=True)
 
     def go(self):
         """All blocks; the exit status."""
-        size, done = self.args.first, 0
+        size, done, empty = self.args.first, 0, 0
         while (files := self.waiting()) and (not self.args.blocks or done < self.args.blocks):
             if not self.quiet():
                 return 130
-            took = self.block(files[:size])
-            if took is None:
-                return 130 if bounded_run.STOP.is_set() else 1
+            once_more = self.tried(files[0])
+            now = 1 if once_more else size      # (alone: another may have ended its run)
+            took = self.block(files[:now])
+            if bounded_run.STOP.is_set():
+                return 130
+            empty = 0 if took else empty + 1
+            if empty == EMPTY:
+                break
             done += 1
             self.summary()
-            print(f"block of {len(files[:size])}: {took:.0f} s; {len(files[size:])} files left", flush=True)
-            size = next_size(size, took, self.args.minutes * 60)
+            print(f"block of {len(files[:now])}: {took or 0:.0f} s; {len(files[now:])} files left", flush=True)
+            if took and not once_more:
+                size = next_size(size, took, self.args.minutes * 60)
         self.summary()
-        return 0
+        done = stored(self.lines)
+        return int(any(f in done and without_result(done[f]) for f in self.files()))
 
     def summary(self):
         done = stored(self.lines)
@@ -314,6 +336,11 @@ class Section:
         text = f"{' '.join(self.args.folder)}: {whole} files, {whole - len(files)} left for later\n" + summary(lines, own, len(files))
         (self.out / "summary.txt").write_text(text, encoding="utf-8")
         return text
+
+
+def without_result(line):
+    """Whether a run ended before the file, as the Lean file or as the text."""
+    return any(line[way].get("cause") == NO_RESULT for way in ("lean", "text"))
 
 
 def next_size(size, took, wish):
@@ -379,7 +406,7 @@ def summary(lines, blocks, total):
     """The text of OUT/summary.txt."""
     sums = {k: sum(line[k] for line in lines) for k in COUNTS}
     full = sum(line["translatedInFull"] for line in lines)
-    good = sum(line["lean"]["status"] == 0 and line["text"]["status"] == 0 and line["module"]["written"]
+    good = sum(all(line[w]["status"] == 0 and not line[w]["cause"] for w in ("lean", "text")) and line["module"]["written"]
                and not line["module"]["other"] for line in lines)
     commits = collections.Counter(line["commit"] for line in lines)
     said = [f"files done: {len(lines)} of {total}; all three ways as Lean's: {good}",

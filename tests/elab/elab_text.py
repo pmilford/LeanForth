@@ -55,6 +55,28 @@ COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_d
             "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 (")}
 
 
+# quoted.lf with one thing changed: what no longer is Lean's. A made-up number counts in a value and in a statement; a sign
+# that means the other of two variables is seen where a statement uses it, beside the variable that it meant before.
+SIGN, SECOND = 'local infixl :50 " ≼ " := r end infixl\n\n', "variable\n  α α Prop → → implicit: r\nend variable\n"
+QUOTED = [("1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend which", "which"),
+          ("1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
+          (f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways")]
+
+
+def quoted_numbers(folder, lean, run, expect):
+    """The altered texts, compared as Lean's objects and as lines (--final)."""
+    subprocess.run([lean, "-R", ".", "-o", "built.olean", "quoted.lean"], check=True, cwd=folder, stdout=subprocess.DEVNULL)
+    text = (folder / "quoted.lf").read_text()
+    for old, new, name in QUOTED:
+        assert text.count(old) == 1, old
+        (folder / "quoted.lf").write_text(text.replace(old, new))
+        for how in ([], ["--final"]):
+            status, output = run("elab", folder, "--no-kept", *how, "--compare", "built.olean", "quoted.lf")
+            expect(f"quoted.lf with another number or place{' '.join(['', *how])}: {name} is different",
+                   status == 7 and f"; different: 1 ({name});" in output, output)
+    (folder / "quoted.lf").write_text(text)
+
+
 def conversions(folder, lean, run, expect, write):
     """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
     for golden in folder.rglob("*.lf"):   # (convert would keep these)
@@ -182,6 +204,7 @@ def main():
         converted = folder.parent / "convert"
         shutil.copytree(LEAN_FILES, converted)
         conversions(converted, lean, run, expect, options.write)
+        quoted_numbers(converted, lean, run, expect)
     print(f"elab text: {len(failures)} failed" if failures else "elab text: all passed")
     return bool(failures)
 

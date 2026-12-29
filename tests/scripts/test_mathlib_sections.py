@@ -24,7 +24,7 @@ SPEC.loader.exec_module(ms)
 
 # `elab --all`: $FAKE (JSON) has for a path what goes wrong with it: "status", the constants of --compare's "groups",
 # an "error" of Lean's, a "refused" reason, "bytes" of its module file, "noText" (why); "cut" (a number) ends the run
-# with status 5 before the file of that number, "none" at once.
+# with status 5 before the file of that number, "none" at once, "dies" (a path) before that file, "diesOnce" the first time.
 FAKE = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
 args = sys.argv[1:]
@@ -44,13 +44,17 @@ lines, worst = [], 0
 for number, path in enumerate(files):
     if wrong.get("cut") == number:
         sys.exit(5)
+    once = pathlib.Path(os.environ["FAKE_LOG"] + ".died")
+    if wrong.get("dies") == path or wrong.get("diesOnce") == path and not once.exists():
+        once.touch()
+        sys.exit(5)
     how = wrong.get(path, {})
     status, stem, report, printed = how.get("status", 0), path.rsplit(".", 1)[0], [], ""
     if "error" in how:
         printed = json.dumps({"severity": "error", "pos": {"line": 3, "column": 1}, "data": how["error"]}) + "\n"
     if "refused" in how:
         report.append({"declaration": "t", "verdict": "rejected", "reason": how["refused"]})
-    if status in (0, 7):
+    if status in (0, 7) and not how.get("uncompared"):
         groups = {g: counted(how.get("groups", {}).get(g, [])) for g in ("different", "renumbered", "noted", "quoted")}
         report.append({"comparedWith": "x", "same": status == 0, "checked": {"equal": counted(["a", "b"]), **groups},
                        "unsafeOrPartial": {"equal": none, "different": none}})
@@ -177,6 +181,11 @@ class Sections(unittest.TestCase):
         self.assertIn("1 x quoted: Lean's helper", said)
         self.assertIn("1 x different: Lean's helper", said)
 
+    def test_a_text_that_was_not_compared_is_not_as_leans(self):
+        self.run_it(**{A[:-5] + ".lf": {"uncompared": True}})
+        self.assertEqual(self.lines()[A]["text"]["cause"], "not compared")
+        self.assertIn("all three ways as Lean's: 2", (self.out / "summary.txt").read_text())
+
     def test_names_of_one_sort_have_one_cause(self):
         for name, kind in (("A._aux_A___unexpand_f_1", "Lean's helper unexpand of a sign"), ("f.match_1", "a made-up constant match"),
                            ("f._proof_1_2", "a made-up constant _proof"), ("f.left", "a constant of the file")):
@@ -192,7 +201,7 @@ class Sections(unittest.TestCase):
 
     def test_again_runs_the_files_whose_line_holds_the_text_once(self):
         self.run_it(**{B: {"bytes": "other"}})
-        self.assertEqual(self.run_it("--again", "Order/A.lean", "--again", '"other": [".olean"]')[0], 0)
+        self.assertEqual(self.run_it("--blocks", "5", "--again", "Order/A.lean", "--again", '"other": [".olean"]')[0], 0)
         self.assertEqual(self.listed(), [C, A, B, A, B])
         self.assertEqual(self.lines()[B]["module"]["other"], [])
 
@@ -219,15 +228,36 @@ class Sections(unittest.TestCase):
         self.assertEqual(len({c["kept"] for c in self.calls()}), 1)
 
     def test_a_run_that_is_cut_keeps_what_was_done(self):
-        status, _ = self.run_it(cut=1)
-        self.assertEqual(status, 0)
+        status, _ = self.run_it("--blocks", "1", cut=1)
+        self.assertEqual(status, 1)
         self.assertEqual((self.lines()[C]["lean"]["status"], self.lines()[A]["lean"]["status"]), (0, None))
         self.assertIn("no result", self.lines()[A]["lean"]["cause"])
         self.assertEqual(self.lines()[A]["module"]["written"], False)
 
+    def test_the_files_of_a_run_that_died_run_again_one_by_one(self):
+        status, _ = self.run_it(diesOnce=A)
+        self.assertEqual((status, self.listed()), (0, [C, A, B, A, B]))
+        self.assertIn("all three ways as Lean's: 3", (self.out / "summary.txt").read_text())
+
+    def test_a_file_that_ends_its_run_twice_is_named_and_the_status_says_so(self):
+        self.assertEqual((self.run_it(dies=A)[0], self.listed()), (1, [C, A, B, A, B]))
+        self.assertIn(f"1 x no result: the run ended before this file: {A}", (self.out / "summary.txt").read_text())
+        self.assertEqual((self.run_it(dies=A)[0], len(self.listed())), (1, 5))
+        self.assertEqual((self.run_it("--again", "no result")[0], self.lines()[A]["lean"]["status"]), (0, 0))
+
+    def test_a_text_whose_run_died_counts_as_without_a_result(self):
+        self.assertEqual(self.run_it("--blocks", "1", dies=A[:-5] + ".lf")[0], 1)
+        self.assertEqual((self.lines()[A]["lean"]["status"], self.lines()[A]["text"]["status"]), (0, None))
+
+    def test_a_file_that_changed_runs_again(self):
+        self.run_it()
+        (self.mathlib / B).write_text("theorem b : True := by trivial\n")
+        self.run_it()
+        self.assertEqual(self.listed(), [C, A, B, B])
+
     def test_a_run_without_any_result_ends_the_script(self):
         status, _ = self.run_it("--first", "1", none=True)
-        self.assertEqual((status, self.listed()), (1, [C]))
+        self.assertEqual((status, self.listed()), (1, [C, C, A]))
 
     def test_it_waits_while_another_measures(self):
         quiet = self.top / "QUIET"

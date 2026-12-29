@@ -145,13 +145,14 @@ defer eq-node ( a b eq root -- flag )
 
 \ The root's tests: the same object, the hashes, the kinds (flag true
 \ when they decide). Where eq-alike can call two of other hashes equal, no hash decides.
+: kinds-decide ( a b -- flag true | false )
+  ['] expr-kind 2each <> if false true else false then ;
 : decided ( a b -- flag true | false )
   2dup = if 2drop true true exit then
-  2dup ['] expr-hash 2each <> if 2drop false true exit then
-  ['] expr-kind 2each <> if false true exit then false ;
+  2dup ['] expr-hash 2each <> if 2drop false true exit then  kinds-decide ;
 : tested ( a b eq -- flag true | false )
   eq-alike @ 0= if decided exit then  2dup = if 2drop true true exit then
-  ['] expr-kind 2each <> if false true exit then false ;
+  kinds-decide ;
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag ) {: a b eq :}

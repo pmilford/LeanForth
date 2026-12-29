@@ -27,8 +27,8 @@
 \   numbers in names that Lean made up, level.fs's like-name?) or cmp-noted (a theorem
 \   whose proof is equal but for the noted places of recursive calls, eq.fs's
 \   expr-noted, and such numbers) or cmp-quoted (equal but for such numbers, some of them
-\   in a name that the constant holds as data, quoted.fs), 0 .. #cmp-1; apart for unsafe
-\   and partial constants (loose? true):
+\   in a name that Lean's helper of a file's own sign holds as data, quoted.fs),
+\   0 .. #cmp-1; apart for unsafe and partial constants (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
 \   compared# ( how -- n )  all that compare so, the unsafe and partial too
@@ -204,9 +204,13 @@ lf-bridge-private set-current
 : but-notes? ( c1 c2 -- flag )
   2dup theorems? 0= if 2drop false exit then  ['] expr-renumbered cp cp-same !
   2dup ['] cinfo-val 2each heads-same? if ['] expr-noted same? else 2drop false then ;
+: sign-helper? ( cinfo -- flag )   \ what quoted.fs is for: a definition, a Lean.Macro
+  dup cinfo-kind kind-defn <> if drop false exit then
+  dup info-name sign-name? swap cinfo-val val-type s" Lean.Macro" const-of? and ;
 : made-up-how ( c1 c2 -- how | 0 )   \ but for what Lean's elaborator counts or notes
   2dup ['] expr-renumbered same? if 2drop cmp-renumbered exit then
   2dup but-notes? if 2drop cmp-noted exit then
+  2dup ['] sign-helper? 2each and 0= if 2drop 0 exit then
   ['] expr-quoted same? cmp-quoted and ;
 : unequal-how ( c1 c2 -- how )
   2dup made-up-how ?dup if nip nip exit then

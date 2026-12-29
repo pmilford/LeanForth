@@ -64,19 +64,25 @@ T{ 1 2 made 0 lam-n let-of under 3 4 made 0 lam-n let-of under both -> cmp-renum
 T{ 1 2 made prop A 0 bv 0 expr-mk-let under 3 4 made prop A 0 bv 0 expr-mk-let under both
    1 2 made prop A 0 bv 0 expr-mk-let under s" y" nm prop A 0 bv 0 expr-mk-let under both
    -> cmp-renumbered true cmp-near true }T
-\ A made-up number in a name that is written out as data (quoted.fs): a class of its own both ways.
+\ A made-up number in a name that Lean's helper of a file's own sign holds as data (quoted.fs):
+\ a class of its own both ways, and a difference in any other constant.
 include quoted-names.fs
-T{ 1 2 q around under 1 3 q around under both  1 2 q under 4 2 q under both -> cmp-quoted true cmp-quoted true }T
-T{ 1 2 made 0 lam-n 1 2 q app under 3 4 made 0 lam-n 1 3 q app under both -> cmp-quoted true }T
-T{ 1 2 made 0 lam-n 1 2 q app under 3 4 made 1 lam-n 1 3 q app under both -> cmp-different true }T
-T{ 1 2 q around under 1 2 q around under both  prop 1 2 q t-of prop 1 3 q t-of both -> cmp-equal true cmp-quoted true }T
+T{ 1 2 q around in-sign 1 3 q around in-sign both  1 2 q in-sign 4 2 q in-sign both -> cmp-quoted true cmp-quoted true }T
+T{ 1 2 made 0 lam-n 1 2 q app in-sign 3 4 made 0 lam-n 1 3 q app in-sign both -> cmp-quoted true }T
+T{ 1 2 made 0 lam-n 1 2 q app in-sign 3 4 made 1 lam-n 1 3 q app in-sign both -> cmp-different true }T
+T{ 1 2 q around in-sign 1 2 q around in-sign both  prop 1 2 q t-of prop 1 3 q t-of both -> cmp-equal true cmp-proof true }T
+T{ 1 2 q s" p" cst t-of 1 3 q s" p" cst t-of both -> cmp-different true }T
+: no-sign-both ( i -- how same? ) no-signs-with both ;
+T{ 0 no-sign-both 1 no-sign-both 2 no-sign-both 3 no-sign-both
+   -> cmp-different true cmp-different true cmp-different true cmp-different true }T
+T{ 4 no-sign-both 5 no-sign-both 6 no-sign-both -> cmp-different true cmp-different true cmp-proof true }T
 T{ s" d" A 1 2 q 1 def ci s" d" type0 1 3 q 1 def ci both -> cmp-different true }T
 \ (A pair alike with such names is none without: asked twice, and the other way round.)
-T{ staged-new 1 2 q around under put' 1 3 q around under put' 2dup staged-how -rot 2dup staged-how -rot near?
+T{ staged-new 1 2 q around in-sign put' 1 3 q around in-sign put' 2dup staged-how -rot 2dup staged-how -rot near?
    -> cmp-quoted cmp-quoted false }T
 \ Each other difference stays one: a name that is not made up, no name, one literal of the two,
 \ behind a made-up name, another variable or module, a second difference, another node in a name.
-: unlike-both ( e1 e2 -- how same? ) under swap under both ;
+: unlike-both ( e1 e2 -- how same? ) in-sign swap in-sign both ;
 T{ q0 s" x" q. 2 q# q0 s" x" q. 3 q# unlike-both  2 2 num-of 3 3 num-of unlike-both -> cmp-different true cmp-different true }T
 T{ q0 s" _hyg" q. 2 2 num-of q-with q0 s" _hyg" q. 2 3 num-of q-with unlike-both -> cmp-different true }T
 T{ q0 s" _hyg" q. 2 nat-lit q-with q0 s" _hyg" q. 3 nat-lit q-with unlike-both -> cmp-different true }T

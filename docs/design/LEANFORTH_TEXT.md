@@ -645,8 +645,8 @@ files with such steps or with signs of their own ran again: 7 of `Mathlib/Logic`
 | commands | 21,265 of 21,534 (98.8%) translated, 149 (0.7%) mixed, 120 (0.6%) still Lean; 225 files (67%) translated in full. Before the repairs 21,243, 160 and 131; 220 files |
 | time, first pass | 1.99 processor hours (1.75 the files' own, 0.24 the library's), 0.75 h by the clock with three files at once beside the process of the library; at most 20 GB for all processes together, counted by process |
 
-All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for it
-now; whether it should count as Lean's is a question for the owner. No fault of `elab`, of the checker or of `-o` turned up.
+All five files with status 7 have one cause: a `local infix ... => r`, `r` a variable of the file, for which Lean's helper holds the made-up name of `r` as data. `--compare` has a class of its own for these
+helpers now, and for nothing else; whether it should count as Lean's is a question for the owner. No fault of `elab`, of the checker or of `-o` turned up.
 
 *Repaired*, each found because a whole theorem had stayed Lean text: a step with settings and a value (`push +distrib Not`); `(by simpa) b` behind a `let`; `(n + 1)!` before a step's dot; `⟩` at the column of the last
 step; `intro (x, y)`; default steps with `↦`, now a Lean part in a mixed command. Also in words now: the rules of `apply_rules` and `solve_by_elim`, the step `order`, `∃! x ∈ s, p`.
