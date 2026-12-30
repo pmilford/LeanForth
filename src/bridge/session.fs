@@ -617,7 +617,7 @@ texts-end constant own-base
 \ unread, as a question's own is. No set has it, and the kernel does not know the name.
 \ (One that the session has as an import of another Environment has a slot: strays-noted.)
 : stand-in ( name -- cinfo )
-  counted 0 box 0 box expr-mk-sort cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
+  counted 0 box prop-type cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
 : with-question ( i*x xt q -- j*x )   \ xt run with q as the next slot's question
   ks ks-question !  catch  0 ks ks-question !  throw ;
 : bare-line ( -- outcome ) ['] unit-lines ['] library-set stepped nip nip ;
