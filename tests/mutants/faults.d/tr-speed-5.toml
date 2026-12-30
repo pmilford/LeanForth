@@ -97,7 +97,8 @@ reason = "the axioms of a slot that cannot be read are taken for none, which is 
 [[fault]]
 id = "st-library-unread-passed"
 file = "src/cli/library.fs"
-old = '''  lf-env-view ok? 0= if axioms-unread throw then  ls-slots-axioms'''
+old = '''  lf-env-view ok? 0= if axioms-unread throw then
+  ls-slots-axioms'''
 new = '''  lf-env-view ok? if ls-slots-axioms then'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a library whose slots cannot be read is told as '0 NOT PROVED'"
