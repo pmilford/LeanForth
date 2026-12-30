@@ -19,7 +19,7 @@
 \ processes are a chain, each with one after it at most; a question names how many steps
 \ down the chain it is for, and each passes it and its answer on. The chain ends with the
 \ first (lib/helper.fs: a copy ends with the process that made it).
-\ The first of them can run the same text alone beside the run that goes on (alone-beside):
+\ The first of them can run the same text alone beside the run that goes on, alone-beside:
 \ in a copy of its own, as any attempt, which is stopped when Lean reports an error in the
 \ other, and whose answer is had by the next question (alone-asked) or by none.
 \ What such a process has beside Lean's own state is the kernel's session, where all that
@@ -33,7 +33,7 @@
 \   attempts-begun ( k -- outcome )  made for item k of elab-all.fs, the start file, and
 \       asked for its first answer (attempt-heard), a text of no use: it waits
 \   attempt-asked ( ms -- outcome )  the attempt that the record wa has the question of:
-\       wa-body, its text, told of by the file name wa-file, with its limits wa-seconds and
+\       wa-body, its text, told of by the file name wa-file, its limits wa-seconds and
 \       wa-megabytes, goes on from the process wa-steps down the chain; wa-keep: another
 \       can go on from it, and then what was further down is gone; wa-alone: with
 \       alone-beside the text is run alone too, meanwhile, and alone-asked asks for what
