@@ -70,7 +70,7 @@ create ends 13 cells allot   ends 13 cells erase   \ how many ended with each re
 variable unlike   \ how many files were not walked alike
 : file-tried ( -- )
   drawn @ {: from :}  altered compared if exit then
-  1 unlike +!  unlike @ 6 < if ." not walked alike: seed " from . cr then ;
+  1 unlike +!  unlike @ 6 < if ." not walked alike: drawn " from . cr then ;
 : part-tried ( c-addr u deps -- )
   part-deps !  slurp-file part 2!  part 2@ nip 8192 > abort" a part larger than the image"
   10000 0 do file-tried loop ;

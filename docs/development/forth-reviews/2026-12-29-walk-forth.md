@@ -80,3 +80,38 @@ No suites, none of the author's faults but the two of `labels.fs`, no Mathlib im
 | L4 | Tried: the end on the return stack needs a word of its own (`macro:` refuses such a body) and cost 84.06 in place of 80.67 G, as plain Forth 179.8 in place of 173.4. `2 pick` stays, with the reason. |
 | L5 | Done. |
 | L6 | Done: the `abort"`, and `drawn` in place of `seed`. |
+
+# Second look, 29 December 2026: the changes only
+
+Range: `f285eb754..67de9f2c2`. Findings: **2: 0 high, 0 medium, 2 low.** Verdict: **GO.** Neither low one needs another full run.
+
+**The answers.** M1: done; the counts are 0, 0, 3 and 1, and both of my faults are caught now. L3, L5, L6: done. L2 and L4: tried, measured, dropped, each with the reason beside the code; I accept both and did not repeat the measurements. L1: done in the code, without a test:
+
+- **S1 (low). `checker-loaded` empties the kept classes, and nothing tests it.** No user's run reaches the case, so it does not hold up the merge; but the rule asks for a test of each changed word, and this one costs four lines. For `tests/cli/machine-code.fs`, before "How many words that is"
+  (run: passes at this head on gforth-fast 1.0.2, fails when `memo-clear` is taken out; that is the fault to plant):
+
+  ```forth
+  \ checker-loaded forgets the classes found before it: they are of the files loaded until then.
+  : last-again ( n -- ) source-files checkers-last# ! ;
+  T{ source-files checkers-last# @  ' see now-class drop
+     classes-found 0> checker-loaded classes-found  rot last-again -> true 0 }T
+  ```
+- **S2 (low). A stale word in a message.** `tests/rt/region-both-ways.fs`, `file-tried` still prints "not walked alike: seed N"; the variable is `drawn` now, and the header says `N drawn ! altered`.
+
+**The odd base address** (`based-it`, `region.fs`). Sound: one word for one check, a refusal of its own at the end of the table (`#refusals` 12, still clear of `io-throw`), before the walk and so for both forms, and for each dependency when that was read. Tests for an odd base, one between two cells, one at a cell
+that is taken, and the trust reviewer's file.
+
+**The Nat not above 0** (4ebd61ac4). Sound: `int-shaped?` is the old check, `nat-shaped?` adds the sign and reads it only of a big number. All callers looked at: in `module-parts.fs` the mdata value of tag 4 (`DataValue.ofInt`) is the only one that may be negative, and it has the old check; literals, bound variables, projections, the numbers of a name
+or a level, places in a Substring, and the comparison (`compare.fs:129`) want a Nat. Tests for signs -1, 0 and 1, a String and a scalar, and for an Int in two modules.
+
+Both refuse files that were taken before, so they change what is read: by AGENTS.md, "Review gates", they belong in the plain-language summary that the owner approves. MODULE_FILES.md and BEYOND_LEAN.md state them.
+
+**Run:** `region.fs` and `region-both-ways.fs` on Gforth 1.0.2 (gforth, gforth-fast) and 0.7.3; `machine-code.fs` and `module-export.fs` on gforth-fast 1.0.2; all pass. The nine new faults and three with changed texts: 12 of 12 caught, on a clean baseline. Every fault of the four changed source files has its text exactly once. Metrics: no
+word over five lines, none without a stack comment; duplicates and the quality baseline unchanged. **Not run:** suites, imports of Mathlib, instruction counts, the count of 57,979 base addresses.
+
+## Answers to the second look (29 December 2026)
+
+| Finding | Answer |
+| --- | --- |
+| S1 | Done: the reviewer's test in `tests/cli/machine-code.fs`, and the fault `classes-kept-over-the-checker`. |
+| S2 | Done: "drawn". |

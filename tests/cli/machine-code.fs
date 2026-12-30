@@ -61,6 +61,11 @@ T{ 0 word-class-of  ' type now-class  ' see now-class
 T{ words-found slab-count 10000 > native-engine? =  ones-not-so
    classes-found dup 100 > native-engine? = swap files-loaded <= -> true 0 true true }T
 
+\ checker-loaded forgets the classes found before it: they are of the files loaded until then.
+: last-again ( n -- ) source-files checkers-last# ! ;
+T{ source-files checkers-last# @  ' see now-class drop
+   classes-found 0> checker-loaded classes-found  rot last-again -> true 0 }T
+
 \ How many words that is, for the reports; and none found the region full.
 T{ code-words @ 5000 > words-without-room @ without-room -> native-engine? 0 0 }T
 

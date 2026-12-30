@@ -135,3 +135,68 @@ a limit of 2^60 for 2^48 in `not-plain`, which changes nothing (2^60 cells are s
 | F3 | Done: MODULE_FILES.md says what runs the definition. |
 | F4 | Done, in a commit of its own: `nat-shaped?` asks for a number above 0, and an mdata value's `Int` has a word of its own. A theorem over the reviewer's kind of file is now "not checked: it uses the imported 'dmgNum', which LeanForth's kernel refused as malformed". Pinned Lean takes the file without a word. |
 | The generator's random words | Plan 9.4.9zzzh (3). |
+
+# Second look: f285eb754..67de9f2c2 (30 December 2026)
+
+**Verdict: GO.** F1 to F4 are answered. No damaged file that carries a wrong number or address into a checked statement got status 0; no way to a
+negative Nat into the kernel was found. Two new low points, both of wording (S1, S2). Private clone at 67de9f2c2, now deleted; no suite was run.
+
+## What is left (both low)
+
+**S1. In mdata a negative Nat is not refused, only never kept or used.** The kernel bridge drops an mdata node and takes the expression in it
+(`src/bridge/export.fs`, `mdata#`); `field-sound?` in `src/bridge/module-parts.fs:410` is asked only when two modules hold one theorem. So a module file whose
+theorem has `mdata (k := ofNat -N)` in its type is accepted, exit 0, by `elab` in all four forms and by `check --olean`; the same for a name with such
+a number inside mdata. Nothing false: the checker never sees either. But "also in names, indexes and mdata" is true of mdata for that comparison only, and
+MODULE_FILES.md ("where a `Nat` is asked for ... is refused by the bridge") can be read otherwise. Repair: a half sentence there.
+
+**S2. The message names an import that is not there.** When the negative literal stands in the user's own declaration (put there by an elaborator, or by
+`⟨_, c⟩` over a theorem whose type has it), the refusal says "it uses the imported '[anonymous]', which LeanForth's kernel refused as malformed". The status (4)
+is right. Repair, when convenient: "it holds a malformed term".
+
+## What was tried
+
+**A negative big number at each kind of place.** I made small module files with pinned Lean (`addDecl`, `writeModule`; import Init.Prelude only), each with one big number
+of its own, and negated that one in the file. Each was used by a theorem under `elab` alone, `--trust-imports`, `--kept` (after the undamaged file had filled
+the kept file) and `--final`, and read by `check --olean`.
+
+| Where the number is | Undamaged | Negated: elab, all four forms | Negated: check --olean |
+| --- | --- | --- | --- |
+| literal in a definition's value | 0 | 4, malformed | 4 |
+| literal in a theorem's type; in its proof (a `let`) | 0 | 4, malformed | 4 |
+| a constant's name; a level parameter's name; a binder's name | 2, "cannot check yet" (a number in a name above the limit) | 4, malformed | 4 |
+| mdata: a Nat; a Name with a number | 0 | 0 (S1) | 0 |
+| mdata: an Int, negative as Lean wrote it | **0, still read** | 0 (turned positive) | 0 |
+| private part of a `module` file (value of a private definition that the proof of the theorem uses) | 0 | 4 from a plain file, also with `--trust-imports` | not run |
+| the same, used from a file with a `module` header | 0 | 4; with `--trust-imports` 6, "accepted on trust ... 1 of them believed, not checked" | not run |
+
+- The last row is as `--trust-imports` is documented: what the imports hide is believed, never 0.
+- **Reached by the elaborator's code only.** An elaborator that takes the raw literal out of the imported definition's value and puts it into the new declaration: refused, 4, in
+  all four forms, and so for a `def`, an `example`, and with `debug.skipKernelTC`. One that computes with it (`n + 1`) gives a positive number, the same one in the
+  printed statement and in the kernel. One that uses the compiled constant gets the positive number too. So what is shown is what was checked.
+- By reading: every expression on its way to the kernel passes `expr#`, which asks `expr-shaped?` (bound-variable index, literal, projection index, names) first, for believed
+  imports too; the counts of a constant (parameters, fields) must be small numbers. Not run: a negative index of a bound variable or of a projection.
+
+**A base address between two cells.** A file with all its pointers moved with the base by 1, 4 and 7: `elab` 1, "a base address that is not at a cell", by 1 also with `--trust-imports`,
+`--final`, `--kept`; by 8: read and accepted. The private part alone moved by 1: 1, also with `--trust-imports`. `check --olean`: by 1 and 4: 4, the same text; by 8: 0.
+
+**Real files.** My own scan (Python, read only; a big number is known by its header and by GMP's pointer to its own limbs):
+
+| Folder | Module files | Big numbers | Negative | Zero |
+| --- | ---: | ---: | ---: | ---: |
+| Lean's library | 12,718 | 390 | 0 | 0 |
+| Mathlib | 43,215 | 1,873 | 0 | 0 |
+| its packages (batteries, aesop, Qq, importGraph, plausible, proofwidgets, LeanSearchClient) | 2,030 | 152 | 0 | 0 |
+| physlib | 5,610 | 716 | 0 | 0 |
+
+`.olean`, `.olean.server`, `.olean.private`, `.ir` and `.ir.sig`, 9.0 GB. Not one is negative, for a Nat or an Int, so the new refusal meets no real file of these. None holds a number that should have been a
+small one. The 2,415 of the first three rows are the number that MODULE_FILES.md gives. The scan does find a negative one in my damaged files. (No built files: the package Cli, `.tools/rh`.)
+
+**The rest of the change.** `tests/rt/region.fs` and `tests/rt/region-both-ways.fs` pass (as Forth). The renamed limit 2^48 is the same condition. My large comparison of altered
+files was not repeated: the walk's own steps did not change.
+
+## Answers to the second look (29 December 2026)
+
+| Finding | Answer |
+| --- | --- |
+| S1 | Done: MODULE_FILES.md says that such a number inside `mdata` is not refused, and why. BEYOND_LEAN.md has a row of its own for the negative number (BI-36). |
+| S2 | Done: with no import to blame the message is "it holds a term of its own, which LeanForth's kernel refused as malformed" (`uses-import`, `how+` in `src/bridge/add-decl.fs`; test in `tests/bridge/recheck-cases.fs`; faults `own-term-called-an-import`, `own-term-with-a-quote`). |

@@ -230,7 +230,9 @@ the condition only keeps the walk from reading a cell behind the buffer.
 - A base address that is not a multiple of 8 is refused; Lean takes it as it is. Lean writes multiples of
   64 KiB, and so has each of the 57,979 module files of its library, Mathlib and our tests (29 December 2026).
 - A big number of the file may be negative (an `Int` may be); where a `Nat` is asked for, as in a literal, one
-  that is not above 0 is refused by the bridge (`nat-shaped?`): what uses that constant is "not checked".
+  that is not above 0 is refused by the bridge (`nat-shaped?`): what uses that constant is "not checked". Not so
+  inside `mdata`, whose values the checker never sees: the bridge drops the node and takes the expression in it, so
+  the constant is accepted. There the number is asked for only when two modules hold one theorem (`field-sound?`).
 
 ## Measured (2026-12-19, WSL2, 10 cores, other work running)
 
