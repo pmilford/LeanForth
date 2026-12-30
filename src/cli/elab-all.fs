@@ -808,7 +808,7 @@ end-structure
   el el-over @ s" --write-over " option+ ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  way+ flags+
-  any-shut? if s" --closed " byte+ shut-name word+ then
+  shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )

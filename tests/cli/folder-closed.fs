@@ -72,8 +72,15 @@ s" rmdir a/b/out" shell
 T{ shut-stands? -> false }T
 s" mv a/b/gone a/b/out" shell
 T{ shut-stands? -> true }T
-\ Another one held in its place: only that is closed.
-T{ s" /free" in-top folder-held  s" /free/x" in-top in-shut?  s" /a/b/out/x" in-top in-shut? -> true true false }T
+\ A second one is closed beside it, by itself and by the way to it; each has to stand.
+s" mkdir -p c/texts" shell
+T{ s" /c/texts" in-top folder-held  s" /c/texts/x /a/b/out/x /a/b/out/In/x " ' in-shut? true count-not
+   s" /c /c/texts /a /a/b /a/b/out " ' writes-shut? true count-not  s" /free /c/x /a/x " ' writes-shut? false count-not
+   shuts# shut-stands? -> true 0 0 0 2 true }T
+s" mv c/texts c/gone" shell
+T{ shut-stands?  s" /c/gone/x" in-top in-shut? -> false true }T
+s" mv c/gone c/texts" shell
+T{ shut-stands?  sf-free  s" /a/b/out/x" in-top in-shut?  any-shut? -> true false false }T
 \ A file's own process is told it by --closed; a folder that is not there stops it.
 T{ s" /a/b/out" in-top closed-arg  s" /a/b/out/x" in-top writes-shut?  s" /free/x" in-top writes-shut?
    s" /none" in-top ' closed-arg catch status-of-throw nip nip -> true false exit-malformed }T
@@ -82,6 +89,14 @@ T{ s" /a/b/out" in-top closed-arg  s" /a/b/out/x" in-top writes-shut?  s" /free/
   context-new throw {: f own :}  own context-use  s" /free" in-top al f + 2!  ?folder-held
   s" /free/x" in-top writes-shut?  context-main context-use  own context-free throw ;
 T{ 0 al-output held-by  0 al-texts held-by  0 al-list held-by -> true true false }T
+\ Both at once, of one list, and both are told to the processes that it starts.
+: both-held ( -- texts? files? told? )
+  context-new throw {: own :}  own context-use
+  s" /free" in-top al al-texts 2!  s" /c" in-top al al-output 2!  ?folder-held
+  s" /free/x" in-top writes-shut?  s" /c/x" in-top writes-shut?
+  bytes-new options+ bytes$ s"  --closed '" s" /c" in-top s+ s" ' --closed '" s+ s" /free" in-top s+ s" ' " s+
+  s"  " 2swap s+ 2swap search nip nip  context-main context-use  own context-free throw ;
+T{ both-held -> true true true }T
 [then]
 s" rm -r '" top s+ s" '" s+ system
 cr .( src/cli/folder-closed.fs: all tests passed) cr

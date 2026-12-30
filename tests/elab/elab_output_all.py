@@ -126,7 +126,8 @@ def main():
         (source / "Apart.lean").write_text(APART)
         (source / "apart").write_text("Plain.lean\nApart.lean\n")
         (source / "plants").write_text("Plain.lean\nPlants.lean\n")
-        for way, listed, more in (("apart", "apart", []), ("apart-separate", "apart", ["--separate"]),
+        (top / "texts.lf").mkdir()   # (the folder of texts beside that of module files: both are closed)
+        for way, listed, more in (("apart", "apart", []), ("apart-both", "apart", ["-o", str(top / "texts.lf")]), ("apart-separate", "apart", ["--separate"]),
                                   ("plants-final", "plants", ["--final"])):
             status, output = elab_all(top / way, "--json", *more, listed=listed, path=f":{proofs}")
             first, second = report(output)[:2]

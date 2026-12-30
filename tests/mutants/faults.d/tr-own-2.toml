@@ -382,10 +382,26 @@ reason = "with a folder held the kept proofs are open"
 [[fault]]
 id = "folder-of-any-identity"
 file = "src/cli/folder-closed.fs"
-old = '''st[ sf sf-stat stat-same? then ;'''
-new = '''st[ sf sf-stat stat-same? drop true then ;'''
+old = '''shut sh-stat over stat-same? ;'''
+new = '''shut drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
 reason = "another folder in the place of DIR is taken for it"
+
+[[fault]]
+id = "folder-second-lets-go"
+file = "src/cli/folder-closed.fs"
+old = '''  sf sf-shuts slab-claim-one ?room  s over'''
+new = '''  sf-free /shut sf sf-shuts slab-open ?room  sf sf-shuts slab-claim-one ?room  s over'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "a list with -o DIR and -o TEXTS.lf leaves DIR open, and a file can replace another's module file there"
+
+[[fault]]
+id = "folder-one-may-move"
+file = "src/cli/folder-closed.fs"
+old = '''any-shut? if shuts# ['] moved? any? 0= else false then ;'''
+new = '''any-shut? if 0 moved? 0= else false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "of several closed folders only the first is asked whether it is still in its place"
 
 [[fault]]
 id = "elab-all-folder-open"
@@ -399,7 +415,7 @@ reason = "a later file of a list can replace the module file of an earlier one"
 [[fault]]
 id = "elab-all-folder-untold"
 file = "src/cli/elab-all.fs"
-old = '''  any-shut? if s" --closed " byte+ shut-name word+ then
+old = '''  shuts# 0 ?do s" --closed " byte+ i shut-name word+ loop
 '''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"

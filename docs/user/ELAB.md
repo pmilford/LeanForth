@@ -835,8 +835,8 @@ what it likes into the module's data, as in Lean: entries of extensions, constan
 written), or a theorem that no kernel has seen. When it saves a module file or a part under the same name itself, nothing is written, status 2 (3 in a list): `the
 file's own code saved a module file of this name`. That stops the simplest ways, not every way: code that changes the data before Lean saves it is not
 noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status.
-With `--all LIST -o DIR` (and `convert --all LIST -o FOLDER`) it cannot reach the folder of the run, where the module files of *other* files of the list lie: Lean's words for files refuse everything
-in it, and to move or replace a folder or a link that leads to it, by whatever name (`permission denied`, status 2). So for every file of the list, also one that has a process of its own (`--separate`, `--final`, a file set apart). So a written module file is data, like one that Lean made, and proves nothing: whoever
+With `--all LIST -o DIR` (and `convert --all LIST -o FOLDER`) it cannot reach the folder of the run, where the module files of *other* files of the list lie, nor, when both kinds of `-o` are given, the folder of the texts: Lean's words for files refuse everything
+in them, and to move or replace a folder or a link that leads to one of them, by whatever name (`permission denied`, status 2). So for every file of the list, also one that has a process of its own (`--separate`, `--final`, a file set apart). So a written module file is data, like one that Lean made, and proves nothing: whoever
 imports it with LeanForth has every constant that is used checked again by the kernel.
 **Lean believes such a file without a check. If you did not write the source, check what the module file holds with
 [`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**
