@@ -62,7 +62,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   each-signs newest-is? last-step 0<> and if s" ;" stands-for last-step+ then ;
 : step+ ( p -- )
   newest op-noted @ if last-step+ newest op-noted off else ?parted line+ then ;
-: acts-open? ( -- flag ) opened# if newest op-acts @ else false then ;
+: acts-open? ( -- flag )
+  opened# if newest op-acts @ newest op-only @ 0= and else false then ;
 : steps-open? ( -- flag )
   opened# 0= acts-open? or if false exit then
   newest op-steps @ 0<> newest op-only @ 0= and ;
