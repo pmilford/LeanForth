@@ -128,8 +128,8 @@ reason = "the memory stays, and the address is never free again"
 [[fault]]
 id = "map-flag-lost"
 file = "src/rt/region.fs"
-old = '''dup cr-mmap 3 pick rd-buffer @ map-bits 0<> 1 and ctor-set-uint8  nip ;'''
-new = '''dup cr-mmap 0 ctor-set-uint8  nip ;'''
+old = '''region-buffer map-bits 0<> 1 and ;'''
+new = '''drop 0 ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "CompactedRegion.isMemoryMapped is false for a mapped file"
 
