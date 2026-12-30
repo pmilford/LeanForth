@@ -1,4 +1,5 @@
 \ Tests of src/lib/native/noted.fs, and of asm.fs, Gforth's assembler with its repairs.
+\ Each is laid down twice: written by the assembler, then copied from the table of forms.
 \ Notes: each primitive of a word with its place. Instructions: every form, over registers,
 \ offsets and numbers, has the bytes that GNU objdump read back as the instruction meant
 \ (asm-bytes.txt, made by make_asm_bytes.py); every pair of registers too, as most faults of
@@ -46,8 +47,8 @@ variable pieces
 : right? ( bytes n c-addr u -- ) laid compare 0= ;
 : piece ( c-addr u -- )   \ "BYTES FORTH"
   2dup bl scan 1 /string {: a u text n :}
-  a u n - 1- text n right? 0= if
-    ." not as objdump read it: " a u type cr -1 throw then
+  code-here 2 0 do dup code-state !  a u n - 1- text n right? 0= if   \ (both at one place)
+    ." not as objdump read it: " a u type cr -1 throw then loop drop
   1 pieces +! ;
 : all-pieces ( fid -- )
   begin line-buffer line-size 2 pick read-line throw while
@@ -56,10 +57,13 @@ s" ./asm-bytes.txt" open-fpath-file throw 2drop all-pieces
 T{ pieces @ 5000 > -> true }T
 
 \ ---- Every instruction word of asm.fs has a line there, so that a new form without one is
-\ seen. The two jumps of two bytes are tested below; numbers, makes a table.
+\ seen. The two jumps of two bytes are tested below; numbers, makes a table; those whose
+\ number or distance is a hole are laid down by lit, and the jumps, which have lines.
 s" ./asm-bytes.txt" open-fpath-file throw 2drop slurp-fid 2constant all-lines
 : ours-too? ( c-addr u -- flag )
-  2dup s" jump-soon," str= >r  2dup s" jump-if-soon," str= >r  s" numbers," str= r> r> or or ;
+  s"  " 2swap s+ s"  " s+ {: a u :}
+  s"  jump-soon, jump-if-soon, hop, hop-if, numbers, zero, u32-lit, n32-lit, cell-lit, "
+  s" call-far, jump-far, jump-far-if, lea-far, ld-far, call-by-far, " s+ a u search nip nip ;
 : in-a-line? ( c-addr u -- flag )
   s"  " 2swap s+ {: a u :} all-lines a u search nip nip  a free throw ;
 : instruction? ( c-addr u -- flag ) dup 1 > -rot + 1- c@ [char] , = and ;
@@ -99,6 +103,24 @@ T{ s" 0 rax lea-abs," refused -> native-far 0 }T
 T{ s" 0 rax ld-abs," refused s" 0 call-abs," refused -> native-far 0 native-far 0 }T
 T{ s" 128 hop-over" refused drop -> native-far }T
 
+\ ---- The table of forms. An instruction that was laid down is copied: its word does not run
+\ again; other operands, another word, more than 16 bytes and a full region do run it.
+variable runs
+: seven, ( a b c -- ) 1 runs +! 2drop drop 7 0 do ret, loop ;
+: long, ( a b c -- ) 1 runs +! 2drop drop 17 0 do ret, loop ;
+: seven-of ( a b c -- n ) ['] seven, ['] laid-down with-codes runs @ ;
+T{ 1 2 3 seven-of 1 2 3 seven-of -> 1 1 }T
+T{ 9 2 3 seven-of 1 9 3 seven-of 1 2 9 seven-of -> 2 3 4 }T
+T{ code-used 1 2 3 seven-of drop code-used swap - -> 7 }T
+0 runs !
+T{ 1 2 3 ' long, ' laid-down with-codes 1 2 3 ' long, ' laid-down with-codes runs @ -> 2 }T
+\ (A form that another took the place of, or an instruction that ended in a THROW, is not
+\ taken for one that was kept.)
+: fails, ( a b c -- ) 1 runs +! 2drop drop ret, -1 throw ;
+0 runs !
+: fails-of ( -- ior ) 1 2 3 ['] fails, ['] laid-down ['] with-codes catch >r 2drop 2drop drop r> ;
+T{ fails-of fails-of runs @ -> -1 -1 2 }T
+
 \ ---- A THROW in the middle of an instruction leaves nothing for the next one.
 T{ s" rsi rdi add," laid s" 4803FE" compare -> 0 }T
 T{ s" 100 rax reg g-d) byte -1 throw" refused -> -1 0 }T
@@ -116,6 +138,9 @@ T{ code-used theirs theirs code-used 3 roll = -> 3 3 true }T
 \ ---- A full region: refused at its last byte, and the pointer stays inside.
 : short-by ( n -- ) code-here + code-end ! ;
 T{ 2 short-by  s" rsi rdi add," refused nip 3 < -> true }T
+\ (With less room than a copy writes, the instruction is written by the assembler.)
+0 runs !   100 short-by
+T{ 1 2 3 seven-of 15 short-by 1 2 3 seven-of 16 short-by 1 2 3 seven-of -> 0 1 1 }T
 \ (The 0: Gforth's mov, looks at two items also where it takes one.)
 T{ 0 5 short-by  s" 5 rax lit," laid nip -> 0 10 }T
 T{ code-here code-end @ u> -> false }T

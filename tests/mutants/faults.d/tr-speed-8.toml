@@ -1,0 +1,68 @@
+# Planted faults of branch tr-speed-8 (2026-12-30): the assembler's instructions kept and copied (src/lib/native/asm.fs)
+# and what follows on that branch; read with faults.toml as one list.
+
+[[fault]]
+id = "form-third-operand"
+file = "src/lib/native/asm.fs"
+old = '''cell+ dup @ b = if cell+ @ c = exit then'''
+new = '''cell+ dup @ b = if drop true exit then'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "an instruction with another third operand (a register, say) is copied from the one before"
+
+[[fault]]
+id = "form-word-unasked"
+file = "src/lib/native/asm.fs"
+old = '''f form-word @ xt = if'''
+new = '''true if'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "another instruction with the same operands is copied"
+
+[[fault]]
+id = "form-of-any-size"
+file = "src/lib/native/asm.fs"
+old = '''dup 16 u> if drop exit then  f form-size !'''
+new = '''f form-size !'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "of an instruction of more than 16 bytes the first 16 are copied and the rest is what lay there"
+
+[[fault]]
+id = "form-past-the-end"
+file = "src/lib/native/asm.fs"
+old = ''': form-fits? ( -- flag ) code-here 16 + code-end @ u<= ;'''
+new = ''': form-fits? ( -- flag ) code-here code-end @ u<= ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "a copy writes past the region's end"
+
+[[fault]]
+id = "form-size-lost"
+file = "src/lib/native/asm.fs"
+old = '''form-size @ code-allot ;'''
+new = '''drop 16 code-allot ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "every copied instruction takes 16 bytes"
+
+[[fault]]
+id = "form-number-kept"
+file = "src/lib/native/asm.fs"
+old = '''over 0..u32? if u32-lit, code-here 4 - l! exit then'''
+new = '''over 0..u32? if u32-lit, drop exit then'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "the number that the form was made with stands where the asked one belongs"
+
+[[fault]]
+id = "form-prefix-lost"
+file = "src/lib/native/asm.fs"
+old = ''': zero, ( reg -- ) dup long xor, ;
+'''
+new = ''': zero, ( reg -- ) dup xor, ;
+'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "a zero is written in eight bytes' form, which no line of the table has"
+
+[[fault]]
+id = "form-far-late"
+file = "src/lib/native/asm.fs"
+old = ''': call, ( addr -- ) near call-later, lands-at ;'''
+new = ''': call, ( addr -- ) call-later, lands-at ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "a call out of reach is refused only when its bytes are laid down"

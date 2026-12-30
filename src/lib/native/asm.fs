@@ -28,9 +28,16 @@
 \ begins with the assembler's reset, and whoever catches a THROW inside it calls g-reset
 \ before the next instruction.
 \
+\ Each form is written once: the assembler runs some hundred words for an instruction,
+\ and the same few thousand forms come again and again. So the bytes that an instruction
+\ word laid down for its operands are kept in a table (forms) and copied the next time.
+\ What depends on the place or is one of many numbers (a distance, a constant) is a hole
+\ in such a form, filled in after the copy. The bytes are the assembler's own either way.
+\
 \ THROW codes: native-full (-4140), the region has no room; native-far (-4141), a target
 \ out of reach; native-form (-4142), an operand that has no right encoding.
-\ State: the region and its one pointer; the assembler's variables. Single-threaded.
+\ State: the region and its one pointer; the assembler's variables; the table of forms.
+\ Single-threaded.
 \ Example:
 \   lf-native order+
 \   : three, ( -- addr ) code-aligned 3 r8 lit, ret, ;
@@ -40,6 +47,7 @@ base @ decimal
 require ./noted.fs
 require ../portability.fs
 require ../bounds.fs
+require ../hash32.fs
 
 lf-lib-private module-open
 lf-lib set-current
@@ -113,6 +121,44 @@ create reg-table 16 numbers,
   0 g-disp !  1 g-disp# !  64 or ;
 : from-to ( src dst -- r-dst r-src ) reg swap reg ;
 
+\ ---- Instructions kept: the word, its operands (0 for each that it does not take) and
+\ the bytes it laid down, at most 16. One place for a hash: the last one stays.
+begin-structure /form   \ 64 bytes: a line of the processor's cache
+  field: form-word   3 cells +field form-operands
+  field: form-size   2 cells +field form-bytes
+  field: form-spare
+end-structure
+8192 constant forms#
+create forms forms# /form * allot   forms forms# /form * erase
+: form-at ( a b c xt -- form )
+  hash-cell hash-cell hash-cell hash-folded forms# 1- and /form * forms + ;
+: form-of? ( a b c xt form -- flag )
+  {: a b c xt f :}  f form-word @ xt = if
+    f form-operands dup @ a = if cell+ dup @ b = if cell+ @ c = exit then then drop then
+  false ;
+\ (Sixteen bytes are written, whatever the size; so the region must have room for them.)
+: form-fits? ( -- flag ) code-here 16 + code-end @ u<= ;
+: form-copied ( form -- ) dup form-bytes 2@ code-here 2!  form-size @ code-allot ;
+: form-kept ( a b c xt from form -- )
+  {: a b c xt from f :}  code-here from - dup 16 u> if drop exit then  f form-size !
+  from 2@ f form-bytes 2!  c b a f form-operands dup >r ! r@ cell+ ! r> 2 cells + !
+  xt f form-word ! ;
+\ What xt lays down for a b c, which it takes: copied, or made and kept.
+: laid-down ( a b c xt -- )
+  {: a b c xt :}  a b c xt form-at {: f :}
+  a b c xt f form-of? form-fits? and if f form-copied exit then
+  code-here {: from :}  a b c xt execute  a b c xt from f form-kept ;
+\ n kept: NAMES... defines each of these instruction words of n operands again, as one
+\ that goes through the table. What was defined before goes on with the old one, and a
+\ word that says long, short or byte first must: the table does not know of it.
+: .again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
+  {: a u n :}  ." : " a u type  3 n ?do ."  0" loop  ."  [:"  3 n ?do ."  drop" loop
+  space a u type ."  ;] laid-down ;" ;
+: kept: ( n "names"... -- )
+  warnings @ >r warnings off
+  >r begin parse-name dup while r@ ['] .again >string-execute 2dup 2>r evaluate
+    2r> drop free throw repeat 2drop rdrop  r> warnings ! ;
+
 \ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
 : ld, ( disp base reg -- ) >r mem r> reg g-mov ;
 : ld32, ( disp base reg -- ) long ld, ;
@@ -131,6 +177,8 @@ create reg-table 16 numbers,
 : add#-to32, ( n32 disp base -- ) long add#-to, ;
 : cmp#-with32, ( n32 disp base -- ) long mem-with# g-cmp ;
 : cmp-with, ( disp base reg -- ) >r mem r> reg g-cmp ;
+3 kept: ld, ld32, ld8, ld16, st, st32, st16, st8, st#, lea, lea+,
+3 kept: add-to, add#-to, add#-to32, cmp#-with32, cmp-with,
 
 \ ---- Registers.
 : mov, ( src dst -- ) 2dup = if 2drop exit then from-to swap g-mov ;
@@ -155,12 +203,22 @@ create reg-table 16 numbers,
 : xchg, ( reg reg -- ) from-to g-xchg ;
 : imul, ( src dst -- ) from-to swap 175 two-byte ;
 : imul#, ( src n32 dst -- ) rot reg swap reg rot usable g-l# g-imul ;
-\ A number: 0 by xor, which changes the flags; keep-lit, never does.
+\ A number: 0 by xor, which changes the flags; keep-lit, never does. Three forms: 4 bytes
+\ with zeros above, 4 with their sign above, 8. In each the number is a hole at the end.
 : 0..u32? ( n -- flag ) 32 rshift 0= ;
+: zero, ( reg -- ) dup long xor, ;
+: u32-lit, ( reg -- ) reg long 1 g-l# g-mov ;
+: n32-lit, ( reg -- ) reg -1 g-l# 0 199 g-modf ;
+: cell-lit, ( reg -- ) reg 1 63 lshift g-# g-mov ;
+3 kept: imul#,
+2 kept: mov, add, sub, and, or, xor, cmp, test, add#, and#, or#, xor#, cmp#, test#, sub#,
+2 kept: sub32#, low32, low8, shl#, shr#, sar#, xchg, imul,
+1 kept: bit0-tested, shl-cl, shr-cl, sar-cl, not, neg, push, pop,
+1 kept: zero, u32-lit, n32-lit, cell-lit,
 : keep-lit, ( n reg -- )
-  reg over 0..u32? if long swap g-l# g-mov exit then
-  over n32? if swap g-l# 0 199 g-modf exit then  swap g-# g-mov ;
-: lit, ( n reg -- ) over if keep-lit, else nip dup long xor, then ;
+  over 0..u32? if u32-lit, code-here 4 - l! exit then
+  over n32? if n32-lit, code-here 4 - l! exit then  cell-lit, code-here cell - ! ;
+: lit, ( n reg -- ) over if keep-lit, else nip zero, then ;
 
 \ ---- Conditions: the processor's codes; the opposite one is 1 xor.
 2 constant cc-u<   3 constant cc-u>=   4 constant cc-=    5 constant cc-<>
@@ -170,37 +228,57 @@ create reg-table 16 numbers,
 \ From a condition 1 or 0, or a Forth flag, which loses the flags.
 : bool, ( cc reg -- ) tuck reg swap g-setif  dup low8, ;
 : flag, ( cc reg -- ) tuck bool, neg, ;
+3 kept: cmov,
+2 kept: bool, flag,
 
-\ ---- Jumps and calls. A forward one is laid down with a target too far for the short
-\ form; its place (of four bytes) is kept, and lands says where it goes.
+\ ---- Jumps and calls. The distance is a hole of four bytes: a forward one is laid down
+\ with the hole's place kept, and lands says where it goes. A jump over less than 128
+\ bytes whose target is known is Gforth's short form.
 : near ( addr -- addr ) dup code-here - n32? 0= far-throw ;
-: call, ( addr -- ) near g-rel) g-plain g-call ;
-: jump, ( addr -- ) near g-rel) g-jmp ;
-: jump-if, ( addr cc -- ) >r near g-plain r> g-jmpif ;
 : later ( -- addr ) code-here 1048576 + ;
+: call-far, ( -- ) later g-rel) g-plain g-call ;
+: jump-far, ( -- ) later g-rel) g-jmp ;
+: jump-far-if, ( cc -- ) later g-plain swap g-jmpif ;
+0 kept: call-far, jump-far,
+1 kept: jump-far-if,
 : its-place ( -- at ) code-here 4 - ;
-: call-later, ( -- at ) later call, its-place ;
-: jump-later, ( -- at ) later jump, its-place ;
-: jump-if-later, ( cc -- at ) later swap jump-if, its-place ;
+: call-later, ( -- at ) call-far, its-place ;
+: jump-later, ( -- at ) jump-far, its-place ;
+: jump-if-later, ( cc -- at ) jump-far-if, its-place ;
 : lands-at ( addr at -- ) tuck 4 + - dup n32? 0= far-throw swap l! ;
 : lands ( at -- ) code-here swap lands-at ;
+: soon? ( addr -- flag ) code-here 2 + - -128 128 within ;
+: call, ( addr -- ) near call-later, lands-at ;
+: jump, ( addr -- )
+  near dup soon? if g-rel) g-jmp else jump-later, lands-at then ;
+: jump-if, ( addr cc -- )
+  over near soon? if >r g-plain r> g-jmpif else jump-if-later, lands-at then ;
 \ The same in two bytes, over at most 127.
+: hop, ( -- ) code-here 2 + g-rel) g-jmp ;
+: hop-if, ( cc -- ) code-here 2 + swap g-jmpif ;
+0 kept: hop,
+1 kept: hop-if,
 : soon-place ( -- at ) code-here 1- ;
-: jump-soon, ( -- at ) code-here 2 + jump, soon-place ;
-: jump-if-soon, ( cc -- at ) code-here 2 + swap g-jmpif soon-place ;
+: jump-soon, ( -- at ) hop, soon-place ;
+: jump-if-soon, ( cc -- at ) hop-if, soon-place ;
 : lands-soon ( at -- )
   code-here over 1+ - dup -128 128 within 0= far-throw swap c! ;
 : jump-reg, ( reg -- ) reg g-jmp ;
 : jump-by, ( disp base -- ) mem g-jmp ;      \ to the address that the cell holds
 : call-by, ( disp base -- ) mem g-call ;
+1 kept: jump-reg,
+2 kept: jump-by, call-by,
 
-\ ---- An address of the dictionary or of the region, held by its distance.
-7 constant lea-size
-: distance ( addr n -- m )   \ n: the size of the instruction
-  code-here + - dup n32? 0= far-throw g-r#) ;
-: lea-abs, ( addr reg -- ) >r lea-size distance r> reg g-lea ;
-: ld-abs, ( a-addr reg -- ) >r lea-size distance r> reg g-mov ;
-: call-abs, ( a-addr -- ) 6 distance g-call ;   \ to the address that the cell holds
-: lea-later, ( reg -- at ) later swap lea-abs, its-place ;
+\ ---- An address of the dictionary or of the region, held by its distance: a hole, too.
+: distant ( n -- m ) later code-here - swap - g-r#) ;   \ n: the size of the instruction
+: lea-far, ( reg -- ) >r 7 distant r> reg g-lea ;
+: ld-far, ( reg -- ) >r 7 distant r> reg g-mov ;
+: call-by-far, ( -- ) 6 distant g-call ;
+1 kept: lea-far, ld-far,
+0 kept: call-by-far,
+: lea-later, ( reg -- at ) lea-far, its-place ;
+: lea-abs, ( addr reg -- ) >r near r> lea-later, lands-at ;
+: ld-abs, ( a-addr reg -- ) >r near r> ld-far, its-place lands-at ;
+: call-abs, ( a-addr -- ) near call-by-far, its-place lands-at ;   \ to what it holds
 module-close
 base !
