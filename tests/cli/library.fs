@@ -79,6 +79,8 @@ T{ s" SmallRight" small 3 3 0 seconds?
 \ One that needs a refused theorem.
 T{ s" SmallOnBad" small 2 1 1 seconds? s" refused: t1: rejected (" out? s" (it rests on bad)" out?
    -> 1 true true true }T
+\ A refused theorem word for word again stands for nothing: what rests on it is refused.
+T{ s" SmallAgain" small 2 1 1 seconds? s" refused: t2: rejected (it rests on t3)" out? -> 1 true true }T
 \ Stopped before the second proofs: said. Strict axioms ask theirs too.
 T{ s" check --olean SmallSecond --lean-path tests/bridge/fixtures --session --constants 6" run$
    1 0 0 seconds?

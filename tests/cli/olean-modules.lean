@@ -22,6 +22,7 @@ with Lean's saveModuleData as DIR/NAME.olean.
   of its own; a wrong one; one by a theorem that uses `twice`; `twice` itself. SmallTwins has two theorems with a
   right proof and `t3` with a wrong one, and over it SmallRound proves t1 by t2 and t2 by t1, SmallRight t2 by its
   own t1 and t3 rightly, SmallOnBad t1 by a theorem that is refused, and t2 rightly.
+  SmallAgain has that wrong t3 word for word, t1 by an axiom of its own and t2 by t3.
   SmallChain, over SmallTwo, has h1 by twice and h2 by h1; over it SmallLoop, SmallLong and SmallThrough have
   those two word for word: SmallLoop proves twice by h1, SmallLong by a new theorem over another over h2 (each a
   circle), SmallThrough by an axiom, and `after` by h2. SmallRing proves twice by h1, h1 by h2, h2 by twice.
@@ -126,6 +127,7 @@ def small (dir : System.FilePath) : IO Unit := do
   let twins := #[`SmallTwins]
   save `SmallRound #[thm `t1 `P `t2, thm `t2 `P `t1] twins
   save `SmallRight #[ax `p2 (mkConst `P), thm `t2 `P `t1, thm `t1 `P `p2, thm `t3 `P `p] twins
+  save `SmallAgain #[thm `t3 `P `q, ax `p2 (mkConst `P), thm `t1 `P `p2, thm `t2 `P `t3] twins
   save `SmallOnBad #[ax `p2 (mkConst `P), thm `bad `P `q, thm `t1 `P `bad, thm `t2 `P `p2] twins
   let chain := #[thm `h1 `P `twice, thm `h2 `P `h1]
   save `SmallChain chain two
