@@ -49,11 +49,11 @@
 \ freeing it frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one
 \ of a path.
 \ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
-\ region-from ( fname deps c-addr u -- r ): compacted-region-read of u bytes in memory (not
-\ changed: a copy is read) in the place of the file fname, which is not looked at. Such a
-\ region is not kept, whatever regions-keep said, until regions-kept-all ( regions -- flag )
-\ keeps an Array of them (borrowed) in one act: false, and none of them is, when one of
-\ their paths has a region already.
+\ region-from ( fname deps c-addr u -- r ): compacted-region-read of u bytes in memory
+\ (not changed: a copy is read) in the place of the file fname, which is not looked at.
+\ Such a region is not kept, whatever regions-keep said, until regions-kept-all
+\ ( regions -- flag ) keeps an Array of them (borrowed) in one act: false, and none of
+\ them is, when one of their paths has a region already.
 \ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
 \ that the process has read is the same object in all of them.
 \
@@ -358,8 +358,8 @@ io-throw region-throw #refusals - < 0=
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
 : from-memory ( rd -- rd )
-  buffer-it  dup rd-from @ over rd-buffer @ 2 pick rd-size @ move
-  dup rd-size @ over rd-got !  header-it complete-it ;
+  buffer-it  {: rd :}  rd rd-from @ rd rd-buffer @ rd rd-size @ move
+  rd rd-size @ rd rd-got !  rd header-it complete-it ;
 : bytes-it ( rd -- rd ) dup rd-from @ if from-memory else file-it then ;
 : read-parts ( rd -- rd ) bytes-it views-it walk-set read-walk root-it ;
 
@@ -449,7 +449,7 @@ lf-rt set-current
   over region-kept ?dup if nip nip read-kept exit then
   kept kept-only @ if drop not-kept else read-new ?keep then ;
 : region-from ( fname deps c-addr u -- r )
-  {: a u :}  new-reading  a over rd-from !  u over rd-size !  read-made ;
+  {: a u :}  new-reading {: rd :}  a rd rd-from !  u rd rd-size !  rd read-made ;
 : regions-kept-all ( regions -- flag )
   dup ['] hash-taken array-first if drop false exit then
   kept-ready  ['] keep array-each true ;

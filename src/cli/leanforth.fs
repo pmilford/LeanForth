@@ -1859,8 +1859,7 @@ defer cli-convert-run ( -- code )
   ."       and answered by a line of JSON (docs/user/WARM.md)" cr ;
 : cli-build-usage. ( -- )
   ."   build [--limit N] [--jobs N] [-D NAME=VALUE] [--strict-axioms] [--json]" cr
-  ."         [--max-memory MB] [--max-seconds S] [--free MB] --source DIR" cr
-  ."         -o NEW-DIR MODULE" cr
+  ."         [--max-memory MB] [--free MB] --source DIR -o NEW-DIR MODULE" cr
   ."       the module files of MODULE and of all that it imports, elaborated from" cr
   ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;
 : cli-elab-usage. ( -- ) cli-elab-form. cli-elab-ways.

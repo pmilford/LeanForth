@@ -36,7 +36,7 @@ reason = "anything may stand in the .ir.sig part"
 [[fault]]
 id = "built-parts-number"
 file = "src/bridge/built.fs"
-old = '''judging made-parts @ judging made-module? @ if 5 else 1 then = ;'''
+old = '''judging made-parts @  judging made-module? @ if 5 else 1 then = ;'''
 new = '''true ;'''
 test = "$GFORTH tests/bridge/built.fs"
 reason = "a module may have fewer parts than its header asks for"
@@ -44,8 +44,8 @@ reason = "a module may have fewer parts than its header asks for"
 [[fault]]
 id = "built-name-hash"
 file = "src/bridge/built.fs"
-old = '''drop nip dup right-name? 0= if drop'''
-new = '''drop nip dup name-shaped? 0= if drop'''
+old = '''drop nip dup right-name? if'''
+new = '''drop nip dup name-shaped? if'''
 test = "$GFORTH tests/bridge/built.fs"
 reason = "a name with a wrong hash is not in the index under its own, and is taken"
 
@@ -132,8 +132,8 @@ reason = "a second proof is told with the first one's axioms"
 [[fault]]
 id = "region-from-kept"
 file = "src/rt/region.fs"
-old = '''u over rd-size !  read-made ;'''
-new = '''u over rd-size !  read-made
+old = '''u rd rd-size !  rd read-made ;'''
+new = '''u rd rd-size !  rd read-made
   dup io-result-is-ok if dup 0 ctor-get 1 ctor-get dup inc keep then ;'''
 test = "$GFORTH tests/bridge/built.fs"
 reason = "a part is given out as it is read, before a constant of the module was checked"
@@ -149,8 +149,8 @@ reason = "a name that has a region gets another"
 [[fault]]
 id = "build-status-unbounded"
 file = "src/cli/build.fs"
-old = '''dup exit-code? 0= if malformed-list then '''
-new = ''''''
+old = '''n-field exit-not-leans bounded'''
+new = '''n-field'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's process ends the library process with a status that no table has"
 
@@ -222,8 +222,8 @@ reason = "a file with an error is accepted because it sent a module"
 [[fault]]
 id = "build-unwritten-stays"
 file = "src/cli/build.fs"
-old = '''?dup if built-back k mod-refused else'''
-new = '''?dup if k mod-refused else'''
+old = '''?dup if built-back k mod-refused exit'''
+new = '''?dup if k mod-refused exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "what could not be written stays in the session, though the build says that it is not accepted"
 
@@ -246,16 +246,18 @@ reason = "imports in a circle are no error"
 [[fault]]
 id = "build-into-sources"
 file = "src/cli/build.fs"
-old = '''  string-text source in-that? if s"'''
-new = '''  string-text source in-that? drop false if s"'''
+old = '''  source-folder dir-parent string-text rot in-that?
+  if s"'''
+new = '''  source-folder dir-parent string-text rot in-that? drop false
+  if s"'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "the module files go among the sources"
 
 [[fault]]
 id = "build-strict-silent"
 file = "src/cli/build.fs"
-old = '''cli-not-proved +!  cli-not-proved-code  lf-axd'''
-new = '''cli-not-proved +!  lf-axd'''
+old = '''cli-not-proved +!  cli-not-proved-code'''
+new = '''cli-not-proved +!'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "--strict-axioms ends with 0 for a library that rests on sorryAx"
 
@@ -270,8 +272,9 @@ reason = "a list of no modules builds nothing and is a success"
 [[fault]]
 id = "elab-all-status-unbounded"
 file = "src/cli/elab-all.fs"
-old = '''! exit-code? r> and >r'''
-new = '''! drop r> >r'''
+old = '''whole? and
+  pk part-status @ exit-code? and ;'''
+new = '''whole? and ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a file's own code writes a status that no table has into its report"
 

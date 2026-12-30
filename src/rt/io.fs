@@ -354,7 +354,7 @@ lf-rt-private set-current
   0 2 17 alloc-ctor  size swap 16 u64-field!  links swap 24 u64-field!
   dup 32 type ctor-set-uint8 ;
 : metadata-times ( m read-sec read-nsec written-sec written-nsec -- m )
-  system-time >r system-time swap 0 field! r> swap 1 field! ;
+  {: m rs rn ws wn :}  rs rn system-time m 0 field!  ws wn system-time swap 1 field! ;
 : metadata-of ( stat -- m ) {: st :}
   st stat-size st stat-links st stat-mode file-type metadata-new
   st stat-accessed st stat-modified metadata-times ;

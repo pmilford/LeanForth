@@ -1,7 +1,7 @@
-\ bin/leanforth build LIB --source S -o DIR [--limit N] [--jobs N] ... (docs/user/BUILD.md;
-\ ADR 0025's amendment on a build; docs/design/OWN_BUILD.md, slice 3b-1): module files of
-\ LIB and of all that it imports, made from the sources below S alone, in the order of
-\ their imports, and written to the new folder DIR.
+\ bin/leanforth build LIB --source S -o DIR [--limit N] [--jobs N] ...
+\ (docs/user/BUILD.md; ADR 0025, amendment of 2026-12-30; docs/design/OWN_BUILD.md, 3b-1):
+\ module files of LIB and of all that it imports, made from the sources below S alone, in
+\ the order of their imports, and written to the new folder DIR.
 \
 \ This process runs no code of any file. A first copy of it reads the headers and gives
 \ back which modules there are, their imports and their texts. Then each file is run by a
@@ -43,7 +43,7 @@ begin-structure /bd
   2 cells +field bd-dir        \ -o DIR
   field: bd-limit              \ --limit, or 0
   field: bd-folder             \ DIR's real path, a String
-  /memo +field bd-met         \ by module name: 1 + its number; in the headers' copy 1 begun, 2 done
+  /memo +field bd-met         \ by module: 1 + its number (headers' copy: 1 begun, 2 done)
   /memo +field bd-there       \ below DIR: 2 a file, 3 a folder, by path
   2 cells +field bd-rest       \ of a message being read
   field: bd-next               \ the module to be judged next
@@ -87,14 +87,18 @@ end-structure
 
 \ ---- DIR: a new folder, not in S.
 : folder-fail ( c-addr u -- ) bd bd-dir cannot-use ;
+: source-folder ( -- s )   \ its real path
+  bd bd-source 2@ real-folder 0= if
+    drop s" --source: there is no folder '" bd bd-source cannot-use then ;
+: dir-parent ( -- s )
+  bd bd-dir 2@ folder-of real-folder 0= if
+    drop s" -o: its folder does not exist, of '" folder-fail then ;
 : ?dir-new ( -- )
   bd bd-dir 2@ file-status nip 0= if s" -o: there is something already '" folder-fail then
-  bd bd-source 2@ real-folder 0= if
-    drop s" --source: there is no folder '" bd bd-source cannot-use then {: source :}
-  bd bd-dir 2@ folder-of real-folder 0= if
-    drop s" -o: its folder does not exist, of '" folder-fail then
-  string-text source in-that? if s" -o: it would be among the sources, '" folder-fail then ;
-: dir-new ( -- ior ) bd bd-dir 2@ msg-new s" /it" msg+ dup string-text folders-made swap dec ;
+  source-folder dir-parent string-text rot in-that?
+  if s" -o: it would be among the sources, '" folder-fail then ;
+: dir-new ( -- ior )
+  bd bd-dir 2@ msg-new s" /it" msg+ dup string-text folders-made swap dec ;
 : dir-made ( -- )
   ?dir-new  dir-new if s" -o: cannot make the folder '" folder-fail then
   bd bd-dir 2@ real-folder 0= if s" -o: cannot use the folder '" folder-fail then
@@ -165,12 +169,13 @@ end-structure
   s" these imports go in a circle, by " msg-new swap msg-name+ exit-rejected status-fail ;
 defer walk ( name -- )
 : walk-import ( import -- ) import-of walk ;
+: walk-over ( name text imports module? -- )
+  {: name text imports module? :}  imports ['] walk-import array-each
+  enough? 0= if text imports module? name module. then  2 name mark-met! ;
 :noname ( name -- )
   enough? over met-mark 2 = or if drop exit then
   dup ?no-circle  dup ?plain-module  1 over mark-met!
-  dup header-read {: name text imports module? :}
-  imports ['] walk-import array-each
-  enough? 0= if text imports module? name module. then  2 name mark-met! ; is walk
+  dup header-read walk-over ; is walk
 : walk-all ( -- ) bytes-new  bd bd-library 2@ dotted walk ;
 : headers-read ( k slab -- )
   nip {: slab :}  ['] walk-all catch ?dup if
@@ -200,12 +205,14 @@ defer walk ( name -- )
   {: m :}  m made-name @ folder s" .olean" below-named {: s :}
   s string-text output!  output-names counted m made-files !  0 0 output!  s dec ;
 : main-file ( mod -- c-addr u ) made-files @ 0 array-uget-borrowed string-text ;
+: mod-new ( -- mod ) bd bd-mods slab-claim-one ?room dup /mod erase ;
+: item-got ( u mod -- )   \ the text of so many bytes
+  made-name @ dup source-of string-text item+  items# swap mark-met!
+  bytes-taken msg-new  items# 1- item it-text ! ;
 : module-got ( -- )
-  bd bd-mods slab-claim-one ?room {: m :}  m /mod erase
-  line-next field-next 2dup msg-new m mod-name !  dotted m made-name !
+  mod-new {: m :}  line-next field-next 2dup msg-new m mod-name !  dotted m made-name !
   n-field m made-module? !  n-field >r  n-field imports-got m made-imports !
-  m files-named  m made-name @ source-of string-text item+
-  items# m made-name @ mark-met!  r> bytes-taken msg-new  items# 1- item it-text ! ;
+  m files-named  r> m item-got ;
 : status-got ( c-addr u -- )
   field-number 0= if malformed-list then  bd bd-rest 2@ msg-new swap status-fail ;
 : list-got ( c-addr u -- )
@@ -224,21 +231,25 @@ defer walk ( name -- )
   ['] code-ended io-exit!  elaborated ?undisturbed all-refused ?broken
   no-errors? 0= if exit-rejected cli-code! then ;
 : ended-how ( -- )   \ el-short and cli-worst say it from here on
-  ['] file-run catch ?dup if status-of-stop cli-code! ['] .stopped else ['] .own-short then
+  ['] file-run catch ?dup
+  if status-of-stop cli-code! ['] .stopped else ['] .own-short then
   printed-text msg-new el el-short held! ;
 : parts-told# ( -- n ) cli-worst @ whole-status? if saves-held# else 0 then ;
 : part-sent ( slab fname c-addr u -- slab ) 3 pick slab-append ?room drop ;
-: message-made ( slab -- )
-  {: slab :}  bytes-new  cli-worst @ number.  parts-told# number.
-  kss-open? ks-broken? 0= and if examples# else 0 then number.
+: examples-told# ( -- n ) kss-open? ks-broken? 0= and if examples# else 0 then ;
+: message-head ( -- )
+  bytes-new  cli-worst @ number.  parts-told# number.  examples-told# number.
   el el-short @ string-text nip number.  s\" \n" byte+
   parts-told# if [: number. 2drop ;] saves-held-each then  s\" \n" byte+
-  el el-short @ string-text byte+  bytes$ slab slab-append ?room
-  parts-told# if slab ['] part-sent saves-held-each drop then ;
+  el el-short @ string-text byte+ ;
+: message-made ( slab -- )
+  message-head bytes$ over slab-append ?room
+  parts-told# if ['] part-sent saves-held-each then drop ;
+: this-module ( k -- )   \ what the elaborator is to know of it
+  dup this-item drop  mod dup mod-name @ string-text el el-name 2!  main-file output! ;
 : file-copy ( k slab -- )
-  library-left  regions-only-kept  over this-item drop  over mod mod-name @ string-text el el-name 2!
-  over mod main-file output!
-  nip ended-how  own-saves? if exit-undecided cli-code! then  message-made  io-flush-all ;
+  library-left  regions-only-kept  swap this-module  ended-how
+  own-saves? if exit-undecided cli-code! then  message-made  io-flush-all ;
 
 \ ---- The message of a file's copy, kept until the module's turn.
 : mod-lost ( s status mod -- ) tuck mod-status ! mod-why held! ;
@@ -246,10 +257,10 @@ defer walk ( name -- )
   {: m n :}  line-next n 0 ?do n-field 0 swap m made-bytes i 2* cells + 2! loop 2drop ;
 : parts-got ( mod n -- )
   {: m n :}  n 0 ?do m made-bytes i 2* cells + dup @ bytes-taken rot 2! loop ;
+: bounded ( n limit -- n ) over u< if malformed-list then ;
 : file-got ( c-addr u mod -- )
-  {: m :}  rest!  line-next n-field dup exit-code? 0= if malformed-list then m mod-status !
-   n-field >r  n-field m mod-examples !
-  n-field nip nip  r@ most-parts > if malformed-list then
+  {: m :}  rest!  line-next n-field exit-not-leans bounded m mod-status !
+  n-field most-parts bounded >r  n-field m mod-examples !  n-field nip nip
   m r@ lengths-got  bytes-taken msg-new m mod-why held!  m r@ parts-got  r> m made-parts !
   bd bd-rest 2@ nip if malformed-list then ;
 : message-kept ( c-addr u item -- c-addr' u' )   \ (the parts stay in it)
@@ -257,8 +268,8 @@ defer walk ( name -- )
 : ?got ( c-addr u k -- )
   {: k :}  k item message-kept  k mod ['] file-got catch if
     2drop drop  el el-why held-go
-    s" the process of this file did not send its whole message" msg-new exit-fault k mod mod-lost
-  then ;
+    s" the process of this file did not send its whole message" msg-new
+    exit-fault k mod mod-lost then ;
 : file-heard ( copy -- )
   dup copy-item {: copy k :}  copy k item measured  copy copy-printed k item printed-kept
   copy copy-message if k ?got else copy loss k mod mod-lost then
@@ -274,7 +285,8 @@ defer walk ( name -- )
 : ready-first ( -- k | -1 ) 0 items# ['] ready? find-index 0= if -1 then ;
 : files-begun ( -- )
   begin copy-room? begin-more? and if ready-first else -1 then dup 0< 0= while
-    dup item begun  dup ['] file-copy copy-made  it-runs swap item it-state ! repeat drop ;
+    dup item begun  dup ['] file-copy copy-made
+    it-runs swap item it-state ! repeat drop ;
 
 \ ---- A module judged, written and given out; or refused, and nothing of it left.
 : mod-refused ( s status k -- )
@@ -284,11 +296,13 @@ defer walk ( name -- )
     m made-files @ i array-uget-borrowed  i 2* cells m made-bytes + 2@ output-part loop ;
 \ (A folder on the way to a file, DIR too, that somebody made a link leads elsewhere.)
 : folder-itself? ( c-addr u -- flag )
-  {: | st[ /stat ] :}  st[ false name-stat if false exit then  st[ stat-mode stat-folder? ;
+  {: | st[ /stat ] :}  st[ false name-stat if false exit then
+  st[ stat-mode stat-folder? ;
 : own-folders? ( c-addr u -- flag )
   begin folder-of 1- 2dup nip folder nip >= while
     2dup folder-itself? 0= if 2drop false exit then repeat 2drop true ;
-: elsewhere ( -- s code ) s" one of its folders is not a folder of this build any more" msg-new exit-malformed ;
+: elsewhere ( -- s code )
+  s" one of its folders is not a folder of this build any more" msg-new exit-malformed ;
 : no-folder ( ior -- s code )
   s" cannot make its folder: " msg-new swap ior-errno strerror msg+ exit-malformed ;
 : mod-written ( mod -- 0 | s code )
@@ -299,9 +313,11 @@ defer walk ( name -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
 : ?given ( -- )
-  built-given 0= if s" a module file was read before it was accepted" exit-fault fail then ;
+  built-given 0= if
+    s" a module file was read before it was accepted" exit-fault fail then ;
 : placed-or-back ( k -- )
-  {: k :}  k mod mod-written ?dup if built-back k mod-refused else ?given k given-out then ;
+  {: k :}  k mod mod-written ?dup if built-back k mod-refused exit then
+  ?given k given-out ;
 : ?session-lost ( -- )
   built-broken? if s" the kernel's session stopped: no module can be judged any more"
     exit-fault fail then ;
@@ -322,11 +338,13 @@ defer walk ( name -- )
 : axiom+ ( name -- ) spelled msg-new bd bd-axioms held+ ;
 : axiom-rest ( name d -- )
   dup lf-env-unlisted? 0= if 2drop exit then
-  1 bd bd-unlisted +!  1 cli-not-proved +!  cli-not-proved-code  lf-axd-axiom? if axiom+ else drop then ;
+  1 bd bd-unlisted +!  1 cli-not-proved +!  cli-not-proved-code
+  lf-axd-axiom? if axiom+ else drop then ;
 : one-counted ( n name d -- n+1 ) axiom-rest 1+ ;
 : constants-counted ( -- n )   \ of the module judged last; and its axioms
   0 bd bd-unlisted !  mk-empty-array bd bd-axioms held!
-  lf-env-view ok? 0= if axioms-unread throw then  0 ['] one-counted built-each  lf-env-clear ;
+  lf-env-view ok? 0= if axioms-unread throw then
+  0 ['] one-counted built-each  lf-env-clear ;
 : done? ( k -- flag ) mod mod-done @ ;
 : mod-why$ ( k -- c-addr u ) mod mod-why @ string-of ;
 : mod-name$ ( k -- c-addr u ) mod mod-name @ string-text ;
@@ -364,10 +382,11 @@ defer walk ( name -- )
 : t-end ( -- )
   ." modules: " items# .decimal ." ; accepted and written: " accepted# .decimal
   ." ; not accepted: " items# accepted# - .decimal cr  cli-not-proved-noted .way-line ;
-: j-build ( -- ) j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
+: j-build ( -- )
+  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
 : j-end ( -- )
-  j-build  items# s" modules" j-n  accepted# s" accepted" j-n  cli-not-proved @ s" notProved" j-n
-  cli-worst @ s" status" j-n  j-close ;
+  j-build  items# s" modules" j-n  accepted# s" accepted" j-n
+  cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
 \ ---- The command.
 : next-item ( -- item ) bd bd-next @ item ;
@@ -377,7 +396,8 @@ defer walk ( name -- )
   1 bd bd-next +! ;
 : declared-next? ( -- flag ) next-item it-state @ it-declared = ;
 \ (One that waits with all its imports there only waits for room.)
-: hopeless-next? ( -- flag ) next-item to-begin? if bd bd-next @ all-there? 0= else false then ;
+: hopeless-next? ( -- flag )
+  next-item to-begin? if bd bd-next @ all-there? 0= else false then ;
 : one-step ( -- )
   declared-next? if bd bd-next @ file-judged next-settled exit then
   hopeless-next? if bd bd-next @ not-tried next-settled exit then
@@ -389,12 +409,16 @@ defer walk ( name -- )
 : made-ready ( -- )
   regions-only-kept  true regions-keep  built-begin ?opened
   ['] copies-read ks-after!  limits al al-copies copies-limits! ;
-: build-lib ( -- )
-  build-line dir-made  json-tools-made
-  copies? 0= if s" build: this system makes no copies of a process" exit-undecided fail then
-  ['] seeds-loaded part-seeds during  search-path
+: ?can-copy ( -- )
+  copies? 0= if
+    s" build: this system makes no copies of a process" exit-undecided fail then ;
+: headers-ready ( -- )
   ['] set-up al al-copies copies-setup!  headers-heard  ?bodies-made
-  a-folder folder there!  made-ready all-built  ['] j-end ['] t-end reported ;
+  a-folder folder there! ;
+: build-lib ( -- )
+  build-line  ?can-copy  dir-made  json-tools-made
+  ['] seeds-loaded part-seeds during  search-path  headers-ready
+  made-ready all-built  ['] j-end ['] t-end reported ;
 : build-hooks ( -- )
   true el el-build !  [: dir-only search-path! ;] is search-path
   [: ['] build-closed? io-closed!  ['] dir-answer io-answers! ;] is names-closed ;

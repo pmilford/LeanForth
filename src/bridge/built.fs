@@ -76,11 +76,13 @@ end-structure
 : refuse-text ( c-addr u outcome -- ) >r msg-new r> cl-refuse ;
 
 \ ---- The parts, read from memory in Lean's order; the regions that each points into.
-create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
+\ (Five bits a part, the first part's last: the second points into the first, the third
+\ into both, the fifth into the fourth.)
+: part-deps ( k -- bits ) %0100000000000110000100000 swap 5 * rshift %11111 and ;
 : region# ( k -- region ) mj mj-regions @ swap array-uget-borrowed ;
 : data# ( k -- md ) mj mj-datas @ swap array-uget-borrowed ;
 : deps-of ( k -- a )
-  cells part-deps + @ {: bits :}  mk-empty-array
+  part-deps {: bits :}  mk-empty-array
   most-parts 0 do bits i mask-bit? if i region# counted array-push then loop ;
 : part-root ( k -- r )
   dup deps-of {: k a :}
@@ -91,9 +93,11 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   judging made-name @ swap shaped-data ?dup if counted mj mj-datas held+ then ;
 : part-got ( k -- )
   cl-ok? 0= if drop exit then
-  part-root dup io-result-is-ok if taken-root data+ else judging made-name @ unread drop then ;
+  part-root dup io-result-is-ok if taken-root data+ exit then
+  judging made-name @ unread drop ;
 \ (As many as Lean writes for such a header.)
-: right-number? ( -- flag ) judging made-parts @ judging made-module? @ if 5 else 1 then = ;
+: right-number? ( -- flag )
+  judging made-parts @  judging made-module? @ if 5 else 1 then = ;
 : all-parts-read ( -- )
   mk-empty-array mj mj-regions held!  mk-empty-array mj mj-datas held!
   right-number? 0= if
@@ -102,7 +106,8 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
 
 \ ---- The module is the file's: its header, and no constant beside the private part's.
 : as-header? ( md -- flag )
-  dup md-imports dup imports-shaped? if judging made-imports @ in-one-order? else drop false then
+  dup md-imports dup imports-shaped?
+  if judging made-imports @ in-one-order? else drop false then
   swap module? judging made-module? @ 0<> = and ;
 : none-in? ( md k -- md flag )
   over swap ctor-get dup array-shaped? if array-size 0= else drop false then ;
@@ -129,21 +134,22 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   dup remade tuck name-hash swap name-hash = swap dec ;
 : right-name? ( name -- flag ) dup name-shaped? if right-hash? else drop false then ;
 : once? ( name -- flag ) dup mj mj-names nmap-has? 0=  1 box rot mj mj-names nmap! ;
-: ?right-name ( cinfo name k -- )
-  drop nip dup right-name? 0= if drop
-    s" a name in it has another hash than Lean gives it" outcome-invalid refuse-text exit then
+: ?once ( name -- )
   dup once? if drop exit then
   s" it has two constants '" msg-new swap msg-name+ s" '" msg+ outcome-invalid cl-refuse ;
+: ?right-name ( cinfo name k -- )
+  drop nip dup right-name? if ?once exit then  drop
+  s" a name in it has another hash than Lean gives it" outcome-invalid refuse-text ;
 
 \ ---- The index and the view: the module after all that are there.
 : main-data ( -- md ) judging made-module? @ if 2 else 0 then data# ;
 : view-none ( -- ) 0 mp mp-sight !  0 mp mp-seen ! ;
+: view-room ( -- ) true vw vw-fit slab-push ?room  0 vw vw-ranks slab-push ?room ;
+: known-numbered ( md -- )
+  judging made-name @ {: md name :}  name md mp-known  mp-modules 1- mj mj-number !
+  mod# name vw vw-numbers number-put!  view-room ;
 : module-added ( -- )
-  main-data {: md :}
-  judging made-module? @ if 0 data# 1 data# md outers! then
-  judging made-name @ md mp-known  mp-modules 1- mj mj-number !
-  mod# judging made-name @ vw vw-numbers number-put!
-  true vw vw-fit slab-push ?room  0 vw vw-ranks slab-push ?room ;
+  judging made-module? @ if 0 data# 1 data# main-data outers! then  main-data known-numbered ;
 : ?one-each ( -- )   \ no name of it is another constant's
   vw vw-odd @ dup array-size 0= if drop exit then
   0 array-uget-borrowed mod# clash-text outcome-unsupported cl-refuse ;
@@ -167,7 +173,8 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
 : slot-said ( d -- s ) lf-input-name lean-name dup s" " msg-new swap msg-name+ swap dec ;
 : ?reached ( d -- )
   dup in-reach? cl-ok? 0= or if drop exit then
-  slot-said s"  is of a module that this one does not import" msg+ outcome-rejected cl-refuse ;
+  slot-said s"  is of a module that this one does not import" msg+
+  outcome-rejected cl-refuse ;
 : slot-reached ( d -- ) dup ['] ?reached ks-deps  ['] ?reached ks-looked ;
 : all-reached ( -- )
   ks-slots# mj mj-from @ ?do cl-ok? 0= ?leave i slot-reached loop ;
@@ -204,7 +211,8 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   drop tuck judged? if drop exit then
   s" the constant " s"  has no verdict" said ;
 : all-judged ( -- )
-  lf-env-view ok? 0= if s" the kernel's slots cannot be read" outcome-invalid refuse-text exit then
+  lf-env-view ok? 0= if
+    s" the kernel's slots cannot be read" outcome-invalid refuse-text exit then
   main-data ['] ?verdict md-each  lf-env-clear ;
 : homes+ ( -- )
   ks-slots# mj mj-homes slab-count ?do mod# mj mj-homes slab-push ?room loop ;
@@ -272,6 +280,7 @@ lf-bridge-private set-current
 : each-second ( xt second -- xt )
   {: xt s :}  s second-name s sd-own @ xt execute  xt ;
 lf-bridge set-current
-: built-each ( i*x xt -- j*x ) main-data ['] each-one md-each  ['] each-second new-each  drop ;
+: built-each ( i*x xt -- j*x )
+  main-data ['] each-one md-each  ['] each-second new-each  drop ;
 bridge-close
 base !

@@ -146,8 +146,8 @@ begin-structure /el
   field: el-defines         \ the -D options' texts, an Array of Strings, or 0
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
-  2 cells +field el-name    \ its module's dotted name when its path does not say it, or nothing
-  field: el-build           \ true: a file of `build` (cli/build.fs), judged by another process
+  2 cells +field el-name    \ its module's dotted name when its path does not say it
+  field: el-build           \ true: a file of `build`, judged by another process
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing

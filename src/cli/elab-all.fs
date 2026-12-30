@@ -478,8 +478,9 @@ end-structure
     10 after-char repeat 2drop after last ;
 \ The last line: the mark, the status and the report in a few words.
 : end-read ( c-addr u mark-addr mark-u -- flag )
-  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after >r
-  dup pk part-status ! exit-code? r> and >r  pk part-short 2!  l lu ma mu string-prefix? r> and ;
+  {: l lu ma mu :}  l lu mu 1+ lu min /string number-after {: whole? :}
+  pk part-status !  pk part-short 2!  l lu ma mu string-prefix? whole? and
+  pk part-status @ exit-code? and ;
 \ The text cut at its two marks: what was printed before, the report between them.
 : parts-cut ( c-addr at after last -- )
   {: a at after last :}  a at 1- 0 max pk part-printed 2!
