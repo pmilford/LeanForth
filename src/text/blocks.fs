@@ -89,7 +89,8 @@ bracket: discharger-signs disch[ ]
 \ ---- Settings of a step with a value: (maxSteps := 100), (disch := simp).
 : ?in-list ( -- )
   ?open in-rules? 0= s" a setting stands in the list of a step, by-simp[ ... ]" ?refuse ;
-: setting-given ( v "name" -- ) ?in-list named-argument head-longer ;
+: setting-given ( v "name" -- )
+  ?in-list 1 ?values  dup holds-mark? ?unmarked  named-argument head-longer ;
 : word-without-bracket ( -- p )   \ disch of disch[
   the-token 1- stands-for ;
 : discharger-begun ( -- )

@@ -350,6 +350,19 @@ T{ s" by-simp[ ' a [=] ]" mark-refused?  s" by-grind[ ' a ↑ ]" mark-refused?  
 \ Those that have them: simp's family, grind, aesop's neighbours.
 T{ s" by-simp-rw[ ' a ↓ ] by-norm-num[ ' a ↑ -' a ] by-dsimp[ -' a ] by-solve-by-elim[ -' a ]"
    s" ~ simp_rw [ ↓ a ]~ norm_num [ ↑ a , - a ]~ dsimp [ - a ]~ solve_by_elim [ - a ]" steps -> true }T
+T{ s" by-push-cast[ ' a ↓ -' a ] by-field[ ' a ↑ ] by-apply-rules[ -' a ]"
+   s" ~ push_cast [ ↓ a , - a ]~ field [ ↑ a ]~ apply_rules [ - a ]" steps -> true }T
+\ A mark belongs to a whole rule: inside a value of the list it is refused too, in a setting, and in
+\ a value that is a rule with a mark; a list of its own in there is its own.
+: inside-refused? ( c-addr u -- flag )
+  s" a mark stands behind a whole rule of the list, not inside a value" refused-with nip ;
+T{ s" by-simp[ ' double a ↑ $ ]" inside-refused?       s" by-grind[ ' a a [usr] $ ]" inside-refused?
+   s" by-simp[ ' double -' a $ ]" inside-refused?      s" by-simp[ a <- a = ]" inside-refused?
+   s" by-simp[ ' double '* $ ]" inside-refused?        s" by-simp[ ' double a ↑ $ ↓ ]" inside-refused?
+   s" by-simp[ a ↑ setting: m ]" inside-refused?       s" by-simp[ setting: m ]" s" a value is missing" refused-with nip
+   -> true true true true true true true true }T
+T{ s" by-simp[ ' double a $ ↑ by by-simp[ ' a <- ↓ ] by-end '* ]"
+   s" ~ simp [ ↑ double a , by~  simp [ ↓ ← a ] , * ]" steps -> true }T
 T{ s" by-exact add[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
    s" by-simp erase[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
    s" by-aesop? add[ simp a ]" s" ~ aesop? ( add simp a )" steps -> true true true }T

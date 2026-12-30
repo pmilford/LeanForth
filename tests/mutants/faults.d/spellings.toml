@@ -307,3 +307,75 @@ old = '''dup 0= newest op-noted @ or s" no step stands before this word"'''
 new = '''dup 0= s" no step stands before this word"'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "t <;> at[ a ] writes at behind the sign <;>"
+
+[[fault]]
+id = "spelling-mark-inside-value"
+file = "src/text/steps.fs"
+old = '''rule-signs enclosed ?marks-outside'''
+new = '''rule-signs enclosed'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-simp[ ' ax n ↑ $ ] is read as simp [ax (↑n)], the coercion"
+
+[[fault]]
+id = "spelling-mark-in-setting"
+file = "src/text/blocks.fs"
+old = '''1 ?values  dup holds-mark? ?unmarked'''
+new = '''1 ?values '''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a setting takes a value with a mark, Lean's coercion"
+
+[[fault]]
+id = "spelling-marks-stay"
+file = "src/text/piece.fs"
+old = '''dup piece piece-rule off last-part'''
+new = '''last-part'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a list of rules in a value of another list is refused"
+
+[[fault]]
+id = "spelling-erased-unmarked"
+file = "src/text/steps.fs"
+old = '''here-token part+  rule-on ;'''
+new = '''here-token part+ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-simp[ ' ax -' n $ ] is read as ax (-n), the negation"
+
+[[fault]]
+id = "spelling-star-unmarked"
+file = "src/text/steps.fs"
+old = '''s" *" stands-for part+  rule-on ;'''
+new = '''s" *" stands-for part+ ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-simp[ ' f '* $ ] writes a star as an argument"
+
+[[fault]]
+id = "spelling-sign-name-untold"
+file = "src/text/tree.fs"
+old = '''dup obj-tag stx-ident = swap leaf-place {: name?'''
+new = '''false swap leaf-place {: name?'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a sign that Lean read as a name counts as read"
+
+[[fault]]
+id = "spelling-push-cast-without-marks"
+file = "src/text/steps.fs"
+old = '''a u s" push-cast" lfa-token= or'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-push-cast[ ' a ↓ ] is refused"
+
+[[fault]]
+id = "spelling-field-without-marks"
+file = "src/text/steps.fs"
+old = '''  a u s" field" lfa-token= or ;'''
+new = ''' ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-field[ ' a ↑ ] is refused"
+
+[[fault]]
+id = "spelling-apply-rules-without-marks"
+file = "src/text/steps.fs"
+old = '''a u s" apply-rules" lfa-token= or'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-apply-rules[ -' a ] is refused"

@@ -21,8 +21,8 @@
 \       like-name? holds of the two
 \   of-both ( x1 x2 xt -- flag )  xt ( x1 x2 -- flag ) on two new objects, false when one
 \       is 0; both are let go
-\   sign-name? ( name -- flag )  of the helper that Lean makes for what a sign means, local
-\       or not: _private.M.0._aux_M___macroRules__private_M_0_term_≼__1, and
+\   sign-name? ( name -- flag )  of the helper that Lean makes for what a sign means,
+\       local or not: _private.M.0._aux_M___macroRules__private_M_0_term_≼__1, and
 \       A._aux_M___macroRules_A_term_≼__1
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
 \

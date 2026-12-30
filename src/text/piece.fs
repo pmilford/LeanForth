@@ -47,6 +47,9 @@
 \   lines-new ( -- p )   a block, and as-line ( p -- p ) a part of it that begins a line
 \   steps-on ( p -- p ), ends-in-steps? ( p -- flag )   whether p's end is that of a block
 \                        of steps: what Lean reads behind it belongs to the last of them
+\   rule-on ( p -- p ), marked? ( p -- flag )   a rule with a mark, of a step's list
+\   holds-mark? ( p -- flag )    it is one, or has one in it
+\   mark-inside? ( p -- flag )   its marks taken off: has it another one in it?
 \ A block stands one column further than what it is in; but one that has a Lean text of
 \ several lines as a line stands where that text stands in the LeanForth text.
 \
@@ -118,6 +121,7 @@ begin-structure /piece
   field: piece-raw
   field: piece-sign           \ true: a sign or keyword of Lean's, no name
   field: piece-steps          \ true: a block of steps
+  field: piece-rule           \ true: a rule with a mark; it has parts
   field: piece-glued          \ true: no blank stands before it in Lean's text
   field: piece-under          \ true: a - in it is a _ of Lean's
   field: piece-lines          \ true: a block; its parts may begin lines
@@ -224,6 +228,13 @@ lf-text set-current
 : lines-new ( -- p ) 0 closed whole  dup lines-on ;
 : lines? ( p -- flag ) piece piece-lines @ ;
 : steps-on ( p -- p ) dup piece piece-steps on ;
+: rule-on ( p -- p ) dup piece piece-rule on ;
+: marked? ( p -- flag ) piece piece-rule @ ;
+: holds-mark? ( p -- flag ) recursive
+  dup marked? if drop true exit then
+  first-part begin dup while dup holds-mark? if drop true exit then next-part repeat ;
+: mark-inside? ( p -- flag )
+  begin dup marked? while dup piece piece-rule off last-part repeat holds-mark? ;
 : ends-in-steps? ( p -- flag ) recursive
   dup piece piece-steps @ if drop true exit then
   last-part dup if ends-in-steps? then ;

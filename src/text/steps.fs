@@ -131,8 +131,14 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   style list-open  only? newest op-only ! ;
 : bracket-head ( -- p ) ?steps ?no-values step-name 1- head-of ;
 : commas-begun ( -- ) bracket-head comma-signs list-open ;   \ a b, and no brackets
+\ A mark belongs to a whole item of the list: in ax (↑n) it would be a sign of Lean's.
+: ?unmarked ( flag -- )
+  s" a mark stands behind a whole rule of the list, not inside a value" ?refuse ;
+: ?marks-outside ( p -- p )   \ p: the list in its brackets
+  dup first-part begin dup while dup mark-inside? ?unmarked next-part repeat drop ;
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
-  over 0= newest op-noted @ and if nip exit then  >r rule-signs enclosed r> swap part+ ;
+  over 0= newest op-noted @ and if nip exit then
+  >r rule-signs enclosed ?marks-outside r> swap part+ ;
 : commas+ ( v1 .. vn n p -- p ) >r 0 closed whole listed r> swap part+ ;
 : list-head ( -- p ) newest op-head @ newest op-only @ only+ ;
 : list-using ( | v p using? -- p )   \ and the value before the list
@@ -198,7 +204,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 \ ---- Items of a list.
 : with-sign ( v c-addr u -- v )   \ Lean's sign before it, which counts in a list only
   {: a u :}  ?open 1 ?values
-  a u stands-for  0 closed whole swap part+ swap alone part+ ;
+  a u stands-for  0 closed whole swap part+ swap alone part+  rule-on ;
 \ A mark on a rule, or one in its place, stands in the list of a step that has such marks;
 \ elsewhere Lean would read a name or a sign of its own: usr n, the function; ↑n, a value.
 : list-step ( -- c-addr u )   \ the name of the step whose list is open; none: no text
@@ -219,8 +225,10 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   list-step grind-step? ?marks  the-token 1- 1 /string with-sign ;
 : erased ( "name" -- v )   \ -' NAME
   list-step erasing-step? ?marks
-  ?open next-token ?tickable  0 closed whole s" -" stands-for part+ here-token part+ ;
-: all-hypotheses ( -- v ) in-rules? ?marks  ?open s" *" stands-for ;   \ '*
+  ?open next-token ?tickable
+  0 closed whole s" -" stands-for part+ here-token part+  rule-on ;
+: all-hypotheses ( -- v )   \ '*
+  in-rules? ?marks  ?open  0 closed whole s" *" stands-for part+  rule-on ;
 
 \ ---- Steps with patterns.
 : patterned ( "patterns ]" -- )   \ by-rintro[

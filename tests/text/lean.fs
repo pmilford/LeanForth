@@ -344,6 +344,12 @@ sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all thr
 sum-again T{ 0 box met -> 0 }T
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
+\ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
+: signed-again ( -- )
+  pieces-clear  s" a b +" pieces-text!
+  0 closed whole s" a" 0 1 token part+ s" +" 4 5 lean-sign part+ s" b" 2 3 token part+ made-text 2drop ;
+signed-again T{ sum-tree met -> -1 }T
+signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
   pieces-clear the-text pieces-text!

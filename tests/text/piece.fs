@@ -167,6 +167,12 @@ T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-
 : sign-placed ( -- ) pieces-clear  s" usr" 0 3 lean-sign made-text 2drop ;
 T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met unmet -> true 0 }T
 : block-in ( -- p ) 0 closed whole s" b" 0 1 token part+ steps-on ;
+\ A rule with a mark: seen from what holds it; its own marks are taken off, and one inside is told.
+: ruled ( p -- p' ) 0 closed whole s" ↑" 0 3 lean-sign part+ swap part+ rule-on ;
+: b-piece ( -- p ) s" b" 0 1 token ;   : in-one ( p -- p' ) 0 closed whole swap part+ ;
+T{ b-piece holds-mark?  b-piece ruled in-one holds-mark?  b-piece ruled in-one marked? -> false true false }T
+T{ b-piece ruled ruled dup mark-inside? swap holds-mark?  b-piece ruled in-one ruled mark-inside?
+   b-piece in-one mark-inside? -> false false true false }T
 T{ block-in ends-in-steps?  0 closed whole block-in part+ ends-in-steps?
    block-in parenthesized ends-in-steps?  s" b" 0 1 token ends-in-steps? -> true true false false }T
 .( tests/text/piece.fs: all tests passed) cr bye
