@@ -621,7 +621,8 @@ defer suffix-out ( stx -- )   \ arm-words.fs
 : simple-value-out ( stx -- )
   dup 3 child-of leaves# ?words  dup 2 child-of swap
   dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
-  1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else term-out
+  1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else
+    dup s" do" kind-is? if 0 wr wr-indent !  false term-as else term-out then
   then  suffix-out ;
 name-table: value-forms   \ xt ( stx -- )
 value-forms ' simple-value-out has-words declValSimple

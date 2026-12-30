@@ -121,6 +121,7 @@ collections these-names extBinderCollection bigOpBinderCollection
   0 child-of dup collection? if
     0 child-of dup children# 1 = if 0 child-of 1 child-of then then ;
 \ For each kind the part of it that must be alike: xt ( node -- stx ).
+: first-child ( stx -- stx' ) 0 child-of ;
 name-table: said-otherwise
 said-otherwise ' only-group has-words extBinders
 said-otherwise ' only-group has-words bigOpBinders
@@ -130,6 +131,7 @@ said-otherwise ' last-part-of has-words inferInstanceAs   \ with <| before it, o
   dup binder-reader dup 0= if nip nip exit then
   >r 2dup last-same? if r> binds-the-same? else 2drop rdrop false then
   dup if signs-differ then ;
+said-otherwise ' first-child has-words doSeqItem   \ with ; behind it, or not
 \ The steps behind `show T`, with `from` before them or not.
 : shown-steps ( stx -- stx' | missing )
   dup s" fromTerm" kind-is? if 1 child-of dup s" byTactic" kind-is?

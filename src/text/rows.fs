@@ -15,16 +15,12 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./structure.fs
 require ./quoted.fs
+require ./actions.fs
 require ./notation.fs
 require ./signs.fs
 
 text-open
 lf-text-private set-current
-\ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
-: step-row ( "word" "lean" "spelling" -- )
-  ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
-  spelled ;
-
 \ ---- Commands.
 ' declaration spelled theorem
 ' declaration spelled def
@@ -379,6 +375,9 @@ step-row by-cases-named wlog! by-wlog!:
 :noname ( "text ]lean" -- ) lean-begun lean-closer lean-to lean-step ;
 spelled by-lean[
 : step-opener ( -- c-addr u ) s" by-lean[" ;
+:noname ( "text ]lean" -- ) lean-begun lean-closer lean-to lean-act ;
+spelled do-lean[
+: act-opener ( -- c-addr u ) s" do-lean[" ;
 
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.

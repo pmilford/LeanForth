@@ -43,12 +43,15 @@ bracket: struct-signs { }
   values 0= s" a pattern is missing before this word" ?refuse
   values 0 closed whole listed head+ ;
 : case-opened ( -- )   \ steps behind the => of a match that is a step
-  newest op-head @ newest-forgotten  0 case-signs block-opened ;
+  newest op-head @ newest-forgotten  match-acts-signs newest-is? {: acts? :}
+  0 case-signs block-opened  acts? newest op-acts ! ;
+: of-block? ( -- flag )   \ the alternative that is open has steps, or actions
+  match-steps-signs outside? match-acts-signs outside? or ;
 : arm-assigned ( v1 .. vn -- )   \ =>
   ?open arm-open? arm-valued? 0= and 0=
   s" '=>' stands behind the patterns of an alternative, | p => v" ?refuse
   patterns-taken here-token head+
-  match-steps-signs outside? if case-opened else newest op-noted on then ;
+  of-block? if case-opened else newest op-noted on then ;
 
 \ ---- What the alternatives belong to.
 : arms-opened ( head style -- ) 0 swap block-opened newest op-only on ;
@@ -70,7 +73,7 @@ bracket: struct-signs { }
   fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
   header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
 : arm-of-steps ( i*v "|" -- j*v flag )   \ true: it began an alternative of steps
-  match-steps-signs among? if case-next arm-begun true exit then
+  match-steps-signs among? match-acts-signs among? or if case-next arm-begun true exit then
   first-signs among? if first-next true exit then
   cases-open? dup if drop alternative true then ;
 : arm ( i*v "|" -- )   \ |

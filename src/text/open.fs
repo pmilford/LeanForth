@@ -28,6 +28,11 @@ require ./read.fs
 text-open
 lf-text-private set-current
 
+\ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
+: step-row ( "word" "lean" "spelling" -- )
+  ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
+  spelled ;
+
 \ ---- What is open.
 : opened# ( -- n ) rd rd-opened slab-count ;
 : newest ( -- a-addr ) rd rd-opened slab-last ;

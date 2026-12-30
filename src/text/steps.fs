@@ -36,6 +36,7 @@ bracket: goal-signs { }               \ also the two blocks of by-if
 bracket: cases-signs | by-end         \ alternatives, and the steps of one
 bracket: case-signs | by-end
 bracket: match-steps-signs match by-end
+bracket: match-acts-signs match-with match   \ actions of a program; actions.fs
 bracket: first-signs first by-end
 bracket: rule-signs [ ]               \ the list of a step, and one with a value behind it
 bracket: using-signs [ ]
@@ -61,8 +62,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   each-signs newest-is? last-step 0<> and if s" ;" stands-for last-step+ then ;
 : step+ ( p -- )
   newest op-noted @ if last-step+ newest op-noted off else ?parted line+ then ;
+: acts-open? ( -- flag ) opened# if newest op-acts @ else false then ;
 : steps-open? ( -- flag )
-  opened# 0= if false exit then
+  opened# 0= acts-open? or if false exit then
   newest op-steps @ 0<> newest op-only @ 0= and ;
 : ?steps ( -- )
   ?open steps-open? 0= s" a step stands in a block: by ... by-end, or { ... }" ?refuse ;
@@ -195,9 +197,10 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   2>r ?steps 2r>  3 /string  dup 0= s" no name of a step stands behind by-" ?refuse
   2dup s" [" text-ends? if 1- list-begun exit then
   2dup s" :" text-ends? if 1- naming-step else plain-step then ;
-:noname ( i*v c-addr u -- j*v true | c-addr u false )
+: tactic-token ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" by-" string-prefix? if step-word true exit then
-  2dup setting? if setting+ true else false then ; is step-token
+  2dup setting? if setting+ true else false then ;
+' tactic-token is step-token
 
 \ ---- Items of a list.
 : with-sign ( v c-addr u -- v )   \ Lean's sign before it, which counts in a list only
@@ -415,10 +418,11 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : tfae-step ( T e "x" -- ) s" tfae_have" colon-step valued+ ;
 
 \ ---- by-fact h  T := e end h
-: fact-named ( c-addr u "name" -- )   \ Lean's word for it
-  2>r ?steps ?no-values 2r>  stands-for wrapped name-token {: head a u :}
+: headed-fact ( c-addr u "name" -- )   \ Lean's word for it
+  2>r ?no-values 2r>  stands-for wrapped name-token {: head a u :}
   a u anonymous? 0= if head here-token part+ drop then
   head fact-signs list-open  a u newest op-word 2! ;
+: fact-named ( c-addr u "name" -- ) 2>r ?steps 2r> headed-fact ;
 : headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
 : fact ( "name" -- ) s" have" fact-named ;
 : fact-again ( "name" -- ) s" replace" fact-named ;   \ by-replace

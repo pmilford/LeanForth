@@ -37,9 +37,11 @@ defer step-form ( stx -- xt )
     items i child-of dup n line-for one-step 2 +loop ;
 \ Whether a block stays in the line: one step without steps in it, and short.
 40 constant short-step
+name-table: step-blocks
+step-blocks these-names tacticSeq convSeq doSeqIndent doSeqBracketed
 defer holds-steps? ( stx -- flag )
 :noname ( stx -- flag )
-  dup s" tacticSeq" kind-is? over s" convSeq" kind-is? or if drop true exit then
+  dup step-blocks kind-value if drop true exit then
   ['] holds-steps? any-child? ;
 is holds-steps?
 : in-line? ( items -- flag )
