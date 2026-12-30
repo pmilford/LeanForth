@@ -126,7 +126,7 @@ reason = "the variables of a field are known in those behind it"
 id = "spelling-bracketed-names-unsettled"
 file = "src/text/arms.fs"
 old = '''f in-field? if f names-settled then ;'''
-new = ''''''
+new = ''';'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the names of fields in brackets are lost with the field before them"
 
