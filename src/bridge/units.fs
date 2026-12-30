@@ -368,9 +368,11 @@ lf-bridge set-current
 lf-bridge-private set-current
 : file-given ( i*x xt c-addr u -- j*x xt )
   2dup s" w " string-prefix? 0= if 2drop exit then
-  2 /string field-decode ok? if rot dup >r execute r> else 2drop then ;
+  2 /string field-decode ok? 0= if 2drop exit then
+  {: xt name length :}  name length xt execute  xt ;
 lf-bridge set-current
-: units-files ( i*x c-addr u xt -- j*x ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
+: units-files ( i*x c-addr u xt -- j*x )
+  {: a u xt :}  xt a u ['] file-given lines-each drop ;
 lf-bridge-private set-current
 : line-given ( c-addr u xt -- outcome )
   {: xt :}  un un-line slab-clear  un un-line slab-append ?room

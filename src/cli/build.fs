@@ -606,8 +606,7 @@ defer walk ( name -- )
   unrecorded dup if ." no records are written, so no later run can go on from this one: "
     type cr else 2drop then ;
 : .where-from ( -- )
-  taken# ?dup 0= if exit then
-  ." elaborated in this run: " accepted# over - .decimal
+  taken# ?dup 0= if exit then  ." elaborated in this run: " accepted# over - .decimal
   ." ; taken from an earlier run: " .decimal
   ." . Of these every constant was checked again;"
   ."  their examples and messages are that run's" cr ;

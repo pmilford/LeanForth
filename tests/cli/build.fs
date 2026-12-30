@@ -384,7 +384,7 @@ T{ s" It" built  s" It: not accepted (status 1): what its file declared beside i
 
 \ ---- Going on from an earlier build: a module whose record says the same sources, options,
 \ LeanForth and imports is not elaborated again, and is judged again all the same.
-: again ( c-addr u -- n )   \ `build` into the folder as it is
+: rebuilt ( c-addr u -- n )   \ `build` into the folder as it is
   line{ words+ s" --source" arg+ src arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
 : run-now? ( c-addr u -- flag )   \ was the code of that file run since this was asked last?
   2dup ran? dup if -rot src-file s" .ran" s+ delete-file throw else nip nip then ;
@@ -397,45 +397,45 @@ T{ s" It" built  s" It: not accepted (status 1): what its file declared beside i
 as-first
 T{ s" All" built  runs  s" taken from an earlier run" said?  s" no records are written" said?
    -> 1 true true true false false }T
-T{ s" All" again  runs  s" Base: accepted: 4 constants" taken?  s" One: accepted: 2 constants" taken?
+T{ s" All" rebuilt  runs  s" Base: accepted: 4 constants" taken?  s" One: accepted: 2 constants" taken?
    s" elaborated in this run: 0; taken from an earlier run: 3." said? -> 1 false false false true true true }T
-T{ s" All --json" again  s\" \"taken\":true" said?  s\" \"accepted\":3,\"taken\":3," said? -> 1 true true }T
+T{ s" All --json" rebuilt  s\" \"taken\":true" said?  s\" \"accepted\":3,\"taken\":3," said? -> 1 true true }T
 \ A source that changed in what makes no other bytes: it alone is run again.
 s\" -\nran Base sends Base \\ a remark" s" Base" source
-T{ s" All" again  runs -> 1 true false false }T
+T{ s" All" rebuilt  runs -> 1 true false false }T
 \ One that makes another module: what imports it is run again, and nothing beside it.
 s\" - Base\nran Two sends Other" s" Two" source   s\" - Two\nran One sends One" s" One" source
 s\" - Two\nran One 1 ends one" s" One" source
-T{ s" All" again  runs  s" All" again  runs -> 1 false true true 1 false true false }T
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true true 1 false true false }T
 s\" - Base\nran Two sends Fine" s" Two" source
-T{ s" All" again  runs -> 1 false true true }T
+T{ s" All" rebuilt  runs -> 1 false true true }T
 \ (One's record of the time before it was refused is still there with its parts, and
 \ fits again.)
 as-first
-T{ s" All" again  runs  s" All" again  runs -> 1 true false false 1 false false false }T
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false false 1 false false false }T
 \ Another option; and --final, which believes no record.
-T{ s" All -Dx=1" again  runs  s" All" again  runs -> 1 true true true 1 true true true }T
-T{ s" All --final" again  runs  s" All" again  runs -> 1 true true true 1 false false false }T
+T{ s" All -Dx=1" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 true true true }T
+T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 \ A part that is not what the record says, or is gone, and a record that is gone or cut short:
 \ the module is made again, and is the same.
 : one-again? ( c-addr u -- n base? one? two? same? )   \ after that was done in DIR
-  spoilt  s" All" again  runs  s" One" s" .olean" same-file?  s" One.json" there? and ;
+  spoilt  s" All" rebuilt  runs  s" One" s" .olean" same-file?  s" One.json" there? and ;
 T{ s" printf x >> One.olean" one-again?  s" rm One.olean" one-again? -> 1 false true false true 1 false true false true }T
 T{ s" rm One.json" one-again?  s" head -c 300 One.json > x && mv x One.json" one-again?
    -> 1 false true false true 1 false true false true }T
 \ A record that lies, with the part that it describes: the kernel refuses that all the same.
 s" tests/cli/build-forge.sh '" out s+ s" ' One tests/bridge/fixtures/built/Bad.olean" s+ shell
-T{ s" All" again  runs  s" One: not accepted (status 1): x: rejected (" said?  s" of an earlier run; --final makes it again" said?
+T{ s" All" rebuilt  runs  s" One: not accepted (status 1): x: rejected (" said?  s" of an earlier run; --final makes it again" said?
    -> 1 false false false true true }T
-T{ s" All --final" again  s" One: accepted: 2" said? -> 1 true }T  runs 2drop drop
+T{ s" All --final" rebuilt  s" One: accepted: 2" said? -> 1 true }T  runs 2drop drop
 \ A file that a module's code had read is part of what made it: changed, or gone.
 s" data" at-src string-text 2constant data
 : reads-data ( -- ) s\" e \nw " data s+ s\" \n" s+ units-said 2! ;
 : data-is ( c-addr u -- ) s" printf " 2swap s+ s"  > '" s+ data s+ s" '" s+ shell ;
 s\" - Base\nran One reads-data sends One" s" One" source   s" 1" data-is
-T{ s" All" again  runs  s" All" again  runs -> 1 false true false 1 false false false }T
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true false 1 false false false }T
 s" 2" data-is
-T{ s" All" again  runs  data delete-file throw  s" All" again  runs -> 1 false true false 1 false true false }T
+T{ s" All" rebuilt  runs  data delete-file throw  s" All" rebuilt  runs -> 1 false true false 1 false true false }T
 
 \ A module's key changes with its parts and with the keys of its imports, so with anything
 \ below them, though it imports the same and its parts are the same.
@@ -452,22 +452,22 @@ T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s"
 : dir-says ( dir-addr dir-u why-addr why-u -- n flag )
   2>r line{ s" Base --source" words+ src arg+ s" -o" arg+ arg+ args!
   ['] build-said in-context  2r> said? ;
-: refused-now? ( why-addr why-u -- n flag ) 2>r s" One" again 2r> said? ;
+: refused-now? ( why-addr why-u -- n flag ) 2>r s" One" rebuilt 2r> said? ;
 out-gone s" mkdir '" out s+ s" ' && echo mine > '" s+ out s+ s" /mine'" s+ shell
 T{ s" it holds something, and no build made it" refused-now?  s" mine" there?  s" .lock" there? -> 4 true true false }T
 \ (An empty one is taken.)
 s" rm '" out s+ s" /mine'" s+ shell
-T{ s" One" again  s" .lock" there? -> 0 true }T
+T{ s" One" rebuilt  s" .lock" there? -> 0 true }T
 T{ s" (flock 9; sleep 2) 9<>.lock & sleep 0.3" spoilt  s" another build is at work there" refused-now? -> 4 true }T
 s" sleep 2" shell
 \ No copy has the lock, so it ends with the build, whoever lives on.
 : lockless ( -- ) lk lk-fd @ if s" 1 ends locked" else s" sends One" then evaluate ;
 T{ s" lockless" one-file -> 0 }T
 s\" - Base\ns\" sleep 3 &\" in-dir sends One" s" One" source
-T{ s" One" again  s" One" again -> 0 0 }T
+T{ s" One" rebuilt  s" One" rebuilt -> 0 0 }T
 \ The lock taken away under it, by a program: nothing more is written.
 s\" - Base\ns\" rm .lock && touch .lock\" in-dir sends One" s" One" source
-T{ s" One" again  s" the file .lock of its folder was replaced" said?  s" One: accepted" said? -> 4 true false }T
+T{ s" One" rebuilt  s" the file .lock of its folder was replaced" said?  s" One: accepted" said? -> 4 true false }T
 \ The record cannot be written: the module's parts go too.
 s\" - Base\ns\" mkdir One.json\" in-dir sends One" s" One" source
 T{ s" One" built  s" One: not accepted (status 4): cannot delete the record of an earlier run: " said?
