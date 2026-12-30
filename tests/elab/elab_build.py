@@ -10,7 +10,8 @@ somebody deletes or writes over while the build runs change nothing in the modul
 file with a wrong theorem is not written, what imports it is not tried, what came before stays.
 A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
 is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
---strict-axioms too, and the report is the same with one job and with four.
+--strict-axioms too, and the report is the same with one job and with four. SIGTERM to the command
+ends all of its processes.
 The JSON lines follow schemas/build-0.1.schema.json. Hostile modules and messages:
 tests/bridge/built.fs and tests/cli/build.fs.
 """
@@ -29,6 +30,18 @@ TRIED = ("Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; n
          "written\nmove refused\nmove refused\nopen refused\nread refused\nremove refused\nopen refused\nmove refused\n")
 SIMPLE = "prelude\nimport Init.Prelude\ntheorem {0} : True := True.intro\n"
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
+
+
+def processes_with(folder):
+    """The processes whose command line names that folder."""
+    found = []
+    for entry in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            if str(folder).encode() in entry.read_bytes():
+                found.append(int(entry.parent.name))
+        except OSError:
+            pass
+    return found
 
 
 def main():
@@ -99,6 +112,23 @@ def main():
                first["module"] == "Init.Prelude" and "sorryAx" in first["axioms"] and first["relaxed"] > 0)
         status, lines = build("Init", sources, folder, "--limit", "1")
         expect(f"a second build into it: status 4 ({status}), {lines}", status == 4 and "stopped" in lines[-1])
+
+        # Ended from outside: nobody goes on writing after the command itself has ended.
+        folder = top / "ended"
+        run = subprocess.Popen([ROOT / "bin" / "leanforth", "build", "Init", "--source", sources, "-o", folder,
+                                "--jobs", str(options.jobs), *OPTIONS], env=environment, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while run.poll() is None and not (folder / "Init" / "Prelude.ir").exists():
+            time.sleep(0.05)
+        run.terminate()
+        status = run.wait(timeout=60)
+        time.sleep(1)
+        left = processes_with(folder)
+        there = sorted(folder.rglob("*"))
+        time.sleep(3)
+        expect(f"SIGTERM ends the build and its copies: status {status}, still there: {left}", status != 0 and not left)
+        expect(f"and nothing is written after it, nor left unfinished: {len(there)} names", there == sorted(folder.rglob("*"))
+               and not [file for file in there if file.name.endswith(".partial")])
 
         # Private copies of the first five sources.
         def copied(where):

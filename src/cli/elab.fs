@@ -148,6 +148,8 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   2 cells +field el-name    \ its module's dotted name when its path does not say it
   field: el-build           \ true: a file of `build`, judged by another process
+  field: el-paths           \ xt ( -- list ): Lean's search path, or 0: LEAN_PATH's
+  field: el-closer          \ xt ( -- ): closes names to the file's code, or 0: names-shut
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
@@ -431,9 +433,9 @@ texts-end constant seed-files
   el el-name 2@ dup if dotted exit then 2drop  el el-file 2@ below-here path-name ;
 : main-module ( -- name ) main-name ?dup 0= if s" _stdin" dotted then ;
 : search-path! ( list -- ) s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
-defer search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
-:noname ( -- ) 0 box io-mk-world path-from-env exit-malformed io-value search-path! ;
-is search-path
+: env-paths ( -- list ) 0 box io-mk-world path-from-env exit-malformed io-value ;
+: search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
+  el el-paths @ ?dup 0= if ['] env-paths then execute search-path! ;
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
 : module-setup ( -- opt )
@@ -484,8 +486,9 @@ is search-path
   dup exported-pass  0= el el-handed @ el el-build @ or and if named-pass then ;
 \ (An import's code runs first, its initialisers: the kept proofs are closed to it too,
 \ and stay so in this process.)
-defer names-closed ( -- )   \ to the file's code; `build` answers for its folder besides
-:noname ( -- ) ['] writes-shut? io-closed! ; is names-closed
+: names-shut ( -- ) ['] writes-shut? io-closed! ;
+: names-closed ( -- )   \ to the file's code; `build` answers for its folder besides
+  el el-closer @ ?dup 0= if ['] names-shut then execute ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   names-closed
   io-mk-world initializers-on drop search-path  true el el-elaborating !

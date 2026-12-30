@@ -378,8 +378,7 @@ end-structure
 : absent? ( c-addr u -- flag ) file-status nip 0<> ;
 \ A run that is refused leaves no file that it made, by either name; a link stays.
 : plain-gone ( c-addr u -- )
-  {: a u | st[ /stat ] :}  a u st[ false name-stat if exit then
-  st[ stat-mode stat-plain? if a u delete-file drop then ;
+  2dup false name-mode stat-plain? if delete-file drop else 2drop then ;
 : made-gone ( made? c-addr u s -- )
   string-text {: made? a u b v :}  made? if a u plain-gone b v plain-gone then ;
 \ Whether a file that the run writes is one that it has already, by any path: a part of a

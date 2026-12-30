@@ -667,8 +667,8 @@ reason = "a pipe with a name is refused, or replaced by a file"
 [[fault]]
 id = "stream-by-link-unseen"
 file = "src/lib/partial.fs"
-old = '''  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;'''
-new = '''  a u st[ false name-stat if false else st[ stat-mode stat-stream? then ;'''
+old = '''  true name-mode stat-stream? ;'''
+new = '''  false name-mode stat-stream? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "/dev/stdout, which is a link, is refused"
 
@@ -749,8 +749,8 @@ reason = "check --json ends with status 0 when memory was damaged while the repo
 [[fault]]
 id = "text-stream-by-link-refused"
 file = "src/cli/text-out.fs"
-old = '''  a u stream? if false exit then'''
-new = ''''''
+old = '''  2dup stream? if 2drop false else false name-mode'''
+new = '''  false if 2drop false else false name-mode'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "convert -o refuses a name that leads to /dev/null or a pipe"
 

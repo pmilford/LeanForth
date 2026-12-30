@@ -60,6 +60,8 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 
 **Status:** 0 when every module was accepted and written; else the worst that happened: 1 refused by Lean or by the kernel, 2 not supported or not tried,
 3 a limit reached or no room on the disk, 4 a wrong command line, a file that cannot be read or written, or one that at the end is not what was checked, 5 an internal fault, 6 only with `--strict-axioms`.
+Ctrl-C ends the build with status 2 and says so; the modules reported before stay. The end of the command's process (SIGTERM too) is the end of all its
+processes, and the shell then gives the signal's own status, 128 and more.
 
 ## What "accepted" means
 

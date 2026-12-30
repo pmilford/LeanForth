@@ -182,8 +182,8 @@ reason = "a file's code is told of parts that a module does not have, and Lean r
 [[fault]]
 id = "build-folder-open"
 file = "src/cli/build.fs"
-old = '''['] writes-shut? io-closed!  ['] dir-answer'''
-new = '''['] kept-closed? io-closed!  ['] dir-answer'''
+old = ''': build-shut ( -- ) names-shut  ['] dir-answer'''
+new = ''': build-shut ( -- ) ['] kept-closed? io-closed!  ['] dir-answer'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code writes into the build's folder"
 
@@ -230,8 +230,8 @@ reason = "what could not be written stays in the session, though the build says 
 [[fault]]
 id = "build-link-followed"
 file = "src/cli/build.fs"
-old = '''st[ false name-stat'''
-new = '''st[ true name-stat'''
+old = '''( c-addr u -- flag ) false name-mode stat-folder? ;'''
+new = '''( c-addr u -- flag ) true name-mode stat-folder? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "module files are written into another folder through a link"
 
@@ -307,7 +307,7 @@ reason = "the first regions given from memory end the run when none was read bef
 [[fault]]
 id = "build-way-answered"
 file = "src/cli/build.fs"
-old = '''in-shut? if not-asked else 0 then exit then'''
+old = '''in-shut? if answer-refused else answer-disk then exit then'''
 new = '''2drop 0 exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "through a link from outside a file's code reads the build's folder from the disk"
@@ -315,16 +315,16 @@ reason = "through a link from outside a file's code reads the build's folder fro
 [[fault]]
 id = "build-late-link-followed"
 file = "src/cli/build.fs"
-old = '''m parts-written  a u own-folders? if output-place'''
-new = '''m parts-written  true if output-place'''
+old = '''or-dropped  a u own-folders? if output-place'''
+new = '''or-dropped  true if output-place'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a link made while the parts are written leads a module file elsewhere"
 
 [[fault]]
 id = "build-lost-session-goes-on"
 file = "src/cli/build.fs"
-old = '''  built-broken? if s" the kernel's session stopped'''
-new = '''  false if s" the kernel's session stopped'''
+old = '''  built-broken? 0= if exit then'''
+new = '''  exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "after a session that stopped the build goes on"
 
@@ -347,8 +347,8 @@ reason = "a constant that the kernel was never asked about passes"
 [[fault]]
 id = "build-folder-by-text"
 file = "src/cli/build.fs"
-old = '''if in-shut? if not-asked else 0 then exit then'''
-new = '''if below-dir? if not-asked else 0 then exit then'''
+old = '''if in-shut? if answer-refused else answer-disk then exit then'''
+new = '''if below-dir? if answer-refused else answer-disk then exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a name that leads into DIR by .. from above it is answered by the disk"
 
@@ -467,3 +467,153 @@ old = '''i c@ plain-byte emit'''
 new = '''i c@ emit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a printed line can move the cursor over a line of the report"
+
+[[fault]]
+id = "build-waiting-given-up"
+file = "src/cli/build.fs"
+old = '''  next-item to-begin? if bd bd-next @ all-there? 0= else false then ;'''
+new = '''  next-item to-begin? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module that waits only for room is told as one whose imports will never be there"
+
+[[fault]]
+id = "build-dir-shared"
+file = "src/cli/build.fs"
+old = '''  bd bd-dir 2@ folder-new 0= if exit then'''
+new = '''  bd bd-dir 2@ folder-new drop true if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a folder that is there already, another build's, is taken"
+
+[[fault]]
+id = "build-unfinished-stays"
+file = "src/cli/build.fs"
+old = '''m ['] parts-written or-dropped'''
+new = '''m parts-written'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "an error while the parts are written leaves unfinished files"
+
+[[fault]]
+id = "build-interrupt-as-message"
+file = "src/cli/build.fs"
+old = '''k mod ['] file-got catches? if'''
+new = '''k mod ['] file-got catch if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Ctrl-C while a message is read is told as a fault of that file, and the build goes on"
+
+[[fault]]
+id = "build-run-unnumbered"
+file = "src/cli/build.fs"
+old = '''run-numbered al al-run @ output-run!  json'''
+new = '''json'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the unfinished files of two runs have the same names"
+
+[[fault]]
+id = "build-name-gap"
+file = "src/cli/build.fs"
+old = '''  bd bd-library 2@ dotted-gap? if usage then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "build A. builds A"
+
+[[fault]]
+id = "build-marks-turned"
+file = "src/cli/build.fs"
+old = '''marks 2 i - mask-bit?'''
+new = '''marks i mask-bit?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "meta import becomes public import"
+
+[[fault]]
+id = "build-axioms-uncounted"
+file = "src/cli/build.fs"
+old = '''  1 bd bd-unlisted +!  1 cli'''
+new = '''  1 cli'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "how many constants of a module rest on another axiom is not told"
+
+[[fault]]
+id = "build-no-limits"
+file = "src/cli/build.fs"
+old = '''  ['] copies-read ks-after!  limits al al-copies copies-limits! ;'''
+new = '''  ['] copies-read ks-after! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--max-seconds and --max-memory do not hold for the files"
+
+[[fault]]
+id = "built-prefix-hash"
+file = "src/bridge/built.fs"
+old = '''  dup name-pre recurse 0= if drop false exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "a wrong hash of a name's prefix is not seen"
+
+[[fault]]
+id = "built-code-names"
+file = "src/bridge/built.fs"
+old = '''1 none-in? >r 2 none-in? nip r> and ;'''
+new = '''2 none-in? nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "an .ir with a constant's name and no constant is taken"
+
+[[fault]]
+id = "built-others-stay"
+file = "src/bridge/built.fs"
+old = '''  dup others-back
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "a refused module's place of a name stays, and refuses the next right one"
+
+[[fault]]
+id = "built-last-refusal"
+file = "src/bridge/built.fs"
+old = '''mj mj-why @ 0= if refusal-text mj mj-why !'''
+new = '''true if refusal-text mj mj-why held!'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "of several refusals the last is told, which may only follow from the first"
+
+[[fault]]
+id = "built-deps-unasked"
+file = "src/bridge/built.fs"
+old = '''dup ['] ?reached ks-deps  ['] ?reached ks-looked ;'''
+new = '''['] ?reached ks-looked ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "the slots that a step names are not asked whether the module reaches them"
+
+[[fault]]
+id = "built-looked-unasked"
+file = "src/bridge/built.fs"
+old = '''['] ?reached ks-deps  ['] ?reached ks-looked ;'''
+new = '''['] ?reached ks-deps ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "the slots that the kernel looks up by itself (Char.ofNat for a text) are not asked"
+gap = "the kernel looks Char.ofNat up only to compare a text with an application of String.ofList, which succeeds only against a term or a definition in the view that names Char.ofNat itself, so its module is reached"
+
+[[fault]]
+id = "built-reach-uncalled"
+file = "src/bridge/built.fs"
+old = '''  fine? if all-judged then  fine? if all-reached then ;'''
+new = '''  fine? if all-judged then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "the second asking whether every slot is of a module that is reached is left out"
+gap = "a second guard: a step is written only when the view has each of its names (mp-found), and a twin's step is asked in twin-met; the word itself is tested with a view emptied in between"
+
+[[fault]]
+id = "built-main-unasked"
+file = "src/bridge/built.fs"
+old = '''  cl-ok? if mod# module-agrees then  cl-ok? if mod# main-agrees then'''
+new = '''  cl-ok? if mod# module-agrees then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "the exported part is not compared once more with the real constants"
+gap = "a second guard: module-agrees has compared the exported and the server part with the private one, constant by constant; module-view.fs asks both of a library's files, and this keeps to it"
+
+[[fault]]
+id = "warm-limit-spent"
+file = "src/cli/warm-attempt.fs"
+old = '''over-limit exit-limit chain-next helper-spent reason-told exit then'''
+new = '''over-limit exit-limit 0 reason-told exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the processor time of a kept attempt that its limit ended is not told"

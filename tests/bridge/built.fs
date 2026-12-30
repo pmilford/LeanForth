@@ -54,6 +54,8 @@ T{ s" Parted" five kept? -> outcome-ok true }T
 : region-of ( k -- region | 0 ) part-file mk-string dup region-kept swap dec ;
 : all-kept? ( n -- flag ) true swap 0 ?do i region-of 0<> and loop ;
 T{ 5 all-kept?  0 region-of 0 region# = -> true true }T
+\ A theorem tw of another statement is refused, and is in nobody's way after that.
+T{ s" Clash" one s" two constants named 'tw', in One and Clash" why? -> outcome-unsupported true }T
 \ Another proof of tw, by an axiom of its own, is right, and is told beside the first: of
 \ Other's constants, p2 and tw, the second's slot is not the name's.
 variable told-axioms
@@ -79,9 +81,15 @@ T{ s" Base One" 1 s" Stray" judged -> outcome-invalid }T   \ (its header says Ba
 \ ---- A module that is refused leaves nothing: another can have its names.
 T{ s" Bad" one s" x: rejected" why? s" x" name-slot s" y" name-slot s" z" name-slot
    -> outcome-rejected true -1 -1 -1 }T
+\ Of two refusals the first is told.
+T{ s" TwoBad" one s" x: rejected" why? -> outcome-rejected true }T
 \ (z was accepted; its slot serves no module any more.)
 T{ ks-slots# 1- dup ks-accepted? swap ks-library? -> false false }T
 T{ s" Fine" one s" x" name-slot 0< kept? -> outcome-ok false true }T
+\ Every slot that its steps rest on is of a module that it reaches: asked again when the view
+\ has already answered for each name (here the view is emptied in between).
+T{ mj mj-from @ ks-slots# <  view-emptied all-reached ?noted
+   s" of a module that this one does not import" why? -> true true }T
 \ One name for two things: not in one build, though neither module reaches the other.
 T{ s" N1" one kept? s" N2" one s" two constants named 'n', in N1 and N2" why?
    -> outcome-ok true outcome-unsupported true }T
@@ -96,8 +104,9 @@ T{ s" Loose" one s" 'trick' is unsafe or partial, and a safe constant uses it" w
 \ imports in their order and its `module`; no constant but in the first three.
 : foreign? ( outcome -- flag )
   outcome-invalid = s" does not have the imports of the file's header, or has constants" why? and ;
-T{ s" IrConst" five foreign? s" SigConst" five foreign? s" IrImports" five foreign?
-   s" OneImport" five foreign? s" NoFlag" five foreign? -> true true true true true }T
+T{ s" IrConst" five foreign? s" IrName" five foreign? s" SigConst" five foreign? s" IrImports" five foreign?
+   s" OneImport" five foreign? s" NoFlag" five foreign?
+   -> true true true true true true }T
 \ (A number stands where an array belongs.)
 T{ s" NoImports" one foreign? s" SigShape" five foreign? -> true true }T
 T{ s" " 1 s" One" judged foreign?  s" Base Base" 1 s" One" judged foreign?
@@ -128,6 +137,14 @@ variable hash-cell
   outcome-invalid = s" a name in it has another hash than Lean gives it" why? and ;
 T{ s" z" s" Fine" hash-off other-hash? s" pre" s" Numbered" hash-off other-hash? -> true true }T
 T{ s" Numbered" one s" OddName" one other-hash? -> outcome-ok true }T
+\ (The prefix alone has a wrong one, from which that of the whole was then made rightly.)
+: whole-hash ( prefix -- u ) counted s" tw" mk-string name-mk-str dup name-hash swap dec ;
+: prefix-off ( -- outcome )
+  s" Base" 1 s" Prefixed" from-file drop  s" pre" dotted {: pre :}
+  pre whole-hash hash-cell !  hash-cell 8 0 at-made 2@ 2swap search 0= abort" no hash" drop {: at :}
+  pre name-hash hash-cell !  hash-cell 8 byte-off
+  pre cell 2* + dup c@ 1 xor swap c!  pre whole-hash at !  pre dec  sent built-judged ;
+T{ s" Prefixed" one prefix-off other-hash? -> outcome-ok true }T
 : cut-to ( u -- outcome )
   >r s" Base" 1 s" Fine" from-file drop  r> 0 at-made !  sent built-judged ;
 T{ 0 cut-to ok? 8 cut-to ok? 60 cut-to ok? 600 cut-to ok? -> false false false false }T

@@ -181,8 +181,7 @@ lf-lib set-current
   {: pt :}  pt partial-open ?dup if nip nip exit then
   pt partial-write  pt partial-close first-nonzero  dup if pt partial-drop then ;
 : stream? ( c-addr u -- flag )
-  {: a u | st[ /stat ] :}
-  a u st[ true name-stat if false else st[ stat-mode stat-stream? then ;
+  true name-mode stat-stream? ;
 : may-write? ( xt c-addr u -- flag )
   2dup stream? if 2drop drop true else may-place? then ;
 lf-lib-private set-current

@@ -178,7 +178,8 @@ T{ s" One --limit 1 --json" built
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
 T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" built: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
-   s" constants resting on another axiom: 4" said? -> 0 true true }T
+   s" constants resting on another axiom: 4" said?
+   s\" one of Lean's three: 4; such axioms declared here: P, Q, p, q\n" said? -> 0 true true true }T
 T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" built: One\n" said? -> 0 false true }T
 T{ s" One --strict-axioms" built -> 6 }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
@@ -281,6 +282,11 @@ variable link-comes
 ' output-part replace-word
 T{ link-comes on  s" A.One" built  s" A.One: not accepted (status 4): one of its folders is not" said?
    s" ls -A '" out s+ s" /B' | grep -q ." s+ system $? 0=  link-comes @ -> 4 true false 0 }T
+\ An error while they are written leaves none of them, not even an unfinished one.
+variable link-throws
+:noname ( fname c-addr u -- ) part-filled  link-throws @ throw ; ' output-part replace-word
+T{ -4 link-throws !  s" A.One" built  s" error: " said?  link-throws off
+   s" find '" out s+ s" ' -type f | grep -q One" s+ system $? 0= -> 5 true false }T
 T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
 \ A folder taken away is made again, and what was in it stays away; later files do not miss it.
 s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
@@ -304,6 +310,20 @@ s\" - One Fine\n1 ends last" s" Two" source
   2>r printed 2@ 2swap search 0= if 2drop 2rdrop false exit then 2r> holds ;
 T{ s" Two --jobs 3" built drop  s" Base: accepted" s" One: accepted" before?
    s" One: accepted" s" Fine: accepted" before?  s" Fine: accepted" s" Two: not accepted" before? -> true true true }T
+
+\ One whose imports are there only waits for its turn while another is judged and there is no
+\ room for it: it is not refused as one whose imports will never come.
+s\" -\n300 waits 1 ends late" s" Late" source   s\" - One Late\nsends One" s" Rooms" source
+T{ s" Rooms" built  s" Late: not accepted (status 1): late" said?  s" One: accepted: 2" said? -> 1 true true }T
+\ A file that does not end: its limit, and the files beside it are judged.
+: circles ( -- ) begin 0 until ;
+s\" -\ncircles" s" Late" source
+T{ s" Rooms --max-seconds 1" built drop  s" Late: not accepted (status 3): " said?  s" One: accepted: 2" said? -> true true }T
+\ The unfinished files of two runs have different names.
+: numbered ( -- ) output out-run @ 0<> if s" sends One" else s" 1 ends unnumbered" then evaluate ;
+T{ s" numbered" one-file -> 0 }T
+\ What a build tells the elaborator of its folder ends with it, in the process and in others.
+T{ el el-paths @  el el-closer @  names-closed s" no/file" io-closed? -> 0 0 false }T
 
 \ A refused file in the middle: the ones beside it are judged as ever, and the report is the
 \ same with any number of copies.
@@ -371,6 +391,10 @@ T{ s\" ok 1\nBase 0 2 0 \nabc" headers-say  s\" ok 0\n" headers-say  s" ok" head
 T{ s\" ok 1\nBase 0 3 1 \nabc" headers-say  s\" ok 1\nBase x 3 0 \nabc" headers-say
    s\" ok 1\nBase 0 1152921504606846976 0 \nabc" headers-say -> 5 true 5 true 5 true }T
 T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
+\ (`meta import` has the marks 1, `import all` 2, `public import` 4.)
+: marks-got ( c-addr u -- c-addr' u' n ) import-got dup import-marks swap dec ;
+T{ s" A 4 rest" marks-got  s" A.B 2 " marks-got nip nip  s" A 1 " marks-got nip nip
+   2>r >r s" rest" compare r> 2r> -> 0 4 2 1 }T
 \ An import that is not in the list is never there: its file is not begun.
 : begun? ( c-addr u -- flag )
   line{ s" X --source . -o x" words+ args!  cli-start build-line
@@ -388,6 +412,8 @@ T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " line-says
    s" --source x -o y" s" usage: build " line-says  s" Base Base --source x -o y" s" usage: build " line-says
    -> 4 true 4 true 4 true 4 true }T
+T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o y" s" usage: build " line-says
+   -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
@@ -411,11 +437,14 @@ T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\
 T{ ' not-opened in-context  ' not-counted in-context -> 5 axioms-unread }T
 s\" - Base\nsends Bad" s" It" source   s\" - It Base\nran Above" s" Above" source
 :noname ( -- flag ) mod# 0> ; ' built-broken? replace-word   \ (from the second module on)
-T{ s" Above" built  s" error: the kernel's session stopped: no module can be judged any more" said?
+T{ s" Above" built  s" error: the kernel's session stopped: no module can be judged any more; it was judging It" said?
    s" Above.olean" there? -> 5 true false }T
 :noname ( -- flag ) false ; ' built-given replace-word
 T{ s" One" built  s" error: a module file was read before it was accepted" said?  s" accepted: " said?
    -> 5 true false }T
+\ An interrupt while a file's message is read is the user's: no word against that file.
+:noname ( c-addr u mod -- ) user-interrupt throw ; ' file-got replace-word
+T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2 true false }T
 :noname ( -- flag ) false ; ' copies? replace-word
 T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
 out-gone
