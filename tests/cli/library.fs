@@ -36,9 +36,10 @@ T{ s" SmallBoth" small s" refused: bad: rejected (" out? s\" (it rests on bad)\n
    s" 6 constants of 2 modules accepted in one session, 2 refused; 6 NOT PROVED" out?
    s" ; 1 theorems in two modules" out? -> 1 true true true true }T
 \ A theorem of two modules: the second proof is checked by itself, whatever it is.
+: n+ ( c-addr u n -- c-addr' u' ) 0 <# #s #> s+ ;
 : seconds? ( n1 n2 n3 -- flag )   \ so many with another proof, accepted, refused
-  {: met right wrong :}  <<# s"  refused" holds wrong 0 #s 2drop s"  accepted, " holds
-  right 0 #s 2drop s"  with another proof there: " holds met 0 #s #> out? #>> ;
+  {: met right wrong :}  s" " met n+ s"  with another proof there: " s+ right n+
+  s"  accepted, " s+ wrong n+ s"  refused" s+ out? ;
 T{ s" SmallBoth" small 0 0 0 seconds? -> 1 true }T
 T{ s" SmallSecond" small 1 1 0 seconds?
    s\" \ntwice (its proof in SmallSecond); NOT PROVED: depends on P, p2\n" out?
@@ -54,6 +55,10 @@ T{ s" SmallBack" small 1 0 1 seconds?
    s\" \nrefused: twice: its proof in the module SmallBack comes back to it\n" out? -> 1 true true }T
 T{ s" SmallRound" small 2 0 2 seconds? s" refused: t1: its proof in the module SmallRound comes back" out?
    s" refused: t2: its proof in the module SmallRound comes back" out? -> 1 true true true }T
+\ A ring of three: each way back is asked anew, whatever the one before went through.
+T{ s" SmallRing" small 3 0 3 seconds? s" refused: twice: its proof in the module SmallRing comes back" out?
+   s" refused: h1: its proof in the module SmallRing comes back" out?
+   s" refused: h2: its proof in the module SmallRing comes back" out? -> 1 true true true true }T
 \ By theorems that both modules have word for word: they mean this module's `twice` here. In
 \ one step, and over two new ones and two of those. No axioms are told of the refused proof.
 T{ s" SmallLoop" small 1 0 1 seconds? s" ; 3 theorems in two modules" out?
@@ -74,6 +79,8 @@ T{ s" SmallRight" small 3 3 0 seconds?
 \ One that needs a refused theorem.
 T{ s" SmallOnBad" small 2 1 1 seconds? s" refused: t1: rejected (" out? s" (it rests on bad)" out?
    -> 1 true true true }T
+\ A refused theorem word for word again stands for nothing: what rests on it is refused.
+T{ s" SmallAgain" small 2 1 1 seconds? s" refused: t2: rejected (it rests on t3)" out? -> 1 true true }T
 \ Stopped before the second proofs: said. Strict axioms ask theirs too.
 T{ s" check --olean SmallSecond --lean-path tests/bridge/fixtures --session --constants 6" run$
    1 0 0 seconds?

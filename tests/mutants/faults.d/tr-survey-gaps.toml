@@ -152,8 +152,8 @@ reason = "a question that wrote nothing is run in the place of the next declarat
 [[fault]]
 id = "question-type-not-prop"
 file = "src/bridge/ask.fs"
-old = '''aq aq-params @ counted prop-type cval-new'''
-new = '''aq aq-params @ counted aq aq-term @ counted cval-new'''
+old = '''counted prop-type cval-new'''
+new = '''counted aq aq-term @ counted cval-new'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "the question's theorem has another type than Prop, the second reason why it can never be accepted"
 

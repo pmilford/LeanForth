@@ -50,8 +50,7 @@ ALLOWED = {
     ("tests/core/relaxed/cases.lean", "axiom", '"'):
         "the string \"axiom\", the export format's key of an axiom record; it declares nothing",
     ("tests/kernel-calls/KernelCalls.lean", "axiom", '-eq",'):
-        "the case name \"quot-axiom-eq\", a string: an `Eq` that is an axiom, given to both kernels, "
-        "which must refuse the quotient over it; it declares nothing",
+        "a part of a case's name, the string \"quot-axiom-eq\"; it declares nothing",
 }
 FLAG = "-DwarningAsError=true"
 # A call is the Lean executable followed directly by its first argument.
