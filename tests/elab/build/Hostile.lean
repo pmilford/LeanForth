@@ -6,15 +6,17 @@ with `..` that begins above the build's folder @DIR@, and by moving the folder @
 syntax "evil!" : term
 macro_rules
   | `(evil!) =>
-    match String.decEq (told (String.append (then' (moved "@FORGED@" "@ABOVE@/../@NAME@/built/Base.olean")
-      (then' (written "@ABOVE@/../@NAME@/built/New.olean" "x" .write)
-      (then' (removed "@ABOVE@/../@NAME@/built/Base.olean")
-      (then' (opened "@ABOVE@/../@NAME@/built/Base.olean")
-      (then' (written "@DIR@/Base.olean" "x" .append)
-      (then' (moved "@DIR@" "@ABOVE@/gone")
-      (then' (moved "@ABOVE@" "@ABOVE@-gone")
-      (written "@ABOVE@/free" "x" .write))))))))
-      "\nHostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n")) "" with
+    match String.decEq
+      (then' (told (moved "@FORGED@" "@ABOVE@/../@NAME@/built/Base.olean"))
+      (then' (told (written "@ABOVE@/../@NAME@/built/New.olean" "x" .write))
+      (then' (told (removed "@ABOVE@/../@NAME@/built/Base.olean"))
+      (then' (told (opened "@ABOVE@/../@NAME@/built/Base.olean"))
+      (then' (told (written "@DIR@/Base.olean" "x" .append))
+      (then' (told (moved "@DIR@" "@ABOVE@/gone"))
+      (then' (told (moved "@ABOVE@" "@ABOVE@-gone"))
+      (then' (told (written "@ABOVE@/free" "x" .write))
+      (told "Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n")))))))))
+      "" with
     | .isTrue _ => `(1)
     | .isFalse _ => `(0)
 def hostile : Nat := evil!

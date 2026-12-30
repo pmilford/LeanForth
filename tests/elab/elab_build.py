@@ -25,8 +25,8 @@ PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 OPTIONS = ["-D", "interpreter.prefer_native=false", "-D", "pp.rawOnError=true",
            "-D", "internal.parseQuotWithCurrentStage=true", "-D", "linter.coreInternal=true"]
 FIRST = ("Prelude", "Coe", "Notation", "Tactics", "SizeOf")
-TRIED = ("move refused; open refused; remove refused; read refused; open refused; move refused; move refused; written\n"
-         "Hostile: accepted: 7 constants\n")
+TRIED = ("Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n"
+         "written\nmove refused\nmove refused\nopen refused\nread refused\nremove refused\nopen refused\nmove refused\n")
 SIMPLE = "prelude\nimport Init.Prelude\ntheorem {0} : True := True.intro\n"
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 

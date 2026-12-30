@@ -251,7 +251,8 @@ defer walk ( name -- )
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : file-copy ( k slab -- )
   own-tally  library-left  regions-only-kept  swap this-module  ended-how
-  own-saves? if own-saves-told cli-code! el el-short held! then  message-made  io-flush-all ;
+  own-saves? if own-saves-told cli-code! el el-short held! then
+  message-made  io-flush-all ;
 
 \ ---- The message of a file's copy, kept until the module's turn.
 : mod-lost ( s status mod -- ) tuck mod-status ! mod-why held! ;
@@ -475,7 +476,8 @@ defer walk ( name -- )
   s" interrupted; the modules reported before were accepted and written" msg-new why!
   exit-undecided ;
 : build-stopped ( code -- )
-  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!  ['] j-build-stopped ['] t-build-stopped reported ;
+  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!
+  ['] j-build-stopped ['] t-build-stopped reported ;
 lf-bridge set-current
 : build-run ( -- n )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2!  cli-start  build-hooks

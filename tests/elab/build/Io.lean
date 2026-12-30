@@ -18,14 +18,16 @@ instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
 @[noinline] def written (path text : String) (m : EMode) : String :=
   match IO.FS.Handle.mk path m True.intro with
   | .ok h => match IO.FS.Handle.putStr h text True.intro with
-    | .ok _ => match IO.FS.Handle.flush h True.intro with | .ok _ => "written" | _ => "flush refused"
-    | _ => "put refused"
-  | _ => "open refused"
+    | .ok _ => match IO.FS.Handle.flush h True.intro with | .ok _ => "written\n" | _ => "flush refused\n"
+    | _ => "put refused\n"
+  | _ => "open refused\n"
 @[noinline] def opened (path : String) : String :=
-  match IO.FS.Handle.mk path .read True.intro with | .ok _ => "opened" | _ => "read refused"
+  match IO.FS.Handle.mk path .read True.intro with | .ok _ => "opened\n" | _ => "read refused\n"
 @[noinline] def moved (a b : String) : String :=
-  match IO.FS.rename a b True.intro with | .ok _ => "moved" | _ => "move refused"
+  match IO.FS.rename a b True.intro with | .ok _ => "moved\n" | _ => "move refused\n"
 @[noinline] def removed (a : String) : String :=
-  match IO.FS.removeFile a True.intro with | .ok _ => "removed" | _ => "remove refused"
+  match IO.FS.removeFile a True.intro with | .ok _ => "removed\n" | _ => "remove refused\n"
+/-- Told on the output. -/
 @[noinline] def told (text : String) : String := written "/dev/stdout" text .write
-@[noinline] def then' (a b : String) : String := String.append a (String.append "; " b)
+@[noinline] def then' (a b : String) : String :=
+  match String.decEq a "" with | .isTrue _ => a | .isFalse _ => b
