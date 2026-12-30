@@ -1109,8 +1109,8 @@ reason = "-instance is not told"
 [[fault]]
 id = "meaning-open-unsaid"
 file = "src/text/command.fs"
-old = ''': opened-one ( "name" -- ) act+ names-command'''
-new = ''': opened-one ( "name" -- ) names-command'''
+old = ''': opened-one ( "name" -- ) act+ names-command '''
+new = ''': opened-one ( "name" -- ) names-command '''
 test = "$GFORTH tests/text/command.fs"
 reason = "open A, which can bring notations, is not told"
 
@@ -2721,24 +2721,24 @@ reason = "a command with a term of Lean in the [[ ]] of an attribute is called t
 [[fault]]
 id = "text-argument-step-translated"
 file = "src/cli/text-out.fs"
-old = '''kind terms kind-among? kind steps kind-among? or'''
-new = '''kind terms kind-among?'''
+old = '''if true else node s" tactic" in-category? then'''
+new = '''if true else false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the same with a step"
 
 [[fault]]
 id = "text-argument-name-mixed"
 file = "src/cli/text-out.fs"
-old = '''node no-more-than-name? if false exit then'''
-new = ''''''
+old = '''node no-more-than-name? node leaves# 0= or if'''
+new = '''node leaves# 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name with a dot before it is counted as a term"
 
 [[fault]]
 id = "text-argument-last-counts"
 file = "src/cli/text-out.fs"
-old = '''met? if true else 1 terms steps stx lean-inside? then'''
-new = '''1 terms steps stx lean-inside?'''
+old = '''over if drop else ['] term-or-step? node-inside? or then'''
+new = '''nip ['] term-or-step? node-inside?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "only the last attribute of a command is asked"
 
@@ -2813,3 +2813,67 @@ old = '''stx children# 2 - 4 ?do'''
 new = '''stx children# 4 ?do'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the value of a notation, which is in words, counts as Lean text"
+
+[[fault]]
+id = "text-scoped-unnoted"
+file = "src/text/command.fs"
+old = '''  names-to command+  [: 2@ scoped-noted ;] names-noted  command-done ;'''
+new = '''  names-to command+ command-done ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind open-scoped[ A ] in a sign of A groups the words otherwise than they are written"
+
+[[fault]]
+id = "text-open-unnoted"
+file = "src/text/command.fs"
+old = '''names-command  the-token open-noted ;'''
+new = '''names-command ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind open A in a sign of A groups the words otherwise than they are written"
+
+[[fault]]
+id = "text-open-all-unnoted"
+file = "src/text/command.fs"
+old = '''if all-but else [: 2@ open-noted ;] names-noted then then'''
+new = '''if all-but then then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the same behind open[ A B ] in"
+
+[[fault]]
+id = "text-openings-kept"
+file = "src/text/read.fs"
+old = '''  /opening rd rd-openings slab-ready  rd rd-openings slab-clear ;'''
+new = '''  /opening rd rd-openings slab-ready ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "what open A in opens for one command stays open for all that follow"
+
+[[fault]]
+id = "text-scoped-names-open"
+file = "src/text/ask.fs"
+old = '''names o og-names @ if found all-open then'''
+new = '''names found all-open'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "open-scoped[ A ] in opens the names of A, and with them namespaces that Lean does not find"
+
+[[fault]]
+id = "text-openings-unasked"
+file = "src/text/ask.fs"
+old = '''if drop true else opened-before? then ;'''
+new = '''if drop true else drop false then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "only the signs that Lean's tables have open are asked, though Lean opens more behind an in"
+
+[[fault]]
+id = "text-scoped-unwritten"
+file = "src/text/command-words.fs"
+old = '''  [: leaf-text scoped-noted ;] over 1 child-of leaves-each'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "the converter does not know of the signs that the reader knows behind open scoped A in"
+
+[[fault]]
+id = "text-open-unwritten"
+file = "src/text/command-words.fs"
+old = '''  [: leaf-text open-noted ;] over leaves-each  s" open"'''
+new = '''  s" open"'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the same behind open A in"

@@ -31,12 +31,15 @@ include ./same-leaf.fs
 create tables' 9 cells allot
 variable term-kinds'   variable step-kinds'   \ the kinds of two categories, Lists of names
 0 box term-kinds' !   0 box step-kinds' !
+variable action-kinds'   0 box action-kinds' !   create other$ ," level"
+variable action-category   other$ action-category !   \ those of one more, by its name
 : table! ( k -- ) 0 box 0 box 0 box 0 3 0 ctor-n swap cells tables' + ! ;   \ another object
 : in-stack ( table -- stack ) 0 box 0 ctor-2  0 box 1 ctor-2  0 1 0 ctor-n ;
 2variable open-scope   s" " open-scope 2!   \ the one namespace that is open
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
 : scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
 : attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
+variable spaces-open   \ how many namespaces were open for names when the last was asked for
 get-current lean-code set-current
 : Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
   drop drop dec nip unbox dup cells tables' + @ counted swap 7 < if in-stack then ;
@@ -46,7 +49,7 @@ get-current lean-code set-current
 : Lean.MessageLog.add ( msg log -- log' ) swap array-push ;
 : String.toName ( s -- name ) dup string-text dotted swap dec ;
 : Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
-  dec dec dec drop dec  meanings' @ counted ;
+  dec 0 over [: drop 1+ ;] list-each spaces-open !  dec dec drop dec  meanings' @ counted ;
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
@@ -55,7 +58,9 @@ get-current lean-code set-current
 : Lean.NameSet.contains ( set name -- u8 )
   nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
 : Lean.Parser.getCategory ( categories name -- option )   \ categories borrowed
-  nip dup name-last string-text s" term" str= if term-kinds' else step-kinds' then @ counted swap dec
+  nip dup name-last string-text {: a u :}  a u s" term" str= if term-kinds' @ else
+  a u s" tactic" str= if step-kinds' @ else  a u action-category @ count str= if action-kinds' @ else 0 box then then then
+  counted swap dec
   0 box swap 0 ctor-2 option-some ;
 : Lean.PersistentHashMap.contains._redArg ( beq hash map name -- u8 )
   2swap 2drop  2dup swap member? 1 and >r dec dec r> ;
@@ -69,8 +74,8 @@ get-current lean-code set-current
   drop dup dup 2 ctor-get array-size 1- token-of nip swap dec box option-some ;
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
 : Lean.ResolveName.resolveNamespace ( env ns opens name -- list )   \ the name and N.name
-  >r dec dec dec r>  dup counted s" N" name over name-last counted name-mk-str swap dec
-  2 list-of ;
+  >r 0 over [: drop 1+ ;] list-each spaces-open !  dec swap dec r>   ( ns name )
+  dup counted -rot dup name-last counted swap dec name-mk-str  2 list-of ;
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
@@ -167,20 +172,32 @@ T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
 :noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
 T{ signs-once leaked-by -> 0 }T
 
-\ ---- `open A in`: A is open for the command behind it, as each namespace that Lean finds
-\ for the name. Not A of `open A (b)`, which is no namespace that is open.
-: opened-now ( -- n ) context [: opens-now 0 over [: drop 1+ ;] list-each swap dec ;] asking ;
-: first-opened? ( c-addr u -- flag ) name dup context ['] opened-before? asking swap dec ;
+\ ---- `open A in` and `open-scoped[ A ] in`: the signs of A, as each namespace that Lean
+\ finds for the name, are open for the command behind it. Its names are for the first alone.
+: open-for ( -- signs# names# ) context [: openings swap 2 0 do 0 over [: drop 1+ ;] list-each swap dec swap loop swap ;] asking ;
+: opened? ( c-addr u -- flag ) name dup context ['] opened-before? asking swap dec ;
 slabs-ready
-T{ opened-now s" M" first-opened? -> 0 false }T
-T{ s" M" open-noted  opened-now s" M" first-opened? s" S" first-opened?  s" |" asked-sign -> 2 true false 30 36 40 true }T
-:noname opened-now drop s" M" first-opened? drop s" S" first-opened? drop ; constant opened-once
+T{ open-for s" M" opened? -> 0 0 false }T
+T{ s" M" open-noted  open-for s" M" opened? s" S" opened?  s" |" asked-sign -> 2 2 true false 30 36 40 true }T
+T{ s" n" asked-takes drop spaces-open @ -> 2 }T   \ a name's meaning is asked with them
+slabs-ready
+T{ s" M" scoped-noted  open-for s" M" opened? s" S" opened?  s" |" asked-sign -> 2 0 true false 30 36 40 true }T
+T{ s" n" asked-takes drop spaces-open @ -> 0 }T
+\ The next namespace is looked for in those open for names, never in those open for signs.
+T{ s" S" open-noted  s" S" opened? spaces-open @ -> true 0 }T
+slabs-ready
+T{ s" M" open-noted s" S" scoped-noted  s" S" opened? spaces-open @  open-for -> true 2 4 2 }T
+:noname open-for 2drop s" M" opened? drop s" T" opened? drop ; constant opened-once
 T{ opened-once leaked-by -> 0 }T
 T{ s" M" name dup counted 1 ctor-1 opens-it? nip -> false }T
-: noted# ( c-addr u -- n ) 0 command-read drop rd rd-opens slab-count ;
-T{ s" open M" noted#  s" open[ M S ]" noted#  s" open-scoped[ M ]" noted#  s" open[ M ] only[ x ]" noted#
-   s" open[ M ] hiding[ x ]" noted#  s" def f := 1 end f" noted#    \ (scoped: its names stay closed)
-   -> 1 2 0 0 0 0 }T
+T{ s" M" open-noted  s" N.M" opened?  s" M.M" opened? -> true false }T   \ within namespace N
+slabs-ready
+\ Which commands open one, and that each is forgotten behind its command.
+: noted ( c-addr u -- signs# names# )
+  0 command-read drop  0 [: og-names @ if 1+ then ;] rd rd-openings slab-each  rd rd-openings slab-count swap ;
+T{ s" open M" noted  s" open[ M S ]" noted  s" open-scoped[ M S ]" noted  s" open[ M ] in open-scoped[ S ]" noted
+   -> 1 1 2 2 2 0 2 1 }T
+T{ s" open[ M ] only[ x ]" noted  s" open[ M ] hiding[ x ]" noted  s" namespace M" noted  s" def f := 1 end f" noted -> 0 0 0 0 0 0 0 0 }T
 slabs-ready
 
 \ ---- How another notation binds: its own level, and each operand's in order.
@@ -753,6 +770,14 @@ T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" a
 : programs? ( c-addr u n -- flag )   \ a part of that kind with n words
   >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  context [: dup program-inside? swap dec ;] asking ;
 T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" dotIdent" 2 programs? -> false true true false false }T
+\ An action, a step of conv or a command in it is one however short: run_cmd[[ do return ]], mutual[[ .. ]].
+s" doReturn" name 1 list-of action-kinds' !
+: short? ( category -- flag flag ) action-category !  s" doReturn" 1 programs?  s" num" 1 programs? ;
+create doElem$ ," doElem"   create conv$ ," conv"   create command$ ," command"
+T{ doElem$ short? conv$ short? command$ short? other$ short? -> true false true false true false false false }T
+\ (The command itself is none of these.)
+T{ command$ action-category !  0 1 atom s" doReturn" of-kind context [: dup program-inside? swap dec ;] asking -> false }T
+0 box action-kinds' !   other$ action-category !
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
 \ (Each attribute of a declaration is asked, not only the last one.)

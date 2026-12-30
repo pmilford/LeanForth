@@ -24,6 +24,8 @@ Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `o
 | `q( t T : )` | `( -- v )` | Lean's `q(t : T)`. A pair of parentheses of its own, `q((t : T))`, is `q( t T : apart )` |
 
 **Between `Q(` or `q(` and its `)` is another text.** The variables of the program around it are no names there, as in Lean; `$x` takes the value of one of them in. Behind the `)` they are names again.
+**One limit:** what `$(_)` puts in is a part of the program again, and Lean knows the program's variables there. The reader does not: it meets `$(_)` only behind the value, and has read the names in it as the library's. With a function `dbl` in the library and a variable `dbl`, `q( mkNatLitQ 3 dbl $ $(_) )`
+looks like the library's `dbl` and means the variable. Give the value a name of its own before the `q(`, and write `$x` inside.
 
 ```text
 def quoted                                 def quoted (n : Q(Nat)) : Q(Nat) :=
@@ -48,7 +50,7 @@ end quoted
 `/-- ... -/`, `@[ ... ]`, `scoped`, `local` and `scoped[ N ]` stand before each of them, as before a declaration.
 
 - **What is written as `COMMAND[[ ... ]]`.** `convert` does so when names, numbers, texts and the command's own signs are all that stands behind the word: such a command is *translated*. With one word that is a term or a step, `register_hint[[ 200 abel ]]`, it
-  counts as *mixed*. With a term or a step of more than one word it stays Lean text, *still Lean*, between `lean[` and `]lean`, and so does one with a value behind `:=` or `=>` outside of round brackets: `mutual ... end`, `elab ... => f`. You can write any command this way; what it does is Lean's.
+  counts as *mixed*. With a term or a step of more than one word it stays Lean text, *still Lean*, between `lean[` and `]lean`, and so does one with a value behind `:=` or `=>` outside of round brackets: `mutual ... end`, `elab ... => f`. You can write a command this way that has no words of its own; what it does is Lean's. `theorem[[ ... ]]`, `open[[ ... ]]` or `attribute[[ ... ]]` are refused: these have words. An action, a command or a step of `conv` inside a command is a program, however short: `run_cmd do return` stays Lean text.
 - **What such a command changes.** `syntax`, `COMMAND[[ ]]` and `open` can change how the lines behind them are read. The reader asks Lean's grammar as it is at each command, so a sign that the line before has defined is known in the next one. The report names each word that can do this
   ([Can change what the words after it mean](LF_TEXT.md#what-the-report-says)).
 - **Names that Lean makes up.** `register_option`, `register_simp_attr` and their like define a program that runs when the file is imported, a constant named `initFn._@.MODULE.N._hygCtx._hyg.K`, where N is made from the characters of the command. The LeanForth text has other characters, so `--compare` finds these constants under other names:

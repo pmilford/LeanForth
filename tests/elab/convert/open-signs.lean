@@ -20,3 +20,20 @@ scoped notation "⟪" x "⟫" => twice (α := Nat) x
 theorem of_two : ⟪2⟫ = (2, 2) := rfl
 
 end Pairs
+
+/-! One sign with two meanings: which one groups what is behind `open ... in` is asked of the opened namespace. -/
+namespace Tight
+
+scoped infixl:70 " ⊹ " => Nat.mul
+
+theorem one : 1 = 1 := rfl
+
+end Tight
+
+infixl:50 " ⊹ " => or
+
+open scoped Tight in
+theorem by_sign : ((1 + 2) ⊹ 3) = 9 := rfl
+
+open Tight in
+theorem by_name : ((1 + 2) ⊹ 3) = 9 := rfl

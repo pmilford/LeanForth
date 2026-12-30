@@ -167,18 +167,18 @@ name-table: programs
 : bracketed-heading ( "names ]" -- )   \ the word is Lean's with a bracket behind it
   the-token 1- names-heading  level-max closed whole names-to command+ ;
 : names-all ( "names ]" -- ) bracketed-heading command-done ;
-\ (Behind `in` stands a command that sees all names of A. Of only[ ] and hiding[ ] it is
-\ asked nothing: their names take their values by $ there.)
-: names-opened ( -- ) [: 2@ open-noted ;] rd rd-locals slab-each ;
+\ (What open[ ] and open-scoped[ ] have between their brackets was read as names. Behind
+\ only[ ] and hiding[ ] Lean opens no signs for the command behind `in`.)
+: names-noted ( xt -- ) rd rd-locals slab-each ;   \ xt ( a-addr -- ) of each
 : opened-all ( "names ]" -- )   \ open[ and export[
   act+ bracketed-heading
   s" only[" ahead? if some-of else
-  s" hiding[" ahead? if all-but else names-opened then then
+  s" hiding[" ahead? if all-but else [: 2@ open-noted ;] names-noted then then
   command-done ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
-  names-to command+ command-done ;
+  names-to command+  [: 2@ scoped-noted ;] names-noted  command-done ;
 : option-set ( "name" "value" -- )   \ set_option
   heading here-place drop named-only act-at  name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse

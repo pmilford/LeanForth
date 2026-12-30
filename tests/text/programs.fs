@@ -109,6 +109,10 @@ T{ s" register_hint[[ 200 abel ]]" s" register_hint 200 abel" reads  s" /-- d -/
    s" foo[[ ]]" s" foo" reads -> true true true }T
 T{ s" foo[[ a" s" no ]] ends this list" refused-with nip  s" def f := foo[[ a ]] end f" s" this is not one name" refused-with nip
    s" [[ a ]]" s" a command begins" refused-with nip -> true true true }T
+\ Not one that has words of its own, whether it begins with a word or with a bracket.
+T{ s" theorem[[ a : 1 = 1 := b ]]" s" this command has words of its own" refused-with  s" set_option[[ a true ]]" s" this command has words of its own" refused-with
+   s" attribute[[ [ simp ] a ]]" s" this command has words of its own" refused-with  s" deriving[[ instance A for B ]]" s" deriving instance A for B" reads
+   -> 0 true 0 true 0 true true }T
 \ Each word that changes the grammar says so.
 : acts ( -- n ) 0 [: 2@ nip by-word = if 1+ then ;] acts-each ;
 T{ s\" syntax \"a\" : term end syntax" result nip nip acts  s" foo[[ a ]]" result nip nip acts  s" opaque f 1 end f" result nip nip acts
