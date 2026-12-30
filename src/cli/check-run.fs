@@ -204,12 +204,14 @@ ck-phases constant ck-opening
 \ What workers reading this context's input in place depend on (ck-lent!):
 \ each part they read (import/feed.fs's lf-feed-shared), as its block's
 \ address and its count, a pair that changes when a record is made there
-\ or its block moves -- the view's three tables and its leaves, the
-\ declarations, their name index and inductive data, and the references'
+\ or its block moves (a new leaf in a page of the node array that is there
+\ changes the leaves' pair only) -- the view's node array (two blocks), two tables and
+\ leaves, the declarations, their name index and inductive data, and the references'
 \ store, pairs and table. ck-parts lists a word ( -- addr n ) per part.
 : ck-store@ ( store -- addr n ) dup store-records swap store-count @ ;
 : ck-htab@ ( htab -- addr n ) dup htab-base swap htab-count ;
-: ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes ck-htab@ ;
+: ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-index-part ;
+: ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part ;
 : ck-fields@ ( -- addr n ) lf-term-view lf-tview-fields ck-htab@ ;
 : ck-binders@ ( -- addr n ) lf-term-view lf-tview-binders ck-htab@ ;
 : ck-leaves@ ( -- addr n ) lf-term-view lf-tview-leaves slab-data ;
@@ -219,7 +221,7 @@ ck-phases constant ck-opening
 : ck-refs@ ( -- addr n ) lf-crefs ck-store@ ;
 : ck-ref-pairs@ ( -- addr n ) lf-cref-pool slab-data ;
 : ck-ref-table@ ( -- addr n ) lf-cref-table ck-htab@ ;
-create ck-parts  ' ck-nodes@ , ' ck-fields@ , ' ck-binders@ , ' ck-leaves@ ,
+create ck-parts  ' ck-nodes@ , ' ck-pages@ , ' ck-fields@ , ' ck-binders@ , ' ck-leaves@ ,
   ' ck-decls@ , ' ck-names@ , ' ck-more@ ,
   ' ck-refs@ , ' ck-ref-pairs@ , ' ck-ref-table@ ,
 here ck-parts - 1 cells / constant ck-parts#

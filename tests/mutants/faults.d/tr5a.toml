@@ -25,8 +25,8 @@ quick = true
 [[fault]]
 id = "tr5a-forward-pointer"
 file = "src/rt/region.fs"
-old = '''  view-offset in-view? if 2dup marked? else false then ;macro'''
-new = '''  view-offset in-view? ;macro'''
+old = '''inside? if 2dup marked? if view-address else 2drop 0 then'''
+new = '''inside? if true if view-address else 2drop 0 then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a pointer to no object's start (forward, into an object) is relocated to garbage"
 quick = true
@@ -124,7 +124,7 @@ quick = true
 [[fault]]
 id = "tr5a-lazy-function-compiled"
 file = "src/il/load.fs"
-old = ''': r-decl ( ld -- ld ) decl-of lazy-decl? ?bad'''
+old = ''': r-decl ( ld -- ld ) dup ld-indexed @ ?bad  decl-of lazy-decl? ?bad'''
 new = ''': r-decl ( ld -- ld )'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "done check of main 2026-12-19: an L record before a function's F record is accepted"
@@ -169,7 +169,7 @@ quick = true
 [[fault]]
 id = "tr5a-elements-wrap"
 file = "src/rt/region.fs"
-old = '''macro: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;macro'''
+old = '''macro: elements ( fixed n unit -- bytes ) over past-any-file u< 0= 0 ?refuse * + ;macro'''
 new = '''macro: elements ( fixed n unit -- bytes ) * + ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "review tr-5a M1: a capacity whose bytes wrap a cell reads as a small object with a huge capacity"

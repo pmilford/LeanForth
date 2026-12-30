@@ -411,6 +411,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/duo.fs
+	$(RUN) $(GFORTH) tests/lib/sparse.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/area.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
@@ -833,6 +834,11 @@ test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/ir-object.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/program.fs
 	$(RUN) $(GFORTH) tests/il/seed-open.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-whole.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-forged.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-record.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-early.fs
 	$(RUN) python3 tests/il/emit-words.py
 
 test-il-run-e2e:
@@ -1287,6 +1293,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(GFORTH) tests/rt/region-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
@@ -1425,6 +1432,10 @@ test-elab-output-all:
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_assumed.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The index beside the seeds: the same report with it and without, and with each index that cannot be used (ADR 0036).
+test-elab-index: RUN := timeout 3600
+test-elab-index:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
 test-elab-all: RUN := timeout 7200
@@ -1510,9 +1521,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

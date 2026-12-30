@@ -130,6 +130,90 @@ refuses each allocation of a read in turn: each is an internal panic (out of mem
 Lean. Pinned Lean itself crashes (segmentation fault) on a version 2 file marked version 3,
 so that case has no Lean answer.
 
+## The walk, and its fast form
+
+Every object of a module file is looked at once, in the file's order: checked, its pointers changed
+to addresses in memory, and its start noted in the object map. Over all of Mathlib that is 54,880
+files of 7.7 GB (five a module: `.olean`, its server and private parts, `.ir`, `.ir.sig`): 210 million constructors, 7.0 million arrays, 6.3 million strings and 2,415 big
+numbers, with 506 million fields (375 million pointers into the same file, 86 million into the parts
+read before it, 45 million scalars).
+
+There are two forms, both Forth, and no hand-written machine code:
+
+- **The definition** is `region-walk` with the actions `relocate` and `settle`: one table of the
+  kinds, one word for each check. This is what to read to learn what is refused. A read runs one
+  step of it, `object-step`, for each object that the fast form leaves; the whole loop is run by the
+  tests alone. (The writer, `region-write.fs`, has a walk of its own over objects in memory, and
+  shares only `region-head` and `region-fields`.)
+- **`read-walk`** is what a read runs. It takes constructors, arrays and strings that are *plainly in
+  order* itself. Anything else at all it hands, untouched, to the definition's `object-step`, to take
+  or to refuse. It has one refusal of its own way, a pointer to no object, and that is the
+  definition's word too (`relocated-far`).
+
+### What a damaged or hostile file meets
+
+| What is wrong | The definition | `read-walk` |
+| --- | --- | --- |
+| object starts too near the end for its header, its fixed part or its bytes | refusal 0, before the cell is read | an array or string with less than 32 bytes left, or any object longer than what is left, goes to the definition. A header is always inside the buffer: the object map follows the file |
+| capacity near 2^61 or 2^64, whose bytes would wrap | refusal 0 at 2^48 and more, before the product | the capacity is cut to 2^48 first; that many bytes are never left, so it goes to the definition |
+| size above the capacity; a constructor's size below its fields | refusal 3 | goes to the definition |
+| a string without its final NUL, or of size 0 | refusal 3 | the byte is read only when the string is inside the file; else, or when it is not 0, to the definition |
+| kind that no module file holds; a closure's or task's code; a big number; a thunk, task, reference, promise, scalar array | refusals 2, 4, 5 or taken | always to the definition |
+| a reference count other than 0 | refusal 10, after the fields | to the definition before a field is touched |
+| pointer outside every part, between two cells, into an object, to the header, forward, to itself (a cycle) | refusal 1 | the same: an object's start is noted only after its fields, so neither a cycle nor a forward pointer finds one |
+| root a scalar, at no object, or no object at all; parts that overlap | refusals 6, 1, 7, 8 | outside the walk, one code for both |
+| a base address that is not at a cell (with an odd one, a scalar would pass for an object) | refusal 11, before the walk | outside the walk, one code for both |
+
+**Why the two refuse the same files with the same text.** `read-walk` changes nothing before all its
+conditions on an object hold. They are the definition's conditions for that kind, so the definition
+would have taken the object too, and its only refusal left is that of a pointer, met in the same
+order of the fields. When a condition does not hold, the definition itself judges the object. A
+refused file is let go whole; no half-read region is seen.
+
+**Two representations changed for both forms.** The object map is used by bytes: an offset's last six
+bits pick a mask from a table of 64 in the part's view, which is 0 for each offset that is at no cell,
+so a pointer between two cells finds nothing without a test of its own. And after the last part's view there is
+one of size 0 that ends the search. (A region built by hand with size 0, which no reader makes,
+would end it early: a pointer behind it is refused, never followed.)
+
+### Why the generator did not get there from the old word, and does from this one
+
+Machine code is made of the Forth word by our generator ([MACHINE_CODE.md](../design/MACHINE_CODE.md)). It keeps
+the order of the words and does not rearrange them, so it can only be as good as the word:
+
+- each condition was made a flag, joined with others by `and`, and tested again (8 to 14 instructions
+  in place of 2). Now each is a branch of its own;
+- an array's elements and every pointer into another part went through three or four calls;
+- the generator moved the stack pointer at nearly every label. It now keeps the place that the first
+  jump there had (`label-memory` in `labels.fs`), which helps all translated words.
+
+Counted on one machine, gforth-fast 1.0.2, G = 10^9 instructions (29 December 2026; one run each):
+
+| | before | now |
+| --- | ---: | ---: |
+| `import Mathlib` alone | 109.0 | 80.6 |
+| the same with `--no-machine-code` | 193.7 | 173.4 |
+| two small theorems over Mathlib | 181.7 | 152.7 |
+
+About 25 of the 28.4 G in the first row are the walk's; 3.4 are from another change (the class of a source file kept). A routine in C, tried
+to see what is possible, saved 37 G of the walk's 57. The Forth word gets about two thirds of that, with one source
+for every platform, so no machine code is written by hand for it.
+
+### How it is tested
+
+`tests/rt/region.fs`: each row of the table by a made file, through `read-walk`; a pointer to every
+even address of a part; and every cell of the memory and the map the same after both forms on real
+parts. `tests/rt/region-both-ways.fs`: 30,000
+files with one to three alterations each, walked by both forms: the same memory and object map
+(5,019 of them are taken), or the same refusal at the same object (six kinds of refusal, each
+at least 90 times). The results would not show it if the fast form took nothing, so it counts too what
+that leaves to the definition: 0, 0 and 3 objects of the fixture's three parts. The object map, which both
+forms share, is asked by itself in `region.fs`: each cell of six sizes of part marked alone, up to 4,680
+bytes, and every offset around it. Both run as Forth and as machine code. Planted faults: one or more for each condition of
+`read-walk` (`tests/mutants/faults.d/tr-walk.toml`, `tr-speed-7.toml`). One of them no test can see, that an
+array or string with less than 32 bytes left goes to the definition: it would go there anyway, and
+the condition only keeps the walk from reading a cell behind the buffer.
+
 ## Limits
 
 - Every file is read whole with plain file reads (no `mmap`) and relocated; a module's
@@ -143,6 +227,12 @@ so that case has no Lean answer.
 - An object with a reference count other than 0 is refused: Lean's compactor writes every
   object persistent, and a counted one, released, would be freed inside the file's buffer.
 - Version 3 (closures as code) is refused.
+- A base address that is not a multiple of 8 is refused; Lean takes it as it is. Lean writes multiples of
+  64 KiB, and so has each of the 57,979 module files of its library, Mathlib and our tests (29 December 2026).
+- A big number of the file may be negative (an `Int` may be); where a `Nat` is asked for, as in a literal, one
+  that is not above 0 is refused by the bridge (`nat-shaped?`): what uses that constant is "not checked". Not so
+  inside `mdata`, whose values the checker never sees: the bridge drops the node and takes the expression in it, so
+  the constant is accepted. There the number is asked for only when two modules hold one theorem (`field-sound?`).
 
 ## Measured (2026-12-19, WSL2, 10 cores, other work running)
 

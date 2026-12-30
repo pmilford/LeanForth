@@ -55,6 +55,7 @@ require ./portability.fs
 require ./macro.fs
 require ./outcome.fs
 require ./bits.fs       \ cell-bits
+require ./hash32.fs     \ hash-cell
 require ./blocks.fs     \ allocate0 heap-release
 require ./slab.fs
 require ./module.fs
@@ -75,13 +76,10 @@ lf-lib set-current
 lf-lib-private set-current
 macro: /duo-entry ( duo -- au ) duo-more @ 3 + cells ;macro
 4 constant duo-first-log2   \ 16 slots, 8 entries
-\ 2^64 / 1.618; on a host of 32-bit cells its low half, odd too.
-$9E37 16 lshift $79B9 or 16 lshift 16 lshift
-$7F4A 16 lshift $7C15 or or constant duo-m
 
 \ ---- Finding.
 macro: duo-home ( k1 k2 duo -- i )
-  duo-shift @ -rot duo-m * + duo-m * swap rshift ;macro
+  duo-shift @ -rot hash-cell hash-golden * swap rshift ;macro
 macro: duo-value ( entry -- a-addr ) 2 cells + ;macro
 macro: duo-places ( duo -- index mask base )   \ base + what a slot holds is its entry
   dup duo-index @ swap dup duo-mask @ swap duo-entries slab-base 1- ;macro

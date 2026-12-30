@@ -27,8 +27,10 @@
 \   u32-mask u> 0= .
 \   s" a" hash-bytes .  1 hash-fmix .  fnv64-start char a fnv64-step u.
 \   \ prints: -1 -1 3826002220 1364076727 12638187200555641996
-\ Interface: hash-fmix, hash-step, hash-3, hash-bytes, fnv64?, fnv64-start,
-\ fnv64-step. No state. Loads in decimal whatever BASE is, then restores it.
+\ Interface: hash-fmix, hash-step, hash-3, hash-golden, hash-cell, hash-folded (with its
+\ hash-factor and hash-half; these five differ with the host's cell), hash-bytes, fnv64?,
+\ fnv64-start, fnv64-step.
+\ No state. Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
@@ -59,6 +61,32 @@ macro: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;macro
 \ A record of three fields a, b, c: a's finaliser, then b and c mixed in
 \ (the hash of terms', levels' and stored names' records).
 : hash-3 ( a b c -- h ) rot hash-fmix rot hash-step swap hash-step ;
+\ For a table in memory only, keys of whole cells: multiplicative hashing (Knuth), with
+\ an odd factor near 2^w / 1.618 for cells of w bits. The hash of the cells x1 .. xn
+\ begins as x1, and hash-cell mixes in each other one; a key of one cell takes a 0 as its
+\ second (else addresses in steps of a power of two fall together in a large table). Then
+\ either hash-golden * and the product's top bits (lib/duo.fs), or hash-folded, for a
+\ table that goes by the low bits. A product carries a difference only upwards, so
+\ hash-folded brings the high half down, multiplies again, and takes the high half of
+\ that. Fold and factor were chosen by trial, all slots computed (30 December 2026):
+\ small numbers, pairs of them, addresses, round numbers, and i * 2^s for every s, 64 to
+\ 1,500,000 keys: at most 4.6 slots passed for a search, random keys up to 1.5. (With
+\ hash-golden again and a fold by 32 it is 79 for one family; a fold by 32 or 48 bits and
+\ no product, tens of thousands.)
+\ 2^64 / 1.618; on a host of 32-bit cells its low half, odd too.
+$9E37 16 lshift $79B9 or 16 lshift 16 lshift
+$7F4A 16 lshift $7C15 or or constant hash-golden
+macro: hash-cell ( h x -- h' ) swap hash-golden * + ;macro
+$D6E8 16 lshift $FEB8 or 16 lshift 16 lshift
+$6659 16 lshift $FD93 or or constant hash-factor
+cell-bits 2/ constant hash-half
+cell-bits 64 = [if]
+macro: hash-folded ( h -- h' )   \ 0 .. 2^32-1
+  dup 33 rshift xor hash-factor * hash-half rshift ;macro
+[else]   \ (half a cell would be too few bits here)
+macro: hash-folded ( h -- h' )
+  dup hash-half rshift xor hash-factor * dup hash-half rshift xor ;macro
+[then]
 \ FNV-1a of the u bytes at addr; 0 bytes give the basis.
 : hash-bytes ( addr u -- h )
   fnv-basis -rot over + swap ?do i c@ xor fnv-prime hash-mul loop ;

@@ -21,6 +21,7 @@ require ../../src/rt/region.fs
 require ../../src/lib/span-sha256.fs
 include ../support/scratch.fs
 lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
+include ./region-forms.fs
 
 \ IO.userError (constructor 18 of IO.Error), as a seed's export sets the hook.
 : user-error ( s -- e ) 18 ctor-1 ;
@@ -131,12 +132,6 @@ T{ private-part copy swap move private-part walk-file 2! copy walk-prepare a-wal
 \ the one and the same place in the other; the two object maps the same.
 : reading-of ( c-addr u deps xt -- rd ) >r >r mk-string r> new-reading
   file-it views-it walk-set r> execute root-it ;
-: same-cell? ( x1 x2 delta -- flag ) >r 2dup = -rot swap - r> = or ;
-: buffers-differ ( rd1 rd2 -- n ) {: a b :} 0  b rd-buffer @ a rd-buffer @ - {: delta :}
-  a rd-size @ aligned 0 ?do a rd-buffer @ i + @ b rd-buffer @ i + @ delta same-cell? 1+ +
-  cell +loop ;
-: maps-same? ( rd1 rd2 -- flag ) {: a b :} a own view-bits @ a rd-size @ map-bytes
-  b own view-bits @ over compare 0= ;
 : both-ways ( c-addr u deps -- cells-that-differ maps-same? ) {: name len deps :}
   name len deps ['] read-walk reading-of name len deps ['] region-walk reading-of
   2dup buffers-differ -rot maps-same? ;
@@ -300,6 +295,14 @@ T{ img-reset leaf, root! 3 img hdr-version c! 9 refused? -> true }T
 \ The fixture with another base address (64 KiB on): every pointer outside its range.
 T{ 82 main-part drop 82 + c@ 1+ patched path-read 1 answer-refused? -> true }T
 
+\ A base address that is not at a cell (review tr-walk F2): with an odd one a scalar would
+\ pass for an object. Lean writes multiples of 64 KiB, and so has every file of its library
+\ and of Mathlib.
+T{ img-reset img-base 1+ img hdr-base ! leaf, root! 11 refused? -> true }T
+T{ img-reset img-base 4 + img hdr-base ! leaf, root! 11 refused? -> true }T
+T{ img-reset img-base 8 + img hdr-base ! leaf, root! path-read drop img-read io-result-is-ok
+   -> true }T
+
 \ ---- Dependencies: a second part pointing into the first, as a server part does
 s" rt-region-b.olean" scratch-file 2constant scratch-b
 0 value leaf-a
@@ -310,6 +313,50 @@ s" rt-region-b.olean" scratch-file 2constant scratch-b
 T{ part-a img-base img# @ part-base part-b leaf-a points read-b dup io-result-is-ok swap
    io-result-get-value 0 ctor-get 0 ctor-get ptr-tag -> true 0 }T
 T{ part-a img-base img# @ part-base part-b leaf-a 8 + points read-b 1 answer-refused? -> true }T
+\ Into the middle of the first part's object, at a cell and between two.
+: part-s ( -- r ) img-reset s" hi" str-obj, dup to leaf-a root! img img# @ scratch-b put-file
+  scratch-b read-alone ;
+T{ part-s img-base img# @ part-base part-b leaf-a points read-b io-result-is-ok -> true }T
+T{ part-s img-base img# @ part-base part-b leaf-a 8 + points read-b 1 answer-refused? -> true }T
+T{ part-s img-base img# @ part-base part-b leaf-a 4 + points read-b 1 answer-refused? -> true }T
+\ Every even address of a part, of a word more at each end, as a pointer: taken at the eight
+\ strings of five cells, which start at each cell of the object map's bytes, and nowhere
+\ else. In the file itself, and from the next part into the first.
+: strings, ( -- ) 8 0 do s" hi" str-obj, drop loop ;
+: string-at? ( off -- flag ) objects-start - 40 /mod 8 u< swap 0= and ;
+: taken-alike? ( r off -- flag ) string-at? swap dup io-result-is-ok swap dec = ;
+: own-taken ( off -- r ) img-reset strings, img-base + points img-read ;
+0 value strings-part
+: strings-read ( -- ) img-reset saved root! strings,
+  img img# @ scratch-b put-file  scratch-b read-alone to strings-part ;
+: part-taken ( off -- r )
+  img-base 4096 part-base part-b img-base + points strings-part dup inc read-b ;
+: all-alike? ( xt -- flag ) {: xt :}
+  true  objects-start 328 + objects-start 8 - do i xt execute i taken-alike? and 2 +loop ;
+T{ strings-read ' own-taken all-alike? ' part-taken all-alike? -> true true }T
+\ The reviewer's file: an odd base and the root in the earlier part, where it is found; a
+\ constructor of the own part has an odd field, a scalar.
+T{ part-a img-base img# @ part-base 1+ part-b leaf-a root! 0 1 ctor-start drop saved 1- cell,
+   read-b 11 answer-refused? -> true }T
+
+\ ---- The object map asked without the walk (review tr-walk F1, the reviewer's test): each
+\ cell of a part of size bytes marked alone, then every offset around the part asked, past
+\ its first 4 KiB and at the offset equal to its size too. Wrong answers are counted.
+create one-view /view allot   variable wrong
+: ?right ( flag -- ) 0= if 1 wrong +! then ;
+: object-there? ( off -- flag ) one-view view-base @ + one-view view-object 0<> ;
+: one-marked ( size off -- ) {: size off :}
+  one-view view-begin @ off + one-view mark
+  size 9 + -9 do i object-there?  i off = = ?right loop
+  one-view view-bits @ size map-bytes erase ;
+: size-asked ( size -- ) {: size :}
+  size region-memory  one-view /view erase
+  dup size $7f0000000000 one-view view!
+  one-view size inside? nip nip 0= ?right
+  size 0 ?do size i one-marked cell +loop  free throw ;
+T{ 1 size-asked 64 size-asked 65 size-asked 512 size-asked 513 size-asked 4680 size-asked
+   wrong @ -> 0 }T
+
 \ A part whose range is its dependency's: Lean's two overlap texts.
 T{ part-a img-base part-b leaf-a points read-b 8 answer-refused? -> true }T
 : two-a ( -- deps ) part-a part-a mk-empty-array swap deps+ swap deps+ ;

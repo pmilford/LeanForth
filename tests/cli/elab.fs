@@ -2100,6 +2100,21 @@ include elab-warm-runs.fs   \ (the same)
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ ---- By the index beside the seeds, or whole (ADR 0036): whole for --final and a long list,
+\ and with a word on it when the index cannot be used.
+\ (The words themselves are on standard error: tests/elab/elab_index.py.)
+variable index-says  variable by-index#  variable whole#  variable said-why
+: index-double ( xt c-addr u rn -- why ) 2drop 2drop 1 by-index# +! index-says @ ;
+: said-why-double ( why -- ) said-why ! ;
+: seed-double ( c-addr u rn -- ) drop 2drop 1 whole# +! ;
+' index-double ' elab-indexed replace-word  ' seed-double ' elab-seed replace-word
+' said-why-double ' whole-said replace-word
+: read-as ( why final whole -- said by-index whole )
+  arguments{  el el-seeds-whole !  el el-final-run !  index-says !
+  0 by-index# !  0 whole# !  0 said-why !  0 seeds-read  said-why @ by-index# @ whole# @ ;
+T{ 0 false false read-as  why-missing false false read-as -> 0 1 0 why-missing 1 3 }T
+T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3 }T
+arguments{
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)
 variable readings

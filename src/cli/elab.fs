@@ -110,6 +110,7 @@ require ../il/program.fs
 lf-il-private order+
 : elab-loader ( -- rn ) new-run ;
 : elab-seed ( c-addr u rn -- ) load-one ;
+: elab-indexed ( xt c-addr u rn -- why | 0 ) load-by-index ;
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
 : elab-stop ( n -- ) stop ;
@@ -153,6 +154,7 @@ begin-structure /el
   field: el-over            \ --write-over: -o writes over any file
   2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
+  field: el-seeds-whole \ the seeds are not read by their index (seeds-read)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
   field: el-handed          \ true: the report is on what another process handed over
@@ -356,14 +358,22 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   output-run! ;
 
 \ ---- The seeds.
-texts-begin texts+ /init.seed /std.seed /lean.seed
-texts-end constant seed-files
-: seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-files texts-at msg+ ;
+: seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-texts texts-at msg+ ;
+: seed-name ( k -- c-addr u ) seed-path string-text ;
+\ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
+\ every body anyway (elab-all.fs), take no notice of the index; another says why not.
+: whole-said ( why -- )
+  index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
+: seeds-whole ( rn -- ) seeds# 0 do i seed-name 2 pick elab-seed loop drop ;
+: seeds-by-index ( rn -- )
+  {: rn :}  ['] seed-name seeds# seed-name rn elab-indexed
+  ?dup if whole-said rn seeds-whole then ;
+: seeds-read ( rn -- )
+  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
 : seeds-loaded ( -- )
   el el-seeds 2@ nip 0= if
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
-  elab-loader dup el el-loader !
-  3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
+  elab-loader dup el el-loader !  dup seeds-read elab-ready ;
 
 \ With -o: whether the process that started this one gives the verdict, and so puts the
 \ module file into place or not (--packed, and the first half of a check in two).

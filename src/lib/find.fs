@@ -24,6 +24,12 @@
 \ The same cost as a find that never hits: one call of xt per index, no
 \ memory, two loop frames on the return stack.
 \
+\ find-sorted ( x n xt -- k ) is the search by halves, for a test xt ( x k -- x flag )
+\ that answers false up to some index and true from there on (sorted records: whether the
+\ k-th is not before x): the first k for which it answers true, n when none does. At most
+\ log2 n + 1 calls of xt, in no order; n <= 0 gives 0. For another test k is some index
+\ from 0 to n.
+\
 \ Example: the first negative cell of a table 5 -2 -7 is at index 1; a
 \ search of no cells finds none; the last negative cell is at index 2;
 \ two of the three cells are negative.
@@ -34,11 +40,12 @@
 \   sample 3 ' cell-neg? find-last-index . .
 \   sample 3 ' cell-neg? count-index .   \ prints: -1 1 0 -1 2 2
 \
-\ Interface: find-index, find-last-index, count-index.
+\ Interface: find-index, find-last-index, find-sorted, count-index.
 \ State: none. Requires module.fs (ADR 0010). Loads in decimal whatever
 \ BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -49,6 +56,13 @@ lf-lib set-current
 : find-index ( x n xt -- k true | false )
   dup 1+ swap ?do 0 max 0 ?do i j execute if drop i true unloop unloop exit then
   loop loop drop false ;
+\ The first k < n from which on xt ( x k -- x flag ) answers true, or n, x dropped.
+lf-lib-private set-current
+: sorted-step ( x lo hi xt -- x lo' hi' ) {: lo hi xt :}
+  lo hi + 1 rshift {: mid :}  mid xt execute if lo mid else mid 1+ hi then ;
+lf-lib set-current
+: find-sorted ( x n xt -- k )
+  {: xt :}  0 max 0 swap begin 2dup < while xt sorted-step repeat drop nip ;
 \ The last k < n for which xt ( x k -- x flag ) answers true, x dropped.
 : find-last-index ( x n xt -- k true | false )
   over 1 < if 2drop drop false exit then

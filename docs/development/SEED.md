@@ -159,6 +159,24 @@ hash of each `F` record is kept), and a pipe cannot be a seed. `dump_ir.lean` pu
 its place whole and read-only (mode 444). `--stats`, `--missing`, `--no-init` and
 `--trace-stop` compile every body.
 
+### The index beside the seeds
+
+`seeds.index` (2026-12-29, [ADR 0036](../adr/0036-seed-index.md)) lies in the folder of the seeds. With it `elab` learns of a
+function when something first asks for it, and a file without imports takes about 28 G instructions in place of 38. It is made
+once for each set of seeds, with them, by whoever makes them; a run never writes it:
+
+```
+scripts/make-seeds.sh DIR            the three seeds and the index (about 2 minutes, up to 4 GB; needs Lean)
+scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (a few seconds; needs no Lean)
+```
+
+For the seeds of the table above it has 10,743,808 bytes: a row for each of the 381,548 functions and constants (the hash of its
+name, the hash of its text, its place) and the seeds' other records; the form is at the head of `src/il/seed-index.fs`. The same
+seeds give the same bytes. LeanForth knows that one index by its SHA-256 (`index-pinned` in
+`src/il/load-indexed.fs`; to be changed with the seeds or the index's form). Without an index, or with any other, `elab`
+reads the seeds whole as before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
+constant without an initialiser is computed at its first read, not at the start.
+
 Compiling them all (the capacity test of the design's amendment 1, gforth-fast of Gforth
 1.0.0, WSL2, 2026-12-18, `bin/leanforth run` loads them the same way): every one of the
 381,548 bodies compiles, in 14.4 s (Init 0.7 s, Std 1.0 s, Lean 12.7 s) into 585 MB of
@@ -202,12 +220,13 @@ room for about 170 (`src/il/frame.fs`).
    of the version, so the old seeds stay for step 4's comparison:
 
    ```
-   LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean
    mkdir -p .claude/work/seed/NEW
-   for r in Init Std Lean; do
-     $LEAN --run scripts/dump_ir.lean .claude/work/seed/NEW/$(echo $r | tr A-Z a-z).seed $r
-   done
+   LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh .claude/work/seed/NEW
    ```
+
+   (Put the SHA-256 of the first 4,096 bytes of the new `seeds.index` into `src/il/load-indexed.fs`, `index-pinned`.)
+
+   (It runs `$LEAN --run scripts/dump_ir.lean OUT.seed ROOT` for Init, Std and Lean and then makes `seeds.index`.)
 
    When `scripts/dump_ir.lean` itself no longer compiles, one of the compiler's
    internal interfaces it reads has changed; each is defined in the new toolchain's

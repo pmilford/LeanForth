@@ -22,7 +22,9 @@
 \ occupied slot of its run). Statistics count doublings, and in a
 \ program that asks for it finds and the occupied slots they compared:
 \ htab-counting, a word of any kind defined before this file is loaded,
-\ asks (a bench does; counting takes about 1 % of a run of elab).
+\ asks (a bench does; counting takes about 1 % of a run of elab). Not
+\ counted: memo.fs's searches for keys on the stack, whose loop (memo-seek)
+\ is htab-find's again, and changes with it.
 \
 \ Outcomes (ADR 0008): full when the slots would pass the table's limit
 \ (htab-limit, at most 2^32 slots, fewer where a cell cannot address them)

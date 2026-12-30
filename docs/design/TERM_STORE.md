@@ -159,6 +159,8 @@ reads review), written by the importer where it enters a leaf (`lf-tleaf-new`) a
 workers with the other view tables. Init: 12.2 M input terms; the column is 49 MB where the table it
 replaces holds about 30-60 MB (estimate); slice 1 measures the peak first and keeps the probe (with
 stored hashes) if the peak grows more than 5%.
+(Built 2026-12-29 as a sparse array, `src/lib/sparse.fs`, not a dense column: memory only where leaves are;
+[KERNEL_LOOKUPS_NATIVE.md](KERNEL_LOOKUPS_NATIVE.md#what-steps-1-and-4-gave).)
 
 **Hash-consing** keeps its order and answers: the input tier is still asked first (so an input node is
 given, never a store copy), then the store's table; both tables keep the stored hash, so a probe compares

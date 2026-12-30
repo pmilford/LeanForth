@@ -112,7 +112,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   short-name  2dup odd-name? if outcome-invalid rested-fault then
   hash+ s\" \n" hash+ ;
 : rested+ ( name-addr name-u c-addr u -- )
-  digest$ hash+ s"   " hash+  list-name+  1 rs rs-files +! ;
+  digest$ hash+  rs rs-digest bytes-sum!  s"   " hash+  list-name+  1 rs rs-files +! ;
 : rested-begin ( -- )
   1 rs rs-hashes units-anew  0 rs rs-files !  0 rs rs-opened !
   0 rs rs-fault !  ['] rested+ bytes-used! ;

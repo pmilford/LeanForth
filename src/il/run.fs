@@ -49,6 +49,7 @@ require ../lib/xt-table.fs
 require ./il.fs
 require ./decls.fs
 require ./load.fs
+require ./load-indexed.fs
 require ./image.fs
 
 lf-il-private module-open
@@ -244,6 +245,11 @@ end-structure
 : load-one ( c-addr u rn -- ) {: rn :}
   false rn rn-ld @ load-seed dup ok? 0= if rn seed-failed then drop
   1 rn rn-seeds +! ;
+\ The seeds whose names xt ( k -- c-addr u ) gives, by their index c-addr u
+\ (load-indexed.fs): why not, and nothing is loaded, or 0.
+: load-by-index ( xt c-addr u rn -- why | 0 )
+  {: rn :}  rn rn-ld @ load-indexed dup ok? 0= if rn seed-failed then drop
+  dup 0= if seeds# rn rn-seeds +! then ;
 \ Every seed compiled: the modules initialised in their order (unless --no-init:
 \ then load-bind alone), then the end of initialisation marked, as Lean's main
 \ does before running (load-init refuses only a sealed program, which loads no

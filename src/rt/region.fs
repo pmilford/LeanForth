@@ -108,8 +108,9 @@ texts-begin
   s" version 3 (closures) is not supported by the LeanForth runtime" text,
   s" malformed region: an object with a reference count (a module file's are persistent)"
   text,
+  s" malformed region: a base address that is not at a cell" text,
 texts-end constant refusals
-11 constant #refusals
+12 constant #refusals
 : refuse ( k -- ) region-throw swap - throw ;
 \ THROW base - k when flag is true.
 : ?code ( flag k base -- ) swap - swap if throw then drop ;
@@ -121,25 +122,32 @@ macro: ?refuse ( flag k -- ) swap if refuse else drop then ;macro
 \ ---- Views: a region's memory, its saved base, its size and object map (region_view)
 begin-structure /view
   field: view-begin  field: view-base  field: view-size  field: view-bits
+  64 +field view-marks   \ an offset's bit in its byte of the map, by the last six bits
 end-structure
+\ The object map has a byte for 64 bytes of the file, a bit for each cell. An offset at no
+\ cell has the mark 0: so no object starts there, whatever the map holds.
+macro: cell-mark ( off -- x ) 3 rshift 7 and 1 swap lshift ;macro   \ off: at a cell
+: marks! ( view -- ) 64 0 do i cell-mark over view-marks i + c! cell +loop drop ;
 : map-bytes ( size -- u ) 7 + 3 rshift bits>cells cells ;
 : view! ( buffer size base view -- )
-  tuck view-base ! tuck view-size ! 2dup view-begin ! swap over view-size @ aligned +
-  swap view-bits ! ;
+  dup marks!  tuck view-base ! tuck view-size !
+  2dup view-begin ! swap over view-size @ aligned +  swap view-bits ! ;
 macro: view-offset ( p view -- view off ) tuck view-base @ - ;macro
-macro: in-view? ( view off -- view off flag )
-  2dup swap view-size @ u< over 7 and 0= and ;macro
-macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro
-\ The memory address of the object at saved address p, when one starts there, else 0.
-macro: object-at? ( p view -- view off flag )
-  view-offset in-view? if 2dup marked? else false then ;macro
+macro: mark-of ( view off -- x ) 63 and + view-marks c@ ;macro
+macro: map-byte ( view off -- c-addr ) 6 rshift swap view-bits @ + ;macro
+macro: marked? ( view off -- x ) 2dup mark-of -rot map-byte c@ and ;macro   \ 0: not
+macro: mark ( addr view -- )
+  tuck view-begin @ - tuck map-byte swap cell-mark over c@ or swap c! ;macro
 macro: view-address ( view off -- addr ) swap view-begin @ + ;macro
-: view-object ( p view -- addr|0 ) object-at? if view-address else 2drop 0 then ;
-macro: mark ( addr view -- ) tuck view-begin @ - 3 rshift swap view-bits @ bit-on ;macro
+macro: inside? ( view off -- view off flag ) 2dup swap view-size @ u< ;macro
+\ The memory address of the object at saved address p, when one starts there, else 0.
+macro: view-object ( p view -- addr|0 )
+  view-offset inside? if 2dup marked? if view-address else 2drop 0 then
+  else 2drop 0 then ;macro
 \ A range as compact.cpp compares them: a dependency's whole file, the own data section.
 : span ( view -- lo hi ) dup view-base @ swap view-size @ over + ;
 : data-span ( view -- lo hi ) span swap olean-header + swap ;
-: overlap? ( lo1 hi1 lo2 hi2 -- flag ) >r rot r> u< -rot u> and ;
+: overlap? ( lo1 hi1 lo2 hi2 -- flag ) >r u> swap r> u< and ;
 \ True when lo..hi overlaps one of the n views from addr.
 : overlaps? ( lo hi addr n -- flag ) 0 ?do >r 2dup r@ span overlap? r> swap
   if drop 2drop true unloop exit then /view + loop drop 2drop false ;
@@ -159,9 +167,10 @@ macro: remaining ( w -- u ) dup walk-end @ swap walk-next @ - ;macro
 \ The next object's first bytes inside the file, else refused.
 macro: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;macro
 macro: head ( w bytes -- w ) room drop ;macro
-\ A fixed part and n elements of unit bytes (an n of 2^48 or more passes every file's end:
-\ refused before the product could wrap).
-macro: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;macro
+\ A fixed part and n elements of unit bytes (an n of past-any-file or more passes every
+\ file's end: refused before the product could wrap).
+1 48 lshift constant past-any-file   \ more bytes, and more elements, than a file has
+macro: elements ( fixed n unit -- bytes ) over past-any-file u< 0= 0 ?refuse * + ;macro
 
 \ ---- Each kind in a region (compact.cpp region_reader::read and its moves)
 \ An array's, a scalar array's or a string's capacity (the same two cells after the header
@@ -238,12 +247,11 @@ lf-rt set-current
 lf-rt-private set-current
 \ ---- The reader's actions: each pointer relocated, each object checked and marked
 : own-address ( p w -- addr ) own dup view-begin @ swap view-base @ - + ;
-: views-object ( p view n -- addr|0 )
-  0 ?do 2dup view-object ?dup if nip nip unloop exit then /view + loop 2drop 0 ;
-macro: deps ( w -- view n ) dup 1 view-at swap walk-#views @ 1- ;macro
 \ The memory address of the object at saved address p: in a dependency; there or in the
 \ file; else refused.
-: relocated-far ( p w -- addr ) deps views-object dup 0= 1 ?refuse ;
+: relocated-far ( p w -- addr )   \ after the last view there is one of size 0
+  own begin /view + dup view-size @ while
+    2dup view-object ?dup if nip nip exit then repeat  2drop 1 refuse ;
 : relocated ( p w -- addr )
   2dup own view-object dup if nip nip else drop relocated-far then ;
 : relocate ( w addr -- w )
@@ -263,26 +271,63 @@ macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
   dup ptr-tag tag-mpz = if settle-mpz then ;
 macro: settle ( w o -- w ) persistent dup big? if settle-big then over own mark ;macro
 
-\ ---- The same without calls for constructors, which nearly all objects of a module file
-\ are: object-step with relocate and settle in it. It refuses nothing itself: a pointer to
-\ no object read before in the file is looked for in the dependencies (relocated-far), and
-\ an object that is not plainly in order (another kind, a count, a size that does not hold
-\ its fields or passes the end) is left to object-step, to take or to refuse. (A base
-\ address that is odd would make a scalar pass for an object; the root of such a file is
-\ refused, root-it.)
-macro: plain? ( o -- flag )   \ a constructor, persistent, its size holding its fields
-  dup big? over rc@ or if drop false else
-    dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro
-\ At the file's end the header looked at is the object map's first cell, in the buffer.
-macro: plain-next? ( w -- w flag )
-  at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro
-macro: step-over ( w -- w ) at-obj cs-sz aligned over walk-next +! ;macro
-: constructor-read ( w -- w ) at-obj ctor-fields cells bounds ?do
-    i @ over own object-at? if view-address i ! else
-      2drop i @ 1 and 0= if i @ over relocated-far i ! then then
-  cell +loop  at-obj over own mark step-over ;
-: read-walk ( w -- w ) begin at-obj over walk-end @ u< while
-    plain-next? if constructor-read else object-step then repeat ;
+\ ---- The same walk, written for speed: a module file is nearly all constructors, and
+\ most pointers go to an object read before in the same file. Constructors, arrays and
+\ strings that are plainly in order are taken here, each condition a branch of its own (no
+\ flag is made: in machine code that is half the work). It refuses nothing itself:
+\ whatever is not plainly in order (another kind, a count, sizes that do not fit, a string
+\ without its end) is left to object-step, to take or to refuse, and a pointer to no
+\ object read before in the file to relocated-far. (With an odd base address a scalar
+\ would pass for an object: based-it refuses such a file.)
+\ docs/development/MODULE_FILES.md, "The walk, and its fast form", says why both refuse
+\ the same files.
+\ What the field at a becomes when it points to no object read before in the file.
+: far-field ( w a -- w a x ) 2dup @ dup 1 and if nip exit then swap relocated-far ;
+macro: field-moved ( w a -- w a' )
+  2dup @ swap own view-offset
+  inside? if 2dup marked? if view-address else 2drop far-field then
+  else 2drop far-field then  over ! cell+ ;macro
+\ (The end stays under the others, 2 pick: kept on the return stack it needs a word of its
+\ own, and import Mathlib was 4 % dearer, as machine code and as plain Forth, 2026-12-29.)
+macro: fields-moved ( end w a -- w )
+  begin 2 pick over u> while field-moved repeat drop nip ;macro
+macro: step-over ( w bytes -- w )
+  over at-obj swap own mark aligned over walk-next +! ;macro
+macro: too-long? ( w bytes -- w flag ) over remaining u> ;macro
+\ An array's or a string's capacity, or past-any-file when it is that or below the size.
+macro: plain-capacity ( o -- n )
+  dup array-m-size @ swap array-m-capacity @ tuck u> if drop past-any-file then
+  past-any-file umin ;macro
+: array-bytes ( o -- bytes ) plain-capacity cells /array + ;
+: string-bytes ( o -- bytes ) plain-capacity /string-object + ;
+: array-step ( w -- w )
+  at-obj array-bytes too-long? if object-step exit then
+  at-obj array-fields cells + swap at-obj array-cptr fields-moved
+  at-obj array-bytes step-over ;
+: string-step ( w -- w )
+  at-obj string-bytes too-long? if object-step exit then
+  at-obj terminated? if at-obj string-bytes step-over else object-step then ;
+\ Any object but a plain constructor. (One with a count, or with less than an array's or a
+\ string's fixed part left in the file: the definition's.)
+: other-step ( w -- w )
+  at-obj rc@ 0<> over remaining /string-object u< or if object-step exit then
+  at-obj ptr-tag dup tag-array = if drop array-step exit then
+  tag-string = if string-step else object-step then ;
+\ A constructor is taken when it ends in the file, and its fields end in it. (Its fields
+\ begin a cell after it, ctor-obj-cptr: by that name import Mathlib was 0.4 % dearer.)
+macro: ctor-end ( o -- end ) dup cs-sz + ;macro
+macro: ctor-fields-end ( o -- end ) dup ctor-num-objs 1+ cells + ;macro
+macro: ctor-taken ( w fields-end -- w )
+  swap dup walk-next @ cell+ fields-moved
+  at-obj cs-sz step-over ;macro
+macro: ctor-step ( w -- w )
+  at-obj ctor-end 2dup swap walk-end @ u> if drop other-step else
+  over walk-next @ ctor-fields-end tuck u< if drop other-step else
+  ctor-taken then then ;macro
+: read-walk ( w -- w )
+  begin at-obj over walk-end @ u< while
+    at-obj rc@ if other-step else  at-obj big? if other-step else ctor-step then then
+  repeat ;
 
 \ ---- One read: its walk, then its file's name, the file, its buffer and the root
 begin-structure /reading
@@ -330,8 +375,10 @@ io-throw region-throw #refusals - < 0=
 : region-view ( r view -- )
   >r dup region-buffer over region-size@ rot region-base@ r> view! ;
 : #deps ( rd -- n ) rd-deps @ array-size ;
+: views-zeroed ( n -- addr ) /view * dup allocated tuck swap erase ;
+\ One view more than there are parts: its size 0 ends the search (relocated-far).
 : views-alloc ( rd -- rd )
-  dup #deps 1+ 2dup swap walk-#views ! /view * allocated over walk-views ! ;
+  dup #deps 1+ 2dup swap walk-#views !  1+ views-zeroed over walk-views ! ;
 : own-view ( rd -- rd )
   dup >r rd-buffer @ dup r@ rd-size @ rot hdr-base @ r@ own view! r> ;
 : dep-views ( rd -- rd )
@@ -348,7 +395,9 @@ io-throw region-throw #refusals - < 0=
   dup rd-buffer @ over rd-size @ + over walk-end ! ;
 : walk-actions ( w -- w )
   ['] relocate over walk-field-xt ! ['] settle over walk-object-xt ! ;
-: walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
+: based-it ( rd -- rd ) dup own view-base @ 7 and 0<> 11 ?refuse ;
+: walk-set ( rd -- rd )
+  based-it dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
 : read-parts ( rd -- rd ) file-it views-it walk-set read-walk root-it ;

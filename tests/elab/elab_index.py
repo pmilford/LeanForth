@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""bin/leanforth elab by the index beside the seeds (docs/adr/0036-seed-index.md; make test-elab-index SEED=DIR).
+
+  python3 tests/elab/elab_index.py --seeds DIR --lean LEAN --gforth GFORTH
+
+The seeds of DIR are linked into a folder of the test's own, never written, and scripts/make-seeds.sh --index makes the index
+there, twice the same bytes, those that LeanForth knows. A file with proofs and a wrong one then has the same report and the same
+status by the index as with the seeds read whole: with no index, one cut short, one with a changed byte, one of a seed of another
+size or of the same size, and one that is right for other seeds but not the one that LeanForth knows; each time standard error
+says why. --final says nothing of it and its list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
+"""
+import argparse, os, pathlib, subprocess, sys, tempfile
+
+from elab_corpus import ROOT, toolchain
+
+SEEDS = ("init.seed", "std.seed", "lean.seed")
+WHOLE = "leanforth: the seeds are read whole, which takes longer: "
+FILE = """theorem two (a b : Nat) (h : a = b) : b = a := by simp [h]
+theorem three (a b : Nat) : a + b = b + a := by omega
+theorem wrong : 1 + 1 = 3 := by decide
+#print axioms two
+example : ∃ x : Nat, x * x = 49 := ⟨7, by decide⟩
+"""
+
+
+class Runs:
+    """Runs of bin/leanforth in one folder, and what of them was not as it must be."""
+
+    def __init__(self, options, folder):
+        self.folder, self.bad = folder, []
+        self.environment = {**os.environ, "GFORTH": options.gforth, "LEANFORTH_KEPT": str(folder / "kept"),
+                            "LEAN_PATH": str(toolchain(options.lean) / "lib" / "lean")}
+        (folder / "file.lean").write_text(FILE)
+
+    def make(self, folder):
+        return subprocess.run([ROOT / "scripts" / "make-seeds.sh", "--index", folder], env=self.environment, text=True,
+                              timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode
+
+    def elab(self, folder, *arguments):
+        """(status, the report without its times and the line of --kept, what standard error says of the seeds)."""
+        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", folder, *arguments, "file.lean"], text=True,
+                             cwd=self.folder, env=self.environment, timeout=900, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        report = [line for line in run.stdout.splitlines() if not line.startswith(("time", "no checked proof is kept"))]
+        return run.returncode, report, [line for line in run.stderr.splitlines() if "seeds" in line]
+
+    def want(self, what, holds):
+        print(f"{what}: {'as wanted' if holds else 'FAILED'}", flush=True)
+        if not holds:
+            self.bad.append(what)
+
+
+def linked(folder, seeds):
+    """A folder with links to the seeds."""
+    folder.mkdir()
+    for name in SEEDS:
+        (folder / name).symlink_to(seeds / name)
+    return folder
+
+
+def changed(path, text):
+    """TEXT in the place of a file or link, which is not written through."""
+    path.unlink()
+    path.write_bytes(text)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    options = parser.parse_args()
+    seeds = pathlib.Path(options.seeds).resolve()
+    with tempfile.TemporaryDirectory() as name:
+        folder = pathlib.Path(name)
+        runs, own = Runs(options, folder), linked(folder / "seeds", seeds)
+        index = own / "seeds.index"
+        status, report, said = runs.elab(own, "--no-kept")
+        runs.want("no index: read whole", status == 1 and said == [WHOLE + "there is no index beside them"])
+        runs.want("the index is made", runs.make(own) == 0)
+        right = index.read_bytes()
+        runs.want("made again, the same bytes", runs.make(own) == 0 and index.read_bytes() == right)
+
+        def alike(what, why, *arguments):
+            other = runs.elab(own, *arguments)
+            runs.want(what, other == (status, report, [WHOLE + why] if why else []))
+
+        alike("by the index", None, "--no-kept")
+        alike("by the index, --kept", None, "--kept")
+        alike("by the index, --kept again", None, "--kept")
+        damaged = "the index beside them is damaged"
+        changed(index, right[:-1])
+        alike("cut short", damaged, "--no-kept")
+        changed(index, right[:9000000] + bytes([right[9000000] ^ 1]) + right[9000001:])
+        alike("one byte changed", damaged, "--no-kept")
+        changed(index, right)
+        other = "the index beside them was made of other seeds"
+        text = (seeds / "std.seed").read_bytes()
+        head, _, rest = text.partition(b"\n")
+        changed(own / "std.seed", head + b" \n" + rest)
+        runs.want("a seed of another size", runs.elab(own, "--no-kept")[2][:1] == [WHOLE + other])
+        # The same size, other bytes: the unit in the first line, which nothing reads.
+        changed(own / "std.seed", head[:-1] + bytes([head[-1] ^ 1]) + b"\n" + rest)
+        alike("a seed of the same size, --kept", other, "--kept")
+        alike("a seed of the same size, --no-kept", other, "--no-kept")
+        runs.want("an index of those seeds is made", runs.make(own) == 0 and index.read_bytes() != right)
+        alike("right for those seeds, not the one known",
+              "the index beside them is not the one that this LeanForth knows", "--no-kept")
+        changed(index, right)
+        rested = folder / "rested"
+        final = runs.elab(own, "--final", "--rested-on", rested)
+        runs.want("--final does not use it", final[0] == status and not final[2] and "seeds.index" not in rested.read_text())
+        runs.want("a wrong seed: the maker leaves the index", (changed(own / "std.seed", b"no seed\n"), runs.make(own))[1] != 0
+                  and index.read_bytes() == right)
+        (folder / "empty").mkdir()
+        runs.want("a folder without seeds", runs.make(folder / "empty") != 0 and not list((folder / "empty").iterdir()))
+    print(f"elab index: {len(runs.bad)} failures")
+    return 1 if runs.bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

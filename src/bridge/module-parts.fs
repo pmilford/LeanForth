@@ -410,6 +410,7 @@ is syntax-sound?
 : field-sound? ( x tag -- flag ) case
     0 of string-shaped? endof  2 of name-shaped? endof
     5 of syntax-sound? ['] data-value-beq import-bound? and endof
+    4 of int-shaped? endof
     drop nat-shaped? 0 endcase ;
 : value-sound? ( v -- flag )
   dup object? 0= if drop false exit then dup ptr-tag {: v t :}

@@ -185,5 +185,16 @@ class RefusedStart(unittest.TestCase):
         self.assertEqual(self.tried([254, 0], wait="0"), (254, 1))
 
 
+class LastLines(unittest.TestCase):
+    def test_a_failure_before_the_tail_is_shown_first(self):
+        text = "one\nINCORRECT RESULT T{ 1 -> 2 }T\n" + "told\n" * 20
+        self.assertEqual(parallel_runs.last_lines(text, 2), ["INCORRECT RESULT T{ 1 -> 2 }T", "told", "told"])
+
+    def test_no_line_twice_and_not_all_of_many(self):
+        text = "x.fs:1:2: error: Undefined word\n" * 9
+        self.assertEqual(len(parallel_runs.last_lines(text, 2)), 5)
+        self.assertEqual(parallel_runs.last_lines("a\nFAIL: b\n", 8), ["a", "FAIL: b"])
+
+
 if __name__ == "__main__":
     unittest.main()

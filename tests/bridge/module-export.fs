@@ -239,6 +239,11 @@ T{ 3 box 3 dv 4 box 3 dv other-values -> outcome-unsupported true }T
 T{ 3 box 4 dv 4 box 4 dv other-values -> outcome-unsupported true }T
 T{ 3 box 3 dv 3 box 4 dv other-values -> outcome-unsupported true }T
 T{ 1 bool-v valued 1 bool-v valued twin-pair run -> outcome-ok }T
+\ An Int may be negative, a Nat not: one theorem of the first, two of the second.
+: big-twins ( dv-tag -- datas ) {: t :}
+  -1 1 35 lshift cell-to-nat dup nat-mul tuck mpz-sign ! dup inc dup
+  t dv valued swap t dv valued twin-pair ;
+T{ 4 big-twins run 3 big-twins two-modules -> outcome-ok outcome-unsupported true }T
 : twin-refused ( xt -- outcome flag )
   twins s" the constant 't' is in two modules" refused ;
 : unboxed-t ( -- e ) 3 box kv1 type1 expr-mk-mdata ;
@@ -581,6 +586,13 @@ T{ 2 0 0 alloc-ctor lit-of cinfo-run 0 0 0 alloc-ctor lit-of cinfo-run
    -> outcome-invalid outcome-invalid }T
 T{ text 0 ctor-1 lit-of cinfo-run 3 box 1 ctor-1 lit-of cinfo-run
    -> outcome-invalid outcome-invalid }T
+\ A Nat literal is above 0 when it is a big number (review tr-walk F4): a damaged module file
+\ can hold a negative one, which is no Nat.
+: big-of ( sign -- x ) 1 35 lshift cell-to-nat dup nat-mul tuck mpz-sign ! ;
+T{ 1 big-of 0 ctor-1 lit-of cinfo-run -1 big-of 0 ctor-1 lit-of cinfo-run
+   0 big-of 0 ctor-1 lit-of cinfo-run -> outcome-ok outcome-invalid outcome-invalid }T
+T{ -1 big-of dup nat-shaped? swap int-shaped? 1 big-of nat-shaped? text int-shaped?
+   text nat-shaped? 3 box nat-shaped? -> false true true false false true }T
 \ A definition whose hints are a String; an unboxed ConstantInfo, one of a String.
 : defn-hints ( hints -- cinfo )
   s" d" nm type1 type1 1 defn dup cinfo-val rot swap 2 field! drop ;

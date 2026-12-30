@@ -13,6 +13,10 @@
 \ String.Internal.containsImpl, is called 180,000 lines before it is
 \ read in Init's seed). Untrusted.
 \
+\ Read by the index beside the seeds (load-indexed.fs, ADR 0036), the loader sees no F
+\ record: info-find declares a function when it is asked for, only what has an N record is
+\ initialised (ld-starts), and any other constant is computed at its first read.
+\
 \ Bodies are compiled at their first use (stubs.fs): a run reaches some 70,000 of the
 \ 381,000 of Init, Std and Lean, nearly all of them to initialise the modules. When a seed
 \ is loaded, an F record's first line is checked and its body passed over by its shape
@@ -126,6 +130,8 @@ begin-structure /loader
   field: ld-shadowed         \ the exports whose runtime name lf-rt's own word holds
   field: ld-twice            \ the info of a name declared a second time, or 0
   field: ld-lazy-open        \ the module's L records whose F record has not come yet
+  field: ld-indexed          \ the seeds are read by their index (load-indexed.fs)
+  /slab +field ld-starts     \ then: the infos of the N records, in order
   255 +field ld-name        \ a runtime word's name being made (rt-name)
 end-structure
 16777216 constant ld-pending-limit
@@ -187,8 +193,10 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   dup ['] init-one catch ?dup if nip init-failed false exit then
   nip if 1 over ld-init-ok +! then true ;
 : go-on? ( ld go? -- ld flag ) over ld-keep-going @ or ;
+\ Read by an index, only what has an initialiser is initialised (ADR 0036).
+: to-init ( ld -- slab ) dup ld-indexed @ if ld-starts exit then ld-decls ;
 \ The infos not initialised yet, as an address range, and then none.
-: uninited ( ld -- end start ) dup ld-decls slab-data {: ld a n :}
+: uninited ( ld -- end start ) dup to-init slab-data {: ld a n :}
   a n cells + a ld ld-inited @ cells +  n ld ld-inited ! ;
 : inits ( ld -- ) dup uninited
   ?do i @ init-try go-on? 0= if leave then cell +loop drop ;
@@ -243,19 +251,22 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   info src body-record? 0= if false exit then
   info src same-text? if src src-seed seed-decl @ true exit then false ;
 : body-lost ( info -- ) info-failed over info-kind !
-  s" its text in the seed file is not the one that was loaded" .not-compiled ;
+  s" its text in the seed file is not the one that was loaded, or that the index has"
+  .not-compiled ;
 \ The maker of a seed's body: compiled into info, or info made info-failed.
 : body-compile ( info -- ) dup info-source @ {: info src :}
   info src body-read 0= if info body-lost exit then
   src src-em @ swap info emit-code ok? 0= if
     info src src-em @ emit-why why-text .not-compiled then ;
-: decl-later ( ld -- ld )
-  decl-of emit-later ?dup 0= if dup twice then {: info :}
-  dup ld-sources @ info info-source !  dup ld-seed seed-offset info info-at 2!
-  dup ld-seed seed-hash@ info info-hash !
+\ Where info's body is: in src, its record at offset ud, its lines of hash h.
+: body-at ( ud h src info -- ) {: info :}
+  info info-source !  info info-hash !  info info-at 2!
   ['] body-compile info info-maker ! ;
+: decl-later ( ld -- ld )
+  decl-of emit-later ?dup 0= if dup twice then over {: info ld :}
+  ld ld-seed seed-offset ld ld-seed seed-hash@ ld ld-sources @ info body-at ;
 : r-extern ( ld -- ld ) decl-of lazy-decl? ?bad decl-now dup note-decl ;
-: r-decl ( ld -- ld ) decl-of lazy-decl? ?bad
+: r-decl ( ld -- ld ) dup ld-indexed @ ?bad  decl-of lazy-decl? ?bad
   dup ld-verbose @ if decl-now else decl-later then dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
@@ -270,13 +281,16 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 \ refused, the seed malformed, when no F, E or Q record declared it.
 : declared ( c-addr u -- info ) info-find dup 0= ?bad ;
 \ The declaration of an N record: never a closed term, which nothing initialises.
-: initialised ( c-addr u -- info ) declared dup info-lazy @ ?bad ;
+: initialised ( c-addr u -- info ) declared dup late-unmark dup info-lazy @ ?bad ;
+: start+ ( info ld -- ) dup ld-indexed @ 0= if 2drop exit then
+  ld-starts slab-push ok? 0= if outcome-full seed-fail then ;
 : sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
 : r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
-  dup ld-seed seed-rest rest-field 2drop rest-field initialised >r rest-field
-  dup 0= if 2drop 2drop true r> info-io ! exit then declared r> info-initfn ! 2drop ;
+  dup {: ld :}  ld ld-seed seed-rest rest-field 2drop rest-field initialised {: info :}
+  info ld start+  rest-field
+  dup 0= if 2drop 2drop true info info-io ! exit then declared info info-initfn ! 2drop ;
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
@@ -340,8 +354,9 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   il-arena-new ok-then? if over ld-arena ! outcome-ok then ;
 : loader-emitter ( ld -- ld outcome )
   dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
+: pending-init ( slab -- outcome ) >r cell ld-pending-limit r> slab-init ;
 : loader-pending ( ld -- ld outcome )
-  dup ld-decls >r cell ld-pending-limit r> slab-init ;
+  dup ld-decls pending-init ok-then? if dup ld-starts pending-init then ;
 \ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
@@ -358,9 +373,10 @@ lf-il set-current
 : made-or-failed ( info -- ) dup ['] made catch if
     drop info-failed over info-kind ! 0 swap info-maker ! else 2drop then ;
 : load-free ( loader -- )
+  dup ld-indexed @ abort" seeds read by their index stay for the life of the process"
   dup ld-decls slab-data cells bounds ?do i @ made-or-failed cell +loop
-  dup sources-free
-  dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-decls slab-free free drop ;
+  dup sources-free  dup ld-em @ emit-free  dup ld-arena @ il-arena-free
+  dup ld-starts slab-free dup ld-decls slab-free free drop ;
 \ Run before the seeds compiled so far are initialised: another layer binds its
 \ imports of them there (src/load/run.fs, the kernel bridge's bridge-bind); set
 \ at load time only.
