@@ -583,12 +583,13 @@ old = '''dup ['] ?reached ks-deps  ['] ?reached ks-looked ;'''
 new = '''['] ?reached ks-looked ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
 reason = "the slots that a step names are not asked whether the module reaches them"
+gap = "a second guard: the kernel looked each of them up when it checked the step, so ks-looked has them too"
 
 [[fault]]
 id = "built-looked-unasked"
 file = "src/bridge/built.fs"
 old = '''['] ?reached ks-deps  ['] ?reached ks-looked ;'''
-new = '''['] ?reached ks-deps ;'''
+new = '''['] ?reached ks-deps drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
 reason = "the slots that the kernel looks up by itself (Char.ofNat for a text) are not asked"
 gap = "the kernel looks Char.ofNat up only to compare a text with an application of String.ofList, which succeeds only against a term or a definition in the view that names Char.ofNat itself, so its module is reached"
