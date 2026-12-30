@@ -1,6 +1,6 @@
 # ADR 0036: an index beside the seeds
 
-Approval status: proposed 2026-12-29. The owner said yes on 2026-12-29 to building it on a branch of its own (tr-index); whether it goes into `main` is a question of its own, after the reviews.
+Approval status: accepted 2026-12-30, gate: none of its own, since the index never changes a verdict, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch five: the index beside the seeds, two warm processes, `init_quot`, the new spellings (2026-12-30)": the merge once the tests of the batch are clean. Building it on a branch of its own (tr-index) was the owner's yes of 2026-12-29.
 
 ## Context
 Lean's own functions reach LeanForth as three seed files, 231 MB of text ([SEED.md](../development/SEED.md)). Each run of `elab` reads them whole, passes over 381,548 bodies to learn their names and places, and then uses about 70,000. That costs 10.3 G of the 38.5 G instructions of a file without imports. It also computes all 27,568 constants that Lean computes when it starts, of which most runs read few.

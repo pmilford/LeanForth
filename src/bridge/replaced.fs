@@ -44,7 +44,7 @@ lf-bridge-private set-current
 : slot-replaced ( i*x xt d -- j*x xt )
   dup ks-library? 0= if drop exit then
   dup own-state ?dup if swap slot-lean-name swap name-told else drop then ;
-: slots-replaced ( i*x xt -- j*x ) slots# 0 ?do i slot-replaced loop drop ;
+: slots-replaced ( i*x xt -- j*x ) ks-slots# 0 ?do i slot-replaced loop drop ;
 
 \ ---- A file with one: the constants of its modules.
 : import-name? ( flag cinfo -- flag' ) info-name env-home 0< 0= or ;

@@ -224,7 +224,7 @@ class Olean(unittest.TestCase):
         self.assertEqual(lines[-3:], [
             "sorryAx; NOT PROVED: depends on sorryAx",
             "2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom "
-            "outside the allowlist); 0 theorems in two modules (the first checked)",
+            "outside the allowlist); 0 theorems in two modules, 0 with another proof there: 0 accepted, 0 refused",
             "left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe "
             "definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds"])
         self.assertEqual(self.session("Init.Prelude", LIB, "--strict-axioms").returncode, 6)

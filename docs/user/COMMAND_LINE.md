@@ -1026,7 +1026,7 @@ $ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/l
       2287      1997         55                     1.8       0.1       4.0
 largest growth of memory at one constant: 13 MB, at HXor.recOn
 sorryAx; NOT PROVED: depends on sorryAx
-2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules (the first checked)
+2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules, 0 with another proof there: 0 accepted, 0 refused
 left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds
 ```
 
@@ -1036,9 +1036,14 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
 - A constant that is not accepted is named (`refused: NAME: why`), and so is one that rests on it; the others go on, and
   the exit code is `check`'s. That includes a constructor or a recursor that the block of its type does not have: it is
   never given to the kernel, so it is refused (`the constant 'NAME' was not written`, status 4), as without `--session`.
-- Of two equal theorems in two modules the first is checked (without `--session`, the later) and stands for both: when
-  its proof is wrong the theorem is refused though the second may be right, and a wrong second proof is not seen. Two
-  other constants of one name end the run (status 2).
+- **A theorem in two modules** (Init has 128). The first stands for the name, and what uses the theorem is checked over it:
+  when its proof is wrong the theorem is refused, though the second may be right. The second module's proof is checked
+  too, by itself, unless it is the same proof. When it is wrong, or rests on its own name within its module, it is refused by
+  name (`refused: tw: its proof in the module Q.G2 is not accepted: ...`), and the exit code is as for any refusal. When it rests on an axiom
+  outside the allowlist it has a line of its own (`tw (its proof in Q.G2); NOT PROVED: depends on AXIOM`) and is
+  counted there. The names inside it stand for the first theorems too. A theorem that *uses* `tw` is told with the
+  axioms of the first proof, also in Q.G2: that `tw` rests on another axiom there, only the line of `tw` itself says.
+  (Without `--session` the *earlier* proof is not checked, as said above.) Two other constants of one name end the run (status 2).
 - "Accepted" is counted from the kernel's own verdicts. A constant that rests on an axiom outside the allowlist is named
   with that axiom (`NAME; NOT PROVED: depends on AXIOM`), as `check` names it; the one in Lean's own library is `sorryAx`
   itself. Unsafe and partial constants are left out and counted by kind.

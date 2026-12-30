@@ -14,8 +14,8 @@ reason = "a constant the kernel refused is told as accepted"
 [[fault]]
 id = "trlib1-goes-on-after-a-throw"
 file = "src/bridge/library-session.fs"
-old = '''false tell  kss-ready? if cl-again then ;'''
-new = '''false tell  cl-again ;'''
+old = '''+!  false tell  kss-ready? if cl-again then ;'''
+new = '''+!  false tell  cl-again ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "the run goes on in a session that a thrown check broke"
 
@@ -207,8 +207,8 @@ reason = "counts that do not add up leave the exit code 0"
 [[fault]]
 id = "trlib1-refused-index-uncounted"
 file = "src/bridge/library-session.fs"
-old = '''checked-all else skipped+ then'''
-new = '''checked-all else drop then'''
+old = '''seconds-checked else skipped+ then'''
+new = '''seconds-checked else drop then'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "the constants of a module whose index is refused are not counted"
 

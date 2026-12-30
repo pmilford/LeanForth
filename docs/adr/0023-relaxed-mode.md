@@ -125,7 +125,7 @@ unchanged; an independent review of the exact change with no open finding.
 
 ## Amendment 1: unsafe inductive types, and imported `mutual` groups
 
-Approval status: proposed 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; the text had an independent AI trust review on 2026-12-30 (its findings M1 to M3, L2, L5 to L8 are worked in); the owner has not approved it yet
+Approval status: accepted 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch five: the index beside the seeds, two warm processes, `init_quot`, the new spellings (2026-12-30)": the merge once the tests of the batch are clean; slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; the text had an independent AI trust review on 2026-12-30 (its findings M1 to M3, L2, L5 to L8 are worked in)
 
 It decides what this record left open ("Not decided here: unsafe inductive types"), and takes back two limits of [ADR 0027](0027-unsafe-imports.md): U7, and U2 "as built". Lines are of Lean 4.35.0's `inductive.cpp` unless another file is named. M = measured with pinned Lean on 2026-12-30
 (`.claude/work/own/lean-unsafe/`), R = read.
@@ -171,6 +171,7 @@ A result with the type in an index, a too large universe, a parameter that is no
 - **I10 Imported unsafe types** (ADR 0027 U7 falls): asked for by a marked constant only (U1). The unit is the whole block with its recursors, the mark on its line; every member must be unsafe, else the import is malformed. It counts as taken only when all its slots are relaxed (U3); any other ending refuses the import.
 - **I11 Imported `mutual` definitions** (ADR 0027 U2 as it was reviewed): the unit is the group that the definition's `all` list names, in that order, with the marks `more` and `last`; the kernel then applies add_mutual's rules (R6, R7). The list is taken only when every definition that it names is a marked definition of the import *with the same list*; so two groups never overlap and the order of asking cannot matter.
   A list that does not name its owner is a group of the owner alone, as now. Any other list is malformed, status 4. The file is not believed in this: another grouping can give a refusal or a relaxed slot, never `ok`.
+  Where a file's code runs over imports that are *assumed* ([ADR 0024](0024-two-checks-of-a-module-file.md): the first check of a file with a `module` header, lists, `--final`, kept proofs, `warm`), the group is audited as this one unit too, each member; its slots are relaxed, and no verdict rests on them. (Added 2026-12-30: until then only the first member was audited there, and a right file was refused as malformed.)
 - **I12 Snapshots** still hold no relaxed slot (R13): writing one with a marked block is refused, by a test of the mark of its own.
 - **I13 The report** is unchanged: `State: relaxed (unsafe); proves nothing`, for the type, its constructors and its recursors, counted apart.
 

@@ -6,11 +6,11 @@
 \ code of a module is run.
 \
 \ A constant is found by its name among the modules read so far. Of two equal theorems of
-\ one name (module-parts.fs's same-theorem?) the first is checked and stands for both; any
-\ other two constants of one name end the run as not supported, as check --olean does, so
-\ that no constant is checked over another one than its module means. (So of two equal
-\ theorems a wrong proof of the first refuses the name, and a wrong proof of the second is
-\ not seen.) Unsafe and partial constants are left out and counted.
+\ one name (module-parts.fs's same-theorem?) the first stands for both, and the second's
+\ proof is checked too, by itself (second-proofs.fs); any other two constants of one name
+\ end the run as not supported, as check --olean does, so that no constant is checked
+\ over another one than its module means. (So a wrong proof of the first refuses the
+\ name, though the second be right.) Unsafe and partial constants are left out, counted.
 \
 \ What is counted as accepted is what the kernel says (ks-accepted#). The others are
 \ counted one by one as the run comes to them: left out, refused, or not checked; so the
@@ -30,7 +30,8 @@
 \       name) and all it imports, from the folders of the path (mp-in-path's; the texts
 \       borrowed during the run). each ( name flag -- ) runs after each constant that is
 \       not left out, once a name: true, accepted (now or with an earlier one), or false:
-\       cl-outcome, cl-culprit and cl-reason say why not, and the run goes on. Ok when
+\       cl-outcome, cl-culprit and cl-reason say why not, and the run goes on; and once
+\       more for each second proof that was refused, with false. Ok when
 \       every module was gone through or lib-stop was called; else why it ended (lib-why).
 \   lib-stop ( -- )  from each: no further constant is checked, no further module read;
 \       each still runs for those of this module that were checked for an earlier one
@@ -55,6 +56,7 @@ base @ decimal
 require ./module-parts.fs
 require ./session.fs
 require ./compare.fs
+require ./second-proofs.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -83,7 +85,7 @@ lf-bridge set-current
 : lib-why ( -- s | 0 ) cl-reason ;
 : lib-broken? ( -- flag ) ks-broken? ;
 \ (The session counts down the constants it holds: closed before their memory goes.)
-: lib-free ( -- ) ks-close 0 0 0 ks-over! mp-free lib /lib erase ;
+: lib-free ( -- ) seconds-free ks-close 0 0 0 ks-over! mp-free lib /lib erase ;
 ' lib-free context-teardown
 
 lf-bridge-private set-current
@@ -111,20 +113,24 @@ lf-bridge-private set-current
   dup askable? if asked else nip not-asked then ;
 \ The k-th constant of a module, when it is the one its name stands for.
 : checked-at ( k number -- )
-  2dup md@ md-names swap array-uget-borrowed dup 2swap placed-at?
-  if checked-one else drop then ;
+  2dup md@ md-names swap array-uget-borrowed dup 2over placed-at?
+  if checked-one 2drop else drop second-met then ;
 \ (After the run ended too: each is counted.)
 : checked-all ( number -- )
-  dup md@ md-names array-size 0 ?do i over checked-at loop drop ;
+  seconds-begin  dup md@ md-names array-size 0 ?do i over checked-at loop drop ;
 : stopped-here ( -- ) lib-stopped? if s" stopped" msg-new outcome-unknown cl-refuse then ;
 \ After each module read (its data are shaped): its constants in the index, then checked.
 \ When the index is refused, or a part of the module that an importer reads does not agree
 \ with the constants (ADR 0024 R9), those of the module met until then are not checked.
 : to-check# ( -- n ) lib-met# lib-left left# - ;
 : indexed# ( -- n ) to-check# mp-index to-check# swap - ;
+: second-told ( name flag -- )
+  if drop exit then false tell  kss-ready? if cl-again then ;
+: seconds-checked ( -- ) lib-stopped? 0= if ['] second-told seconds-judged then ;
 : module-checked ( -- )
   indexed#  cl-ok? if mp-modules 1- module-agrees then
-  cl-ok? if drop mp-modules 1- checked-all else skipped+ then stopped-here ;
+  cl-ok? if drop mp-modules 1- checked-all  seconds-checked else skipped+ then
+  stopped-here ;
 : reader-set ( -- )
   ['] in-library ['] met-new ['] met-twice mp-start
   ['] module-checked mp-each-read! mp-first-kept ;

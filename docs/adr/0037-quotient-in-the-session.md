@@ -1,6 +1,6 @@
 # ADR 0037: `init_quot`: the quotient of an environment that starts empty
 
-Approval status: proposed 2026-12-30, gate: kernel (what the session takes from a file); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan 9.4.9e; the text had an independent AI trust review on 2026-12-30 (no high finding, its three medium and nine low ones are worked in here and in the amendment); the owner has not approved it yet
+Approval status: accepted 2026-12-30, gate: kernel (what the session takes from a file), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch five: the index beside the seeds, two warm processes, `init_quot`, the new spellings (2026-12-30)": the merge once the tests of the batch are clean; slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan 9.4.9e; the text had an independent AI trust review on 2026-12-30 (no high finding, its three medium and nine low ones are worked in here and in the amendment)
 
 It goes on from [ADR 0015](0015-inductive-types.md) section 6 (Q1, Q2: the kernel's quotient) and [ADR 0012](0012-checked-environment.md) (the session). **No file of `src/kernel`, `src/core` or `src/import` changes for it.**
 The unsafe inductive types and the imported `mutual` groups of the same slice are [Amendment 1 of ADR 0023](0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups).

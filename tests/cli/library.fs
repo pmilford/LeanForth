@@ -35,6 +35,61 @@ T{ s" SmallTwo" small s" 5 constants of 1 modules accepted in one session, 0 ref
 T{ s" SmallBoth" small s" refused: bad: rejected (" out? s\" (it rests on bad)\n" out?
    s" 6 constants of 2 modules accepted in one session, 2 refused; 6 NOT PROVED" out?
    s" ; 1 theorems in two modules" out? -> 1 true true true true }T
+\ A theorem of two modules: the second proof is checked by itself, whatever it is.
+: n+ ( c-addr u n -- c-addr' u' ) 0 <# #s #> s+ ;
+: seconds? ( n1 n2 n3 -- flag )   \ so many with another proof, accepted, refused
+  {: met right wrong :}  s" " met n+ s"  with another proof there: " s+ right n+
+  s"  accepted, " s+ wrong n+ s"  refused" s+ out? ;
+T{ s" SmallBoth" small 0 0 0 seconds? -> 1 true }T
+T{ s" SmallSecond" small 1 1 0 seconds?
+   s\" \ntwice (its proof in SmallSecond); NOT PROVED: depends on P, p2\n" out?
+   s\" \ntwice; NOT PROVED: depends on P, p\n" out? s" refused: " out? -> 0 true true true false }T
+T{ s" SmallWrong" small 1 0 1 seconds?
+   s\" \nrefused: twice: its proof in the module SmallWrong is not accepted: rejected (" out?
+   s\" \n7 constants of 2 modules accepted in one session, 0 refused; 7 NOT PROVED" out?
+   -> 1 true true true }T
+\ A proof that rests on its own name, at once, over two others, and by another second proof.
+T{ s" SmallSelf" small 1 0 1 seconds?
+   s\" \nrefused: twice: its proof in the module SmallSelf comes back to it\n" out? -> 1 true true }T
+T{ s" SmallBack" small 1 0 1 seconds?
+   s\" \nrefused: twice: its proof in the module SmallBack comes back to it\n" out? -> 1 true true }T
+T{ s" SmallRound" small 2 0 2 seconds? s" refused: t1: its proof in the module SmallRound comes back" out?
+   s" refused: t2: its proof in the module SmallRound comes back" out? -> 1 true true true }T
+\ A ring of three: each way back is asked anew, whatever the one before went through.
+T{ s" SmallRing" small 3 0 3 seconds? s" refused: twice: its proof in the module SmallRing comes back" out?
+   s" refused: h1: its proof in the module SmallRing comes back" out?
+   s" refused: h2: its proof in the module SmallRing comes back" out? -> 1 true true true true }T
+\ By theorems that both modules have word for word: they mean this module's `twice` here. In
+\ one step, and over two new ones and two of those. No axioms are told of the refused proof.
+T{ s" SmallLoop" small 1 0 1 seconds? s" ; 3 theorems in two modules" out?
+   s\" \nrefused: twice: its proof in the module SmallLoop comes back to it\n" out?
+   s" twice (its proof in" out? -> 1 true true true false }T
+T{ s" SmallLong" small 1 0 1 seconds?
+   s\" \nrefused: twice: its proof in the module SmallLong comes back to it\n" out?
+   s" twice (its proof in" out? -> 1 true true false }T
+\ ... and one over which they stand, that does not come back, is right.
+T{ s" SmallThrough" small 1 1 0 seconds?
+   s\" \ntwice (its proof in SmallThrough); NOT PROVED: depends on P, p2\n" out?
+   s\" \nafter; NOT PROVED: depends on P, p\n" out? s" comes back" out? -> 0 true true true false }T
+\ One over the other's, in the wrong order; a right one of a theorem whose first is refused.
+T{ s" SmallRight" small 3 3 0 seconds?
+   s\" \nt1 (its proof in SmallRight); NOT PROVED: depends on P, p2\n" out?
+   s\" \nt3 (its proof in SmallRight); NOT PROVED: depends on P, p\n" out? s" comes back" out?
+   -> 1 true true true false }T
+\ One that needs a refused theorem.
+T{ s" SmallOnBad" small 2 1 1 seconds? s" refused: t1: rejected (" out? s" (it rests on bad)" out?
+   -> 1 true true true }T
+\ A refused theorem word for word again stands for nothing: what rests on it is refused.
+T{ s" SmallAgain" small 2 1 1 seconds? s" refused: t2: rejected (it rests on t3)" out? -> 1 true true }T
+\ Stopped before the second proofs: said. Strict axioms ask theirs too.
+T{ s" check --olean SmallSecond --lean-path tests/bridge/fixtures --session --constants 6" run$
+   1 0 0 seconds?
+   s\" not checked: 1 constants of the modules read and 1 second proofs\n" out? -> 0 true true }T
+T{ s" check --olean SmallSecond --lean-path tests/bridge/fixtures --session --strict-axioms" run$ -> 6 }T
+\ Stopped at the last constant: the second proofs alone are left, and that is said.
+T{ s" check --olean SmallSecond --lean-path tests/bridge/fixtures --session --constants 7" run$
+   s\" \nPARTIAL: stopped at --constants 7; not checked: 0 constants of the modules read and 1 second" out?
+   -> 0 true }T
 \ A constant that its type's block does not have was never given to the kernel: refused, as
 \ without --session; so is what rests on it, though it is met first. What the kernel
 \ accepted is counted, no more.
@@ -200,6 +255,14 @@ T{ s" SmallStray" ' stop-at-refused fixture-run refused# @ ks-accepted# lib-unch
    lib-free -> outcome-ok 2 4 5 true }T
 T{ s" SmallMid" ' break-at-three fixture-run ok? refused# @ ks-accepted# lib-unchecked# lib-balanced?
    lib-free -> false 1 5 4 true }T
+\ Broken after a module's last constant: its second proofs are not checked, and not told.
+: break-at-last ( name flag -- ) note told @ 7 = if true kss kss-broken ! then ;
+T{ s" SmallSecond" ' break-at-last fixture-run drop lib-broken? seconds-met# seconds-judged#
+   refused# @ lib-free seconds-met# -> true 1 0 0 0 }T
+\ Broken at a refused second proof (the third refusal): the other one is not told.
+: break-at-second ( name flag -- ) note refused# @ 3 = if true kss kss-broken ! then ;
+T{ s" SmallOnBad" ' break-at-second fixture-run drop seconds-met# seconds-judged# seconds-refused#
+   refused# @ lib-free -> 2 1 1 3 }T
 \ Accepted slots whose axioms cannot be read (the input or the environment broken) are a
 \ fault, before the view and in it: never "0 NOT PROVED".
 : pool-flip ( -- ) lf-env lf-env-pool seal-flip ;

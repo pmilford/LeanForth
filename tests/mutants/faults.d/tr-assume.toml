@@ -358,3 +358,28 @@ old = '''if one-constant? 0= else 2drop false then ;'''
 new = '''if one-constant? 0= else 2drop true then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a library slot whose name the session does not hold is taken for another Environment's constant"
+
+[[fault]]
+id = "assume-group-member-alone"
+file = "src/bridge/session.fs"
+old = '''lf-idecl-group if group-audited else one-audited then'''
+new = '''drop one-audited'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an imported mutual unsafe group that is assumed is taken member by member: a right file that uses one is refused in a list, a final run, by warm, and with a `module` header everywhere"
+
+[[fault]]
+id = "assume-group-first-only"
+file = "src/bridge/session.fs"
+old = '''outcome-ok lf-mut# 0 do i member-audited outcome-and loop'''
+new = '''0 member-audited'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "only the first member of an assumed group is audited, and all are marked with it"
+
+[[fault]]
+id = "assume-group-any-record"
+file = "src/bridge/session.fs"
+old = '''  lf-mut-sound? 0= if lf-mut-unsound exit then
+  lf-mut# lf-env-span!'''
+new = '''  lf-mut# lf-env-span!'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a record that is no group is taken as one"
