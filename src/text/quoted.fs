@@ -39,10 +39,11 @@ lf-text-private set-current
   blank-ahead? if the-token drop 3 token! else ?open next-token ?tickable then itself ;
 ' next-name spelled '
 
+\ (It binds as f 1 does: g ( nat_lit 1 ), but a ^ nat_lit 1.)
 : natural ( n -- v )   \ nat_lit
   ?open 1 ?values  dup piece-text decimal-digits? 0=
   s" one number stands before this word" ?refuse
-  s" nat_lit" open-headed swap +alone ;
+  level-lead closed whole  s" nat_lit" stands-for part+  swap +alone ;
 ' natural spelled nat_lit
 
 \ ---- Q( T ), q( t ), and q( t T : ), which Lean writes q(t : T).

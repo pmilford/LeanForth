@@ -11,7 +11,7 @@ def characters := ('c', ' ', '\n', '\'', '"')
 def names := (`a.b, ``Nat.add, `texts)
 def numbers := #[1, 2 + 1, Nat.succ 3]
 def none' : Array Nat := #[]
-def raw : Nat := Nat.succ (nat_lit 3)
+def raw : Nat := Nat.succ (nat_lit 3) ^ nat_lit 1
 theorem raw_eq : raw = 4 := rfl
 
 /-- What Mathlib's Q( ) and q( ) look like; here they are the value itself. -/
