@@ -43,7 +43,7 @@ NEEDED = ["sections.fs", "portability.fs", "macro.fs", "texts.fs", "module.fs", 
           "bits.fs", "decimal.fs", "bounds.fs"]
 PUBLIC = {"/sections", "sections:", "sections-init", "sections-field!", "sections-field@",
           "sections-add", "sections-write", "sections-write-if", "sections-open", "sections-count",
-          "sections-info", "sections-read", "sections-close", "sections-align",
+          "sections-info", "sections-hasher!", "sections-header", "sections-read", "sections-close", "sections-align",
           "sections-max", "sections-suffix"}
 OK, INVALID, REJECTED = "0", "1", "4"
 
