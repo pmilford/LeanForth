@@ -106,6 +106,10 @@ T{ s" 2147483648 rsi rax ld," refused -> native-form 0 }T
 T{ s" 1 12 rax lea," refused -> native-form 0 }T
 T{ s" rax rsp rcx lea+," refused -> native-form 0 }T   \ an index that no form has
 T{ s" 4294967295 rax add#," refused -> native-form 0 }T
+\ A number after long, short or byte (the next instruction has its own size again).
+T{ s" short 5 rax lit," refused  s" long 1 40 lshift rax lit," refused  s" byte 0 rax lit," refused
+   s" short -5 rax keep-lit," refused -> native-form 0 native-form 0 native-form 0 native-form 0 }T
+T{ s" 5 rax lit," laid s" B805000000" compare -> 0 }T
 T{ s" 2147483648 0 rsi st#," refused -> native-form 0 }T
 T{ s" code-here 1 40 lshift + call," refused -> native-far 0 }T
 T{ s" code-here 1 40 lshift - jump," refused -> native-far 0 }T

@@ -6,15 +6,17 @@
 \ the system says of the file when it is opened is noted, and whoever is about to tell a
 \ verdict, or to keep one, asks regions-same? first. That finds a change only where the
 \ system notes each one, so a file is mapped only on a file system on which that was tried
-\ (ext4), and only after what others wrote to it is on the disk: a page that a program has
-\ mapped and written to is otherwise written to again without a new time.
+\ (ext4). And only when nobody has it open for writing: a write gives the file its new
+\ time when it begins, and its last bytes can come seconds later; and a page that a
+\ program has mapped and written to is written to again without a new time.
 \
 \ regions-map ( flag -- ): from now on files may be mapped, or not any more (as at first).
 \ maps? ( -- flag ): files may be mapped now, and this host can. Asked before map-made.
 \ map-made ( fname fid u base -- flag ): the open file fname (a String, borrowed) of u
 \ bytes lies at base, with an object map (region.fs's) of its own, all 0. False, and
 \ nothing done: base is no address that Lean gives, the file is not u bytes long, was
-\ changed in the last seconds or is on another file system, or the system refused.
+\ changed in the last seconds, is open for writing or on another file system, or the
+\ system refused.
 \ map-bits ( addr -- a-addr | 0 ): the object map of the file mapped at addr, 0 for any
 \ other address.
 \ map-end ( addr -- flag ): that file is let go, true; false for any other address.
@@ -65,15 +67,18 @@ lf-rt-private set-current
 \ The time of a change has the system clock's steps: a file changed just now could be
 \ changed once more within the same one.
 2 constant young   \ seconds
-: old-enough? ( st -- flag ) stat-changed drop young + epoch-seconds < ;
-\ What the system says of the open file; from then on any change gives it another time.
-\ (In this order: a write in between makes the file too young.)
+: old-enough? ( now st -- flag ) stat-changed drop young + > ;
+\ What the system says of the open file, and then whether nobody writes to it. What was
+\ written up to that question is all there when the file is mapped, and any later change
+\ began after it: with a time of its own, which the record does not have.
 : file-noted ( fid st -- flag )
   {: fid st :}  fid fid-system ext4-system <> if false exit then
-  fid file-settled if fid st fid-stat 0= else false then ;
+  fid st fid-stat if false else fid nobody-writes? then ;
+\ (The clock is read first: this process can be held up for seconds between any two steps,
+\ and a file that was young at the record would then pass for an old one.)
 : right-file? ( u fid st -- flag )
-  {: u fid st :}  fid st file-noted
-  st stat-size u = and  st old-enough? and ;
+  epoch-seconds {: u fid st now :}  fid st file-noted
+  st stat-size u = and  now st old-enough? and ;
 \ The object maps lie one after the other in a few large pieces: the system keeps count of
 \ each piece of memory that it gives, and has a limit (65,530) that a piece for each file
 \ of Mathlib would pass. (That of a file let go is not used again; few are.) A piece
