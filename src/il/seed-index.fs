@@ -1,10 +1,10 @@
-\ The index beside the seeds (docs/adr/0036-seed-index.md): where each function's text is in
-\ the seed files, so that a run reads of a function only when it needs it, and the other
-\ records of the seeds, which every run reads. Untrusted, as the seeds are: a wrong one
-\ makes Lean's code work otherwise, never a proof accepted. index-make.fs writes it,
+\ The index beside the seeds (docs/adr/0036-seed-index.md): where each function's text is
+\ in the seed files, so that a run reads of a function only when it needs it, and the
+\ other records of the seeds, which every run reads. Untrusted, as the seeds are: a wrong
+\ one makes Lean's code work otherwise, never a proof accepted. index-make.fs writes it,
 \ load-indexed.fs loads by it; a user's run only reads it.
 \
-\ The file: a sectioned file (lib/sections.fs), the version of this form in its field 0, and
+\ The file: a sectioned file (lib/sections.fs), the version of this form in its field 0:
 \   section 0   a /seed-mark for each seed: its size in bytes and the SHA-256 of them
 \   section 1   an /index-row for each F record: the hash of its name (murmur64a, seed 0),
 \               the hash of its lines (seed-read.fs's seed-hash@) and its place; in the
@@ -39,6 +39,7 @@ require ../lib/bounds.fs
 require ../lib/find.fs
 require ../lib/hash64.fs
 require ../lib/outcome.fs
+require ../lib/process.fs
 require ../lib/sections.fs
 require ../lib/span-sha256.fs
 require ../lib/texts.fs
@@ -65,8 +66,8 @@ end-structure
 lf-il-private set-current
 1 constant index-version
 seeds# 2 + constant index-parts
-create part-units /seed-mark , /index-row ,
-: part-unit ( i -- n ) dup 2 < if cells part-units + @ else drop 1 then ;
+: part-unit ( i -- n )
+  case 0 of /seed-mark endof 1 of /index-row endof 1 swap endcase ;
 begin-structure /seed-index-record
   /sections +field ix-file
   index-parts cells +field ix-parts   \ each an ALLOCATEd block, or 0
@@ -92,10 +93,10 @@ texts-end constant index-whys
 : outcome-why ( outcome -- why | 0 ) case
     outcome-ok of 0 endof  outcome-full of why-no-room endof
     outcome-unsupported of why-other-form endof  why-damaged swap endcase ;
-: there? ( c-addr u -- flag ) r/o open-file if drop false else close-file drop true then ;
 : file-opened ( c-addr u ix -- why | 0 )
-  ix-file {: a u sf :}  a u there? 0= if why-missing exit then
-  sf sections-init  ['] span-sha256 sf sections-hasher!  a u sf sections-open outcome-why ;
+  ix-file {: a u sf :}  a u file-opens? 0= if why-missing exit then
+  sf sections-init  ['] span-sha256 sf sections-hasher!
+  a u sf sections-open outcome-why ;
 : part-right? ( ix i -- ix flag )
   2dup swap ix-file sections-info 2drop rot tuck part-unit = -rot 1+ = and ;
 : form-right? ( ix -- flag )

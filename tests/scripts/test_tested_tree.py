@@ -643,7 +643,7 @@ class DataOutsideGit(unittest.TestCase):
             "test-kernel-calls": "SEED", **{f"test-elab-{part}": "SEED" for part in range(1, 6)},
             **{f"test-elab-modules-{part}": "SEED" for part in range(1, 5)},
             **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
-            "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
+            "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-index": "SEED", "test-elab-all": "SEED",
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
             **{f"test-elab-parallel-{part}": "SEED" for part in ("right", "refused", "lost", "kept")},
             "test-elab-fast-words": "SEED", "test-elab-fast-command": "SEED", "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",

@@ -45,28 +45,31 @@ end-structure
 : misplaced ( c-addr u -- )
   s" leanforth: the index beside the seeds has another place for: " err-labelled
   outcome-invalid seed-fail ;
-\ The declaration at a row's place: the one of that name, or a THROW.
-: decl-at ( c-addr u row by -- decl src )
-  {: a u row by :}  row row-place @ {: x :}
-  x place-seed seeds# u< 0= if a u misplaced then
-  x place-seed by by-source @ {: src :}
-  x place-offset by by-arena @ src src-seed seed-head
-  0= if drop a u misplaced then {: decl :}
-  decl decl-name @ cell-count a u compare if a u misplaced then  decl src ;
+: row-source ( row by -- src ) swap row-place @ place-seed swap by-source @ ;
+\ The declaration at a row's place, or 0; the one of that name, or a THROW.
+: head-at ( row by -- decl | 0 )
+  {: row by :}  row row-place @ dup place-seed dup seeds# u< 0= if 2drop 0 exit then
+  drop place-offset  by by-arena @  row by row-source src-seed  seed-head
+  0= if drop 0 then ;
+: named? ( decl | 0 c-addr u -- flag )
+  {: a u :}  dup if decl-name @ cell-count a u compare 0= then ;
+: decl-at ( c-addr u row by -- decl )
+  {: a u row by :}  row by head-at  dup a u named? 0= if a u misplaced then ;
 : constant-marked ( row info -- )
   dup info-kind @ info-constant <> if 2drop exit then
   swap row-place @ place-closed? if lazy-mark else late-mark then ;
 : row-info ( c-addr u row by -- info )
-  {: a u row by :}  a u row by decl-at {: decl src :}
+  {: a u row by :}  a u row by decl-at {: decl :}
   a u info-new drop  decl emit-later {: info :}
-  row row-place @ place-offset row row-text @ src info body-at
+  row row-place @ place-offset  row row-text @  row by row-source  info body-at
   row info constant-marked  info ;
 : name-asked ( c-addr u by -- info | 0 )
   {: by :}  2dup by by-file index-row dup 0= if nip nip exit then  by row-info ;
 ' name-asked is index-asked
 
 \ ---- The seeds and the index opened.
-: by-free ( by -- ) dup by-arena @ ?dup if il-arena-free then  dup by-file index-free  free drop ;
+: by-free ( by -- )
+  dup by-arena @ ?dup if il-arena-free then  dup by-file index-free  free drop ;
 : by-new ( -- by true | false )
   /by-index allocate if drop false exit then  dup /by-index erase
   head-room il-arena-new ok? 0= if drop by-free false exit then  over by-arena !  true ;

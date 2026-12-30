@@ -13,8 +13,8 @@
 \       system about it before and after, or that lists the files. The same rules
 \   bytes-wanted ( name-addr name-u -- )  told by who opens it, before that
 \
-\   bytes-sum! ( digest -- )  said by xt: this is the SHA-256 (32 bytes) of the bytes it was
-\       just told, for a teller that has a use for it
+\   bytes-sum! ( digest -- )  said by xt: this is the SHA-256 (32 bytes) of the bytes it
+\       was just told, for a teller that has a use for it
 \   bytes-sum@ ( -- digest | 0 )  asked by the teller, right after bytes-used; 0: nobody
 \       made one. Valid until the next bytes-used
 \

@@ -366,8 +366,8 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
 : seeds-whole ( rn -- ) seeds# 0 do i seed-name 2 pick elab-seed loop drop ;
 : seeds-by-index ( rn -- )
-  ['] seed-name seeds# seed-name 3 pick elab-indexed ?dup if whole-said seeds-whole
-  else drop then ;
+  {: rn :}  ['] seed-name seeds# seed-name rn elab-indexed
+  ?dup if whole-said rn seeds-whole then ;
 : seeds-read ( rn -- )
   final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
 : seeds-loaded ( -- )

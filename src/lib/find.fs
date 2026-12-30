@@ -24,9 +24,9 @@
 \ The same cost as a find that never hits: one call of xt per index, no
 \ memory, two loop frames on the return stack.
 \
-\ find-sorted ( x n xt -- k ) is the search by halves, for a test xt ( x k -- x flag ) that
-\ answers false up to some index and true from there on (sorted records: whether the k-th is
-\ not before x): the first k for which it answers true, n when none does. At most
+\ find-sorted ( x n xt -- k ) is the search by halves, for a test xt ( x k -- x flag )
+\ that answers false up to some index and true from there on (sorted records: whether the
+\ k-th is not before x): the first k for which it answers true, n when none does. At most
 \ log2 n + 1 calls of xt, in no order; n <= 0 gives 0. For another test k is some index
 \ from 0 to n.
 \
@@ -45,6 +45,7 @@
 \ BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs
 require ./module.fs
 
 lf-lib-private module-open

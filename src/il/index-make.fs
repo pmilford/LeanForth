@@ -10,7 +10,7 @@
 \ full without room. The seeds are only read.
 \ Example: scripts/make-seeds.sh --index DIR, which runs
 \   gforth -m 64M src/il/index-make.fs -e index-main DIR
-\ State: one record, mk, for the one index that a process makes.
+\ State: the context's one record, mk, for the one index that a process makes.
 
 base @ decimal
 require ../lib/module.fs
@@ -22,12 +22,14 @@ require ../lib/sort.fs
 require ../lib/span-sha256.fs
 require ./seed-index.fs
 require ../lib/bytes.fs
+require ../lib/context.fs
 require ./seed-read.fs
 
 lf-il-private module-open
 \ An N record kept until the end of its seed: its declaration's place, its own line's.
 begin-structure /late-line  field: line-decl  field: line-at  end-structure
 begin-structure /maker
+  2 cells +field mk-folder                \ index-main's; maker-begun empties the rest
   /sections +field mk-file
   /seed-mark seeds# * +field mk-marks
   /slab +field mk-rows
@@ -39,7 +41,7 @@ begin-structure /maker
   field: mk-arena  field: mk-k           \ the seed being read, its number
   2 cells +field mk-text                 \ and its text, as the file has it
 end-structure
-create mk /maker allot  mk /maker erase
+/maker context-record: mk
 \ What is known of a name: closed? (an L record), the place of its F record plus 1, or 0,
 \ and whether an N record names it.
 begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-structure
@@ -60,7 +62,8 @@ begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-str
 : row-new ( -- row ) 1 mk mk-rows slab-claim ?room mk mk-rows slab-at ;
 : m-function ( -- )
   own-name named-at {: n :}  n is-at @ ?bad  record-at 1+ n is-at !
-  row-new {: row :}  own-name name-key row row-name !  mk mk-seed seed-hash@ row row-text !
+  row-new {: row :}  own-name name-key row row-name !
+  mk mk-seed seed-hash@ row row-text !
   record-at n is-closed @ mk mk-k @ >place row row-place ! ;
 : started ( -- c-addr u )   \ the declaration that the N record names
   mk mk-seed seed-rest field-next 2drop field-next field-decode ?read 2nip ;
@@ -104,14 +107,15 @@ begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-str
   mk mk-rows slab-data mk mk-sorter sort-records ?room ;
 : part+ ( addr unit n i -- ) 1+ mk mk-file sections-add ?read ;
 : others+ ( k -- ) mk mk-others over /slab * + slab-data 1 swap 3 roll 2 + part+ ;
-: written ( c-addr u -- outcome )
+: file-begun ( -- )
   mk mk-file sections-init  ['] span-sha256 mk mk-file sections-hasher!
-  index-version 0 mk mk-file sections-field! ?read
-  mk mk-marks /seed-mark seeds# 0 part+
+  index-version 0 mk mk-file sections-field! ?read ;
+: written ( c-addr u -- outcome )
+  file-begun  mk mk-marks /seed-mark seeds# 0 part+
   mk mk-rows slab-data /index-row swap 1 part+  seeds# 0 do i others+ loop
   mk mk-file sections-write ;
 : maker-begun ( -- )
-  mk /maker erase
+  mk mk-file /maker 2 cells - erase
   /index-row mk mk-rows slab-open ?room  /late-line mk mk-lines slab-open ?room
   1 /named 1 cells / mk mk-names memo-init ?room
   arena-room il-arena-new ?room mk mk-arena ! ;
@@ -124,15 +128,15 @@ lf-il set-current
 
 \ ---- The command.
 lf-il-private set-current
-2variable seeds-in
 : in-folder ( c-addr u -- c-addr' u' )
-  {: a u :}  seeds-in 2@ {: f n :}  n u + allocate throw {: b :}
+  {: a u :}  mk mk-folder 2@ {: f n :}  n u + allocate throw {: b :}
   f b n move  a b n + u move  b n u + ;
 : seed-in ( k -- c-addr u ) seed-files texts-at in-folder ;
-: made-text ( -- ) ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr ;
+: made-text ( -- )
+  ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr ;
 lf-il set-current
 : index-main ( -- )
-  next-arg dup 0= if ." usage: index-main DIR" cr 4 (bye) then  seeds-in 2!
+  next-arg dup 0= if ." usage: index-main DIR" cr 4 (bye) then  mk mk-folder 2!
   ['] seed-in seeds# seed-in index-make
   dup if ." seeds.index not made: " outcome-text type cr 1 (bye) then drop made-text bye ;
 module-close
