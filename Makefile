@@ -11,7 +11,10 @@ TOOLS_DIRS := $(CURDIR)/.tools $(LEANFORTH_TOOLS)
 find_tool = $(firstword $(wildcard $(addsuffix /$(1),$(TOOLS_DIRS))))
 # A program's absolute path: a path made absolute, a bare name looked up on PATH.
 tool_path = $(if $(findstring /,$(1)),$(abspath $(1)),$(or $(shell command -v $(1) 2>/dev/null),$(1)))
-LOCAL_GFORTH := $(call find_tool,gforth/bin/gforth)
+# The pinned Gforth's engine $(1): 1.0.2's folder, else gforth, from before it (1.0.0);
+# the rule of scripts/gforth_pin.py and scripts/start-limit.sh.
+find_gforth = $(firstword $(wildcard $(foreach dir,$(TOOLS_DIRS),$(dir)/gforth-1.0.2/bin/$(1) $(dir)/gforth/bin/$(1))))
+LOCAL_GFORTH := $(call find_gforth,gforth)
 LOCAL_LEAN := $(call find_tool,elan/toolchains/leanprover--lean4---v4.35.0/bin/lean)
 GFORTH ?= $(or $(LOCAL_GFORTH),gforth)
 # Every Forth run goes through scripts/gforth-strict.sh, which fails when
@@ -30,7 +33,7 @@ export LEANFORTH_GFORTH := $(call tool_path,$(GFORTH))
 # The fast engine for the tests that run it by name (reference-cli).
 # (In a run on machine code, make test-machine-code, both are the script that makes it.)
 GFORTH_FAST ?= $(firstword $(filter %/gforth-native.sh,$(LEANFORTH_GFORTH)) $(wildcard $(dir $(LEANFORTH_GFORTH))gforth-fast) \
-	$(call find_tool,gforth/bin/gforth-fast) $(call tool_path,gforth-fast))
+	$(call find_gforth,gforth-fast) $(call tool_path,gforth-fast))
 # make coverage sets GFORTH to scripts/coverage-gforth.sh, which runs the strict
 # wrapper itself around its Gforth 1.0, so that name is kept as it is.
 ifeq ($(filter %/scripts/coverage-gforth.sh,$(abspath $(GFORTH))),)
@@ -115,7 +118,7 @@ SCRATCH = scripts/with-scratch.sh
 # (scripts/test-classes.py, make check-test-classes, fails on a target or test
 # file in neither class). Unit tests run on Gforth 1.0 (instrumented, in make
 # coverage-check), on gforth-fast and, at the push, on Gforth 0.7.3:
-#   make test-unit GFORTH=.tools/gforth/bin/gforth-fast
+#   make test-unit GFORTH=.tools/gforth-1.0.2/bin/gforth-fast
 # End-to-end tests run once, on Gforth 1.0: make test-e2e.
 TEST_CLASSES := tests/ratchets/test-classes.ratchet
 test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' $(TEST_CLASSES))
@@ -388,6 +391,7 @@ test-differential: test-inductive-table
 test-harness:
 	GFORTH=$(GFORTH) $(RUN) bash tests/harness/check.sh
 	$(RUN) python3 tests/scripts/test_start_limit.py
+	$(RUN) python3 tests/scripts/test_gforth_pin.py
 
 # The general Forth library in src/lib. The job pool is not loaded by
 # src/main.fs, so it gets its own silent-load check; task.fs tests the
@@ -797,7 +801,7 @@ profile-history:
 # The sampler reads the engine's own registers, so it needs the gforth-fast
 # binary itself, never a wrapper of scripts/ (under make coverage GFORTH_FAST
 # is scripts/gforth-fast, the wrapper beside coverage-gforth.sh).
-PROFILE_FAST := $(or $(call find_tool,gforth/bin/gforth-fast),$(GFORTH_FAST))
+PROFILE_FAST := $(or $(call find_gforth,gforth-fast),$(GFORTH_FAST))
 profile-check:
 	@test -n "$(EXPORT)" || { echo "usage: make profile-check EXPORT=FILE [JOBS=1]" >&2; exit 2; }
 	GFORTH_FAST=$(PROFILE_FAST) PROFILE_JOBS=$(if $(filter command line,$(origin JOBS)),$(JOBS),1) \

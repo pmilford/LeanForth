@@ -43,8 +43,8 @@ engine=gforth-fast
 if $checked; then engine=gforth; fi
 # The engine named, from this checkout's tools or the PATH.
 find_engine() {
-  if [ -x "$root/.tools/gforth/bin/$1" ]; then
-    printf '%s' "$root/.tools/gforth/bin/$1"
+  if lf_local_gforth "$root/.tools" "$1"; then
+    printf '%s' "$lf_gforth"
   elif command -v "$1" >/dev/null 2>&1; then
     printf '%s' "$1"
   else

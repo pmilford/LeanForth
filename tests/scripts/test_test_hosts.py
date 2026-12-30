@@ -20,6 +20,8 @@ sys.path.insert(0, str(HERE))
 import tier_fixture  # noqa: E402
 
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 spec = importlib.util.spec_from_file_location("test_hosts_tool", ROOT / "scripts/test-hosts.py")
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
@@ -201,7 +203,7 @@ class MachineCode(unittest.TestCase):
 
     def setUp(self):
         # A worktree has no .tools: there the run's own variables name the engine.
-        beside = [os.environ.get("LEANFORTH_GFORTH"), os.environ.get("GFORTH"), ROOT / ".tools/gforth/bin/gforth"]
+        beside = [os.environ.get("LEANFORTH_GFORTH"), os.environ.get("GFORTH"), gforth_pin.local(ROOT / ".tools")]
         named = [os.environ.get("LF_NATIVE_GFORTH"), os.environ.get("LF_GFORTH_FAST"),
                  *(Path(gforth).with_name("gforth-fast") for gforth in beside if gforth)]
         self.fast = next((Path(fast) for fast in named if fast and Path(fast).is_file()), None)

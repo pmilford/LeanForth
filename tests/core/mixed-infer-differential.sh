@@ -2,7 +2,9 @@
 # Finite inference observations under an assumed candidate; no theorem claims.
 set -eu
 . "$(dirname "${BASH_SOURCE[0]}")/../support/pinned-lean.sh"
-gforth=${GFORTH:-.tools/gforth/bin/gforth}
+. scripts/start-limit.sh
+lf_local_gforth .tools gforth || true
+gforth=${GFORTH:-$lf_gforth}
 version=$("$lean" --version)
 case "$version" in 'Lean (version 4.35.0,'*) ;; *) printf '%s\n' 'Expected Lean 4.35.0' >&2; exit 1 ;; esac
 revision=$("$lean" --githash)

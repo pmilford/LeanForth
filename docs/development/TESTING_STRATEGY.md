@@ -21,7 +21,7 @@ the first error. `make test-harness` checks a passing test and two deliberate
 failures. This adapter and the core tests pass locally with Gforth 1.0.0 and
 the Ubuntu 24.04 Gforth 0.7.3 package extracted into a temporary directory.
 CI runs `make test` on Ubuntu's Gforth package and `make check`, which adds
-every pinned-Lean comparison, on pinned Gforth 1.0.0 and Lean 4.35.0. Both are
+every pinned-Lean comparison, on pinned Gforth 1.0.2 and Lean 4.35.0. Both are
 the same x86-64 Linux platform; test other hosts before claiming support.
 
 ## Layers
@@ -480,7 +480,7 @@ suites of its change tier (`make tier`, below; owner, 2026-11-13). Text for
 agent briefs:
 
 > Testing: while you work, run only the focused tests of the files you
-> change: the test file itself (`.tools/gforth/bin/gforth tests/core/names.fs
+> change: the test file itself (`.tools/gforth-1.0.2/bin/gforth tests/core/names.fs
 > </dev/null`), its module's target from the table in
 > docs/development/TESTING_STRATEGY.md ("Testing while you work"),
 > `make test-changed` (every target of `make test` that uses a file changed
@@ -1033,7 +1033,7 @@ since 2026-11-17 no longer at code pushes).
 - **Where each runs.** `make coverage-check` runs all of `make test` once,
   instrumented on Gforth 1.0: every unit test on the checking engine and every
   end-to-end test of `make test`, which run nowhere else. `make test-unit
-  GFORTH=.tools/gforth/bin/gforth-fast` runs the unit tests on gforth-fast
+  GFORTH=.tools/gforth-1.0.2/bin/gforth-fast` runs the unit tests on gforth-fast
   (in every branch's tier). `make check-rest` runs the end-to-end tests outside
   `make test` once, and `test-cli-engines` (about 10 s) a second time, plain, for
   its gforth-fast comparison. `make test-unit GFORTH=<0.7.3>` runs in `make daily`.

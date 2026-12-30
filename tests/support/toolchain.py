@@ -21,8 +21,8 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402  (scripts/gforth_pin.py)
 import lean_pin  # noqa: E402  (scripts/lean_pin.py)
-LOCAL_GFORTH = ROOT / ".tools" / "gforth" / "bin"
 LOCAL_LEAN = ROOT / ".tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
 
 
@@ -32,8 +32,7 @@ def gforth(engine="gforth", environ=None, root=ROOT):
     named = environ.get("GFORTH") or environ.get("LEANFORTH_GFORTH")
     if named:
         return named
-    local = root / ".tools" / "gforth" / "bin" / engine
-    return str(local) if local.exists() else engine
+    return str(gforth_pin.local(root / ".tools", engine) or engine)
 
 
 def gforth_options(root=ROOT):

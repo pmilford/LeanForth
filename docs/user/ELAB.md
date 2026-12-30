@@ -141,7 +141,7 @@ em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported 
 accepted: 2 declarations; refused: 0
 imported constants: 157 reached and checked in this run
 rested on 2213 files, and 1306 more that were opened while the file's code ran; SHA-256 of their list: NUMBER (good.list)
-Gforth 1.0.0: program HASH, image HASH
+Gforth 1.0.2: program HASH, image HASH
 (The number says something only when a final run on another machine gives the same one over as many files. Which files were opened while the file's code ran is the word of the process that ran it, and they were read after it. What is said of Gforth is of this machine and not in it.)
 ```
 
@@ -218,6 +218,8 @@ imported constants: 49 reached; 48 checked in this run; of 1 theorems the statem
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
+
+**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is and is used again only by 1.0.0. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
 

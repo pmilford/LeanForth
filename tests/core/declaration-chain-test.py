@@ -33,7 +33,7 @@ class DeclarationChain(unittest.TestCase):
 
     def run_stream(self, data):
         result = subprocess.run(
-            [os.environ.get("GFORTH", ".tools/gforth/bin/gforth"),
+            [os.environ.get("GFORTH", "gforth"),
              "tests/core/declaration-chain-stream.fs"],
             input=data, capture_output=True)
         rows = [tuple(map(int, line.split())) for line in result.stdout.splitlines()]

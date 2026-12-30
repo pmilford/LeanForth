@@ -30,5 +30,5 @@ Mathlib (https://github.com/leanprover-community/mathlib4)
   and tests/front/mathlib-slice.roots names Mathlib declarations.
 
 Tools the install scripts download, which are not part of this repository:
-  Gforth 1.0.0 (https://gforth.org), GNU General Public License version 3 or
+  Gforth 1.0.2 (https://gforth.org), GNU General Public License version 3 or
   later; Lean 4.35.0, as above.

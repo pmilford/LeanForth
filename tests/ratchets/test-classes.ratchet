@@ -8,7 +8,7 @@
 # Columns: a target of the Makefile (or a test program's path), its class, a note.
 #   unit    a Forth test file that loads a module and runs its cases, or a Python test of a
 #           script (and the checks that run no Forth). Runs on Gforth 1.0, instrumented (make
-#           coverage-check), on gforth-fast (make test-unit GFORTH=.tools/gforth/bin/gforth-fast)
+#           coverage-check), on gforth-fast (make test-unit GFORTH=.tools/gforth-1.0.2/bin/gforth-fast)
 #           and, at the push and in the daily run, on Gforth 0.7.3; the tiers' engine runs take
 #           those whose recipe runs Gforth.
 #   e2e     runs bin/leanforth on an export, a snapshot or .lf files, compares with pinned Lean,

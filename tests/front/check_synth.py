@@ -37,6 +37,7 @@ from pathlib import Path
 import pathlib
 import functools
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+import gforth_pin  # noqa: E402
 import lean_pin  # noqa: E402  $LEAN or the pinned Lean, refused unrun when an elan proxy
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -176,7 +177,7 @@ def compare_searches(rows, failures):
 
 
 def forth_report(export, data):
-    gforth = os.environ.get("GFORTH", str(ROOT / ".tools/gforth/bin/gforth"))
+    gforth = os.environ.get("GFORTH") or str(gforth_pin.local(ROOT / ".tools") or "gforth")
     fast = Path(gforth).with_name("gforth-fast")
     if fast.exists():
         gforth = str(fast)

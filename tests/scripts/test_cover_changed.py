@@ -30,18 +30,17 @@ sys.path.insert(0, str(HERE))
 import tier_fixture  # noqa: E402
 
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 spec = importlib.util.spec_from_file_location("coverage_tool", ROOT / "scripts/coverage.py")
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
 
 
 def real_gforth():
-    local = ROOT / ".tools/gforth/bin/gforth"
-    found = os.environ.get("LEANFORTH_GFORTH") or (str(local) if local.exists() else None)
-    found = found or shutil.which("gforth")
-    if found and "scripts/" in found:
-        found = str(local) if local.exists() else shutil.which("gforth")
-    return found
+    local = str(gforth_pin.local(ROOT / ".tools") or shutil.which("gforth") or "")
+    found = os.environ.get("LEANFORTH_GFORTH") or local
+    return (local if "scripts/" in found else found) or None
 
 
 GFORTH = real_gforth()

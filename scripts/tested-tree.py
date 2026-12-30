@@ -80,7 +80,7 @@ by every worktree of the clone like the Lean cache and never committed; LF_TESTE
 names another folder (the tests use a temporary one). LF_TESTED_NOW (YYYY-MM-DD
 HH:MM:SS) fixes the clock for tests; LF_GFORTH073 names Gforth 0.7.3 (default the main
 checkout's .claude/work/A/gforth073.sh), LF_GFORTH_FAST gforth-fast (default the main
-checkout's .tools/gforth/bin/gforth-fast). Exit status: the command's (record, once; 0 when
+checkout's pinned gforth-fast, scripts/gforth_pin.py). Exit status: the command's (record, once; 0 when
 reused), 0 or 1 (lookup, tier, daily, tag-check), 0 (daily-status), 2 usage error, 3 refused or not recordable.
 """
 import argparse
@@ -99,13 +99,13 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gforth_pin  # noqa: E402
 from core_limit import no_core_dumps  # noqa: E402
 _spec = importlib.util.spec_from_file_location("test_tier", os.path.join(HERE, "test-tier.py"))
 test_tier = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(test_tier)
 
 VERSION = 1
-LOCAL_GFORTH = "gforth/bin/gforth"
 LOCAL_LEAN = "elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
 # The Gforth and Lean of the suites (--gforth, --lean; make tier passes its own, absolute):
 # every suite's command names them, so an inner make never falls back to a bare name.
@@ -157,8 +157,7 @@ def gforth_fast():
     if os.environ.get("LF_GFORTH_FAST"):
         return os.environ["LF_GFORTH_FAST"]
     beside = os.path.join(os.path.dirname(default_gforth()), "gforth-fast")
-    return beside if os.path.isabs(beside) and os.path.exists(beside) else local_tool(
-        "gforth/bin/gforth-fast", "gforth-fast")
+    return beside if os.path.isabs(beside) and os.path.exists(beside) else local_gforth("gforth-fast")
 
 
 def gforth_code():
@@ -239,12 +238,21 @@ def local_tool(relative, bare):
     return shutil.which(bare) or bare
 
 
+def local_gforth(engine):
+    """local_tool for an engine of the pinned Gforth (scripts/gforth_pin.py)."""
+    for folder in (".tools", os.environ.get("LEANFORTH_TOOLS")):
+        found = gforth_pin.local(folder, engine) if folder else None
+        if found:
+            return os.path.abspath(found)
+    return shutil.which(engine) or engine
+
+
 def absolute(program):
     return os.path.abspath(program) if "/" in program else (shutil.which(program) or program)
 
 
 def default_gforth():
-    return TOOLS["gforth"] or local_tool(LOCAL_GFORTH, "gforth")
+    return TOOLS["gforth"] or local_gforth("gforth")
 
 
 def default_lean():

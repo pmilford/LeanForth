@@ -20,7 +20,9 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-GFORTH = os.environ.get("GFORTH") or str(ROOT / ".tools/gforth/bin/gforth")
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
+GFORTH = os.environ.get("GFORTH") or str(gforth_pin.local(ROOT / ".tools") or "gforth")
 if not os.path.isabs(GFORTH) and os.sep in GFORTH:
     GFORTH = str(ROOT / GFORTH)
 

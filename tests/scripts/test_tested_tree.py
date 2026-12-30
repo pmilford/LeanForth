@@ -715,7 +715,7 @@ class Push(Base):
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True,
                        capture_output=True)
         for name in ("push.sh", "tested-tree.py", "test-tier.py", "changed-tests.py", "test-classes.py",
-                     "check-tactic-plugins.py", "core_limit.py"):
+                     "check-tactic-plugins.py", "core_limit.py", "gforth_pin.py", "start-limit.sh"):
             shutil.copy(ROOT / "scripts" / name, self.repo.path / "scripts" / name)
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")

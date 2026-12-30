@@ -7,7 +7,9 @@
 # reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
 set -u
 prlimit --core=1:1 --pid $$ 2>/dev/null   # no crash dump of a test (scripts/core_limit.py)
-G=${GFORTH:-$PWD/.tools/gforth/bin/gforth}
+. "$(dirname "$0")/start-limit.sh"
+lf_local_gforth "$PWD/.tools" gforth || true
+G=${GFORTH:-$lf_gforth}
 L=${LEAN:-$PWD/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 B=${BASE:-main}
 fail=0

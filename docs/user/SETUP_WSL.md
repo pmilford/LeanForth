@@ -17,14 +17,14 @@ sudo apt install -y git gh build-essential make pkg-config curl python3 \
   m4 libtool-bin libffi-dev libltdl-dev zstd
 git clone https://github.com/pmilford/LeanForth.git   # needs access if private
 cd LeanForth
-scripts/install-gforth.sh .tools/gforth
+scripts/install-gforth.sh .tools/gforth-1.0.2
 scripts/install-lean.sh .tools/elan/toolchains/leanprover--lean4---v4.35.0
 bash scripts/check-env.sh
 make test     # Forth and Python tests
 make check    # adds every pinned-Lean comparison
 ```
 
-The install scripts download the pinned **Gforth 1.0.0** source and **Lean
+The install scripts download the pinned **Gforth 1.0.2** source and **Lean
 4.35.0** release, reject them unless their SHA-256 hashes match, and install
 into the ignored `.tools/` directory. Nothing is installed system-wide apart
 from the apt packages above, and no shell profile is changed. Ubuntu's own

@@ -14,7 +14,9 @@
 # $LF_NATIVE_GFORTH is the gforth-fast (else that of .tools/ or the PATH). Each run adds a line to $LF_WAY_LOG,
 # if set: its way and its file.
 tree=$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd -P)
-fast=${LF_NATIVE_GFORTH:-$tree/.tools/gforth/bin/gforth-fast}
+. "$tree/scripts/start-limit.sh"
+lf_local_gforth "$tree/.tools" gforth-fast || true
+fast=${LF_NATIVE_GFORTH:-$lf_gforth}
 [ -x "$fast" ] || fast=$(command -v gforth-fast) || { echo "gforth-native.sh: no gforth-fast (LF_NATIVE_GFORTH)" >&2; exit 3; }
 none() { echo "gforth-native.sh: no machine code was made: $1" >&2; exit 3; }
 way() { [ -z "${LF_WAY_LOG:-}" ] || echo "$1 ${file:-none}" >> "$LF_WAY_LOG"; }

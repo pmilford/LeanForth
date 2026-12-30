@@ -88,6 +88,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 from schema_subset import Validator  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 TEST_LIMIT = int(os.environ.get("TEST_TIMEOUT", "1800"))  # seconds; make exports it
 TOOL = ROOT / "bin" / "leanforth"
 _gforth = os.environ.get("GFORTH", "gforth")
@@ -2144,11 +2146,10 @@ class Engines(unittest.TestCase):
         runner makes), a PATH of this test's own comes first, whose gforth and
         gforth-fast each start the GFORTH the tests use, so the test always
         runs."""
-        tools = ROOT / ".tools" / "gforth" / "bin"
         env = {key: value for key, value in os.environ.items() if key != "GFORTH"}
         engine_path = shutil.which(GFORTH) or GFORTH
         with tempfile.TemporaryDirectory() as folder:
-            if not all((tools / name).exists() for name in ("gforth", "gforth-fast")):
+            if not all(gforth_pin.local(ROOT / ".tools", name) for name in ("gforth", "gforth-fast")):
                 for name in ("gforth", "gforth-fast"):
                     stub = Path(folder) / name
                     stub.write_text(f'#!/bin/sh\nexec "{engine_path}" "$@"\n')
