@@ -39,8 +39,8 @@ reason = "whatever lies in a key's home slot is taken for its entry"
 [[fault]]
 id = "duo-low-bits"
 file = "src/lib/duo.fs"
-old = '''  duo-shift @ -rot 0 swap hash-cell swap hash-cell swap rshift ;macro'''
-new = '''  duo-mask @ -rot 0 swap hash-cell + and ;macro'''
+old = '''  duo-shift @ -rot hash-cell hash-golden * swap rshift ;macro'''
+new = '''  duo-mask @ -rot hash-cell and ;macro'''
 test = "$GFORTH tests/lib/duo.fs"
 reason = "home slots by the low bits: a node at many depths, its depth in the high half, is one long search"
 

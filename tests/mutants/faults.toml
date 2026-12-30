@@ -18510,8 +18510,10 @@ reason = "S2 lazy delta: the left side's unfolding unfolds the right one instead
 [[fault]]
 id = "lib-memo-high-bits-ignored"
 file = "src/lib/memo.fs"
-old = '''bounds ?do i @ hash-cell cell +loop hash-folded ;'''
-new = '''bounds ?do i @ u32-mask and hash-cell cell +loop hash-folded ;'''
+old = '''bounds ?do i @ hash-cell cell +loop
+'''
+new = '''bounds ?do i @ u32-mask and hash-cell cell +loop
+'''
 test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "keys that differ only above bit 31 all hash alike: found, but one long probe run (the compared count on a 64-bit host)"
 

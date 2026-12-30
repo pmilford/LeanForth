@@ -9,7 +9,7 @@
 \ live in a slab (slab.fs) and are found through an open-addressing hash
 \ table (htab.fs) whose hooks hash and compare the key cells: every key
 \ cell is mixed in whole (hash32.fs's hash-cell), so keys that differ only
-\ in their high bits spread too (as far as hash-folded says). A key of
+\ in their high bits spread too. A key of
 \ one or two cells given on the stack is hashed and compared there, without
 \ a hook, by htab-find's loop written again (memo-seek). The table
 \ doubles before it is 3/4 full and the slab doubles as it fills, so a
@@ -113,7 +113,8 @@ macro: memo-value-at ( n memo -- a-addr )
   tuck memo-entry swap memo-kcells @ cells + ;macro
 \ (A loop of its own, not cells-each: it runs for each look-up of every memo.)
 : memo-hash ( key memo -- h )
-  memo-kcells @ cells 0 -rot bounds ?do i @ hash-cell cell +loop hash-folded ;
+  memo-kcells @ tuck cells 0 -rot bounds ?do i @ hash-cell cell +loop
+  swap 1 = if 0 hash-cell then hash-folded ;
 \ The table's hooks: entry n's hash, and whether its key is the one at key
 \ (the table is the memo's first field, so htab is the memo).
 : memo-rehash ( n htab -- h ) tuck memo-entry swap memo-hash ;
@@ -205,7 +206,7 @@ lf-lib-private set-current
 \ is a change of both. htab-counting does not count these searches.
 macro: memo-short? ( memo -- flag ) memo-kcells @ 3 < ;macro
 macro: memo-short-hash ( k1 k2 two? -- h )
-  if swap 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro
+  0= if drop 0 then hash-cell hash-folded ;macro
 macro: memo-start ( h memo -- i ) memo-table htab-start ;macro
 macro: memo-second? ( entry k2 two? -- flag )
   if swap cell+ @ = else 2drop true then ;macro
