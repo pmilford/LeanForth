@@ -404,8 +404,8 @@ lf-text set-current
 \ a sign. unmet ( -- place | 0 ) the first place that is not met as it should be.
 \ sign-owned ( at from to -- ): the token at `at` is a sign of the tree's node over
 \ from .. to, or one of a row of them, sign-in-row. misgrouped ( -- place | 0 ) the
-\ first sign that does not make, in each reading that the tree has, the value which the
-\ words made of it.
+\ first sign with values that does not make, in each reading that the tree has, the
+\ value which the words made of it.
 : token-met ( from to name? -- )
   {: from to name? :}  from place-at {: place :}
   from place place-made @ =  name? place place-sign @ and 0= and
@@ -429,18 +429,21 @@ lf-text-private set-current
   pc pc-places slab-at place-owner @ 0<> ;
 : spans-rest? ( from to p -- flag )
   {: from to p :}  to p ends?  from p begins?  p behind-sign? or and ;
+: has-values? ( p|0 -- flag )
+  dup if piece dup piece-begins @ swap piece-ends @ <> then ;
 : misfits? ( place -- flag )
-  dup place-owner @ 0<> swap place-fits @ 1 <> and ;
+  dup place-owner @ has-values? swap place-fits @ 1 <> and ;
 : misfit-one ( place|0 place -- place'|0 )
   over if drop exit then  dup misfits? if nip else drop then ;
 lf-text set-current
 : unmet ( -- place | 0 ) 0 ['] unmet-one places-each ;
+: within-token? ( from to -- flag ) 1- place# swap place# = ;
 \ (One reading of several that gives it another value counts.)
 : fits! ( flag place -- )
   place-fits swap if dup @ 0= if 1 swap ! else drop then  else -1 swap ! then ;
 : sign-told ( at from to xt -- )   \ xt ( from to p -- flag ): so is its value
   {: at from to xt :}  at place-at dup place-owner @ {: place p :}
-  p if from to p xt execute place fits! then ;
+  p from to within-token? 0= and if from to p xt execute place fits! then ;
 : sign-owned ( at from to -- ) ['] spans? sign-told ;
 : sign-in-row ( at from to -- ) ['] spans-rest? sign-told ;
 : misgrouped ( -- place | 0 ) 0 ['] misfit-one places-each ;

@@ -44,8 +44,8 @@ reason = "of several readings of one text the last alone counts, though Lean's e
 [[fault]]
 id = "sign-owner-no-list"
 file = "src/text/tree.fs"
-old = '''  dup nameless? if signs-told else drop then ;'''
-new = '''  drop ;'''
+old = '''  dup nameless? over one-token? or if signs-told else drop then ;'''
+new = '''  dup one-token? if signs-told else drop then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign inside a list without a kind is not found in the node that has it: refused though right"
 
@@ -74,3 +74,19 @@ old = '''2 ctor-get unbox ak ak-left max! ;'''
 new = '''2 ctor-get unbox ak ak-left ! ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "of two open signs of one look the last one's left strength is taken, not the greater"
+
+[[fault]]
+id = "sign-owner-of-its-own"
+file = "src/text/tree.fs"
+old = '''  dup nameless? over one-token? or if signs-told else drop then ;'''
+new = '''  dup nameless? if signs-told else drop then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a sign that is a node of its own (the → of tfae_have 1 → 2) is refused though right"
+
+[[fault]]
+id = "sign-owner-alone"
+file = "src/text/piece.fs"
+old = '''  p from to within-token? 0= and if'''
+new = '''  p if'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the node of the sign alone is taken for a reading that gives it no values"

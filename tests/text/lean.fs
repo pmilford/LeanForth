@@ -380,12 +380,18 @@ sum-again T{ 0 box met -> 0 }T
   pieces-clear s" a b +" pieces-text!  0 closed whole s" a" 0 1 token part+ s" +" 4 5 token made-by part+
   s" b" 2 3 token part+  made-text 2drop ;
 : wrong-in ( stx -- flag ) tree-told misgrouped 0<> ;
-: listed-in ( stx c-addr u -- stx' ) 2>r 1 node dup 1 ctor-release dup 1 2r> name ctor-set ;
+: kind-set ( stx c-addr u -- stx ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;
+: listed-in ( stx c-addr u -- stx' ) 2>r 1 node 2r> kind-set ;
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node 2 node wrong-in -> true }T            \ + ( b ) is a node of its own
 signed-sum T{ 0 1 ident 2 3 atom s" null" listed-in 4 5 ident 3 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" kind-set 2 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" group" kind-set 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 3 atom s" group" listed-in 4 5 ident 3 node wrong-in -> false }T
-signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in 4 5 ident 3 node wrong-in -> true }T
+signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in 4 5 ident 3 node wrong-in -> false }T   \ one token
+signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in s" more" listed-in 4 5 ident 3 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" null" listed-in s" other" listed-in 2 node wrong-in -> true }T
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" null" listed-in 1 node 0 node 2 node wrong-in -> false }T
 signed-sum T{ 0 1 ident 2 2 ident 1 node 2 3 atom 4 5 ident 4 node wrong-in -> false }T
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
