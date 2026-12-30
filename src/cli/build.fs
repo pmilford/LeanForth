@@ -43,8 +43,8 @@ begin-structure /bd
   2 cells +field bd-dir        \ -o DIR
   field: bd-limit              \ --limit, or 0
   field: bd-folder             \ DIR's real path, a String
-  field: bd-met                \ by module name: 1 + its number; in the headers' copy 1 begun, 2 done
-  field: bd-there              \ below DIR: 2 a file, 3 a folder, by path
+  /memo +field bd-met         \ by module name: 1 + its number; in the headers' copy 1 begun, 2 done
+  /memo +field bd-there       \ below DIR: 2 a file, 3 a folder, by path
   2 cells +field bd-rest       \ of a message being read
   field: bd-next               \ the module to be judged next
   field: bd-unlisted           \ of the module judged last: how many constants rest on an
@@ -94,14 +94,15 @@ end-structure
   bd bd-dir 2@ folder-of real-folder 0= if
     drop s" -o: its folder does not exist, of '" folder-fail then
   string-text source in-that? if s" -o: it would be among the sources, '" folder-fail then ;
+: dir-new ( -- ior ) bd bd-dir 2@ msg-new s" /it" msg+ dup string-text folders-made swap dec ;
 : dir-made ( -- )
-  ?dir-new  bd bd-dir 2@ folder-made if s" -o: cannot make the folder '" folder-fail then
+  ?dir-new  dir-new if s" -o: cannot make the folder '" folder-fail then
   bd bd-dir 2@ real-folder 0= if s" -o: cannot use the folder '" folder-fail then
   bd bd-folder held! ;
 
 \ ---- What the names below DIR are to a file's code.
 : path-key ( c-addr u -- name ) 0 box -rot name-dot ;
-: there! ( n c-addr u -- ) path-key rot box swap bd bd-there nmap! ;
+: there! ( n c-addr u -- ) path-key swap box swap bd bd-there nmap! ;
 : there@ ( c-addr u -- n | 0 ) path-key dup bd bd-there nmap-number swap dec ;
 : folder ( -- c-addr u ) bd bd-folder @ string-text ;
 : below-dir? ( c-addr u -- flag ) bd bd-folder @ in-that? ;
@@ -145,7 +146,7 @@ end-structure
   2>r msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
 : source-of ( name -- s ) bd bd-source 2@ s" .lean" below-named ;
 : met-mark ( name -- n ) bd bd-met nmap-number ;
-: met! ( n name -- ) swap box swap bd bd-met nmap! ;
+: mark-met! ( n name -- ) swap box swap bd bd-met nmap! ;
 : enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
 : number. ( u -- ) count+ s"  " byte+ ;
 : import. ( import -- )
@@ -155,19 +156,21 @@ end-structure
   spelled byte+ s"  " byte+  0<> 1 and number.
   over string-text nip number.  dup array-size number.
   ['] import. array-each  s\" \n" byte+  string-text byte+  1 bd bd-next +! ;
-: header-of ( name -- text imports module? )
+: header-read ( name -- text imports module? )
   source-of dup string-text el el-file 2!  drop  text-from-file
   dup counted header-syntax  dup counted module-syntax? 0<> >r
   1 syntax-imports r> ;
 : ?no-circle ( name -- )
   dup met-mark 1 <> if drop exit then
   s" these imports go in a circle, by " msg-new swap msg-name+ exit-rejected status-fail ;
-: walk ( name -- )
+defer walk ( name -- )
+: walk-import ( import -- ) import-of walk ;
+:noname ( name -- )
   enough? over met-mark 2 = or if drop exit then
-  dup ?no-circle  dup ?plain-module  1 over met!
-  dup header-of {: name text imports module? :}
-  imports [: import-of recurse ;] array-each
-  enough? 0= if text imports module? name module. then  2 name met! ;
+  dup ?no-circle  dup ?plain-module  1 over mark-met!
+  dup header-read {: name text imports module? :}
+  imports ['] walk-import array-each
+  enough? 0= if text imports module? name module. then  2 name mark-met! ; is walk
 : walk-all ( -- ) bytes-new  bd bd-library 2@ dotted walk ;
 : headers-read ( k slab -- )
   nip {: slab :}  ['] walk-all catch ?dup if
@@ -182,12 +185,13 @@ end-structure
 : line-next ( -- c-addr u )
   bd bd-rest 2@ 2dup 10 byte-index over = if malformed-list then
   2dup 10 after-char rest!  10 before-char ;
-: taken ( u -- c-addr u )   \ that many bytes
+: bytes-taken ( u -- c-addr u )   \ that many bytes
   bd bd-rest 2@ {: n a u :}  n u u> if malformed-list then  a n + u n - rest!  a n ;
 : n-field ( c-addr u -- c-addr' u' n ) field-next field-number 0= if malformed-list then ;
+\ (compare.fs's import-marks has the first mark as the highest bit.)
 : import-new ( name marks -- import )
-  {: marks :}  0 1 3 alloc-ctor swap 0 field!
-  3 0 do dup cell i + marks i mask-bit? 1 and ctor-set-uint8 loop ;
+  {: marks :}  0 1 3 alloc-ctor 0 field!
+  3 0 do dup cell i + marks 2 i - mask-bit? 1 and ctor-set-uint8 loop ;
 : imports-got ( c-addr u n -- imports )
   mk-empty-array swap 0 ?do >r field-next dotted >r n-field r> swap import-new
     r> swap array-push loop
@@ -201,7 +205,7 @@ end-structure
   line-next field-next 2dup msg-new m mod-name !  dotted m made-name !
   n-field m made-module? !  n-field >r  n-field imports-got m made-imports !
   m files-named  m made-name @ source-of string-text item+
-  items# m made-name @ met!  r> taken msg-new  items# 1- item it-text ! ;
+  items# m made-name @ mark-met!  r> bytes-taken msg-new  items# 1- item it-text ! ;
 : status-got ( c-addr u -- )
   field-number 0= if malformed-list then  bd bd-rest 2@ msg-new swap status-fail ;
 : list-got ( c-addr u -- )
@@ -223,13 +227,14 @@ end-structure
   ['] file-run catch ?dup if status-of-stop cli-code! ['] .stopped else ['] .own-short then
   printed-text msg-new el el-short held! ;
 : parts-told# ( -- n ) cli-worst @ whole-status? if saves-held# else 0 then ;
+: part-sent ( slab fname c-addr u -- slab ) 3 pick slab-append ?room drop ;
 : message-made ( slab -- )
   {: slab :}  bytes-new  cli-worst @ number.  parts-told# number.
   kss-open? ks-broken? 0= and if examples# else 0 then number.
   el el-short @ string-text nip number.  s\" \n" byte+
   parts-told# if [: number. 2drop ;] saves-held-each then  s\" \n" byte+
   el el-short @ string-text byte+  bytes$ slab slab-append ?room
-  parts-told# if slab [: {: slab :} slab slab-append ?room drop slab ;] saves-held-each drop then ;
+  parts-told# if slab ['] part-sent saves-held-each drop then ;
 : file-copy ( k slab -- )
   library-left  regions-only-kept  over this-item drop  over mod mod-name @ string-text el el-name 2!
   over mod main-file output!
@@ -238,13 +243,13 @@ end-structure
 \ ---- The message of a file's copy, kept until the module's turn.
 : mod-lost ( s status mod -- ) tuck mod-status ! mod-why held! ;
 : lengths-got ( mod n -- )
-  {: m n :}  line-next n 0 ?do n-field 0 m made-bytes i 2* cells + 2! loop 2drop ;
+  {: m n :}  line-next n 0 ?do n-field 0 swap m made-bytes i 2* cells + 2! loop 2drop ;
 : parts-got ( mod n -- )
-  {: m n :}  n 0 ?do m made-bytes i 2* cells + dup @ taken rot 2! loop ;
+  {: m n :}  n 0 ?do m made-bytes i 2* cells + dup @ bytes-taken rot 2! loop ;
 : file-got ( c-addr u mod -- )
   {: m :}  rest!  line-next n-field m mod-status !  n-field >r  n-field m mod-examples !
   n-field nip nip  r@ most-parts > if malformed-list then
-  m r@ lengths-got  taken msg-new m mod-why held!  m r@ parts-got  r> m made-parts !
+  m r@ lengths-got  bytes-taken msg-new m mod-why held!  m r@ parts-got  r> m made-parts !
   bd bd-rest 2@ nip if malformed-list then ;
 : message-kept ( c-addr u item -- c-addr' u' )   \ (the parts stay in it)
   it-units {: s :}  1 s slab-open ?room  s slab-append ?room  s slab-data ;
@@ -260,10 +265,10 @@ end-structure
 
 \ ---- Which file is begun: the first whose imports are all there. No more of them wait
 \ to be judged than twice the copies that run at once.
-: number-of ( name -- k | -1 ) bd bd-met nmap-number 1- ;
-: there? ( import -- flag )
-  import-of number-of dup 0< if drop false else mod mod-done @ then ;
-: all-there? ( k -- flag ) mod made-imports @ [: there? 0= ;] array-first 0= ;
+: mod-number ( name -- k | -1 ) bd bd-met nmap-number 1- ;
+: import-there? ( import -- flag )
+  import-of mod-number dup 0< if drop false else mod mod-done @ then ;
+: all-there? ( k -- flag ) mod made-imports @ [: import-there? 0= ;] array-first 0= ;
 : ready? ( x k -- x flag ) dup item to-begin? if all-there? else drop false then ;
 : ready-first ( -- k | -1 ) 0 items# ['] ready? find-index 0= if -1 then ;
 : files-begun ( -- )
@@ -271,12 +276,12 @@ end-structure
     dup item begun  dup ['] file-copy copy-made  it-runs swap item it-state ! repeat drop ;
 
 \ ---- A module judged, written and given out; or refused, and nothing of it left.
-: refused-with ( s status k -- )
+: mod-refused ( s status k -- )
   {: s st k :}  s k mod mod-why held!  st k item it-status !  st cli-code! ;
 : parts-written ( mod -- )
   {: m :}  m made-parts @ output-expect  m made-parts @ 0 ?do
     m made-files @ i array-uget-borrowed  i 2* cells m made-bytes + 2@ output-part loop ;
-: written ( mod -- 0 | s code )
+: mod-written ( mod -- 0 | s code )
   dup main-file 2dup output!  folders-made ?dup if
     nip s" cannot make its folder: " msg-new swap ior-errno strerror msg+ exit-malformed exit then
   parts-written output-place ;
@@ -285,35 +290,35 @@ end-structure
 : ?given ( -- )
   built-given 0= if s" a module file was read before it was accepted" exit-fault fail then ;
 : placed-or-back ( k -- )
-  {: k :}  k mod written ?dup if built-back k refused-with else ?given k given-out then ;
+  {: k :}  k mod mod-written ?dup if built-back k mod-refused else ?given k given-out then ;
 : ?session-lost ( -- )
   built-broken? if s" the kernel's session stopped: no module can be judged any more"
     exit-fault fail then ;
 : judged-one ( k -- )
   {: k :}  k mod built-judged dup ok? if drop k placed-or-back exit then
-  outcome>code built-why counted swap k refused-with  ?session-lost ;
+  outcome>code built-why counted swap k mod-refused  ?session-lost ;
 : file-judged ( k -- )
   {: k :}  k mod mod-status @ {: st :}
-  st whole-status? 0= if k mod mod-why @ counted st k refused-with exit then
+  st whole-status? 0= if k mod mod-why @ counted st k mod-refused exit then
   k mod made-parts @ if k judged-one exit then
-  s" its process sent no module file" msg-new exit-fault k refused-with ;
+  s" its process sent no module file" msg-new exit-fault k mod-refused ;
 : missing-import ( k -- s )
-  mod made-imports @ [: there? 0= ;] array-first
+  mod made-imports @ [: dup import-there? if drop 0 then ;] array-first
   s" not tried: it imports " msg-new swap import-of msg-name+ ;
-: not-tried ( k -- ) dup missing-import swap exit-undecided swap refused-with ;
+: not-tried ( k -- ) dup missing-import swap exit-undecided swap mod-refused ;
 
 \ ---- The report: a line for each module, in their order; then how many.
 : axiom+ ( name -- ) spelled msg-new bd bd-axioms held+ ;
-: rests-on ( name d -- )
+: axiom-rest ( name d -- )
   dup lf-env-unlisted? 0= if 2drop exit then
   1 bd bd-unlisted +!  1 cli-not-proved +!  lf-axd-axiom? if axiom+ else drop then ;
-: one-counted ( n name d -- n+1 ) rests-on 1+ ;
+: one-counted ( n name d -- n+1 ) axiom-rest 1+ ;
 : constants-counted ( -- n )   \ of the module judged last; and its axioms
   0 bd bd-unlisted !  mk-empty-array bd bd-axioms held!
   lf-env-view ok? 0= if axioms-unread throw then  0 ['] one-counted built-each  lf-env-clear ;
 : done? ( k -- flag ) mod mod-done @ ;
-: why-text ( k -- c-addr u ) mod mod-why @ string-of ;
-: name-text ( k -- c-addr u ) mod mod-name @ string-text ;
+: mod-why$ ( k -- c-addr u ) mod mod-why @ string-of ;
+: mod-name$ ( k -- c-addr u ) mod mod-name @ string-text ;
 : .listed ( s -- ) string-text s" " .before .text ;
 : .axiom-names ( -- ) 0 el el-listed !  bd bd-axioms @ ['] .listed array-each ;
 : .rests-on ( -- )
@@ -328,8 +333,8 @@ end-structure
   ." : accepted: " constants-counted .decimal ."  constants" .other-counts cr .rests-on ;
 : t-module ( k -- )
   dup item it-printed @ string-of type
-  dup name-text .text  dup done? if t-built exit then
-  ." : not accepted (status " dup item it-status @ .decimal ." ): " why-text .text cr ;
+  dup mod-name$ .text  dup done? if t-built exit then
+  ." : not accepted (status " dup item it-status @ .decimal ." ): " mod-why$ .text cr ;
 : j-axiom-names ( -- )
   s" axioms" jw jw-key jw jw-open-array
   bd bd-axioms @ [: string-text jw jw-string ;] array-each  jw jw-close-array ;
@@ -341,9 +346,9 @@ end-structure
 : j-spent ( item -- )
   dup it-spent @ 1000 / s" cpuMs" j-n  it-own @ 20 rshift s" ownMB" j-n ;
 : j-module ( k -- )
-  j-open  dup name-text s" module" j-text  dup item it-status @ s" status" j-n
+  j-open  dup mod-name$ s" module" j-text  dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
-  dup done? if j-built else why-text s" reason" j-text then  j-close ;
+  dup done? if j-built else mod-why$ s" reason" j-text then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
 : t-end ( -- )
   ." modules: " items# .decimal ." ; accepted and written: " accepted# .decimal
@@ -375,7 +380,7 @@ end-structure
   copies? 0= if s" build: this system makes no copies of a process" exit-undecided fail then
   ['] seeds-loaded part-seeds during  search-path
   ['] set-up al al-copies copies-setup!  headers-heard  ?bodies-made
-  made-ready all-built  ['] j-end ['] t-end reported ;
+  a-folder folder there!  made-ready all-built  ['] j-end ['] t-end reported ;
 : build-hooks ( -- )
   true el el-build !  [: dir-only search-path! ;] is search-path
   [: ['] build-closed? io-closed!  ['] dir-answer io-answers! ;] is names-closed ;

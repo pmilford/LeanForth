@@ -183,6 +183,7 @@ require ../lib/xt-table.fs   \ ?execute
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ../kernel/env-session.fs
+require ../kernel/check-mutual.fs   \ a group assumed
 require ../kernel/check-declaration.fs
 require ./closure.fs
 require ./compare.fs
@@ -571,8 +572,16 @@ texts-end constant own-base
 : block-audited ( -- outcome )
   lf-check-left @ lf-blk-begin ['] lf-ind-audit ok-and
   dup ok? if lf-ind-in-types@ 0 ?do i recorded-shape outcome-and loop then ;
+\ A group of unsafe or partial definitions is one step of all its members, as it is when
+\ it is checked (kernel/check-mutual.fs): each audited, and all of them marked with it.
+: member-audited ( k -- outcome ) lf-mut-member one-audited ;
+: group-audited ( -- outcome )
+  lf-mut-sound? 0= if lf-mut-unsound exit then
+  lf-mut# lf-env-span!
+  outcome-ok lf-mut# 0 do i member-audited outcome-and loop ;
 : slot-audited ( -- outcome )
-  lf-check-decl lf-ind-member? if block-audited else one-audited then ;
+  lf-check-decl lf-ind-member? if block-audited exit then
+  lf-check-decl lf-idecl-group if group-audited else one-audited then ;
 : judge-assumed ( -- )
   lf-env-limit assumed!  lf-check-begin ['] slot-audited ok-and
   lf-check-over lf-env-finish lf-meter-stop ;
@@ -609,7 +618,7 @@ texts-end constant own-base
 \ unread, as a question's own is. No set has it, and the kernel does not know the name.
 \ (One that the session has as an import of another Environment has a slot: strays-noted.)
 : stand-in ( name -- cinfo )
-  counted 0 box 0 box expr-mk-sort cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
+  counted 0 box prop-type cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
 : with-question ( i*x xt q -- j*x )   \ xt run with q as the next slot's question
   ks ks-question !  catch  0 ks ks-question !  throw ;
 : bare-line ( -- outcome ) ['] unit-lines ['] library-set stepped nip nip ;

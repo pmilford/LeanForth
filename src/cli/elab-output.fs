@@ -281,7 +281,7 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   parts# 0<> failed? or ;
 lf-bridge set-current
 : output-names ( -- names ) part-names output out-names @ ;
-: output-expect ( n -- ) output out-count ! parts-new ;
+: output-expect ( n -- ) part-names  output out-count ! parts-new ;
 : output-part ( fname c-addr u -- ) part-filled ;
 : output-parts# ( -- n ) parts# ;
 : output-none? ( -- flag ) parts# 0= failed? 0= and ;

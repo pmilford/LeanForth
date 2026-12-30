@@ -39,7 +39,7 @@
 \ Example (cli/build.fs):
 \   built-begin drop   item made-of built-judged ok? if built-given then
 \
-\ State: one context record, bt, and those of session.fs, second-proofs.fs and
+\ State: one context record, mj, and those of session.fs, second-proofs.fs and
 \ module-view.fs.
 
 base @ decimal
@@ -59,25 +59,25 @@ begin-structure /made
   most-parts 2* cells +field made-bytes
 end-structure
 lf-bridge-private set-current
-begin-structure /bt
-  field: bt-made            \ the one being judged
-  field: bt-regions         \ its parts' regions, an Array
-  field: bt-datas           \ and their data
-  field: bt-number          \ its number in the index, or -1
-  field: bt-from            \ the first slot made for it
-  field: bt-outcome
-  field: bt-why
-  /slab +field bt-homes     \ by slot: the number of its module, -1 for the base's
+begin-structure /mj
+  field: mj-made            \ the one being judged
+  field: mj-regions         \ its parts' regions, an Array
+  field: mj-datas           \ and their data
+  field: mj-number          \ its number in the index, or -1
+  field: mj-from            \ the first slot made for it
+  field: mj-outcome
+  field: mj-why
+  /slab +field mj-homes     \ by slot: the number of its module, -1 for the base's
 end-structure
-/bt context-record: bt
-: number ( -- n ) bt bt-number @ ;
-: judging ( -- made ) bt bt-made @ ;
+/mj context-record: mj
+: mod# ( -- n ) mj mj-number @ ;
+: judging ( -- made ) mj mj-made @ ;
 : refuse-text ( c-addr u outcome -- ) >r msg-new r> cl-refuse ;
 
 \ ---- The parts, read from memory in Lean's order; the regions that each points into.
 create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
-: region# ( k -- region ) bt bt-regions @ swap array-uget-borrowed ;
-: data# ( k -- md ) bt bt-datas @ swap array-uget-borrowed ;
+: region# ( k -- region ) mj mj-regions @ swap array-uget-borrowed ;
+: data# ( k -- md ) mj mj-datas @ swap array-uget-borrowed ;
 : deps-of ( k -- a )
   cells part-deps + @ {: bits :}  mk-empty-array
   most-parts 0 do bits i mask-bit? if i region# counted array-push then loop ;
@@ -86,18 +86,18 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   judging made-files @ k array-uget-borrowed a
   k 2* cells judging made-bytes + 2@ region-from  a dec ;
 : data+ ( root -- )
-  mp mp-regions @ hd counted bt bt-regions held+
-  judging made-name @ swap shaped-data ?dup if counted bt bt-datas held+ then ;
-: one-read ( k -- )
+  mp mp-regions @ hd counted mj mj-regions held+
+  judging made-name @ swap shaped-data ?dup if counted mj mj-datas held+ then ;
+: part-got ( k -- )
   cl-ok? 0= if drop exit then
   part-root dup io-result-is-ok if taken-root data+ else judging made-name @ unread drop then ;
 \ (As many as Lean writes for such a header.)
 : right-number? ( -- flag ) judging made-parts @ judging made-module? @ if 5 else 1 then = ;
-: parts-read ( -- )
-  mk-empty-array bt bt-regions held!  mk-empty-array bt bt-datas held!
+: all-parts-read ( -- )
+  mk-empty-array mj mj-regions held!  mk-empty-array mj mj-datas held!
   right-number? 0= if
     s" its parts are not those that Lean writes" outcome-invalid refuse-text exit then
-  judging made-parts @ 0 ?do i one-read loop ;
+  judging made-parts @ 0 ?do i part-got loop ;
 
 \ ---- The module is the file's: its header, and no constant beside the private part's.
 : as-header? ( md -- flag )
@@ -106,10 +106,10 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
 : none-in? ( md k -- md flag )
   over swap ctor-get dup array-shaped? if array-size 0= else drop false then ;
 \ (.ir.sig: all five lists empty. .ir: no constant and no name of one.)
-: bare? ( md -- flag ) 5 ['] none-in? all? nip ;
+: none-held? ( md -- flag ) 5 ['] none-in? all? nip ;
 : code-only? ( md -- flag ) 1 none-in? >r 2 none-in? nip r> and ;
 : part-fits? ( md k -- flag )
-  dup 3 = if drop bare? exit then
+  dup 3 = if drop none-held? exit then
   4 = if dup code-only? 0= if drop false exit then then  as-header? ;
 : ?fits ( k -- )
   dup data# over part-fits? if drop exit then
@@ -137,47 +137,47 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
 : module-added ( -- )
   main-data {: md :}
   judging made-module? @ if 0 data# 1 data# md outers! then
-  judging made-name @ md mp-known  mp-modules 1- bt bt-number !
-  number judging made-name @ vw vw-numbers number-put!
+  judging made-name @ md mp-known  mp-modules 1- mj mj-number !
+  mod# judging made-name @ vw vw-numbers number-put!
   true vw vw-fit slab-push ?room  0 vw vw-ranks slab-push ?room ;
 : ?one-each ( -- )   \ no name of it is another constant's
   vw vw-odd @ dup array-size 0= if drop exit then
-  0 array-uget-borrowed number clash-text outcome-unsupported cl-refuse ;
+  0 array-uget-borrowed mod# clash-text outcome-unsupported cl-refuse ;
 : indexed ( -- )
   module-added  main-data ['] ?right-name md-each  view-none
-  cl-ok? if number index-module then  mp-modules mp mp-indexed !
-  cl-ok? if number module-agrees then  cl-ok? if number main-agrees then
+  cl-ok? if mod# index-module then  mp-modules mp mp-indexed !
+  cl-ok? if mod# module-agrees then  cl-ok? if mod# main-agrees then
   cl-ok? if ?one-each then ;
 : viewed ( -- )
-  view-emptied  true number ranked-new if exit then
+  view-emptied  true mod# ranked-new if exit then
   s" it imports a module that this build has not accepted" outcome-invalid refuse-text ;
 
 \ ---- What the view does not have, no step may rest on.
-: home ( d -- number ) bt bt-homes slab-at @ ;
+: slot-home ( d -- number ) mj mj-homes slab-at @ ;
 \ (A theorem of a module that is not reached may stand for its twin in one that is.)
-: reached? ( d -- flag )
-  dup bt bt-from @ < 0= if drop true exit then
-  dup home dup 0< if 2drop true exit then
+: in-reach? ( d -- flag )
+  dup mj mj-from @ < 0= if drop true exit then
+  dup slot-home dup 0< if 2drop true exit then
   ranked? if drop true exit then
   ks-owner dup if info-name mp-found 0<> then ;
-: slot-text ( d -- s ) lf-input-name lean-name dup s" " msg-new swap msg-name+ swap dec ;
+: slot-said ( d -- s ) lf-input-name lean-name dup s" " msg-new swap msg-name+ swap dec ;
 : ?reached ( d -- )
-  dup reached? cl-ok? 0= or if drop exit then
-  slot-text s"  is of a module that this one does not import" msg+ outcome-rejected cl-refuse ;
+  dup in-reach? cl-ok? 0= or if drop exit then
+  slot-said s"  is of a module that this one does not import" msg+ outcome-rejected cl-refuse ;
 : slot-reached ( d -- ) dup ['] ?reached ks-deps  ['] ?reached ks-looked ;
 : all-reached ( -- )
-  ks-slots# bt bt-from @ ?do cl-ok? 0= ?leave i slot-reached loop ;
+  ks-slots# mj mj-from @ ?do cl-ok? 0= ?leave i slot-reached loop ;
 
 \ ---- The check: each constant a step, or its name's slot when an equal theorem has it.
 : slot-finds ( name -- cinfo | 0 )
   dup mp-found dup 0= if nip exit then  swap ks-library-of ?dup if nip then ;
-: twin? ( cinfo name -- flag ) ks-library-of dup if <> else nip then ;
+: twin-here? ( cinfo name -- flag ) ks-library-of dup if <> else nip then ;
 \ (With the first's own proof it has the first's step; with another, one of its own.)
 : twin-met ( name k -- )
-  seconds-met# >r number second-met
+  seconds-met# >r mod# second-met
   seconds-met# r> = if ks-slot-of slot-reached else drop then ;
 : constant-checked ( cinfo name k -- )
-  {: c n k :}  c n twin? if n k twin-met exit then
+  {: c n k :}  c n twin-here? if n k twin-met exit then
   n c left-out? ks-dump-for  cl-ok? if c must-be-written then ;
 \ The first refusal, told once; then the closure goes on.
 : refusal-text ( -- s )
@@ -187,33 +187,33 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   ks-code ?dup if swap s"  (" msg+ swap lf-diag-name msg+ s" )" msg+ then ;
 : ?noted ( -- )
   cl-ok? if exit then
-  bt bt-why @ 0= if refusal-text bt bt-why !  cl-outcome bt bt-outcome ! then
+  mj mj-why @ 0= if refusal-text mj mj-why !  cl-outcome mj mj-outcome ! then
   kss-ready? if cl-again then ;
 : proof-told ( name flag -- ) nip 0= if ?noted then ;
-: fine? ( -- flag ) cl-ok? bt bt-why @ 0= and ;
+: fine? ( -- flag ) cl-ok? mj mj-why @ 0= and ;
 
 \ ---- Nothing overlooked: each constant has its slot, in the state that it should have.
 : judged? ( cinfo name -- flag )
   ks-slot-of dup 0< if 2drop false exit then
   swap left-out? if lf-env-relaxed 0<> else ks-accepted? then ;
-: ?judged ( cinfo name k -- )
+: ?verdict ( cinfo name k -- )
   drop tuck judged? if drop exit then
   s" the constant " s"  has no verdict" said ;
 : all-judged ( -- )
   lf-env-view ok? 0= if s" the kernel's slots cannot be read" outcome-invalid refuse-text exit then
-  main-data ['] ?judged md-each  lf-env-clear ;
+  main-data ['] ?verdict md-each  lf-env-clear ;
 : homes+ ( -- )
-  ks-slots# bt bt-homes slab-count ?do number bt bt-homes slab-push ?room loop ;
-: checked ( -- )
+  ks-slots# mj mj-homes slab-count ?do mod# mj mj-homes slab-push ?room loop ;
+: all-checked ( -- )
   seconds-begin  main-data ['] constant-checked md-each
   fine? if ['] proof-told seconds-judged then
   fine? if all-judged then  fine? if all-reached then ;
 
 \ ---- Taken back: its slots serve nothing any more, and its names are free.
 : slots-back ( -- )
-  ks-slots# bt bt-from @ ?do 0 i owner-put loop
+  ks-slots# mj mj-from @ ?do 0 i owner-put loop
   ks ks-library-set @ ?dup if kss-set-free 0 ks ks-library-set ! then ;
-: its-place? ( place -- flag ) place-module number = ;
+: its-place? ( place -- flag ) place-module mod# = ;
 : others-back ( name -- )
   dup places-of ?dup 0= if drop exit then
   begin dup scalar? 0= while dup hd its-place? while tl repeat then
@@ -227,35 +227,35 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   dup name-shaped? if name-back else drop then ;
 : names-back ( -- ) [: main-data ['] constant-back md-each ;] cl-quietly ;
 : view-back ( -- )
-  false number fit !  vw vw-odd held-go  mk-empty-array vw vw-odd ! ;
+  false mod# fit !  vw vw-odd held-go  mk-empty-array vw vw-odd ! ;
 lf-bridge set-current
-: built-back ( -- ) number 0< if exit then  slots-back names-back view-back ;
+: built-back ( -- ) mod# 0< if exit then  slots-back names-back view-back ;
 lf-bridge-private set-current
 
 \ ---- One module.
 : judge ( -- )
-  parts-read  fine? if header-kept then  fine? if indexed then
-  fine? if viewed then  fine? if checked then ;
+  all-parts-read  fine? if header-kept then  fine? if indexed then
+  fine? if viewed then  fine? if all-checked then ;
 : judge-begun ( made -- )
-  bt bt-made !  -1 bt bt-number !  ks-slots# bt bt-from !
-  bt bt-why held-go  outcome-ok bt bt-outcome ! ;
+  mj mj-made !  -1 mj mj-number !  ks-slots# mj mj-from !
+  mj mj-why held-go  outcome-ok mj mj-outcome ! ;
 lf-bridge set-current
 : built-broken? ( -- flag ) ks-broken? ;
-: built-why ( -- s ) bt bt-why @ ;
+: built-why ( -- s ) mj mj-why @ ;
 : built-judged ( made -- outcome )
   judge-begun judge ?noted homes+
-  bt bt-outcome @ dup ok? 0= if built-back then ;
-: built-given ( -- flag ) bt bt-regions @ regions-kept-all ;
+  mj mj-outcome @ dup ok? 0= if built-back then ;
+: built-given ( -- flag ) mj mj-regions @ regions-kept-all ;
 : built-free ( -- )
-  bt bt-regions held-go  bt bt-datas held-go  bt bt-why held-go  bt bt-homes slab-free
-  bt /bt erase ;
+  mj mj-regions held-go  mj mj-datas held-go  mj mj-why held-go  mj mj-homes slab-free
+  mj /mj erase ;
 ' built-free context-teardown
 \ (Lean's Quot and Eq are steps like any others, once the first module brings them.)
 : built-begin ( -- outcome )
   built-free  0 ['] 2drop 0 mp-start  mp-closure mp-index-all  view-emptied
   ['] slot-finds ['] ks-library? 0 ks-over!  0 ks-enter
   dup ok? 0= if exit then  ks-own-base? 0= if drop outcome-invalid exit then
-  0 bt bt-homes cells-zeroed  -1 bt bt-number !  homes+ ;
+  0 mj mj-homes cells-zeroed  -1 mj mj-number !  homes+ ;
 : built-seconds# ( -- n ) seconds-met# sp sp-new @ - ;
 : built-relaxed# ( -- n )
   0 main-data [: ( n cinfo name k -- n' ) 2drop left-out? - ;] md-each ;

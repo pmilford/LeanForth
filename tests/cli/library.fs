@@ -54,6 +54,18 @@ T{ s" SmallBack" small 1 0 1 seconds?
    s\" \nrefused: twice: its proof in the module SmallBack comes back to it\n" out? -> 1 true true }T
 T{ s" SmallRound" small 2 0 2 seconds? s" refused: t1: its proof in the module SmallRound comes back" out?
    s" refused: t2: its proof in the module SmallRound comes back" out? -> 1 true true true }T
+\ By theorems that both modules have word for word: they mean this module's `twice` here. In
+\ one step, and over two new ones and two of those. No axioms are told of the refused proof.
+T{ s" SmallLoop" small 1 0 1 seconds? s" ; 3 theorems in two modules" out?
+   s\" \nrefused: twice: its proof in the module SmallLoop comes back to it\n" out?
+   s" twice (its proof in" out? -> 1 true true true false }T
+T{ s" SmallLong" small 1 0 1 seconds?
+   s\" \nrefused: twice: its proof in the module SmallLong comes back to it\n" out?
+   s" twice (its proof in" out? -> 1 true true false }T
+\ ... and one over which they stand, that does not come back, is right.
+T{ s" SmallThrough" small 1 1 0 seconds?
+   s\" \ntwice (its proof in SmallThrough); NOT PROVED: depends on P, p2\n" out?
+   s\" \nafter; NOT PROVED: depends on P, p\n" out? s" comes back" out? -> 0 true true true false }T
 \ One over the other's, in the wrong order; a right one of a theorem whose first is refused.
 T{ s" SmallRight" small 3 3 0 seconds?
    s\" \nt1 (its proof in SmallRight); NOT PROVED: depends on P, p2\n" out?
