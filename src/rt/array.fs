@@ -126,6 +126,7 @@ lf-rt set-current
 : array-pop ( a -- r )
   ensure-exclusive-array dup array-size if -1 over array-m-size +!
   dup dup array-size array-get-core dec then ;
+: held-pop ( a-addr -- ) dup @ array-pop swap ! ;   \ of the Array that a cell holds
 : array-uswap ( a i j -- r )
   rot ensure-exclusive-array tuck swap slot >r tuck swap slot r> cell-exchange ;
 : array-fswap ( a i j -- r ) unbox swap unbox swap array-uswap ;

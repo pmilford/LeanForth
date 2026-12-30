@@ -9,7 +9,7 @@ include kept-world.fs
 : path ( -- c-addr u ) scratch s" /k.bin" s+ ;
 create me sha-digest-bytes allot   s" this LeanForth" me forth-sha256
 create other sha-digest-bytes allot   s" another" other forth-sha256
-: write ( -- why-addr why-u ) path me kept-write ;
+: write ( -- why-addr why-u ) path me 0 kept-write ;
 : read ( -- why-addr why-u ) path me kept-read ;
 : silent? ( c-addr u -- flag ) nip 0= ;
 : same$ ( c-addr u c-addr' u' -- flag ) compare 0= ;
@@ -100,7 +100,8 @@ defer change
   ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
   me sha-digest-bytes dup owner-kind section+ drop
   ksf st-modules-out slab-data /stored modules-kind section+ drop
-  ksf st-rows-out slab-data /row rows-kind section+ drop ;
+  ksf st-rows-out slab-data /row rows-kind section+ drop
+  good-filled drop ;
 : read-changed ( xt -- why-addr why-u )   \ XY's file with a change, read
   is change  XY-rows keys-known all-out  file-filled' change
   path ksf st-file sections-write drop  st-free  XY read ;
@@ -125,7 +126,7 @@ T{ ' twin-key read-changed silent? idT-row useT-row -> true 0 21 a-row }T
   {: u kind n :}  ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
   me u dup owner-kind section+ drop
   ksf st-modules-out slab-data /stored kind section+ drop
-  n 3 = if ksf st-rows-out slab-data /row rows-kind section+ drop then ;
+  n 3 = if ksf st-rows-out slab-data /row rows-kind section+ drop  good-filled drop then ;
 : short-owner ( -- ) 16 modules-kind 3 of-kinds ;
 : other-kind ( -- ) sha-digest-bytes rows-kind 3 of-kinds ;
 : two-only ( -- ) sha-digest-bytes modules-kind 2 of-kinds ;
@@ -137,7 +138,8 @@ T{ ' short-owner read-changed damaged? ' other-kind read-changed damaged? ' two-
   ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
   a sha-digest-bytes 2* sha-digest-bytes owner-kind section+ drop
   ksf st-modules-out slab-data /stored modules-kind section+ drop
-  ksf st-rows-out slab-data /row rows-kind section+ drop ;
+  ksf st-rows-out slab-data /row rows-kind section+ drop
+  good-filled drop ;
 T{ ' two-owners read-changed of-other? kept-any? -> true false }T
 \ A file of a later sections.fs, whole and with the right sum of its head.
 get-order lf-lib-private order+
@@ -156,14 +158,14 @@ T{ gone XY write silent? path file-status nip 0= -> true false }T
 \ A reading that had no memory once does not stop a later writing.
 T{ true ksf st-short !  XY-rows write silent?  gone -> true }T
 : deep ( -- c-addr u ) scratch s" /a/b/k.bin" s+ ;
-T{ XY-rows deep me kept-write silent?  XY deep me kept-read silent? kept-any? -> true true true }T
+T{ XY-rows deep me 0 kept-write silent?  XY deep me kept-read silent? kept-any? -> true true true }T
 : for-me-alone? ( -- flag )
   s\" test \"$(stat -c %a \"" scratch s+ s\" /a/b\")\" = 700" s+ system $? 0= ;
 T{ for-me-alone? -> true }T
 : no-place ( -- c-addr u ) scratch s" /k.bin/x/k.bin" s+ ;
-T{ XY-rows write 2drop  no-place me kept-write s" its file could not be written" same$
+T{ XY-rows write 2drop  no-place me 0 kept-write s" its file could not be written" same$
    XY read silent? kept-any? -> true true true }T
-T{ XY-rows s" /dev/full/k.bin" me kept-write nip 0<> -> true }T
+T{ XY-rows s" /dev/full/k.bin" me 0 kept-write nip 0<> -> true }T
 : files# ( -- n )   \ in the scratch folder, those of the store's name
   scratch open-dir throw 0 {: d n :}
   begin pad 200 d read-dir throw while pad swap s" k.bin" string-prefix? if n 1+ to n then
@@ -174,7 +176,7 @@ T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put dro
    XY read silent? idT-row useT-row  proof1 X-L read silent? 0 1 kept-row@ -> true true 20 a-row 0 true 30 a-row }T
 \ A folder of the file's name is in the way: it stays, and no unfinished file is left.
 : taken-place ( -- c-addr u ) scratch s" /a" s+ ;
-T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
+T{ XY-rows taken-place me 0 kept-write nip 0<>  deep file-status nip 0=
    taken-place s" .partial" s+ file-status nip 0= -> true true false }T
 \ (A folder that comes there only after the question what is in the place: the same.)
 T{ XY-rows keys-known all-out  taken-place me put-mine ok?  st-free

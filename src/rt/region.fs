@@ -69,6 +69,7 @@ require ./externs.fs
 require ./region-map.fs
 require ../lib/bits.fs
 require ../lib/memo.fs
+require ../lib/slab.fs
 require ../lib/texts.fs
 require ../lib/u32.fs
 require ../lib/bytes-used.fs
@@ -266,11 +267,40 @@ macro: moved! ( x a -- ) 2dup @ = if 2drop else ! then ;macro
 : terminated? ( s -- flag )
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
+\ ---- What an earlier run found good (ADR 0039; region-map.fs's map-believed!). This file
+\ knows no list and no switch: it asks, when it was given somebody to ask. Only
+\ cli/kept-run.fs may give that (tests/core/check_believing.py).
+begin-structure /knowing
+  field: kn-ask   field: kn-told   field: kn-anew
+  field: kn-believed        \ how many files were believed in this process
+  /slab +field kn-numbers   \ of the file being read: the cells where its big numbers begin
+end-structure
+/knowing context-record: kn
+: knowing-free ( -- ) kn kn-numbers slab-free ;
+' knowing-free context-teardown
+lf-rt set-current
+\ From now on these three, or nobody (0 0 0):
+\   ask ( deps buffer -- a-addr n true | false )  the file at buffer, mapped and told to
+\       bytes-used!, read over the regions deps: is it known to be good? Then the n cells
+\       of the file, 32 bits each (u32-le@), at which a big number begins
+\   told ( deps buffer a-addr n -- )  it was read to its end, walked or believed, and has
+\       these big numbers
+\   anew ( k -- )  the files from the k-th on are let go, to be read and walked again
+: known-good! ( ask told anew -- )
+  kn kn-anew !  kn kn-told !  kn kn-ask !
+  kn kn-numbers slab-live? ?exit
+  4 kn kn-numbers slab-open ok? 0= if out-of-memory then ;
+: regions-believed# ( -- n ) kn kn-believed @ ;
+: regions-anew ( k -- ) kn kn-anew @ ?dup if execute else drop then ;
+lf-rt-private set-current
+: number-noted ( w o -- w o )
+  kn kn-told @ 0= if exit then  2dup swap own view-begin @ - 3 rshift
+  kn kn-numbers slab-claim-one ok? 0= if out-of-memory then u32-le! ;
 \ GMP's limbs pointer of o (a saved address) is its own limbs', and the top limb is not 0.
 : limbs-here? ( w o -- w o flag ) 2dup gmp-limbs @ swap own-address over /mpz + = ;
 : gmp? ( w o -- w o flag ) limbs-here? over top-limb 0<> and ;
 : settle-string ( o -- o ) dup terminated? 0= 3 ?refuse ;
-: settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;
+: settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse number-noted dup mpz-from-gmp ;
 \ Each object persistent (count 0: released, a counted one would be freed inside the
 \ buffer), a string ended, a big number in the runtime's layout, then marked.
 macro: persistent ( o -- o ) dup rc@ 10 ?refuse ;macro
@@ -405,7 +435,12 @@ io-throw region-throw #refusals - < 0=
 : region-root@ ( r -- o ) cr-root ctor-get ;
 : region-size@ ( r -- u ) cr-size ctor-get-usize ;
 : region-base@ ( r -- u ) cr-base ctor-get-usize ;
+lf-rt set-current
 : region-buffer ( r -- addr ) dup region-root@ swap cr-offset ctor-get-usize - ;
+\ THROWn by the reading of a file that must be walked over one that was believed, whose
+\ object map was never made.
+-4361 constant region-unlooked
+lf-rt-private set-current
 \ The views: the file's own, then each dependency's.
 : region-view ( r view -- )
   >r dup region-buffer over region-size@ rot region-base@ r> view! ;
@@ -436,7 +471,41 @@ io-throw region-throw #refusals - < 0=
   based-it dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
-: read-parts ( rd -- rd ) file-it views-it walk-set read-walk root-it ;
+\ A file is walked, or its earlier walk is believed: then its big numbers alone are
+\ changed, each by the walk's own step for it (which sees that the bytes look like one,
+\ and no more), and its root is only seen to lie in one of the files.
+: deps-walked? ( rd -- flag )
+  true swap rd-deps @ [: ( flag r -- flag' ) region-buffer map-believed? 0= and ;]
+  array-each ;
+: walked-it ( rd -- rd )
+  dup deps-walked? 0= if region-unlooked throw then  read-walk root-it ;
+: in-file? ( rd addr -- flag )
+  over rd-buffer @ dup objects-start + >r rot rd-size @ + r> swap within ;
+: number-step ( rd c-addr -- rd )
+  u32-le@ cells over rd-buffer @ +  2dup in-file? 0= 0 ?refuse  over walk-next !
+  at-obj ptr-tag tag-mpz <> 5 ?refuse  object-step ;
+\ (The root may be an object of a part before, as that of Init's .server is.)
+: root-seen ( p w -- addr )
+  own begin dup view-size @ while
+    2dup view-offset inside? if view-address nip nip exit then  2drop /view + repeat
+  6 refuse ;
+: root-there ( rd -- rd )
+  dup rd-buffer @ olean-header + @  dup 7 and 0<> 6 ?refuse
+  over root-seen over rd-root ! ;
+: believed-it ( rd a-addr n -- rd )
+  4 * bounds ?do i number-step 4 +loop  root-there
+  dup rd-buffer @ map-believed!  1 kn kn-believed +! ;
+: placed? ( rd -- flag ) rd-buffer @ map-bits 0<> ;
+: known? ( rd -- rd a-addr n true | rd false )
+  kn kn-ask @ 0= over placed? 0= or if false exit then
+  dup rd-deps @ over rd-buffer @ kn kn-ask @ execute ;
+: told-good ( rd -- rd )
+  kn kn-told @ 0= over placed? 0= or if exit then
+  dup rd-deps @ over rd-buffer @ kn kn-numbers slab-data kn kn-told @ execute ;
+: looked-at ( rd -- rd ) known? if believed-it else walked-it then ;
+: read-parts ( rd -- rd )
+  file-it views-it walk-set  kn kn-told @ if kn kn-numbers slab-clear then
+  looked-at told-good ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;
@@ -495,7 +564,7 @@ end-structure
   region cr-path ctor-get string-text  fname string-text compare 0= ;
 lf-rt set-current
 : region-kept ( fname -- region | 0 )
-  dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
+  dup string-hash 0 kept kept-regions memo-or-0 dup 0= if nip exit then
   tuck of-path? 0= if drop 0 then ;
 : regions-only-kept ( -- ) true kept kept-only ! ;
 : regions-keep ( flag -- )
@@ -504,7 +573,7 @@ lf-rt-private set-current
 : kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
 : keep ( region -- )
   dup cr-path ctor-get string-hash {: region hash :}
-  hash 0 kept kept-regions memo@ if drop exit then
+  hash 0 kept kept-regions memo-or-0 if exit then
   region dup inc hash 0 kept kept-regions memo! ok? 0= if out-of-memory then ;
 : ?keep ( r -- r )
   kept kept-more @ if
@@ -528,5 +597,10 @@ lf-rt set-current
 : compacted-region-free ( region -- r )
   dup kept? if dec io-ok-unit exit then
   dup region-buffer swap dup cr-root 0 box ctor-set dec buffer-gone io-ok-unit ;
+\ The same of one that is kept too: a later read of its path reads the file.
+: region-let-go ( region -- )   \ consumed
+  dup kept? if
+    0 over cr-path ctor-get string-hash 0 kept kept-regions memo! drop  dup dec then
+  compacted-region-free dec ;
 rt-close
 base !

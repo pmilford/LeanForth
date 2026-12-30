@@ -1117,8 +1117,14 @@ texts-end constant cmp-texts
   kept-whole# ?dup if s" proofsAskedFor" j-n then
   kept# ?dup 0= if exit then  s" importedKept" j-n
   kept-days swap day>text s" keptFrom" j-text  day>text s" keptTo" j-text ;
+\ The modules that were not looked at in this run, as an earlier one found them good, and
+\ the oldest day of that (ADR 0039); cli/elab-all.fs's.
+defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
+: j-parts ( -- )
+  not-walked over 0= if 2drop exit then
+  swap s" modulesBelieved" j-n  day>text s" modulesFrom" j-text ;
 : j-counts ( -- )   \ (how many there are is not handed over)
-  el el-handed @ if reached# kept# - j-reached# j-kept .before# exit then
+  el el-handed @ if reached# kept# - j-reached# j-kept j-parts .before# exit then
   unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
@@ -1185,9 +1191,16 @@ texts-end constant cmp-texts
   kept-why dup if ." kept proofs not used: " type cr else 2drop then
   kept-whole# ?dup if
     ." kept proofs that the kernel asked for, checked again: " .decimal cr then ;
+: t-development ( -- ) ." development run: " ;
+: t-to-final ( -- ) ." . For the final check: elab --final FILE" cr ;
+: t-parts ( -- )
+  not-walked over 0= if 2drop exit then
+  t-development swap .decimal ."  of " mp-modules .decimal
+  ."  modules were found good by an earlier run (oldest: " day>text type
+  ." ) and not looked at again" t-to-final ;
 : t-kept ( -- )   \ after the counts
-  t-not-kept  kept# ?dup if ." development run: " .decimal
-    ."  kept proofs were believed. For the final check: elab --final FILE" cr then ;
+  t-not-kept  kept# ?dup if
+    t-development .decimal ."  kept proofs were believed" t-to-final then  t-parts ;
 : t-handed ( -- )
   kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept ;
 \ (How many the file did not reach is not handed over.)
@@ -1241,6 +1254,11 @@ texts-end constant cmp-texts
   regions-same? ?exit
   s" a module file changed on the disk while it was in use: nothing counts, run again"
   exit-undecided fail ;
+\ Only a development run goes by the list of good module files, and never warm (ADR 0039).
+: may-believe? ( -- flag ) keeps? el el-warm @ 0= and ;
+: ?all-looked-at ( -- )
+  regions-believed# 0= may-believe? or ?exit
+  s" internal fault: a module file was not looked at: nothing counts" exit-fault fail ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.
 \ Without a session no declaration was checked, but the public part can have constants.)
 : accepted-all ( -- )
@@ -1250,7 +1268,7 @@ texts-end constant cmp-texts
   ?compared ?written ?files-unchanged summary ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
-  ?files-unchanged  .begin  trusting? if exit-not-proved cli-code! then
+  ?all-looked-at ?files-unchanged  .begin  trusting? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)
@@ -1361,7 +1379,11 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   drop el el-why @ counted
   s" ; and the kernel's session stopped: nothing counts as accepted" msg+
   why! exit-fault ;
+: unlooked ( -- n )
+  s" a file read over a module file that was not looked at in this run (elab --final looks)"
+  msg-new undecided ;
 : status-of-throw ( code -- n )
+  dup region-unlooked = if drop unlooked exit then
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then

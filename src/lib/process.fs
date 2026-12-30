@@ -15,7 +15,7 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat same-file? plain-file?
-\ fid-stat name-claimed name-placed file-mapped file-unmapped
+\ fid-stat name-claimed name-placed file-mapped file-unmapped zero-pages
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory
@@ -79,6 +79,8 @@
 \       multiple of 4,096, without a copy: a page written to is this process's own from
 \       then on, any other follows the file. False: something is there already (it stays),
 \       or the system does not do it. file-unmapped ( addr u -- )  ends that
+\   zero-pages ( u -- addr | 0 )  u bytes of 0 from the system, which take no memory until
+\       they are written to; file-unmapped gives them back. 0: there are none
 \   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
 \       give it; errno-none ... errno-invalid: some of those numbers
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
@@ -362,6 +364,7 @@ lf-lib-private set-current
 \ mmap's words: to be read and written; this process's own copy of what it writes; at the
 \ address asked for, and nothing that lies there replaced (Linux 4.17 and later).
 3 constant map-read-write   $100002 constant map-own-there
+$22 constant map-own-zeros     \ of no file, anywhere
 lf-lib set-current
 : file-unmapped ( addr u -- ) nr-munmap call-2 drop ;
 lf-lib-private set-current
@@ -377,6 +380,8 @@ process-copies? [if]
 [else]
 : file-mapped ( addr u fid -- false ) 2drop drop false ;
 [then]
+: zero-pages ( u -- addr | 0 )
+  0 swap map-read-write map-own-zeros -1 0 nr-mmap system-call 0 max ;
 lf-lib-private set-current
 12 constant errno-no-room
 \ The characters and a 0 after them, in memory of its own (0: there is none).
