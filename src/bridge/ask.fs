@@ -303,9 +303,8 @@ defer reach-locals ( e -- )
 \ ---- The step, and its answer. The theorem's name is a number no Lean file can write,
 \ and its type is Prop, which no theorem has.
 : question-name ( -- name ) 0 box 1 box name-mk-num ;
-: question-type ( -- e ) 0 box expr-mk-sort ;
 : question-cinfo ( e -- cinfo )
-  question-name aq aq-params @ counted question-type cval-new
+  question-name aq aq-params @ counted prop-type cval-new
   swap counted 0 box thm-new dup kind-thm cinfo-new swap dec ;
 : step-run ( e -- )
   outcome-unknown aq aq-outcome !
