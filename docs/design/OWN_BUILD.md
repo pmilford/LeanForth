@@ -94,23 +94,24 @@ are constants in `src/rt/facts.fs`. **This table is the lasting dependence on Le
 
 **What stops the libraries today.** M: `elab` on `Init/Prelude.lean` stops with status 1 at `init_quot` (line 450: "quotient declarations are not supported yet"); the other
 12 messages look like consequences (`Quot` is unknown; not tested). `Init/Core.lean`, `Lean/Compiler/LCNF/PullFunDecls.lean` and `Std/Sat/AIG/RefVecOperator/Zip.lean` end with status 0, and all their constants
-(1,141, 53 and 59) equal Lean's. `Init/Data/Option/Attach.lean` ends with status 2 at the second gap below. These four are the only files of the libraries that were tried, besides `Prelude`.
+(1,141, 53 and 59) equal Lean's. `Init/Data/Option/Attach.lean` ended with status 2 at the second gap below (status 0 since 2026-12-25). These four are the only files of the libraries that were tried, besides `Prelude`.
 
 | Gap | Extent | Decision |
 |---|---|---|
-| `init_quot` (`src/bridge/add-decl.fs:378`) | 1 use, in the first file of all | its own ADR; quotient records as steps of the session, below; E 90 lines (200) |
-| an `unsafe` constant that uses an imported `unsafe` or `partial` one | 394 constants in 127 files (12 of Init, 4 of Std, 111 of Lean) (M): 382 by their value, and 12 by their type alone, which belong to the four `unsafe` structures of the next row | amends ADR 0023: of the imported one only the *type* is checked, and it gets a relaxed slot; E 150 |
-| `unsafe inductive`; two rare inductive forms (rows 9.4.9n, o, u) | the first: 4 files (`Lean/Util/FoldConsts.lean:18`, `NumApps`, `NumObjs`, `Lean/LibrarySuggestions/Basic.lean:71`) (R) | the inductive rules in relaxed mode; E 150 |
+| `init_quot` (`kind-exc`, `src/bridge/add-decl.fs`) | 1 use, in the first file of all; what follows it in that file passes (M, 2026-12-30) | [ADR 0037](../adr/0037-quotient-in-the-session.md), proposed; E 110 lines (200) |
+| an `unsafe` constant that uses an imported `unsafe` or `partial` one | 394 constants in 127 files (12 of Init, 4 of Std, 111 of Lean) (M) | **closed 2026-12-25**, [ADR 0027](../adr/0027-unsafe-imports.md); no file needs an imported `unsafe inductive` or an imported definition of a `mutual` group (M, 2026-12-30), but slice 3b's library process does: 652 definitions |
+| `unsafe inductive`; two rare inductive forms (rows 9.4.9n, o, u) | the first: 4 files (`Lean/Util/FoldConsts.lean:18`, `NumApps`, `NumObjs`, `Lean/LibrarySuggestions/Basic.lean:71`) (R) | Amendment 1 of ADR 0023, proposed; E 120 with the groups. The two rare forms stop no file: two files have metadata in an inductive block, both pass; none has an `imax` result (M, 2026-12-30) |
 | `interpreter.prefer_native=false` refused, and `@[export]` functions run from a module file (`src/rt/interp.fs:178`, `?exported` in `src/il/program.fs`) | the option is stored in 20 files of the libraries (section 3); 224 `export` lines | row 9.4.9k, before slice 3b |
+| numbers of 2^63 and more that are one object in Lean's memory and several in ours (`ShareCommon`, section 3) | 3 of 113 files tried (`Init/Data/UInt/Basic`, `Bitwise`, `Lemmas`) and the second half of `Init/Prelude` (M, 2026-12-30) | accepted, status 0, but `.olean.private` is longer; ported in a slice of its own before "every byte" can be said (E 200) |
 | `native_decide` | 2 `example`s, `Lean/Data/Lsp/LanguageFeatures.lean:472, 503` (R) | nothing: no module file holds them; reported NOT PROVED |
 | heartbeat counts that differ (row 9.4.9z) | files near a limit | the counts of Lean |
 
-**The quotient (M, R).** The kernel needs no new rule. `kss-add` was given a small unrelated base, then `Eq` as a step, the four quotient records as four steps, and a theorem that holds only by `Quot.lift`'s reduction: all accepted.
-Rule (iv) covers the names, as a lookup records whether the quotient is there (`lf-look-quot`). What refuses today is our bridge alone, whose comment "a session takes no quotient record" (`src/bridge/session.fs:9, 184`) is wrong. So of the review's two ways we take
-steps in the session, and not a second session with another base. The bridge builds the four constants as `add_quot` does (quot.cpp 47-104), gives them to `kss-add`, and refuses one accepted with a warning (`unwarned?`: a type other than Lean's). In our own build the library process starts from
-the base without `Eq` that `prelude` files have today (`own-base`), and `Eq` and the quotient are library slots like others; ADR 0025's "the base's five constants" (D2, D3) are then none. The ADR says this for both.
+**What is refused on 2026-12-30 (M).** 113 files, each alone with `-o` and `--compare`: the files named above and in the table, 36 of the 127 that use an imported `unsafe` or `partial` constant, and 66 others at random. 108 end with status 0. The five others are the first row's and the third's.
+Of the 108, 13 (all of `Lean/`) pass only without `-D internal.parseQuotWithCurrentStage=true`: with it Lean's own code sets `interpreter.prefer_native=false` (`Lean/Parser/Extension.lean:785`), and `elab` ends with status 5. So row 9.4.9k is needed for many files of `Lean/`, not only for the stored option.
+The bytes of `.olean`, `.olean.server` and `.olean.private` are Lean's for 103 of the 108; two differ by the stored option, three by sharing (the row on big numbers).
 
-**`unsafe` over imports: only the type.** Lean looks at an imported constant's type and never again at its value (R). To check the values too would need the mutual groups, which module files do not record. It is safe because a safe check never sees a relaxed slot (ADR 0023 R3); a planted fault tests that.
+**The quotient, `unsafe` types (2026-12-30).** Decided in [ADR 0037](../adr/0037-quotient-in-the-session.md) and [Amendment 1 of ADR 0023](../adr/0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups), both proposed, neither built. They replace what this section said on 2026-12-22 of both:
+the quotient goes into the session as four steps, without a new rule of the kernel; an imported `unsafe` constant is checked in full, type and value ([ADR 0027](../adr/0027-unsafe-imports.md), built 2026-12-25), and not by its type only.
 
 These three changes go through the review gates (Lean's rule read, comparison with Lean, independent review, owner's summary), in one round: slice 3a.
 
@@ -281,7 +282,7 @@ Imports are read by `--lean-path` alone: a `DIR` that is one of its folders or l
   Processor seconds (user and system) 654, 627 and 678 with `-o` in three runs, 658 without in one; by the clock 358 s, 315 s, 340 s and 356 s: writing costs less than two runs differ. All three wrote the same bytes.
   Once more after the Forth review's repairs (73b530be2): 47 of 47, 235 of 235 parts, 659 processor seconds, 462 s by the clock beside other work.
 - *The three ways of a list* (`tests/elab/elab_output_all.py`): six small files with `--jobs 1`, `--jobs 2` and `--separate`: the same bytes, Lean's, for the four that were accepted, and no file for the two others.
-- So Lean's code in Forth made no difference of order, number or sharing in any of these files, and `ShareCommon` needs no port on this evidence. The largest source among them has 54 KB (`Mathlib/Logic/Function/Basic`); larger files and other parts of Mathlib were not run.
+- So Lean's code in Forth made no difference of order, number or sharing in any of these files, and `ShareCommon` needs no port on this evidence (on 2026-12-30 three files of `Init/Data/UInt` showed that it does: section 2). The largest source among them has 54 KB (`Mathlib/Logic/Function/Basic`); larger files and other parts of Mathlib were not run.
 
 **What each slice decides.** 0: that every later difference is ours. 1: whether the runtime's objects are faithful at all, before any elaborator is suspected. 2: whether Lean's code in Forth does the same as native, to the byte, and so whether `ShareCommon` is ported. 3a: whether anything in Lean's
 own files is still refused. 3b: whether the file can be the message (section 4), and the true hours: if Init takes more than 3 processor hours, speed comes before slice 4. 4 and 5: whether we may write "needs no Lean". 6: only cost.
