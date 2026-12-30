@@ -2666,10 +2666,8 @@ reason = "the same for a variable"
 [[fault]]
 id = "text-sign-takes-below"
 file = "src/text/steps.fs"
-old = '''  {: a u :}  ?open 1 ?values
-  a u stands-for  0 closed'''
-new = '''  {: a u :}  ?open
-  a u stands-for  0 closed'''
+old = '''?open 1 ?values  dup marked? ?second'''
+new = '''?open  dup marked? ?second'''
 test = "$GFORTH tests/text/every-word.fs"
 reason = "<-, ↓ or ↑ with no value before it takes a cell of the caller and is skipped in silence"
 

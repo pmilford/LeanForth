@@ -205,8 +205,8 @@ reason = "-' a outside a list is the negation of a"
 [[fault]]
 id = "spelling-leftward-anywhere"
 file = "src/text/steps.fs"
-old = '''in-rules? ?marks s" ←" with-sign'''
-new = ''' s" ←" with-sign'''
+old = '''in-rules? ?marks  ?no-mark'''
+new = '''?no-mark'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "<- stands on a value outside a list"
 
