@@ -91,7 +91,7 @@ relaxed-mutual-params-ok: accepted
 relaxed-mutual-count: refused other: incorrect number of universe levels parameters for 'M16', #0 expected, #1 provided
 relaxed-mutual-type-names-own: refused unknownConstant
 relaxed-mutual-declared: refused alreadyDeclared
-unsupported-quot: refused unknownConstant
+quot-noeq: refused unknownConstant
 nat-big-ok: accepted true
 nat-big-off1: refused declTypeMismatch
 nat-big-mod64: refused declTypeMismatch
@@ -255,3 +255,38 @@ gap-ind-imax: accepted; type Y[u] : [pi α:Sort u, Sort (imax u S0)] | 1 0 [Y] [
 gap-ind-field-proj: accepted; type W[] : Sort S0 | 0 0 [W] [W.mk] 0 true false false; ctor W.mk[] : [pi x:((((Prod.mk.{S0,S0} Sort S0) Sort S0) W) Nat).Prod.0, W] | W 0 0 1 false; rec W.rec[u] : [pi motive{}[pi t:W, Sort u], [pi mk:[pi x:((((Prod.mk.{S0,S0} Sort S0) Sort S0) W) Nat).Prod.0, [pi x_ih:(#1 #0), (#2 (W.mk #1))]], [pi t:W, (#2 #0)]]] | [W] 0 0 1 1 false false / W.mk 1 [fun motive:[pi t:W, Sort u], [fun mk:[pi x:((((Prod.mk.{S0,S0} Sort S0) Sort S0) W) Nat).Prod.0, [pi x_ih:(#1 #0), (#2 (W.mk #1))]], [fun x:((((Prod.mk.{S0,S0} Sort S0) Sort S0) W) Nat).Prod.0, ((#1 #0) (((W.rec.{u} #2) #1) #0))]]]
 gap-ind-header-proj: accepted; type R[] : ((((Prod.mk.{S0,S0} Sort S0) Sort S0) [pi n:Nat, Sort 0]) Nat).Prod.0 | 0 1 [R] [R.mk] 0 false false false; ctor R.mk[] : [pi n:Nat, (R #0)] | R 0 0 1 false; rec R.rec[u] : [pi motive{}[pi n:Nat, [pi t:(R #0), Sort u]], [pi mk:[pi n:Nat, ((#1 #0) (R.mk #0))], [pi n{}Nat, [pi t:(R #0), ((#3 #1) #0)]]]] | [R] 0 1 1 1 false false / R.mk 1 [fun motive:[pi n:Nat, [pi t:(R #0), Sort u]], [fun mk:[pi n:Nat, ((#1 #0) (R.mk #0))], [fun n:Nat, (#1 #0)]]]
 unsupported-ind-unsafe: accepted; type W[] : Sort S0 | 0 0 [W] [W.mk] 0 true true true; ctor W.mk[] : [pi x:[pi x:W, W], W] | W 0 0 1 true; rec W.rec[u] : [pi motive{}[pi t:W, Sort u], [pi mk:[pi x:[pi x:W, W], [pi x_ih:[pi x:W, (#2 (#1 #0))], (#2 (W.mk #1))]], [pi t:W, (#2 #0)]]] | [W] 0 0 1 1 false true / W.mk 1 [fun motive:[pi t:W, Sort u], [fun mk:[pi x:[pi x:W, W], [pi x_ih:[pi x:W, (#2 (#1 #0))], (#2 (W.mk #1))]], [fun x:[pi x:W, W], ((#1 #0) [fun x:W, (((W.rec.{u} #3) #2) (#1 #0))])]]]
+quot-ok: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-ok-names: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-axiom-eq: refused other: failed to initialize quot module, environment does not have 'Eq' type
+quot-eq-two-params: refused other: failed to initialize quot module, unexpected number of universe params at 'Eq' type
+quot-eq-no-param: refused other: failed to initialize quot module, unexpected number of universe params at 'Eq' type
+quot-eq-no-ctor: refused other: failed to initialize quot module, unexpected number of constructors for 'Eq' type
+quot-eq-two-ctors: refused other: failed to initialize quot module, unexpected number of constructors for 'Eq' type
+quot-eq-type: refused other: failed to initialize quot module, 'Eq' has an expected type
+quot-eq-type-mdata: refused other: failed to initialize quot module, 'Eq' has an expected type
+quot-eq-type-definition: refused other: failed to initialize quot module, 'Eq' has an expected type
+quot-refl-two-fields: refused other: failed to initialize quot module, unexpected type for 'Eq' type constructor
+quot-refl-mdata: refused other: failed to initialize quot module, unexpected type for 'Eq' type constructor
+quot-eq-mutual: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-eq-unsafe: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-taken-type: refused alreadyDeclared
+quot-taken-mk: refused alreadyDeclared
+quot-taken-lift: refused alreadyDeclared
+quot-taken-ind: refused alreadyDeclared
+quot-taken-by-ctor: refused alreadyDeclared
+quot-taken-ctor-only: refused alreadyDeclared
+quot-taken-and-noeq: refused unknownConstant
+quot-twice: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-after-type: refused alreadyDeclared
+quot-after-ind: refused alreadyDeclared
+quot-after-block: refused alreadyDeclared
+quot-branch: accepted; quot Quot[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], Sort u]] | type; quot Quot.mk[u] : [pi α{}Sort u, [pi r:[pi a:#0, [pi a:#1, Sort 0]], [pi a:#1, ((Quot.{u} #2) #1)]]] | ctor; quot Quot.lift[u, v] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}Sort v, [pi f:[pi a:#2, #1], [pi a:[pi a:#3, [pi b:#4, [pi a:((#4 #1) #0), (((Eq.{v} #4) (#3 #2)) (#3 #1))]]], [pi a:((Quot.{u} #4) #3), #3]]]]]] | lift; quot Quot.ind[u] : [pi α{}Sort u, [pi r{}[pi a:#0, [pi a:#1, Sort 0]], [pi β{}[pi a:((Quot.{u} #1) #0), Sort 0], [pi mk:[pi a:#2, (#1 (((Quot.mk.{u} #3) #2) #0))], [pi q:((Quot.{u} #3) #2), (#2 #0)]]]]] | ind
+quot-branch-unseen: refused unknownConstant
+quot-lift-reduces: accepted true
+quot-lift-wrong: refused declTypeMismatch
+quot-ind-use: accepted true
+quot-before-kept: accepted true
+quot-own-lift-no-rule: refused declTypeMismatch
+quot-unchecked: refused alreadyDeclared
+quot-unchecked-used: accepted true
+quot-eq-replaced: refused other: failed to initialize quot module, environment does not have 'Eq' type

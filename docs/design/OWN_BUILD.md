@@ -17,7 +17,7 @@ that source, so LeanForth already has it: when `elab` meets a `def`, Lean's comp
 
 **What is missing is less than it sounds.**
 1. One runtime word that writes a module file. All the rest of the writing is Lean code that we already have.
-2. A few things in Lean's first files that our checker refuses today. `Init/Prelude.lean` stops at one of them, the command that declares quotients.
+2. A few things in Lean's first files that our checker refused. `Init/Prelude.lean` stopped at one of them, the command that declares quotients, until 2026-12-30.
 3. A run that goes through many files in order, each file using those written before it.
 4. Speed: a start that is not paid 2,374 times, and imports checked once (ADR 0025, proposed, on branch `tr-lib1`).
 
@@ -92,13 +92,12 @@ When our module files have the bytes of Lean's, the dump of ours is the dump of 
 Not needed: LLVM (82 functions); the SAT solver `cadical`, a program that `bv_decide` starts (no library file nor Mathlib uses it; a user's file that does is refused, status 2). Facts of the build (version text, git hash, limits)
 are constants in `src/rt/facts.fs`. **This table is the lasting dependence on Lean's developers:** for each new version its changes are read and ported by hand (`SEED.md`, steps 2 and 5).
 
-**What stops the libraries today.** M: `elab` on `Init/Prelude.lean` stops with status 1 at `init_quot` (line 450: "quotient declarations are not supported yet"); the other
-12 messages look like consequences (`Quot` is unknown; not tested). `Init/Core.lean`, `Lean/Compiler/LCNF/PullFunDecls.lean` and `Std/Sat/AIG/RefVecOperator/Zip.lean` end with status 0, and all their constants
+**What stops the libraries today.** M: `elab` on `Init/Prelude.lean` ends with status 0 since 2026-12-30 (before, it stopped with status 1 at `init_quot`, line 450). `Init/Core.lean`, `Lean/Compiler/LCNF/PullFunDecls.lean` and `Std/Sat/AIG/RefVecOperator/Zip.lean` end with status 0, and all their constants
 (1,141, 53 and 59) equal Lean's. `Init/Data/Option/Attach.lean` ended with status 2 at the second gap below (status 0 since 2026-12-25). These four are the only files of the libraries that were tried, besides `Prelude`.
 
 | Gap | Extent | Decision |
 |---|---|---|
-| `init_quot` (`kind-exc`, `src/bridge/add-decl.fs`) | 1 use, in the first file of all; what follows it in that file passes (M, 2026-12-30) | [ADR 0037](../adr/0037-quotient-in-the-session.md), proposed; E 110 lines (200) |
+| `init_quot` (`kind-exc`, `src/bridge/add-decl.fs`) | 1 use, in the first file of all; what follows it in that file passes (M, 2026-12-30) | **closed 2026-12-30**, [ADR 0037](../adr/0037-quotient-in-the-session.md) |
 | an `unsafe` constant that uses an imported `unsafe` or `partial` one | 394 constants in 127 files (12 of Init, 4 of Std, 111 of Lean) (M) | **closed 2026-12-25**, [ADR 0027](../adr/0027-unsafe-imports.md); no file needs an imported `unsafe inductive` or an imported definition of a `mutual` group (M, 2026-12-30), but slice 3b's library process does: 652 definitions |
 | `unsafe inductive`; two rare inductive forms (rows 9.4.9n, o, u) | the first: 4 files (`Lean/Util/FoldConsts.lean:18`, `NumApps`, `NumObjs`, `Lean/LibrarySuggestions/Basic.lean:71`) (R) | Amendment 1 of ADR 0023, proposed; E 120 with the groups. The two rare forms stop no file: two files have metadata in an inductive block, both pass; none has an `imax` result (M, 2026-12-30) |
 | `interpreter.prefer_native=false` refused, and `@[export]` functions run from a module file (`src/rt/interp.fs:178`, `?exported` in `src/il/program.fs`) | the option is stored in 20 files of the libraries (section 3); 224 `export` lines | row 9.4.9k, before slice 3b |

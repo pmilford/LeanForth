@@ -178,7 +178,7 @@ def cases : Array (String × Declaration) := #[
   ("relaxed-mutual-type-names-own", .mutualDefnDecl [pval "M17" (c "t"),
     dval (nm "M18") [] (c "M17") (c "t") (safety := .partial)]),
   ("relaxed-mutual-declared", .mutualDefnDecl [pval "M19" (c "t"), pval "A" (c "t")]),
-  ("unsupported-quot", .quotDecl)]
+  ("quot-noeq", .quotDecl)]
 
 /-- The line of a case: its verdict on env. -/
 def verdict (env : Environment) (name : String) (d : Declaration) : String :=
@@ -535,6 +535,90 @@ def cases3 : Array (String × List Step × Declaration) := #[
     [("mk", P "n" N fun n => app (c "R") n)])]),
   ("unsupported-ind-unsafe", [], .inductDecl [] 0 [itn (nm "W") type0 [(dot "W" "mk", pi (pi W W) W)]] true)]
 
+/-! `init_quot` (docs/adr/0037-quotient-in-the-session.md): what `Eq` must be, the four names, a
+second time, the reduction, and constants that Lean code put there. -/
+def dQuot : Step := .add .quotDecl
+/-- An `Eq` of one universe parameter p, its type and constructors given. -/
+def eqAs (t : Expr) (cs : List (Name × Expr)) (ps := ["u"]) (us := false) : Declaration :=
+  .inductDecl (ps.map nm) 2 [itn (nm "Eq") t cs] us
+def eqT (l : Level) (bi := BinderInfo.implicit) : Expr :=
+  P "α" (.sort l) (fun α => P "a" α fun _ => P "b" α fun _ => prop) bi
+def eqApp (l : Level) (as : List Expr) : Expr := ap (cu "Eq" [l]) as
+def reflT (l : Level) (bi := BinderInfo.implicit) : Expr :=
+  P "α" (.sort l) (fun α => P "a" α fun a => eqApp l [α, a, a]) bi
+def reflN : Name := dot "Eq" "refl"
+def axI (n : Name) (ps : List String) (t : Expr) : ConstantInfo :=
+  .axiomInfo { name := n, levelParams := ps.map nm, type := t, isUnsafe := false }
+/-- r : N → N → Prop, never true; Quot of it, a member, and the lift of f along it. -/
+def rN : Expr := lamT N (lamT N (c "FalseN"))
+def dFalseN := ind [] 0 [("FalseN", prop, [])]
+def qN : Expr := ap (cu "Quot" [.succ .zero]) [N, rN]
+def qmk (a : Expr) : Expr := ap (cn "Quot" "mk" [.succ .zero]) [N, rN, a]
+def okN (f : Expr) : Expr := L "a" N fun a => L "b" N fun b => L "h" (c "FalseN") fun h =>
+  ap (cn "FalseN" "rec" [.zero]) [lamT (c "FalseN") (eqN (app f a) (app f b)), h]
+def qlift (f q : Expr) : Expr :=
+  ap (cn "Quot" "lift" [.succ .zero, .succ .zero]) [N, rN, N, f, okN f, q]
+def sN : Expr := L "n" N fun n => succE n
+def reflAt (a : Expr) : Expr := ap (cn "Eq" "refl" [.succ .zero]) [N, a]
+def quotBase : List Step := [.add dNat, .add dFalseN, .add dEq, dQuot]
+def oneE : Expr := succE zeroE
+def liftEq (a b : Expr) : Declaration := th (nm "g") [] (eqN (qlift sN (qmk a)) b) (reflAt b)
+/-- Quot.ind at a motive that holds by reduction. -/
+def indUse : Declaration := th (nm "g") [] (P "q" qN fun q => eqN (qlift sN q) (qlift sN q))
+  (L "q" qN fun q => ap (cn "Quot" "ind" [.succ .zero])
+    [N, rN, L "q" qN fun q => eqN (qlift sN q) (qlift sN q), L "a" N fun a => reflAt (succE a), q])
+def quotInfo (n : Name) (t : Expr) (k : QuotKind) : ConstantInfo :=
+  .quotInfo { name := n, levelParams := [nm "u"], type := t, kind := k }
+
+def casesQ : Array (String × List Step × Declaration) := #[
+  ("quot-ok", [.add dEq], .quotDecl),
+  ("quot-ok-names", [.add (eqAs (eqT (.param (nm "w")) .default) [(nm "same", reflT (.param (nm "w")) .default)] ["w"])], .quotDecl),
+  ("quot-axiom-eq", [.add (ax (nm "Eq") ["u"] (eqT u))], .quotDecl),
+  ("quot-eq-two-params", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) (fun α => P "a" α fun a =>
+    ap (cu "Eq" [u, v]) [α, a, a]) .implicit)] ["u", "v"])], .quotDecl),
+  ("quot-eq-no-param", [.add (eqAs (eqT .zero) [(reflN, P "α" prop (fun α => P "a" α fun a =>
+    ap (cu "Eq" []) [α, a, a]) .implicit)] [])], .quotDecl),
+  ("quot-eq-no-ctor", [.add (eqAs (eqT u) [])], .quotDecl),
+  ("quot-eq-two-ctors", [.add (eqAs (eqT u) [(reflN, reflT u), (nm "again", reflT u)])], .quotDecl),
+  ("quot-eq-type", [.add (eqAs (eqT (.succ u)) [(reflN, reflT (.succ u) |>.replace fun
+    | .const n [_] => some (.const n [u]) | _ => none)])], .quotDecl),
+  ("quot-eq-type-mdata", [.add (eqAs (P "α" (mk (.sort u)) fun α => P "a" α fun _ => P "b" α fun _ => prop)
+    [(reflN, reflT u)])], .quotDecl),
+  ("quot-eq-type-definition", [.add (df (nm "Pr") [] type0 prop), .add (eqAs (P "α" (.sort u) fun α =>
+    P "a" α fun _ => P "b" α fun _ => c "Pr") [(reflN, reflT u)])], .quotDecl),
+  ("quot-refl-two-fields", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) fun α => P "a" α fun a =>
+    P "b" α fun b => eqApp u [α, a, b])])], .quotDecl),
+  ("quot-refl-mdata", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) fun α => P "a" (mk α) fun a =>
+    eqApp u [α, a, a])])], .quotDecl),
+  ("quot-eq-mutual", [.add (.inductDecl [nm "u"] 1 [itn (nm "Eq") (eqT u) [(reflN, reflT u)],
+    itn (nm "Ot") (P "α" (.sort u) fun _ => prop) []] false)], .quotDecl),
+  ("quot-eq-unsafe", [.add (eqAs (eqT u) [(reflN, reflT u)] (us := true))], .quotDecl),
+  ("quot-taken-type", [.add dEq, .add (ax (nm "Quot") [] prop)], .quotDecl),
+  ("quot-taken-mk", [.add dEq, .add (ax (dot "Quot" "mk") [] prop)], .quotDecl),
+  ("quot-taken-lift", [.add dEq, .add (ax (dot "Quot" "lift") [] prop)], .quotDecl),
+  ("quot-taken-ind", [.add dEq, .add (ax (dot "Quot" "ind") [] prop)], .quotDecl),
+  ("quot-taken-by-ctor", [.add dEq, .add (ind [] 0 [("Quot", type0, [("mk", c "Quot")])])], .quotDecl),
+  ("quot-taken-ctor-only", [.add dEq, .add (.inductDecl [] 0 [itn (nm "Qq") type0 [(dot "Quot" "ind", c "Qq")]] false)], .quotDecl),
+  ("quot-taken-and-noeq", [.add (ax (nm "Quot") [] prop)], .quotDecl),
+  ("quot-twice", [.add dEq, dQuot], .quotDecl),
+  ("quot-after-type", [.add dEq, dQuot], ax (nm "Quot") [] prop),
+  ("quot-after-ind", [.add dEq, dQuot], ax (dot "Quot" "ind") [] prop),
+  ("quot-after-block", [.add dEq, dQuot], ind [] 0 [("Quot", type0, [])]),
+  ("quot-branch", [.add dEq, .side .quotDecl], .quotDecl),
+  ("quot-branch-unseen", [.add dNat, .add dFalseN, .add dEq, .side .quotDecl], ax (nm "g") [] qN),
+  ("quot-lift-reduces", quotBase, liftEq zeroE oneE),
+  ("quot-lift-wrong", quotBase, liftEq zeroE zeroE),
+  ("quot-ind-use", quotBase, indUse),
+  ("quot-before-kept", [.add dNat, .add (df (nm "k") [] N zeroE), .add dEq, dQuot], th (nm "g") [] (eqN (c "k") zeroE) (reflAt zeroE)),
+  ("quot-own-lift-no-rule", [.add dNat, .add dFalseN, .add dEq, .add (ax (nm "Quot") ["u"] (P "α" (.sort u) fun α =>
+      P "r" (pi α (pi α prop)) fun _ => .sort u)),
+    .add (ax (dot "Quot" "mk") ["u"] (P "α" (.sort u) fun α => P "r" (pi α (pi α prop)) fun r => P "a" α fun _ => ap (cu "Quot" [u]) [α, r])),
+    .add (df (dot "Quot" "lift") [] (pi (pi N N) (pi qN N)) (lamT (pi N N) (lamT qN zeroE)))],
+    th (nm "g") [] (eqN (ap (cn "Quot" "lift") [sN, qmk zeroE]) oneE) (reflAt oneE)),
+  ("quot-unchecked", [.add dEq, .ins (quotInfo (nm "Quot") prop .type)], .quotDecl),
+  ("quot-unchecked-used", [.add dEq, .ins (quotInfo (nm "Quot") prop .type)], ax (nm "g") ["u"] (cu "Quot" [u])),
+  ("quot-eq-replaced", [.add dEq, .ins (axI (nm "Eq") ["u"] (eqT u))], .quotDecl)]
+
 -- Every part of a ConstantInfo, as text.
 def sl : Level → String
   | .zero => "0"
@@ -558,17 +642,25 @@ def se : Expr → String
   | .proj s i e => se e ++ "." ++ toString s ++ "." ++ toString i
   | _ => "?"
 def sc (c : ConstantVal) : String := toString c.name ++ toString c.levelParams ++ " : " ++ se c.type
+def sq : QuotKind → String
+  | .type => "type" | .ctor => "ctor" | .lift => "lift" | .ind => "ind"
 def si : ConstantInfo → String
   | .inductInfo v => s!"type {sc v.toConstantVal} | {v.numParams} {v.numIndices} {v.all} {v.ctors} {v.numNested} {v.isRec} {v.isUnsafe} {v.isReflexive}"
   | .ctorInfo v => s!"ctor {sc v.toConstantVal} | {v.induct} {v.cidx} {v.numParams} {v.numFields} {v.isUnsafe}"
   | .recInfo v => s!"rec {sc v.toConstantVal} | {v.all} {v.numParams} {v.numIndices} {v.numMotives} {v.numMinors} {v.k} {v.isUnsafe}"
       ++ String.join (v.rules.map fun r => s!" / {r.ctor} {r.nfields} {se r.rhs}")
+  | .quotInfo v => s!"quot {sc v.toConstantVal} | {sq v.kind}"
   | ci => "other " ++ toString ci.name
 /-- A block's constants in k: each type, its constructors, its recursor, then rec_1 .. -/
 def blockText (k : Kernel.Environment) (ts : List InductiveType) : String :=
   let names := ts.flatMap (fun t => t.name :: t.ctors.map (·.name) ++ [.str t.name "rec"])
     ++ (List.range 6).map fun i => .str (ts.head!.name) s!"rec_{i + 1}"
   String.join (names.map fun n => match k.find? n with | some ci => "; " ++ si ci | none => "")
+
+/-- What `init_quot` added to k. -/
+def quotText (k : Kernel.Environment) : String :=
+  String.join ([`Quot, `Quot.mk, `Quot.lift, `Quot.ind].map fun n => match k.find? n with
+    | some ci => "; " ++ si ci | none => "; no " ++ toString n)
 
 def kexc (e : Kernel.Exception) : String := exName e
 
@@ -593,6 +685,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   match k.addDeclCore 0 512 d none with
   | .ok k' =>
     if let .inductDecl _ _ ts _ := d then return "accepted" ++ blockText k' ts
+    if let .quotDecl := d then return "accepted" ++ quotText k'
     let same := match d, d.getNames with
       | .thmDecl v, [n] => match k'.find? n with
         | some (.thmInfo w) => w.type == v.type && w.value == v.value && w.levelParams == v.levelParams
@@ -608,7 +701,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   | .error e => "refused " ++ kexc e
 
 /-- The base added (every declaration must be accepted), then the line of each case of cases
-from k on, then of each case of cases2 and cases3 (on the base's kernel environment), printed. -/
+from k on, then of each case of cases2, cases3 and casesQ (on the base's kernel environment), printed. -/
 unsafe def kernelCalls (k : Nat) : String :=
   match unsafeIO (do
     enableInitializersExecution
@@ -619,7 +712,7 @@ unsafe def kernelCalls (k : Nat) : String :=
     for (name, d) in cases.toList.drop k do
       IO.println (verdict env name d)
     let k0 := env.toKernelEnv
-    for (name, steps, d) in cases2.toList ++ cases3.toList do
+    for (name, steps, d) in cases2.toList ++ cases3.toList ++ casesQ.toList do
       IO.println (name ++ ": " ++ runCase k0 steps d)
     return "done") with
   | .ok s => s

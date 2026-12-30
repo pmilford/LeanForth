@@ -2895,3 +2895,143 @@ module
 import TwinHid
 import TwinType
 theorem t : True := twin
+=== module QuotNone
+module
+prelude
+@[expose] public section
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+=== module QuotOwn
+module
+prelude
+@[expose] public section
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+init_quot
+noncomputable def q : Quot same := Quot.mk same Three.b
+noncomputable def back (x : Quot same) : Three := Quot.lift two (fun (x y : Three) (h : same x y) => h) x
+theorem backs : Eq (back q) Three.c := Eq.refl Three.c
+theorem all (p : Quot same → Prop) (h : (x : Three) → p (Quot.mk same x)) (x : Quot same) : p x := Quot.ind h x
+axiom Quot.sound {α : Sort u} {r : α → α → Prop} {a b : α} : r a b → Eq (Quot.mk r a) (Quot.mk r b)
+=== case quot-own-prelude
+says Quot: accepted; axioms: none; uses 0 imported
+says Quot.mk: accepted; axioms: none; uses 0 imported
+says Quot.lift: accepted; axioms: none; uses 0 imported
+says Quot.ind: accepted; axioms: none; uses 0 imported
+says backs: accepted; axioms: none; uses 0 imported
+says all: accepted; axioms: none; uses 0 imported
+module
+prelude
+@[expose] public section
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+theorem before : Eq (two Three.b) Three.c := Eq.refl Three.c
+init_quot
+noncomputable def q : Quot same := Quot.mk same Three.b
+noncomputable def back (x : Quot same) : Three := Quot.lift two (fun (x y : Three) (h : same x y) => h) x
+theorem backs : Eq (back q) Three.c := Eq.refl Three.c
+theorem all (p : Quot same → Prop) (h : (x : Three) → p (Quot.mk same x)) (x : Quot same) : p x := Quot.ind h x
+=== case quot-own-prelude-no-header
+says Quot.lift: accepted; axioms: none; uses 0 imported
+says backs: accepted; axioms: none; uses 0 imported
+prelude
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+init_quot
+noncomputable def q : Quot same := Quot.mk same Three.b
+noncomputable def back (x : Quot same) : Three := Quot.lift two (fun (x y : Three) (h : same x y) => h) x
+theorem backs : Eq (back q) Three.c := Eq.refl Three.c
+theorem all (p : Quot same → Prop) (h : (x : Three) → p (Quot.mk same x)) (x : Quot same) : p x := Quot.ind h x
+=== case quot-without-eq
+lean 1
+status 1
+says Quot: rejected: it uses an unknown constant
+module
+prelude
+@[expose] public section
+init_quot
+=== case quot-name-taken
+lean 1
+status 1
+says Quot: rejected: its name is already declared
+module
+prelude
+@[expose] public section
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+axiom Quot.ind : Three
+init_quot
+=== case quot-twice
+module
+prelude
+@[expose] public section
+universe u v
+inductive Eq : {α : Sort u} → α → α → Prop where
+  | refl {α : Sort u} (a : α) : Eq a a
+inductive Three : Type where
+  | a : Three
+  | b : Three
+  | c : Three
+noncomputable def two (x : Three) : Three := Three.rec Three.a Three.c Three.c x
+def same (x y : Three) : Prop := Eq (two x) (two y)
+init_quot
+init_quot
+noncomputable def q : Quot same := Quot.mk same Three.b
+noncomputable def back (x : Quot same) : Three := Quot.lift two (fun (x y : Three) (h : same x y) => h) x
+theorem backs : Eq (back q) Three.c := Eq.refl Three.c
+theorem all (p : Quot same → Prop) (h : (x : Three) → p (Quot.mk same x)) (x : Quot same) : p x := Quot.ind h x
+=== case quot-of-an-import
+says backs': accepted; axioms: none; uses
+says viaInd: accepted; axioms: none; uses
+module
+prelude
+public import QuotOwn
+@[expose] public section
+theorem backs' : Eq (back (Quot.mk same Three.c)) Three.c := Eq.refl Three.c
+theorem viaInd (x : Quot same) : Eq x x := all (fun x => Eq x x) (fun a => Eq.refl (Quot.mk same a)) x
+theorem viaSound : Eq (Quot.mk same Three.b) (Quot.mk same Three.c) := Quot.sound (Eq.refl Three.c)
+=== case quot-import-without-it
+says viaDelta: accepted; axioms: none; uses
+module
+prelude
+public import QuotNone
+@[expose] public section
+init_quot
+axiom Quot.mk : Three → Three → Three → Three
+noncomputable def Quot.lift (x y z : Three) (f : Three → Three) (h q : Three) : Three := .a
+theorem viaDelta : Eq (Quot.lift .a .a .a two .a .a) .a := Eq.refl Three.a

@@ -97,6 +97,10 @@ T{ s" u" one 0 box u sort expr-mk-mdata rel all refl-names eq-with over
 : renamed-eq ( -- cinfo ) s" w" one s" w" param eq-type refl-names eq-with ;
 : renamed-refl ( -- cinfo ) Eq.refl s" w" one s" w" param eq-refl-type s" Eq" nm 2 0 ctor ;
 T{ none renamed-eq with renamed-refl with eq-exc-of -> 0 }T
+\ Nor does the constructor's name: it is the one that Eq names.
+: other-refl ( -- cinfo ) s" other" nm s" u" one s" u" param eq-refl-type s" Eq" nm 2 0 ctor ;
+: renamed-refl-eq ( -- cinfo ) s" u" one eq-as s" other" nm 0 box list-cons eq-with ;
+T{ none renamed-refl-eq with other-refl with eq-exc-of -> 0 }T
 : refl-as ( type -- cinfo ) Eq.refl s" u" one rot s" Eq" nm 2 0 ctor ;
 : over-refl ( cinfo -- kenv ) none eq-ind with swap with eq-rec with ;
 T{ u sort 0 bv 1 bv 1 bv 0 bv u eq-of all all refl-as over-refl

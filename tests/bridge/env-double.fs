@@ -89,6 +89,13 @@ s" A" nm constant nA
   a u nm own {: n all :} n none t cval v all f opaque-val 3 decl ;
 : opq-o ( -- decl ) s" o" prop A 0 opq ;
 
+\ An inductive declaration of n parameters over a List of types; a type and a constructor of
+\ one.
+: ind-type ( name type ctors -- ind ) 0 ctor-3 ;
+: ind-ctor ( name type -- ctor ) 0 ctor-2 ;
+: ind-decl ( params n types unsafe -- decl )
+  >r >r box r> 6 3 1 ctor-n r> swap 3 cells u8-field! ;
+
 \ ---- An add, and its answer: the new environment, the exception (its tag, its text).
 : add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;
 : took ( r -- kenv ) dup obj-tag 1 <> abort" the add was refused" 0 ctor-get ;

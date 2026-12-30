@@ -1,0 +1,165 @@
+# Planted faults of `init_quot` in the add path (docs/adr/0037-quotient-in-the-session.md): the audit's order, the four steps
+# and what they leave behind, the quotient as library steps, and the second check.
+
+[[fault]]
+id = "quot-step-not-checked"
+file = "src/bridge/session.fs"
+old = '''  ks-assumes? if quot-unit? eq-unit? or 0= else false then ;'''
+new = '''  ks-assumes? ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "in a session that assumes its imports the quotient's steps get the audit alone"
+
+[[fault]]
+id = "quot-eq-assumed"
+file = "src/bridge/session.fs"
+old = '''if quot-unit? eq-unit? or 0= else'''
+new = '''if quot-unit? 0= else'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the Eq that the quotient rests on is assumed"
+
+[[fault]]
+id = "quot-outcome-unread"
+file = "src/bridge/session.fs"
+old = '''  0 ks ks-lines !  one swap false k quot-set run-in quot-taken  one dec ;'''
+new = '''  0 ks ks-lines !  one swap false k quot-set run-in drop outcome-ok quot-taken  one dec ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a step's outcome is not read"
+
+[[fault]]
+id = "quot-warning-unread"
+file = "src/bridge/session.fs"
+old = '''  ks-warned? if drop outcome-invalid else drop ks-slot 1'''
+new = '''  false if drop outcome-invalid else drop ks-slot 1'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a type that is not Lean's, of which the kernel only warns, is taken"
+
+[[fault]]
+id = "quot-three-steps"
+file = "src/bridge/session.fs"
+old = '''  4 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
+new = '''  3 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the fourth constant is inserted without its step"
+
+[[fault]]
+id = "quot-earlier-steps-unseen"
+file = "src/bridge/session.fs"
+old = '''if ['] grown-set else ['] user-set then ;'''
+new = '''if ['] user-set else ['] user-set then ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a later step is checked over a set without the earlier ones"
+
+[[fault]]
+id = "quot-goes-on-after-refusal"
+file = "src/bridge/session.fs"
+old = '''do dup ok? if drop cinfos fuel i quot-step then loop'''
+new = '''do drop cinfos fuel i quot-step loop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "only the last step's outcome counts"
+
+[[fault]]
+id = "quot-first-slot-wrong"
+file = "src/bridge/session.fs"
+old = '''ks-slot 3 - ks ks-last ! then ;'''
+new = '''ks-slot 2 - ks ks-last ! then ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "each constant owns the slot of the next"
+
+[[fault]]
+id = "quot-refused-base-forgotten"
+file = "src/bridge/session.fs"
+old = '''  quot-unit? if ks ks-no-quot @ ?dup if exit then then'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the quotient of an Environment whose base was refused is checked over a session without that base"
+
+[[fault]]
+id = "quot-flag-not-set"
+file = "src/bridge/add-decl.fs"
+old = '''ks-run-quot judged  dup if swap quot-init! swap then ;'''
+new = '''ks-run-quot judged ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Lean's flag stays off, and a second init_quot is refused"
+
+[[fault]]
+id = "quot-flag-unread"
+file = "src/bridge/add-decl.fs"
+old = '''  kenv+ quot-init? if given-back true exit then'''
+new = '''  kenv+ quot-init? drop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a second init_quot is not Lean's no change"
+
+[[fault]]
+id = "quot-names-before-eq"
+file = "src/bridge/add-decl.fs"
+old = ''': quot-audit ( -- exc | 0 )
+'''
+new = ''': quot-audit ( -- exc | 0 )
+  quot-taken-exc ?dup if exit then
+'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the names are asked before Eq, not in Lean's order"
+
+[[fault]]
+id = "quot-names-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  dup eq-exc ?dup if nip exit then  quot-taken-exc ?dup if nip exit then'''
+new = '''  dup eq-exc ?dup if nip exit then'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a taken name is refused in LeanForth's words, not Lean's"
+
+[[fault]]
+id = "quot-unsafe-eq-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  cinfo-unsafe? if unsafe-eq-exc else 0 then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the quotient over an unsafe Eq is told as a wrong declaration"
+
+[[fault]]
+id = "quot-refl-by-name"
+file = "src/bridge/add-decl.fs"
+old = '''?dup if nip exit then cinfo-val ind-ctors hd refl-exc ;'''
+new = '''?dup if nip exit then drop s" Eq.refl" dotted refl-exc ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Eq's constructor is looked up as Eq.refl, whatever its name is"
+
+[[fault]]
+id = "quot-lift-arguments"
+file = "src/bridge/quot-decl.fs"
+old = '''  3 1 applied expr-mk-app ;'''
+new = '''  3 2 applied expr-mk-app ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Quot.lift asks for f a = f a"
+
+[[fault]]
+id = "quot-r-binder"
+file = "src/bridge/quot-decl.fs"
+old = '''  level-v expr-mk-sort swap s" β" implicit pi  implicit over-relation ;'''
+new = '''  level-v expr-mk-sort swap s" β" implicit pi  explicit over-relation ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the relation of Quot.lift is an explicit argument, as in Quot.mk"
+
+[[fault]]
+id = "quot-recheck-warning"
+file = "src/bridge/recheck.fs"
+old = '''  now-cinfo cinfo-kind info-quot info-induct 1+ within if'''
+new = '''  now-cinfo cinfo-kind info-induct = if'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the second check takes a Quot.lift of another type"
+
+[[fault]]
+id = "quot-recheck-uses"
+file = "src/bridge/recheck.fs"
+old = '''  dup homed over swap quot-uses  ['] slot-use ks-deps ;'''
+new = '''  homed  ['] slot-use ks-deps ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "in the second check a constant of the quotient does not know those that it names"
+
+[[fault]]
+id = "quot-block-taken-for-quot"
+file = "src/bridge/units-check.fs"
+old = '''0 staged-kind kind-quot = 0 staged-block? 0= and ;'''
+new = '''0 staged-kind kind-quot = ;'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "every block of a file with an own Eq is said to use an Eq put there without the kernel"

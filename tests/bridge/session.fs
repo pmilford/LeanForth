@@ -177,6 +177,10 @@ T{ forged ax-A added? kss-base# -> true 1 }T
 T{ s" Quot" nm known? -> false }T   \ met by the small base, which does not use it
 T{ forged s" f" prop 0 bv all s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Quot.mk'"
    refused-for -> false exit-rejected false true }T
+\ The whole base was refused, so Quot is too, for the base's reason, though nothing is wrong
+\ with it alone.
+T{ forged s" g" prop s" Quot" nm zero cst1 thm added? s" it uses the imported 'Quot.mk'"
+   refused-for -> false exit-rejected false true }T
 ks-close
 
 \ ---- A block the kernel accepts with a warning is not the one the Environment has (its flag

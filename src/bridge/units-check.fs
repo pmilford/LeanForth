@@ -124,11 +124,13 @@ lf-bridge-private set-current
 \ constant of the quotient rests on.
 : literal+ ( a c-addr u -- a' )
   dotted dup row if array-push else dec then ;
+\ (staged-kind gives a block's own line the quotient's kind.)
+: quot-staged? ( -- flag ) 0 staged-kind kind-quot = 0 staged-block? 0= and ;
 : names-used ( -- a )
   mk-empty-array [: ( a name -- a' ) counted array-push ;] staged-uses
   staged-nat? if s" Nat" literal+ then
   staged-text? if s" Char.ofNat" literal+ s" String.ofList" literal+ then
-  0 staged-kind kind-quot = if s" Eq" literal+ then ;
+  quot-staged? if s" Eq" literal+ then ;
 : read-unit+ ( -- )
   uc uc-units slab-claim-one ?room
   names-used over read-names !  staged-lines swap read-records ! ;

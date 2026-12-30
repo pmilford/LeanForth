@@ -22,7 +22,7 @@ variable final   variable public'   \ and the public part of its module, or 0
 : imports'? ( cinfo -- flag ) cinfo-nm field-of scalar? 0= ;
 : own-of ( list -- list' )
   0 box swap [: ( own cinfo -- own' )
-    dup imports'? if drop else dup inc swap list-cons then ;] list-each ;
+    dup dup scalar? if drop true else imports'? then if drop else dup inc swap list-cons then ;] list-each ;
 : kenv' ( -- kenv ) env @ own-of env @ 0 environment ;
 : adds ( decl -- )
   env @ ref swap add dup obj-tag if took env ! else drop then ;
@@ -46,9 +46,10 @@ variable found
 : slot-of ( name -- d | -1 )
   -1 found ! [: ( name d cinfo -- name ) cinfo-nm 2 pick name-eq if found ! else drop then ;]
   ks-each drop found @ ;
-: verdict ( c-addr u -- code )
-  nm dup refused-as ?dup if nip refusal-code @ exit then
+: verdict-of ( name -- code )
+  dup refused-as ?dup if nip refusal-code @ exit then
   lf-env-view drop slot-of dup 0< if exit then lf-env-accepted nip ;
+: verdict ( c-addr u -- code ) nm verdict-of ;
 : why? ( c-addr u c-addr2 u2 -- flag )
   2>r nm refused-as dup if refusal-text @ string-text 2r> search nip nip else 2r> 2drop then ;
 : axioms# ( c-addr u -- n )
@@ -77,6 +78,17 @@ T{ recheck-free recheck-hidden# recheck-why -> 0 0 }T
 real-hidT as-hidT  env @ ref s" lost" by-hidT adds env !
 env @ ref  s" h" by-hidT adds  s" _example" A s" h" cst thm adds  env !
 T{ ends s" lost" verdict s" h" verdict s" _example" verdict -> outcome-ok -1 0 0 }T
+\ A file with an own Eq, `init_quot` (each of the four checked again, over what it names) and,
+\ after it, a block, which does not use that Eq.
+: eq-decl ( -- decl )
+  s" u" one 2  Eq.refl  s" u" param eq-refl-type  ind-ctor none list-cons
+  s" Eq" nm  s" u" param eq-type  rot ind-type none list-cons  0 ind-decl ;
+: unit-decl ( -- decl )
+  none 0  s" U" nm s" mk" nm. s" U" cst ind-ctor none list-cons
+  s" U" nm prop rot ind-type none list-cons  0 ind-decl ;
+: quot-codes ( -- Quot mk lift ind ) 4 0 do i quot-texts texts-at dotted verdict-of loop ;
+real-hidT as-hidT  eq-decl adds  4 box adds  unit-decl adds
+T{ ends s" Eq" verdict quot-codes s" U" verdict -> outcome-ok 0 0 0 0 0 0 }T
 \ Each refused, and what uses it; the rest goes on.
 : with-user ( -- outcome )
   s" t" by-hidT adds  s" u" A s" t" cst thm adds  fine adds  ends ;
