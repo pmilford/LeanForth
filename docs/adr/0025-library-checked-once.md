@@ -521,7 +521,7 @@ both before its work and ends without a message if either is not so. *What remai
 
 ## Amendment (2026-12-30): a module file written in the run is the message
 
-Approval status: proposed 2026-12-30; an independent AI trust review the same day (`.claude/work/own/REVIEW-build-trust.md`: slice 3b-1 may be built with H1, H2 and M1 to M4 in the text; all its findings are worked in below); the owner has not approved it yet; gate: import (from which bytes a module's constants are checked, and which module later files import); slices 3b-1 to 3b-4 of [OWN_BUILD](../design/OWN_BUILD.md#6-slices), plan row 9.4.9e
+Approval status: proposed 2026-12-30; an independent AI trust review the same day (`.claude/work/own/REVIEW-build-trust.md`: slice 3b-1 may be built with H1, H2 and M1 to M4 in the text; all its findings are worked in below); the owner has not approved it yet; slice 3b-1 is built (2026-12-30), *As built* at the end says where; gate: import (from which bytes a module's constants are checked, and which module later files import); slices 3b-1 to 3b-4 of [OWN_BUILD](../design/OWN_BUILD.md#6-slices), plan row 9.4.9e
 
 It is for `bin/leanforth build` alone, which builds a library from its sources. `elab --all` stays as it is. In a build there is no module of Lean's to plan by (D7), to compare with (D15) or to import: what later files import was made by a process in which a file's own code ran.
 
@@ -561,6 +561,15 @@ last the record, written to the disk, and later files given the module, which th
 - **W12 What "accepted" means** (M6). *A module is accepted when the kernel, in this run, took every constant of its private part: safe ones by the full check over the constants that its imports give, a second proof by itself (W5a), `unsafe` and `partial` ones by Lean's relaxed check, which proves nothing.*
   It does not say that the module is what the text means, that its intermediate code is right, or that its code ends. No report of `build` uses the word in another sense. For the build and for each module it gives: the axioms declared other than Lean's three, by name; the theorems that rest on any such axiom, those on `sorryAx` apart; the relaxed constants; the examples.
   Axioms are always this run's own. `--strict-axioms` is as in `elab`.
+
+**As built in slice 3b-1** (`src/cli/build.fs`, `src/bridge/built.fs`; `region-from` and `regions-kept-all` of `src/rt/region.fs`; `io-answers!` of `src/rt/io.fs`). Where it differs from the rules above, or they were not exact:
+- W3: one copy reads the headers *and* the texts and hands both over, checked field by field, and ends; the library process parses no text of a file. (The rule had the texts read by the library process first.) Module names whose parts are empty, or have a blank, a dot or a slash, are refused, as they name other files.
+- W2: that a copy reads the bytes first comes with 3b-2. A fault of the reader ends the build until then; it accepts nothing.
+- W5b: the order is the one in which the headers were met, a module after all that it imports, and is the same for every `--jobs`. The longest chain first comes with 3b-2.
+- W8: SHA-256 of the parts come with the record in 3b-3. A folder on the way to a file, `DIR` too, that is a link is refused after the folders are made and again when the unfinished files are complete, before the first rename, not before each.
+- W4: one module may not hold two constants of one name, and the status that a file's process gives must be one that this command has.
+- W12: the constants on `sorryAx` are not told apart from those on another such axiom; a module's own axioms are named.
+- `Eq` and the quotient's four come as steps of `Init.Prelude` like any other constant (ADR 0037 Q8).
 
 **Why one process for the checks, and not copies** (ADR 0031's way, or proofs told by copies as in ADR 0029): because it is cheap enough. All 208,149 constants take the kernel E 0.1 to 0.2 hours of a build of 2 to 2.7 processor hours (1 ms a constant in Init and Lean, 3.7 in Std, M), and with four copies the library process is busy about half of the time.
 A verdict told by a copy would be one more thing to trust, and with four jobs it would save little by the clock. If a later library (Mathlib) needs it, it is a change of its own.
