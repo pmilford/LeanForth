@@ -41,6 +41,7 @@
 base @ decimal
 require ../lib/json.fs
 require ../lib/json-write.fs
+require ./rested-on.fs
 require ./kept-run.fs
 require ./elab-all.fs
 
@@ -66,7 +67,7 @@ end-structure
 \ ---- Sums.
 : sum-of-text ( c-addr u -- s ) digest$ msg-new ;
 : sum-of-file ( c-addr u -- s | 0 )
-  file-slurped 0= if 0 exit then  {: a u :}  a u sum-of-text  a free drop ;
+  hashed-file 2dup s" unknown" compare if msg-new else 2drop 0 then ;
 
 \ ---- The text's beginning: what went in.
 : own-sum ( -- c-addr u ) kr kr-own rs rs-hex sha256-hex  rs rs-hex hex-digits ;
