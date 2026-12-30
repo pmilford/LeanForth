@@ -379,6 +379,12 @@ def beside(expect, tree):
         answer = warm.ask({"text": WHOLE + more, "after": "g", "keep": False, **limits})
         time.sleep(1)
         expect(f"{what}: {answer.get('status')} {answer.get('judged')}, and no process more than before", answer.get("status") == status and sorted(warm.group()) == there)
+    # What it prints is read while the quick run is waited for: more than a pipe holds.
+    text = WHOLE + '#eval (IO.println ("".pushn \'x\' 300000) : IO Unit)\n#eval (IO.sleep 2000 : IO Unit)\ntheorem a5 : 1 = 1 := rfl\n'
+    alone, answer = warm.ask({"text": text}), warm.ask({"text": text, "after": "g", "keep": False})
+    expect(f"300,000 letters printed: as the text alone, {alone.get('status')} {answer.get('status')} {answer.get('judged')}",
+           answer.get("status") == "accepted" == alone.get("status") and answer.get("judged") == "alone" and "x" * 300000 in json.dumps(answer)
+           and all(answer.get(part) == alone.get(part) for part in ("messages", "printed")))
     expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
     # What an earlier attempt left is not the text's, as without --jobs.
     tree.write("Lean.lean", "import Lean\n")

@@ -124,7 +124,7 @@ inside a `by` block Lean goes on after the last step that is unchanged. The text
 again by itself, from the start file, and the answer is that of this second run. So `accepted` always means that the text alone was accepted.
 
 **With `--jobs 2` the second run does not wait for the first.** Both begin together; an error in the quick run is answered at once and ends the other. An accepted attempt then takes about as long as without `after`,
-and an error comes as early as before. It costs a second processor while both run, and the second run's memory. The answers are the same but for `ms`. One thing to know: a text that writes a file
+and an error comes as early as before. It costs a second processor while both run, and the second run's memory. The answers are the same but for `ms`, also for a text that prints a lot. One thing to know: a text that writes a file
 on the disk and reads it can meet its other run there, as it could meet two `lean` processes.
 
 ```text

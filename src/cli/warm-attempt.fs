@@ -37,7 +37,7 @@
 \       wa-megabytes, goes on from the process wa-steps down the chain; wa-keep: another
 \       can go on from it, and then what was further down is gone; wa-alone: with
 \       alone-beside the text is run alone too, meanwhile, and alone-asked asks for what
-\       became of that. ms: the most for giving it over
+\       became of that, by the same wa-number. ms: the most for giving it over
 \   no-error-met? ( -- flag )  of what heard-parts took apart: Lean ran the text and
 \       reported no error
 \   attempt-heard ( ms -- c-addr u true | false )  what became of it, for
@@ -76,6 +76,7 @@ begin-structure /wa
   /slab +field wa-text      \ a question or an answer being made
   field: wa-seconds  field: wa-megabytes      \ of a question,
   field: wa-steps  field: wa-keep  field: wa-alone
+  field: wa-number          \ which attempt it is of, for the run alone beside
   2 cells +field wa-file    \ and its file's name,
   2 cells +field wa-body    \ and the attempt's text
   field: wa-since           \ when this process began its text, by steady-us
@@ -170,13 +171,15 @@ end-structure
 \ A question: a line of its numbers, its file's name, the text.
 : question+ ( steps -- )
   text-anew  wa wa-seconds @ text-n+  wa wa-megabytes @ text-n+  text-n+
-  wa wa-keep @ 0<> 1 and text-n+  wa wa-alone @ text-n+  s" " text-line+
+  wa wa-keep @ 0<> 1 and text-n+  wa wa-alone @ text-n+
+  wa wa-number @ text-n+  s" " text-line+
   wa wa-file 2@ text-line+  wa wa-body 2@ msgs+ ;
 : chain-asked ( ms steps -- outcome )
   question+ wa wa-text slab-data chain-next helper-ask ;
 : question-read ( c-addr u -- )
   line-off n-taken wa wa-seconds !  n-taken wa wa-megabytes !
-  n-taken wa wa-steps !  n-taken wa wa-keep !  n-taken wa wa-alone !  2drop
+  n-taken wa wa-steps !  n-taken wa wa-keep !  n-taken wa wa-alone !
+  n-taken wa wa-number !  2drop
   line-off wa wa-file 2!  wa wa-body 2! ;
 
 \ An answer: what was printed before (a line of how many bytes, and they), a line of
@@ -252,17 +255,21 @@ end-structure
 : way-ms ( -- n ) question-ms way-grace +  wa wa-steps @ base-grace * + ;
 : no-base-told ( -- )
   text-anew  s" " ahead+  0 0 0 false 0 numbers+  no-base msgs+  reply-told ;
-\ The same text alone, in a copy of this process, while the other one goes on. (What it
-\ prints waits in its pipe until it is asked for.)
+\ The same text alone, in a copy of this process, while the other one goes on. What it
+\ prints is read meanwhile: with its pipe full it would stand still, and its time go on.
 1 constant alone-beside   2 constant alone-asked   \ wa-alone; 0: neither
+10 constant beside-look-ms
+: beside-read ( -- ms ) wa wa-copies copies-heard  beside-look-ms ;
 : alone-begun ( -- )
-  wa wa-seconds @ copy-limits  0 ['] attempt wa wa-copies copy-start drop ;
+  ['] beside-read chain-next helper-while!  wa wa-seconds @ copy-limits
+  wa wa-number @ ['] attempt wa wa-copies copy-start drop ;
 : alone-stopped ( -- ) wa wa-copies copies-stop ;
-: alone-told ( -- )
+: its-own? ( copy -- flag ) copy-item wa wa-number @ = ;
+: alone-told ( -- )   \ (one of another attempt is no answer)
   wa wa-copies copies-next ?dup 0= if no-base-told exit then
-  {: c :}  0 false c just-told  c copy-done ;
+  {: c :}  c its-own? if 0 false c just-told else no-base-told then  c copy-done ;
 \ (One that is not there, or cannot be asked, gives no answer either.)
-: way-answered ( -- flag )   \ whether Lean met no error
+: way-answered ( -- flag )   \ the answer told on; whether Lean met no error in it
   way-ms chain-next helper-answer 0= if no-base-told false exit then
   2dup asker-told  heard-parts no-error-met? and ;
 : handed-down ( -- )

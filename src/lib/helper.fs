@@ -11,13 +11,17 @@
 \ harmed can answer wrongly, but not twice, not later, and not in another's name.
 \
 \ Interface: /helper helper-init helper-start helper-ask helper-answer helper-live?
-\ helper-memory! helper-printed helper-spent helper-ended helper-stop helper-free, and in
-\ the helper helper-question helper-reply.
+\ helper-while! helper-memory! helper-printed helper-spent helper-ended helper-stop
+\ helper-free, and in the helper helper-question helper-reply.
 \ Requires portability.fs, bounds.fs, outcome.fs, process.fs, message.fs,
 \ copies.fs, slab.fs and module.fs.
 \   helper-init ( run helper -- outcome )  copies-init's, with the run's number. From then
 \       on this process is not ended by a write that nobody reads (pipe-ends-told)
 \   helper-setup! ( xt helper -- )  copies-setup!'s
+\   helper-while! ( xt helper -- )  xt ( -- ms ) is done again and again while an
+\       answer is waited for, after at most so many milliseconds each time: what this
+\       process has to do meanwhile, as to read what a copy of its own prints. Until the
+\       next helper-init; at first nothing is done
 \   helper-memory! ( bytes helper -- )  the most that one begun from now on may take
 \       beside what it has when it is made; 0: no limit, as at first
 \   helper-start ( item xt helper -- outcome )  one that runs is stopped. The
@@ -78,6 +82,7 @@ lf-lib-private set-current
   field: hp-serial            \ of the last question
   field: hp-live              \ true: started and not stopped
   field: hp-due               \ true: a question has no answer yet
+  field: hp-while             \ xt ( -- ms ), while an answer is waited for
   2 cells +field hp-fds       \ here: where questions go and answers come from; in the
                               \ helper: where questions come from and answers go
   /slab +field hp-came        \ what was read
@@ -86,6 +91,7 @@ lf-lib-private set-current
   helper-piece +field hp-piece
 end-structure
 200 constant helper-look-ms   \ how often what the helper prints is read
+: look-later ( -- ms ) helper-look-ms ;
 : hp-to ( helper -- a-addr ) hp-fds ;
 : hp-from ( helper -- a-addr ) hp-fds cell+ ;
 : hp-shut ( helper -- ) dup hp-to fd-shut hp-from fd-shut ;
@@ -128,9 +134,11 @@ lf-lib set-current
 \ ---- In the process that asks.
 : helper-init ( run helper -- outcome )
   {: run hp :}  pipe-ends-told  hp /helper erase  run hp hp-run !  -1 dup hp hp-fds 2!
+  ['] look-later hp hp-while !
   1 copy-most 256 + 2dup hp hp-came slab-init throw  hp hp-frame slab-init throw
   1 run hp hp-copies copies-init ;
 : helper-setup! ( xt helper -- ) hp-copies copies-setup! ;
+: helper-while! ( xt helper -- ) hp-while ! ;
 : helper-memory! ( bytes helper -- ) >r 0 0 r> hp-copies copies-limits! ;
 : helper-live? ( helper -- flag ) hp-live @ ;
 : helper-stop ( helper -- )
@@ -167,8 +175,8 @@ lf-lib-private set-current
 : hp-comes? ( ms helper -- flag )
   {: hp :}  hp hp-from @ hp hp-poll poll-fd!  hp hp-poll 1 rot polls-wait 0> ;
 : hp-looked ( us helper -- us' flag )   \ us: until then
-  {: hp :}  hp hp-copies copies-now drop  dup steady-us - 1000 / 0 max helper-look-ms min
-  hp hp-comes? ;
+  {: hp :}  hp hp-copies copies-now drop  hp hp-while @ execute helper-look-ms min
+  over steady-us - 1000 / 0 max min  hp hp-comes? ;
 : hp-answer ( us helper -- c-addr u true | false )
   {: end hp :}  begin hp hp-whole? 0= while
     end hp hp-looked nip if hp hp-read 0= if hp hp-left false exit then

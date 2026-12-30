@@ -280,7 +280,8 @@ texts-end constant warm-words
     s" the imports could not be loaded again" exit-fault fail then ;
 \ alone: 0, alone-beside or alone-asked.
 : question! ( alone -- )
-  wa wa-alone !  rq rq-seconds @ wa wa-seconds !  rq rq-megabytes @ wa wa-megabytes !
+  wa wa-alone !  wm wm-attempts @ wa wa-number !
+  rq rq-seconds @ wa wa-seconds !  rq rq-megabytes @ wa wa-megabytes !
   wm wm-steps @ wa wa-steps !  rq rq-keep @ wm wm-again @ 0= and wa wa-keep !
   1 item it-file @ string-text wa wa-file 2!  rq rq-text @ string-text wa wa-body 2! ;
 : heard? ( alone -- flag )
