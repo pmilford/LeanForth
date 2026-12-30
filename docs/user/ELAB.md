@@ -97,12 +97,12 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
   checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
-  - **The checker** runs as machine code too, with `--final` as well, and the report's last line says so: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
+  - **The checker** runs as machine code too, with `--final` as well, and the report says so in its last lines: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
     LeanForth is written in Forth, and that is the text to read. The machine code is made from it by another part of LeanForth, so a fault in that part could make a run accept a
     false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
     `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
   - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
-  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
+  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
   - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
   - Give the switch to compare the two, or for a fault's full backtrace.
@@ -435,8 +435,8 @@ The last line then says how many of the imported constants checked are hidden fr
   theorems are taken as one, as Lean does ([which proof counts](#two-proofs-of-one-theorem)). Two others give status 2 when a proof or definition of the file needs the
   import's, and also when nothing does (then not with `--trust-imports`, which does not look for it). Lean accepts both until something imports the two.
 - `it uses the imported 'v': two constants named 'A', in M and N`: two modules behind the file's imports have different constants of one
-  name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. (`in this file and in M`: the file has an `unsafe` one of its own.) Status 2, in every way to run `elab`, with
-  `--trust-imports` too (which can name `A` in place of `v`); a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
+  name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. (`in this file and in M`: the file has an `unsafe` one of its own.) Status 2, in every way to run `elab` that checks the imports. `--trust-imports`
+  meets it only in what it reads, statements and definitions (it can name `A` in place of `v`), and not in the hidden proof of an import, which it believes: then the status is 6, on trust; a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
   `False` ([BEYOND_LEAN.md](../project/BEYOND_LEAN.md), BI-28).
 - `it uses the imported 'v': ` and then why a module could not be read: LeanForth reads the modules that Lean left out too. Status 2 for each declaration that needs an import.
 - `it uses the imported 'x', which LeanForth's kernel rejected; it is of the module M, and Lean does not check imports`: the import is wrong, not the

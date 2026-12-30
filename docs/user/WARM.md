@@ -56,8 +56,8 @@ def attempt(proof):
     way.flush()
     return answer(number)              # before the next request is sent
 
-def judged(got, name):                 # what the kernel judged under that name
-    return next((line["checked"] for line in got.get("report", []) if line.get("declaration") == name), {})
+def judged(got, name):                 # what the kernel judged under that name; {} when it refused
+    return next((line.get("checked", {}) for line in got.get("report", []) if line.get("declaration") == name), {})
 
 assert answer()["status"] == "ready"
 # The statement that is wanted, asked for once with no proof: this text is yours, not an attempt's.
