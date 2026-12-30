@@ -38,6 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
+    parser.add_argument("--more-jobs", default="2", help="the --jobs of the second way")
     options = parser.parse_args()
     lean, seeds = (str(pathlib.Path(p).resolve()) for p in (options.lean, options.seeds))
     prefix = subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True).stdout.strip()
@@ -77,7 +78,7 @@ def main():
                 made = subprocess.run([lean, "-DwarningAsError=true", "-o", str(leans / f"{file}.olean"), f"{file}.lean"],
                                       cwd=source, env=environment, capture_output=True, text=True)
                 expect(f"pinned Lean writes {file} ({made.returncode})", made.returncode == 0)
-        for way, more in (("jobs1", ["--jobs", "1"]), ("jobs2", ["--jobs", "2"]), ("separate", ["--separate"])):
+        for way, more in (("jobs1", ["--jobs", "1"]), ("jobs2", ["--jobs", options.more_jobs]), ("separate", ["--separate"])):
             out = top / way
             out.mkdir()
             (out / "Failing.olean").write_bytes(b"olean, an older one")
