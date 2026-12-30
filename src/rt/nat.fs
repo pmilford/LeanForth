@@ -71,8 +71,10 @@ lf-rt-private set-current
 : >big ( x -- big ) ?ck ck-num dup scalar? if unbox arena u>big ok! else mpz-count then ;
 : >bigs ( x y -- a b ) swap >big swap >big ;
 \ An mpz object of sign s and the n limbs at addr (one heartbeat), or of magnitude big.
+\ (No size in the header, as in Lean's heap: only a module file's number has one, by which
+\ lean_sharecommon_eq tells them apart: share.fs.)
 : mpz-of ( s addr n -- o )
-  dup cells /mpz + tag-mpz 0 rot alloc-small {: s a n o :}
+  dup cells /mpz +  1 add-heartbeats  tag-mpz 0 rot alloc-object {: s a n o :}
   n o mpz-count !  a o mpz-count cell+ n cells move  s o mpz-sign !  o ;
 : mpz-from ( s big -- o ) dup cell+ swap @ mpz-of ;
 \ A result of bignum.fs as a Nat: boxed when it fits, else an mpz object.

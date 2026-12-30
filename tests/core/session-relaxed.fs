@@ -87,5 +87,29 @@ lf-input-count 1- constant pa-sort
 T{ s" sa-block-pa" pa-sort 1 set! verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-partial }T
 T{ s" sa-sort" base-set verdict -> outcome-ok false }T
 T{ s" sa-block-un" lf-input-count 1- 1 set! verdict -> outcome-ok false }T
+\ An unsafe inductive block (Amendment 1): three slots, all relaxed, in a set whole or not at
+\ all. Unsafe steps use it; a safe one never, with it in the set or without; a safe constant
+\ of its name is another branch's.
+T{ s" un-block" base-set step 2swap nip -> outcome-rejected true 3 }T
+lf-input-count 3 - constant uk
+T{ uk class uk 1+ class uk 2 + class -> lf-safety-unsafe lf-safety-unsafe lf-safety-unsafe }T
+T{ uk 1 refused uk uk 1+ 2 refused uk uk 1+ uk 2 + 3 set-of nip -> true true outcome-ok }T
+uk uk 1+ uk 2 + 3 set! constant with-uk
+T{ s" un-of-block" with-uk verdict  s" un-of-block" base-set verdict
+   -> outcome-rejected true outcome-rejected false }T
+T{ s" sa-of-block" with-uk verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-unsafe }T
+T{ s" sa-of-mk" with-uk verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-unsafe }T
+T{ s" sa-of-block" base-set verdict lf-diag-code@
+   -> outcome-rejected false lf-diag-unknown-constant }T
+T{ s" sa-UK" with-uk verdict lf-diag-code@ -> outcome-rejected false lf-diag-already-declared }T
+T{ s" sa-UK" base-set verdict -> outcome-ok false }T
+T{ uk uk 1+ uk 2 + lf-input-count 1- 4 refused -> true }T
+\ With a wrong recursor nothing of it is there, for a safe step or an unsafe one: no set
+\ holds its slots, as it holds those of a safe block of which Lean's kernel has the names.
+T{ s" un-block-wrong" base-set step 2swap nip lf-diag-code@
+   -> outcome-rejected false 3 lf-diag-invalid-recursor }T
+lf-input-count 3 - constant wrong
+T{ wrong 1 refused wrong wrong 1+ wrong 2 + 3 refused -> true true }T
+T{ none-accepted? kss-ready? -> true true }T
 T{ depth -> 0 }T
 bye

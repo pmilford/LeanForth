@@ -918,7 +918,7 @@ test: test-run-fixtures-unit
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 
-# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 204
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 344
 # hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
 # (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
@@ -1109,6 +1109,7 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/check-declaration.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration-ndjson.fs
 	$(RUN) $(GFORTH) tests/core/check-mutual.fs
+	$(RUN) $(GFORTH) tests/core/unsafe-block.fs
 	$(RUN) $(GFORTH) tests/core/failure-paths.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/failure_path_faults.py
 
@@ -1295,6 +1296,7 @@ test-rt:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
 	$(RUN) $(GFORTH) tests/rt/region-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
+	$(RUN) $(GFORTH) tests/rt/share.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
@@ -1334,7 +1336,9 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/closure.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/quot-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
+	$(RUN) $(GFORTH) tests/bridge/unsafe-blocks.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/ahead.fs

@@ -383,9 +383,15 @@ lf-bridge-private set-current
 : slot-use ( d -- )
   ks-owner ?dup if number-of dup 0< if drop else use+ then then ;
 : homed ( cinfo -- ) units# 1- swap 0 rv rv-homes memo! ?room ;   \ of the newest unit
+\ (The kernel records no use for a type that it builds itself: a constant of the quotient
+\ uses those before it, which have the slots before its own.)
+: quot-uses ( d cinfo -- )
+  dup cinfo-kind info-quot <> if 2drop exit then
+  cinfo-val quot-kind over swap - ?do i slot-use loop ;
 : unit+ ( d cinfo -- )
   over lf-env-first-of 2 pick = if over mutual? unit-new then
-  dup counted newest unit-cinfos held+  homed  ['] slot-use ks-deps ;
+  dup counted newest unit-cinfos held+  dup homed
+  over swap quot-uses  ['] slot-use ks-deps ;
 
 \ An example is in no final environment, so whether the file still has one that was added
 \ is not seen there. It has, but in a process that ran an earlier text of the file too
@@ -426,7 +432,10 @@ defer example-stays? ( cinfo -- flag )
   dup left-out? {: marked? :}  dup cinfo-val dup val-type marked? ks-need-for
   swap cinfo-kind val-value ?dup if marked? ks-need-for then ;
 : now! ( k -- ) rv rv-now ! ;
-: env-needs ( -- ) now unit-cinfos @ ['] term-needs array-each ;
+: now-cinfo ( -- cinfo ) now unit-cinfos @ 0 array-uget-borrowed ;
+: env-needs ( -- )
+  now-cinfo cinfo-kind info-quot = if ks-need-eq then
+  now unit-cinfos @ ['] term-needs array-each ;
 : now-needs ( -- ) 0 source-needs source perform ;
 : library-needs ( -- )
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
@@ -468,7 +477,6 @@ defer example-stays? ( cinfo -- flag )
   ks-owner unit-reached? ;
 
 \ ---- A unit's check.
-: now-cinfo ( -- cinfo ) now unit-cinfos @ 0 array-uget-borrowed ;
 : now-name ( -- name ) now-cinfo info-name ;
 : name+ ( a cinfo -- a' )
   dup cinfo-kind info-rec = if drop else info-name counted array-push then ;
@@ -496,14 +504,15 @@ defer example-stays? ( cinfo -- flag )
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;
 : env-run ( -- outcome )
   now unit-cinfos @ default-fuel now unit-mutual @ if ks-run-mutual else ks-run then ;
-\ The kernel's flags of an inductive block must be Lean's (add-decl.fs's built).
-: block-warned? ( -- flag )
-  now-cinfo cinfo-kind info-induct = if ks-warned? else false then ;
+\ The kernel's flags of an inductive block must be Lean's (add-decl.fs's built), and so
+\ must the type of one of the quotient's constants (ADR 0037 Q9).
+: warning-counts? ( -- flag )
+  now-cinfo cinfo-kind info-quot info-induct 1+ within if ks-warned? else false then ;
 \ (One that passed Lean's relaxed check, ADR 0023, stays in the file as it did in pass 1:
 \ its slot says that it is relaxed, and the kernel lets no safe declaration use it.)
 : kernel-asked ( -- outcome )
-  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then
-  dup ok? if block-warned? if drop outcome-rejected then then ;
+  0 source-run source perform  ks-relaxed? if drop outcome-ok then
+  dup ok? if warning-counts? if drop outcome-rejected then then ;
 : verdict-now ( -- )
   kernel-asked dup ok? if now unit-outcome ! ks-keep
   else dup kernel-text swap refuse-now then ;

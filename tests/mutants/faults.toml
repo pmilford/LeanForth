@@ -4558,7 +4558,7 @@ quick = true
 [[fault]]
 id = "ind-skip-compare"
 file = "src/kernel/check-block.fs"
-old = '''  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-b3 ok-and ;'''
+old = '''  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-fit ok-and ;'''
 new = '''  lf-blk-shapes ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "B3 skipped: an exported recursor with swapped rules or k set is accepted"
@@ -4616,8 +4616,8 @@ reason = "E1: a predicate with two constructors eliminates into every universe; 
 [[fault]]
 id = "ind-skip-shape"
 file = "src/kernel/inductive-block.fs"
-old = '''  lf-ind-shape? if outcome-ok exit then'''
-new = '''  true if outcome-ok exit then'''
+old = ''': lf-ind-b0 ( -- outcome ) lf-ind-shape? if'''
+new = ''': lf-ind-b0 ( -- outcome ) true if'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "B0 skipped: a constructor naming another type is checked as if it named its own"
 
@@ -4840,7 +4840,8 @@ reason = "rvI21 round 2: any rec_<text> counts as an auxiliary recursor; IE.N.re
 [[fault]]
 id = "ind-b3-not-added"
 file = "src/kernel/check-block.fs"
-old = '''  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and lf-env-added! ;'''
+old = '''  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and
+  lf-ind-marked? 0= and lf-env-added! ;'''
 new = '''  false lf-env-added! ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "rvI21 R2-1: a block rejected by B3 takes no name; def IE.B.rec after it is accepted where Lean's kernel already added IE.B.rec"
@@ -4848,7 +4849,8 @@ reason = "rvI21 R2-1: a block rejected by B3 takes no name; def IE.B.rec after i
 [[fault]]
 id = "ind-added-any-step"
 file = "src/kernel/check-block.fs"
-old = '''  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and lf-env-added! ;'''
+old = '''  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and
+  lf-ind-marked? 0= and lf-env-added! ;'''
 new = '''  dup outcome-rejected = lf-env-added! ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "rvI21 R2-1: a block the kernel rejects (U1) takes its names; def IE.Big.rec after it is rejected where Lean accepts it"
@@ -5129,8 +5131,8 @@ reason = "PERF1: the audit's kept copy is matched by the count alone, so a repea
 [[fault]]
 id = "rec-skip-positivity"
 file = "src/kernel/check-block.fs"
-old = '''  lf-blk-positive r> lf-minfer-unbind ;'''
-new = '''  2drop r> lf-minfer-unbind outcome-ok ;'''
+old = '''if drop lf-blk-to-end else lf-blk-positive then r> lf-minfer-unbind ;'''
+new = '''2drop drop r> lf-minfer-unbind outcome-ok ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "5.2.1b: positivity skipped; (Bad -> Nat) -> Bad is accepted"
 quick = true
@@ -5196,8 +5198,8 @@ reason = "5.2.1b: a nested block (List Tree) is checked as a recursive one and r
 [[fault]]
 id = "rec-no-induction-hypothesis"
 file = "src/kernel/inductive-recursor.fs"
-old = '''  dup lf-rcr-headed? if >r lf-rcr-since r> lf-rcr-ih! exit then'''
-new = '''  dup lf-rcr-headed? 0 and if >r lf-rcr-since r> lf-rcr-ih! exit then'''
+old = '''  dup lf-rcr-recursive? if >r'''
+new = '''  dup lf-rcr-recursive? 0 and if >r'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "5.2.1b: no field is recursive; N's minor premise lacks its induction hypothesis and Lean's N.rec is rejected"
 quick = true
@@ -6083,8 +6085,8 @@ reason = "rvN1 Q3: the interrupted block's record not given back after a generat
 [[fault]]
 id = "rv-ih-skipped-for-reflexive"
 file = "src/kernel/inductive-recursor.fs"
-old = '''  dup lf-rcr-headed? if >r lf-rcr-since r> lf-rcr-ih! exit then'''
-new = '''  dup lf-rcr-headed? lf-rcr-xs@ 3 pick = and if >r lf-rcr-since r> lf-rcr-ih! exit then'''
+old = '''  dup lf-rcr-recursive? if >r'''
+new = '''  dup lf-rcr-recursive? lf-rcr-xs@ 3 pick = and if >r'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "rvN1: a reflexive field (a function into the type) gets no induction hypothesis"
 
@@ -7541,8 +7543,8 @@ reason = "5.2.7: a block with safe and unsafe members is skipped whole, where re
 [[fault]]
 id = "skip-block-unsafe-checked"
 file = "src/kernel/inductive-block.fs"
-old = '''  lf-ind-safe? 0= if lf-ind-unsafe exit then'''
-new = '''  lf-ind-any-safe? 0= if lf-ind-unsafe exit then'''
+old = '''lf-ind-marked? lf-ind-safe? or ;'''
+new = '''lf-ind-marked? lf-ind-any-safe? or ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "5.2.7: a block with one unsafe member is checked as a safe block"
 
@@ -9374,8 +9376,8 @@ reason = "IO: positivity enters a Pi's body without opening its binder: K closes
 [[fault]]
 id = "io-positivity-not-unbound"
 file = "src/kernel/check-block.fs"
-old = '''  lf-blk-positive r> lf-minfer-unbind ;'''
-new = '''  lf-blk-positive r> drop ;'''
+old = '''lf-blk-positive then r> lf-minfer-unbind ;'''
+new = '''lf-blk-positive then r> drop ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "IO: the binders positivity opened stay on the scope: a later field's h is typed as Nat, k.field-after-binder-variable rejected (Lean accepts; unknown here until the builder's gap closes)"
 

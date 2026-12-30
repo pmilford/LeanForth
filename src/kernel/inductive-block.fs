@@ -75,6 +75,7 @@ begin-structure /lf-ind
   field: lf-ind-maybe        \ the audit met an occurrence that may be nested
   field: lf-ind-xlated       \ the constructors read are the translated ones
   field: lf-ind-aux          \ auxiliary types of a nested block (task 5.2.5b)
+  field: lf-ind-mark         \ the header's: Lean's relaxed check asked for (ADR 0023)
   field: lf-ind-leaf         \ the leaf visitor of the walk of lf-ind-walker
 end-structure
 /lf-ind context-record: lf-ind-state
@@ -134,6 +135,10 @@ lf-walk-room context-walk2: lf-ind-pair-walker
 : lf-ind-in-types@ ( -- n ) lf-ind-state lf-ind-in-types @ ;
 : lf-ind-in-ctors@ ( -- n ) lf-ind-state lf-ind-in-ctors @ ;
 : lf-ind-aux@ ( -- n ) lf-ind-state lf-ind-aux @ ;
+\ Whether the block is an unsafe one to be checked as Lean's kernel does
+\ (ADR 0023, Amendment 1). Every difference of such a check asks this
+\ word, so that a safe block's check is what it was.
+: lf-ind-marked? ( -- flag ) lf-ind-state lf-ind-mark @ 0<> ;
 : lf-ind-members ( -- n ) lf-ind-in-types@ lf-ind-in-ctors@ + lf-ind-recs@ + ;
 : lf-ind-fuel ( -- addr ) lf-ind-state lf-ind-fuel-left ;
 \ Member k of the block (from 0), the type, constructor j and recursor r.
@@ -212,6 +217,7 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-state lf-ind-in-types !
   dup lf-hdr-ctors lf-more-field dup lf-ind-state lf-ind-ctors !
   lf-ind-state lf-ind-in-ctors !
+  dup lf-hdr-mark lf-more-field lf-ind-state lf-ind-mark !
   lf-hdr-recs lf-more-field lf-ind-state lf-ind-recs ! ;
 : lf-ind-count? ( n -- flag ) lf-input-count upto? ;
 : lf-ind-counts? ( -- flag )
@@ -308,9 +314,9 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-members-ok? 0= if false exit then
   lf-ind-types-ok? 0= if false exit then
   lf-ind-ctors-ok? lf-ind-recs-ok? and lf-ind-distinct? and ;
-: lf-ind-b0 ( -- outcome )
-  lf-ind-shape? if outcome-ok exit then
+: lf-ind-misshapen ( -- outcome )
   lf-ind-first@ 0 lf-ind-site lf-diag-block-shape lf-diag-note outcome-invalid ;
+: lf-ind-b0 ( -- outcome ) lf-ind-shape? if outcome-ok exit then lf-ind-misshapen ;
 
 \ ---------------------------------------------------------------------------
 \ Every term of the block, in input order -- the types and constructor
@@ -571,13 +577,17 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-ctors-once dup ok? 0= if exit then drop
   lf-ind-any-safe? if lf-ind-mixed exit then
   lf-kind-inductive lf-safety-unsafe lf-ind-members lf-env-skip ;
+\ A marked block (ADR 0023, Amendment 1) is checked, and Lean has no
+\ block with members of both kinds: one safe member is malformed input.
+: lf-ind-checked-here? ( -- flag ) lf-ind-marked? lf-ind-safe? or ;
 \ M, U2 and V1 on every member's root, each step on all before the next.
 : lf-ind-m ( -- outcome ) ['] lf-ind-no-mvar lf-ind-each ;
 : lf-ind-u2 ( -- outcome ) ['] lf-ind-forms lf-ind-each ;
 : lf-ind-v1 ( -- outcome ) ['] lf-ind-closed lf-ind-each ;
 : lf-ind-audit ( -- outcome )
   lf-ind-b0 dup ok? 0= if exit then drop
-  lf-ind-safe? 0= if lf-ind-unsafe exit then
+  lf-ind-checked-here? 0= if lf-ind-unsafe exit then
+  lf-ind-marked? lf-ind-any-safe? and if lf-ind-misshapen exit then
   lf-ind-m ['] lf-ind-u2 ok-and ['] lf-ind-v1 ok-and ['] lf-ind-scoped ok-and ;
 
 \ ---------------------------------------------------------------------------

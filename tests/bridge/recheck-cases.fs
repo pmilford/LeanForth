@@ -22,7 +22,7 @@ variable final   variable public'   \ and the public part of its module, or 0
 : imports'? ( cinfo -- flag ) cinfo-nm field-of scalar? 0= ;
 : own-of ( list -- list' )
   0 box swap [: ( own cinfo -- own' )
-    dup imports'? if drop else dup inc swap list-cons then ;] list-each ;
+    dup dup scalar? if drop true else imports'? then if drop else dup inc swap list-cons then ;] list-each ;
 : kenv' ( -- kenv ) env @ own-of env @ 0 environment ;
 : adds ( decl -- )
   env @ ref swap add dup obj-tag if took env ! else drop then ;
@@ -46,9 +46,10 @@ variable found
 : slot-of ( name -- d | -1 )
   -1 found ! [: ( name d cinfo -- name ) cinfo-nm 2 pick name-eq if found ! else drop then ;]
   ks-each drop found @ ;
-: verdict ( c-addr u -- code )
-  nm dup refused-as ?dup if nip refusal-code @ exit then
+: verdict-of ( name -- code )
+  dup refused-as ?dup if nip refusal-code @ exit then
   lf-env-view drop slot-of dup 0< if exit then lf-env-accepted nip ;
+: verdict ( c-addr u -- code ) nm verdict-of ;
 : why? ( c-addr u c-addr2 u2 -- flag )
   2>r nm refused-as dup if refusal-text @ string-text 2r> search nip nip else 2r> 2drop then ;
 : axioms# ( c-addr u -- n )
@@ -77,6 +78,17 @@ T{ recheck-free recheck-hidden# recheck-why -> 0 0 }T
 real-hidT as-hidT  env @ ref s" lost" by-hidT adds env !
 env @ ref  s" h" by-hidT adds  s" _example" A s" h" cst thm adds  env !
 T{ ends s" lost" verdict s" h" verdict s" _example" verdict -> outcome-ok -1 0 0 }T
+\ A file with an own Eq, `init_quot` (each of the four checked again, over what it names) and,
+\ after it, a block, which does not use that Eq.
+: eq-decl ( -- decl )
+  s" u" one 2  Eq.refl  s" u" param eq-refl-type  ctor-decl none list-cons
+  s" Eq" nm  s" u" param eq-type  rot type-decl none list-cons  0 block-of ;
+: unit-decl ( -- decl )
+  none 0  s" U" nm s" mk" nm. s" U" cst ctor-decl none list-cons
+  s" U" nm prop rot type-decl none list-cons  0 block-of ;
+: quot-codes ( -- Quot mk lift ind ) 4 0 do i quot-texts texts-at dotted verdict-of loop ;
+real-hidT as-hidT  eq-decl adds  4 box adds  unit-decl adds
+T{ ends s" Eq" verdict quot-codes s" U" verdict -> outcome-ok 0 0 0 0 0 0 }T
 \ Each refused, and what uses it; the rest goes on.
 : with-user ( -- outcome )
   s" t" by-hidT adds  s" u" A s" t" cst thm adds  fine adds  ends ;
@@ -496,10 +508,19 @@ T{ ends s" N" verdict s" M" verdict s" M" s" it uses 'N', which was refused" why
   2swap nm refused-as refusal-names @  s" " msg-new swap ['] name-text+ list-each {: s :}
   s string-text compare 0=  s dec ;
 T{ s" M" s" M M.mk M.k " refused-with?  s" N" s" N N.z N.s " refused-with? -> true true }T
+\ `init_quot` over an Eq of the imports, which no Environment of Lean's allows: Eq, which the
+\ four rest on and no term of `Quot` names, is checked before them.
+none eq-ind with eq-refl with eq-rec with hidD over-Plain  4 box adds
+T{ ends quot-codes -> outcome-ok 0 0 0 0 }T
 
 \ ---- Unsafe and partial declarations (ADR 0023): checked again as the relaxed ones they
 \ are, a mutual declaration whole, and never accepted.
 : class ( c-addr u -- class ) nm lf-env-view drop slot-of lf-env-relaxed ;
+\ An unsafe block, relaxed whatever its flags, is refused too when they are not the kernel's.
+none quotient hidD over-Plain N-block loosened adds
+T{ ends s" N" class refusals -> outcome-ok lf-safety-unsafe 0 }T
+none quotient hidD over-Plain N-block loosened adds other-flag
+T{ ends s" N" s" refused it over the real constants" why? -> outcome-ok true }T
 : cst-self ( c-addr u -- decl ) 2dup cst A swap 0 def ;   \ unsafe def T : A := T
 : two-parts ( -- decl )   \ mutual partial def p : A := q, q : A := p
   s" p" A s" q" cst 2 def decl-val dup inc  s" q" A s" p" cst 2 def decl-val dup inc

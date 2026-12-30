@@ -1,0 +1,704 @@
+# Planted faults of `init_quot` in the add path (docs/adr/0037-quotient-in-the-session.md): the audit's order, the four steps
+# and what they leave behind, the quotient as library steps, and the second check.
+
+[[fault]]
+id = "quot-step-not-checked"
+file = "src/bridge/session.fs"
+old = '''  ks-assumes? if quot-unit? eq-unit? or 0= else false then ;'''
+new = '''  ks-assumes? ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "in a session that assumes its imports the quotient's steps get the audit alone"
+
+[[fault]]
+id = "quot-eq-assumed"
+file = "src/bridge/session.fs"
+old = '''if quot-unit? eq-unit? or 0= else'''
+new = '''if quot-unit? 0= else'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the Eq that the quotient rests on is assumed"
+
+[[fault]]
+id = "quot-outcome-unread"
+file = "src/bridge/session.fs"
+old = '''  0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;'''
+new = '''  0 ks ks-lines !  one swap false k quot-set run-in drop outcome-ok next quot-taken  one dec ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a step's outcome is not read"
+
+[[fault]]
+id = "quot-warning-unread"
+file = "src/bridge/session.fs"
+old = '''  dup 0< swap ks-slot = or  ks-warned? 0= and 0= if'''
+new = '''  dup 0< swap ks-slot = or  0= if'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a type that is not Lean's, of which the kernel only warns, is taken"
+
+[[fault]]
+id = "quot-three-steps"
+file = "src/bridge/session.fs"
+old = '''  4 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
+new = '''  3 0 do dup ok? if drop cinfos fuel i quot-step then loop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the fourth constant is inserted without its step"
+
+[[fault]]
+id = "quot-earlier-steps-unseen"
+file = "src/bridge/session.fs"
+old = '''if ['] grown-set else ['] user-set then ;'''
+new = '''if ['] user-set else ['] user-set then ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a later step is checked over a set without the earlier ones"
+
+[[fault]]
+id = "quot-goes-on-after-refusal"
+file = "src/bridge/session.fs"
+old = '''do dup ok? if drop cinfos fuel i quot-step then loop'''
+new = '''do drop cinfos fuel i quot-step loop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "only the last step's outcome counts"
+
+[[fault]]
+id = "quot-first-slot-wrong"
+file = "src/bridge/session.fs"
+old = '''ks-slot 3 - ks ks-last ! then ;'''
+new = '''ks-slot 2 - ks ks-last ! then ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "each constant owns the slot of the next"
+
+[[fault]]
+id = "quot-refused-base-forgotten"
+file = "src/bridge/session.fs"
+old = '''  quot-unit? if ks ks-no-quot @ ?dup if exit then then'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the quotient of an Environment whose base was refused is checked over a session without that base"
+
+[[fault]]
+id = "quot-flag-not-set"
+file = "src/bridge/add-decl.fs"
+old = '''  quot-run judged  dup if swap quot-init! swap then ;'''
+new = '''  quot-run judged ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Lean's flag stays off, and a second init_quot is refused"
+
+[[fault]]
+id = "quot-flag-unread"
+file = "src/bridge/add-decl.fs"
+old = '''  kenv+ quot-init? if given-back true exit then'''
+new = '''  kenv+ quot-init? drop'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a second init_quot is not Lean's no change"
+
+[[fault]]
+id = "quot-names-before-eq"
+file = "src/bridge/add-decl.fs"
+old = ''': quot-refusal ( -- exc | 0 )
+'''
+new = ''': quot-refusal ( -- exc | 0 )
+  quot-taken-exc ?dup if exit then
+'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the names are asked before Eq, not in Lean's order"
+
+[[fault]]
+id = "quot-names-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  dup eq-exc ?dup if nip exit then  quot-taken-exc ?dup if nip exit then'''
+new = '''  dup eq-exc ?dup if nip exit then'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a taken name is refused in LeanForth's words, not Lean's"
+
+[[fault]]
+id = "quot-unsafe-eq-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  cinfo-unsafe? if unsafe-eq-exc else ks-need-eq unmet then ;'''
+new = '''  drop ks-need-eq unmet ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the quotient over an unsafe Eq is told as a wrong declaration"
+
+[[fault]]
+id = "quot-refl-by-name"
+file = "src/bridge/add-decl.fs"
+old = '''?dup if nip exit then cinfo-val ind-ctors hd refl-exc ;'''
+new = '''?dup if nip exit then drop s" Eq.refl" dotted refl-exc ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Eq's constructor is looked up as Eq.refl, whatever its name is"
+
+[[fault]]
+id = "quot-lift-arguments"
+file = "src/bridge/quot-decl.fs"
+old = '''  3 1 applied expr-mk-app ;'''
+new = '''  3 2 applied expr-mk-app ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "Quot.lift asks for f a = f a"
+
+[[fault]]
+id = "quot-r-binder"
+file = "src/bridge/quot-decl.fs"
+old = '''  level-v expr-mk-sort swap s" β" implicit pi  implicit over-relation ;'''
+new = '''  level-v expr-mk-sort swap s" β" implicit pi  explicit over-relation ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the relation of Quot.lift is an explicit argument, as in Quot.mk"
+
+[[fault]]
+id = "quot-recheck-warning"
+file = "src/bridge/recheck.fs"
+old = '''  now-cinfo cinfo-kind info-quot info-induct 1+ within if'''
+new = '''  now-cinfo cinfo-kind info-induct = if'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the second check takes a Quot.lift of another type"
+
+[[fault]]
+id = "quot-recheck-uses"
+file = "src/bridge/recheck.fs"
+old = '''  over swap quot-uses  ['] slot-use ks-deps ;'''
+new = '''  drop  ['] slot-use ks-deps ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "in the second check a constant of the quotient does not know those that it names"
+
+[[fault]]
+id = "quot-block-taken-for-quot"
+file = "src/bridge/units-check.fs"
+old = '''0 staged-kind kind-quot = 0 staged-block? 0= and ;'''
+new = '''0 staged-kind kind-quot = ;'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "every block of a file with an own Eq is said to use an Eq put there without the kernel"
+
+# Unsafe inductive blocks and imported mutual groups (ADR 0023, Amendment 1).
+
+[[fault]]
+id = "ublock-mode-safe"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-idecl-marked? if lf-idecl-safety @ exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block is checked as a safe one"
+
+[[fault]]
+id = "ublock-publisher-added"
+file = "src/kernel/env-publish.fs"
+old = '''lf-idecl-header lf-marked-recs? lf-cand-added? 0= and ;'''
+new = '''lf-idecl-header lf-marked-recs? ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher keeps the names of an unsafe block refused for its recursors: a safe check sees them"
+
+[[fault]]
+id = "ublock-check-added"
+file = "src/kernel/check-block.fs"
+old = '''lf-block-step@ lf-blk-b3-step = and
+  lf-ind-marked? 0= and lf-env-added! ;'''
+new = '''lf-block-step@ lf-blk-b3-step = and
+  lf-env-added! ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the check asks to keep the names of an unsafe block refused for its recursors"
+
+[[fault]]
+id = "ublock-publisher-recursors"
+file = "src/kernel/env-publish.fs"
+old = '''lf-idecl-header lf-marked-recs? lf-cand-added? 0= and ;'''
+new = '''drop lf-cand-added? 0= ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher does not count the recursors of an unsafe block"
+
+[[fault]]
+id = "ublock-publisher-auxiliary"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-env-cand lf-cand-recipe @ lf-recipe-aux-shift rshift +
+'''
+new = ''''''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher does not count the recursors of auxiliary types"
+
+[[fault]]
+id = "ublock-recursors-uncounted"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? 0= lf-ind-recs@ lf-ind-types@ = or if outcome-ok exit then'''
+new = '''  true if outcome-ok exit then'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block without its recursor passes the check"
+
+[[fault]]
+id = "ublock-reduces-not"
+file = "src/kernel/check-block.fs"
+old = '''if drop lf-blk-to-end else'''
+new = '''if 2drop outcome-ok else'''
+test = "python3 tests/core/relaxed.py"
+reason = "a field's type that Lean's kernel refuses to reduce passes in an unsafe block"
+
+[[fault]]
+id = "ublock-reduces-one-step"
+file = "src/kernel/check-block.fs"
+old = '''begin lf-blk-whnf ok-then? 0= if exit then dup lf-blk-pi? while'''
+new = '''begin lf-blk-whnf ok-then? 0= if exit then false while'''
+test = "python3 tests/core/relaxed.py"
+reason = "only the head of a field's type is reduced, not what is behind its binders"
+
+[[fault]]
+id = "ublock-safe-positivity"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? if drop lf-blk-to-end'''
+new = '''  true if drop lf-blk-to-end'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "no block is asked for positivity"
+
+[[fault]]
+id = "ublock-positivity-kept"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? if drop lf-blk-to-end'''
+new = '''  false if drop lf-blk-to-end'''
+test = "python3 tests/core/relaxed.py"
+reason = "an unsafe block is refused by positivity"
+
+[[fault]]
+id = "ublock-index-unasked"
+file = "src/kernel/inductive-recursor.fs"
+old = '''lf-ind-marked? if lf-rcr-indexed? 0= else'''
+new = '''false if lf-rcr-indexed? 0= else'''
+test = "python3 tests/core/relaxed.py"
+reason = "a field whose index mentions the block has a hypothesis"
+
+[[fault]]
+id = "ublock-mixed-taken"
+file = "src/kernel/inductive-block.fs"
+old = '''lf-ind-marked? lf-ind-any-safe? and if'''
+new = '''false if'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a marked block with a safe member is checked"
+
+[[fault]]
+id = "ublock-unmarked-checked"
+file = "src/kernel/inductive-block.fs"
+old = '''lf-ind-marked? lf-ind-safe? or ;'''
+new = '''true ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block without LeanForth's mark is checked, where Lean's replay skips it"
+
+[[fault]]
+id = "ublock-snapshot"
+file = "src/kernel/env-snapshot.fs"
+old = '''lf-idecl-group 0= swap lf-idecl-marked? 0= and ;'''
+new = '''lf-idecl-group 0= nip ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a snapshot is written of an unsafe block"
+
+[[fault]]
+id = "ublock-feed-any-mark"
+file = "src/import/feed.fs"
+old = '''dup group-alone upto? if outcome'''
+new = '''true if outcome'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a block is marked as a member of a mutual group"
+
+[[fault]]
+id = "ublock-text-mark-lost"
+file = "src/import/ndjson-emit.fs"
+old = '''  block-group @ ?dup 0= if exit then'''
+new = '''  0 ?dup 0= if exit then'''
+test = "python3 tests/core/test_ndjson_emit.py"
+reason = "the text of an unsafe block has lost its mark"
+
+[[fault]]
+id = "ublock-line-unmarked"
+file = "src/bridge/export.fs"
+old = '''  bx bx-marks @ 0= over array-size 0= or if drop 0 exit then'''
+new = '''  true if drop 0 exit then'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "the line of an import's unsafe block has no mark"
+
+[[fault]]
+id = "ublock-unit-as-safe"
+file = "src/bridge/session.fs"
+old = '''    group-unit? unsafe-unit? or then ;'''
+new = '''    group-unit? then ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a relaxed unsafe block of an import counts as refused"
+
+[[fault]]
+id = "ugroup-unit-as-safe"
+file = "src/bridge/session.fs"
+old = '''    group-unit? unsafe-unit? or then ;'''
+new = '''    unsafe-unit? then ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a relaxed mutual group of an import counts as refused"
+
+[[fault]]
+id = "ugroup-one-record"
+file = "src/bridge/session.fs"
+old = '''group-unit? if 0 unit-arg@ array-size else 1 then ;'''
+new = '''1 ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a group is taken for one record"
+
+[[fault]]
+id = "ugroup-marks"
+file = "src/bridge/export.fs"
+old = '''dup array-size 1- i = member-mark bx bx-mark !'''
+new = '''true member-mark bx bx-mark !'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "each member of a group is a group of its own"
+
+[[fault]]
+id = "ublock-mixed-import"
+file = "src/bridge/closure.fs"
+old = '''swap cinfo-unsafe? cl cl-asking @ = and ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a safe member of an unsafe block, or the other way round, is taken"
+
+[[fault]]
+id = "ugroup-any-member"
+file = "src/bridge/closure.fs"
+old = '''  over loose-defn? 0= if 2drop false exit then
+  {: c f :} c cinfo-val kind-defn val-safety f kind-defn val-safety ='''
+new = '''  over loose-defn? 0= if 2drop false exit then
+  {: c f :} true'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a group of an import has definitions of two safeties"
+
+[[fault]]
+id = "ugroup-other-list"
+file = "src/bridge/closure.fs"
+old = '''dup if f kind-defn val-all same-names? then and ;'''
+new = '''0<> and ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a member whose own list is another is taken into an import's group"
+
+[[fault]]
+id = "ublock-value-safe"
+file = "src/bridge/inductive.fs"
+old = '''  unsafe-block? info-rec 1 flagged ;'''
+new = '''  0 info-rec 1 flagged ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the recursor of an unsafe type is not marked unsafe"
+
+[[fault]]
+id = "ublock-hypothesis-of-index"
+file = "src/bridge/inductive.fs"
+old = '''  unsafe-block? if 2dup index-mentions? if'''
+new = '''  false if 2dup index-mentions? if'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the bridge gives a hypothesis to a field whose index mentions the block"
+
+[[fault]]
+id = "ublock-safe-hypothesis"
+file = "src/bridge/inductive.fs"
+old = '''unsafe-block? 0= if drop true exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the bridge leaves a field of a safe block without a hypothesis instead of stopping"
+
+[[fault]]
+id = "ublock-decl-as-safe"
+file = "src/bridge/add-decl.fs"
+old = '''  dup block-mode kd kd-mode !
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a file's unsafe block may not use unsafe constants"
+
+[[fault]]
+id = "ublock-recursors-asked"
+file = "src/bridge/add-decl.fs"
+old = '''ks-code lf-diag-recursors-missing = if drop outcome-ok then ;'''
+new = '''ks-code drop ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the kernel's word on a block without its recursors is the last"
+
+[[fault]]
+id = "pnat-false-by-image"
+file = "src/il/program.fs"
+old = '''env n d program prog-own @ looked-for? if'''
+new = '''env n d 0 looked-for? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "interpreter.prefer_native=false runs the image's code of the name, not the environment's"
+
+[[fault]]
+id = "pnat-extern-by-ir"
+file = "src/il/program.fs"
+old = '''  extern? if 2drop true else init-marked? then ;'''
+new = '''  drop init-marked? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "an extern is not looked for in the image under false"
+
+[[fault]]
+id = "pnat-init-by-ir"
+file = "src/il/program.fs"
+old = '''  extern? if 2drop true else init-marked? then ;'''
+new = '''  extern? if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a builtin_initialize constant is read from its IR, an empty reference, under false"
+
+[[fault]]
+id = "pnat-callee-current"
+file = "src/il/program.fs"
+old = '''dup info-own @ own!  info-env @ swap name-record'''
+new = '''info-env @ swap name-record'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a callee compiled later follows the option of another evaluation"
+
+[[fault]]
+id = "pnat-names-kept"
+file = "src/il/program.fs"
+old = '''  program prog-env cell-take ?dup if [rt] dec then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a name met under the other value of the option gives that record"
+
+[[fault]]
+id = "pnat-export-refused"
+file = "src/il/program.fs"
+old = '''dup by-symbol? 0= if exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "an @[export] declaration of the environment is refused under false, where Lean runs its IR"
+
+[[fault]]
+id = "share-number-of-a-file"
+file = "src/rt/share.fs"
+old = ''': file-size ( o -- u ) dup ptr-tag tag-mpz = if cs-sz else drop 0 then ;'''
+new = ''': file-size ( o -- u ) drop 0 ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a big number of a module file and an equal one of the heap become one object: Lean keeps two, and USize.size_le's module file has other bytes"
+
+[[fault]]
+id = "share-heap-number-sized"
+file = "src/rt/nat.fs"
+old = '''1 add-heartbeats  tag-mpz 0 rot alloc-object'''
+new = '''tag-mpz 0 rot alloc-small'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a big number of the heap has its size in the header, as a module file's has"
+
+[[fault]]
+id = "share-walks-paths"
+file = "src/rt/share.fs"
+old = '''  0 sharer sh-cache memo-or-0 dup if dup inc then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a tree with sharing is walked once for each path: exponential"
+
+[[fault]]
+id = "share-copies-kept"
+file = "src/rt/share.fs"
+old = '''  dup single-of 2dup <> if dup inc swap dec else nip then'''
+new = '''  dup drop'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "equal constructors stay two objects"
+
+[[fault]]
+id = "share-copy-not-let-go"
+file = "src/rt/share.fs"
+old = '''if dup inc swap dec else nip then'''
+new = '''if dup inc nip else nip then'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "the copy that was not needed is never freed"
+
+[[fault]]
+id = "share-leaf-uncounted"
+file = "src/rt/share.fs"
+old = ''': leaf-shared ( o -- r ) single-of dup inc ;'''
+new = ''': leaf-shared ( o -- r ) single-of ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a string of the result is not counted: freed while used"
+
+[[fault]]
+id = "share-leaves-two"
+file = "src/rt/share.fs"
+old = ''': leaf-shared ( o -- r ) single-of dup inc ;'''
+new = ''': leaf-shared ( o -- r ) dup inc ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "equal strings and big numbers stay two objects: the bytes of the module file differ"
+
+[[fault]]
+id = "share-tag-ignored"
+file = "src/rt/share.fs"
+old = '''  over content-kind over content-kind <> if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/rt/share.fs"
+reason = "constructors of other tags with the same fields become one: another value"
+
+[[fault]]
+id = "share-old-tables"
+file = "src/rt/share.fs"
+old = ''': sharecommon-quick ( a -- r ) sharer-empty shared'''
+new = ''': sharecommon-quick ( a -- r ) shared'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "what a call that was thrown out of had met is found by the next one: objects that are gone"
+
+[[fault]]
+id = "share-capacity-copied"
+file = "src/rt/share.fs"
+old = '''if 0 over filled then  dup fields-shared'''
+new = '''if then  dup fields-shared'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "the copy of an array has the old one's capacity without its room"
+
+[[fault]]
+id = "pnat-option-unregistered"
+file = "src/rt/interp.fs"
+old = ''': options-ready ( -- ) prefer-native-name prefer-native-decl register-option dec ;'''
+new = ''': options-ready ( -- ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "-D and set_option do not know interpreter.prefer_native"
+
+[[fault]]
+id = "pnat-option-default"
+file = "src/rt/interp.fs"
+old = ''': data-true ( -- d ) 1 0 1 alloc-ctor 1 swap'''
+new = ''': data-true ( -- d ) 1 0 1 alloc-ctor 0 swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "the option is registered with the default false"
+
+[[fault]]
+id = "share-fields-uncounted"
+file = "src/rt/share.fs"
+old = '''  dup ptr-tag 8 lshift over ptr-other or  8 lshift swap file-size or ;'''
+new = '''  dup ptr-tag 16 lshift swap file-size or ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "one field and 8 bytes of scalars, and two fields with the same bytes, become one object: another value"
+
+[[fault]]
+id = "share-capacity-blind"
+file = "src/rt/share.fs"
+old = ''': leaf-shared ( o -- r ) single-of'''
+new = ''': leaf-shared ( o -- r ) dup ptr-tag tag-string = if string-text mk-string exit then single-of'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "every string is a new one"
+
+[[fault]]
+id = "share-objects-held"
+file = "src/rt/share.fs"
+old = '''  dup slab-capacity htab-small-slots > if dup slab-free then
+'''
+new = ''''''
+test = "$GFORTH tests/rt/share.fs"
+reason = "the list of objects keeps the room of the largest call"
+
+[[fault]]
+id = "quot-relaxed-stands"
+file = "src/bridge/session.fs"
+old = ''': quot-stood ( outcome -- outcome' ) ks-relaxed? if drop not-quot then ;'''
+new = ''': quot-stood ( outcome -- outcome' ) ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a step of the quotient that ended relaxed counts as one that stood"
+
+[[fault]]
+id = "quot-slot-unasked"
+file = "src/bridge/session.fs"
+old = '''  dup 0< swap ks-slot = or  ks-warned? 0= and'''
+new = '''  drop ks-warned? 0='''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "the four slots are taken to follow one another without a look"
+
+[[fault]]
+id = "quot-import-malformed"
+file = "src/bridge/closure.fs"
+old = '''  drop unsafe-eq? if'''
+new = '''  drop false if'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "an import with the quotient over an unsafe Eq is called malformed"
+
+[[fault]]
+id = "quot-grow-ignored"
+file = "src/bridge/session.fs"
+old = '''  dup ok? 0= if swap kss-set-free 0 swap then  swap last ! ;'''
+new = '''  dup ok? 0= if swap kss-set-free 0 swap then  drop outcome-ok swap last ! ;'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "a set that could not grow is said to have grown"
+
+[[fault]]
+id = "ublock-rec1-unseen"
+file = "src/bridge/add-decl.fs"
+old = ''': names-last? ( outcome -- flag ) stood? '''
+new = ''': names-last? ( outcome -- flag ) ok? '''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an unsafe block whose T.rec_1 has a taken name that the kernel cannot see is accepted"
+
+[[fault]]
+id = "ublock-warned-first"
+file = "src/bridge/add-decl.fs"
+old = '''  dup stood? if ks-warned? if'''
+new = '''  dup ok? if ks-warned? if'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an unsafe block with a wrong flag is accepted in the first pass"
+
+[[fault]]
+id = "ublock-warned-again"
+file = "src/bridge/recheck.fs"
+old = '''ks-relaxed? if drop outcome-ok then
+'''
+new = '''ks-relaxed? if drop outcome-ok exit then
+'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an unsafe block with a wrong flag is accepted in the second check"
+
+[[fault]]
+id = "ublock-opened-unasked"
+file = "src/kernel/check-block.fs"
+old = '''    dup lf-blk-open ok-then? 0= if exit then lf-term-second@
+  repeat drop'''
+new = '''    dup lf-blk-open drop lf-term-second@
+  repeat drop'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "no room for a binder goes unnoticed in the field of an unsafe block"
+
+[[fault]]
+id = "ublock-end-reducible"
+file = "src/bridge/inductive.fs"
+old = '''cinfo-kind dup info-rec = swap info-quot = or then endof'''
+new = '''drop false then endof'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an unsafe field that a recursor may still turn into the type has no hypothesis"
+
+[[fault]]
+id = "ublock-end-marked"
+file = "src/bridge/inductive.fs"
+old = '''dup own-head? if drop any-marked? else'''
+new = '''dup own-head? if 2drop false else'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "mdata on what Lean compares goes unnoticed in an unsafe field"
+
+[[fault]]
+id = "ugroup-values-undumped"
+file = "src/bridge/closure.fs"
+old = ''': group-body ( val -- ) dup val-type deps kind-defn val-value ?dup if deps then ;'''
+new = ''': group-body ( val -- ) val-type deps ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "what only the value of a group's member uses is not checked before it"
+
+[[fault]]
+id = "pnat-export-now"
+file = "src/il/program.fs"
+old = '''  looked-for? ;
+: ?exported'''
+new = '''  drop program prog-own @ looked-for? ;
+: ?exported'''
+test = "$GFORTH tests/il/program.fs"
+reason = "the option of now, not of when the code was asked for, says whether an exported name counts"
+
+[[fault]]
+id = "quot-uses-eq"
+file = "src/bridge/units-check.fs"
+old = '''  quot-staged? if s" Eq" literal+ then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "an imported Eq is not checked before the Quot that another process handed over"
+
+[[fault]]
+id = "quot-eq-unneeded"
+file = "src/bridge/recheck.fs"
+old = '''  now-cinfo cinfo-kind info-quot = if ks-need-eq then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "Eq is not asked for the quotient in the second check"
+equivalent = "unreachable: the needs of all of a file's units are asked for before the first check, and the type of Quot.lift, which stands beside Quot, names Eq; only the order of a file that no Lean Environment allows could tell (trust review of tr-own-1, L4)"
+
+[[fault]]
+id = "quot-written-ahead"
+file = "src/bridge/ahead.fs"
+old = '''  unit-marked? quot-unit? or if'''
+new = '''  unit-marked? if'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "the quotient's constants are written to a copy's chunk"
+equivalent = "unreachable: a step of a copy is taken only when step-accepted? finds every slot without a warning, which is all that this guard saves; it is there so that a warning is asked where it was made (trust review of tr-own-1, L4)"

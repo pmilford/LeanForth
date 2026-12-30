@@ -145,7 +145,7 @@ The add path, for a declaration `d` on the environment `env`:
    object in Lean's environment is then not the one checked. A constant that fails is remembered, and
    every declaration that needs it is refused by name
    (`LeanForth: 'd' is not checked: it uses the imported 'c', which LeanForth's kernel rejected`).
-   The session's base is `Eq` and the quotient, written from `env`.
+   The session's base is `Eq` and the quotient, written from `env`; in a file that has not declared them, nothing.
 3. **The step** (`export.fs`, `kernel/env-session.fs`): `d`'s names, levels and expressions
    are handed to the session's stage piece by piece (`import/pieces.fs`,
    [ADR 0030](../adr/0030-constants-without-text.md)), its own record as a line of lean4export
@@ -168,6 +168,15 @@ recursors and refuses the block when the given ones differ (step 13 of
 `src/kernel/check-block.fs`). Every member is then inserted, or none. A count or flag of the
 block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
 
+**The quotient** (`init_quot`; [ADR 0037](../adr/0037-quotient-in-the-session.md)). When `env` has it already, nothing changes, as in
+Lean. Otherwise `add-decl.fs`'s `quot-refusal` asks what Lean asks, in Lean's order and with its texts: `Eq` there, an inductive type of one
+universe with Lean's type and one constructor of Lean's type (whatever its name), then the four names free. `quot-decl.fs` writes the four
+constants as Lean does, and four steps of the session check them, `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind`, each over those before it: the
+kernel's own rules for a quotient record, none new. All four are inserted and Lean's flag is set, or nothing changes. A type that is
+not the kernel's own, of which it only warns, is a refusal here. These steps, and `Eq`'s block, are never assumed: `--trust-imports` and the first pass of a
+`module` file check them too. What stays different from Lean: over an `unsafe` `Eq` the answer is `not supported` (status 2), and the rule of
+`Quot.lift` belongs to the environment that has the quotient, where Lean's kernel takes every environment with an import for one (BI-37).
+
 **Unsafe and partial declarations** ([ADR 0023](../adr/0023-relaxed-mode.md), a proposal the
 owner has not approved yet), given alone or as mutual definitions, are checked in Lean's relaxed
 mode and then go into Lean's map, as Lean's own add puts them there. They prove nothing:
@@ -189,10 +198,19 @@ relaxed slot to no safe check, and `tests/bridge/unsafe-imports.fs` asks it with
 refusal out of the way. When it uses a *safe* imported constant that rests on an unsafe one, the import is wrong, and
 the refusal says so with exit code 4, as for a safe declaration (case `false-import-by-unsafe`).
 
-**Refused, not supported yet**, with `other`: unsafe inductive blocks (`"LeanForth: 'W' is not
-checked: unsafe inductive types are not supported yet"`), quotient declarations, and a relaxed
-declaration that needs an imported unsafe inductive type, or an imported definition of an unsafe or
-partial `mutual` group (its `all` list names it and others). A safe declaration that uses an
+**Unsafe inductive types and imported `mutual` groups** (ADR 0023, Amendment 1; `unsafe inductive T | mk
+(f : T → Nat) : T`). The kernel checks an unsafe block in the same mode, by all of Lean's rules but positivity, when its
+line has the mark `"group":"alone"` (`export.fs`'s `block-mark`), and gives relaxed slots to the types, constructors and
+recursors, all or none. The recursors are built as for a safe block; a field has an induction hypothesis only when its
+type ends in a type of the block *and* no index of it names the block (`index-mentions?` in `inductive.fs`, Lean's `is_valid_ind_app`). An imported
+unsafe type is written as its whole block, whose members must all be unsafe; an imported marked definition as the group
+that its `all` list names, in that order (`bx-group`). That list is the file's word: each name in it must be a definition of the same
+safety with the same list (`in-group?` in `closure.fs`), else the import is malformed, status 4. A block without all its
+recursors is refused too (diagnostic 110): the kernel makes a missing one only for safe types.
+The unit tests are `tests/core/unsafe-block.fs` and `tests/bridge/unsafe-blocks.fs`; Lean's answers beside ours are the `ind-` cases of
+`tests/core/relaxed/cases.lean` and the `unsafe-` cases of the kernel calls.
+
+A safe declaration that uses an
 unsafe or a partial one gets Lean's own refusal (`invalid declaration, it uses unsafe
 declaration 'c'`). A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
@@ -206,7 +224,7 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 what they refuse, so such a refusal is never counted as one of Lean's.
 
 **Lean's stand-in** (`stand-in-noted`, `user-noted` in `add-decl.fs`; plan 9.4.9zzb). When an add fails, Lean's `addDecl` puts an axiom of the same name in the
-Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (an imported `unsafe inductive` type, or a limit), then a refusal of that axiom is no verdict either: `not supported yet`, status 2, not `rejected`
+Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (a form that is not supported, or a limit), then a refusal of that axiom is no verdict either: `not supported yet`, status 2, not `rejected`
 (after a limit, its status 3). So is the refusal of a declaration whose terms name the axiom, but only where the axiom can be why:
 
 - the kernel refused it (`verdict-exc`), and the exception does not show that the axiom has no part in it. It shows that (`apart-for-sure?` in `fault.fs`, `reason-judged` in `ask.fs`) when the two types that are apart are made of the imports'
@@ -336,8 +354,9 @@ loose variable or an unknown constant, while a wrong type that the reduction doe
 - Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
-- Quotient declarations, unsafe inductive blocks and relaxed declarations over an imported unsafe
-  inductive type or unsafe or partial `mutual` definition are refused (above), where Lean accepts them.
+- An unsafe block is refused where a field's type names the block and ends in a recursor, a projection or a constant
+  of the quotient applied to something, as the builder of recursors does not reduce these: not supported, status 2.
+- The quotient over an *unsafe* `Eq`, which Lean accepts, is refused: not supported, status 2 (ADR 0037, Q5).
 - A refused mutual declaration is named by its first definition, whichever one failed.
 - An inductive block whose header or field shows its binders, or the type it ends in, only after
   a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: 'W'
@@ -644,7 +663,7 @@ that Lean builds from projections instead, or none).
   spoiled after the build, each allocation refused in turn, what counts as a step), `tests/bridge/lctx.fs`, `tests/bridge/reduce.fs`
   (each step at a term's head, `cheap_beta_reduce`; its faults in `tr-status2.toml`), and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 232 hand-built declarations
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 344 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
   `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
   (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of
@@ -657,8 +676,8 @@ that Lean builds from projections instead, or none).
   propositions of each elimination) with every field of each ConstantInfo compared, definitions by
   their recursors, and 38 `bad-ind-*` cases, 36 of them
   refused by Lean and by LeanForth and 2 accepted by both (a type or a constructor named `_nested`), and the 28 of its review (mdata in each
-  place above, a name `T.rec_1` taken, a field that grows). On 2026-12-21: 169 equal, 63 known differences
-  (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
+  place above, a name `T.rec_1` taken, a field that grows). On 2026-12-30, with
+  the unsafe blocks and `init_quot`: 299 equal, 45 known differences (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
   `prelude` inputs of `tests/il/fixtures/Frontend.lean` (and on 12 that import Init, slice 5a:
@@ -752,7 +771,5 @@ that Lean builds from projections instead, or none).
 - `eval-const`, compacted regions and the LLVM bindings are outside P4a and
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
   `add-decl`, `elab-add-decl`, their without-checking twins, `kernel-check`, `kernel-whnf` and `kernel-is-def-eq` are written.
-- Quotient declarations and unsafe inductive types are refused.
-- An unsafe or partial declaration that needs an import's unsafe or partial `mutual` definition is
-  refused as not supported. When the kernel refuses such a declaration over any marked import, its
+- When the kernel refuses an unsafe or partial declaration over a marked import, its
   exception can lack the terms that Lean's has (told, status 2): a question to the kernel is a safe one.

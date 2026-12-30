@@ -17,36 +17,7 @@
 \ - removing every relaxed declaration changes no accepted one.
 \ Test-only.
 
-include ../support/heap-watch.fs
-include ../support/tester.fs
-require ../../src/load/checker.fs
-require ../../src/import/checker-input.fs
-require ../../src/cli/tally.fs
-decimal
-
-20000000 constant fuel
-create cs /stage allot  cs /stage erase
-create cf /feed allot
-variable env
-2variable path
-create path-buf 128 allot
-: file! ( c-addr u -- ) path-buf swap 2dup path 2! move ;
-: must ( flag -- ) 0= abort" check-mutual: refused" ;
-: must-ok ( outcome -- ) ok? must ;
-: loaded ( -- outcome ) 12 cs stage-init ok? must path 2@ cs stage-load-unchecked ;
-: fed ( -- outcome ) loaded dup ok? if drop cs cf lf-feed then ;
-: unread ( -- ) lf-name-detach cs stage-free ;
-: env-made ( -- ) 64 lf-env-new ok? must dup env ! lf-env-use ok? must ;
-: opened ( c-addr u -- ) file! fed ok? must fuel lf-check-budget env-made ;
-: closed ( -- ) env @ lf-env-free ok? must unread ;
-: slot ( d -- slot ) lf-env lf-env-slot ;
-: class ( d -- class ) slot lf-slot-relaxed @ ;
-\ Check declaration d with xt; the slot's outcome and class.
-: by ( xt d -- outcome class ) tuck lf-env-step 2drop dup slot lf-slot-outcome@ swap class ;
-: checked ( d -- outcome class ) ['] lf-check-declaration swap by ;
-: check-to ( d -- )   \ every opened slot below d
-  0 ?do i lf-env-done? 0= if i checked 2drop then loop ;
-: all-checked ( -- ) lf-input-count check-to ;
+include relaxed-support.fs
 \ Declaration k of the file's own, those after its base (inductive types).
 : own ( k -- d ) >r lf-input-count begin dup 1- lf-input-decl lf-ind-member? 0= while 1- repeat r> + ;
 \ ---- The table of modes (R3), the whole of it: class by mode.
@@ -135,8 +106,6 @@ T{ 0 ' lf-env-fresh-generated taken 0 ' lf-env-unheld taken 0 ' lf-env-unused ta
 closed
 
 \ ---- The publisher by itself: candidates no check of LeanForth makes.
-: claim ( -- ) outcome-ok lf-env-finish ;
-: part ( -- code part ) lf-diag@ nip rot drop swap ;
 s" tests/core/relaxed/unsafe-chain.ndjson" opened
 \ An unsafe declaration claimed ok is relaxed, never accepted, whatever ran.
 u check-to
@@ -426,12 +395,7 @@ T{ s" tests/core/relaxed-bad/marked-def.ndjson" first-class -> outcome-rejected 
 T{ s" tests/core/relaxed-bad/marked-opaque.ndjson" first-class
    -> outcome-rejected lf-safety-unsafe }T
 \ The snapshot's writer refuses a file with one.
-create snap /snap allot
-: not-saved ( -- outcome )
-  s" tests/core/relaxed/unsafe-self.ndjson" opened all-checked cs stage-seal drop
-  snap snap-begin ok? must s" /nonexistent/never-written" fuel cs snap snap-save
-  snap snap-free closed ;
-T{ not-saved -> outcome-unsupported }T
+T{ s" tests/core/relaxed/unsafe-self.ndjson" not-saved -> outcome-unsupported }T
 \ Without check-mutual.fs a group is not supported, and not marked.
 : no-group ( -- outcome class )
   ['] lf-check-no-group is lf-check-group

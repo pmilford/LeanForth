@@ -146,9 +146,10 @@ T{ imports ks-enter  mk-empty-array s" lo" nm array-push ks-need-names cl-ok? ks
    -> outcome-ok true }T
 ks-close
 
-\ ---- An `all` list. One that does not name its definition is no group; of two is not
-\ supported yet; a malformed one is the import's fault. An unsafe inductive type is not
-\ supported, unless a safe constant uses it, which is wrong.
+\ ---- An `all` list. One that does not name its definition is no group; one that names a
+\ constant that is not there, a malformed one, and an unsafe inductive type without its
+\ recursor are the import's fault (blocks and groups: unsafe-blocks.fs). So is a safe
+\ constant over an unsafe type.
 : loose-U ( cinfo -- cinfo ) dup 0 ctor-get 6 cells 1+ 1 ctor-set-uint8 ;
 imports ref
   s" ot" 0 self-def s" else" nm s" more" nm list2 listing ci with
@@ -160,14 +161,24 @@ constant listed-imports
 : over-listed ( c-addr u c-addr' u' -- r )
   2>r A 2r> cst 0 def listed-imports ref swap add ;
 T{ s" l1" s" ot" over-listed obj-tag s" ot" class -> 1 lf-safety-unsafe }T
-T{ s" l2" s" g1" over-listed s" 'g1': LeanForth does not check mutual unsafe or partial definitions"
-   exit-undecided refused-as? -> true }T
+T{ s" l2" s" g1" over-listed s" unknown constant 'g2'"
+   exit-malformed refused-as? -> true }T
 T{ s" l3" s" g3" over-listed s" 'g3': malformed list of names" exit-malformed refused-as? -> true }T
-T{ s" l4" s" U" over-listed s" 'U': unsafe inductive types are not supported yet" exit-undecided
+T{ s" l0" s" U" over-listed s" unknown constant 'U.rec'" exit-malformed
    refused-as? s" l5" s" su" over-listed s" U" withheld exit-malformed refused-as? -> true true }T
 \ ---- Lean's stand-in: for a declaration that an add refuses, Lean's code adds an axiom of its
 \ name (addAsAxiom). When LeanForth gave no verdict on the declaration (l4), there is none on
 \ the axiom, whose type can have the unsafe type, nor on what the axiom does not fit.
+\ inductive l4 (x : Type) : Type | mk : l4 <x> -> l4 x: Lean compares a parameter under mdata as
+\ written, and the builder of recursors stops.
+: l4-of ( e -- e' ) s" l4" cst swap app ;
+: l4-ctor ( -- ctor )
+  s" l4" nm s" mk" nm. type0 none 0 bv expr-mk-mdata l4-of 1 bv l4-of all all ctor-decl ;
+: undecided-l4 ( -- decl )
+  s" l4" nm type0 type0 all l4-ctor none list-cons type-decl none list-cons
+  >r none 1 r> 0 block-of ;
+T{ listed-imports ref undecided-l4 add s" its recursors were not built" exit-undecided refused-as?
+   -> true }T
 : over-U ( c-addr u -- r ) s" U" cst 0 ax listed-imports ref swap add ;   \ axiom NAME : U
 : stood-in ( -- c-addr u ) s" Lean's stand-in for a declaration that LeanForth has not checked" ;
 : uses-U ( -- c-addr u ) s" it uses unsafe declaration 'U'" ;
@@ -233,11 +244,11 @@ T{ ' noted-twice leaked-by  kd kd-detail held-go -> 0 }T
 previous
 ks-close
 
-\ A list that names its definition twice counts as a group: undecided, never taken.
+\ A list that names its definition twice counts as a group: never taken.
 listed-imports ref  s" tw" 0 self-def s" tw" nm s" tw" nm list2 listing ci with
 constant twice-imports
 T{ s" l6" A s" tw" cst 0 def twice-imports ref swap add
-   s" 'tw': LeanForth does not check mutual unsafe" exit-undecided refused-as? s" tw" class
-   -> true -1 }T
+   s" 'tw', which LeanForth's kernel rejected" exit-rejected refused-as? s" tw" accepted?
+   -> true false }T
 T{ wrongly# -> 0 }T
 ." unsafe-imports: done" cr bye

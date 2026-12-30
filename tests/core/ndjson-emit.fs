@@ -111,6 +111,11 @@ T{ s\" {\"inductive\":{\"ctors\":[],\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"
 T{ s\" {\"inductive\":{\"ctors\":[],\"recs\":[],\"types\":[{\"all\":[1],\"ctors\":[],\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,\"numParams\":0,\"type\":0}]}}"
    same -> outcome-ok true }T
 
+\ LeanForth's own mark on an unsafe block (ADR 0023, Amendment 1), and a block with nothing.
+T{ s\" {\"inductive\":{\"ctors\":[],\"group\":\"alone\",\"recs\":[{\"all\":[1],\"isUnsafe\":true,\"k\":false,\"levelParams\":[],\"name\":2,\"numIndices\":0,\"numMinors\":0,\"numMotives\":1,\"numParams\":0,\"rules\":[],\"type\":0}],\"types\":[{\"all\":[1],\"ctors\":[],\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":true,\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,\"numParams\":0,\"type\":0}]}}"
+   same -> outcome-ok true }T
+T{ s\" {\"inductive\":{\"ctors\":[],\"recs\":[],\"types\":[]}}" same -> outcome-ok true }T
+
 \ Other spellings of the same records come back in the exporter's form:
 \ no white space, keys in order, Lean's escapes, the same numbers.
 T{ s\" { \"in\" : 4 , \"str\" : { \"str\" : \"x\" , \"pre\" : 0 } }"
@@ -126,7 +131,7 @@ T{ s\" {\"thm\":{\"value\":4,\"type\":0,\"name\":1,\"levelParams\":[],\"all\":[1
    becomes -> outcome-ok true }T
 T{ s\" {\"ie\":17,\"mdata\":{\"expr\":4,\"data\":{\"k\":[ 1, -0, {} ]}}}"
    s\" {\"ie\":17,\"mdata\":{\"data\":{\"k\":[1,0,{}]},\"expr\":4}}" becomes -> outcome-ok true }T
-T{ reexport-end reexport-lines@ -> outcome-ok 46 }T
+T{ reexport-end reexport-lines@ -> outcome-ok 48 }T
 
 \ mdata's data, an object of strings as the exporter writes it, comes
 \ back with its members in key order.

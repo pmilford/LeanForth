@@ -126,7 +126,7 @@ reason = "the walk ends before what it wrote is published"
 [[fault]]
 id = "ahead-unsafe-written"
 file = "src/bridge/ahead.fs"
-old = '''  unit-marked? if marked-now else written-ahead then ;'''
+old = '''  unit-marked? quot-unit? or if marked-now else written-ahead then ;'''
 new = '''  written-ahead ;'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "an unsafe import is checked as a safe one and refused (review F5)"

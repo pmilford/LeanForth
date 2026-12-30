@@ -22,7 +22,7 @@
 \   recs ( name -- list | 0 )            the names of the recursors of the
 \       inductive type name's block, a Lean List (the closure lets it go), or 0;
 \   emit ( i*x n xt -- outcome )         one unit: xt ( i*x -- ) writes it with
-\       bridge/export.fs's words (bx-cinfo, bx-quot or bx-block) from its n
+\       bridge/export.fs's words (bx-cinfo, bx-quot, bx-block or bx-group) from its n
 \       arguments (objects, borrowed), at most cl-args-most.
 \ Words (lf-bridge):
 \   cl-dump ( name -- )   the constant and what it needs, whatever is not
@@ -75,11 +75,11 @@
 \ unsafe or partial under a safe one, met before or not (Lean's kernel refuses that; under
 \ one that is so itself it is dumped as any other); a block member of
 \ another kind or unsafe; a type without recursors; a malformed list, rule or
-\ expression; a constant that its own dump did not write (a constructor its type does not
-\ list, a recursor of no inductive type, a type whose "all" list lacks it).
-\ Unsupported: two recursors of a block with the same hash; an unsafe inductive type
-\ (loose-type ( -- c-addr u ) says so); an unsafe or partial definition whose `all` list
-\ names it and others.
+\ expression; an unsafe or partial definition whose `all` list names others that are not
+\ definitions of the same safety with the same list; a constant that its own dump did not
+\ write (a constructor its type does not list, a recursor of no inductive type, a type
+\ whose "all" list lacks it).
+\ Unsupported: two recursors of a block with the same hash.
 \
 \ Example (bridge/module-export.fs, one export of every module):
 \   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
@@ -283,8 +283,11 @@ lf-bridge-private set-current
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
 : emit ( i*x n xt -- )
   cl cl-emit-xt @ execute dup ok? 0= cl cl-unit-refused ! refused ;
-\ An unsafe or partial definition is checked as a mutual group of itself, as Lean's
-\ elaborator gives it (ADR 0027 U2); one whose `all` list has others with it is not yet.
+\ An unsafe or partial definition is checked as a mutual group, as Lean's elaborator gives
+\ it (ADR 0027 U2): of itself, or of the definitions that its `all` list names with it, in
+\ that order. The list is the file's word and is not believed: each one that it names must
+\ be such a definition with the same list, so no two groups overlap, and the kernel then
+\ applies Lean's rules for a group.
 : loose-defn? ( c -- flag ) dup left-out? swap cinfo-kind kind-defn = and ;
 : names-others? ( val -- flag )
   {: val :}  val kind-defn val-all listed dup 0= if exit then
@@ -292,30 +295,57 @@ lf-bridge-private set-current
 : of-group? ( c -- flag )
   dup loose-defn? if cinfo-val names-others? else drop false then ;
 : not-yet ( c-addr u -- ) msg-new outcome-unsupported cl-refuse ;
-: ?alone ( c -- )
-  of-group? if
-    s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
-    not-yet then ;
+lf-bridge set-current
+: unsafe-eq-text ( -- c-addr u ) s" the quotient over an unsafe 'Eq' is not supported" ;
+: same-names? ( list list' -- flag ) ['] name-eq lists= ;
+lf-bridge-private set-current
+: in-group? ( c first -- flag )   \ of the same safety and list as the group's first
+  over loose-defn? 0= if 2drop false exit then
+  {: c f :} c cinfo-val kind-defn val-safety f kind-defn val-safety =
+  c cinfo-val kind-defn val-all listed dup if f kind-defn val-all same-names? then and ;
 : stated? ( cinfo -- flag ) cl cl-stated-xt @ execute ;
 : asked-body ( cinfo -- e | 0 )   \ what is asked for beside its type
   dup stated? if drop 0 else dup cinfo-val swap cinfo-kind val-value then ;
-: simple-info ( c -- )
-  dup ?alone  dup cinfo-val val-type deps  dup asked-body ?dup if deps then
-  cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 : unknown ( name -- ) s" unknown constant " s" " said ;
+\ The group of the definition c: each member met before any of them is gone through.
+: ungrouped ( name -- )
+  s" the constant " s"  is not a definition of the mutual group that names it" said ;
+: group-member ( c name -- cinfo | 0 )
+  {: c name :}  name const@ 0= if name unknown 0 exit then
+  dup c cinfo-val in-group? 0= if drop name ungrouped 0 then ;
+: grouped ( vals c name -- vals' c )
+  over swap group-member ?dup 0= if exit then
+  dup met! cinfo-val counted {: c val :} val array-push c ;
+: group-body ( val -- ) dup val-type deps kind-defn val-value ?dup if deps then ;
+: group ( c -- )
+  mk-empty-array swap dup cinfo-val kind-defn val-all ['] grouped list-each drop
+  cl-ok? if dup ['] group-body ok-each then
+  cl-ok? if dup 1 ['] bx-group emit then
+  cl-ok? if dup [: ( val -- ) val-name const@ if written! then ;] array-each then dec ;
+: simple-info ( c -- )
+  dup of-group? if group exit then
+  dup cinfo-val val-type deps  dup asked-body ?dup if deps then
+  cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 \ A constant left out that a safe one uses: Lean's kernel refuses the user.
 : withheld ( name -- )
   s" the constant " s"  is unsafe or partial, and a safe constant uses it" said ;
 : unfit ( name -- )
   s" the constant " s"  is not of the kind or safety its block needs" said ;
+\ (A block's members are all safe or all unsafe, as the constant asked for: dump-asking.)
+: fits? ( cinfo kind -- flag )
+  over cinfo-kind = swap cinfo-unsafe? cl cl-asking @ = and ;
 : of-kind ( name kind -- cinfo | 0 ) {: kind :}
   dup const@ 0= if unknown 0 exit then
-  dup cinfo-kind kind <> over cinfo-unsafe? or if drop unfit 0 else nip then ;
+  dup kind fits? if nip else drop unfit 0 then ;
 : quot-one ( name -- )
   info-quot of-kind ?dup 0= if exit then
   dup met! dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
+\ (An unsafe Eq is right for Lean; LeanForth's kernel has no quotient over a relaxed slot,
+\ so that is not supported, and not the import's fault: ADR 0037 Q5.)
+: unsafe-eq? ( -- flag ) cl cl-eq @ const@ if cinfo-unsafe? else false then ;
 : quot ( c -- )
-  drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
+  drop unsafe-eq? if cl cl-eq @ blame unsafe-eq-text not-yet exit then
+  cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
   drop s" constructor" bad-shape ;
@@ -358,17 +388,13 @@ lf-bridge-private set-current
 : all-written ( a -- ) dup ['] val-written ok-each dec ;
 : block-out ( types ctors recs -- )
   cl-ok? if 3dup 3 ['] bx-block emit then all-written all-written all-written ;
-lf-bridge set-current
-: loose-type ( -- c-addr u ) s" unsafe inductive types are not supported yet" ;
-lf-bridge-private set-current
 : whole-block ( c -- )
   dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
   types+ rot recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
   dup ['] rules-deps ok-each block-out ;
-: induct ( c -- ) dup left-out? if drop loose-type not-yet else whole-block then ;
 8 ' simple-info xt-table: by-kind
-' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
+' quot info-quot by-kind xt-table!   ' whole-block info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
 \ A constant that was not written, though nothing refused it, is refused itself.
 : must-be-written ( cinfo -- )

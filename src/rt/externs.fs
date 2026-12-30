@@ -30,9 +30,10 @@
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
 \ the UInt64 after its object fields; e borrowed), state-sharecommon ( tc s a -- p )
 \ (ShareCommon.State.shareCommon, sharecommon.cpp: the pair (a, s), as its Lean definition
-\ says; tc borrowed. The C++ also makes equal sub-objects one and notes them in s, which
-\ only pointer equality, the memory used and the time of later walks, which remember
-\ nodes by address, can see: object.fs's sharecommon-quick).
+\ says; tc borrowed. The C++ also makes equal sub-objects one and notes them in s. Pointer
+\ equality, the memory used and the time of later walks, which remember nodes by address,
+\ can tell, and a module file's bytes where numbers of 2^63 and more are in it. Of Lean's
+\ own code only bv_decide calls it. share.fs has the other one, sharecommon-quick).
 \
 \ Initialisation (io.cpp 76-84): io-initializing ( -- u8 ), 1 while the modules'
 \ initialisers run, as IO.initializing, until io-mark-end-initialization ( -- ), which

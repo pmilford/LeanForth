@@ -57,7 +57,7 @@ rt-needs obj-tag ctor-get alloc-ctor ctor-set mk-string-unchecked string-cstr st
 rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
-rt-needs io-mark-end-initialization init-task-manager finalize-task-manager
+rt-needs options-ready io-mark-end-initialization init-task-manager finalize-task-manager
 rt-needs tag-mpz tag-string tag-array rt-exception caught-text
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
@@ -251,14 +251,16 @@ end-structure
   {: rn :}  rn rn-ld @ load-indexed dup ok? 0= if rn seed-failed then drop
   dup 0= if seeds# rn rn-seeds +! then ;
 \ Every seed compiled: the modules initialised in their order (unless --no-init:
-\ then load-bind alone), then the end of initialisation marked, as Lean's main
-\ does before running (load-init refuses only a sealed program, which loads no
+\ then load-bind alone) and the option of Lean's C++ registered, then the end of
+\ initialisation marked, as Lean's main does before running (load-init refuses only a
+\ sealed program, which loads no
 \ seed: nothing is pending then).
 \ A report on every body, or their names on a return path: all compiled first.
 : all-bodies? ( rn -- flag ) dup rn-stats @
   over rn-missing @ or over rn-trace @ or swap rn-init @ 0= or ;
 : initialise ( rn -- )  dup all-bodies? if dup rn-ld @ load-all then
-  dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
+  dup rn-init @ if dup rn-ld @ load-init drop [rt] options-ready
+    else load-bind then drop
   [rt] io-mark-end-initialization ;
 \ A seed's body that cannot be read (load.fs said which, on standard error): the status of
 \ a seed refused when it is loaded, or 3 for one nested too deep or without room.

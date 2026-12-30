@@ -171,6 +171,8 @@ lf-bridge set-current
 : defn-new ( cval value hints all safety -- val )
   {: safety :} 0 4 1 ctor-n safety swap kind-defn val-objs cells u8-field! ;
 : thm-new ( cval value all -- val ) 0 ctor-3 ;
+: quotv-new ( cval kind -- val )
+  swap 0 1 1 ctor-n info-quot val-objs cells u8-field! ;
 : ind-new ( cval params# indices# all ctors nested# rec? reflexive? -- val )
   {: ps is all ctors nested rec? refl? :}
   ps box is box all ctors nested box 0 6 3 ctor-n  rec? info-induct 0 flagged

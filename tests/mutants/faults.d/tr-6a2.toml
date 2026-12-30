@@ -86,14 +86,6 @@ test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a slot of another branch is visible"
 
 [[fault]]
-id = "tr6a2-quotient-in-a-session"
-file = "src/bridge/session.fs"
-old = '''  ks ks-xt @ ['] bx-quot = if no-quot exit then'''
-new = ''''''
-test = "$GFORTH tests/bridge/session.fs"
-reason = "a quotient constant met after the small base opened is written to the session"
-
-[[fault]]
 id = "tr6a2-example-in-namespace"
 file = "src/bridge/recheck.fs"
 old = ''': example? ( name -- flag ) s" _example" last-part? ;'''

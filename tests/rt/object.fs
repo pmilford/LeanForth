@@ -162,9 +162,5 @@ T{ ref-cycle over mark-persistent rc@ swap rc@ -> 0 0 }T
 : three ( -- o ) 0 3 ctor 3 0 do 0 0 ctor over i fld ! loop ;
 T{ room-for-two three dup ' mark-persistent catch nip marking-free marking-init
    swap dup rc@ over 0 fld @ rc@ rot dup 1 fld @ rc@ swap 2 fld @ rc@ -> -2 0 0 0 1 }T
-\ sharecommon-quick: the object itself (Lean's shareCommon' is a := a), a new reference to
-\ the borrowed argument.
-T{ 0 0 ctor dup sharecommon-quick 2dup = swap rc@ rot dup dec dec -> true 2 }T
-T{ 7 box sharecommon-quick -> 7 box }T
 cr .( src/rt/object.fs: all tests passed) cr
 bye

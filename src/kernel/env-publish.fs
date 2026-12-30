@@ -256,11 +256,14 @@ defer lf-env-before-final
   dup lf-idecl-kind @ dup lf-kind-valued? swap lf-kind-bare? or
   over lf-idecl-safety @ lf-safety-safe = and swap lf-recheck-value? and ;
 \ A block's member (ADR 0015): an inductive type, constructor or recursor,
-\ safe, without a value, in the same block as the first member, which the
-\ block's header names, and the span exactly the header's members.
+\ safe, or unsafe in a marked block (ADR 0023, Amendment 1), without a value,
+\ in the same block as the first member, which the block's header names, and
+\ the span exactly the header's members.
 : lf-block-kind? ( kind -- flag ) lf-kind-inductive lf-kind-recursor between? ;
+: lf-block-class ( -- class )
+  0 lf-span-decl lf-idecl-marked? if lf-safety-unsafe else lf-safety-safe then ;
 : lf-recheck-member? ( decl -- flag )
-  dup lf-idecl-kind @ lf-block-kind? over lf-idecl-safety @ lf-safety-safe = and
+  dup lf-idecl-kind @ lf-block-kind? over lf-idecl-safety @ lf-block-class = and
   over lf-idecl-value @ -1 = and
   swap lf-idecl-block @ lf-env-limit lf-input-decl lf-idecl-block @ = and ;
 : lf-header-fits? ( decl -- flag )
@@ -309,12 +312,23 @@ defer lf-env-before-final
   true lf-cand-span@ 0 ?do i lf-member-checked? if
     i lf-span-decl lf-idecl-params@ lf-params-distinct? and then
   loop ;
+\ A marked block (ADR 0023, Amendment 1, I4, I5) is never published for B3's
+\ sake, as every check may use such slots, and holds each recursor that its
+\ check generated: one a type, and one an auxiliary type of its recipe.
+: lf-marked-recs? ( header -- flag )
+  dup lf-hdr-types lf-more-field
+  lf-env-cand lf-cand-recipe @ lf-recipe-aux-shift rshift +
+  swap lf-hdr-recs lf-more-field = ;
+: lf-recheck-block? ( decl -- flag )
+  lf-recheck-members? 0= if drop false exit then
+  dup lf-idecl-marked? 0= if drop true exit then
+  lf-idecl-header lf-marked-recs? lf-cand-added? 0= and ;
 \ Only a block's check says it was rejected by B3 alone (lf-env-added!;
 \ review rvSN3 m4).
 : lf-recheck-lone? ( decl -- flag ) lf-recheck-one? lf-cand-added? 0= and ;
 : lf-recheck-shape? ( decl -- flag )
   dup lf-idecl-group ?dup if nip lf-recheck-group? lf-cand-added? 0= and exit then
-  dup lf-idecl-block @ if drop lf-recheck-members? else lf-recheck-lone? then ;
+  dup lf-idecl-block @ if lf-recheck-block? else lf-recheck-lone? then ;
 : lf-recheck-decl? ( -- flag )
   lf-env-limit lf-input-decl lf-recheck-shape? lf-recheck-params? and ;
 \ The mode again (ADR 0023 R2, R5), computed afresh from the input: the

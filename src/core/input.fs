@@ -162,7 +162,9 @@ macro: lf-input-indexed? ( -- flag ) lf-name-viewed? ;macro
 \ lf-idecl-more and lf-idecl-block give its first cell and its block's
 \ header (plus one; 0 for none). Lists are a count followed by the items.
 \   block header  first member's declaration index, types, constructors,
-\                 recursors (the members follow it in input order)
+\                 recursors (the members follow it in input order), 1 for a
+\                 block that asks for Lean's relaxed check, else 0 (ADR
+\                 0023, Amendment 1)
 \   type          numParams numIndices numNested flags (bit 0 isRec, bit 1
 \                 isReflexive) | all: count, names | ctors: count, names
 \   constructor   induct cidx numParams numFields
@@ -170,7 +172,7 @@ macro: lf-input-indexed? ( -- flag ) lf-name-viewed? ;macro
 \                 false) | all: count, names | rules: count, then per rule
 \                 its constructor's name, nfields and right side (a term)
 \   group header  first member's declaration index, members, 1 for a mutual
-\                 group or 0 for a declaration given alone, 0 (ADR 0023 R9,
+\                 group or 0 for a declaration given alone, 0, 0 (ADR 0023 R9,
 \                 R11: definitions, opaque declarations or axioms that ask
 \                 for Lean's relaxed check; its first cell is a block's)
 \ The numbers are the file's, never trusted: the checker of a block
@@ -181,7 +183,7 @@ macro: lf-input-indexed? ( -- flag ) lf-name-viewed? ;macro
 ' lf-input-more-make context-setup
 :noname ( -- ) lf-input-more slab-free ; context-teardown
 0 constant lf-hdr-first   1 constant lf-hdr-types   2 constant lf-hdr-ctors
-3 constant lf-hdr-recs    4 constant /lf-hdr
+3 constant lf-hdr-recs    4 constant lf-hdr-mark   5 constant /lf-hdr
 1 constant lf-grp-members   2 constant lf-grp-mutual
 0 constant lf-ity-params  1 constant lf-ity-indices  2 constant lf-ity-nested
 3 constant lf-ity-flags   4 constant lf-ity-all
@@ -209,6 +211,11 @@ macro: lf-input-indexed? ( -- flag ) lf-name-viewed? ;macro
   dup lf-idecl-kind @ lf-kind-in-block? if drop 0 else lf-idecl-header then ;
 \ Field k of a data record, and a list at addr: its items and count.
 : lf-more-field ( addr k -- x ) cells + @ ;
+\ Whether a declaration is a member of an inductive block that asks for
+\ Lean's relaxed check (ADR 0023, Amendment 1).
+: lf-idecl-marked? ( decl -- flag )
+  dup lf-idecl-kind @ lf-kind-in-block? 0= if drop false exit then
+  lf-idecl-header dup if lf-hdr-mark lf-more-field 0<> then ;
 : lf-more-list ( addr -- items n ) cell-count ;
 \ The list after the one at addr.
 : lf-more-next ( addr -- addr' ) dup @ 1+ cells + ;

@@ -200,8 +200,13 @@ T{ ' wrong-hidden s" w: wrong as written: " says -> 6 true }T
 : wrong-only ( -- ) s" w" prop prop thm add 0 ends ;
 T{ ' wrong-only s" accepted: 0 declarations; refused: 0; wrong attempts Lean went on without: 1" says
    -> 0 true }T
-\ A declaration LeanForth's own kernel does not take: an unsafe inductive type.
-: type-of ( name -- ind ) prop 0 box 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+\ A declaration LeanForth's own kernel does not take: u : Type with u.mk : Prop -> u, and
+\ metadata around that arrow, where Lean looks for one.
+: marked-ctor ( name c-addr u -- ctor )
+  2>r dup ref 2r> nm. swap 0 box expr-mk-const prop swap all
+  0 box swap expr-mk-mdata 0 ctor-2 ;
+: type-of ( name -- ind )
+  dup ref s" mk" marked-ctor 0 box list-cons  type0 swap 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
 : gap ( name -- decl )
   0 box swap 0 box swap type-of 0 box list-cons
   6 3 1 alloc-ctor 2 field! 1 field! 0 field! 1 swap 3 cells u8-field! ;
@@ -286,7 +291,7 @@ T{ ' examples-wrong s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : errors-only ( -- ) failed ;
 T{ ' errors-only s" not accepted: Lean reported errors" says -> 1 true }T
 : unsupported ( -- ) s" u" gap+ failed ;
-T{ ' unsupported s" u: not supported yet by LeanForth: unsafe inductive types" says -> 2 true }T
+T{ ' unsupported s" u: not supported yet by LeanForth: its recursors were not built: 'u.mk' has metadata" says -> 2 true }T
 T{ ' unsupported s" LeanForth does not support part of this file yet" says -> 2 true }T
 \ Unsafe and partial declarations that pass Lean's relaxed check (ADR 0023): said so, never
 \ accepted, and no reason for another status than Lean's; the elaborator's helpers counted.
@@ -1171,8 +1176,8 @@ T{ ' replaced-stops s" refusedWith" by-json -> 2 false }T
 : groups ( -- ) ax-A add  s" m" s" n" safe-group  s" m" s" o" safe-group  0 ends ;
 T{ ' groups s" refused: 0; wrong attempts Lean went on without: 2" says -> 6 true }T
 \ An inductive type's constructors are refused with it.
-: with-ctors ( -- decl )   \ inductive v | a | b, unsafe: not supported
-  s" v" nm prop  s" v" nm s" a" nm. s" v" cst 0 ctor-2  s" v" nm s" b" nm. s" v" cst 0 ctor-2
+: with-ctors ( -- decl )   \ inductive v | a (_ : Prop) | b, a as u.mk: not supported
+  s" v" nm type0  s" v" nm s" a" marked-ctor  s" v" nm s" b" nm. s" v" cst 0 ctor-2
   0 box list-cons list-cons  0 3 0 alloc-ctor 2 field! 1 field! 0 field!  0 box list-cons
   0 box 0 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! 1 swap 3 cells u8-field! ;
 : ctors-refused ( -- ) with-ctors add 0 ends ;

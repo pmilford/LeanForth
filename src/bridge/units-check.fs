@@ -120,13 +120,17 @@ lf-bridge-private set-current
   dup staged-block? if drop exit then
   stand-for dup newest unit-cinfos held+ homed ;
 \ A name used through a literal counts only when the other process said what it meant (as
-\ closure.fs's known+: a file without a Nat may have a number).
+\ closure.fs's known+: a file without a Nat may have a number); so does the Eq that a
+\ constant of the quotient rests on.
 : literal+ ( a c-addr u -- a' )
   dotted dup row if array-push else dec then ;
+\ (staged-kind gives a block's own line the quotient's kind.)
+: quot-staged? ( -- flag ) 0 staged-kind kind-quot = 0 staged-block? 0= and ;
 : names-used ( -- a )
   mk-empty-array [: ( a name -- a' ) counted array-push ;] staged-uses
   staged-nat? if s" Nat" literal+ then
-  staged-text? if s" Char.ofNat" literal+ s" String.ofList" literal+ then ;
+  staged-text? if s" Char.ofNat" literal+ s" String.ofList" literal+ then
+  quot-staged? if s" Eq" literal+ then ;
 : read-unit+ ( -- )
   uc uc-units slab-claim-one ?room
   names-used over read-names !  staged-lines swap read-records ! ;

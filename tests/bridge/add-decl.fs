@@ -115,13 +115,15 @@ T{ s\" mdata" holds? lines-n @ -> false 12 }T
 T{ mk-empty-array str-def written s\" {\"ie\":1,\"strVal\":\"a\\\"b\"}" holds? -> outcome-ok true }T
 T{ s\" \"hints\":\"abbrev\"" holds? -> true }T
 \ Refused, never written as another record: a free variable, a metavariable,
-\ a level metavariable, a quotient or inductive declaration, a ConstantInfo
-\ of another kind; the sink's refusal.
+\ a level metavariable, a constant of the quotient of no such kind; the sink's refusal.
 : with ( type -- decl ) >r s" w" nm none r> cval 0 axiom-val 0 decl ;
 T{ mk-empty-array s" f" fv with written lines-n @ -> outcome-unsupported 2 }T
 T{ mk-empty-array s" m" mv with written -> outcome-unsupported }T
 T{ mk-empty-array s" l" lmvar sort with written -> outcome-unsupported }T
-T{ ax-A decl-val 4 ctor-1 1 exprs ax-A written lines-n @ -> outcome-unsupported 1 }T
+: quot-kinded ( kind -- cinfo ) ax-A decl-val val-cval counted swap quotv-new info-quot cinfo-new ;
+T{ 4 quot-kinded 1 exprs ax-A written  lines-n @ -> outcome-invalid 1 }T
+T{ 1 quot-kinded 1 exprs infos-written s\" {\"quot\":{\"kind\":\"ctor\",\"levelParams\":[],\"name\":1,\"type\":0}}" holds?
+   -> outcome-ok true }T
 : refusing ( c-addr u -- outcome ) 2drop outcome-invalid ;
 T{ mk-empty-array ax-A with-own ' refusing bx-export -> outcome-invalid }T
 \ A definition's safety, unsafe.
@@ -365,7 +367,9 @@ T{ s" U" prop type0 0 def run-of -> outcome-rejected false }T
 T{ e0 @ s" U" prop 1 ax add relaxed drop e0 @ 4 box add drop ks-relaxed? -> false }T
 \ A name of the group in a type is unknown.
 T{ env1 ref s" p" s" q" 2 member s" q" s" p" cst A 2 def decl-val dup inc two-of unasked -> 0 true }T
-T{ e0 @ 4 box add s" is not checked: quotient declarations" says? -> true }T
+\ The quotient (quot-decl.fs tests it) is reported by its own name, and by all four.
+T{ e0 @ 4 box add exc# refusals 1- refusal@ refusal-names @ list-length
+   refusals 1- refusal@ refusal-name @ s" Quot" nm name-eq -> 0 4 1 }T
 \ An inductive declaration is reported by its first type's name; one of no type by none.
 : induct-of ( types -- decl ) none 1 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! ;
 : type-named ( c-addr u -- ind ) nm prop none 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;

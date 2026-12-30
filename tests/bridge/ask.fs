@@ -210,9 +210,12 @@ T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> tr
 T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
 \ One that also uses Lean's stand-in for a declaration without a verdict, st : A, is wrong
 \ all the same when the two types that are apart are of the imports' constants alone.
-: no-verdict-on ( c-addr u -- )   \ an unsafe inductive type, which LeanForth does not check
-  nm type0 0 box 0 ctor-3 none list-cons  0 box 0 box rot kind-induct 3 1 ctor-n
-  dup 3 cells 1 ctor-set-uint8  env ref swap add dec ;
+: unread ( c-addr u -- x )   \ T : Type, T.mk : Prop -> T with metadata around the arrow:
+  2dup nm type0 2swap    \ LeanForth does not build its recursor
+  2dup nm s" mk" nm. -rot cst prop swap all marked 0 ctor-2 none list-cons 0 ctor-3 ;
+: no-verdict-on ( c-addr u -- )
+  unread none list-cons  0 box 0 box rot kind-induct 3 1 ctor-n
+  0 swap 3 cells u8-field!  env ref swap add dec ;
 s" st" no-verdict-on
 env ref s" st" A axm add took  s" hp" A P0 0 bv app all axm add took  s" own" prop axm add took constant env-st
 : st ( -- e ) s" st" cst ;   : hp ( e -- e' ) s" hp" cst swap app ;
@@ -268,8 +271,9 @@ T{ Nat0 hole w-def hole-in  prop hole w-def hole-in  A hole w-def hole-in  s" w"
   >r 0 box list-cons list-cons none 0 box rot kind-induct 3 1 ctor-n r> swap 3 cells u8-field! ;
 T{ notes-off s" I1" a0 ind-of s" I2" hole ind-of 0 inds adds thrown obj-tag told-decl? -> 3 true }T
 T{ s" I1" type0 ind-of s" f" type0 ind-of 0 inds adds thrown obj-tag told-decl? -> 1 true }T
-T{ s" I1" type0 ind-of s" I2" type0 ind-of 1 inds adds thrown obj-tag told-decl? -> 12 false }T
+T{ s" I1" type0 ind-of s" I2" unread 0 inds adds thrown obj-tag told-decl? -> 12 false }T
 T{ s" I1" type0 ind-of s" I2" type0 ind-of 0 inds adds obj-tag told-decl? -> 1 false }T
+T{ s" I1" type0 ind-of s" I2" type0 ind-of 1 inds adds obj-tag told-decl? -> 1 false }T
 : pair-of ( value value' -- decl )
   2>r s" m1" A 2r@ drop 2 def decl-val  s" m2" A 2r> nip 2 def decl-val
   0 box list-cons list-cons kind-mutual ctor-1 ;

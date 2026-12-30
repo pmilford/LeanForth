@@ -152,6 +152,7 @@ lf-bridge-private set-current
 : ind-types ( -- list ) ib ib-decl @ 2 ctor-get ;
 : name-type ( x -- name type ) dup 0 ctor-get swap 1 ctor-get ;
 : own? ( name -- flag ) ib ib-names @ member? ;
+: unsafe-block? ( -- flag ) ib ib-decl @ 3 cells ctor-get-uint8 0<> ;
 
 \ ---- What mentions the block; what holds an mdata node.
 : mentions? ( e -- flag ) ['] own? const-first 0<> ;
@@ -317,7 +318,8 @@ lf-bridge-private set-current
 : type-val ( i ind-type -- val )
   {: i x :} x cval-of block-params#  i types# < if i bt indices# else 0 then
   ib ib-names @ counted  x 2 ctor-get names-of
-  types# own# - 0 max  ib ib-rec? @  ib ib-reflexive? @ ind-new ;
+  types# own# - 0 max  ib ib-rec? @  ib ib-reflexive? @ ind-new
+  unsafe-block? info-induct 1 flagged ;
 : type-vals ( -- )
   ib ib-type-vals held-go mk-empty-array ib ib-type-vals !
   0 ind-types [: ( i x -- i' ) over swap type-val ib ib-type-vals held+ 1+ ;] list-each
@@ -326,7 +328,8 @@ lf-bridge-private set-current
 : binders# ( e -- n ) 0 begin over pi? while 1+ swap binding-body swap repeat nip ;
 : ctor-val ( type-name cidx ctor -- val )
   {: x :} x cval-of -rot  swap counted swap  block-params#
-  x 1 ctor-get binders# over - 0 max ctorv-new ;
+  x 1 ctor-get binders# over - 0 max ctorv-new
+  unsafe-block? info-ctor 0 flagged ;
 : ctor-val+ ( type-name cidx ctor -- type-name cidx' )
   >r 2dup r> ctor-val ib ib-ctor-vals held+ 1+ ;
 : ctor-vals ( -- )
@@ -388,6 +391,25 @@ lf-bridge-private set-current
   locals-since ib ib-motives 2! ;
 \ Type k's motive at the indices of e and x.
 : motive-at ( e x k -- e' ) {: e x k :} k motive e k at-indices x ap ;
+\ In a safe block the kernel refuses whatever of a field's end mentions the block and is
+\ no type of it. In an unsafe one (ADR 0023, Amendment 1, I3) such a field has no
+\ hypothesis; then the end must be all that Lean's whnf shows: a recursor, a projection or
+\ a constant of the quotient may still reduce, and an mdata node hides what Lean compares.
+: reducible-head? ( head -- flag )
+  dup expr-kind case k-const of
+      const-name ib ib-look @ execute dup if
+        cinfo-kind dup info-rec = swap info-quot = or then endof
+    k-fvar of drop false endof  k-sort of drop false endof  nip true swap endcase ;
+: any-marked? ( e -- flag ) ['] mark-step walked ;
+: hides-type? ( e -- flag )
+  dup mentions? 0= if drop false exit then  unsafe-block? 0= if drop true exit then
+  dup get-app-fn dup own-head? if drop any-marked? else nip reducible-head? then ;
+\ Whether an index of e, an application of type k, mentions the block: then e is no valid
+\ application of it (is_valid_ind_app, inductive.cpp 381-400), and an unsafe block's field
+\ is not recursive.
+: index-mentions? ( e k -- flag )
+  bt bt-app @ app-args# swap begin 2dup app-args# < while
+    dup app-arg mentions? if 2drop true exit then app-fn repeat 2drop false ;
 \ Local f as a recursive field, when what it gives is one of the types.
 : rec-field+ ( f xs e k -- )
   {: f xs e k :} bfs claimed {: b :}  xs locals-since b bf-xs 2!
@@ -395,7 +417,8 @@ lf-bridge-private set-current
 : rec-field ( f -- )
   dup local-type dup mentions? 0= if 2drop exit then
   locals# swap open-all dup target
-  dup 0< 0= if rec-field+ exit then  drop dup mentions? if dup stop-at then 2drop drop ;
+  dup 0< if drop dup hides-type? if dup stop-at then 2drop drop exit then
+  unsafe-block? if 2dup index-mentions? if 2drop 2drop exit then then  rec-field+ ;
 : field-at ( r -- e ) dup bf-field @ local swap bf-xs at-run ;
 : hypothesis+ ( r -- )
   {: r :} r bf-field @ local-name s" _ih" msg-new suffixed
@@ -440,7 +463,8 @@ lf-bridge-private set-current
 : rec-val ( i -- val )
   dup bt {: i t :}
   t bt-rec @ counted ib ib-rec-params @ counted i rec-type counted cval-new
-  ib ib-names @ counted block-params# t indices# types# ctors# t rules-of k? recv-new ;
+  ib ib-names @ counted block-params# t indices# types# ctors# t rules-of k? recv-new
+  unsafe-block? info-rec 1 flagged ;
 : recursors ( -- )
   elim! motives! minors!
   types# 0 ?do i rec-val ib ib-rec-vals held+ loop ;

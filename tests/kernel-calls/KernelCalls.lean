@@ -178,7 +178,7 @@ def cases : Array (String × Declaration) := #[
   ("relaxed-mutual-type-names-own", .mutualDefnDecl [pval "M17" (c "t"),
     dval (nm "M18") [] (c "M17") (c "t") (safety := .partial)]),
   ("relaxed-mutual-declared", .mutualDefnDecl [pval "M19" (c "t"), pval "A" (c "t")]),
-  ("unsupported-quot", .quotDecl)]
+  ("quot-noeq", .quotDecl)]
 
 /-- The line of a case: its verdict on env. -/
 def verdict (env : Environment) (name : String) (d : Declaration) : String :=
@@ -532,8 +532,172 @@ def cases3 : Array (String × List Step × Declaration) := #[
   ("gap-ind-field-proj", [.add dNat, .add dProd], simple "W" type0 [("x", .proj (nm "Prod") 0 (mkTT W N))]),
   ("gap-ind-header-proj", [.add dNat, .add dProd], ind [] 0 [("R",
     .proj (nm "Prod") 0 (ap (cn "Prod" "mk" [.succ .zero, .succ .zero]) [type0, type0, P "n" N fun _ => prop, N]),
-    [("mk", P "n" N fun n => app (c "R") n)])]),
-  ("unsupported-ind-unsafe", [], .inductDecl [] 0 [itn (nm "W") type0 [(dot "W" "mk", pi (pi W W) W)]] true)]
+    [("mk", P "n" N fun n => app (c "R") n)])])]
+
+/-! `init_quot` (docs/adr/0037-quotient-in-the-session.md): what `Eq` must be, the four names, a
+second time, the reduction, and constants that Lean code put there. -/
+def dQuot : Step := .add .quotDecl
+/-- An `Eq` of one universe parameter p, its type and constructors given. -/
+def eqAs (t : Expr) (cs : List (Name × Expr)) (ps := ["u"]) (us := false) : Declaration :=
+  .inductDecl (ps.map nm) 2 [itn (nm "Eq") t cs] us
+def eqT (l : Level) (bi := BinderInfo.implicit) : Expr :=
+  P "α" (.sort l) (fun α => P "a" α fun _ => P "b" α fun _ => prop) bi
+def eqApp (l : Level) (as : List Expr) : Expr := ap (cu "Eq" [l]) as
+def reflT (l : Level) (bi := BinderInfo.implicit) : Expr :=
+  P "α" (.sort l) (fun α => P "a" α fun a => eqApp l [α, a, a]) bi
+def reflN : Name := dot "Eq" "refl"
+def axI (n : Name) (ps : List String) (t : Expr) : ConstantInfo :=
+  .axiomInfo { name := n, levelParams := ps.map nm, type := t, isUnsafe := false }
+/-- r : N → N → Prop, never true; Quot of it, a member, and the lift of f along it. -/
+def rN : Expr := lamT N (lamT N (c "FalseN"))
+def dFalseN := ind [] 0 [("FalseN", prop, [])]
+def qN : Expr := ap (cu "Quot" [.succ .zero]) [N, rN]
+def qmk (a : Expr) : Expr := ap (cn "Quot" "mk" [.succ .zero]) [N, rN, a]
+def okN (f : Expr) : Expr := L "a" N fun a => L "b" N fun b => L "h" (c "FalseN") fun h =>
+  ap (cn "FalseN" "rec" [.zero]) [lamT (c "FalseN") (eqN (app f a) (app f b)), h]
+def qlift (f q : Expr) : Expr :=
+  ap (cn "Quot" "lift" [.succ .zero, .succ .zero]) [N, rN, N, f, okN f, q]
+def sN : Expr := L "n" N fun n => succE n
+def reflAt (a : Expr) : Expr := ap (cn "Eq" "refl" [.succ .zero]) [N, a]
+def quotBase : List Step := [.add dNat, .add dFalseN, .add dEq, dQuot]
+def oneE : Expr := succE zeroE
+def liftEq (a b : Expr) : Declaration := th (nm "g") [] (eqN (qlift sN (qmk a)) b) (reflAt b)
+/-- Quot.ind at a motive that holds by reduction. -/
+def indUse : Declaration := th (nm "g") [] (P "q" qN fun q => eqN (qlift sN q) (qlift sN q))
+  (L "q" qN fun q => ap (cn "Quot" "ind" [.succ .zero])
+    [N, rN, L "q" qN fun q => eqN (qlift sN q) (qlift sN q), L "a" N fun a => reflAt (succE a), q])
+def quotInfo (n : Name) (t : Expr) (k : QuotKind) : ConstantInfo :=
+  .quotInfo { name := n, levelParams := [nm "u"], type := t, kind := k }
+
+def casesQ : Array (String × List Step × Declaration) := #[
+  ("quot-ok", [.add dEq], .quotDecl),
+  ("quot-ok-names", [.add (eqAs (eqT (.param (nm "w")) .default) [(nm "same", reflT (.param (nm "w")) .default)] ["w"])], .quotDecl),
+  ("quot-axiom-eq", [.add (ax (nm "Eq") ["u"] (eqT u))], .quotDecl),
+  ("quot-eq-two-params", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) (fun α => P "a" α fun a =>
+    ap (cu "Eq" [u, v]) [α, a, a]) .implicit)] ["u", "v"])], .quotDecl),
+  ("quot-eq-no-param", [.add (eqAs (eqT .zero) [(reflN, P "α" prop (fun α => P "a" α fun a =>
+    ap (cu "Eq" []) [α, a, a]) .implicit)] [])], .quotDecl),
+  ("quot-eq-no-ctor", [.add (eqAs (eqT u) [])], .quotDecl),
+  ("quot-eq-two-ctors", [.add (eqAs (eqT u) [(reflN, reflT u), (nm "again", reflT u)])], .quotDecl),
+  ("quot-eq-type", [.add (eqAs (eqT (.succ u)) [(reflN, reflT (.succ u) |>.replace fun
+    | .const n [_] => some (.const n [u]) | _ => none)])], .quotDecl),
+  ("quot-eq-type-mdata", [.add (eqAs (P "α" (mk (.sort u)) fun α => P "a" α fun _ => P "b" α fun _ => prop)
+    [(reflN, reflT u)])], .quotDecl),
+  ("quot-eq-type-definition", [.add (df (nm "Pr") [] type0 prop), .add (eqAs (P "α" (.sort u) fun α =>
+    P "a" α fun _ => P "b" α fun _ => c "Pr") [(reflN, reflT u)])], .quotDecl),
+  ("quot-refl-two-fields", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) fun α => P "a" α fun a =>
+    P "b" α fun b => eqApp u [α, a, b])])], .quotDecl),
+  ("quot-refl-mdata", [.add (eqAs (eqT u) [(reflN, P "α" (.sort u) fun α => P "a" (mk α) fun a =>
+    eqApp u [α, a, a])])], .quotDecl),
+  ("quot-eq-mutual", [.add (.inductDecl [nm "u"] 1 [itn (nm "Eq") (eqT u) [(reflN, reflT u)],
+    itn (nm "Ot") (P "α" (.sort u) fun _ => prop) []] false)], .quotDecl),
+  ("quot-eq-unsafe", [.add (eqAs (eqT u) [(reflN, reflT u)] (us := true))], .quotDecl),
+  ("quot-taken-type", [.add dEq, .add (ax (nm "Quot") [] prop)], .quotDecl),
+  ("quot-taken-mk", [.add dEq, .add (ax (dot "Quot" "mk") [] prop)], .quotDecl),
+  ("quot-taken-lift", [.add dEq, .add (ax (dot "Quot" "lift") [] prop)], .quotDecl),
+  ("quot-taken-ind", [.add dEq, .add (ax (dot "Quot" "ind") [] prop)], .quotDecl),
+  ("quot-taken-by-ctor", [.add dEq, .add (ind [] 0 [("Quot", type0, [("mk", c "Quot")])])], .quotDecl),
+  ("quot-taken-ctor-only", [.add dEq, .add (.inductDecl [] 0 [itn (nm "Qq") type0 [(dot "Quot" "ind", c "Qq")]] false)], .quotDecl),
+  ("quot-taken-and-noeq", [.add (ax (nm "Quot") [] prop)], .quotDecl),
+  ("quot-twice", [.add dEq, dQuot], .quotDecl),
+  ("quot-after-type", [.add dEq, dQuot], ax (nm "Quot") [] prop),
+  ("quot-after-ind", [.add dEq, dQuot], ax (dot "Quot" "ind") [] prop),
+  ("quot-after-block", [.add dEq, dQuot], ind [] 0 [("Quot", type0, [])]),
+  ("quot-branch", [.add dEq, .side .quotDecl], .quotDecl),
+  ("quot-branch-unseen", [.add dNat, .add dFalseN, .add dEq, .side .quotDecl], ax (nm "g") [] qN),
+  ("quot-lift-reduces", quotBase, liftEq zeroE oneE),
+  ("quot-lift-wrong", quotBase, liftEq zeroE zeroE),
+  ("quot-ind-use", quotBase, indUse),
+  ("quot-before-kept", [.add dNat, .add (df (nm "k") [] N zeroE), .add dEq, dQuot], th (nm "g") [] (eqN (c "k") zeroE) (reflAt zeroE)),
+  ("quot-own-lift-no-rule", [.add dNat, .add dFalseN, .add dEq, .add (ax (nm "Quot") ["u"] (P "α" (.sort u) fun α =>
+      P "r" (pi α (pi α prop)) fun _ => .sort u)),
+    .add (ax (dot "Quot" "mk") ["u"] (P "α" (.sort u) fun α => P "r" (pi α (pi α prop)) fun r => P "a" α fun _ => ap (cu "Quot" [u]) [α, r])),
+    .add (df (dot "Quot" "lift") [] (pi (pi N N) (pi qN N)) (lamT (pi N N) (lamT qN zeroE)))],
+    th (nm "g") [] (eqN (ap (cn "Quot" "lift") [sN, qmk zeroE]) oneE) (reflAt oneE)),
+  ("quot-unchecked", [.add dEq, .ins (quotInfo (nm "Quot") prop .type)], .quotDecl),
+  ("quot-unchecked-used", [.add dEq, .ins (quotInfo (nm "Quot") prop .type)], ax (nm "g") ["u"] (cu "Quot" [u])),
+  ("quot-eq-replaced", [.add dEq, .ins (axI (nm "Eq") ["u"] (eqT u))], .quotDecl)]
+
+/-! Unsafe inductive blocks (docs/adr/0023, Amendment 1): Lean's kernel leaves positivity out and
+nothing else, so a field may name the type anywhere, and has a hypothesis only when it ends in the
+type and no index names it. No safe declaration may use one. -/
+def loose : Declaration → Declaration
+  | .inductDecl ps np ts _ => .inductDecl ps np ts true
+  | d => d
+def simpleU (n : String) (t : Expr) (fields : List (String × Expr)) : Declaration := loose (simple n t fields)
+def listOf (e : Expr) : Expr := list0 e
+/-- X : Type 1 → Type 1 of one constructor `(f : field) → X Type`. -/
+def x1 (e : Expr) : Expr := app (c "X") e
+def xOf (field : Expr) : Declaration := ind [] 0 [("X", pi (ty1 (.succ .zero)) (ty1 (.succ .zero)),
+  [("mk", P "f" field fun _ => x1 type0)])]
+/-- J α of one constructor `(f : field (J α) α) → J α`. -/
+def jOf (field : Expr → Expr → Expr) : Declaration := ind [] 1 [("J", P "α" type0 fun _ => type0,
+  [("mk", P "α" type0 fun α => P "f" (field (app (c "J") α) α) fun _ => app (c "J") α)])]
+def dSU : Step := .add (simpleU "S" type0 [("f", pi (c "S") N)])
+def sRec (l : Level) : Expr := cn "S" "rec" [l]
+def sNat : Step := .add dNat
+def casesU : Array (String × List Step × Declaration) := #[
+  ("unsafe-negative", [sNat], simpleU "S" type0 [("f", pi (c "S") N)]),
+  ("unsafe-negative-safe", [sNat], simple "S" type0 [("f", pi (c "S") N)]),
+  ("unsafe-to-itself", [], simpleU "W" type0 [("f", pi W W)]),
+  ("unsafe-both-fields", [sNat], simpleU "W" type0 [("f", pi W W), ("g", pi W N), ("h", W), ("n", N)]),
+  ("unsafe-twice-negative", [], simpleU "W" type0 [("f", pi (pi W W) W)]),
+  ("unsafe-enum", [], loose enum3),
+  ("unsafe-nat", [], loose dNat),
+  ("unsafe-list", [], loose dList),
+  ("unsafe-vec", [sNat], loose dVec),
+  ("unsafe-mutual", [], loose (treeForest "Tree" "Forest")),
+  ("unsafe-mutual-negative", [], loose (ind [] 0 [("M1", type0, [("mk", P "f" (pi (c "M2") (c "M1")) fun _ => c "M1")]),
+    ("M2", type0, [("mk", P "f" (pi (c "M1") (c "M2")) fun _ => P "g" (pi (c "M1") prop) fun _ => c "M2")])])),
+  ("unsafe-prop-k", [], loose (ind [] 0 [("R", prop, [("mk", c "R")])])),
+  ("unsafe-prop-negative", [], simpleU "R" prop [("f", pi (c "R") (c "R"))]),
+  ("unsafe-eq", [], loose dEq),
+  ("unsafe-index-plain", [], loose (xOf (x1 type0))),
+  ("unsafe-index-itself", [], loose (xOf (x1 (x1 type0)))),
+  ("unsafe-index-behind-pi", [], loose (xOf (P "y" (x1 type0) fun _ => x1 (x1 type0)))),
+  ("unsafe-index-itself-safe", [], xOf (x1 (x1 type0))),
+  ("unsafe-index-result", [], loose (ind [] 0 [("X", pi (ty1 (.succ .zero)) (ty1 (.succ .zero)), [("mk", x1 (x1 type0))])])),
+  ("unsafe-variable-head", [], loose (ind [] 1 [("H", P "f" (pi type0 type0) fun _ => type0, [("mk", P "f" (pi type0 type0) fun f =>
+    P "x" (app f (app (c "H") f)) fun _ => app (c "H") f)])])),
+  ("unsafe-param-uniform", [sNat], loose (ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (y N) fun _ => y α)]])),
+  ("unsafe-universe", [], simpleU "Big" type0 [("t", type0)]),
+  ("unsafe-nested-list", [.add dList], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-rec1-unseen", [.add dList, .ins (axI (dot "S" "rec_1") [] prop)], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-rec1-checked", [.add dList, .add (ax (dot "S" "rec_1") [] prop)], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-nested-to-nat", [sNat, .add dList], simpleU "S" type0 [("f", pi (listOf (c "S")) N)]),
+  ("unsafe-nested-twice-left", [sNat, .add dList], simpleU "S" type0 [("f", pi (pi (listOf (c "S")) N) N)]),
+  ("unsafe-nested-arrow", [sNat, .add dList], simpleU "S" type0 [("l", listOf (pi (listOf (c "S")) N))]),
+  ("unsafe-nested-in-unsafe", [.add (loose (jOf fun _ α => α))], simpleU "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-in-negative", [.add (loose (jOf fun j α => pi j α))], simpleU "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-by-safe", [.add (loose (jOf fun _ α => α))], simple "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-local", [sNat, .add (loose (ind [] 2 [("JN", P "a" type0 fun _ => P "n" N fun _ => type0,
+      [("mk", P "a" type0 fun a => P "n" N fun n => P "x" a fun _ => ap (c "JN") [a, n])])]))],
+    simpleU "K1" type0 [("n", N), ("j", ap (c "JN") [c "K1", .bvar 0])]),
+  ("unsafe-field-definition", [sNat, .add dPw], simpleU "W" type0 [("f", app (c "Pw") W)]),
+  ("unsafe-mdata-field", [sNat], simpleU "W" type0 [("f", mk (pi (mk W) (mk N)))]),
+  ("unsafe-mdata-param", [], loose (ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (y (mk α)) fun _ => y α)]])),
+  ("unsafe-ctor-twice", [], loose (ind [] 0 [("W", type0, [("a", W), ("a", W)])])),
+  ("unsafe-quot-name", [.add dEq, dQuot], loose (ind [] 0 [("Quot", type0, [])])),
+  ("unsafe-rec-names", [.add dList, .add (simpleU "S" type0 [("l", listOf (c "S"))])], ax (dot "S" "rec_1") [] prop),
+  ("unsafe-name-taken", [sNat, dSU], ax (nm "S") [] prop),
+  ("unsafe-ctor-name-taken", [sNat, dSU], ax (dot "S" "mk") [] prop),
+  ("unsafe-rec-name-taken", [sNat, dSU], ax (dot "S" "rec") [] prop),
+  ("unsafe-used-type", [sNat, dSU], ax (nm "zz") [] (c "S")),
+  ("unsafe-used-ctor", [sNat, dSU], df (nm "d") [] (pi (pi (c "S") N) (c "S")) (cn "S" "mk")),
+  ("unsafe-used-rec", [sNat, dSU], df (nm "d") [] type0 (app (lamT (c "S") N) (app (sRec .zero) prop))),
+  ("unsafe-used-proj", [sNat, dSU], ax (nm "zz") [] (pi (.app (lamT N type0) (.proj (nm "S") 0 zeroE)) prop)),
+  ("unsafe-used-theorem", [sNat, dSU], th (nm "zz") [] (P "s" (c "S") fun _ => eqN zeroE zeroE) (cn "S" "mk")),
+  ("unsafe-used-opaque", [sNat, dSU], op (nm "o") [] type0 (c "S")),
+  ("unsafe-used-partial", [sNat, dSU], .mutualDefnDecl [dval (nm "p") [] type0 (c "S") (safety := .partial)]),
+  ("unsafe-used-field", [sNat, dSU], simple "Qt" type0 [("s", c "S")]),
+  ("unsafe-used-unsafe-field", [sNat, dSU], simpleU "Qt" type0 [("s", c "S")]),
+  ("unsafe-used-unsafe", [sNat, dSU], df (nm "d") [] (pi (pi (c "S") N) (c "S")) (cn "S" "mk") (safety := .unsafe)),
+  ("unsafe-reduces", [sNat, .add dEq, dSU], df (nm "g") [] (pi (pi (c "S") N) prop) (L "f" (pi (c "S") N) fun f =>
+    app (lamT (eqN (ap (sRec (.succ .zero)) [lamT (c "S") N, L "h" (pi (c "S") N) fun h => app h (app (cn "S" "mk") h), app (cn "S" "mk") f])
+      (app f (app (cn "S" "mk") f))) (eqN zeroE zeroE)) (reflAt (app f (app (cn "S" "mk") f)))) (safety := .unsafe)),
+  ("unsafe-reduces-wrong", [sNat, .add dEq, dSU], df (nm "g") [] (pi (pi (c "S") N) prop) (L "f" (pi (c "S") N) fun f =>
+    app (lamT (eqN (ap (sRec (.succ .zero)) [lamT (c "S") N, L "h" (pi (c "S") N) fun h => app h (app (cn "S" "mk") h), app (cn "S" "mk") f])
+      zeroE) (eqN zeroE zeroE)) (reflAt zeroE)) (safety := .unsafe))]
 
 -- Every part of a ConstantInfo, as text.
 def sl : Level → String
@@ -558,17 +722,25 @@ def se : Expr → String
   | .proj s i e => se e ++ "." ++ toString s ++ "." ++ toString i
   | _ => "?"
 def sc (c : ConstantVal) : String := toString c.name ++ toString c.levelParams ++ " : " ++ se c.type
+def sq : QuotKind → String
+  | .type => "type" | .ctor => "ctor" | .lift => "lift" | .ind => "ind"
 def si : ConstantInfo → String
   | .inductInfo v => s!"type {sc v.toConstantVal} | {v.numParams} {v.numIndices} {v.all} {v.ctors} {v.numNested} {v.isRec} {v.isUnsafe} {v.isReflexive}"
   | .ctorInfo v => s!"ctor {sc v.toConstantVal} | {v.induct} {v.cidx} {v.numParams} {v.numFields} {v.isUnsafe}"
   | .recInfo v => s!"rec {sc v.toConstantVal} | {v.all} {v.numParams} {v.numIndices} {v.numMotives} {v.numMinors} {v.k} {v.isUnsafe}"
       ++ String.join (v.rules.map fun r => s!" / {r.ctor} {r.nfields} {se r.rhs}")
+  | .quotInfo v => s!"quot {sc v.toConstantVal} | {sq v.kind}"
   | ci => "other " ++ toString ci.name
 /-- A block's constants in k: each type, its constructors, its recursor, then rec_1 .. -/
 def blockText (k : Kernel.Environment) (ts : List InductiveType) : String :=
   let names := ts.flatMap (fun t => t.name :: t.ctors.map (·.name) ++ [.str t.name "rec"])
     ++ (List.range 6).map fun i => .str (ts.head!.name) s!"rec_{i + 1}"
   String.join (names.map fun n => match k.find? n with | some ci => "; " ++ si ci | none => "")
+
+/-- What `init_quot` added to k. -/
+def quotText (k : Kernel.Environment) : String :=
+  String.join ([`Quot, `Quot.mk, `Quot.lift, `Quot.ind].map fun n => match k.find? n with
+    | some ci => "; " ++ si ci | none => "; no " ++ toString n)
 
 def kexc (e : Kernel.Exception) : String := exName e
 
@@ -593,6 +765,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   match k.addDeclCore 0 512 d none with
   | .ok k' =>
     if let .inductDecl _ _ ts _ := d then return "accepted" ++ blockText k' ts
+    if let .quotDecl := d then return "accepted" ++ quotText k'
     let same := match d, d.getNames with
       | .thmDecl v, [n] => match k'.find? n with
         | some (.thmInfo w) => w.type == v.type && w.value == v.value && w.levelParams == v.levelParams
@@ -608,7 +781,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   | .error e => "refused " ++ kexc e
 
 /-- The base added (every declaration must be accepted), then the line of each case of cases
-from k on, then of each case of cases2 and cases3 (on the base's kernel environment), printed. -/
+from k on, then of each case of cases2, cases3, casesQ and casesU (on the base's kernel environment), printed. -/
 unsafe def kernelCalls (k : Nat) : String :=
   match unsafeIO (do
     enableInitializersExecution
@@ -619,7 +792,7 @@ unsafe def kernelCalls (k : Nat) : String :=
     for (name, d) in cases.toList.drop k do
       IO.println (verdict env name d)
     let k0 := env.toKernelEnv
-    for (name, steps, d) in cases2.toList ++ cases3.toList do
+    for (name, steps, d) in cases2.toList ++ cases3.toList ++ casesQ.toList ++ casesU.toList do
       IO.println (name ++ ": " ++ runCase k0 steps d)
     return "done") with
   | .ok s => s

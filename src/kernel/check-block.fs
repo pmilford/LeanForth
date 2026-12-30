@@ -381,10 +381,18 @@ end-structure
   0= if 2drop outcome-ok false exit then
   over lf-blk-pi? if lf-pos-pi exit then lf-pos-end false ;
 : lf-blk-positive ( node depth -- outcome ) begin lf-pos-step 0= until ;
+\ An unsafe block's field (ADR 0023, Amendment 1, I3): positivity is not
+\ asked, but Lean's is_rec_argument (426-433) still puts every field's type
+\ in whnf, binder by binder to its end, whether it mentions the block or
+\ not, and whnf may refuse it.
+: lf-blk-to-end ( node -- outcome )
+  begin lf-blk-whnf ok-then? 0= if exit then dup lf-blk-pi? while
+    dup lf-blk-open ok-then? 0= if exit then lf-term-second@
+  repeat drop outcome-ok ;
 \ The binders it opened leave the scope when it ends.
 : lf-blk-positivity ( node i -- outcome )
   dup lf-blk-state lf-blkrec-field ! lf-minfer-context-depth @ >r
-  lf-blk-positive r> lf-minfer-unbind ;
+  lf-ind-marked? if drop lf-blk-to-end else lf-blk-positive then r> lf-minfer-unbind ;
 : lf-blk-field ( node i -- outcome )
   swap lf-term-first@ dup lf-minfer-domain ok-then? 0= if nip nip exit then
   lf-blk-fits ok-then? 0= if nip exit then
@@ -662,8 +670,16 @@ here lf-b3-rec - 2 cells / constant lf-b3-rec#
 : lf-blk-shape ( d -- outcome )
   dup lf-ind-n lf-ind-state lf-ind-is-rec @ lf-shape swap lf-env-shape! ;
 : lf-blk-shapes ( -- outcome ) lf-ind-in-types@ ['] lf-blk-shape ok-each ;
+\ An unsafe block holds every recursor it generates (ADR 0023, Amendment 1,
+\ I5): one left out would be made for whoever asks. B3 found each of the
+\ block's among the generated ones, and B0 no name twice.
+: lf-blk-recs-all ( -- outcome )
+  lf-ind-marked? 0= lf-ind-recs@ lf-ind-types@ = or if outcome-ok exit then
+  lf-ind-recs@ lf-ind-types@ lf-ind-site lf-diag-recursors-missing lf-diag-note
+  outcome-invalid ;
+: lf-blk-recs-fit ( -- outcome ) lf-blk-recs-b3 ['] lf-blk-recs-all ok-and ;
 : lf-blk-compare ( -- outcome )
-  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-b3 ok-and ;
+  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-fit ok-and ;
 
 \ Step 14, B4: each type's fields Lean's replay ignores, against what
 \ LeanForth computed (its numIndices; isRec and isReflexive, the audit's
@@ -724,10 +740,12 @@ here lf-blk-steps - 1 cells / constant lf-blk-steps#
 \ Afterwards the type is no longer visible to inference.
 \ A block rejected at step 13 alone, B3, which Lean's replay runs after its
 \ kernel added the block: the publisher marks the members' names taken
-\ (lf-env-added!; ADR 0015 decision 11, review rvI21 R2-1).
+\ (lf-env-added!; ADR 0015 decision 11, review rvI21 R2-1). Never an
+\ unsafe block's: every check may use such slots (ADR 0023, Amendment 1, I4).
 13 constant lf-blk-b3-step
 : lf-blk-added ( outcome -- outcome )
-  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and lf-env-added! ;
+  dup outcome-rejected = lf-block-step@ lf-blk-b3-step = and
+  lf-ind-marked? 0= and lf-env-added! ;
 \ An empty block: Lean's elim_nested_inductive_fn refuses a declaration
 \ without types (inductive.cpp 1153, emptyBlock) before anything else of
 \ it, the checks before it having nothing to look at; rejected at step 4.

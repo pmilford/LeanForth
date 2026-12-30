@@ -243,6 +243,46 @@ T{ }lie s" hidA" verdict s" hidA" s" two constants named 'hidA', in this file an
   s" t" s" bad" proof-lines  t? s" t" s" refused it over the real constants" why? ;
 bad-lie{ s" u 0 1 0" +l  T{ t-by-bad ks-code -> outcome-ok 1 true lf-diag-uses-unsafe }T
 bad-lie{ s" u 1 1 0" +l  T{ t-by-bad ks-code -> outcome-ok 1 true lf-diag-uses-unsafe }T
+\ The quotient's constants (ADR 0037 Q9): a unit each, over the file's own Eq. The lines are
+\ those of constants made here, whatever the first pass had.
+: l-line ( c-addr u -- outcome ) s" l " +t +l outcome-ok ;
+: unit-of ( cinfos c-addr u -- )   \ of these, with that line of the unit
+  +l  false ['] l-line ks-lines-to abort" not written" ;
+: one-of ( cinfo -- cinfos ) mk-empty-array swap array-push ;
+: quot-one-of ( k -- cinfos ) quot-infos swap array-uget-borrowed dup inc one-of ;
+: Eq-unit ( -- )
+  mk-empty-array eq-ind array-push eq-refl array-push eq-rec array-push  s" u 0 1 0" unit-of ;
+: Quot-unit ( -- ) 0 quot-one-of  s" u 0 1 0 0" unit-of ;
+: mk-unit ( -- ) 1 quot-one-of  s" u 0 1 0 0 1" unit-of ;
+: lift-unit ( cinfos -- ) s" u 0 1 0 0 1 2" unit-of ;
+: ind-unit ( -- ) 3 quot-one-of  s" u 0 1 0 0 1 2 3" unit-of ;
+lie{ Eq-unit Quot-unit mk-unit 2 quot-one-of lift-unit ind-unit
+T{ }lie quot-codes -> outcome-ok 0 0 0 0 }T
+\ One whose type is not Lean's: the kernel only warns, and the check refuses it.
+: false-lift ( -- cinfos ) quot-lift cinfo-val dup val-name counted swap val-params counted type0
+  cval-new 2 quotv-new info-quot cinfo-new one-of ;
+lie{ Eq-unit Quot-unit mk-unit false-lift lift-unit ind-unit
+T{ }lie quot-codes -> outcome-ok 0 0 1 0 }T
+\ One left out, one before the constant that it rests on, all without the file's Eq.
+lie{ Eq-unit Quot-unit 2 quot-one-of s" u 0 1 0 0 1" unit-of 3 quot-one-of s" u 0 1 0 0 1 2" unit-of
+T{ }lie quot-codes -> outcome-ok 0 -1 0 2 }T
+lie{ Eq-unit 1 quot-one-of s" u 0 1 0 0" unit-of 0 quot-one-of s" u 0 1 0 0" unit-of
+T{ }lie quot-codes 2drop -> outcome-ok 0 2 }T
+lie{ 0 quot-one-of s" u 0 1 0" unit-of               T{ }lie quot-codes 2drop drop 0= -> outcome-ok false }T
+\ `Quot` alone over an Eq of the imports (no process of ours hands that over): Eq, which its
+\ terms do not name, is one of the names that it uses, so it is checked first.
+: imported-Eq ( -- )
+  none eq-ind with eq-refl with eq-rec with hidD over-Plain  fine adds  written
+  made{ s" s 0 P" +l s" s 0 Eq" +l  s" i 2 1" +t s" Eq" in-main address+ ;
+imported-Eq 0 quot-one-of s" u 0 1 0" unit-of
+T{ }lie s" Quot" verdict -> outcome-ok 0 }T
+\ An axiom said to be one of the four: its name is held once Quot is there.
+lie{ Eq-unit Quot-unit s" Quot" nm s" mk" nm. none prop cval 0 axiom-val 0 cinfo-new one-of
+s" u 0 1 0 0 1" unit-of  2 quot-one-of lift-unit     T{ }lie quot-codes -> outcome-ok 0 1 0 -1 }T
+\ One twice.
+lie{ Eq-unit Quot-unit Quot-unit
+T{ }lie recheck-why string-text s" has two declarations of one name, 'Quot'" search nip nip
+   -> outcome-invalid true }T
 \ Two constants of the finished file with one name.
 lie{ meant-A meant-hidT t-unit t-unit
 T{ }lie recheck-why string-text s" has two declarations of one name, 't'" search nip nip s" t" verdict

@@ -378,8 +378,8 @@ reason = "a constant beside an import of its name makes the whole report a fault
 [[fault]]
 id = "missing-undecided-rejects"
 file = "src/bridge/add-decl.fs"
-old = '''  const-name dup missing-noted kenv+'''
-new = '''  const-name kenv+'''
+old = '''  dup missing-noted kenv+ swap counted kexc-unknown ;'''
+new = '''  kenv+ swap counted kexc-unknown ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a declaration that uses one LeanForth does not support is called rejected"
 

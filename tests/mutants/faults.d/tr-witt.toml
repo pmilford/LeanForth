@@ -14,7 +14,7 @@ reason = "the first check's rule stays on for the pass, or the file, after it, w
 [[fault]]
 id = "trwitt-never-taken"
 file = "src/bridge/session.fs"
-old = '''ks-assumes? if assumed-step else'''
+old = '''assumed-unit? if assumed-step else'''
 new = '''false if assumed-step else'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import that only its hidden parts make right refuses the file, as before"

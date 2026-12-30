@@ -11,7 +11,8 @@ variable forged   variable forged-as
 : scan-env ( env n -- cinfo | 0 )
   over scalar? 0= if over obj-tag 2 = if
     dup forged? if 2drop forged @ exit then  swap 1 ctor-get swap then then
-  swap begin dup scalar? 0= while 2dup hd cinfo-nm name-eq if nip hd exit then tl repeat
+  swap begin dup scalar? 0= while
+    2dup hd dup scalar? if 2drop 0 else cinfo-nm name-eq then if nip hd exit then tl repeat
   2drop 0 ;
 : find-double ( env n -- opt )
   2dup scan-env dup if dup inc option-some else drop 0 box then >r dec dec r> ;
@@ -23,9 +24,17 @@ variable forged   variable forged-as
 : whole-env ( kenv x -- env )
   {: x :}  as-env 0 ctor-get  0 box 0 box 0 box 0 box x 0 box 0 box  1 8 1 ctor-n  0 swap 8 cells u8-field! ;
 : base-of ( env -- kenv ) 0 ctor-get 0 ctor-get ;
+\ (Its flag quotInit: a member of the List that is a scalar.)
+0 box constant quot-mark
+: quot-marked? ( env -- flag )
+  begin dup scalar? 0= while dup hd scalar? if drop true exit then tl repeat drop false ;
 get-current lean-code set-current
 : Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
 : _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
+: _private.Lean.Environment.0.Lean.Kernel.Environment.isQuotInit ( env -- u8 )
+  dup quot-marked? 1 and swap dec ;
+: _private.Lean.Environment.0.Lean.Kernel.Environment.markQuotInit ( env -- env' )
+  quot-mark swap list-cons ;
 : Lean.Environment.toKernelEnv ( env -- kenv )
   dup as-env? if dup base-of dup inc swap dec then ;
 \ (A LocalContext: a List of LocalDecls, index, free variable's name, user's name, type
@@ -79,6 +88,14 @@ s" A" nm constant nA
 : opq ( c-addr u type value unsafe -- decl ) {: a u t v f :}
   a u nm own {: n all :} n none t cval v all f opaque-val 3 decl ;
 : opq-o ( -- decl ) s" o" prop A 0 opq ;
+
+\ An inductive declaration of n parameters over a List of types; a type and a constructor of
+\ one.
+: type-decl ( name type ctors -- ind ) 0 ctor-3 ;
+: ctor-decl ( name type -- ctor ) 0 ctor-2 ;
+: block-of ( params n types unsafe -- decl )
+  >r >r box r> 6 3 1 ctor-n r> swap 3 cells u8-field! ;
+: loosened ( decl -- decl ) dup 3 cells 1 ctor-set-uint8 ;   \ the same block, unsafe
 
 \ ---- An add, and its answer: the new environment, the exception (its tag, its text).
 : add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;

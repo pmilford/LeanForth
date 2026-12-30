@@ -558,10 +558,11 @@ create snap-outers /outers allot  snap-outers /outers erase
 \ declaration, in the feed's order), every slot final.
 : snap-ready? ( stage -- flag )
   stage-sealed? lf-env-current if lf-slots-final? else false then and ;
-\ No declaration has a group record (ADR 0023 R13): the file has no place
-\ for one yet, nor for a slot's relaxed mark, so what a snapshot of one
+\ No declaration has a group record, nor is in a marked block (ADR 0023 R13): the file has
+\ no place for one yet, nor for a slot's relaxed mark, so what a snapshot of one
 \ said could not be told from a refusal. Writing it is refused.
-: snap-lone? ( d -- flag ) lf-input-decl lf-idecl-group 0= ;
+: snap-lone? ( d -- flag )
+  lf-input-decl dup lf-idecl-group 0= swap lf-idecl-marked? 0= and ;
 : snap-groupless? ( -- flag ) lf-input-count ['] snap-lone? all? ;
 \ Every slot of the environment written, unless the caller chose a layer's.
 : snap-every ( snap -- )
