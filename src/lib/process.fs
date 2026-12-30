@@ -384,7 +384,7 @@ lf-lib-private set-current
 -100 constant working-folder    \ AT_FDCWD
 1 constant replace-nothing      \ RENAME_NOREPLACE
 : file-placed ( z-addr z-addr2 -- errno | 0 )
-  {: z z2 :}  working-folder z working-folder z2 replace-nothing nr-renameat2
+  {: z z2 :}  working-folder z working-folder z2 replace-nothing 0 nr-renameat2
   system-call negate ;
 : both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
 lf-lib set-current

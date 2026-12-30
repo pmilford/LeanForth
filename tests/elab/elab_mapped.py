@@ -70,6 +70,8 @@ def main():
         for way in ("--no-kept", "--final"):
             status, said = runs.elab(way, "plain.lean")
             runs.want(f"nothing changed, {way}", status == 0 and CHANGED not in said, said)
+        status, said = runs.elab("--no-kept", "-o", "plain.olean", "plain.lean")
+        runs.want("nothing changed, -o", status == 0 and (folder / "plain.olean").exists(), said)
         for what, code in CHANGES.items():
             runs.change(code)
             for way in (("--no-kept", "-o", "out.olean", "change.lean"), ("--kept", "change.lean"), ("--no-kept", "--all", "list")):
