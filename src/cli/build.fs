@@ -26,6 +26,7 @@ require ./tally.fs
 require ./elab-output.fs
 require ./elab-all.fs
 require ./folder-closed.fs
+require ./rested-on.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -431,8 +432,7 @@ defer walk ( name -- )
 \ ---- At the end the files are read again: one that is not what this run judged is named,
 \ and the status says it.
 : part-same? ( mod k -- flag )
-  {: m k :}  m made-files @ k array-uget-borrowed string-text file-slurped
-  0= if false exit then  over >r  digest$ r> free drop
+  {: m k :}  m made-files @ k array-uget-borrowed string-text hashed-file
   m mod-sums @ k array-uget-borrowed string-text compare 0= ;
 : part-asked ( mod k -- )
   2dup part-same? if 2drop exit then
@@ -481,10 +481,14 @@ defer walk ( name -- )
   j-build  stop-text s" stopped" j-text  cli-worst @ s" status" j-n  j-close ;
 : t-build-stopped ( -- ) ." error: " stop-text type cr ;
 : build-cut ( -- status )
-  s" interrupted; the modules reported before were accepted and written" msg-new why!
-  exit-undecided ;
+  s" interrupted" msg-new why!  exit-undecided ;
+\ (Files written before the end came are not read again, as disk-asked does.)
+: ?unasked ( -- )
+  bd bd-next @ 0= if exit then
+  stop-text msg-new
+  s" ; the modules reported as accepted were written, and not compared again" msg+ why! ;
 : build-stopped ( code -- )
-  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!
+  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!  ?unasked
   ['] j-build-stopped ['] t-build-stopped reported ;
 lf-bridge set-current
 : build-run ( -- n )

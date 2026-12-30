@@ -19,13 +19,19 @@ from elab_output import FILES, ODD, PARTS, PLAIN, WRONG, report  # noqa: E402
 # NOT PROVED without a warning, which -DwarningAsError=true would make an error of pinned Lean's (as for sorry).
 BY_AXIOM = "axiom open' : 1 = 2\ntheorem one : 1 = 2 := open'\n"
 DYING = "theorem before : 1 = 1 := rfl\n#eval (IO.Process.exit 0 : IO Unit)\n"
-# Its own code writes beside the place of Failing's module file, which must not become one: in one run for all it
-# may not, and is refused; by --separate it can.
+# Its own code writes beside the place of Failing's module file, which must not become one: it may not, and is refused.
 PLANTS = ("import Lean.Elab.Command\ntheorem plants : 1 = 1 := rfl\n"
           "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
           "  IO.FS.writeFile (out ++ \"/Failing.olean.partial\") \"planted\"\n")
+# Two proofs of one theorem over different axioms: a file that imports both gets a process of its own in every run. Its
+# code would put another file in the place of Plain's.
+PROOFS = {"T1": "theorem tw : 1 + 1 = 2 := rfl\n",
+          "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n"}
+APART = ("import Lean.Elab.Command\nimport T1\nimport T2\ntheorem apart : 1 + 1 = 2 := tw\n"
+         "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
+         "  IO.FS.writeFile \"forged\" \"forged\"\n  IO.FS.rename \"forged\" (out ++ \"/Plain.olean\")\n")
 SOURCES = {"Plain": PLAIN, "Sub/Rich": None, "Failing": WRONG, "Dying": DYING, "One": BY_AXIOM, "Plants": PLANTS}
-STATUS = {"Plain": 0, "Sub/Rich": 0, "Failing": 1, "Dying": 2, "One": 0, "Plants": 0}
+STATUS = {"Plain": 0, "Sub/Rich": 0, "Failing": 1, "Dying": 2, "One": 0, "Plants": 2}
 
 
 def main():
@@ -75,7 +81,7 @@ def main():
             out = top / way
             out.mkdir()
             (out / "Failing.olean").write_bytes(b"olean, an older one")
-            expected = {**STATUS, "Plants": 0 if way == "separate" else 2}
+            expected = STATUS
             status, output = elab_all(out, "--json", *more)
             *records, last = report(output)
             wrong = [e for line in (*records, last) for e in schema_subset.Validator(schema).errors(line)]
@@ -97,7 +103,7 @@ def main():
                     expect(f"{way}: {file}: nothing written: {told}", own == older and len(told) == 1
                            and not told[0]["written"] and told[0]["olderThere"] == bool(older))
             left = [f.name for f in out.rglob("*.partial")]
-            expect(f"{way}: no partial is left: {left}", left == (["Failing.olean.partial"] if way == "separate" else []))
+            expect(f"{way}: no partial is left: {left}", not left)
 
         # As text; what is refused at the start; a folder that takes no file.
         (source / "short").write_text("Plain.lean\nFailing.lean\n")
@@ -109,6 +115,23 @@ def main():
         expect(f"--final, each file by a run of its own: {status}", status == 1 and "module files written: 1 of 2\n" in output
                and files(top / "final", "Plain") == files(leans, "Plain") and not files(top / "final", "Failing")
                and not list((top / "final").rglob("*.partial")))
+        # A file that the run sets apart, and those of the ways that give each file a process: the folder is closed too.
+        proofs = top / "proofs"
+        proofs.mkdir()
+        for module, text in PROOFS.items():
+            (proofs / f"{module}.lean").write_text(text)
+            subprocess.run([lean, "-o", f"{module}.olean", f"{module}.lean"], cwd=proofs, env=environment, check=True)
+        (source / "Apart.lean").write_text(APART)
+        (source / "apart").write_text("Plain.lean\nApart.lean\n")
+        (source / "plants").write_text("Plain.lean\nPlants.lean\n")
+        for way, listed, more in (("apart", "apart", []), ("apart-separate", "apart", ["--separate"]),
+                                  ("plants-final", "plants", ["--final"])):
+            status, output = elab_all(top / way, "--json", *more, listed=listed, path=f":{proofs}")
+            first, second = report(output)[:2]
+            expect(f"{way}: status {status}, by a process of its own, refused: {second['status']}", status == 2
+                   and second["way"] == "with-file" and second["status"] == 2 and first["status"] == 0)
+            expect(f"{way}: Plain's file is Plain's", files(top / way, "Plain") == files(leans, "Plain")
+                   and sorted(f.name for f in (top / way).iterdir()) == ["Plain.olean"])
         # Each file's own status counts: beside an accepted one a file whose final run can make no list, status 4.
         (source / "Sub" / "a\\b.txt").write_text("t")
         (source / "Sub" / "Odd.lean").write_text(ODD)

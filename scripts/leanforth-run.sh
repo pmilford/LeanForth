@@ -180,7 +180,7 @@ if [ -n "$lf_route" ]; then
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --rested-on | --source | --limit)
+      --seed | --seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;

@@ -836,7 +836,7 @@ written), or a theorem that no kernel has seen. When it saves a module file or a
 file's own code saved a module file of this name`. That stops the simplest ways, not every way: code that changes the data before Lean saves it is not
 noticed, nor are two `.ir` files of its own in a file with a `module` header that sets `compiler.postponeCompile`. It can also write, replace or delete files itself with your rights, `F.olean` too, whatever the status.
 With `--all LIST -o DIR` (and `convert --all LIST -o FOLDER`) it cannot reach the folder of the run, where the module files of *other* files of the list lie: Lean's words for files refuse everything
-in it, and to move or replace a folder or a link that leads to it, by whatever name (`permission denied`, status 2). With `--separate`, where each file has a command of its own, they do not. So a written module file is data, like one that Lean made, and proves nothing: whoever
+in it, and to move or replace a folder or a link that leads to it, by whatever name (`permission denied`, status 2). So for every file of the list, also one that has a process of its own (`--separate`, `--final`, a file set apart). So a written module file is data, like one that Lean made, and proves nothing: whoever
 imports it with LeanForth has every constant that is used checked again by the kernel.
 **Lean believes such a file without a check. If you did not write the source, check what the module file holds with
 [`check --olean`](COMMAND_LINE.md), or import it with `elab`, before giving it to Lean.**

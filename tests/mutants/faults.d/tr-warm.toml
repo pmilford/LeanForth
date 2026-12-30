@@ -238,7 +238,7 @@ reason = "a copy that prints much waits until somebody waits for it"
 
 [[fault]]
 id = "warm-ctrl-c-swallowed"
-file = "src/cli/warm-request.fs"
+file = "src/lib/process.fs"
 old = '''['] slurp-file catches? if'''
 new = '''['] slurp-file catch 0<> if'''
 test = "$GFORTH tests/cli/warm-request.fs"
@@ -246,7 +246,7 @@ reason = "Ctrl-C while the file of an attempt is read is answered as a file that
 
 [[fault]]
 id = "warm-pipe-opened"
-file = "src/cli/warm-request.fs"
+file = "src/lib/process.fs"
 old = '''2dup plain-file? 0= if'''
 new = '''false if'''
 test = "timeout 60 $GFORTH tests/cli/warm-request.fs"

@@ -74,6 +74,9 @@ s" mv a/b/gone a/b/out" shell
 T{ shut-stands? -> true }T
 \ Another one held in its place: only that is closed.
 T{ s" /free" in-top folder-held  s" /free/x" in-top in-shut?  s" /a/b/out/x" in-top in-shut? -> true true false }T
+\ A file's own process is told it by --closed; a folder that is not there stops it.
+T{ s" /a/b/out" in-top closed-arg  s" /a/b/out/x" in-top writes-shut?  s" /free/x" in-top writes-shut?
+   s" /none" in-top ' closed-arg catch status-of-throw nip nip -> true false exit-malformed }T
 \ `elab --all` and `convert --all` hold the folder that -o names, module files' or texts'.
 : held-by ( field -- flag )   \ a context with /free there
   context-new throw {: f own :}  own context-use  s" /free" in-top al f + 2!  ?folder-held

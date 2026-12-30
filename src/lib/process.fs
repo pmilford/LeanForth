@@ -426,7 +426,7 @@ lf-lib set-current
   true name-mode stat-plain? ;
 : file-slurped ( c-addr u -- c-addr' u' true | false )
   2dup plain-file? 0= if 2drop false exit then
-  ['] slurp-file catch if 2drop false else true then ;
+  ['] slurp-file catches? if 2drop false else true then ;
 \ (One buffer for both: Gforth 0.7.3 reads its size as names of locals and
 \ warns of a name given twice. It does no harm there: name-stat writes
 \ nothing where no call can be made.)
