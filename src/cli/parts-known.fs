@@ -101,12 +101,12 @@ end-structure
 : row-asked ( -- a-addr n true | false )
   pn pn-key kept-part dup pn pn-row !  dup if dup believed? else false then
   dup pn pn-old !  if kept-numbers true else drop false then ;
-: part-new ( -- )
+: part-begins ( -- )
   ?doubt  false pn pn-old !  pn pn-sums @ sums# 1- pn pn-file ! ;
 \ region.fs's three. (No sum yet, or parts that are not this module's: the chain ends, and
 \ no part after it has a row, nor gets one.)
 : part-asked ( deps buffer -- a-addr n true | false )
-  {: deps buffer :}  part-new  deps array-size 0= if module-new then
+  {: deps buffer :}  part-begins  deps array-size 0= if module-new then
   pn pn-sums @ sum-now dup 0<> deps parts-follow? and 0= if
     drop parts-none false exit then
   buffer swap part-hashed  key-made row-asked ;

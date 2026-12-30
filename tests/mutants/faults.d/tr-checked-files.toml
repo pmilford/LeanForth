@@ -215,7 +215,7 @@ reason = "numbers that no row counts pass"
 id = "good-key-begins"
 file = "src/bridge/good-parts.fs"
 old = '''  key over same-row? 0= if drop 0 then ;'''
-new = ''''''
+new = '''  ;'''
 test = "$GFORTH tests/bridge/good-parts.fs"
 reason = "a part whose key begins like a row's is taken for that part"
 

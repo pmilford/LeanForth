@@ -75,14 +75,16 @@ T{ afresh 0 to that-day begun none 1 part parts-good good# ended 1000 to that-da
 : known? ( xt -- flag ) pn-free begun execute ended drop ;
 : alone ( -- known? ) none 2 part ;
 : one-left-out ( -- known? ) none 1 part drop none 1 on 3 part ;
+: one-not-named ( -- known? ) none 1 part drop none 1 on 2 part drop none 1 on 3 part ;
 : other-region ( -- known? ) none 1 part drop none 2 on 2 part ;
 : other-hashed ( -- known? ) none 4 part drop none 1 on 2 part ;
 : other-order ( -- known? ) none 1 part drop none 1 on 2 part drop none 2 on 1 on 3 part ;
 : none-hashed ( -- known? ) none 1 on 2 part ;
 : in-order ( -- known? ) none 1 part drop none 1 on 2 part drop none 1 on 2 on 3 part ;
-T{ list-made  ' alone known?  ' one-left-out known?  ' other-region known?
+T{ list-made  ' alone known?  ' one-left-out known?  ' one-not-named known?
+   ' other-region known?
    ' other-hashed known?  ' other-order known?  ' none-hashed known?
-   -> false false false false false false }T
+   -> false false false false false false false }T
 T{ ' in-order known? -> true }T
 \ After such a part none of its module is noted either.
 T{ pn-free begun none 1 on 2 part none 1 on 2 on 3 part parts-good good# ended
