@@ -103,7 +103,8 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   locals# {: v xt before :}  round-signs xt group-open
   s" :=" stands-for part+  v alone part+  round-signs bracket-close stands-for part+
   locals# before - 0 round-signs opened+ ;
-: ?type+value ( T v -- T v ) ?open 2 ?values ;
+: ?type+value ( T v -- T v )
+  ?open  values 2 < s" default: takes a type and a value" ?refuse ;
 : defaulted ( T v "x" -- ) ?type+value ['] one-name default-opened ;
 : defaulted-all ( T v "names ]" -- ) ?type+value ['] names-to default-opened ;
 

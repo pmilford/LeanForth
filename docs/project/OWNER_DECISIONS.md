@@ -2683,8 +2683,8 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 - 3 holds for a text (`.lf`) only, and the report goes on naming both classes. 4 comes with the next batch.
 - 4 as built, on branch `tr-spell`: ten rows of the table as they stood. No. 10 stood there as `T var: tuple[ a b ] p {_|_}`; it could not be built, since `var:` takes no value and one to its left would be ambiguous.
   It is `T explicit: tuple[ a b ] p {_|_}`. In the row of the fields, `[C x]` without a name does not exist in Lean's grammar: such a field always has a name, `C x $ instance: h`.
-  Two spellings came after the answer: `c by-if { s } else { t }` (an `if` without a name as a step) and `deprecated_module[[ (since := "...") ]]`. **These three choices are the coordinating agent's, not the owner's:** made after the
-  answer, not approved one by one, to be told to the owner, and open to change ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), "Asked for by `Mathlib/Order`").
+  Two spellings came after the answer: `c by-if { s } else { t }` (an `if` without a name as a step) and `deprecated_module[[ (since := "...") ]]`. **These three choices are the coordinating agent's, not the owner's:** chosen after the
+  owner's yes of 2026-12-29, not approved one by one; the owner was told of them the same day. They are open to change ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), "Asked for by `Mathlib/Order`").
 - Not covered: kept proofs as the default (ADR 0029, slice 4), and slices 2 and 4 of ADR 0035.
 
 **Added in the same message:**

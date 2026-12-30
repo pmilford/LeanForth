@@ -167,4 +167,7 @@ T{ s" def f := A explicit: tuple[ a << b _ >> ] a b $ {_|_} end f" s" def f := {
    s" def f := A explicit: tuple[ a b ] a fun end f" s" def f := fun ( ( a , b ) : A ) => a" reads -> true true true }T
 T{ s" def f := explicit: tuple[ a b ] a fun end f" s" a value is missing" refused-with nip -> true }T
 T{ s" def f := A explicit: tuple[ a" s" " refused-with nip -> true }T
+\ (The pattern's names end with it: behind it one is the function again.)
+T{ s" def f := A explicit: tuple[ one b ] b {_|_} 1 one $ end f"
+   s" def f := { ( one , b ) : A | b } ( one 1 )" reads -> true }T
 .( tests/text/signs.fs: all tests passed) cr bye

@@ -66,8 +66,8 @@ bracket: discharger-signs disch[ ]
   1 and 2 + >r  s" what is lifted, its new type and a proof stand before this word"
   r@ ?at-most  r> ?values ;
 : lift-head ( n T -- p )   \ lift n to T
-  >r  s" lift" stands-for wrapped swap alone part+  s" to" stands-for part+
-  r> alone part+ ;
+  >r  s" lift" stands-for wrapped swap with-more part+  s" to" stands-for part+
+  r> with-more part+ ;
 : lifted ( n T | n T h "name" -- )
   ?steps  step-name s" -using" text-ends? {: using? :}  using? ?lifted
   using? if -rot lift-head swap 5 using+ else lift-head then  step+ ;
@@ -91,7 +91,7 @@ bracket: discharger-signs disch[ ]
   ?open in-rules? 0= s" a setting stands in the list of a step, by-simp[ ... ]" ?refuse ;
 : setting-given ( v "name" -- ) ?in-list named-argument head-longer ;
 : word-without-bracket ( -- p )   \ disch of disch[
-  the-token 1- here-place token ;
+  the-token 1- stands-for ;
 : discharger-begun ( -- )
   ?in-list  s" (" stands-for wrapped  word-without-bracket part+  s" :=" stands-for part+
   0 discharger-signs block-opened ;
@@ -124,8 +124,11 @@ rule-words these-names cases
   a u rule-word? if n p rule-word+ 0 swap else a u rule-value  n 1+ p then ;
 : rules-to ( p "rules ]" -- p )
   0 swap begin next-token 2dup list-end? 0= while rule-token repeat 2drop rule-names+ ;
+: ?aesop ( p -- p )
+  dup ['] first-part outermost piece-text s" aesop" search nip nip 0=
+  s" rules like these stand behind by-aesop" ?refuse ;
 : rules-given ( "rules ]" -- )   \ add[ and erase[
-  to-last  word-without-bracket s" (" stands-for wrapped swap part+ rules-to
+  to-last ?aesop  word-without-bracket s" (" stands-for wrapped swap part+ rules-to
   s" )" stands-for part+  part+ drop ;
 text-close
 base !   \ the BASE this file was loaded with

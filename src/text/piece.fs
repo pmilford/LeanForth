@@ -11,6 +11,8 @@
 \ ( p -- c-addr u ) and piece-end ( p -- level ) read one.
 \
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
+\   lean-sign ( c-addr u from to -- p )  a sign or keyword of Lean's that a word of the
+\                                        text stands for: Lean may not read it as a name
 \   kept-token ( c-addr u from to -- p ) the same, for a text that will not stay: a copy
 \   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
@@ -43,6 +45,8 @@
 \ Steps of a proof stand on lines of their own, all of one block at one column, by which
 \ Lean tells where a block ends:
 \   lines-new ( -- p )   a block, and as-line ( p -- p ) a part of it that begins a line
+\   steps-on ( p -- p ), ends-in-steps? ( p -- flag )   whether p's end is that of a block
+\                        of steps: what Lean reads behind it belongs to the last of them
 \ A block stands one column further than what it is in; but one that has a Lean text of
 \ several lines as a line stands where that text stands in the LeanForth text.
 \
@@ -89,7 +93,8 @@ begin-structure /place
   field: place-from   \ its place in the LeanForth text: the first byte
   field: place-to     \ and the one after its last
   field: place-raw    \ true: Lean text kept as it stood
-  field: place-met    \ true: Lean's tree has a token that begins here
+  field: place-sign   \ true: a sign, no name
+  field: place-met    \ true: Lean's tree has a token that begins here, as it should
   field: place-first  \ of Lean text, in made bytes: the first token of the tree in it,
   field: place-last   \ the end of its last,
   field: place-one    \ and the end of the largest node in it from the first on
@@ -111,6 +116,8 @@ begin-structure /piece
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
+  field: piece-sign           \ true: a sign or keyword of Lean's, no name
+  field: piece-steps          \ true: a block of steps
   field: piece-glued          \ true: no blank stands before it in Lean's text
   field: piece-under          \ true: a - in it is a _ of Lean's
   field: piece-lines          \ true: a block; its parts may begin lines
@@ -152,6 +159,7 @@ lf-text set-current
   max-n swap piece-from !  r> ;
 : token ( c-addr u from to -- p )
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
+: lean-sign ( c-addr u from to -- p ) token  dup piece piece-sign on ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;
 \ A token whose text will not stay where it is: it is copied.
@@ -215,6 +223,10 @@ lf-text set-current
 : lines-off ( p -- ) piece piece-lines off ;
 : lines-new ( -- p ) 0 closed whole  dup lines-on ;
 : lines? ( p -- flag ) piece piece-lines @ ;
+: steps-on ( p -- p ) dup piece piece-steps on ;
+: ends-in-steps? ( p -- flag ) recursive
+  dup piece piece-steps @ if drop true exit then
+  last-part dup if ends-in-steps? then ;
 : as-line ( p -- p ) dup piece piece-line on ;
 \ Its text with _ where the LeanForth text has a -: simp-all.
 : with-under ( p -- p ) dup piece piece-under on ;
@@ -277,10 +289,10 @@ lf-text-private set-current
 : place-new ( place -- )   \ nothing of the tree seen in it
   dup place-met off  max-n over place-first !  0 over place-last !  place-one off ;
 : place+ ( p -- )   \ of a token whose text comes next
-  piece pc pc-places slab-claim-one ?room >r
-  made# r@ place-made !  dup piece-word 2@ nip r@ place-size !
-  dup piece-from @ r@ place-from !  dup piece-to @ r@ place-to !
-  piece-raw @ r@ place-raw !  r> place-new ;
+  piece pc pc-places slab-claim-one ?room {: token place :}
+  made# place place-made !  token piece-word 2@ nip place place-size !  place place-new
+  token piece-from @ place place-from !  token piece-to @ place place-to !
+  token piece-sign @ place place-sign !  token piece-raw @ place place-raw ! ;
 : last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
 : byte-changed ( c-addr u from to -- )   \ each byte `from` to a byte `to`
   2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
@@ -337,12 +349,13 @@ lf-text set-current
 \ ---- What Lean's parser made of the text. A tree over all of it has each word of the
 \ text as a token, and each Lean text as one node: so nothing in a Lean text (an open
 \ comment, a string, a bracket of its own) changes what the words around it are.
-\ token-met ( from to -- ), node-met ( from to -- ): the tree has such a token, or a node
-\ over those bytes (a node after its tokens); unmet ( -- place | 0 ) the first place that
-\ is not met as it should be.
-: token-met ( from to -- )
-  over place-at {: from to place :}
-  from place place-made @ = if place place-met on then
+\ token-met ( from to name? -- ), node-met ( from to -- ): the tree has such a token, a
+\ name or not, or a node over those bytes (a node after its tokens); a name does not meet
+\ a sign. unmet ( -- place | 0 ) the first place that is not met as it should be.
+: token-met ( from to name? -- )
+  {: from to name? :}  from place-at {: place :}
+  from place place-made @ =  name? place place-sign @ and 0= and
+  if place place-met on then
   from place place-first min!  to place place-last max! ;
 : node-met ( from to -- )
   over place-at {: from to place :}

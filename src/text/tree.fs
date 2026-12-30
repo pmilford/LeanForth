@@ -100,7 +100,10 @@ defer told-span ( stx -- from to )   \ max-n 0 of nothing
 : leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
   0 ctor-get dup original? 0= if drop max-n 0 exit then
   dup 1 ctor-get unbox swap 3 ctor-get unbox ;
-: leaf-told ( stx -- from to ) leaf-place dup if 2dup token-met then ;
+3 constant stx-ident
+: leaf-told ( stx -- from to )
+  dup obj-tag stx-ident = swap leaf-place {: name? from to :}
+  to if from to name? token-met then  from to ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
 : node-told ( stx -- from to )
   max-n 0 rot 2 ctor-get ['] child-told array-each ;
@@ -113,7 +116,6 @@ lf-text set-current
 
 lf-text-private set-current
 \ ---- What a declaration's statement binds itself, at its beginning.
-3 constant stx-ident
 : child-of ( stx i -- stx' )   \ a missing one (no object) when there is none
   over node? 0= if 2drop 0 box exit then
   swap 2 ctor-get 2dup array-size < if swap array-get-core else 2drop 0 box then ;

@@ -149,4 +149,18 @@ theorem halved_le
     by-omega
   }
 end halved_le
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 30ce58f171938f0302755c050c36ccad895a8cd4e7db7a926c5fa935f95f27d6
+
+/-! Written the same before and after its first use. -/
+
+theorem halved_first
+  Nat explicit: k
+  k 2 + halved k halved 1 + =
+:= halved.eq_3 k $
+end halved_first
+
+theorem halved_again
+  Nat explicit: k
+  k 2 + halved k halved 1 + =
+:= halved.eq_3 k $
+end halved_again
+\ Made by bin/leanforth convert; SHA-256 of all before this line: b4cab7a84121e9d8dec587a01eacba8b5c5ab608ecd58ed26f2ec58f9f228ed2

@@ -177,3 +177,117 @@ old = '''newest op-word @ if else-begun else'''
 new = '''false if else-begun else'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "the first block of by-if ends the step, and nobody asks for its `else`"
+
+[[fault]]
+id = "spelling-grind-mark-anywhere"
+file = "src/text/steps.fs"
+old = '''list-step grind-step? ?marks'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "n [usr] 0 = is read as usr n = 0"
+
+[[fault]]
+id = "spelling-early-mark-anywhere"
+file = "src/text/steps.fs"
+old = '''list-step simp-step? ?marks'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "an arrow of simp's behind a value is Lean's coercion"
+
+[[fault]]
+id = "spelling-erased-anywhere"
+file = "src/text/steps.fs"
+old = '''list-step erasing-step? ?marks'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "-' a outside a list is the negation of a"
+
+[[fault]]
+id = "spelling-leftward-anywhere"
+file = "src/text/steps.fs"
+old = '''in-rules? ?marks s" ←" with-sign'''
+new = ''' s" ←" with-sign'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "<- stands on a value outside a list"
+
+[[fault]]
+id = "spelling-star-anywhere"
+file = "src/text/steps.fs"
+old = '''in-rules? ?marks  ?open'''
+new = '''?open'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "'* is a value outside a list"
+
+[[fault]]
+id = "spelling-aesop-rules-anywhere"
+file = "src/text/blocks.fs"
+old = '''to-last ?aesop  word'''
+new = '''to-last  word'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-exact add[ simp a ] is exact applied to a function add"
+
+[[fault]]
+id = "spelling-sign-is-a-name"
+file = "src/text/piece.fs"
+old = '''name? place place-sign @ and 0= and
+'''
+new = '''
+'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a sign that Lean read as a name counts as read"
+
+[[fault]]
+id = "spelling-rest-lost-in-struct"
+file = "src/text/arms.fs"
+old = '''field-of-struct? or steps-of-field?'''
+new = '''struct-signs outside? or steps-of-field?'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "struct[ [ a .. ] ... ] loses the .. of the list"
+
+[[fault]]
+id = "spelling-then-to-the-last"
+file = "src/text/steps.fs"
+old = '''last-step ?step-closed'''
+new = ''''''
+test = "$GFORTH tests/text/steps.fs"
+reason = "<;> behind by-if goes to the last step of its last block"
+
+[[fault]]
+id = "spelling-at-to-the-last"
+file = "src/text/steps.fs"
+old = '''dup ?step-closed ;'''
+new = ''';'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "at[ ] behind by-try ... by-end goes to the step inside"
+
+[[fault]]
+id = "spelling-using-to-the-last"
+file = "src/text/steps.fs"
+old = '''alone dup ends-in-steps? if parenthesized then ;'''
+new = '''alone ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "using behind a value by ... by-end goes to the last step in it"
+
+[[fault]]
+id = "spelling-empty-steps"
+file = "src/text/steps.fs"
+old = '''?some-steps  newest op-head @'''
+new = '''newest op-head @'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "an empty else { } takes the step behind it"
+
+[[fault]]
+id = "spelling-reserved-counted"
+file = "src/text/ask.fs"
+old = '''reserved-name? if drop 0 exit then'''
+new = '''reserved-name? drop'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "half.eq_1 takes values once it has been used"
+
+[[fault]]
+id = "spelling-pair-names-stay"
+file = "src/text/open.fs"
+old = '''locals# before - 1 round-signs opened+'''
+new = '''0 1 round-signs opened+'''
+test = "$GFORTH tests/text/signs.fs"
+reason = "the names of explicit: tuple[ a b ] are still known behind its closing word"

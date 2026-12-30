@@ -58,3 +58,9 @@ theorem halved_le (n : Nat) : halved n ≤ n := by
   · intro n h
     simp only [halved]
     omega
+
+/-! Written the same before and after its first use. -/
+
+theorem halved_first (k : Nat) : halved (k + 2) = halved k + 1 := halved.eq_3 k
+
+theorem halved_again (k : Nat) : halved (k + 2) = halved k + 1 := halved.eq_3 k

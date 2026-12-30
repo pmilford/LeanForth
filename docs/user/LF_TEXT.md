@@ -131,7 +131,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 
 | Word | Stack | Meaning |
 | --- | --- | --- |
-| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count |
+| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count. A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
 | `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
@@ -206,15 +206,15 @@ end t2
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
 | `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`; `' a ↓` its `↓a`, which simp uses before it looks inside). Numbers stand before it: `2 by-nth-rw[ h ]`. With settings alone it takes a value: `' Not by-push[ +distrib ]` is `push +distrib Not` |
-| `' f [=]`, and `[→]` `[←]` `[←=]` `[=_]` `[_=_]` `[⇒]` `[⇐]` `[.]` `[·]` `[usr]` `[cases]` `[intro]` `[ext]` `[inj]` | in the list of `by-grind[ ]` and its like, behind a name: how `grind` uses it, Lean's `grind [= f, → h]` is `by-grind[ ' f [=] ' h [→] ]`. The mark stands in the brackets that Lean's messages give it, since `=` alone takes two values. `[cases eager]` and `!f` have no word |
+| `' f [=]`, and `[→]` `[←]` `[←=]` `[=_]` `[_=_]` `[⇒]` `[⇐]` `[.]` `[·]` `[usr]` `[cases]` `[intro]` `[ext]` `[inj]` | in the list of `by-grind[ ]` and its like, behind a name: how `grind` uses it, Lean's `grind [= f, → h]` is `by-grind[ ' f [=] ' h [→] ]`. The mark stands in the brackets that Lean's messages give it, since `=` alone takes two values. `[cases eager]` and `!f` have no word. A mark of a rule anywhere else is refused, and so are `↓`, `↑` and `-' f` outside the list of a step that takes simp's rules (`-' f` also in that of `by-grind`, `by-apply-rules`, `by-solve-by-elim`), `<-` and `'*` outside a list, and `add[ ]` and `erase[ ]` behind another step than `by-aesop` |
 | `e by-simpa-using!`, `e by-simpa-using![ a ]` | Mathlib's `simpa [a] using! e` |
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
 | `\| a x => ?_` | in `by-cases-with` and `by-induction-with`: a case left open; its goal waits behind `by-end` |
 | `e by-using` | behind `by-induction-with` or `by-cases-with`: the eliminator, where it is more than a name (`using:`): `U by-induction-with S cover $ by-using | ...`. Behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
-| `{ ... }` | steps for the next goal: Lean's `·` |
-| `<;>` | the step behind it for every goal that the one before it leaves |
+| `{ ... }` | steps for the next goal: Lean's `·`. No block of steps may be empty; `by-skip` does nothing |
+| `<;>` | the step behind it for every goal that the one before it leaves. A step that ends with steps of its own (`by-if`, `by-try ... by-end`, `{ ... }`, a value `by ... by-end`) needs `by-parens ... by-end` around it, since Lean would give `<;>` to the last of them; so it does before `at[ ]`, `with[ ]` and the other words that stand behind a step |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in; `tuple[ x y ]` is `(x, y)`, for `intro` (`introv` names the hypotheses only) |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; `a b by-rcases[ << p q >> ]` takes several apart, and `a b by-induction using: P` or `a b by-cases-with` too |

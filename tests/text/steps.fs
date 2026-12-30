@@ -324,4 +324,57 @@ T{ s" a by-if { a } else { by-rfl }" s" this value is left over: no word behind 
 
 \ ---- @<< a b >>
 T{ s" a by-rcases[ @<< a << b c >> >> ] by-rintro[ b @<< a >> ]" s" ~ rcases a with @⟨ a , ⟨ b , c ⟩ ⟩~ rintro b @⟨ a ⟩" steps -> true }T
+
+\ ---- A mark of a rule anywhere but in the list of a step that has it: refused, each of them.
+: mark-refused? ( c-addr u -- flag )
+  s" a mark of a rule stands in the list of a step that has it" refused-with nip ;
+: mark-in? ( mark-addr mark-u before-addr before-u after-addr after-u -- flag )
+  {: m n b v a u :}
+  b pad v move  m pad v + n move  a pad v n + + u move  pad v n + u + mark-refused? ;
+: mark-everywhere? ( c-addr u -- flag )   \ as a step's value, in brackets, in another list
+  2dup s" a " s"  by-exact" mark-in? >r
+  2dup s" [ a " s"  ] by-exact" mark-in? >r
+  2dup s" a by-simp-all " s"  by-exact" mark-in? >r
+  s" by-rw[ a " s"  ]" mark-in? r> and r> and r> and ;
+: marks-everywhere? ( -- flag )
+  true
+  s" [=]" mark-everywhere? and    s" [=_]" mark-everywhere? and  s" [_=_]" mark-everywhere? and
+  s" [→]" mark-everywhere? and    s" [←]" mark-everywhere? and   s" [←=]" mark-everywhere? and
+  s" [⇒]" mark-everywhere? and    s" [⇐]" mark-everywhere? and   s" [.]" mark-everywhere? and
+  s" [·]" mark-everywhere? and    s" [usr]" mark-everywhere? and s" [cases]" mark-everywhere? and
+  s" [intro]" mark-everywhere? and  s" [ext]" mark-everywhere? and  s" [inj]" mark-everywhere? and
+  s" ↑" mark-everywhere? and      s" ↓" mark-everywhere? and     s" -' a" mark-everywhere? and ;
+T{ marks-everywhere? -> true }T
+T{ s" a <- by-exact" mark-refused?  s" '* by-exact" mark-refused?  s" [ '* ] by-exact" mark-refused? -> true true true }T
+T{ s" by-simp[ ' a [=] ]" mark-refused?  s" by-grind[ ' a ↑ ]" mark-refused?  s" by-rw[ -' a ]" mark-refused? -> true true true }T
+\ Those that have them: simp's family, grind, aesop's neighbours.
+T{ s" by-simp-rw[ ' a ↓ ] by-norm-num[ ' a ↑ -' a ] by-dsimp[ -' a ] by-solve-by-elim[ -' a ]"
+   s" ~ simp_rw [ ↓ a ]~ norm_num [ ↑ a , - a ]~ dsimp [ - a ]~ solve_by_elim [ - a ]" steps -> true }T
+T{ s" by-exact add[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
+   s" by-simp erase[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
+   s" by-aesop? add[ simp a ]" s" ~ aesop? ( add simp a )" steps -> true true true }T
+
+\ ---- A step that ends with steps: nothing goes to the last of them without parentheses.
+: step-refused? ( c-addr u -- flag )
+  s" the step before this word ends with steps, whose last one would take it:" refused-with nip ;
+T{ s" a by-if { by-rfl } else { by-skip } <;> by-simp" step-refused?
+   s" by-try by-skip by-end <;> by-simp" step-refused?
+   s" by-first | by-skip | by-rfl by-end <;>[ by-simp ]" step-refused?
+   s" h by-cases-with | a => by-rfl by-end <;> by-simp" step-refused?
+   s" by-next a => by-rfl by-end <;> by-simp" step-refused?
+   s" by by-rfl by-end by-exact <;> by-simp" step-refused?
+   s" by-try by-simp by-end at[ a ]" step-refused?
+   s" by-try by-simp by-end a by-using" step-refused? -> true true true true true true true true }T
+T{ s" by-parens a by-if { by-rfl } else { by-skip } by-end <;> by-simp"
+   s" ~ (~  if a then~   rfl else~   skip ) <;> simp" steps -> true }T
+T{ s" by by-rfl by-end by-exact <;> by-simp" step-refused?
+   s" by by-rfl by-end a by-convert-using by-skip" s" ~ convert ( by rfl ) using a~ skip" steps -> true true }T
+
+\ ---- A block without steps: Lean would give it the step behind it.
+: empty-refused? ( c-addr u -- flag ) s" steps are missing before this word" refused-with nip ;
+T{ s" a by-if { } else { by-rfl } by-skip" empty-refused?
+   s" a by-if { by-rfl } else { } by-skip" empty-refused?
+   s" by-try by-end by-rfl" empty-refused?
+   s" by by-end by-exact" empty-refused?
+   s" h by-cases-with | a => | b => by-rfl by-end" empty-refused? -> true true true true true }T
 .( tests/text/steps.fs: all tests passed) cr bye

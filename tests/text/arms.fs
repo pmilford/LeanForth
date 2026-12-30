@@ -151,7 +151,7 @@ T{ s" def f := $1 end f" result -> text-refused }T
 T{ s" def f a a default: x a explicit: y a := y f end f" s" def f ( x : a := a ) ( y : a ) : a := f y" reads -> true }T
 T{ s" def f a by by-rfl by-end default:[ x y ] a := x end f" s" def f ( x y : a := by~ rfl ) : a := x" reads -> true }T
 T{ s" def f _ a default: x a := x end f" s" def f ( x := a ) : a := x" reads -> true }T
-T{ s" def f a default: x a := x end f" s" a value is missing" refused-with -> 8 true }T
+T{ s" def f a default: x a := x end f" s" default: takes a type and a value" refused-with -> 8 true }T
 T{ s" def f a a default:[ ] a := x end f" s" a name must stand between the brackets" refused-with -> 20 true }T
 
 \ ---- Structures and classes: the header, what is extended, the fields with their types.
@@ -250,4 +250,10 @@ T{ s" structure C where field x a := a explicit: y y end C" s" a variable is ope
 T{ s" def f where field a c explicit: b end f" s" a variable is open" refused-with nip -> true }T
 T{ s" def f where field a field b := 1 field c end f" s" def f where~ a~ b := 1~ c" reads -> true }T
 T{ s" def f where field a var: x field b := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
+
+\ ---- .. in a bracket that stands in a struct[ is the bracket's.
+T{ s" def f := struct[ [ a .. ] field b := 1 ] end f" s" def f := { [ a , .. ] with~ b := 1 }" reads
+   s" def f := struct[ tuple[ s .. ] field b := 1 ] end f" s" def f := { ( s , .. ) with~ b := 1 }" reads
+   s" def f := struct[ field b := [ a .. ] ] end f" s" def f := {~ b := [ a , .. ] }" reads -> true true true }T
+T{ s" structure C where 2 default: x end C" s" default: takes a type and a value" refused-with nip -> true }T
 .( tests/text/arms.fs: all tests passed) cr bye

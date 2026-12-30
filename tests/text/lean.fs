@@ -50,6 +50,8 @@ get-current lean-code set-current
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.isReservedName ( env name -- u8 )   \ one name: once
+  swap dec  dup name-last string-text s" once" str= 1 and swap dec ;
 : Lean.NameSet.contains ( set name -- u8 )
   nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
 : Lean.Parser.getCategory ( categories name -- option )   \ categories borrowed
@@ -122,9 +124,12 @@ T{ s" one" meant 1 with-meanings s" two" meant 1 with-meanings s" none" meant 1 
 T{ s" one" meant s" M.one" meant 2 with-meanings -> 1 }T
 T{ s" one" meant s" two" meant 2 with-meanings s" two" meant s" one" meant s" M.one" meant 3 with-meanings
    -> takes-two takes-two }T
-\ Lean names f.induct before it makes it: it takes nothing until it is there.
+\ Lean names f.induct before it makes it: it takes nothing until it is there, and nothing then.
 T{ s" unmade" meant 1 with-meanings s" unmade" meant s" one" meant 2 with-meanings -> 0 takes-two }T
 T{ s" two" meant-field 1 with-meanings s" two" meant-field s" one" meant 2 with-meanings -> takes-unknown 1 }T
+s" once" 0 nat nat pi constant-new constants' @ list-cons constants' !
+T{ s" once" meant 1 with-meanings s" once" meant s" one" meant 2 with-meanings -> 0 takes-two }T
+T{ s" one" meant 1 with-meanings -> 1 }T
 :noname s" n" asked-takes drop ; constant asks-once
 T{ asks-once leaked-by -> 0 }T
 

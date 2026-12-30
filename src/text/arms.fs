@@ -117,6 +117,9 @@ bracket: struct-signs { }
 
 \ A field in brackets has the words of a variable, A explicit: x. Behind another field it
 \ stands above that one's type or value, so it is seen as a field when the next begins.
+\ Open, from the oldest on, in: where field f A  B explicit: x  C explicit: y
+\     where    field f    [ A below ]  (x : B)    [ C below ]  (y : C)
+\     f-th: the last field or where    k-th: the first that has a value below it
 : first-variable ( -- k )   \ of those open on top; opened# where there is none
   opened# begin dup if dup 1- opened-at op-piece @ else false then while 1- repeat ;
 : floor-over ( k -- n )   \ the stack's floor once the k-th was open
@@ -151,8 +154,9 @@ bracket: struct-signs { }
   s" a field stands behind where or in struct[" ?refuse  ?no-values ;
 : steps-of-field? ( -- flag )
   by-signs newest-is? field-signs outside? and ;
-: struct-around? ( -- flag )   \ a struct[ is open, or one of its fields
-  struct-signs newest-is? struct-signs outside? or steps-of-field? or ;
+: field-of-struct? ( -- flag ) field-signs newest-is? struct-signs outside? and ;
+: struct-around? ( -- flag )   \ the ] here ends a struct[, or its last field and it
+  struct-signs newest-is? field-of-struct? or steps-of-field? or ;
 : rest-given? ( i*v -- i*v flag )   \ .. is the last value
   values if dup piece-text s" .." lfa-token= else false then ;
 : rest-taken ( i*v .. -- i*v p | i*v 0 )   \ .. before the ] : the other fields are open

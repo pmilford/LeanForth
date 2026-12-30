@@ -198,7 +198,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token here-place token ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
-: stands-for ( c-addr u -- p ) here-place token ;
+: stands-for ( c-addr u -- p ) here-place lean-sign ;
 
 \ ---- Values: pieces on the data stack, above the floor.
 : values ( -- n ) depth rd rd-floor @ - ;

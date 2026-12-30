@@ -162,4 +162,11 @@ T{ s\"  \t a b \n" lfa-trim s" a b" compare -> 0 }T
 T{ s"  " lfa-trim nip  s" " lfa-trim nip -> 0 0 }T
 : line-start-at ( n -- n' ) s\" ab\ncd\n" drop swap lfa-line-begin ;
 T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-at -> 0 0 3 3 6 }T
+
+\ ---- A sign of Lean's is met by a token that is no name; a block of steps is known by its end.
+: sign-placed ( -- ) pieces-clear  s" usr" 0 3 lean-sign made-text 2drop ;
+T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met unmet -> true 0 }T
+: block-in ( -- p ) 0 closed whole s" b" 0 1 token part+ steps-on ;
+T{ block-in ends-in-steps?  0 closed whole block-in part+ ends-in-steps?
+   block-in parenthesized ends-in-steps?  s" b" 0 1 token ends-in-steps? -> true true false false }T
 .( tests/text/piece.fs: all tests passed) cr bye

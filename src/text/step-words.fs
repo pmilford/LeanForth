@@ -136,7 +136,8 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
   dup 1 child-of over 2 child-of arrow-rule
   0 child-of dup leaves# if stx-text word-out else drop then ;
 : erased-rule ( stx -- )
-  1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
+  1 child-of bare dup ident? 0= ?words  leaf-text ?one-name
+  2dup utf8-count 3 + ?fits  ['] erased say word-out ;
 : star-rule ( stx -- ) drop ['] all-hypotheses say ;
 defer rule-out ( stx -- )
 : grind-mark-out ( null -- )   \ [=] of the = that Lean has before the term
