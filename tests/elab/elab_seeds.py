@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bin/leanforth elab, convert and warm with seeds that LeanForth does not know (docs/adr/0039-pinned-seeds.md; make test-elab-seeds SEED=DIR).
+"""bin/leanforth elab, convert and warm with seeds that LeanForth does not know (docs/adr/0040-pinned-seeds.md; make test-elab-seeds SEED=DIR).
 
   python3 tests/elab/elab_seeds.py --seeds DIR --lean LEAN --gforth GFORTH
 

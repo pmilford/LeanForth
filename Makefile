@@ -1442,7 +1442,7 @@ test-elab-assumed:
 test-elab-index: RUN := timeout 3600
 test-elab-index:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# Seeds that LeanForth does not know: said in every report, refused by --final (ADR 0039).
+# Seeds that LeanForth does not know: said in every report, refused by --final (ADR 0040).
 test-elab-seeds: RUN := timeout 3600
 test-elab-seeds:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)

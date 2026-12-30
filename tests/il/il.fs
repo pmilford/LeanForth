@@ -633,7 +633,7 @@ T{ s" m" lost-seed false ll load-seed s" Lost.m" 2dup at-module lost
    -> outcome-ok decl-failed-throw info-failed }T
 T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
    -> outcome-ok decl-failed-throw info-failed }T
-\ The two halves of load-seed, and the hash between them (ADR 0039): what is read, hashed
+\ The two halves of load-seed, and the hash between them (ADR 0040): what is read, hashed
 \ and compiled are the same bytes, whatever becomes of the file in between.
 create own-sum sha-digest-bytes allot
 : file-sum ( c-addr u -- digest ) slurp-file own-sum span-sha256 own-sum ;

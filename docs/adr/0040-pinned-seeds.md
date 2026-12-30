@@ -1,4 +1,4 @@
-# ADR 0039: the seeds that LeanForth knows
+# ADR 0040: the seeds that LeanForth knows
 
 Approval status: proposed 2026-12-30. The owner approved building it on a branch of its own (tr-seed-pin) on 2026-12-30: the hashes are always compared, `--final` refuses other seeds, other runs go on and say so in the text report and the JSON, own seeds are named by an option. Whether it goes into `main` is a question of its own, after the reviews.
 

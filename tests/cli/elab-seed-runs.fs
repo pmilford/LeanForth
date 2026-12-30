@@ -1,4 +1,4 @@
-\ Whole runs of elab with seeds that LeanForth does not know (ADR 0039), with the
+\ Whole runs of elab with seeds that LeanForth does not know (ADR 0040), with the
 \ double of Lean's front end and the three small seeds: their pins are changed, not they.
 \ Included in elab.fs after elab-runs.fs and elab-warm-runs.fs, whose words are used. With
 \ the real seeds: tests/elab/elab_seeds.py; warm's are in elab-warm-runs.fs.

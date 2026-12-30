@@ -1,4 +1,4 @@
-\ The seeds that LeanForth is made for (docs/adr/0039-pinned-seeds.md): the names of the
+\ The seeds that LeanForth is made for (docs/adr/0040-pinned-seeds.md): the names of the
 \ three files with Lean's code, of the index beside them, and the SHA-256 of each. Lean's
 \ code reads a Lean file and says what its theorems are, so other seeds can make the
 \ kernel check another statement than the one that is written; so each run compares.

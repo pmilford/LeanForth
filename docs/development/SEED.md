@@ -23,7 +23,7 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **no evidence for a proof**: the kernel checks every one. But Lean's code says *what* a theorem
   states, so a changed seed can make the kernel check another statement than the one in the file.
   Hence LeanForth knows the SHA-256 of the three seeds, compares them in each run of `elab`, and
-  `--final` takes no others ([ADR 0039](../adr/0039-pinned-seeds.md); [for users](../user/ELAB.md#other-seeds)).
+  `--final` takes no others ([ADR 0040](../adr/0040-pinned-seeds.md); [for users](../user/ELAB.md#other-seeds)).
 
 ## The seed file
 

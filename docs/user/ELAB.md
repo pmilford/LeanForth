@@ -209,7 +209,7 @@ machine to machine as they were built there; of Gforth the list has the version.
 ## Other seeds
 
 The seeds are Lean's own code. It reads your file and tells the kernel what each theorem says; the kernel checks the proof of what it is told. One word changed in `init.seed` was enough for `(1 : Nat) ≠ 1` to reach the kernel as `1 = 1`, with a right proof.
-So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0039](../adr/0039-pinned-seeds.md)). With the right seeds nothing is said. With others:
+So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0040](../adr/0040-pinned-seeds.md)). With the right seeds nothing is said. With others:
 
 - **`--final` refuses them**: status 4, `error: --final: a final run takes only the seeds that this LeanForth was made for, and DIR/init.seed is another file`.
 - **Every other run goes on and says so.** Its report begins with `OTHER SEEDS`, and no line says a bare `accepted`:

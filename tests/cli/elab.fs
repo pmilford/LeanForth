@@ -2137,7 +2137,7 @@ T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3
   0 by-index# !  0 whole# !  0 said-why !  index-told  said-why @ by-index# @ whole# @ ;
 T{ why-other-seeds false s" x" told-as  0 false s" x" told-as  why-missing true s" x" told-as
    why-missing false s" " told-as -> why-other-seeds 1 0  0 1 0  0 0 0  0 0 0 }T
-\ ---- The seeds compared with the ones that LeanForth knows (ADR 0039).
+\ ---- The seeds compared with the ones that LeanForth knows (ADR 0040).
 \ The option names their folder as --seeds does; of several the last one counts.
 T{ arguments{ s" --own-seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code
    el el-seeds 2@ s" d" compare  el el-own-seeds @ -> 0 0 true }T

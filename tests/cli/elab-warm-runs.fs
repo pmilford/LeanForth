@@ -574,7 +574,7 @@ T{ warm{ one$  s\" \"status\":" told# -> 130 1 }T
   q-r fd-close a-w fd-close a-r fd-close  a u q-w fd-write-all drop
   process-ended status-code drop  q-w fd-close ;
 T{ warm{ s\" {\"text\":\"GOOD\"}\n" unread$ -> 0 }T
-\ With seeds that LeanForth does not know every answer says so (ADR 0039).
+\ With seeds that LeanForth does not know every answer says so (ADR 0040).
 : seeds-asked$ ( -- n f1 f2 )
   warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n" asked$
   s\" \"seeds\":\"other\",\"status\":\"ready\"" told?  s\" \"seeds\":\"other\",\"id\":\"a\",\"status\":" told? ;
