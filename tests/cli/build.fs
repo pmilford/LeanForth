@@ -8,7 +8,9 @@
 \ are tests/elab/elab_build.py's. Gforth 1.0 (>string-execute, replace-word).
 include ../support/scratch.fs
 include ../support/tester.fs
+[undefined] setenv [if] require unix/libc.fs [then]
 require ../../src/load/elab.fs
+include ../support/copy-coverage.fs
 decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
 wordlist dup order+ set-current
@@ -19,12 +21,15 @@ include ../support/args.fs   \ (session.fs has another args!)
 \ ---- The doubles.
 : first-line ( s -- c-addr u ) string-text 10 before-char ;
 : second-line ( s -- c-addr u ) string-text 10 after-char ;
-:noname ( s -- stx ) ; ' header-syntax replace-word
+\ (A first line `!` ends the process that reads the headers.)
+:noname ( s -- stx ) dup first-line s" !" compare 0= if 9 (bye) then ; ' header-syntax replace-word
 : first-module? ( s -- flag ) first-line s" m" string-prefix? ;
 : import-plain ( name -- import ) 0 1 3 alloc-ctor 0 field! dup cell 1+ 1 ctor-set-uint8 ;
+: import-word ( c-addr u -- import )   \ (the word ? is an import without a name)
+  2dup s" ?" compare 0= if 2drop 7 box else dotted then import-plain ;
 : first-imports ( s -- imports )
   mk-empty-array swap first-line field-next 2drop begin dup while
-    field-next 2>r rot 2r> dotted import-plain array-push -rot repeat 2drop ;
+    field-next 2>r rot 2r> import-word array-push -rot repeat 2drop ;
 : bytes-of ( c-addr u -- ba )
   {: a u :}  1 u u alloc-sarray dup sarray-cptr a swap u move ;
 get-current lean-code set-current
@@ -50,8 +55,9 @@ variable to-slab
 : ending ( k -- c-addr u )
   case 0 of s" .olean" endof 1 of s" .olean.server" endof 2 of s" .olean.private" endof
     3 of s" .ir.sig" endof 4 of s" .ir" endof 0 0 rot endcase ;
+variable examples-said
 : parts-sent ( status name-addr name-u n why-addr why-u -- )
-  {: a u n b v :}  say-n n say-n 0 say-n v say-n s\" \n" say
+  {: a u n b v :}  say-n n say-n examples-said @ say-n v say-n s\" \n" say
   n 0 ?do a u i ending fixture-part nip say-n loop s\" \n" say  b v say
   n 0 ?do a u i ending fixture-part say loop ;
 : sends-with ( status "name" -- ) parse-name 1 s" words" parts-sent ;
@@ -95,6 +101,18 @@ variable looked   variable other-looks
 : looks ( -- )
   looks-read looks-write  other-looks @ if s" 1 ends looks" else s" sends One" then evaluate ;
 
+s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
+\ Names that are not below DIR: the disk's, but not by a link into DIR, nor in the folder
+\ where kept results are.
+: at-src ( c-addr u -- s ) src msg-new s" /" msg+ -rot msg+ ;
+: src-opened ( c-addr u mode -- n ) >r at-src r> io-prim-handle-mk tag-of ;
+: looks-out ( -- )
+  s" Base.lean" at-src io-metadata tag-of -1 = is-so
+  s" Way/Base.olean" at-src io-metadata tag-of denied = is-so
+  s" Way/Base.olean" 0 src-opened denied = is-so  s" Way/It.olean" 1 src-opened denied = is-so
+  s" XDG_CACHE_HOME" src 1 setenv drop  s" leanforth/x" 1 src-opened denied = is-so
+  other-looks @ if s" 1 ends looks" else s" sends One" then evaluate ;
+
 \ Lean's own way to the disk, which no code of a file has but machine code of its own.
 : disk-gone ( "name" -- ) folder s" /" s+ parse-name s+ delete-file throw ;
 : folder-shut ( -- ) s" chmod 555 " folder s+ system ;
@@ -105,7 +123,6 @@ variable looked   variable other-looks
 : in-dir ( c-addr u -- ) s" cd '" folder s+ s" ' && " s+ 2swap s+ system ;
 
 \ ---- A run: sources below SRC, the line's arguments, what is printed.
-s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
 : src-file ( c-addr u -- c-addr' u' ) src s" /" s+ 2swap s+ s" .lean" s+ ;
 : source ( text-addr text-u name-addr name-u -- )   \ (a dot is no folder here)
   src-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
@@ -143,6 +160,15 @@ T{ s" One --limit 1 --json" built
    s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 T{ s" One --strict-axioms" built -> 6 }T
+\ What the report tells beside the constants: none that rests on another axiom, those that
+\ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
+s\" - Base\nsends Free" s" Free" source   s\" - Base\n2 examples-said ! sends Marked" s" Marked" source
+s\" - Base\nsends Other" s" Other" source   s\" - One Other\n1 ends last" s" Twice" source
+T{ s" Free" built  s\" Free: accepted: 1 constants\nmodules: 2;" said? -> 0 true }T
+T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true }T
+T{ s" Marked" built
+   s" ; passed Lean's relaxed check: 1; examples, by its own process's word: 2" said? -> 0 true }T
+T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
 
 \ ---- Files that are refused: status and why, no module file, nothing that imports them run,
 \ and the rest goes on.
@@ -163,6 +189,8 @@ T{ s" sends Bad" s" x: rejected (" refused?  s" sends Stray" s" tw: unknown cons
    -> 1 true 4 true }T
 T{ s" sends-five Parted" s" its parts are not those that Lean writes" refused?
    s" sends Over" s" does not have the imports of the file's header" refused? -> 4 true 4 true }T
+T{ s" sends Bad" one-file drop  s" It --json" built
+   s\" \"module\":\"It\",\"status\":1," said?  s\" \"reason\":\"x: rejected (" said? -> 1 true true }T
 \ A file that ends otherwise; and messages that are none, whatever their numbers are.
 T{ s" 1 ends wrong" s" (status 1): wrong" refused?
    s" 0 ends ok" s" its process sent no module file" refused? -> 1 true 5 true }T
@@ -184,6 +212,8 @@ T{ s\" s\" hello\" stdout write-file throw sends One" one-file s" hello" said? s
 \ ---- What the names below DIR are to a file's code: the modules accepted before it began,
 \ from memory, whatever the disk has; nothing else, and nothing can be written there.
 T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
+s" ln -s '" out s+ s" ' '" s+ src s+ s" /Way'" s+ shell
+T{ s" looks-out" one-file s" It: accepted: 2 constants" said? -> 0 true }T
 \ A part taken from the disk meanwhile changes nothing for the files after it.
 s\" - Base\ndisk-gone Base.olean  sends One" s" One" source
 : over-one ( -- ) s" One.olean" region-read -1 = is-so  s" Base.olean" region-read -1 = is-so
@@ -202,8 +232,10 @@ s\" - Base\nfolder-shut sends One" s" It" source   s\" - It\nran Above" s" Above
 s" rm -f '" s" Above" src-file s+ s" .ran'" s+ shell
 T{ s" Above" built  s" It: not accepted (status 4): cannot write '" said?  s" Above: not accepted (status 2)" said?
    s" Above" ran?  s" It.olean" there? -> 4 true true false false }T
+\ Nor a folder in it.
+s" mkdir '" src s+ s" /A'" s+ shell   s\" - Base\nfolder-shut sends One" s" A/One" source
+T{ s" A.One" built  s" A.One: not accepted (status 4): cannot make its folder: " said?  s" A" there? -> 4 true false }T
 \ A folder of DIR that a link has replaced: nothing is written through it.
-s" mkdir '" src s+ s" /A'" s+ shell
 s\" - Base\nsends One" s" A/One" source   s\" - A.One A.Two Last\n1 ends last" s" Links" source
 s\" - Base\nsends Bad" s" Last" source   \ (x and z, that A.Two has too: nothing of it stayed)
 s\" - Base\ns\" A/One.olean\" when-there s\" mv A B && ln -s B A\" in-dir sends Fine" s" A/Two" source
@@ -211,6 +243,15 @@ T{ s" Links" built  s" A.One: accepted" said?
    s" A.Two: not accepted (status 4): one of its folders is not a folder of this build any more" said?
    s" Last: not accepted (status 1): x: rejected (" said?
    s" B/One.olean" there?  s" B/Two.olean" there? -> 4 true true true true false }T
+\ So when the link comes while the parts are written: none of them stays behind it either.
+variable link-comes
+: link-now ( -- ) s" cd '" out s+ s" ' && mv A B && ln -s B A" s+ shell ;
+:noname ( fname c-addr u -- )
+  part-filled  link-comes @ if s" A" there? if link-now  link-comes off then then ;
+' output-part replace-word
+T{ link-comes on  s" A.One" built  s" A.One: not accepted (status 4): one of its folders is not" said?
+   s" ls -A '" out s+ s" /B' | grep -q ." s+ system $? 0=  link-comes @ -> 4 true false 0 }T
+T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
 \ A folder taken away is made again, and what was in it stays away; later files do not miss it.
 s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
 T{ s" Links" built  s" A.One: accepted" said?  s" A.Two: accepted" said?
@@ -243,6 +284,12 @@ T{ s" Lost" s" error: no such file" stops?  s" Lost" ran? -> 4 true false }T
 s\" - Base ..Base\n" s" Dots" source   s\" - Base A/B\n" s" Slash" source
 T{ s" Dots" s" a module with such a name cannot be built: «».«».Base" stops? -> 2 true }T
 T{ s" Slash" s" a module with such a name cannot be built: A/B" stops? -> 2 true }T
+\ A name of no part, or with a number, is no file's. An import has a name.
+T{ 0 box plain-module?  s" A" dotted 1 box name-mk-num dup plain-module? swap dec -> false false }T
+s\" - Base ?\n" s" Nameless" source   s" !" s" Dead" source
+T{ s" Nameless" s" a header has an import without a name" stops? -> 5 true }T
+\ The process that reads them ends without a word.
+T{ s" Dead" s" error: " stops? -> 5 true }T
 \ What that process sends is read as strictly: every count, length and end.
 : headers-say ( c-addr u -- n flag )   \ the status, and that something was said
   2>r context-new throw {: own :} own context-use  line{ s" X --source . -o x" words+ args!
@@ -253,6 +300,13 @@ T{ s\" ok 2\nBase 0 3 0 \nabc" headers-say  s\" ok 1\nBase 0 4 0 \nabc" headers-
 T{ s\" ok 1\nBase 0 2 0 \nabc" headers-say  s\" ok 0\n" headers-say  s" ok" headers-say -> 5 true 5 true 5 true }T
 T{ s\" ok 1\nBase 0 3 1 \nabc" headers-say  s\" ok 1\nBase x 3 0 \nabc" headers-say
    s\" ok 1\nBase 0 1152921504606846976 0 \nabc" headers-say -> 5 true 5 true 5 true }T
+T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
+\ An import that is not in the list is never there: its file is not begun.
+: begun? ( c-addr u -- flag )
+  line{ s" X --source . -o x" words+ args!  cli-start build-line
+  0 0 msg-new bd bd-folder held!  list-got  0 all-there? ;
+T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' begun? in-context  s\" ok 1\nBase 0 3 0 \nabc" ' begun? in-context
+   -> false true }T
 T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 
 \ ---- The command line, and DIR: a new folder, in one that is there, not among the sources.
@@ -269,9 +323,31 @@ T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
 T{ src s" -o: there is something already" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T
+s" build-shut" scratch-file 2constant shut   s" mkdir -m 555 '" shut s+ s" '" s+ shell
+T{ shut s" /x" s+ s" -o: cannot make the folder '" dir-says  s" rmdir '" shut s+ s" '" s+ shell -> 4 true }T
+\ Options that `elab` has too.
+: line-kept ( -- seeds? machine? )
+  line{ s" Base --seeds a --no-machine-code -Dx=1 --source x -o y" words+ args!  cli-start build-line
+  el el-seeds 2@ s" a" compare 0=  el el-threaded @ 0<> ;
+T{ ' line-kept in-context -> true true }T
 T{ out s" /a/b" s+ s" -o: its folder does not exist" dir-says  out file-status nip 0<> -> 4 true true }T
 T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"stopped\":\"usage: build " line-says
    s\" \"status\":4}\n" said? -> 4 true true }T
+
+\ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
+: code-of ( xt -- n ) catch status-of-throw ;
+: not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;
+: not-counted ( -- code ) ['] constants-counted catch ;
+T{ ' not-opened in-context  ' not-counted in-context -> 5 axioms-unread }T
+s\" - Base\nsends Bad" s" It" source   s\" - It Base\nran Above" s" Above" source
+:noname ( -- flag ) mod# 0> ; ' built-broken? replace-word   \ (from the second module on)
+T{ s" Above" built  s" error: the kernel's session stopped: no module can be judged any more" said?
+   s" Above.olean" there? -> 5 true false }T
+:noname ( -- flag ) false ; ' built-given replace-word
+T{ s" One" built  s" error: a module file was read before it was accepted" said?  s" accepted: " said?
+   -> 5 true false }T
+:noname ( -- flag ) false ; ' copies? replace-word
+T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye

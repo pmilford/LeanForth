@@ -86,6 +86,9 @@ T{ s" Fine" one s" x" name-slot 0< kept? -> outcome-ok false true }T
 T{ s" N1" one kept? s" N2" one s" two constants named 'n', in N1 and N2" why?
    -> outcome-ok true outcome-unsupported true }T
 T{ s" Two" one s" it has two constants 'tw'" why? -> outcome-invalid true }T
+\ What is unsafe passes Lean's relaxed check, and is counted by itself.
+T{ s" Marked" one built-relaxed# s" marked" name-slot ks-accepted? s" free" name-slot ks-accepted?
+   -> outcome-ok 1 false true }T
 T{ s" Loose" one s" 'trick' is unsafe or partial, and a safe constant uses it" why?
    s" trick" name-slot -> outcome-invalid true -1 }T
 
@@ -95,6 +98,8 @@ T{ s" Loose" one s" 'trick' is unsafe or partial, and a safe constant uses it" w
   outcome-invalid = s" does not have the imports of the file's header, or has constants" why? and ;
 T{ s" IrConst" five foreign? s" SigConst" five foreign? s" IrImports" five foreign?
    s" OneImport" five foreign? s" NoFlag" five foreign? -> true true true true true }T
+\ (A number stands where an array belongs.)
+T{ s" NoImports" one foreign? s" SigShape" five foreign? -> true true }T
 T{ s" " 1 s" One" judged foreign?  s" Base Base" 1 s" One" judged foreign?
    s" Fine" 1 s" One" judged foreign?  s" Base" 1 s" Parted" judged foreign?
    -> true true true true }T
@@ -116,16 +121,29 @@ T{ s" Served" five s" part of 'claim' (module Served) differ" why? -> outcome-in
 : byte-off ( c-addr u -- )   \ in part 0, where those bytes are
   0 at-made 2@ 2swap search 0= abort" no such bytes" drop dup c@ 1 xor swap c! ;
 variable hash-cell
-: hash-off ( -- outcome )
-  s" Base" 1 s" Fine" from-file drop
-  s" z" dotted dup name-hash hash-cell ! dec  hash-cell 8 byte-off  sent built-judged ;
-T{ hash-off s" a name in it has another hash than Lean gives it" why? -> outcome-invalid true }T
+: hash-off ( name-addr name-u file-addr file-u -- outcome )
+  2>r s" Base" 1 2r> from-file drop
+  dotted dup name-hash hash-cell ! dec  hash-cell 8 byte-off  sent built-judged ;
+: other-hash? ( outcome -- flag )
+  outcome-invalid = s" a name in it has another hash than Lean gives it" why? and ;
+T{ s" z" s" Fine" hash-off other-hash? s" pre" s" Numbered" hash-off other-hash? -> true true }T
+T{ s" Numbered" one s" OddName" one other-hash? -> outcome-ok true }T
 : cut-to ( u -- outcome )
   >r s" Base" 1 s" Fine" from-file drop  r> 0 at-made !  sent built-judged ;
 T{ 0 cut-to ok? 8 cut-to ok? 60 cut-to ok? 600 cut-to ok? -> false false false false }T
 : no-such-tag ( -- outcome )
   s" Base" 1 s" Fine" from-file drop  s" olean" byte-off  sent built-judged ;
 T{ no-such-tag s" Fine.olean', invalid header" why? -> outcome-invalid true }T
+\ (Of five parts the first: those after it are not read.)
+: first-of-five ( -- outcome )
+  s" Base" 5 s" Parted" from-file drop  s" olean" byte-off  sent built-judged ;
+T{ first-of-five s" Parted.olean', invalid header" why? -> outcome-invalid true }T
+
+\ ---- Nothing overlooked: a constant without a slot, or slots that cannot be read, end it.
+: ended-by ( xt -- ) mj mj-why held-go  outcome-ok mj mj-outcome !  execute ?noted ;
+T{ s" Stray" one drop  ' all-judged ended-by s" the constant 'u' has no verdict" why?
+   mj mj-outcome @ -> true outcome-invalid }T
+T{ 0 in-reach? -> true }T   \ (the session's own base is everybody's)
 
 \ ---- After all that the session is as good as before; and a name that has a region is
 \ not given out again.
@@ -133,6 +151,11 @@ T{ built-broken? s" One" one kept? 1 all-kept? -> false outcome-ok false true }T
 \ A check that threw ends all of it.
 : broken ( -- ) true kss kss-broken ! ;
 T{ broken s" Other" one ok? built-broken? -> false true }T
+T{ built-begin ok? -> false }T   \ (nor does another build begin in it)
+\ A session over any other base than its own is none for a build.
+: over-other ( -- outcome ) kss kss-base-count dup @ >r  5 over !  built-begin  r> rot ! ;
+T{ false kss kss-broken !  over-other -> outcome-invalid }T
+T{ ks-close ' all-judged ended-by s" the kernel's slots cannot be read" why? -> true }T
 sent-clear built-free
 T{ built-free -> }T   \ (twice is once)
 bridge-close

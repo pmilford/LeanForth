@@ -304,3 +304,42 @@ new = '''  ['] keep array-each true ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/rt/region.fs"
 reason = "the first regions given from memory end the run when none was read before"
 
+[[fault]]
+id = "build-way-answered"
+file = "src/cli/build.fs"
+old = '''to-dir? if not-asked else 0 then exit then'''
+new = '''2drop 0 exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "through a link from outside a file's code reads the build's folder from the disk"
+
+[[fault]]
+id = "build-late-link-followed"
+file = "src/cli/build.fs"
+old = '''m parts-written  a u own-folders? if output-place'''
+new = '''m parts-written  true if output-place'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a link made while the parts are written leads a module file elsewhere"
+
+[[fault]]
+id = "build-lost-session-goes-on"
+file = "src/cli/build.fs"
+old = '''  built-broken? if s" the kernel's session stopped'''
+new = '''  false if s" the kernel's session stopped'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "after a session that stopped the build goes on"
+
+[[fault]]
+id = "build-not-given-told-accepted"
+file = "src/cli/build.fs"
+old = '''  built-given 0= if'''
+new = '''  built-given drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module whose names were read before is told as accepted, and later files read the earlier bytes"
+
+[[fault]]
+id = "built-no-verdict-passed"
+file = "src/bridge/built.fs"
+old = '''  drop tuck judged? if drop exit then'''
+new = '''  drop tuck judged? drop true if drop exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+reason = "a constant that the kernel was never asked about passes"

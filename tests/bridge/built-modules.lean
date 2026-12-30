@@ -8,7 +8,9 @@ src/bridge/built.fs as if a file's process had sent them
   imports Alike, proves `tw` by `h`.
 - Bad has a right proof of `z`, then a wrong one of `x` and `y` over it; Fine has right ones of all three.
 - N1 and N2 have each a definition `n`, not the same. Loose has an unsafe axiom, and a theorem over it.
-- Two: `tw`, twice.
+- Two: `tw`, twice. Free has a definition that rests on no axiom; Marked that and an unsafe one that uses itself.
+- Numbered has the names `pre.1` and `pre.tw`. OddName's one name is the number 7, NoImports' imports are, and SigShape's
+  names of constants in `.ir.sig`: no Lean code that is not unsafe makes such.
 - Parted, in five parts: `claim` : P, a theorem, which the first two parts show as an axiom. IrConst has a constant in `.ir`,
   SigConst one in `.ir.sig`, IrImports other imports in `.ir`, OneImport others in the second part, NoFlag says in the
   second part that it is no module, Shown shows `claim` : Q, and Served does in the second part alone.
@@ -28,7 +30,10 @@ def data (imports : Array Name) (constants : Array ConstantInfo) (isModule := fa
   { isModule, imports := imports.map ({ module := · }), constNames := constants.map (·.name), constants,
     extraConstNames := #[], entries := #[] }
 
-def main (args : List String) : IO Unit := do
+/-- The number 7 where something else belongs. -/
+unsafe def seven {α : Type} : α := unsafeCast (7 : Nat)
+
+unsafe def main (args : List String) : IO Unit := do
   let [dir] := args | throw (IO.userError "usage: DIR")
   let file (name : Name) (ending : String) := System.FilePath.mk dir / s!"{name}.{ending}"
   let save (name : Name) (constants : Array ConstantInfo) (imports : Array Name := #[]) :=
@@ -49,6 +54,15 @@ def main (args : List String) : IO Unit := do
   save `N2 #[defn `n `Q]
   save `Loose #[ax `trick P true, thm `user `trick]
   save `Two #[thm `tw `p, thm `tw `p]
+  let falsum := .forallE `p prop (.bvar 0) .default
+  let free : ConstantInfo :=
+    .defnInfo { name := `free, levelParams := [], type := prop, value := falsum, hints := .abbrev, safety := .safe }
+  save `Free #[free]
+  save `Marked #[free, .defnInfo { name := `marked, levelParams := [], type := prop, value := mkConst `marked,
+    hints := .opaque, safety := .unsafe }]
+  save `Numbered #[thm (.num `pre 1) `p, thm `pre.tw `p]
+  save `OddName #[thm seven `p]
+  saveModuleData (file `NoImports "olean") `NoImports { (data #[] #[thm `z `p]) with imports := seven }
   let shown := #[ax `claim P]
   let part (constants : Array ConstantInfo) (imports := #[`Base]) (isModule := true) := data imports constants isModule
   let five (name : Name) (first second sig ir : ModuleData) : IO Unit := do
@@ -65,3 +79,4 @@ def main (args : List String) : IO Unit := do
   five `NoFlag (part shown) (part shown (isModule := false)) none ir
   five `Served (part shown) (part #[ax `claim (mkConst `Q)]) none ir
   five `Shown (part #[ax `claim (mkConst `Q)]) (part #[ax `claim (mkConst `Q)]) none ir
+  five `SigShape (part shown) (part shown) { none with constNames := seven } ir

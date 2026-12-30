@@ -404,6 +404,9 @@ T{ ' good copy-says mod-says -> 0 5 1 true }T
 T{ ' good copy-says 4 over told-part nip 0<> swap 0 swap told-part nip 0<> there# -> true true 0 }T
 \ With an error nothing is sent but that and why; so with a module file of the file's own.
 T{ ' errors-only copy-says mod-says -> 1 0 0 true }T
+\ One that stops says with what status, and why.
+: runs-out ( -- ) s" the time was up" exit-undecided fail ;
+T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 0 true true }T
 ' saved-again is writes
 T{ ' good copy-says mod-says drop 2drop 0<> -> true }T
 ' five-parts is writes

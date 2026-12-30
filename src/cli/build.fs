@@ -97,12 +97,11 @@ end-structure
   bd bd-dir 2@ file-status nip 0= if s" -o: there is something already '" folder-fail then
   source-folder dir-parent string-text rot in-that?
   if s" -o: it would be among the sources, '" folder-fail then ;
-: dir-new ( -- ior )
-  bd bd-dir 2@ msg-new s" /it" msg+ dup string-text folders-made swap dec ;
+: dir-new ( -- )   \ (whether it was made is asked of the folder itself)
+  bd bd-dir 2@ msg-new s" /it" msg+ dup string-text folders-made drop dec ;
 : dir-made ( -- )
-  ?dir-new  dir-new if s" -o: cannot make the folder '" folder-fail then
-  bd bd-dir 2@ real-folder 0= if s" -o: cannot use the folder '" folder-fail then
-  bd bd-folder held! ;
+  ?dir-new dir-new  bd bd-dir 2@ real-folder swap bd bd-folder held!
+  0= if s" -o: cannot make the folder '" folder-fail then ;
 
 \ ---- What the names below DIR are to a file's code.
 : path-key ( c-addr u -- name ) 0 box -rot name-dot ;
@@ -110,7 +109,6 @@ end-structure
 : there@ ( c-addr u -- n | 0 ) path-key dup bd bd-there nmap-number swap dec ;
 : folder ( -- c-addr u ) bd bd-folder @ string-text ;
 : below-dir? ( c-addr u -- flag ) bd bd-folder @ in-that? ;
-: dir-way? ( c-addr u way-addr way-u -- c-addr u flag ) below-dir? ;
 : to-dir? ( c-addr u -- flag ) 2dup below-dir? if 2drop true exit then
   ['] below-dir? way-any? ;
 \ (A spelling with . or .. or // inside is not one that Lean makes of a module's name.)
@@ -135,7 +133,7 @@ end-structure
   dup bl > swap dup [char] . <> swap [char] / <> and and ;
 : plain-at? ( addr k -- addr flag ) over + c@ name-byte? ;
 : name-part? ( s -- flag )
-  dup object? 0= if drop false exit then  string-text {: a u :}
+  string-text {: a u :}
   u 0<>  a u ['] plain-at? all? nip and ;
 : plain-module? ( name -- flag )
   dup scalar? if drop false exit then
@@ -154,8 +152,7 @@ end-structure
 : enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
 : number. ( u -- ) count+ s"  " byte+ ;
 : import. ( import -- )
-  dup import-of dup 0= if s" a header has an import without a name" exit-fault fail then
-  spelled byte+ s"  " byte+  import-marks number. ;
+  dup import-of spelled byte+ s"  " byte+  import-marks number. ;
 : module. ( text imports module? name -- )
   spelled byte+ s"  " byte+  0<> 1 and number.
   over string-text nip number.  dup array-size number.
@@ -168,7 +165,9 @@ end-structure
   dup met-mark 1 <> if drop exit then
   s" these imports go in a circle, by " msg-new swap msg-name+ exit-rejected status-fail ;
 defer walk ( name -- )
-: walk-import ( import -- ) import-of walk ;
+: walk-import ( import -- )
+  import-of ?dup 0= if s" a header has an import without a name" exit-fault fail then
+  walk ;
 : walk-over ( name text imports module? -- )
   {: name text imports module? :}  imports ['] walk-import array-each
   enough? 0= if text imports module? name module. then  2 name mark-met! ;
