@@ -138,9 +138,13 @@ is step-token
 \ ---- Patterns written as values: if-let[ x some ], do-let[ x some | s ].
 bracket: fit-signs let[ ]
 bracket: fit-or-signs let[ |
+bracket: fits-signs matches[ ]
+: pattern-open? ( -- flag )
+  fit-signs newest-is? fit-or-signs newest-is? or fits-signs newest-is? or ;
 : fit-ends? ( c-addr u -- flag )
-  newest-style dup fit-signs = over fit-or-signs = or
-  if bracket-close lfa-token= else drop 2drop false then ;
+  pattern-open? 0= if 2drop false exit then
+  2dup s" |" lfa-token= if 2drop fit-signs newest-is? 0= exit then
+  s" ]" lfa-token= fit-or-signs newest-is? 0= and ;
 : pattern-read ( bracket "pattern end" -- p )
   0 0 0 3 roll opened+
   begin next-token 2dup fit-ends? 0= while
@@ -149,6 +153,11 @@ bracket: fit-or-signs let[ |
 : fitted ( e p c-addr u bracket "pattern end" -- p' )   \ p let PATTERN := e
   >r 2swap s" let" +sign r> pattern-read part+
   2swap stands-for part+ swap +alone ;
+\ e matches[ p | q ], whether e has one of these forms. (Nothing can name a part of it.)
+: matching ( e "patterns ]" -- v )
+  ?open 1 ?values  50 51 whole swap 51 50 placed part+  s" matches" +sign  0 closed whole
+  begin fits-signs pattern-read 51 nothing placed part+
+    the-token s" |" lfa-token= while s" |" +sign repeat  part+ ;
 
 \ if-let[ and do-let[ have := , if-let←[ and do-let←[ have ← .
 : unfit-begun ( e c-addr u "pattern |" -- )   \ do-let[ p | s ]
@@ -265,10 +274,14 @@ step-row typed-result mut do-mut<-:
 step-row had have do-have:=
 step-row had-of-type have do-have:
 step-row had-of-type haveI' do-haveI':
+step-row had haveI' do-haveI':=
+step-row had-of-type letI' do-letI':
+step-row had letI' do-letI':=
 ' inner-def spelled do-def
 step-row unfit-begun := do-let[
 step-row unfit-begun ← do-let←[
 step-row unfit-begun ← do-let<-[
+' matching spelled matches[
 ' choice spelled if                ' named-choice spelled do-if:
 step-row fitting-choice := if-let[
 step-row fitting-choice ← if-let←[

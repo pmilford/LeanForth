@@ -93,13 +93,23 @@ term-forms ' state-out has-words stateRefT
 term-forms ' natural-out has-words rawNatLit
 : quote-type-out ( null -- )   \ of `: T`
   dup children# if 0 child-of 1 child-of inner-out ['] ascribed-here say else drop then ;
+: quoted-out ( stx -- )
+  1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then ;
 : quote-parts ( stx -- )
-  dup 1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then
-  2 child-of quote-type-out  ['] round-closed closing-say ;
+  dup quoted-out  2 child-of quote-type-out  ['] round-closed closing-say ;
 : quote-out ( stx -- )   \ the variables outside are no names in it
   dup 0 child-of leaf-out  ['] quote-parts locals# rd rd-hidden cell-with ;
 term-forms ' quote-out has-words termQ(__)
 term-forms ' quote-out has-words termQ(__)_1
+: pattern-quote-out ( stx -- )   \ ~q( t )
+  dup 0 child-of leaf-out
+  [: quoted-out  ['] round-closed closing-say ;] locals# rd rd-hidden cell-with ;
+term-forms ' pattern-quote-out has-words matcher
+: matching-out ( stx -- )   \ e matches[ p | q ]
+  dup 0 child-of operand-out  s" matches[" word-out  2 child-of
+  dup children# 0 ?do i if s" |" word-out then dup i child-of term-out 2 +loop drop
+  s" ]" word-out ;
+term-forms ' matching-out has-words term_Matches_|
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

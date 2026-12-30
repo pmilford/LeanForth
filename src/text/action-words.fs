@@ -24,8 +24,15 @@ name-table: act-forms
 
 \ ---- Blocks.
 : lean-act-out ( stx -- ) act-opener lean-behind ;
+: one-word-act? ( stx -- flag )   \ one that a library defines
+  dup children# 1 = if 0 child-of node? 0= else drop false then ;
+: one-word-out ( stx -- )   \ do-NAME
+  0 child-of leaf-text 2dup tactic-name? 0= ?words  s" do-" word-out out+ ;
+: act-words-out ( doElem -- )
+  dup act-forms kind-value ?dup if execute exit then
+  dup one-word-act? 0= ?words one-word-out ;
 : act-out ( doElem -- )
-  [: dup act-forms form-in execute ;] ['] lean-act-out in-words-or ;
+  ['] act-words-out ['] lean-act-out in-words-or ;
 : seq-acts ( doSeq -- items )   \ ({ a; b } has no words)
   dup s" doSeqIndent" kind-is? 0= ?words  0 child-of ;
 : item-out ( doSeqItem n -- ) over swap line-for  0 child-of act-out ;
@@ -92,12 +99,18 @@ term-forms ' value-returned-out has-words termReturn
   dup 1 child-of leaves# ?words  dup 2 child-of no-settings
   3 child-of ['] inner-def fact-out ;
 act-forms ' let-or-inner-def has-words doLet
-: have-act-out ( stx -- )
-  dup 1 child-of no-settings  2 child-of
-  dup fact? ?words  let-parts {: p t v :}
-  t optional-type-out  v above-out  s" do-have" rot false swap binding-word-out
+: fact-act-out ( letDecl c-addr u -- )   \ the word without its sign
+  {: a u :}  dup fact? ?words  let-parts {: p t v :}
+  t optional-type-out  v above-out  a u rot false swap binding-word-out
   p bound-name-out ;
+: have-act-out ( stx -- )
+  dup 1 child-of no-settings  2 child-of s" do-have" fact-act-out ;
 act-forms ' have-act-out has-words doHave
+: inlined-out ( stx -- )   \ do-haveI': and do-letI':
+  dup 1 child-of  swap 0 child-of leaf-text
+  s" haveI'" lfa-token= if s" do-haveI'" else s" do-letI'" then fact-act-out ;
+act-forms ' inlined-out has-words doElemHaveI'_
+act-forms ' inlined-out has-words doElemLetI'_
 : change-out ( stx -- )
   0 child-of dup 2 child-of children# ?words
   dup 4 child-of above-out  s" do-to:=" word-out  0 child-of aim-out ;
