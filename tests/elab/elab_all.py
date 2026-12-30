@@ -35,7 +35,9 @@ FILES = [
     ("Missing.lean", None, 4),
     ("NoImport.lean", "import Nowhere\ntheorem t : True := trivial\n", 1),
     ("Header.lean", "module\npublic theorem shown (a b : Nat) (h : a = b) : b = a := h.symm\n", 0),
-    ("Unsafe.lean", "unsafe inductive U where | mk (f : U → Nat)\ntheorem beside : True := trivial\n", 2),
+    # Lean takes it; LeanForth does not build the recursors of a type that is there twice but for metadata.
+    ("Marked.lean", "set_option genSizeOf false in\ninductive U where | mk (a : List U) (b : List (@& U))\n"
+                    "theorem beside : True := trivial\n", 2),
     ("M.lean", TEXT, 0),
     ("N.lean", TEXT, 7),
     ("Uses.lean", "import M\ntheorem uses : imp 1 2 = 3 := rfl\ntheorem same_ack : ack = ack := rfl\n", 0),
