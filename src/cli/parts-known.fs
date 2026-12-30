@@ -69,7 +69,8 @@ end-structure
   today [: ( day row -- day' ) row-found min ;] parts-good good-each ;
 
 \ ---- The module: its first part has none before it.
-: picked? ( -- flag ) steady-us pn pn-one-in @ ?dup 0= if 100 then mod 0= ;
+: one-in ( -- n ) pn pn-one-in @ ?dup 0= if 100 then ;
+: picked? ( -- flag ) steady-us one-in mod 0= ;
 : parts-none ( -- )
   1 cells pn pn-buffers units-anew  sha-digest-bytes pn pn-digests units-anew ;
 : module-new ( -- )

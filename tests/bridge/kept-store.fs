@@ -181,6 +181,71 @@ T{ XY-rows taken-place me 0 kept-write nip 0<>  deep file-status nip 0=
 \ (A folder that comes there only after the question what is in the place: the same.)
 T{ XY-rows keys-known all-out  taken-place me put-mine ok?  st-free
    taken-place s" .partial" s+ file-status nip 0= -> false false }T
+
+\ ---- The parts of module files found good (ADR 0039), in the same file.
+create gd /good allot   gd /good erase
+create part-a sha-digest-bytes allot   s" part a" part-a forth-sha256
+create part-b sha-digest-bytes allot   s" part b" part-b forth-sha256
+create two-cells 2 4 * allot   401 two-cells u32-le!  970 two-cells 4 + u32-le!
+: a-part ( key day n -- ) two-cells swap gd good-put ;
+: write-parts ( -- why-addr why-u ) path me gd kept-write  gd good-free ;
+: day-found ( key -- day | -1 ) kept-part dup if row-found else drop -1 then ;
+: fetch ( -- ) path me kept-fetch ;
+\ Without one row of a proof; asked before the modules are known, and not after.
+T{ gone XY part-a 20 2 a-part part-b 21 0 a-part  write-parts silent?
+   index-begun fetch  part-a day-found part-b day-found
+   part-a kept-part kept-numbers 4 * two-cells 8 compare 0=
+   -> true 20 21 true }T
+T{ XY kept-taken silent? kept-any?  part-a kept-part -> true false 0 }T
+\ Nothing to write at all: no file.
+T{ gone XY write silent? path file-status nip 0= -> true false }T
+\ Joined: another run's stay, this run's day goes before theirs; so with the proofs' rows.
+T{ XY-rows part-a 20 2 a-part part-b 21 0 a-part  write-parts 2drop
+   XY part-a 30 2 a-part write-parts silent?  fetch part-a day-found part-b day-found
+   XY kept-taken silent? idT-row -> true 30 21 true 20 a-row }T
+\ A run that has none keeps the file's.
+T{ XY write silent?  fetch part-a day-found kept-dropped -> true 30 }T
+\ Another LeanForth's file, or one that is not there, knows no part.
+T{ path other kept-fetch part-a kept-part kept-dropped -> 0 }T
+T{ s" /nowhere/k.bin" me kept-fetch part-a kept-part kept-dropped -> 0 }T
+\ The limit: this run's parts and its modules' rows always; then others' rows of proofs;
+\ then others' parts. (A part is 40 bytes, 48 with two numbers.)
+: beside-L ( u -- )   \ X's and L's run writes with that limit, and one part of its own
+  gone XY-rows part-a 20 2 a-part write-parts 2drop
+  kept-most!  proof1 X-L 0 1 30 a-row row-put drop  part-b 31 0 a-part write-parts 2drop ;
+: found-both ( -- a-day b-day ) fetch part-a day-found part-b day-found kept-dropped ;
+: Y-there? ( -- flag ) XY read 2drop useT-row 0<> ;
+: all-bytes ( -- u )   \ of all four parts of the file, when there is room
+  1000000 beside-L  fetch
+  ksf st-modules slab-count ksf st-rows slab-count + 40 + 48 +  kept-dropped ;
+T{ 1 beside-L found-both Y-there? -> -1 31 false }T
+all-bytes constant whole-u
+T{ whole-u beside-L found-both Y-there?  whole-u 1- beside-L found-both Y-there?
+   -> 20 31 true -1 31 true }T
+T{ whole-u 48 - beside-L found-both Y-there? -> -1 31 true }T
+T{ whole-u 49 - beside-L found-both Y-there? -> -1 31 false }T
+\ One of its two sections unsound: nothing of the file is used, no proof either.
+: parts-changed ( xt -- why-addr why-u )
+  is change  gone XY-rows keys-known  part-a 20 2 a-part  gd ksf st-mine !  all-out
+  file-filled' change  path ksf st-file sections-write drop  st-free  gd good-free
+  XY read ;
+: more-cells ( -- ) 3 0 ksf st-good-out good-rows slab-at good-count u32-le! ;
+: down-cells ( -- ) 971 0 ksf st-good-out good-cells slab-at u32-le! ;
+T{ ' noop parts-changed silent? kept-any? -> true true }T
+T{ ' more-cells parts-changed damaged? ' down-cells parts-changed damaged? -> true true }T
+T{ fetch part-a kept-part kept-dropped -> 0 }T
+: with-kinds ( rows-kind numbers-kind -- )
+  {: r n :}  ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
+  me sha-digest-bytes dup owner-kind section+ drop
+  ksf st-modules-out slab-data /stored modules-kind section+ drop
+  ksf st-rows-out slab-data /row rows-kind section+ drop
+  ksf st-good-out good-rows slab-data /good-row * /good-row r section+ drop
+  ksf st-good-out good-cells slab-data 4 * 4 n section+ drop ;
+T{ [: parts-kind numbers-kind with-kinds ;] parts-changed silent?
+   [: numbers-kind numbers-kind with-kinds ;] parts-changed damaged?
+   [: parts-kind parts-kind with-kinds ;] parts-changed damaged? -> true true true }T
+gone
+
 \ No memory: for a section that is read, for one that is written.
 gone XY-rows write 2drop whole
 \ No descriptor stays open after a reading, whatever the file is.
@@ -254,7 +319,7 @@ T{ gone XY-rows write s" its file could not be written" same$  path file-status 
   0 owner-kind sha-digest-bytes ksf st-owner section-taken 0=  ksf st-file sections-close drop ;
 : no-slab ( unit limit slab -- outcome ) 2drop drop outcome-exhausted ;
 XY  ' no-slab ' slab-init replace-word
-T{ 8 ksf st-rows section-room -> outcome-exhausted }T
+T{ 8 1 ksf st-rows section-room -> outcome-exhausted }T
 restored
 T{ section-refused? -> 0 true }T
 \ That is no damage: the reason says so, and the file, which may have others' rows, stays.
