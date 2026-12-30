@@ -36,9 +36,10 @@ T{ s" SmallBoth" small s" refused: bad: rejected (" out? s\" (it rests on bad)\n
    s" 6 constants of 2 modules accepted in one session, 2 refused; 6 NOT PROVED" out?
    s" ; 1 theorems in two modules" out? -> 1 true true true true }T
 \ A theorem of two modules: the second proof is checked by itself, whatever it is.
+: n+ ( c-addr u n -- c-addr' u' ) 0 <# #s #> s+ ;
 : seconds? ( n1 n2 n3 -- flag )   \ so many with another proof, accepted, refused
-  {: met right wrong :}  <<# s"  refused" holds wrong 0 #s 2drop s"  accepted, " holds
-  right 0 #s 2drop s"  with another proof there: " holds met 0 #s #> out? #>> ;
+  {: met right wrong :}  s" " met n+ s"  with another proof there: " s+ right n+
+  s"  accepted, " s+ wrong n+ s"  refused" s+ out? ;
 T{ s" SmallBoth" small 0 0 0 seconds? -> 1 true }T
 T{ s" SmallSecond" small 1 1 0 seconds?
    s\" \ntwice (its proof in SmallSecond); NOT PROVED: depends on P, p2\n" out?
