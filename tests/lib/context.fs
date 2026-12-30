@@ -86,6 +86,20 @@ T{ 0 junk ' walk-init rs-checked junk-intact? -> false true }T
 T{ 5 ' fib-visit junk walk-run junk walk-fuel @ -> outcome-ok 85 }T
 
 \ ---------------------------------------------------------------------------
+\ A member's name compiled into another word: in place where in-place? says so,
+\ the same address as the word run by its xt, also once the main context moved.
+2 cells context-record: c-placed
+: place-of ( -- addr ) c-placed ;
+\ Whether the word xt's code holds a call of the colon word called.
+: calls? ( called xt -- flag )
+  swap >body swap >body 8 cells bounds ?do dup i @ = if drop true unloop exit then cell +loop drop false ;
+T{ ' c-placed ' place-of calls? -> in-place? 0= }T
+T{ place-of ' c-placed execute = place-of lf-context @ - c-placed context-offset = -> true true }T
+context-bytes constant bytes-then   100 cells context-record: c-after
+T{ context-bytes bytes-then > place-of c-placed = place-of context-main - c-placed context-offset =
+   -> true true true }T
+
+\ ---------------------------------------------------------------------------
 \ Declaring context members. The main context is selected from the start;
 \ each declaration grows it and initialises the new member in it.
 T{ lf-context @ context-main = context-main context? context-sealed? -> true true false }T

@@ -20,7 +20,7 @@
 \ ok-or-none and room-result give a step's result with its outcome;
 \ ok-apply, ok-apply2 and ok-apply3 run a step on a result, or two or
 \ three values, made so far.
-\ No state, no dependencies.
+\ No state; its CATCH is portability.fs's.
 \ Example: each cell of a table checked, stopping at the first failure.
 \   create table 3 , 5 , -1 , 7 ,
 \   : cell-ok ( table k -- table outcome ) cells over + @ 0> flag>outcome ;
@@ -28,6 +28,7 @@
 \   outcome-full outcome-text type   \ prints: 0 1 full
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs
 require ./module.fs
 require ./macro.fs
 get-current lf-lib set-current   \ every word below is public, in lf-lib

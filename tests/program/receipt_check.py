@@ -38,6 +38,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import program_receipt  # noqa: E402
+from verify_lean_check import gforth_version  # noqa: E402
 import os
 TEST_LIMIT = int(os.environ.get("TEST_TIMEOUT", "1800"))  # seconds; make exports it
 
@@ -393,6 +394,8 @@ def record_problems():
         pinned = manifest.read_bytes() == Path(program_receipt.EXPORT_MANIFEST).read_bytes()
     committed = program_receipt.read_json(EVIDENCE)
     fresh["recordedAt"] = committed["recordedAt"]
+    if fresh["run"]["version"] == gforth_version():   # that of the Gforth that ran, whichever it is
+        fresh["run"]["version"] = committed["run"]["version"]
     problems = [] if pinned else [f"the fresh export's manifest differs from "
                                   f"{program_receipt.EXPORT_MANIFEST}"]
     return problems + [f"fresh evidence differs: {d}"

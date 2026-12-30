@@ -1,0 +1,18 @@
+# --- the names of a context's members, compiled in place (src/lib/context.fs) ---
+
+[[fault]]
+id = "ctx-place-wrong-offset"
+file = "src/lib/context.fs"
+old = ''':noname postpone drop offset postpone literal'''
+new = ''':noname postpone drop offset cell+ postpone literal'''
+test = "$GFORTH tests/lib/context.fs"
+reason = "a word that uses a member in place reaches the cell after it"
+quick = true
+
+[[fault]]
+id = "ctx-place-lost"
+file = "src/lib/context.fs"
+old = '''offset member-body in-place offset ;'''
+new = '''offset member-body drop offset ;'''
+test = "$GFORTH tests/lib/context.fs"
+reason = "each use of a member's name is a call again: slower, and nothing else shows it"

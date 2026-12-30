@@ -147,6 +147,17 @@ T{ s" abc" str dup pos64 string-is-valid-pos swap dec -> 0 }T
 T{ hash-str hash-num hash= hash-str hash-num ' name-eq both -> true 0 }T
 T{ 0 box pos64 name-mk-num 0 box pos64 2 box nat-mul name-mk-num hash= -> true }T
 T{ 0 box pos64 name-mk-num 0 box pos64 2 box nat-mul name-mk-num ' name-eq both -> 0 }T
+\ All pairs of 64 names, each made twice: equal only with itself. (In the trial of machine
+\ code a wrong place for the hash gave a wrong answer here and no crash.)
+: part-of ( n k -- n' )   \ parts 0..6: a string; 7: the number 7
+  dup 7 = if box name-mk-num exit then [char] a + pad c!  pad 1 mk-string name-mk-str ;
+: name-of ( i -- n )   \ i below 8: one part, else two
+  0 box over 8 / ?dup if part-of then swap 7 and part-of ;
+: pair-eq? ( i j -- flag )
+  name-of swap name-of 2dup name-eq >r dec dec r> ;
+: wrong-pairs ( -- n )
+  0 64 0 do 64 0 do i j pair-eq? 1 =  i j = <> if 1+ then loop loop ;
+T{ wrong-pairs -> 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ s" ab" str $63 ' string-push rs-checked s" abc" text= -> true }T
 cr .( src/rt/string.fs: all tests passed) cr

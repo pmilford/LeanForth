@@ -133,22 +133,6 @@ test = "$GFORTH tests/bridge/compare.fs"
 reason = "a made-up number as data hides among the real differences"
 
 [[fault]]
-id = "quoted-passes-unasked"
-file = "src/bridge/compare.fs"
-old = '''' false is quoted-pass?'''
-new = '''' true is quoted-pass?'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "a text whose constants are not Lean's has status 0 before the owner said so"
-
-[[fault]]
-id = "quoted-not-counted-alike"
-file = "src/bridge/compare.fs"
-old = '''cmp-quoted compared# 0= quoted-pass? or and'''
-new = '''cmp-quoted compared# drop'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "compared-alike? calls every set Lean's"
-
-[[fault]]
 id = "eq-unhashed-always"
 file = "src/bridge/eq.fs"
 old = '''eq-alike @ 0= if decided exit then'''
@@ -503,22 +487,6 @@ test = "$GFORTH tests/bridge/compare.fs"
 reason = "panicWithPos, in a file's example or instance, is a difference"
 
 [[fault]]
-id = "placed-passes-unasked"
-file = "src/bridge/compare.fs"
-old = '''' false is placed-pass?'''
-new = '''' true is placed-pass?'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "the class counts as Lean's before the owner said so"
-
-[[fault]]
-id = "placed-not-counted-alike"
-file = "src/bridge/compare.fs"
-old = '''cmp-placed compared# 0= placed-pass? or and ;'''
-new = '''drop true ;'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "a text has all of Lean's constants although one is of this class"
-
-[[fault]]
 id = "staged-placed-any-text"
 file = "src/bridge/staged.fs"
 old = '''2dup ['] b@ 2each alike? 0= if 2drop false exit then
@@ -735,8 +703,8 @@ reason = "all Lean's over other imports, for a Lean file"
 [[fault]]
 id = "imports-alike-unasked"
 file = "src/bridge/compare.fs"
-old = '''  imports-same? cmp-renumbered none-below? and'''
-new = '''  cmp-renumbered none-below?'''
+old = '''  imports-same? cmp-renumbered none-below? and ;'''
+new = '''  cmp-renumbered none-below? ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "all Lean's over other imports, for a LeanForth text"
 
@@ -805,3 +773,19 @@ new = '''0<> el el-module !
   dup counted 1 syntax-imports dec  el el-header held! ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file whose header has an error ends its messages with a panic of Lean's that lean does not print"
+
+[[fault]]
+id = "alike-classes-refused"
+file = "src/bridge/compare.fs"
+old = '''imports-same? cmp-renumbered none-below? and ;'''
+new = '''imports-same? #cmp none-below? and ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a text whose panics stand on other lines has status 7, against the owner's answer of 2026-12-29"
+
+[[fault]]
+id = "alike-different-passes"
+file = "src/bridge/compare.fs"
+old = '''imports-same? cmp-renumbered none-below? and ;'''
+new = '''imports-same? cmp-different none-below? and ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a text with a different constant has all of Lean's"

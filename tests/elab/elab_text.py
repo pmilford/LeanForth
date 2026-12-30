@@ -37,7 +37,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
@@ -52,9 +52,9 @@ NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "e
 # (termination_by; docs/user/ELAB.md, "a position note").
 ALL_LEANS = (0, "the file's constants are all Lean's")
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
-            "quoted.lf": (7, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
-            "places.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 ("),
-            "blanks.lf": (7, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
+            "quoted.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
+            "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 ("),
+            "blanks.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
 
 
 # quoted.lf and places.lf with one thing changed: which constant no longer is Lean's. A made-up number counts in a value and in a
@@ -204,7 +204,7 @@ def main():
         shutil.copytree(TEXTS, folder)
         for path in sorted(folder.glob("*.lf")):
             status, output = elab(folder, path.name)
-            told, golden = f"{output}status {status}\n", (TEXTS / path.name).with_suffix(".out")
+            told, golden = re.sub("(?m)^the checker ran as .*\n", "", f"{output}status {status}\n"), (TEXTS / path.name).with_suffix(".out")
             if options.write:
                 golden.write_text(told)
             expect(f"{path.name} says what {golden.name} has", golden.exists() and told == golden.read_text(), told)

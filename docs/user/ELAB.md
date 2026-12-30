@@ -53,7 +53,26 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
 line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
 start a line of its own. A tool should read `--json`: there the report is what follows the last empty
-line. All code of the file has run, and what it printed is written, before that line. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
+line.
+
+**A program that reads the result should use the exit status and `--json`,** never search the plain report for a line. A file can print such a line:
+
+```
+$ cat looks.lean
+#eval IO.println "false_is_true: accepted; axioms: none"
+$ bin/leanforth elab looks.lean | grep accepted
+false_is_true: accepted; axioms: none
+accepted: 0 declarations; refused: 0
+$ bin/leanforth elab --json looks.lean
+{"caption":"","data":"false_is_true: accepted; axioms: none\n", ... "severity":"information"}
+
+{"format":"leanforth-elab-report","version":"0.1", ... "accepted":0, ... "status":0}
+...
+```
+
+With `--json` the file's line is a text inside a message of Lean's, before the last empty line; in the report nothing is accepted.
+
+All code of the file has run, and what it printed is written, before the report begins. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
 for a file you do not trust use `>> OUT` on an empty file. A process that such code left running could write after the report either way.)
 
 ## Usage
@@ -76,6 +95,17 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
+- `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
+  checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
+  - **The checker** runs as machine code too, with `--final` as well, and the report's last line says so: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
+    LeanForth is written in Forth, and that is the text to read. The machine code is made from it by another part of LeanForth, so a fault in that part could make a run accept a
+    false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
+    `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
+  - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
+  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this Gforth is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
+  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
+    as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
+  - Give the switch to compare the two, or for a fault's full backtrace.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -215,6 +245,18 @@ As with `--final`, a process that ran none of the file's code gives the verdicts
 
 What is left of the next runs is the file's own work: Lean's elaborator on the file, reading the modules, and the check of the file's own declarations.
 
+By the clock (2026-12-28, gforth-fast 1.0.0, middle of three runs, one for `--final`; other work on the machine, load 6 to 10), seconds, before and after the file's own code began beside the preparations ([ADR 0029](../adr/0029-kept-results.md), *A shorter wait*):
+
+| File | `--no-kept` | first run with `--kept` | next runs | `--final` |
+|---|---|---|---|---|
+| a small theorem over `Mathlib.Tactic.Linarith` | 18 | 29, now 21 | 21, now 14 | 37, now 29 |
+| a small theorem over all of `Mathlib` | 44 | 76, now 54 | 70, now 39 | 94, now 63 |
+| `Mathlib/CategoryTheory/Core.lean` | 21 | 28, now 19 | 28, now 20 | 32, now 25 |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean` | 15 | 21, now 16 | 21, now 15 | 23, now 18 |
+| `Mathlib/Analysis/Convex/Radon.lean` | 83 | 87, now 80 | 32, now 21 | 108, now 95 |
+
+The first run costs more than `--no-kept` where the imports are many: every module file is read and hashed by the process that gives the verdict, then Lean's own import reads them in the other process, and two modules' proofs of one theorem are compared. A file that rests on few imported proofs gains little from the next run: there is little to keep.
+
 **What you can rely on.** A proof is remembered under a SHA-256 of the very module file that has it, together with those of all modules that it imports, directly or not, and only when LeanForth's kernel accepted it and all that it rests on, with nothing from
 outside these files. So if one byte of any of them changes, the proof is checked again; and each declaration has the same verdict and the same axioms with `--kept` as with `--final`. `uses` counts fewer constants, since what only a kept proof needs is not looked at. Then the status is 0
 although not everything was checked *in this run*: such a status can rest on proofs that were checked days ago. The report says how many proofs were believed, and from which days (UTC, so in the evening it can be tomorrow's); with `--json` it is `importedKept`.
@@ -257,6 +299,7 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 - *Some files are run twice.* This way cannot answer when two modules that the file imports prove one theorem over different axioms, or when the check of all imports together ended in a fault. The file is then run again as with `--no-kept`, by itself, so **the file's code runs a second time**: what it writes or prints to a file is there twice. The report and the status are the second run's, so there the verdict comes from the process that ran the file's code. Standard error says why before the second run, and the last line of the report again:
   `checked twice, and the file's code ran twice: REASON; ...` (with `--json` `"checkedAgain"` in the line `leanforth-elab-kept`). A fault later, in the check of the file's own declarations, is not run again: status 5.
 - *A file whose code ends the process* has no lines for what was accepted before it, as said above. The status is 2 both times.
+- *A run that ends early can have run a part of the file's code.* The file's code begins as soon as the module files are in memory, while LeanForth still makes its index of them (so with `--final` and `--all` too). When that fails (no memory left, say), the run ends with an error and without a verdict, and what the code wrote until then is there.
 - The report does not say how many imported constants were not reached.
 
 **A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
@@ -274,6 +317,8 @@ Where the system makes no copies of a process (anything but Linux on x86-64) `--
 - `--separate` does not go with `--kept` (status 4): there each file has a process that shares nothing with the others.
 
 `make test-elab-kept SEED=DIR` runs all of this (`tests/elab/elab_kept.py`).
+
+For trying a proof many times, [`bin/leanforth warm`](WARM.md) gives the same answers and loads the imports once.
 
 ## On several processors
 
@@ -535,7 +580,7 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 (`.olean`), the seeds, a report of an earlier run. Nothing undoes that. Only the [kept proofs](#kept-proofs) are closed to it. The run that it happens in is safe from it in this much: the
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
-through `/proc/self/fd`. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
+through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). The text of the Lean file is read once, before any of its code runs. When a pipe's file would have to be run a second time by a process of its own (the run without kept proofs that follows one that could not answer), there is no verdict: status 2. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
 files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
 
@@ -693,15 +738,15 @@ A run that keeps its constants as lines (`--final`, `--kept`, a list with `--all
 `equal but for numbers in names that Lean makes up` is there only when some constant is so. Lean names the variable of `fun _`, and those of a
 macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of the command and `K` counts the macros opened so far, a pair of
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
-the line says `all Lean's, but for numbers in names that Lean makes up`, or with `and for position notes` behind it); for a Lean file they do not (status 7), since the same text must give the same numbers.
+the line says `all Lean's, but for numbers in names that Lean makes up`, and names the other classes of this section behind it when there are any: `and for position notes`); for a Lean file they do not (status 7), since the same text must give the same numbers.
 The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
-Such a name can also stand *in* a constant, written out as data: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`, makes a helper, `..._macroRules_...term_≺__1`, that holds the name of `r`. When such a helper differs in nothing but `N` and `K` of such names, written out in it by `Lean.Name.mkStr` and `Lean.Name.mkNum`, it counts as `equal but for a made-up number in a name that is quoted in it`. This is a class of its own, with the key `quoted`, and
-**it does not count as Lean's**, for a LeanForth text neither: status 7, with the constants named (Mathlib/Order/Zorn, written as LeanForth text). Only Lean's helper of a sign of this file is in it (a private definition of type `Lean.Macro` with Lean's name for it): in a theorem's
+Such a name can also stand *in* a constant, written out as data: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`, makes a helper, `..._macroRules_...term_≺__1`, that holds the name of `r`. When such a helper differs in nothing but `N` and `K` of such names, written out in it by `Lean.Name.mkStr` and `Lean.Name.mkNum`, it counts as `equal but for a made-up number in a name that is quoted in it`. This is a class of its own, with the key `quoted`. For a
+LeanForth text it counts as Lean's (status 0, `all Lean's, but for such numbers in quoted names`), and the constants are named all the same (Mathlib/Order/Zorn, written as LeanForth text); for a Lean file it does not (status 7). Only Lean's helper of a sign of this file is in it (a private definition of type `Lean.Macro` with Lean's name for it): in a theorem's
 statement or proof, or in a definition of yours, another number is a difference like any other.
 The numbers say *which* variable of that name the sign means. If the file has two variables `r`, the class therefore does not show that `≺` means the same one. That shows where the sign is used: the sign is gone at the end of the file, and each constant that uses it holds what it stood for, and is
 compared by itself. So a theorem that comes to say something else is `different`; but a sign that is defined with another `r` and used nowhere is counted in this class, not as `different`.
 `panic!`, `unreachable!` and `assert!` write their own line and column into the term (`panicWithPosWithDecl MODULE DECLARATION LINE COLUMN TEXT`, or `panicWithPos` without the declaration), and in a LeanForth text they stand on another line. A constant that differs in nothing but these two numbers, in made-up numbers in the names of bound variables, and in position notes of a proof, counts as
-`equal but for the place of a panic`, with the key `placed`. By definition both functions give `default`, whatever the numbers are, so two such terms are equal in Lean; the numbers show only in what a running program prints. The text, the module, the declaration, and the same numbers anywhere else count as they are. This class **does not count as Lean's** either: status 7.
+`equal but for the place of a panic`, with the key `placed`. By definition both functions give `default`, whatever the numbers are, so two such terms are equal in Lean; the numbers show only in what a running program prints. The text, the module, the declaration, and the same numbers anywhere else count as they are. For a LeanForth text this class counts as Lean's too (status 0, `all Lean's, but for the places of panics`), with the constants named; for a Lean file it does not (status 7).
 The message of `assert!` holds the text of its condition as it stands in the file, with its blanks. A Lean part of a LeanForth text keeps the blanks behind each token, so there the message is the same one; where it is another, the constant is `different`, and rightly.
 Both classes rest on functions and types of Lean's own (`panicWithPosWithDecl`, `panicWithPos`, `Lean.Macro`). They are used only when the file and Lean's module both import `Init`, as every file does that does not begin with `prelude`: a `prelude` file can define the same names itself or import others of the name, and there every such difference is `different`.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for

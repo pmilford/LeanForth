@@ -121,14 +121,14 @@ T{ A 7 at-byte s" _recAppPos" 1 2 made 0 lam-n noted t-of A 9 at-byte s" _recApp
 T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
 \ ---- A made-up name that a constant holds as data, r._@.M.N._hygCtx._hyg.K written out: another N
-\ or K in Lean's helper of a file's own sign is a class of its own, and not Lean's until
-\ quoted-pass? says so. In any other constant it is a difference.
+\ or K in Lean's helper of a file's own sign is a class of its own, and Lean's for
+\ a text. In any other constant it is a difference.
 include quoted-names.fs
 : ninth ( c1 c2 -- n1 .. n6 n9 alike? ) lone drop cmp-quoted compared# compared-alike? ;
-T{ 1 2 q around in-sign 1 3 q around in-sign ninth -> 0 0 0 0 0 0 1 false }T
+T{ 1 2 q around in-sign 1 3 q around in-sign ninth -> 0 0 0 0 0 0 1 true }T
 T{ s" _private.M.0._aux_M___macroRules__private_M_0_term_x__1 " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T
-T{ ' true is quoted-pass?  compared-alike? compared-same?  ' false is quoted-pass?  compared-alike? -> true false false }T
-T{ 1 2 q in-sign 4 2 q in-sign ninth -> 0 0 0 0 0 0 1 false }T
+T{ compared-alike? compared-same? -> true false }T
+T{ 1 2 q in-sign 4 2 q in-sign ninth -> 0 0 0 0 0 0 1 true }T
 T{ A 1 2 q t-of A 4 3 q t-of ninth  1 2 q s" p" cst t-of 1 3 q s" p" cst t-of ninth
    -> 0 0 1 0 0 0 0 false 0 0 0 1 0 0 0 false }T
 : no-sign-differs? ( i -- flag )   \ (of the theorems the proof)
@@ -141,7 +141,7 @@ T{ 1 2 q in-sign 1 3 q own-named ninth  1 2 q in-sign 1 3 q other-typed ninth
 T{ 1 2 q around in-sign 1 2 q around in-sign ninth -> 1 0 0 0 0 0 0 true }T
 \ (With a bound variable's made-up number beside it.)
 : lam-q ( K N e -- e' ) >r made prop r> 0 expr-mk-lambda ;
-T{ 5 6 1 2 q lam-q in-sign 7 8 1 3 q lam-q in-sign ninth -> 0 0 0 0 0 0 1 false }T
+T{ 5 6 1 2 q lam-q in-sign 7 8 1 3 q lam-q in-sign ninth -> 0 0 0 0 0 0 1 true }T
 \ Any other number, and the same number elsewhere, is a difference: in a name that is not made up, in
 \ no name, where only one of the numeral's two literals is another, or behind a made-up name.
 : differs ( e1 e2 -- flag )
@@ -170,14 +170,12 @@ T{ A 7 proof-at t-of A 9 proof-at t-of eighth -> 0 1 false true }T   \ (a positi
 : spelt? ( e name -- flag ) >r quoted-name dup r@ name-eq 0<> swap dec r> dec ;
 T{ 1 2 q 1 2 s" M" s" r" hyg spelt?  q0 0 box spelt? -> true true }T
 T{ prop quoted-name  q0 1 nat-lit q-with quoted-name  s" Lean.Name.mkStr" dcst prop app 1 nat-lit app quoted-name -> 0 0 0 }T
-\ ---- The place of a panic, a class of its own (placed.fs), and not Lean's until placed-pass?
-\ says so.
+\ ---- The place of a panic, a class of its own (placed.fs), and Lean's for a text.
 include panic-terms.fs
 : tenth ( c1 c2 -- placed# different# alike? )
   lone 2drop 2drop 2drop drop cmp-placed compared# cmp-different compared# compared-alike? ;
-T{ 1 2 panic-at under 3 4 panic-at under tenth -> 1 0 false }T
-T{ s" d " cmp-placed false named  ' true is placed-pass?  compared-alike? compared-same?
-   ' false is placed-pass?  compared-alike? -> true true false false }T
+T{ 1 2 panic-at under 3 4 panic-at under tenth -> 1 0 true }T
+T{ s" d " cmp-placed false named  compared-alike? compared-same? -> true true false }T
 \ Only where the two functions, and Lean.Macro, are Lean's: the file and the module import Init.
 : lone-with ( own lean ours leans how -- n' different# )   \ ours, leans: imports
   {: o l i j how :}  o 1 set i j l 1 set 1 md-of compare-data drop  how compared# cmp-different compared# ;
@@ -196,18 +194,18 @@ T{ cmp-placed inits 1 other-imports none-with?  cmp-placed 1 other-imports inits
 T{ cmp-placed moved m-and-init m-and-init cmp-placed lone-with -> 1 0 }T
 \ Of a function's type, before an argument; and beside a position note in a proof, not in a statement.
 T{ 1 2 panic-at A app under 1 3 panic-at A app under tenth  1 2 panic-at A app under 1 3 panic-at prop app under tenth
-   -> 1 0 false 0 1 false }T
+   -> 1 0 true 0 1 false }T
 : noted-panic ( n l c -- e ) panic-at >r at-byte s" _recAppPos" r> noted ;
-T{ A 7 1 2 noted-panic t-of A 9 1 3 noted-panic t-of tenth -> 1 0 false }T
+T{ A 7 1 2 noted-panic t-of A 9 1 3 noted-panic t-of tenth -> 1 0 true }T
 T{ 7 1 2 noted-panic s" p" cst t-of 9 1 3 noted-panic s" p" cst t-of tenth  7 1 2 noted-panic under 9 1 3 noted-panic under tenth
    -> 0 1 false 0 1 false }T
 T{ 1 2 panic-at under 1 4 panic-at under tenth  1 2 bare-panic under 3 2 bare-panic under tenth
-   -> 1 0 false 1 0 false }T
+   -> 1 0 true 1 0 true }T
 T{ 1 2 panic-at under 1 2 panic-at under tenth -> 0 0 true }T
-T{ 1 nat-lit 2 nat-lit panic-of under 3 3 num-of 2 nat-lit panic-of under tenth -> 1 0 false }T
+T{ 1 nat-lit 2 nat-lit panic-of under 3 3 num-of 2 nat-lit panic-of under tenth -> 1 0 true }T
 \ In a statement too: the two are equal by definition. With a bound variable's number beside it.
 T{ 1 2 panic-at s" p" cst t-of 1 3 panic-at s" p" cst t-of tenth
-   5 6 1 2 panic-at lam-q under 7 8 1 3 panic-at lam-q under tenth -> 1 0 false 1 0 false }T
+   5 6 1 2 panic-at lam-q under 7 8 1 3 panic-at lam-q under tenth -> 1 0 true 1 0 true }T
 \ Every other difference counts: the text, the declaration, the function, the same numbers in a
 \ function of the file's own, or anywhere else, what is no number, and a second one beside it.
 : unplaced? ( e1 e2 -- flag ) under swap under swap tenth 0= swap 1 = and swap 0= and ;
@@ -219,7 +217,7 @@ T{ s" n" cst 2 nat-lit panic-of s" m" cst 2 nat-lit panic-of unplaced?
    1 nat-lit s" n" cst panic-of 1 nat-lit 2 nat-lit panic-of unplaced?
    2 2 num-of 1 nat-lit panic-of 2 3 num-of 1 nat-lit panic-of unplaced? -> true true true }T
 T{ s" d" A 1 2 panic-at 1 def ci s" d" type0 1 3 panic-at 1 def ci tenth -> 0 1 false }T
-T{ 1 2 q around under 1 3 q around under tenth  1 2 q around in-sign 1 3 q around in-sign tenth -> 0 1 false 0 0 false }T
+T{ 1 2 q around under 1 3 q around under tenth  1 2 q around in-sign 1 3 q around in-sign tenth -> 0 1 false 0 0 true }T
 :noname 1 2 panic-at 1 3 panic-at 2dup expr-placed drop dec dec ; constant placed-once
 T{ placed-once leaked-by -> 0 }T
 \ Universe parameters: other names, another number.

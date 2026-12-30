@@ -391,6 +391,9 @@
       "additionalProperties": false,
       "required": ["microseconds", "peakResidentBytes", "stageBytes", "engine"],
       "properties": {
+        "machineCode": {"description": "Present, true, only when LeanForth's own words ran as machine code, the checker's among them (bin/leanforth check --machine-code, or an export of 2 MB or more); an optional member added on 2026-12-29.", "const": true},
+        "machineCodeWords": {"type": "integer", "minimum": 0, "description": "with machineCode true: how many of LeanForth's own words have machine code, the checker's among them; added on 2026-12-29"},
+        "machineCodeWordsNoRoom": {"type": "integer", "minimum": 0, "description": "with machineCode true: how many of them ran as Forth because the region for machine code was full; 0 as a rule. The few words that never have machine code are not counted; added on 2026-12-29"},
         "microseconds": {
           "anyOf": [
             {"type": "null"},

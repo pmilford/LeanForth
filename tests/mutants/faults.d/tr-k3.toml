@@ -102,8 +102,8 @@ reason = "every refusal of pass 2 said as not supported"
 [[fault]]
 id = "k3-unwanted-checked"
 file = "src/bridge/recheck.fs"
-old = '''  rv rv-kenv @ over ks-finds? swap info-name example? or ;'''
-new = '''  drop true ;'''
+old = '''  rv rv-kenv @ over ks-finds? if drop true exit then'''
+new = '''  true if drop true exit then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a declaration Lean went back over checked and reported"
 

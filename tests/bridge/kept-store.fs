@@ -83,6 +83,16 @@ T{ s" " put XY read none?  s" no store at all, but a text of some length" put XY
 restored
 \ A folder in its place, and a file that nobody may read (root may): none, and no throw.
 T{ XY scratch me kept-read none? -> true }T
+\ In two steps, the first before there are keys. What counts is the file at the first: one
+\ that is gone by the second is believed, one that came between is not, nor is one that is
+\ not sound by the keys made then.
+: fetched ( -- ) index-begun path me kept-fetch ;
+T{ fetched  gone XY kept-taken silent? idT-row useT-row -> true 20 a-row 21 a-row }T
+T{ fetched  restored XY kept-taken silent? kept-any? -> true false }T
+T{ index-begun path other kept-fetch  XY kept-taken of-other? kept-any? -> true false }T
+: one-row-less ( -- ) ksf st-rows slab-data nip /row - ksf st-rows slab-cut ;
+T{ fetched one-row-less  XY kept-taken none? -> true }T
+restored
 
 \ Sound to sections.fs and yet wrong: made with this store's own words, one thing changed.
 defer change

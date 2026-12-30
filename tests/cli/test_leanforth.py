@@ -1212,6 +1212,7 @@ class Behaviour(unittest.TestCase):
         status, out, _ = run("help")
         self.assertEqual((status, run("--help")[1], run("-h")[1]), (0, out, out))
         self.assertIn("\n  elab --all LIST [--jobs N] ", out)
+        self.assertIn("\n  warm [--max-seconds N] ", out)
         self.help_codes_match_tally(out)
 
     def test_verify_listed(self):
@@ -2186,6 +2187,40 @@ class Engines(unittest.TestCase):
                 self.assertEqual(words.count(f"<{option}>"), given, case)
                 self.assertNotIn("<>", words, case)
                 self.assertEqual(words[0] == f"<{option}>", bool(given), case)
+
+    def test_machine_code_entry(self):
+        """elab, convert and warm load LeanForth with the generator of machine code (elab-native.fs) on
+        gforth-fast and x86-64; a final run too, but not with --no-machine-code wherever it stands, nor
+        run or check. The arguments reach the command as they are."""
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth"):
+                stub = Path(folder) / name
+                stub.write_text('#!/bin/sh\nfor a; do echo "<$a>"; done\nexit 100\n')
+                stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+            for name, machine, args, entry in [
+                    ("gforth-fast", "x86_64", ["elab", "T.lean"], "elab-native"),
+                    ("gforth-fast-1.0.0", "x86_64", ["convert", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["elab", "--kept", "--all", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "--final", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["convert", "--json", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["warm", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["warm", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth", "x86_64", ["warm", "T.lean"], "elab"),
+                    ("gforth-fast", "aarch64", ["elab", "T.lean"], "elab"),
+                    ("gforth", "x86_64", ["elab", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["run", "f"], "run")]:
+                done = subprocess.run([str(TOOL), *args], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                      env=dict(os.environ, GFORTH=str(Path(folder) / name), HOSTTYPE=machine),
+                                      capture_output=True, text=True, timeout=TEST_LIMIT)
+                words = [word[1:-1] for word in done.stdout.splitlines()]
+                loaded = [Path(word).name for word in words if "/src/load/" in word]
+                # (Gforth takes the launcher's place for warm, so the status is the stub's own.)
+                status = 100 if args[0] == "warm" else 0
+                self.assertEqual((done.returncode, loaded), (status, [entry + ".fs"]), (name, machine, args))
+                self.assertEqual(words[-len(args) + 1:], args[1:], args)
 
     def test_options(self):
         """--fast goes with check, replay and print; it is no file name,

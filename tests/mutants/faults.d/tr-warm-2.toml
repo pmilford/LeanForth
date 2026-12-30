@@ -1,0 +1,404 @@
+# Planted faults of bin/leanforth warm's `after` and `keep` (ADR 0035, 2026-12-29).
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "after-refusals-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  refusals wa wa-refusals @ =  ks-broken? 0= and'''
+new = '''  true  ks-broken? 0= and'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from a text of which something was refused, and the refusal is told of the new text too"
+
+[[fault]]
+id = "after-lacks-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''ks-broken? 0= and  lesser wa wa-lesser @ = and
+'''
+new = '''ks-broken? 0= and
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from a text that asked for what LeanForth lacks, and is undecided for it"
+
+[[fault]]
+id = "after-steps-stay"
+file = "src/cli/warm-attempt.fs"
+old = '''way-ms wa wa-steps @ 1- chain-asked'''
+new = '''way-ms wa wa-steps @ chain-asked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a question runs down the whole chain, and is answered by nobody"
+
+[[fault]]
+id = "after-old-examples-stay"
+file = "src/cli/warm-marks.fs"
+old = '''  commands-known  mark mk mk-commands marked-in?'''
+new = '''  true exit  mark mk mk-commands marked-in?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example of an earlier text is reported as the new one's"
+
+[[fault]]
+id = "after-commands-of-before"
+file = "src/cli/warm-marks.fs"
+old = ''' then  counted mk mk-text ! ;'''
+new = ''' drop else counted mk mk-text ! then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the examples of the text are left out of its report"
+
+[[fault]]
+id = "after-example-unmarked"
+file = "src/cli/warm-marks.fs"
+old = '''  4 pick task-mark !  mk mk-process'''
+new = '''  mk mk-process'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no command is known for an example, so one of an earlier text stays"
+
+[[fault]]
+id = "after-attempt-keeps"
+file = "src/cli/warm-attempt.fs"
+old = ''': attempt ( item slab -- ) nip  false wa wa-keeps !'''
+new = ''': attempt ( item slab -- ) nip '''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the copy for an attempt waits for questions that nobody asks"
+
+[[fault]]
+id = "after-kept-run-again"
+file = "src/cli/warm-attempt.fs"
+old = '''nip  false wa wa-keeps !  true wa wa-same !'''
+new = '''nip  false wa wa-keeps !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text that is kept is run twice"
+
+[[fault]]
+id = "after-stays-when-not-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  told-kept? 0= if chain-next helper-stop then ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a process that nobody goes on from stays, and is gone on from by its place in the chain"
+
+[[fault]]
+id = "after-memory-unlimited"
+file = "src/cli/warm-attempt.fs"
+old = '''  chain-made ?room  wa wa-megabytes @ 20 lshift chain-next helper-memory!'''
+new = '''  chain-made ?room'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that is kept takes all the memory"
+
+[[fault]]
+id = "after-bases-stay"
+file = "src/cli/warm.fs"
+old = '''  wm wm-went @ bases-cut  ap ap-kept'''
+new = '''  ap ap-kept'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from another one than the one it named"
+
+[[fault]]
+id = "after-chain-longer"
+file = "src/cli/warm.fs"
+old = '''if base-of dup bases-most = if drop 0 then then ;'''
+new = '''if base-of then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the chain of waiting processes, each with its memory, has no end"
+
+[[fault]]
+id = "after-gone-not-retried"
+file = "src/cli/warm.fs"
+old = '''  no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt whose process to go on from is gone is answered as malformed units"
+
+[[fault]]
+id = "after-not-told"
+file = "src/cli/warm.fs"
+old = '''  wm wm-went @ ?dup if 1- wm wm-bases slab-at @ string-text s" after" jl-text then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "nobody learns from which attempt Lean went on"
+
+[[fault]]
+id = "after-printed-before-lost"
+file = "src/cli/warm.fs"
+old = '''  ap-before msg-new ap-printed msg+'''
+new = '''  ap-printed msg-new s" " msg+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a kept attempt printed is lost"
+
+[[fault]]
+id = "after-keep-not-meant"
+file = "src/cli/warm-request.fs"
+old = '''rq rq-after @ 0<>  bool-asked'''
+new = '''false  bool-asked'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "an attempt that goes on from another is not kept for the next"
+
+[[fault]]
+id = "after-any-id"
+file = "src/cli/warm-request.fs"
+old = '''  rq rq-after @ used-id? 0= if'''
+new = '''  false if'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "a mistyped id is taken for an attempt that is gone"
+
+[[fault]]
+id = "after-itself"
+file = "src/cli/warm-request.fs"
+old = '''string-text rq rq-after @ string-text compare 0= else false then'''
+new = '''drop false else false then'''
+test = "$GFORTH tests/cli/warm-request.fs"
+reason = "an attempt goes on from itself"
+
+[[fault]]
+id = "copies-memory-over-own"
+file = "src/lib/copies.fs"
+old = '''limit-memory process-limit@ ?set nip umin  dup'''
+new = '''dup'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that is limited itself can make no copies"
+
+[[fault]]
+id = "task-mark-not-inherited"
+file = "src/rt/tasks.fs"
+old = '''task-mark @ over imp-mark ! ;'''
+new = '''0 over imp-mark ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "an example that a task of its command adds has no command"
+
+[[fault]]
+id = "task-mark-for-all"
+file = "src/rt/tasks.fs"
+old = '''?dup if imp-mark else main-mark then ;'''
+new = '''drop main-mark ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a command that Lean runs beside another marks the other's examples"
+
+[[fault]]
+id = "helper-memory-not-set"
+file = "src/lib/helper.fs"
+old = '''>r 0 0 r> hp-copies copies-limits! ;'''
+new = '''2drop ;'''
+test = "$GFORTH tests/lib/helper.fs"
+reason = "a helper with a limit of memory has none"
+
+[[fault]]
+id = "after-accepted-quick"
+file = "src/cli/warm.fs"
+old = ''': quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;'''
+new = ''': quick-yes? ( status -- flag ) drop false ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that went on from another is accepted, whatever that one left behind"
+
+[[fault]]
+id = "after-never-alone"
+file = "src/cli/warm.fs"
+old = '''  goes-again? if tried-alone else heard-told then ;'''
+new = '''  heard-told ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "no text that went on from another is ever accepted: it is not run alone"
+
+[[fault]]
+id = "after-again-goes-on"
+file = "src/cli/warm.fs"
+old = '''  true wm wm-again !  0 wm wm-steps !  item-anew drop'''
+new = '''  true wm wm-again !  item-anew drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second run goes on from the earlier attempt too"
+
+[[fault]]
+id = "after-again-kept"
+file = "src/cli/warm.fs"
+old = '''rq rq-keep @ wm wm-again @ 0= and'''
+new = '''rq rq-keep @'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run alone takes the place of the whole chain"
+
+[[fault]]
+id = "after-again-old-time"
+file = "src/cli/warm.fs"
+old = '''0 wm wm-steps !  item-anew drop
+'''
+new = '''0 wm wm-steps !
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the run alone gets only the time that the quick one left, and its report is mixed with that one's"
+
+[[fault]]
+id = "after-quick-not-asked"
+file = "src/cli/warm.fs"
+old = '''rq rq-quick @ 0= and  ap ap-status'''
+new = '''ap ap-status'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "quick is asked for and the text is run alone all the same"
+
+[[fault]]
+id = "after-stop-again"
+file = "src/cli/warm.fs"
+old = '''rq rq-quick @ 0= and  ap ap-status @ 0= and'''
+new = '''rq rq-quick @ 0= and'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt that was stopped is run a second time"
+
+[[fault]]
+id = "after-error-again"
+file = "src/cli/warm.fs"
+old = '''  ap-units units-failed? 0= and  ap-units other-header'''
+new = '''  ap-units other-header'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an error is not told at once: the text is run again"
+
+[[fault]]
+id = "after-differs-untold"
+file = "src/cli/warm.fs"
+old = '''  lean-failed? wm wm-differs !  heard-told ;'''
+new = '''  heard-told ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "nobody learns that the quick run said another thing"
+
+[[fault]]
+id = "after-judged-wrong"
+file = "src/cli/warm.fs"
+old = '''  wm wm-steps @ if s" after" else s" alone" then s" judged"'''
+new = '''  wm wm-went @ if s" after" else s" alone" then s" judged"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run alone is told as one that went on"
+
+[[fault]]
+id = "units-failed-anywhere"
+file = "src/bridge/units.fs"
+old = ''' s" e" compare 0= or ;] lines-each'''
+new = ''' s" e" string-prefix? or ;] lines-each'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "a line that begins with e counts as Lean's errors"
+
+[[fault]]
+id = "marks-inner-command"
+file = "src/cli/warm-marks.fs"
+old = '''  task-mark @ if mk mk-process @ execute exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example within `#guard_msgs in` belongs to no command of the text"
+
+[[fault]]
+id = "marks-unknown-dropped"
+file = "src/cli/warm-marks.fs"
+old = '''marked-in?  mark mk mk-earlier marked-in? 0= or ;'''
+new = '''marked-in? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example whose command nobody knows is left out of the report: accepted, with nothing said of it"
+
+[[fault]]
+id = "marks-earlier-lost"
+file = "src/cli/warm-marks.fs"
+old = '''?dup if mk mk-earlier commands-into then'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the examples of an earlier text are told as this one's"
+
+[[fault]]
+id = "marks-bare-kept"
+file = "src/cli/warm-marks.fs"
+old = '''1 ctor-get scalar? 0= and ;]'''
+new = '''drop ;]'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text whose commands Lean did not keep is gone on from"
+
+[[fault]]
+id = "after-time-over"
+file = "src/cli/warm-attempt.fs"
+old = '''  ms-left 0= if over-limit exit-limit spent-here reason-told exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a kept attempt has 1.5 s more than it asked for"
+
+[[fault]]
+id = "after-first-always"
+file = "src/cli/warm-attempt.fs"
+old = '''  way-ms wa wa-steps @ 1- chain-asked'''
+new = '''  way-ms 0 chain-asked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "every attempt goes on from the first two of the chain"
+
+[[fault]]
+id = "after-own-work-lost"
+file = "src/cli/warm-attempt.fs"
+old = '''  {: c :}  spent-here goable? c just-told'''
+new = '''  {: c :}  0 goable? c just-told'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what a kept attempt used of the processor is not counted"
+
+[[fault]]
+id = "after-time-whole"
+file = "src/cli/warm-attempt.fs"
+old = ''': seconds-left ( -- n ) ms-left 999 + 1000 / ;'''
+new = ''': seconds-left ( -- n ) wa wa-seconds @ ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second part of a kept attempt has the whole time again"
+
+[[fault]]
+id = "warm-nothing-untold"
+file = "src/cli/warm.fs"
+old = '''  this it-status @ or 0= if nothing-text s" note" jl-text then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a text that proves nothing is accepted without a word of it"
+
+[[fault]]
+id = "warm-declared-unread"
+file = "src/cli/warm.fs"
+old = '''said-u wm wm-declared !'''
+new = '''said-u drop  1 wm wm-declared !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the number of declarations is not the report's"
+
+[[fault]]
+id = "after-broken-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''  ks-broken? 0= and  lesser wa'''
+new = '''  lesser wa'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt goes on from one whose kernel session takes nothing more"
+
+[[fault]]
+id = "after-no-step-grace"
+file = "src/cli/warm.fs"
+old = ''' wm wm-steps @ step-grace * + ;
+'''
+new = ''' ;
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the answer of a long chain is given up while it is on its way"
+
+[[fault]]
+id = "warm-lost-kept"
+file = "src/cli/warm.fs"
+old = '''  false wm wm-goable !
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an attempt whose waiting process was lost is said to be kept"
+
+[[fault]]
+id = "after-quick-cpu-lost"
+file = "src/cli/warm.fs"
+old = '''  this it-spent @ wm wm-first-spent @ + 1000 /'''
+new = '''  this it-spent @ 1000 /'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the processor time of the quick run is not told"
+
+[[fault]]
+id = "marks-stray-dropped"
+file = "src/cli/warm-marks.fs"
+old = '''  0 mk mk-added memo@ 0= if true exit then  {: mark :}'''
+new = '''  0 mk mk-added memo@ 0= if false exit then  {: mark :}'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example that no command is known for is not told"
+
+[[fault]]
+id = "after-lost-no-answer"
+file = "src/cli/warm-attempt.fs"
+old = '''if asker-told else no-base-told then ;'''
+new = '''if asker-told then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "when the process gone on from is lost, the asker waits until the whole time is over"

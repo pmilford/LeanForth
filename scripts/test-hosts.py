@@ -9,7 +9,8 @@ The files are make cover-changed's (coverage.py's UnitTests): every unit test fi
 closure holds a .fs file that differs from the merge base of REF (default main) and the working
 tree, a changed test file among them. Each file runs as its own line or lines of the Makefile's
 recipes (make -n), so with the stack options and variables make test gives it, on gforth, then
-gforth-fast, then Gforth 0.7.3 (tested-tree.py's: $LF_GFORTH073), N files at once (4), each
+gforth-fast, then gforth-fast with the words of src/ as machine code (tests/support/
+gforth-native.sh), then Gforth 0.7.3 (tested-tree.py's: $LF_GFORTH073), N files at once (4), each
 line stopped after SECONDS (600). The first host with a failure ends the run; all of that
 host's failing files are listed. When the change reaches more than 60 files, the changed test
 files and one file of each folder of tests/ run first, on every host, and the rest afterwards.
@@ -31,7 +32,7 @@ import parallel_runs  # noqa: E402  (patient_run)
 ROOT = coverage.ROOT
 EXCLUDED = "tests/ratchets/hosts-excluded.ratchet"
 # (the name printed, the name in tests/ratchets/hosts-excluded.ratchet), in the order they run.
-HOSTS = (("gforth", "gforth"), ("gforth-fast", "fast"), ("Gforth 0.7.3", "073"))
+HOSTS = (("gforth", "gforth"), ("gforth-fast", "fast"), ("machine code", "native"), ("Gforth 0.7.3", "073"))
 WIDE = 60
 TAIL = 8
 
@@ -124,7 +125,9 @@ def programs(args):
     """[(label, key, path)] of the hosts whose program is there; the others are said."""
     tested = coverage.load_script("tested-tree.py")
     paths = {"gforth": args.gforth, "fast": args.fast or os.path.join(os.path.dirname(args.gforth), "gforth-fast"),
+             "native": str(ROOT / "tests/support/gforth-native.sh"),
              "073": args.g073 or tested.gforth073()}
+    os.environ["LF_NATIVE_GFORTH"] = os.path.abspath(paths["fast"])
     found = []
     for label, key in HOSTS:
         if os.path.isfile(paths[key]) and os.access(paths[key], os.X_OK):

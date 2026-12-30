@@ -150,6 +150,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 lf_route=
 case ${1:-} in
   run | elab) lf_route=$1 ;;
+  warm) lf_route=elab ;;
   convert)
     lf_route=elab
     for lf_arg in "$@"; do
@@ -158,8 +159,19 @@ case ${1:-} in
 esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
-  case $lf_command in elab | convert) lf_entry_word=$lf_command-run ;; esac
+  case $lf_command in elab | convert | warm) lf_entry_word="caller-shut $lf_command-run" ;; esac
   shift
+  # elab, convert and warm run LeanForth's own words as machine code, made when they have loaded
+  # (docs/design/MACHINE_CODE.md), on the engine and processor that this is for, but not
+  # with --no-machine-code, which runs everything as Forth, --final too. (Not run: a small function takes less time than
+  # making the machine code.)
+  case $lf_route:${GFORTH##*/}:$HOSTTYPE in
+    elab:gforth-fast*:x86_64) lf_code=-native ;;
+    *) lf_code= ;;
+  esac
+  for lf_arg in "$@"; do
+    case $lf_arg in --no-machine-code) lf_code= ;; esac
+  done
   lf_args=() lf_path=
   while [ $# -gt 0 ]; do
     case $1 in
@@ -185,7 +197,13 @@ if [ -n "$lf_route" ]; then
     gforth-fast*:x86_64) lf_quick=--ss-number=0 ;;
     *) lf_quick= ;;
   esac
-  "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route.fs" \
+  # warm (docs/user/WARM.md) reads its requests from standard input. Gforth takes this
+  # process's place, so that whoever ends it ends the command itself; the status is its own.
+  if [ "$lf_command" = warm ]; then
+    exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
+      "$root/src/load/elab$lf_code.fs" -e "caller-shut warm-run (bye)" "${lf_args[@]}" "$@"
+  fi
+  "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in
@@ -207,10 +225,34 @@ lf_gforth_options "$root/scripts"
 # return and locals stacks for the writer's recursion (a constant's dependencies before it,
 # as lean4export recurses, and an expression's parts before it: cells of all three stacks
 # for each level); bin/leanforth-checker refuses it (exit 4).
+# A long check runs LeanForth's words, the checker's among them, as machine code
+# (docs/design/MACHINE_CODE.md), which is made when they have loaded, in half a second: an
+# export of 2 MB or more, --olean, or --machine-code. Its entry is the checker's command line
+# without the front end, so not for a LeanForth text. Never with --no-machine-code, nor when a
+# snapshot is written, which other runs believe, or a run record, the evidence of one check,
+# nor with --checked (GFORTH may name gforth-fast all the same).
+lf_long_check() {   # the arguments after check
+  local long=false value=false argument
+  case ${GFORTH##*/}:$HOSTTYPE in gforth-fast*:x86_64) ;; *) return 1 ;; esac
+  for argument in "$@"; do
+    if $value; then value=false; continue; fi
+    case $argument in
+      --no-machine-code | --save-snapshot | --record | --checked | --env | *.lf) return 1 ;;
+      --machine-code | --olean) long=true ;;
+      --snapshot) value=true ;;
+      *) if [ -f "$argument" ] && [ "$(stat -Lc %s -- "$argument")" -ge 2000000 ]; then long=true; fi ;;
+    esac
+  done
+  $long
+}
 if [ "${1:-}" = check ] && [ "$lf_entry" = "$root/src/main.fs" ]; then
+  lf_code=
+  if lf_long_check "${@:2}"; then
+    lf_code=-native lf_entry=$root/src/load/check-native.fs lf_options="$lf_options -m 256M"
+  fi
   for lf_arg in "$@"; do
     if [ "$lf_arg" = --olean ]; then
-      lf_entry=$root/src/load/olean.fs lf_options="$lf_options -d 64M -r 64M -l 16M"
+      lf_entry=$root/src/load/olean$lf_code.fs lf_options="$lf_options -d 64M -r 64M -l 16M"
     fi
   done
 fi

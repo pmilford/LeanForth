@@ -159,13 +159,14 @@ lacks). `make test-hosts [BASE=main] [JOBS=4]` (`scripts/test-hosts.py`) runs th
 reaches, before any full test: every unit test file whose `require` closure holds a `.fs` file that differs from
 the merge base of `BASE` and the working tree, changed test files among them. The finder is `make cover-changed`'s
 (`scripts/coverage.py`'s `UnitTests`), and each file runs as its own line of the Makefile's recipes, so with the
-stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, Gforth 0.7.3
-(`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
+stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, "machine code"
+(gforth-fast, the words of `src/` that the test loads translated first: `tests/support/gforth-native.sh`, which fails when none was,
+[MACHINE_CODE.md](../design/MACHINE_CODE.md)), Gforth 0.7.3 (`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
 stopped after 600 seconds. The first host with a failure ends the run and every failing file of it is listed; a
 line that could not be started counts as a failure. When the change reaches more than 60 files, the changed test
-files and one file of each folder of `tests/` run first, on all three hosts, and the rest afterwards, so a word a host
+files and one file of each folder of `tests/` run first, on all hosts, and the rest afterwards, so a word a host
 lacks shows early. A file a host cannot run is a row `FILE HOST REASON` of `tests/ratchets/hosts-excluded.ratchet` (host
-`gforth`, `fast` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
+`gforth`, `fast`, `native` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
 A missing host is said and left out (exit 0). `--list` prints the files and runs nothing. A changed source that no
 unit test loads is said; `make cover-changed` is what fails on it. The end-to-end tests are not run. Tests:
 `tests/scripts/test_test_hosts.py` (`make test-coverage`).
@@ -510,6 +511,7 @@ time, as `scripts/export.sh` builds `export_manifest.py`'s, is not seen).
 | You change | Focused targets |
 | --- | --- |
 | `src/lib/` | `test-lib`; `test-compact` (slab, htab, hash32, cons, pools), `test-bignum`, `test-sha256`, `test-environment` (store marks) |
+| `src/lib/native/`, `src/il/native/` | `test-native`, and `test-native-fast` on gforth-fast: only there the machine code runs; `make_asm_bytes.py` when an instruction form is added; for `src/lib/native/` also `tests/cli/words-both-ways.fs` on gforth-fast (`-m 1G`): every call of the checker's words as Forth and as machine code, with exports as arguments for more; and `tests/cli/test_memory_both_ways.py`: all memory after a check, the same way |
 | `src/core/` | `test-core`; `test-compact`, `test-stage` (compact store) |
 | `src/kernel/` | `test-core`, `test-environment`, `test-check-block` (inductive blocks); the matching `test-*-differential`, `test-first-checker-differential` and `test-inductive-table` |
 | `src/import/` | `test-core` (NDJSON reader, load), `test-manifest`, `test-stage`, `test-reexport`, `test-run-records`, `test-compact` |
@@ -540,7 +542,7 @@ and gives the range its largest file tier (`python3 scripts/test-tier.py
 | library | a Forth file of `src/lib/` that `src/main.fs` does not load | the branch coverage check, the targets that use it (their unit tests on gforth-fast), its faults |
 | front | a Forth file of `src/front/` that `src/main.fs` does not load | the same, and `test-front`, `test-front-e2e`, `reference-front` |
 | tactic | only a branch `scripts/check-tactic-plugins.py` finds confined (below) | the branch coverage check, the front end's unit tests (on gforth-fast too), every end-to-end run of `.lf` files, `reference-front` (the S1/S2 pinned-Lean comparisons), the source rules, its faults |
-| full | any Forth file `src/main.fs` loads (at HEAD or at the base, so a library that becomes loaded is full), `src/main.fs`, `src/kernel`, `core`, `import`, `cli` and every other folder of `src/`, the Makefile, `scripts/`, `bin/`, `schemas/`, `lean-toolchain`, `.github/`, anything else | the branch coverage check of the changed source files (`make cover-changed`), `make test`, `make test-unit` on gforth-fast, `make check-rest`, each target reused while its inputs are unchanged |
+| full | any Forth file `src/main.fs` loads (at HEAD or at the base, so a library that becomes loaded is full), `src/main.fs`, `src/kernel`, `core`, `import`, `cli` and every other folder of `src/`, the Makefile, `scripts/`, `bin/`, `schemas/`, `lean-toolchain`, `.github/`, anything else | the branch coverage check of the changed source files (`make cover-changed`), `make test`, `make test-unit` on gforth-fast, `make check-rest`, `make test-both-ways` on machine code, each target reused while its inputs are unchanged |
 
 Since 2026-11-17 (owner) no tier runs Gforth 0.7.3 or `make coverage-check` of
 every file, and since 2026-11-19 (owner) none runs `make coverage-focus`:
@@ -552,8 +554,8 @@ of `src/` (the front tier too) runs the branch coverage check first
 - Unit and end-to-end tests (owner, 2026-11-14): see "Unit and end-to-end
   tests" below. In a smaller tier the reached unit targets whose recipe runs
   Gforth run on gforth-fast (`targetsfast`); an end-to-end target never
-  does. `scripts/test-tier.py` refuses a plan (exit 2) that would leave such
-  a unit target off gforth-fast, put an end-to-end target on an engine, or
+  does, but both run on machine code (`targetscode`, "Both ways" below). `scripts/test-tier.py` refuses a plan (exit 2) that would leave such
+  a unit target off gforth-fast, a target that runs both ways off machine code, put an end-to-end target on gforth-fast, or
   run Gforth 0.7.3 at all.
 - Gforth 0.7.3 (owner, 2026-11-17, replacing the push rule of 2026-11-14):
   only `make daily` and `make tag-check`; `tested-tree.py tier --with-073` is
@@ -698,7 +700,7 @@ each other).
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,
-  `-refused`, `-lost`, `-kept`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
+  `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says
@@ -707,7 +709,8 @@ each other).
   runs were made by hand. Together they take about 45 minutes of one core.
   They run on plain gforth, which checks more; users get gforth-fast. `test-elab-fast-words`
   and `-command` (2026-12-28) run a few files of each kind and the command itself on
-  gforth-fast and want the same statuses and lines there.
+  gforth-fast and want the same statuses and lines there; `-command` also asks `warm` each text twice with
+  machine code and twice without, and wants one answer but for the times (2026-12-29).
 - **Per-target reuse** (owner, 2026-11-17). A record also keeps, for each
   target, fault and coverage item it stands for, a digest of what that item
   read (`scripts/test-tier.py`'s `Inputs`): the recipe as `make -n` prints it
@@ -951,6 +954,47 @@ directly (the last argument of a Gforth command) and that does not end with
 `bye`, itself or through the file its last line includes: Gforth would
 otherwise wait for input while stdin stays open, until the target's timeout.
 
+### Both ways: as Forth and as machine code (owner, 2026-12-29)
+
+LeanForth's words run as Forth, or as machine code made from them at the start ([MACHINE_CODE.md](../design/MACHINE_CODE.md)). The owner: "It is improtant to
+keep both versions fully tested, I could easily see a mac/arm64 version being used and will need a good port so both versions require full testing."
+
+**The rule.** Every target of `make check` that runs LeanForth runs both ways in the full tier and each night, all of it and not a sample, unless its row in
+`tests/ratchets/test-classes.ratchet` has a note that begins `once:` with the reason. A new target needs nothing for it. `make check-test-classes` fails when
+a target that runs no Forth lacks the note, or a note its reason.
+
+**One mechanism:** the variable `GFORTH`. `make test` and `make check-rest` run on plain `gforth`: Forth. `make test-machine-code [JOBS=4]` runs the same
+targets with `GFORTH=tests/support/gforth-native.sh`, which runs each Gforth command of a test on machine code and fails when none was made. In the tiers it is
+the suite `testcode` (`make test-both-ways` with that `GFORTH`), the targets side by side as in the other suites; a smaller tier runs the reached targets so
+(`targetscode`). Its records say "(machine code)": a pass one way never stands for the other, and a change of the generator or of the script voids them all.
+
+| Test group | Targets | As Forth | As machine code |
+|---|---|---|---|
+| Unit tests of the kernel, the core, the import, the libraries, the runtime, the front end, tactics | `test-core`, `test-kernel-*`, `test-lib`, `test-olean`, `test-rt`, `test-front`, `test-tactic-*` and the like | plain gforth; gforth-fast as well (`testfast`) | `testcode`; the files with a `native` row in `hosts-excluded.ratchet` as Forth (they put another word in place of one of ours, or compare compiled cells) |
+| The command line; hostile and damaged proofs; limits; several workers | `test-cli-1` to `-4`, `test-cli-checker`, `test-parallel-stress`, `test-relaxed`, `test-run-records`, `test-depth-*` | plain gforth | `testcode` |
+| Comparisons with pinned Lean | `test-*-differential`, `reference-inductive`, `reference-compact-init`, `reference-front` and the like | plain gforth | `testcode`; those that run Lean alone once |
+| Files elaborated and checked | `test-elab-modules-*`, `-listed-*`, `-all`, `-text`, `-output*`, `-compare`, `-assumed`, `test-two-ways`, `test-il-*` | plain gforth | `testcode` |
+| `--final`, `--jobs`, kept results | `test-elab-final-*`, `test-elab-parallel-*`, `test-elab-kept-*` | plain gforth | `testcode` |
+| The corpus and its wrong twins | `test-elab-1` to `-5` | in the target itself | in the target itself, and both reports compared: once in the tier |
+| Programs and their proofs | `test-program*`, `reference-program-*`, `program-clamp-record` | plain gforth | `testcode` |
+| The generator's own tests; the comparison of the engines; the command as users have it | `test-native`, `test-native-fast`, `test-cli-engines`, `test-elab-fast-*` | once, as their rows say | in the test itself |
+| What runs no Forth: documents, scripts, Lean alone | `check-docs`, `test-tiers`, `reference`, ... | once | |
+
+**What the run on machine code still leaves as Forth:** the listed files; a run with `--no-machine-code`; a module that is only loaded; a script that a test
+writes and that loads `src/` while it runs, or not at all; what the product itself does as Forth (`check --record`, `--save-snapshot`, `--checked`), when a test calls
+the launcher with its own way of choosing. `LF_WAY_LOG=FILE` writes a line for each command of a run: its way, its file, and why it was Forth.
+
+**What it costs.** Estimated on 2026-12-29, not yet measured as a whole. Three targets were run both ways (`test-elab-final-lists`, `-verdicts`,
+`-number`): 1,311 seconds as Forth in the batch's run, 614 as machine code on another day, both on a busy machine. The 113 targets of `testcode` whose time as Forth
+was logged took 7.6 hours one after the other; at that rate 3.6 hours as machine code, and with the 168 short ones, not logged, about 4 to 5: 1 to 1.5 hours by the
+clock at four jobs. The full tier before it was 11.3 hours of targets and 3 by the clock; with it, about 15 to 16 and 4 to 4.5. These are hours that
+targets took, on a shared machine; the processor time of the three was 0.8 of theirs. If that is too much for each batch, the longest ones as machine code (`test-elab-modules-*`,
+`-listed-*`, `-all`, `-text`: 4.4 of the 7.6 hours as Forth) could run in `make daily` alone; that is not built.
+
+**What had run by then** as machine code, single targets by hand: the three above, `test-cli-1`, `test-relaxed`, `test-kernel-reduction`, `test-olean`, `test-core`,
+`test-core-whole`, `test-run-records`, `test-lib`, `test-il`, `test-il-run-e2e`, `test-program`, `test-program-ir`, `test-present`, `test-composition-fixture`, `check-doc-examples`: all pass. The other
+targets have not run that way yet; the first full tier does it.
+
 ### Unit and end-to-end tests (owner, 2026-11-14)
 
 The owner found the same code tested too many times and decided: **unit
@@ -959,7 +1003,8 @@ tests of scripts) run on both Gforth engines, `gforth` (the checking engine,
 also the one `make coverage` counts with) and `gforth-fast` (`bin/leanforth`'s
 default); **end-to-end tests** (anything that runs `bin/leanforth` on an
 export, a snapshot or `.lf` files; the pinned-Lean comparisons; runs of
-all of `Init`; faults planted in a copy of the tree) run once, on one engine,
+all of `Init`; faults planted in a copy of the tree) run once as Forth, on one engine
+(since 2026-12-29 a second time as machine code: above),
 and not again outside `make coverage-check` when it already runs them;
 **Gforth 0.7.3** runs the unit tests only, in the daily run (`make daily`;
 since 2026-11-17 no longer at code pushes).
@@ -1705,7 +1750,7 @@ seconds (2026-12-21): `.tools` not tracked, the facts the pages restate, the dem
 words, the front end's imports, omega's tables, the elaboration data's fixtures, the program IR's copied blocks,
 the verification conditions, the program receipts and the two catalogues (diagnostics, derivation log). Last it
 runs `make test-hosts` ("Running the suites") against `BASE` (default `main`): the unit tests the branch
-reaches, on gforth, gforth-fast and Gforth 0.7.3; that takes seconds to minutes by what the branch touches. An
+reaches, on gforth, gforth-fast (as machine code too) and Gforth 0.7.3; that takes seconds to minutes by what the branch touches. An
 implementing agent runs it before handing a branch back, and it is run before every `make tier`: a
 tier is then never the first place such a failure shows. In a worktree without `.tools`, give `GFORTH=` and
 `LEAN=` as absolute paths. The branch coverage check (`make cover-changed`) is not part of it: it took 29-73 s

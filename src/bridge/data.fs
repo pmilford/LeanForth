@@ -36,8 +36,8 @@ require ../lib/u32.fs
 bridge-open
 \ A Nat argument as a number below limit+1, else the internal panic of text c-addr u.
 : small-nat ( x limit c-addr u -- n )
-  2>r over scalar? 0= if 2r> internal-panic then
-  swap unbox tuck u< if 2r> internal-panic then 2r> 2drop ;
+  2>r over scalar? 0= if 2r@ internal-panic then
+  swap unbox tuck u< if 2r@ internal-panic then 2r> 2drop ;
 \ The flags hasFVar .. hasLevelParam at bits 40 .. 43, added as C adds them.
 : expr-flags ( fv em lm lp -- u )
   43 lshift swap 42 lshift + swap 41 lshift + swap 40 lshift + ;

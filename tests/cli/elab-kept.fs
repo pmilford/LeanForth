@@ -89,6 +89,15 @@ T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own
 \ Both files of Gforth count, its program and its image: without either it is not known.
 [defined] replace-word [if]
 T{ own-made -> true }T
+\ How our words run counts too: machine code keeps apart from Forth, and no other mode does.
+create first-own sha-digest-bytes allot
+: own-as ( mode -- )
+  code-mode !  fresh keeping-begun own-made 0= throw  threaded-code code-mode ! ;
+: own-as= ( mode mode -- flag )
+  own-as kr kr-own first-own sha-digest-bytes move
+  own-as kr kr-own sha-digest-bytes first-own over compare 0= ;
+T{ threaded-code machine-code own-as=  threaded-code other-gforth own-as=
+   machine-code machine-code own-as= -> false true true }T
 : but-program ( program? -- flag ) 0= ;
 ' but-program ' gforth+ replace-word
 T{ own-made -> false }T
@@ -160,6 +169,11 @@ T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
   fresh one-listed  kept-on  0 item it-rowless !  0 item ?rowless ;
 T{ false rowless kept-on?  true rowless kept-on? kept-why s" the statements alone did not do" is-text
    -> true false true }T
+
+\ The run that answers where this one cannot reads the file again: not one that is a pipe.
+T{ fresh s" /dev/null" el el-file 2! one-listed  s" x" mk-string 0 item it-text !
+   ' plain-instead refused-with
+   s" can be read only once" holds -> exit-undecided true }T
 
 \ ---- The words of the report.
 : shown ( xt -- c-addr u ) >string-execute ;

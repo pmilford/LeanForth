@@ -114,6 +114,7 @@ begin-structure /al
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy: why its file is set apart, or 0
   field: al-file            \ F, open, or 0
+  field: al-refused         \ the files' machineCodeRefused, their sum
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
   /copies +field al-copies
@@ -266,9 +267,12 @@ end-structure
 : jl-n ( n key-addr key-u -- ) jl jw-key jl jw-n ;
 \ Whether the line read is that of a comparison made (elab.fs's j-compared).
 : tells-same? ( -- flag ) c" same" 0 seen-json json-has? ;
+: uncoded-told ( -- )   \ what the line says of Lean's functions without machine code
+  c" machineCodeRefused" 0 seen-json json-find if
+    seen-json json-u if al al-refused +! then then ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
-  seen-json json-parse ok? if 0 seen-json jl jw-copy  tells-same? or
+  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
@@ -506,22 +510,33 @@ end-structure
 \ a file's code does to them on the disk is seen. (One that cannot be read is reported by
 \ each file that needs it.)
 : modules-kept ( c-addr u -- )
-  ['] file-of ['] 2drop ['] 2drop mp-start
-  ['] module-kept lines-each  mp-closure mp-index-all mp-proofs-compared ;
-\ The data of the module that Lean built of a file: one that another file imports, or read
-\ now, before any file's code can write to it; 0 for none.
+  ['] file-of ['] 2drop ['] 2drop mp-start  ['] module-kept lines-each ;
+: copies-read ( -- ) al al-copies copies-heard ;
+\ (Copies run already that can print more than a pipe holds.)
+: modules-indexed ( -- )
+  ['] copies-read mp-meanwhile!  mp-closure mp-index-all mp-proofs-compared
+  0 mp-meanwhile! ;
+\ The data of the module that Lean built of a file: read now, before any file's code can
+\ write to it, or found when the index is made, of a module that another file imports; 0
+\ for none.
 : built-data ( s -- md | 0 )
   mp-closure  s" built" dotted dup rot mp-file swap dec ;
 : indexed-data ( name -- md | 0 )
   dup mp-number swap dec dup 0< if drop 0 else md@ then ;
-: module-of ( item -- md | 0 )
-  dup it-file @ string-text el el-file 2!
-  main-name ?dup if indexed-data ?dup if nip exit then then
-  built-of dup if built-data then ;
+: item-module ( item -- name | 0 ) it-file @ string-text el el-file 2!  main-name ;
+: imported-here? ( item -- flag )
+  item-module dup if dup mp-met? swap dec then ;
+: built-read ( item -- md | 0 )
+  dup imported-here? if drop 0 exit then  built-of dup if built-data then ;
 \ (The one that --compare-all reads is kept too.)
+: planned-here? ( -- flag ) final-run? helped? or 0= ;
 : built-kept ( item -- )
-  final-run? helped? or 0= if dup module-of over it-module ! then
+  planned-here? if dup built-read over it-module ! then
   it-built @ ?dup if counted built-data drop then ;
+: ?built-found ( item -- )
+  dup it-module @ if drop exit then
+  dup item-module ?dup if indexed-data swap it-module ! else drop then ;
+: builts-found ( -- ) planned-here? if ['] ?built-found al al-items slab-each then ;
 \ (A file that cannot be read has its report now: nothing is read again later.)
 : text-read ( item -- )
   {: it :}  it begun  it it-file @ string-text el el-file 2!
@@ -543,8 +558,7 @@ end-structure
     2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
-  0 bytes-used!  0 bytes-wanted!
-  al al-file @ ?dup if close-file drop then ;
+  0 bytes-used!  0 bytes-wanted!  0 al al-file !  hasher-shut ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then
@@ -593,7 +607,7 @@ end-structure
 : proofs-given ( item -- item )
   dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 \ (A copy of the checking copy has no use for the way of its message.)
-: message-way-shut ( -- ) al al-copies copies-own-shut ;
+: message-way-shut ( -- ) al al-copies copies-own-shut hasher-shut ;
 : helpers-allowed ( -- ) al al-helpers @ ahead-steps ['] message-way-shut ahead-for ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  helpers-allowed
@@ -755,6 +769,11 @@ end-structure
   true regions-keep  keeps? if modules-begun then  keeping? if ?kept-place then
   modules-kept
   keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
+\ All that a run reads of the disk before the code of its files is in memory now: their
+\ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are
+\ begun, and what the checks need is made beside them.
+: library-made ( -- )
+  copies-filled  modules-indexed  keeps? if rows-ready then  builts-found ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of
 \ Mathlib, 2026-12-22, gforth-fast), so a short list is quicker without it.
@@ -765,7 +784,7 @@ end-structure
   keeps? if keeping-begun then  ['] seeds-loaded part-seeds during
   keeps? if keeping-ready then  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
-  0 ['] planned copy-made planning-ended  library-planned all-copied ;
+  0 ['] planned copy-made planning-ended library-made  library-planned all-copied ;
 
 \ ---- The other way: each file by the command a user types, in processes of their own.
 : ?launcher ( -- )
@@ -776,13 +795,15 @@ end-structure
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
 : option+ ( flag c-addr u -- ) {: a u :} if a u byte+ then ;
-: flags+ ( -- )
+: way+ ( -- )   \ how it is run
   json? s" --json " option+  final-run? s" --final " option+
+  el el-threaded @ s" --no-machine-code " option+ ;
+: flags+ ( -- )
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
   el el-over @ s" --write-over " option+ ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
+  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  way+ flags+
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )
@@ -820,9 +841,20 @@ end-structure
     begin oldest one-more? while repeat
     oldest item it-state @ it-runs = if oldest process-heard then
     oldest 1+ to oldest repeat ;
+\ A process of its own reads the file again. One that is no file on the disk, a pipe say,
+\ gave this run its text and has none left: nothing is said of that then.
+: no-plain-file? ( c-addr u -- flag ) {: a u :}  a u absent? a u plain-file? or 0= ;
+: read-out? ( item -- flag )
+  {: it :}  it it-text @ 0<>  it it-file @ string-text no-plain-file?  and ;
+: read-out-why ( -- c-addr u )
+  s" it is to be checked by a process of its own, and its text can be read only once" ;
+: ?read-out ( item -- )
+  {: it :}  it to-begin? it read-out? and if
+    read-out-why msg-new exit-undecided it lost then ;
 \ What a run whose library broke has not checked, and the files set apart.
 : ?rest-alone ( -- )
   library-broken? if ['] left-alone al al-items slab-each then
+  ['] ?read-out al al-items slab-each
   ['] to-begin? items-with if with-file then ;
 
 \ --kept: the files whose checks believed a proof that was checked before.
@@ -887,13 +919,16 @@ end-structure
 : .placed ( -- )
   outputs? 0= if exit then
   ." module files written: " placed# .decimal ."  of " items# .decimal cr ;
+: .refused-code ( -- )   \ (each file's process makes its own)
+  al al-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
+    ."  of Lean's functions, over all files" cr then ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept ;
+  .checked .texts .placed .library .stated .handed .over-kept .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then ;

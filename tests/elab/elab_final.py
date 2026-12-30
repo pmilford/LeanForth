@@ -8,6 +8,7 @@ number: what the run rested on, as sha256sum reads it: the same number for the s
 from another copy of LeanForth, another number when one byte of any of them is another.
 lists: --all --final, and two proofs of one theorem over different axioms."""
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -18,11 +19,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 import schema_subset  # noqa: E402
 
+# Writes into the descriptor HANDED of its process, and into the standard input, by their numbers.
+HANDED = 60
+WRITES = (f"#eval do\n  for n in [0, {HANDED}] do\n"
+          '    try IO.FS.writeFile s!"/proc/self/fd/{n}" "forged" catch _ => pure ()\n'
+          '  IO.println "tried"\ntheorem quiet : 1 + 1 = 2 := rfl\n')
 SAID = "FINAL RUN (--final): each file checked with all that it uses of its imports"
 # A module that the files import: its doc text is what one byte is changed of; `bad` is false, and unused by M.
 MODULE = ("/-- a text that nothing rests on -/\ndef twice (a : Nat) : Nat := a + a\n"
@@ -77,13 +84,13 @@ class Tree:
         subprocess.run([self.options.lean, "-R", ".", "-o", f"lib/{module}.olean", f"{module}.lean"], check=True,
                        cwd=self.folder, env=dict(os.environ, LEAN_PATH=str(self.folder / "lib")))
 
-    def elab(self, *more, final=True):
+    def elab(self, *more, final=True, way=None, **started):
         environment = dict(os.environ, GFORTH=self.options.gforth)
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
-            [self.program / "bin" / "leanforth", "elab", "--final" if final else "--no-kept", "--seeds",
+            [self.program / "bin" / "leanforth", "elab", way or ("--final" if final else "--no-kept"), "--seeds",
              str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'lib'}:{self.library}", *more],
-            cwd=self.folder, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            cwd=self.folder, env=environment, capture_output=True, text=True, **{"stdin": subprocess.DEVNULL, **started})
 
     def number(self, file="Good.lean"):
         """The number and the count of files that a run in JSON says, or None and the run's output."""
@@ -141,6 +148,53 @@ def verdicts(expect, tree, schemas):
     run = tree.elab("Spoils.lean")
     expect(f"Spoils.lean: a module file that the file's code writes over was read before: status {run.returncode}",
            run.returncode == status and says in run.stdout and (tree.folder / "lib/M.olean").read_text() == "gone")
+
+
+def written(into, data):
+    """All of data into a pipe, or as much as its reader takes."""
+    with contextlib.suppress(BrokenPipeError), os.fdopen(into, "wb") as pipe:
+        pipe.write(data)
+
+
+def handed(expect, tree):
+    """What the caller of leanforth had open, a pipe here, is not there for a file's code; nor, in a list, the run's input."""
+    (tree.folder / "Writes.lean").write_text(WRITES)
+    (tree.folder / "writes").write_text("Writes.lean\nWrites.lean\n")
+    for args, final, numbers in ((("Writes.lean",), True, [HANDED]), (("Writes.lean",), False, [HANDED]),
+                                 (("--all", "writes", "--jobs", "2"), False, [0, HANDED])):
+        for number in numbers:
+            out, into = os.pipe()
+            os.set_blocking(out, False)
+            if number:
+                os.dup2(out, number)
+            run = tree.elab(*args, final=final, **({"pass_fds": [number]} if number else {"stdin": out}))
+            try:
+                came = os.read(out, 100)
+            except BlockingIOError:
+                came = b""
+            for descriptor in {out, into, number} - {0}:
+                os.close(descriptor)
+            expect(f"{' '.join(args)}{', final' if final else ''}: descriptor {number} of the caller: status 0 ({run.returncode}), and nothing came into it {came}",
+                   run.returncode == 0 and "accepted" in run.stdout and "tried" in run.stdout and not came)
+    # One that a word of the command line names, as the shell does for <( COMMAND ), is there, and its text is read once.
+    given = "theorem given : 1 + 1 = 2 := rfl\n"
+    long = "-- " + "x" * 100000 + "\n" + given   # more than a pipe holds
+    for way, text in ((way, text) for way in ("--no-kept", "--kept", "--final") for text in (given, long)):
+        out, into = os.pipe()
+        writer = threading.Thread(target=written, args=(into, text.encode()))
+        writer.start()
+        run = tree.elab(f"/dev/fd/{out}", way=way, pass_fds=[out])
+        os.close(out)
+        writer.join()
+        expect(f"a Lean file of {len(text)} bytes named by a descriptor of the caller, {way}: status 0 ({run.returncode})",
+               run.returncode == 0 and "given: accepted" in run.stdout)
+    # A file whose own code writes another text over it: what is checked and reported is the text that was run.
+    for way in ("--no-kept", "--kept", "--final"):
+        (tree.folder / "Turns.lean").write_text('#eval IO.FS.writeFile "Turns.lean" "theorem turned : 1 = 2 := rfl"\n' + given)
+        run = tree.elab("Turns.lean", way=way)
+        expect(f"a file that writes over itself, {way}: status 0 ({run.returncode}), the first text's theorem",
+               run.returncode == 0 and "given: accepted" in run.stdout and "turned" not in run.stdout
+               and "turned" in (tree.folder / "Turns.lean").read_text())
 
 
 def listed(expect, tree):
@@ -317,7 +371,7 @@ def main():
 
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name)
-        parts = {"verdicts": lambda tree: verdicts(expect, tree, schemas),
+        parts = {"verdicts": lambda tree: (handed(expect, tree), verdicts(expect, tree, schemas)),
                  "number": lambda tree: number(expect, tree, options, folder / "away"),
                  "lists": lambda tree: lists(expect, tree, schemas)}
         for part in [options.part] if options.part else parts:

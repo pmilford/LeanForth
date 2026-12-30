@@ -28,7 +28,8 @@ override GFORTH := $(or $(LEANFORTH_GFORTH),$(LOCAL_GFORTH),gforth)
 endif
 export LEANFORTH_GFORTH := $(call tool_path,$(GFORTH))
 # The fast engine for the tests that run it by name (reference-cli).
-GFORTH_FAST ?= $(firstword $(wildcard $(dir $(LEANFORTH_GFORTH))gforth-fast) \
+# (In a run on machine code, make test-machine-code, both are the script that makes it.)
+GFORTH_FAST ?= $(firstword $(filter %/gforth-native.sh,$(LEANFORTH_GFORTH)) $(wildcard $(dir $(LEANFORTH_GFORTH))gforth-fast) \
 	$(call find_tool,gforth/bin/gforth-fast) $(call tool_path,gforth-fast))
 # make coverage sets GFORTH to scripts/coverage-gforth.sh, which runs the strict
 # wrapper itself around its Gforth 1.0, so that name is kept as it is.
@@ -122,6 +123,14 @@ UNIT_TARGETS := $(call test-class,unit)
 E2E_TARGETS := $(call test-class,e2e)
 test-unit: $(UNIT_TARGETS)
 test-e2e: $(E2E_TARGETS)
+# Both ways (owner, 2026-12-29; TESTING_STRATEGY.md, "Both ways"): every target that runs LeanForth, but for
+# those whose row says "once:" and why, runs as Forth in make test and make check-rest, and with LeanForth's
+# words as machine code in make test-machine-code, which gives these same targets another GFORTH.
+BOTH_WAYS_TARGETS := $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && ($$2 == "unit" || $$2 == "e2e") && $$3 != "once:" { print $$1 }' $(TEST_CLASSES))
+test-both-ways: $(BOTH_WAYS_TARGETS)
+test-machine-code:
+	LF_NATIVE_GFORTH=$(GFORTH_FAST) $(MAKE) test-both-ways GFORTH=$(CURDIR)/tests/support/gforth-native.sh LEAN=$(LEAN_BINARY)
+.PHONY: test-both-ways test-machine-code
 check-test-classes:
 	$(RUN) python3 tests/scripts/test_test_classes.py
 	$(RUN) python3 scripts/test-classes.py
@@ -165,7 +174,7 @@ DIFFERENTIAL_TARGETS := \
 
 .PHONY: test test-differential check check-docs check-doc-examples check-lean-sources check-forth-quality \
 	check-portable-forth smoke \
-	test-harness test-lib test-core \
+	test-harness test-lib test-native test-core \
 	test-composition-fixture test-program test-present profile-existing profile-history \
 	forth-metrics $(DIFFERENTIAL_TARGETS)
 
@@ -175,7 +184,7 @@ DIFFERENTIAL_TARGETS := \
 TEST_CLI_PARTS := test-cli-4 test-cli-1 test-cli-3 test-cli-2 test-cli-engines test-cli-forth
 test: $(TEST_CLI_PARTS) test-elab-data-e2e test-author-e2e test-front-e2e
 test: test-core test-composition-fixture test-bignum test-run-records test-environment
-test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-core \
+test: check-tools-untracked check-docs check-lean-sources check-portable-forth check-forth-quality smoke test-harness test-lib test-native test-native-fast test-core \
 	test-composition-fixture test-program test-present check-doc-examples check-test-classes
 
 # Fails on broken documentation links or missing docs/ paths.
@@ -408,6 +417,8 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
+	$(RUN) $(GFORTH) tests/lib/helper.fs
+	$(RUN) $(GFORTH) tests/lib/fd-lines.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
 	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
@@ -423,6 +434,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/intlist.fs
 	$(RUN) $(GFORTH) tests/lib/hash64.fs
 	$(RUN) $(GFORTH) tests/lib/lib.fs
+	$(RUN) $(GFORTH) tests/lib/catch-room.fs
 	$(RUN) $(GFORTH) tests/lib/lib-model.fs
 	$(RUN) $(GFORTH) tests/lib/context.fs
 	$(RUN) $(GFORTH) tests/lib/module.fs
@@ -441,6 +453,30 @@ test-lib:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_json_write.py
 	$(RUN) $(GFORTH) tests/lib/task-overflow.fs
 	$(RUN) $(GFORTH) tests/lib/task-overflow-serial.fs
+
+# The generators of machine code (src/lib/native/, src/il/native/; docs/design/MACHINE_CODE.md). What it makes runs on gforth-fast
+# 1.0 alone; plain gforth, and so the coverage check, runs the generator and leaves its code unused.
+test-native:
+	$(RUN) $(GFORTH) tests/lib/native/asm.fs
+	$(RUN) $(GFORTH) tests/lib/native/rules.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/native/test_native.py
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/native.fs
+	$(RUN) $(GFORTH) tests/il/native/random.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/forms.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
+# The tests that need the machine code to run, on gforth-fast in every run of the suite: which words have it, the
+# generators' rules, random programs, and each word of the checker both ways, wrong proofs among its exports: its
+# calls, and all memory after a check (about two minutes).
+test-native-fast:
+	$(RUN) scripts/gforth-fast tests/lib/native/rules.fs
+	GFORTH=scripts/gforth-fast $(RUN) python3 tests/lib/native/test_native.py
+	GFORTH=scripts/gforth-fast $(RUN) python3 tests/il/native/test_il_native.py
+	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/native.fs
+	$(RUN) scripts/gforth-fast tests/il/native/random.fs
+	$(RUN) scripts/gforth-fast -m 256M tests/cli/machine-code.fs
+	$(RUN) $(SCRATCH) scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_memory_both_ways.py
+.PHONY: test-native-fast
 
 test-core:
 	$(RUN) $(GFORTH) tests/core/terms.fs
@@ -1279,7 +1315,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/print.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
-	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs
+	$(RUN) $(GFORTH) -d 1M -l 1M tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
@@ -1297,6 +1333,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/two-ways.fs
+	$(RUN) $(GFORTH) tests/bridge/term-sum.fs
 	$(RUN) $(GFORTH) tests/bridge/module-view.fs
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
@@ -1343,7 +1380,10 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
+	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
+	$(RUN) $(SCRATCH) $(GFORTH) -m 1G tests/cli/words-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/warm-request.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1351,7 +1391,7 @@ $(ELAB_PARTS): RUN := timeout 3600
 # 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --fast $(GFORTH_FAST) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
 # The parts' server without the seeds: statuses, ended processes, the time limit.
 test-fork-server:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/elab/test_fork_server.py
@@ -1432,6 +1472,13 @@ test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
+# bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
+ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-within test-elab-warm-ends
+$(ELAB_WARM_PARTS): RUN := timeout 3600
+test-elab-warm: $(ELAB_WARM_PARTS)
+$(ELAB_WARM_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-warm-%=%)
+.PHONY: test-elab-warm $(ELAB_WARM_PARTS)
 # The engine that users get (scripts/leanforth-run.sh): some of the above on gforth-fast, with what is expected of them there.
 # words: files of each kind through elab's words: accepted, wrong, sorry, an axiom, a false import, tasks; `module` headers.
 # command: bin/leanforth itself: lists, --final, a run without a switch, copies that check the imports.
@@ -1447,6 +1494,8 @@ test-elab-fast-command:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_MODULES:%=--only %) && \
 	  $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part verdicts && \
 	  $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part default && \
+	  $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part ends && \
+	  $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part ways && \
 	  $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) --part right
 .PHONY: test-elab-fast $(ELAB_FAST_PARTS)
 # Every step of the kernel's session staged without text and as text, compared byte for byte
@@ -1459,7 +1508,7 @@ two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -1806,6 +1855,7 @@ $(TACTIC_E2E_TARGETS): test-tactic-%-e2e:
 .PHONY: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test-unit: $(TACTIC_UNIT_TARGETS)
+test-both-ways: $(TACTIC_UNIT_TARGETS) $(TACTIC_E2E_TARGETS)
 test-e2e: $(TACTIC_E2E_TARGETS)
 
 # by-decide and the symbol words against all of Init (review of ops-symbols B3 (c)): the

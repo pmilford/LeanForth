@@ -262,9 +262,9 @@ reason = "a file that is read a thousand times is listed as often"
 
 [[fault]]
 id = "final-opened-device-read"
-file = "src/cli/rested-on.fs"
-old = '''if st[ stat-mode stat-plain? else false then ;'''
-new = '''if true else false then ;'''
+file = "src/lib/process.fs"
+old = '''if false else st[ stat-mode stat-plain? then ;'''
+new = '''if false else true then ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a code that opened a pipe or /dev/zero keeps the final run reading for ever"
 
@@ -312,8 +312,8 @@ reason = "a limit that one file does not have is silently ignored"
 [[fault]]
 id = "sha-socket-left-open"
 file = "src/lib/span-sha256.fs"
-old = '''if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;'''
-new = '''if fd 0 0 nr-accept call-3 fd fd-close else -1 then ;'''
+old = '''dup named? 0= if fd-close -1 then ;'''
+new = '''dup named? 0= if drop -1 then ;'''
 test = "$GFORTH tests/lib/span-sha256.fs"
 reason = "a system without SHA-256 loses a descriptor with each file"
 
@@ -453,7 +453,7 @@ reason = "a module that imports one nobody has gets a key"
 [[fault]]
 id = "kept-sums-not-counted"
 file = "src/bridge/kept.fs"
-old = '''  dup sums# mp-files# <> if drop false exit then'''
+old = '''  dup sums# mp-files# > if drop false exit then'''
 new = ''''''
 test = "$GFORTH tests/bridge/kept.fs"
 reason = "the hashes of other files are taken for the modules"
@@ -541,8 +541,8 @@ reason = "a proof is checked over what its module does not import, and never get
 [[fault]]
 id = "kept-store-of-anyone"
 file = "src/bridge/kept-store.fs"
-old = '''  owned-by? 0= if s" another LeanForth, or other seeds, wrote its file" exit then'''
-new = '''  drop'''
+old = '''  owned-by? if s" " else s" another LeanForth, or other seeds, wrote its file" then ;'''
+new = '''  drop s" " ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "rows that another version of the kernel wrote are believed"
 

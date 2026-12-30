@@ -174,12 +174,18 @@ class Sections(unittest.TestCase):
 
     def test_a_made_up_number_in_a_quoted_name_is_a_cause_of_its_own(self):
         sign = "_private.M.0._aux_M___macroRules__private_M_0_term_x__1"
-        self.run_it(**{A[:-5] + ".lf": {"status": 7, "groups": {"quoted": [sign], "renumbered": ["y"]}},
+        self.run_it(**{A[:-5] + ".lf": {"status": 7, "groups": {"quoted": [sign]}},
                        B[:-5] + ".lf": {"status": 7, "groups": {"different": [sign]}}})
         self.assertEqual(self.lines()[A]["text"]["cause"], "quoted: Lean's helper macroRules of a sign of this file only")
         said = (self.out / "summary.txt").read_text()
         self.assertIn("1 x quoted: Lean's helper", said)
         self.assertIn("1 x different: Lean's helper", said)
+
+    def test_classes_that_count_for_a_text_are_a_cause_only_when_nothing_else_is(self):
+        place = {"placed": [1, ["f"]]}
+        self.assertEqual(ms.cause_of(7, {}, place, ""), "placed: a constant of the file")
+        self.assertEqual(ms.cause_of(7, {}, {**place, "different": [1, ["g"]]}, ""), "different: a constant of the file")
+        self.assertIsNone(ms.cause_of(0, {"comparison": {"same": True}}, place, ""))
 
     def test_a_text_that_was_not_compared_is_not_as_leans(self):
         self.run_it(**{A[:-5] + ".lf": {"uncompared": True}})
