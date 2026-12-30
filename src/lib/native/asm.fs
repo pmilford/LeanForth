@@ -151,11 +151,12 @@ create forms forms# /form * allot   forms forms# /form * erase
 \ n kept: NAMES... defines each of these instruction words of n operands again, as one
 \ that goes through the table. What was defined before goes on with the old one, and a
 \ word that says long, short or byte first must: the table does not know of it.
-: .again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
-  {: a u n :}  ." : " a u type  3 n ?do ."  0" loop  ."  [:"  3 n ?do ."  drop" loop
-  space a u type ."  ;] laid-down ;" ;
-: again ( c-addr u n -- )
-  ['] .again >string-execute {: a u :}  a u evaluate  a free throw ;
+: dropping ( xt n -- xt' )   \ xt behind n cells that it does not know of
+  {: xt n :}  :noname  n 0 ?do postpone drop loop  xt compile,  postpone ; ;
+: again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
+  3 swap - {: a u n :}  a u get-current find-name-in name>interpret n dropping {: xt :}
+  a u get-current ['] : named-in  n 0 ?do 0 postpone literal loop
+  xt postpone literal  postpone laid-down  postpone ; ;
 : kept: ( n "names"... -- )
   warnings @ {: n told :}  warnings off
   begin parse-name dup while n again repeat 2drop  told warnings ! ;
