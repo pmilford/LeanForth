@@ -41,7 +41,7 @@ require ./seed-index.fs
 lf-il-private module-open
 \ The index of pinned Lean's three seeds (docs/development/SEED.md): the SHA-256 of its
 \ header. scripts/make-seeds.sh --index makes that index again, byte for byte.
-create index-pinned sha-digest-bytes allot
+align here sha-digest-bytes allot constant index-pinned
 s" 04a191f5bef66cff9c9985c3ed06b0e8fb7994c8871fd3f87c0ee0a13946b54d"
 sha-digest-bytes 2* = 0= throw  index-pinned sha-digest-bytes hex>bytes 0= throw
 1000000 constant head-room   \ for the first line of a record: its parameters, its name
@@ -106,9 +106,11 @@ end-structure
   loop 0 ;
 : index-told ( c-addr u by -- ) by-file index-header bytes-used ;
 \ All that can say no, in order.
+: known-opened ( c-addr u by -- why | 0 )
+  dup >r by-file index-open
+  ?dup 0= if r@ pinned? if 0 else why-unknown then then  r> drop ;
 : opened ( xt c-addr u by ld -- why | 0 )
-  {: xt a u by ld :}  a u by by-file index-open ?dup if exit then
-  by pinned? 0= if why-unknown exit then
+  {: xt a u by ld :}  a u by known-opened ?dup if exit then
   xt by sizes-right? 0= if why-other-seeds exit then
   xt by ld sources-read ?dup if ld sources-free exit then
   a u by index-told 0 ;

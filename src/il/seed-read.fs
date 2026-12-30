@@ -364,7 +364,8 @@ lf-il set-current
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
 : text-read ( a-addr u seed -- )
-  >r 2dup r@ seed-whole 2! r>  seed-reader reader-strict over reader-rules! reader-whole ;
+  {: a u seed :}  a u seed seed-whole 2!  reader-strict seed seed-reader reader-rules!
+  a u seed seed-reader reader-whole ;
 : seed-open-whole ( c-addr u arena seed -- outcome )
   {: a u arena seed :}  arena seed seed-init dup ok? 0= if exit then drop
   a u ['] slurp-file catch if 2drop seed seed-close outcome-full exit then

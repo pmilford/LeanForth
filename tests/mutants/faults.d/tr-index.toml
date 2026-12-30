@@ -85,8 +85,8 @@ reason = "an index of other seeds of the same size is used"
 [[fault]]
 id = "index-pin-unasked"
 file = "src/il/load-indexed.fs"
-old = '''by pinned? 0= if why-unknown'''
-new = '''by pinned? drop false if why-unknown'''
+old = '''r@ pinned? if 0 else'''
+new = '''r@ pinned? drop true if 0 else'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-record.fs"
 reason = "a forged index is used"
 
