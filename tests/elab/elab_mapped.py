@@ -5,7 +5,7 @@
 
 A.olean is made by pinned Lean. A file that imports it changes A.olean by its own code while it is checked: writes the same bytes
 again, puts a copy in its place, cuts it short, deletes it; or another program, which has had A.olean mapped for writing and written to
-it since before the run, writes to it once more. No such run may accept anything or have status 0, write a module file or
+it since before the run, spoils it: then it was read, not mapped, and the run goes by what it read. No other such run may accept anything or have status 0, write a module file or
 keep a proof, with --no-kept, --kept and --all. --final, which reads the files into its own memory, accepts the first two; a file
 that changes nothing is accepted in every way.
 """
@@ -52,7 +52,7 @@ class Runs:
         return run.returncode, run.stdout
 
     def elab_beside_writer(self, *arguments):
-        """The same, of a file whose code waits until this process, which has had A.olean mapped since before, wrote to it again."""
+        """The same, of a file whose code waits until this process, which has had A.olean mapped since before, wrote zeros over most of it."""
         self.fresh(wait=False)
         reached, done = self.folder / "reached", self.folder / "done"
         self.change(f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n'
@@ -64,7 +64,7 @@ class Runs:
             def write():
                 while not reached.exists() and not over.wait(0.1):
                     pass
-                memory[100] = memory[100]
+                memory[100:] = bytes(len(memory) - 100)
                 done.write_text("")
 
             over = threading.Event()
@@ -107,12 +107,10 @@ def main():
                 status, said = runs.elab(*way)
                 told = CHANGED in said or what in ("cut short", "deleted")   # (what is gone can stop a run earlier)
                 runs.want(f"{what}, {' '.join(way)}",
-                          status not in (0, 1) and told and "accepted: b_one" not in said and not (folder / "out.olean").exists(), said)
-        for way in ("--no-kept", "--kept"):
+                          status not in (0, 1) and told and "b_one: accepted" not in said and not (folder / "out.olean").exists(), said)
+        for way in ("--no-kept", "--kept", "--final"):
             status, said = runs.elab_beside_writer(way, "change.lean")
-            runs.want(f"written to by a mapping from before, {way}", status == 2 and CHANGED in said and "accepted: b_one" not in said, said)
-        status, said = runs.elab_beside_writer("--final", "change.lean")
-        runs.want("written to by a mapping from before, --final", status == 0 and CHANGED not in said, said)
+            runs.want(f"spoiled through a mapping from before, {way}", status == 0 and "b_one: accepted" in said and CHANGED not in said, said)
         runs.change(CHANGES["written again"])
         runs.fresh()
         status, said = runs.elab("--final", "change.lean")

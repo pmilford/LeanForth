@@ -10,11 +10,12 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
    - the host is Linux on x86-64 (`process-copies?`), so that the system call is there;
    - the header is whole, Lean's, of version 2 and of the pinned build;
    - the base address in it is one that Lean gives: a multiple of 64 KiB below 0x7f0000000000;
-   - the file is on ext2, ext3 or ext4, as the system says of the open file (`fstatfs`). There the question of rule 3 was tried against a program that writes through a mapping it has had since before (`tests/rt/region-mapped.fs`); on tmpfs that write stays unseen. Another file system joins when that test has passed on it;
-   - what others have written to the file is on the disk: `sync_file_range` (wait, write, wait) on the open file, *before* its record is taken. A page that a program wrote to through a shared mapping is otherwise written to again without a new time, until the system has saved it. The first draft lacked this, and the trust review had a proof of `False` accepted with `--kept` that way (REVIEW-speed-8-trust.md, M1);
+   - the file is on ext2, ext3 or ext4, as the system says of the open file (`fstatfs`). There rule 3 was tried (`tests/rt/region-mapped.fs`). Another file system joins when that test has passed on it;
+   - nobody has the file open for writing, or mapped so. The system tells: it gives a lease for reading (`fcntl`, `F_SETLEASE`), handed back at once, only then. It refuses one for a file of another user too; such a file is read;
    - the last change of the file is more than 2 seconds past (else a change right after could have the same time);
    - the system gives exactly that address.
 2. **How.** `mmap` with `MAP_PRIVATE` and `MAP_FIXED_NOREPLACE`, as Lean does (`module.cpp` 520-540). What the run writes (the 2,415 big numbers of Mathlib, brought into our layout) goes to pages of its own, never to the file. Every object is still looked at and refused by the same walk; where a pointer is right already it is not written.
+   The order counts: the clock, the file's record, the lease, the mapping. At the lease all writes are over, so what is mapped is whole. A write between the record and the lease gave a time that the record does not have; a later one has to open the file anew, and its time is at least the clock's reading, 2 seconds past the record's. So each is found, also when this process is held up for seconds between two steps. The first repair, `sync_file_range` before the record, saw the old mapping but not the slow write; with the lease it has nothing left to do, and is gone.
 3. **A change on the disk is found before a verdict.** What the system says of a file (its number, size, times of writing and of change) is noted when it is opened. Each process that is about to report asks again for every file that was mapped. Is one another, or gone, nothing counts: the run says that a module file changed while it was used, and ends without a verdict (status 2). When Lean reported errors, the question is asked again before that is said. The same is asked before rows of kept proofs are written; then none is written.
 
 ## What can go wrong
@@ -26,8 +27,9 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | The file is replaced by another of its name (what Lake and Lean do: they write beside it and rename) | The mapped file stays whole, but the question finds another file: no verdict, run again. Today such a run went on, with the old bytes. That is stricter, not wrong |
 | The file is cut short | Touching a page past its end is a signal (SIGBUS), which Gforth makes a THROW: the run ends as an internal fault, without a verdict. If no such page is touched, the question finds the change |
 | The THROW falls where a THROW is caught | The question before the report is asked in any case, and finds the change: that is the guard. (The checker's own catches also make an internal fault of a code that they do not know, but nothing rests on that) |
-| A program of the same user has had the file mapped for writing since before the run, and writes to it during the run | Its write gives the file a new time, as all it wrote before is on the disk (rule 1): the question finds it, no verdict |
-| A program changes the file after the last question | Not found, but nothing is read after it. |
+| A program of the same user has had the file open for writing, or mapped so, since before the run, and writes to it during the run | The lease is refused, and the file is read into memory of our own. (The trust review had `False` accepted with `--kept` through such a mapping, M1; the Forth review's second look saw one slow `write` unseen, N1: ext4 gives the new time when a write begins, and its bytes can come seconds later) |
+| A program changes the file after the last question | Not found; no verdict rests on what is read after it |
+| A device writes straight into the file's pages for a program that has closed and unmapped the file already (direct input still under way) | Not found, and not tried. Such a program must have begun it before the run |
 | Another file system than ext2 to ext4 (network and Windows drives, memory, xfs, btrfs) | Nothing is mapped: read as today |
 
 ## What it gives (2026-12-30)
@@ -39,7 +41,7 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | `Mathlib/Data/Nat/Digits/Defs.lean` | 681,000 -> 224,000 | 2.6 -> 1.3 s |
 | one `omega` proof | 205,000 -> 120,000 | 0.9 -> 0.7 s |
 
-The two calls for each file (kind of file system, writing out) cost 0.035 s for the 7,632 files of Lean's library, all unchanged and in the cache (the trust review's run).
+The lease costs 0.05 s for the 7,632 files of Lean's library (the Forth review's run).
 
 Memory that is mapped belongs to the system's file cache, so runs beside each other share it.
 
@@ -47,7 +49,7 @@ Memory that is mapped belongs to the system's file cache, so runs beside each ot
 Which files are refused, and the texts; what a final run does; Gforth 0.7.3, other processors and systems, where all is read as before. `CompactedRegion.isMemoryMapped` is now true for a mapped file, as in Lean.
 
 ## How it is tested
-`tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped; written to by a mapping from before the run; one on a file system in memory. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, or beside which another program writes to it, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. 18 planted faults in `tests/mutants/faults.d/tr-speed-8.toml`, all caught.
+`tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped; open for writing or mapped so by another; one on a file system in memory. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, or beside which another program spoils it, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. Planted faults: `tests/mutants/faults.d/tr-speed-8.toml`.
 
 ## Alternatives
 - *Hash the pages after use.* 1 to 6 s for Mathlib; the times say the same for a file system that keeps them.

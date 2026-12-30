@@ -37,7 +37,8 @@
 \ form of a place stays, so that nothing is ever to be taken out.)
 \
 \ THROW codes: native-full (-4140), the region has no room; native-far (-4141), a target
-\ out of reach; native-form (-4142), an operand that has no right encoding.
+\ out of reach; native-form (-4142), an operand that has no right encoding, or a size said
+\ before a number (lit,).
 \ State: the region and its one pointer; the assembler's variables; the table of forms.
 \ Single-threaded.
 \ Example:
@@ -222,10 +223,13 @@ create forms forms# /form * allot   forms forms# /form * erase
 2 kept: sub32#, low32, low8, shl#, shr#, sar#, xchg, imul,
 1 kept: bit0-tested, shl-cl, shr-cl, sar-cl, not, neg, push, pop,
 1 kept: zero, u32-lit, n32-lit, cell-lit,
+\ (A size said before would change where the hole is.)
+: ?no-prefix ( -- ) prefixed? if native-form throw then ;
 : keep-lit, ( n reg -- )
+  ?no-prefix
   over 0..u32? if u32-lit, code-here 4 - l! exit then
   over n32? if n32-lit, code-here 4 - l! exit then  cell-lit, code-here cell - ! ;
-: lit, ( n reg -- ) over if keep-lit, else nip zero, then ;
+: lit, ( n reg -- ) ?no-prefix  over if keep-lit, else nip zero, then ;
 
 \ ---- Conditions: the processor's codes; the opposite one is 1 xor.
 2 constant cc-u<   3 constant cc-u>=   4 constant cc-=    5 constant cc-<>

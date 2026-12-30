@@ -82,21 +82,24 @@ T{ one part-of to a  regions-same? main-part one over-put regions-same? -> true 
 \ Let go, it stays seen, whatever is asked later.
 T{ a gone regions-same?  two part-of gone regions-same? -> false false }T
 T{ maps-new regions-same? -> true }T
-\ A program that has had the file mapped for writing since before, and wrote to that page
-\ already, writes to it again: seen, though the system notes no time for a page that waits
-\ to go to the disk.
+\ While anybody has the file open for writing it is read, not mapped: the bytes of one slow
+\ write can come long after the time that it gave the file. So it is for a program that has
+\ the file mapped for writing: of its next write to a page no time tells.
+: maps-one? ( -- flag )   \ whether it is mapped now
+  maps-new  one part-of dup at-base? swap gone ;
+0 value writing
+T{ one r/w open-file throw to writing  maps-one?  writing close-file throw  maps-one? -> false true }T
 lf-lib-private order+
 : shared-at ( name u -- addr )
   r/w open-file throw >r  0 4096 3 1 r@ fileno 0 nr-mmap system-call
   r> close-file throw  dup 0< abort" no shared mapping" ;
-one shared-at constant writer
-: written-again ( -- ) writer 100 + c@ writer 100 + c! 30 sleep-ms ;
-T{ written-again one part-of to a  a at-base? regions-same? written-again regions-same?  a gone
-   -> true true false }T
-writer 4096 file-unmapped
+: written-by ( writer -- ) 100 + dup c@ swap c!  30 sleep-ms ;
+T{ one shared-at dup written-by  maps-one? swap 4096 file-unmapped  maps-one? -> false true }T
+\ One that comes later is seen when it writes.
+T{ maps-new one part-of to a  one shared-at  regions-same? over written-by regions-same?
+   a at-base? a gone 3 roll 4096 file-unmapped -> true false true }T
 order-
-\ On another file system than ext4 (here one in memory, where that does not help) a file
-\ is read.
+\ On another file system than ext4 (here one in memory) a file is read.
 : shm-name ( -- c-addr u ) s" /dev/shm/leanforth-region-mapped-" steady-us 0 <# #s #> s+ ;
 : on-other ( name u -- flag )   \ whether the file is mapped there
   {: a u :}  a u part-put  a u part-of dup at-base? swap gone  a u delete-file throw ;

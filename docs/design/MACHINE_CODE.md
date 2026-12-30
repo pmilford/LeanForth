@@ -56,7 +56,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | File | What | Lines |
 |---|---|---|
 | `noted.fs` | the primitives noted while words compile, by Gforth's hook `prim-check`; loaded before everything else | 64 |
-| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, each form written once and then copied, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 2.7 MB for `elab`'s words, 126 MB if all of Lean's functions were made) | 292 |
+| `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, each form written once and then copied, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 2.7 MB for `elab`'s words, 126 MB if all of Lean's functions were made) | 296 |
 | `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
 | `body.fs` | a finished body read as a list of primitives, short words spliced | 168 |
 | `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels (the stack pointer moves at one only when a later jump has it elsewhere than the first) | 286 |

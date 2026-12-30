@@ -15,7 +15,7 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat same-file? plain-file?
-\ fid-stat fid-system file-settled name-claimed name-placed file-mapped file-unmapped
+\ fid-stat fid-system nobody-writes? name-claimed name-placed file-mapped file-unmapped
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory
@@ -78,9 +78,10 @@
 \   fid-system ( fid -- n )  the kind of file system that the open file is on, by the
 \       system's own number for it (fstatfs, f_type; ext4-system: ext2, ext3 and ext4); 0:
 \       not told
-\   file-settled ( fid -- flag )  what was written to the open file is on its way out of
-\       the system's cache, so that on ext4 any later write, one through a mapping that a
-\       program has had for long too, gives the file a new time. False: not done
+\   nobody-writes? ( fid -- flag )  at this moment no process has the file, which is open
+\       here to be read, open for writing or mapped so: no write to it is under way, and
+\       none can come but by opening it anew. False also when the system does not tell, as
+\       of another user's file
 \   file-mapped ( addr u fid -- flag )  the first u bytes of the open file are at addr, a
 \       multiple of 4,096, without a copy: a page written to is this process's own from
 \       then on, any other follows the file. False: something is there already (it stays),
@@ -196,7 +197,7 @@ end-code
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
 9 constant nr-mmap  11 constant nr-munmap
-138 constant nr-fstatfs  277 constant nr-sync-file-range
+138 constant nr-fstatfs  72 constant nr-fcntl
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
@@ -361,19 +362,31 @@ lf-lib set-current
 $ef53 constant ext4-system
 lf-lib-private set-current
 120 constant /statfs   \ its first cell is the kind
-7 constant sync-whole  \ waits, writes and waits again
+\ fcntl's: a lease (the system refuses one for reading while anybody can write; whoever
+\ then opens the file for writing waits until it is given back, and its owner is told by a
+\ signal: here one that nobody hears, as SIGIO could end the process).
+1024 constant lease-set  10 constant signal-set
+0 constant lease-read  2 constant lease-none
+process-copies? [if]
+: fid-control ( fid cmd arg -- n )
+  {: fid cmd arg :}  fid fileno cmd arg nr-fcntl call-3 ;
+\ (The signal each time: giving a lease back takes it away.)
+: leased? ( fid -- flag )
+  dup signal-set signal-child fid-control if drop false exit then
+  lease-set lease-read fid-control 0= ;
+[then]
 lf-lib set-current
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
 : fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap nr-fstat call-2 negate ;
 : fid-system ( fid -- n )
   {: fid | b[ /statfs ] :}  fid fileno b[ nr-fstatfs call-2 if 0 else b[ @ then ;
-: file-settled ( fid -- flag )
-  fileno 0 0 sync-whole nr-sync-file-range call-4 0= ;
+: nobody-writes? ( fid -- flag )
+  dup leased? if lease-set lease-none fid-control 0= else drop false then ;
 [else]
 : fid-stat ( fid a-addr -- errno ) 2drop errno-no-call ;
 : fid-system ( fid -- 0 ) drop 0 ;
-: file-settled ( fid -- false ) drop false ;
+: nobody-writes? ( fid -- false ) drop false ;
 [then]
 : errno>ior ( errno -- ior ) -512 swap - ;
 lf-lib-private set-current

@@ -80,16 +80,16 @@ reason = "the Environment that the file imported can be freed or changed in plac
 [[fault]]
 id = "map-young-too"
 file = "src/rt/region-map.fs"
-old = '''st old-enough? and ;'''
-new = '''st drop ;'''
+old = '''  now st old-enough? and ;'''
+new = ''' ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file changed a moment ago can change again with the same time, unseen"
 
 [[fault]]
 id = "map-any-size"
 file = "src/rt/region-map.fs"
-old = '''st stat-size u = and  st old-enough? and ;'''
-new = '''st old-enough? and ;'''
+old = '''st stat-size u = and  now st old-enough? and ;'''
+new = '''now st old-enough? and ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file that shrank since its size was asked is mapped past its end"
 
@@ -198,28 +198,12 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a proof is kept under the sum of a module file that changed"
 
 [[fault]]
-id = "map-unsettled"
-file = "src/rt/region-map.fs"
-old = '''  fid file-settled if fid'''
-new = '''  true if fid'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
-reason = "a program that wrote to the file through a mapping before the run writes again, unseen"
-
-[[fault]]
 id = "map-on-any-system"
 file = "src/rt/region-map.fs"
 old = '''fid fid-system ext4-system <> if false exit then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file is mapped where a later write through a mapping gives it no new time"
-
-[[fault]]
-id = "settled-half"
-file = "src/lib/process.fs"
-old = '''7 constant sync-whole'''
-new = '''0 constant sync-whole'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
-reason = "nothing is written to the disk, so nothing is noted"
 
 [[fault]]
 id = "form-after-prefix"
@@ -310,3 +294,44 @@ old = '''{: a b c xt :}  a b hash-cell c hash-cell xt hash-cell'''
 new = '''hash-cell hash-cell hash-cell'''
 test = "scripts/gforth-fast tests/lib/native/asm.fs"
 reason = "instructions with their operands exchanged push each other out of the table: three times as many are written anew"
+
+[[fault]]
+id = "map-while-written"
+file = "src/rt/region-map.fs"
+old = '''if false else fid nobody-writes? then ;'''
+new = '''0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a write that began before the run changes the mapped file, and no time tells of it"
+
+[[fault]]
+id = "lease-of-no-meaning"
+file = "src/lib/process.fs"
+old = '''  lease-set lease-read fid-control 0= ;'''
+new = '''  drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "whoever writes to the file is not seen"
+
+[[fault]]
+id = "lease-kills"
+file = "src/lib/process.fs"
+old = '''  dup signal-set signal-child fid-control if drop false exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "a program that opens a module file in the instant of the question ends the run by a signal"
+
+[[fault]]
+id = "lease-stays"
+file = "src/lib/process.fs"
+old = '''if lease-set lease-none fid-control 0= else'''
+new = '''if drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "whoever opens the file for writing waits until this process closes it"
+
+[[fault]]
+id = "number-after-prefix"
+file = "src/lib/native/asm.fs"
+old = ''': ?no-prefix ( -- ) prefixed? if native-form throw then ;'''
+new = ''': ?no-prefix ( -- ) ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "four bytes of a number are filled in where two were laid down, over the opcode"
