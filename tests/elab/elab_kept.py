@@ -319,6 +319,23 @@ def modules(expect, tree):
     expect("it says so in the second run too", told["over"][1] == ("sorryAx",))
 
 
+def taken_over(expect, other, foreign):
+    """The file of another LeanForth lies where this one keeps its proofs, and this one writes its own there. What the first
+    checked is believed neither in that run nor in the next, which needs proofs that this one has not checked."""
+    other.write("Sure.lean", SURE)
+
+    def believed(data):
+        other.store.unlink(missing_ok=True)
+        if data:
+            other.store.write_bytes(data)
+        return [other.kept(file)[2].get("importedKept", 0) for file in ("Sure.lean", "Good.lean")]
+
+    alone = believed(b"")
+    over = believed(foreign)
+    expect(f"over another LeanForth's file: its proofs are believed neither at once nor in the next run {over}, without it {alone}",
+           over == alone and alone[0] == 0)
+
+
 def store(expect, tree, options, away):
     tree.write("Sure.lean", SURE)
     tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
@@ -369,6 +386,7 @@ def store(expect, tree, options, away):
     expect(f"another LeanForth's proofs are not believed {summary.get('keptNotUsed')}",
            "another LeanForth" in summary.get("keptNotUsed", "") and "importedKept" not in summary)
     expect("its own are, in the next run", other.kept("Good.lean")[2].get("importedKept", 0) > 0)
+    taken_over(expect, other, whole)
     # Where it is: a folder of the user's cache, made when it is not there; no place, no keeping.
     tree.environment = {"XDG_CACHE_HOME": str(tree.folder / "cache")}
     lines, status, _, _ = tree.kept("Sure.lean")

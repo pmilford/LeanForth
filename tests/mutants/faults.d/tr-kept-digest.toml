@@ -1,0 +1,9 @@
+# Planted faults of the branch tr-kept-digest: what a kept file that is refused leaves behind (ADR 0029 K11).
+
+[[fault]]
+id = "kept-refused-rows-joined"
+file = "src/bridge/kept-store.fs"
+old = '''  file-held held-sound  dup if stored-free then ;'''
+new = '''  file-held held-sound ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
+reason = "rows of another LeanForth, refused when read, are written out as this one's and believed by the next run"
