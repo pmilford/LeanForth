@@ -10,6 +10,8 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
    - the host is Linux on x86-64 (`process-copies?`), so that the system call is there;
    - the header is whole, Lean's, of version 2 and of the pinned build;
    - the base address in it is one that Lean gives: a multiple of 64 KiB below 0x7f0000000000;
+   - the file is on ext2, ext3 or ext4, as the system says of the open file (`fstatfs`). There the question of rule 3 was tried against a program that writes through a mapping it has had since before (`tests/rt/region-mapped.fs`); on tmpfs that write stays unseen. Another file system joins when that test has passed on it;
+   - what others have written to the file is on the disk: `sync_file_range` (wait, write, wait) on the open file, *before* its record is taken. A page that a program wrote to through a shared mapping is otherwise written to again without a new time, until the system has saved it. The first draft lacked this, and the trust review had a proof of `False` accepted with `--kept` that way (REVIEW-speed-8-trust.md, M1);
    - the last change of the file is more than 2 seconds past (else a change right after could have the same time);
    - the system gives exactly that address.
 2. **How.** `mmap` with `MAP_PRIVATE` and `MAP_FIXED_NOREPLACE`, as Lean does (`module.cpp` 520-540). What the run writes (the 2,415 big numbers of Mathlib, brought into our layout) goes to pages of its own, never to the file. Every object is still looked at and refused by the same walk; where a pointer is right already it is not written.
@@ -23,9 +25,10 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | The file is written over while it is mapped | Pages not yet looked at, and those not written by us, show the new bytes. The change has set the file's time of change, which no program can set back, so the question before the report finds it. No verdict |
 | The file is replaced by another of its name (what Lake and Lean do: they write beside it and rename) | The mapped file stays whole, but the question finds another file: no verdict, run again. Today such a run went on, with the old bytes. That is stricter, not wrong |
 | The file is cut short | Touching a page past its end is a signal (SIGBUS), which Gforth makes a THROW: the run ends as an internal fault, without a verdict. If no such page is touched, the question finds the change |
-| The THROW falls where a THROW is caught | The checker's own catches make an internal fault of a code that they do not know, never an acceptance; and the question before the report is asked in any case |
-| A program of the same user holds the file mapped for writing and changes it after the question, or without a new time | Not found. Such a program could as well change LeanForth's source. `--final` is not touched by it: it reads each file once |
-| A file system without true times of change (some network or Windows drives) | A change could be missed. So it is said in ELAB.md, and `--final` is what counts |
+| The THROW falls where a THROW is caught | The question before the report is asked in any case, and finds the change: that is the guard. (The checker's own catches also make an internal fault of a code that they do not know, but nothing rests on that) |
+| A program of the same user has had the file mapped for writing since before the run, and writes to it during the run | Its write gives the file a new time, as all it wrote before is on the disk (rule 1): the question finds it, no verdict |
+| A program changes the file after the last question | Not found, but nothing is read after it. |
+| Another file system than ext2 to ext4 (network and Windows drives, memory, xfs, btrfs) | Nothing is mapped: read as today |
 
 ## What it gives (2026-12-30)
 `elab --no-kept`, gforth-fast 1.0.2 with machine code, one processor, each pair of reports the same byte for byte. The instructions stay the same: what goes is the system's work, copying and clearing pages. The machine was busy (load 11 to 18), so the seconds are rough.
@@ -36,13 +39,15 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | `Mathlib/Data/Nat/Digits/Defs.lean` | 681,000 -> 224,000 | 2.6 -> 1.3 s |
 | one `omega` proof | 205,000 -> 120,000 | 0.9 -> 0.7 s |
 
+The two calls for each file (kind of file system, writing out) cost 0.035 s for the 7,632 files of Lean's library, all unchanged and in the cache (the trust review's run).
+
 Memory that is mapped belongs to the system's file cache, so runs beside each other share it.
 
 ## What it does not change
 Which files are refused, and the texts; what a final run does; Gforth 0.7.3, other processors and systems, where all is read as before. `CompactedRegion.isMemoryMapped` is now true for a mapped file, as in Lean.
 
 ## How it is tested
-`tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. 15 planted faults in `tests/mutants/faults.d/tr-speed-8.toml`, all caught.
+`tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped; written to by a mapping from before the run; one on a file system in memory. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, or beside which another program writes to it, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. 18 planted faults in `tests/mutants/faults.d/tr-speed-8.toml`, all caught.
 
 ## Alternatives
 - *Hash the pages after use.* 1 to 6 s for Mathlib; the times say the same for a file system that keeps them.

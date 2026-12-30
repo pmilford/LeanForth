@@ -82,6 +82,30 @@ T{ one part-of to a  regions-same? main-part one over-put regions-same? -> true 
 \ Let go, it stays seen, whatever is asked later.
 T{ a gone regions-same?  two part-of gone regions-same? -> false false }T
 T{ maps-new regions-same? -> true }T
+\ A program that has had the file mapped for writing since before, and wrote to that page
+\ already, writes to it again: seen, though the system notes no time for a page that waits
+\ to go to the disk.
+lf-lib-private order+
+: shared-at ( name u -- addr )
+  r/w open-file throw >r  0 4096 3 1 r@ fileno 0 nr-mmap system-call
+  r> close-file throw  dup 0< abort" no shared mapping" ;
+one shared-at constant writer
+: written-again ( -- ) writer 100 + c@ writer 100 + c! 30 sleep-ms ;
+T{ written-again one part-of to a  a at-base? regions-same? written-again regions-same?  a gone
+   -> true true false }T
+writer 4096 file-unmapped
+order-
+\ On another file system than ext4 (here one in memory, where that does not help) a file
+\ is read.
+: shm-name ( -- c-addr u ) s" /dev/shm/leanforth-region-mapped-" steady-us 0 <# #s #> s+ ;
+: on-other ( name u -- flag )   \ whether the file is mapped there
+  {: a u :}  a u part-put  a u part-of dup at-base? swap gone  a u delete-file throw ;
+: noted-on ( name u -- flag )
+  r/o open-file throw >r r@ pad file-noted r> close-file throw ;
+T{ s" /proc/self/status" noted-on one noted-on -> false true }T
+T{ maps-new s" /dev/shm" file-status nip 0= [if] shm-name on-other [else] false [then]
+   -> false }T
+T{ maps-new one part-of dup at-base? swap gone regions-same? -> true true }T
 \ Changed, and let go before anybody asked: seen as well.
 T{ one part-of to a  main-part one over-put  a gone regions-same? -> false }T
 \ Of two files, at two addresses, either can be the one that changed.

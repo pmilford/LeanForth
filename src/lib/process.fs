@@ -15,7 +15,7 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat same-file? plain-file?
-\ fid-stat name-claimed name-placed file-mapped file-unmapped
+\ fid-stat fid-system file-settled name-claimed name-placed file-mapped file-unmapped
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory
@@ -75,6 +75,12 @@
 \       and it was not changed in between
 \   fid-stat ( fid a-addr -- errno | 0 )  the same of a file that is open, as a name can
 \       lead elsewhere by then
+\   fid-system ( fid -- n )  the kind of file system that the open file is on, by the
+\       system's own number for it (fstatfs, f_type; ext4-system: ext2, ext3 and ext4); 0:
+\       not told
+\   file-settled ( fid -- flag )  what was written to the open file is on its way out of
+\       the system's cache, so that on ext4 any later write, one through a mapping that a
+\       program has had for long too, gives the file a new time. False: not done
 \   file-mapped ( addr u fid -- flag )  the first u bytes of the open file are at addr, a
 \       multiple of 4,096, without a copy: a page written to is this process's own from
 \       then on, any other follows the file. False: something is there already (it stays),
@@ -190,6 +196,7 @@ end-code
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
 9 constant nr-mmap  11 constant nr-munmap
+138 constant nr-fstatfs  277 constant nr-sync-file-range
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
@@ -351,11 +358,22 @@ lf-lib set-current
   if nr-stat else nr-lstat then call-2 negate ;
 2 constant errno-none  17 constant errno-there  38 constant errno-no-call
 22 constant errno-invalid
+$ef53 constant ext4-system
+lf-lib-private set-current
+120 constant /statfs   \ its first cell is the kind
+7 constant sync-whole  \ waits, writes and waits again
+lf-lib set-current
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
 : fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap nr-fstat call-2 negate ;
+: fid-system ( fid -- n )
+  {: fid | b[ /statfs ] :}  fid fileno b[ nr-fstatfs call-2 if 0 else b[ @ then ;
+: file-settled ( fid -- flag )
+  fileno 0 0 sync-whole nr-sync-file-range call-4 0= ;
 [else]
 : fid-stat ( fid a-addr -- errno ) 2drop errno-no-call ;
+: fid-system ( fid -- 0 ) drop 0 ;
+: file-settled ( fid -- false ) drop false ;
 [then]
 : errno>ior ( errno -- ior ) -512 swap - ;
 lf-lib-private set-current

@@ -196,3 +196,27 @@ old = '''  keeping? if ?files-as-read then  keeping?'''
 new = '''  keeping?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a proof is kept under the sum of a module file that changed"
+
+[[fault]]
+id = "map-unsettled"
+file = "src/rt/region-map.fs"
+old = '''  fid file-settled if fid'''
+new = '''  true if fid'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a program that wrote to the file through a mapping before the run writes again, unseen"
+
+[[fault]]
+id = "map-on-any-system"
+file = "src/rt/region-map.fs"
+old = '''fid fid-system ext4-system <> if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file is mapped where a later write through a mapping gives it no new time"
+
+[[fault]]
+id = "settled-half"
+file = "src/lib/process.fs"
+old = '''7 constant sync-whole'''
+new = '''0 constant sync-whole'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "nothing is written to the disk, so nothing is noted"

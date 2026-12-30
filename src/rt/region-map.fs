@@ -4,14 +4,17 @@
 \
 \ A page of a mapped file follows the file until this process writes to the page. So what
 \ the system says of the file when it is opened is noted, and whoever is about to tell a
-\ verdict, or to keep one, asks regions-same? first.
+\ verdict, or to keep one, asks regions-same? first. That finds a change only where the
+\ system notes each one, so a file is mapped only on a file system on which that was tried
+\ (ext4), and only after what others wrote to it is on the disk: a page that a program has
+\ mapped and written to is otherwise written to again without a new time.
 \
 \ regions-map ( flag -- ): from now on files may be mapped, or not any more (as at first).
 \ maps? ( -- flag ): files may be mapped now, and this host can. Asked before map-made.
 \ map-made ( fname fid u base -- flag ): the open file fname (a String, borrowed) of u
 \ bytes lies at base, with an object map (region.fs's) of its own, all 0. False, and
-\ nothing done: base is no address that Lean gives, the file is not u bytes long or was
-\ changed in the last seconds, or the system refused.
+\ nothing done: base is no address that Lean gives, the file is not u bytes long, was
+\ changed in the last seconds or is on another file system, or the system refused.
 \ map-bits ( addr -- a-addr | 0 ): the object map of the file mapped at addr, 0 for any
 \ other address.
 \ map-end ( addr -- flag ): that file is let go, true; false for any other address.
@@ -55,8 +58,13 @@ lf-rt-private set-current
 \ changed once more within the same one.
 2 constant young   \ seconds
 : old-enough? ( st -- flag ) stat-changed drop young + epoch-seconds < ;
+\ What the system says of the open file; from then on any change gives it another time.
+\ (In this order: a write in between makes the file too young.)
+: file-noted ( fid st -- flag )
+  {: fid st :}  fid fid-system ext4-system <> if false exit then
+  fid file-settled if fid st fid-stat 0= else false then ;
 : right-file? ( u fid st -- flag )
-  {: u fid st :}  fid st fid-stat 0=
+  {: u fid st :}  fid st file-noted
   st stat-size u = and  st old-enough? and ;
 : map-noted ( fname u base st -- )
   {: fname u base st :}

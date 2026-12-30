@@ -235,7 +235,8 @@ create forms forms# /form * allot   forms forms# /form * erase
 
 \ ---- Jumps and calls. The distance is a hole of four bytes: a forward one is laid down
 \ with the hole's place kept, and lands says where it goes. A jump over less than 128
-\ bytes whose target is known is Gforth's short form.
+\ bytes whose target is known is Gforth's short form. (near measures from the start of the
+\ instruction, so the last few bytes of the 2 GB ahead are refused as well.)
 : near ( addr -- addr ) dup code-here - n32? 0= far-throw ;
 : later ( -- addr ) code-here 1048576 + ;
 : call-far, ( -- ) later g-rel) g-plain g-call ;

@@ -4,11 +4,12 @@
   python3 tests/elab/elab_mapped.py --seeds DIR --lean LEAN --gforth GFORTH
 
 A.olean is made by pinned Lean. A file that imports it changes A.olean by its own code while it is checked: writes the same bytes
-again, puts a copy in its place, cuts it short, deletes it. No such run may accept anything or have status 0, write a module file or
+again, puts a copy in its place, cuts it short, deletes it; or another program, which has had A.olean mapped for writing and written to
+it since before the run, writes to it once more. No such run may accept anything or have status 0, write a module file or
 keep a proof, with --no-kept, --kept and --all. --final, which reads the files into its own memory, accepts the first two; a file
 that changes nothing is accepted in every way.
 """
-import argparse, os, pathlib, subprocess, sys, tempfile, time
+import argparse, mmap, os, pathlib, subprocess, sys, tempfile, threading, time
 
 from elab_corpus import ROOT, toolchain
 
@@ -50,6 +51,33 @@ class Runs:
                              env=self.environment, timeout=1800, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         return run.returncode, run.stdout
 
+    def elab_beside_writer(self, *arguments):
+        """The same, of a file whose code waits until this process, which has had A.olean mapped since before, wrote to it again."""
+        self.fresh(wait=False)
+        reached, done = self.folder / "reached", self.folder / "done"
+        self.change(f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n'
+                    f'    unless (\u2190 System.FilePath.pathExists "{done}") do IO.sleep 100')
+        with open(self.olean, "r+b") as handle, mmap.mmap(handle.fileno(), 0) as memory:
+            memory[100] = memory[100]
+            time.sleep(4)
+
+            def write():
+                while not reached.exists() and not over.wait(0.1):
+                    pass
+                memory[100] = memory[100]
+                done.write_text("")
+
+            over = threading.Event()
+            writer = threading.Thread(target=write)
+            writer.start()
+            try:
+                return self.elab(*arguments)
+            finally:
+                over.set()
+                writer.join()
+                reached.unlink(missing_ok=True)
+                done.unlink()
+
     def want(self, what, holds, said=""):
         print(f"{what}: {'as wanted' if holds else 'FAILED'}", flush=True)
         if not holds:
@@ -80,6 +108,11 @@ def main():
                 told = CHANGED in said or what in ("cut short", "deleted")   # (what is gone can stop a run earlier)
                 runs.want(f"{what}, {' '.join(way)}",
                           status not in (0, 1) and told and "accepted: b_one" not in said and not (folder / "out.olean").exists(), said)
+        for way in ("--no-kept", "--kept"):
+            status, said = runs.elab_beside_writer(way, "change.lean")
+            runs.want(f"written to by a mapping from before, {way}", status == 2 and CHANGED in said and "accepted: b_one" not in said, said)
+        status, said = runs.elab_beside_writer("--final", "change.lean")
+        runs.want("written to by a mapping from before, --final", status == 0 and CHANGED not in said, said)
         runs.change(CHANGES["written again"])
         runs.fresh()
         status, said = runs.elab("--final", "change.lean")
