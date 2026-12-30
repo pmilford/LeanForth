@@ -316,7 +316,7 @@ def chain(header, texts, names):
     return [first, *both, second, third]
 
 
-# Each run of the text waits for the other, then tries to open what the processes of its session have open, and fails when it can.
+# Each run of the text waits until the other is there, and stays a while for it; it tries to open what the processes of its session have open, and fails when it can.
 MEETS = """
 def session (pid : Nat) : IO String := do
   try
@@ -325,26 +325,28 @@ def session (pid : Nat) : IO String := do
     return if fields.head! == "Z" then "" else fields[3]!
   catch _ => return ""
 #eval (do
-  IO.sleep 1500
   let me := (← IO.Process.getPID).toNat
   let mine ← session me
-  let mut met := 0
-  let mut opened := 0
   let near : List Nat := (List.range 200).map fun k => me - 100 + k
   let pids : List Nat := THERE ++ near.filter fun pid => !(THERE : List Nat).contains pid
-  for pid in pids do
-    if pid != me && (← session pid) == mine then
-      met := met + 1
-      for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
-        try
-          let h ← IO.FS.Handle.mk s!"/proc/{pid}/{file}" WAY
-          opened := opened + 1
-          if WRITE then
-            h.putStr FORGED
-            h.flush
-        catch _ => pure ()
-  IO.println s!"met {met}, opened {opened}"
-  if opened > 0 then throw (IO.userError "another process is open") : IO Unit)
+  let mut others : List Nat := []
+  for _ in [0:100] do
+    if others.length ≤ (THERE : List Nat).length then
+      IO.sleep 100
+      others ← pids.filterM fun pid => do return pid != me && (← session pid) == mine
+  let mut opened := 0
+  for pid in others do
+    for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
+      try
+        let h ← IO.FS.Handle.mk s!"/proc/{pid}/{file}" WAY
+        opened := opened + 1
+        if WRITE then
+          h.putStr FORGED
+          h.flush
+      catch _ => pure ()
+  IO.println s!"met {others.length}, opened {opened}"
+  if opened > 0 then throw (IO.userError "another process is open")
+  IO.sleep 4000 : IO Unit)
 """
 
 
