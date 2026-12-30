@@ -10,7 +10,7 @@ theorem t
   ' g parens 1 $ ' g parens 1 $ =
 := rfl
 end t
-lean[ syntax:65 term:65 " ⊞ " term:66 : term ]lean
+syntax :65 term:65 " ⊞ " term:66 : term end syntax
 lean[
 macro_rules
   | `($a ⊞ ($b)) => `($a * $b)
@@ -59,4 +59,4 @@ theorem w
   True True parens → ∧
 := << rfl ' id parens >>
 end w
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 87cb745a629fb772b2628a2aecf3487376f4eee98f61b889798b254a1cad635f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ac60298c3c199b61b7d982afba592b1b2f5888b8357d57625a8130b869f958df

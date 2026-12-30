@@ -196,9 +196,7 @@ macro "to_dual_for" n:ident " := " v:term : command => `(theorem $n : 2 = 2 := $
 lean[
 macro "to_dual_name_hint" (ident ident),* : command => `(example : True := trivial)
 ]lean
-lean[
-syntax "extend_docs" ident (colGt &"before " str)? (colGt &"after " str)? : command
-]lean
+syntax "extend_docs" ident (colGt &"before " str)? (colGt &"after " str)? : command end syntax
 lean[
 macro_rules | `(extend_docs $_ $[before $_]? $[after $_]?) => `(example : True := trivial)
 ]lean
@@ -229,4 +227,4 @@ theorem below_one
 := Nat.zero_lt_one
 end below_one
 end Spellings
-\ Made by bin/leanforth convert; SHA-256 of all before this line: d0a7ba0da2619e109fcc6201fe475e733259254863d0d05f4c9bf4b4a132410f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 24f7ad77f45d967b0921266dc01b012dbc2d52046fb4d0aae7f86a24e207f613
