@@ -13,8 +13,8 @@
 \ Words (lf-bridge); a table is a record of /good bytes, all 0 at first:
 \   good-put ( key day a-addr n good -- )  the row of that key: that day, and the n
 \       numbers at a-addr, 32 bits each (u32-le@). One that is there gets the
-\       day alone: over the same bytes the numbers are the same (cli/parts-known.fs sees to
-\       it)
+\       day alone: over the same bytes the numbers are the same (cli/
+\       parts-known.fs sees to it)
 \   good-row ( key good -- row | 0 )  valid until the next good-put
 \   row-found ( row -- day ), row-numbers ( row good -- a-addr n )
 \   good-each ( i*x xt good -- j*x )  xt ( i*x row -- j*x ) on each, the oldest put first
