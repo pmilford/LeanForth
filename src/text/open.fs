@@ -35,9 +35,10 @@ lf-text-private set-current
 : locals# ( -- n ) rd rd-locals slab-count ;
 \ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
-  rd rd-opened slab-claim-one ?room >r  r@ /opened erase
-  r@ op-style ! r@ op-takes ! locals# swap - r@ op-locals ! r@ op-piece !
-  rd rd-hidden @ r@ op-hidden !  rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
+  rd rd-opened slab-claim-one ?room {: piece names takes style o :}  o /opened erase
+  style o op-style !  takes o op-takes !  piece o op-piece !
+  locals# names - o op-locals !
+  rd rd-hidden @ o op-hidden !  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
   newest op-floor @ rd rd-floor !  newest op-hidden @ rd rd-hidden !
   newest op-locals @ rd rd-locals slab-cut

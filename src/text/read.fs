@@ -338,7 +338,8 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
-  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !  rd rd-valueless off
+  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !
+  false rd rd-record !  rd rd-valueless off
   0 rd rd-hidden !  rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
@@ -493,15 +494,16 @@ defer passed-over? ( "text" c-addr u -- flag )
 : act-sorter-ready ( -- )
   2 cells ['] sort-signed rd rd-act-sorter sorter-init ?room
   ['] act-from rd rd-act-sorter sorter-key! ;
+: opens-ready ( -- ) 2 cells rd rd-opens slab-ready  rd rd-opens slab-clear ;
+: open-noted ( c-addr u -- ) rd rd-opens slab-2push ?room ;
 : signs-ready ( -- )
   cell rd rd-levels slab-ready
   1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
 : slabs-ready ( -- )
   act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
-  2 cells rd rd-own-signs slab-ready  2 cells rd rd-opens slab-ready  /opened rd rd-opened slab-ready  signs-ready
-  1 chars rd rd-why slab-ready  rd rd-why rd rd-opens 2 slabs-clear ;
-: open-noted ( c-addr u -- ) rd rd-opens slab-2push ?room ;
+  2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
+  opens-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !

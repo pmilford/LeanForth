@@ -20,6 +20,12 @@ T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> termQ(__)_1[ 'Q( app[ one null
 T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> app[ x null[ termQ(__)_1[ 'Q( k[ a 'b c 'd ] null[ ] ') ] one ] ] ] ]"
    s" var: one x Q( lean[ a b c d ]lean ) $ one $ fun" term -> true }T
 
+T{ s" termQ(__)_1[ 'q( typeAscription[ '( one ': null[ x ] ') ] null[ ] ') ]" s" q( ' one x : apart )" term -> true }T
+
+\ ---- x@p; x@h:p has no word.
+T{ s" namedPattern[ one '@ null[ ] x ]" s" ' one x _@_" term
+   s" namedPattern[ one '@ null[ h ': ] x ]" s" lean[ one @ h : x ]lean" term -> true true }T
+
 \ ---- syntax: its tokens as close together as in the file.
 T{ s\" syntax[ null[ docComment[ '/-- 'd-/ ] ] null[ attributes[ '@[ null[ simp ] '] ] ] attrKind[ null[ 'scoped ] ] 'syntax null[ precedence[ ': '~65 ] ] null[ namedName[ '( '~name ': foo '~) ] ] null[ ] null[ atom[ str[ '\"a\" ] ] paren[ '( atom[ str[ '~\"b\" ] ] cat[ ident null[ ] ] '~) '~? ] ] ': term ]"
    s\" /-- d-/\n@[ simp ] scoped syntax :65 (name : foo) \"a\" (\"b\" ident)? : term end syntax" becomes

@@ -60,9 +60,9 @@ end-structure
 \ command, which Lean opens for it only when it runs it. Added as Lean adds them.
 : also-open ( opens namespace -- opens' ) counted 0 box 0 ctor-2 swap list-cons ;
 : with-opened ( opens c-addr u -- opens' )
-  asked-env counted 2 asked counted {: opens a u env ns :}
-  opens  env ns opens counted a u mk-string name-of-text namespaces-meant
-  dup >r ['] also-open list-each  r> dec ;
+  mk-string name-of-text {: opens name :}
+  asked-env counted 2 asked counted opens counted name namespaces-meant {: found :}
+  opens found ['] also-open list-each  found dec ;
 : opens-now ( -- opens )   \ owned
   3 asked counted  [: 2@ with-opened ;] rd rd-opens slab-each ;
 
@@ -133,14 +133,16 @@ lf-text-private set-current
 \ goes before the others: X ≫ Y of an unopened one binds otherwise.
 defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
 ' 0<> is scope-open?
-: opens-it? ( name decl -- name flag ) dup obj-tag if drop false else 0 ctor-get over name= then ;
+: opens-it? ( name decl -- name flag )
+  dup obj-tag if drop false else 0 ctor-get over name= then ;
 : opened-before? ( name -- flag )   \ by `open A in`, where there is one
   rd rd-opens slab-count 0= if drop false exit then
-  opens-now dup >r ['] opens-it? list-first nip 0<>  r> dec ;
+  opens-now {: opens :}  opens ['] opens-it? list-first nip 0<>  opens dec ;
 : counts? ( name -- flag )
   ak ak-all @ if drop true exit then
   name-pre dup scalar? if drop true exit then
-  dup private? if drop true exit then  dup scope-open? if drop true else opened-before? then ;
+  dup private? if drop true exit then
+  dup scope-open? if drop true else opened-before? then ;
 \ xt ( i*x kinds -- j*x true | i*x false ) with the open ones, and then with all.
 : open-first ( i*x xt -- j*x true | i*x false )
   asked-env counted syntax-kinds {: xt kinds :}

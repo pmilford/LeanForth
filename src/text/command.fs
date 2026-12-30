@@ -172,7 +172,8 @@ name-table: programs
 : names-opened ( -- ) [: 2@ open-noted ;] rd rd-locals slab-each ;
 : opened-all ( "names ]" -- )   \ open[ and export[
   act+ bracketed-heading
-  s" only[" ahead? if some-of else s" hiding[" ahead? if all-but else names-opened then then
+  s" only[" ahead? if some-of else
+  s" hiding[" ahead? if all-but else names-opened then then
   command-done ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+

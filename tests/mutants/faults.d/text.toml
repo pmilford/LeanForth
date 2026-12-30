@@ -620,17 +620,16 @@ reason = "∃ gets one variable with parentheses and one without, which Lean doe
 [[fault]]
 id = "open-floor-kept"
 file = "src/text/open.fs"
-old = '''  newest op-floor @ rd rd-floor !
-  newest op-locals @'''
-new = '''  newest op-locals @'''
+old = '''newest op-floor @ rd rd-floor !  newest op-hidden'''
+new = '''newest op-hidden'''
 test = "$GFORTH tests/text/read.fs"
 reason = "values below a variable stay out of reach after it is closed"
 
 [[fault]]
 id = "open-bracket-any"
 file = "src/text/open.fs"
-old = '''  opened-by? 0= s"'''
-new = '''  opened-by? 0= 0 and s"'''
+old = ''': ?closes ( flag -- ) 0= s"'''
+new = ''': ?closes ( flag -- ) 0= 0 and s"'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a bracket is closed by the word of another"
 
@@ -990,10 +989,8 @@ reason = "a definition by cases never reaches its end"
 [[fault]]
 id = "arms-bracket-any"
 file = "src/text/arms.fs"
-old = '''equation-signs outside? 0= else false then
-  dup if'''
-new = '''equation-signs outside? drop true else false then
-  dup if'''
+old = '''equation-signs outside? 0= ?closes'''
+new = '''equation-signs outside? drop'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "] closes the equations of a declaration"
 
@@ -1112,8 +1109,8 @@ reason = "-instance is not told"
 [[fault]]
 id = "meaning-open-unsaid"
 file = "src/text/command.fs"
-old = ''': opened-one ( "name" -- ) act+ names-command ;'''
-new = ''': opened-one ( "name" -- ) names-command ;'''
+old = ''': opened-one ( "name" -- ) act+ names-command'''
+new = ''': opened-one ( "name" -- ) names-command'''
 test = "$GFORTH tests/text/command.fs"
 reason = "open A, which can bring notations, is not told"
 
@@ -1147,8 +1144,8 @@ reason = "set_option is not told"
 [[fault]]
 id = "meaning-kept-over"
 file = "src/text/read.fs"
-old = '''none-taken  rd rd-acts slab-clear  rd'''
-new = '''none-taken  rd'''
+old = '''none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;'''
+new = '''none-taken  rd rd-attributes slab-clear ;'''
 test = "$GFORTH tests/text/command.fs"
 reason = "what one command changes is told again for each that follows"
 
@@ -1285,8 +1282,8 @@ reason = "the first place told is not the first in the text"
 [[fault]]
 id = "met-order-kept"
 file = "src/text/read.fs"
-old = '''rd rd-acts slab-clear  rd rd-attributes slab-clear ;'''
-new = '''rd rd-acts slab-clear ;'''
+old = '''none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;'''
+new = '''none-taken  rd rd-acts slab-clear ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the attributes of the command before count as this one's"
 
@@ -1472,7 +1469,8 @@ reason = "a field is no name for the fields behind it: another meaning, or a ref
 [[fault]]
 id = "structure-flag-stays"
 file = "src/text/read.fs"
-old = '''0 rd rd-explicit !  false rd rd-record !'''
+old = '''0 rd rd-explicit !
+  false rd rd-record !'''
 new = '''0 rd rd-explicit !'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the definition behind a structure is read as a structure too"
@@ -1857,8 +1855,9 @@ reason = "a notation that Lean has for everyone but declared in a namespace is u
 [[fault]]
 id = "scope-private"
 file = "src/text/ask.fs"
-old = '''dup private? if drop true else scope-open? then'''
-new = '''scope-open?'''
+old = '''dup private? if drop true exit then
+  dup scope-open?'''
+new = '''dup scope-open?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file's own local notation gives way to one that is not open"
 
@@ -2214,10 +2213,10 @@ reason = "∑ x ∈ s with p has the parentheses of a typed variable around it"
 
 [[fault]]
 id = "sign-strings-joined"
-file = "src/text/sign-words.fs"
-old = '''dup string-leaf? if 2drop false else leaf-place drop = then ;'''
-new = '''leaf-place drop = ;'''
-test = "$GFORTH tests/text/sign-words.fs"
+file = "src/text/signs.fs"
+old = '''else up-to-quote plain-token'''
+new = '''else plain-token'''
+test = "$GFORTH tests/text/programs.fs"
 reason = "(...)\" is one token, and the reader does not see the string"
 
 [[fault]]
@@ -2738,8 +2737,8 @@ reason = "a name with a dot before it is counted as a term"
 [[fault]]
 id = "text-argument-last-counts"
 file = "src/cli/text-out.fs"
-old = '''met? if true else terms steps stx lean-inside? then'''
-new = '''terms steps stx lean-inside?'''
+old = '''met? if true else 1 terms steps stx lean-inside? then'''
+new = '''1 terms steps stx lean-inside?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "only the last attribute of a command is asked"
 

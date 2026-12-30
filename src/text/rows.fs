@@ -2,11 +2,11 @@
 \ one line (docs/design/LEANFORTH_TEXT.md, sections 3, 4 and 11; docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
-\ Each row is `spelled` of read.fs; a module that has few words, all its own, brings its rows
-\ itself (quoted.fs). A sign that Lean's own source
-\ parses has no entry in the grammar's data, so how it binds stands here: sign-row
-\ ( level left right "sign" -- ); sign-row? ( c-addr u -- level left right true | false ).
-\ The owner chose `$`, `lean[ ... ]lean` and `var:` on 2026-12-27.
+\ Each row is `spelled` of read.fs; a module that has few words, all its own, brings its
+\ rows itself (quoted.fs). A sign that Lean's own source parses has no entry in the
+\ grammar's data, so how it binds stands here: sign-row ( level left right "sign" -- );
+\ sign-row? ( c-addr u -- level left right true | false ). The owner chose `$`,
+\ `lean[ ... ]lean` and `var:` on 2026-12-27.
 \
 \ Example:  s" ->" sign-row? . . . .     \ prints -1 25 0 25
 \
@@ -114,7 +114,8 @@ quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ steps, as data, that Lean runs where a call leaves the argument out.)
 program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
 program autoParam _root_.autoParam eval% #eval
-program #eval! initialize builtin_initialize register_option simproc dsimproc simproc_decl dsimproc_decl
+program #eval! initialize builtin_initialize register_option
+program simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+

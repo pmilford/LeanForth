@@ -92,8 +92,8 @@ command-forms ' value-command has-words commandTo_dual_for_:=_
   dup 0 child-of leaf-text word-out
   1 child-of dup children# if stx-text raw-out else drop then ;
 command-forms ' note-out has-words adaptationNoteCmd
-\ COMMAND[[ a 1 "b" ]]: names, numbers, texts and the command's own words. One that holds a
-\ term or a step of more than one word is a program, or stays Lean text.
+\ COMMAND[[ a 1 "b" ]]: names, numbers, texts and the command's own words. One that holds
+\ a term or a step of more than one word stays Lean text.
 defer holds-lean? ( stx -- flag )   \ cli/text-out.fs
 :noname ( stx -- false ) drop false ; is holds-lean?
 :noname ( stx -- )

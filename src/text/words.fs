@@ -349,7 +349,8 @@ term-forms ' adjoined-out has-words term_⟮_,,⟯
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
   dup 1 child-of operand-out  3 child-of
-  dup children# if 0 child-of operand-out ['] ascribed-here else drop ['] ascribed-to-none then
+  dup children# if 0 child-of operand-out ['] ascribed-here
+  else drop ['] ascribed-to-none then
   sign-say ;
 term-forms ' ascribed-out has-words typeAscription
 \ (Behind Lean text the reader does put them, where a field follows.)

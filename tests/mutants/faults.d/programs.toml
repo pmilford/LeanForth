@@ -1,0 +1,206 @@
+# Planted faults of the words for programs (docs/design/LEANFORTH_PROGRAMS.md, branch A).
+
+[[fault]]
+id = "program-names-stay-hidden"
+file = "src/text/open.fs"
+old = '''  newest op-hidden @ rd rd-hidden !'''
+new = ''''''
+test = "$GFORTH tests/text/programs.fs"
+reason = "behind q( ) the variables outside stay names of nothing"
+
+[[fault]]
+id = "program-names-not-hidden"
+file = "src/text/quoted.fs"
+old = '''bracket-opened names-hidden ;'''
+new = '''bracket-opened ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "a variable outside q( ) is taken for one inside"
+
+[[fault]]
+id = "program-hidden-seen"
+file = "src/text/read.fs"
+old = '''if drop false else named-at? then ;'''
+new = '''if named-at? else named-at? then ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "the names that cannot be named are found all the same"
+
+[[fault]]
+id = "program-hidden-kept"
+file = "src/text/read.fs"
+old = '''  0 rd rd-hidden !  rd rd-locals'''
+new = '''  rd rd-locals'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "after a refusal inside q( ) the next command hides names"
+
+[[fault]]
+id = "program-closer-other"
+file = "src/text/open.fs"
+old = '''newest-style dup if swap cells + @ else nip then ;'''
+new = '''newest-style dup if nip @ else nip then ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "`)` closes what `]` closes"
+
+[[fault]]
+id = "program-quote-many"
+file = "src/text/quoted.fs"
+old = '''s" one value stands in these brackets" 1 ?at-most 1 ?values'''
+new = '''1 ?values'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "q( a b ) gives b away"
+
+[[fault]]
+id = "program-quote-type-lost"
+file = "src/text/quoted.fs"
+old = '''values 2 =  at-round closer-here 0<> and if s" )" ahead? else false then ;'''
+new = '''false ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "q( t T : ) is read as q((t : T))"
+
+[[fault]]
+id = "program-quote-type-early"
+file = "src/text/quoted.fs"
+old = '''if s" )" ahead? else false then ;'''
+new = '''if true else false then ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "t T : inside q( ) ends the brackets before `)`"
+
+[[fault]]
+id = "program-character-tick"
+file = "src/text/quoted.fs"
+old = '''s" '" string-prefix? -rot s" '" text-ends? and ;'''
+new = '''s" '" string-prefix? nip nip ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "'abc is a character"
+
+[[fault]]
+id = "program-data-any-text"
+file = "src/text/quoted.fs"
+old = '''if 1 /string then one-name? ;'''
+new = '''if 1 /string then 2drop true ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "a quotation `( ... ) is a name as data"
+
+[[fault]]
+id = "program-blank-tick"
+file = "src/text/quoted.fs"
+old = '''blank-ahead? if the-token'''
+new = '''false if the-token'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "' ' is a tick with nothing behind it"
+
+[[fault]]
+id = "program-natural-any"
+file = "src/text/quoted.fs"
+old = '''dup piece-text decimal-digits? 0='''
+new = '''false'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "nat_lit takes any value"
+
+[[fault]]
+id = "program-pattern-name-any"
+file = "src/text/open.fs"
+old = '''over piece-text one-name? 0=
+'''
+new = '''false
+'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "a value of several words names a pattern"
+
+[[fault]]
+id = "program-syntax-empty"
+file = "src/text/signs.fs"
+old = '''  dup first-part 0= s" a pattern stands before 'end'" ?refuse  command+'''
+new = '''  command+'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "syntax end syntax is a command"
+
+[[fault]]
+id = "program-syntax-unnoted"
+file = "src/text/signs.fs"
+old = ''': syntax-begun ( "pattern end syntax" -- )
+  act+ heading'''
+new = ''': syntax-begun ( "pattern end syntax" -- )
+  heading'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "syntax, which changes how the next lines are read, is not told"
+
+[[fault]]
+id = "program-general-unnoted"
+file = "src/text/signs.fs"
+old = '''if act+ tokens-given nip nip then'''
+new = '''if tokens-given nip nip then'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "a command of any name is not told as one that can change the grammar"
+
+[[fault]]
+id = "program-general-short"
+file = "src/text/signs.fs"
+old = '''  dup 3 < if false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/programs.fs"
+reason = "[[ alone is a command without a name"
+
+[[fault]]
+id = "program-pattern-end-inside"
+file = "src/text/signs.fs"
+old = '''lfa-token= swap 0= and ;'''
+new = '''lfa-token= nip ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "a word like the end, inside parentheses, ends the pattern"
+
+[[fault]]
+id = "program-general-program"
+file = "src/text/sign-words.fs"
+old = '''dup holds-lean? ?words  dup up-to-word-out'''
+new = '''dup up-to-word-out'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "a command with a program in it is written as COMMAND[[ ]]"
+
+[[fault]]
+id = "program-typed-in-quote"
+file = "src/text/term-words.fs"
+old = '''dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then'''
+new = '''inner-out'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "q((n : T)) is written as q(n : T)"
+
+[[fault]]
+id = "program-pattern-proof-lost"
+file = "src/text/term-words.fs"
+old = '''dup 2 child-of leaves# ?words  dup 0'''
+new = '''dup 0'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "x@h:p is written without h"
+
+[[fault]]
+id = "program-opens-forgotten-not"
+file = "src/text/read.fs"
+old = '''rd rd-opens slab-clear ;'''
+new = ''';'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "open A in stays open for the commands behind the next"
+
+[[fault]]
+id = "program-opens-unnoted"
+file = "src/text/command.fs"
+old = '''names-command  the-token open-noted ;'''
+new = '''names-command ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "open A in: a name of A takes nothing"
+
+[[fault]]
+id = "program-opens-unwritten"
+file = "src/text/command-words.fs"
+old = '''  [: leaf-text open-noted ;] over leaves-each  s" open"'''
+new = '''  s" open"'''
+test = "$GFORTH tests/text/words.fs"
+reason = "behind open A in the writer does not know what the reader knows"
+
+[[fault]]
+id = "program-opens-plain-name"
+file = "src/text/ask.fs"
+old = '''dup obj-tag if drop false else'''
+new = '''false if drop false else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an `open A (b)` counts as all of A"

@@ -177,8 +177,9 @@ T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c
 \ A command before another; one without words is Lean's text there. An attribute with a string of
 \ two words is Lean's too, and one whose name is none.
 T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\" open A in\nend A" becomes
+   rd rd-opens slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
-   s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true true true }T
+   s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
 \ The names of the first are not the second's; a string of two words is no word.
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
    s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes

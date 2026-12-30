@@ -68,6 +68,9 @@ get-current lean-code set-current
 : Lean.Syntax.getTailPos? ( stx canonical -- option )
   drop dup dup 2 ctor-get array-size 1- token-of nip swap dec box option-some ;
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
+: Lean.ResolveName.resolveNamespace ( env ns opens name -- list )   \ the name and N.name
+  >r dec dec dec r>  dup counted s" N" name over name-last counted name-mk-str swap dec
+  2 list-of ;
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
@@ -163,6 +166,22 @@ T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" 
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
 :noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
 T{ signs-once leaked-by -> 0 }T
+
+\ ---- `open A in`: A is open for the command behind it, as each namespace that Lean finds
+\ for the name. Not A of `open A (b)`, which is no namespace that is open.
+: opened-now ( -- n ) context [: opens-now 0 over [: drop 1+ ;] list-each swap dec ;] asking ;
+: first-opened? ( c-addr u -- flag ) name dup context ['] opened-before? asking swap dec ;
+slabs-ready
+T{ opened-now s" M" first-opened? -> 0 false }T
+T{ s" M" open-noted  opened-now s" M" first-opened? s" S" first-opened?  s" |" asked-sign -> 2 true false 30 36 40 true }T
+:noname opened-now drop s" M" first-opened? drop s" S" first-opened? drop ; constant opened-once
+T{ opened-once leaked-by -> 0 }T
+T{ s" M" name dup counted 1 ctor-1 opens-it? nip -> false }T
+: noted# ( c-addr u -- n ) 0 command-read drop rd rd-opens slab-count ;
+T{ s" open M" noted#  s" open[ M S ]" noted#  s" open-scoped[ M ]" noted#  s" open[ M ] only[ x ]" noted#
+   s" open[ M ] hiding[ x ]" noted#  s" def f := 1 end f" noted#    \ (scoped: its names stay closed)
+   -> 1 2 0 0 0 0 }T
+slabs-ready
 
 \ ---- How another notation binds: its own level, and each operand's in order.
 slabs-ready
@@ -736,6 +755,8 @@ T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" a
 T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" dotIdent" 2 programs? -> false true true false false }T
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
+\ (Each attribute of a declaration is asked, not only the last one.)
+T{ s" app" in-attribute s" num" in-attribute 2 node s" declaration" of-kind-too tree-counts -> false true }T
 \ So it is in the pattern of a notation, behind `open A in` and scoped[ A ] too; not in the
 \ command's other parts, nor in one that defines no sign.
 : of-parts ( c-addr u part-addr part-u -- stx )   \ a command with that term as its fifth part of seven

@@ -1,6 +1,7 @@
-\ Values of a LeanForth text that are data for a program (docs/design/LEANFORTH_PROGRAMS.md,
-\ section 3.3; docs/user/LF_TEXT.md): texts, characters, names, and Lean text with values
-\ in it, Mathlib's Q( ) and q( ). Untrusted, as read.fs, whose words these are.
+\ Values of a LeanForth text that are data for a program
+\ (docs/design/LEANFORTH_PROGRAMS.md, section 3.3; docs/user/LF_TEXT.md): texts,
+\ characters, names, and Lean text with values in it, Mathlib's Q( ) and q( ).
+\ Untrusted, as read.fs, whose words these are.
 \
 \   "a b"  'c'  `a.b  ``a.b     each one token, as Lean writes it
 \   nat_lit ( n -- v )          the number itself, without the OfNat of a type
@@ -26,7 +27,8 @@ lf-text-private set-current
 : name-as-data? ( c-addr u -- flag )
   2dup s" `" string-prefix? 0= if 2drop false exit then  1 /string
   2dup s" `" string-prefix? if 1 /string then one-name? ;
-: as-data? ( c-addr u -- flag ) 2dup character? >r name-as-data? r> or ;
+: as-data? ( c-addr u -- flag ) 
+  2dup character? if 2drop true else name-as-data? then ;
 : text-value ( c-addr u -- v ) ?open string-token 2drop here-token ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup string-token? if text-value true exit then

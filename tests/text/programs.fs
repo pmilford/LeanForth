@@ -38,6 +38,7 @@ T{ s\" \"a\"" s" a command begins" refused-with -> 0 true }T
 T{ s" 'c'" s" 'c'" means  s" ' '" s" ' '" means  s" ' ' 'x' $" s" ' ' 'x'" means  s" '\n'" s" '\n'" means
    s\" '\"'" s\" '\"'" means  s" ' double" s" double" means -> true true true true true true }T
 T{ s" ' ' double" s" double ' '" means  s" ' 'a" s" a name must stand here" meaningless -> true 2 true }T
+T{ s" 'ab" s" ''ab' is no word" meaningless  s" a' 1 $" s" a' 1" means -> 0 true true }T
 T{ s" ''" s" '''' is no word" meaningless -> 0 true }T
 
 \ ---- Names as data.
@@ -66,6 +67,14 @@ T{ s" Q( )" s" a value is missing: ')' takes 1" meaningless  s" Q( 1 2 )" s" thi
 : with-double ( c-addr u -- c-addr' u' ) s" def f 0 explicit: double := " s"  end f" in-def ;
 T{ s" Q( 1 double ) double $" with-double s" def f ( double : 0 ) := Q( double 1 ) double" reads
    s" Q( 1 var: double double fun double ) double" with-double s" this value is left over: one value stands in these brackets" refused-with nip -> true true }T
+T{ s" def f 0 explicit: x := Q( 1 2 ) end f" s" this value is left over" refused-with nip
+   s" def f 0 explicit: double := double end f" s" def f ( double : 0 ) := double" reads -> true true }T
+
+\ ---- x@p, a pattern with a name for all of it.
+T{ s" ' a 1 _@_" s" a@ 1" means  s" ' a ' b double _@_ double" s" double a@ ( double b )" means
+   s" 1 ' a _@_" s" the name of a pattern stands before the pattern" meaningless
+   s" ' b double 1 _@_" s" the name of a pattern stands before the pattern" meaningless
+   s" 1 _@_" s" a value is missing: '_@_' takes 2" meaningless -> true true 6 true 13 true 2 true }T
 
 \ ---- syntax: Lean's pattern, a string as one token wherever it stands.
 T{ s\" syntax \"foo \" ident (\" at \" ident)? \"↔\"? : tactic end syntax" s\" syntax \"foo \" ident ( \" at \" ident)? \"↔\" ? : tactic" reads
