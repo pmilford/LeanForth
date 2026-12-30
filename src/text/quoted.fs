@@ -37,7 +37,8 @@ lf-text-private set-current
 : blank-ahead? ( -- flag )   \ the tick just read begins ' ': its end is read then
   rest s"  '" string-prefix? if s" '" ahead? else false then ;
 : next-name ( "name" -- v )   \ '
-  blank-ahead? if the-token drop 2 - 3 token! else ?open next-token ?tickable then itself ;
+  blank-ahead? if the-token drop 2 - 3 token! else ?open next-token ?tickable then
+  itself ;
 ' next-name spelled '
 
 \ (It binds as f 1 does: g ( nat_lit 1 ), but a ^ nat_lit 1.)
