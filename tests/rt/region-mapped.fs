@@ -106,6 +106,24 @@ T{ s" /proc/self/status" noted-on one noted-on -> false true }T
 T{ maps-new s" /dev/shm" file-status nip 0= [if] shm-name on-other [else] false [then]
    -> false }T
 T{ maps-new one part-of dup at-base? swap gone regions-same? -> true true }T
+\ An address that was let go is anybody's: it is not unmapped once more, nor asked for.
+T{ base-of map-end base-of map-bits -> false 0 }T
+\ Reached through a symbolic link, as whole folders of module files can be: the same file as
+\ long as the one it leads to is; seen when that one changes.
+s" link.olean" scratch-file 2constant link-name
+: linked ( -- ) s" ln -s '" one s+ s" ' '" s+ link-name s+ s" '" s+ system $? throw ;
+T{ linked link-name part-of to a  a at-base? regions-same?  main-part one over-put regions-same?
+   a gone maps-new -> true true false }T
+\ Another context knows nothing of the files that this one mapped (so nobody may ask there),
+\ and its end lets go of its own.
+lf-context @ constant home   context-new throw constant other
+one part-put
+: there ( -- flag )   \ mapped there; and at home changed, or not
+  other context-use  maps-new  one part-of at-base?  home context-use ;
+T{ there base-of map-bits regions-same? -> true 0 true }T
+T{ main-part one over-put regions-same?  other context-use regions-same? home context-use
+   -> true false }T
+T{ other context-free base-of ' @ catch nip 0<> -> 0 true }T
 \ Changed, and let go before anybody asked: seen as well.
 T{ one part-of to a  main-part one over-put  a gone regions-same? -> false }T
 \ Of two files, at two addresses, either can be the one that changed.

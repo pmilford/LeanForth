@@ -372,9 +372,10 @@ io-throw region-throw #refusals - < 0=
 : read-it ( rd -- rd ) dup file-of read-file 2 ?ior-x over rd-got ! ;
 \ The base address in a header that a file mapped there must have, else 0: Lean's, of this
 \ build and of version 2. (Of any other file header-it says what is wrong, once read.)
-: map-base ( header -- base | 0 )
-  dup olean? 0= if drop 0 exit then  dup compatible? 0= if drop 0 exit then
-  dup hdr-version c@ olean-version <> if drop 0 exit then  hdr-base @ ;
+: mappable? ( header -- flag )
+  dup olean? 0= if drop false exit then
+  dup compatible? swap hdr-version c@ olean-version = and ;
+: map-base ( header -- base | 0 ) dup mappable? if hdr-base @ else drop 0 then ;
 : base-read ( rd -- base | 0 )
   {: rd | h[ olean-header ] :}
   h[ olean-header rd rd-fid @ read-file 0= swap olean-header = and
@@ -410,7 +411,7 @@ io-throw region-throw #refusals - < 0=
 : region-view ( r view -- )
   >r dup region-buffer over region-size@ rot region-base@ r> view! ;
 : #deps ( rd -- n ) rd-deps @ array-size ;
-: views-zeroed ( n -- addr ) /view * dup allocated tuck swap erase ;
+: views-zeroed ( n -- addr ) /view * zeroed ;
 \ One view more than there are parts: its size 0 ends the search (relocated-far).
 : views-alloc ( rd -- rd )
   dup #deps 1+ 2dup swap walk-#views !  1+ views-zeroed over walk-views ! ;
@@ -479,7 +480,7 @@ create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-inva
 : failed ( rd code -- r ) over swap failure-text mk-io-user-error io-result-mk-error
   swap discard ;
 : new-reading ( fname deps -- rd )
-  /reading allocated dup /reading erase tuck rd-deps ! tuck rd-name ! ;
+  /reading zeroed tuck rd-deps ! tuck rd-name ! ;
 
 \ ---- Regions kept, by the hash of the path; of two paths of one hash the first is kept.
 begin-structure /kept

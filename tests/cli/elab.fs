@@ -1094,6 +1094,9 @@ T{ 0 changed-at-n 2drop ' pqr s" p: accepted" says -> 2 false }T
 T{ 0 changed-at-n 2drop ' wrong-only s" wrong attempts" says -> 2 false }T
 T{ 1 changed-at-n ' pqr -rot says  asked-same @ -> 2 true 2 }T
 T{ 2 changed-at-n ' pqr -rot says  asked-same @ -> 0 false 2 }T
+\ (So it is when Lean reported errors: asked twice, and before that is said.)
+T{ 1 changed-at-n ' errors-only -rot says  asked-same @ -> 2 true 2 }T
+T{ 1 changed-at-n 2drop ' errors-only s" Lean reported errors" says -> 2 false }T
 : always-same ( -- flag ) true ;
 lf-rt order+ lf-lib order+  ' always-same ' regions-same? replace-word  previous previous
 
@@ -2126,6 +2129,11 @@ T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 include elab-warm-runs.fs   \ (the same)
+\ (Last, as it leaves warm's own settings behind.)
+lf-rt order+
+T{ arguments{ false el el-no-kept !  s" no-such.lean" arg+ ' warm-run maps-by  false regions-map
+   -> process-copies? }T
+previous
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T

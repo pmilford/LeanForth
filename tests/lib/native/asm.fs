@@ -87,6 +87,16 @@ T{ s" hops" laid s" EB05B805000000" compare s" hops-if" laid s" 7205B805000000" 
 : hop-over ( n -- ) jump-soon, swap 0 ?do ret, loop lands-soon ;
 T{ s" 127 hop-over" laid drop 4 s" EB7F" compare -> 0 }T
 
+\ A jump to a place that is known: two bytes when it is at most 128 back or 127 ahead of the
+\ jump's end, whatever the condition.
+: opcode-of ( c-addr u -- c-addr 2 ) drop 2 ;
+T{ s" code-here 126 - jump," laid s" EB80" compare  s" code-here 127 - jump," laid opcode-of s" E9" compare
+   s" code-here 129 + jump," laid s" EB7F" compare  s" code-here 130 + jump," laid opcode-of s" E9" compare
+   -> 0 0 0 0 }T
+T{ s" code-here 126 - cc-= jump-if," laid s" 7480" compare
+   s" code-here 127 - cc-= jump-if," laid opcode-of s" 0F" compare
+   s" code-here 129 + cc-= jump-if," laid s" 747F" compare -> 0 0 0 }T
+
 \ ---- What has no right encoding or is out of reach is refused; nothing is laid down.
 : refused ( c-addr u -- code n )   \ and by how much the region grew
   code-here >r  ['] evaluate ['] with-codes catch >r  2drop drop
@@ -114,12 +124,21 @@ T{ 9 2 3 seven-of 1 9 3 seven-of 1 2 9 seven-of -> 2 3 4 }T
 T{ code-used 1 2 3 seven-of drop code-used swap - -> 7 }T
 0 runs !
 T{ 1 2 3 ' long, ' laid-down with-codes 1 2 3 ' long, ' laid-down with-codes runs @ -> 2 }T
+\ (The same operands in another order have a place of their own.)
+T{ 1 2 3 4 form-at 2 1 3 4 form-at =  1 2 3 4 form-at 1 3 2 4 form-at = -> false false }T
 \ (A form that another took the place of, or an instruction that ended in a THROW, is not
 \ taken for one that was kept.)
 : fails, ( a b c -- ) 1 runs +! 2drop drop ret, -1 throw ;
 0 runs !
 : fails-of ( -- ior ) 1 2 3 ['] fails, ['] laid-down ['] with-codes catch >r 2drop 2drop drop r> ;
 T{ fails-of fails-of runs @ -> -1 -1 2 }T
+
+\ long, short or byte said before an instruction of the table: it is another one, written by
+\ the assembler and not kept; the next one is as ever.
+T{ s" long rsi rdi mov, rsi rdi mov," laid s" 8BFE488BFE" compare
+   s" rdx rcx add, long rdx rcx add, r8 r9 add," laid s" 4803CA03CA4D03C8" compare -> 0 0 }T
+T{ s" short 8 rsi rax ld, 8 rsi rax ld," laid s" 668B4608488B4608" compare
+   s" byte 8 rsi rax ld, 8 rsi rax ld," laid s" 488A4608488B4608" compare -> 0 0 }T
 
 \ ---- A THROW in the middle of an instruction leaves nothing for the next one.
 T{ s" rsi rdi add," laid s" 4803FE" compare -> 0 }T
