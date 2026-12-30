@@ -323,8 +323,12 @@ T{ s" Two --jobs 3" in-order?  s" Two --jobs 1" in-order? -> true true }T
 
 \ One whose imports are there only waits for its turn while another is judged and there is no
 \ room for it: it is not refused as one whose imports will never come.
-s\" -\n300 waits 1 ends late" s" Late" source   s\" - One Late\nsends One" s" Rooms" source
-T{ s" Rooms" built  s" Late: not accepted (status 1): late" said?  s" One: accepted: 2" said? -> 1 true true }T
+\ (Late's text is longer than Base's and One's together: it is begun while Base is judged and
+\ told after One, which has no room until Late has ended.)
+s\" -\n300 waits 1 ends late \\ a text of more than a hundred bytes, which is said to take longer than two short ones after each other"
+s" Late" source   s\" - One Late\nsends One" s" Rooms" source
+T{ s" Rooms" built  s" Late: not accepted (status 1): late" said?  s" One: accepted: 2" s" Late: not" before?
+   -> 1 true true }T
 \ A file that does not end: its limit, and the files beside it are judged.
 : circles ( -- ) begin 0 until ;
 s\" -\ncircles" s" Late" source
@@ -413,6 +417,13 @@ T{ s" All" rebuilt  runs -> 1 false true true }T
 \ fits again.)
 as-first
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false false 1 false false false }T
+\ What a module imports came out different, and its own text is the same: it is run again.
+s\" - Base Two\nran One sends One" s" One" source
+T{ s" All" rebuilt  runs -> 1 false true false }T
+s\" - Base\nran Two sends Free" s" Two" source
+T{ s" All" rebuilt  runs  s" One: accepted: 2" said? -> 1 false true true true }T
+as-first
+T{ s" All" rebuilt  runs -> 1 false true true }T
 \ Another option; and --final, which believes no record.
 T{ s" All -Dx=1" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 true true true }T
 T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
@@ -421,6 +432,8 @@ T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 fa
 : one-again? ( c-addr u -- n base? one? two? same? )   \ after that was done in DIR
   spoilt  s" All" rebuilt  runs  s" One" s" .olean" same-file?  s" One.json" there? and ;
 T{ s" printf x >> One.olean" one-again?  s" rm One.olean" one-again? -> 1 false true false true 1 false true false true }T
+\ (One byte of it, at the same length.)
+T{ s" printf '\377' | dd of=One.olean bs=1 seek=200 conv=notrunc 2>/dev/null" one-again? -> 1 false true false true }T
 T{ s" rm One.json" one-again?  s" head -c 300 One.json > x && mv x One.json" one-again?
    -> 1 false true false true 1 false true false true }T
 \ A record that lies, with the part that it describes: the kernel refuses that all the same.
@@ -472,6 +485,13 @@ T{ s" One" rebuilt  s" the file .lock of its folder was replaced" said?  s" One:
 s\" - Base\ns\" mkdir One.json\" in-dir sends One" s" One" source
 T{ s" One" built  s" One: not accepted (status 4): cannot delete the record of an earlier run: " said?
    s" One.olean" there? -> 4 true false }T
+\ Its parts cannot be written: it has no record either, and nothing of it stays in the
+\ session, so that another module may have a constant of the same name.
+s\" - Base\ns\" mkdir One.olean\" in-dir sends One" s" One" source
+T{ s" One" built  s" One: not accepted (status 4): cannot write '" said?  s" One.json" there? -> 4 true false }T
+s\" - Base\nsends Clash \\ a text that is longer than that of One, so that it comes after it" s" Clash" source
+s\" - One Clash\n1 ends last" s" Both" source
+T{ s" Both" built  s" One: not accepted" s" Clash: accepted: " before? -> 4 true }T
 \ DIR does not hold the sources, LeanForth or its seeds.
 T{ src s" /.." s+ s" it would be among the sources, or hold them" dir-says -> 4 true }T
 s\" - Base\nsends One" s" One" source   s\" -\nsends Base" s" Base" source
