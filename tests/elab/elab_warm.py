@@ -44,10 +44,11 @@ class Warm:
     """A running bin/leanforth warm. Its streams are pipes, or one end of a socket."""
 
     begun = []   # each one of the run
+    way = []     # the option for all of a part
 
     def __init__(self, tree, start, *options, through_socket=False):
         command = [tree.program / "bin" / "leanforth", "warm", "--seeds", str(tree.folder / "seeds"), "--lean-path",
-                   f"{tree.folder / 'lib'}:{tree.library}", *options, start]
+                   f"{tree.folder / 'lib'}:{tree.library}", *self.way, *options, start]
         if through_socket:
             self.here, there = socket.socketpair()
             streams = {"stdin": there, "stdout": there}
@@ -276,7 +277,7 @@ def closed(expect, tree):
         expect("the command ends", warm.shut() == 0 and warm.gone() and not warm.wrong)
         expect("and what it kept is good for the next run of elab", tree.kept("Good.lean")[2].get("importedKept", 0) > 0)
     tree.write("Lean.lean", "import Lean\n")
-    warm = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "900")
     warm.line()
     for what, text in CHEATS.items():
         answer = warm.ask({"text": text})
@@ -454,7 +455,7 @@ def after(expect, tree):
     for what, text in CHEATS.items():
         header, body = text.split("\n", 1) if text.startswith("import") else ("", text)
         tree.write("Lean.lean", header + "\n")
-        other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+        other = Warm(tree, "Lean.lean", "--max-seconds", "900")
         other.line()
         lines = body.splitlines(keepends=True)
         first = other.ask({"id": "c", "text": header + "\n" + "".join(lines[:-1]), "keep": True})
@@ -464,7 +465,7 @@ def after(expect, tree):
         expect(f"none stays {other.wrong[:2]}", other.shut() == 0 and other.gone() and not other.wrong)
     # What it left beside the environment is no part of the next text: the answer is that of the text alone.
     tree.write("Lean.lean", "import Lean\n")
-    other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    other = Warm(tree, "Lean.lean", "--max-seconds", "900")
     other.line()
     text, bent = "import Lean\n" + BENT + "theorem t : bent := trivial\n", 0
     alone = other.ask({"text": text})
@@ -608,7 +609,11 @@ def main():
     elab_kept.settled(ROOT)
     with tempfile.TemporaryDirectory() as name:
         for part in [options.part] if options.part else parts:
-            options.gforth = engine(wrapped) if part in ("closed", "ends") else wrapped
+            options.gforth = engine(wrapped) if part in ("closed", "ends", "after") else wrapped
+            fast = pathlib.Path(options.gforth).with_name("gforth-fast")
+            # (On plain gforth a command that an attempt makes for itself takes minutes: it rests on much of Lean.)
+            as_forth = part == "after" and pathlib.Path(options.gforth).name == "gforth" and fast.is_file()
+            options.gforth, Warm.way = (str(fast), ["--no-machine-code"]) if as_forth else (options.gforth, [])
             parts[part](expect, elab_kept.Kept(pathlib.Path(name) / part, options))
         # The wrapper looks for this where it is; nothing does for the engine alone.
         broken = [warm.said()[-600:] for warm in Warm.begun if re.search("Backtrace:|uncaught exception", warm.said())]
