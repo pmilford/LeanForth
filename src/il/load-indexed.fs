@@ -12,7 +12,8 @@
 \ and the seeds can be loaded whole; the outcome is then ok. Else 0 and load-seed's
 \ outcomes, of the index's records. Before any of that the size of each seed is compared
 \ with the index's, and its SHA-256 where whoever is told the bytes makes one
-\ (lib/bytes-used.fs); the index is told as its header, which has all its SHA-256s.
+\ (lib/bytes-used.fs); the index is told as its header, which has all its SHA-256s. The
+\ system's hash socket is shut after it: Lean code that runs next finds no file open.
 \
 \ Later, in the middle of a run: a name whose place in the seed holds no record of that
 \ name, or whose text has another hash when its body is read, means that the seeds are not
@@ -29,6 +30,7 @@ require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/bytes-used.fs
 require ../lib/outcome.fs
+require ../lib/span-sha256.fs
 require ./load.fs
 require ./seed-index.fs
 
@@ -108,7 +110,7 @@ lf-il set-current
 : load-indexed ( xt c-addr u loader -- why | 0 outcome )
   {: xt a u ld :}  lean-code-sealed? if 0 outcome-invalid exit then
   by-new 0= if why-no-room outcome-ok exit then {: by :}
-  xt a u by ld opened ?dup if by by-free outcome-ok exit then
+  xt a u by ld opened  hasher-shut  ?dup if by by-free outcome-ok exit then
   0 by ld by-index ;
 module-close
 base !

@@ -178,7 +178,7 @@ quick = true
 [[fault]]
 id = "p3b-closed-term-not-kept"
 file = "src/il/emit.fs"
-old = ''': lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;'''
+old = ''': lazy@ ( info -- v ) dup info-lazy @ 1 and if dup once then info-cell @ @ ;'''
 new = ''': lazy@ ( info -- v ) dup info-lazy @ if dup once then info-cell @ @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3b (review tr-p3a M3): a closed term is computed again at every read (Lean computes it once)"

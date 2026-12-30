@@ -8,6 +8,7 @@ get-current heap-watch set-current
 set-current
 include ./seed-index-cases.fs
 lf-lib order+  lf-il order+  lf-il-private order+
+include ../support/free-fd.fs
 
 \ ---- The maker.
 : slurped ( c-addr u -- c-addr' u' ) slurp-file ;
@@ -89,9 +90,11 @@ T{ seed-gone -> why-other-seeds outcome-ok true }T
 s" a" pad system-sha256 [if]  T{ rooms swap 12 > -> 0 true }T  [then]
 T{ opened-once untouched? -> 0 true }T
 \ ---- By the index.
+hasher-shut  free-fd constant open-before
 variable told-index  : index-seen ( name-addr name-u c-addr u -- )
   2swap s" index" search nip nip if nip 4096 = told-index ! else 2drop then ;
 T{ ' index-seen bytes-used! indexed 0 bytes-used! told-index @ -> 0 outcome-ok true }T
+T{ free-fd open-before = -> true }T                     \ no file, no socket is left open
 T{ s" Ix.sum" lean-decls search-wordlist -> 0 }T        \ not asked for yet
 cases
 T{ ld load-inits -> 3 0 }T

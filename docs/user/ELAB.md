@@ -78,8 +78,10 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  ([SEED.md](../development/SEED.md), step 3 of "A new Lean version", has the command that makes them, about 5 minutes
-  with pinned Lean); without it, the environment variable `LEANFORTH_SEEDS`.
+  (`scripts/make-seeds.sh DIR` makes them, about 2 minutes with pinned Lean; [SEED.md](../development/SEED.md)); without it, the
+  environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
+  quarter less time. Without it, or when it does not fit the seeds, the run says `the seeds are read whole, which takes longer`
+  and why, and has the same result; `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
@@ -173,7 +175,7 @@ Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth 
 
 A final run computes the SHA-256 of two groups of files:
 
-1. what the check rested on: LeanForth's own source and start scripts, the three seeds, the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds (read whole, never by their index), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
 2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
    decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
 

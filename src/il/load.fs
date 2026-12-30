@@ -13,6 +13,10 @@
 \ String.Internal.containsImpl, is called 180,000 lines before it is
 \ read in Init's seed). Untrusted.
 \
+\ Read by the index beside the seeds (load-indexed.fs, ADR 0036), the loader sees no F
+\ record: info-find declares a function when it is asked for, only what has an N record is
+\ initialised (ld-starts), and any other constant is computed at its first read.
+\
 \ Bodies are compiled at their first use (stubs.fs): a run reaches some 70,000 of the
 \ 381,000 of Init, Std and Lean, nearly all of them to initialise the modules. When a seed
 \ is loaded, an F record's first line is checked and its body passed over by its shape

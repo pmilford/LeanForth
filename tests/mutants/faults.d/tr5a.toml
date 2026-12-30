@@ -124,7 +124,7 @@ quick = true
 [[fault]]
 id = "tr5a-lazy-function-compiled"
 file = "src/il/load.fs"
-old = ''': r-decl ( ld -- ld ) decl-of lazy-decl? ?bad'''
+old = ''': r-decl ( ld -- ld ) dup ld-indexed @ ?bad  decl-of lazy-decl? ?bad'''
 new = ''': r-decl ( ld -- ld )'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "done check of main 2026-12-19: an L record before a function's F record is accepted"

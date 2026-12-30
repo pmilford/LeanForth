@@ -217,7 +217,8 @@ approval; the others are proposals.
 [0031](adr/0031-import-checks-in-parallel.md) accepted 2026-12-28: the imports' checks of `elab` on several processors, in copies of the process that writes the constants; built for one file with `--final` and `--kept`, in the batch approved for `main`; lists designed only ·
 [0033](adr/0033-cheaper-kernel-steps.md) accepted 2026-12-28: the kernel's own steps made cheaper: one walk to put universe levels in, a plain table for the walks that put terms in; what a step of a check is (in the batch approved for `main`) ·
 [0034](adr/0034-machine-code.md) proposed: LeanForth turns Lean's functions and its own words into machine code itself, the Forth word staying the definition; the checker's words last; all three slices built on branches, not merged ·
-[0035](adr/0035-warm.md) proposed: `leanforth warm`, a LeanForth that stays in memory: one copy of a clean process makes the imports and waits, each attempt runs in a copy of that, and is checked in another copy of the clean one (2026-12-28; first slice on branch `tr-warm`, not merged).
+[0035](adr/0035-warm.md) proposed: `leanforth warm`, a LeanForth that stays in memory: one copy of a clean process makes the imports and waits, each attempt runs in a copy of that, and is checked in another copy of the clean one (2026-12-28; first slice on branch `tr-warm`, not merged) ·
+[0036](adr/0036-seed-index.md) proposed: an index beside the seeds, made with them, so that a run reads of Lean's functions only those it uses; `--final` does not use it (2026-12-29; built on branch `tr-index`, not merged).
 
 ## `reviews/` — review packets and records
 
