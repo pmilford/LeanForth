@@ -58,13 +58,13 @@ infixl :50 " ⊹ " := ' or end infixl
 
 open-scoped[ Tight ] in
 theorem by_sign
-  1 2 + parens 3 ⊹ parens 9 =
+  1 2 + 3 ⊹ 9 =
 := rfl
 end by_sign
 
 open Tight in
 theorem by_name
-  1 2 + parens 3 ⊹ parens 9 =
+  1 2 + 3 ⊹ 9 =
 := rfl
 end by_name
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 1cf1e1862b54d9f3c4d6250f6b6418e31956eb1d9d71b3d65c3de330374cfd7a
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 779d7983a29b476bf0fad0107609de5d0f3d2b4abc4223c15ae039f1a8a1da7e
