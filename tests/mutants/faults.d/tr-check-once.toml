@@ -3,8 +3,8 @@
 [[fault]]
 id = "trco-free-takes-no-value"
 file = "scripts/leanforth-run.sh"
-old = '''--max-seconds | --free | --packed | --rested-on | --source | --limit)'''
-new = '''--max-seconds | --packed | --rested-on | --source | --limit)'''
+old = '''--max-seconds | --free | --packed | --closed | --rested-on | --source | --limit)'''
+new = '''--max-seconds | --packed | --closed | --rested-on | --source | --limit)'''
 test = "python3 tests/scripts/test_start_limit.py Options"
 reason = "elab --all LIST --free MB before --seeds or --lean-path is a malformed command line, though documented"
 
