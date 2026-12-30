@@ -80,7 +80,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   (`scripts/make-seeds.sh DIR` makes them, about 2 minutes with pinned Lean; [SEED.md](../development/SEED.md)); without it, the
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
-  run says `the seeds are read whole, which takes longer` and why (not with `--all --separate`), and has the same result as with it;
+  run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
   `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. **The seeds themselves are not protected so.** When the
   run says that they are not the ones the index was made from, they are not those of pinned Lean, and a theorem's statement may then
   not be what your file says: make them again. Without the index nothing says so; compare their SHA-256s with those in

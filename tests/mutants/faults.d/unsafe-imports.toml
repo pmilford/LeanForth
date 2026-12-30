@@ -131,6 +131,14 @@ test = "$GFORTH tests/bridge/units.fs"
 reason = "the unsafe imports that a handed-over unsafe declaration names are refused"
 
 [[fault]]
+id = "ui-kept-names-of-safe"
+file = "src/bridge/units-check.fs"
+old = '''  true cl-asking!  units# 0 ?do'''
+new = '''  false cl-asking!  units# 0 ?do'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "kept proofs are not used for a file that names an unsafe import, and the reason told is wrong"
+
+[[fault]]
 id = "ui-relaxed-counted-accepted"
 file = "src/bridge/session.fs"
 old = '''if lf-env lf-env-slot lf-slot-accepted? else drop false then ;'''

@@ -83,9 +83,15 @@ def main():
         status, report, said = runs.elab(own, "--no-kept")
         runs.want("no index: read whole", status == 1 and said == [WHOLE + "there is no index beside them; scripts/make-seeds.sh --index DIR makes it"])
         (folder / "list").write_text("file.lean\n")
-        alone = runs.elab(own, "--no-kept", "--separate", "--json", "--all", file="list")
-        runs.want("no index, --separate: not in the file's text",
-                  alone[0] == 1 and '"status":1' in "".join(alone[1]) and "read whole" not in "".join(alone[1]))
+        missing = said
+
+        def separate(what, why):
+            """Said once by the run, and not in the text of a file, which has a process of its own."""
+            run = runs.elab(own, "--no-kept", "--separate", "--json", "--all", file="list")
+            text = "".join(run[1])
+            runs.want(what, run[0] == 1 and '"status":1' in text and "read whole" not in text and run[2] == why)
+
+        separate("no index, --separate", missing)
         runs.want("the index is made", runs.make(own) == 0)
         right = index.read_bytes()
         runs.want("made again, the same bytes", runs.make(own) == 0 and index.read_bytes() == right)
@@ -95,6 +101,7 @@ def main():
             runs.want(what, other == (status, report, [WHOLE + why] if why else []))
 
         alike("by the index", None, "--no-kept")
+        separate("by the index, --separate", [])
         alike("by the index, --kept", None, "--kept")
         alike("by the index, --kept again", None, "--kept")
         # A definition whose name has the murmur64a hash of Lean.Name.mkStr1, a function of the index.
@@ -127,6 +134,7 @@ def main():
         changed(own / "std.seed", head[:-1] + bytes([head[-1] ^ 1]) + b"\n" + rest)
         alike("a seed of the same size, --kept", other, "--kept")
         alike("a seed of the same size, --no-kept", other, "--no-kept")
+        separate("a seed of the same size, --separate", [WHOLE + other])
         runs.want("an index of those seeds is made", runs.make(own) == 0 and index.read_bytes() != right)
         alike("right for those seeds, not the one known",
               "the index beside them is not the one that this LeanForth knows", "--no-kept")

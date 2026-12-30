@@ -65,6 +65,13 @@ def compiled(lean, folder, parts):
                 shutil.copy(folder / f"A.{ending}", variant)
 
 
+def engine_itself(gforth):
+    """The Gforth that scripts/gforth-strict.sh runs, else GFORTH. The wrapper writes standard error after the run has
+    ended, so what Lean's code wrote there (a PANIC) came after the last line of a file's own process, which --separate
+    reads. What the wrapper is for bin/leanforth does itself: a run that ended otherwise than by a verdict is status 5."""
+    return os.environ.get("LEANFORTH_GFORTH") or gforth if pathlib.Path(gforth).name == "gforth-strict.sh" else gforth
+
+
 def command_run(gforth, path, options):
     """(status, all that is printed) of the command itself."""
     run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", *options, path.name], text=True, timeout=600,
@@ -181,7 +188,7 @@ def listed_runs(gforth, lean, folder, cases):
         ways = {}
         for way, *more in (("in-this-run",), ("with-file", "--separate")):
             run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", "--all", "list", "--json", "--jobs", "2", *more],
-                                 text=True, env=dict(os.environ, GFORTH=gforth), capture_output=True)
+                                 text=True, env=dict(os.environ, GFORTH=engine_itself(gforth)), capture_output=True)
             records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith('{"format"')]
             ways[way] = {record["file"]: record for record in records if "file" in record}
         yield from ((file, *files[file], {way: ways[way].get(file, {}) for way in ways}) for file in files)

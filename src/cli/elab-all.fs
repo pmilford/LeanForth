@@ -971,7 +971,8 @@ end-structure
   run-numbered json-tools-made  list-read ?outputs-named lf-names ?results ;
 : (elab-all) ( -- )
   ?options list-begun ?copies built-found ?outputs
-  al al-separate @ if with-file else in-this-run ?rest-alone then  all-told all-ended ;
+  al al-separate @ if index-told with-file else in-this-run ?rest-alone then
+  all-told all-ended ;
 ' (elab-all) is elab-all
 bridge-close
 base !

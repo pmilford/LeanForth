@@ -15,7 +15,9 @@ if [ "${1:-}" = --index ]; then only=1; shift; fi
 [ $# = 1 ] || fail "usage: scripts/make-seeds.sh [--index] DIR" 2
 [ -d "$1" ] || fail "no such folder: $1" 2
 dir=$(cd "$1" && pwd -P)
-gforth=${GFORTH:-$root/.tools/gforth/bin/gforth}
+. "$root/scripts/start-limit.sh"
+lf_local_gforth "$root/.tools" gforth || true
+gforth=${GFORTH:-$lf_gforth}
 lean=${LEAN:-$root/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 export GFORTH_ENV=off
 ulimit -u 1200

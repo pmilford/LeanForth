@@ -224,7 +224,7 @@ room for about 170 (`src/il/frame.fs`).
    LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh .claude/work/seed/NEW
    ```
 
-   (Put the SHA-256 of the first 4,096 bytes of the new `seeds.index` into `src/il/load-indexed.fs`, `index-pinned`.)
+   (Put the SHA-256 of the first 4,096 bytes of the new `seeds.index` into `src/il/seed-index.fs`, `index-pinned`.)
 
    (It runs `$LEAN --run scripts/dump_ir.lean OUT.seed ROOT` for Init, Std and Lean and then makes `seeds.index`.)
 

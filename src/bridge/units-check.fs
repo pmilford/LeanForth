@@ -258,7 +258,10 @@ lf-bridge-private set-current
 : ?rows-fit ( -- )
   kept-on? 0= if exit then  rows-unfit dup if kept-off else 2drop then ;
 \ (Before the session for the units, since this can need some of its own.)
-: names-needed ( -- ) units# 0 ?do i read-unit read-names @ cl-names loop ;
+\ (An unsafe or partial import may be named here: this asks what is reached, and each unit
+\ is checked in its own mode later.)
+: names-needed ( -- )
+  true cl-asking!  units# 0 ?do i read-unit read-names @ cl-names loop ;
 : ?doubles ( -- )
   kept-on? 0= if exit then
   ['] names-needed doubles-settled 0= if

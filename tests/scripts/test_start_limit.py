@@ -14,6 +14,7 @@ Run from the repository root: python3 tests/scripts/test_start_limit.py
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -136,6 +137,24 @@ class Options(unittest.TestCase):
                                      env={**os.environ, "GFORTH": str(fake), "LEAN_PATH": "/before"},
                                      capture_output=True, text=True, timeout=60)
                 self.assertEqual((run.returncode, run.stdout), (0, f"/built:/before: {option} 7 --json f\n"), option)
+
+
+class MakeSeeds(unittest.TestCase):
+    def test_the_pinned_gforth_is_found(self):
+        """scripts/make-seeds.sh without GFORTH: 1.0.2 of .tools, else 1.0.0, as bin/leanforth takes them (made-up engines)."""
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            (root / "scripts").mkdir()
+            for script in ("make-seeds.sh", "start-limit.sh"):
+                shutil.copy(ROOT / "scripts" / script, root / "scripts")
+            env = {k: v for k, v in os.environ.items() if k != "GFORTH"}
+            for version in ("gforth", "gforth-1.0.2"):   # the older one alone, then both
+                engine = root / ".tools" / version / "bin" / "gforth"
+                engine.parent.mkdir(parents=True)
+                engine.write_text(f"#!/bin/sh\necho {version}\n")
+                engine.chmod(0o755)
+                run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
+                self.assertEqual((run.returncode, run.stdout, run.stderr), (0, version + "\n", ""))
 
 
 class RefusedFork(unittest.TestCase):
