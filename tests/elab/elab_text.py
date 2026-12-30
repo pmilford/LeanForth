@@ -39,7 +39,9 @@ ALTERED = [
 
 CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
-COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
+COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments",
+           "programs.lean": "programs.lf: 38 commands: 36 translated, 0 mixed, 2 still Lean; and 1 comments",
+           "options.lean": "options.lf: 5 commands: 5 translated, 0 mixed, 0 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
@@ -70,6 +72,8 @@ UNLIKE = [("quoted", "1 Lean.Name.mkNum\nend which", "2 Lean.Name.mkNum\nend whi
           ("quoted", "1 Lean.Name.mkNum =", "2 Lean.Name.mkNum =", "named"),
           ("quoted", f"{SECOND}\n{SIGN}", f"{SIGN}{SECOND}\n", "both_ways"),
           ("open-signs", f"{SECOND}\n{OPEN}", f"{OPEN}{SECOND}\n", "both_ways"),
+          ("programs", '"a  b"', '"a b"', "texts"),
+          ("programs", "opaque hidden2\n  Nat\n:= 3", "opaque hidden2\n  Nat\n:= 4", "hidden2"),
           ("places", "too short", "too long", "third"),
           ("places", "n 2 /", "n 3 /", "half"),
           ("ownpanic", ":= 0 0 0 1 1 0", ":= 0 0 0 2 1 0", "k"),

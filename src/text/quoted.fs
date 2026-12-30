@@ -28,8 +28,8 @@ lf-text-private set-current
 : name-as-data? ( c-addr u -- flag )
   2dup s" `" string-prefix? 0= if 2drop false exit then  1 /string
   2dup s" `" string-prefix? if 1 /string then one-name? ;
-: as-data? ( c-addr u -- flag ) 
-  2dup character? if 2drop true else name-as-data? then ;
+: as-data? ( c-addr u -- flag )
+  {: a u :}  a u character?  a u name-as-data? or ;
 : text-value ( c-addr u -- v ) ?open string-token 2drop here-token ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup string-token? if text-value true exit then
@@ -48,8 +48,9 @@ lf-text-private set-current
 ' natural spelled nat_lit
 
 : state-held ( S M -- v )   \ StateRefT S M, a word of Lean's and no name
-  ?open 2 ?values >r  level-max closed whole s" StateRefT" stands-for part+
-  swap argument part+  r> argument part+ ;
+  ?open 2 ?values {: S M :}
+  level-max closed whole s" StateRefT" stands-for part+
+  S argument part+  M argument part+ ;
 ' state-held spelled StateRefT
 
 \ ---- Q( T ), q( t ), and q( t T : ), which Lean writes q(t : T).

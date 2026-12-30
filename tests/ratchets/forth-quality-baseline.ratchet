@@ -3186,7 +3186,7 @@
   "shuffles": 8,
   "words": 78
  },
- "src/text/quoted.fs": {"globals": 2, "rstack": 1, "shuffles": 1, "words": 19},
+ "src/text/quoted.fs": {"globals": 2, "rstack": 2, "shuffles": 1, "words": 19},
  "src/text/read.fs": {
   "globals": 2,
   "long lines": 0,
