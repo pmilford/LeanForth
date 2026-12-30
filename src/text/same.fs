@@ -3,8 +3,8 @@
 \ for six things that LeanForth's words do not tell apart, and Lean's elaborators neither:
 \ the arrow of `fun` (=> or ↦); the parentheses of variables of one type that stand alone
 \ behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line between two
-\ steps, and `,` or one between two fields or behind the last; parentheses in a pattern of
-\ rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
+\ steps or actions, and `,` or one between two fields or behind the last; parentheses in a
+\ pattern of rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
 \ show T by ... or show T from by ..., which Lean's macro makes of the first.
 \ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
 \ variable or a field has when none are given, and the right side of a sign of one's own.
