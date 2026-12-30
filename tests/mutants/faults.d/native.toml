@@ -535,8 +535,8 @@ reason = "in a folder named like Gforth's own the checker's words get machine co
 [[fault]]
 id = "machine-code-list-refused"
 file = "src/cli/elab-all.fs"
-old = '''0 seen-json jl jw-copy  uncoded-told  tells-same? or'''
-new = '''0 seen-json jl jw-copy  tells-same? or'''
+old = '''0 seen-json jl jw-copy  uncoded-told seeds-heard  tells-same? or'''
+new = '''0 seen-json jl jw-copy  seeds-heard  tells-same? or'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "the report of a list does not say that functions got no machine code"
 

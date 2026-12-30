@@ -49,8 +49,8 @@
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
 \ (docs/development/SEED.md; LEANFORTH_SEEDS without it). Their bytes are compared with
 \ the SHA-256s that LeanForth has (il/seed-pins.fs, ADR 0039): with others the run goes
-\ on, and its report says so first, never says a bare `accepted`, and has "seeds" in the JSON;
-\ --own-seeds DIR says that they are meant. --final takes no others. --lean-path DIR, the
+\ on, and its report says so first, never says a bare `accepted`, and has "seeds" in the
+\ JSON; --own-seeds DIR says that they are meant. --final takes no others. --lean-path DIR, the
 \ folder of the module files an import reads, is the launcher's
 \ (scripts/leanforth-run.sh);
 \ -D sets an option of Lean's, as `lean` has it; --strict-axioms gives 6 when something is

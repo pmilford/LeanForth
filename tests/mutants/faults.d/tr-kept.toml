@@ -36,8 +36,8 @@ reason = "--all --final starts plain runs for the files and calls them final"
 [[fault]]
 id = "final-takes-trust"
 file = "src/cli/elab-all.fs"
-old = '''  final-run? 0= if exit then  el el-trust @ if'''
-new = '''  final-run? 0= if exit then  false if'''
+old = '''  final-run? 0= if exit then  el el-trust @'''
+new = '''  final-run? 0= if exit then  false'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--final --trust-imports runs, with the imports believed"
 
@@ -52,9 +52,9 @@ reason = "a final run with a sorry left ends with status 0"
 [[fault]]
 id = "final-list-not-apart"
 file = "src/cli/elab-all.fs"
-old = '''    exit-malformed fail then
+old = '''  ?malformed  ?final-seeds
   true al al-separate ! ;'''
-new = '''    exit-malformed fail then ;'''
+new = '''  ?malformed  ?final-seeds ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "the files of --all --final share one library check"
 

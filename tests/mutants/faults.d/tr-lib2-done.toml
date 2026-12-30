@@ -42,7 +42,7 @@ reason = "an array's string, or a token of a text read before, counts as an obje
 [[fault]]
 id = "json-report-after-open-line"
 file = "src/cli/elab.fs"
-old = '''  json? if cr else ." ---- LeanForth's report ----" cr then  .trust ;'''
-new = '''  json? 0= if ." ---- LeanForth's report ----" cr then  .trust ;'''
+old = '''  json? if cr else ." ---- LeanForth's report ----" cr .seeds-said then  .trust ;'''
+new = '''  json? 0= if ." ---- LeanForth's report ----" cr .seeds-said then  .trust ;'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "with --json no empty line precedes the report when the file's code left its last line open, and lines it wrote pass for the report's"
