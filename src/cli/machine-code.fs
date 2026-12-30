@@ -17,7 +17,8 @@
 \   machine-code-made ( -- )  translates, when all is loaded. Where this Gforth is not
 \       the one it was made for, or its test words answer differently, or there is no
 \       room, nothing is changed, and code-mode-note (code-mode.fs) says which
-\ State: the number of the checker's last file, written while loading.
+\ State: the number of the checker's last file, written while loading; the class of each
+\ file, written while machine-code-made runs.
 
 require ../lib/module.fs
 require ../lib/native/translate.fs
@@ -48,8 +49,16 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ A word whose place in the source is not known stays threaded.
 : file-class ( n -- class )
   dup loadfilename#>str checker-translated? named-class ;
+\ A file's class is found by searches in its path, for its first word: 1 + class is kept
+\ by the file's number. (All files are loaded, and the checker's last one is known. What
+\ finds no room in memory is searched for again.)
+create file-classes /memo allot   1 1 file-classes memo-init drop
+: class-found ( n -- class )
+  dup file-class tuck 1+ swap 0 file-classes memo! drop ;
+: class-of-file ( n -- class )
+  dup 0 file-classes memo-or-0 dup if nip 1- else drop class-found then ;
 : word-class-of ( addr -- class )
-  addr>view dup if view>filename# file-class else drop threaded-word then ;
+  addr>view dup if view>filename# class-of-file else drop threaded-word then ;
 : reason-of ( code -- mode )
   dup native-other = if drop other-gforth exit then
   dup native-none = if drop no-words exit then
