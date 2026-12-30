@@ -91,10 +91,11 @@ s" A" nm constant nA
 
 \ An inductive declaration of n parameters over a List of types; a type and a constructor of
 \ one.
-: ind-type ( name type ctors -- ind ) 0 ctor-3 ;
-: ind-ctor ( name type -- ctor ) 0 ctor-2 ;
-: ind-decl ( params n types unsafe -- decl )
+: type-decl ( name type ctors -- ind ) 0 ctor-3 ;
+: ctor-decl ( name type -- ctor ) 0 ctor-2 ;
+: block-of ( params n types unsafe -- decl )
   >r >r box r> 6 3 1 ctor-n r> swap 3 cells u8-field! ;
+: loosened ( decl -- decl ) dup 3 cells 1 ctor-set-uint8 ;   \ the same block, unsafe
 
 \ ---- An add, and its answer: the new environment, the exception (its tag, its text).
 : add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;

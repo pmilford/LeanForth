@@ -145,8 +145,8 @@ lf-bridge-private set-current
 \ theorem always: what its type and its value use; of an inductive type the constructors
 \ and the other types of its block; of a constructor its type; of a recursor the types of
 \ its block. (A block's recursors use nothing that its types and constructors do not, and
-\ Quot rests on Eq alone, which no session assumes (session.fs): ADR 0029, "Why the walk is
-\ complete".)
+\ Quot rests on Eq alone, which no session assumes (session.fs): ADR 0029, "Why the walk
+\ is complete".)
 : block-below ( val -- ) dup ind-ctors all-dumped  ind-all all-dumped ;
 : kin-below ( cinfo -- )
   dup cinfo-kind case info-induct of cinfo-val block-below endof

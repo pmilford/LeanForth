@@ -47,7 +47,14 @@ REASONS = [("it uses unsafe declaration", {103}),
            ("failed to initialize quot module", {103}),
            ("type expected", {55, 56, 61}),
            ("function expected", {58}),
-           ("invalid projection", {91})]
+           ("invalid projection", {91}),
+           ("invalid return type", {71}),
+           ("is too big for the corresponding inductive datatype", {70}),
+           ("must be applied to the parameters", {66}),
+           ("duplicate constructor name", {72}),
+           ("the kernel refused to evaluate", {92}),
+           # Lean meets the unsafe type's own field first, LeanForth the unsafe type.
+           ("arg #1 of '_nested.J_1.mk' has a non positive occurrence", {103})]
 
 
 def lean_run():
@@ -112,7 +119,7 @@ def is_safe(case, wanted):
         if line.startswith(('{"def"', '{"axiom"', '{"opaque"', '{"thm"', '{"quot"')):
             marked.append('"group":' not in line)
         elif line.startswith('{"inductive"'):
-            marked += [True] * (line.count('"type":'))
+            marked += ['"group":' not in line] * (line.count('"type":'))
     return marked[-wanted:]
 
 

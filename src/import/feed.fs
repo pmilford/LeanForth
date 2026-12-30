@@ -520,7 +520,7 @@ here feed-kinds - 1 cells / constant feed-kinds#
   dup feed-kind@ lf-kind-definition = if feed-def else feed-safety then ;
 \ ---- Inductive blocks (plan task 5.2.1a; ADR 0015 B1): the block
 \ record gives a header in the input's inductive data, [first types ctors
-\ recursors] (core/input.fs), and the next types + ctors + recursors
+\ recursors mark] (core/input.fs), and the next types + ctors + recursors
 \ declarations are its members, each pointing at the header and at its
 \ own data cells. A block with no type, or with members missing, cannot
 \ come from lean4export and is invalid, as is a member outside a block.
@@ -593,11 +593,19 @@ here feed-kinds - 1 cells / constant feed-kinds#
   feed-decl lf-input-add nip ;
 : feed-emptied ( outcome feed -- outcome )
   over ok? over feed-members @ 0= and if nip feed-empty-block else drop then ;
+\ The place in a relaxed group that LeanForth's own writers gave d.
+: feed-group@ ( d feed -- code )
+  2dup feed-stage @ stage-decls u<
+  if feed-stage @ staged-group@ else 2drop group-none then ;
+\ A block is marked alone or not at all (ADR 0023, Amendment 1).
+: feed-mark, ( d feed outcome -- d feed outcome )
+  {: outcome :}  2dup feed-group@
+  dup group-alone upto? if outcome swap feed, else drop outcome-invalid then ;
 : feed-header-record ( d feed -- outcome )
   2dup feed-block-ok? 0= if 2drop outcome-invalid exit then
   dup >r dup feed-header! outcome-ok lf-input-count feed,
   more-block-types feed-num, more-block-ctors feed-num, more-block-recursors feed-num,
-  feed-members! r> feed-emptied ;
+  feed-mark, feed-members! r> feed-emptied ;
 \ A member of the current block, or any other declaration.
 : feed-member? ( d feed -- flag )
   feed-stage @ staged-kind@ kind-type kind-ctor kind-recursor one-of3? ;
@@ -606,12 +614,9 @@ here feed-kinds - 1 cells / constant feed-kinds#
   -1 over feed-members +! dup feed-header @ over feed-decl lf-idecl-block ! feed-data ;
 \ ---- Relaxed groups (ADR 0023 R9, R11): a declaration LeanForth's own
 \ writers marked is a member of a group, whose header, [first members
-\ mutual 0], its first member makes, counting the members from the marks:
+\ mutual 0 0], its first member makes, counting the members from the marks:
 \ each but the last says more. A group broken off, or begun inside an
 \ inductive block or another group, is invalid.
-: feed-group@ ( d feed -- code )
-  2dup feed-stage @ stage-decls u<
-  if feed-stage @ staged-group@ else 2drop group-none then ;
 : feed-grouped? ( d feed -- flag ) feed-group@ group-none <> ;
 \ Whether d goes on with the group the declaration before it said more of.
 : feed-group-on? ( d feed -- flag ) swap 1- swap feed-group@ group-more = ;
@@ -620,7 +625,7 @@ here feed-kinds - 1 cells / constant feed-kinds#
   over begin 2dup swap feed-group@ group-more = while 1+ repeat
   2dup swap feed-group@ group-last = if nip swap - 1+ else 2drop drop 0 then ;
 : feed-group-head, ( mutual n -- outcome )
-  outcome-ok lf-input-count feed, swap feed, swap feed, 0 feed, ;
+  outcome-ok lf-input-count feed, swap feed, swap feed, 0 feed, 0 feed, ;
 : feed-group-header ( d feed -- outcome )
   2dup feed-group-size over feed-members @ if drop 0 then
   dup 0= if 2drop drop outcome-invalid exit then

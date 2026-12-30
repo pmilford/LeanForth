@@ -35,7 +35,7 @@
 \ a constant it uses that LeanForth's kernel does not accept (each is
 \ checked when a declaration first needs it, with all it needs: session.fs's
 \ ks-need), an imported constant that is unsafe or partial and that the
-\ declaration names itself, an unsafe inductive block, and the quotient over
+\ declaration names itself, and the quotient over
 \ an unsafe Eq. `init_quot` (ADR 0037) adds the quotient's four constants, all or
 \ none. Unsafe and partial declarations (ADR 0023) are checked in
 \ Lean's relaxed mode: a constant of a class the declaration's mode does
@@ -390,22 +390,22 @@ lf-bridge-private set-current
 : too-many ( -- c-addr u )
   s" invalid inductive datatype, number of parameters is too big" ;
 : form-audit ( decl -- exc | 0 )
-  dup 3 cells ctor-get-uint8 if
-    drop loose-type msg-new exit-undecided unchecked-exc exit then
   1 ctor-get scalar? if params-audit else too-many kexc-text then ;
 : first-type ( -- name ) ind-decl-types hd 0 ctor-get ;
 : members-audit ( -- exc | 0 )
   ind-decl-types ['] type-audit list-first ?dup if exit then
   ind-decl-types names-of kd kd-types !
   ind-decl-types ['] ctors-audit list-first ;
+: block-mode ( decl -- code ) 3 cells ctor-get-uint8 if 0 else 1 then ;
 : block-audit ( decl -- exc | 0 )
+  dup block-mode kd kd-mode !
   dup 0 ctor-get kd kd-params !
   ind-decl-types scalar? if drop empty-exc exit then
   first-type named!  form-audit ?dup 0= if members-audit then ;
 
 \ What a block needs: the constants of its types' types and its constructors', but for the
 \ types themselves.
-: member-need ( ind-type|ctor -- ) 1 ctor-get ks-need ;
+: member-need ( ind-type|ctor -- ) 1 ctor-get mode-need ;
 : ctors-need ( ind-type -- ) 2 ctor-get ['] member-need list-each ;
 : block-needs ( -- exc | 0 )
   kd kd-types @ ks-own-names!
@@ -415,20 +415,21 @@ lf-bridge-private set-current
 \ ---- `init_quot` (ADR 0037 Q3): Eq as quot.cpp 19-44 asks for it, the four names, and
 \ what Lean does not ask, whether that Eq is unsafe.
 : quot-exc ( c-addr u -- exc )
-  s" failed to initialize quot module, " msg-new -rot msg+ text-exc ;
+  {: text u :} s" failed to initialize quot module, " text u joined-exc ;
 \ Whether the constant's type is the one that xt ( level -- e ) makes of its own universe
 \ parameter.
 : typed-as? ( cinfo xt -- flag )
-  swap cinfo-val dup val-params hd counted level-mk-param rot execute
-  dup rot val-type expr-eqv 0<> swap dec ;
-: eq-form-exc ( cinfo -- exc | 0 )
-  dup cinfo-kind info-induct <> if
-    drop s" environment does not have 'Eq' type" quot-exc exit then
-  dup params# 1 <> if
-    drop s" unexpected number of universe params at 'Eq' type" quot-exc exit then
-  dup cinfo-val ind-ctors list-length 1 <> if
-    drop s" unexpected number of constructors for 'Eq' type" quot-exc exit then
-  ['] eq-type typed-as? if 0 else s" 'Eq' has an expected type" quot-exc then ;
+  {: c xt :}  c cinfo-val val-params hd counted level-mk-param xt execute
+  dup c cinfo-val val-type expr-eqv 0<> swap dec ;
+: one-ctor? ( cinfo -- flag ) cinfo-val ind-ctors list-length 1 = ;
+: no-eq ( -- c-addr u ) s" environment does not have 'Eq' type" ;
+\ What is wrong with that Eq, in Lean's order, or no text.
+: eq-form ( cinfo -- c-addr u | 0 0 )
+  dup cinfo-kind info-induct <> if drop no-eq exit then
+  dup params# 1 <> if drop s" unexpected number of universe params at 'Eq' type" exit then
+  dup one-ctor? 0= if drop s" unexpected number of constructors for 'Eq' type" exit then
+  ['] eq-type typed-as? if 0 0 else s" 'Eq' has an expected type" then ;
+: eq-form-exc ( cinfo -- exc | 0 ) eq-form dup if quot-exc else nip then ;
 : unsafe-eq-exc ( -- exc )
   s" the quotient over an unsafe 'Eq' is not supported" msg-new
   exit-undecided unchecked-exc ;
@@ -444,7 +445,7 @@ lf-bridge-private set-current
   0 4 0 do dup 0= if drop i quot-name taken then loop ;
 : quot-audit ( -- exc | 0 )
   cl cl-eq @ dup find+ ?dup 0= if unknown-name-exc exit then nip
-  dup cinfo-shaped? 0= if drop s" environment does not have 'Eq' type" quot-exc exit then
+  dup cinfo-shaped? 0= if drop no-eq quot-exc exit then
   dup eq-exc ?dup if nip exit then  quot-taken-exc ?dup if nip exit then
   cinfo-unsafe? if unsafe-eq-exc else 0 then ;
 : quot-needs ( -- exc | 0 ) ks-need-eq unmet ;
@@ -461,7 +462,6 @@ lf-bridge-private set-current
   s" universe level parameters" msg+ ;
 : twice-text ( -- c-addr u )
   s" invalid mutual definition, duplicate declaration name '" ;
-: same-names? ( list list' -- flag ) ['] name-eq lists= ;
 \ Whether one of the first n definitions of a list has val's name.
 : named-before? ( val list n -- flag )
   0 ?do 2dup hd val-name swap val-name name-eq if 2drop true unloop exit then tl loop
@@ -515,7 +515,7 @@ lf-bridge-private set-current
 \ and environment.cpp's exceptions), in core/diagnostics.fs's catalogue
 \ layout; the last entry, lf-diag-none, has no text and stands for every
 \ other code.
-create rules
+here   \ rules
   lf-diag-type-expected s" type expected" lf-diag-entry,
   lf-diag-block-not-sort s" type expected" lf-diag-entry,
   lf-diag-domain-type s" type expected" lf-diag-entry,
@@ -530,6 +530,7 @@ create rules
   lf-diag-undeclared-param undefined-text lf-diag-entry,
   lf-diag-duplicate-param s" duplicate universe level parameter" lf-diag-entry,
   lf-diag-none 0 0 lf-diag-entry,
+constant rules
 : rule-msg ( code -- s )
   rules lf-diag-entry-in lf-diag-entry-name msg-new ;
 : ruled? ( code -- flag ) rules lf-diag-entry-in lf-diag-entry-code lf-diag-none <> ;
@@ -548,7 +549,7 @@ create rules
 
 \ ---- What the kernel says of an inductive block, in the sentences of inductive.cpp.
 \ Sentences without a part; the last, lf-diag-none, has no text.
-create block-rules
+here   \ block-rules
   lf-diag-param-binders
   s" invalid inductive datatype declaration, incorrect number of parameters"
   lf-diag-entry,
@@ -567,6 +568,7 @@ create block-rules
   lf-diag-nested-shape
   s" invalid nested inductive datatype, ill-formed declaration" lf-diag-entry,
   lf-diag-none 0 0 lf-diag-entry,
+constant block-rules
 \ The name of the k-th of the declaration's ConstantInfos.
 : own-name ( k -- name ) kd kd-run @ swap array-uget-borrowed info-name ;
 \ The member the diagnostic's first number gives (a constructor; a type stands for a
@@ -750,8 +752,9 @@ defer step-shown ( infos -- )  ' drop is step-shown
 : accepted ( -- kenv' true )
   kd kd-run @ step-shown  kd kd-kenv @ 0 kd kd-kenv ! ks-insert give-back true ;
 \ (Lean's map takes what passed the relaxed check too.)
+: stood? ( outcome -- flag ) ok? ks-relaxed? or ;
 : judged ( outcome -- r flag )
-  dup ok? ks-relaxed? or if drop accepted else outcome-exc failed then ;
+  dup stood? if drop accepted else outcome-exc failed then ;
 : decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
 \ Lean's checks, then what it needs, then the kernel's.
 : simple ( decl -- r flag )
@@ -773,8 +776,12 @@ defer step-shown ( infos -- )  ' drop is step-shown
 : block-run ( recs? -- outcome )
   run-new ib-types info-induct own-vals ib-ctors info-ctor own-vals
   if ib-recs info-rec own-vals then ran ;
+\ (An unsafe block must hold its recursors: without them that is the kernel's last word,
+\ after all else of it was found right.)
+: without-recs ( -- outcome )
+  false block-run  ks-code lf-diag-recursors-missing = if drop outcome-ok then ;
 : asked-large ( types ctors -- large? )
-  2drop false block-run dup ok? if drop ks-large? exit then
+  2drop without-recs dup ok? if drop ks-large? exit then
   kd kd-asked ! ask-refused throw ;
 : gap-exc ( -- exc )
   s" its recursors were not built: '" msg-new ib-at msg-name+ s" ' " msg+
@@ -792,12 +799,12 @@ defer step-shown ( infos -- )  ' drop is step-shown
 \ type's (T.rec_1) are known only now (T.rec is audited before). Asked when the kernel
 \ accepts, or finds a name declared: it sees only the visible constants.
 : recs-taken ( -- exc | 0 ) ib-recs [: ( val -- exc | 0 ) val-name taken ;] array-first ;
-: names-last? ( outcome -- flag ) ok? ks-code lf-diag-already-declared = or ;
+: names-last? ( outcome -- flag ) stood? ks-code lf-diag-already-declared = or ;
 : built ( built? -- r flag )
-  0= if false block-run unbuilt exit then
+  0= if without-recs unbuilt exit then
   true block-run
   dup names-last? if recs-taken ?dup if nip failed exit then then
-  dup ok? if ks-warned? if drop warned-exc failed exit then then judged ;
+  dup stood? if ks-warned? if drop warned-exc failed exit then then judged ;
 : block-refusal ( decl -- exc | 0 )   \ before the kernel is asked
   block-audit ?dup if exit then  first-type named! block-needs ;
 : block ( decl -- r flag )
@@ -817,12 +824,13 @@ defer step-shown ( infos -- )  ' drop is step-shown
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
 \ The quotient's four constants, all or none, and the flag set; nothing when it is.
 : given-back ( -- kenv ) kd kd-kenv @ 0 kd kd-kenv !  give-back ;
+: quot-refusal ( -- exc | 0 ) quot-audit ?dup 0= if quot-needs then ;
+: quot-run ( -- outcome )
+  kd kd-run held-go  quot-infos kd kd-run !  kd kd-run @ kd kd-fuel @ ks-run-quot ;
 : quotient ( -- r flag )
-  0 quot-name named!
-  kenv+ quot-init? if given-back true exit then
-  quot-audit ?dup if failed exit then  quot-needs ?dup if failed exit then
-  kd kd-run held-go  quot-infos kd kd-run !
-  kd kd-run @ kd kd-fuel @ ks-run-quot judged  dup if swap quot-init! swap then ;
+  0 quot-name named!  kenv+ quot-init? if given-back true exit then
+  quot-refusal ?dup if failed exit then
+  quot-run judged  dup if swap quot-init! swap then ;
 : added ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-mutual = if decl-defs mutual exit then

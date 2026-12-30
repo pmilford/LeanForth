@@ -81,11 +81,11 @@ T{ ends s" lost" verdict s" h" verdict s" _example" verdict -> outcome-ok -1 0 0
 \ A file with an own Eq, `init_quot` (each of the four checked again, over what it names) and,
 \ after it, a block, which does not use that Eq.
 : eq-decl ( -- decl )
-  s" u" one 2  Eq.refl  s" u" param eq-refl-type  ind-ctor none list-cons
-  s" Eq" nm  s" u" param eq-type  rot ind-type none list-cons  0 ind-decl ;
+  s" u" one 2  Eq.refl  s" u" param eq-refl-type  ctor-decl none list-cons
+  s" Eq" nm  s" u" param eq-type  rot type-decl none list-cons  0 block-of ;
 : unit-decl ( -- decl )
-  none 0  s" U" nm s" mk" nm. s" U" cst ind-ctor none list-cons
-  s" U" nm prop rot ind-type none list-cons  0 ind-decl ;
+  none 0  s" U" nm s" mk" nm. s" U" cst ctor-decl none list-cons
+  s" U" nm prop rot type-decl none list-cons  0 block-of ;
 : quot-codes ( -- Quot mk lift ind ) 4 0 do i quot-texts texts-at dotted verdict-of loop ;
 real-hidT as-hidT  eq-decl adds  4 box adds  unit-decl adds
 T{ ends s" Eq" verdict quot-codes s" U" verdict -> outcome-ok 0 0 0 0 0 0 }T

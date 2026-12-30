@@ -43,6 +43,17 @@ private def K : Declaration :=
 private def I1 (s : String) (t ct : Expr) : Declaration :=
   .inductDecl [] 0 [{ name := nm s, type := t, ctors := [{ name := nm s ++ `mk, type := ct }] }] false
 
+/-- An unsafe block, no universe parameters (ADR 0023, Amendment 1): types with their constructors. -/
+private def UB (np : Nat) (ts : List (String × Expr × List (String × Expr))) : Declaration :=
+  .inductDecl [] np (ts.map fun (s, t, cs) => { name := nm s, type := t, ctors := cs.map fun (x, ct) =>
+    { name := nm s ++ nm x, type := ct } }) true
+/-- `unsafe inductive s : Type | mk : field → s`. -/
+private def US (s : String) (field : Expr) : Declaration := UB 0 [(s, .sort 1, [("mk", pi field (c s))])]
+/-- A type that whnf refuses to evaluate: a match on 1 ^ 4294967296, on 1 <<< 4294967296. -/
+private def big (f : String) : Expr := ap (c "Nat.rec" [.succ (.succ .zero)])
+  [lam N (.sort 1), N, lam N (lam (.sort 1) N), ap (c f) [lit 1, lit 4294967296]]
+private def list (t : Expr) : Expr := .app (c "List" [.zero]) t
+
 private def u1 : Level := .succ .zero
 private def lu : Level := .param `u
 private def pair : Expr := ap (c "Prod" [.zero, .zero]) [N, N]
@@ -113,6 +124,39 @@ private def cases : List (String × List Declaration) := [
     I1 "C2" (pi N (.sort 1)) (.app (c "C2") (c "i")),
     I1 "D" (.sort 1) (pi (c "p") (c "D")), I1 "D2" (.sort 1) (pi (c "g") (c "D2")),
     I1 "E" (.sort 1) (pi N (c "E"))]),
+  -- Unsafe inductive blocks, their recursors with them: no positivity, and every other rule. The
+  -- safe declarations after each use its type, constructor, recursor and projection.
+  ("ind-negative", [US "S" (pi (c "S") N), D "s1" (.sort 1) (c "S"), D "s2" (pi (pi (c "S") N) (c "S")) (c "S.mk"),
+    thm "s3" T (.app (lam (pi (pi (c "S") N) (c "S")) (c "True.intro")) (c "S.mk")),
+    D "s4" (.sort 1) (.app (lam (.sort 2) N) (.app (c "S.rec" [u1]) (lam (c "S") N))),
+    ax "s5" (pi (c "S") (.sort .zero)) false, opq "s6" (.sort 1) (c "S") false,
+    M [P "s7" (.sort 1) (c "S")], I1 "Q" (.sort 1) (pi (c "S") (c "Q")),
+    I1 "Q2" (.sort 1) (pi (list (c "S")) (c "Q2")), US "R" (c "S"), U "x" (pi (c "S") (pi (c "S") N)) (lam (c "S") (.proj `S 0 (v 0))),
+    U "y" (pi (pi (c "S") N) T) (lam (pi (c "S") N) (.app (lam (eqs (pi (c "S") N) (.proj `S 0 (.app (c "S.mk") (v 0))) (v 0)) (c "True.intro"))
+      (refl (pi (c "S") N) (v 0)))),
+    D "S" N (lit 0), D "S.mk" N (lit 0), D "S.rec" N (lit 0), D "ok" N (lit 0)]),
+  ("ind-fields", [US "A" (pi (c "A") (c "A")), US "B" (pi (pi (c "B") (c "B")) (c "B")),
+    UB 0 [("V", pi (.sort 1) (.sort 1), [("mk", pi (.app (c "V") (pi (.app (c "V") N) N)) (.app (c "V") N))])],
+    UB 0 [("V1", pi (.sort 1) (.sort 1), [("mk", pi (.app (c "V1") N) (.app (c "V1") N))])],
+    UB 1 [("H", pi (pi (.sort 1) (.sort 1)) (.sort 1), [("mk", pi (pi (.sort 1) (.sort 1))
+      (pi (.app (v 0) (.app (c "H") (v 0))) (.app (c "H") (v 1))))])],
+    UB 0 [("M1", .sort 1, [("mk", pi (pi (c "M2") (c "M1")) (c "M1"))]), ("M2", .sort 1, [("mk", pi (pi (c "M1") N) (c "M2"))])],
+    UB 0 [("K", .sort .zero, [("mk", c "K")])], UB 0 [("E", .sort 1, [])]]),
+  ("ind-nested", [US "S" (pi (list (c "S")) N), US "S1" (pi (pi (list (c "S1")) N) N), US "S2" (list (pi (list (c "S2")) N)),
+    UB 1 [("J", pi (.sort 1) (.sort 1), [("mk", pi (.sort 1) (pi (pi (.app (c "J") (v 0)) (v 1)) (.app (c "J") (v 1))))])],
+    US "K" (.app (c "J") (c "K")), I1 "Q" (.sort 1) (pi (.app (c "J") (c "Q")) (c "Q")),
+    ax "S2.rec_1" N false, ax "S2.rec_2" N false, ax "S2.rec_3" N false,
+    D "s" (.sort 1) (.app (lam (.sort 2) N) (.app (.app (c "S.rec_1" [u1]) (lam (c "S") N)) (lam (list (c "S")) N)))]),
+  ("ind-refused", [UB 0 [("V", pi (.sort 1) (.sort 1), [("mk", .app (c "V") (.app (c "V") N))])],
+    UB 0 [("B", .sort 1, [("mk", pi (.sort 1) (c "B"))])],
+    UB 1 [("P", pi (.sort 1) (.sort 1), [("mk", pi (.sort 1) (pi (.app (c "P") N) (.app (c "P") (v 1))))])],
+    UB 0 [("W", .sort 1, [("a", c "W"), ("a", c "W")])], UB 0 [("W", .sort 1, [("a", N)])],
+    US "W" (.app N N), D "k" N (lit 0), US "k" N, D "V" N (lit 0), US "V" N]),
+  -- Lean reduces every field's type to its end; what it refuses to evaluate refuses the block.
+  ("ind-reduces", [US "D1" (big "Nat.pow"), US "D2" (big "Nat.shiftLeft"), US "D3" (pi N (big "Nat.pow")),
+    US "D4" (pi N (pi N (big "Nat.shiftLeft"))), US "D5" (pi (big "Nat.pow") N),
+    UB 0 [("D6", .sort 1, [("mk", pi (c "D6") (pi (big "Nat.pow") (c "D6")))])],
+    U "T" (.sort 1) (big "Nat.pow"), US "D7" (c "T"), US "D8" N]),
   -- An empty environment whose Eq is unsafe: Lean's quotients need the inductive type.
   ("quot-eq", [U "Eq" (.sort 1) (.sort .zero), .quotDecl]),
   -- An empty environment: Nat is the case's own, unsafe; literals are of that name.
@@ -158,9 +202,47 @@ private unsafe def writeDefn (d : DefinitionVal) (group : Option String) : LeanE
     ("safety", match d.safety with | .safe => "safe" | .unsafe => "unsafe" | .partial => "partial"),
     ("all", ← nameIdxs [d.name])] ++ g)
 
+/-- The recursors that Lean's kernel made of a block. -/
+private def recs (e : Kernel.Environment) (ts : List InductiveType) : List RecursorVal :=
+  let extra := (List.range 9).filterMap fun i => ts.head?.map fun t => Name.str t.name s!"rec_{i + 1}"
+  ((ts.map fun t => Name.str t.name "rec") ++ extra).filterMap fun n => match e.find? n with
+    | some (.recInfo r) => some r | _ => none
+
+/-- An unsafe block as lean4export writes one, with the mark: the constants of the environment e
+that has it, or, when Lean refused it, the declaration's own without recursors. -/
+private unsafe def writeUnsafe (e : Kernel.Environment) (ok : Bool) (np : Nat) (ts : List InductiveType) :
+    LeanExport.M Unit := do
+  let all ← nameIdxs (ts.map (·.name))
+  let mut types := #[]
+  let mut ctors := #[]
+  let mut rs := #[]
+  for t in ts do
+    let known := if ok then match e.find? t.name with | some (.inductInfo v) => some v | _ => none else none
+    types := types.push <| Json.mkObj [("name", toJson (← nameIdx t.name)), ("levelParams", .arr #[]),
+      ("type", toJson (← LeanExport.dumpExpr t.type)), ("numParams", toJson np),
+      ("numIndices", toJson (t.type.getForallBinderNames.length - np)), ("all", all),
+      ("ctors", ← nameIdxs (t.ctors.map (·.name))), ("numNested", toJson ((known.map (·.numNested)).getD 0)),
+      ("isRec", .bool ((known.map (·.isRec)).getD false)), ("isUnsafe", true),
+      ("isReflexive", .bool ((known.map (·.isReflexive)).getD false))]
+    for (x, i) in t.ctors.zipIdx do
+      ctors := ctors.push <| Json.mkObj [("name", toJson (← nameIdx x.name)), ("levelParams", .arr #[]),
+        ("type", toJson (← LeanExport.dumpExpr x.type)), ("induct", toJson (← nameIdx t.name)), ("cidx", toJson i),
+        ("numParams", toJson np), ("numFields", toJson (x.type.getForallBinderNames.length - np)), ("isUnsafe", true)]
+  for r in if ok then recs e ts else [] do
+    let mut rules := #[]
+    for x in r.rules do
+      rules := rules.push <| Json.mkObj [("ctor", toJson (← nameIdx x.ctor)), ("nfields", toJson x.nfields),
+        ("rhs", toJson (← LeanExport.dumpExpr x.rhs))]
+    rs := rs.push <| Json.mkObj [("name", toJson (← nameIdx r.name)), ("levelParams", ← nameIdxs r.levelParams),
+      ("type", toJson (← LeanExport.dumpExpr r.type)), ("all", all), ("numParams", toJson r.numParams),
+      ("numIndices", toJson r.numIndices), ("numMotives", toJson r.numMotives), ("numMinors", toJson r.numMinors),
+      ("rules", .arr rules), ("k", .bool r.k), ("isUnsafe", .bool r.isUnsafe)]
+  IO.println (Json.mkObj [("inductive", .mkObj [("types", .arr types), ("ctors", .arr ctors), ("recs", .arr rs),
+    ("group", "alone")])]).compress
+
 private def alone (un : Bool) : List (String × Json) := if un then [("group", "alone")] else []
 
-private unsafe def write (full : Environment) : Declaration → LeanExport.M Unit
+private unsafe def write (full : Environment) (after : Kernel.Environment) (ok : Bool) : Declaration → LeanExport.M Unit
   | .defnDecl d => writeDefn d (if d.safety == .safe then none else some "alone")
   | .mutualDefnDecl l => do
     for (d, i) in l.zipIdx do writeDefn d (some (if i + 1 == l.length then "last" else "more"))
@@ -172,6 +254,7 @@ private unsafe def write (full : Environment) : Declaration → LeanExport.M Uni
     writeVal "opaque" d.name d.levelParams d.type ([("value", toJson e), ("isUnsafe", d.isUnsafe),
       ("all", ← nameIdxs [d.name])] ++ alone d.isUnsafe)
   | .axiomDecl d => writeVal "axiom" d.name d.levelParams d.type ([("isUnsafe", .bool d.isUnsafe)] ++ alone d.isUnsafe)
+  | .inductDecl _ np ts true => writeUnsafe after ok np ts
   | .inductDecl _ _ [{ name, type, ctors := [ctor] }] _ => do
     let k ← nameIdx name
     let mk ← nameIdx ctor.name
@@ -201,30 +284,43 @@ private def exprs : Declaration → List Expr
 
 private def names : Declaration → List Name
   | .mutualDefnDecl l => l.map (·.name)
-  | .inductDecl _ _ ts _ => ts.flatMap fun t => t.name :: t.ctors.map (·.name)
+  | .inductDecl _ _ ts _ => ts.map (·.name) ++ ts.flatMap (·.ctors.map (·.name))
   | d => d.getNames
+
+/-- What Lean's kernel says of each declaration, the ones before it added: a refusal's text, and
+the environment after it. -/
+private def judged (env : Kernel.Environment) : List Declaration → MetaM (List (Option String × Kernel.Environment))
+  | [] => return []
+  | d :: ds => do
+    let (said, env) ← match env.addDecl {} d with
+      | .ok e => pure (none, e)
+      | .error x => pure (some (one (← (x.toMessageData {}).toString)), env)
+    return (said, env) :: (← judged env ds)
 
 run_meta do
   let full ← getEnv
   for (id, ds) in cases do
     let base ← if emptyBase.contains id then mkEmptyEnvironment else getEnv
     IO.println s!"case\t{id}"
+    let verdicts ← if unasked.contains id then pure (ds.map fun _ => (none, base.toKernelEnv)) else judged base.toKernelEnv ds
+    let namesOf := fun (d : Declaration) (said : Option String) (e : Kernel.Environment) => names d ++ match d with
+      | .inductDecl _ _ ts true => if said.isNone then (recs e ts).map (·.name) else []
+      | _ => []
     let act : LeanExport.M Unit := do
       LeanExport.initState base
       LeanExport.dumpMetadata
-      let own := ds.flatMap names
+      let own := (ds.zip verdicts).flatMap fun (d, said, e) => namesOf d said e
       for d in ds do
         for e in exprs d do
           for n in e.getUsedConstants do
             if !own.contains n then LeanExport.dumpConstant n
       if ds.any fun d => (exprs d).any fun e => (e.find? (·.isLit)).isSome then
         if !own.contains ``Nat then LeanExport.dumpConstant ``Nat
-      for d in ds do unsafe write full d
+      for (d, said, e) in ds.zip verdicts do unsafe write full e said.isNone d
     LeanExport.M.run base act
-    let mut env := base.toKernelEnv
-    for d in ds do
-      let own := " ".intercalate ((names d).map (·.toString false))
-      if unasked.contains id then IO.println s!"lean\t{own}\tunasked\t"; continue
-      match env.addDecl {} d with
-      | .ok e => env := e; IO.println s!"lean\t{own}\tok\t"
-      | .error x => IO.println s!"lean\t{own}\tno\t{one (← (x.toMessageData {}).toString)}"
+    for (d, said, e) in ds.zip verdicts do
+      let own := " ".intercalate ((namesOf d said e).map (·.toString false))
+      if unasked.contains id then IO.println s!"lean\t{own}\tunasked\t"
+      else match said with
+      | none => IO.println s!"lean\t{own}\tok\t"
+      | some x => IO.println s!"lean\t{own}\tno\t{x}"

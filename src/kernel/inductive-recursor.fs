@@ -256,6 +256,16 @@ defer lf-rcr-reduce ( node frames -- node' outcome )
   lf-ind-occurrences dup ok? if drop 0<> else lf-rcr-failing 2drop false then ;
 : lf-rcr-pi? ( node -- flag ) lf-rcr-ok? if lf-tag-pi lf-ind-tag? else drop false then ;
 : lf-rcr-headed? ( node -- flag ) lf-rcr-ok? if lf-ind-headed? else drop false then ;
+\ In an unsafe block, where positivity refused nothing, a field that ends in
+\ an application of T is recursive only when no index mentions the block
+\ (is_valid_ind_app, inductive.cpp 381-400; ADR 0023, Amendment 1, I3).
+: lf-rcr-indexed? ( node -- flag )
+  dup lf-ind-spine nip dup lf-ind-nparams ?do
+    2dup i lf-ind-arg lf-rcr-mentions? if 2drop true unloop exit then
+  loop 2drop false ;
+: lf-rcr-recursive? ( node -- flag )
+  dup lf-rcr-headed? 0= if drop false exit then
+  lf-ind-marked? if lf-rcr-indexed? 0= else drop true then ;
 \ Recording an x domain, then a recursive field (full when the heap
 \ refuses more room).
 : lf-rcr-x ( i -- addr ) lf-rcr-x-cells slab-at ;
@@ -284,7 +294,7 @@ defer lf-rcr-reduce ( node frames -- node' outcome )
 : lf-rcr-field-ih ( j q -- )
   2dup lf-rcr-field-dom lf-rcr-mentions? 0= if 2drop exit then
   tuck lf-rcr-field-dom lf-rcr-consume lf-rcr-xs@ swap lf-rcr-telescope
-  dup lf-rcr-headed? if >r lf-rcr-since r> lf-rcr-ih! exit then
+  dup lf-rcr-recursive? if >r lf-rcr-since r> lf-rcr-ih! exit then
   drop lf-rcr-state lf-rcr-x-count ! drop ;
 \ Every constructor's recursive fields, when scan? (a block without a
 \ field mentioning T has none: its constructors are not scanned).

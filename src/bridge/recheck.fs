@@ -390,7 +390,8 @@ lf-bridge-private set-current
   cinfo-val quot-kind over swap - ?do i slot-use loop ;
 : unit+ ( d cinfo -- )
   over lf-env-first-of 2 pick = if over mutual? unit-new then
-  dup counted newest unit-cinfos held+  dup homed over swap quot-uses  ['] slot-use ks-deps ;
+  dup counted newest unit-cinfos held+  dup homed
+  over swap quot-uses  ['] slot-use ks-deps ;
 
 \ An example is in no final environment, so whether the file still has one that was added
 \ is not seen there. It has, but in a process that ran an earlier text of the file too
@@ -510,7 +511,7 @@ defer example-stays? ( cinfo -- flag )
 \ (One that passed Lean's relaxed check, ADR 0023, stays in the file as it did in pass 1:
 \ its slot says that it is relaxed, and the kernel lets no safe declaration use it.)
 : kernel-asked ( -- outcome )
-  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then
+  0 source-run source perform  ks-relaxed? if drop outcome-ok then
   dup ok? if warning-counts? if drop outcome-rejected then then ;
 : verdict-now ( -- )
   kernel-asked dup ok? if now unit-outcome ! ks-keep

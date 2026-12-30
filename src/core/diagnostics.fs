@@ -155,6 +155,9 @@ require ../lib/slab.fs
 108 constant lf-diag-group-twice       \ rejected: the declaration, 0
 \ A session's room (import/feed-session.fs).
 109 constant lf-diag-session-room      \ full: the expressions asked for, the most
+\ An unsafe inductive block (ADR 0023, Amendment 1, I5).
+110 constant lf-diag-recursors-missing \ invalid: the recursors given, those the
+                                       \ block generates
 
 begin-structure /lf-diag
   field: lf-diag-code       \ reason code; lf-diag-none while clear
@@ -369,6 +372,8 @@ create lf-diag-catalogue
   lf-diag-group-twice
     s" rejected: a name given twice in a mutual definition" lf-diag-entry,
   lf-diag-session-room s" session's expression numbers used up" lf-diag-entry,
+  lf-diag-recursors-missing
+    s" malformed: unsafe inductive block without all its recursors" lf-diag-entry,
   lf-diag-none s" unknown code" lf-diag-entry,
 : lf-diag-end? ( code entry -- flag ) lf-diag-entry-code tuck = swap lf-diag-none = or ;
 \ The entry of code in table (laid down as lf-diag-catalogue is, its last entry

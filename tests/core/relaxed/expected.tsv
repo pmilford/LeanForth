@@ -124,6 +124,60 @@ block-uses	C2 C2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 
 block-uses	D D.mk	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
 block-uses	D2 D2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
 block-uses	E E.mk	ok
+ind-negative	S S.mk S.rec	ok
+ind-negative	s1	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	s2	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	s3	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	s4	no	(kernel) invalid declaration, it uses unsafe declaration 'S.rec'
+ind-negative	s5	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	s6	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	s7	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	Q Q.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	Q2 Q2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'S'
+ind-negative	R R.mk R.rec	ok
+ind-negative	x	ok
+ind-negative	y	ok
+ind-negative	S	no	(kernel) constant has already been declared '_root_.S'
+ind-negative	S.mk	no	(kernel) constant has already been declared 'S.mk'
+ind-negative	S.rec	no	(kernel) constant has already been declared 'S.rec'
+ind-negative	ok	ok
+ind-fields	A A.mk A.rec	ok
+ind-fields	B B.mk B.rec	ok
+ind-fields	V V.mk V.rec	ok
+ind-fields	V1 V1.mk V1.rec	ok
+ind-fields	H H.mk H.rec	ok
+ind-fields	M1 M2 M1.mk M2.mk M1.rec M2.rec	ok
+ind-fields	K K.mk K.rec	ok
+ind-fields	E E.rec	ok
+ind-nested	S S.mk S.rec S.rec_1	ok
+ind-nested	S1 S1.mk S1.rec S1.rec_1	ok
+ind-nested	S2 S2.mk S2.rec S2.rec_1 S2.rec_2	ok
+ind-nested	J J.mk J.rec	ok
+ind-nested	K K.mk K.rec K.rec_1	ok
+ind-nested	Q Q.mk	no	(kernel) arg #1 of '_nested.J_1.mk' has a non positive occurrence of the datatypes being declared
+ind-nested	S2.rec_1	no	(kernel) constant has already been declared 'S2.rec_1'
+ind-nested	S2.rec_2	no	(kernel) constant has already been declared 'S2.rec_2'
+ind-nested	S2.rec_3	ok
+ind-nested	s	no	(kernel) invalid declaration, it uses unsafe declaration 'S.rec_1'
+ind-refused	V V.mk	no	(kernel) invalid return type for 'V.mk'
+ind-refused	B B.mk	no	(kernel) universe level of type_of(arg #1) of 'B.mk' is too big for the corresponding inductive datatype
+ind-refused	P P.mk	no	(kernel) invalid occurrence of datatype 'P' being declared: it must be applied to the parameters and universe levels of the mutual declaration
+ind-refused	W W.a W.a	no	(kernel) duplicate constructor name 'W.a'
+ind-refused	W W.a	no	(kernel) invalid return type for 'W.a'
+ind-refused	W W.mk	no	(kernel) function expected
+ind-refused	k	ok
+ind-refused	k k.mk	no	(kernel) constant has already been declared 'k'
+ind-refused	V	ok
+ind-refused	V V.mk	no	(kernel) constant has already been declared 'V'
+ind-reduces	D1 D1.mk	no	(kernel) the kernel refused to evaluate `Nat.pow` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	D2 D2.mk	no	(kernel) the kernel refused to evaluate `Nat.shiftLeft` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	D3 D3.mk	no	(kernel) the kernel refused to evaluate `Nat.pow` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	D4 D4.mk	no	(kernel) the kernel refused to evaluate `Nat.shiftLeft` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	D5 D5.mk D5.rec	ok
+ind-reduces	D6 D6.mk	no	(kernel) the kernel refused to evaluate `Nat.pow` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	T	ok
+ind-reduces	D7 D7.mk	no	(kernel) the kernel refused to evaluate `Nat.pow` because its second argument does not fit in a 32-bit unsigned integer
+ind-reduces	D8 D8.mk D8.rec	ok
 quot-eq	Eq	ok
 quot-eq	Quot Quot.mk Quot.lift Quot.ind	no	(kernel) failed to initialize quot module, environment does not have 'Eq' type
 builtin-name	Nat	ok

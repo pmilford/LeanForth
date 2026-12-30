@@ -8,7 +8,8 @@
 \ The slots. The first call opens the kernel's session over a small checked base: Eq and
 \ the quotient's four constants, written from the Environment's own objects, or, for an
 \ Environment without them (a `prelude` file), one definition whose name is a number:
-\ then the four are steps like any other, once `init_quot` or a module brings them. Every later slot has an owner: a constant of the
+\ then the four are steps like any other, once `init_quot` or a module brings them.
+\ Every later slot has an owner: a constant of the
 \ Environment checked because a declaration needs it (a library slot: ks-library?), or a
 \ ConstantInfo the session inserted (a user's slot); a slot neither accepted nor
 \ relaxed has none.
@@ -344,10 +345,6 @@ lf-bridge-private set-current
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start
   ks-over over-text @ 0= if kss-session-stage bx-direct then ;
-\ One slot or block for one declaration line, all accepted (or as taken-as has it): ok.
-: one-line ( first n outcome -- first n outcome' )
-  over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;
-
 \ The kernel set no warning on the n accepted slots from first.
 : unwarned? ( first n -- flag )
   {: first n :} true n 0 ?do first i + lf-env lf-env-slot lf-slot-warnings @ 0= and loop ;
@@ -385,11 +382,21 @@ lf-bridge-private set-current
   outcome-rejected = if kss-relaxed? else 2drop false then ;
 \ An unsafe or partial constant counts as taken when it passed the relaxed check, and only
 \ then; never any other (ADR 0027 U3).
+: group-unit? ( -- flag ) ks ks-xt @ ['] bx-group = ;
+: unsafe-unit? ( -- flag )   \ an inductive block (its types are argument 2), all alike
+  ks ks-xt @ ['] bx-block <> if false exit then
+  2 unit-arg@ dup array-size if 0 array-uget-borrowed ind-unsafe? else drop false then ;
 : unit-marked? ( -- flag )
-  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ left-out? else false then ;
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ left-out? else
+    group-unit? unsafe-unit? or then ;
 : relaxed-only ( first n outcome -- first n outcome' )
   3dup relaxed-run? if drop outcome-ok else outcome-invalid outcome-and then ;
 : taken-as ( first n outcome -- first n outcome' ) unit-marked? if relaxed-only then ;
+\ One slot or block for one declaration line, or a mutual group for its lines, all
+\ accepted (or as taken-as has it): ok.
+: unit-records ( -- n ) group-unit? if 0 unit-arg@ array-size else 1 then ;
+: one-line ( first n outcome -- first n outcome' )
+  over 0= bx-records unit-records <> or if outcome-invalid outcome-and then ;
 : warned ( -- outcome )
   s" the kernel accepts it with a warning only" msg-new outcome-rejected tuck cl-refuse ;
 \ A unit the kernel accepts with a warning is not the one Lean's Environment has: refused,
@@ -404,7 +411,7 @@ lf-bridge-private set-current
   ['] ks-library? ks ks-library-set picked-set ;
 \ The set kept at last, grown by the n slots from first, or let go.
 : set-grown ( first n last -- outcome )
-  {: last :}  last @ -rot kss-set-grow
+  {: first n last :}  last @ first n kss-set-grow
   dup ok? 0= if swap kss-set-free 0 swap then  swap last ! ;
 : (library-set+) ( first n -- ) ks ks-library-set set-grown drop ;
 : library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;

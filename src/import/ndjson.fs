@@ -190,7 +190,7 @@ dup constant /decl-head
   field: decl-height               \ def with regular hints: the height
   field: decl-safety               \ def: 0 safe, 1 unsafe, 2 partial
   field: decl-quot-kind            \ quot: 0 type, 1 ctor, 2 lift, 3 ind
-  field: decl-group                \ def, axiom, opaque: 0 none, 1 alone, 2 more, 3 last
+  field: decl-group                \ and of a block: 0 none, 1 alone, 2 more, 3 last
 layout-fits
 /record-head                       \ inductive block: three lists of objects
   field: block-types field: block-ctors field: block-recursors
@@ -527,7 +527,8 @@ end-shape
 0 0 shape: hint-words  0 nd-choice opaque  1 nd-choice abbrev  end-shape
 \ LeanForth's own writers only (ADR 0023 R11; lean4export has no such key):
 \ the declaration asks for Lean's relaxed check, given alone, or as a
-\ member of a mutual group with more to come or its last.
+\ member of a mutual group with more to come or its last; of an inductive
+\ block, always whole, alone only (stage and feed refuse the others).
 0 0 shape: groups  1 nd-choice alone  2 nd-choice more  3 nd-choice last  end-shape
 : binder-of ( value export -- code outcome ) binder-infos choice-of ;
 : safety-of ( value export -- code outcome ) safeties choice-of ;
@@ -802,6 +803,7 @@ recursor-shape nd-listed v-recursors
   >r over r@ no-types? r@ empty-block? 0= and
   if 2drop r> c" inductive block without types" export-bad exit then r> v-type-list ;
 0 export-record 0 shape: inductive-shape
+  0 decl-group ' v-group nd-default group
   0 block-types ' v-types nd-member types
   0 block-ctors ' v-ctors nd-member ctors
   0 block-recursors ' v-recursors nd-member recs

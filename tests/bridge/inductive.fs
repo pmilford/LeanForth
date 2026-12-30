@@ -12,18 +12,14 @@ include env-double.fs
 : list1 ( x -- list ) none list-cons ;
 : list2 ( x y -- list ) list1 list-cons ;
 : bind ( name u type body info -- e ) {: a u t b i :} a u nm t b i expr-mk-forall ;
-: ctor ( name type -- ctor ) 0 ctor-2 ;
-: ind-type ( name type ctors -- x ) 0 ctor-3 ;
-: block-of ( params nparams types unsafe -- decl )
-  >r >r box r> kind-induct 3 1 ctor-n r> swap 3 cells u8-field! ;
-: types1 ( type name u ctors -- types ) {: t a u cs :} a u nm t cs ind-type list1 ;
+: types1 ( type name u ctors -- types ) {: t a u cs :} a u nm t cs type-decl list1 ;
 \ inductive E : Type | a | b
 : E ( -- e ) s" E" cst ;
-: enum-ctors ( -- list ) s" E" nm s" a" nm. E ctor s" E" nm s" b" nm. E ctor list2 ;
+: enum-ctors ( -- list ) s" E" nm s" a" nm. E ctor-decl s" E" nm s" b" nm. E ctor-decl list2 ;
 : enum ( -- decl ) none 0 type0 s" E" enum-ctors types1 0 block-of ;
 \ One type of one constructor: inductive NAME : t | mk : ct
 : one-ctor ( t name u ct -- decl ) {: t a u ct :}
-  none 0 t a u a u nm s" mk" nm. ct ctor list1 types1 0 block-of ;
+  none 0 t a u a u nm s" mk" nm. ct ctor-decl list1 types1 0 block-of ;
 : W ( -- e ) s" W" cst ;
 : w-of ( field -- decl ) >r type0 s" W" s" f" r> W 0 bind one-ctor ;
 
@@ -84,8 +80,8 @@ T{ env-e large? -> true }T
 T{ e0 s" A" nm none prop 0 ctor-3 0 1 1 ctor-n 0 swap 1 cells u8-field! 0 ctor-1 add took
    constant env-a  env-a ref s" A" cst P add took large? -> true }T
 T{ e0 prop P add took large? -> false }T
-: two ( -- decl ) none 0 prop s" P" s" P" nm s" a" nm. s" P" cst ctor s" P" nm s" b" nm. s" P" cst
-  ctor list2 types1 0 block-of ;
+: two ( -- decl ) none 0 prop s" P" s" P" nm s" a" nm. s" P" cst ctor-decl s" P" nm s" b" nm. s" P" cst
+  ctor-decl list2 types1 0 block-of ;
 T{ e0 two add took large? -> false }T
 \ No constructor; one without fields, whose recursor has K: P : Prop | mk.
 T{ e0 none 0 prop s" P" none types1 0 block-of add took dup large? swap 0 val recv-k?
@@ -106,8 +102,8 @@ T{ zero succ zero level-mk-imax k-at -> true }T
 \ ---- Nested occurrences: lst A := nil | cons; T | mk (lst T), two recursors.
 : lst ( e -- e' ) s" L" cst swap app ;
 : L-block ( -- decl ) none 1 s" A" type0 type0 0 bind s" L"
-  s" L" nm s" nil" nm. s" A" type0 0 bv lst 0 bind ctor
-  s" L" nm s" cons" nm. s" A" type0 s" a" 0 bv s" l" 1 bv lst 2 bv lst 0 bind 0 bind 0 bind ctor list2
+  s" L" nm s" nil" nm. s" A" type0 0 bv lst 0 bind ctor-decl
+  s" L" nm s" cons" nm. s" A" type0 s" a" 0 bv s" l" 1 bv lst 2 bv lst 0 bind 0 bind 0 bind ctor-decl list2
   types1 0 block-of ;
 e0 L-block add took constant env-l
 env-l ref W lst w-of add took constant env-w
@@ -127,12 +123,33 @@ T{ env-l ref s" i" type0 type0 W lam 0 bv app lst 0 bind w-of add
    s" LeanForth: nested inductive datatypes parameters cannot contain local variables" says?
    -> true }T
 
+\ ---- Unsafe blocks (ADR 0023, Amendment 1): relaxed, every member marked so. A field that
+\ positivity would refuse has no hypothesis; one that ends in the type has it, unless an
+\ index mentions the block; what may still reduce stops the build.
+: loose-facts ( decl -- isrec reflexive minor-fields rule-fields ) loosened rec-facts ;
+: loose-val ( decl k -- val ) >r loosened e0 swap add took r> val ;
+T{ W w-of 0 loose-val recv-unsafe?  W w-of 1 loose-val ctorv-unsafe?  W w-of 2 loose-val ind-unsafe?
+   ks-relaxed? -> true true true true }T
+T{ ks-close W w-of 0 loose-val drop lf-env-view drop
+   0 [: ( n d cinfo -- n' ) drop lf-env-relaxed lf-safety-unsafe = 1 and + ;] ks-each -> 3 }T
+T{ W w-of loose-facts -> true false 2 1 }T
+T{ s" i" W W 0 bind w-of loose-facts -> true true 2 1 }T          \ (i : W) -> W
+T{ s" i" W prop 0 bind w-of loose-facts -> true true 1 1 }T       \ W -> Prop
+T{ s" i" prop W 0 bind w-of loose-facts -> true true 2 1 }T
+T{ type0 prop lam W app w-of loose-facts -> true false 1 1 }T
+\ inductive X : Type 1 -> Type 1 | mk : field -> X Type
+: type1 ( -- e ) zero succ succ sort ;
+: X ( e -- e' ) s" X" cst swap app ;
+: x-of ( field -- decl ) >r type1 type1 all s" X" s" f" r> type0 X 0 bind one-ctor ;
+T{ type0 X x-of loose-facts -> true false 2 1 }T
+T{ type0 X X x-of loose-facts -> true false 1 1 }T                 \ X (X Type)
+\ (A safe block with that field is refused, as Lean's kernel does.)
+T{ e0 type0 X X x-of add s" contains a non valid occurrence" says? -> true }T
+
 \ ---- Refused by the kernel, in Lean's words, and nothing inserted (the environment
 \ given back is what a refusal leaves: the caller's own).
 T{ e0 W prop all w-of add s" arg #1 of 'W.mk' has a non positive occurrence" says? -> true }T
 T{ e0 type0 s" W" prop one-ctor add s" invalid return type for 'W.mk'" says? -> true }T
-T{ e0 none 0 type0 s" W" none types1 1 block-of add
-   s" LeanForth: 'W' is not checked: unsafe inductive types are not supported yet" says? -> true }T
 T{ e0 none 0 none 0 block-of add s" must contain at least one inductive type." says? -> true }T
 \ A parameter count past a cell, 2^70.
 : huge ( -- nat ) 1 35 lshift cell-to-nat dup nat-mul ;
@@ -154,8 +171,8 @@ T{ env-p ref W first-of w-of add dup exc# swap
 T{ env-p ref prop prop all first-of s" R" none types1 none 0 rot 0 block-of add
    s" 'R' shows a binder or its target only after" says? -> true }T
 \ The same as a parameter's binder: the second type of a block, its header a projection.
-T{ env-p ref none 1 s" Y" nm prop prop all none ind-type
-   s" Z" nm prop prop all first-of none ind-type list2 0 block-of add
+T{ env-p ref none 1 s" Y" nm prop prop all none type-decl
+   s" Z" nm prop prop all first-of none type-decl list2 0 block-of add
    s" 'Z' shows a binder or its target only after" says? -> true }T
 \ The two bounds of a build's reductions, on a field that ends after 2^17 - 1 of them: a build
 \ without a bound fails here, before the fields below that never end or grow. The kernel is asked
@@ -188,7 +205,7 @@ T{ e0 grows W app w-of add s" function expected in declaration 'W'" says? -> tru
 : Yb ( e -- e' ) s" Y" cst swap app ;
 : Yt ( e -- e' ) >r s" A" type0 r> 0 bind ;
 : Y-block ( header ctor-type -- decl )
-  >r >r none 1 s" Y" nm r> s" Y" nm s" mk" nm. r> ctor list1 ind-type list1 0 block-of ;
+  >r >r none 1 s" Y" nm r> s" Y" nm s" mk" nm. r> ctor-decl list1 type-decl list1 0 block-of ;
 : Y1h ( -- header ) type0 Yt ;
 : Y-field ( field -- decl ) >r Y1h s" f" r> 1 bv Yb 0 bind Yt Y-block ;
 \ The constructor's binders, the header's; the target, its head and its parameter.
@@ -218,8 +235,8 @@ T{ s" L" cst mark prop app w-of marked-l? -> false }T
 \ Lean's sentence given when it is a definition, Fam := Type -> Type (inductive.cpp 1059).
 : Fam-def ( -- decl ) s" Fam" zero succ succ sort type0 type0 all def-of ;
 : V-block ( header2 -- decl )
-  >r none 1 s" V1" nm Y1h s" V1" nm s" a" nm. s" V1" cst 0 bv app Yt ctor list1 ind-type
-  s" V2" nm r> none ind-type list2 0 block-of ;
+  >r none 1 s" V1" nm Y1h s" V1" nm s" a" nm. s" V1" cst 0 bv app Yt ctor-decl list1 type-decl
+  s" V2" nm r> none type-decl list2 0 block-of ;
 : V-in ( env header2 -- r ) V-block add took s" V1" cst W app w-of add ;
 T{ e0 Y1h mark V-in s" 'V2' has metadata" says? -> true }T
 T{ e0 Fam-def add took s" Fam" cst V-in
@@ -228,10 +245,10 @@ T{ e0 Fam-def add took s" Fam" cst V-in
 \ same in Type, and an index that is no field, are fine.
 : R-of ( sort index -- decl )
   >r >r none 0 s" x" prop r> 0 bind s" R" s" R" nm s" mk" nm.
-  s" n" prop s" R" cst r> app 0 bind ctor list1 types1 0 block-of ;
+  s" n" prop s" R" cst r> app 0 bind ctor-decl list1 types1 0 block-of ;
 : Rt-of ( sort index -- decl )
   >r >r none 0 s" x" type0 r> 0 bind s" R" s" R" nm s" mk" nm.
-  s" n" type0 s" R" cst r> app 0 bind ctor list1 types1 0 block-of ;
+  s" n" type0 s" R" cst r> app 0 bind ctor-decl list1 types1 0 block-of ;
 T{ prop 0 bv mark Rt-of marked?  prop 0 bv Rt-of e0 swap add obj-tag
    zero succ succ sort 0 bv mark Rt-of marked?  prop prop mark Rt-of marked? -> true 1 false false }T
 
@@ -250,34 +267,34 @@ T{ e0 s" W" nm s" rec" nm. prop-axiom swap list-cons s" Zz" cst w-of add exc# ->
 : M1b ( e -- e' ) s" M1" cst swap app ;
 : M2b ( e -- e' ) s" M2" cst swap app ;
 : pair-block ( -- decl )
-  none 1 s" M1" nm Y1h s" M1" nm s" mk" nm. s" l" 0 bv M2b 1 bv M1b 0 bind Yt ctor list1 ind-type
-  s" M2" nm Y1h s" M2" nm s" mk" nm. 0 bv M2b Yt ctor list1 ind-type list2 0 block-of ;
+  none 1 s" M1" nm Y1h s" M1" nm s" mk" nm. s" l" 0 bv M2b 1 bv M1b 0 bind Yt ctor-decl list1 type-decl
+  s" M2" nm Y1h s" M2" nm s" mk" nm. 0 bv M2b Yt ctor-decl list1 type-decl list2 0 block-of ;
 T{ e0 pair-block add took W M2b w-of add took dup 0 val val-name s" W" nm s" rec_2" nm. name-eq
    swap 0 val dup recv-motives# unbox swap recv-minors# unbox -> 1 3 3 }T
 : vs ( -- e ) s" v" param succ sort ;
 : ULb ( l e -- e' ) >r >r s" UL" r> cst-u r> app ;
 : UL-block ( -- decl )
   s" v" nm list1 1 s" A" vs vs 0 bind s" UL" s" UL" nm s" mk" nm.
-  s" A" vs s" a" 0 bv s" v" param 1 bv ULb 0 bind 0 bind ctor list1 types1 0 block-of ;
+  s" A" vs s" a" 0 bv s" v" param 1 bv ULb 0 bind 0 bind ctor-decl list1 types1 0 block-of ;
 T{ e0 UL-block add took zero W ULb w-of add took 0 val recv-motives# unbox -> 2 }T
 
 \ ---- Each sentence of a block's refusal (add-decl.fs), the kernel's code its key.
 : refused? ( decl c-addr u -- flag ) 2>r e0 swap add 2r> says? ;
 : tag-of ( decl -- tag ) e0 swap add exc# ;
-: Y1 ( ctors -- type ) >r s" Y" nm s" A" type0 type0 0 bind r> ind-type ;
+: Y1 ( ctors -- type ) >r s" Y" nm s" A" type0 type0 0 bind r> type-decl ;
 : Y ( e -- e' ) s" Y" cst swap app ;
 : Y-mk ( type -- decl )
-  >r none 1 s" Y" nm s" mk" nm. r> ctor list1 Y1 list1 0 block-of ;
+  >r none 1 s" Y" nm s" mk" nm. r> ctor-decl list1 Y1 list1 0 block-of ;
 : two-types ( t1 t2 nparams -- decl )
-  {: t1 t2 n :} none n s" V" nm t1 none ind-type s" V2" nm t2 none ind-type list2 0 block-of ;
+  {: t1 t2 n :} none n s" V" nm t1 none type-decl s" V2" nm t2 none type-decl list2 0 block-of ;
 T{ s" A" type0 s" y" 0 bv Y Y 1 bv Y 0 bind 0 bind Y-mk
    s" invalid occurrence of datatype 'Y' being declared: it must be applied" refused? -> true }T
 T{ none 1 none Y1 s" Yz" nm s" A" type0 type0 0 bind s" Yz" nm s" mk" nm.
-   s" A" type0 s" y" type0 Y s" Yz" cst 1 bv app 0 bind 0 bind ctor list1 ind-type list2
+   s" A" type0 s" y" type0 Y s" Yz" cst 1 bv app 0 bind 0 bind ctor-decl list1 type-decl list2
    0 block-of s" LeanForth: invalid occurrence of a datatype being declared" refused? -> true }T
-T{ none 0 type0 s" W" s" W" nm s" a" nm. W ctor s" W" nm s" a" nm. W ctor list2 types1
+T{ none 0 type0 s" W" s" W" nm s" a" nm. W ctor-decl s" W" nm s" a" nm. W ctor-decl list2 types1
    0 block-of s" duplicate constructor name 'W.a'" refused? -> true }T
-T{ none 0 type0 s" W" s" W" nm s" mk" nm. s" A" type0 W 0 bind ctor list1 types1 0 block-of
+T{ none 0 type0 s" W" s" W" nm s" mk" nm. s" A" type0 W 0 bind ctor-decl list1 types1 0 block-of
    s" LeanForth: the universe level of a field of 'W.mk' is too big" refused? -> true }T
 T{ e0 s" G" nm none type0 type0 all 0 ctor-3 0 1 1 ctor-n 0 swap 1 cells u8-field! 0 ctor-1
    add took s" G" cst W app w-of add
@@ -289,12 +306,12 @@ T{ s" A" type0 type0 0 bind s" B" prop type0 0 bind 1 two-types
    s" parameters of all inductive datatypes must match" refused? -> true }T
 T{ type0 type0 1 two-types s" LeanForth" refused? -> false }T
 \ alreadyDeclared: a type twice; a constructor with the name of its type's recursor.
-T{ none 0 s" W" nm type0 none ind-type s" W" nm type0 none ind-type list2 0 block-of tag-of
+T{ none 0 s" W" nm type0 none type-decl s" W" nm type0 none type-decl list2 0 block-of tag-of
    -> 1 }T
-T{ none 0 type0 s" W" s" W" nm s" rec" nm. W ctor list1 types1 0 block-of tag-of -> 1 }T
+T{ none 0 type0 s" W" s" W" nm s" rec" nm. W ctor-decl list1 types1 0 block-of tag-of -> 1 }T
 \ An occurrence nested in J whose own constructor is not positive in its parameter.
 T{ e0 none 1 s" A" type0 type0 0 bind s" J" s" J" nm s" mk" nm.
-     s" A" type0 s" f" 0 bv prop all s" J" cst 1 bv app 0 bind 0 bind ctor list1 types1
+     s" A" type0 s" f" 0 bv prop all s" J" cst 1 bv app 0 bind 0 bind ctor-decl list1 types1
      0 block-of add took s" J" cst W app w-of add
    s" LeanForth: arg #1 of a nested occurrence's constructor has a non positive" says?
    -> true }T
@@ -302,7 +319,7 @@ T{ e0 none 1 s" A" type0 type0 0 bind s" J" s" J" nm s" mk" nm.
 T{ s" t" cst s" W" none types1 none 0 rot 0 block-of tag-of -> 0 }T
 T{ s" m" mv w-of tag-of  s" x" fv w-of tag-of -> 3 4 }T
 T{ s" t" mv s" W" none types1 none 0 rot 0 block-of tag-of -> 3 }T
-T{ env-e ref none 0 type0 s" W" s" E" nm s" a" nm. W ctor list1 types1 0 block-of add exc#
+T{ env-e ref none 0 type0 s" W" s" E" nm s" a" nm. W ctor-decl list1 types1 0 block-of add exc#
    -> 1 }T
 
 \ ---- A recursor spoiled after the build: the kernel's comparison (B3) refuses the run,

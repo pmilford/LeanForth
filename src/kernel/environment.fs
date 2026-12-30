@@ -235,13 +235,15 @@ end-structure
 \ kind, safety and group record alone (R2): a mutual group's is its
 \ safety; an unsafe definition or axiom given alone is unsafe; anything
 \ else safe, a partial definition given alone and an unsafe opaque
-\ declaration too (environment.cpp 156, 163-190, 211-223, 236). The one
+\ declaration too (environment.cpp 156, 163-190, 211-223, 236). A member
+\ of a marked inductive block has its own safety (Amendment 1). The one
 \ statement of it: a check and a replay set it (lf-env-mode-of!), and the
 \ publisher computes it again.
 : lf-lone-mode ( decl -- mode )
   dup lf-idecl-kind @ lf-kind-definition lf-kind-axiom one-of2?
   swap lf-idecl-safety @ lf-safety-unsafe = and lf-safety-unsafe and ;
 : lf-decl-mode ( decl -- mode )
+  dup lf-idecl-marked? if lf-idecl-safety @ exit then
   dup lf-idecl-group ?dup 0= if drop lf-safety-safe exit then
   lf-grp-mutual lf-more-field if lf-idecl-safety @ else lf-lone-mode then ;
 : lf-env-mode@ ( -- mode ) lf-env-cand lf-cand-mode @ ;

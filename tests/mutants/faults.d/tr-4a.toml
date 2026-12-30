@@ -110,7 +110,7 @@ reason = "the base's verdicts not read: a session opened over a rejected Eq"
 [[fault]]
 id = "tr4a-verdict-count-unchecked"
 file = "src/bridge/session.fs"
-old = '''  over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;'''
+old = '''  over 0= bx-records unit-records <> or if outcome-invalid outcome-and then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a run that checked fewer declarations than were written taken as a verdict"
@@ -231,7 +231,7 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = '''  dup ok? ks-relaxed? or if drop accepted else outcome-exc failed then ;'''
+old = '''  dup stood? if drop accepted else outcome-exc failed then ;'''
 new = '''  drop accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"

@@ -112,6 +112,7 @@ begin-structure /reexporter
   field: reexport-fid              \ the file written; 0 keeps the lines in memory
   field: reexport-left             \ elements of the current block still to come
   field: reexport-recursors        \ recursors of the current block
+  field: reexport-group            \ its own mark (group-texts), 0 for none
   field: reexport-lines            \ lines written
   field: reexport-mark             \ the output's size where the current line starts
   data-most cells +field reexport-members   \ mdata's key tokens, sorted
@@ -131,6 +132,7 @@ export: reexported
 : emit-fid ( -- addr ) reexporter reexport-fid ;
 : block-left ( -- addr ) reexporter reexport-left ;
 : left-recursors ( -- addr ) reexporter reexport-recursors ;
+: block-group ( -- addr ) reexporter reexport-group ;
 : emit-lines ( -- addr ) reexporter reexport-lines ;
 : emit-mark ( -- addr ) reexporter reexport-mark ;
 : data-key ( i -- addr ) cells reexporter reexport-members + ;
@@ -401,19 +403,28 @@ create index-ie s" ie" counted,
   dup dup block-types items-of over dup block-ctors items-of + swap recursors-of + ;
 : block-start ( record -- )
   block-left @ if emit-invalid then
-  dup elements-of block-left ! recursors-of left-recursors ! emit-types buffer-empty ;
+  dup elements-of block-left ! dup decl-group @ block-group !
+  recursors-of left-recursors ! emit-types buffer-empty ;
+\ The constructors' list closed and the recursors' begun, with LeanForth's
+\ own mark between them where the file has it (ADR 0023, Amendment 1).
+: group-between ( -- )
+  block-group @ ?dup 0= if exit then
+  s\" ,\"group\":\"" emit-out emit-bytes group-texts enum-word emit-out emit-bytes
+  s\" \"" emit-out emit-bytes ;
+: recursors-begin ( -- )
+  s" ]" emit-out emit-bytes group-between s\" ,\"recs\":[" emit-out emit-bytes ;
 : block-end ( -- )
   s\" ],\"types\":[" emit-out emit-bytes emit-types buffer-text emit-out emit-bytes
   s" ]}}" emit-out emit-bytes line-done ;
 \ An empty block (ADR 0016 amendment 1) has no element to end its line:
 \ the line ends at once.
-: block-empty ( -- ) s\" ],\"recs\":[" emit-out emit-bytes block-end ;
+: block-empty ( -- ) recursors-begin block-end ;
 : block-line ( record -- outcome )
   dup block-start s\" {\"inductive\":{\"ctors\":[" emit-out emit-bytes
   elements-of 0= if block-empty then emit-status ;
 : element-done ( -- )
   -1 block-left +! block-left @
-  dup left-recursors @ = if s\" ],\"recs\":[" emit-out emit-bytes then
+  dup left-recursors @ = if recursors-begin then
   0= if block-end then ;
 \ An element of a block: a comma before all but the first of its list.
 : element-begin ( record buffer -- )

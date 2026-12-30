@@ -211,6 +211,36 @@ one("sa-sort", "def", "us", ("sort", 2), TYPE)
 block("sa-block-un", "A", const("us"), ["A.a"])
 block("sa-block-pa", "A", const("ps"), ["A.a"])
 
+# An unsafe inductive block: UK : Prop | mk : (UK -> UK) -> UK, whose field no safe block may have,
+# with the recursor that Lean's kernel makes of it; and safe steps that use it.
+UK, UMK = const("UK"), const("UK.mk")
+TO_UK, MOTIVE = pi(UK, UK), pi(UK, ("sort", "u"))
+MINOR = pi(TO_UK, pi(pi(UK, app(bvar(2), app(bvar(1), bvar(0)))), app(bvar(2), app(UMK, bvar(1)))))
+
+
+def unsafe_block(file, rhs):
+    step = Step()
+    n, mk, rec = step.name("UK"), step.name("UK.mk"), step.name("UK.rec")
+    ctor = {"cidx": 0, "induct": n, "isUnsafe": True, "levelParams": [], "name": mk, "numFields": 1,
+            "numParams": 0, "type": step.expr(pi(TO_UK, UK))}
+    recursor = {"all": [n], "isUnsafe": True, "k": False, "levelParams": [step.name("u")], "name": rec, "numIndices": 0,
+                "numMinors": 1, "numMotives": 1, "numParams": 0,
+                "rules": [{"ctor": mk, "nfields": 1, "rhs": step.expr(rhs)}],
+                "type": step.expr(pi(MOTIVE, pi(MINOR, pi(UK, app(bvar(2), bvar(0))))))}
+    type_ = {"all": [n], "ctors": [mk], "isRec": True, "isReflexive": True, "isUnsafe": True, "levelParams": [],
+             "name": n, "numIndices": 0, "numNested": 0, "numParams": 0, "type": step.expr(PROP)}
+    step.lines.append({"inductive": {"ctors": [ctor], "group": "alone", "recs": [recursor], "types": [type_]}})
+    STEPS[file] = step.text()
+
+
+HYPOTHESIS = lam(UK, app(const("UK.rec", "u"), bvar(3), bvar(2), app(bvar(1), bvar(0))))
+unsafe_block("un-block", lam(MOTIVE, lam(MINOR, lam(TO_UK, app(bvar(1), bvar(0), HYPOTHESIS)))))
+unsafe_block("un-block-wrong", lam(MOTIVE, lam(MINOR, lam(TO_UK, app(bvar(1), bvar(0), bvar(0))))))
+relaxed("un-of-block", "unsafe", ("uk", UK, app(UMK, lam(UK, bvar(0)))), alone=True)
+one("sa-of-block", "def", "sk", PROP, UK)
+one("sa-of-mk", "thm", "sm", pi(TO_UK, UK), UMK)
+one("sa-UK", "def", "UK", PROP, FALSE)
+
 
 def main(arguments):
     stale = []

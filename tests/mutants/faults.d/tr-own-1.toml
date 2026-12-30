@@ -76,8 +76,8 @@ reason = "the quotient of an Environment whose base was refused is checked over 
 [[fault]]
 id = "quot-flag-not-set"
 file = "src/bridge/add-decl.fs"
-old = '''ks-run-quot judged  dup if swap quot-init! swap then ;'''
-new = '''ks-run-quot judged ;'''
+old = '''  quot-run judged  dup if swap quot-init! swap then ;'''
+new = '''  quot-run judged ;'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "Lean's flag stays off, and a second init_quot is refused"
 
@@ -151,8 +151,8 @@ reason = "the second check takes a Quot.lift of another type"
 [[fault]]
 id = "quot-recheck-uses"
 file = "src/bridge/recheck.fs"
-old = '''  dup homed over swap quot-uses  ['] slot-use ks-deps ;'''
-new = '''  homed  ['] slot-use ks-deps ;'''
+old = '''  over swap quot-uses  ['] slot-use ks-deps ;'''
+new = '''  drop  ['] slot-use ks-deps ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "in the second check a constant of the quotient does not know those that it names"
 
@@ -163,3 +163,244 @@ old = '''0 staged-kind kind-quot = 0 staged-block? 0= and ;'''
 new = '''0 staged-kind kind-quot = ;'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "every block of a file with an own Eq is said to use an Eq put there without the kernel"
+
+# Unsafe inductive blocks and imported mutual groups (ADR 0023, Amendment 1).
+
+[[fault]]
+id = "ublock-mode-safe"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-idecl-marked? if lf-idecl-safety @ exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block is checked as a safe one"
+
+[[fault]]
+id = "ublock-publisher-added"
+file = "src/kernel/env-publish.fs"
+old = '''lf-idecl-header lf-marked-recs? lf-cand-added? 0= and ;'''
+new = '''lf-idecl-header lf-marked-recs? ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher keeps the names of an unsafe block refused for its recursors: a safe check sees them"
+
+[[fault]]
+id = "ublock-check-added"
+file = "src/kernel/check-block.fs"
+old = '''lf-block-step@ lf-blk-b3-step = and
+  lf-ind-marked? 0= and lf-env-added! ;'''
+new = '''lf-block-step@ lf-blk-b3-step = and
+  lf-env-added! ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the check asks to keep the names of an unsafe block refused for its recursors"
+
+[[fault]]
+id = "ublock-publisher-recursors"
+file = "src/kernel/env-publish.fs"
+old = '''lf-idecl-header lf-marked-recs? lf-cand-added? 0= and ;'''
+new = '''drop lf-cand-added? 0= ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher does not count the recursors of an unsafe block"
+
+[[fault]]
+id = "ublock-publisher-auxiliary"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-env-cand lf-cand-recipe @ lf-recipe-aux-shift rshift +
+'''
+new = ''''''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "the publisher does not count the recursors of auxiliary types"
+
+[[fault]]
+id = "ublock-recursors-uncounted"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? 0= lf-ind-recs@ lf-ind-types@ = or if outcome-ok exit then'''
+new = '''  true if outcome-ok exit then'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block without its recursor passes the check"
+
+[[fault]]
+id = "ublock-reduces-not"
+file = "src/kernel/check-block.fs"
+old = '''if drop lf-blk-to-end else'''
+new = '''if 2drop outcome-ok else'''
+test = "python3 tests/core/relaxed.py"
+reason = "a field's type that Lean's kernel refuses to reduce passes in an unsafe block"
+
+[[fault]]
+id = "ublock-reduces-one-step"
+file = "src/kernel/check-block.fs"
+old = '''begin lf-blk-whnf ok-then? 0= if exit then dup lf-blk-pi? while'''
+new = '''begin lf-blk-whnf ok-then? 0= if exit then false while'''
+test = "python3 tests/core/relaxed.py"
+reason = "only the head of a field's type is reduced, not what is behind its binders"
+
+[[fault]]
+id = "ublock-safe-positivity"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? if drop lf-blk-to-end'''
+new = '''  true if drop lf-blk-to-end'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "no block is asked for positivity"
+
+[[fault]]
+id = "ublock-positivity-kept"
+file = "src/kernel/check-block.fs"
+old = '''  lf-ind-marked? if drop lf-blk-to-end'''
+new = '''  false if drop lf-blk-to-end'''
+test = "python3 tests/core/relaxed.py"
+reason = "an unsafe block is refused by positivity"
+
+[[fault]]
+id = "ublock-index-unasked"
+file = "src/kernel/inductive-recursor.fs"
+old = '''lf-ind-marked? if lf-rcr-indexed? 0= else'''
+new = '''false if lf-rcr-indexed? 0= else'''
+test = "python3 tests/core/relaxed.py"
+reason = "a field whose index mentions the block has a hypothesis"
+
+[[fault]]
+id = "ublock-mixed-taken"
+file = "src/kernel/inductive-block.fs"
+old = '''lf-ind-marked? lf-ind-any-safe? and if'''
+new = '''false if'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a marked block with a safe member is checked"
+
+[[fault]]
+id = "ublock-unmarked-checked"
+file = "src/kernel/inductive-block.fs"
+old = '''lf-ind-marked? if true else lf-ind-safe? then ;'''
+new = '''true ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "an unsafe block without LeanForth's mark is checked, where Lean's replay skips it"
+
+[[fault]]
+id = "ublock-snapshot"
+file = "src/kernel/env-snapshot.fs"
+old = '''lf-idecl-group 0= swap lf-idecl-marked? 0= and ;'''
+new = '''lf-idecl-group 0= nip ;'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a snapshot is written of an unsafe block"
+
+[[fault]]
+id = "ublock-feed-any-mark"
+file = "src/import/feed.fs"
+old = '''dup group-alone upto? if outcome'''
+new = '''true if outcome'''
+test = "$GFORTH tests/core/unsafe-block.fs"
+reason = "a block is marked as a member of a mutual group"
+
+[[fault]]
+id = "ublock-text-mark-lost"
+file = "src/import/ndjson-emit.fs"
+old = '''  block-group @ ?dup 0= if exit then'''
+new = '''  0 ?dup 0= if exit then'''
+test = "python3 tests/core/test_ndjson_emit.py"
+reason = "the text of an unsafe block has lost its mark"
+
+[[fault]]
+id = "ublock-line-unmarked"
+file = "src/bridge/export.fs"
+old = '''  bx bx-marks @ 0= over array-size 0= or if drop 0 exit then'''
+new = '''  true if drop 0 exit then'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "the line of an import's unsafe block has no mark"
+
+[[fault]]
+id = "ublock-unit-as-safe"
+file = "src/bridge/session.fs"
+old = '''    group-unit? unsafe-unit? or then ;'''
+new = '''    group-unit? then ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a relaxed unsafe block of an import counts as refused"
+
+[[fault]]
+id = "ugroup-unit-as-safe"
+file = "src/bridge/session.fs"
+old = '''    group-unit? unsafe-unit? or then ;'''
+new = '''    unsafe-unit? then ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a relaxed mutual group of an import counts as refused"
+
+[[fault]]
+id = "ugroup-one-record"
+file = "src/bridge/session.fs"
+old = '''group-unit? if 0 unit-arg@ array-size else 1 then ;'''
+new = '''1 ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a group is taken for one record"
+
+[[fault]]
+id = "ugroup-marks"
+file = "src/bridge/export.fs"
+old = '''dup array-size 1- i = member-mark bx bx-mark !'''
+new = '''true member-mark bx bx-mark !'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "each member of a group is a group of its own"
+
+[[fault]]
+id = "ublock-mixed-import"
+file = "src/bridge/closure.fs"
+old = '''swap cinfo-unsafe? cl cl-asking @ = and ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a safe member of an unsafe block, or the other way round, is taken"
+
+[[fault]]
+id = "ugroup-any-member"
+file = "src/bridge/closure.fs"
+old = '''  over loose-defn? 0= if 2drop false exit then
+  {: c f :} c cinfo-val kind-defn val-safety f kind-defn val-safety ='''
+new = '''  over loose-defn? 0= if 2drop false exit then
+  {: c f :} true'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a group of an import has definitions of two safeties"
+
+[[fault]]
+id = "ugroup-other-list"
+file = "src/bridge/closure.fs"
+old = '''dup if f kind-defn val-all same-names? then and ;'''
+new = '''0<> and ;'''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a member whose own list is another is taken into an import's group"
+
+[[fault]]
+id = "ublock-value-safe"
+file = "src/bridge/inductive.fs"
+old = '''  unsafe-block? info-rec 1 flagged ;'''
+new = '''  0 info-rec 1 flagged ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the recursor of an unsafe type is not marked unsafe"
+
+[[fault]]
+id = "ublock-hypothesis-of-index"
+file = "src/bridge/inductive.fs"
+old = '''  unsafe-block? if 2dup index-mentions? if'''
+new = '''  false if 2dup index-mentions? if'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the bridge gives a hypothesis to a field whose index mentions the block"
+
+[[fault]]
+id = "ublock-safe-hypothesis"
+file = "src/bridge/inductive.fs"
+old = '''unsafe-block? 0= if drop true exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the bridge leaves a field of a safe block without a hypothesis instead of stopping"
+
+[[fault]]
+id = "ublock-decl-as-safe"
+file = "src/bridge/add-decl.fs"
+old = '''  dup block-mode kd kd-mode !
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/unsafe-blocks.fs"
+reason = "a file's unsafe block may not use unsafe constants"
+
+[[fault]]
+id = "ublock-recursors-asked"
+file = "src/bridge/add-decl.fs"
+old = '''ks-code lf-diag-recursors-missing = if drop outcome-ok then ;'''
+new = '''ks-code drop ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the kernel's word on a block without its recursors is the last"

@@ -351,31 +351,46 @@ never T: accepted
 inductive T | mk (f : T → Nat)
 theorem t : 1 = 1 := rfl
 === imported-unsafe-type-in-signature
-status 2 imported unsafe inductive type
-says keep: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
-says keep: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
-never rejected
+says keep: relaxed (unsafe); proves nothing
+says accepted: 0 declarations; relaxed (they prove nothing): 1; refused: 0
 import Lean.Util.FoldConsts
 unsafe def keep (s : Lean.Expr.FoldConstsImpl.State) : Lean.Expr.FoldConstsImpl.State := s
 === imported-unsafe-type-matched
-status 2 imported unsafe inductive type
-says size.match_1: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
-says size: not supported yet by LeanForth: it uses 'size.match_1', which LeanForth has not checked
-never rejected
+says size: relaxed (unsafe); proves nothing
+says twice: relaxed (unsafe); proves nothing
 import Lean.Util.FoldConsts
 unsafe def size (s : Lean.Expr.FoldConstsImpl.State) : Nat := match s with | ⟨_, names⟩ => names.size
 unsafe def twice (s : Lean.Expr.FoldConstsImpl.State) : Nat := size s + size s
-=== added-as-axiom
-status 2 imported unsafe inductive type
-says bad: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
-says bad: not proved: an axiom with the name of a declaration the kernel refused
-says bad: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
-says accepted: 0 declarations; refused: 2
-never bad: accepted
-never wrong as written
+=== imported-unsafe-type-safe-use
+lean 1
+status 1 as Lean
+says size: rejected: invalid declaration, it uses unsafe declaration 'Lean.Expr.FoldConstsImpl.State'
+says t: rejected: invalid declaration, it uses unsafe declaration 'Lean.Expr.FoldConstsImpl.State'
 import Lean.Util.FoldConsts
+def size (s : Lean.Expr.FoldConstsImpl.State) : Nat := 0
+theorem t (_ : Lean.Expr.FoldConstsImpl.State) : True := trivial
+=== unsafe-inductive
+says T: relaxed (unsafe); proves nothing
+says T.mk: relaxed (unsafe); proves nothing
+says T.rec: relaxed (unsafe); proves nothing
+says apply: relaxed (unsafe); proves nothing
+says loop: relaxed (unsafe); proves nothing
+says P.val: relaxed (unsafe); proves nothing
+unsafe inductive T | mk (f : T → Nat) (g : T → T) : T
+unsafe def apply : T → T → Nat | .mk f _, t => f t
+unsafe def loop : Nat := apply (.mk (fun t => apply t t) id) (.mk (fun t => apply t t) id)
+unsafe structure P where
+  val : T
+  tail : List P
+=== added-as-axiom
+status 2 recursor behind a projection
+says Gap: not supported yet by LeanForth: its recursors were not built
+says Gap: not proved: an axiom with the name of a declaration the kernel refused
+says accepted: 0 declarations; refused: 1
+never Gap: accepted
+never wrong as written
 #guard_msgs (drop error) in
-unsafe def bad (_ : Lean.Expr.FoldConstsImpl.State) : Nat := 3
+inductive Gap | mk (x : (Gap, Nat).1) : Gap
 === native-decide
 status 0 axiom
 theorem t : 10 < 20 := by native_decide
@@ -492,9 +507,8 @@ partial def count (n : Nat) : IO Unit := do
   if n < 3 then IO.println (toString n); count (n + 1)
 #eval count 0
 === prelude-unsafe-inductive
-status 2 unsafe inductive type
-says Bad: not supported yet by LeanForth: unsafe inductive types are not supported yet
-says Bad.rec: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
+says Bad: relaxed (unsafe); proves nothing
+says Bad.rec: relaxed (unsafe); proves nothing
 prelude
 unsafe inductive Bad : Type where
   | mk : (Bad -> Bad) -> Bad

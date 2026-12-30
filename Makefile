@@ -912,7 +912,7 @@ test: test-run-fixtures-unit
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 
-# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 292
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 342
 # hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
 # (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
@@ -1103,6 +1103,7 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/check-declaration.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration-ndjson.fs
 	$(RUN) $(GFORTH) tests/core/check-mutual.fs
+	$(RUN) $(GFORTH) tests/core/unsafe-block.fs
 	$(RUN) $(GFORTH) tests/core/failure-paths.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/failure_path_faults.py
 
@@ -1329,6 +1330,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/quot-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
+	$(RUN) $(GFORTH) tests/bridge/unsafe-blocks.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/ahead.fs

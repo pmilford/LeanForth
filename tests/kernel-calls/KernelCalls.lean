@@ -532,8 +532,7 @@ def cases3 : Array (String × List Step × Declaration) := #[
   ("gap-ind-field-proj", [.add dNat, .add dProd], simple "W" type0 [("x", .proj (nm "Prod") 0 (mkTT W N))]),
   ("gap-ind-header-proj", [.add dNat, .add dProd], ind [] 0 [("R",
     .proj (nm "Prod") 0 (ap (cn "Prod" "mk" [.succ .zero, .succ .zero]) [type0, type0, P "n" N fun _ => prop, N]),
-    [("mk", P "n" N fun n => app (c "R") n)])]),
-  ("unsupported-ind-unsafe", [], .inductDecl [] 0 [itn (nm "W") type0 [(dot "W" "mk", pi (pi W W) W)]] true)]
+    [("mk", P "n" N fun n => app (c "R") n)])])]
 
 /-! `init_quot` (docs/adr/0037-quotient-in-the-session.md): what `Eq` must be, the four names, a
 second time, the reduction, and constants that Lean code put there. -/
@@ -619,6 +618,85 @@ def casesQ : Array (String × List Step × Declaration) := #[
   ("quot-unchecked-used", [.add dEq, .ins (quotInfo (nm "Quot") prop .type)], ax (nm "g") ["u"] (cu "Quot" [u])),
   ("quot-eq-replaced", [.add dEq, .ins (axI (nm "Eq") ["u"] (eqT u))], .quotDecl)]
 
+/-! Unsafe inductive blocks (docs/adr/0023, Amendment 1): Lean's kernel leaves positivity out and
+nothing else, so a field may name the type anywhere, and has a hypothesis only when it ends in the
+type and no index names it. No safe declaration may use one. -/
+def loose : Declaration → Declaration
+  | .inductDecl ps np ts _ => .inductDecl ps np ts true
+  | d => d
+def simpleU (n : String) (t : Expr) (fields : List (String × Expr)) : Declaration := loose (simple n t fields)
+def listOf (e : Expr) : Expr := list0 e
+/-- X : Type 1 → Type 1 of one constructor `(f : field) → X Type`. -/
+def x1 (e : Expr) : Expr := app (c "X") e
+def xOf (field : Expr) : Declaration := ind [] 0 [("X", pi (ty1 (.succ .zero)) (ty1 (.succ .zero)),
+  [("mk", P "f" field fun _ => x1 type0)])]
+/-- J α of one constructor `(f : field (J α) α) → J α`. -/
+def jOf (field : Expr → Expr → Expr) : Declaration := ind [] 1 [("J", P "α" type0 fun _ => type0,
+  [("mk", P "α" type0 fun α => P "f" (field (app (c "J") α) α) fun _ => app (c "J") α)])]
+def dSU : Step := .add (simpleU "S" type0 [("f", pi (c "S") N)])
+def sRec (l : Level) : Expr := cn "S" "rec" [l]
+def sNat : Step := .add dNat
+def casesU : Array (String × List Step × Declaration) := #[
+  ("unsafe-negative", [sNat], simpleU "S" type0 [("f", pi (c "S") N)]),
+  ("unsafe-negative-safe", [sNat], simple "S" type0 [("f", pi (c "S") N)]),
+  ("unsafe-to-itself", [], simpleU "W" type0 [("f", pi W W)]),
+  ("unsafe-both-fields", [sNat], simpleU "W" type0 [("f", pi W W), ("g", pi W N), ("h", W), ("n", N)]),
+  ("unsafe-twice-negative", [], simpleU "W" type0 [("f", pi (pi W W) W)]),
+  ("unsafe-enum", [], loose enum3),
+  ("unsafe-nat", [], loose dNat),
+  ("unsafe-list", [], loose dList),
+  ("unsafe-vec", [sNat], loose dVec),
+  ("unsafe-mutual", [], loose (treeForest "Tree" "Forest")),
+  ("unsafe-mutual-negative", [], loose (ind [] 0 [("M1", type0, [("mk", P "f" (pi (c "M2") (c "M1")) fun _ => c "M1")]),
+    ("M2", type0, [("mk", P "f" (pi (c "M1") (c "M2")) fun _ => P "g" (pi (c "M1") prop) fun _ => c "M2")])])),
+  ("unsafe-prop-k", [], loose (ind [] 0 [("R", prop, [("mk", c "R")])])),
+  ("unsafe-prop-negative", [], simpleU "R" prop [("f", pi (c "R") (c "R"))]),
+  ("unsafe-eq", [], loose dEq),
+  ("unsafe-index-plain", [], loose (xOf (x1 type0))),
+  ("unsafe-index-itself", [], loose (xOf (x1 (x1 type0)))),
+  ("unsafe-index-behind-pi", [], loose (xOf (P "y" (x1 type0) fun _ => x1 (x1 type0)))),
+  ("unsafe-index-itself-safe", [], xOf (x1 (x1 type0))),
+  ("unsafe-index-result", [], loose (ind [] 0 [("X", pi (ty1 (.succ .zero)) (ty1 (.succ .zero)), [("mk", x1 (x1 type0))])])),
+  ("unsafe-variable-head", [], loose (ind [] 1 [("H", P "f" (pi type0 type0) fun _ => type0, [("mk", P "f" (pi type0 type0) fun f =>
+    P "x" (app f (app (c "H") f)) fun _ => app (c "H") f)])])),
+  ("unsafe-param-uniform", [sNat], loose (ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (y N) fun _ => y α)]])),
+  ("unsafe-universe", [], simpleU "Big" type0 [("t", type0)]),
+  ("unsafe-nested-list", [.add dList], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-nested-to-nat", [sNat, .add dList], simpleU "S" type0 [("f", pi (listOf (c "S")) N)]),
+  ("unsafe-nested-twice-left", [sNat, .add dList], simpleU "S" type0 [("f", pi (pi (listOf (c "S")) N) N)]),
+  ("unsafe-nested-arrow", [sNat, .add dList], simpleU "S" type0 [("l", listOf (pi (listOf (c "S")) N))]),
+  ("unsafe-nested-in-unsafe", [.add (loose (jOf fun _ α => α))], simpleU "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-in-negative", [.add (loose (jOf fun j α => pi j α))], simpleU "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-by-safe", [.add (loose (jOf fun _ α => α))], simple "K" type0 [("j", app (c "J") (c "K"))]),
+  ("unsafe-nested-local", [sNat, .add (loose (ind [] 2 [("JN", P "a" type0 fun _ => P "n" N fun _ => type0,
+      [("mk", P "a" type0 fun a => P "n" N fun n => P "x" a fun _ => ap (c "JN") [a, n])])]))],
+    simpleU "K1" type0 [("n", N), ("j", ap (c "JN") [c "K1", .bvar 0])]),
+  ("unsafe-field-definition", [sNat, .add dPw], simpleU "W" type0 [("f", app (c "Pw") W)]),
+  ("unsafe-mdata-field", [sNat], simpleU "W" type0 [("f", mk (pi (mk W) (mk N)))]),
+  ("unsafe-mdata-param", [], loose (ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (y (mk α)) fun _ => y α)]])),
+  ("unsafe-ctor-twice", [], loose (ind [] 0 [("W", type0, [("a", W), ("a", W)])])),
+  ("unsafe-quot-name", [.add dEq, dQuot], loose (ind [] 0 [("Quot", type0, [])])),
+  ("unsafe-rec-names", [.add dList, .add (simpleU "S" type0 [("l", listOf (c "S"))])], ax (dot "S" "rec_1") [] prop),
+  ("unsafe-name-taken", [sNat, dSU], ax (nm "S") [] prop),
+  ("unsafe-ctor-name-taken", [sNat, dSU], ax (dot "S" "mk") [] prop),
+  ("unsafe-rec-name-taken", [sNat, dSU], ax (dot "S" "rec") [] prop),
+  ("unsafe-used-type", [sNat, dSU], ax (nm "zz") [] (c "S")),
+  ("unsafe-used-ctor", [sNat, dSU], df (nm "d") [] (pi (pi (c "S") N) (c "S")) (cn "S" "mk")),
+  ("unsafe-used-rec", [sNat, dSU], df (nm "d") [] type0 (app (lamT (c "S") N) (app (sRec .zero) prop))),
+  ("unsafe-used-proj", [sNat, dSU], ax (nm "zz") [] (pi (.app (lamT N type0) (.proj (nm "S") 0 zeroE)) prop)),
+  ("unsafe-used-theorem", [sNat, dSU], th (nm "zz") [] (P "s" (c "S") fun _ => eqN zeroE zeroE) (cn "S" "mk")),
+  ("unsafe-used-opaque", [sNat, dSU], op (nm "o") [] type0 (c "S")),
+  ("unsafe-used-partial", [sNat, dSU], .mutualDefnDecl [dval (nm "p") [] type0 (c "S") (safety := .partial)]),
+  ("unsafe-used-field", [sNat, dSU], simple "Qt" type0 [("s", c "S")]),
+  ("unsafe-used-unsafe-field", [sNat, dSU], simpleU "Qt" type0 [("s", c "S")]),
+  ("unsafe-used-unsafe", [sNat, dSU], df (nm "d") [] (pi (pi (c "S") N) (c "S")) (cn "S" "mk") (safety := .unsafe)),
+  ("unsafe-reduces", [sNat, .add dEq, dSU], df (nm "g") [] (pi (pi (c "S") N) prop) (L "f" (pi (c "S") N) fun f =>
+    app (lamT (eqN (ap (sRec (.succ .zero)) [lamT (c "S") N, L "h" (pi (c "S") N) fun h => app h (app (cn "S" "mk") h), app (cn "S" "mk") f])
+      (app f (app (cn "S" "mk") f))) (eqN zeroE zeroE)) (reflAt (app f (app (cn "S" "mk") f)))) (safety := .unsafe)),
+  ("unsafe-reduces-wrong", [sNat, .add dEq, dSU], df (nm "g") [] (pi (pi (c "S") N) prop) (L "f" (pi (c "S") N) fun f =>
+    app (lamT (eqN (ap (sRec (.succ .zero)) [lamT (c "S") N, L "h" (pi (c "S") N) fun h => app h (app (cn "S" "mk") h), app (cn "S" "mk") f])
+      zeroE) (eqN zeroE zeroE)) (reflAt zeroE)) (safety := .unsafe))]
+
 -- Every part of a ConstantInfo, as text.
 def sl : Level → String
   | .zero => "0"
@@ -701,7 +779,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   | .error e => "refused " ++ kexc e
 
 /-- The base added (every declaration must be accepted), then the line of each case of cases
-from k on, then of each case of cases2, cases3 and casesQ (on the base's kernel environment), printed. -/
+from k on, then of each case of cases2, cases3, casesQ and casesU (on the base's kernel environment), printed. -/
 unsafe def kernelCalls (k : Nat) : String :=
   match unsafeIO (do
     enableInitializersExecution
@@ -712,7 +790,7 @@ unsafe def kernelCalls (k : Nat) : String :=
     for (name, d) in cases.toList.drop k do
       IO.println (verdict env name d)
     let k0 := env.toKernelEnv
-    for (name, steps, d) in cases2.toList ++ cases3.toList ++ casesQ.toList do
+    for (name, steps, d) in cases2.toList ++ cases3.toList ++ casesQ.toList ++ casesU.toList do
       IO.println (name ++ ": " ++ runCase k0 steps d)
     return "done") with
   | .ok s => s

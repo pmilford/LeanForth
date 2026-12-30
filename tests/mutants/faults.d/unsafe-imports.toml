@@ -59,14 +59,6 @@ test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "an `all` list that does not name its definition is taken for a group"
 
 [[fault]]
-id = "ui-type-as-wrong"
-file = "src/bridge/closure.fs"
-old = '''dup left-out? if drop loose-type not-yet else whole-block then ;'''
-new = '''whole-block ;'''
-test = "$GFORTH tests/bridge/unsafe-imports.fs"
-reason = "an unsafe inductive type is told as a malformed import"
-
-[[fault]]
 id = "ui-line-unmarked"
 file = "src/bridge/session.fs"
 old = '''  dup loose-defn? if drop true member-mark else simple-mark then ;'''

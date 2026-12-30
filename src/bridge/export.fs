@@ -342,10 +342,15 @@ create stage-taker   \ in /taker's order
   dup m-head dup ind-indices# s" numIndices" count, dup ind-nested# s" numNested" count,
   dup ind-params# s" numParams" count, m-type lrw-close ;
 : elements ( array kind xt c-addr u -- ) lrw-list shaped-each lrw-list-end ;
+\ The mark of a block: alone, for an unsafe one of a run that marks (bx-marks!).
+: block-mark ( types -- mark )
+  bx bx-marks @ 0= over array-size 0= or if drop 0 exit then
+  0 array-uget-borrowed ind-unsafe? 1 and ;
 : block-line ( types ctors recs -- )
-  s" inductive" lrw-decl-open info-rec ['] rec-element 2>r swap info-ctor
-  ['] ctor-element s" ctors" elements 2r> s" recs" elements
-  info-induct ['] type-element s" types" elements lrw-decl-close ;
+  {: types ctors recs :}  s" inductive" lrw-decl-open
+  ctors info-ctor ['] ctor-element s" ctors" elements  types block-mark lrw-group
+  recs info-rec ['] rec-element s" recs" elements
+  types info-induct ['] type-element s" types" elements  lrw-decl-close ;
 \ In lean4export's order: the types, the constructors, the recursors.
 : block-parts ( types ctors recs -- )
   rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
@@ -401,6 +406,12 @@ lf-bridge set-current
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- ) quot, ;
 : bx-block ( types ctors recs -- ) block, ;
+\ The definitions of a mutual group, an Array of their Vals, marked as one (ADR 0027 U2).
+: bx-group ( vals -- )
+  dup array-size 0 ?do
+    dup array-size 1- i = member-mark bx bx-mark !
+    dup i array-uget-borrowed kind-defn bx-val
+  loop drop ;
 : bx-cinfos ( cinfos -- ) cinfos, ;
 : bx-export ( cinfos sink -- outcome ) bx-start bx-cinfos bx-end ;
 : bx-records ( -- n ) bx bx-decls @ ;

@@ -1951,13 +1951,11 @@ module
 import Loose
 noncomputable unsafe def a : Nat := wrongly
 === case unsafe-import-mutual
-status 2
-says a: not supported yet by LeanForth: it uses the imported 'ping': LeanForth does not check mutual unsafe or partial definitions of an import yet
+says a: relaxed (unsafe); proves nothing
 import Loose
 unsafe def a : Nat := ping 3
 === case unsafe-import-over-type
-status 2
-says a: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
+says a: relaxed (unsafe); proves nothing
 import Loose
 unsafe def a : Nat := (fun (_ : Lean.Expr.FoldConstsImpl.State → Nat) => 3) overState
 === case unsafe-import-safe-user

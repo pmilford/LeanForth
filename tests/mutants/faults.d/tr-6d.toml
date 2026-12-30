@@ -262,16 +262,16 @@ reason = "a constant never written (a block whose all lists go round) not refuse
 [[fault]]
 id = "tr6d-member-kind-unchecked"
 file = "src/bridge/closure.fs"
-old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
-new = '''  false over cinfo-unsafe? or'''
+old = '''  over cinfo-kind = swap cinfo-unsafe?'''
+new = '''  drop true swap cinfo-unsafe?'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a block member or quotient constant of another kind taken"
 
 [[fault]]
 id = "tr6d-member-safety-unchecked"
 file = "src/bridge/closure.fs"
-old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
-new = '''  dup cinfo-kind kind <>'''
+old = '''over cinfo-kind = swap cinfo-unsafe? cl cl-asking @ = and ;'''
+new = '''over cinfo-kind = nip ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "an unsafe constructor written into a safe block"
 

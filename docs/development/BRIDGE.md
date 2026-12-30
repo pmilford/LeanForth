@@ -198,10 +198,19 @@ relaxed slot to no safe check, and `tests/bridge/unsafe-imports.fs` asks it with
 refusal out of the way. When it uses a *safe* imported constant that rests on an unsafe one, the import is wrong, and
 the refusal says so with exit code 4, as for a safe declaration (case `false-import-by-unsafe`).
 
-**Refused, not supported yet**, with `other`: unsafe inductive blocks (`"LeanForth: 'W' is not
-checked: unsafe inductive types are not supported yet"`), and a relaxed
-declaration that needs an imported unsafe inductive type, or an imported definition of an unsafe or
-partial `mutual` group (its `all` list names it and others). A safe declaration that uses an
+**Unsafe inductive types and imported `mutual` groups** (ADR 0023, Amendment 1; `unsafe inductive T | mk
+(f : T → Nat) : T`). The kernel checks an unsafe block in the same mode, by all of Lean's rules but positivity, when its
+line has the mark `"group":"alone"` (`export.fs`'s `block-mark`), and gives relaxed slots to the types, constructors and
+recursors, all or none. The recursors are built as for a safe block; a field has an induction hypothesis only when its
+type ends in a type of the block *and* no index of it names the block (`index-mentions?` in `inductive.fs`, Lean's `is_valid_ind_app`). An imported
+unsafe type is written as its whole block, whose members must all be unsafe; an imported marked definition as the group
+that its `all` list names, in that order (`bx-group`). That list is the file's word: each name in it must be a definition of the same
+safety with the same list (`in-group?` in `closure.fs`), else the import is malformed, status 4. A block without all its
+recursors is refused too (diagnostic 110): the kernel makes a missing one only for safe types.
+The unit tests are `tests/core/unsafe-block.fs` and `tests/bridge/unsafe-blocks.fs`; Lean's answers beside ours are the `ind-` cases of
+`tests/core/relaxed/cases.lean` and the `unsafe-` cases of the kernel calls.
+
+A safe declaration that uses an
 unsafe or a partial one gets Lean's own refusal (`invalid declaration, it uses unsafe
 declaration 'c'`). A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
@@ -215,7 +224,7 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 what they refuse, so such a refusal is never counted as one of Lean's.
 
 **Lean's stand-in** (`stand-in-noted`, `user-noted` in `add-decl.fs`; plan 9.4.9zzb). When an add fails, Lean's `addDecl` puts an axiom of the same name in the
-Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (an imported `unsafe inductive` type, or a limit), then a refusal of that axiom is no verdict either: `not supported yet`, status 2, not `rejected`
+Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (a form that is not supported, or a limit), then a refusal of that axiom is no verdict either: `not supported yet`, status 2, not `rejected`
 (after a limit, its status 3). So is the refusal of a declaration whose terms name the axiom, but only where the axiom can be why:
 
 - the kernel refused it (`verdict-exc`), and the exception does not show that the axiom has no part in it. It shows that (`apart-for-sure?` in `fault.fs`, `reason-judged` in `ask.fs`) when the two types that are apart are made of the imports'
@@ -345,8 +354,9 @@ loose variable or an unknown constant, while a wrong type that the reduction doe
 - Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
-- Unsafe inductive blocks and relaxed declarations over an imported unsafe
-  inductive type or unsafe or partial `mutual` definition are refused (above), where Lean accepts them.
+- An unsafe block is refused where a field's type names the block and ends in a recursor, a projection or a constant
+  of the quotient applied to something, as the builder of recursors does not reduce these: not supported, status 2.
+- The quotient over an *unsafe* `Eq`, which Lean accepts, is refused: not supported, status 2 (ADR 0037, Q5).
 - A refused mutual declaration is named by its first definition, whichever one failed.
 - An inductive block whose header or field shows its binders, or the type it ends in, only after
   a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: 'W'
@@ -653,7 +663,7 @@ that Lean builds from projections instead, or none).
   spoiled after the build, each allocation refused in turn, what counts as a step), `tests/bridge/lctx.fs`, `tests/bridge/reduce.fs`
   (each step at a term's head, `cheap_beta_reduce`; its faults in `tr-status2.toml`), and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 292 hand-built declarations
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 342 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
   `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
   (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of
@@ -761,7 +771,5 @@ that Lean builds from projections instead, or none).
 - `eval-const`, compacted regions and the LLVM bindings are outside P4a and
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
   `add-decl`, `elab-add-decl`, their without-checking twins, `kernel-check`, `kernel-whnf` and `kernel-is-def-eq` are written.
-- Unsafe inductive types are refused.
-- An unsafe or partial declaration that needs an import's unsafe or partial `mutual` definition is
-  refused as not supported. When the kernel refuses such a declaration over any marked import, its
+- When the kernel refuses an unsafe or partial declaration over a marked import, its
   exception can lack the terms that Lean's has (told, status 2): a question to the kernel is a safe one.

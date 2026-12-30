@@ -211,8 +211,8 @@ reason = "the text does not say that a relaxed declaration proves nothing"
 [[fault]]
 id = "relaxed-snapshot-takes-group"
 file = "src/kernel/env-snapshot.fs"
-old = '''lf-input-decl lf-idecl-group 0= ;'''
-new = '''lf-input-decl drop true ;'''
+old = '''  lf-input-decl dup lf-idecl-group 0= swap lf-idecl-marked? 0= and ;'''
+new = '''  lf-input-decl lf-idecl-marked? 0= ;'''
 test = "python3 tests/core/relaxed.py --reports"
 reason = "a snapshot is written of a relaxed group"
 
@@ -464,7 +464,7 @@ reason = "an unsafe declaration without a group record is published"
 [[fault]]
 id = "relaxed-publisher-block-unsafe"
 file = "src/kernel/env-publish.fs"
-old = '''dup lf-idecl-kind @ lf-block-kind? over lf-idecl-safety @ lf-safety-safe = and'''
+old = '''dup lf-idecl-kind @ lf-block-kind? over lf-idecl-safety @ lf-block-class = and'''
 new = '''dup lf-idecl-kind @ lf-block-kind?'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "an unsafe inductive type is published"

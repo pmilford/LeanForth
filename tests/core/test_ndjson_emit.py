@@ -63,6 +63,8 @@ NOT_EXPORTS = {
     "tests/core/relaxed-bad/unknown-word.ndjson":
         "a relaxed group's mark spelled with a word the reader does not know (ADR 0023; "
         "tests/core/check-mutual.fs), its metadata spelled apart: refused by design",
+    "tests/core/relaxed-bad/block-word.ndjson":
+        "the same of an unsafe inductive block's mark (tests/core/unsafe-block.fs)",
     "tests/core/other-lean.ndjson":
         "another exporter's and Lean version's metadata, with sparse and repeated indices "
         "(--any-lean-version): the re-exporter reads the pinned versions only",
