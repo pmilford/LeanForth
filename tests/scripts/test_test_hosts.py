@@ -209,7 +209,10 @@ class MachineCode(unittest.TestCase):
         self.fast = next((Path(fast) for fast in named if fast and Path(fast).is_file()), None)
         if not self.fast:
             self.skipTest("no gforth-fast")
-        folder = tempfile.TemporaryDirectory(dir=ROOT / "tests/lib")
+        # In the tree, three folders deep, but where git does not look: in tests/ it would stop a recorded run beside this one.
+        place = ROOT / "build/test-hosts"
+        place.mkdir(parents=True, exist_ok=True)
+        folder = tempfile.TemporaryDirectory(dir=place)
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
