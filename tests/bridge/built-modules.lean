@@ -6,12 +6,12 @@ src/bridge/built.fs as if a file's process had sent them
   One, again by q.
 - Stray proves `u` by `tw`, and Alike `h` by `tw` as One does; neither imports a module that has `tw`. Loop, which
   imports Alike, proves `tw` by `h`.
-- Bad has a wrong proof of `x`, `y` over it and a right one of `z`; Fine has right ones of all three.
+- Bad has a right proof of `z`, then a wrong one of `x` and `y` over it; Fine has right ones of all three.
 - N1 and N2 have each a definition `n`, not the same. Loose has an unsafe axiom, and a theorem over it.
 - Two: `tw`, twice.
 - Parted, in five parts: `claim` : P, a theorem, which the first two parts show as an axiom. IrConst has a constant in `.ir`,
   SigConst one in `.ir.sig`, IrImports other imports in `.ir`, OneImport others in the second part, NoFlag says in the
-  second part that it is no module, and Shown shows `claim` : Q.
+  second part that it is no module, Shown shows `claim` : Q, and Served does in the second part alone.
 -/
 import Lean
 open Lean
@@ -43,7 +43,7 @@ def main (args : List String) : IO Unit := do
   save `Stray #[thm `u `tw]
   save `Alike #[thm `h `tw]
   save `Loop #[thm `tw `h] #[`Alike]
-  save `Bad #[thm `x `q, thm `y `x, thm `z `p]
+  save `Bad #[thm `z `p, thm `x `q, thm `y `x]
   save `Fine #[thm `x `p, thm `y `x, thm `z `p]
   save `N1 #[defn `n `P]
   save `N2 #[defn `n `Q]
@@ -63,4 +63,5 @@ def main (args : List String) : IO Unit := do
   five `IrImports (part shown) (part shown) none (part #[] #[])
   five `OneImport (part shown) (part shown #[]) none ir
   five `NoFlag (part shown) (part shown (isModule := false)) none ir
+  five `Served (part shown) (part #[ax `claim (mkConst `Q)]) none ir
   five `Shown (part #[ax `claim (mkConst `Q)]) (part #[ax `claim (mkConst `Q)]) none ir

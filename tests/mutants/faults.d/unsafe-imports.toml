@@ -117,8 +117,8 @@ reason = "what a safe declaration needs is asked for as if it were unsafe"
 [[fault]]
 id = "ui-dump-of-safe"
 file = "src/bridge/session.fs"
-old = ''': ks-dump ( name -- ) false cl-asking!'''
-new = ''': ks-dump ( name -- )'''
+old = ''': ks-dump-for ( name marked? -- ) cl-asking!'''
+new = ''': ks-dump-for ( name marked? -- ) drop'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "a constant asked for by name alone may be unsafe after one that was stopped"
 

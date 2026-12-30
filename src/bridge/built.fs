@@ -65,6 +65,7 @@ begin-structure /mj
   field: mj-datas           \ and their data
   field: mj-number          \ its number in the index, or -1
   field: mj-from            \ the first slot made for it
+  /memo +field mj-names     \ the names that it had so far
   field: mj-outcome
   field: mj-why
   /slab +field mj-homes     \ by slot: the number of its module, -1 for the base's
@@ -127,9 +128,12 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   dup name-pre recurse 0= if drop false exit then
   dup remade tuck name-hash swap name-hash = swap dec ;
 : right-name? ( name -- flag ) dup name-shaped? if right-hash? else drop false then ;
+: once? ( name -- flag ) dup mj mj-names nmap-has? 0=  1 box rot mj mj-names nmap! ;
 : ?right-name ( cinfo name k -- )
-  drop nip right-name? 0= if
-    s" a name in it has another hash than Lean gives it" outcome-invalid refuse-text then ;
+  drop nip dup right-name? 0= if drop
+    s" a name in it has another hash than Lean gives it" outcome-invalid refuse-text exit then
+  dup once? if drop exit then
+  s" it has two constants '" msg-new swap msg-name+ s" '" msg+ outcome-invalid cl-refuse ;
 
 \ ---- The index and the view: the module after all that are there.
 : main-data ( -- md ) judging made-module? @ if 2 else 0 then data# ;
@@ -144,7 +148,7 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   vw vw-odd @ dup array-size 0= if drop exit then
   0 array-uget-borrowed mod# clash-text outcome-unsupported cl-refuse ;
 : indexed ( -- )
-  module-added  main-data ['] ?right-name md-each  view-none
+  module-added  mj mj-names nmap-free  main-data ['] ?right-name md-each  view-none
   cl-ok? if mod# index-module then  mp-modules mp mp-indexed !
   cl-ok? if mod# module-agrees then  cl-ok? if mod# main-agrees then
   cl-ok? if ?one-each then ;
@@ -189,7 +193,7 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
   cl-ok? if exit then
   mj mj-why @ 0= if refusal-text mj mj-why !  cl-outcome mj mj-outcome ! then
   kss-ready? if cl-again then ;
-: proof-told ( name flag -- ) nip 0= if ?noted then ;
+: proof-told ( name flag -- ) if drop else blame ?noted then ;
 : fine? ( -- flag ) cl-ok? mj mj-why @ 0= and ;
 
 \ ---- Nothing overlooked: each constant has its slot, in the state that it should have.
@@ -248,6 +252,7 @@ lf-bridge set-current
 : built-given ( -- flag ) mj mj-regions @ regions-kept-all ;
 : built-free ( -- )
   mj mj-regions held-go  mj mj-datas held-go  mj mj-why held-go  mj mj-homes slab-free
+  mj mj-names nmap-free
   mj /mj erase ;
 ' built-free context-teardown
 \ (Lean's Quot and Eq are steps like any others, once the first module brings them.)

@@ -71,9 +71,8 @@ reason = "a fault of LeanForth's own in the check of the imports is told as some
 [[fault]]
 id = "kept-closed-not-set"
 file = "src/cli/elab.fs"
-old = '''  ['] kept-closed? io-closed!
-'''
-new = ''''''
+old = ''':noname ( -- ) ['] kept-closed? io-closed! ;'''
+new = ''':noname ( -- ) ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the code of a file writes to the kept proofs, and a later run accepts a false theorem"
 
@@ -139,8 +138,8 @@ reason = "with XDG_CACHE_HOME set for one run, the store that the others use is 
 [[fault]]
 id = "io-closed-mode"
 file = "src/rt/io.fs"
-old = '''  if io-closed? else 2drop false then ;'''
-new = '''  1 = if io-closed? else 2drop false then ;'''
+old = '''  if io-closed? else answered? then ;'''
+new = '''  1 = if io-closed? else answered? then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "a file kept from Lean's code is opened to append or to read and write"
 

@@ -1,0 +1,148 @@
+# Planted faults of the judge of modules made in the run (src/bridge/built.fs, bin/leanforth build): each would
+# have a module called accepted that is not, or leave something of one that was refused.
+
+[[fault]]
+id = "built-header-imports"
+file = "src/bridge/built.fs"
+old = '''if judging made-imports @ in-one-order? else'''
+new = '''if drop true else'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "the module's imports are not held against its file's header"
+
+[[fault]]
+id = "built-header-module"
+file = "src/bridge/built.fs"
+old = '''swap module? judging made-module? @ 0<> = and ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a part may say of itself that it is no module"
+
+[[fault]]
+id = "built-code-constants"
+file = "src/bridge/built.fs"
+old = '''if dup code-only? 0= if drop false exit then then'''
+new = '''if then'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a constant in the .ir part is overlooked"
+
+[[fault]]
+id = "built-sig-constants"
+file = "src/bridge/built.fs"
+old = '''if drop none-held? exit then'''
+new = '''if drop drop true exit then'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "anything may stand in the .ir.sig part"
+
+[[fault]]
+id = "built-parts-number"
+file = "src/bridge/built.fs"
+old = '''judging made-parts @ judging made-module? @ if 5 else 1 then = ;'''
+new = '''true ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a module may have fewer parts than its header asks for"
+
+[[fault]]
+id = "built-name-hash"
+file = "src/bridge/built.fs"
+old = '''drop nip dup right-name? 0= if drop'''
+new = '''drop nip dup name-shaped? 0= if drop'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a name with a wrong hash is not in the index under its own, and is taken"
+
+[[fault]]
+id = "built-name-twice"
+file = "src/bridge/built.fs"
+old = '''  dup once? if drop exit then'''
+new = '''  dup once? drop drop exit'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a module may hold two constants of one name"
+
+[[fault]]
+id = "built-parts-differ"
+file = "src/bridge/built.fs"
+old = '''cl-ok? if mod# module-agrees then'''
+new = ''''''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "what the first part shows is not held against the constants"
+
+[[fault]]
+id = "built-one-name"
+file = "src/bridge/built.fs"
+old = '''  cl-ok? if ?one-each then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "two constants of one name in two modules go on: the session has one slot for both"
+
+[[fault]]
+id = "built-import-refused"
+file = "src/bridge/built.fs"
+old = '''true mod# ranked-new if exit then'''
+new = '''true mod# ranked-new drop exit'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a module over a refused one is judged"
+
+[[fault]]
+id = "built-twin-reach"
+file = "src/bridge/built.fs"
+old = '''= if ks-slot-of slot-reached else drop then ;'''
+new = '''= if drop else drop then ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a theorem word for word another module's may use what this module does not import"
+
+[[fault]]
+id = "built-one-overlooked"
+file = "src/bridge/built.fs"
+old = '''mj mj-outcome @ dup ok? 0= if built-back then ;'''
+new = '''cl-outcome dup ok? 0= if built-back then ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a refused second proof, told and forgotten, does not refuse its module"
+
+[[fault]]
+id = "built-seconds-left"
+file = "src/bridge/built.fs"
+old = '''  fine? if ['] proof-told seconds-judged then'''
+new = ''''''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "the second proof of a theorem is not checked"
+
+[[fault]]
+id = "built-names-stay"
+file = "src/bridge/built.fs"
+old = '''= if 0 box over ks ks-known nmap! then'''
+new = '''= drop'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a refused module's names stay known, so that a right module with one of them is not checked"
+
+[[fault]]
+id = "built-slots-stay"
+file = "src/bridge/built.fs"
+old = '''?do 0 i owner-put loop'''
+new = '''?do loop'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a refused module's slots serve later steps"
+
+[[fault]]
+id = "built-second-slot"
+file = "src/bridge/built.fs"
+old = '''s sd-own @ xt execute  xt ;'''
+new = '''s sd-first @ xt execute  xt ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a second proof is told with the first one's axioms"
+
+[[fault]]
+id = "region-from-kept"
+file = "src/rt/region.fs"
+old = '''u over rd-size !  read-made ;'''
+new = '''u over rd-size !  read-made
+  dup io-result-is-ok if dup 0 ctor-get 1 ctor-get dup inc keep then ;'''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a part is given out as it is read, before a constant of the module was checked"
+
+[[fault]]
+id = "regions-given-twice"
+file = "src/rt/region.fs"
+old = '''dup ['] hash-taken array-first if drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/built.fs"
+reason = "a name that has a region gets another"
+
