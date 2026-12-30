@@ -154,8 +154,12 @@ T{ 0 made dup inc 1 one-other default-fuel run-four ok? -> false }T
 \ four, and the add does not take it for one that stood; nor is one of another slot.
 : relaxed-step ( -- outcome ) true ks ks-relaxed ! outcome-unsupported -1 quot-taken ;
 T{ relaxed-step ks-relaxed? -> outcome-invalid false }T
-T{ outcome-exhausted -1 quot-taken  outcome-ok ks-slot 1+ quot-taken
-   -> outcome-exhausted outcome-invalid }T
+T{ outcome-exhausted -1 quot-taken -> outcome-exhausted }T
+T{ quot-infos default-fuel run-four  ks-warned?  outcome-ok ks-slot 1+ quot-taken
+   -> outcome-ok false outcome-invalid }T
+\ A set that cannot grow (by a slot that it holds already) is let go, and says so.
+T{ quot-infos default-fuel run-four  ks ks-user-set @ 0<>
+   ks-slot 1 ks ks-user-set set-grown  ks ks-user-set @ -> outcome-ok true outcome-invalid 0 }T
 \ No fuel for the first; the session goes on after all of these.
 T{ quot-infos 0 run-four -> outcome-exhausted }T
 T{ e init took four -> 4 }T

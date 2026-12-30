@@ -240,7 +240,7 @@ T{ Y1h 0 bv Yb mark Yt Y-block marked?  Y1h s" Y" cst mark 0 bv app Yt Y-block m
 T{ s" Y" cst mark 0 bv app Y-field marked?  0 bv mark Yb Y-field marked?
    type0 prop lam 0 bv mark Yb app Y-field marked?  0 bv Yb mark Y-field marked?
    -> true true true false }T
-T{ 0 bv mark Yb Y-field loosened marked? -> true }T
+T{ 0 bv mark Yb Y-field loosened dup marked? swap built-alone? -> true false }T
 \ With no parameters the marked head is read as the type, and a marked function reduces.
 : added ( decl -- tag ) e0 swap add obj-tag ;   \ 1 when it was added
 : no ( -- e ) prop 0 bv all ;   \ the false proposition

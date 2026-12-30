@@ -20,16 +20,16 @@ reason = "the Eq that the quotient rests on is assumed"
 [[fault]]
 id = "quot-outcome-unread"
 file = "src/bridge/session.fs"
-old = '''  0 ks ks-lines !  one swap false k quot-set run-in quot-taken  one dec ;'''
-new = '''  0 ks ks-lines !  one swap false k quot-set run-in drop outcome-ok quot-taken  one dec ;'''
+old = '''  0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;'''
+new = '''  0 ks ks-lines !  one swap false k quot-set run-in drop outcome-ok next quot-taken  one dec ;'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "a step's outcome is not read"
 
 [[fault]]
 id = "quot-warning-unread"
 file = "src/bridge/session.fs"
-old = '''  ks-warned? if drop outcome-invalid else drop ks-slot 1'''
-new = '''  false if drop outcome-invalid else drop ks-slot 1'''
+old = '''  dup 0< swap ks-slot = or  ks-warned? 0= and 0= if'''
+new = '''  dup 0< swap ks-slot = or  0= if'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "a type that is not Lean's, of which the kernel only warns, is taken"
 
