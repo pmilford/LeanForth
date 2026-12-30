@@ -76,12 +76,12 @@ end-structure
 : module-new ( -- )
   parts-none  false pn pn-counted !
   pn pn-again @ picked? or pn pn-walk !  false pn pn-again ! ;
-: same-place? ( flag k region -- flag' k' )
+: lies-there? ( flag k region -- flag' k' )
   region-buffer over pn pn-buffers slab-at @ = rot and swap 1+ ;
 \ The parts before it are the ones that were hashed last, and lie where they lay.
 : parts-follow? ( deps -- flag )
   dup array-size pn pn-buffers slab-count <> if drop false exit then
-  true 0 rot ['] same-place? array-each drop ;
+  true 0 rot ['] lies-there? array-each drop ;
 : part-hashed ( buffer digest -- )
   sha-digest-bytes pn pn-digests slab-claim-one ?room swap move
   pn pn-buffers slab-push ?room ;
@@ -92,14 +92,14 @@ end-structure
 30 constant good-days
 : fresh? ( day -- flag )   \ (a day to come, or none, is not)
   dup 0= if exit then  today swap - 0 good-days 1+ within ;
-: believed? ( row -- flag )
+: fresh-row? ( row -- flag )
   row-found fresh?  pn pn-believes @ and  pn pn-walk @ 0= and ;
 \ A row that no walk has borne out by now: the walk refused what the list called good.
 : ?doubt ( -- )
   pn pn-row @ 0= if exit then  0 pn pn-row !  parts-doubted ?exit
   pn pn-file @ pn pn-sums @ sum-file msg-new pn pn-doubted ! ;
 : row-asked ( -- a-addr n true | false )
-  pn pn-key kept-part dup pn pn-row !  dup if dup believed? else false then
+  pn pn-key kept-part dup pn pn-row !  dup if dup fresh-row? else false then
   dup pn pn-old !  if kept-numbers true else drop false then ;
 : part-begins ( -- )
   ?doubt  false pn pn-old !  pn pn-sums @ sums# 1- pn pn-file ! ;
