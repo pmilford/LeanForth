@@ -166,7 +166,7 @@ function when something first asks for it, and a file without imports takes abou
 once for each set of seeds, with them, by whoever makes them; a run never writes it:
 
 ```
-scripts/make-seeds.sh DIR            the three seeds and the index (about 2 minutes, up to 4 GB; needs Lean)
+scripts/make-seeds.sh DIR            the three seeds and the index (2 minutes on a free PC, 5 on a busy one, up to 4 GB; needs Lean)
 scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (a few seconds; needs no Lean)
 ```
 
@@ -216,7 +216,7 @@ room for about 170 (`src/il/frame.fs`).
    interpreter is Lean's own reading of the same forms.) A name that stayed can change
    what it does (`lean_is_exclusive` against `lean_is_shared` is such a pair): re-read
    each word of `src/il/RUNTIME_WORDS.md` against the new `lean.h`, not only its name.
-3. **Dump the seeds** with the new Lean (about 2 minutes, at most 4 GB), into a folder
+3. **Dump the seeds** with the new Lean (2 to 5 minutes, at most 4 GB), into a folder
    of the version, so the old seeds stay for step 4's comparison:
 
    ```

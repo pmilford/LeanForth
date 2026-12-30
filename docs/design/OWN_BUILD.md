@@ -110,7 +110,7 @@ Of the 108, 13 (all of `Lean/`) pass only without `-D internal.parseQuotWithCurr
 The bytes of `.olean`, `.olean.server` and `.olean.private` are Lean's for 103 of the 108; two differ by the stored option, three by sharing (the row on big numbers).
 **After slice 3a, the same day (M):** all 113, with the options of Lean's own build and one version of the code, end with status 0 and have Lean's bytes. The other 2,261 files were not tried.
 
-**The quotient, `unsafe` types (2026-12-30).** Decided in [ADR 0037](../adr/0037-quotient-in-the-session.md) and [Amendment 1 of ADR 0023](../adr/0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups), both built on 2026-12-30 (branch `tr-own-1`) after the trust review of their texts; the code is reviewed, the re-check of the answers and the owner's yes are still to come. They replace what this section said on 2026-12-22 of both:
+**The quotient, `unsafe` types (2026-12-30).** Decided in [ADR 0037](../adr/0037-quotient-in-the-session.md) and [Amendment 1 of ADR 0023](../adr/0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups), both built on 2026-12-30 (branch `tr-own-1`) after the trust review of their texts; the code and the answers to its reviews are reviewed; in the batch of that day. They replace what this section said on 2026-12-22 of both:
 the quotient goes into the session as four steps, without a new rule of the kernel; an imported `unsafe` constant is checked in full, type and value ([ADR 0027](../adr/0027-unsafe-imports.md), built 2026-12-25), and not by its type only.
 
 These three changes go through the review gates (Lean's rule read, comparison with Lean, independent review, owner's summary), in one round: slice 3a.

@@ -72,7 +72,7 @@ Can change what the words after it mean: lean[ (1); the first at 1:0
 - What you still have to look at yourself:
   - What the file's own constants are. An instance to which the file gives a name is only named, not shown: with `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a
     notation for `+`, the line is `proved: 2 + 2 = 5`, and the next one says `uses of this file: plus5`.
-  - A statement with `match[` in it: it is printed with the function that Lean makes of the cases, `f.match_1 (fun x => Nat) x (fun _ => 0) fun n => n`. That is true and hard
+  - A statement with `match[` or `tuple[ ]` in it (the set of pairs `p {_|_}` too): it is printed with the function that Lean makes of the cases, `f.match_1 (fun x => Nat) x (fun _ => 0) fun n => n`. That is true and hard
     to read; a definition by cases with a name of its own, and a statement about that, reads better.
   - What the imports' notations and definitions mean; and, where the imports declare two instances of one class for one type, which of them it is: both are taken
     as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows everything of every statement.

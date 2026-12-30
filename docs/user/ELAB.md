@@ -77,7 +77,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  (`scripts/make-seeds.sh DIR` makes them, about 2 minutes with pinned Lean; [SEED.md](../development/SEED.md)); without it, the
+  (`scripts/make-seeds.sh DIR` makes them, 2 minutes with pinned Lean on a free PC, 5 on a busy one; [SEED.md](../development/SEED.md)); without it, the
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
   run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;

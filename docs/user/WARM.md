@@ -33,7 +33,11 @@ By hand, start it without the `printf` and type a file's name whenever you have 
 ## Example in Python, as an AI tool would use it
 
 ```python
-import json, secrets, socket, subprocess
+import json, os, secrets, socket, subprocess
+
+LEAN_PATHS = os.environ["LEAN_PATHS"]   # as in the shell example, with its Start.lean
+proofs = ["theorem t (a b : Nat) (h : a < b) : a < b + 1 := by exact h",        # wrong
+          "theorem t (a b : Nat) (h : a < b) : a < b + 1 := by linarith"]
 
 ours, theirs = socket.socketpair()     # not a pipe: see "Is this line really the answer?"
 warm = subprocess.Popen(["bin/leanforth", "warm", "--lean-path", LEAN_PATHS, "Start.lean"], stdin=theirs, stdout=theirs)
