@@ -7,7 +7,8 @@ The seeds of DIR are linked into a folder of the test's own, never written, and 
 there, twice the same bytes, those that LeanForth knows. A file with proofs and a wrong one then has the same report and the same
 status by the index as with the seeds read whole: with no index, one cut short, one with a changed byte, one of a seed of another
 size or of the same size, and one that is right for other seeds but not the one that LeanForth knows; each time standard error
-says why. --final says nothing of it and its list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
+says why. So has a file with a name of the same hash as one of Lean's functions; runs with and without the index share one file of
+kept proofs. --final says nothing of it and its list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
 """
 import argparse, os, pathlib, subprocess, sys, tempfile
 
@@ -20,6 +21,12 @@ theorem three (a b : Nat) : a + b = b + a := by omega
 theorem wrong : 1 + 1 = 3 := by decide
 #print axioms two
 example : ∃ x : Nat, x * x = 49 := ⟨7, by decide⟩
+"""
+NAMED = """@[noinline] def nmgeoqxopjfhjbvbs9Ge3FxO (n : Nat) : Nat := n + 1
+#eval nmgeoqxopjfhjbvbs9Ge3FxO 3
+theorem ok : nmgeoqxopjfhjbvbs9Ge3FxO 1 = 2 := rfl
+theorem two (a b : Nat) (h : a = b) : b = a := by simp [h]
+theorem three (a b : Nat) : a + b = b + a := by omega
 """
 
 
@@ -36,9 +43,9 @@ class Runs:
         return subprocess.run([ROOT / "scripts" / "make-seeds.sh", "--index", folder], env=self.environment, text=True,
                               timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode
 
-    def elab(self, folder, *arguments):
+    def elab(self, folder, *arguments, file="file.lean"):
         """(status, the report without its times and the line of --kept, what standard error says of the seeds)."""
-        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", folder, *arguments, "file.lean"], text=True,
+        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", folder, *arguments, file], text=True,
                              cwd=self.folder, env=self.environment, timeout=900, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         report = [line for line in run.stdout.splitlines() if not line.startswith(("time", "no checked proof is kept"))]
         return run.returncode, report, [line for line in run.stderr.splitlines() if "seeds" in line]
@@ -74,7 +81,7 @@ def main():
         runs, own = Runs(options, folder), linked(folder / "seeds", seeds)
         index = own / "seeds.index"
         status, report, said = runs.elab(own, "--no-kept")
-        runs.want("no index: read whole", status == 1 and said == [WHOLE + "there is no index beside them"])
+        runs.want("no index: read whole", status == 1 and said == [WHOLE + "there is no index beside them; scripts/make-seeds.sh --index DIR makes it"])
         runs.want("the index is made", runs.make(own) == 0)
         right = index.read_bytes()
         runs.want("made again, the same bytes", runs.make(own) == 0 and index.read_bytes() == right)
@@ -86,13 +93,28 @@ def main():
         alike("by the index", None, "--no-kept")
         alike("by the index, --kept", None, "--kept")
         alike("by the index, --kept again", None, "--kept")
+        # A definition whose name has the murmur64a hash of Lean.Name.mkStr1, a function of the index.
+        (folder / "named.lean").write_text(NAMED)
+        by_index = runs.elab(own, "--no-kept", file="named.lean")
+        runs.want("a name with the hash of one of Lean's", by_index[0] == 0 and not by_index[2])
+        index.unlink()
+        whole = runs.elab(own, "--no-kept", file="named.lean")
+        runs.want("the same with the seeds read whole", whole[:2] == by_index[:2])
+        index.write_bytes(right)
+        believed = lambda run: any("kept proofs were believed" in line for line in run[1])
+        first = runs.elab(own, "--kept", file="named.lean")
+        index.unlink()
+        second = runs.elab(own, "--kept", file="named.lean")
+        index.write_bytes(right)
+        runs.want("proofs kept by a run with the index serve one without it",
+                  first[0] == second[0] == 0 and not believed(first) and believed(second))
         damaged = "the index beside them is damaged"
         changed(index, right[:-1])
         alike("cut short", damaged, "--no-kept")
         changed(index, right[:9000000] + bytes([right[9000000] ^ 1]) + right[9000001:])
         alike("one byte changed", damaged, "--no-kept")
         changed(index, right)
-        other = "the index beside them was made of other seeds"
+        other = "they are not the ones this index was made from, which are those of pinned Lean"
         text = (seeds / "std.seed").read_bytes()
         head, _, rest = text.partition(b"\n")
         changed(own / "std.seed", head + b" \n" + rest)

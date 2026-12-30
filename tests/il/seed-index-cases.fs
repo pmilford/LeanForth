@@ -20,8 +20,9 @@ get-current lf-rt set-current
 : il-ix-mark1 ( w -- r ) drop 1 action ;
 : il-ix-mark2 ( w -- r ) drop 2 action ;
 : il-ix-mark3 ( w -- r ) drop 3 action ;
-\ (Its work: 1,000 heartbeats.)
-: il-ix-work ( r -- r ) heartbeats@ 1000 + heartbeats! ;
+\ (Its work: 1,000 heartbeats; then it can fail.)
+variable work-fails
+: il-ix-work ( r -- r ) heartbeats@ 1000 + heartbeats! work-fails @ throw ;
 set-current
 
 \ ---- The seeds, written to scratch files.
@@ -70,9 +71,8 @@ s" ix-c.seed" scratch-file 2constant name-c  s" ix-seeds.index" scratch-file 2co
   s" end 1 2 0" l+ 2 seed-name }seed ;
 seed-a seed-b s" 5" seed-c
 : make ( -- outcome ) ['] seed-name index-name index-make ;
-\ The index that is there taken for the one that LeanForth knows (load-indexed.fs).
-: pin ( -- )
-  index-name slurp-file drop 4096 [ lf-il-private >order ] index-pinned [ previous ] span-sha256 ;
+\ The index that is there taken for the one that LeanForth knows (seed-index.fs).
+: pin ( -- ) index-name slurp-file drop 4096 index-pinned span-sha256 ;
 
 \ ---- Loaded, one way or the other.
 1000000 load-new drop constant ld
@@ -84,13 +84,16 @@ seed-a seed-b s" 5" seed-c
 : cases ( -- )
   T{ ld load-init ran @ -> outcome-ok 123 }T              \ in the order of the declarations
   T{ s" Ix.v1" value-of unbox s" Ix.v2" value-of unbox 0 s" Ix.reads" call1 -> 1 2 3 }T
-  T{ s" Ix.late" value-of unbox s" Ix.k" value-of unbox 4 s" Ix.sum" call1 -> 42 7 57 }T
+  \ (Ix.sum first: its two constants are not computed yet when its code is made.)
+  T{ 4 s" Ix.sum" call1  s" Ix.late" value-of unbox s" Ix.k" value-of unbox -> 57 42 7 }T
   T{ 5 s" Ix.a b" call1 5 s" Ix.apart" call1 -> 5 5 }T
   \ A closed term's work counts for what reads it first, as in Lean; a constant's never.
   T{ s" Ix.closed" work-of s" Ix.closed" work-of -> 9 1000 9 0 }T
   T{ s" Ix.worked" work-of s" Ix.worked" work-of -> 8 0 8 0 }T
   T{ s" Ix.text" value-of dup rc@ swap string-text s" ab" compare -> 0 0 }T
   T{ s" Ix.text" value-of s" Ix.text" value-of = -> true }T     \ computed once
+  \ (A name of the same murmur64a hash as Ix.k, which a file could have.)
+  T{ s" lxtgivxiquseoiimMbQNqdt3" info-find -> 0 }T
   T{ s" Ix.none" info-find s" Ix.twice" info-find info-sig @ 0<> -> 0 true }T
   T{ s" initialize_Ix_A" init-symbol? s" initialize_Ix_B" init-symbol? -> init-held 0 }T
   T{ ld load-bound -> 2 }T ;

@@ -39,6 +39,7 @@ begin-structure /maker
   /sorter +field mk-sorter
   /seed +field mk-seed
   field: mk-arena  field: mk-k           \ the seed being read, its number
+  sha-digest-bytes +field mk-digest      \ of the written index's header
   2 cells +field mk-text                 \ and its text, as the file has it
 end-structure
 /maker context-record: mk
@@ -134,8 +135,17 @@ lf-il-private set-current
   {: a u :}  mk mk-folder 2@ {: f n :}  n u + allocate throw {: b :}
   f b n move  a b n + u move  b n u + ;
 : seed-in ( k -- c-addr u ) seed-texts texts-at in-folder ;
+: known-made? ( -- flag )   \ the index just written, by its header's SHA-256
+  mk mk-file mk mk-digest header-digest
+  mk mk-digest sha-digest-bytes index-pinned over compare 0= ;
+: .digest ( digest -- ) pad sha256-hex  pad sha-digest-bytes 2* type ;
+: unknown-text ( -- )
+  ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr
+  ." pinned Lean's, or a new version (docs/development/SEED.md); its header's SHA-256:" cr
+  mk mk-digest .digest cr ;
 : made-text ( -- )
-  ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr ;
+  ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr
+  known-made? 0= if unknown-text then ;
 lf-il set-current
 : index-command ( c-addr u -- status )   \ the index of the seeds in that folder, told
   dup 0= if 2drop ." usage: scripts/make-seeds.sh --index DIR" cr 4 exit then

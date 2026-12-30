@@ -468,6 +468,7 @@ test-native:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/native.fs
 	$(RUN) $(GFORTH) tests/il/native/random.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/forms.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/late.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
 # The tests that need the machine code to run, on gforth-fast in every run of the suite: which words have it, the
 # generators' rules, random programs, and each word of the checker both ways, wrong proofs among its exports: its
@@ -477,6 +478,7 @@ test-native-fast:
 	GFORTH=scripts/gforth-fast $(RUN) python3 tests/lib/native/test_native.py
 	GFORTH=scripts/gforth-fast $(RUN) python3 tests/il/native/test_il_native.py
 	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/native.fs
+	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/late.fs
 	$(RUN) scripts/gforth-fast tests/il/native/random.fs
 	$(RUN) scripts/gforth-fast -m 256M tests/cli/machine-code.fs
 	$(RUN) $(SCRATCH) scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs

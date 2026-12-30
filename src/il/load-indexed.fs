@@ -11,16 +11,18 @@
 \ yet. why (seed-index.fs's index-why): the index cannot be used, the loader is as it was,
 \ and the seeds can be loaded whole; the outcome is then ok. Else 0 and load-seed's
 \ outcomes, of the index's records. Before any of that the index's header is compared with
-\ index-pinned, the SHA-256 that this file has of the one right index (its header has the
+\ index-pinned (seed-index.fs), the SHA-256 of the one right index's (the header has the
 \ SHA-256 of all the rest), and the size and SHA-256 of each seed with the index's: an
 \ index that is old, forged or of other seeds is refused, and the seeds are read whole.
-\ The hash that a listener made (lib/bytes-used.fs) serves for that; it is told the index
-\ as its header. The system's hash socket is shut after it: Lean code that runs next finds
-\ nothing open.
+\ The hash that a listener made (lib/bytes-used.fs) serves for that; it is told the seeds
+\ and not the index, as nothing that a run finds rests on whether it was used: so runs
+\ with and without it share one file of kept proofs. The system's hash socket is shut
+\ after it: Lean code that runs next finds nothing open.
 \
-\ Later, in the middle of a run, a second lock: a name whose place in the seed holds no
-\ record of that name, or whose text has another hash when its body is read, is said on
-\ standard error, and that use THROWs as the reader does.
+\ Later, in the middle of a run: a name that has a row's hash and is not the name of the
+\ record there has no record (anyone can make such a name; the known index has no wrong
+\ row). A second lock: a place that holds no record, or a text that has another hash when
+\ its body is read, is said on standard error, and that use THROWs as the reader does.
 \
 \ Example:
 \   : seed-name ( k -- c-addr u ) case 0 of s" a.seed" endof 1 of s" b.seed" endof
@@ -32,18 +34,12 @@ base @ decimal
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/bytes-used.fs
-require ../lib/fields.fs
 require ../lib/outcome.fs
 require ../lib/span-sha256.fs
 require ./load.fs
 require ./seed-index.fs
 
 lf-il-private module-open
-\ The index of pinned Lean's three seeds (docs/development/SEED.md): the SHA-256 of its
-\ header. scripts/make-seeds.sh --index makes that index again, byte for byte.
-align here sha-digest-bytes allot constant index-pinned
-s" 04a191f5bef66cff9c9985c3ed06b0e8fb7994c8871fd3f87c0ee0a13946b54d"
-sha-digest-bytes 2* = 0= throw  index-pinned sha-digest-bytes hex>bytes 0= throw
 1000000 constant head-room   \ for the first line of a record: its parameters, its name
 begin-structure /by-index
   /seed-index +field by-file
@@ -63,15 +59,15 @@ end-structure
   {: row by :}  row row-place @ dup place-seed dup seeds# u< 0= if 2drop 0 exit then
   drop place-offset  by by-arena @  row by row-source src-seed  seed-head
   0= if drop 0 then ;
-: named? ( decl | 0 c-addr u -- flag )
-  {: a u :}  dup if decl-name @ cell-count a u compare 0= then ;
-: decl-at ( c-addr u row by -- decl )
-  {: a u row by :}  row by head-at  dup a u named? 0= if a u misplaced then ;
+: named? ( decl c-addr u -- flag ) rot decl-name @ cell-count compare 0= ;
+: decl-at ( c-addr u row by -- decl | 0 )   \ 0: another name has the same hash
+  {: a u row by :}  row by head-at  dup 0= if a u misplaced then
+  dup a u named? 0= if drop 0 then ;
 : constant-marked ( row info -- )
   dup info-kind @ info-constant <> if 2drop exit then
   swap row-place @ place-closed? if lazy-mark else late-mark then ;
-: row-info ( c-addr u row by -- info )
-  {: a u row by :}  a u row by decl-at {: decl :}
+: row-info ( c-addr u row by -- info | 0 )
+  {: a u row by :}  a u row by decl-at {: decl :}  decl 0= if 0 exit then
   a u info-new drop  decl emit-later {: info :}
   row row-place @ place-offset  row row-text @  row by row-source  info body-at
   row info constant-marked  info ;
@@ -91,8 +87,6 @@ end-structure
   {: xt by :}  seeds# 0 do i xt execute size-of i by by-file index-size? 0= if
     false unloop exit then loop true ;
 : hashed ( c-addr u by -- digest ) by-digest dup >r span-sha256 r> ;
-: pinned? ( by -- flag )
-  dup by-file index-header rot hashed  sha-digest-bytes index-pinned over compare 0= ;
 : source-sum ( by ld -- digest )   \ of the seed read last
   bytes-sum@ ?dup if nip nip exit then  ld-sources @ src-seed seed-text@ rot hashed ;
 : source-kept ( ld k by -- ) by-source swap ld-sources @ swap ! ;
@@ -103,16 +97,11 @@ end-structure
 : sources-read ( xt by ld -- why | 0 )
   {: xt by ld :}  seeds# 0 do i xt execute i by ld source-read ?dup if unloop exit then
   loop 0 ;
-: index-told ( c-addr u by -- ) by-file index-header bytes-used ;
 \ All that can say no, in order.
-: known-opened ( c-addr u by -- why | 0 )
-  dup >r by-file index-open
-  ?dup 0= if r@ pinned? if 0 else why-unknown then then  r> drop ;
 : opened ( xt c-addr u by ld -- why | 0 )
-  {: xt a u by ld :}  a u by known-opened ?dup if exit then
+  {: xt a u by ld :}  a u index-pinned by by-file index-open ?dup if exit then
   xt by sizes-right? 0= if why-other-seeds exit then
-  xt by ld sources-read ?dup if ld sources-free exit then
-  a u by index-told 0 ;
+  xt by ld sources-read ?dup if ld sources-free exit then  0 ;
 
 \ ---- The other records.
 : others-read ( by ld k -- outcome )
