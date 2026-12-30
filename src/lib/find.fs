@@ -40,7 +40,7 @@
 \   sample 3 ' cell-neg? find-last-index . .
 \   sample 3 ' cell-neg? count-index .   \ prints: -1 1 0 -1 2 2
 \
-\ Interface: find-index, find-last-index, count-index.
+\ Interface: find-index, find-last-index, find-sorted, count-index.
 \ State: none. Requires module.fs (ADR 0010). Loads in decimal whatever
 \ BASE is.
 
@@ -57,8 +57,10 @@ lf-lib set-current
   dup 1+ swap ?do 0 max 0 ?do i j execute if drop i true unloop unloop exit then
   loop loop drop false ;
 \ The first k < n from which on xt ( x k -- x flag ) answers true, or n, x dropped.
+lf-lib-private set-current
 : sorted-step ( x lo hi xt -- x lo' hi' ) {: lo hi xt :}
   lo hi + 1 rshift {: mid :}  mid xt execute if lo mid else mid 1+ hi then ;
+lf-lib set-current
 : find-sorted ( x n xt -- k )
   {: xt :}  0 max 0 swap begin 2dup < while xt sorted-step repeat drop nip ;
 \ The last k < n for which xt ( x k -- x flag ) answers true, x dropped.
