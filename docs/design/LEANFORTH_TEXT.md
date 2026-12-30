@@ -656,7 +656,8 @@ helpers now, and for nothing else; it counts as Lean's for a text since 2026-12-
 *Repaired*, each found because a whole theorem had stayed Lean text: a step with settings and a value (`push +distrib Not`); `(by simpa) b` behind a `let`; `(n + 1)!` before a step's dot; `⟩` at the column of the last
 step; `intro (x, y)`; default steps with `↦`, now a Lean part in a mixed command. Also in words now: the rules of `apply_rules` and `solve_by_elim`, the step `order`, `∃! x ∈ s, p`.
 
-*What stays Lean there* was given spellings on 2026-12-29: the table "Asked for by `Mathlib/Order`" in section 3.
+*What stays Lean there* was given spellings on 2026-12-29: the table "Asked for by `Mathlib/Order`" in section 3. Tried the same evening on the first 45 of the 110 files of `Mathlib/Order` that had a Lean part (all 45 accepted, as Lean files and as texts, with Lean's constants): of their 5,952 commands
+5,890 are translated where it was 5,804, 48 mixed (72) and 14 still Lean (76); 22 of the files are translated in full now, none before.
 
 *From this, all of Mathlib.* File by file the Lean run took 0.52 of its time in December, 0.50 to 0.56 for cheap and dear files alike, and the text as long as the Lean file. December's 116.5 hours of the files become
 E 60 for the Lean files and E 60 for the texts, and with the library's part **E 130 processor hours (120 to 160) for all 8,625 files three ways**, in place of the 170 above: about 50 hours by the clock with four
