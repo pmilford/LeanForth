@@ -68,8 +68,8 @@ Lean is 4.35.0; the lines are of `src/kernel/`.
 - **R11 Input.** The group record comes only from LeanForth's own writers: a member `group` of a definition, opaque or
   axiom line, with the value `alone`, `more` (another member follows) or `last`. A declaration without it stays skipped
   when it is unsafe or partial, so files from lean4export keep today's answer, which is Lean's replay's. A theorem,
-  quotient record or inductive declaration never reaches the relaxed check: the reader knows no `group` member on their
-  lines and passes over it as over any unknown one, and the declaration is judged in full. An input whose record of a
+  quotient record never reaches the relaxed check: the reader knows no `group` member on their
+  lines and passes over it as over any unknown one, and the declaration is judged in full (an inductive declaration was the same until Amendment 1, I1). An input whose record of a
   theorem or quotient names a group all the same is invalid. A group that
   runs past the end of the input or is broken off is invalid.
 - **R12 Reports.** "Checked in Lean's relaxed mode; proves nothing", counted apart, never as accepted, proved or a theorem.
@@ -78,7 +78,7 @@ Lean is 4.35.0; the lines are of `src/kernel/`.
 - **R13 Snapshots.** A snapshot does not hold relaxed slots yet: writing one is refused. When it does (slice 6b3) it must
   keep the group record too, because the declaration alone does not tell a lone partial definition (safe mode) from a
   partial group of one (partial mode).
-- **Not decided here:** unsafe inductive types. They stay unchecked and end a file as unsupported.
+- **Not decided here:** unsafe inductive types; [Amendment 1](#amendment-1-unsafe-inductive-types-and-imported-mutual-groups) decides them. Until it is built they stay unchecked and end a file as unsupported.
 
 ## Consequences
 
@@ -125,7 +125,7 @@ unchanged; an independent review of the exact change with no open finding.
 
 ## Amendment 1: unsafe inductive types, and imported `mutual` groups
 
-Approval status: proposed 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; no code is written before the independent trust review of this text
+Approval status: proposed 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; the text had an independent AI trust review on 2026-12-30 (its findings M1 to M3, L2, L5 to L8 are worked in); the owner has not approved it yet
 
 It decides what this record left open ("Not decided here: unsafe inductive types"), and takes back two limits of [ADR 0027](0027-unsafe-imports.md): U7, and U2 "as built". Lines are of Lean 4.35.0's `inductive.cpp` unless another file is named. M = measured with pinned Lean on 2026-12-30
 (`.claude/work/own/lean-unsafe/`), R = read.
@@ -143,21 +143,27 @@ A declaration has one flag `isUnsafe` for the block, so a block is never mixed. 
 | | Rule | Where |
 |---|---|---|
 | S1 | Every type check of the block, the nested occurrences and the restored recursors included, runs in mode unsafe | 214, 1315-1350 |
-| S2 | Strict positivity is not asked. **Everything else is as for a safe block:** the reserved prefix, uniform occurrences, parameters, universes of the fields, the constructor's result, names, the elimination level, K, the recursors and their check | 486; 134-164, 456-497, 522-616, 829-866 |
+| S2 | Strict positivity is not asked. **Everything else is as for a safe block:** the reserved prefix, uniform occurrences, parameters, universes of the fields, the constructor's result, names, the elimination level, K, the recursors and their check. Nested occurrences are replaced at negative places too, as `replace` looks everywhere | 486; 1023-1055; 134-164, 456-497, 522-616, 829-866 |
 | S3 | A field is *recursive* only when its type, reduced and its binders opened, is a valid application: the block's parameters, and **no type of the block in an index**. In a safe block positivity has refused every other occurrence before; in an unsafe one such a field simply has no induction hypothesis | 381-409, 426-433, 690-709 |
-| S4 | Types, constructors and recursors are added with `is_unsafe` | 358-375, 515, 817 |
+| S4 | Types, constructors and recursors are added with `is_unsafe` | 360-375 (373), 515, 817 |
 | S5 | Any check that is not unsafe is refused when it names one | type_checker.cpp:109-113 |
+| S6 | `is_rec_argument` puts the type of **every** field in whnf, binder by binder to its end, whether it mentions the block or not. `whnf` can refuse, and then the block is refused | 426-433; type_checker.cpp:308-313 |
 
 M: `S.mk : (S → Nat) → S`: refused as safe; accepted as unsafe, the field without a hypothesis. `(S → S) → S`: the field has the hypothesis `(x : S) → motive (f x)`. `V.mk : V (V Nat → Nat) → V Nat` accepted, no hypothesis (S3); the same with a plain index has one. A field `f (H f)` for a parameter `f` accepted, no hypothesis.
 A result with the type in an index, a too large universe, a parameter that is not uniform: refused, unsafe or not. A safe type over an unsafe one, directly or nested in it: refused, "it uses unsafe declaration". An unsafe type nested in an unsafe one: accepted, with `rec_1`.
 
 ### Decision
 
-- **I1 The mark.** LeanForth's own writers give the line of an unsafe block the member `group` with the value `alone` (R11), in the text and in the direct form ([ADR 0030](0030-constants-without-text.md)). The block's header in the kernel's input keeps it. A block without it stays skipped, as Lean's replay does, so files of lean4export keep today's answers. A marked block with a safe member, or `more` or `last` on a block, is invalid.
+- **I1 The mark.** LeanForth's own writers give the line of an unsafe block the member `group` with the value `alone` (R11), in the text and in the direct form ([ADR 0030](0030-constants-without-text.md)). The kernel's input keeps it in a fifth cell of the block's header, `lf-hdr-mark` (a relaxed group's header has the cell too, always 0). The header lives in memory only: no snapshot, seed or kept result holds it.
+  A block without the mark stays skipped, as Lean's replay does, so files of lean4export keep today's answers. A marked block with a safe member, or `more` or `last` on a block, is invalid. `lf-idecl-group` goes on to say "no group" for a block's member, so the three places that ask it for the mode, for a snapshot and for the re-check ask for the mark beside it (I2, I12, I6).
 - **I2 The mode** of a marked block is unsafe, by the one word of R2, from the header and the members' own safety.
-- **I3 The check** is the block check of ADR 0015, in the same order, with two differences and no other: in mode unsafe the positivity step is left out (S2), and a field is recursive only when it is a valid application, the test of the indices included (S3). The builder makes that test in every mode, since it changes nothing in a safe block; so there is one rule and not two.
+- **I3 The check** is the block check of ADR 0015, in the same order, with three differences and no other, each asked of the block's own mark:
+  positivity's two refusals are left out (S2); in its place every field's type is reduced to its end, its binders opened on the way, and what whnf refuses or cannot follow ends the block (S6); and a field is recursive only when no index of its end mentions the block (S3).
+  Of `is_valid_ind_app` the recursor builder asks the head and the indices, not the levels and parameters: these are uniform since C1, and the builder also runs at a later use's own levels, where the comparison would be wrong (guard: the case `after.list-at-renamed`).
+  **A safe block runs exactly the code that it runs today:** its verdicts, recursors and fuel cannot move, so neither the verdict version nor the seeds change.
 - **I4 All or nothing.** ADR 0015's decision 11 keeps the names of a safe block whose recorded recursors alone differ (`lf-env-added!`), and *such slots are usable by every check, whatever the mode*. **A marked block never gets that state:** any difference refuses it whole. The publisher tests it again: a marked block that claims it is a fault, invalid.
-- **I5 Its recursors must all be there.** For a safe block a missing recursor is made when it is asked for (decision 12), by look-ups that know accepted types alone. A marked block without one of its recursors is invalid; our writers always write them.
+- **I5 Its recursors must all be there,** exactly those that the check generates, the auxiliary ones (`T.rec_1`, ...) too, each once. For a safe block a missing recursor is made when it is asked for, and its name is held (decisions 9 and 12), by look-ups that know accepted types alone. A marked block without one of its recursors is invalid; our writers always write them.
+  The check compares the numbers after B3 has found each recorded recursor among the generated ones (their names differ from each other by B0), and the publisher compares them again, with the number of auxiliary types in the block's recipe.
 - **I6 The slots.** As R1: after its full re-check the publisher marks every member's slot unsafe, reading each member's own safety in the input; the outcome is `rejected` with the class, never `ok`. The shapes stay with the slots.
 - **I7 Use** is R3 and R4 without a change: every query, a deciding one or one made aside (iota, K, eta for structures, projections, the look for nested occurrences), finds the slots by the same word, `lf-slot-usable?`, in mode unsafe alone; to any other check the constants are absent, and their names are taken. During the block's own check its types are shown to its constructors as a safe block's are.
 - **I8 Not repeated:** Lean's check of its own recursors (829-866) is not run, as for safe blocks (ADR 0015, G4). The argument does not use positivity: each hypothesis of a minor premise and the value that the rule gives for it are made from the same field and the same binders. A field without a hypothesis has neither.
@@ -165,13 +171,13 @@ A result with the type in an index, a too large universe, a parameter that is no
 - **I10 Imported unsafe types** (ADR 0027 U7 falls): asked for by a marked constant only (U1). The unit is the whole block with its recursors, the mark on its line; every member must be unsafe, else the import is malformed. It counts as taken only when all its slots are relaxed (U3); any other ending refuses the import.
 - **I11 Imported `mutual` definitions** (ADR 0027 U2 as it was reviewed): the unit is the group that the definition's `all` list names, in that order, with the marks `more` and `last`; the kernel then applies add_mutual's rules (R6, R7). The list is taken only when every definition that it names is a marked definition of the import *with the same list*; so two groups never overlap and the order of asking cannot matter.
   A list that does not name its owner is a group of the owner alone, as now. Any other list is malformed, status 4. The file is not believed in this: another grouping can give a refusal or a relaxed slot, never `ok`.
-- **I12 Snapshots** still hold no relaxed slot (R13): writing one with a marked block is refused.
+- **I12 Snapshots** still hold no relaxed slot (R13): writing one with a marked block is refused, by a test of the mark of its own.
 - **I13 The report** is unchanged: `State: relaxed (unsafe); proves nothing`, for the type, its constructors and its recursors, counted apart.
 
 ### Why no safe verdict can change
 
 The induction of "Consequences" has to hold for blocks too. A safe check finds a slot by `lf-slot-usable?` only: accepted, relaxed with a class its mode allows, or *added*. A marked block's slots are never accepted (I6) and never added (I4), so to a safe check they are absent; I5 closes the one way by which a type is reached without a slot of its name.
-The test that S3 brings into every block is inside the check of a block, and in a safe block it runs after positivity, which has refused each case in which the two tests differ. That is an argument, so it is also tested: the verdicts, recursors and fuel of all inductive types of Init, Std and Lean before and after.
+The three differences of I3 are asked only of a marked block, so nothing is argued about safe ones: the code that they run is the same.
 
 ### Words, size, tests
 
@@ -191,7 +197,18 @@ About 120 lines new, 65 of them on the kernel's side; tests about 350. No genera
 - *Malformed:* the mark on a safe and on a mixed block, `more`, a mark with another value; `all` lists that overlap, name nobody, a safe member, a theorem, one name twice; an import whose block has a safe constructor.
 - *State, order, resources:* imported types and groups in both orders of asking, in a list, with `--separate`; the session goes on after a refused one; fuel and memory out during a marked block; an unsafe definition that never ends in a constructor's type.
 - *The oracle* of ADR 0027 (no `ok` slot rests on a relaxed one) after each.
-- **Planted faults:** positivity left out in mode safe; the index test left out; `added` allowed for a marked block (check and publisher, one each); a missing recursor let through; the class read from the first member only; the mark lost in the text, in the direct form, on an import; a block's mode 0; `lf-ind-usable?` true for relaxed slots; a group cut to one, or its order changed; an overlapping list taken.
+- **Planted faults:** positivity left out for a safe block; the reduction of a field that does not mention the block left out (S6); the index test left out; a marked block written to a snapshot; the auxiliary recursors not counted (check and publisher); `added` allowed for a marked block (check and publisher, one each); a missing recursor let through; the class read from the first member only; the mark lost in the text, in the direct form, on an import; a block's mode 0; `lf-ind-usable?` true for relaxed slots; a group cut to one, or its order changed; an overlapping list taken.
+
+**Cases beside pinned Lean, measured in the trust review** (unsafe blocks; each a test):
+
+| Case | Lean |
+|---|---|
+| a field's type is `Nat.rec .. (Nat.pow 1 4294967296)`, the same with `Nat.shiftLeft`, through a definition, with a recursive field beside it, and behind a binder `Nat → ..` | refused, "the kernel refused to evaluate" |
+| `mk : (List S → Nat) → S`; `mk : ((List S → Nat) → Nat) → S` | accepted, `motive_2 : List S`, the field without a hypothesis (safe: refused) |
+| `mk : List (List S → Nat) → S` | accepted, three motives |
+| `J.mk : (J a → a) → J a` unsafe, `K.mk : J K → K` | accepted; the auxiliary type's field `J K → K` has a hypothesis |
+| `JN (a : Type) (n : Nat)`, `K1.mk : (n : Nat) → JN K1 n → K1` | refused: parameters cannot contain local variables |
+| an unsafe type named `Quot` after the quotient; two constructors of one name; a safe `K2.rec_1` after an unsafe nested `K2` | refused, already declared |
 
 ### Rejected alternatives
 

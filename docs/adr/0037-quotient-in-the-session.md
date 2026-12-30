@@ -1,6 +1,6 @@
 # ADR 0037: `init_quot`: the quotient of an environment that starts empty
 
-Approval status: proposed 2026-12-30, gate: kernel (what the session takes from a file); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan 9.4.9e; no code is written before the independent trust review of this text
+Approval status: proposed 2026-12-30, gate: kernel (what the session takes from a file); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan 9.4.9e; the text had an independent AI trust review on 2026-12-30 (no high finding, its three medium and nine low ones are worked in here and in the amendment); the owner has not approved it yet
 
 It goes on from [ADR 0015](0015-inductive-types.md) section 6 (Q1, Q2: the kernel's quotient) and [ADR 0012](0012-checked-environment.md) (the session). **No file of `src/kernel`, `src/core` or `src/import` changes for it.**
 The unsafe inductive types and the imported `mutual` groups of the same slice are [Amendment 1 of ADR 0023](0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups).
@@ -18,7 +18,7 @@ This record builds that way. The kernel checks each of the four as it does today
 | | Rule | Where |
 |---|---|---|
 | L1 | The declaration `quotDecl` has no data. When the environment's flag `quotInit` is set, it changes nothing and is accepted | quot.cpp:48-49 |
-| L2 | `Eq` must exist, else `unknownConstant 'Eq'` | quot.cpp:20, environment.cpp:80-87 |
+| L2 | `Eq` must exist, else `unknownConstant 'Eq'` | quot.cpp:20, environment.cpp:78-85 |
 | L3 | `Eq` is an inductive type with one universe parameter and one constructor | quot.cpp:21-26 |
 | L4 | `Eq`'s type is `{α : Sort u} → α → α → Prop`, `u` its own parameter, compared with `==` (binder names and kinds do not count, metadata does) | quot.cpp:27-35 |
 | L5 | Its constructor, whatever its name, has the type `{α : Sort u} → (a : α) → @Eq.{u} α a a`, by the same `==` | quot.cpp:36-44 |
@@ -48,21 +48,22 @@ What pinned Lean does in the cases that the rules leave to read (M; the inputs a
 - **The kernel** (`src/kernel/quot.fs`, `environment.fs`): a quotient record is accepted when its name is one of the four, none of the four is taken (L6), `Eq` has the form of L3 to L5, and its type is Lean's, which the kernel builds itself; another type is accepted with a warning and then *used with Lean's type*.
   A later record asks only for its own name. The rule of L8 applies only to a constant that the check's environment holds *as a quotient record*.
 - **The session** (`env-session.fs`) takes quotient records as steps, "Quot first". The question "is the quotient there" is a recorded look-up (`lf-look-quot`), so rule (iv) of the visible sets asks it again. Measured on 2026-12-22 with `kss-add` alone: `Eq`, the four, and a theorem by `Quot.lift`'s reduction, seven steps, seven times `ok`.
-- **The bridge** refuses `quotDecl` (`kind-exc`, add-decl.fs), and refuses the four as library steps when the session's base lacks them (`no-quot`, session.fs, whose comment "a session takes no quotient record" is wrong).
+- **The bridge** refuses `quotDecl` (`kind-exc`, add-decl.fs), and refuses the four as library steps when the session's base lacks them (`no-quot`, session.fs, whose two comments "a session takes no quotient record" are wrong).
 
 ## Decision
 
 - **Q1 The way in.** `quotDecl` becomes four quotient records, `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind` in this order, each one ordinary step of the session (`kss-add`) and each checked by the kernel's existing steps for such a record. The first is checked over the slots visible to the call, each later one over these and the earlier of the four (`kss-set-grow`).
   The four `ConstantInfo`s are built by the bridge as quot.cpp:57-101 builds them, binder names and kinds included, since they go into Lean's map and into module files. The bridge is not believed: the kernel compares each type with its own.
 - **Q2 All four or none.** They are inserted into Lean's map, and the flag is set by Lean's own `markQuotInit`, only when each of the four steps ended `ok`, wrote one record, has one slot of the right name, and has *no warning* (a warning means another type than Lean's). After any other ending nothing is inserted: the slots that did pass get no owner and are in no later set, as a failed branch's are.
-- **Q3 Lean's order and words.** Before the kernel is asked, the bridge goes through L1 to L6 in Lean's order on Lean's own objects and answers with Lean's exceptions. This audit can only refuse. It is also where metadata in `Eq`'s type is seen (L4), which the kernel's lines do not carry.
+- **Q3 Lean's order and words.** Before the kernel is asked, the bridge goes through L1 to L6 in Lean's order on Lean's own objects and answers with Lean's exceptions. Between L6 and the kernel it asks one thing more, for Q5: whether `Eq` or its constructor is unsafe. This audit can only refuse. It is also where metadata in `Eq`'s type is seen (L4), which the kernel's lines do not carry.
 - **Q4 A second `init_quot`.** When the call's Environment has the flag (`isQuotInit`), the answer is that Environment, unchanged. The kernel is not asked, nothing is inserted, and the report counts nothing. The flag is a claim of Lean's code, and a false one does no harm: set without cause it adds nothing; unset without cause, the kernel finds the four names taken.
-- **Q5 `Eq` missing or another `Eq`:** refused as in Lean, status 1. An `Eq` that is *unsafe* is a relaxed slot, which a safe check never sees: "not supported", status 2, where Lean accepts. It is on the refusing side, and only a file with its own prelude can have it.
+- **Q5 `Eq` missing or another `Eq`:** refused as in Lean, status 1. An `Eq` that is *unsafe* is a relaxed slot, which a safe check never sees: "not supported", status 2, where Lean accepts. That answer is the audit's (Q3): the kernel's step would end `rejected`, which the bridge would tell as a wrong declaration, status 1. It is on the refusing side, and only a file with its own prelude can have it.
 - **Q6 A `Quot` that someone declares:** before `init_quot` it is an ordinary constant, without any rule of the quotient, and `init_quot` is then refused (L6). After it the four names are taken, by the kernel's own test and not only by Lean's.
 - **Q7 The rule needs the kernel's own four constants** (unchanged since 2026-11-05). LeanForth does not take over L9's assumption. See the next section.
 - **Q8 As library steps.** `no-quot` refuses only where the Environment's own base was refused before. In a session that was opened before any `Eq` was there, the four are library steps after `Eq`, in the order of the closure, and grow the library's set like any other; a warning refuses the unit (`unwarned?`, as today).
+  **They are never assumed:** in a session that believes its imports (`--trust-imports`, the first pass over a file with a `module` header, a file whose declarations another process checks) a library step is judged by an audit alone, which tests of a quotient record neither the names nor `Eq` nor the type, and so never warns. So the four get the kernel's full check in every session, and so does the unit of `Eq` when the four rest on it, as in the base; an `Eq` that was taken unchecked before refuses the unit, status 2.
   So one library process can start before `Init.Prelude` (OWN_BUILD slice 3b). A session over an Environment that has them opens with the base of five as today. `ks-own-base?` keeps its meaning: "opened without the quotient".
-- **Q9 The second check, and lists.** `Init/Prelude.lean` has the `module` header, so it is checked a second time from its finished constants ([ADR 0024](0024-two-checks-of-a-module-file.md)), and in a list its declarations go to another process ([ADR 0025](0025-library-checked-once.md)). There the four are four units of one line, each a step. One that is left out is a constant without a slot, which both ways already report.
+- **Q9 The second check, and lists.** `Init/Prelude.lean` has the `module` header, so it is checked a second time from its finished constants ([ADR 0024](0024-two-checks-of-a-module-file.md)), and in a list its declarations go to another process ([ADR 0025](0025-library-checked-once.md)). There the four are four units of one line, each a step. Each must end `ok` *and without a warning*, there too, since the warning is all that the kernel says of a type that is not Lean's. One that is left out is a constant without a slot, which both ways already report.
 - **Q10 The report.** The four are told one by one as accepted, with no axioms, and counted as constants that the kernel accepted. `Quot.sound` is an axiom of its own and is not part of this.
 
 ### Why nothing false gets in
@@ -73,10 +74,12 @@ What pinned Lean does in the cases that the rules leave to read (M; the inputs a
 4. Two branches that both say `init_quot` have four slots each; a set holds one slot a name (rule (i)).
 5. **Newly on the trust boundary:** Q2's test in session.fs (about 10 lines: four outcomes, four names, no warning). If it is wrong, Lean's map can get a constant whose slot is not accepted. What rests on such a constant is still refused by the kernel, which does not know it.
 
-### Lean's assumption (L9), a difference on the refusing side
+### Lean's assumption (L9), a difference in both directions
 
 In an environment whose imports never said `init_quot`, Lean's kernel treats *any* constants named `Quot.lift` and `Quot.mk` as its own. With `inductive Quot | mk (a b c : N)` and `def Quot.lift … := N.z` it accepts both `Quot.lift … N.s … (Quot.mk ..) = N.s N.z` and `… = N.z`, and from them `False`, without an axiom (M: `lean-quot/Own.lean`; `leanchecker Own` 0, `leanchecker --fresh Own` 1).
-`leanforth check --olean` on that module today: 18 accepted, `viaQuot` rejected (declared type mismatch), and what rests on it. That stays. No file of Lean's libraries or Mathlib is in such an environment, as all import `Init.Prelude`.
+`leanforth check --olean` on that module today: 18 accepted, `viaQuot` rejected (declared type mismatch), and what rests on it. That stays.
+The other direction: over the same module, `theorem viaRefl : Quot.lift .. (Quot.mk z z z) = N.z := Eq.refl N.z` is **refused by pinned Lean**, whose rule gives `N.s N.z`, and **accepted by LeanForth** (and by `leanchecker --fresh`): it is true by the file's own definition.
+No file of Lean's libraries or Mathlib is in such an environment. All but one reach `Init.Prelude`; `Init/Grind/ToInt.lean` imports nothing and has no `init_quot`, so its own flag is not set (R), but a file that imported only this module would be in it.
 AGENTS.md asks for exactly Lean's answers by default; here Lean's own comment states what it relies on, and LeanForth keeps the statement and not the oversight. It is in [BEYOND_LEAN.md](../project/BEYOND_LEAN.md) (BI-37) and in the owner's summary.
 
 ## Words, size, tests
@@ -96,13 +99,13 @@ About 110 lines, none in the kernel; tests about 200. It ends in `bin/leanforth 
 - *Pass:* `Init/Prelude.lean`, all constants Lean's (`--compare`), alone, in a list and with `--separate`; a small prelude with the quotient, a theorem by `Quot.lift`'s and one by `Quot.ind`'s reduction, and one checked before `init_quot`. The four inserted objects equal Lean's field by field, binder names and kinds included.
 - *Refused, each beside pinned Lean with its text:* every line of the table of cases above; metadata in `Eq`'s type; `Eq` of a `mutual` block; each of the four names taken, by a constant, a constructor, and a recursor's name.
 - *State:* a refused `init_quot`, then a right one after a right `Eq` in another branch; a step made to fail at each of the four places; `init_quot` in a branch that is taken back, then again; twice; the session goes on after each.
-- *Library:* a session opened over a prelude module without the quotient, then a module that has it; an import with a false type of `Quot.lift` (refused, as in the base).
-- *Resources:* fuel and memory out at each of the four steps. *Interfaces:* `--json`, the counts, `Lean.Environment.addDeclCore` called by a file's own code.
-- *Malformed:* a unit text that leaves out one of the four, gives them in another order, or gives one twice.
+- *Library:* a session opened over a prelude module without the quotient, then a module that has it; an import with a false type of `Quot.lift` (refused, as in the base); the same in a session that believes its imports, and there an `Eq` of a wrong shape (Q8).
+- *Resources:* fuel and memory out at each of the four steps. *Interfaces:* `--json`, the counts, `Lean.Environment.addDeclCore` with `quotDecl` called by a file's own code, in its own Environment and in one of another import; `warm`, a text with `init_quot` twice in one process, the four shown to `step-shown` as every accepted step is; `--final`, `--no-machine-code`, `--kept` on a small own prelude.
+- *Malformed:* a unit text that leaves out one of the four, gives them in another order, or gives one twice; one with a type that is not Lean's (Q9).
 
-**Planted faults:** a step's outcome not read; the warning not asked; the four inserted after three; the earlier steps' slots missing from the next set; the flag not set; the flag believed without the Environment (Q4 for a fresh one); `no-quot` skipped where the base was refused; two of the four swapped; `Eq`'s constructor looked up as `Eq.refl`; the audit's order changed.
+**Planted faults:** a step's outcome not read; the warning not asked; the four inserted after three; the earlier steps' slots missing from the next set; the flag not set; the flag believed without the Environment (Q4 for a fresh one); `no-quot` skipped where the base was refused; two of the four swapped; `Eq`'s constructor looked up as `Eq.refl`; the audit's order changed; an unsafe `Eq` not asked for; the four given to the audit of a session that believes its imports; the warning not asked in the second check.
 
-**Attack cases** (private copies): the module of "Lean's assumption", as a file and through `importModules` in Lean code; Lean code that sets or clears `quotInit`; an own `Quot.mk` with three arguments declared in one branch and `init_quot` in the other, both offered in one environment; a hand-over that calls another declaration a quotient record.
+**Attack cases** (private copies): the module of "Lean's assumption" with both of its theorems, as a file and through `importModules` in Lean code; Lean code that sets or clears `quotInit`; an own `Quot.mk` with three arguments declared in one branch and `init_quot` in the other, both offered in one environment; a hand-over that calls another declaration a quotient record.
 
 ## Rejected alternatives
 
