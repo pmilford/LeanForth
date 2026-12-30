@@ -700,6 +700,9 @@ s" out.lf" el el-out 2!  writing-begun
   2>r file-read text-made 2r> str= dup 0= if text-made type cr then ;
 : tallies ( -- worded lean ended? ) wt wt-translated @ wt wt-lean @ wt wt-ended @ ;
 : why= ( c-addr u -- flag ) wt wt-why @ dup if string-text 2swap str= else drop 2drop false then ;
+\ A command that has no row of its own is written as COMMAND[[ .. ]], here not at first.
+T{ s" a b ." 0 s" a[[ b . ]]" written= tallies wt wt-why @ -> true 1 0 true 0 }T
+' 0<> is holds-lean?
 T{ s" a b ." 0 s" lean[ a b . ]lean" written= tallies wt wt-why @ -> true 0 1 true 0 }T
 T{ s\" a . -- c\n\n  d e .\n" 0 s\" lean[ a . ]lean \\ c\n\n  lean[ d e . ]lean\n" written= tallies -> true 0 2 true }T
 \ The header, which Lean read itself, stays; a file of blanks has a text too.
@@ -716,7 +719,8 @@ T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" wri
 T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
 T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ An attribute's arguments: a term or a step among them is Lean text, a name with a dot is
-\ none, nor is what is no term or step; what stands outside of attributes is not asked.
+\ none, nor is what is no term or step; what stands outside of attributes is not asked, but
+\ in a command that has no row.
 s" app" name s" dotIdent" name s" hole" name 3 list-of term-kinds' !   s" exact" name 1 list-of step-kinds' !
 : argument ( c-addr u -- stx ) 0 3 atom -rot of-kind s" null" of-kind ;
 : of-kind-too ( stx c-addr u -- stx' ) 2>r dup 1 ctor-release dup 1 2r> name ctor-set ;   \ the node itself
@@ -725,7 +729,11 @@ s" namespace A" 0 command-read drop
 T{ s" app" in-attribute tree-counts  s" exact" in-attribute tree-counts -> false true false true }T
 T{ s" hole" in-attribute tree-counts -> true false }T
 T{ s" dotIdent" in-attribute tree-counts  s" num" in-attribute tree-counts  s" app" argument tree-counts
-   -> true false true false true false }T
+   -> true false true false false true }T
+\ In such a command one of more than one word is a program: it stays Lean text.
+: programs? ( c-addr u n -- flag )   \ a part of that kind with n words
+  >r 0 0 atom r@ 0 ?do 0 1 atom loop r> node 2swap of-kind-too 2 node  context [: dup program-inside? swap dec ;] asking ;
+T{ s" app" 1 programs? s" app" 2 programs? s" exact" 2 programs? s" num" 2 programs? s" dotIdent" 2 programs? -> false true true false false }T
 T{ s" app" in-attribute s" num" in-attribute 2 node tree-counts  s" num" in-attribute s" exact" in-attribute 2 node tree-counts
    -> false true false true }T
 \ So it is in the pattern of a notation, behind `open A in` and scoped[ A ] too; not in the

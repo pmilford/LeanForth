@@ -109,7 +109,9 @@ end-structure
 : with-kinds ( i*x xt -- j*x )
   asked-env s" term" category-kinds  asked-env s" tactic" category-kinds {: xt t s :}
   t s xt execute  t dec s dec ;
-:noname ( stx -- flag ) [: 2>r 2 swap 2r> rot lean-inside? ;] with-kinds ; is holds-lean?
+: program-inside? ( stx -- flag )   \ one of more words than a name has
+  [: 2>r 2 swap 2r> rot lean-inside? ;] with-kinds ;
+' program-inside? is holds-lean?
 \ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
 : defines-sign? ( stx -- flag )
   dup s" notation" kind-is? over s" notation3" kind-is? or swap s" mixfix" kind-is? or ;

@@ -1471,6 +1471,8 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/arm-words.fs
 	$(RUN) $(GFORTH) tests/text/signs.fs
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
+	$(RUN) $(GFORTH) tests/text/programs.fs
+	$(RUN) $(GFORTH) tests/text/program-words.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 test-elab-text: RUN := timeout 3600
 test-elab-text:

@@ -12,9 +12,9 @@ T{ s\" notation[ null[ ] null[ ] attrKind[ null[ ] ] 'notation null[ ] null[ ] n
 \ A part of the pattern that is not there names nothing.
 T{ s\" notation[ null[ ] null[ ] attrKind[ null[ ] ] 'notation null[ ] null[ ] null[ ] null[ str[ '\"a\" ] null[ ] ] '=> two ]"
    s\" notation \"a\" := ' two end notation" becomes -> true }T
-\ Strings that touch are apart here.
+\ Tokens stand as close together as in the file, strings too.
 T{ s\" notation3[ null[ ] null[ ] attrKind[ null[ ] ] 'notation3 null[ ] null[ ] null[ ] null[ ] null[ str[ '\"a\" ] k[ '~(...) ] str[ '~\"b\" ] k[ r '~: '~60 '~: '~( '~scoped f '=> 'f '~) ] ] '=> r ]"
-   s\" notation3 \"a\" (...) \"b\" r:60:(scoped f => f) := r end notation3" becomes -> true }T
+   s\" notation3 \"a\"(...)\"b\" r:60:(scoped f => f) := r end notation3" becomes -> true }T
 T{ s\" mixfix[ null[ ] null[ ] attrKind[ null[ ] ] infixl[ 'infixl ] precedence[ ': '~50 ] null[ ] null[ ] str[ '\"+\" ] '=> two ]"
    s\" infixl :50 \"+\" := ' two end infixl" becomes -> true }T
 \ A value without words is Lean text, and the pattern still stands.

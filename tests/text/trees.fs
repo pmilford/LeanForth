@@ -64,6 +64,7 @@ variable left   variable left#
   a u s" term|___|" is= if 0 level+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
+' 0<> is holds-lean?   \ a command without a row stays Lean text (program-words.fs has some)
 
 \ ---- What a command becomes.
 : written ( c-addr u -- c-addr' u' flag )
