@@ -26,8 +26,8 @@ if [ -z "$only" ]; then
   done
   for r in Init Std Lean; do
     seed=$dir/${r,,}.seed
-    "$lean" --run "$root/scripts/dump_ir.lean" "$seed" "$r"
+    "$lean" -DwarningAsError=true --run "$root/scripts/dump_ir.lean" "$seed" "$r"
     chmod a-w "$seed"
   done
 fi
-exec "$gforth" -m 64M "$root/src/il/index-make.fs" -e index-main "$dir" </dev/null
+exec "$gforth" -m 64M "$root/src/il/index-make.fs" -e "next-arg index-command (bye)" "$dir" </dev/null

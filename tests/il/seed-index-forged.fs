@@ -2,6 +2,7 @@
 \ index can do"): refused, as it is not the one that LeanForth knows. And were it that one
 \ (pin): each such row's use THROWs, with a message; no function gets another's text.
 include ./seed-index-cases.fs
+require ../../src/il/run.fs
 lf-lib order+  lf-il order+  lf-il-private order+
 
 \ An index made as ever, but for what forge does to its rows and records before they are
@@ -29,6 +30,11 @@ T{ ' forge forged indexed -> outcome-ok why-unknown outcome-ok }T
 pin
 \ (An N record of a closed term is refused, as in a seed.)
 T{ indexed -> 0 outcome-invalid }T
+\ (And ends a run with status 4.)
+new-run constant rn  ld rn rn-ld !
+: run-indexed ( -- status n )
+  [: ['] seed-name index-name rn load-by-index ;] catch run-throw-base swap - rn rn-seeds @ ;
+T{ run-indexed -> 4 0 }T
 : name-thrown ( c-addr u -- outcome ) ['] info-find catch dup if nip nip seed-caught then ;
 : read-thrown ( c-addr u -- flag ) info-find ['] constant-value catch nip 0<> ;
 T{ s" Ix.a b" name-thrown s" Ix.init1" name-thrown s" Ix.init2" name-thrown

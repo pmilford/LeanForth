@@ -323,3 +323,19 @@ old = '''?dup if whole-said rn seeds-whole then ;'''
 new = '''?dup if drop rn seeds-whole then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "nothing says that the index is not used"
+
+[[fault]]
+id = "maker-room-thrown"
+file = "src/il/index-make.fs"
+old = '''  dup -59 = if drop outcome-full else seed-caught then ;'''
+new = '''  seed-caught ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the maker without room ends with a THROW, not the outcome full"
+
+[[fault]]
+id = "index-command-says-made"
+file = "src/il/index-make.fs"
+old = '''outcome-text type cr 1 else'''
+new = '''outcome-text type cr 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "make-seeds.sh ends with status 0 though no index was made"

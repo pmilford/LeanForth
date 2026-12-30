@@ -518,8 +518,8 @@ def run_test(command, cwd, env, timeout):
 
 
 def tail(output, lines=6):
-    text = output.decode("utf-8", "replace").rstrip().splitlines()
-    return "\n".join("    | " + line for line in text[-lines:])
+    text = output.decode("utf-8", "replace")
+    return "\n".join("    | " + line for line in parallel_runs.last_lines(text, lines))
 
 
 def test_environment(gforth):

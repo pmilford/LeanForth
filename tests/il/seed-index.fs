@@ -29,6 +29,26 @@ T{ seed{ s" M Ix.A 0" l+ s" F Ix.k tobj 0" l+ s" V 1 tobj num 7" l+ s" end 1 1 0
 : no-folder ( -- outcome ) ['] seed-name s" /nowhere/seeds.index" index-make ;
 seed-a
 T{ no-folder make same-index? -> outcome-invalid outcome-ok true }T
+\ No room, for each block in turn that the maker asks for: refused, and the index stays.
+: made-short ( k -- outcome refused? )
+  heap-refusals ! make  heap-refusals @ 0=  0 heap-refusals ! ;
+: makes ( -- refusals bad )
+  0 0 begin over 1+ made-short while
+    outcome-full = same-index? and 0= if 1+ then swap 1+ swap repeat drop ;
+T{ makes swap 20 > -> 0 true }T
+\ The command of make-seeds.sh: the folder's three seeds; what was made, or why not.
+: folder-seed ( k -- c-addr u ) case 0 of s" init.seed" endof 1 of s" std.seed" endof
+    2 of s" lean.seed" endof drop s" seeds.index" 0 endcase scratch-file ;
+: seeds-in-folder ( -- ) 3 0 do i seed-name slurped i folder-seed spit loop ;
+: folder ( -- c-addr u ) s" x" scratch-file 2 - ;
+: commanded ( c-addr u -- status c-addr' u' ) ['] index-command >string-execute ;
+seeds-in-folder
+T{ folder commanded s\" seeds.index: 15 functions and constants\n" compare
+   3 folder-seed slurped right-index compare -> 0 0 0 }T
+s" lfseed" 0 folder-seed spit
+T{ folder commanded s" seeds.index not made: " string-prefix?
+   3 folder-seed slurped right-index compare -> 1 true 0 }T
+T{ 0 0 commanded s" usage: " string-prefix? -> 4 true }T
 \ A name of the same hash as another: told by the row, whatever the names are.
 T{ s" Ix.k" name-key s" Ix.k" name-key = s" Ix.k" name-key s" Ix.K" name-key = -> true false }T
 
@@ -97,6 +117,13 @@ T{ seed-gone -> why-other-seeds outcome-ok true }T
 \ (Where the system makes the hashes: sha256.fs THROWs when it has no room for its record.)
 s" a" pad system-sha256 [if]  T{ rooms swap 12 > -> 0 true }T  [then]
 T{ opened-once untouched? -> 0 true }T
+\ Nor for the first block of all; nor for the start list of a loader (load.fs's start+).
+T{ :noname 1 heap-refusals ! refused 0 heap-refusals ! ; execute -> why-no-room outcome-ok true }T
+: start-refused ( -- outcome )
+  true ld ld-indexed !  1 heap-refusals !  0 ld ['] start+ catch  0 heap-refusals !
+  false ld ld-indexed !  nip nip seed-caught ;
+T{ start-refused untouched? -> outcome-full true }T
+T{ outcome-full outcome-why outcome-unsupported outcome-why -> why-no-room why-other-form }T
 \ An index alone: a refused one holds nothing; a name behind the last row has none.
 create ix /seed-index allot
 : blocks-after ( -- why n ) live-blocks @ index-name ix index-open live-blocks @ rot - ;

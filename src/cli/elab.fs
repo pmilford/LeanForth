@@ -358,7 +358,7 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   output-run! ;
 
 \ ---- The seeds.
-: seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-files texts-at msg+ ;
+: seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-texts texts-at msg+ ;
 : seed-name ( k -- c-addr u ) seed-path string-text ;
 \ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
 \ every body anyway (elab-all.fs), take no notice of the index; another says why not.

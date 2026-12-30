@@ -710,7 +710,10 @@ T{ two{ using$  2-over? -> 0 true }T
 \ A check of the library that ended in a fault leaves the file without an answer: the
 \ command itself gives it, with --no-kept, and its report and status are the run's. A system
 \ that makes no copies has no such run.
-: none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
+\ (Nor is a copy that ends early heard while the library is planned: on a busy machine the
+\ file had its answer from that, 2026-12-30.)
+: none-copied ( -- )
+  settled  [: ;] ['] all-copied replace-word  [: drop 0 ;] ['] copies-now replace-word ;
 ' none-copied is before-run
 T{ t{ using$  s\" plain run: --seeds tests/cli/elab-seeds t.lean\n" told?
    s" accepted" told? -> 3 true false }T

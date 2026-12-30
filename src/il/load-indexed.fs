@@ -85,9 +85,8 @@ end-structure
 : by-new ( -- by true | false )
   /by-index allocate if drop false exit then  dup /by-index erase
   head-room il-arena-new ok? 0= if drop by-free false exit then  over by-arena !  true ;
-: size-of ( c-addr u -- ud )   \ -1 -1 of none
-  r/o open-file if drop -1 -1 exit then
-  dup >r file-size if 2drop -1 -1 then  r> close-file drop ;
+: size-of ( c-addr u -- ud )   \ -1 -1 of none (no size told: any number, the hash tells)
+  r/o open-file if drop -1 -1 exit then  dup >r file-size drop  r> close-file drop ;
 : sizes-right? ( xt by -- flag )
   {: xt by :}  seeds# 0 do i xt execute size-of i by by-file index-size? 0= if
     false unloop exit then loop true ;

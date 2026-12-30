@@ -9,7 +9,7 @@
 \ constant or function with a body before it in its seed, or of one that has an N record;
 \ full without room. The seeds are only read.
 \ Example: scripts/make-seeds.sh --index DIR, which runs
-\   gforth -m 64M src/il/index-make.fs -e index-main DIR
+\   gforth -m 64M src/il/index-make.fs -e 'next-arg index-command (bye)' DIR
 \ State: the context's one record, mk, for the one index that a process makes.
 
 base @ decimal
@@ -29,7 +29,7 @@ lf-il-private module-open
 \ An N record kept until the end of its seed: its declaration's place, its own line's.
 begin-structure /late-line  field: line-decl  field: line-at  end-structure
 begin-structure /maker
-  2 cells +field mk-folder                \ index-main's; maker-begun empties the rest
+  2 cells +field mk-folder                \ index-command's; maker-begun empties the rest
   /sections +field mk-file
   /seed-mark seeds# * +field mk-marks
   /slab +field mk-rows
@@ -122,22 +122,24 @@ begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-str
 : index-written ( xt c-addr u -- outcome )
   {: xt a u :}  maker-begun  seeds# 0 do i xt execute i seed-taken loop
   rows-sorted a u written ;
+: maker-caught ( code -- outcome )   \ (-59: ALLOCATE's, passed to THROW)
+  dup -59 = if drop outcome-full else seed-caught then ;
 lf-il set-current
 : index-make ( xt c-addr u -- outcome )
-  ['] index-written catch dup if nip nip nip seed-caught else drop then ;
+  ['] index-written catch dup if nip nip nip maker-caught else drop then ;
 
 \ ---- The command.
 lf-il-private set-current
 : in-folder ( c-addr u -- c-addr' u' )
   {: a u :}  mk mk-folder 2@ {: f n :}  n u + allocate throw {: b :}
   f b n move  a b n + u move  b n u + ;
-: seed-in ( k -- c-addr u ) seed-files texts-at in-folder ;
+: seed-in ( k -- c-addr u ) seed-texts texts-at in-folder ;
 : made-text ( -- )
   ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr ;
 lf-il set-current
-: index-main ( -- )
-  next-arg dup 0= if ." usage: index-main DIR" cr 4 (bye) then  mk mk-folder 2!
-  ['] seed-in seeds# seed-in index-make
-  dup if ." seeds.index not made: " outcome-text type cr 1 (bye) then drop made-text bye ;
+: index-command ( c-addr u -- status )   \ the index of the seeds in that folder, told
+  dup 0= if 2drop ." usage: scripts/make-seeds.sh --index DIR" cr 4 exit then
+  mk mk-folder 2!  ['] seed-in seeds# seed-in index-make
+  dup if ." seeds.index not made: " outcome-text type cr 1 else drop made-text 0 then ;
 module-close
 base !

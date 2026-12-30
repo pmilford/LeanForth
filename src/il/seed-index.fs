@@ -16,7 +16,7 @@
 \ names it); and the seed's number. Cells are as the machine has them: on one with another
 \ order of bytes or size of cells the marks fit no seed, and the index is not used.
 \
-\ seed-files ( -- texts ) the names of the seeds and, as number seeds#, of the index.
+\ seed-texts ( -- texts ) the names of the seeds and, as number seeds#, of the index.
 \ Words, on a /seed-index record of the caller's:
 \   index-open ( c-addr u ix -- why | 0 )  the file read into memory, each section checked
 \       by its SHA-256; 0, or why it cannot be used, nothing held then
@@ -50,7 +50,7 @@ lf-il set-current
 3 constant seeds#
 \ In the folder of the seeds: theirs, in the order in which they are loaded, and its own.
 texts-begin texts+ /init.seed /std.seed /lean.seed /seeds.index
-texts-end constant seed-files
+texts-end constant seed-texts
 begin-structure /seed-mark
   2 cells +field mark-size  sha-digest-bytes +field mark-sum
 end-structure
