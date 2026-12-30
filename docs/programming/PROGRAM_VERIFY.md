@@ -350,7 +350,7 @@ contract through `bin/leanforth verify` with pinned Lean and LeanForth
 
 Every receipt is read by the strict reader and equals its golden copy in
 [`tests/program/verify/golden/`](../../tests/program/verify/golden/) but for
-its date, `--out` folder and evidence hash.
+its date, `--out` folder, evidence hash and the version of the Gforth that ran.
 
 ## Tests
 

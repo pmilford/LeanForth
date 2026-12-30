@@ -13,12 +13,14 @@
 # --unchecked loads without one, an explicit choice for exports that have
 # none. The reader's dump never checks a manifest.
 # Usage: compact-verify.sh [--unchecked] EXPORT [GFORTH] [SECONDS]
-#   GFORTH: the engine to run (default: $GFORTH, else .tools/gforth/bin/gforth)
+#   GFORTH: the engine to run (default: $GFORTH, else the pinned one in .tools)
 set -u
 dump=compact-dump
 if [ "${1:-}" = "--unchecked" ]; then dump=compact-dump-unchecked; shift; fi
 export_file=$1
-gforth=${2:-${GFORTH:-.tools/gforth/bin/gforth}}
+. scripts/start-limit.sh   # lf_local_gforth, and lf_gforth_options: the stack sizes bin/leanforth passes
+lf_local_gforth .tools gforth || true
+gforth=${2:-${GFORTH:-$lf_gforth}}
 seconds=${3:-600}
 work=$(mktemp -d)
 families="meta name level expr decl"
@@ -36,7 +38,6 @@ split() {   # stdin: dump lines; $1: prefix of the family files
   for f in $families other; do touch "$1.$f"; done
 }
 # The two runs are independent: run them side by side and wait for both.
-. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
 lf_gforth_options scripts
 timeout -k 5 "$seconds" "$gforth" $lf_options tests/core/ndjson-dump.fs \
   -e "s\" $export_file\" dump-export bye" </dev/null 2>"$work/reader.err" | split "$work/reader" &

@@ -10,6 +10,8 @@
 \       Array: element i stands for the free variable of the inference's i-th scope cell.
 \       Throws unreadable for a term with another free variable, a metavariable or an
 \       annotation, and a stack's own code for one too deep: the caller catches both
+\   read-closed ( term -- e )  a term without free variables, such as a declaration's type
+\       or value in the input (lf-idecl-type)
 \   read-binders? ( -- flag )  the last term read has a lambda, a Pi or a let
 \
 \ Example (in a check, with one local entered):
@@ -114,5 +116,6 @@ lf-bridge set-current
 : read-binders? ( -- flag ) rb rb-binders @ ;
 : read-back ( term fvars -- e )
   false rb rb-binders !  ['] reading read-with ;
+: read-closed ( term -- e ) mk-empty-array dup >r read-back r> dec ;
 bridge-close
 base !

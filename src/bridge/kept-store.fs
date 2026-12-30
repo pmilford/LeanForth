@@ -16,6 +16,11 @@
 \       rows for the modules of this run, put; why none is, else an empty text; so also
 \       when there is no such file. digest is this LeanForth's. None is read from a file
 \       that is another user's or that others can write
+\   kept-fetch ( path-addr path-u digest -- ), kept-taken ( -- why-addr why-u )  the same
+\       in two steps: the file read into memory, as it is now, before kept-keys and before
+\       any code of a Lean file runs; and its rows put, after kept-keys. Nothing looks at
+\       the file in between or in the second. kept-dropped ( -- ) in place of the second:
+\       what was read is not wanted
 \   kept-place? ( path-addr path-u -- flag )  nothing is there, or an empty file, or one
 \       of these files, damaged or not; false: something else, which kept-write lets be
 \   kept-store? ( path-addr path-u -- flag )  such a file is there, not empty, by this
@@ -64,6 +69,7 @@ begin-structure /ksf
   /slab +field st-modules-out   /slab +field st-rows-out
   field: st-most            \ kept-most!'s, or 0
   field: st-short           \ true: there was no memory to read the file
+  2 cells +field st-why     \ why what kept-fetch read cannot be used, or an empty text
   /sections +field st-file
 end-structure
 /ksf context-record: ksf
@@ -158,12 +164,11 @@ lf-bridge-private set-current
 : untaken ( -- c-addr u )
   ksf st-short @ if s" there is no memory to read its file" else damaged then ;
 : other-format ( -- c-addr u ) s" its file is of another format" ;
-\ The file open: why its rows cannot be used, or an empty text.
+\ The file open: why its sections cannot be used, or an empty text.
 : sections-used ( digest -- c-addr u )
   of-format? 0= if drop other-format exit then
   sections-taken 0= if drop untaken exit then
-  owned-by? 0= if s" another LeanForth, or other seeds, wrote its file" exit then
-  whole-rows? if s" " else damaged then ;
+  owned-by? if s" " else s" another LeanForth, or other seeds, wrote its file" then ;
 : others'-file ( -- c-addr u ) s" its file is another user's, or others can write it" ;
 \ True: a file to read; else why not, or an empty text when nothing is there.
 : may-read ( path-addr path-u -- true | c-addr u false )
@@ -174,9 +179,13 @@ lf-bridge-private set-current
   {: digest :}  ksf st-file sections-init  ksf st-file sections-open dup ok? 0= if
     outcome-unsupported = if other-format else damaged then exit then  drop
   digest sections-used  ksf st-file sections-close drop ;
-: file-read ( path-addr path-u digest -- c-addr u )
+: file-held ( path-addr path-u digest -- c-addr u )
   stored-free  false ksf st-short !
   {: a u digest :}  a u may-read if a u digest rows-of-file then ;
+\ ... and, by this run's keys, whether what is held is sound.
+: held-sound ( c-addr u -- c-addr' u' )
+  dup if exit then  whole-rows? 0= if 2drop damaged then ;
+: file-read ( path-addr path-u digest -- c-addr u ) file-held held-sound ;
 \ Its rows put where this run has none.
 : row-joined ( i row m -- )
   {: i row m :}  i m kept-row@ 0= row 0<> and if i m row row-put drop then ;
@@ -184,11 +193,16 @@ lf-bridge-private set-current
   swap stored-module {: from m :}  m 0< if exit then
   m module-rows# 0 ?do i from i + stored-row m row-joined loop ;
 : st-left ( -- ) ksf st-file sections-close drop  stored-free ;
-: rows-joined ( path-addr path-u digest -- c-addr u )
-  keys-known  file-read dup 0= if ['] module-joined stored-each then ;
+: unreadable-file ( -- c-addr u ) s" its file could not be read" ;
+: rows-joined ( -- c-addr u )
+  keys-known  ksf st-why 2@ held-sound dup 0= if ['] module-joined stored-each then ;
 lf-bridge set-current
-: kept-read ( path-addr path-u digest -- why-addr why-u )
-  ['] rows-joined catches? if 2drop drop s" its file could not be read" then  st-left ;
+: kept-fetch ( path-addr path-u digest -- )
+  ['] file-held catches? if 2drop drop unreadable-file then  ksf st-why 2! ;
+: kept-taken ( -- why-addr why-u )
+  ['] rows-joined catches? if unreadable-file then  st-left ;
+: kept-dropped ( -- ) st-left ;
+: kept-read ( path-addr path-u digest -- why-addr why-u ) kept-fetch kept-taken ;
 
 \ ---- Writing.
 lf-bridge-private set-current

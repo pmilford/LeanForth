@@ -5,7 +5,7 @@
 # fails, e.g. while BASE is 0 (the report divides by BASE: "Division by
 # zero"); Gforth 0.7.3 exits 1. A test that crashed that way would pass
 # silently. This wrapper runs the real Gforth (named by $LEANFORTH_GFORTH,
-# else .tools/gforth/bin/gforth of this checkout, else `gforth` on PATH),
+# else the pinned one in .tools of this checkout, else `gforth` on PATH),
 # passes stdin, stdout and the arguments through, and exits 1 when Gforth
 # exited 0 but its error output contains an error report: a "Backtrace:"
 # line or "uncaught exception". Any other exit status is passed through.
@@ -41,8 +41,7 @@ case "$(readlink -f "$real" 2>/dev/null)" in
   "$here"/scripts/*) real= ;;
 esac
 if [ -z "$real" ]; then
-  real=$here/.tools/gforth/bin/gforth
-  [ -x "$real" ] || real=gforth
+  if lf_local_gforth "$here/.tools" gforth; then real=$lf_gforth; else real=gforth; fi
 fi
 errf=$(mktemp) || exit 1
 exec 9<&0

@@ -8,12 +8,15 @@
 # Columns: a target of the Makefile (or a test program's path), its class, a note.
 #   unit    a Forth test file that loads a module and runs its cases, or a Python test of a
 #           script (and the checks that run no Forth). Runs on Gforth 1.0, instrumented (make
-#           coverage-check), on gforth-fast (make test-unit GFORTH=.tools/gforth/bin/gforth-fast)
+#           coverage-check), on gforth-fast (make test-unit GFORTH=.tools/gforth-1.0.2/bin/gforth-fast)
 #           and, at the push and in the daily run, on Gforth 0.7.3; the tiers' engine runs take
 #           those whose recipe runs Gforth.
 #   e2e     runs bin/leanforth on an export, a snapshot or .lf files, compares with pinned Lean,
 #           runs all of Init, or plants faults in a copy of the tree: once, on Gforth 1.0 (make
 #           coverage-check for those of make test, make check-rest for the others).
+#   A unit or e2e row whose note begins "once:" and a reason runs one way. Every other target
+#           that runs Gforth runs both ways, as Forth and as machine code (owner, 2026-12-29;
+#           make test-machine-code; TESTING_STRATEGY.md, "Both ways").
 #   manual  a test program no target of make check runs: benchmarks and measurements run by hand.
 #   daily   a test target make daily runs (scripts/test-tier.py's DAILY_SUITES) and make check
 #           does not: once a night, on Gforth 1.0, after make parallel-init.
@@ -35,38 +38,40 @@ reference-omega-init               daily   omega/replay.py: every 8th of Init's 
 reference-mathlib-imports          daily   mathlib-cases.py --daily: all 34 cases of tests/il/mathlib/cases.lean against pinned Lean
 
 # make test: unit
-check-tools-untracked              unit
-check-docs                         unit
-test-doc-facts                     unit    tests/docs/test_doc_facts.py: facts the pages restate, apart from the slow tests
-check-lean-sources                 unit
-check-portable-forth               unit
-check-forth-quality                unit    with tests/scripts/test_check_duplicates.py and test_duplicates_extract.py (--explain, --plan, --extract) and test_small_copies.py (--new-words), check-outcome-steps.py with its test, and test_check_verdict_version.py
-check-test-classes                 unit
-smoke                              unit
-check-layers                       unit    scripts/check-layers.py: the layer entries of src/load/ keep to their layers
-test-harness                       unit
+check-tools-untracked              unit    once: runs no Forth
+check-docs                         unit    once: runs no Forth
+test-doc-facts                     unit    once: runs no Forth; tests/docs/test_doc_facts.py: facts the pages restate, apart from the slow tests
+check-lean-sources                 unit    once: runs no Forth
+check-portable-forth               unit    once: runs no Forth
+check-forth-quality                unit    once: runs no Forth; with tests/scripts/test_check_duplicates.py and test_duplicates_extract.py (--explain, --plan, --extract) and test_small_copies.py (--new-words), check-outcome-steps.py with its test, and test_check_verdict_version.py
+check-test-classes                 unit    once: runs no Forth
+smoke                              unit    once: loads each file, runs nothing
+check-layers                       unit    once: loads each layer, runs nothing; scripts/check-layers.py: the layer entries of src/load/ keep to their layers
+test-harness                       unit    once: tests the test words
 test-lib                           unit
+test-native                        unit    once: the machine code's own tests, on plain gforth; the generator of machine code: its code runs on gforth-fast 1.0 alone
+test-native-fast                   unit    once: the machine code's own tests, on gforth-fast; on gforth-fast, where the machine code runs: the generators' rules, which words have it, each word of the checker as Forth and as machine code
 test-core                          unit
 test-core-whole                    unit    tests/core/tag-sets.fs and contexts-main.fs: the tag sets and contexts of every layer
 test-composition-fixture           unit
 test-program                       unit
 test-present                       unit
 check-doc-examples                 unit    the pages' Forth examples; COMMAND_LINE.md's console blocks also run bin/leanforth
-test-demos                         unit    the page against its golden file, no Lean, no checker run
+test-demos                         unit    once: runs no Forth; the page against its golden file, no Lean, no checker run
 test-program-ir                    unit
 test-il                            unit    src/il/ on the runtime of src/rt, and what emit.fs compiles
 test-il-run-e2e                    e2e     bin/leanforth run on tests/il/fixtures/run.seed against pinned Lean's #eval
-test-il-seed-fresh                 e2e     the fixture seeds of tests/il/fixtures against pinned Lean's dumper today
+test-il-seed-fresh                 e2e     once: runs no Forth; the fixture seeds of tests/il/fixtures against pinned Lean's dumper today
 test-il-init                       e2e     Init's and Std's functions run on the seeds (SEED=DIR) against pinned Lean's #eval
 test-il-lean                       e2e     Lean's own functions run on the seeds of Init, Std and Lean (SEED=DIR) against pinned Lean's #eval
 test-il-frontend                   e2e     Lean.Elab.runFrontend (prelude: #check, axioms, definitions, theorems, opaque, examples; import Init, reading pinned Lean's module files) on the seeds of Init, Std and Lean (SEED=DIR) against lean --run
 test-il-import                     e2e     Lean's importModules of Init and Std (pinned Lean's module files) on the seeds (SEED=DIR): counts against lean --run
 test-il-mathlib                    e2e     Lean.Elab.runFrontend on files that import Mathlib (SEED=DIR, MATHLIB=DIR) against lean: 13 cases of tests/il/mathlib/cases.lean
-test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: the case reader and the verdicts of tests/il/mathlib-cases.py
-test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
+test-mathlib-cases-unit            unit    once: runs no Forth; tests/scripts/test_mathlib_cases.py: the case reader and the verdicts of tests/il/mathlib-cases.py
+test-run-fixtures-unit             unit    once: runs no Forth; tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
 test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
-test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
-test-mathlib-survey-unit           unit    tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py, of Mathlib and of another library, over a fake elab; tests/scripts/test_survey_one_run.py: its way --one-run; tests/scripts/test_olean_diff.py: scripts/olean-diff.py names where two module files differ
+test-kernel-calls-unit             unit    once: runs no Forth; tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
+test-mathlib-survey-unit           unit    once: runs no Forth; tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py, of Mathlib and of another library, over a fake elab; tests/scripts/test_survey_one_run.py: its way --one-run; tests/scripts/test_olean_diff.py: scripts/olean-diff.py names where two module files differ
 test-program-verify                unit
 test-program-ir-run                unit
 test-program-verify-driver         unit    the verify driver with stand-ins for Lean, the exporter and the checker
@@ -88,11 +93,11 @@ test-module-export                 unit    tests/bridge/module-export.fs: the mo
 test-cli-library                   unit    tests/cli/library.fs: check --olean --session's words: the table, a stop, a session broken by a throw
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
 test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
-test-elab-1                        e2e     a fifth of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
-test-elab-2                        e2e     the same, the second part of its files
-test-elab-3                        e2e     the same, the third part of its files
-test-elab-4                        e2e     the same, the fourth part of its files
-test-elab-5                        e2e     the same, the fifth part of its files
+test-elab-1                        e2e     once: each file both ways itself, the reports compared (--fast); a fifth of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
+test-elab-2                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the second part of its files
+test-elab-3                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the third part of its files
+test-elab-4                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the fourth part of its files
+test-elab-5                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the fifth part of its files
 test-fork-server                   unit    tests/elab/test_fork_server.py: the server of test-elab without its seeds: each run's status, no ended process left, the time limit
 test-elab-output                   e2e     tests/elab/elab_output.py: bin/leanforth elab -o (SEED=DIR): every byte of the module files, with and without a `module` header and with a package's name, against pinned Lean's `lean -o`; a value of every kind that a file's own code saves; no file for an error; our file imported by pinned Lean and by elab
 test-elab-output-all               e2e     tests/elab/elab_output_all.py: bin/leanforth elab --all LIST -o DIR (SEED=DIR): the module files of a list, with --jobs 1 and 2 and with --separate, are pinned Lean's bytes for each accepted file and are not there for any other
@@ -103,8 +108,8 @@ test-elab-modules-4                e2e     the same, the fourth part of its case
 test-elab-compare                  e2e     bin/leanforth elab --compare beside Lean's module files and altered ones (tests/elab/elab_compare.py), and the end of an area (tests/elab/elab_area_end.py) (SEED=DIR)
 test-elab-assumed                  e2e     tests/elab/elab_assumed.py: in copies of the tree the rule by which the first check takes its imports unchecked is put into the second check, --trust-imports, and the processes of a list; with each of the two locks alone no false theorem is told, with none it is (SEED=DIR)
 test-elab-all                      e2e     tests/elab/elab_all.py: bin/leanforth elab --all over files that pass, fail, end their process or never end, in one run and with --separate (SEED=DIR): the same verdicts, axioms, constants and comparisons with module files of pinned Lean; what is told of the kernel's answers, and Ctrl-C while files sleep
-test-elab-fast-words               e2e     files of each kind of tests/elab/corpus.txt and modules.txt on gforth-fast, the engine that users get (SEED=DIR): the statuses and reports that the other parts want on plain gforth
-test-elab-fast-command             e2e     bin/leanforth itself on gforth-fast, as it starts it for users: a list of files, --final, a run without a switch, the imports checked on several processors
+test-elab-fast-words               e2e     once: as Forth on gforth-fast (--no-machine-code there); files of each kind of tests/elab/corpus.txt and modules.txt on gforth-fast, the engine that users get (SEED=DIR): the statuses and reports that the other parts want on plain gforth
+test-elab-fast-command             e2e     once: bin/leanforth as users have it, on gforth-fast: machine code by its own choice; bin/leanforth itself on gforth-fast, as it starts it for users: a list of files, --final, a run without a switch, the imports checked on several processors, warm with and without machine code
 test-elab-listed-1                 e2e     a third of the cases of tests/elab/modules.txt as lists of elab --all, in one run and with --separate (SEED=DIR)
 test-elab-listed-2                 e2e     the same, the second part of its cases
 test-elab-listed-3                 e2e     the same, the third part of its cases
@@ -125,13 +130,20 @@ test-elab-kept-store               e2e     the same script: a store that is dama
 test-elab-kept-list                e2e     the same script: elab --all --kept: the verdicts, axioms and status of a plain list in the first and the next runs, one and two files at a time, over modules and without; a file whose code writes the store; two lists at once; lists that are killed
 test-elab-kept-twins               e2e     the same script: one theorem in two modules, the files of a list reaching one each: every file is told its axioms and a real day, and so is a later run
 test-elab-kept-output              e2e     the same script: -o beside --kept, alone and in a list: the module files of a run without it, byte for byte; another file in their place stays
+test-elab-warm-same                e2e     tests/elab/elab_warm.py: bin/leanforth warm: attempts that pass, fail, rest on an axiom, end their process or need the proofs of imports, twice each, one after the other: code, verdicts and axioms of elab --kept with the file, the answers by their schema (SEED=DIR)
+test-elab-warm-asks                e2e     the same script: requests of every kind and wrong ones, limits of time and memory, another header, a start file that fails, options that are refused
+test-elab-warm-closed              e2e     the same script: an attempt's code against the command: it writes to every descriptor it finds and through /proc, over the kept proofs, puts a theorem in place without Lean's kernel; the waiting process ended by a signal
+test-elab-warm-stated              e2e     the same script: the statement that the kernel judged is in the answer, with a sum that is the same for the same statement and another one for one that an attempt put under the expected name
+test-elab-warm-after               e2e     the same script: twenty texts, each going on from the one before: each answer is elab --kept's and the text's own; what an earlier attempt's code did gives no verdict
+test-elab-warm-within              e2e     the same script: an example within `open`, `set_option`, `#guard_msgs`, `variable`, a macro and `mutual`, with sorry, a wrong proof and an axiom: never accepted, alone and going on
+test-elab-warm-ends                e2e     the same script: the end of the input, Ctrl-C and other signals, an asker that is gone, a module file that changes: the exit status, and no process left
 test-two-ways                      e2e     tests/elab/two_ways.py: elab over eight corpus files with every step of the kernel's session staged without text and as text: the same outcome, reason and bytes (SEED=DIR)
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
-reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again
+reference-rt                       e2e     once: runs no Forth; lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again
 test-sha256                        unit
 test-sections                      unit
-test-lib-standalone                unit
+test-lib-standalone                unit    once: loads each library alone, runs nothing
 test-manifest                      unit
 test-elab-data                     unit
 test-syntax                        unit    tests/syntax/stx.fs and parse.fs: the parser's unit tests on a small grammar
@@ -148,24 +160,24 @@ test-front-lit-values              unit    tests/front/lit-values.fs: the numera
 test-front-goal-injection          unit    tests/front/goal-injection.fs: injectionCore of a constructor with a proof field (Vector.mk: one new equation)
 test-front-simp-fixed              unit    tests/front/tactics/simp-procs/fixed.fs: the fixed-width integer and Int simprocs, lf-mk-decide-proof
 test-front-omega                   unit    tests/front/omega/std-hashmap.fs and test_tables.py: Lean's hash map order, omega's table constants in its slice
-test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed), test_test_hosts.py (test-hosts)
-test-mutants                       unit
+test-coverage                      unit    once: tests the coverage counters; tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed), test_test_hosts.py (test-hosts)
+test-mutants                       unit    once: runs no Forth
 test-reexport                      unit
 test-compact                       unit
 test-stage                         unit
 test-log                           unit
 test-cli-forth                     unit
-test-lean-cache                    unit
-test-tiers                         unit
-test-parallel-runs                 unit    tests/scripts/test_parallel_runs.py: the shared helper of the parallel runners
+test-lean-cache                    unit    once: runs no Forth
+test-tiers                         unit    once: runs no Forth
+test-parallel-runs                 unit    once: runs no Forth; tests/scripts/test_parallel_runs.py: the shared helper of the parallel runners
 
 # make test: end to end (once, in make coverage-check)
-test-profile-check                 e2e     tests/scripts/test_profile_check.py: make profile-check's sampler, symbol table and tables, on gforth-fast and a small export
+test-profile-check                 e2e     once: the sampler of gforth-fast; tests/scripts/test_profile_check.py: make profile-check's sampler, symbol table and tables, on gforth-fast and a small export
 test-cli-1                         e2e     bin/leanforth itself, every exit code, from other folders
 test-cli-2                         e2e
 test-cli-3                         e2e
 test-cli-4                         e2e
-test-cli-engines                   e2e     also in make check-rest (COVERAGE_ENGINE_DIFFERS): gforth-fast against the checking engine
+test-cli-engines                   e2e     once: it compares the engines itself; also in make check-rest (COVERAGE_ENGINE_DIFFERS): gforth-fast against the checking engine
 test-cli-checker                   e2e     bin/leanforth-checker against bin/leanforth on every export command, byte for byte
 test-parallel-stress               e2e     check --jobs above the cores (test-only task-cores-test) on 5,000 generated declarations, 20 runs
 test-elab-data-e2e                 e2e     leanforth check --elab-data, damaged data refused
@@ -175,7 +187,7 @@ test-showcase                      e2e     scripts/showcase-steps.sh on the S2 s
 test-program-verify-command        e2e     bin/leanforth verify, --json, --write-ir, replay
 
 # make check-rest: unit
-mutants-check                      unit    the fault list's stale check (Python)
+mutants-check                      unit    once: runs no Forth; the fault list's stale check (Python)
 
 # make check-rest: end to end (once, in make check-rest)
 program-clamp-record               e2e
@@ -186,14 +198,14 @@ reference-demos                    e2e
 reference-program-ir-run           e2e
 reference-program-mutants          e2e
 reference-author                   e2e
-reference                          e2e
+reference                          e2e     once: runs no Forth
 reference-compact-init             e2e
 test-inductive-table               e2e
 reference-inductive                e2e
 test-relaxed                       e2e     Lean's relaxed mode (ADR 0023): the kernel's verdicts against pinned Lean's committed ones, and the command line's reports
-reference-relaxed                  e2e     pinned Lean again on the cases of tests/core/relaxed/
+reference-relaxed                  e2e     once: runs no Forth; pinned Lean again on the cases of tests/core/relaxed/
 test-lean-tables                   e2e     the kernel's tables (ADR 0014 Amendment 13): 1,981 declarations against pinned Lean's committed verdicts, and step ceilings
-reference-lean-tables              e2e     pinned Lean again on tests/core/lean-tables/*.lean
+reference-lean-tables              e2e     once: runs no Forth; pinned Lean again on tests/core/lean-tables/*.lean
 reference-cli                      e2e
 test-doc-examples-lean             e2e
 test-depth-differential            e2e
@@ -204,10 +216,10 @@ test-universe-many-fed-differential e2e
 reference-bignum                   e2e
 reference-bigint                   e2e
 test-compact-faults                e2e     faults planted in a copy of the compact store, as make mutants
-reference-export                   e2e
-reference-first-checker            e2e
-reference-binder-domains           e2e
-reference-definitional-equality    e2e
+reference-export                   e2e     once: runs no Forth
+reference-first-checker            e2e     once: runs no Forth
+reference-binder-domains           e2e     once: runs no Forth
+reference-definitional-equality    e2e     once: runs no Forth
 test-definitional-equality-differential e2e
 test-name-differential             e2e
 test-level-differential            e2e
@@ -241,7 +253,7 @@ test-universe-scope-large-differential e2e
 test-first-checker-fed-differential e2e
 test-binder-domains-fed-differential e2e
 test-universe-scope-fed-differential e2e
-reference-deep-recursion           e2e
+reference-deep-recursion           e2e     once: runs no Forth
 test-dependencies-differential     e2e
 test-dependencies-fed-differential e2e
 test-program-differential          e2e
@@ -257,19 +269,20 @@ test-range-64-differential         e2e
 test-memory-reference-differential e2e
 test-memory-frame-differential     e2e
 test-printer-differential          e2e
-reference-program-ir               e2e
+reference-program-ir               e2e     once: runs no Forth
 reference-manifest                 e2e
 reference-elab-data                e2e
 reference-mathlib-slice            e2e     the Mathlib slice fixture (MF1): its snapshot and four texts
 reference-synth                    e2e
 reference-front                    e2e
 reference-parse-hand               e2e     check_parse.py hand: bin/leanforth parse on the hand files and parse errors, node for node pinned Lean's
-test-convert-init                  unit    tests/convert/test_check_convert_init.py: the Init measure's classifier and readers
+test-convert-init                  unit    once: runs no Forth; tests/convert/test_check_convert_init.py: the Init measure's classifier and readers
 reference-convert-hand             e2e     check_convert_hand.py: bin/leanforth convert on the hand files, each converted proof K on Init, each wrong twin refused by both
 reference-constructions            e2e
 reference-reexport                 e2e
 
 # Test programs a target runs through a path built at run time (in the class of that target)
+tests/lib/native/both-ways.fs      unit    test-native: test_native.py includes it in the programs it writes
 tests/harness/bad-depth.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/harness/bad-value.fs         unit    test-harness: check.sh runs bad-$case.fs, a deliberate failure
 tests/present/fixture-reader.fs    unit    test-present: check_golden.py runs HERE / "fixture-reader.fs"
@@ -279,6 +292,7 @@ tests/present/print-cases.fs       unit    test-present: check_golden.py runs HE
 tests/core/compact-bench.fs        manual  report-only benchmark
 tests/lib/bignum-bench.fs          manual  report-only benchmark
 tests/lib/lib-bench.fs             manual  report-only benchmark of every library (make lib-bench)
+tests/lib/native/make_asm_bytes.py manual  makes and checks asm.fs's fixture with GNU objdump
 tests/lib/bignum_bench.py          manual  report-only benchmark against Python
 tests/rt/timings.fs                manual  report-only timings of the runtime's callers (RUNTIME.md)
 tests/syntax/mini_syntax.py        manual  writes tests/syntax/mini.syntax.ndjson, the parser's small grammar (run by hand when it changes)

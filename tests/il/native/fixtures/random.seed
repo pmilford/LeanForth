@@ -1,0 +1,4017 @@
+lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc random
+M Random 0
+E x.uint8_add u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_add
+E x.uint8_sub u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_sub
+E x.uint8_mul u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_mul
+E x.uint8_land u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_land
+E x.uint8_lor u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_lor
+E x.uint8_xor u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_xor
+E x.uint8_shift_left u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_shift_left
+E x.uint8_shift_right u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_shift_right
+E x.uint8_dec_eq u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_dec_eq
+E x.uint8_dec_lt u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_dec_lt
+E x.uint8_dec_le u8 2 1 1 u8 2 1 u8 1 standard all lean_uint8_dec_le
+E x.uint8_of_nat u8 1 1 1 tobj 1 standard all lean_uint8_of_nat
+E x.uint8_to_nat tobj 1 1 1 u8 1 standard all lean_uint8_to_nat
+E x.uint16_add u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_add
+E x.uint16_sub u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_sub
+E x.uint16_mul u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_mul
+E x.uint16_land u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_land
+E x.uint16_lor u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_lor
+E x.uint16_xor u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_xor
+E x.uint16_shift_left u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_shift_left
+E x.uint16_shift_right u16 2 1 1 u16 2 1 u16 1 standard all lean_uint16_shift_right
+E x.uint16_dec_eq u8 2 1 1 u16 2 1 u16 1 standard all lean_uint16_dec_eq
+E x.uint16_dec_lt u8 2 1 1 u16 2 1 u16 1 standard all lean_uint16_dec_lt
+E x.uint16_dec_le u8 2 1 1 u16 2 1 u16 1 standard all lean_uint16_dec_le
+E x.uint16_of_nat u16 1 1 1 tobj 1 standard all lean_uint16_of_nat
+E x.uint16_to_nat tobj 1 1 1 u16 1 standard all lean_uint16_to_nat
+E x.uint32_add u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_add
+E x.uint32_sub u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_sub
+E x.uint32_mul u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_mul
+E x.uint32_land u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_land
+E x.uint32_lor u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_lor
+E x.uint32_xor u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_xor
+E x.uint32_shift_left u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_shift_left
+E x.uint32_shift_right u32 2 1 1 u32 2 1 u32 1 standard all lean_uint32_shift_right
+E x.uint32_dec_eq u8 2 1 1 u32 2 1 u32 1 standard all lean_uint32_dec_eq
+E x.uint32_dec_lt u8 2 1 1 u32 2 1 u32 1 standard all lean_uint32_dec_lt
+E x.uint32_dec_le u8 2 1 1 u32 2 1 u32 1 standard all lean_uint32_dec_le
+E x.uint32_of_nat u32 1 1 1 tobj 1 standard all lean_uint32_of_nat
+E x.uint32_to_nat tobj 1 1 1 u32 1 standard all lean_uint32_to_nat
+E x.uint64_add u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_add
+E x.uint64_sub u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_sub
+E x.uint64_mul u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_mul
+E x.uint64_land u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_land
+E x.uint64_lor u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_lor
+E x.uint64_xor u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_xor
+E x.uint64_shift_left u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_shift_left
+E x.uint64_shift_right u64 2 1 1 u64 2 1 u64 1 standard all lean_uint64_shift_right
+E x.uint64_dec_eq u8 2 1 1 u64 2 1 u64 1 standard all lean_uint64_dec_eq
+E x.uint64_dec_lt u8 2 1 1 u64 2 1 u64 1 standard all lean_uint64_dec_lt
+E x.uint64_dec_le u8 2 1 1 u64 2 1 u64 1 standard all lean_uint64_dec_le
+E x.uint64_of_nat u64 1 1 1 tobj 1 standard all lean_uint64_of_nat
+E x.uint64_to_nat tobj 1 1 1 u64 1 standard all lean_uint64_to_nat
+E x.usize_add usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_add
+E x.usize_sub usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_sub
+E x.usize_mul usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_mul
+E x.usize_land usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_land
+E x.usize_lor usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_lor
+E x.usize_xor usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_xor
+E x.usize_shift_left usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_shift_left
+E x.usize_shift_right usize 2 1 1 usize 2 1 usize 1 standard all lean_usize_shift_right
+E x.usize_dec_eq u8 2 1 1 usize 2 1 usize 1 standard all lean_usize_dec_eq
+E x.usize_dec_lt u8 2 1 1 usize 2 1 usize 1 standard all lean_usize_dec_lt
+E x.usize_dec_le u8 2 1 1 usize 2 1 usize 1 standard all lean_usize_dec_le
+E x.usize_of_nat usize 1 1 1 tobj 1 standard all lean_usize_of_nat
+E x.usize_to_nat tobj 1 1 1 usize 1 standard all lean_usize_to_nat
+E x.uint8_to_uint64 u64 1 1 1 u8 1 standard all lean_uint8_to_uint64
+E x.uint32_to_uint64 u64 1 1 1 u32 1 standard all lean_uint32_to_uint64
+E x.uint64_to_uint32 u32 1 1 1 u64 1 standard all lean_uint64_to_uint32
+E x.uint64_to_usize usize 1 1 1 u64 1 standard all lean_uint64_to_usize
+E x.usize_to_uint64 u64 1 1 1 usize 1 standard all lean_usize_to_uint64
+E x.uint8_to_uint32 u32 1 1 1 u8 1 standard all lean_uint8_to_uint32
+E x.uint32_to_usize usize 1 1 1 u32 1 standard all lean_uint32_to_usize
+E x.bool_to_uint64 u64 1 1 1 u8 1 standard all lean_bool_to_uint64
+E x.strict_and u8 2 1 1 u8 2 1 u8 1 standard all lean_strict_and
+E x.strict_or u8 2 1 1 u8 2 1 u8 1 standard all lean_strict_or
+E x.nat_add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
+E x.nat_sub tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_sub
+E x.nat_mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
+E x.nat_dec_eq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_eq
+E x.nat_dec_lt u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_lt
+E x.nat_dec_le u8 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_dec_le
+E x.string_length tobj 1 1 1 obj 1 standard all lean_string_length
+E x.string_dec_eq u8 2 1 1 obj 2 1 obj 1 standard all lean_string_dec_eq
+E x.uint64_to_float float 1 1 1 u64 1 standard all lean_uint64_to_float
+E x.float_decLt u8 2 1 1 float 2 1 float 1 standard all lean_float_decLt
+E x.string_append obj 2 1 0 obj 2 1 obj 1 standard all lean_string_append
+L K.u80
+F K.u80 u8 0
+V 1 u8 num 0
+V 2 u8 fap x.uint8_add 2 1 1
+V 3 u8 fap x.uint8_sub 2 2 1
+R 3
+F K.u81 u8 0
+V 1 u8 num 1
+V 2 u8 fap x.uint8_add 2 1 1
+V 3 u8 fap x.uint8_sub 2 2 1
+R 3
+F K.u8255 u8 0
+V 1 u8 num 255
+V 2 u8 fap x.uint8_add 2 1 1
+V 3 u8 fap x.uint8_sub 2 2 1
+R 3
+L K.u160
+F K.u160 u16 0
+V 1 u16 num 0
+V 2 u16 fap x.uint16_add 2 1 1
+V 3 u16 fap x.uint16_sub 2 2 1
+R 3
+L K.u161
+F K.u161 u16 0
+V 1 u16 num 1
+V 2 u16 fap x.uint16_add 2 1 1
+V 3 u16 fap x.uint16_sub 2 2 1
+R 3
+L K.u1665535
+F K.u1665535 u16 0
+V 1 u16 num 65535
+V 2 u16 fap x.uint16_add 2 1 1
+V 3 u16 fap x.uint16_sub 2 2 1
+R 3
+F K.u320 u32 0
+V 1 u32 num 0
+V 2 u32 fap x.uint32_add 2 1 1
+V 3 u32 fap x.uint32_sub 2 2 1
+R 3
+F K.u321 u32 0
+V 1 u32 num 1
+V 2 u32 fap x.uint32_add 2 1 1
+V 3 u32 fap x.uint32_sub 2 2 1
+R 3
+L K.u324294967295
+F K.u324294967295 u32 0
+V 1 u32 num 4294967295
+V 2 u32 fap x.uint32_add 2 1 1
+V 3 u32 fap x.uint32_sub 2 2 1
+R 3
+L K.u640
+F K.u640 u64 0
+V 1 u64 num 0
+V 2 u64 fap x.uint64_add 2 1 1
+V 3 u64 fap x.uint64_sub 2 2 1
+R 3
+F K.u641 u64 0
+V 1 u64 num 1
+V 2 u64 fap x.uint64_add 2 1 1
+V 3 u64 fap x.uint64_sub 2 2 1
+R 3
+L K.u6418446744073709551615
+F K.u6418446744073709551615 u64 0
+V 1 u64 num 18446744073709551615
+V 2 u64 fap x.uint64_add 2 1 1
+V 3 u64 fap x.uint64_sub 2 2 1
+R 3
+F K.usize0 usize 0
+V 1 usize num 0
+V 2 usize fap x.usize_add 2 1 1
+V 3 usize fap x.usize_sub 2 2 1
+R 3
+L K.usize1
+F K.usize1 usize 0
+V 1 usize num 1
+V 2 usize fap x.usize_add 2 1 1
+V 3 usize fap x.usize_sub 2 2 1
+R 3
+L K.usize18446744073709551615
+F K.usize18446744073709551615 usize 0
+V 1 usize num 18446744073709551615
+V 2 usize fap x.usize_add 2 1 1
+V 3 usize fap x.usize_sub 2 2 1
+R 3
+F R.first tobj 1 1 0 tobj
+R 1
+F R.second tobj 2 1 1 tobj 2 0 tobj
+R 2
+F R.second._boxed tobj 2 1 0 tobj 2 0 tobj
+V 3 tobj fap R.second 2 1 2
+D 1 1 1 0
+R 3
+F R.f0 tobj 14 1 0 obj 2 0 tobj 3 1 tobj 4 0 erased 5 1 erased 6 0 u16 7 1 u8 8 0 u16 9 0 tobj 10 1 u8 11 0 tobj 12 1 u16 13 0 tobj 14 1 usize
+I 1 1 1 0
+V 15 tobj ap 1 1 13
+V 16 u64 num 9223372036854775808
+V 17 u64 fap x.uint64_shift_right 2 16 16
+V 18 u8 num 0
+C E 18 u8 5
+A E.c0 0 0 0 0
+V 19 obj str a
+V 20 obj str %CE%B1%CE%B2
+V 21 obj fap x.string_append 2 19 20
+V 22 u16 fap K.u160 0
+V 23 u8 fap x.uint16_dec_eq 2 22 8
+V 24 u64 num 2147483647
+V 25 tobj fap x.uint64_to_nat 1 24
+V 26 u32 num 0
+V 27 u32 num 4294967295
+V 28 u8 fap x.uint32_dec_eq 2 26 27
+V 29 tobj box usize 14
+V 30 usize unbox 29
+D 29 1 1 0
+V 31 u8 num 0
+V 32 u32 fap x.uint8_to_uint32 1 31
+V 33 u64 fap x.uint64_shift_left 2 24 17
+V 34 tobj num 64
+V 35 tobj fap x.nat_sub 2 34 9
+V 36 tobj fap x.nat_add 2 9 25
+V 37 tobj fap x.nat_add 2 36 34
+V 38 tobj fap x.nat_add 2 37 35
+I 38 1 1 0
+D 1 1 1 0
+D 2 1 1 0
+D 9 1 1 0
+D 11 1 1 0
+D 15 1 1 0
+D 20 1 0 0
+D 21 1 0 0
+D 25 1 1 0
+D 34 1 1 0
+D 35 1 1 0
+D 36 1 1 0
+D 37 1 1 0
+D 38 1 1 0
+R 38
+A E.c1 1 0 0 0
+V 39 obj ctor T.c4 4 1 0 0 1 1
+J 1001 2 40 0 tobj 41 0 tobj
+V 42 tobj fap x.nat_add 2 9 40
+D 2 1 1 0
+D 9 1 1 0
+D 11 1 1 0
+D 15 1 1 0
+D 40 1 1 0
+D 41 1 1 0
+R 42
+V 43 obj proj 0 39
+I 43 1 1 0
+V 44 u32 num 4294967295
+V 45 u32 fap x.uint32_mul 2 44 44
+V 46 tobj num 9223372036854775808
+V 47 u64 fap x.uint64_of_nat 1 46
+V 48 tobj num 128
+V 49 u8 fap x.nat_dec_le 2 9 48
+D 39 1 1 0
+C T 2 tobj 6
+A T.c6 6 2 0 0
+V 50 tobj box u8 18
+V 51 u8 unbox 50
+D 50 1 1 0
+D 48 1 1 0
+I 15 3 1 0
+D 15 1 1 0
+D 15 1 1 0
+V 52 obj ctor T.c6 6 2 0 0 2 _ 15
+V 53 u8 isShared 52
+C Bool 53 u8 2
+A Bool.false 0 0 0 0
+V 54 tobj proj 0 52
+V 55 tobj proj 1 52
+I 2 1 1 0
+S 52 0 2
+V 56 tobj ctor T.c0 0 0 0 0 0
+I 56 1 1 0
+S 52 1 56
+T 52 1
+C E 14 usize 6
+A E.c127 127 0 0 0
+I 9 1 1 0
+I 54 1 1 0
+D 43 1 1 0
+D 46 1 1 0
+D 56 1 1 0
+D 52 1 0 0
+D 54 1 1 0
+D 55 1 1 0
+G 1001 2 9 54
+A E.c7 7 0 0 0
+V 57 u8 num 0
+V 58 u8 num 1
+V 59 u8 fap x.strict_and 2 57 58
+V 60 obj pap R.first 0
+I 60 3 1 0
+D 60 1 1 0
+D 60 1 1 0
+V 61 obj ctor T.c4 4 1 0 0 1 60
+I 9 1 1 0
+D 43 1 0 0
+D 46 1 1 0
+D 56 1 1 0
+D 52 1 0 0
+D 55 1 1 0
+D 60 1 0 0
+D 61 1 1 0
+G 1001 2 9 54
+A E.c8 8 0 0 0
+V 62 tobj reset 2 52
+V 63 usize fap K.usize1 0
+V 64 usize fap K.usize1 0
+V 65 u8 fap x.usize_dec_lt 2 63 64
+V 66 tobj num 65535
+V 67 tobj num 2
+V 68 tobj fap x.nat_sub 2 66 67
+V 69 u8 num 3
+V 70 u8 num 0
+V 71 u8 fap x.uint8_dec_eq 2 69 70
+V 72 obj str longlonglonglonglonglonglonglonglong
+V 73 obj str %CE%B1%CE%B2
+V 74 obj fap x.string_append 2 72 73
+I 3 1 1 0
+V 75 obj reuse 62 T.c1 1 2 0 0 1 2 3 55
+V 76 tobj proj 1 75
+I 76 1 1 0
+V 77 tobj reset 2 75
+I 2 3 1 0
+D 2 1 1 0
+D 2 1 1 0
+I 2 1 0 0
+V 78 obj reuse 77 T.c1 1 2 0 0 1 2 2 2
+D 43 1 0 0
+D 56 1 1 0
+D 54 1 1 0
+D 66 1 1 0
+D 67 1 1 0
+D 68 1 1 0
+D 73 1 0 0
+D 74 1 0 0
+D 76 1 1 0
+D 78 1 0 0
+G 1001 2 46 _
+A E.c255 255 0 0 0
+V 79 tobj proj 1 2
+I 79 1 1 0
+V 80 tobj box u8 51
+V 81 u8 unbox 80
+D 80 1 1 0
+V 82 tobj num 5
+I 82 1 1 0
+I 79 1 1 0
+D 43 1 1 0
+D 46 1 1 0
+D 56 1 1 0
+D 52 1 0 0
+D 54 1 1 0
+D 55 1 1 0
+D 79 1 1 0
+D 82 1 1 0
+G 1001 2 82 79
+A E.c128 128 0 0 0
+I 46 1 1 0
+D 43 1 1 0
+D 46 1 1 0
+D 56 1 1 0
+D 54 1 1 0
+D 55 1 1 0
+G 1001 2 46 52
+O
+I 9 1 1 0
+D 43 1 0 0
+D 46 1 1 0
+D 52 1 0 0
+D 54 1 1 0
+D 55 1 1 0
+G 1001 2 9 56
+A Bool.true 1 0 0 0
+I 46 1 1 0
+I 11 1 1 0
+D 43 1 0 0
+D 46 1 1 0
+D 52 1 1 0
+G 1001 2 46 11
+A T.c1 1 2 0 0
+V 83 tobj num 9223372036854775807
+I 2 1 1 0
+D 43 1 0 0
+D 46 1 1 0
+D 48 1 1 0
+G 1001 2 83 2
+A T.c4 4 1 0 0
+I 15 1 1 0
+D 43 1 1 0
+D 46 1 1 0
+G 1001 2 48 15
+A T.c3 3 1 0 0
+I 48 1 1 0
+I 15 1 1 0
+D 43 1 0 0
+D 46 1 1 0
+D 48 1 1 0
+G 1001 2 48 15
+A T.c0 0 0 0 0
+I 2 1 1 0
+D 43 1 0 0
+D 48 1 1 0
+G 1001 2 46 2
+O
+I 46 1 1 0
+I 11 1 1 0
+D 43 1 1 0
+D 46 1 1 0
+D 48 1 1 0
+G 1001 2 46 11
+A E.c2 2 0 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 11 1 1 0
+D 15 1 1 0
+R 9
+A E.c3 3 0 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 11 1 1 0
+D 15 1 1 0
+R 9
+O
+D 1 1 0 0
+D 2 1 1 0
+D 11 1 1 0
+D 15 1 1 0
+R 9
+F R.run0 tobj 1 1 0 tobj
+I 1 1 1 0
+I 1 1 1 0
+V 2 obj pap R.second._boxed 1 1
+I 1 1 1 0
+V 3 u16 num 0
+V 4 u8 num 3
+V 5 tobj num 63
+I 1 1 1 0
+V 6 u16 fap K.u1665535 0
+V 7 usize num 255
+V 8 tobj fap R.f0 14 2 1 1 _ _ 3 4 3 5 4 1 6 1 7
+D 1 1 1 0
+V 9 tobj ctor T.c0 0 0 0 0 0
+I 9 1 1 0
+V 10 obj pap R.first 0
+V 11 tobj num 9223372036854775807
+V 12 u8 num 255
+V 13 tobj ctor T.c0 0 0 0 0 0
+I 13 1 1 0
+V 14 tobj fap R.f0 14 10 9 9 _ _ 6 4 3 11 12 13 6 13 7
+D 9 1 1 0
+V 15 tobj ctor T.c0 0 0 0 0 0
+I 15 1 1 0
+I 15 1 1 0
+V 16 obj pap R.second._boxed 1 15
+I 14 1 1 0
+V 17 tobj ctor T.c0 0 0 0 0 0
+I 17 1 1 0
+V 18 tobj fap R.f0 14 16 15 15 _ _ 6 4 3 14 12 17 3 17 7
+D 15 1 1 0
+D 18 1 1 0
+V 19 obj pap R.first 0
+V 20 tobj ctor T.c0 0 0 0 0 0
+V 21 tobj ap 19 1 20
+V 22 u8 num 255
+V 23 u8 fap x.uint8_dec_eq 2 22 22
+V 24 u8 num 255
+V 25 u8 fap x.uint8_shift_left 2 24 22
+V 26 usize num 64
+V 27 usize num 64
+V 28 u8 fap x.usize_dec_lt 2 26 27
+V 29 obj str longlonglonglonglonglonglonglonglong
+V 30 obj ctor T.c5 5 1 0 0 1 29
+I 30 1 0 0
+V 31 obj ctor T.c2 2 1 1 16 1 30
+V 32 usize fap x.usize_add 2 7 26
+V 33 usize fap x.usize_add 2 32 27
+U 31 1 33
+V 34 u64 fap K.u6418446744073709551615 0
+W 31 2 0 34 u64
+V 35 u32 fap K.u320 0
+W 31 2 8 35 u32
+V 36 u16 fap x.uint16_add 2 3 6
+W 31 2 12 36 u16
+V 37 u8 fap x.uint8_add 2 4 12
+V 38 u8 fap x.uint8_add 2 37 22
+V 39 u8 fap x.uint8_add 2 38 23
+V 40 u8 fap x.uint8_add 2 39 24
+V 41 u8 fap x.uint8_add 2 40 25
+V 42 u8 fap x.uint8_add 2 41 28
+W 31 2 14 42 u8
+D 8 1 1 0
+D 14 1 1 0
+D 21 1 1 0
+D 30 1 1 0
+R 31
+F R.f1 u8 2 1 0 tobj 2 0 tobj
+I 2 3 1 0
+D 2 1 1 0
+D 2 1 1 0
+V 3 obj ctor T.c2 2 1 1 16 1 2
+V 4 usize num 0
+U 3 1 4
+V 5 u64 num 63
+W 3 2 0 5 u64
+V 6 u32 num 2147483648
+W 3 2 8 6 u32
+V 7 u16 num 0
+W 3 2 12 7 u16
+V 8 u8 num 0
+W 3 2 14 8 u8
+C T 2 tobj 3
+A T.c3 3 1 0 0
+V 9 tobj proj 0 2
+I 9 1 1 0
+V 10 tobj proj 0 3
+I 10 1 1 0
+C E 8 u8 3
+A E.c63 63 0 0 0
+V 11 tobj proj 0 2
+I 11 1 1 0
+I 3 1 1 0
+V 12 obj pap R.first 0
+V 13 tobj fap R.f0 14 12 3 3 _ _ 7 8 7 9 8 1 7 2 4
+D 3 1 1 0
+V 14 tobj ctor T.c0 0 0 0 0 0
+I 14 1 1 0
+I 14 3 1 0
+D 14 1 1 0
+D 14 1 1 0
+V 15 obj pap R.second._boxed 1 14
+I 10 1 1 0
+V 16 u16 num 1
+V 17 u16 num 65535
+I 14 1 1 0
+V 18 tobj fap R.f0 14 15 10 14 _ _ 16 8 17 13 8 14 16 14 4
+D 14 1 1 0
+V 19 u8 num 0
+C E 19 u8 3
+A E.c0 0 0 0 0
+V 20 tobj box u16 16
+V 21 u16 unbox 20
+D 20 1 1 0
+V 22 usize num 2147483647
+V 23 u8 fap x.usize_dec_lt 2 22 4
+V 24 u32 fap x.uint32_of_nat 1 18
+V 25 u32 num 7
+V 26 u64 fap x.uint32_to_uint64 1 25
+V 27 tobj num 9223372036854775807
+V 28 obj ctor T.c3 3 1 0 0 1 27
+V 29 u32 num 4294967295
+V 30 u32 fap K.u321 0
+V 31 u8 fap x.uint32_dec_eq 2 29 30
+V 32 u64 fap x.uint64_mul 2 26 26
+V 33 u8 fap x.uint8_add 2 8 19
+V 34 u8 fap x.uint8_add 2 33 23
+V 35 u8 fap x.uint8_add 2 34 31
+D 10 1 1 0
+D 11 1 1 0
+D 18 1 1 0
+D 28 1 0 0
+R 35
+A E.c1 1 0 0 0
+D 10 1 1 0
+V 36 tobj box u64 5
+V 37 u64 unbox 36
+D 36 1 1 0
+V 38 obj pap R.second._boxed 0
+I 38 1 1 0
+V 39 tobj ctor T.c0 0 0 0 0 0
+V 40 tobj ctor T.c0 0 0 0 0 0
+V 41 tobj ap 38 2 39 40
+V 42 u8 fap x.uint8_add 2 8 19
+D 11 1 1 0
+D 18 1 1 0
+D 38 1 0 0
+D 41 1 1 0
+R 42
+O
+V 43 obj pap R.first 0
+I 43 1 1 0
+I 10 1 1 0
+V 44 tobj ap 43 1 10
+V 45 tobj box u64 5
+V 46 u64 unbox 45
+D 45 1 1 0
+V 47 obj str %CE%B1%CE%B2
+V 48 obj str two%20words
+V 49 obj fap x.string_append 2 47 48
+V 50 u8 fap x.uint8_add 2 8 19
+D 10 1 1 0
+D 11 1 1 0
+D 18 1 1 0
+D 43 1 0 0
+D 44 1 1 0
+D 48 1 1 0
+D 49 1 1 0
+R 50
+A E.c128 128 0 0 0
+V 51 tobj box u16 7
+V 52 u16 unbox 51
+D 51 1 1 0
+V 53 usize uproj 1 3
+J 1001 3 54 0 tobj 55 0 u64 56 0 u8
+I 54 1 1 0
+I 10 1 1 0
+V 57 obj pap R.second._boxed 1 10
+V 58 tobj ctor T.c0 0 0 0 0 0
+V 59 u16 num 65535
+V 60 tobj num 10
+V 61 u8 num 0
+I 54 1 1 0
+V 62 u16 num 65535
+V 63 tobj fap R.f0 14 57 58 54 _ _ 59 56 59 60 61 54 62 10 4
+D 54 1 1 0
+V 64 u32 num 4294967295
+C E 64 u32 4
+A E.c256 256 0 0 0
+V 65 obj str longlonglonglonglonglonglonglonglong
+I 65 3 0 0
+D 65 1 0 0
+D 65 1 0 0
+V 66 obj fap x.string_append 2 65 65
+V 67 tobj ctor T.c0 0 0 0 0 0
+V 68 obj ctor T.c1 1 2 0 0 2 54 67
+D 68 1 0 0
+V 69 u8 fap x.uint8_add 2 8 56
+V 70 u8 fap x.uint8_add 2 69 61
+D 63 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+R 70
+A E.c63 63 0 0 0
+V 71 u8 fap x.uint8_add 2 8 56
+V 72 u8 fap x.uint8_add 2 71 61
+D 54 1 1 0
+D 63 1 1 0
+R 72
+A E.c7 7 0 0 0
+V 73 u8 fap x.uint8_add 2 8 56
+V 74 u8 fap x.uint8_add 2 73 61
+D 54 1 1 0
+D 63 1 1 0
+R 74
+O
+V 75 tobj ctor T.c0 0 0 0 0 0
+I 75 1 1 0
+I 54 1 1 0
+V 76 obj pap R.second._boxed 1 54
+V 77 u16 fap K.u161 0
+V 78 u8 num 128
+V 79 tobj ctor T.c0 0 0 0 0 0
+I 79 1 1 0
+I 79 1 1 0
+V 80 tobj fap R.f0 14 76 75 75 _ _ 77 56 52 63 78 79 77 79 53
+D 75 1 1 0
+D 80 1 1 0
+V 81 obj str %CE%B1%CE%B2
+I 81 1 0 0
+V 82 obj fap x.string_append 2 81 81
+V 83 u8 num 127
+V 84 u64 fap x.uint8_to_uint64 1 83
+V 85 u8 fap x.usize_dec_lt 2 4 4
+V 86 u64 num 4611686018427387903
+V 87 u64 fap x.uint64_lor 2 86 55
+V 88 u8 num 1
+C E 88 u8 3
+A E.c0 0 0 0 0
+V 89 u8 fap x.uint8_add 2 8 56
+V 90 u8 fap x.uint8_add 2 89 61
+V 91 u8 fap x.uint8_add 2 90 78
+V 92 u8 fap x.uint8_add 2 91 83
+V 93 u8 fap x.uint8_add 2 92 85
+V 94 u8 fap x.uint8_add 2 93 88
+D 54 1 1 0
+D 79 1 1 0
+D 81 1 1 0
+D 82 1 1 0
+R 94
+A E.c1 1 0 0 0
+V 95 u8 fap x.uint8_add 2 8 56
+V 96 u8 fap x.uint8_add 2 95 61
+V 97 u8 fap x.uint8_add 2 96 78
+V 98 u8 fap x.uint8_add 2 97 83
+V 99 u8 fap x.uint8_add 2 98 85
+V 100 u8 fap x.uint8_add 2 99 88
+D 54 1 1 0
+D 79 1 1 0
+D 81 1 0 0
+D 82 1 1 0
+R 100
+O
+V 101 u8 fap x.uint8_add 2 8 56
+V 102 u8 fap x.uint8_add 2 101 61
+V 103 u8 fap x.uint8_add 2 102 78
+V 104 u8 fap x.uint8_add 2 103 83
+V 105 u8 fap x.uint8_add 2 104 85
+V 106 u8 fap x.uint8_add 2 105 88
+D 54 1 1 0
+D 79 1 1 0
+D 81 1 0 0
+D 82 1 0 0
+R 106
+V 107 u8 fap K.u8255 0
+D 1 1 1 0
+D 2 1 0 0
+D 9 1 1 0
+G 1001 3 3 5 107
+A E.c7 7 0 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 9 1 1 0
+D 10 1 1 0
+R 8
+A T.c6 6 2 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+R 8
+O
+D 1 1 1 0
+D 2 1 1 0
+D 3 1 0 0
+R 8
+F R.run1 tobj 1 1 0 tobj
+V 2 tobj ctor T.c0 0 0 0 0 0
+V 3 u8 fap R.f1 2 1 2
+V 4 tobj ctor T.c0 0 0 0 0 0
+V 5 tobj ctor T.c0 0 0 0 0 0
+V 6 u8 fap R.f1 2 4 5
+V 7 obj str a
+V 8 tobj fap x.string_length 1 7
+V 9 u64 num 255
+V 10 u64 fap x.uint64_land 2 9 9
+V 11 tobj fap x.nat_mul 2 8 8
+V 12 tobj box u64 9
+V 13 u64 unbox 12
+D 12 1 1 0
+V 14 u16 fap K.u1665535 0
+V 15 tobj box u16 14
+V 16 u16 unbox 15
+D 15 1 1 0
+V 17 usize num 4294967295
+V 18 u64 fap x.usize_to_uint64 1 17
+V 19 u32 num 3
+V 20 u32 fap x.uint32_shift_right 2 19 19
+J 1001 0
+V 21 tobj num 128
+V 22 tobj fap x.nat_sub 2 21 8
+V 23 tobj ctor T.c0 0 0 0 0 0
+I 23 1 1 0
+V 24 obj ctor T.c6 6 2 0 0 2 23 23
+V 25 tobj fap x.uint64_to_nat 1 18
+V 26 u8 fap x.uint8_lor 2 6 6
+V 27 tobj reset 2 24
+V 28 obj str %CE%B1%CE%B2
+V 29 obj fap x.string_append 2 7 28
+D 27 1 1 0
+V 30 tobj ctor T.c0 0 0 0 0 0
+I 30 1 1 0
+V 31 obj ctor T.c6 6 2 0 0 2 30 30
+V 32 tobj reset 2 31
+V 33 obj fap x.string_append 2 28 29
+V 34 tobj ctor T.c0 0 0 0 0 0
+I 34 1 1 0
+V 35 obj reuse 32 T.c6 6 2 0 0 1 2 34 34
+V 36 tobj proj 0 35
+I 36 1 1 0
+I 35 1 1 0
+V 37 obj pap R.second._boxed 1 35
+V 38 obj ctor T.c4 4 1 0 0 1 37
+V 39 tobj num 7
+V 40 obj ctor T.c3 3 1 0 0 1 39
+V 41 obj ctor T.c2 2 1 1 16 1 35
+U 41 1 17
+V 42 u64 fap x.uint64_add 2 13 18
+W 41 2 0 42 u64
+W 41 2 8 19 u32
+V 43 u16 num 65535
+W 41 2 12 43 u16
+V 44 u8 fap x.uint8_add 2 6 26
+W 41 2 14 44 u8
+D 8 1 1 0
+D 21 1 1 0
+D 22 1 1 0
+D 25 1 1 0
+D 29 1 0 0
+D 33 1 0 0
+D 36 1 1 0
+D 38 1 0 0
+D 40 1 1 0
+R 41
+V 45 u64 num 64
+V 46 usize fap x.uint64_to_usize 1 45
+V 47 u8 num 1
+C E 47 u8 3
+A E.c0 0 0 0 0
+V 48 u32 num 0
+V 49 u32 fap x.uint32_lor 2 48 48
+V 50 u8 fap x.uint8_mul 2 3 47
+V 51 tobj fap x.usize_to_nat 1 17
+D 11 1 1 0
+D 51 1 1 0
+G 1001 0
+A E.c1 1 0 0 0
+J 1002 0
+V 52 tobj num 256
+V 53 tobj num 7
+V 54 u8 fap x.nat_dec_lt 2 52 53
+C E 54 u8 4
+A E.c0 0 0 0 0
+V 55 u8 num 0
+V 56 u8 num 0
+V 57 u8 fap x.strict_or 2 55 56
+C E 57 u8 3
+A E.c0 0 0 0 0
+I 7 1 0 0
+V 58 obj fap x.string_append 2 7 7
+D 58 1 1 0
+V 59 u16 fap K.u160 0
+V 60 u16 fap x.uint16_lor 2 14 59
+V 61 tobj num 18446744073709551616
+V 62 u64 fap x.uint64_of_nat 1 61
+V 63 u16 num 256
+V 64 u8 fap x.uint16_dec_lt 2 63 63
+V 65 tobj num 4611686018427387904
+V 66 obj ctor T.c3 3 1 0 0 1 65
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+D 61 1 1 0
+D 66 1 1 0
+G 1001 0
+A E.c1 1 0 0 0
+V 67 tobj ctor T.c0 0 0 0 0 0
+V 68 tobj ctor T.c0 0 0 0 0 0
+I 68 1 1 0
+V 69 obj ctor T.c1 1 2 0 0 2 67 68
+V 70 tobj num 63
+V 71 tobj fap x.nat_add 2 70 11
+V 72 u8 fap x.uint64_dec_le 2 18 13
+V 73 u8 num 1
+V 74 u64 fap x.bool_to_uint64 1 73
+V 75 tobj proj 0 69
+V 76 tobj box usize 17
+V 77 usize unbox 76
+D 76 1 1 0
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+D 68 1 1 0
+D 69 1 1 0
+D 70 1 1 0
+D 71 1 1 0
+G 1001 0
+O
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+G 1001 0
+A E.c1 1 0 0 0
+V 78 u8 num 64
+C E 78 u8 2
+A E.c0 0 0 0 0
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+G 1001 0
+O
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+G 1001 0
+A E.c2 2 0 0 0
+V 79 tobj box u64 13
+V 80 u64 unbox 79
+D 79 1 1 0
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+G 1001 0
+O
+D 11 1 1 0
+D 52 1 1 0
+D 53 1 1 0
+G 1001 0
+G 1002 0
+O
+D 11 1 1 0
+G 1001 0
+F R.f2 u64 5 1 0 tobj 2 1 tobj 3 1 tobj 4 0 tobj 5 1 tobj
+I 3 1 1 0
+V 6 u8 fap R.f1 2 3 _
+V 7 obj pap R.second._boxed 0
+I 5 1 1 0
+I 5 1 1 0
+V 8 tobj ap 7 2 5 5
+V 9 tobj num 255
+I 9 1 1 0
+V 10 obj ctor T.c3 3 1 0 0 1 9
+D 8 1 1 0
+D 1 1 1 0
+V 11 u64 num 4294967296
+V 12 tobj box u64 11
+V 13 u64 unbox 12
+D 12 1 1 0
+D 4 1 1 0
+V 14 u32 num 4294967295
+V 15 u32 num 4294967295
+V 16 u32 fap x.uint32_sub 2 14 15
+V 17 usize num 127
+V 18 usize fap x.usize_sub 2 17 17
+V 19 tobj proj 0 10
+J 1001 0
+V 20 tobj box u8 6
+V 21 u8 unbox 20
+D 20 1 1 0
+V 22 u16 fap K.u161 0
+V 23 tobj box u16 22
+V 24 u16 unbox 23
+D 23 1 1 0
+V 25 tobj ctor T.c0 0 0 0 0 0
+V 26 tobj ctor T.c0 0 0 0 0 0
+V 27 obj ctor T.c1 1 2 0 0 2 25 26
+D 9 1 1 0
+D 27 1 1 0
+R 13
+V 28 tobj proj 0 10
+V 29 tobj box u8 6
+V 30 u8 unbox 29
+D 29 1 1 0
+C T 5 tobj 7
+A T.c0 0 0 0 0
+I 2 1 1 0
+V 31 tobj ctor T.c0 0 0 0 0 0
+V 32 obj ctor T.c1 1 2 0 0 2 2 31
+V 33 tobj box u32 16
+V 34 u32 unbox 33
+D 33 1 1 0
+D 10 1 0 0
+V 35 u8 num 255
+C E 35 u8 7
+A E.c128 128 0 0 0
+V 36 tobj reset 2 32
+V 37 obj str longlonglonglonglonglonglonglonglong
+V 38 obj str longlonglonglonglonglonglonglonglong
+V 39 obj fap x.string_append 2 37 38
+V 40 obj fap x.string_append 2 39 38
+I 2 3 1 0
+D 2 1 1 0
+D 2 1 1 0
+I 3 1 1 0
+V 41 obj reuse 36 T.c6 6 2 0 0 1 2 2 3
+V 42 tobj num 1000000000000000000000000000000
+V 43 u8 fap x.nat_dec_le 2 42 42
+V 44 u8 num 1
+V 45 u8 fap K.u81 0
+V 46 u8 fap x.uint8_sub 2 44 45
+V 47 u64 fap K.u640 0
+V 48 u64 fap x.uint64_add 2 11 47
+D 41 1 1 0
+V 49 u8 num 1
+V 50 u8 num 1
+V 51 u8 fap x.strict_and 2 49 50
+V 52 u64 num 63
+V 53 u32 fap x.uint64_to_uint32 1 52
+V 54 usize fap x.usize_add 2 17 18
+V 55 u8 num 1
+C E 55 u8 3
+A E.c0 0 0 0 0
+V 56 u64 num 4294967296
+V 57 u64 fap x.uint64_add 2 13 56
+V 58 u32 num 4294967295
+V 59 u8 fap x.uint32_dec_lt 2 58 53
+V 60 obj str %CE%B1%CE%B2
+V 61 u8 fap x.string_dec_eq 2 60 38
+V 62 u16 num 8
+V 63 u16 num 2
+V 64 u16 fap x.uint16_add 2 62 63
+V 65 u8 num 0
+C E 65 u8 2
+A E.c0 0 0 0 0
+D 38 1 0 0
+D 40 1 0 0
+D 42 1 1 0
+D 60 1 0 0
+G 1001 0
+O
+D 38 1 1 0
+D 40 1 1 0
+D 42 1 1 0
+D 60 1 0 0
+G 1001 0
+A E.c1 1 0 0 0
+V 66 obj ctor T.c5 5 1 0 0 1 38
+V 67 u32 fap K.u321 0
+V 68 tobj box u32 67
+V 69 u32 unbox 68
+D 68 1 1 0
+V 70 obj proj 0 66
+I 70 1 1 0
+I 40 1 0 0
+V 71 obj ctor T.c5 5 1 0 0 1 40
+D 40 1 0 0
+D 42 1 1 0
+D 66 1 1 0
+D 70 1 0 0
+D 71 1 0 0
+G 1001 0
+O
+V 72 tobj num 63
+V 73 tobj fap x.nat_add 2 72 9
+D 38 1 0 0
+V 74 u8 num 255
+C E 74 u8 5
+A E.c0 0 0 0 0
+D 72 1 1 0
+D 40 1 1 0
+D 42 1 1 0
+D 73 1 1 0
+G 1001 0
+A E.c1 1 0 0 0
+V 75 tobj num 9223372036854775808
+V 76 tobj num 65536
+V 77 u8 fap x.nat_dec_eq 2 75 76
+V 78 u32 fap x.uint32_xor 2 16 14
+D 40 1 1 0
+D 42 1 1 0
+D 72 1 1 0
+D 73 1 1 0
+D 75 1 1 0
+D 76 1 1 0
+G 1001 0
+A E.c2 2 0 0 0
+V 79 u64 num 2147483648
+V 80 u64 fap x.uint64_shift_right 2 79 47
+V 81 u16 fap K.u1665535 0
+V 82 u8 fap x.uint16_dec_eq 2 81 81
+D 40 1 0 0
+D 42 1 1 0
+D 72 1 1 0
+D 73 1 1 0
+G 1001 0
+A E.c3 3 0 0 0
+D 40 1 1 0
+D 42 1 1 0
+D 72 1 1 0
+D 73 1 1 0
+G 1001 0
+O
+D 40 1 1 0
+D 42 1 1 0
+D 72 1 1 0
+D 73 1 1 0
+G 1001 0
+A E.c63 63 0 0 0
+D 32 1 1 0
+G 1001 0
+A E.c8 8 0 0 0
+D 32 1 0 0
+G 1001 0
+A E.c127 127 0 0 0
+D 32 1 0 0
+G 1001 0
+A E.c0 0 0 0 0
+D 32 1 0 0
+G 1001 0
+A E.c64 64 0 0 0
+D 32 1 0 0
+G 1001 0
+O
+D 32 1 0 0
+G 1001 0
+A T.c1 1 2 0 0
+D 10 1 1 0
+G 1001 0
+A T.c2 2 1 1 16
+D 10 1 1 0
+G 1001 0
+A T.c3 3 1 0 0
+D 10 1 0 0
+G 1001 0
+A T.c4 4 1 0 0
+D 10 1 1 0
+G 1001 0
+A T.c5 5 1 0 0
+D 10 1 1 0
+G 1001 0
+O
+D 10 1 0 0
+G 1001 0
+F R.run2 tobj 1 1 0 tobj
+I 1 1 1 0
+I 1 1 1 0
+I 1 1 1 0
+V 2 tobj ctor T.c0 0 0 0 0 0
+V 3 u64 fap R.f2 5 1 1 1 2 1
+D 1 1 1 0
+D 1 1 1 0
+D 1 1 1 0
+V 4 tobj ctor T.c0 0 0 0 0 0
+I 4 1 1 0
+I 4 1 1 0
+V 5 tobj ctor T.c0 0 0 0 0 0
+I 5 1 1 0
+I 5 1 1 0
+V 6 tobj ctor T.c0 0 0 0 0 0
+V 7 u64 fap R.f2 5 5 4 4 6 5
+D 4 1 1 0
+D 4 1 1 0
+D 5 1 1 0
+V 8 obj ctor T.c2 2 1 1 16 1 _
+V 9 usize num 4611686018427387904
+U 8 1 9
+W 8 2 0 3 u64
+V 10 u32 fap K.u324294967295 0
+W 8 2 8 10 u32
+V 11 u16 num 0
+W 8 2 12 11 u16
+V 12 u8 num 255
+W 8 2 14 12 u8
+V 13 tobj ctor T.c0 0 0 0 0 0
+I 13 1 1 0
+V 14 obj ctor T.c2 2 1 1 16 1 13
+U 14 1 9
+V 15 u64 fap x.uint64_add 2 3 7
+W 14 2 0 15 u64
+W 14 2 8 10 u32
+W 14 2 12 11 u16
+W 14 2 14 12 u8
+D 4 1 1 0
+D 5 1 1 0
+D 8 1 1 0
+D 13 1 1 0
+R 14
+L R.c3
+F R.c3 tobj 0
+V 1 tobj ctor T.c0 0 0 0 0 0
+I 1 1 1 0
+V 2 tobj ctor T.c0 0 0 0 0 0
+I 2 1 1 0
+I 2 1 1 0
+V 3 u64 fap R.f2 5 1 1 2 2 2
+D 1 1 1 0
+D 2 1 1 0
+D 2 1 1 0
+V 4 obj str longlonglonglonglonglonglonglonglong
+I 4 1 1 0
+V 5 obj fap x.string_append 2 4 4
+V 6 tobj ctor T.c0 0 0 0 0 0
+V 7 tobj ctor T.c0 0 0 0 0 0
+V 8 obj ctor T.c6 6 2 0 0 2 6 7
+V 9 obj ctor T.c2 2 1 1 16 1 8
+V 10 usize num 63
+U 9 1 10
+W 9 2 0 3 u64
+V 11 u32 num 2147483647
+W 9 2 8 11 u32
+V 12 u16 fap K.u161 0
+W 9 2 12 12 u16
+V 13 u8 num 64
+W 9 2 14 13 u8
+D 4 1 0 0
+D 5 1 0 0
+D 9 1 0 0
+R _
+F R.run3 tobj 1 1 0 tobj
+I 1 1 1 0
+I 1 1 1 0
+V 2 tobj ctor T.c0 0 0 0 0 0
+I 2 1 1 0
+V 3 u64 fap R.f2 5 2 1 1 1 2
+D 1 1 1 0
+D 1 1 1 0
+D 2 1 1 0
+V 4 tobj fap R.c3 0
+I 4 1 1 0
+V 5 tobj ctor T.c0 0 0 0 0 0
+I 5 1 1 0
+I 5 1 1 0
+V 6 tobj ctor T.c0 0 0 0 0 0
+V 7 u64 fap R.f2 5 6 4 5 4 5
+D 4 1 1 0
+D 5 1 1 0
+D 5 1 1 0
+V 8 obj str two%20words
+I 8 1 0 0
+V 9 obj ctor T.c5 5 1 0 0 1 8
+C T 9 obj 2
+A T.c5 5 1 0 0
+V 10 obj proj 0 9
+I 10 1 1 0
+V 11 obj proj 0 9
+I 11 1 1 0
+V 12 obj proj 0 9
+V 13 u8 num 255
+C E 13 u8 2
+A E.c63 63 0 0 0
+I 12 1 1 0
+V 14 obj fap x.string_append 2 12 8
+D 10 1 0 0
+C E 3 u64 6
+A E.c3 3 0 0 0
+V 15 tobj reset 1 9
+V 16 u8 fap x.uint8_land 2 13 13
+V 17 u64 fap x.uint64_land 2 3 7
+V 18 usize fap K.usize1 0
+V 19 usize fap x.usize_shift_right 2 18 18
+V 20 obj pap R.first 0
+V 21 obj reuse 15 T.c4 4 1 0 0 1 1 20
+V 22 obj proj 0 21
+C T 21 obj 2
+A T.c4 4 1 0 0
+V 23 u64 fap x.uint64_mul 2 7 17
+V 24 u32 num 128
+V 25 tobj fap x.uint32_to_nat 1 24
+V 26 u16 fap K.u160 0
+V 27 u8 fap x.uint16_dec_lt 2 26 26
+I 21 1 1 0
+V 28 obj ctor T.c6 6 2 0 0 2 21 5
+V 29 obj str a
+I 29 1 0 0
+V 30 obj ctor T.c5 5 1 0 0 1 29
+V 31 obj ctor T.c3 3 1 0 0 1 25
+I 31 1 0 0
+D 8 1 1 0
+D 11 1 0 0
+D 14 1 0 0
+D 21 1 1 0
+D 28 1 1 0
+D 29 1 0 0
+D 30 1 0 0
+D 31 1 0 0
+R 31
+O
+Z
+A E.c128 128 0 0 0
+V 32 u32 fap K.u321 0
+V 33 u32 num 65536
+V 34 u32 fap x.uint32_add 2 32 33
+V 35 u16 num 8
+V 36 u16 fap x.uint16_shift_left 2 35 35
+V 37 u32 fap K.u320 0
+V 38 tobj box u32 37
+V 39 u32 unbox 38
+D 38 1 1 0
+V 40 u16 fap K.u161 0
+V 41 tobj box u16 40
+V 42 u16 unbox 41
+D 41 1 1 0
+C E 34 u32 6
+A E.c2 2 0 0 0
+D 14 1 1 0
+C T 9 obj 2
+A T.c5 5 1 0 0
+D 8 1 0 0
+D 9 1 1 0
+D 11 1 0 0
+R 5
+O
+Z
+A E.c0 0 0 0 0
+V 43 tobj box u16 35
+V 44 u16 unbox 43
+D 43 1 1 0
+V 45 tobj reset 1 9
+V 46 usize num 4294967295
+V 47 usize fap x.usize_xor 2 46 46
+V 48 tobj ctor T.c0 0 0 0 0 0
+I 48 1 1 0
+V 49 obj pap R.second._boxed 1 48
+V 50 obj reuse 45 T.c4 4 1 0 0 1 1 49
+C T 50 obj 2
+A T.c4 4 1 0 0
+I 48 1 1 0
+V 51 obj ctor T.c1 1 2 0 0 2 _ 48
+V 52 u8 num 1
+V 53 u8 num 1
+V 54 u8 fap x.strict_or 2 52 53
+V 55 u8 num 0
+V 56 u8 num 0
+V 57 u8 fap x.strict_or 2 55 56
+V 58 obj pap R.first 0
+I 58 1 1 0
+V 59 obj ctor T.c4 4 1 0 0 1 58
+V 60 obj fap x.string_append 2 11 14
+D 60 1 0 0
+V 61 obj ctor T.c4 4 1 0 0 1 58
+V 62 obj ctor T.c5 5 1 0 0 1 14
+V 63 obj ctor T.c2 2 1 1 16 1 62
+V 64 usize fap x.usize_add 2 46 47
+U 63 1 64
+V 65 u64 fap x.uint64_add 2 3 7
+W 63 2 0 65 u64
+V 66 u32 fap x.uint32_add 2 32 33
+V 67 u32 fap x.uint32_add 2 66 34
+V 68 u32 fap x.uint32_add 2 67 37
+V 69 u32 fap x.uint32_add 2 68 39
+W 63 2 8 69 u32
+V 70 u16 fap x.uint16_add 2 35 36
+V 71 u16 fap x.uint16_add 2 70 40
+V 72 u16 fap x.uint16_add 2 71 42
+V 73 u16 fap x.uint16_add 2 72 44
+W 63 2 12 73 u16
+V 74 u8 fap x.uint8_add 2 13 52
+V 75 u8 fap x.uint8_add 2 74 53
+V 76 u8 fap x.uint8_add 2 75 54
+V 77 u8 fap x.uint8_add 2 76 55
+V 78 u8 fap x.uint8_add 2 77 56
+V 79 u8 fap x.uint8_add 2 78 57
+W 63 2 14 79 u8
+I 63 1 0 0
+D 5 1 1 0
+D 8 1 0 0
+D 48 1 1 0
+D 50 1 0 0
+D 51 1 1 0
+D 59 1 0 0
+D 61 1 0 0
+D 63 1 1 0
+R 63
+O
+Z
+A E.c8 8 0 0 0
+V 80 tobj num 65535
+V 81 obj ctor T.c3 3 1 0 0 1 80
+I 81 1 1 0
+V 82 obj ctor T.c6 6 2 0 0 2 9 81
+V 83 obj ctor T.c2 2 1 1 16 1 82
+V 84 usize num 255
+U 83 1 84
+V 85 u64 fap x.uint64_add 2 3 7
+W 83 2 0 85 u64
+V 86 u32 fap x.uint32_add 2 32 33
+V 87 u32 fap x.uint32_add 2 86 34
+V 88 u32 fap x.uint32_add 2 87 37
+V 89 u32 fap x.uint32_add 2 88 39
+W 83 2 8 89 u32
+V 90 u16 fap x.uint16_add 2 35 36
+V 91 u16 fap x.uint16_add 2 90 40
+V 92 u16 fap x.uint16_add 2 91 42
+W 83 2 12 92 u16
+W 83 2 14 13 u8
+D 5 1 1 0
+D 8 1 1 0
+D 11 1 1 0
+D 14 1 1 0
+D 81 1 0 0
+R 83
+A E.c65535 65535 0 0 0
+V 93 tobj fap R.c3 0
+V 94 obj ctor T.c1 1 2 0 0 2 93 5
+I 94 1 1 0
+V 95 obj ctor T.c2 2 1 1 16 1 94
+V 96 usize num 4294967296
+U 95 1 96
+V 97 u64 fap x.uint64_add 2 3 7
+W 95 2 0 97 u64
+V 98 u32 fap x.uint32_add 2 32 33
+V 99 u32 fap x.uint32_add 2 98 34
+V 100 u32 fap x.uint32_add 2 99 37
+V 101 u32 fap x.uint32_add 2 100 39
+W 95 2 8 101 u32
+V 102 u16 fap x.uint16_add 2 35 36
+V 103 u16 fap x.uint16_add 2 102 40
+V 104 u16 fap x.uint16_add 2 103 42
+W 95 2 12 104 u16
+W 95 2 14 13 u8
+D 8 1 0 0
+D 9 1 1 0
+D 11 1 1 0
+D 14 1 0 0
+D 94 1 1 0
+R 95
+A E.c3 3 0 0 0
+V 105 tobj num 4611686018427387904
+V 106 obj ctor T.c3 3 1 0 0 1 105
+V 107 obj ctor T.c6 6 2 0 0 2 9 5
+V 108 obj ctor T.c2 2 1 1 16 1 107
+V 109 usize num 64
+U 108 1 109
+V 110 u64 fap x.uint64_add 2 3 7
+W 108 2 0 110 u64
+V 111 u32 fap x.uint32_add 2 32 33
+V 112 u32 fap x.uint32_add 2 111 34
+V 113 u32 fap x.uint32_add 2 112 37
+V 114 u32 fap x.uint32_add 2 113 39
+W 108 2 8 114 u32
+V 115 u16 fap x.uint16_add 2 35 36
+V 116 u16 fap x.uint16_add 2 115 40
+V 117 u16 fap x.uint16_add 2 116 42
+W 108 2 12 117 u16
+W 108 2 14 13 u8
+D 8 1 1 0
+D 11 1 1 0
+D 14 1 1 0
+D 106 1 0 0
+R 108
+O
+V 118 tobj num 1
+I 118 3 1 0
+D 118 1 1 0
+D 118 1 1 0
+V 119 obj ctor T.c3 3 1 0 0 1 118
+V 120 obj str longlonglonglonglonglonglonglonglong
+V 121 obj ctor T.c5 5 1 0 0 1 120
+I 5 1 1 0
+V 122 tobj ctor T.c0 0 0 0 0 0
+V 123 obj ctor T.c1 1 2 0 0 2 5 122
+D 5 1 1 0
+D 8 1 0 0
+D 9 1 0 0
+D 11 1 0 0
+D 14 1 1 0
+D 118 1 1 0
+D 119 1 0 0
+D 121 1 1 0
+R 123
+A E.c64 64 0 0 0
+V 124 tobj ctor T.c0 0 0 0 0 0
+V 125 obj ctor T.c2 2 1 1 16 1 124
+V 126 usize num 4611686018427387904
+U 125 1 126
+V 127 u64 fap x.uint64_add 2 3 7
+W 125 2 0 127 u64
+V 128 u32 fap K.u321 0
+W 125 2 8 128 u32
+V 129 u16 fap K.u1665535 0
+W 125 2 12 129 u16
+W 125 2 14 13 u8
+I 125 1 0 0
+D 5 1 1 0
+D 8 1 1 0
+D 9 1 0 0
+D 11 1 1 0
+D 14 1 1 0
+D 125 1 0 0
+R 125
+A E.c255 255 0 0 0
+V 130 obj ctor T.c6 6 2 0 0 2 5 9
+D 8 1 1 0
+D 11 1 1 0
+D 14 1 1 0
+R 130
+A E.c63 63 0 0 0
+V 131 obj ctor T.c2 2 1 1 16 1 9
+V 132 usize fap K.usize1 0
+U 131 1 132
+V 133 u64 fap x.uint64_add 2 3 7
+W 131 2 0 133 u64
+V 134 u32 num 65536
+W 131 2 8 134 u32
+V 135 u16 fap K.u160 0
+W 131 2 12 135 u16
+W 131 2 14 13 u8
+I 131 1 1 0
+D 5 1 1 0
+D 8 1 0 0
+D 11 1 0 0
+D 14 1 1 0
+D 131 1 1 0
+R 131
+O
+V 136 tobj fap R.c3 0
+V 137 obj ctor T.c2 2 1 1 16 1 136
+V 138 usize num 64
+U 137 1 138
+V 139 u64 fap x.uint64_add 2 3 7
+W 137 2 0 139 u64
+V 140 u32 num 65535
+W 137 2 8 140 u32
+V 141 u16 num 0
+W 137 2 12 141 u16
+W 137 2 14 13 u8
+D 5 1 1 0
+D 8 1 0 0
+D 9 1 1 0
+D 11 1 0 0
+D 14 1 1 0
+R 137
+O
+D 8 1 0 0
+D 9 1 1 0
+D 10 1 1 0
+D 11 1 1 0
+R 5
+O
+Z
+F R.f4 tobj 3 1 1 tobj 2 0 obj 3 0 tobj
+V 4 tobj num 0
+V 5 u8 fap x.nat_dec_eq 2 1 4
+C Bool 5 u8 2
+A Bool.true 1 0 0 0
+V 7 tobj fap R.c3 0
+I 7 1 1 0
+V 8 tobj ctor T.c0 0 0 0 0 0
+I 8 1 1 0
+I 7 1 1 0
+I 8 1 1 0
+V 9 u64 fap R.f2 5 8 7 8 7 7
+D 7 1 1 0
+D 8 1 1 0
+D 7 1 1 0
+V 10 tobj ctor T.c0 0 0 0 0 0
+I 10 1 1 0
+V 11 obj ctor T.c1 1 2 0 0 2 8 10
+V 12 tobj fap R.c3 0
+V 13 obj ctor T.c6 6 2 0 0 2 11 12
+V 14 tobj ctor T.c0 0 0 0 0 0
+V 15 obj ctor T.c2 2 1 1 16 1 14
+V 16 usize fap K.usize0 0
+U 15 1 16
+W 15 2 0 9 u64
+V 17 u32 num 128
+W 15 2 8 17 u32
+V 18 u16 num 127
+W 15 2 12 18 u16
+V 19 u8 num 127
+W 15 2 14 19 u8
+D 2 1 0 0
+D 3 1 1 0
+D 10 1 1 0
+D 13 1 1 0
+R 15
+O
+V 6 tobj num 1
+V 20 tobj fap x.nat_sub 2 1 6
+V 21 u16 fap K.u160 0
+V 22 u16 fap x.uint16_sub 2 21 21
+V 23 usize fap K.usize0 0
+V 24 usize fap x.usize_lor 2 23 23
+V 25 u32 fap K.u320 0
+V 26 u32 num 4294967295
+V 27 u32 fap x.uint32_mul 2 25 26
+V 28 u8 num 1
+C E 28 u8 3
+A E.c0 0 0 0 0
+V 29 obj str %CE%B1%CE%B2
+V 30 obj ctor T.c5 5 1 0 0 1 29
+V 31 u64 num 2
+V 32 u32 fap x.uint64_to_uint32 1 31
+V 33 u8 fap x.uint16_dec_le 2 21 21
+V 34 u32 fap K.u321 0
+V 35 u32 fap x.uint32_mul 2 34 34
+V 36 tobj ctor T.c0 0 0 0 0 0
+V 37 obj ctor T.c6 6 2 0 0 2 30 36
+V 38 tobj proj 1 37
+I 38 1 1 0
+V 39 tobj box u16 21
+V 40 u16 unbox 39
+D 39 1 1 0
+V 41 u8 fap x.uint8_xor 2 28 33
+C E 41 u8 2
+A E.c0 0 0 0 0
+V 42 tobj proj 0 37
+I 42 1 1 0
+V 43 tobj box u32 34
+V 44 u32 unbox 43
+D 43 1 1 0
+V 45 obj str %CE%B1%CE%B2
+I 45 1 1 0
+V 46 obj str two%20words
+V 47 obj fap x.string_append 2 45 46
+J 1001 0
+V 48 tobj ap 2 1 38
+V 49 u64 fap x.uint8_to_uint64 1 28
+V 50 u8 fap x.uint16_dec_eq 2 22 22
+V 51 u8 num 0
+V 52 u64 fap x.bool_to_uint64 1 51
+V 53 obj ctor T.c1 1 2 0 0 2 37 _
+C T 48 tobj 2
+A T.c3 3 1 0 0
+V 54 tobj proj 0 48
+I 54 1 1 0
+D 48 1 0 0
+V 55 obj fap x.string_append 2 46 47
+V 56 obj fap x.string_append 2 47 55
+C T 53 obj 2
+A T.c1 1 2 0 0
+V 57 tobj ctor T.c0 0 0 0 0 0
+V 58 obj ctor T.c2 2 1 1 16 1 57
+U 58 1 23
+W 58 2 0 52 u64
+V 59 u32 num 2147483647
+W 58 2 8 59 u32
+V 60 u16 num 128
+W 58 2 12 60 u16
+W 58 2 14 33 u8
+V 61 tobj fap R.c3 0
+I 61 1 1 0
+V 62 obj ctor T.c2 2 1 1 16 1 61
+U 62 1 23
+V 63 u64 fap x.uint64_add 2 49 52
+W 62 2 0 63 u64
+V 64 u32 fap x.uint32_add 2 25 27
+V 65 u32 fap x.uint32_add 2 64 34
+V 66 u32 fap x.uint32_add 2 65 35
+V 67 u32 fap x.uint32_add 2 66 44
+V 68 u32 fap x.uint32_add 2 67 59
+W 62 2 8 68 u32
+V 69 u16 fap x.uint16_add 2 22 60
+W 62 2 12 69 u16
+V 70 u8 fap x.uint8_add 2 28 33
+V 71 u8 fap x.uint8_add 2 70 50
+V 72 u8 fap x.uint8_add 2 71 51
+W 62 2 14 72 u8
+D 53 1 1 0
+D 54 1 1 0
+D 55 1 0 0
+D 56 1 0 0
+D 58 1 0 0
+D 61 1 1 0
+R 62
+O
+Z
+O
+C E 51 u8 2
+A E.c0 0 0 0 0
+V 73 obj ctor T.c5 5 1 0 0 1 46
+V 74 u64 num 4294967296
+V 75 u8 fap x.uint64_dec_lt 2 49 74
+V 76 u64 fap x.uint64_xor 2 74 49
+I 53 1 0 0
+V 77 obj ctor T.c2 2 1 1 16 1 53
+U 77 1 23
+V 78 u64 fap x.uint64_add 2 49 52
+V 79 u64 fap x.uint64_add 2 78 74
+V 80 u64 fap x.uint64_add 2 79 76
+W 77 2 0 80 u64
+V 81 u32 fap x.uint32_add 2 25 27
+V 82 u32 fap x.uint32_add 2 81 34
+V 83 u32 fap x.uint32_add 2 82 35
+V 84 u32 fap x.uint32_add 2 83 44
+W 77 2 8 84 u32
+W 77 2 12 22 u16
+V 85 u8 fap x.uint8_add 2 28 33
+V 86 u8 fap x.uint8_add 2 85 50
+V 87 u8 fap x.uint8_add 2 86 51
+V 88 u8 fap x.uint8_add 2 87 75
+W 77 2 14 88 u8
+D 47 1 0 0
+D 48 1 1 0
+D 53 1 1 0
+D 73 1 0 0
+R 77
+O
+V 89 tobj fap R.c3 0
+V 90 obj ctor T.c2 2 1 1 16 1 89
+U 90 1 23
+V 91 u64 fap x.uint64_add 2 49 52
+W 90 2 0 91 u64
+V 92 u32 fap x.uint32_add 2 25 27
+V 93 u32 fap x.uint32_add 2 92 34
+V 94 u32 fap x.uint32_add 2 93 35
+V 95 u32 fap x.uint32_add 2 94 44
+W 90 2 8 95 u32
+W 90 2 12 22 u16
+V 96 u8 fap x.uint8_add 2 28 33
+V 97 u8 fap x.uint8_add 2 96 50
+V 98 u8 fap x.uint8_add 2 97 51
+W 90 2 14 98 u8
+D 46 1 0 0
+D 47 1 1 0
+D 48 1 1 0
+D 53 1 0 0
+R 90
+D 3 1 1 0
+D 42 1 1 0
+D 45 1 1 0
+G 1001 0
+O
+I 2 3 1 0
+D 2 1 1 0
+D 2 1 1 0
+I 3 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 37 1 0 0
+D 38 1 1 0
+V 99 tobj fap R.f4 3 20 2 3
+I 99 1 1 0
+V 100 obj ctor T.c1 1 2 0 0 2 99 99
+R 100
+A E.c1 1 0 0 0
+V 101 tobj num 9223372036854775808
+D 3 1 1 0
+V 102 tobj fap R.f4 3 20 2 101
+R 102
+O
+V 103 tobj fap R.f4 3 20 2 3
+I 103 1 1 0
+V 104 obj ctor T.c1 1 2 0 0 2 103 103
+R 104
+F R.f4m tobj 3 1 1 tobj 2 0 obj 3 0 tobj
+V 4 tobj num 0
+V 5 u8 fap x.nat_dec_eq 2 1 4
+C Bool 5 u8 2
+A Bool.true 1 0 0 0
+V 7 tobj fap R.c3 0
+I 7 1 1 0
+V 8 tobj ctor T.c0 0 0 0 0 0
+I 8 1 1 0
+I 7 1 1 0
+I 8 1 1 0
+V 9 u64 fap R.f2 5 8 7 8 7 7
+D 7 1 1 0
+D 8 1 1 0
+D 7 1 1 0
+V 10 tobj ctor T.c0 0 0 0 0 0
+I 10 1 1 0
+V 11 obj ctor T.c1 1 2 0 0 2 8 10
+V 12 tobj fap R.c3 0
+V 13 obj ctor T.c6 6 2 0 0 2 11 12
+V 14 tobj ctor T.c0 0 0 0 0 0
+V 15 obj ctor T.c2 2 1 1 16 1 14
+V 16 usize fap K.usize0 0
+U 15 1 16
+W 15 2 0 9 u64
+V 17 u32 num 128
+W 15 2 8 17 u32
+V 18 u16 num 127
+W 15 2 12 18 u16
+V 19 u8 num 127
+W 15 2 14 19 u8
+D 2 1 0 0
+D 3 1 1 0
+D 10 1 1 0
+D 13 1 1 0
+R 15
+O
+V 6 tobj num 1
+V 20 tobj fap x.nat_sub 2 1 6
+V 21 u16 fap K.u160 0
+V 22 u16 fap x.uint16_sub 2 21 21
+V 23 usize fap K.usize0 0
+V 24 usize fap x.usize_lor 2 23 23
+V 25 u32 fap K.u320 0
+V 26 u32 num 4294967295
+V 27 u32 fap x.uint32_mul 2 25 26
+V 28 u8 num 1
+C E 28 u8 3
+A E.c0 0 0 0 0
+V 29 obj str %CE%B1%CE%B2
+V 30 obj ctor T.c5 5 1 0 0 1 29
+V 31 u64 num 2
+V 32 u32 fap x.uint64_to_uint32 1 31
+V 33 u8 fap x.uint16_dec_le 2 21 21
+V 34 u32 fap K.u321 0
+V 35 u32 fap x.uint32_mul 2 34 34
+V 36 tobj ctor T.c0 0 0 0 0 0
+V 37 obj ctor T.c6 6 2 0 0 2 30 36
+V 38 tobj proj 1 37
+I 38 1 1 0
+V 39 tobj box u16 21
+V 40 u16 unbox 39
+D 39 1 1 0
+V 41 u8 fap x.uint8_xor 2 28 33
+C E 41 u8 2
+A E.c0 0 0 0 0
+V 42 tobj proj 0 37
+I 42 1 1 0
+V 43 tobj box u32 34
+V 44 u32 unbox 43
+D 43 1 1 0
+V 45 obj str %CE%B1%CE%B2
+I 45 1 1 0
+V 46 obj str two%20words
+V 47 obj fap x.string_append 2 45 46
+J 1001 0
+V 48 tobj ap 2 1 38
+V 49 u64 fap x.uint8_to_uint64 1 28
+V 50 u8 fap x.uint16_dec_eq 2 22 22
+V 51 u8 num 0
+V 52 u64 fap x.bool_to_uint64 1 51
+V 53 obj ctor T.c1 1 2 0 0 2 37 _
+C T 48 tobj 2
+A T.c3 3 1 0 0
+V 54 tobj proj 0 48
+I 54 1 1 0
+D 48 1 0 0
+V 55 obj fap x.string_append 2 46 47
+V 56 obj fap x.string_append 2 47 55
+C T 53 obj 2
+A T.c1 1 2 0 0
+V 57 tobj ctor T.c0 0 0 0 0 0
+V 58 obj ctor T.c2 2 1 1 16 1 57
+U 58 1 23
+W 58 2 0 52 u64
+V 59 u32 num 2147483647
+W 58 2 8 59 u32
+V 60 u16 num 128
+W 58 2 12 60 u16
+W 58 2 14 33 u8
+V 61 tobj fap R.c3 0
+I 61 1 1 0
+V 62 obj ctor T.c2 2 1 1 16 1 61
+U 62 1 23
+V 63 u64 fap x.uint64_add 2 49 52
+W 62 2 0 63 u64
+V 64 u32 fap x.uint32_add 2 25 27
+V 65 u32 fap x.uint32_add 2 64 34
+V 66 u32 fap x.uint32_add 2 65 35
+V 67 u32 fap x.uint32_add 2 66 44
+V 68 u32 fap x.uint32_add 2 67 59
+W 62 2 8 68 u32
+V 69 u16 fap x.uint16_add 2 22 60
+W 62 2 12 69 u16
+V 70 u8 fap x.uint8_add 2 28 33
+V 71 u8 fap x.uint8_add 2 70 50
+V 72 u8 fap x.uint8_add 2 71 51
+W 62 2 14 72 u8
+D 53 1 1 0
+D 54 1 1 0
+D 55 1 0 0
+D 56 1 0 0
+D 58 1 0 0
+D 61 1 1 0
+R 62
+O
+Z
+O
+C E 51 u8 2
+A E.c0 0 0 0 0
+V 73 obj ctor T.c5 5 1 0 0 1 46
+V 74 u64 num 4294967296
+V 75 u8 fap x.uint64_dec_lt 2 49 74
+V 76 u64 fap x.uint64_xor 2 74 49
+I 53 1 0 0
+V 77 obj ctor T.c2 2 1 1 16 1 53
+U 77 1 23
+V 78 u64 fap x.uint64_add 2 49 52
+V 79 u64 fap x.uint64_add 2 78 74
+V 80 u64 fap x.uint64_add 2 79 76
+W 77 2 0 80 u64
+V 81 u32 fap x.uint32_add 2 25 27
+V 82 u32 fap x.uint32_add 2 81 34
+V 83 u32 fap x.uint32_add 2 82 35
+V 84 u32 fap x.uint32_add 2 83 44
+W 77 2 8 84 u32
+W 77 2 12 22 u16
+V 85 u8 fap x.uint8_add 2 28 33
+V 86 u8 fap x.uint8_add 2 85 50
+V 87 u8 fap x.uint8_add 2 86 51
+V 88 u8 fap x.uint8_add 2 87 75
+W 77 2 14 88 u8
+D 47 1 0 0
+D 48 1 1 0
+D 53 1 1 0
+D 73 1 0 0
+R 77
+O
+V 89 tobj fap R.c3 0
+V 90 obj ctor T.c2 2 1 1 16 1 89
+U 90 1 23
+V 91 u64 fap x.uint64_add 2 49 52
+W 90 2 0 91 u64
+V 92 u32 fap x.uint32_add 2 25 27
+V 93 u32 fap x.uint32_add 2 92 34
+V 94 u32 fap x.uint32_add 2 93 35
+V 95 u32 fap x.uint32_add 2 94 44
+W 90 2 8 95 u32
+W 90 2 12 22 u16
+V 96 u8 fap x.uint8_add 2 28 33
+V 97 u8 fap x.uint8_add 2 96 50
+V 98 u8 fap x.uint8_add 2 97 51
+W 90 2 14 98 u8
+D 46 1 0 0
+D 47 1 1 0
+D 48 1 1 0
+D 53 1 0 0
+R 90
+D 3 1 1 0
+D 42 1 1 0
+D 45 1 1 0
+G 1001 0
+O
+I 2 3 1 0
+D 2 1 1 0
+D 2 1 1 0
+I 3 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 37 1 0 0
+D 38 1 1 0
+V 99 tobj fap R.f4m 3 20 2 3
+I 99 1 1 0
+V 100 obj ctor T.c1 1 2 0 0 2 99 99
+R 100
+A E.c1 1 0 0 0
+V 101 tobj num 9223372036854775808
+D 3 1 1 0
+V 102 tobj fap R.f4m 3 20 2 101
+R 102
+O
+V 103 tobj fap R.f4m 3 20 2 3
+I 103 1 1 0
+V 104 obj ctor T.c1 1 2 0 0 2 103 103
+R 104
+F R.run4 tobj 1 1 0 tobj
+V 2 tobj num 0
+I 1 1 1 0
+V 3 obj pap R.second._boxed 1 1
+I 3 1 1 0
+V 4 tobj fap R.f4 3 2 3 2
+V 5 tobj num 3
+V 6 obj pap R.first 0
+V 7 tobj fap R.f4 3 5 6 5
+V 8 u64 fap K.u641 0
+V 9 tobj fap x.uint64_to_nat 1 8
+D 7 1 1 0
+J 1001 3 10 0 tobj 11 0 tobj 12 0 tobj
+V 13 u8 num 0
+V 14 tobj box u8 13
+V 15 u8 unbox 14
+D 14 1 1 0
+V 16 u8 num 3
+V 17 u8 fap x.uint8_lor 2 13 16
+V 18 u32 num 0
+V 19 u32 num 7
+V 20 u32 fap x.uint32_shift_left 2 18 19
+D 10 1 1 0
+D 11 1 1 0
+D 12 1 1 0
+R 1
+V 21 obj ctor T.c3 3 1 0 0 1 9
+V 22 tobj ctor T.c0 0 0 0 0 0
+V 23 tobj num 4611686018427387903
+V 24 tobj ctor T.c0 0 0 0 0 0
+D 3 1 0 0
+D 4 1 1 0
+D 21 1 1 0
+G 1001 3 22 23 24
+F R.f5 obj 1 1 1 tobj
+V 2 tobj fap R.c3 0
+I 1 1 1 0
+V 3 obj ctor T.c1 1 2 0 0 2 2 1
+V 4 tobj proj 0 3
+V 5 tobj num 1000000000000000000000000000000
+I 5 3 1 0
+D 5 1 1 0
+D 5 1 1 0
+V 6 obj ctor T.c3 3 1 0 0 1 5
+I 4 1 1 0
+I 3 1 0 0
+V 7 obj pap R.second._boxed 1 3
+I 7 1 0 0
+V 8 tobj ctor T.c0 0 0 0 0 0
+V 9 u16 num 0
+V 10 u8 num 127
+I 4 1 1 0
+I 6 3 1 0
+D 6 1 1 0
+D 6 1 1 0
+V 11 usize fap K.usize1 0
+V 12 tobj fap R.f0 14 7 8 4 _ _ 9 10 9 5 10 4 9 6 11
+D 4 1 1 0
+V 13 tobj ctor T.c0 0 0 0 0 0
+I 4 1 1 0
+V 14 u8 fap R.f1 2 13 4
+V 15 obj ctor T.c2 2 1 1 16 1 6
+U 15 1 11
+V 16 u64 num 8
+W 15 2 0 16 u64
+V 17 u32 num 127
+W 15 2 8 17 u32
+W 15 2 12 9 u16
+W 15 2 14 14 u8
+V 18 u16 num 255
+V 19 u16 fap x.uint16_add 2 18 18
+V 20 tobj reset 1 15
+V 21 obj str a
+I 21 1 1 0
+V 22 obj fap x.string_append 2 21 21
+I 4 1 1 0
+V 23 obj reuse 20 T.c2 2 1 1 16 1 1 4
+U 23 1 11
+V 24 u64 num 4611686018427387904
+W 23 2 0 24 u64
+W 23 2 8 17 u32
+W 23 2 12 19 u16
+W 23 2 14 14 u8
+V 25 u16 num 63
+C E 25 u16 7
+A E.c7 7 0 0 0
+V 26 u16 sproj 2 12 23
+V 27 usize uproj 1 23
+V 28 u16 sproj 2 12 23
+V 29 u32 num 0
+V 30 u32 fap x.uint32_shift_right 2 29 17
+V 31 tobj num 255
+V 32 u8 fap x.uint8_of_nat 1 31
+D 23 1 1 0
+V 33 obj ctor T.c4 4 1 0 0 1 7
+D 12 1 1 0
+C T 1 tobj 4
+A T.c0 0 0 0 0
+V 34 tobj reset 2 3
+V 35 u16 num 0
+V 36 u8 fap x.uint16_dec_eq 2 35 25
+V 37 u32 num 255
+V 38 u8 fap x.uint32_dec_le 2 37 29
+V 39 u8 num 0
+V 40 u8 num 1
+V 41 u8 fap x.strict_or 2 39 40
+D 34 1 1 0
+V 42 obj proj 0 33
+C T 33 obj 2
+A T.c4 4 1 0 0
+V 43 tobj reset 1 33
+I 1 1 1 0
+V 44 obj pap R.second._boxed 1 1
+I 44 1 0 0
+V 45 obj reuse 43 T.c4 4 1 0 0 1 1 44
+V 46 tobj box u8 38
+V 47 u8 unbox 46
+D 46 1 1 0
+D 44 1 1 0
+C E 35 u16 7
+A E.c255 255 0 0 0
+D 21 1 1 0
+V 48 tobj reset 1 45
+I 1 1 1 0
+V 49 obj pap R.second._boxed 1 1
+V 50 obj reuse 48 T.c4 4 1 0 0 1 1 49
+V 51 tobj fap R.c3 0
+I 51 1 1 0
+V 52 obj pap R.second._boxed 1 51
+I 52 1 1 0
+D 22 1 1 0
+D 31 1 1 0
+D 50 1 0 0
+D 51 1 1 0
+D 52 1 0 0
+R 52
+A E.c128 128 0 0 0
+D 22 1 1 0
+V 53 obj proj 0 45
+I 53 1 1 0
+V 54 obj proj 0 45
+V 55 tobj ctor T.c0 0 0 0 0 0
+V 56 obj pap R.second._boxed 1 55
+I 56 1 0 0
+D 21 1 1 0
+D 31 1 1 0
+D 45 1 1 0
+D 53 1 1 0
+D 56 1 0 0
+R 56
+A E.c65535 65535 0 0 0
+V 57 u64 fap K.u641 0
+V 58 u64 num 1
+V 59 u8 fap x.uint64_dec_le 2 57 58
+I 45 1 1 0
+I 45 1 1 0
+V 60 obj ctor T.c6 6 2 0 0 2 45 45
+D 22 1 1 0
+V 61 usize num 3
+V 62 usize fap x.usize_mul 2 27 61
+V 63 u32 fap x.uint32_land 2 29 17
+V 64 u64 num 8
+V 65 u64 num 4611686018427387903
+V 66 u64 fap x.uint64_xor 2 64 65
+I 21 1 0 0
+V 67 obj ctor T.c5 5 1 0 0 1 21
+V 68 u8 isShared 45
+C Bool 68 u8 2
+A Bool.false 0 0 0 0
+V 69 obj proj 0 45
+X 45
+V 70 tobj proj 0 60
+I 69 1 0 0
+D 21 1 0 0
+D 31 1 1 0
+D 60 1 1 0
+D 67 1 1 0
+D 69 1 0 0
+R 69
+A Bool.true 1 0 0 0
+V 71 obj pap R.first 0
+V 72 obj ctor T.c4 4 1 0 0 1 71
+V 73 tobj proj 0 60
+V 74 tobj reset 1 67
+V 75 obj pap R.first 0
+V 76 obj reuse 74 T.c4 4 1 0 0 1 1 75
+V 77 tobj reset 2 60
+V 78 obj reuse 77 T.c1 1 2 0 0 1 2 76 72
+V 79 obj pap R.first 0
+I 79 1 1 0
+D 21 1 1 0
+D 31 1 1 0
+D 45 1 1 0
+D 78 1 1 0
+D 79 1 0 0
+R 79
+A E.c63 63 0 0 0
+I 1 1 1 0
+V 80 obj pap R.second._boxed 1 1
+D 21 1 0 0
+D 22 1 0 0
+D 31 1 1 0
+D 45 1 1 0
+R 80
+A E.c127 127 0 0 0
+I 1 1 1 0
+V 81 obj pap R.second._boxed 1 1
+D 21 1 1 0
+D 22 1 0 0
+D 31 1 1 0
+D 45 1 1 0
+R 81
+A E.c0 0 0 0 0
+I 1 1 1 0
+V 82 obj pap R.second._boxed 1 1
+D 21 1 1 0
+D 22 1 0 0
+D 31 1 1 0
+D 45 1 0 0
+R 82
+O
+V 83 obj pap R.second._boxed 1 _
+D 21 1 1 0
+D 22 1 1 0
+D 31 1 1 0
+D 45 1 0 0
+R 83
+O
+Z
+A T.c3 3 1 0 0
+V 84 obj pap R.first 0
+I 84 1 0 0
+D 3 1 1 0
+D 21 1 0 0
+D 22 1 0 0
+D 31 1 1 0
+D 33 1 1 0
+D 84 1 0 0
+R 84
+A T.c5 5 1 0 0
+V 85 tobj ctor T.c0 0 0 0 0 0
+V 86 obj pap R.second._boxed 1 85
+D 3 1 1 0
+D 21 1 1 0
+D 22 1 1 0
+D 31 1 1 0
+D 33 1 0 0
+R 86
+O
+V 87 obj pap R.first 0
+I 87 1 0 0
+D 3 1 0 0
+D 21 1 1 0
+D 22 1 1 0
+D 31 1 1 0
+D 33 1 1 0
+D 87 1 0 0
+R 87
+A E.c127 127 0 0 0
+V 88 obj pap R.first 0
+I 88 3 1 0
+D 88 1 1 0
+D 88 1 1 0
+D 3 1 0 0
+D 7 1 1 0
+D 12 1 1 0
+D 21 1 0 0
+D 22 1 1 0
+D 23 1 0 0
+D 88 1 0 0
+R 88
+A E.c0 0 0 0 0
+D 3 1 0 0
+D 12 1 1 0
+D 21 1 1 0
+D 22 1 1 0
+D 23 1 0 0
+R 7
+A E.c65535 65535 0 0 0
+D 3 1 0 0
+D 12 1 1 0
+D 21 1 0 0
+D 22 1 1 0
+D 23 1 1 0
+R 7
+A E.c128 128 0 0 0
+I 7 1 1 0
+D 3 1 0 0
+D 7 1 0 0
+D 12 1 1 0
+D 21 1 0 0
+D 22 1 0 0
+D 23 1 1 0
+R 7
+A E.c2 2 0 0 0
+I 7 1 0 0
+D 3 1 0 0
+D 7 1 0 0
+D 12 1 1 0
+D 21 1 1 0
+D 22 1 1 0
+D 23 1 1 0
+R 7
+O
+I 7 1 0 0
+D 3 1 1 0
+D 7 1 1 0
+D 12 1 1 0
+D 21 1 0 0
+D 22 1 0 0
+D 23 1 0 0
+R 7
+F R.run5 tobj 1 1 0 tobj
+V 2 tobj ctor T.c0 0 0 0 0 0
+I 2 1 1 0
+V 3 obj fap R.f5 1 2
+D 2 1 1 0
+I 1 1 1 0
+V 4 obj fap R.f5 1 1
+D 1 1 1 0
+V 5 obj str two%20words
+V 6 obj ctor T.c5 5 1 0 0 1 5
+V 7 obj proj 0 6
+I 7 1 1 0
+V 8 u16 num 3
+V 9 u16 fap K.u161 0
+V 10 u16 fap x.uint16_land 2 8 9
+V 11 u16 fap x.uint16_xor 2 9 9
+V 12 obj proj 0 6
+C T 1 tobj 2
+A T.c2 2 1 1 16
+C T 6 obj 2
+A T.c5 5 1 0 0
+V 13 tobj ctor T.c0 0 0 0 0 0
+V 14 obj ctor T.c2 2 1 1 16 1 13
+V 15 usize num 4611686018427387904
+U 14 1 15
+V 16 u64 fap K.u6418446744073709551615 0
+W 14 2 0 16 u64
+V 17 u32 fap K.u320 0
+W 14 2 8 17 u32
+V 18 u16 fap x.uint16_add 2 8 9
+V 19 u16 fap x.uint16_add 2 18 10
+V 20 u16 fap x.uint16_add 2 19 11
+W 14 2 12 20 u16
+V 21 u8 num 255
+W 14 2 14 21 u8
+D 1 1 0 0
+D 2 1 1 0
+D 3 1 0 0
+D 4 1 1 0
+D 6 1 1 0
+D 7 1 0 0
+R 14
+O
+Z
+O
+V 22 obj proj 0 6
+I 22 1 1 0
+I 12 1 1 0
+V 23 obj fap x.string_append 2 12 22
+V 24 u8 num 0
+V 25 u8 num 1
+V 26 u8 fap x.strict_or 2 24 25
+V 27 u64 num 18446744073709551615
+V 28 u64 num 64
+V 29 u64 fap x.uint64_xor 2 27 28
+V 30 u16 num 0
+V 31 u16 num 128
+V 32 u16 fap x.uint16_lor 2 30 31
+V 33 u8 num 0
+V 34 u8 fap x.uint8_shift_right 2 26 33
+V 35 usize fap K.usize1 0
+V 36 usize fap x.usize_xor 2 35 35
+C T 6 obj 2
+A T.c5 5 1 0 0
+V 37 obj fap x.string_append 2 22 23
+V 38 tobj num 64
+V 39 obj ctor T.c3 3 1 0 0 1 38
+C T 1 tobj 7
+A T.c0 0 0 0 0
+V 40 tobj num 65536
+V 41 obj ctor T.c3 3 1 0 0 1 40
+J 1001 3 42 0 tobj 43 0 obj 44 0 obj
+V 45 obj pap R.first 0
+I 45 1 1 0
+V 46 obj ctor T.c4 4 1 0 0 1 45
+I 42 1 1 0
+V 47 obj ctor T.c6 6 2 0 0 2 42 _
+V 48 obj ctor T.c2 2 1 1 16 1 39
+V 49 usize num 3
+U 48 1 49
+V 50 u64 fap x.uint64_add 2 27 28
+V 51 u64 fap x.uint64_add 2 50 29
+W 48 2 0 51 u64
+V 52 u32 fap K.u321 0
+W 48 2 8 52 u32
+V 53 u16 fap x.uint16_add 2 8 30
+V 54 u16 fap x.uint16_add 2 53 32
+W 48 2 12 54 u16
+V 55 u8 fap x.uint8_add 2 24 25
+V 56 u8 fap x.uint8_add 2 55 26
+V 57 u8 fap x.uint8_add 2 56 33
+W 48 2 14 57 u8
+D 6 1 0 0
+D 23 1 1 0
+D 42 1 1 0
+D 43 1 1 0
+D 44 1 1 0
+D 45 1 0 0
+D 46 1 0 0
+D 47 1 0 0
+R 48
+I 41 1 1 0
+I 23 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 0 0
+D 7 1 1 0
+D 41 1 0 0
+G 1001 3 41 37 23
+A T.c1 1 2 0 0
+V 58 tobj proj 0 39
+I 58 1 1 0
+V 59 tobj ctor T.c0 0 0 0 0 0
+I 59 1 1 0
+V 60 tobj ctor T.c0 0 0 0 0 0
+I 60 1 1 0
+V 61 obj ctor T.c1 1 2 0 0 2 59 60
+I 60 1 1 0
+V 62 obj ctor T.c1 1 2 0 0 2 39 60
+V 63 obj ctor T.c2 2 1 1 16 1 1
+V 64 usize fap x.usize_add 2 35 36
+U 63 1 64
+V 65 u64 fap x.uint64_add 2 27 28
+V 66 u64 fap x.uint64_add 2 65 29
+W 63 2 0 66 u64
+V 67 u32 num 128
+W 63 2 8 67 u32
+V 68 u16 fap x.uint16_add 2 8 9
+V 69 u16 fap x.uint16_add 2 68 10
+V 70 u16 fap x.uint16_add 2 69 11
+V 71 u16 fap x.uint16_add 2 70 30
+V 72 u16 fap x.uint16_add 2 71 31
+V 73 u16 fap x.uint16_add 2 72 32
+W 63 2 12 73 u16
+V 74 u8 fap x.uint8_add 2 24 25
+V 75 u8 fap x.uint8_add 2 74 26
+V 76 u8 fap x.uint8_add 2 75 33
+V 77 u8 fap x.uint8_add 2 76 34
+W 63 2 14 77 u8
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 0 0
+D 6 1 0 0
+D 7 1 0 0
+D 23 1 0 0
+D 37 1 1 0
+D 58 1 1 0
+D 59 1 1 0
+D 60 1 1 0
+D 61 1 1 0
+D 62 1 0 0
+R 63
+A T.c3 3 1 0 0
+V 78 tobj num 9223372036854775806
+V 79 obj ctor T.c3 3 1 0 0 1 78
+D 1 1 0 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 1 0
+D 6 1 0 0
+D 7 1 1 0
+D 23 1 1 0
+D 37 1 0 0
+D 39 1 0 0
+R 79
+A T.c4 4 1 0 0
+I 3 3 1 0
+D 3 1 1 0
+D 3 1 1 0
+V 80 obj ctor T.c4 4 1 0 0 1 3
+V 81 obj ctor T.c2 2 1 1 16 1 39
+V 82 usize fap x.usize_add 2 35 36
+U 81 1 82
+V 83 u64 fap x.uint64_add 2 27 28
+V 84 u64 fap x.uint64_add 2 83 29
+W 81 2 0 84 u64
+V 85 u32 num 0
+W 81 2 8 85 u32
+V 86 u16 fap x.uint16_add 2 8 9
+V 87 u16 fap x.uint16_add 2 86 10
+V 88 u16 fap x.uint16_add 2 87 11
+V 89 u16 fap x.uint16_add 2 88 30
+V 90 u16 fap x.uint16_add 2 89 31
+V 91 u16 fap x.uint16_add 2 90 32
+W 81 2 12 91 u16
+V 92 u8 fap x.uint8_add 2 24 25
+V 93 u8 fap x.uint8_add 2 92 26
+V 94 u8 fap x.uint8_add 2 93 33
+V 95 u8 fap x.uint8_add 2 94 34
+W 81 2 14 95 u8
+I 81 1 0 0
+D 1 1 0 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 0 0
+D 6 1 1 0
+D 7 1 0 0
+D 23 1 1 0
+D 37 1 0 0
+D 80 1 1 0
+D 81 1 1 0
+R 81
+A T.c5 5 1 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 1 0
+D 7 1 0 0
+D 23 1 0 0
+D 37 1 1 0
+D 39 1 0 0
+R 6
+A T.c6 6 2 0 0
+V 96 obj ctor T.c2 2 1 1 16 1 6
+V 97 usize fap x.usize_add 2 35 36
+U 96 1 97
+V 98 u64 fap x.uint64_add 2 27 28
+V 99 u64 fap x.uint64_add 2 98 29
+W 96 2 0 99 u64
+V 100 u32 num 0
+W 96 2 8 100 u32
+V 101 u16 fap x.uint16_add 2 8 9
+V 102 u16 fap x.uint16_add 2 101 10
+V 103 u16 fap x.uint16_add 2 102 11
+V 104 u16 fap x.uint16_add 2 103 30
+V 105 u16 fap x.uint16_add 2 104 31
+V 106 u16 fap x.uint16_add 2 105 32
+W 96 2 12 106 u16
+V 107 u8 fap x.uint8_add 2 24 25
+V 108 u8 fap x.uint8_add 2 107 26
+V 109 u8 fap x.uint8_add 2 108 33
+V 110 u8 fap x.uint8_add 2 109 34
+W 96 2 14 110 u8
+I 96 1 1 0
+D 1 1 0 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 0 0
+D 7 1 1 0
+D 23 1 1 0
+D 37 1 1 0
+D 39 1 1 0
+D 96 1 1 0
+R 96
+O
+I 2 1 1 0
+V 111 obj ctor T.c2 2 1 1 16 1 2
+V 112 usize fap x.usize_add 2 35 36
+U 111 1 112
+V 113 u64 fap x.uint64_add 2 27 28
+V 114 u64 fap x.uint64_add 2 113 29
+W 111 2 0 114 u64
+V 115 u32 num 7
+W 111 2 8 115 u32
+V 116 u16 fap x.uint16_add 2 8 9
+V 117 u16 fap x.uint16_add 2 116 10
+V 118 u16 fap x.uint16_add 2 117 11
+V 119 u16 fap x.uint16_add 2 118 30
+V 120 u16 fap x.uint16_add 2 119 31
+V 121 u16 fap x.uint16_add 2 120 32
+W 111 2 12 121 u16
+V 122 u8 fap x.uint8_add 2 24 25
+V 123 u8 fap x.uint8_add 2 122 26
+V 124 u8 fap x.uint8_add 2 123 33
+V 125 u8 fap x.uint8_add 2 124 34
+W 111 2 14 125 u8
+D 1 1 1 0
+D 2 1 1 0
+D 3 1 1 0
+D 4 1 1 0
+D 6 1 1 0
+D 7 1 1 0
+D 23 1 1 0
+D 37 1 1 0
+D 39 1 1 0
+R 111
+O
+Z
+F R.f6 tobj 21 1 0 erased 2 0 obj 3 0 tobj 4 1 tobj 5 0 u8 6 0 u64 7 0 usize 8 0 tobj 9 0 u64 10 1 u8 11 1 tobj 12 1 u64 13 0 tobj 14 0 u32 15 1 u64 16 0 tobj 17 0 tobj 18 1 tobj 19 0 tobj 20 0 tobj 21 0 erased
+I 8 1 1 0
+I 16 1 1 0
+I 18 1 1 0
+V 22 tobj ctor T.c0 0 0 0 0 0
+I 8 1 1 0
+V 23 u64 fap R.f2 5 22 8 16 8 18
+D 8 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+V 24 obj str a
+V 25 obj str %CE%B1%CE%B2
+V 26 obj fap x.string_append 2 24 25
+V 27 u8 num 255
+V 28 u8 fap x.uint8_land 2 5 27
+V 29 tobj num 2
+V 30 usize fap x.usize_of_nat 1 29
+V 31 u8 num 0
+C E 31 u8 4
+A E.c0 0 0 0 0
+J 1001 1 32 0 tobj
+V 33 obj str a
+I 33 1 1 0
+V 34 obj fap x.string_append 2 33 26
+V 35 u16 num 0
+V 36 tobj box u16 35
+V 37 u16 unbox 36
+D 36 1 1 0
+V 38 obj pap R.first 0
+V 39 obj ctor T.c4 4 1 0 0 1 38
+V 40 tobj num 2
+V 41 obj ctor T.c3 3 1 0 0 1 40
+D 3 1 1 0
+D 8 1 1 0
+D 13 1 1 0
+D 25 1 1 0
+D 26 1 1 0
+D 32 1 1 0
+D 33 1 1 0
+D 34 1 1 0
+D 39 1 1 0
+R 41
+V 42 tobj ctor T.c0 0 0 0 0 0
+I 42 1 1 0
+V 43 obj ctor T.c2 2 1 1 16 1 42
+U 43 1 30
+V 44 u64 num 0
+W 43 2 0 44 u64
+V 45 u32 num 63
+W 43 2 8 45 u32
+V 46 u16 num 65535
+W 43 2 12 46 u16
+W 43 2 14 28 u8
+V 47 tobj proj 0 43
+I 13 1 1 0
+D 2 1 0 0
+D 16 1 1 0
+D 17 1 1 0
+D 19 1 1 0
+D 20 1 1 0
+D 29 1 1 0
+D 42 1 1 0
+D 43 1 0 0
+G 1001 1 13
+A E.c1 1 0 0 0
+V 48 usize fap x.usize_shift_left 2 7 7
+V 49 u8 fap K.u80 0
+V 50 u8 fap x.uint8_dec_le 2 49 27
+V 51 tobj ctor T.c0 0 0 0 0 0
+I 51 1 1 0
+V 52 obj ctor T.c1 1 2 0 0 2 51 16
+V 53 tobj fap R.c3 0
+V 54 obj pap R.second._boxed 1 53
+I 54 1 1 0
+V 55 obj ctor T.c4 4 1 0 0 1 54
+J 1002 1 56 0 tobj
+D 25 1 1 0
+V 57 tobj box u8 5
+V 58 u8 unbox 57
+D 57 1 1 0
+V 59 obj pap R.first 0
+V 60 obj ctor T.c4 4 1 0 0 1 59
+V 61 obj str longlonglonglonglonglonglonglonglong
+I 61 1 0 0
+V 62 obj ctor T.c5 5 1 0 0 1 61
+V 63 obj ctor T.c2 2 1 1 16 1 20
+V 64 usize fap x.usize_add 2 7 30
+U 63 1 64
+V 65 u64 fap x.uint64_add 2 6 9
+V 66 u64 fap x.uint64_add 2 65 12
+V 67 u64 fap x.uint64_add 2 66 15
+V 68 u64 fap x.uint64_add 2 67 23
+W 63 2 0 68 u64
+V 69 u32 num 0
+W 63 2 8 69 u32
+V 70 u16 fap K.u160 0
+W 63 2 12 70 u16
+V 71 u8 fap x.uint8_add 2 5 27
+V 72 u8 fap x.uint8_add 2 71 31
+V 73 u8 fap x.uint8_add 2 72 49
+V 74 u8 fap x.uint8_add 2 73 50
+V 75 u8 fap x.uint8_add 2 74 58
+W 63 2 14 75 u8
+D 3 1 1 0
+D 8 1 1 0
+D 19 1 1 0
+D 52 1 0 0
+D 55 1 0 0
+D 56 1 1 0
+D 60 1 1 0
+D 61 1 1 0
+D 62 1 0 0
+D 63 1 0 0
+R _
+V 76 u8 num 128
+V 77 u8 fap x.uint8_dec_lt 2 76 49
+C T 18 tobj 3
+A T.c6 6 2 0 0
+V 78 tobj proj 1 52
+I 8 1 1 0
+D 2 1 1 0
+D 13 1 1 0
+D 17 1 1 0
+D 26 1 0 0
+D 29 1 1 0
+D 51 1 1 0
+D 54 1 0 0
+G 1002 1 8
+A T.c1 1 2 0 0
+D 29 1 1 0
+C T 52 obj 2
+A T.c1 1 2 0 0
+V 79 obj proj 0 55
+V 80 tobj num 2147483648
+I 80 1 1 0
+V 81 obj ctor T.c3 3 1 0 0 1 80
+D 51 1 1 0
+V 82 u16 fap K.u161 0
+C E 82 u16 2
+A E.c1 1 0 0 0
+V 83 tobj proj 0 81
+V 84 obj str a
+V 85 obj fap x.string_append 2 84 26
+I 4 1 1 0
+D 2 1 1 0
+D 13 1 1 0
+D 17 1 1 0
+D 26 1 1 0
+D 54 1 1 0
+D 80 1 1 0
+D 81 1 0 0
+D 85 1 1 0
+G 1002 1 4
+O
+I 17 1 1 0
+D 2 1 1 0
+D 13 1 1 0
+D 17 1 1 0
+D 26 1 0 0
+D 54 1 1 0
+D 80 1 1 0
+D 81 1 0 0
+G 1002 1 17
+O
+Z
+O
+I 3 1 1 0
+D 2 1 0 0
+D 13 1 1 0
+D 17 1 1 0
+D 26 1 1 0
+D 29 1 1 0
+D 51 1 1 0
+D 54 1 1 0
+G 1002 1 3
+A E.c2 2 0 0 0
+I 18 1 1 0
+V 86 tobj ctor T.c0 0 0 0 0 0
+V 87 obj ctor T.c1 1 2 0 0 2 18 86
+V 88 obj ctor T.c2 2 1 1 16 1 8
+V 89 usize fap x.usize_add 2 7 30
+U 88 1 89
+V 90 u64 fap x.uint64_add 2 6 9
+V 91 u64 fap x.uint64_add 2 90 12
+V 92 u64 fap x.uint64_add 2 91 15
+V 93 u64 fap x.uint64_add 2 92 23
+W 88 2 0 93 u64
+W 88 2 8 14 u32
+V 94 u16 num 65535
+W 88 2 12 94 u16
+V 95 u8 fap x.uint8_add 2 5 10
+V 96 u8 fap x.uint8_add 2 95 27
+V 97 u8 fap x.uint8_add 2 96 28
+V 98 u8 fap x.uint8_add 2 97 31
+W 88 2 14 98 u8
+D 2 1 0 0
+D 3 1 1 0
+D 13 1 1 0
+D 16 1 1 0
+D 17 1 1 0
+D 19 1 1 0
+D 20 1 1 0
+D 25 1 1 0
+D 26 1 1 0
+D 29 1 1 0
+D 87 1 1 0
+R 88
+O
+V 99 obj ctor T.c2 2 1 1 16 1 3
+V 100 usize fap x.usize_add 2 7 30
+U 99 1 100
+V 101 u64 fap x.uint64_add 2 6 9
+V 102 u64 fap x.uint64_add 2 101 12
+V 103 u64 fap x.uint64_add 2 102 15
+V 104 u64 fap x.uint64_add 2 103 23
+W 99 2 0 104 u64
+W 99 2 8 14 u32
+V 105 u16 num 65535
+W 99 2 12 105 u16
+V 106 u8 fap x.uint8_add 2 5 10
+V 107 u8 fap x.uint8_add 2 106 27
+V 108 u8 fap x.uint8_add 2 107 28
+V 109 u8 fap x.uint8_add 2 108 31
+W 99 2 14 109 u8
+D 2 1 0 0
+D 8 1 1 0
+D 13 1 1 0
+D 16 1 1 0
+D 17 1 1 0
+D 19 1 1 0
+D 20 1 1 0
+D 25 1 0 0
+D 26 1 1 0
+D 29 1 1 0
+R 99
+F R.run6 tobj 1 1 0 tobj
+I 1 1 1 0
+I 1 1 1 0
+I 1 1 1 0
+V 2 obj str %CE%B1%CE%B2
+I 2 1 0 0
+V 3 tobj fap R.c3 0
+V 4 u8 num 255
+V 5 u64 fap K.u6418446744073709551615 0
+V 6 usize num 7
+V 7 tobj fap R.c3 0
+I 7 1 1 0
+V 8 u32 num 0
+V 9 tobj ctor T.c0 0 0 0 0 0
+I 9 3 1 0
+D 9 1 1 0
+D 9 1 1 0
+V 10 tobj ctor T.c0 0 0 0 0 0
+V 11 tobj fap R.f6 21 _ 2 3 1 4 5 6 1 5 4 1 5 7 8 5 7 9 1 9 10 _
+D 1 1 1 0
+D 1 1 1 0
+D 1 1 1 0
+I 11 1 1 0
+I 11 1 1 0
+I 11 1 1 0
+V 12 tobj ctor T.c0 0 0 0 0 0
+I 11 1 1 0
+V 13 tobj ctor T.c0 0 0 0 0 0
+I 13 1 1 0
+V 14 u32 fap K.u324294967295 0
+V 15 u64 fap K.u6418446744073709551615 0
+V 16 tobj ctor T.c0 0 0 0 0 0
+I 13 1 1 0
+V 17 tobj ctor T.c0 0 0 0 0 0
+I 17 1 1 0
+V 18 tobj fap R.f6 21 _ 2 12 11 4 5 6 11 5 4 11 5 13 14 15 16 13 11 17 13 _
+D 11 1 1 0
+D 11 1 1 0
+D 11 1 1 0
+V 19 obj str longlonglonglonglonglonglonglonglong
+V 20 obj str a
+V 21 obj fap x.string_append 2 19 20
+V 22 obj str two%20words
+V 23 obj fap x.string_append 2 22 20
+V 24 obj ctor T.c2 2 1 1 16 1 18
+U 24 1 6
+V 25 u64 num 8
+W 24 2 0 25 u64
+W 24 2 8 14 u32
+V 26 u16 num 0
+W 24 2 12 26 u16
+W 24 2 14 4 u8
+V 27 u32 sproj 2 8 24
+V 28 u32 sproj 2 8 24
+V 29 tobj reset 1 24
+V 30 tobj num 9223372036854775806
+V 31 u8 fap x.uint8_of_nat 1 30
+V 32 u64 fap x.uint64_shift_left 2 25 25
+V 33 tobj ctor T.c0 0 0 0 0 0
+V 34 obj reuse 29 T.c2 2 1 1 16 1 1 33
+U 34 1 6
+W 34 2 0 15 u64
+W 34 2 8 8 u32
+W 34 2 12 26 u16
+V 35 u8 fap K.u8255 0
+W 34 2 14 35 u8
+I 20 1 0 0
+V 36 obj ctor T.c5 5 1 0 0 1 20
+D 11 1 1 0
+D 17 1 1 0
+D 20 1 0 0
+D 21 1 0 0
+D 23 1 0 0
+D 30 1 1 0
+D 36 1 1 0
+R 34
+F R.f7 obj 2 1 0 tobj 2 0 tobj
+V 3 tobj num 4294967295
+V 4 obj ctor T.c3 3 1 0 0 1 3
+I 4 1 1 0
+V 5 obj ctor T.c1 1 2 0 0 2 _ 4
+D 2 1 1 0
+V 6 tobj num 7
+V 7 u8 fap x.uint8_of_nat 1 6
+V 8 u64 num 2147483647
+V 9 u64 num 2
+V 10 u64 fap x.uint64_shift_right 2 8 9
+V 11 u32 fap K.u324294967295 0
+V 12 u32 num 3
+V 13 u32 fap x.uint32_xor 2 11 12
+V 14 tobj ctor T.c0 0 0 0 0 0
+I 14 1 1 0
+I 5 1 1 0
+V 15 tobj fap R.c3 0
+I 15 1 1 0
+V 16 u64 fap R.f2 5 4 14 5 1 15
+D 14 1 1 0
+D 5 1 1 0
+D 15 1 1 0
+V 17 tobj proj 1 5
+V 18 obj str %CE%B1%CE%B2
+D 5 1 1 0
+D 6 1 1 0
+D 14 1 1 0
+D 15 1 1 0
+R 18
+F R.run7 tobj 1 1 0 tobj
+V 2 tobj ctor T.c0 0 0 0 0 0
+V 3 obj fap R.f7 2 2 1
+V 4 tobj ctor T.c0 0 0 0 0 0
+I 4 1 1 0
+V 5 obj fap R.f7 2 4 4
+V 6 u32 fap K.u320 0
+V 7 u8 fap x.uint32_dec_lt 2 6 6
+C E 7 u8 3
+A E.c0 0 0 0 0
+V 8 usize num 4294967296
+V 9 usize num 65535
+V 10 usize fap x.usize_sub 2 8 9
+V 11 tobj num 9223372036854775808
+V 12 u8 fap x.uint8_of_nat 1 11
+V 13 u32 num 2147483648
+V 14 u64 fap x.uint32_to_uint64 1 13
+V 15 usize num 127
+V 16 usize num 4294967295
+V 17 u8 fap x.usize_dec_eq 2 15 16
+C E 17 u8 4
+A E.c0 0 0 0 0
+V 18 tobj fap R.c3 0
+V 19 obj ctor T.c2 2 1 1 16 1 18
+U 19 1 8
+W 19 2 0 14 u64
+W 19 2 8 13 u32
+V 20 u16 num 0
+W 19 2 12 20 u16
+W 19 2 14 12 u8
+V 21 tobj ctor T.c0 0 0 0 0 0
+V 22 obj ctor T.c6 6 2 0 0 2 19 21
+D 3 1 0 0
+D 5 1 0 0
+D 11 1 1 0
+R 22
+A E.c1 1 0 0 0
+V 23 u16 num 0
+V 24 u16 num 0
+V 25 u16 fap x.uint16_add 2 23 24
+V 26 usize num 2147483647
+V 27 usize fap x.usize_land 2 15 26
+V 28 u16 num 2
+V 29 u16 num 127
+V 30 u16 fap x.uint16_land 2 28 29
+D 5 1 0 0
+V 31 tobj ctor T.c0 0 0 0 0 0
+I 31 1 1 0
+V 32 obj ctor T.c2 2 1 1 16 1 31
+U 32 1 9
+V 33 u64 num 18446744073709551615
+W 32 2 0 33 u64
+W 32 2 8 13 u32
+W 32 2 12 29 u16
+W 32 2 14 12 u8
+V 34 tobj fap R.c3 0
+V 35 obj ctor T.c2 2 1 1 16 1 34
+V 36 usize fap x.usize_add 2 8 9
+V 37 usize fap x.usize_add 2 36 10
+V 38 usize fap x.usize_add 2 37 15
+V 39 usize fap x.usize_add 2 38 16
+V 40 usize fap x.usize_add 2 39 26
+V 41 usize fap x.usize_add 2 40 27
+U 35 1 41
+V 42 u64 fap x.uint64_add 2 14 33
+W 35 2 0 42 u64
+V 43 u32 fap x.uint32_add 2 6 13
+W 35 2 8 43 u32
+V 44 u16 fap x.uint16_add 2 23 24
+V 45 u16 fap x.uint16_add 2 44 25
+V 46 u16 fap x.uint16_add 2 45 28
+V 47 u16 fap x.uint16_add 2 46 29
+V 48 u16 fap x.uint16_add 2 47 30
+W 35 2 12 48 u16
+V 49 u8 fap x.uint8_add 2 7 12
+V 50 u8 fap x.uint8_add 2 49 17
+W 35 2 14 50 u8
+I 35 1 1 0
+D 3 1 1 0
+D 11 1 1 0
+D 31 1 1 0
+D 32 1 1 0
+D 35 1 0 0
+R 35
+A E.c2 2 0 0 0
+V 51 u8 num 255
+C E 51 u8 3
+A E.c0 0 0 0 0
+D 5 1 1 0
+V 52 u8 num 0
+C E 52 u8 3
+A E.c0 0 0 0 0
+I 3 3 0 0
+D 3 1 0 0
+D 3 1 0 0
+V 53 obj fap x.string_append 2 3 3
+D 3 1 1 0
+V 54 u8 fap K.u80 0
+C E 54 u8 5
+A E.c0 0 0 0 0
+V 55 obj str a
+V 56 obj fap x.string_append 2 53 55
+V 57 tobj ctor T.c0 0 0 0 0 0
+V 58 tobj fap R.c3 0
+I 58 1 1 0
+V 59 obj ctor T.c6 6 2 0 0 2 57 58
+D 56 1 1 0
+V 60 tobj box u8 51
+V 61 u8 unbox 60
+D 60 1 1 0
+I 58 1 1 0
+V 62 obj ctor T.c1 1 2 0 0 2 59 58
+V 63 tobj fap R.c3 0
+V 64 obj ctor T.c2 2 1 1 16 1 63
+V 65 usize fap x.usize_add 2 8 9
+V 66 usize fap x.usize_add 2 65 10
+V 67 usize fap x.usize_add 2 66 15
+V 68 usize fap x.usize_add 2 67 16
+U 64 1 68
+W 64 2 0 14 u64
+V 69 u32 fap x.uint32_add 2 6 13
+W 64 2 8 69 u32
+V 70 u16 num 65535
+W 64 2 12 70 u16
+V 71 u8 fap x.uint8_add 2 7 12
+V 72 u8 fap x.uint8_add 2 71 17
+V 73 u8 fap x.uint8_add 2 72 51
+V 74 u8 fap x.uint8_add 2 73 52
+V 75 u8 fap x.uint8_add 2 74 54
+V 76 u8 fap x.uint8_add 2 75 61
+W 64 2 14 76 u8
+I 64 1 0 0
+D 11 1 1 0
+D 55 1 1 0
+D 58 1 1 0
+D 62 1 1 0
+D 64 1 0 0
+R 64
+A E.c1 1 0 0 0
+V 77 tobj fap R.c3 0
+V 78 obj ctor T.c2 2 1 1 16 1 77
+U 78 1 9
+W 78 2 0 14 u64
+W 78 2 8 13 u32
+V 79 u16 num 256
+W 78 2 12 79 u16
+W 78 2 14 51 u8
+V 80 tobj ctor T.c0 0 0 0 0 0
+I 80 3 1 0
+D 80 1 1 0
+D 80 1 1 0
+V 81 obj ctor T.c1 1 2 0 0 2 78 80
+V 82 obj ctor T.c2 2 1 1 16 1 80
+V 83 usize fap x.usize_add 2 8 9
+V 84 usize fap x.usize_add 2 83 10
+V 85 usize fap x.usize_add 2 84 15
+V 86 usize fap x.usize_add 2 85 16
+U 82 1 86
+W 82 2 0 14 u64
+V 87 u32 fap x.uint32_add 2 6 13
+W 82 2 8 87 u32
+W 82 2 12 79 u16
+V 88 u8 fap x.uint8_add 2 7 12
+V 89 u8 fap x.uint8_add 2 88 17
+V 90 u8 fap x.uint8_add 2 89 51
+V 91 u8 fap x.uint8_add 2 90 52
+V 92 u8 fap x.uint8_add 2 91 54
+W 82 2 14 92 u8
+D 11 1 1 0
+D 53 1 1 0
+D 81 1 1 0
+R 82
+A E.c2 2 0 0 0
+V 93 tobj ctor T.c0 0 0 0 0 0
+D 11 1 1 0
+D 53 1 0 0
+R 93
+A E.c3 3 0 0 0
+V 94 tobj fap R.c3 0
+V 95 obj ctor T.c2 2 1 1 16 1 94
+V 96 usize fap x.usize_add 2 8 9
+V 97 usize fap x.usize_add 2 96 10
+V 98 usize fap x.usize_add 2 97 15
+V 99 usize fap x.usize_add 2 98 16
+U 95 1 99
+W 95 2 0 14 u64
+V 100 u32 fap x.uint32_add 2 6 13
+W 95 2 8 100 u32
+V 101 u16 fap K.u1665535 0
+W 95 2 12 101 u16
+V 102 u8 fap x.uint8_add 2 7 12
+V 103 u8 fap x.uint8_add 2 102 17
+V 104 u8 fap x.uint8_add 2 103 51
+V 105 u8 fap x.uint8_add 2 104 52
+V 106 u8 fap x.uint8_add 2 105 54
+W 95 2 14 106 u8
+D 11 1 1 0
+D 53 1 0 0
+R 95
+O
+V 107 tobj fap R.c3 0
+V 108 obj pap R.second._boxed 1 107
+I 108 1 0 0
+V 109 obj ctor T.c4 4 1 0 0 1 108
+I 109 1 1 0
+V 110 obj ctor T.c6 6 2 0 0 2 109 109
+V 111 tobj ctor T.c0 0 0 0 0 0
+I 111 1 1 0
+V 112 obj ctor T.c2 2 1 1 16 1 111
+V 113 usize fap x.usize_add 2 8 9
+V 114 usize fap x.usize_add 2 113 10
+V 115 usize fap x.usize_add 2 114 15
+V 116 usize fap x.usize_add 2 115 16
+U 112 1 116
+W 112 2 0 14 u64
+V 117 u32 fap x.uint32_add 2 6 13
+W 112 2 8 117 u32
+V 118 u16 num 65535
+W 112 2 12 118 u16
+V 119 u8 fap x.uint8_add 2 7 12
+V 120 u8 fap x.uint8_add 2 119 17
+V 121 u8 fap x.uint8_add 2 120 51
+V 122 u8 fap x.uint8_add 2 121 52
+V 123 u8 fap x.uint8_add 2 122 54
+W 112 2 14 123 u8
+I 112 1 1 0
+D 11 1 1 0
+D 53 1 1 0
+D 108 1 1 0
+D 110 1 0 0
+D 111 1 1 0
+D 112 1 1 0
+R 112
+A E.c1 1 0 0 0
+V 124 tobj ctor T.c0 0 0 0 0 0
+I 124 1 1 0
+V 125 obj ctor T.c2 2 1 1 16 1 124
+V 126 usize fap x.usize_add 2 8 9
+V 127 usize fap x.usize_add 2 126 10
+V 128 usize fap x.usize_add 2 127 15
+V 129 usize fap x.usize_add 2 128 16
+U 125 1 129
+W 125 2 0 14 u64
+V 130 u32 fap x.uint32_add 2 6 13
+W 125 2 8 130 u32
+V 131 u16 num 3
+W 125 2 12 131 u16
+V 132 u8 fap x.uint8_add 2 7 12
+V 133 u8 fap x.uint8_add 2 132 17
+V 134 u8 fap x.uint8_add 2 133 51
+V 135 u8 fap x.uint8_add 2 134 52
+W 125 2 14 135 u8
+D 3 1 0 0
+D 11 1 1 0
+D 124 1 1 0
+R 125
+O
+V 136 tobj ctor T.c0 0 0 0 0 0
+V 137 tobj ctor T.c0 0 0 0 0 0
+V 138 obj ctor T.c6 6 2 0 0 2 136 137
+V 139 tobj ctor T.c0 0 0 0 0 0
+V 140 obj ctor T.c6 6 2 0 0 2 138 139
+V 141 tobj fap R.c3 0
+V 142 obj ctor T.c1 1 2 0 0 2 141 140
+D 3 1 0 0
+D 11 1 1 0
+R 142
+A E.c1 1 0 0 0
+V 143 tobj ctor T.c0 0 0 0 0 0
+V 144 tobj ctor T.c0 0 0 0 0 0
+V 145 obj ctor T.c6 6 2 0 0 2 143 144
+V 146 obj ctor T.c2 2 1 1 16 1 145
+V 147 usize fap x.usize_add 2 8 9
+V 148 usize fap x.usize_add 2 147 10
+V 149 usize fap x.usize_add 2 148 15
+V 150 usize fap x.usize_add 2 149 16
+U 146 1 150
+W 146 2 0 14 u64
+V 151 u32 fap x.uint32_add 2 6 13
+W 146 2 8 151 u32
+V 152 u16 num 255
+W 146 2 12 152 u16
+V 153 u8 fap x.uint8_add 2 7 12
+V 154 u8 fap x.uint8_add 2 153 17
+V 155 u8 fap x.uint8_add 2 154 51
+W 146 2 14 155 u8
+D 3 1 0 0
+D 5 1 0 0
+D 11 1 1 0
+D 146 1 0 0
+R _
+O
+V 156 tobj fap R.c3 0
+I 156 1 1 0
+V 157 obj pap R.second._boxed 1 156
+V 158 obj ctor T.c4 4 1 0 0 1 157
+V 159 obj pap R.first 0
+V 160 obj ctor T.c4 4 1 0 0 1 159
+V 161 obj ctor T.c2 2 1 1 16 1 160
+V 162 usize fap x.usize_add 2 8 9
+V 163 usize fap x.usize_add 2 162 10
+V 164 usize fap x.usize_add 2 163 15
+V 165 usize fap x.usize_add 2 164 16
+U 161 1 165
+W 161 2 0 14 u64
+V 166 u32 fap x.uint32_add 2 6 13
+W 161 2 8 166 u32
+V 167 u16 fap K.u161 0
+W 161 2 12 167 u16
+V 168 u8 fap x.uint8_add 2 7 12
+V 169 u8 fap x.uint8_add 2 168 17
+V 170 u8 fap x.uint8_add 2 169 51
+W 161 2 14 170 u8
+D 3 1 0 0
+D 5 1 1 0
+D 11 1 1 0
+D 156 1 1 0
+D 158 1 1 0
+R 161
+O
+V 171 tobj ctor T.c0 0 0 0 0 0
+D 3 1 1 0
+D 5 1 0 0
+D 11 1 1 0
+D 171 1 1 0
+R _
+A E.c1 1 0 0 0
+V 172 tobj ctor T.c0 0 0 0 0 0
+I 172 1 1 0
+V 173 obj ctor T.c2 2 1 1 16 1 172
+V 174 usize num 4294967295
+U 173 1 174
+V 175 u64 num 1
+W 173 2 0 175 u64
+W 173 2 8 6 u32
+V 176 u16 fap K.u160 0
+W 173 2 12 176 u16
+W 173 2 14 7 u8
+D 3 1 0 0
+D 5 1 0 0
+D 172 1 1 0
+R 173
+O
+V 177 tobj fap R.c3 0
+V 178 obj ctor T.c2 2 1 1 16 1 177
+V 179 usize num 128
+U 178 1 179
+V 180 u64 num 2147483647
+W 178 2 0 180 u64
+W 178 2 8 6 u32
+V 181 u16 num 65535
+W 178 2 12 181 u16
+W 178 2 14 7 u8
+D 3 1 1 0
+D 5 1 1 0
+R 178
+F R.f8 u32 21 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj 5 0 tobj 6 0 tobj 7 0 tobj 8 0 tobj 9 0 tobj 10 0 tobj 11 1 tobj 12 0 tobj 13 1 tobj 14 0 tobj 15 0 tobj 16 0 tobj 17 1 tobj 18 0 tobj 19 0 tobj 20 1 tobj 21 1 tobj
+V 22 tobj fap R.c3 0
+V 23 obj pap R.second._boxed 1 22
+V 24 obj ctor T.c4 4 1 0 0 1 23
+V 25 tobj ctor T.c0 0 0 0 0 0
+I 25 1 1 0
+V 26 obj fap R.f5 1 25
+D 25 1 1 0
+V 27 obj str %CE%B1%CE%B2
+V 28 obj str %CE%B1%CE%B2
+V 29 obj fap x.string_append 2 27 28
+D 2 1 1 0
+V 30 u32 fap K.u320 0
+V 31 tobj box u32 30
+V 32 u32 unbox 31
+D 31 1 1 0
+V 33 obj proj 0 24
+I 33 1 1 0
+V 34 obj str longlonglonglonglonglonglonglonglong
+V 35 obj fap x.string_append 2 34 28
+V 36 obj proj 0 24
+I 36 1 1 0
+C T 11 tobj 2
+A T.c5 5 1 0 0
+V 37 tobj num 255
+V 38 tobj num 63
+V 39 tobj fap x.nat_add 2 37 38
+V 40 u32 fap x.uint32_shift_left 2 30 32
+V 41 u32 num 4294967295
+V 42 u32 fap x.uint32_shift_left 2 41 40
+V 43 u64 num 1
+V 44 tobj fap x.uint64_to_nat 1 43
+V 45 tobj num 2147483648
+V 46 tobj num 65536
+V 47 tobj fap x.nat_sub 2 45 46
+V 48 tobj num 10
+V 49 obj ctor T.c3 3 1 0 0 1 48
+V 50 u32 fap x.uint32_add 2 30 32
+V 51 u32 fap x.uint32_add 2 50 40
+V 52 u32 fap x.uint32_add 2 51 41
+V 53 u32 fap x.uint32_add 2 52 42
+D 1 1 1 0
+D 3 1 1 0
+D 4 1 1 0
+D 5 1 1 0
+D 6 1 1 0
+D 7 1 1 0
+D 8 1 1 0
+D 9 1 1 0
+D 10 1 1 0
+D 12 1 1 0
+D 14 1 1 0
+D 15 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+D 19 1 1 0
+D 24 1 0 0
+D 25 1 1 0
+D 26 1 1 0
+D 28 1 1 0
+D 29 1 0 0
+D 33 1 0 0
+D 35 1 0 0
+D 36 1 1 0
+D 37 1 1 0
+D 38 1 1 0
+D 39 1 1 0
+D 44 1 1 0
+D 45 1 1 0
+D 46 1 1 0
+D 47 1 1 0
+D 49 1 0 0
+R 53
+O
+I 29 1 1 0
+V 54 obj ctor T.c5 5 1 0 0 1 29
+V 55 u64 fap K.u640 0
+V 56 u64 num 127
+V 57 u64 fap x.uint64_shift_right 2 55 56
+V 58 u32 fap K.u321 0
+V 59 u32 fap x.uint32_xor 2 58 32
+V 60 usize num 2
+V 61 u8 fap x.usize_dec_lt 2 60 60
+D 28 1 1 0
+V 62 obj proj 0 24
+J 1001 3 63 0 obj 64 0 u8 65 0 tobj
+V 66 tobj num 65536
+V 67 u16 fap x.uint16_of_nat 1 66
+V 68 u64 num 2
+V 69 u64 fap x.uint64_sub 2 57 68
+V 70 u8 num 1
+C E 70 u8 3
+A E.c0 0 0 0 0
+V 71 u32 fap x.uint32_add 2 30 32
+V 72 u32 fap x.uint32_add 2 71 58
+V 73 u32 fap x.uint32_add 2 72 59
+D 10 1 1 0
+D 14 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+D 24 1 0 0
+D 35 1 1 0
+D 63 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+R 73
+A E.c1 1 0 0 0
+I 16 1 1 0
+I 20 1 1 0
+V 74 obj ctor T.c1 1 2 0 0 2 16 20
+I 35 3 0 0
+D 35 1 0 0
+D 35 1 0 0
+V 75 obj fap x.string_append 2 35 63
+C T 74 obj 2
+A T.c1 1 2 0 0
+V 76 obj fap x.string_append 2 75 63
+C T 16 tobj 3
+A T.c5 5 1 0 0
+V 77 u32 fap x.uint32_add 2 30 32
+V 78 u32 fap x.uint32_add 2 77 58
+V 79 u32 fap x.uint32_add 2 78 59
+D 10 1 1 0
+D 14 1 1 0
+D 16 1 0 0
+D 18 1 1 0
+D 24 1 0 0
+D 35 1 1 0
+D 63 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+D 74 1 1 0
+D 76 1 0 0
+R 79
+A T.c3 3 1 0 0
+V 80 tobj reset 1 24
+V 81 u32 num 2
+V 82 u32 fap x.uint32_xor 2 59 81
+V 83 u32 fap K.u324294967295 0
+V 84 u64 fap x.uint32_to_uint64 1 83
+V 85 u8 fap K.u8255 0
+V 86 u8 fap x.uint8_shift_right 2 85 85
+V 87 u8 fap x.uint8_land 2 64 86
+V 88 obj reuse 80 T.c5 5 1 0 0 1 1 76
+D 63 1 1 0
+I 65 3 1 0
+D 65 1 1 0
+D 65 1 1 0
+V 89 obj ctor T.c3 3 1 0 0 1 65
+V 90 u32 fap x.uint32_add 2 30 32
+V 91 u32 fap x.uint32_add 2 90 58
+V 92 u32 fap x.uint32_add 2 91 59
+V 93 u32 fap x.uint32_add 2 92 81
+V 94 u32 fap x.uint32_add 2 93 82
+V 95 u32 fap x.uint32_add 2 94 83
+D 10 1 1 0
+D 14 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+D 35 1 0 0
+D 65 1 1 0
+D 66 1 1 0
+D 74 1 1 0
+D 88 1 1 0
+D 89 1 0 0
+R 95
+O
+V 96 u32 fap x.uint32_add 2 30 32
+V 97 u32 fap x.uint32_add 2 96 58
+V 98 u32 fap x.uint32_add 2 97 59
+D 10 1 1 0
+D 14 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+D 24 1 1 0
+D 35 1 0 0
+D 63 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+D 74 1 0 0
+D 76 1 0 0
+R 98
+O
+Z
+O
+V 99 u32 fap x.uint32_add 2 30 32
+V 100 u32 fap x.uint32_add 2 99 58
+V 101 u32 fap x.uint32_add 2 100 59
+D 10 1 1 0
+D 14 1 1 0
+D 16 1 1 0
+D 18 1 1 0
+D 24 1 1 0
+D 35 1 1 0
+D 63 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+R 101
+V 102 obj str longlonglonglonglonglonglonglonglong
+V 103 tobj num 18446744073709551616
+D 1 1 1 0
+D 3 1 1 0
+D 4 1 1 0
+D 5 1 1 0
+D 6 1 1 0
+D 7 1 1 0
+D 8 1 1 0
+D 9 1 1 0
+D 12 1 1 0
+D 15 1 1 0
+D 19 1 1 0
+D 25 1 1 0
+D 26 1 1 0
+D 29 1 0 0
+D 33 1 1 0
+D 36 1 0 0
+D 54 1 1 0
+G 1001 3 102 61 103
+F R.run8 tobj 1 1 0 tobj
+I 1 1 1 0
+I 1 1 1 0
+I 1 1 1 0
+I 1 1 1 0
+I 1 1 1 0
+V 2 tobj ctor T.c0 0 0 0 0 0
+I 2 1 1 0
+V 3 tobj fap R.c3 0
+V 4 tobj ctor T.c0 0 0 0 0 0
+I 4 1 1 0
+V 5 tobj fap R.c3 0
+V 6 tobj ctor T.c0 0 0 0 0 0
+I 6 1 1 0
+V 7 tobj fap R.c3 0
+V 8 tobj ctor T.c0 0 0 0 0 0
+V 9 tobj ctor T.c0 0 0 0 0 0
+V 10 tobj ctor T.c0 0 0 0 0 0
+V 11 tobj ctor T.c0 0 0 0 0 0
+V 12 tobj fap R.c3 0
+I 12 1 1 0
+V 13 u32 fap R.f8 21 1 2 2 3 4 4 5 6 6 7 1 8 1 9 10 11 1 12 12 1 1
+D 1 1 1 0
+D 1 1 1 0
+D 1 1 1 0
+D 1 1 1 0
+D 1 1 1 0
+V 14 tobj ctor T.c0 0 0 0 0 0
+I 14 1 1 0
+I 14 1 1 0
+V 15 tobj fap R.c3 0
+I 15 1 1 0
+V 16 tobj ctor T.c0 0 0 0 0 0
+I 16 1 1 0
+V 17 tobj ctor T.c0 0 0 0 0 0
+I 17 1 1 0
+I 16 1 1 0
+V 18 tobj ctor T.c0 0 0 0 0 0
+V 19 tobj ctor T.c0 0 0 0 0 0
+V 20 tobj ctor T.c0 0 0 0 0 0
+V 21 tobj ctor T.c0 0 0 0 0 0
+V 22 tobj ctor T.c0 0 0 0 0 0
+I 22 1 1 0
+V 23 tobj ctor T.c0 0 0 0 0 0
+V 24 tobj ctor T.c0 0 0 0 0 0
+I 24 1 1 0
+V 25 tobj fap R.c3 0
+V 26 tobj fap R.c3 0
+V 27 u32 fap R.f8 21 15 16 17 16 14 18 19 20 21 22 14 23 14 _ 22 24 15 25 26 16 17
+D 14 1 1 0
+D 14 1 1 0
+D 15 1 1 0
+D 16 1 1 0
+D 17 1 1 0
+V 28 u8 num 255
+V 29 u8 fap x.uint8_lor 2 28 28
+V 30 tobj num 18446744073709551616
+V 31 u8 fap x.nat_dec_le 2 30 30
+V 32 obj ctor T.c3 3 1 0 0 1 30
+V 33 tobj ctor T.c0 0 0 0 0 0
+V 34 obj ctor T.c1 1 2 0 0 2 33 24
+V 35 u16 num 3
+V 36 tobj box u16 35
+V 37 u16 unbox 36
+D 36 1 1 0
+V 38 u32 num 4294967295
+V 39 usize fap x.uint32_to_usize 1 38
+V 40 u64 num 9223372036854775807
+V 41 u8 fap x.uint64_dec_le 2 40 40
+V 42 u16 num 0
+V 43 u16 fap x.uint16_sub 2 37 42
+V 44 u16 num 65535
+V 45 tobj box u16 44
+V 46 u16 unbox 45
+D 45 1 1 0
+V 47 tobj proj 0 32
+I 47 1 1 0
+J 1001 2 48 0 tobj 49 0 obj
+V 50 obj pap R.first 0
+I 50 3 1 0
+D 50 1 1 0
+D 50 1 1 0
+V 51 obj ctor T.c4 4 1 0 0 1 50
+V 52 obj proj 0 51
+I 52 1 1 0
+V 53 tobj proj 0 32
+V 54 u8 num 255
+V 55 tobj fap x.uint8_to_nat 1 54
+V 56 u16 fap K.u160 0
+V 57 u16 fap x.uint16_add 2 56 35
+V 58 u64 fap x.uint8_to_uint64 1 28
+V 59 tobj proj 0 32
+I 59 1 1 0
+V 60 tobj proj 0 32
+V 61 obj ctor T.c2 2 1 1 16 1 _
+V 62 usize num 63
+U 61 1 62
+W 61 2 0 58 u64
+W 61 2 8 27 u32
+W 61 2 12 56 u16
+W 61 2 14 28 u8
+I 59 1 1 0
+V 63 obj ctor T.c3 3 1 0 0 1 59
+V 64 obj ctor T.c2 2 1 1 16 1 _
+V 65 usize fap x.usize_add 2 39 62
+U 64 1 65
+W 64 2 0 58 u64
+W 64 2 8 27 u32
+V 66 u16 fap x.uint16_add 2 35 43
+V 67 u16 fap x.uint16_add 2 66 46
+V 68 u16 fap x.uint16_add 2 67 56
+V 69 u16 fap x.uint16_add 2 68 57
+W 64 2 12 69 u16
+V 70 u8 fap x.uint8_add 2 28 54
+W 64 2 14 70 u8
+I 64 1 0 0
+D 32 1 1 0
+D 34 1 0 0
+D 47 1 1 0
+D 48 1 1 0
+D 49 1 0 0
+D 50 1 1 0
+D 51 1 0 0
+D 52 1 0 0
+D 55 1 1 0
+D 59 1 1 0
+D 61 1 0 0
+D 63 1 1 0
+D 64 1 0 0
+R 64
+V 71 tobj box u16 42
+V 72 u16 unbox 71
+D 71 1 1 0
+V 73 tobj proj 0 34
+I 73 1 1 0
+V 74 tobj box u16 37
+V 75 u16 unbox 74
+D 74 1 1 0
+I 47 1 1 0
+V 76 obj ctor T.c3 3 1 0 0 1 47
+V 77 tobj box u32 13
+V 78 u32 unbox 77
+D 77 1 1 0
+J 1002 0
+V 79 tobj proj 0 76
+V 80 obj str a
+V 81 obj str longlonglonglonglonglonglonglonglong
+V 82 obj fap x.string_append 2 80 81
+J 1003 2 83 0 tobj 84 0 tobj
+I 32 1 1 0
+V 85 obj ctor T.c6 6 2 0 0 2 84 32
+V 86 obj ctor T.c1 1 2 0 0 2 85 76
+C T 32 obj 2
+A T.c3 3 1 0 0
+I 34 1 1 0
+V 87 obj str a
+D 83 1 1 0
+D 86 1 1 0
+G 1001 2 34 87
+O
+Z
+V 88 tobj num 4611686018427387903
+V 89 tobj ctor T.c0 0 0 0 0 0
+D 81 1 1 0
+D 82 1 0 0
+D 89 1 1 0
+G 1003 2 88 _
+D 73 1 1 0
+G 1002 0
+F R.f9 tobj 3 1 1 tobj 2 0 u16 3 0 obj
+V 4 tobj num 0
+V 5 u8 fap x.nat_dec_eq 2 1 4
+C Bool 5 u8 2
+A Bool.true 1 0 0 0
+V 7 tobj ctor T.c0 0 0 0 0 0
+V 8 tobj fap R.c3 0
+V 9 obj fap R.f7 2 7 8
+V 10 u8 num 1
+V 11 u64 fap x.bool_to_uint64 1 10
+V 12 u16 num 65535
+V 13 u8 fap x.uint16_dec_lt 2 12 12
+V 14 usize fap K.usize1 0
+V 15 u64 fap x.usize_to_uint64 1 14
+V 16 tobj ctor T.c0 0 0 0 0 0
+V 17 obj ctor T.c2 2 1 1 16 1 16
+U 17 1 14
+V 18 u64 fap x.uint64_add 2 11 15
+W 17 2 0 18 u64
+V 19 u32 fap K.u320 0
+W 17 2 8 19 u32
+V 20 u16 fap x.uint16_add 2 2 12
+W 17 2 12 20 u16
+V 21 u8 fap x.uint8_add 2 10 13
+W 17 2 14 21 u8
+D 3 1 1 0
+D 9 1 1 0
+R 17
+O
+V 6 tobj num 1
+V 22 tobj fap x.nat_sub 2 1 6
+V 23 tobj ctor T.c0 0 0 0 0 0
+I 23 1 1 0
+V 24 tobj ap 3 1 23
+V 25 usize num 9223372036854775807
+V 26 tobj box usize 25
+V 27 usize unbox 26
+D 26 1 1 0
+I 24 3 1 0
+D 24 1 1 0
+D 24 1 1 0
+V 28 obj ctor T.c2 2 1 1 16 1 24
+V 29 usize fap x.usize_add 2 25 27
+U 28 1 29
+V 30 u64 num 1
+W 28 2 0 30 u64
+V 31 u32 num 64
+W 28 2 8 31 u32
+W 28 2 12 2 u16
+V 32 u8 fap K.u81 0
+W 28 2 14 32 u8
+D 23 1 1 0
+D 24 1 1 0
+R 28
+F R.f9m tobj 3 1 1 tobj 2 0 u16 3 0 obj
+V 4 tobj num 0
+V 5 u8 fap x.nat_dec_eq 2 1 4
+C Bool 5 u8 2
+A Bool.true 1 0 0 0
+V 7 tobj ctor T.c0 0 0 0 0 0
+V 8 tobj fap R.c3 0
+V 9 obj fap R.f7 2 7 8
+V 10 u8 num 1
+V 11 u64 fap x.bool_to_uint64 1 10
+V 12 u16 num 65535
+V 13 u8 fap x.uint16_dec_lt 2 12 12
+V 14 usize fap K.usize1 0
+V 15 u64 fap x.usize_to_uint64 1 14
+V 16 tobj ctor T.c0 0 0 0 0 0
+V 17 obj ctor T.c2 2 1 1 16 1 16
+U 17 1 14
+V 18 u64 fap x.uint64_add 2 11 15
+W 17 2 0 18 u64
+V 19 u32 fap K.u320 0
+W 17 2 8 19 u32
+V 20 u16 fap x.uint16_add 2 2 12
+W 17 2 12 20 u16
+V 21 u8 fap x.uint8_add 2 10 13
+W 17 2 14 21 u8
+D 3 1 1 0
+D 9 1 1 0
+R 17
+O
+V 6 tobj num 1
+V 22 tobj fap x.nat_sub 2 1 6
+V 23 tobj ctor T.c0 0 0 0 0 0
+I 23 1 1 0
+V 24 tobj ap 3 1 23
+V 25 usize num 9223372036854775807
+V 26 tobj box usize 25
+V 27 usize unbox 26
+D 26 1 1 0
+I 24 3 1 0
+D 24 1 1 0
+D 24 1 1 0
+V 28 obj ctor T.c2 2 1 1 16 1 24
+V 29 usize fap x.usize_add 2 25 27
+U 28 1 29
+V 30 u64 num 1
+W 28 2 0 30 u64
+V 31 u32 num 64
+W 28 2 8 31 u32
+W 28 2 12 2 u16
+V 32 u8 fap K.u81 0
+W 28 2 14 32 u8
+D 23 1 1 0
+D 24 1 1 0
+R 28
+F R.run9 tobj 1 1 0 tobj
+V 2 tobj num 1
+V 3 u16 fap K.u1665535 0
+V 4 obj pap R.first 0
+V 5 tobj fap R.f9 3 2 3 4
+V 6 tobj num 0
+V 7 obj pap R.first 0
+V 8 tobj fap R.f9 3 6 3 7
+V 9 tobj box u16 3
+V 10 u16 unbox 9
+D 9 1 1 0
+V 11 obj str longlonglonglonglonglonglonglonglong
+V 12 obj ctor T.c5 5 1 0 0 1 11
+D 6 1 1 0
+V 13 usize num 9223372036854775807
+V 14 usize fap K.usize18446744073709551615 0
+V 15 usize fap x.usize_lor 2 13 14
+V 16 u64 num 0
+V 17 u32 fap x.uint64_to_uint32 1 16
+C T 8 tobj 5
+A T.c1 1 2 0 0
+V 18 u8 num 0
+V 19 u8 num 1
+V 20 u8 fap x.strict_or 2 18 19
+V 21 u8 fap x.uint8_dec_lt 2 18 20
+V 22 u32 num 255
+V 23 u32 fap K.u321 0
+V 24 u32 fap x.uint32_add 2 22 23
+V 25 u64 fap x.uint64_shift_left 2 16 16
+I 1 1 1 0
+V 26 obj ctor T.c2 2 1 1 16 1 1
+V 27 usize fap x.usize_add 2 13 14
+V 28 usize fap x.usize_add 2 27 15
+U 26 1 28
+V 29 u64 fap x.uint64_add 2 16 25
+W 26 2 0 29 u64
+V 30 u32 fap x.uint32_add 2 17 22
+V 31 u32 fap x.uint32_add 2 30 23
+V 32 u32 fap x.uint32_add 2 31 24
+W 26 2 8 32 u32
+V 33 u16 fap x.uint16_add 2 3 10
+W 26 2 12 33 u16
+V 34 u8 fap x.uint8_add 2 18 19
+V 35 u8 fap x.uint8_add 2 34 20
+V 36 u8 fap x.uint8_add 2 35 21
+W 26 2 14 36 u8
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 8 1 1 0
+D 12 1 1 0
+R 26
+A T.c6 6 2 0 0
+V 37 tobj reset 1 12
+V 38 obj str %CE%B1%CE%B2
+V 39 obj reuse 37 T.c5 5 1 0 0 1 1 38
+V 40 obj str a
+V 41 obj ctor T.c5 5 1 0 0 1 40
+C T 5 tobj 4
+A T.c0 0 0 0 0
+V 42 obj str a
+V 43 obj str a
+V 44 obj fap x.string_append 2 42 43
+I 39 1 1 0
+V 45 tobj fap R.c3 0
+V 46 obj ctor T.c6 6 2 0 0 2 39 45
+J 1001 3 47 0 tobj 48 0 u64 49 0 u64
+V 50 tobj proj 0 46
+V 51 tobj fap R.c3 0
+I 51 1 1 0
+V 52 obj ctor T.c2 2 1 1 16 1 51
+V 53 usize num 64
+U 52 1 53
+W 52 2 0 48 u64
+W 52 2 8 17 u32
+V 54 u16 num 0
+W 52 2 12 54 u16
+V 55 u8 num 0
+W 52 2 14 55 u8
+I 44 1 1 0
+V 56 obj ctor T.c5 5 1 0 0 1 44
+V 57 obj ctor T.c2 2 1 1 16 1 51
+U 57 1 53
+V 58 u64 fap x.uint64_add 2 16 48
+V 59 u64 fap x.uint64_add 2 58 49
+W 57 2 0 59 u64
+W 57 2 8 17 u32
+W 57 2 12 54 u16
+W 57 2 14 55 u8
+D 1 1 1 0
+D 41 1 1 0
+D 44 1 0 0
+D 46 1 1 0
+D 47 1 1 0
+D 52 1 0 0
+D 56 1 1 0
+R 57
+V 60 tobj reset 2 8
+V 61 obj proj 0 39
+I 61 1 1 0
+V 62 tobj ctor T.c0 0 0 0 0 0
+I 62 1 1 0
+V 63 obj reuse 60 T.c6 6 2 0 0 1 2 _ 62
+V 64 tobj reset 1 39
+V 65 obj pap R.first 0
+I 65 1 1 0
+V 66 obj reuse 64 T.c4 4 1 0 0 1 1 65
+V 67 tobj reset 2 63
+V 68 obj fap x.string_append 2 43 44
+V 69 obj str a
+V 70 obj fap x.string_append 2 61 69
+I 46 1 1 0
+V 71 obj reuse 67 T.c1 1 2 0 0 1 2 _ 46
+V 72 u8 num 0
+C E 72 u8 5
+A E.c0 0 0 0 0
+C T 1 tobj 3
+A T.c0 0 0 0 0
+V 73 obj pap R.second._boxed 1 _
+V 74 obj ctor T.c4 4 1 0 0 1 73
+I 2 1 1 0
+D 2 1 1 0
+D 62 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+D 68 1 1 0
+D 69 1 0 0
+D 70 1 1 0
+D 71 1 1 0
+D 74 1 1 0
+G 1001 3 2 16 16
+A T.c6 6 2 0 0
+V 75 u32 num 7
+V 76 u32 fap K.u324294967295 0
+V 77 u32 fap x.uint32_mul 2 75 76
+V 78 u64 num 255
+V 79 u32 fap x.uint64_to_uint32 1 78
+V 80 u32 num 8
+V 81 u32 fap x.uint32_lor 2 76 80
+V 82 u16 num 0
+V 83 u16 num 0
+V 84 u16 fap x.uint16_shift_left 2 82 83
+V 85 u32 num 0
+V 86 u32 num 1
+V 87 u32 fap x.uint32_shift_right 2 85 86
+V 88 u8 num 1
+V 89 u8 num 0
+V 90 u8 fap x.strict_and 2 88 89
+V 91 u64 num 7
+D 62 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+D 68 1 0 0
+D 69 1 1 0
+D 70 1 0 0
+D 71 1 0 0
+G 1001 3 2 78 91
+O
+D 62 1 1 0
+D 65 1 1 0
+D 66 1 0 0
+D 68 1 0 0
+D 69 1 0 0
+D 70 1 0 0
+D 71 1 1 0
+G 1001 3 2 16 16
+A E.c1 1 0 0 0
+V 92 u64 num 256
+D 62 1 1 0
+D 65 1 1 0
+D 66 1 0 0
+D 68 1 0 0
+D 69 1 1 0
+D 70 1 0 0
+D 71 1 1 0
+G 1001 3 2 92 92
+A E.c2 2 0 0 0
+D 62 1 1 0
+D 65 1 0 0
+D 66 1 0 0
+D 68 1 0 0
+D 69 1 1 0
+D 70 1 0 0
+D 71 1 1 0
+G 1001 3 2 16 16
+A E.c3 3 0 0 0
+V 93 tobj num 9223372036854775808
+V 94 u64 fap K.u6418446744073709551615 0
+D 2 1 1 0
+D 62 1 1 0
+D 65 1 0 0
+D 66 1 0 0
+D 68 1 1 0
+D 69 1 0 0
+D 70 1 0 0
+D 71 1 1 0
+G 1001 3 93 94 94
+O
+I 2 1 1 0
+V 95 u64 num 4294967295
+V 96 u64 num 4294967296
+D 2 1 1 0
+D 62 1 1 0
+D 65 1 1 0
+D 66 1 1 0
+D 68 1 1 0
+D 69 1 1 0
+D 70 1 1 0
+D 71 1 0 0
+G 1001 3 2 95 96
+A T.c4 4 1 0 0
+I 41 1 1 0
+V 97 obj ctor T.c2 2 1 1 16 1 41
+V 98 usize num 65536
+U 97 1 98
+W 97 2 0 16 u64
+W 97 2 8 17 u32
+W 97 2 12 10 u16
+V 99 u8 num 255
+W 97 2 14 99 u8
+V 100 obj ctor T.c2 2 1 1 16 1 8
+V 101 usize fap x.usize_add 2 13 14
+V 102 usize fap x.usize_add 2 101 15
+V 103 usize fap x.usize_add 2 102 98
+U 100 1 103
+W 100 2 0 16 u64
+W 100 2 8 17 u32
+V 104 u16 fap x.uint16_add 2 3 10
+W 100 2 12 104 u16
+W 100 2 14 99 u8
+I 100 1 1 0
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 39 1 0 0
+D 41 1 0 0
+D 97 1 0 0
+D 100 1 0 0
+R 100
+A T.c2 2 1 1 16
+V 105 tobj ctor T.c0 0 0 0 0 0
+I 39 1 0 0
+V 106 obj ctor T.c6 6 2 0 0 2 105 39
+V 107 obj ctor T.c1 1 2 0 0 2 _ 39
+V 108 obj ctor T.c2 2 1 1 16 1 107
+V 109 usize fap x.usize_add 2 13 14
+V 110 usize fap x.usize_add 2 109 15
+U 108 1 110
+W 108 2 0 16 u64
+W 108 2 8 17 u32
+V 111 u16 fap x.uint16_add 2 3 10
+W 108 2 12 111 u16
+V 112 u8 num 255
+W 108 2 14 112 u8
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 0 0
+D 8 1 0 0
+D 41 1 1 0
+D 106 1 1 0
+R 108
+O
+V 113 obj ctor T.c2 2 1 1 16 1 41
+V 114 usize fap x.usize_add 2 13 14
+V 115 usize fap x.usize_add 2 114 15
+U 113 1 115
+W 113 2 0 16 u64
+W 113 2 8 17 u32
+V 116 u16 fap x.uint16_add 2 3 10
+W 113 2 12 116 u16
+V 117 u8 num 3
+W 113 2 14 117 u8
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 8 1 0 0
+D 39 1 0 0
+R 113
+A T.c4 4 1 0 0
+V 118 obj ctor T.c2 2 1 1 16 1 1
+U 118 1 14
+W 118 2 0 16 u64
+W 118 2 8 17 u32
+W 118 2 12 3 u16
+V 119 u8 fap K.u80 0
+W 118 2 14 119 u8
+V 120 obj str a
+V 121 obj ctor T.c5 5 1 0 0 1 120
+V 122 tobj num 2
+V 123 obj ctor T.c3 3 1 0 0 1 122
+I 123 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 8 1 1 0
+D 12 1 1 0
+D 118 1 1 0
+D 121 1 1 0
+D 123 1 1 0
+R 123
+A T.c0 0 0 0 0
+V 124 obj str a
+I 124 1 1 0
+V 125 obj ctor T.c5 5 1 0 0 1 124
+I 1 1 1 0
+V 126 obj ctor T.c2 2 1 1 16 1 1
+V 127 usize fap x.usize_add 2 13 14
+V 128 usize fap x.usize_add 2 127 15
+U 126 1 128
+W 126 2 0 16 u64
+W 126 2 8 17 u32
+V 129 u16 fap x.uint16_add 2 3 10
+W 126 2 12 129 u16
+V 130 u8 fap K.u80 0
+W 126 2 14 130 u8
+I 126 1 0 0
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 8 1 1 0
+D 12 1 0 0
+D 124 1 1 0
+D 125 1 0 0
+D 126 1 1 0
+R 126
+O
+V 131 obj str %CE%B1%CE%B2
+V 132 obj ctor T.c5 5 1 0 0 1 131
+I 132 1 1 0
+V 133 obj ctor T.c2 2 1 1 16 1 132
+V 134 usize fap x.usize_add 2 13 14
+V 135 usize fap x.usize_add 2 134 15
+U 133 1 135
+W 133 2 0 16 u64
+W 133 2 8 17 u32
+V 136 u16 fap x.uint16_add 2 3 10
+W 133 2 12 136 u16
+V 137 u8 num 127
+W 133 2 14 137 u8
+D 1 1 1 0
+D 2 1 1 0
+D 5 1 1 0
+D 8 1 1 0
+D 12 1 1 0
+D 132 1 0 0
+R 133
+end 1 40 86

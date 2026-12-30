@@ -15,7 +15,7 @@ the Lean comparisons expect on finite cases.
 
 Install the pinned tools into `.tools/` as the
 [project README](../../README.md#installing-the-pinned-tools-and-running-the-tests)
-describes (Gforth 1.0.0 and Lean 4.35.0, each checked against a SHA-256).
+describes (Gforth 1.0.2 and Lean 4.35.0, each checked against a SHA-256).
 The Makefile finds them there; override with `GFORTH=...` or `LEAN=...`.
 Every command is stopped after `TEST_TIMEOUT` seconds (1,800 by default) and
 then fails. Run everything from the repository root.
@@ -103,7 +103,7 @@ size, lines and records of each kind
 wrong manifest is an error; `count-export-unchecked` skips the check.
 
 ```sh
-.tools/gforth/bin/gforth-fast src/import/ndjson-count.fs \
+.tools/gforth-1.0.2/bin/gforth-fast src/import/ndjson-count.fs \
   -e 's" tests/reference/composition.ndjson" count-export bye'
 ```
 
@@ -131,7 +131,7 @@ gives one line instead, for example `error: invalid: unexpected character
 Translate a Forth file into the program IR. The IR 0.1 reader,
 `src/program/ir-reader.fs`, is the tests' oracle and not part of
 `src/main.fs`: load it by itself (`$GFORTH` is
-`.tools/gforth/bin/gforth`), or with `require src/program/ir-reader.fs`
+`.tools/gforth-1.0.2/bin/gforth`), or with `require src/program/ir-reader.fs`
 at the Gforth prompt:
 
 ```console

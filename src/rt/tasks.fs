@@ -92,7 +92,9 @@ begin-structure /imp   \ lean_task_imp: what a task not finished needs
   field: imp-keep-alive  \ the task holds a count of itself until it has run
   field: imp-deleted     \ its last count went before it finished
   field: imp-woken       \ true: queued because the task it waited for had finished
+  field: imp-mark        \ its maker's task-mark, of when it was made, until it sets one
 end-structure
+1 cells context-record: main-mark   \ of what runs in no task
 -1 constant sync-prio   \ LEAN_SYNC_PRIO: run by the thread that finishes the dependency
 9 constant dedicated    \ Task.Priority.dedicated, and any level above LEAN_MAX_PRIO (8)
 0 constant tm-none  1 constant tm-running  2 constant tm-shutting-down
@@ -127,8 +129,14 @@ end-structure
 
 \ ---- Tasks and their imp (lean's alloc_task, alloc_task_imp, free_task)
 : blank-imp ( -- imp ) tag-task 0 /imp alloc-small dup cell+ /imp cell - erase ;
+lf-rt set-current
+\ A cell for who wants to know later what a task was made for: a task begins with the one
+\ of the task that made it. Nothing here reads it.
+: task-mark ( -- a-addr )
+  current-task @ dup if imp then ?dup if imp-mark else main-mark then ;
+lf-rt-private set-current
 : new-imp ( c level keep -- imp ) blank-imp tuck imp-keep-alive ! tuck imp-prio !
-  tuck imp-closure ! ;
+  tuck imp-closure !  task-mark @ over imp-mark ! ;
 : task-of-imp ( imp -- t ) tag-task 0 /task alloc-small tuck task-m-imp !
   0 over task-m-value ! ;
 \ A task of closure c not run yet; one that keeps itself alive holds a count of itself.
@@ -452,6 +460,8 @@ areas? [if]
   others? if 0 ['] drained? wait-until then ;
 
 lf-rt set-current
+\ Every task that waits to run is run to its end.
+: tasks-done ( -- ) drain ;
 \ No task runs and none waits to run: what a copy of the process needs.
 : tasks-idle? ( -- flag )
   current-task @ 0=  #task-levels 0 do i queue-at fifo-count 0= and loop ;

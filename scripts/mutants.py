@@ -124,6 +124,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 import parallel_runs  # noqa: E402  (run_all: side-by-side runs, results in order; job_count)
 from core_limit import no_core_dumps  # noqa: E402
 DEFAULT_LIST = "tests/mutants/faults.toml"
@@ -535,8 +536,7 @@ def test_environment(gforth):
 
 def resolve_gforth(root, given):
     if given is None:
-        local = root / ".tools/gforth/bin/gforth"
-        given = str(local) if local.exists() else "gforth"
+        given = str(gforth_pin.local(root / ".tools") or "gforth")
     if "/" in given:
         given = str((Path.cwd() / given).resolve())
     return given

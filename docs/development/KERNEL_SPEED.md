@@ -704,3 +704,98 @@ The first three rows with `--trust-imports`. All reports are equal; of the 47 fi
 - **Only gforth-fast on x86-64,** where it was measured. Plain `gforth` has no such combinations. Gforth 0.7.3's gforth-fast knows the option too.
 - **Kept results** ([ADR 0029](../adr/0029-kept-results.md), K12) need nothing new: their key covers the start script, where the option stands, and the engine's program.
 - **Others looked at:** `--tpa-noequiv` gives nearly as much in instructions and costs time for its tables; `--ss-states=1` makes the theorem 29 % dearer.
+
+## 20. The names of a context's members, compiled in place (2026-12-28)
+
+After sections 13 and 14 the short words of our own still called were counted again, each callee by itself, over two Mathlib files less their import:
+891 million calls for `Core.lean`, 1,075 million for `Radon.lean`, about 15 % of all instructions. A quarter of them went to some 510 words of the same seven cells: the names of the
+members of a check's context (`lf-term-view`, `lf-terms`, `lf-caches` ...), which add an offset to `lf-context @`. `context-record:` and its sisters
+([context.fs](../../src/lib/context.fs)) now give each such name an optimizer, as `macro:` does, so that a use compiles the four words and no call.
+
+| gforth-fast, instructions | before | after | |
+|---|---:|---:|---:|
+| `Core`, `List`, `Radon`, `MulAction`, `SumsProducts`, each alone, with its import | 135.7, 94.8, 159.1, 125.5, 112.7 G | 133.2, 94.3, 155.9, 124.1, 111.5 G | -1.8, -0.6, -2.0, -1.1, -1.1 % |
+| the same less their import | 73.7, 34.1, 79.9, 58.1, 51.8 G | 71.0, 33.4, 76.6, 56.6, 50.4 G | -3.6, -2.1, -4.1, -2.6, -2.6 % |
+| `check` of the exports `decide`, `simp`, `omega` (`tests/front/*-slice.ndjson`) | 21.19, 46.21, 43.89 G | 20.14, 43.30, 41.16 G | -5.0, -6.3, -6.2 % |
+
+The first two rows with `--trust-imports` and `--ss-number=0` on both sides. All reports are equal.
+
+- **Where a use stays a call:** wherever `in-place?` is false (Gforth 0.7.3, gforth-itc, coverage runs).
+- **Tests:** `tests/lib/context.fs` (in place, the same address as the word's own, also after the main context has moved); `tests/core/words-in-place.fs` compares the code of each with the word's own, 1,583 words in place now; two planted faults.
+- **What is left:** calls to words of 12 cells or less are still about one in six of all calls. Taking them all in would save perhaps 2 to 3 % more (estimate).
+
+## 21. Machine code for our own words but the checker's (2026-12-28)
+
+Slice 1 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` translate LeanForth's finished colon words to x86-64 code when they have loaded
+([MACHINE_CODE.md](../design/MACHINE_CODE.md)). The checker's own words, and the library's for the checker, run as Forth.
+
+| gforth-fast, whole runs as a user starts them; without (`--no-machine-code`) and with | G instructions | | seconds |
+|---|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` (no `module` header: imports checked) | 155.0, 128.4 | -17 % | 23.2, 20.1 |
+| `Core.lean`, `List.lean`, imports checked | 168.4, 137.9; 109.2, 83.4 | -18, -24 % | 23.9, 22.7; 15.2, 14.1 |
+| the same two, imports believed (`--trust-imports`) | 133.2, 103.3; 94.3, 68.9 | -22, -27 % | 19.0, 16.6; 15.1, 12.2 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | 2408, 2022 | -16 % | 348, 303 |
+| a file with nothing in it but `prelude` | 23.2, 22.0 | -5 % | 4.4, 3.7 |
+
+One run each, other work on the machine (load 8 to 11), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes).
+
+- **What it costs:** 0.45 s and 2.7 G at each start, for 9,200 words and 1.3 MB of code. So `run` does without: a small function there takes 0.4 s in all.
+- **Not on** plain `gforth`, on another build of Gforth or another processor: as before.
+- **What stays Forth outside the checker:** 100 words, nearly all with floating point.
+- **After the review** (words of `src/core` and `src/import` that the checker's entry does not load stay threaded too) `New5` takes 129.8 G instead of 128.4 G; the other rows were not measured again.
+- **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 45 planted faults (`tests/mutants/faults.d/native.toml`); the unit tests that a change reaches (`make test-hosts`) and the corpus of `make test-elab` run on machine code too.
+
+## 22. Machine code for Lean's functions (2026-12-28)
+
+Slice 2 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` make x86-64 code of each of Lean's functions at its first call, where they made a Forth word of it
+([MACHINE_CODE.md](../design/MACHINE_CODE.md), "Lean's functions"). The checker's words still run as Forth.
+
+| gforth-fast, whole runs as a user starts them: `--no-machine-code`, slice 1, slices 1 and 2 | G instructions | against slice 1 | seconds |
+|---|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` (imports checked) | 155.0, 129.8, 125.9 | -3 % | 21.2, 19.5, 18.2 |
+| `Core.lean`, imports checked | 168.4, 139.0, 127.2 | -9 % | 24.3, 22.1, 17.3 |
+| `List.lean`, imports checked | 109.2, 84.6, 78.1 | -8 % | 15.7, 13.7, 11.8 |
+| `Core.lean`, imports believed (`--trust-imports`) | 133.2, 104.4, 92.5 | -11 % | 19.3, 18.2, 14.7 |
+| `List.lean`, imports believed | 94.3, 70.0, 63.5 | -9 % | 13.6, 11.7, 9.5 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job, imports checked | 2408, 2022, 1792 | -11 % | not comparable |
+
+One run each, other work on the machine (load 5 to 7), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes, and
+`"machineCode"`, which was added after its first two runs; those are section 21's, before the repairs of the review).
+
+- **Why `New5` gains least:** it calls about 80,000 functions once or a few times each; making their code takes as long as making Forth words of them.
+- **Cycles go down more than instructions** (`Core.lean` 102.6 to 78.6 G, -23 %): fewer indirect jumps and fewer reads and writes of the stack.
+- **Left out, as they gave less than 1 % each:** arrays, hashes and a closure's call in place.
+- **Tests:** random programs of the intermediate language run both ways (`tests/il/native/`), `native.fs`, `random.fs` and `forms.fs` there, 27 planted faults (`tests/mutants/faults.d/native-lean.toml`), the unit tests on the host "machine code", half of the corpus of `make test-elab` (parts 1/4 and 3/4).
+
+## 23. Machine code for the checker's words, and how far native Lean is (2026-12-29)
+
+Slice 3 of [ADR 0034](../adr/0034-machine-code.md): the checker's words get machine code as our other words do. It is switched on since the owner's yes of 2026-12-29, for
+`--final` too; the column *all three* is what a user gets. All three columns contain the third batch (ADR 0033 and others), so their
+figures are lower than those of section 22.
+
+Whole runs of `bin/leanforth elab FILE` on gforth-fast as a user starts them, one thread, the middle of three rounds taken in turn, load 3.0 to 4.0 on 10 processors; Lean is
+4.35.0, `lean -j1`, the same files in the same hour:
+
+| File, imports checked | Forth alone: G, s | slices 1 and 2 | all three | native Lean: G, s |
+|---|---:|---:|---:|---:|
+| `New5.lean`, one theorem by `linarith` | 137.6, 15.1 | 109.5, 13.0 | 80.7, 9.3 | 3.0, 1.1 |
+| `CategoryTheory/Core.lean` | 147.9, 16.9 | 107.9, 12.1 | 85.5, 9.8 | 10.0, 1.9 |
+| `Order/BigOperators/Group/List.lean` | 104.7, 12.3 | 74.7, 9.0 | 65.8, 7.9 | 6.1, 1.3 |
+| `Analysis/Convex/Radon.lean` | 554.7, 65.5 | 494.8, 57.9 | 279.2, 31.0 | 8.9, 2.1 |
+| `Data/Nat/Digits/Defs.lean` | 350.8, 39.8 | 303.9, 33.9 | 182.6, 19.4 | 9.1, 1.9 |
+| the 47 files of `Mathlib/Logic`, `--all`, one job (one round) | 2103, 221 | 1497, 139 | 1012, 110 | 187, 44 |
+
+Native Lean believes the theorems of the module files it imports; LeanForth checks those that the file rests on, unless it is told to believe them. So the work that both do is the
+file itself, imports believed (`--trust-imports`), less a file with the same imports and nothing else:
+
+| After import: G, s, and times native Lean | Forth alone | slices 1 and 2 | all three | native Lean |
+|---|---:|---:|---:|---:|
+| `Core.lean` | 61.6, 7.8: 7.7 and 6.6 times | 40.8, 4.4: 5.1 and 3.7 | 30.3, 3.1: 3.8 and 2.6 | 8.0, 1.2 |
+| `List.lean` | 32.0, 4.0: 7.6 and 6.0 | 20.3, 2.1: 4.8 and 3.1 | 17.0, 1.8: 4.0 and 2.7 | 4.2, 0.7 |
+| `Radon.lean` | 68.1, 9.4: 11.6 and 9.0 | 45.8, 5.4: 7.8 and 5.2 | 32.7, 3.7: 5.6 and 3.5 | 5.9, 1.1 |
+| `Digits/Defs.lean` | 61.4, 8.5: 8.9 and 7.7 | 38.7, 4.4: 5.6 and 3.9 | 30.8, 3.4: 4.5 and 3.0 | 6.9, 1.1 |
+
+- **Which slice gives what.** Slices 1 and 2 take 33 to 37 % of the instructions after import away, and all three 47 to 52 %. Slice 3 gives most where many imported proofs are checked: `Radon.lean` 495 to 279 G, 58 to 31 s.
+- **`New5.lean` has no factor after import:** Lean needs 0.16 G for the theorem, too little beside its start. LeanForth needs 60 G there (31 with all three): it calls about 80,000 of Lean's functions for the first time, and each is made at its first call.
+- **The start** (a file with the same imports and nothing in it) is 5.6 to 6.8 s here, against 0.7 to 1.1 s; no slice changes the reading of module files, only the words that do it.
+- **Results:** the reports of the three columns are equal byte for byte but for the last line, which says how the checker ran; the records of the 47 files are equal but for times, sizes and the fields that name the way. Native Lean ran the 47 files one after the other, each with its own start; LeanForth reads their imports once.

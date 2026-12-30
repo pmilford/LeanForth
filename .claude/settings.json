@@ -3,7 +3,7 @@
   "permissions": {
     "allow": [
       "Bash(make:*)",
-      "Bash(.tools/gforth/bin/gforth:*)",
+      "Bash(.tools/gforth-1.0.2/bin/gforth:*)",
       "Bash(python3 scripts/code-inventory.py:*)",
       "Bash(bash scripts/check-env.sh:*)",
       "Bash(git status:*)",

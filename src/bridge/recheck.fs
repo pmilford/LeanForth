@@ -387,10 +387,16 @@ lf-bridge-private set-current
   over lf-env-first-of 2 pick = if over mutual? unit-new then
   dup counted newest unit-cinfos held+  homed  ['] slot-use ks-deps ;
 
+\ An example is in no final environment, so whether the file still has one that was added
+\ is not seen there. It has, but in a process that ran an earlier text of the file too
+\ (cli/warm-marks.fs).
+defer example-stays? ( cinfo -- flag )
+:noname ( cinfo -- true ) drop true ; is example-stays?
 \ Wanted: the units the final environment holds, the examples, and what those use.
 : kept? ( unit -- flag )
   unit-cinfos @ 0 array-uget-borrowed
-  rv rv-kenv @ over ks-finds? swap info-name example? or ;
+  rv rv-kenv @ over ks-finds? if drop true exit then
+  dup info-name example? if example-stays? else drop false then ;
 : want ( box -- ) true swap unbox unit@ unit-wanted ! ;
 : want-uses ( unit -- )
   dup kept? if true over unit-wanted ! then

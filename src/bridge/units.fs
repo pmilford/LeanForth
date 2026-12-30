@@ -21,6 +21,8 @@
 \       answers (io.fs, ask.fs). False: that part cannot be read, or the
 \       modules (then recheck-why says why, cl-outcome how). Without
 \       kenv (0: Lean reported errors) only the refusals and what was refused or lesser
+\   units-failed? ( c-addr u -- flag )  such a text says that Lean reported errors: a
+\       look at it that reads and changes nothing, and gives no verdict
 \   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
 \       String, borrowed), its status, whether Lean's messages were printed; with
 \       the refusals and the operations
@@ -56,6 +58,10 @@
 \   What the layer above says of names, for the report (cli/statement.fs), as untrusted:
 \   handed-texts ( -- a )  an Array of pairs: a name and an Array of Strings
 \   texts-told ( a -- )  units-write hands these over (a taken)
+\   What the layer above says of its machine code, for the report, as untrusted:
+\   bodies-now ( -- n )  a deferred word: how many functions this process ran as Forth, as
+\       no machine code could be made of them; units-write and units-stopped hand over it
+\   handed-bodies ( -- n )  that number, as read; 0 when it was not said
 \
 \ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
 \ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous
@@ -63,8 +69,9 @@
 \ "c COUNT" says how many constants of its own the file ended with, "a BESIDE NAME" is one
 \ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
 \ NAME" an import that the finished file has otherwise, "w TEXT" a file
-\ opened, "y NAME TEXT..." what texts-told gave of a name. The last line of a file
-\ without an error is "f IMPORTS", 1 when it has the imports of its text.
+\ opened, "y NAME TEXT..." what texts-told gave of a name, "m COUNT" what bodies-now
+\ gave, when it is not 0. The last line of a file without an error is "f IMPORTS", 1 when
+\ it has the imports of its text.
 \
 \ State: three context records, un, fn (the files opened) and tt (texts-told).
 base @ decimal
@@ -104,6 +111,7 @@ begin-structure /un
   field: un-text-imports    \ read: true: the last line says so
   field: un-operations  2 cells +field un-answers   \ the masks of rt/io.fs and ask.fs
   field: un-code  field: un-why     \ units-stopped's, side by side (handed-stop)
+  field: un-bodies          \ read: handed-bodies
   field: un-whole           \ true: the last line was read
   /slab +field un-numbers   \ writing: a unit's number in the text
 end-structure
@@ -138,6 +146,8 @@ lf-bridge set-current
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-texts ( -- a ) un un-texts @ ;
 : texts-told ( a -- ) tt held-go  tt ! ;
+defer bodies-now ( -- n )   :noname ( -- 0 ) 0 ; is bodies-now
+: handed-bodies ( -- n ) un un-bodies @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
 : handed-beside? ( name -- flag ) un un-beside @ named-in? ;
 : handed-own# ( -- n ) un un-own @ 1- ;
@@ -178,10 +188,11 @@ lf-bridge-private set-current
   s" r" put  dup refusal-code @ number+  dup refusal-checked @ flag+
   dup refusal-text @ string-text text+  dup refusal-name @ name>number number+
   refusal-names @ names+ line. ;
+: bodies-line ( -- ) bodies-now ?dup if s" m" put number+ line. then ;
 : writing ( slab -- )
   units-let-go un un-out !
   refusals 0 ?do i refusal@ refusal-line loop
-  s" o" put io-refused-mask@ number+ kernel-told@ swap number+ number+ line.
+  s" o" put io-refused-mask@ number+ kernel-told@ swap number+ number+ line.  bodies-line
   fn fn-lines slab-live? if fn fn-lines slab-data put then ;
 
 \ What a name of an import meant: the module that shows it and the object, when they are
@@ -250,6 +261,8 @@ lf-bridge set-current
 : units-write ( env kenv public|0 slab -- flag )
   writing {: public :}  dup 0= if 2drop s" e" put line. true exit then
   recheck-units  public imports-told dup if own-told finished-line then ;
+: units-failed? ( c-addr u -- flag )
+  {: a u :}  false a u [: ( flag c-addr u -- flag' ) s" e" compare 0= or ;] lines-each ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
 
@@ -293,6 +306,9 @@ lf-bridge-private set-current
 : replaced-read ( c-addr u -- )
   number {: state :}  state 1 state-apart 1+ within 0= ?bad
   a-name {: name :} ended  state box name un un-replaced nmap! ;
+1000000 constant bodies-most   \ more than Lean has functions
+: bodies-read ( c-addr u -- )
+  number dup bodies-most u> ?bad un un-bodies ! ended ;
 : own#-read ( c-addr u -- ) number 1+ un un-own ! ended ;
 : last-handed ( -- handed ) handed# dup 0= ?bad 1- handed@ ;
 \ (A unit uses only units before it.)
@@ -329,7 +345,7 @@ lf-bridge-private set-current
 ' refusal-read by-letter r   ' operations-read by-letter o   ' meant-read by-letter i
 ' unit-read by-letter u   ' unowned-read by-letter a   ' misshown-read by-letter p
 ' replaced-read by-letter v   ' own#-read by-letter c   ' finished-read by-letter f
-' opened-read by-letter w   ' told-texts-read by-letter y
+' bodies-read by-letter m   ' opened-read by-letter w   ' told-texts-read by-letter y
 ' errors-read by-letter e   ' stop-read by-letter x
 : one-read ( c-addr u -- )
   un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then

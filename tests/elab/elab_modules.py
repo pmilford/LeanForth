@@ -74,6 +74,10 @@ def command_run(gforth, path, options):
 
 def report_lines(output, command):
     """What a reader takes for the report: after the last first line or, of JSON, after the last empty one."""
+    # Which way the checker ran is not asked here: the cases run both ways.
+    # On machine code the line has four fields more; a word that got none, or no room for it, still shows.
+    output = re.sub(r'"machineCode":(true|false),("checkerMachineCode":(true|false),"machineCodeRefused":0,'
+                    r'"machineCodeWords":\d+,"machineCodeWordsNoRoom":0,)?', "", output)
     return output.split("\n\n" if "--json" in command else BEGIN)[-1].splitlines()
 
 

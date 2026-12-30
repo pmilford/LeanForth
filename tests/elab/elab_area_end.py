@@ -9,11 +9,12 @@ status 5 of it, and no declaration may be called accepted: the first task that t
 made to end so, by a word planted between the loading of src/load/elab.fs and its run.
 
 And the way a user starts elab: on the gforth-fast beside GFORTH, with the launcher's --ss-number=0
-and without it (a processor that the launcher does not know), the same status and the same report.
+and without it (a processor that the launcher does not know), the same status and the same report,
+but that the first ran as machine code and the second, where there is none, as Forth.
 """
 import argparse, os, pathlib, shlex, subprocess, sys, tempfile
 
-from elab_corpus import toolchain
+from elab_corpus import as_forth, toolchain
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PLANT = ("lf-rt order+ lf-rt-private order+ : dies ( -- ) -13 throw ; "
@@ -41,10 +42,13 @@ exec {shlex.quote(gforth)} "${{arguments[@]}}"
 
 
 def started(gforth, seeds, folder, machine):
-    """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors."""
+    """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors. In a test run on machine
+    code too on the engine itself: gforth-native.sh, its Gforth there, would translate the run as Forth."""
+    own = dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine)
+    if pathlib.Path(own.get("LEANFORTH_GFORTH", "")).name == "gforth-native.sh":
+        own["LEANFORTH_GFORTH"] = own["LF_NATIVE_GFORTH"]
     done = subprocess.run([ROOT / "bin/leanforth", "elab", "--no-kept", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
-                          capture_output=True, text=True,
-                          env=dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine))
+                          capture_output=True, text=True, env=own)
     return done.returncode, done.stdout, done.stderr
 
 
@@ -65,7 +69,9 @@ def main():
         fast = pathlib.Path(options.gforth).with_name("gforth-fast")
         if fast.exists():
             ways = [started(fast, options.seeds, folder, machine) for machine in ("x86_64", "another")]
-            if ways[0] != ways[1] or ways[0][0] != 0 or "b: accepted" not in ways[0][1]:
+            said = ["the checker ran as machine code;" in way[1] for way in ways]
+            if (said != [True, False] or as_forth(ways[0][:2]) != ways[1][:2] or ways[0][2] != ways[1][2]
+                    or ways[0][0] != 0 or "b: accepted" not in ways[0][1]):
                 bad.append(f"gforth-fast with --ss-number=0 and without: {ways[0]}\n{ways[1]}")
         else:
             print(f"elab area end: no {fast}: --ss-number=0 not compared")

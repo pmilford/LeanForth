@@ -99,6 +99,9 @@ TACTIC_REFERENCE = ("reference-front",)
 DOC_FOLDERS = ("docs/", ".claude/", ".codex/", "prompts/")
 DOC_FILES = {"LICENSE", ".gitignore"}
 MAIN = "src/main.fs"
+MACHINE_CODE = "tests/support/gforth-native.sh"   # as GFORTH: LeanForth's words as machine code
+CODE_SUPPORT = ("tests/support/all-native.fs", "tests/support/code-made.fs", "tests/support/native_line.py",
+                "tests/support/of-src.fs", "tests/ratchets/hosts-excluded.ratchet")   # what it runs
 FAULTS = "tests/mutants/faults.toml"
 FAULTS_DIR = "tests/mutants/faults.d"   # read with FAULTS as one list (scripts/mutants.py)
 COVERAGE_BASELINE = "tests/ratchets/coverage-baseline.ratchet"
@@ -109,10 +112,16 @@ TARGET_VARIABLE = changed_tests.TARGET_VARIABLE
 # The engines unit tests run on besides Gforth 1.0 (owner, 2026-11-14): gforth-fast, the
 # users' default, and Gforth 0.7.3, CI's portability host (only at the push and in the daily
 # run: tested-tree.py tier --with-073). End-to-end tests run once, on Gforth 1.0.
-ENGINES = {"fast": "gforth-fast", "073": "Gforth 0.7.3"}
+# "code" is no engine of its own but gforth-fast with LeanForth's words as machine code (tests/support/gforth-native.sh).
+ENGINES = {"fast": "gforth-fast", "code": "machine code", "073": "Gforth 0.7.3"}
 # The engines of a tier (make tier, scripts/push.sh): gforth-fast only. Gforth 0.7.3 runs in
 # make daily and make tag-check alone (owner, 2026-11-17).
 TIER_ENGINES = ("fast",)
+# Both ways (owner, 2026-12-29: "both versions require full testing"): every target that runs LeanForth, end-to-end ones
+# too, also runs on machine code, but for the rows of the class table that say "once:" and why. For ARM64 or another
+# generator the same suite runs there.
+BOTH_WAYS = "test-both-ways"
+CODE_SUITE = {"label": "testcode", "goals": [BOTH_WAYS], "engine": "code"}
 # The full tier (owner, 2026-11-17): make test on Gforth 1.0, make test-unit on gforth-fast and
 # make check-rest, after the branch coverage check of the changed source files (cover-changed,
 # owner 2026-11-19); tested-tree.py reuses each target whose inputs are unchanged. The whole-suite
@@ -121,6 +130,7 @@ FULL_SUITES = (
     {"label": "test", "goals": ["test"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
     {"label": "check-rest", "goals": ["check-rest"]},
+    CODE_SUITE,
 )
 # The daily full run (make daily) and what make tag-check requires: every suite, cache off, and
 # all of Init at --jobs 8 against --jobs 1 (make parallel-init, plan 9.4.8p; owner, 2026-11-18),
@@ -139,6 +149,7 @@ DAILY_SUITES = (
     {"label": "coverage-check", "goals": ["coverage-check"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
     {"label": "check-rest", "goals": ["check-rest"]},
+    CODE_SUITE,
     {"label": "test073", "goals": ["test-unit"], "engine": "073"},
     {"label": "parallel-init", "goals": ["parallel-init"]},
     {"label": "reference-decide-init", "goals": ["reference-decide-init"]},
@@ -393,6 +404,7 @@ class Inputs:
         self.tracked = changed_tests.tracked_files()
         self.index = changed_tests.file_index(self.tracked)
         self.cache, self.recipes, self.digests, self.reasons = {}, {}, {}, {}
+        self.code = None
         exported = self.environment()
         makefile = read_worktree("Makefile") or ""
         self.global_text = exported + "\n".join(MAKE_SPECIAL.findall(makefile))
@@ -431,6 +443,21 @@ class Inputs:
 
     def blobs(self, files):
         return sorted((p, self.tracked[p]) for p in files)
+
+    def code_files(self):
+        """The files of a run on machine code beside the target's own: the script, what it loads and the entries that
+        make machine code, with the generator."""
+        if self.code is None:
+            start = {p for p in self.tracked if p == MACHINE_CODE or re.fullmatch(r"src/load/[a-z]+-native\.fs", p)
+                     or p.startswith(("src/lib/native/", "src/il/native/"))}
+            start |= {p for p in CODE_SUPPORT if p in self.tracked}
+            self.code = self.files(start)[0] | start
+        return self.code
+
+    def on_machine_code(self, name):
+        """target's digest, for a run on machine code."""
+        found = self.target(name)
+        return found and digest_of(DIGEST_VERSION, "machine code", found, self.blobs(self.code_files()))
 
     def target(self, name):
         """The digest of target NAME's inputs, or None (its reasons in self.reasons[NAME])."""
@@ -687,12 +714,14 @@ def plan(changed, merge_base, full=False, reach=None):
     result["targets"] = [u for u in reach_.every if u in chosen] + sorted(chosen - set(reach_.every))
     engine_unit = engine_units(reach_)
     result["engine_targets"] = [u for u in reach_.of_test if u in chosen and engine_unit(u)]
+    both = both_ways(reach_)
+    result["code_targets"] = [u for u in result["targets"] if both(u)]
     if tier != "docs":
         reasons = fault_reasons(changed, base_rev)
         result["faults"], result["fault_reach"] = list(reasons), fault_reach(reasons)
         result["coverage"] = coverage_need(files, base_rev)
     result["suites"] = suites_of(result)
-    problems = engine_problems(result, engine_unit, end_to_end())
+    problems = engine_problems(result, engine_unit, end_to_end()) + code_problems(result, both)
     if problems:
         print("test-tier: " + "; ".join(problems), file=sys.stderr)
         raise SystemExit(2)
@@ -722,13 +751,28 @@ def engine_units(reach_):
     return lambda u: u in of_test and u not in e2e and reach_.runs_gforth(u)
 
 
+def both_ways(reach_):
+    """( target -- flag ): whether a target runs Forth and machine code: its recipe runs Gforth, and its row of the class
+    table does not say "once:". One without a row runs both ways."""
+    once, every = test_classes.once(), set(reach_.every)
+    return lambda u: u in every and test_classes.class_of(once, u) is None and reach_.runs_gforth(u)
+
+
+def code_problems(result, both):
+    """Why RESULT's suites leave a target on one way that must run both (owner, 2026-12-29), or []."""
+    goals = next((s["goals"] for s in result["suites"] if s.get("engine") == "code"), [])
+    if result["tier"] == "full":
+        return [] if goals == [BOTH_WAYS] else [f"the full tier runs no make {BOTH_WAYS} on machine code"]
+    return [f"{u} would not run on machine code" for u in result["targets"] if both(u) and u not in goals]
+
+
 def engine_problems(result, engine_unit, e2e):
     """Why RESULT's suites break the owner's split (2026-11-14), or []: in a smaller tier each
     reached target for which ENGINE_UNIT holds runs on every engine of a tier (TIER_ENGINES) and
     no target of E2E (the end-to-end tests) runs on one; the full tier runs make test-unit on
     each; no tier runs Gforth 0.7.3 (make daily does)."""
     on = {s["engine"]: s["goals"] for s in result["suites"] if s.get("engine")}
-    problems = [f"a tier runs {ENGINES[e]} (only make daily does)" for e in on if e not in TIER_ENGINES]
+    problems = [f"a tier runs {ENGINES[e]} (only make daily does)" for e in on if e not in (*TIER_ENGINES, "code")]
     if result["tier"] == "full":
         return problems + [f"the full tier runs no make test-unit on {ENGINES[engine]}" for engine in TIER_ENGINES
                            if on.get(engine) != ["test-unit"]]
@@ -776,6 +820,8 @@ def suites_of(result):
         suites.append({"label": "targets", "goals": result["targets"]})
     for engine in TIER_ENGINES if result["engine_targets"] else ():
         suites.append({"label": f"targets{engine}", "goals": result["engine_targets"], "engine": engine})
+    if result.get("code_targets"):
+        suites.append({"label": "targetscode", "goals": result["code_targets"], "engine": "code"})
     if result["faults"]:
         suites.append({"label": "faults", "goals": ["mutants"], "vars": {"FAULTS": ",".join(result["faults"])}})
     return suites

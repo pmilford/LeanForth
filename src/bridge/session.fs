@@ -169,6 +169,7 @@
 
 base @ decimal
 require ../lib/find.fs
+require ../lib/xt-table.fs   \ ?execute
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ../kernel/env-session.fs
@@ -473,7 +474,7 @@ lf-bridge-private set-current
   any-known? if all-same? if outcome-ok else other-known then exit then
   new-unit dup ok? if unit-known! then ;
 : library-step ( i*x n xt -- outcome )
-  unit! unit-step  ks ks-after @ ?dup if execute then ;
+  unit! unit-step  ks ks-after @ ?execute ;
 \ The base's constants: of those held, the ones written (base-body can have met a Quot
 \ that it does not use).
 : written-known! ( cinfo -- ) dup cl-written? if made-known! else drop then ;

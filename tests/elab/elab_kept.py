@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 sys.path.insert(0, str(ROOT / "tests" / "elab"))
 import elab_final  # noqa: E402
+import one_word  # noqa: E402
 import schema_subset  # noqa: E402
 
 # Lean's own code puts a theorem or a definition in place without its kernel: a module that no honest build writes.
@@ -158,13 +159,7 @@ def same(expect, tree, schemas):
 
 def with_default(program, kept):
     """A copy of LeanForth in which a run without a switch keeps proofs, or does not: its one word says so."""
-    for part in ("bin", "scripts", "src"):
-        shutil.copytree(ROOT / part, program / part, symlinks=True)
-    source = program / "src/cli/elab-kept.fs"
-    text, found = re.subn(r"(?m)^: kept-unasked\? \( -- flag \) (true|false) ;$",
-                          f": kept-unasked? ( -- flag ) {'true' if kept else 'false'} ;", source.read_text())
-    assert found == 1, "elab-kept.fs has not one kept-unasked?"
-    source.write_text(text)
+    one_word.program_with(program, "src/cli/elab-kept.fs", "kept-unasked?", kept)
     settled(program)
     return program
 

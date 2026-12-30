@@ -67,11 +67,14 @@
 \ which the caller sets, compiles it at its first use by emit-code (stubs.fs).
 \ emit-count ( em why -- n ) how many failed for a reason; emit-stats ( em -- bodies
 \ statements slots cf ) the bodies compiled, their statements, the largest frame and the
-\ deepest control-flow stack. emit-code ( em decl info -- outcome ) compiles into a
-\ record of the caller's (a run's program, program.fs), the image sealed or not:
-\ a nameless word, no name looked up or made. lazy-mark ( info -- ) makes a constant a
-\ closed term (before its uses are compiled); constant-value ( info -- v ) reads a
-\ constant, a closed term computed first when unread.
+\ deepest control-flow stack. bodies-refused ( -- a-addr ) how many
+\ bodies the machine code's generator (native/compile.fs) gave back, and
+\ are Forth words. emit-code ( em decl info -- outcome ) compiles into a
+\ record of the caller's (a run's program, program.fs), the image sealed
+\ or not: a nameless word, no name looked up or made. lazy-mark ( info
+\ -- ) makes a constant a closed term (before its uses are compiled);
+\ constant-value ( info -- v ) reads a constant, a closed term computed
+\ first when unread.
 \
 \ Example (tests/il/il.fs runs it on its own seeds): after
 \ the declarations of `double` are emitted, `21 2* 1+ double 2/ .` prints
@@ -96,6 +99,7 @@ require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
+require ../lib/context.fs
 require ./il.fs
 require ./frame.fs
 require ./decls.fs
@@ -266,11 +270,13 @@ rt-needs box known-ctor? known-ctor mark-persistent
   over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-frame !
   0 over em-tail ! 0 over em-cf-depth ! 0 over em-fwd ! ;
 : walk-decl ( em xt -- em ) over swap over em-decl @ decl-body @ walk 2drop ;
-: prepare ( em decl -- )
+: sized ( em decl -- em )   \ the maps made
   reset dup em-decl @ decl-xs @ params-bigger ['] note-size walk-decl
-  dup map over em-slots ! dup map over em-joins !
-  dup dup em-decl @ decl-xs @ assign-params ['] note-node walk-decl
+  dup map over em-slots ! dup map over em-joins ! ;
+: assigned ( em xt -- )   \ xt ( em node -- em ) notes a statement
+  over dup em-decl @ decl-xs @ assign-params walk-decl
   dup em-frame @ over em-maxslots @ max swap em-maxslots ! ;
+: prepare ( em decl -- ) sized ['] note-node assigned ;
 
 \ ---- the shadow of the control-flow stack
 : cf-entry ( em i -- addr ) 2* cells swap em-cf @ + ;
@@ -587,11 +593,16 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   dup em-info @ swap em-decl @ decl-xs @ items if info-xt ! else constant-done then ;
 \ The deferred word that calls compiled before used, set to the finished function.
 : forward-done ( em -- )
-  dup em-info @ info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
-: compile-decl ( em decl -- )
+  dup em-info @ info-xt @ swap em-fwd @ ?dup if stub-set else drop then ;
+: compile-threaded ( em decl -- )
   over swap prepare {: em :} em dup em-info @ fwd-note
   em start-word em body-word, em nameless? if em nameless-done then em forward-done
   1 em em-bodies +! ;
+\ Deferred for machine code (native/compile.fs), which falls back to this and counts it.
+lf-il set-current
+1 cells context-record: bodies-refused
+lf-il-private set-current
+defer compile-decl ( em decl -- )   ' compile-threaded is compile-decl
 \ An extern: the runtime word of its C name (of its own name when it has none).
 \ The parameters its call leaves out, erased or void (EmitC's emitFap), as a
 \ mask; one past the mask's width refuses the extern (none in 4.35.0's seeds).

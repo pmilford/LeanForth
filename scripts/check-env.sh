@@ -28,10 +28,15 @@ for cmd in git gh gforth cc python3 node npm codex claude; do
 done
 
 printf '\nProject-local toolchains (.tools/):\n'
-local_gforth=.tools/gforth/bin/gforth
+. "$(dirname "$0")/start-limit.sh"
+lf_local_gforth .tools gforth || true
+local_gforth=$lf_gforth
 local_lean=.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean
 if [ -x "$local_gforth" ]; then
-    printf '%-9s %s\n' gforth "$("$local_gforth" --version 2>&1 | head -n 1)"
+    printf '%-9s %s (%s)\n' gforth "$("$local_gforth" --version 2>&1 | head -n 1)" "$local_gforth"
+    case $local_gforth in
+      .tools/gforth/*) printf '          the older folder: it works; for 1.0.2: scripts/install-gforth.sh .tools/gforth-1.0.2\n' ;;
+    esac
 else
     printf '%-9s MISSING (%s)\n' gforth "$local_gforth"
 fi

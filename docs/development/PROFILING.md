@@ -129,7 +129,7 @@ of the retired implementation, was run from the repository root with:
 
 ```sh
 ELAN_HOME="$PWD/.tools/elan" libccnameddir=/tmp/leanforth-gforth-libcc \
-  LEAN="$PWD/.tools/elan/bin/lean" GFORTH="$PWD/.tools/gforth/bin/gforth" \
+  LEAN="$PWD/.tools/elan/bin/lean" GFORTH="$PWD/.tools/gforth-1.0.2/bin/gforth" \
   bash scripts/profile-existing.sh 2
 ```
 

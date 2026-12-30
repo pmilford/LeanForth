@@ -92,6 +92,8 @@ T{ s\" tests/lib\z" drop s\" ./src/../tests/lib/.\z" drop same?  s\" tests/lib\z
 \ and one that is not are two.
 T{ s" tests/lib" s" ./src/../tests/lib/." same-file?  s" tests/lib" s" src/lib" same-file?
    s" /proc/self/cwd/tests/lib/process.fs" s" tests/lib/process.fs" same-file? -> true false true }T
+T{ s" tests/lib/process.fs" plain-file?  s" tests/lib" plain-file?  s" /dev/null" plain-file?
+   s" none" plain-file? -> true false false false }T
 T{ s" none" s" none" same-file?  s" none" s" ./none" same-file?  s" tests" s" none" same-file?
    s" none" s" tests" same-file? -> true false false false }T
 T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode stat-plain?  8 12 lshift stat-stream?
@@ -179,6 +181,12 @@ T{ ' heir copied status-code -> 1 true }T
 T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
 T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
 T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
+T{ 5 5 -1 limit-is? -> false }T
+\ Asked for alone: what was set; of no such limit nothing.
+: limit-told ( -- n )
+  5 9 limit-cpu process-limit! drop  limit-cpu process-limit@ if 9 = swap 5 = and else false then
+  1 and  -1 process-limit@ if 2drop else 2 + then ;
+T{ ' limit-told copied status-code -> 3 true }T
 : no-room ( -- n )
   s" VmSize:" proc-status-bytes 0= if 9 exit then 10000000 + dup limit-memory process-limit!
   1 and 100000000 allocate nip if 2 + then 1000000 allocate nip 0= if 4 + then ;
@@ -222,6 +230,30 @@ T{ disturbed heard nip -> 3 true 1 }T  all-done
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
 : taken ( -- n ) next-fd events-anew drop next-fd swap - ;
 T{ ' taken copied status-code -> 0 true }T
+\ All closed but the one named, the three standard ones and Gforth's: in a copy, as this
+\ process has files of the test open.
+: open-now? ( fd -- flag )
+  {: fd | seen :}  false to seen  fds-open 0 ?do fd = if true to seen then loop  seen ;
+: one-left ( -- n )   \ 0: so it is
+  pipe-open drop {: r w :}  w ['] = fds-shut-but
+  w open-now? 0= 1 and  r open-now? 2 and or  2 open-now? 0= 4 and or
+  epiper @ ?dup if fileno open-now? 0= 8 and or then ;
+T{ ' one-left copied status-code -> 0 true }T
+\ Neither the list nor the empty input leaves a descriptor of its own; the list has those
+\ of two digits.
+: after ( xt -- n ) next-fd >r execute next-fd r> - abs ;
+: input-left ( -- n ) [: input-none drop ;] after ;
+: list-left ( -- n ) [: fds-open 0 ?do drop loop ;] after ;
+: sixty ( -- n ) 1 60 fd-onto drop  60 open-now? 61 open-now? 0= and 0= 1 and ;
+\ A write that nobody reads ends a process, or fails when that is asked for.
+: unread ( -- flag ) pipe-open drop swap fd-close s" x" rot fd-write-all ;
+: by-signal ( -- n ) unread 1 and ;
+: by-word ( -- n ) pipe-ends-told unread 2 and 3 + ;
+: cut-off? ( status -- flag )   \ (Gforth 1.0 makes a THROW of the signal, which copy catches)
+  status-code if 1 u> else true then ;
+T{ ' by-signal copied cut-off?  ' by-word copied status-code -> true 3 true }T
+T{ ' input-left copied status-code  ' list-left copied status-code  ' sixty copied status-code
+   -> 0 true 0 true 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T

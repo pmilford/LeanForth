@@ -172,14 +172,6 @@ new = '''  {: reader :}  0 reader reader-attach'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "the buffer a reader had is not given back when it reads from memory"
 
-[[fault]]
-id = "trlib2r-results-left-open"
-file = "src/cli/elab-all.fs"
-old = '''  al al-file @ ?dup if close-file drop then ;'''
-new = ''' ;'''
-test = "$GFORTH -r 16M tests/cli/elab.fs"
-reason = "the results file is open where a file's code runs"
-
 # ---- M4: rules that no test held (faults of the review that had survived).
 [[fault]]
 id = "trlib2r-theorem-type"

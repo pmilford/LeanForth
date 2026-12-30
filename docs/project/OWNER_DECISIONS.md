@@ -2646,3 +2646,53 @@ Recommendation: yes to all.
 - Read as yes to the merge and the push of this batch with all four parts, under the condition that was asked: the full test run is clean.
 - What he was shown of the spellings: a page of pairs, Lean and LeanForth, and the rules they follow. Not on that page, and formed by its rules: `IsOpen[_]`, `Continuous[_,_]`, `𝓝[≠]_`, `_=ᶠ[_]_`, `_⟦_⟧`, `∘ₗ`; `s μ var: x f x $ ∫in_∂_`; `by-haveI:=`, `by-letI:=`; `by-simpa-using!`, `by-by-contra!:`, `by-wlog!:`, `by-ext:`; `by-conv-rhs`, `by-conv-in`, `by-conv-at:`, `by-arg`, `by-enter[ ]` (the page has `by-conv-lhs`); `K ⟮ x y ⟯`; `mod_cast`, `fast_instance%`, `_[_]!`, `Σ'`; `#adaptation_note`; `by-congr with[ ]`, `by-apply at[ ]`; an attribute before a field. They are told to him with the merge, and a spelling can still be changed.
 - Not covered, and asked by themselves: kept proofs as the default ([ADR 0029](../adr/0029-kept-results.md), slice 4), imports of a list on several processors and another default than one processor (ADR 0031, slices 2 and 4), machine code made by LeanForth, and a LeanForth that stays loaded between runs.
+
+## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)
+
+**What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words, built on a
+branch of its own? He was told: about half of the gain comes from there; the risk is a fault in the generator, and in the trial one had given a wrong answer in place of a crash. (Counted after his
+answer, 47 files of `Mathlib/Logic`: 2,566 billion instructions today, 1,852 with the checker left as it is, 1,128 with its words translated.)
+
+**Answered** (2026-12-28): "approve the checker translastion to machine language." It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator (changed on 2026-12-29, below).
+
+- Not covered: the merge. Before anything of it reaches `main` there is a question of its own.
+
+**Which assembler** (2026-12-28): "my preference would be to reuse the gforth assembler - you will need a very good reason to not use it."
+
+- Decided so: Gforth's `arch/amd64/asm.fs` writes every instruction. Counted the same day, it costs 3.5 % more instructions on a small theorem and 6.4 and 7.7 % on two files of Mathlib, which is no such reason.
+- An exception, even for a part, would be asked for with numbers.
+
+## Batch four: a LeanForth that stays loaded, machine code, two classes of the comparison, twelve spellings; Gforth 1.0.2 (2026-12-29)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-29, about 10:33, with a summary of each part, its evidence and its risk):
+
+1. *May the batch (branch `tr-batch-4`) be merged into `main` and pushed once its full test run is clean?* It has: `leanforth warm`, a LeanForth that stays loaded and answers attempt after attempt, also going on from an
+   earlier one ([ADR 0035](../adr/0035-warm.md)); a shorter wait with `--kept`, 39 s where it was 70 ([ADR 0029](../adr/0029-kept-results.md), "Amendments: a shorter wait"); machine code for LeanForth's own words but the
+   checker's and for Lean's functions, 34 s where it was 40 ([ADR 0034](../adr/0034-machine-code.md)); and the repair of two older gaps on `main`: the code of a file could write into a pipe that the caller of `leanforth`
+   had open, and `--compare` did not look at the list of imports.
+2. *The checker's words as machine code in ordinary runs too?* 34 s become 19. Evidence: 1.4 billion calls compared with the Forth words, and 805 hostile declarations. The risk, as told: a mistake in the generator that nobody has
+   found could let an ordinary run accept a false proof without a warning.
+3. *May the classes `quoted` and `placed` of `--compare` count as equal for LeanForth texts?*
+4. *May the twelve spellings proposed after Mathlib/Order be built?*
+
+**Answered** (2026-12-29, 11:24): "approve the 4 items."
+
+- 1 is a yes to the merge and the push under the condition that was asked: the full test run is clean.
+- 3 holds for a text (`.lf`) only, and the report goes on naming both classes. 4 comes with the next batch.
+- Not covered: kept proofs as the default (ADR 0029, slice 4), and slices 2 and 4 of ADR 0035.
+
+**Added in the same message:**
+
+- *Gforth 1.0.2.* "also I see there is a new gforth version 1.0.2  I assume it has a variety of bug fixes. I'd like to move to it as quickly and efficiently as possible. review what it offers, run them side by side for about 1 run,
+  then switch if everything in the tests work. we can fix other issues later as they come up. also see if the asembler version is fixed." So: the one full run of this batch goes over both Gforths, and the switch follows if the tests pass on 1.0.2.
+- *Machine code for the final run.* "also I don't see a good reason not to use the assembly language versions even for the final mode -- why would they be any less trusted?" Read by the coordinating agent as: `--final` uses it too, and
+  `--final --no-machine-code` runs all as Forth. The independent kernel reviewer had advised to leave `--final` as Forth, for this reason: the generator is one more program that a verdict then rests on, and until now `--final` was the
+  run without it. G4 of ADR 0034 said the same. The owner's words change that decision; saved snapshots and run records stay Forth until asked about.
+- *Both versions tested in full.* "It is improtant to keep both versions fully tested, I could easily see a mac/arm64 version being used and will need a good port so both versions require full testing. the assembler version is usually
+  harder to read/understand, so humans likely to only ever read the forth versions."
+- What was also told of the evidence: three independent comparisons with the Forth words found no difference: 1.41 billion calls, all memory after 2,457 checks, the reports of 980 exports.
+- Decided so: `--final` uses it like every other run ([ADR 0034](../adr/0034-machine-code.md), amendment). `--no-machine-code`, with `--final` too, is the all-Forth answer. The kernel reviewer had advised to leave `--final` as Forth.
+- Every test that runs LeanForth runs both ways in the full tier ([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Both ways").
+- Unchanged, and to be asked again if it is to change: saved snapshots and run records are made as Forth.

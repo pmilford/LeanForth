@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs Gforth with the derivation log's test preset (src/core/derivation-log.fs,
 # ADR 0013), so that any existing test runs with the log on, or on and full:
-#   LF_GFORTH=.tools/gforth/bin/gforth LF_LOG_LEVEL=2 LF_LOG_RECORDS=5 \
+#   LF_GFORTH=.tools/gforth-1.0.2/bin/gforth LF_LOG_LEVEL=2 LF_LOG_RECORDS=5 \
 #     make test GFORTH=tests/support/gforth-log.sh
 # LF_GFORTH names the real Gforth (default: gforth). LF_LOG_LEVEL (1 steps,
 # 2 terms) switches the preset on: every context then logs every checker

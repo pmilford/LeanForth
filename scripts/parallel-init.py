@@ -50,6 +50,8 @@ import subprocess
 import sys
 import time
 
+import gforth_pin  # beside this script
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INFO_KIND = 17  # src/kernel/env-snapshot.fs: the information section (position 16, kind 17)
 SCHED = re.compile(r"checks handed out (\d+), run again (\d+), not ready (\d+), "
@@ -77,8 +79,7 @@ def default_fast():
     named = os.environ.get("GFORTH_FAST")
     if named:
         return named
-    local = os.path.join(ROOT, ".tools/gforth/bin/gforth-fast")
-    return local if os.access(local, os.X_OK) else (shutil.which("gforth-fast") or "")
+    return str(gforth_pin.local(os.path.join(ROOT, ".tools"), "gforth-fast") or shutil.which("gforth-fast") or "")
 
 
 def run(args, gforth, out, timeout):

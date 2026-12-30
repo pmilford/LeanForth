@@ -25,11 +25,14 @@ Run from the repository root with GFORTH naming the engine; unittest.
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-GFORTH = os.environ.get("GFORTH", str(ROOT / ".tools/gforth/bin/gforth"))
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
+GFORTH = os.environ.get("GFORTH") or str(gforth_pin.local(ROOT / ".tools") or "gforth")
 DECLARATIONS = 5000
 REPEATS = int(os.environ.get("STRESS_REPEATS", "5"))
 META = ('{"meta":{"exporter":{"name":"lean4export","version":"3.1.0"},"format":{"version":'

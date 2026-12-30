@@ -45,7 +45,7 @@ boundaries, malformed input, negative behavior and actual interfaces. Check
 that comments and documentation describe stack effects, assumptions and trust
 boundaries accurately, and that no untrusted result authorizes a proof.
 
-Use the bundled Gforth (`.tools/gforth/bin/gforth`) when available and say
+Use the bundled Gforth (`.tools/gforth-1.0.2/bin/gforth`) when available and say
 exactly what was or was not run. Bash is for running tests and read-only
 inspection only. Do not repeat the implementer's recorded suite runs on the
 same head (owner, 2026-11-13, plan 9.4.6): run your own probes, your own

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leanforth-warm 0.1: the lines that bin/leanforth warm writes to standard output, and (at $defs/request) the JSON lines that it reads (docs/user/WARM.md)",
+  "oneOf": [
+    {"$ref": "#/$defs/state"},
+    {"$ref": "#/$defs/answer"},
+    {"$ref": "#/$defs/short"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "description": "the request's"},
+    "count": {"type": "integer", "minimum": 0},
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "start", "attempts", "moduleFiles", "secondsMost", "memoryMBMost"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["ready", "ending"], "description": "ready: the first line, when the imports are loaded, and the answer to the operation status; ending: the answer to end, the last line"},
+        "start": {"type": "string", "description": "the start file"},
+        "attempts": {"$ref": "#/$defs/count"},
+        "moduleFiles": {"$ref": "#/$defs/count"},
+        "secondsMost": {"type": "integer", "minimum": 1},
+        "memoryMBMost": {"type": "integer", "minimum": 1}
+      }
+    },
+    "short": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "code", "reason"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["line-refused", "other-imports", "imports-changed", "stopped", "fault"], "description": "line-refused: the request cannot be read, nothing was tried; other-imports: the attempt's header is not the start file's, nothing was tried; imports-changed: a module file on the disk is no longer the one that was read, and the command ends; stopped: the command ends, for the reason given; fault: no report was made of the attempt"},
+        "code": {"type": "integer", "minimum": 1, "maximum": 7},
+        "reason": {"type": "string"}
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["severity", "text"],
+      "properties": {
+        "severity": {"type": "string"},
+        "line": {"type": "integer", "minimum": 0, "description": "from 1, as Lean counts"},
+        "column": {"type": "integer", "minimum": 0, "description": "from 0"},
+        "text": {"type": "string"}
+      }
+    },
+    "restsOn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declarations", "listOfDeclarations", "importedChecked", "importedKept", "importedTrusted", "moduleFiles"],
+      "properties": {
+        "declarations": {"const": "checked in this attempt by a process that ran none of its code"},
+        "listOfDeclarations": {"const": "as the file's code handed them over", "description": "the attempt's own code can make it declare something else than its text says: compare the statement and the axioms in report"},
+        "importedChecked": {"type": "integer", "minimum": 0, "description": "constants of the imports that this attempt reached and that were checked for it"},
+        "importedKept": {"type": "integer", "minimum": 0, "description": "theorems of the imports whose statement was checked for it and whose proof was checked earlier, by this command or a run of elab"},
+        "importedTrusted": {"const": 0},
+        "keptFrom": {"type": "string", "description": "the oldest day of such a proof's check"},
+        "keptTo": {"type": "string"},
+        "moduleFiles": {"$ref": "#/$defs/count"}
+      }
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "status", "code", "file", "report", "messages", "ms"],
+      "properties": {
+        "format": {"const": "leanforth-warm"},
+        "version": {"const": "0.1"},
+        "id": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["accepted", "accepted-after", "not-proved", "rejected", "undecided", "limit", "malformed", "fault", "start-failed"], "description": "accepted only when all is accepted and proved, in a run of this text alone. accepted-after: all was accepted and proved in a run that went on from an earlier attempt; it is not known whether the text alone is, and only a request with quick is answered so. not-proved: accepted, but something rests on sorry or on an axiom that is not one of Lean's three. start-failed: this is the start file's report, and the command ends"},
+        "code": {"type": "integer", "minimum": 0, "maximum": 7, "description": "the status that elab --kept FILE ends with: 0 also for not-proved, unless --strict-axioms was given. Never 0 with judged after: 2 then"},
+        "file": {"type": "string"},
+        "textSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "of the text that was tried, in UTF-8; not of a start file"},
+        "after": {"$ref": "#/$defs/id", "description": "the earlier attempt whose process Lean went on from in this one, at first or only (judged). Not there: from the start file's imports, also when after was asked for and that process was gone"},
+        "judged": {"enum": ["alone", "after"], "description": "of which run this answer is. alone: the text was run from the start file's imports. after: Lean went on from the attempt named in after, and what that one's code left in its process can have changed this answer. Always there but for a start file"},
+        "declarations": {"type": "integer", "minimum": 0, "description": "how many declarations and examples of this text the kernel accepted, those with sorry or an axiom too; not the ones that Lean made for them, and none that is unsafe. A partial definition counts: the kernel has an opaque constant for it. There when the attempt was judged. 0 with accepted: nothing is proved, and note says so"},
+        "note": {"type": "string", "description": "there when an accepted text has no declaration or example; and when Lean found no error going on from the earlier attempt and reports errors for the text alone; the answer is that of the text alone"},
+        "kept": {"type": "boolean", "description": "there when keep was asked for; true: a later request can name this one in after"},
+        "restsOn": {"$ref": "#/$defs/restsOn"},
+        "report": {"type": "array", "items": {"type": "object"}, "description": "the lines of elab --json (elab-report-0.1.schema.json), from the process that checked"},
+        "messages": {"type": "array", "items": {"$ref": "#/$defs/message"}, "description": "what Lean said. This and printed are the word of the process that ran the attempt's code, which can write there what it likes"},
+        "printed": {"type": "string", "description": "what else was printed"},
+        "ms": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["elaborate", "check", "cpu", "all"],
+          "properties": {
+            "elaborate": {"$ref": "#/$defs/count"},
+            "check": {"$ref": "#/$defs/count"},
+            "after": {"type": "integer", "minimum": 0, "description": "of the run that went on from the earlier attempt, when a run alone followed it: elaborate and check are of the latter, cpu and all of both"},
+            "cpu": {"type": "integer", "minimum": 0, "description": "processor time of the attempt's processes"},
+            "all": {"$ref": "#/$defs/count"}
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "op": {"enum": ["try", "status", "end"], "description": "try when it is not given"},
+        "file": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
+        "after": {"type": "string", "minLength": 1, "description": "the id of an earlier attempt that was kept: Lean goes on from what it came to, as an editor does"},
+        "keep": {"type": "boolean", "description": "whether later attempts may go on from this one, which needs an id then; when it is not given: true with after, else false"},
+        "quick": {"type": "boolean", "description": "with after: the answer of the run that went on is wanted at once, also when it met no error; it is accepted-after then, never accepted"},
+        "seconds": {"type": "integer", "minimum": 1},
+        "memoryMB": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

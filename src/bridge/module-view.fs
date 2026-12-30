@@ -14,6 +14,9 @@
 \ a module's number still gives its data and its name, whatever the view.
 \
 \ Words (lf-bridge), after mp-start and mp-read, in a closure:
+\   mp-meanwhile! ( xt | 0 -- )  xt ( -- ) after each module that mp-index-all puts in the
+\       index and each name that mp-proofs-compared looks at (seconds in all): for a
+\       caller with somebody to look after. It asks nothing of the index
 \   mp-index-all ( -- )  every module known put in the index. Without a view all of them
 \       are found, the first of a name's constants
 \   mp-many? ( -- flag )  there is one: no mp-view-free, mp-start or mp-free since
@@ -68,6 +71,7 @@ begin-structure /vw
   /slab +field vw-fit       \ by module: true when it can be in a view
   /slab +field vw-ranks     \ by module: its rank in the view, from 1; 0: not in it
   field: vw-last            \ the last rank given
+  field: vw-meanwhile       \ mp-meanwhile!'s
 end-structure
 /vw context-record: vw
 lf-bridge set-current
@@ -117,12 +121,18 @@ lf-bridge-private set-current
 : module-viewed ( number -- )
   {: m :}  m m mp-name@ vw vw-numbers number-put!
   m md@ md-shaped? if m indexed? m fit ! then ;
+: meanwhile ( -- ) vw vw-meanwhile @ ?execute ;
+lf-bridge set-current
+: mp-meanwhile! ( xt | 0 -- ) vw vw-meanwhile ! ;
+lf-bridge-private set-current
+: lists-anew ( -- )
+  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
+  mk-empty-array vw vw-unlike ! ;
 lf-bridge set-current
 : mp-index-all ( -- )
-  mp-view-free  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
-  mk-empty-array vw vw-unlike !  ['] place+ mp mp-more !
+  vw vw-meanwhile @ mp-view-free mp-meanwhile!  lists-anew  ['] place+ mp mp-more !
   mp-modules dup vw vw-fit cells-zeroed  vw vw-ranks cells-zeroed
-  mp-modules 0 ?do i module-viewed loop  mp-modules mp mp-indexed ! ;
+  mp-modules 0 ?do i module-viewed meanwhile loop  mp-modules mp mp-indexed ! ;
 lf-bridge-private set-current
 
 \ ---- Two proofs of one theorem that rest on other axioms. The walk is closure.fs's: its
@@ -165,7 +175,8 @@ lf-bridge-private set-current
   dup odd? if drop true exit then
   places-of dup hd axioms-below dup 0= if 2drop true exit then
   true rot ['] as-first list-each  swap dec 0= ;
-: ?unlike ( name -- ) dup axioms-differ? if vw vw-unlike noted-in else drop then ;
+: ?unlike ( name -- )
+  dup axioms-differ? if vw vw-unlike noted-in else drop then  meanwhile ;
 lf-bridge set-current
 : mp-proofs-compared ( -- ) vw vw-proofs @ ['] ?unlike array-each  mp-closure ;
 lf-bridge-private set-current

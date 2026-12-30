@@ -63,6 +63,17 @@ T{ odd-modules 0 0 0 place-of homed-at kp kp-homes slab-live? -> false }T
 T{ index-begun X-module mp-index-all one-sum no-sums kept-keys -> false }T
 T{ index-begun  s" PlainModule" nm s" tests/bridge/fixtures/PlainModule.olean" mk-string file-data drop
    mp-index-all one-sum  no-sums sums# mp-files# =  no-sums kept-keys -> true false }T
+\ A file read after the sums has none: the module read from it gets no key, those before do.
+: file-module ( name-addr name-u path-addr path-u -- )
+  2swap nm dup 2swap mk-string file-data mp-known ;
+: plain-file ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
+: plain-summed ( -- )
+  no-sums sums-free no-sums sums-begin drop
+  plain-file 2dup slurp-file no-sums sums+  no-sums sums-end drop ;
+: keyed? ( m -- flag ) kept-key 0<> ;
+T{ index-begun  s" PlainModule" plain-file file-module  plain-summed
+   s" KeptModule" s" tests/bridge/fixtures/KeptModule.olean" file-module  mp-index-all
+   mp-files# no-sums sums# - 0>  no-sums kept-keys  0 keyed? 1 keyed? -> true true true false }T
 
 \ ---- Which proofs get a row. The right ones, at the place that has them and in no other.
 : checked-with ( imports e -- flag ) planned  rows-checked rows-taken ;

@@ -61,6 +61,12 @@ variable publics   \ a List of ConstantInfos
 variable kept-public
 variable writer-header   \ the header that the finished file's Environment has, or 0
 defer text-imported ( -- )
+: header-length ( s -- n )   \ (a line `import? ...` is one that the parser cannot read)
+  string-text  2dup s" import?" string-prefix? if -59 throw then  2dup s" import" string-prefix? if 10 before-char nip 1+ else 2drop 0 then ;
+\ What Lean's front end asks its function for a text for, and what that came to
+\ (elab-warm-runs.fs).
+defer processed ( -- )   ' noop is processed
+defer final-command ( -- option )   ' false is final-command
 defer in-writer ( -- )   \ code of the file that Lean's writer runs
 : in-publics? ( cinfo -- flag )
   cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
@@ -78,11 +84,17 @@ get-current lean-code set-current
   drop string-text unread?
   if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
 \ (The input is its text and the header's answer, a syntax boxed: `header` says whether it
-\ has the word `module`.)
+\ has the word `module`, and twice the length of a first line `import ...` is added. The
+\ parser's state is where that line ends.)
 : Lean.Parser.mkInputContext._redArg ( s name crlf? end -- ctx )
   parsed-to ! parsed-crlf ! drop ;
-: Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
-: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
+: Lean.Parser.parseHeader ( ctx w -- r )
+  drop header-length {: n :}  n 2* header @ 0<> 1 and + box
+  n box 0 ctor-1 0 box 0 ctor-2  0 ctor-2 0 ctor-1 ;
+: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox 1 and ;
+: Lean.Language.Lean.waitForFinalCmdState? ( snap -- option ) drop final-command ;
+: Lean.Syntax.unsetTrailing ( stx -- stx ) ;
+: Lean.Syntax.eqWithInfo ( stx stx' -- u8 ) = 1 and ;
 : Lean.Elab.HeaderSyntax.imports ( stx init? -- imports )
   2drop header-read' parsed-imports @ ?dup if counted else mk-empty-array then ;
 : _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
@@ -94,7 +106,7 @@ get-current lean-code set-current
 \ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
   drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
-  main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
+  main ! drop opts ! drop  processed file text-imported writes final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -649,7 +661,7 @@ T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
 T{ ' writer-off spoiled  ' kernel-off spoiled -> true true 2 true true 2 }T
 0 header !
 T{ ' writer-on spoiled  ' kernel-on spoiled -> true true 2 true true 2 }T
-T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
+T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
 1 header !
 \ Code of the file that Lean's writer runs (a predicate of reserved names) runs before the
 \ report's first line, and with --json before its empty line; how it ends the run is said.
@@ -840,7 +852,7 @@ T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
 T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- --compare: beside a module file that Lean made of another file. After the verdicts,
 \ before the summary; 7 only when nothing else gives a status; no verdict changes.
@@ -862,7 +874,9 @@ T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file
 \ The same constant over other imports than the module file's (which has none) is not Lean's.
 : importing-m ( xt -- )   \ xt while the header has `import M`
   mk-empty-array s" M" nm import-of array-push parsed-imports !  execute  parsed-imports @ dec  parsed-imports off ;
-T{ [: ['] plain s\" the file's constants are not all Lean's\n  the imports are not those of Lean's file: only here: 1 (import M); only in Lean's: 0\n  equal: 1; " compared-says ;]
+: other-imports-told ( -- n flag )
+  ['] plain s\" the file's constants are not all Lean's\n  the imports are not those of Lean's file: only here: 1 (import M); only in Lean's: 0\n  equal: 1; " compared-says ;
+T{ ' other-imports-told
    importing-m -> 7 true }T
 T{ ' plain-abbrev s" not all Lean's" compared-says
    ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
@@ -890,20 +904,14 @@ T{ cmp-renumbered s" a.lf" s\" are all Lean's, but for numbers in names that Lea
 : both-tallied ( -- c-addr u )
   cmp-renumbered s" a.lf" tallied  s" k" nm dup false cmp-noted tally-name+ dec  ['] t-compared >string-execute ;
 T{ both-tallied s\" are all Lean's, but for numbers in names that Lean makes up and for position notes\n" holds -> true }T
-\ (A made-up number in a quoted name is Lean's only when quoted-pass? says so.)
-T{ cmp-quoted s" a.lf" s" are not all Lean's" tallied-says
-   cmp-quoted s" a.lf" s\" ; only in Lean's: 0; equal but for a made-up number in a name that is quoted in it: 1 (h)\n" tallied-says
-   ' true is quoted-pass?
+T{ cmp-quoted s" a.lf" s\" ; only in Lean's: 0; equal but for a made-up number in a name that is quoted in it: 1 (h)\n" tallied-says
    cmp-quoted s" a.lf" s\" are all Lean's, but for such numbers in quoted names\n" tallied-says
    cmp-quoted s" a.lean" s" are not all Lean's" tallied-says
-   ' false is quoted-pass? -> true false true false true true true false }T
-\ (The place of a panic only when placed-pass? says so.)
-T{ cmp-placed s" a.lf" s" are not all Lean's" tallied-says
-   cmp-placed s" a.lf" s\" ; only in Lean's: 0; equal but for the place of a panic: 1 (h)\n" tallied-says
-   ' true is placed-pass?
+   -> true true true true true false }T
+T{ cmp-placed s" a.lf" s\" ; only in Lean's: 0; equal but for the place of a panic: 1 (h)\n" tallied-says
    cmp-placed s" a.lf" s\" are all Lean's, but for the places of panics\n" tallied-says
    cmp-placed s" a.lean" s" are not all Lean's" tallied-says
-   ' false is placed-pass? -> true false true false true true true false }T
+   -> true true true true true false }T
 \ Of more names than are kept, "..." says so.
 : some-names ( n -- c-addr u )
   mk-empty-array s" p" nm array-push s" q" nm array-push
@@ -930,7 +938,9 @@ T{ ' good s" compared with" says -> 0 false }T
 T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
-T{ [: ['] plain s\" \"same\":false,\"imports\":{\"onlyHere\":[\"import M\"],\"onlyInLean\":[]},\"checked\":{\"equal\":{\"constants\":1," json-beside ;]
+: other-imports-json ( -- n flag )
+  ['] plain s\" \"same\":false,\"imports\":{\"onlyHere\":[\"import M\"],\"onlyInLean\":[]},\"checked\":{\"equal\":{\"constants\":1," json-beside ;
+T{ ' other-imports-json
    importing-m -> 7 true }T
 T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
 T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
@@ -1233,7 +1243,7 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
    -> 2 1 2 1 }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
-T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ No line says "accepted" or "relaxed" over a session that has an import assumed (ADR 0024): a fault, in
 \ a run that ends and in one cut short. Two locks, each alone: the session's count, and the mark on a
@@ -1490,12 +1500,14 @@ T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
 \ In a process that did not run the file's code (elab --final, --all) the statements are those
 \ that the other one handed over, and the report says so.
 \ (Only the lines on statements are asked as in that process: the double has no units.)
+\ (cli/judged.fs has its own word there, for `warm`, which does nothing in these runs.)
+' j-statement defer@ constant j-statement-was
 : as-handed ( d xt -- ) true el el-handed !  execute  false el el-handed ! ;
 :noname ( d -- ) ['] t-said as-handed ; is .statement
 :noname ( d -- ) ['] j-said as-handed ; is j-statement
 T{ ' proves-t s\" \n  proved, as the file's process printed it: a \\\"b\\\"\\nc\n    uses of this file: mine, ours\n" lf-says
    ' proves-t s\" \"statementHandedOver\":true,\"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
-' j-said is j-statement
+j-statement-was is j-statement
 T{ ' proves-t s" statementHandedOver" lf-by-json -> 0 false }T
 \ What the first process made, read as the second reads it: the same again.
 : handed-in ( texts -- )   \ taken
@@ -1629,6 +1641,34 @@ printer-fails off
 T{ ' honest s\" ---- LeanForth's report ----\nTRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check\nt: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed, not checked\naccepted on trust: 1 declarations; refused: 0\nimported constants: 1 reached; 0 checked as the file sees them, 1 believed, not checked\n" trusted-says
    -> 6 true }T
 T{ ' honest s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module -> 0 true }T
+\ A Gforth that the machine code is not made for: the report says so first. How the checker
+\ ran is the last line of every report, and always in its JSON.
+other-gforth code-mode !
+T{ ' honest s\" ---- LeanForth's report ----\nmachine code not used: this Gforth is not the one it was made for\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
+\ Machine code, but for the checker's words, as the one word that decides it says; then of
+\ them too (the default is tested by neither).
+: untranslated ( -- false ) false ;   : translated ( -- true ) true ;
+: checker-by ( xt -- ) lf-lib order+  ['] checker-translated? s" replace-word" evaluate  previous ;
+machine-code code-mode !   ' untranslated checker-by
+T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":false,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+' translated checker-by
+T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as machine code; to check all of it as Forth: --no-machine-code\n" as-module -> 0 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
+7 bodies-refused !   \ (Lean's functions that the generator gave back)
+5 words-without-room !   \ (words of ours that found no room, which the line tells)
+T{ ' honest s\" \nthe checker ran as machine code, but for 5 words that found no room; to check " as-module -> 0 true }T
+T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7,\"machineCodeWords\":0,\"machineCodeWordsNoRoom\":5," trusted-json -> 6 true }T
+T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
+0 bodies-refused !  0 words-without-room !
+T{ ' honest s" machine code refused" as-module -> 0 false }T
+threaded-code code-mode !
+T{ ' honest s" machine code" as-module -> 0 false }T
+T{ ' honest s\" believed, not checked\nthe checker ran as Forth\n" trusted-says -> 6 true }T
+T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":false," trusted-json -> 6 true }T
 \ Status 6 without --strict-axioms too, and nothing about that switch is said.
 strict? off
 T{ ' honest status-of ' honest trusted 2drop ' honest s" --strict-axioms" trusted-says -> 2 6 6 false }T
@@ -1950,18 +1990,18 @@ T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the fil
    ' honest-stops s\" \nt: " trusted-says -> 2 true 2 true 2 true 2 false }T
 \ As JSON.
 T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[],\"importedConstants\":1,\"importedBelieved\":1}\n" trusted-json
-   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
+   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"machineCode\":false,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
    ' honest s\" \"importedNotChecked\":899,\"importedChecked\":0,\"importedHidden\":0,\"importedBelieved\":1,\"status\":6}\n" trusted-json
    -> 6 true 6 true 6 true }T
 T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
    ' honest s\" \"proved\":true" trusted-json ' honest s\" \"axioms\":" trusted-json -> 6 true 6 false 6 false }T
-T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trusted-json -> 2 true }T
+T{ ' honest-stops s\" \"importsTrusted\":true,\"machineCode\":false,\"stopped\":\"not supported" trusted-json -> 2 true }T
 \ A file without the header is checked in full, and a line says that the switch did nothing.
 : trusted-plain ( xt c-addr u json? -- n flag )
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !
   2>r ['] ran >string-execute 2r> holds ;
 T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and is checked as without it\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
-   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
+   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"machineCode\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
    -> 0 true 0 true }T
 \ Without the switch nothing of it is left from the run before, nor said.
 T{ ' honest trusted 2drop ' honest s" rust" as-module ' honest s" rust" module-json
@@ -1987,6 +2027,9 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+\ A descriptor that the command line names is not closed, however it is named; no other is.
+T{ arguments{ s" --all" arg+ s" /proc/self/fd/9" arg+ s" --results" arg+ s" /dev/fd/63" arg+ s" /dev/fd/x" arg+ s" 7" arg+
+   0 9 asked-fd? 0 63 asked-fd? 0 7 asked-fd? 0 3 asked-fd? -> true true false false }T
 : switch-of ( c-addr u -- no-kept? kept? )
   2>r arguments{ false el el-no-kept !  2r> arg+ s" a.lean" arg+ parsed-code drop
   el el-no-kept @ el el-kept @ ;
@@ -2014,6 +2057,8 @@ T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.
    arguments{ s" --trust-imports" arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ refused-together
    -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
+T{ arguments{ s" --no-machine-code" arg+ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 true }T
+T{ arguments{ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 false }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" there is no file none.olean" holds -> 104 true }T
@@ -2050,8 +2095,19 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
+include elab-warm-runs.fs   \ (the same)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ ---- The file is read once, before its code can change it: a pipe has its bytes no second
+\ time. (Last: the words replaced here stay so.)
+variable readings
+: reading ( -- s ) 1 readings +!  readings @ 1 = if s" all" else s" " then mk-string ;
+: only-read ( -- )
+  ['] reading ['] text-from-file replace-word  [: drop ;] ['] header-read! replace-word
+  [: drop ;] ['] begin-pass replace-word  [: ;] ['] run-begun replace-word ;
+only-read  el /el erase
+T{ imports-begun  file-text string-text s" all" compare  file-text string-text nip
+   readings @ -> 0 3 1 }T
 ." elab: done" cr bye

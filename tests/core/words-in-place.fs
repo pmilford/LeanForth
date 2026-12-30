@@ -43,8 +43,8 @@ in-place? [if]
 T{ differing @ -> 1 }T
 \ 853 on 2026-12-28 (854 the day before, with lib/htab.fs's htab-tally, a word of the tests and
 \ benches alone since then), macro-trial and both entries of a runtime word among them: they may
-\ not lose their place unseen.
-T{ placed @ 853 < -> false }T
+\ not lose their place unseen. 1583 since the names of the context's members (lib/context.fs) are.
+T{ placed @ 1583 < -> false }T
 cr .( words in place, each compared with its own code: ) placed ?
 [then]
 cr .( words-in-place.fs: all tests passed) cr

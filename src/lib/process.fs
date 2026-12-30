@@ -10,16 +10,19 @@
 \ Interface: process-copies? process-fork process-ended process-ended-now process-spent
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
-\ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
-\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
-\ stat-plain? stat-link? stat-stream? stat-same? stat-unchanged? name-stat same-file?
+\ fds-open fds-shut-but events-fd? input-none
+\ poll-fd! poll-room! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat
+\ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
+\ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
+\ name-stat same-file? plain-file?
 \ fid-stat name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
-\ process-limit! limit-memory
+\ process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
-\ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
+\ process-dies-with-parent process-signals-plain pipe-ends-told
+\ signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
@@ -43,8 +46,16 @@
 \   fd-close ( fd -- )    fd-onto ( fd fd2 -- flag )  fd2 becomes another number of fd's
 \   fd-read ( c-addr u fd -- n )  what is there, at least one byte: 0 at the end, negative
 \       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
+\   fds-open ( -- fd1 .. fdn n )  every descriptor that this process has open, and one
+\       more, closed by then (by it the list was read). Throws when there is no list
+\   fds-shut-but ( x xt -- )  closes them all but those of which xt ( x fd -- flag ) is
+\       true, 0 to 2 and those of Gforth's events
+\   events-fd? ( fd -- flag )  one of the two of Gforth's event pipe
+\   input-none ( -- flag )  standard input is empty from now on (/dev/null)
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
-\       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
+\       passed over);  poll-room! ( same )  to be written to: a pipe that has room for
+\       pipe-piece bytes at least, or that nobody reads any more
+\   polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
 \       poll-ready? ( a-addr -- flag )  that one has
 \   steady-us ( -- us )  a clock that nobody sets back or forward, from an unknown start;
@@ -78,6 +89,8 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   plain-file? ( c-addr u -- flag )  a file of bytes, or a link to one: no folder, and no
+\       device or pipe, whose reading may never end; false where the system does not say
 \   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
 \       text, or the system says so, through any path and link (also a second name that a
 \       file has, a hard link). False when one is not there: whoever is about to make a
@@ -90,6 +103,7 @@
 \   process-limit! ( soft hard limit -- flag )  limit-memory (bytes of address space),
 \       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
 \       limit-files (descriptors); true when the system says it is so now
+\   process-limit@ ( limit -- soft hard true | false )  what it is now; -1: none
 \   process-alarm! ( seconds -- flag )  ended by signal-alarm after that time by the clock
 \   oom-score ( -- n )  how soon the system ends this process when memory is short, 0 to
 \       1000 (-1: not known); a copy begins with that of the process it is made from
@@ -106,6 +120,9 @@
 \       first can have: from 2 to 2^22 - 1. process-stop ends nothing for another one
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
 \       that ended waits to be let go, whatever was set before
+\   pipe-ends-told ( -- )  from now on a write into a pipe that nobody reads any more
+\       fails, here and in the copies made later; before, the system ends the process, or
+\       Gforth 1.0 THROWs
 \
 \ Example (a copy that adds, its result read from a pipe):
 \   create sum 0 ,   pipe-open drop constant to-us constant from-it
@@ -229,6 +246,18 @@ lf-lib set-current
   {: fd :} begin dup while
     2dup fd -rot nr-write again-3 dup 0> 0= if 3drop false exit then /string
   repeat 2drop true ;
+: input-none ( -- flag )
+  s\" /dev/null\z" drop 0 0 nr-open again-3 dup 0< if drop false exit then
+  dup 0 fd-onto  swap ?dup if fd-close then ;
+lf-lib-private set-current
+: ?fd-listed ( n u -- fd n+1 | n )   \ the name of u characters, but for . and ..
+  scratch swap 2dup decimal-digits? if decimal>u swap 1+ else 2drop then ;
+: fds-of ( dir -- fd1 .. fdn n )
+  {: dir :}
+  0 begin scratch scratch-bytes dir read-dir throw while ?fd-listed repeat drop ;
+lf-lib set-current
+: fds-open ( -- fd1 .. fdn n )
+  s" /proc/self/fd" open-dir throw {: dir :}  dir fds-of  dir close-dir throw ;
 \ ---- A copy.
 \ Gforth 1.0 gives every task a pipe of events (unix/pthread.fs, epiper and epipew): what
 \ is read from it is executed, as an execution token, by ms, pause, key and stop. A copy
@@ -242,9 +271,22 @@ lf-lib-private set-current
   epiper @ 0= if true exit then   \ (Gforth was started without the pipe.)
   pipe-open 0= if false exit then {: r w :}
   r epiper @ fd-moved  w epipew @ fd-moved  and ;
+lf-lib set-current
+: events-fd? ( fd -- flag )
+  epiper @ 0= if drop false exit then
+  dup epiper @ fileno = swap epipew @ fileno = or ;
+lf-lib-private set-current
 [else]
 : events-anew ( -- flag ) true ;
+lf-lib set-current
+: events-fd? ( fd -- flag ) drop false ;
 [then]
+lf-lib set-current
+: fds-shut-but ( x xt -- )
+  {: x xt :}  fds-open 0 ?do
+    dup 3 <  over events-fd? or  over x swap xt execute or
+    if drop else fd-close then loop ;
+lf-lib-private set-current
 99 constant copy-failed-code
 : ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends
   0= if copy-failed-code process-end then ;
@@ -253,10 +295,12 @@ lf-lib set-current
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.
-1 32 lshift constant poll-in
+1 32 lshift constant poll-in   4 32 lshift constant poll-out
 48 constant poll-came-shift
 lf-lib set-current
+4096 constant pipe-piece   \ a write of so many does not wait when there is room
 : poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
+: poll-room! ( fd a-addr -- ) swap low-32 and poll-out or swap ! ;
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
 \ A clock in microseconds that nobody sets, from an unknown start (the system's monotonic
@@ -371,6 +415,8 @@ end-structure
   {: a u b v st :}  a u st stat-one true name-stat
   b v st stat-other true name-stat  or 0= ;
 lf-lib set-current
+: plain-file? ( c-addr u -- flag )
+  {: | st[ /stat ] :}  st[ true name-stat if false else st[ stat-mode stat-plain? then ;
 \ (One buffer for both: Gforth 0.7.3 reads its size as names of locals and
 \ warns of a name given twice. It does no harm there: name-stat writes
 \ nothing where no call can be made.)
@@ -397,10 +443,13 @@ lf-lib set-current
   pr-set-pdeathsig signal-kill nr-prctl call-2 0= ;
 0 constant limit-cpu  7 constant limit-files  9 constant limit-memory
 \ (Set, then asked for again: the system's word is what counts.)
+: process-limit@ ( limit -- soft hard true | false )
+  {: limit :}  0 limit 0 scratch-new nr-prlimit call-4
+  if false else scratch cell-pair@ true then ;
 lf-lib-private set-current
 : limit-is? ( soft hard limit -- flag )
-  {: soft hard limit :}  0 limit 0 scratch-new nr-prlimit call-4 0=
-  scratch cell-pair@ hard = swap soft = and and ;
+  {: soft hard limit :}
+  limit process-limit@ if hard = swap soft = and else false then ;
 lf-lib set-current
 : process-limit! ( soft hard limit -- flag )
   {: soft hard limit :}  soft hard scratch-new cell-pair!
@@ -412,6 +461,8 @@ lf-lib-private set-current
 lf-lib set-current
 : process-signals-plain ( -- )
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
+: pipe-ends-told ( -- )   \ SIGPIPE, passed over
+  13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
 : process-alarm! ( seconds -- flag )
   signal-alarm signal-plain  scratch-new 2 cells + !
   itimer-real scratch 0 nr-setitimer call-3 0= ;

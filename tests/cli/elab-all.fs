@@ -76,7 +76,7 @@ T{ s\" two\nA.lean: fine" msg-new exit-limit 0 item lost
    0 item it-short @ string-text s" stopped: two\nA.lean: fine" compare -> 0 }T
 T{ s" it was \n lost" msg-new exit-limit 0 item lost -> }T
 T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
-   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
+   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"declarations\":\"as the file's code handed them over\",\"printed\":\"\"}" holds
    -> true true true true }T
 \ The processor time of its copies, in milliseconds; none for one in a process of its own.
@@ -116,6 +116,11 @@ T{ s\" [\"same\",1]\n" told-compared -> false 1 }T
 T{ s" A.lean" listed drop  0 item to-copy?  apart-two 0 item set-apart  0 item to-copy? 0 item to-begin?
    0 item to-check? -> true false true false }T
 T{ s" B.lean" listed -> 1 }T
+\ How many of Lean's functions got no machine code, over all files; no line when none.
+: refused-said ( -- c-addr u ) ['] .refused-code >string-execute ;
+T{ refused-said nip  s\" {\"machineCodeRefused\":3}\n{\"a\":1}\n{\"machineCodeRefused\":4}\n" 0 s" fine" 0 item item-done
+   refused-said s\" machine code refused, run as Forth: 7 of Lean's functions, over all files\n" compare
+   ' t-all >string-execute s" 7 of Lean's functions" holds  0 al al-refused ! -> 0 0 true }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
 T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T
 
@@ -160,6 +165,15 @@ T{ 1 stands? 2 stands? 2 item it-state @ 2 item it-again @ string-text
 it-done 0 state!  ' left-alone al al-items slab-each
 T{ 0 item it-state @ 0 item it-alone @  2 item it-state @ 2 item it-alone @ -> it-done 0 it-waits true }T
 
+\ One whose text came through a pipe has none left for a process of its own: no verdict.
+\ (0: a file, 1: no file on the disk, 2: the same, not read yet.)
+s\" tests/cli/elab-all.fs\n/dev/null\n/dev/null\n" listed drop
+s" x" mk-string 0 item it-text !  s" x" mk-string 1 item it-text !
+' ?read-out al al-items slab-each
+T{ 0 item to-begin?  1 item it-state @ 1 item it-status @ 1 item it-short @ string-text
+   s" can be read only once" search nip nip  2 item to-begin?
+   -> true it-done exit-undecided true true }T
+
 \ ---- The command of --separate: every argument one word, the limits before it.
 : command-of ( -- c-addr u ) 0 command ;
 s" it's.lean" listed drop  s" /s d" el el-seeds 2!
@@ -167,6 +181,9 @@ s" /l f/leanforth" al al-launcher 2!
 T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '/s d' 'it'\''s.lean' 2>&1 </dev/null" holds
    -> true }T
 3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!  true el el-trust !
+T{ command-of s" --no-machine-code" holds  true el el-threaded !  command-of s"  --no-machine-code " holds
+   -> false true }T
+false el el-threaded !
 s" -Dx=1" define-arg
 T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s"  --json " holds command-of s"  --strict-axioms " holds
@@ -597,6 +614,9 @@ lf-lib-private order+
   pipe-open 0= abort" no pipe"  1+ al al-copies cs-out !
   open#  ah ah-shut @ execute  open# -  swap fd-close ;
 T{ way-shut al al-copies cs-out @ -> 1 0 }T
+\ ... and that to the system's hash, which its record then does not name.
+T{ s" abc" pad system-sha256  hsh hsh-kept @ 0<>  ah ah-shut @ execute  hsh hsh-kept @
+   -> true true 0 }T
 [then]
 output /output erase
 s" rm -r '" out-dir s+ s" '" s+ shell

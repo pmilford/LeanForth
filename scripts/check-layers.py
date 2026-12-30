@@ -17,10 +17,11 @@ stderr) when:
      and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
      (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
      file of src/cli loads (every module comes in through a layer);
-  3. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
+  3. an entry but those of NATIVE_ENTRIES loads the generator of machine code (NATIVE; ADR 0034);
+  4. a test file under tests/ requires src/main.fs and is not in WHOLE_LOADS, the tests of the
      whole load itself: any other test requires the entries it needs (the command line's are
      src/load/cli-checker.fs for exports and src/load/cli.fs with a LeanForth text);
-  4. with --gforth: Gforth loading an entry alone fails, writes to standard error, or loads a
+  5. with --gforth: Gforth loading an entry alone fails, writes to standard error, or loads a
      file of src/ the closure of check 1 lacks (Gforth's .included), so the closure is what
      Gforth really loads and scripts/tested-tree.py's inputs miss nothing. (make smoke loads
      each entry alone too and fails if it prints anything.)
@@ -57,6 +58,11 @@ CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "s
                    "src/present/print-names.fs"}
 # The run entry loads of cli/ only the checker's run; no other file.
 RUN_CLI = {"src/cli/check-run.fs"}
+# The generator of machine code and its caller (ADR 0034): of the files of src/load/ only
+# these may load them, each beside the entry of the same name without it, which --final,
+# --no-machine-code and bin/leanforth-checker load; never the kernel's or the checker's entry.
+NATIVE = ("src/lib/native/", "src/il/native/", "src/cli/machine-code.fs")
+NATIVE_ENTRIES = ("src/load/elab-native.fs", "src/load/check-native.fs", "src/load/olean-native.fs")
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
@@ -146,10 +152,16 @@ def entry_problems():
     return problems
 
 
+def native_problems():
+    return [f"{entry} loads {path}: only {', '.join(NATIVE_ENTRIES)} make machine code"
+            for entry in sorted(glob.glob("src/load/*.fs") + ["src/main.fs"]) if entry not in NATIVE_ENTRIES
+            for path in sorted(closure(entry)) if path.startswith(NATIVE)]
+
+
 def folder_problems():
     problems = []
     for name, allowed in FOLDER_RULES.items():
-        for path in sorted(glob.glob(f"src/{name}/*.fs")):
+        for path in sorted(glob.glob(f"src/{name}/**/*.fs", recursive=True)):
             for used in loads(path):
                 if folder(used) not in allowed and used not in BRIDGE_CHECKER.get(path, ()):
                     problems.append(f"{path} loads {used}: src/{name} uses only {', '.join(sorted(allowed))}")
@@ -212,7 +224,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     gforth = os.path.abspath(args.gforth) if args.gforth and "/" in args.gforth else args.gforth
     os.chdir(args.root)
-    problems = entry_problems() + folder_problems() + test_problems()
+    problems = entry_problems() + native_problems() + folder_problems() + test_problems()
     if gforth:
         problems += gforth_problems(gforth)
     for problem in problems:

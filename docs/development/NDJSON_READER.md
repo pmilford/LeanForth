@@ -34,7 +34,7 @@ Count the records of an export by kind, with the same report as the
 measurement script `docs/development/measurements/scale-2026-11-02/count.py`:
 
 ```sh
-.tools/gforth/bin/gforth-fast src/import/ndjson-count.fs \
+.tools/gforth-1.0.2/bin/gforth-fast src/import/ndjson-count.fs \
   -e 's" .tools/mathlib/mathlib.ndjson" count-export bye'
 ```
 

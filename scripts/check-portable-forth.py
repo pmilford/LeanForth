@@ -63,6 +63,10 @@ BYTE_MODULES = {
     "src/lib/message.fs": "the line feeds of a text are counted",
     "src/lib/shell-word.fs": "a text is quoted for the shell a byte at a time",
     "src/lib/process.fs": "the machine code of the system's calls (x86-64, Linux)",
+    "src/lib/native/asm.fs": "machine code is written byte by byte (x86-64 only)",
+    "src/lib/native/known-engine.fs": "the engine's machine code is summed byte by byte (x86-64 only)",
+    "src/lib/native/prims.fs": "the machine code of c@, w@, l@ and the like, by their names (x86-64 only)",
+    "src/lib/native/small-words.fs": "a word that tries the machine code of c@ (x86-64 only)",
     "src/text/ask.fs": "a notation's word and its kind's name are compared letter by letter",
     "src/text/binding.fs": "Lean's signs stand in a row, one byte for each operand and variable",
     "src/text/steps.fs": "the setting of a step begins with a small letter",
@@ -169,7 +173,10 @@ BYTE_MODULES = {
 # Program files that the program words read in correctness mode (ADR 0019),
 # which refuses REQUIRE, so they cannot load portability.fs themselves; each
 # says in its header what run mode must load first on a host that lacks a word.
+# And the note of primitives, which runs on Gforth 1.0 alone and comes first.
 PROGRAM_FILES = {
+    "src/lib/native/noted.fs":
+        "what a file loaded before it defines gets no notes; it does nothing but on Gforth 1.0",
     "src/program/sha-words.fs":
         "SHA-256's helper words use -rot; run mode loads src/lib/portability.fs first on a "
         "Forth without it",
@@ -192,10 +199,11 @@ PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
 # and ' are compiled, so a \ or ( after them starts a comment.
 INTERPRETED_PARSING = {"char", "'"}
 # Words that start (True) or end (False) compiling; src/lib/macro.fs's macro: NAME ( .. ) BODY
-# ;macro and src/rt/words.fs's rt-macro: compile BODY as a colon definition.
+# ;macro and src/rt/words.fs's rt-macro: compile BODY as a colon definition; prim: and its like
+# (src/lib/native/body.fs) go on as : does.
 COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
-             "macro:": True, "rt-macro:": True, ";macro": False}
-NAMED = {":", "macro:", "rt-macro:"}   # outside a definition, those that read the name they define
+             "macro:": True, "rt-macro:": True, ";macro": False, "prim:": True, "prim1:": True, "prim2:": True}
+NAMED = {":", "macro:", "rt-macro:", "prim:", "prim1:", "prim2:"}   # outside a definition, those that read the name they define
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)
@@ -445,6 +453,7 @@ INTERPRETED_CASES = {
     "[char] ; if": ["[char]", "if"],
     ": ;macro ( -- ) postpone ; if then ;": [],
     "macro: ; ( f -- ) if then ;macro if": ["if"],
+    "prim: 2>r ( -- ) if then ; if": ["if"],
     "rt-macro: ; ( f -- ) if then ;macro if": ["if"],
     ": d ( n -- ) : ; : e ( -- ) if then ; then": ["then"],
 }

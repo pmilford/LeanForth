@@ -377,10 +377,10 @@ reason = "String.set of an ASCII byte to a non-ASCII character takes the one-byt
 [[fault]]
 id = "rt-heap-inline-offset"
 file = "src/rt/heap.fs"
-old = '''  [defined] opt: [if] s" opt: drop ^ heap-compile ;" gen [then] ;'''
-new = '''  [defined] opt: [if] s" opt: drop ^ cell+ heap-compile ;" gen [then] ;'''
+old = '''rt-heap heap-marking heap-field marking'''
+new = '''rt-heap heap-heartbeat heap-field marking'''
 test = "$GFORTH tests/rt/heap.fs"
-reason = "the field words compiled in place reach the next field: compiled code and the words' own calls disagree"
+reason = "the word of one field of the runtime's record reaches the field before it"
 quick = true
 
 [[fault]]

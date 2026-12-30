@@ -43,7 +43,9 @@
 \ right behind bx-start, the stage itself (import/pieces.fs), which must be the one that
 \ the sink's lines go to. Declarations are lines in both. Both ways give a stage the same
 \ bytes and refusals, but for a constant with more levels than a line has room for
-\ (tests/bridge/two-ways.fs). bx-end lets the taker go; after a THROW in a run bx-let-go
+\ (tests/bridge/two-ways.fs). A taker for another purpose is given by bx-taken-by
+\ ( taker -- ), as bridge/term-sum.fs does.
+\ bx-end lets the taker go; after a THROW in a run bx-let-go
 \ ( -- ) does.
 \
 \ Example (the seeds of Lean loaded and bound):
@@ -389,6 +391,8 @@ lf-bridge set-current
 : bx-let-go ( -- ) 0 bx bx-stage !  line-taker bx bx-taker ! ;
 : bx-start ( sink -- ) bx-let-go lrw-start bx-ready lrw-meta ;
 : bx-direct ( stage -- ) bx bx-stage !  stage-taker bx bx-taker ! ;
+\ The pieces go to a taker of the caller's until bx-end (bridge/term-sum.fs).
+: bx-taken-by ( taker -- ) bx bx-taker ! ;
 : bx-end ( -- outcome ) bx-let-go bx-empty 0 bx-marks! lrw-outcome ;
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- )

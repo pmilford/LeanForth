@@ -14,7 +14,8 @@ a final run). Each must end with the exit status and the summary line of its
 outcome (EXPECTED below: discharged 0, refuted 1, unsupported 2, the SHA
 words refused as needing receipt 0.4, 2), its receipt must be read by the
 strict reader (scripts/program_receipt.py validate) and equal the golden one
-in tests/program/verify/golden/ but for its date and the --out folder, the
+in tests/program/verify/golden/ but for its date, the --out folder and the
+version of the Gforth that ran, the
 export must be removed and its manifest kept. The files of the last run, and what it
 printed (verify.out), stay in
 build/verify-lean/NAME (ignored by git). make check runs lf-clamp and
@@ -23,6 +24,7 @@ wrong-clamp-swapped (about 100 s each, two workers); --all runs all thirteen
 docs/programming/PROGRAM_VERIFY.md. --write writes the golden receipts
 instead of comparing them.
 """
+import functools
 import os
 from pathlib import Path
 import re
@@ -57,12 +59,21 @@ SUMMARY = {"discharged": "discharged (", "refuted": "NOT VERIFIED: refuted: ",
            None: "NOT VERIFIED: ir-needs-receipt-0.4; no receipt written"}
 
 
+@functools.cache
+def gforth_version():
+    """The number that $GFORTH --version says."""
+    done = subprocess.run([os.environ.get("GFORTH", "gforth"), "--version"], capture_output=True, text=True, timeout=60)
+    return re.search(r"gforth (\S+)", done.stdout + done.stderr).group(1)
+
+
 def normalized(text, out):
     """A receipt's text with its date, its --out folder and the hash of its evidence record
     (which holds the date and the tools' paths) replaced, for comparison."""
     text = re.sub(r'"createdAt": "[0-9-]+"', '"createdAt": "DATE"', text)
     text = re.sub(r"(evidence\.json, SHA-256 )[0-9a-f]{64}", r"\1EVIDENCE", text)
     text = re.sub(r'(evidence\.json",\n\s*"sha256": ")[0-9a-f]{64}', r"\1EVIDENCE", text)
+    # The version is that of the Gforth that ran, any other stays and differs.
+    text = re.sub(rf'("name": "gforth",\n\s*"version": "){re.escape(gforth_version())}"', r'\1GFORTH"', text)
     return text.replace(out.relative_to(ROOT).as_posix(), "OUT")
 
 

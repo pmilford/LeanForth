@@ -48,6 +48,13 @@ T{ 4 ' leaves start next-is -> 4 -1 false }T
 T{ 1 ' long start 2 ' long start both-long -> true 3 }T
 T{ kept# @ -> 300000 }T
 T{ kept 999 + c@ -> 7 }T
+\ What a copy prints is read before anybody waits for the copy (copies-heard): one that
+\ prints more than a pipe holds goes on, and is not taken.
+: says-much ( n slab -- ) 2drop 100000 0 do ." x" loop stdout flush-file drop 20000 ms ;
+: printed-0 ( -- n ) 0 cs cs-copy copy-printed nip ;
+: read-up-to ( n -- flag )   \ so many bytes, within some ten seconds
+  500 0 do cs copies-heard  printed-0 over = if drop true unloop exit then  20 ms loop drop false ;
+T{ 1 ' says-much start  100000 read-up-to  cs copies-running  cs copies-stop -> true 1 }T
 \ More text or more message than there is room for: no message, by a limit, also when the
 \ message itself came whole.
 : room! ( n slab -- ) dup slab-free 1 -rot slab-init throw ;
@@ -75,6 +82,18 @@ T{ 1 ' spins start 2 ' square start  spent-next spent-next max
    spent-by cell+ @ 900000 >=  spent-by 2 cells + @ spent-by cell+ @ < -> signal-cpu true true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
+\ A copy that is limited makes copies too: one that may take more than its maker may is
+\ begun all the same, with what the maker has left.
+create inner /copies allot
+: maker ( n slab -- )
+  2drop 2 5 inner copies-init throw  2000000000 0 0 inner copies-limits!
+  2 ['] fits inner copy-start throw  3 ['] grows inner copy-start throw
+  true 2 0 do inner copies-next {: c :}
+    c copy-status status-code drop  c copy-item 3 = 99 and =  and  c copy-done loop
+  7 and process-end ;
+100000000 0 0 cs copies-limits!
+T{ 1 ' maker start  cs copies-next dup copy-status status-code rot copy-done -> 7 true }T
+50000000 1 0 cs copies-limits!
 \ Signal 9 that this process did not send is no limit of the copy's own, unless its
 \ processor time was used up (the system's last word on that is signal 9 too).
 : killed ( n slab -- ) 2drop 0 39 call-1 signal-kill 62 call-2 drop ;
@@ -102,9 +121,35 @@ T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T
 T{ next-is cs copies-next -> 2 -1 true 0 }T
-\ As many as this process has: the pipe for its message more, and one less, the open way to
-\ this process's score, by which it could make the system end this process first.
-T{ 1 ' tells start told drop 1+ c@  char a - open# = -> true }T
+\ Exactly the three standard ones, Gforth's two and the pipe of its message, whatever this
+\ process has open: not the way to its score, by which a copy could make the system end this
+\ process first, nor a pipe that nobody told the copies of.
+: own-fds ( n slab -- ) nip >r fds-open dup >r 0 ?do drop loop r> 1- r> square ;
+: beside-events ( n -- n' ) [ [defined] epiper ] [if] 2 + [then] ;
+pipe-open drop constant way-in constant way-out
+T{ 1 ' own-fds start told  4 beside-events dup * u>decimal compare -> 0 }T
+\ It cannot write there by the number either: nothing comes to this process.
+: writes-there ( n slab -- ) s" forged" way-in fd-write-all drop square ;
+create asked 1 cells allot
+: came? ( -- flag ) way-out asked poll-fd! asked 1 0 polls-wait 0> ;
+T{ 1 ' writes-there start next-is came? -> 1 1 false false }T
+\ Its standard input is empty, and what stands in this process's is still there, also when
+\ a copy opens that by its number.
+: input-of ( n slab -- ) nip >r pad 9 0 fd-read pad swap 0 max r> slab-append throw ;
+: through-0 ( n slab -- )
+  2drop s" /proc/self/fd/0" w/o open-file throw s" forged" rot write-file drop ;
+: input-is ( fd -- ) 0 fd-onto drop ;
+: with-input ( i*x xt -- j*x )   \ this process's standard input is that pipe
+  way-in s" real" rot fd-write-all drop
+  0 32 call-1 {: xt old :}  way-out input-is
+  xt catch  old input-is  old fd-close throw ;
+: input-told ( -- c-addr u ) 1 ['] input-of start told ;
+: none-told ( -- u flag ) input-told nip came? ;
+T{ ' none-told with-input -> 0 true }T
+: through-told ( -- item u over? ) 1 ['] through-0 start next-is ;
+T{ ' through-told with-input  pad 9 way-out fd-read pad swap s" realreal" compare
+   -> 1 0 false 0 }T
+way-in fd-close way-out fd-close
 \ Gforth's own pipe of events, from which it executes what it reads, is not shared: what a
 \ copy puts into its own does not come to this process nor to a later copy, and what waits in
 \ this process's does not come to a copy. Each copy's works for itself.
@@ -155,6 +200,9 @@ next-fd constant fd-then
 T{ 0 with-files 1 with-files 2 with-files ' tried 0 limit-processes with-limit next-fd fd-then =
    -> outcome-invalid outcome-full outcome-full outcome-full true }T
 T{ tried tried tried next-is next-is next-fd -> outcome-ok outcome-ok outcome-invalid 1 1 false 1 1 false next-fd }T
+\ No descriptor for an empty input: said, and the input stays as it is.
+: no-input ( -- flag ) ['] input-none next-fd limit-files with-limit ;
+T{ no-input  next-fd fd-then = -> false true }T
 \ One that can have no event pipe of its own ends before its work: here two pipes are what
 \ this process may still have. Without Gforth's pipe there is none to make.
 : message? ( copy -- flag ) copy-message dup if nip nip then ;
@@ -165,6 +213,9 @@ T{ 6 with-files next-is -> outcome-ok 1 1 false }T
 : without-pipe ( -- flag n )   \ n: how many descriptors it took
   epiper @ epiper off  next-fd events-anew next-fd rot - rot epiper ! ;
 T{ without-pipe -> true 0 }T
+: without-events ( fd -- flag ) epiper @ epiper off  swap events-fd?  swap epiper ! ;
+epiper @ fileno constant event-fd
+T{ event-fd events-fd?  event-fd without-events  0 events-fd? -> true false false }T
 [then]
 \ A limit that the system does not let a copy set: no message.
 :noname ( -- ) 1 1 limit-cpu process-limit! drop ; cs copies-setup!  0 5 0 cs copies-limits!
@@ -254,6 +305,8 @@ cs copies-free
 \ A system that gives no way to the score makes no copies: it could stop this process first.
 : opens-again ( flag -- flag ) 1 and pr-set-dumpable swap nr-prctl call-2 0= ;
 true opens-again drop
+\ (Here the way to the score is opened, which a process closed before does not do: it is shut.)
+T{ next-fd init-and-free next-fd rot = -> 0 true }T   true opens-again drop
 : no-score ( -- 0 ) 0 ;
 ' no-score ' oom-score-open replace-word
 T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T
