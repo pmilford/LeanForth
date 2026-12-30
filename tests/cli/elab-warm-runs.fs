@@ -278,6 +278,9 @@ T{ two{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3
 T{ two{ s\" WAITS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
    s\" \"all\":" h-number 1099 2100 within  s\" ,\"after\":1" told? -> 0 true true true }T
 T{ two{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
+\ The time of a quick run belongs to its own attempt, not to the next one too.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"i\",\"text\":\"WAITS\",\"after\":\"g\"}\n{\"id\":\"h\",\"text\":\"GOOD\"}\n" asked$
+   s\" \"all\":" h-number 1100 < -> 0 true }T
 \ One that another took the place of is gone: from the start file then, and told so.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\",\"quick\":true}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\",\"quick\":true}\n" asked$
    s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
@@ -298,7 +301,7 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"COUNTS\
 T{ warm{ s" LACKS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\"" told? -> 0 1 false true }T
 T{ warm{ s" ASKS" gone-on?  warm{ s" OPENS" gone-on? -> 0 1 false 0 1 false }T
 T{ warm{ s" ENDS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\",\"code\":2," told? -> 0 1 false true }T
-T{ warm{ s" LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 1000 >
+T{ warm{ s" LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 300 >
    -> 0 1 false true true }T
 T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-imports\"" told? -> 0 1 false true }T
 \ One that was stopped while it went on harms not the one it went on from.
