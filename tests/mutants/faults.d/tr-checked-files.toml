@@ -298,3 +298,19 @@ old = '''  today [: ( day row -- day' ) row-found min ;]'''
 new = '''  today [: ( day row -- day' ) drop ;]'''
 test = "$GFORTH tests/cli/parts-known.fs"
 reason = "the report says today, not the oldest day it rests on"
+
+[[fault]]
+id = "check-may-believe"
+file = "src/cli/library.fs"
+old = '''  regions-believed# 0= if exit then  drop'''
+new = '''  exit  drop'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a check that did not look at a module file says accepted"
+
+[[fault]]
+id = "sum-now-of-a-fault"
+file = "src/lib/file-sums.fs"
+old = '''= if sum-digest else drop 0 then ;'''
+new = '''2drop sum-digest ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
+reason = "a sum that is not made yet is taken for one"
