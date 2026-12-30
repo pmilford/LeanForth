@@ -21,7 +21,9 @@ T{ 9 box s" a" put s" a" get -> 9 box true }T  \ replaced
 T{ 0 box s" a" put s" a" get -> false }T       \ taken out
 T{ 5 box s" a" put s" a" get -> 5 box true }T  \ put back
 T{ n-a dup m nmap@ rot dec -> 5 box true }T
-T{ 6 n-a dup >r m nmap-number!  r@ m nmap-number  5 r@ m nmap-number!  r> dec -> 6 }T
+: numbered-anew ( n -- n' )   \ what the map has for a, which gets n
+  n-a {: name :}  name m nmap-number swap name m nmap-number!  name dec ;
+T{ 6 numbered-anew 5 numbered-anew -> 5 6 }T
 T{ n-a dup m nmap-number swap dec  s" nowhere" nm dup m nmap-number swap dec -> 5 0 }T
 T{ n-a dup m nmap-has? swap dec  s" nowhere" nm dup m nmap-has? swap dec -> true false }T
 \ Two names of the same string are one key; a.1 and a are two.
