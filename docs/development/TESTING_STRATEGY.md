@@ -991,9 +991,22 @@ clock at four jobs. The full tier before it was 11.3 hours of targets and 3 by t
 targets took, on a shared machine; the processor time of the three was 0.8 of theirs. If that is too much for each batch, the longest ones as machine code (`test-elab-modules-*`,
 `-listed-*`, `-all`, `-text`: 4.4 of the 7.6 hours as Forth) could run in `make daily` alone; that is not built.
 
-**What had run by then** as machine code, single targets by hand: the three above, `test-cli-1`, `test-relaxed`, `test-kernel-reduction`, `test-olean`, `test-core`,
-`test-core-whole`, `test-run-records`, `test-lib`, `test-il`, `test-il-run-e2e`, `test-program`, `test-program-ir`, `test-present`, `test-composition-fixture`, `check-doc-examples`: all pass. The other
-targets have not run that way yet; the first full tier does it.
+**Measured** in the full run of batch 4 (2026-12-29, 6 jobs, a shared machine): on Gforth 1.0.2 `testcode` took 5.1 hours of targets, the tests as Forth 13.6,
+the planted faults 2.1. Every target that runs both ways has passed both ways there.
+
+### Gforth 1.0.0 beside 1.0.2 (2026-12-30)
+
+Gforth 1.0.2 is the default since batch 4 (2026-12-29), and the full tier runs on it: as Forth, as machine code, planted faults and coverage. Gforth 1.0.0, which
+is used where only it is installed, gets a short list before a batch goes to `main`:
+
+- `make test` on its `gforth` and `make test-unit` on its `gforth-fast`;
+- as Forth on its `gforth`: `reference-cli`, `reference-front`, `test-elab-1` (a fifth of the corpus with its wrong twins), `test-elab-final-verdicts`,
+  `test-elab-kept-same`, `test-elab-warm-same`, `test-elab-fast-command` (the command as users have it).
+
+**Why no more:** in batch 4 all 191 groups of tests that ran as Forth on both versions passed on both. The other groups took 10 of 13.2 hours there, and what
+they test is LeanForth's own words, not the engine. **Not tested on 1.0.0:** the rest of the elab, `--final`, `--kept` and `warm` tests, planted faults, coverage,
+and the run on machine code. When a failure shows on 1.0.0 alone, the groups beside it
+join the list.
 
 ### Unit and end-to-end tests (owner, 2026-11-14)
 
