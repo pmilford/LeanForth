@@ -9171,7 +9171,7 @@ id = "s5b-view-leaf-units-spared"
 file = "src/core/terms.fs"
 old = '''  lf-tin-leaf# if lf-term-input-records + true else false then ;'''
 new = '''  drop false ;'''
-test = "python3 tests/cli/test_leanforth.py AsCopied"
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "S5B: a projection's leaf has no audit unit, so it is audited again under each projection (more fuel in place)"
 
 [[fault]]
