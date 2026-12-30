@@ -247,7 +247,8 @@ against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) aga
 `"judged":"after"` in the attempts that it went on from.
 
 **With Lean's functions and the checker as machine code, and `--jobs 2`** (2026-12-30, gforth-fast 1.0.2, load 5 to 7 on 10 processors, one attempt at a time, the
-proofs of the imports kept from an earlier attempt, none taken on trust). The two small proofs of the table above; medians of 8 attempts (4 for `--no-machine-code`), taken in turns; seconds by the clock. The gain
+proofs of the imports kept from an earlier attempt, none taken on trust). The two small proofs of the table above; medians of 8 attempts (4 for `--no-machine-code`), taken in turns; seconds by the clock. The runs:
+`.claude/work/speed/warm-table/k.sh`, its output `out-k-N.txt` (narrow) and `out-k-M.txt` (Mathlib) beside it. The gain
 over that table is that of the machine code, of Gforth 1.0.2 and of a less busy machine together; the last column tells the first of these.
 
 | | narrow, `--jobs 1` | narrow, `--jobs 2` | Mathlib, `--jobs 1` | Mathlib, `--jobs 2` | Mathlib, `--no-machine-code` |

@@ -322,6 +322,15 @@ T{ two{ s\" SPINS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"limit\
   ['] alone-begun replace-word ;
 T{ two{ ' begins-other is import-world  s\" MORE\"" after-g
    s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged# -> 0 true 2 0 }T
+\ Two attempts have two numbers: one after the other marks each of the two files.
+: marks-number ( -- )
+  [: s" x" wa wa-number @ 1 and mark$ written  wa wa-copies copies-heard 10 ;]
+  ['] beside-read replace-word ;
+unmarked
+T{ two{ ' marks-number is import-world
+   s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"MORE\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"MORE\",\"after\":\"g\"}\n" asked$
+   true mark$ file-status nip  false mark$ file-status nip -> 0 0 0 }T
+unmarked
 T{ two{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
 \ The time of a quick run belongs to its own attempt, not to the next one too.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"i\",\"text\":\"WAITS\",\"after\":\"g\"}\n{\"id\":\"h\",\"text\":\"GOOD\"}\n" asked$

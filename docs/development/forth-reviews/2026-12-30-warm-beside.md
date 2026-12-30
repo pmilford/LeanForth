@@ -65,3 +65,41 @@ Reuse: searched `src/lib/{helper,copies}.fs`, `src/cli/`. The run beside is made
 - **W4 repaired:** no time is compared any more. `MEETS`: each of the two runs waits for a file that the other makes, and the text passes only when both were there at once. The two neighbours with the same weakness: the time of the attempt after a quick run is now compared without the work itself (`all` less `elaborate` less `check`); and the bound that had been lowered from 1000 to 300 ms is gone: the text first does work of 200 ms of processor time and then loops, and those 200 must be in its answer.
 - `alone-answer-lost` was caught by a time before; now by a text that passes only the first time it is run alone (`TWICE`).
 - **W5 settled in Amendment 1:** what K does when its kernel says no; that the names come from C's session, by a new part of C's message; that K writes nothing into the store of kept proofs; a K that is stopped and does not end. The third count is a condition. It stays a proposal.
+
+# Second look
+
+Range reviewed: `8c41abfa4..29aaa3bfa` (d94d7d85a, 74c52e896, 261d7c77f, 29aaa3bfa). **GO.** Findings: 0 high, 0 medium, 3 low. W1 to W5 are answered at the root.
+
+**X1, low. A look word that gives a negative number makes the waiter wait without an end** (`src/lib/helper.fs`, `hp-looked`).
+The least of the three times goes to `polls-wait`, where -1 means for ever. Tried: `:noname -1 ;`, a limit of 100 ms, an answer after 500 ms: it came back after 505 ms, and with a helper that never answers it would not come back. The one caller gives 10.
+Repair: `helper-look-ms min  0 max` behind `execute`, with a line in the test. The header should also say what a THROW out of the word does (below).
+
+**X2, low. The guard of W3 is not tested on the asking side** (`src/cli/warm.fs`, `question!`). Planted: `0 wa wa-number !` in place of `wm wm-attempts @`. `tests/cli/elab.fs` passes: all numbers are equal then, and the guard compares nothing.
+Repair: a test that two attempts with `after` have two numbers in `wa-number`, and that fault.
+
+**X3, low. `docs/development/FORTH_LIBRARY.md`, the row of `helper.fs`, lacks `helper-while!`**; its `helper-ask` also lacks the `ms` it takes. LIBRARY_WORDS.md has the new word.
+
+## The questions
+
+- **W1.** Repaired where the fault was: the process that waits reads the other pipe. 300 KB and 3 s of sleep, 9 s allowed: `accepted` after 4.6 s with two jobs, 9.3 s with one. 30 MB: `accepted`, 7.4 s against 10.2 s. At 64 KB each 10 ms there is a bound of about 6 MB a second while the quick run lasts; no text of mine came near it.
+- **`helper-while!`.** No library word did this; `helper.fs` is its place, with one caller. Its stack effect is as said, and 0 is allowed.
+    - *A THROW in it* passes through `helper-answer`; the stack is whole. The helper stays live, but that question is spent: a second `helper-answer` gives none, and the next question meets the late answer with the old number, gives none and stops the helper. So a late answer is never taken for another. `beside-read` itself throws nothing that I found.
+    - *The helper dies:* none, at once, and not live. *The run beside dies:* its pipes end, are closed, and are not looked at again.
+    - *The run beside fills its pipe:* read as above. *Both end at once:* the answer that is whole is taken before anything else is read.
+    - Live, with signals from outside: the run beside killed, the quick one killed, both killed: `fault` each time. One of them stopped by SIGSTOP: `limit` 4 s after its time, and the chain is made again. After each, the next text had its own right answer, and no process was too many.
+- **Can an attempt forge the number?** No. It is written by the clean process into the first line of the question, before the file's name and the text, and compared with the number that the first waiting process keeps of its own copy. What the copy sends is in a frame that must have that same number and a serial number; no byte of its output is asked for either.
+- **W2, W4.** `SPINS` and the fault `alone-unlimited` cover the limits. The tests with files that two runs wait for no longer hang on the machine's speed.
+- **Amendment 1.** It claims no gain as measured: "an estimate, not a trial", an upper bound of what C takes now, the memory "not measured", and "not now" as the recommendation. The four points of W5 are in it.
+  I did not measure the 0.5 and 0.8 s of C or the new table of WARM.md again, and found no record of those runs to compare with; the branch should name one. "Lean's own code is 1.4 to 1.8 s" is slightly less than the difference of the numbers beside it (1.5 and 1.9 s).
+
+## Run and not run
+- Run on private clones, Gforth 1.0.2, imports of `Init` only: two sessions with 18 attempts, a program for `helper.fs` alone, `tests/lib/helper.fs`, and eight faults: the author's five new ones, all caught; three of mine, not caught: X2, and two that change no answer.
+- `forth-metrics.py`: no word over five lines, no line over 90 characters, no new global; the ratchet holds. `check-duplicates.py`, `check-lib-callers.py`, `check-layers.py`: clean.
+- Not run: the tier, `make cover-changed`, `tests/elab/elab_warm.py`, imports of Mathlib, Gforth 0.7.3.
+
+## Answers to the second look (2026-12-30, on tr-batch-5)
+
+- **X1, repaired**: `0 max` behind `execute` in `hp-looked`; the header says what a THROW in the word does. Test: a helper that answers after 700 ms, asked with 100 ms and a look word that gives -1, is no answer; fault `helper-while-negative`.
+- **X2, repaired**: two attempts with `after` mark two files, by whether their numbers are odd; fault `warm-number-none`.
+- **X3, done**: the row of `helper.fs` has `helper-while!` and the `ms` of `helper-ask`.
+- **The figures**: WARM.md and Amendment 1 name the runs, `.claude/work/speed/warm-table/k.sh` with its output. The 0.5 and 0.8 s have their record there: the medians of the field `check` of ten accepted attempts by themselves with `--jobs 1`, 0.55 and 0.79 s. Lean's own code, the field `elaborate` of the same attempts, took 1.43 and 1.85 s: "1.4 to 1.9 s" in Amendment 1 now.

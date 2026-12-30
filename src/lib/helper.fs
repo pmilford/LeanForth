@@ -21,7 +21,8 @@
 \   helper-while! ( xt helper -- )  xt ( -- ms ) is done again and again while an
 \       answer is waited for, after at most so many milliseconds each time: what this
 \       process has to do meanwhile, as to read what a copy of its own prints. Until the
-\       next helper-init; at first nothing is done
+\       next helper-init; at first nothing is done. A THROW in it leaves helper-answer,
+\       and that question has no answer any more
 \   helper-memory! ( bytes helper -- )  the most that one begun from now on may take
 \       beside what it has when it is made; 0: no limit, as at first
 \   helper-start ( item xt helper -- outcome )  one that runs is stopped. The
@@ -175,7 +176,7 @@ lf-lib-private set-current
 : hp-comes? ( ms helper -- flag )
   {: hp :}  hp hp-from @ hp hp-poll poll-fd!  hp hp-poll 1 rot polls-wait 0> ;
 : hp-looked ( us helper -- us' flag )   \ us: until then
-  {: hp :}  hp hp-copies copies-now drop  hp hp-while @ execute helper-look-ms min
+  {: hp :}  hp hp-copies copies-now drop  hp hp-while @ execute 0 max helper-look-ms min
   over steady-us - 1000 / 0 max min  hp hp-comes? ;
 : hp-answer ( us helper -- c-addr u true | false )
   {: end hp :}  begin hp hp-whole? 0= while

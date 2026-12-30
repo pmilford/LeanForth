@@ -54,6 +54,12 @@ seen$ delete-file drop   ' waits-for-it begun   ' looked-50 hp helper-while!
 : heard-late? ( c-addr u -- flag ) 9000 hp helper-answer if compare 0= else 2drop false then ;
 T{ s" q" say  s" yes" heard-late?  looks @ 49 > -> true true }T
 hp helper-stop   seen$ delete-file drop
+\ A time below 0 is none at all, not one without an end: what comes later is no answer.
+: late-yes ( item slab -- ) 2drop  hp helper-question drop 2drop
+  700 ms  s" yes" hp helper-reply drop ;
+' late-yes begun   :noname ( -- ms ) -1 ; hp helper-while!
+T{ s" q" say  100 hp helper-answer -> false }T
+hp helper-stop
 \ (More than fifty, by a look at the end, does no harm. helper-init sets it back.)
 hp helper-free   7 hp helper-init throw
 \ Long texts both ways, longer than a pipe holds; line feeds and zero bytes.
