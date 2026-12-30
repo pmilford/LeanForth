@@ -1,0 +1,206 @@
+import Lean
+/-! Actions of programs, and texts with values in them. One command keeps an action as Lean text, one is all Lean text. -/
+def tick
+  Nat explicit: n
+  Nat Nat StateM
+:= do[
+  get do-let← s
+  s n + set do-run
+  s do-return
+]do
+end tick
+
+def sum
+  Nat List explicit: xs
+  Nat Id
+:= do[
+  Nat 0 do-mut: total
+  xs for: x
+    x 3 == if
+      continue
+    else x 5 = else-if: h
+      5 x = h.symm do-have: k
+      total x + do-to:= total
+    else
+      total x + do-to:= total
+    then
+  end for
+  total do-return
+]do
+end sum
+
+def tick2
+  Nat explicit: n
+  Nat ' Option Nat StateT
+:= do[
+  · n + parens modify do-run
+  n do-return
+]do
+end tick2
+
+def pairs
+  Nat Nat × List explicit: xs
+  Nat ' Option Unit StateT
+:= do[
+  xs [ 1 2 ] for:[ tuple[ a b ] i ]
+    a b == unless
+      · a + parens modify do-run
+      i get ←_ + set do-run
+    then
+  end for
+  xs.head? do-let[ z some | failure do-run ]
+  tuple[ z .1 z .2 ] pure do-let← tuple[ u v ]
+  u tick2 do-let← _
+  u v match-with
+    | 0 _ => 1 set do-run
+    | n 1 + k =>
+      n k == if
+        1 pure do-run
+      else
+        do-block
+          get do-let← q
+          q pure do-run
+        end do-block
+      then
+      do-result← w
+      w set do-run
+  end match
+]do
+end pairs
+
+lean[
+/-- A program with a function of its own behind `where` stays Lean text. -/
+def twice : StateM Nat Nat := do
+  let _ ← step 1
+  step 2
+where
+  step (n : Nat) : StateM Nat Nat := do
+    modify (· + n)
+    return n
+]lean
+
+def loops
+  Unit IO
+:= do[
+  0 do-mut:= i
+  begin i 5 < while i 1 + do-to:= i repeat
+  begin
+    i 1 + do-to:= i
+    i 10 > if break then
+  again
+  try
+    "a" IO.println do-run
+  catch: e
+    e.toString IO.println do-run
+  finally
+    "b" IO.println do-run
+  end try
+  try 1 pure do-run catch: _ 2 pure do-run end try
+  do-result← r
+  r some parens if-let[ k some ] k toString IO.println do-run then
+  ' .ok 1 $ pure Nat Nat Except IO : if-let←[ ' .ok k $ ] k toString IO.println do-run then
+  1 some pure do-let←[ m some |
+    do-block
+      "none" IO.println do-run
+      do-return
+    end do-block
+  ]
+  m m = rfl do-have: _
+  do-def f Nat explicit: x Nat := x m + end f
+  f m $ toString IO.println do-run
+  "c" IO.println do-run
+]do
+end loops
+
+example
+  Nat Option
+:= do[
+  1 some do-let← x
+  do-block 3 do-return end do-block
+  do-result← y
+  x 1 some ←_ == guard do-run
+  x y + pure do-run
+]do
+end example
+
+def ways
+  Unit IO
+:= do[
+  try
+    "a" IO.println do-run
+  catch: e
+    e.toString IO.println do-run
+  finally
+    "b" IO.println do-run
+  end try
+  try 1 pure do-run catch: _ 2 pure do-run end try
+  do-result← r
+  r 1 = do-if: h
+    "a" IO.println do-run
+  else r 2 = else-if
+    "c" IO.println do-run
+    "b" IO.println do-run
+  else r else-if-let[ 3 ]
+    "c" IO.println do-run
+  else
+    "c" IO.println do-run
+  then
+]do
+end ways
+
+def inside
+  Nat explicit: x
+  Nat Option
+:=
+  do[
+    x some do-let← y
+    y do-return
+  ]do
+  var: z z some fun >>=
+end inside
+
+def left
+  Nat explicit: x
+  Nat Option
+:=
+  x some .bind
+    var: y
+      do[
+        y some do-let← z
+        z 1 + do-let:= z'
+        do-lean[ let rec f := 3 ]lean
+        z' do-return
+      ]do
+    fun $
+end left
+
+def fits
+  Lean.Name explicit: n
+  Bool explicit: b
+  Bool
+:= b n matches[ ' .str _ $ "q" $ | ' .num _ $ _ $ ] parens &&
+end fits
+
+open[ Lean Meta Elab ]
+
+def told
+  Nat explicit: x
+  Nat MetaM
+:= do[
+  x x 1 + m!"x is {_} and {_}" logInfo do-run
+  x s!"{_}_def" do-let:= s
+  s f!"{_} \{ b" do-let:= q
+  s q do-trace[ Meta.debug ] "a {_} {_}"
+  s do-trace_[ Meta.debug ]
+  x 1 == if x throwError "no {_}" do-run then
+  x 2 == if throwError "plain" do-run then
+  x 3 == if x m!"a{_}" s ++ throwError_ do-run then
+  x 4 == if getRef ←_ x throwErrorAt "no {_}" do-run then
+  x 5 == if Syntax.missing s throwErrorAt_ do-run then
+  x 6 == if panic! "bad" do-return then
+  x 7 == if x s!"bad {_}" panic!_ do-return then
+  x do-dbg_trace "b {_}"
+  x do-return
+]do
+end told
+\ Made by bin/leanforth convert; SHA-256 of all before this line: b63d82a6490270aa76658fa5d29966a91adb6e132c2aa9f73873f697d563eb84
