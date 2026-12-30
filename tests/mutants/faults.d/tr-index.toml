@@ -312,10 +312,20 @@ reason = "with --separate nothing says that the seeds are not those of pinned Le
 [[fault]]
 id = "seeds-told-in-final"
 file = "src/cli/elab.fs"
-old = '''  final-run? if exit then  elab-loader'''
-new = '''  elab-loader'''
+old = '''  final-run? el el-seeds 2@ nip 0= or if exit then
+  elab-loader'''
+new = '''  el el-seeds 2@ nip 0= if exit then
+  elab-loader'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a final run, which reads the seeds whole anyway, says that there is no index"
+
+[[fault]]
+id = "seeds-told-of-none"
+file = "src/cli/elab.fs"
+old = '''  final-run? el el-seeds 2@ nip 0= or if exit then'''
+new = '''  final-run? if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a list with --separate and no seeds first says that the seeds have no index beside them"
 
 [[fault]]
 id = "maker-room-thrown"

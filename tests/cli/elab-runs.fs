@@ -180,11 +180,11 @@ T{ s\" \"checkedAgain\"" told?  s\" \"filesCheckedAgain\":0," told? -> false tru
 T{ s" talks.lean" listed{ s" --max-seconds" arg+ s" 2" arg+ ran$  printed# @ 90000 > -> 0 true }T
 ' noop is by-name'   ' noop is before-run
 \ A copy's record names none of the descriptors that were closed in it: the way to the
-\ system's hash, and the file of --results.
-: hashed-before ( -- ) s" abc" pad system-sha256 0= throw ;
-' hashed-before is before-run
+\ system's hash, and the file of --results. (Hashed after the seeds: their index closes it.)
+: hashed-before ( -- ) first? if s" abc" pad system-sha256 0= throw then ;
+' hashed-before is path-read'
 T{ s" holds.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
-' noop is before-run
+' noop is path-read'   once off
 \ A file's time is that of both its copies: the one that runs its code works 0.2 s here,
 \ the one that checks it hardly at all.
 : works ( -- ) cpu-clock d>s 200000 + begin cpu-clock d>s over > until drop ;

@@ -2126,12 +2126,13 @@ variable index-says  variable by-index#  variable whole#  variable said-why
   0 by-index# !  0 whole# !  0 said-why !  0 seeds-read  said-why @ by-index# @ whole# @ ;
 T{ 0 false false read-as  why-missing false false read-as -> 0 1 0 why-missing 1 3 }T
 T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3 }T
-\ The process that starts one for each file says it for them, but not of a final run.
-: told-as ( why final -- said by-index whole )
-  arguments{  el el-final-run !  index-says !
+\ The process that starts one for each file says it for them, but not of a final run, nor
+\ when no seeds were given, which each file's process says.
+: told-as ( why final seeds-addr seeds-u -- said by-index whole )
+  arguments{  el el-seeds 2!  el el-final-run !  index-says !
   0 by-index# !  0 whole# !  0 said-why !  index-told  said-why @ by-index# @ whole# @ ;
-T{ why-other-seeds false told-as  0 false told-as  why-missing true told-as
-   -> why-other-seeds 1 0  0 1 0  0 0 0 }T
+T{ why-other-seeds false s" x" told-as  0 false s" x" told-as  why-missing true s" x" told-as
+   why-missing false s" " told-as -> why-other-seeds 1 0  0 1 0  0 0 0  0 0 0 }T
 arguments{
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)
