@@ -354,6 +354,15 @@ T{ s" by-exact add[ simp a ]" s" rules like these stand behind by-aesop" refused
    s" by-simp erase[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
    s" by-aesop? add[ simp a ]" s" ~ aesop? ( add simp a )" steps -> true true true }T
 
+\ Behind <;> they go to the last step of the chain, twice too.
+T{ s" by-rfl <;> by-aesop add[ simp a ] erase[ simp b ]" s" ~ rfl <;> aesop ( add simp a ) ( erase simp b )" steps
+   s" by-rfl <;> by-simp <;> by-aesop add[ simp a ]" s" ~ rfl <;> simp <;> aesop ( add simp a )" steps -> true true }T
+T{ s" by-aesop <;> by-simp add[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip
+   s" by-rfl <;>[ by-aesop ] add[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip -> true true }T
+T{ s" by-aesop <;> add[ simp a ]" s" no step stands before this word" refused-with nip
+   s" by-rfl <;> at[ a ]" s" no step stands before this word" refused-with nip -> true true }T
+T{ s" by-rfl <;> by-grind[ ' a [=] ] <;> by-simp[ ' a ↓ ]" s" ~ rfl <;> grind [ = a ] <;> simp [ ↓ a ]" steps -> true }T
+
 \ ---- A step that ends with steps: nothing goes to the last of them without parentheses.
 : step-refused? ( c-addr u -- flag )
   s" the step before this word ends with steps, whose last one would take it:" refused-with nip ;

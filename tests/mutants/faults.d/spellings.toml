@@ -291,3 +291,19 @@ old = '''locals# before - 1 round-signs opened+'''
 new = '''0 1 round-signs opened+'''
 test = "$GFORTH tests/text/signs.fs"
 reason = "the names of explicit: tuple[ a b ] are still known behind its closing word"
+
+[[fault]]
+id = "spelling-aesop-behind-then"
+file = "src/text/blocks.fs"
+old = '''dup step-at-end ['] first-part'''
+new = '''dup ['] first-part'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "t <;> by-aesop add[ ] is refused, since t is not aesop"
+
+[[fault]]
+id = "spelling-then-without-step"
+file = "src/text/steps.fs"
+old = '''dup 0= newest op-noted @ or s" no step stands before this word"'''
+new = '''dup 0= s" no step stands before this word"'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "t <;> at[ a ] writes at behind the sign <;>"

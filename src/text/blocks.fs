@@ -124,8 +124,13 @@ rule-words these-names cases
   a u rule-word? if n p rule-word+ 0 swap else a u rule-value  n 1+ p then ;
 : rules-to ( p "rules ]" -- p )
   0 swap begin next-token 2dup list-end? 0= while rule-token repeat 2drop rule-names+ ;
+\ In t <;> u the words behind it go to u: what stands behind the last <;>.
+: begins-step ( p part -- p' )
+  dup piece-text s" <;>" lfa-token= if nip next-part else drop then ;
+: step-at-end ( p -- p' )
+  dup first-part begin dup while tuck begins-step swap next-part repeat drop ;
 : ?aesop ( p -- p )
-  dup ['] first-part outermost piece-text s" aesop" search nip nip 0=
+  dup step-at-end ['] first-part outermost piece-text s" aesop" search nip nip 0=
   s" rules like these stand behind by-aesop" ?refuse ;
 : rules-given ( "rules ]" -- )   \ add[ and erase[
   to-last ?aesop  word-without-bracket s" (" stands-for wrapped swap part+ rules-to

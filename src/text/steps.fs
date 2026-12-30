@@ -252,7 +252,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 : to-last ( -- p )
   ?open ?no-values
   cases-signs newest-is? if newest op-head @ exit then
-  ?steps last-step dup 0= s" no step stands before this word" ?refuse
+  ?steps last-step dup 0= newest op-noted @ or s" no step stands before this word" ?refuse
   dup ?step-closed ;
 : place? ( c-addr u -- flag )
   2dup s" *" lfa-token= >r 2dup s" ⊢" lfa-token= >r s" |-" lfa-token= 2r> or or ;
