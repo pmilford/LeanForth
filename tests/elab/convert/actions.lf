@@ -199,8 +199,9 @@ def told
   x 5 == if Syntax.missing s throwErrorAt_ do-run then
   x 6 == if panic! "bad" do-return then
   x 7 == if x s!"bad {_}" panic!_ do-return then
+  x 8 == if unreachable! do-run then
   x do-dbg_trace "b {_}"
   x do-return
 ]do
 end told
-\ Made by bin/leanforth convert; SHA-256 of all before this line: b63d82a6490270aa76658fa5d29966a91adb6e132c2aa9f73873f697d563eb84
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ad9bf45b509b21902297b9c0a6e3dcd418735f6816b7bc355fa3fc491c07af3e

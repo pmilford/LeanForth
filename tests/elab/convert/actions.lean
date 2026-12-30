@@ -123,5 +123,6 @@ def told (x : Nat) : MetaM Nat := do
     return panic! "bad"
   if x == 7 then
     return panic! s!"bad {x}"
+  if x == 8 then unreachable!
   dbg_trace "b {x}"
   return x

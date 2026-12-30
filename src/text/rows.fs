@@ -169,6 +169,7 @@ program simproc dsimproc simproc_decl dsimproc_decl
 ' itself spelled Prop
 ' itself spelled nofun
 ' itself spelled decl_name%
+' itself spelled unreachable!
 ' itself spelled Type*
 ' itself spelled Sort*
 ' sort-word spelled Type
