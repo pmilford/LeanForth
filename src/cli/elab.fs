@@ -146,6 +146,8 @@ begin-structure /el
   field: el-defines         \ the -D options' texts, an Array of Strings, or 0
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
+  2 cells +field el-name    \ its module's dotted name when its path does not say it, or nothing
+  field: el-build           \ true: a file of `build` (cli/build.fs), judged by another process
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
@@ -420,11 +422,13 @@ texts-end constant seed-files
   begin next-part 2dup no-part? if 2drop 2drop name dec 0 exit then
     2over nip while name named-part to name repeat
   without-ending name named-part nip nip ;
-: main-name ( -- name | 0 ) el el-file 2@ below-here path-name ;
+: main-name ( -- name | 0 )
+  el el-name 2@ dup if dotted exit then 2drop  el el-file 2@ below-here path-name ;
 : main-module ( -- name ) main-name ?dup 0= if s" _stdin" dotted then ;
-: search-path ( -- )
-  0 box io-mk-world path-from-env exit-malformed io-value
-  s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
+: search-path! ( list -- ) s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
+defer search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
+:noname ( -- ) 0 box io-mk-world path-from-env exit-malformed io-value search-path! ;
+is search-path
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
 : module-setup ( -- opt )
@@ -472,11 +476,13 @@ texts-end constant seed-files
 \ unchecked, but whole, since this process gives no verdict: ADR 0029 K6a.)
 : begin-pass ( module? -- )
   dup trusting? and if drop lone-pass exit then
-  dup exported-pass  0= el el-handed @ and if named-pass then ;
+  dup exported-pass  0= el el-handed @ el el-build @ or and if named-pass then ;
 \ (An import's code runs first, its initialisers: the kept proofs are closed to it too,
 \ and stay so in this process.)
+defer names-closed ( -- )   \ to the file's code; for `build` its folder too
+:noname ( -- ) ['] kept-closed? io-closed! ; is names-closed
 : run-begun ( -- )   \ all but the front end, which runs the file's code
-  ['] kept-closed? io-closed!
+  names-closed
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   output? if el el-module @ output-begin then  io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code

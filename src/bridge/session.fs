@@ -46,6 +46,7 @@
 \   ks-need-names ( names -- )  the same for a Lean Array of the names used, by a user of
 \       which only the kernel will say whether it is safe
 \   ks-dump ( name -- )  the constant itself and what it needs, checked so
+\   ks-dump-for ( name marked? -- )  the same; marked?: it is itself unsafe or partial
 \       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
 \       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
@@ -695,7 +696,8 @@ lf-bridge set-current
 : ks-need ( e -- ) false ks-need-for ;
 : ks-need-eq ( -- ) cl cl-eq @ counted 0 box expr-mk-const dup ks-need dec ;
 : ks-need-names ( names -- ) true cl-asking! ['] cl-names during-imported ;
-: ks-dump ( name -- ) false cl-asking! ['] cl-dump during-imported ;
+: ks-dump-for ( name marked? -- ) cl-asking! ['] cl-dump during-imported ;
+: ks-dump ( name -- ) false ks-dump-for ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current

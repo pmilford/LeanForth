@@ -74,6 +74,8 @@ lf-bridge-private set-current
 : new-each ( i*x xt -- j*x )   \ xt ( i*x second -- j*x ) on this module's
   {: xt :}  seconds-met# sp sp-new @ ?do i second@ xt execute loop ;
 
+\ The one that has the name's slot; of a name without one, the one that the index has.
+: first-one ( name -- cinfo ) dup ks-library-of ?dup if nip else mp-found then ;
 lf-bridge set-current
 : seconds-begin ( -- )
   sp sp-all slab-live? 0= if /second sp sp-all slab-open ?room then
@@ -82,7 +84,7 @@ lf-bridge set-current
 : second-met ( k number -- )
   sp sp-all slab-claim-one ?room {: s :}
   s sd-module !  s sd-at !  -1 s sd-first !  -1 s sd-own !
-  s second-cinfo dup info-name mp-found one-constant?
+  s second-cinfo dup info-name first-one one-constant?
   if sp sp-all slab-drop then ;
 
 lf-bridge-private set-current
