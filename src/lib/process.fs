@@ -15,7 +15,7 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat same-file? plain-file?
-\ fid-stat name-claimed name-placed
+\ fid-stat name-claimed name-placed file-mapped file-unmapped
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory
@@ -75,6 +75,10 @@
 \       and it was not changed in between
 \   fid-stat ( fid a-addr -- errno | 0 )  the same of a file that is open, as a name can
 \       lead elsewhere by then
+\   file-mapped ( addr u fid -- flag )  the first u bytes of the open file are at addr, a
+\       multiple of 4,096, without a copy: a page written to is this process's own from
+\       then on, any other follows the file. False: something is there already (it stays),
+\       or the system does not do it. file-unmapped ( addr u -- )  ends that
 \   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
 \       give it; errno-none ... errno-invalid: some of those numbers
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
@@ -164,27 +168,28 @@ lf-lib-private set-current
 
 process-copies? [if]
 [undefined] (fork) [if] require unix/libc.fs [then]
-\ The system call nr with its arguments a1 to a5: its result, an error as its number
-\ negated. (r9, which no call of five arguments uses, holds the data stack's address; the
-\ call itself destroys only rcx and r11.)
-abi-code system-call ( a1 a2 a3 a4 a5 nr -- r )
-  di r9 mov
-  r9 ) ax mov  8 r9 d) r8 mov  16 r9 d) r10 mov  24 r9 d) dx mov
-  32 r9 d) si mov  40 r9 d) di mov
+\ The system call nr with its arguments a1 to a6: its result, an error as its number
+\ negated. (The data stack's address is kept on the C stack; the call itself destroys only
+\ rcx and r11.)
+abi-code system-call ( a1 a2 a3 a4 a5 a6 nr -- r )
+  di push
+  di ) ax mov  8 di d) r9 mov  16 di d) r8 mov  24 di d) r10 mov  32 di d) dx mov
+  40 di d) si mov  48 di d) di mov
   15 c, 5 c,                              \ syscall
-  ax 40 r9 d) mov  40 r9 d) ax lea  ret
+  di pop  ax 48 di d) mov  48 di d) ax lea  ret
 end-code
 [else]
 -38 constant no-such-call                 \ ENOSYS
-: system-call ( a1 a2 a3 a4 a5 nr -- r ) 2drop 2drop 2drop no-such-call ;
+: system-call ( a1 a2 a3 a4 a5 a6 nr -- r ) 2drop 2drop 2drop drop no-such-call ;
 : fork() ( -- pid ) no-such-call ;
 [then]
-: call-1 ( a nr -- r ) >r 0 0 0 0 r> system-call ;
-: call-2 ( a1 a2 nr -- r ) >r 0 0 0 r> system-call ;
-: call-3 ( a1 a2 a3 nr -- r ) >r 0 0 r> system-call ;
-: call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
+: call-1 ( a nr -- r ) >r 0 0 0 0 0 r> system-call ;
+: call-2 ( a1 a2 nr -- r ) >r 0 0 0 0 r> system-call ;
+: call-3 ( a1 a2 a3 nr -- r ) >r 0 0 0 r> system-call ;
+: call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
+9 constant nr-mmap  11 constant nr-munmap
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
@@ -353,6 +358,19 @@ process-copies? [if]
 : fid-stat ( fid a-addr -- errno ) 2drop errno-no-call ;
 [then]
 : errno>ior ( errno -- ior ) -512 swap - ;
+lf-lib-private set-current
+\ mmap's words: to be read and written; this process's own copy of what it writes; at the
+\ address asked for, and nothing that lies there replaced (Linux 4.17 and later).
+3 constant map-read-write   $100002 constant map-own-there
+lf-lib set-current
+: file-unmapped ( addr u -- ) nr-munmap call-2 drop ;
+process-copies? [if]
+: file-mapped ( addr u fid -- flag )
+  {: a u fid :}  a u map-read-write map-own-there fid fileno 0 nr-mmap system-call
+  dup a = if drop true exit then  dup 0< if drop else u file-unmapped then false ;
+[else]
+: file-mapped ( addr u fid -- false ) 2drop drop false ;
+[then]
 lf-lib-private set-current
 12 constant errno-no-room
 \ The characters and a 0 after them, in memory of its own (0: there is none).

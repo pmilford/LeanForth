@@ -1079,6 +1079,24 @@ T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file counts\"" by-j
 T{ ' spoils-second s\" p: accepted" says mended -> 5 true }T
 T{ ' spoils-second s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json mended -> 5 true }T
 
+\ ---- A module file that changed on the disk while it was mapped (ADR 0038): no verdict. It is
+\ asked before the first line of the report, and once more after the last one.
+variable asked-same   variable same-till   \ how often asked; the answers that are true
+: same-for-now ( -- flag ) 1 asked-same +!  asked-same @ same-till @ > 0= ;
+lf-rt order+ lf-lib order+
+: files-same-for ( n -- ) same-till !  0 asked-same !  ['] same-for-now ['] regions-same? replace-word ;
+previous previous
+: changed-at-n ( n -- c-addr u ) files-same-for
+  s\" a module file changed on the disk while it was in use: nothing counts, run again" ;
+: pqr ( -- ) p-q-r 0 ends ;
+T{ 0 changed-at-n ' pqr -rot says -> 2 true }T
+T{ 0 changed-at-n 2drop ' pqr s" p: accepted" says -> 2 false }T
+T{ 0 changed-at-n 2drop ' wrong-only s" wrong attempts" says -> 2 false }T
+T{ 1 changed-at-n ' pqr -rot says  asked-same @ -> 2 true 2 }T
+T{ 2 changed-at-n ' pqr -rot says  asked-same @ -> 0 false 2 }T
+: always-same ( -- flag ) true ;
+lf-rt order+ lf-lib order+  ' always-same ' regions-same? replace-word  previous previous
+
 \ ---- A task that was to run while the kernel was at work (rt/tasks.fs's unswitched): no verdict
 \ at all, also when Lean's code went on, the THROW caught, and whatever ended the run then.
 lf-rt order+ lf-rt-private order+
@@ -2045,6 +2063,13 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
+\ A final run reads its module files, any other may map them (ADR 0038; that is known once
+\ the command line is read, here of a file that is not there).
+lf-rt order+
+: maps-by ( xt -- flag ) >string-execute 2drop drop  0 al al-jobs !  maps? ;   \ (a final run asks for jobs)
+T{ true regions-map  arguments{ s" --final" arg+ s" no-such.lean" arg+ ' elab-run maps-by -> false }T
+T{ arguments{ s" --no-kept" arg+ s" no-such.lean" arg+ ' elab-run maps-by  false regions-map -> process-copies? }T
+previous
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T

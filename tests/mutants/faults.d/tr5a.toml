@@ -178,8 +178,8 @@ quick = true
 [[fault]]
 id = "tr5a-map-dirty"
 file = "src/rt/region.fs"
-old = '''  dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;'''
-new = '''  dup aligned swap map-bytes 2dup + allocated dup >r rot + 2drop r> ;'''
+old = '''dup whole + bits erase ;'''
+new = ''';'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "review tr-5a M2: an object map left as an earlier use left its memory accepts a pointer into an object"
 quick = true

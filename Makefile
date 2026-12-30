@@ -1296,6 +1296,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-all-mapped.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-mapped.fs
 	$(RUN) $(GFORTH) tests/rt/region-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/share.fs
@@ -1442,6 +1444,10 @@ test-elab-assumed:
 test-elab-index: RUN := timeout 3600
 test-elab-index:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# A module file changed on the disk while a run has it mapped: no verdict (ADR 0038).
+test-elab-mapped: RUN := timeout 3600
+test-elab-mapped:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_mapped.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
 test-elab-all: RUN := timeout 7200
@@ -1527,9 +1533,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

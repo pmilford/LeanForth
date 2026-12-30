@@ -32,6 +32,7 @@ require ../lib/file-sums.fs
 require ../lib/proc-status.fs
 require ../lib/process.fs
 require ../bridge/kept-store.fs
+require ../rt/region-map.fs
 require ./kept-closed.fs
 require ./rested-on.fs
 
@@ -112,8 +113,11 @@ end-structure
 : rows-ready ( -- )
   keeping? if kr kr-sums kept-keys ?sums-whole then  kr kr-sums sums-free
   keeping? if rows-taken-in else kept-dropped then ;
+\ (No row may rest on a module file that changed while it was mapped: ADR 0038.)
+: ?files-as-read ( -- )
+  regions-same? 0= if s" a module file changed while it was in use" keeping-off then ;
 : keeping-ended ( -- )
-  keeping? 0= if exit then
+  keeping? if ?files-as-read then  keeping? 0= if exit then
   kept-path kr kr-own kept-write kr kr-not-kept 2!  saved-now ;
 60000000 constant save-every  \ microseconds
 : saving-due? ( -- flag )

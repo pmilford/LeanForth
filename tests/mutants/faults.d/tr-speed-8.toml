@@ -74,3 +74,125 @@ old = '''if dup inc dup first-marked ! then ;'''
 new = '''if dup first-marked ! then ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "the Environment that the file imported can be freed or changed in place, and bridge/replaced.fs compares with it"
+
+# ---- Module files mapped at their address (ADR 0038)
+
+[[fault]]
+id = "map-young-too"
+file = "src/rt/region-map.fs"
+old = '''st old-enough? and ;'''
+new = '''st drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file changed a moment ago can change again with the same time, unseen"
+
+[[fault]]
+id = "map-any-size"
+file = "src/rt/region-map.fs"
+old = '''st stat-size u =  st old-enough? and ;'''
+new = '''st old-enough? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file that shrank since its size was asked is mapped past its end"
+
+[[fault]]
+id = "map-any-base"
+file = "src/rt/region-map.fs"
+old = '''dup region-align 1- and 0=  over'''
+new = '''true  over'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a base address that Lean never gives is mapped"
+
+[[fault]]
+id = "map-change-of-one"
+file = "src/rt/region-map.fs"
+old = '''if same-still? and else drop then ;'''
+new = '''if nip same-still? else drop then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "only the last mapped file is asked for"
+
+[[fault]]
+id = "map-change-forgotten"
+file = "src/rt/region-map.fs"
+old = '''m same-still? 0= if true maps maps-changed ! then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file that changed and was let go is not told"
+
+[[fault]]
+id = "map-never-ended"
+file = "src/rt/region-map.fs"
+old = '''addr m mapped-size @ file-unmapped  '''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the memory stays, and the address is never free again"
+
+[[fault]]
+id = "map-flag-lost"
+file = "src/rt/region.fs"
+old = '''dup cr-mmap 3 pick rd-buffer @ map-bits 0<> 1 and ctor-set-uint8  nip ;'''
+new = '''dup cr-mmap 0 ctor-set-uint8  nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "CompactedRegion.isMemoryMapped is false for a mapped file"
+
+[[fault]]
+id = "map-far-as-saved"
+file = "src/rt/region.fs"
+old = ''': far-moved ( w a -- w a ) far-field over moved! ;'''
+new = ''': far-moved ( w a -- w a ) far-field drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-all-mapped.fs"
+reason = "a pointer of a mapped file into a part that was read elsewhere keeps the saved address"
+
+[[fault]]
+id = "map-without-regard"
+file = "src/lib/process.fs"
+old = '''$100002 constant map-own-there'''
+new = '''$12 constant map-own-there'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "a file is laid over what lies at its address already"
+
+[[fault]]
+id = "map-into-file"
+file = "src/lib/process.fs"
+old = '''$100002 constant map-own-there'''
+new = '''$100001 constant map-own-there'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "what a run writes in its memory goes into the module file (here: it is refused, the file being open to read)"
+
+[[fault]]
+id = "final-maps"
+file = "src/cli/elab.fs"
+old = '''final-run? 0= regions-map'''
+new = '''true regions-map'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run rests on files that can change"
+
+[[fault]]
+id = "mapped-unasked-first"
+file = "src/cli/elab.fs"
+old = '''  ?files-unchanged  .begin'''
+new = '''  .begin'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "verdicts are printed over a module file that changed"
+
+[[fault]]
+id = "mapped-unasked-last"
+file = "src/cli/elab.fs"
+old = '''?written ?files-unchanged summary'''
+new = '''?written summary'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a change during the report is not told"
+
+[[fault]]
+id = "mapped-unasked-output"
+file = "src/cli/elab-output.fs"
+old = '''['] parts-filled or-dropped  regions-same? ;'''
+new = '''['] parts-filled or-dropped  true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a module file is written from pages that changed"
+
+[[fault]]
+id = "mapped-unasked-kept"
+file = "src/cli/kept-run.fs"
+old = '''  keeping? if ?files-as-read then  keeping?'''
+new = '''  keeping?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a proof is kept under the sum of a module file that changed"

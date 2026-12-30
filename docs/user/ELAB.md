@@ -400,7 +400,7 @@ file imports: nothing of it counts`, with or without the word `module`, and tell
 the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
 Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`). Two more ways need no
 such means, and `elab` gives status 0 for both: code that acts otherwise in LeanForth than in Lean (it can ask which program runs it) and changes the list only when Lean
-builds the file; and code that replaces an import's file on disk during the run, after it was read. Use
+builds the file; and code that replaces an import's file on disk during the run, after it was read (with `--final`: [any other run](#when-a-module-file-changes-during-the-run) sees it). Use
 [`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust: it runs none of the file's code.
 
 When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
@@ -422,6 +422,17 @@ name, so these are not supported, status 2; the messages say nothing against the
 
 In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
 file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.
+
+### When a module file changes during the run
+
+Without `--final`, LeanForth does as Lean does and lets the system lay the module files into memory instead of copying them. That saves time and memory, but what
+changes in such a file on the disk can then change in memory too. So a run asks, before it says a word of a verdict and again at the end, whether each module file is still
+the one it opened. If one was written, replaced or deleted, also with the same content, nothing counts: status 2, `a module file changed on the disk while it was in use: nothing
+counts, run again`, and no proof is kept. This happens when `lake build` runs beside it. A file cut short can also stop the run with an internal fault; that is no verdict either.
+
+Two limits. The question rests on the times that the file system keeps: on a network or Windows drive that keeps none, a change could be missed. And a program of
+yours that holds the file open for writing in a special way (a shared mapping) could change it unseen, as it could change LeanForth itself. `--final` does not depend on
+either: it reads each file once into its own memory. So do Gforth 0.7.3 and other systems than Linux on x86-64.
 
 ### Files with a module header
 

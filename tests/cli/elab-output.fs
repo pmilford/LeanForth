@@ -100,6 +100,19 @@ T{ s" .olean.private" size-of s" .ir" size-of > -> true }T
 T{ s" .olean.server" base-of-file s" .olean" base-of-file - region-align
    s" .ir.sig" base-of-file s" .olean" base-of-file = -> region-align dup true }T
 
+\ A module file changed while the parts were written, which came from its pages perhaps (ADR
+\ 0038): none is placed. (Asked before the report and by the writer.)
+variable asked-same
+: same-once ( -- flag ) 1 asked-same +!  asked-same @ 1 = ;
+: same-again ( -- flag ) true ;
+lf-rt order+ lf-lib order+
+: files-move ( -- ) 0 asked-same !  ['] same-once ['] regions-same? replace-word ;
+: files-stay ( -- ) ['] same-again ['] regions-same? replace-word ;
+previous previous
+all-gone
+T{ files-move ' good s" a module file changed while it was in use" said there# partials# files-stay
+   -> 2 true 0 0 }T
+
 \ Three, as with compiler.postponeCompile; a set that Lean never writes is no module file.
 : three-parts ( -- )
   olean @ scalar? ?exit  headed

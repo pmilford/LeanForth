@@ -85,6 +85,7 @@ require ../lib/process.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
+require ../rt/region-map.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
@@ -1232,16 +1233,23 @@ texts-end constant cmp-texts
 : all-settled ( -- )
   el el-handed @ if units-settle exit then
   ?paired  el el-env @ import-rule el el-public @ settle 0= if unreadable then ;
+\ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
+\ with the file. So before a verdict, and again after the last use of one, the files are
+\ asked for: one that changed since it was opened, and nothing counts.
+: ?files-unchanged ( -- )
+  regions-same? ?exit
+  s" a module file changed on the disk while it was in use: nothing counts, run again"
+  exit-undecided fail ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.
 \ Without a session no declaration was checked, but the public part can have constants.)
 : accepted-all ( -- )
   kss-open? if lf-env-view drop then  all-settled
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all
-  ?compared ?written summary ;
+  ?compared ?written ?files-unchanged summary ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
-  .begin  trusting? if exit-not-proved cli-code! then
+  ?files-unchanged  .begin  trusting? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)
@@ -1308,7 +1316,8 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  kept-default  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  final-run? 0= regions-map  kept-default
+  keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
