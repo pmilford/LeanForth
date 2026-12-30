@@ -200,8 +200,8 @@ reason = "a file that was refused gets its module file"
 [[fault]]
 id = "list-refused-left"
 file = "src/cli/elab-all.fs"
-old = '''    output-drop  s" not everything'''
-new = '''    s" not everything'''
+old = '''    output-drop  st unwhole-why'''
+new = '''    st unwhole-why'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "the partials of a refused file stay beside its place"
 

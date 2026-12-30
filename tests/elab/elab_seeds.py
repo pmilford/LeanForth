@@ -67,7 +67,7 @@ def other(runs, what, folder, right):
     """The run goes on and has the known seeds' report, but for what it says of the seeds."""
     run = runs.elab(folder, "--no-kept", file="good.lean")
     lines = told(run)
-    runs.want(f"{what}: goes on and says so first", run[0] == 0 and lines[0].startswith(OTHER) and not bare(run))
+    runs.want(f"{what}: goes on, status 6, and says so first", run[0] == 6 and lines[0].startswith(OTHER) and not bare(run))
     runs.want(f"{what}: else the same report", [line.replace(" with other seeds", "") for line in lines[1:]] == right)
 
 

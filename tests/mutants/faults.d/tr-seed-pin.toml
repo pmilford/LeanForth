@@ -266,3 +266,53 @@ old = '''i seed-whole loop drop  hasher-shut ;'''
 new = '''i seed-whole loop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "Lean's code finds the socket of the system's hash open"
+
+[[fault]]
+id = "pin-status-silent"
+file = "src/cli/elab.fs"
+old = '''trusting? seeds-unnamed? or ;'''
+new = '''trusting? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a script that looks at the status alone takes a run with other seeds for a good one"
+
+[[fault]]
+id = "pin-own-gives-6"
+file = "src/cli/elab.fs"
+old = '''trusting? seeds-unnamed? or ;'''
+new = '''trusting? seeds-strange? or ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "seeds that the user named end with 6"
+
+[[fault]]
+id = "pin-list-twice"
+file = "src/cli/elab-all.fs"
+old = '''exit-not-proved = seeds-unnamed? and or ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds each file of a list is checked twice"
+
+[[fault]]
+id = "pin-why-unwritten"
+file = "src/cli/elab.fs"
+old = '''  exit-not-proved = seeds-unnamed? and
+'''
+new = '''  drop false
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a module file is not written for a reason that is not the one"
+
+[[fault]]
+id = "pin-warm-quick"
+file = "src/cli/warm.fs"
+old = '''( status -- flag ) taken-status?  wm wm-steps'''
+new = '''( status -- flag ) 0=  wm wm-steps'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm says accepted-other-seeds, not accepted-after, of a run that went on"
+
+[[fault]]
+id = "pin-warm-note"
+file = "src/cli/warm.fs"
+old = '''this it-status @ taken-status? and if nothing-text'''
+new = '''this it-status @ 0= and if nothing-text'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with other seeds a text without declarations gets no note"

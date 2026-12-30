@@ -13,7 +13,7 @@
   s\" \naccepted with other seeds: 3 declarations; refused: 0\n" told?  s" : accepted;" told? ;
 T{ good-run -> 0 false false true }T
 T{ 0 ' good-run strangely  1 ' good-run strangely  2 ' good-run strangely
-   -> 0 true true false 0 true true false 0 true true false }T
+   -> 6 true true false 6 true true false 6 true true false }T
 T{ good-run -> 0 false false true }T
 : own-run ( -- n f1 f2 f3 )
   s" good.lean" begun{ own{ arg+ ran$  s" OWN SEEDS (--own-seeds): " said-strange?
@@ -27,10 +27,10 @@ T{ own-run -> 0 false false false }T   \ (its own folder, and the known seeds)
 : json-bare? ( -- f1 f2 ) s\" \"verdict\":\"accepted\"" told?  s\" \"proved\":true" told? ;
 T{ s" known" json-run json-bare? -> 0 true true true }T
 T{ s" other" 0 ' json-run strangely json-bare?  s\" \"verdict\":\"accepted with other seeds\"" told?
-   -> 0 true false false true }T
+   -> 6 true false false true }T
 \ --kept: the hash is the one that was made for whose proofs they are.
 : kept-run ( -- n f ) s" good.lean" kept{ ran$  s" OTHER SEEDS: " said-strange? ;
-T{ kept-run  1 ' kept-run strangely -> 0 false 0 true }T
+T{ kept-run  1 ' kept-run strangely -> 0 false 6 true }T
 
 \ ---- The final run takes none but the known ones, whoever names them.
 : final-run ( -- n f1 f2 f3 )
@@ -59,7 +59,16 @@ T{ list-run  0 ' list-run strangely -> 1 false false 1 true true }T
 : list-json ( -- n f1 f2 )
   s" good.lean" listed{ s" --json" arg+ ran$  s\" \"final\":false,\"seeds\":\"other\",\"machineCode\"" told?
   s\" \"final\":false,\"seeds\":\"other\",\"libraryConstants\"" told? ;
-T{ list-json  0 ' list-json strangely -> 0 false false 0 true true }T
+T{ list-json  0 ' list-json strangely -> 0 false false 6 true true }T
+\ No file of the list is checked a second time for that status.
+: again-run ( -- n f )
+  s\" good.lean\ngood.lean" listed{ ran$  s" files checked again with all their imports: 0" told? ;
+T{ again-run  0 ' again-run strangely -> 0 true 6 true }T
+\ A module file is not written then, and the reason is said.
+: written-run ( -- n f1 f2 )
+  s" good.lean" begun{ s" -o" arg+ s" elab-seeds-out" scratch-file arg+ arg+ ran$
+  s" module file not written" told?  s" made with other seeds" told? ;
+T{ 0 ' written-run strangely -> 6 true true }T
 \ With --separate each file's process compares, and gets the option.
 s" LEANFORTH_LAUNCHER" s" tests/cli/elab-all-launcher.sh" 1 setenv drop
 : apart{ ( c-addr u -- ) listed{ s" --separate" arg+ ;

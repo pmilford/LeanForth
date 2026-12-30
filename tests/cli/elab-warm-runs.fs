@@ -586,7 +586,7 @@ T{ seeds-asked$  2 ' seeds-asked$ strangely -> 0 false false 0 true true }T
   asked$  s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#
   s\" \"status\":\"not-proved\"" told#  s\" \"status\":\"rejected\"" told# ;
 : g-is? ( c-addr u -- flag ) s\" \"id\":\"g\",\"status\":\"" 2swap s+ told? ;
-: other-asked$ ( -- n u1 u2 u3 u4 f ) warm{ words-asked$  s\" accepted-other-seeds\",\"code\":0," g-is? ;
+: other-asked$ ( -- n u1 u2 u3 u4 f ) warm{ words-asked$  s\" accepted-other-seeds\",\"code\":6," g-is? ;
 : own-asked$ ( -- n u1 u2 u3 u4 f ) warm{ own{ words-asked$  s\" accepted-own-seeds\",\"code\":0," g-is? ;
 T{ warm{ words-asked$ -> 0 1 1 1 1 }T
 T{ 2 ' other-asked$ strangely -> 0 0 1 1 1 true }T
@@ -594,5 +594,8 @@ T{ 2 ' own-asked$ strangely -> 0 0 1 1 1 true }T
 \ How many declarations were accepted is said as ever.
 : count-asked$ ( -- n f ) warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\"}\n" asked$  s\" ,\"declarations\":0" told? ;
 T{ 2 ' count-asked$ strangely -> 0 false }T
+\ A text that declares nothing gets its note with either code.
+: empty-asked$ ( -- n f ) warm{ s\" {\"id\":\"g\",\"text\":\"NOTHING\"}\n" asked$  s" nothing is proved" told? ;
+T{ empty-asked$  2 ' empty-asked$ strangely -> 0 true 0 true }T
 ' noop is before-run   ' noop is processed   ' noop is import-world   store$ delete-file drop
 s" LEANFORTH_KEPT" unsetenv drop   s" LEAN_PATH" unsetenv drop

@@ -49,8 +49,10 @@ New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-op
 New, in `src/cli`: `seed-compared`, `seed-not-final`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `?seeds-compared`, `j-apart#` (elab.fs), `seeds-heard` (elab-all.fs), `seeds-yes?`, `strange-word` (warm.fs) and the option.
 State: one field in the command's record, `el-seeds-are`. No module-level state.
 
-## Open for the owner
-**The exit status of an ordinary run with other seeds.** What was approved is that it goes on and says so, so the status is what it was: 0 when all is accepted. A script that looks at the status alone sees nothing. *Recommendation:* 6 at best for `other` (as `--trust-imports` has it), and as it is for `--own-seeds`, whose user knows. It is a small change, once it is wanted: the copies that check a list's files read each other's statuses, so it belongs at the very end of the run.
+## The exit status: recommended, the owner decides before main
+With **other** seeds the best status is 6, as with `--trust-imports`; with **own** seeds it is that of the same run with the right seeds. It is the branch's last commit, so that it can be left out alone. *Why:* a script sees the status first, and other seeds are the case in which nobody knows that something is wrong. Who writes `--own-seeds` knows, and needs `-o FILE.olean`, which writes only with status 0 or 7. *The stricter choice*, equally consistent: 6 for own seeds too, as the user of `--trust-imports` has asked for it as well and still gets 6.
+
+What follows from it: `-o FILE.olean` writes nothing with other seeds and says why, a `.lf` file is written; `warm` answers `accepted-other-seeds` with code 6; a file of a list is not checked a second time for this status (`at-best?`, elab-all.fs).
 
 ## Considered and not taken
 - *Refuse other seeds in every run*: whoever works on a new Lean version or on the dumper needs runs with them.

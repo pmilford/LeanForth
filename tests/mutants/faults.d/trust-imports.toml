@@ -27,7 +27,7 @@ reason = "trust: the report says accepted alone"
 [[fault]]
 id = "trust-status-0"
 file = "src/cli/elab.fs"
-old = '''.begin  trusting? if exit-not-proved cli-code! then'''
+old = '''.begin  in-doubt? if exit-not-proved cli-code! then'''
 new = '''.begin'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: status 0 for a run that believed its imports"

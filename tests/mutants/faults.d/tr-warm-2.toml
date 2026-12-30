@@ -183,7 +183,7 @@ reason = "a helper with a limit of memory has none"
 [[fault]]
 id = "after-accepted-quick"
 file = "src/cli/warm.fs"
-old = ''': quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;'''
+old = ''': quick-yes? ( status -- flag ) taken-status?  wm wm-steps @ 0<> and ;'''
 new = ''': quick-yes? ( status -- flag ) drop false ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt that went on from another is accepted, whatever that one left behind"
@@ -343,7 +343,7 @@ reason = "the second part of a kept attempt has the whole time again"
 [[fault]]
 id = "warm-nothing-untold"
 file = "src/cli/warm.fs"
-old = '''  this it-status @ or 0= if nothing-text s" note" jl-text then ;'''
+old = '''  0= this it-status @ taken-status? and if nothing-text s" note" jl-text then ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a text that proves nothing is accepted without a word of it"

@@ -231,6 +231,7 @@ texts-end constant seeds-words
   {: | said[ 2 cells ] :}  said[ 2!
   said[ ['] text-at= seeds-words texts-index 0 max seeds-noted ;
 : seeds-strange? ( -- flag ) el el-seeds-are @ seeds-known > ;
+: seeds-unnamed? ( -- flag ) el el-seeds-are @ seeds-other = ;
 \ Whether `accepted` may stand alone: every import checked, and Lean's own code read the
 \ file.
 : vouched? ( -- flag ) trusting? seeds-strange? or 0= ;
@@ -1138,12 +1139,17 @@ texts-end constant cmp-texts
 \ The statuses that a finished check may end with and still write: all accepted, also when
 \ --compare found other constants than Lean's (what differs is then to be looked at).
 : writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;
+\ (With seeds that nobody named the best status is 6, and that is why.)
+: unwhole-why ( status -- c-addr u )
+  exit-not-proved = seeds-unnamed? and
+  if s" made with other seeds (--own-seeds DIR says that they are your own)"
+  else s" not everything was accepted" then ;
 : output-now ( -- )
   output-placed ?dup if cli-code! string-text not-written exit then
   ['] j-written ['] t-written reported ;
 : ?written ( -- )
   output-here? 0= if exit then
-  writes? if output-now else s" not everything was accepted" not-written then ;
+  writes? if output-now else cli-worst @ unwhole-why not-written then ;
 
 \ ---- The summary and the status.
 : reached# ( -- n ) ['] any-slot library# ;
@@ -1305,9 +1311,11 @@ texts-end constant cmp-texts
 : ?seeds-compared ( -- )
   el el-seeds-are @ ?exit
   s" internal fault: the seeds were not compared with the known ones" exit-fault fail ;
-\ (What rests on trust is no full check: 6 at best, whatever the file holds.)
+\ (What rests on trust is no full check, nor is what seeds that nobody named made of the
+\ file: 6 at best, whatever it holds.)
+: in-doubt? ( -- flag ) trusting? seeds-unnamed? or ;
 : report ( -- )
-  ?seeds-compared .begin  trusting? if exit-not-proved cli-code! then
+  ?seeds-compared .begin  in-doubt? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)

@@ -195,7 +195,7 @@ texts-end constant warm-words
 \ (A text without any is accepted, as by Lean: who tries a proof has to see that.)
 : declared-told ( -- )
   wm wm-judged @ 0= if exit then  wm wm-declared @ dup s" declarations" jl-n
-  this it-status @ or 0= if nothing-text s" note" jl-text then ;
+  0= this it-status @ taken-status? and if nothing-text s" note" jl-text then ;
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
   wm wm-hex 64 ;
@@ -206,7 +206,8 @@ texts-end constant warm-words
   this it-spent @ wm wm-first-spent @ + 1000 / s" cpu" jl-n
   attempt-ms s" all" jl-n  jl jw-close-object ;
 \ No attempt that went on from another is accepted: nothing says that its text alone is.
-: quick-yes? ( status -- flag ) 0=  wm wm-steps @ 0<> and ;
+\ (With status 6 too: seeds that nobody named.)
+: quick-yes? ( status -- flag ) taken-status?  wm wm-steps @ 0<> and ;
 : answer-code ( status -- code ) dup quick-yes? if drop exit-undecided then ;
 : answer-word ( status -- c-addr u )
   dup this-word  rot quick-yes? wm wm-unproved @ 0= and

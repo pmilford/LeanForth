@@ -685,7 +685,7 @@ reason = "a slot given by its statement serves a file for whose theorem there is
 [[fault]]
 id = "kept-verdict-though-asked"
 file = "src/cli/elab-all.fs"
-old = '''  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;'''
+old = '''  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ at-best? 0= and ;'''
 new = '''  drop false ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a refusal for want of a proof stands"

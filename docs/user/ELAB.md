@@ -224,7 +224,7 @@ accepted with other seeds: 1 declarations; refused: 0
 - **With `--own-seeds DIR`** it says `OWN SEEDS` and `accepted with own seeds`. That is for whoever works on another version of Lean or on the script that makes the seeds. `--final` is refused with this option, whatever the seeds are.
 - **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false; in the last object `"accepted"` is 0 and `"acceptedWithSeeds"` has the count. `warm` answers `accepted-own-seeds` or `accepted-other-seeds`, never `accepted`.
 
-**The exit status does not tell**: it is that of the same run with the right seeds, 0 when all is accepted. A script has to read the report, or use `--final`.
+**The exit status** is 6 at best with other seeds, as with `--trust-imports`, and `-o FILE.olean` then writes nothing and says why (a `.lf` file is written). With `--own-seeds` it is that of the same run with the right seeds, 0 when all is accepted, and `-o` writes.
 If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh`, in a new folder.
 
 The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. What it does not protect against:
@@ -1079,7 +1079,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a seed with a malformed line (of a function's body: found when it is first needed), a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
+| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust; with [other seeds](#other-seeds) that `--own-seeds` did not name: accepted, but perhaps another statement |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

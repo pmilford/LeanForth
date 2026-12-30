@@ -433,12 +433,16 @@ end-structure
   {: a u it :}  a u ['] j-unwritten printed-text msg-new it it-written held!
   a u ['] t-unplaced printed-text msg-new it it-told held! ;
 : whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
+\ Whether a report says all that another check could: seeds that nobody named give 6 at
+\ best.
+: at-best? ( n -- flag )
+  dup whole-status? swap exit-not-proved = seeds-unnamed? and or ;
 : output-kept ( status item -- status' )
   {: st it :}  output-place ?dup 0= if it placed-told st exit then
   {: s code :}  s string-text it unplaced-told  s dec code ;
 : output-judged ( status item -- status' )
   {: st it :}  st whole-status? 0= if
-    output-drop  s" not everything was accepted" it unplaced-told  st exit then
+    output-drop  st unwhole-why it unplaced-told  st exit then
   output-none? 0= if st it output-kept exit then
   s" its process left none (what that printed can say why)" it unplaced-told  exit-limit ;
 \ This process, which ran no code of the file, decides; the status is worse when nothing
@@ -652,7 +656,7 @@ end-structure
 \ A report over the library's constants is one only when all of the file was accepted
 \ (and, if it was asked for, compared); else the file is checked again without them.
 \ (So does any that was checked with all its imports.)
-: may-stand? ( item -- flag ) session-its-own?  pk part-status @ whole-status? or ;
+: may-stand? ( item -- flag ) session-its-own?  pk part-status @ at-best? or ;
 : doubted ( item -- )
   s" over the constants checked before it: " msg-new pk part-short 2@ msg+
   swap again-begun ;
@@ -684,7 +688,7 @@ end-structure
   asked-all? it it-looks @ looks-most < and if it places-added
   else true it it-rowless ! then  it-declared it it-state ! ;
 : asked-for? ( item -- flag )
-  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;
+  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ at-best? 0= and ;
 \ A checking copy's report, without what --kept has before it; false: no whole message.
 : checker-said ( copy -- c-addr u true | false )
   copy-message drop keeps? if rows-heard ?kept-on else true then ;

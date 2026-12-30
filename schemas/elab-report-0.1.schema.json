@@ -133,6 +133,10 @@
             "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}}
           },
           "else": {"not": {"anyOf": [{"required": ["acceptedWithSeeds"]}, {"required": ["acceptedWithSeedsAuxiliary"]}]}}
+        },
+        {
+          "if": {"properties": {"seeds": {"const": "other"}}},
+          "then": {"properties": {"status": {"minimum": 1}}}
         }
       ],
       "properties": {
