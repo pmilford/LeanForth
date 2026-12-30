@@ -574,6 +574,16 @@ def ends(expect, tree):
     expect("the input at its end from the first: ready, then status 0", (warm.line() or {}).get("status") == "ready" and warm.process.returncode == 0)
 
 
+def engine(gforth):
+    """The Gforth itself, as a user has it: the tests' own wrappers stay as a shell that holds the way to the asker
+    open, closed to nobody, as docs/user/WARM.md says of the asker's own process."""
+    if pathlib.Path(gforth).name == "gforth-strict.sh":
+        gforth = os.environ["LEANFORTH_GFORTH"]
+    if pathlib.Path(gforth).name == "gforth-native.sh":
+        gforth = os.environ["LF_NATIVE_GFORTH"]
+    return gforth
+
+
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
     os.umask(0o022)
@@ -584,6 +594,7 @@ def main():
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
+    options.gforth = engine(options.gforth) if options.part == "closed" else options.gforth
     failures = []
 
     def expect(what, passed):

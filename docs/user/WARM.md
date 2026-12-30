@@ -191,7 +191,7 @@ files that your user cannot write, or a copy of them.
 An attempt gets none of the ways between you and `warm`: only the clean process holds them, and the attempt is not told the request's `id`. But its code **runs as you**,
 with your files and rights, as with Lean itself. `warm`'s own processes are closed to it: `/proc/PID/fd`, `/proc/PID/mem` and `/proc/PID/environ` of each are refused to other
 processes of yours, on every Linux, whatever `ptrace_scope` says. (A run that cannot be closed so ends with status 2 before the first attempt.) Yours is not. If your side of the way is a pipe, code of the attempt can open that pipe again through *your* process
-(`/proc/PID/fd` on Linux) and write a line that looks like an answer, or a request in your name. This was tried, and it works. No program that writes into a pipe can prevent that. So:
+(`/proc/PID/fd` on Linux) and write a line that looks like an answer, or a request in your name. This was tried, and it works. The same holds for a script of yours that starts `warm` and stays beside it with the pipe open (let it end with `exec`). No program that writes into a pipe can prevent that. So:
 
 - give every request an `id` that cannot be guessed, take only a line with that `id`, and send the next request when the answer is there, as the Python example does; or
 - use a pair of sockets (`socket.socketpair()`), which cannot be opened that way. **Do this if you can;** the Python example does both.
