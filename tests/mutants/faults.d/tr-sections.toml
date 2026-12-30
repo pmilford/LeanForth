@@ -298,16 +298,24 @@ reason = "a definition of another type is taken for the helper"
 [[fault]]
 id = "quoted-public-name"
 file = "src/bridge/quoted.fs"
-old = '''dup numbered? over private? 0= or if'''
+old = '''dup scalar? over numbered? or if'''
+new = '''dup numbered? over private? 0= or if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "the helper of a sign that other files can use is different (owner, 2026-12-29: it is Lean's)"
+
+[[fault]]
+id = "quoted-no-name"
+file = "src/bridge/quoted.fs"
+old = '''dup scalar? over numbered? or if'''
 new = '''dup numbered? if'''
 test = "$GFORTH tests/bridge/compare.fs"
-reason = "a helper that other files can use is taken"
+reason = "the empty name is read as an object"
 
 [[fault]]
 id = "quoted-numbered-name"
 file = "src/bridge/quoted.fs"
-old = '''dup numbered? over private? 0= or if'''
-new = '''dup private? 0= if'''
+old = '''dup scalar? over numbered? or if'''
+new = '''dup scalar? if'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a name that ends in a number is read as a text"
 
@@ -326,14 +334,6 @@ old = '''nip nip r> and ;'''
 new = '''nip nip r> drop ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a name that only holds the helper's words is taken"
-
-[[fault]]
-id = "quoted-sign-for-all"
-file = "src/bridge/quoted.fs"
-old = '''___macroRules__private_" search'''
-new = '''___macroRules_" search'''
-test = "$GFORTH tests/bridge/compare.fs"
-reason = "the helper of a sign for all files is taken"
 
 [[fault]]
 id = "staged-quoted-any-constant"

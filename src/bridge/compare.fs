@@ -35,7 +35,7 @@
 \   numbers in names that Lean made up, level.fs's like-name?) or cmp-noted (a theorem
 \   whose proof is equal but for the noted places of recursive calls, eq.fs's
 \   expr-noted, and such numbers) or cmp-quoted (equal but for such numbers, some of them
-\   in a name that Lean's helper of a file's own sign holds as data, quoted.fs) or
+\   in a name that Lean's helper of a sign holds as data, quoted.fs) or
 \   cmp-placed (equal but for the place of a panic, placed.fs, and such numbers in the
 \   names of bound variables, and in a proof the noted places), 0 .. #cmp-1; the last two
 \   only when the file and the module import Init; apart for unsafe and partial constants

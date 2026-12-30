@@ -121,13 +121,17 @@ T{ A 7 at-byte s" _recAppPos" 1 2 made 0 lam-n noted t-of A 9 at-byte s" _recApp
 T{ 1 2 made let-n under 3 4 made let-n under seventh -> 0 1 false true }T
 T{ 1 2 made let-n under s" y" nm let-n under seventh -> 0 0 false false }T
 \ ---- A made-up name that a constant holds as data, r._@.M.N._hygCtx._hyg.K written out: another N
-\ or K in Lean's helper of a file's own sign is a class of its own, and Lean's for
+\ or K in Lean's helper of a sign, local or not, is a class of its own, and Lean's for
 \ a text. In any other constant it is a difference.
 include quoted-names.fs
 : ninth ( c1 c2 -- n1 .. n6 n9 alike? ) lone drop cmp-quoted compared# compared-alike? ;
 T{ 1 2 q around in-sign 1 3 q around in-sign ninth -> 0 0 0 0 0 0 1 true }T
 T{ s" _private.M.0._aux_M___macroRules__private_M_0_term_x__1 " cmp-quoted false named  cmp-renumbered compared#  compared-same? -> true 0 false }T
 T{ compared-alike? compared-same? -> true false }T
+T{ 1 2 q in-open-sign 1 3 q in-open-sign ninth  1 2 q in-scoped-sign 4 2 q in-scoped-sign ninth
+   -> 0 0 0 0 0 0 1 true 0 0 0 0 0 0 1 true }T
+T{ 0 box sign-name?  s" _aux_M___macroRules_A_term_x_1" nm dup sign-name? swap dec -> false true }T
+T{ 1 2 q in-open-sign 1 3 s" M2" s" r" q-made in-open-sign ninth -> 0 0 0 1 0 0 0 false }T
 T{ 1 2 q in-sign 4 2 q in-sign ninth -> 0 0 0 0 0 0 1 true }T
 T{ A 1 2 q t-of A 4 3 q t-of ninth  1 2 q s" p" cst t-of 1 3 q s" p" cst t-of ninth
    -> 0 0 1 0 0 0 0 false 0 0 0 1 0 0 0 false }T
