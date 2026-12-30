@@ -32,9 +32,7 @@ lf-text-private set-current
 bracket: by-signs by by-end           \ a value
 bracket: block-signs by-NAME by-end   \ a step with steps in it
 bracket: group-signs ( )              \ steps as one
-bracket: goal-signs { }
-bracket: then-signs { }               \ the two blocks of by-if
-bracket: else-signs { }
+bracket: goal-signs { }               \ also the two blocks of by-if
 bracket: cases-signs | by-end         \ alternatives, and the steps of one
 bracket: case-signs | by-end
 bracket: match-steps-signs match by-end
@@ -263,11 +261,12 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   ?steps ?no-values s" (" stands-for wrapped 0 group-signs block-opened ;
 : goal-begun ( -- )
   ?steps ?no-values s" ·" stands-for wrapped 0 goal-signs block-opened ;
-\ c by-if: h { steps } else { steps }, where both can name h; or by-if without a name.
+\ c by-if: h { steps } else { steps }, where both can name h; or by-if without a name. The
+\ first block has a word in op-word, h or _ : so its } waits for `else`.
 : ?brace ( "{" -- ) s" {" ahead? 0= s" '{' and steps stand behind this word" ?refuse ;
 : then-begun ( c p c-addr u "{" -- )   \ p: what stands before c; the name, or _ for none
   {: c p a u :}  p c alone part+  s" then" stands-for part+
-  ?brace  0 then-signs block-opened  a u newest op-word 2! ;
+  ?brace  0 goal-signs block-opened  a u newest op-word 2! ;
 : if-named ( c "h" -- )   \ by-if:
   ?value-taken  s" if" stands-for wrapped named  s" :" stands-for part+
   the-token then-begun ;
@@ -275,10 +274,9 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 : else-begun ( "else {" -- )   \ behind the first }
   newest op-word 2@ anonymous? 1+ {: names :}  steps-done
   s" else" ahead? 0= s" 'else { ... }' stands behind these steps" ?refuse
-  here-token part+  ?brace  names else-signs block-opened ;
+  here-token part+  ?brace  names goal-signs block-opened ;
 : goal-ended ( -- )   \ }
-  ?open  then-signs newest-is? if else-begun exit then
-  else-signs newest-is? 0= if goal-signs ?its-own then  steps-done step+ ;
+  ?open goal-signs ?its-own  newest op-word @ if else-begun else steps-done step+ then ;
 \ The names of a case, up to =>; the first is its tag.
 : case-token ( p n c-addr u -- p n' )
   2dup s" |" lfa-token= if 2drop here-token rot swap part+ swap exit then

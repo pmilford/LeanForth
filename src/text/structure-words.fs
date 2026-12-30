@@ -1,6 +1,5 @@
 \ Structures and classes of a Lean file in the words of structure.fs (docs/user/
-\ LF_TEXT.md, "Structures"). Untrusted, as words.fs, whose forms these are. Fields in
-\ parentheses or brackets have no words yet: such a command is Lean text.
+\ LF_TEXT.md, "Structures"). Untrusted, as words.fs, whose forms these are.
 \
 \ State: the record of words.fs.
 
@@ -52,13 +51,13 @@ lf-text-private set-current
 : instance-field-out ( field -- )
   dup 3 child-of bracketed-type-out  ['] instance say
   2 child-of sole-child variable-out ;
-name-table: field-forms   \ xt ( field -- )
-field-forms ' simple-field-out has-words structSimpleBinder
-field-forms ' explicit-field-out has-words structExplicitBinder
-field-forms ' implicit-field-out has-words structImplicitBinder
-field-forms ' instance-field-out has-words structInstBinder
+\ (Lean calls a field a binder, so its forms stand with those of the others.)
+binder-forms ' simple-field-out has-words structSimpleBinder
+binder-forms ' explicit-field-out has-words structExplicitBinder
+binder-forms ' implicit-field-out has-words structImplicitBinder
+binder-forms ' instance-field-out has-words structInstBinder
 : record-field-out ( field -- )
-  dup 2 line-for  dup 0 child-of field-modifiers-out  dup field-forms form-in execute ;
+  dup 2 line-for  dup 0 child-of field-modifiers-out  dup binder-forms form-in execute ;
 : where-word-out ( null -- )   \ `where`, where Lean has it
   dup leaves# 0= if drop exit then
   dup 0 s" where" atom-child? 0= ?words  0 line-for  ['] fields-begun say ;

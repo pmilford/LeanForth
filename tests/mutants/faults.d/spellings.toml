@@ -169,3 +169,11 @@ old = '''names-taken rule-signs enclosed exit then'''
 new = '''names-taken 0 closed whole listed exit then'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "(add simp [a]) loses its brackets"
+
+[[fault]]
+id = "spelling-by-if-else-unasked"
+file = "src/text/steps.fs"
+old = '''newest op-word @ if else-begun else'''
+new = '''false if else-begun else'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the first block of by-if ends the step, and nobody asks for its `else`"
