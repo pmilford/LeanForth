@@ -49,6 +49,7 @@ begin-structure /bd
   2 cells +field bd-rest       \ of a message being read
   field: bd-next               \ how many modules are settled: judged, or not tried
   /work-order +field bd-order  \ which is judged when
+  /copies +field bd-looks      \ the copy that reads a module's bytes before this process
   field: bd-unlisted           \ of the module judged last: how many constants rest on an
                                \ axiom that is not one of Lean's three,
   field: bd-axioms             \ and which such axioms it declares, an Array of Strings
@@ -62,7 +63,7 @@ end-structure
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd bd-folder held-go
   bd bd-axioms held-go
-  bd bd-order work-free
+  bd bd-order work-free  bd bd-looks copies-free
   bd bd-met nmap-free  bd bd-there nmap-free  bd /bd erase ;
 ' bd-free context-teardown
 
@@ -339,8 +340,17 @@ defer walk ( name -- )
 : ?session-lost ( -- )
   built-broken? if s" the kernel's session stopped: no module can be judged any more"
     exit-fault fail then ;
+\ A copy goes through the bytes first (ADR 0025, W2). When it does not come to its end, this
+\ process never looks at them. It decides nothing else.
+: looked-at ( k slab -- ) swap mod built-looked  s" ok" rot slab-append ?room ;
+: look-lost ( copy -- s status )
+  loss {: s st :}  s" in a first reading of its module file: " msg-new
+  s string-text msg+ s dec  st ;
+: first-look ( k -- 0 | s status )
+  ['] looked-at bd bd-looks one-of-copies  bd bd-looks copies-next {: copy :}
+  copy copy-message if 2drop 0 else copy look-lost then  copy copy-done ;
 : judged-one ( k -- )
-  {: k :}  k mod built-judged dup ok? if drop k placed-or-back exit then
+  {: k :}  k first-look ?dup if k mod-refused exit then  k mod built-judged dup ok? if drop k placed-or-back exit then
   outcome>code built-why counted swap k mod-refused  ?session-lost ;
 : file-judged ( k -- )
   {: k :}  k mod mod-status @ {: st :}
@@ -424,9 +434,12 @@ defer walk ( name -- )
   0 bd bd-next !  begin files-begun  bd bd-next @ items# < while one-step repeat ;
 : ?opened ( outcome -- )
   ok? 0= if s" the kernel's session could not be opened" exit-fault fail then ;
+: looks-ready ( -- )
+  1 utime drop bd bd-looks copies-init ?room
+  limits bd bd-looks copies-limits!  ['] set-up bd bd-looks copies-setup! ;
 : made-ready ( -- )
   regions-only-kept  true regions-keep  built-begin ?opened
-  ['] copies-read ks-after!  limits al al-copies copies-limits! ;
+  ['] copies-read ks-after!  limits al al-copies copies-limits!  looks-ready ;
 : ?can-copy ( -- )
   copies? 0= if
     s" build: this system makes no copies of a process" exit-undecided fail then ;

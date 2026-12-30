@@ -1,0 +1,15 @@
+[[fault]]
+id = "build-unread-looked-at"
+file = "src/cli/build.fs"
+old = '''copy copy-message if 2drop 0 else copy look-lost then'''
+new = '''copy copy-message if 2drop then 0'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "bytes whose reading ended a process are read by the one that judges"
+
+[[fault]]
+id = "build-order-by-place"
+file = "src/cli/build.fs"
+old = ''': turn ( n -- k ) bd bd-order work-turn ;'''
+new = ''': turn ( n -- k ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the modules are judged in the order in which they were met"

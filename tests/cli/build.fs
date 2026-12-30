@@ -338,6 +338,18 @@ T{ out s" /a/b" s+ s" -o: its folder does not exist" dir-says  out file-status n
 T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"stopped\":\"usage: build " line-says
    s\" \"status\":4}\n" said? -> 4 true true }T
 
+\ ---- A copy reads a module's bytes first. When that ends it, only this module is lost, and
+\ the process that judges never looks at them.
+s\" - Base\nsends One" s" It" source   s\" - Base\nsends Fine" s" Side" source   s\" - It Side\n" s" All" source
+variable look-dies   look-dies on
+:noname ( made -- )
+  dup made-name @ s" It" name-is? look-dies @ and if 9 (bye) then  judge-begun read-in ; ' built-looked replace-word
+T{ s" All" built
+   s" It: not accepted (status 5): in a first reading of its module file: the process of this file ended" said?
+   s" Side: accepted: 3 constants" said?  s" All: not accepted (status 2)" said?  s" It.olean" there?
+   -> 5 true true true false }T
+look-dies off
+
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
 : code-of ( xt -- n ) catch status-of-throw ;
 : not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;

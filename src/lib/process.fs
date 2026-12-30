@@ -445,8 +445,8 @@ lf-lib set-current
   st[ stat-one st[ stat-other stat-same? ;
 : lock-stands? ( c-addr u fd -- flag )
   {: a u fd | st[ /stat-pair ] :}
-  fd st[ stat-one fd-stat  a u st[ stat-other false name-stat or if false exit then
-  st[ stat-one st[ stat-other stat-same? ;
+  fd st[ stat-one fd-stat  a u st[ stat-other false name-stat  or 0=
+  st[ stat-one st[ stat-other stat-same? and ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current
