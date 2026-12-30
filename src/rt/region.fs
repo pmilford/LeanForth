@@ -360,8 +360,8 @@ io-throw region-throw #refusals - < 0=
 : from-memory ( rd -- rd )
   buffer-it  {: rd :}  rd rd-from @ rd rd-buffer @ rd rd-size @ move
   rd rd-size @ rd rd-got !  rd header-it complete-it ;
-: bytes-it ( rd -- rd ) dup rd-from @ if from-memory else file-it then ;
-: read-parts ( rd -- rd ) bytes-it views-it walk-set read-walk root-it ;
+: read-parts ( rd -- rd )
+  dup rd-from @ if from-memory else file-it then  views-it walk-set read-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;

@@ -268,7 +268,7 @@ lf-bridge-private set-current
 
 \ The modules, depth first: each import before the module (Lean's goRec, then the push).
 : state ( mod -- u ) mp mp-states nmap-number ;
-: state! ( u mod -- ) swap box swap mp mp-states nmap! ;
+: state! ( u mod -- ) mp mp-states nmap-number! ;
 \ A name of strings alone, as an import's is.
 : plain? ( n -- flag )
   begin dup object? while dup obj-tag 1 <> if drop false exit then name-pre repeat

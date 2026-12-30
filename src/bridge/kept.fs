@@ -204,7 +204,7 @@ lf-bridge set-current
 \ ---- The proofs wanted.
 lf-bridge-private set-current
 : want-proof ( cinfo -- )
-  dup thm? if 1 box swap info-name kp kp-whole nmap! else drop then ;
+  dup thm? if 1 swap info-name kp kp-whole nmap-number! else drop then ;
 : wanted-below ( cinfo -- true ) dup cl-hold dup want-proof gone-below true ;
 lf-bridge set-current
 : kept-whole ( place -- )

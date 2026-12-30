@@ -133,7 +133,7 @@ end-structure
   dup name-pre recurse 0= if drop false exit then
   dup remade tuck name-hash swap name-hash = swap dec ;
 : right-name? ( name -- flag ) dup name-shaped? if right-hash? else drop false then ;
-: once? ( name -- flag ) dup mj mj-names nmap-has? 0=  1 box rot mj mj-names nmap! ;
+: once? ( name -- flag ) dup mj mj-names nmap-has? 0=  1 rot mj mj-names nmap-number! ;
 : ?once ( name -- )
   dup once? if drop exit then
   s" it has two constants '" msg-new swap msg-name+ s" '" msg+ outcome-invalid cl-refuse ;

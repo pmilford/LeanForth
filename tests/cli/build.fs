@@ -211,6 +211,20 @@ T{ s" Links" built  s" A.One: accepted" said?
    s" A.Two: not accepted (status 4): one of its folders is not a folder of this build any more" said?
    s" Last: not accepted (status 1): x: rejected (" said?
    s" B/One.olean" there?  s" B/Two.olean" there? -> 4 true true true true false }T
+\ A folder taken away is made again, and what was in it stays away; later files do not miss it.
+s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
+T{ s" Links" built  s" A.One: accepted" said?  s" A.Two: accepted" said?
+   s" A/One.olean" there?  s" A/Two.olean" there? -> 1 true true false true }T
+\ A file whose code writes over a module in its own memory, and one that leaves a process
+\ behind: the files after them get what was accepted.
+lf-rt-private >order
+: base-spoilt ( -- ) s" Base.olean" below region-kept dup region-buffer swap region-size@ erase ;
+previous
+s\" - Base\nbase-spoilt sends One" s" One" source
+s\" - Base\ns\" (sleep 1; rm -f One.olean) &\" in-dir sends Fine" s" Fine" source
+s\" - One Fine\nover-one 1 ends looked" s" Two" source
+T{ s" Two" built  s" One: accepted" said?  s" Fine: accepted: 3" said?  s" look " said?
+   s" (status 1): looked" said? -> 1 true true false true }T
 \ They are judged and told in the order of the imports, whichever ends first.
 s\" - Base\n300 waits sends One" s" One" source   s\" - Base\nsends Fine" s" Fine" source
 s\" - One Fine\n1 ends last" s" Two" source

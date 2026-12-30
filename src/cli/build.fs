@@ -106,7 +106,7 @@ end-structure
 
 \ ---- What the names below DIR are to a file's code.
 : path-key ( c-addr u -- name ) 0 box -rot name-dot ;
-: there! ( n c-addr u -- ) path-key swap box swap bd bd-there nmap! ;
+: there! ( n c-addr u -- ) path-key bd bd-there nmap-number! ;
 : there@ ( c-addr u -- n | 0 ) path-key dup bd bd-there nmap-number swap dec ;
 : folder ( -- c-addr u ) bd bd-folder @ string-text ;
 : below-dir? ( c-addr u -- flag ) bd bd-folder @ in-that? ;
@@ -150,7 +150,7 @@ end-structure
   2>r msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
 : source-of ( name -- s ) bd bd-source 2@ s" .lean" below-named ;
 : met-mark ( name -- n ) bd bd-met nmap-number ;
-: mark-met! ( n name -- ) swap box swap bd bd-met nmap! ;
+: mark-met! ( n name -- ) bd bd-met nmap-number! ;
 : enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
 : number. ( u -- ) count+ s"  " byte+ ;
 : import. ( import -- )

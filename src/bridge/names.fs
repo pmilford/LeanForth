@@ -42,6 +42,7 @@ lf-bridge set-current
 : nmap! ( x name map -- ) {: x name map :}
   name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then
   name dup inc x 0 ctor-2  name map bucket 1 ctor-2 map bucket! ;
+: nmap-number! ( n name map -- ) rot box -rot nmap! ;   \ for nmap-number
 : nmap-free ( map -- )
   dup memo-live? 0= if drop exit then ['] let-go over memo-each memo-free ;
 \ (Kept as one more than it in a box: box 0 is no entry.)
