@@ -518,3 +518,52 @@ Approval status: proposed 2026-12-27, **accepted** with the merge of 2026-12-28 
 D9 and risk 2 say that dumpable 0 closes a copy's pipes to other programs of the same user. As built, each copy opened itself again for a moment, to raise its `oom_score_adj`, which Linux lets a process do only while it is dumpable; it ran the caller's set-up in that time too. The trust reviewer of ADR 0029 opened the message pipe of
 four copies of one list so, from a program that did nothing but look (it wrote nothing; whether a forged message would have got through was not tried). Now the library process opens its own `/proc/self/oom_score_adj` once, before there is a pipe or a copy, closes itself, and raises its score by that open file just before each `fork` and lowers it after. The copy begins with the raised score and is never dumpable; it asks for
 both before its work and ends without a message if either is not so. *What remains:* the library process itself is dumpable from its start until the first copy is made, as every process is; a program of the same user that opened its memory in that time keeps it. And the superuser is not stopped.
+
+## Amendment (2026-12-30): a module file written in the run is the message
+
+Approval status: proposed 2026-12-30, not reviewed, not built; gate: import (from which bytes a module's constants are checked, and which module later files import); slices 3b-1 to 3b-4 of [OWN_BUILD](../design/OWN_BUILD.md#6-slices), plan row 9.4.9e
+
+It is for `bin/leanforth build` alone, which builds a library from its sources. `elab --all` stays as it is. In a build there is no module of Lean's to plan by (D7), to compare with (D15) or to import: what later files import was made by a process in which a file's own code ran.
+
+**The rule.** *Only the library process, in which no file's code ever runs, accepts a module: it takes the module's bytes once, from the pipe of the copy that elaborated the file, keeps them in its memory with their SHA-256, and has the kernel check every constant from exactly those bytes; only after that are the bytes, and
+last the record, written to the disk, and later files given the module, which they get from that same memory.*
+
+- **W1 The message.** The elaborating copy writes no file. Its message, in D9's form, has two parts: what the file's process says (Lean's errors, the refusals of the first check, operations refused; `units-write` without a kernel environment writes these already), and the parts of the module, each with its ending, its length and its bytes as Lean's `writeModule` made them
+  (`saves-held-each`). D9's limit of 256 MB is far away: the largest module of Init, Std and Lean has 15.2 MB in all five parts (M). No unfinished file lies in `DIR`, so none can be changed there; the amendment of 2026-12-27 (`NAME.N.partial`) is not used.
+- **W2 Reading.** `region.fs` gets one more way in: the bytes from memory, under the name that the module will have on the disk. All else is today's reader, which checks each offset, size and tag. The SHA-256 is made where the reader hands over a file's bytes today, before it changes a pointer (`told-it`, ADR 0029 K14).
+  The message itself is not changed and is what W8 writes. *First a copy reads it:* made for this from the library process, it runs no file's code, does the whole of W2 to W4 and ends. If it dies, the file is "died" and the library process never looks at those bytes. This guards the run against a fault of the reader; no verdict rests on it.
+- **W3 The module is the file's.** Its imports are those of the source's header, with their marks (`public`, `meta`, `all`), in order. The headers were read by one copy before any file's code ran, from the texts that the library process had read (D14). The endings must be a set that Lean writes (one part, or all five), as the header asks.
+- **W4 Its names.** No constant may have a name that a module below it has, but for ADR 0024's equal theorem (D3, "the file's own names"). Exported and private part must agree for each constant (ADR 0024 R6, `module-agrees`). Names inside its constants are looked up among the modules that it reaches (D6), never in the index of everything.
+- **W5 The check.** Every constant of the private part is a step of the library's session, once: `unsafe` and `partial` ones as groups and blocks in their mode (Amendment 1 of [ADR 0023](0023-relaxed-mode.md#amendment-1-unsafe-inductive-types-and-imported-mutual-groups), I10, I11), the quotient's four as [ADR 0037](0037-quotient-in-the-session.md) Q8 has them.
+  The session is begun before the first module, without `Eq` and the quotient. If a single constant is refused, not supported or out of fuel, the module is not accepted. It is then in no file's view (W7), so by D3 no slot that it left behind can be in a file's set.
+- **W6 What the module does not hold:** `example`s (about 270 lines in the three libraries, M) and constants that the file made and dropped. Nothing can import them. They stay units of D14 in the message, checked by a checking copy as today, and a refusal there refuses the file. Until slice 3b-2 the report says how many were judged by the file's own process alone.
+- **W7 Giving out.** The regions read in W2 are the *kept* regions of D10, by their names on the disk. In every copy, the elaborating one too, `regions-only-kept` is on: Lean's `import`, and a file's own code that reads a module, get the kept region or an error; the disk is not looked at. All five parts are kept, the intermediate code (`.ir.sig`, `.ir`) too: today's library process does not read those two, and the elaborating copy takes them from the disk, as `regions-only-kept` is on in the checking copy only. A build has no `--lean-path`.
+  So a module from outside `DIR`, or one of `DIR` that this run did not check, cannot be imported. Nothing kept is let go or read again (D10).
+- **W8 The disk.** The library process itself writes the parts from the bytes of W1, and the record last, each as a new file renamed into place (`src/lib/partial.fs`); an old record is deleted before its parts are replaced. The runtime's file words refuse a file's code every name in `DIR` (`io-closed!`, as for kept proofs, ADR 0029 K10).
+  At the end the parts are read again and their SHA-256 compared with the run's. A file that differs is named, and the status is 4.
+- **W9 The record** (`NAME.json`) holds the SHA-256 of the source, of the parts, of the seeds and of each import's parts, the options, the package, LeanForth's version, and the counts and axioms *as that run told them*. It is believed for one thing: that Lean's code need not run again, when all its inputs are the same and the parts have the SHA-256 that it names.
+  **It is never believed for a check:** such a module goes through W2 to W5 like a new one. Records and old parts are read into memory before the first file's code runs. The report gives the two numbers apart: "elaborated in this run", "taken from an earlier run, every constant checked again". `--final` believes no record.
+- **W10 One build in a folder.** The library process holds the system's lock (`flock`) on `DIR/.lock` from before it reads there until it ends, however it ends; no copy keeps the descriptor (D8). A second build gets status 4 and looks at nothing. A build that was killed leaves no lock. Slice 3b-1 has no lock: it makes `DIR` itself, and refuses one that exists.
+- **W11 A module not accepted** is neither given out nor written. Each file that imports it, directly or not, is "not built", its code is never run, and the build ends with the worst status.
+
+**Why one process for the checks, and not copies** (ADR 0031's way, or proofs told by copies as in ADR 0029): because it is cheap enough. All 208,149 constants take the kernel E 0.1 to 0.2 hours of a build of 2 to 2.7 processor hours (1 ms a constant in Init and Lean, 3.7 in Std, M), and with four copies the library process is busy about half of the time.
+A verdict told by a copy would be one more thing to trust, and with four jobs it would save little by the clock. If a later library (Mathlib) needs it, it is a change of its own.
+
+### What must be impossible
+
+| | Stopped by |
+|---|---|
+| a file's own code changes its module after the check | its process has sent the bytes, and has no way to the library process's memory (separate memory, dumpable 0). The disk is not read again before the end (W1, W7, W8) |
+| ... or an earlier module | the regions in its memory are its own copy; `DIR` is closed to it (W8), and later files do not read there (W7) |
+| a process that the file's code left running | it can keep the pipe open: the time limit ends the file as "died". It can change `DIR` by machine code of its own: W8's comparison at the end names the file, and the next run finds another SHA-256 |
+| a record that claims a check nobody made | no check is left out because of a record (W9) |
+| a module from outside `DIR` | W7; and W3, for a file whose module names other imports than its text |
+| two builds at once | W10 |
+| a half-written module | in the run: a message without its end is "died" (D9). On the disk: the record comes last and names each part's SHA-256; without it the module does not exist |
+| two modules of one name, or a name that an import has | the order is made from distinct module names; W4 |
+
+**What stays possible.** (1) A file's code decides what its module says, as in Lean: a true theorem of another meaning than the text's. The report says "as the file's code wrote it"; the comparison with Lean's SHA-256 list is the answer for Lean's own libraries. (2) A record *and* parts forged between two runs by someone with the user's rights: the constants
+are checked, but the module need not be what the source gives. `--final` elaborates again. (3) A check that throws ends the run (D12's waiting copy is not built); the modules written until then stand, and the next run goes on from them.
+
+**Newly trusted**, on "which constant a name means": modules added to the index and to the views *in the middle of a run* (today `mp-index-all` runs once, before the first file); the reader's way in from memory, by which "the bytes checked" and "the bytes imported" are one region; W3's comparison. **No longer needed in a build:** D7's plan by Lean's module, D14's form for constants, and D15.
+**The second, independent way** (D16) exists: `bin/leanforth check --olean Init --lean-path DIR --session` checks a finished `DIR` from nothing in another process.
