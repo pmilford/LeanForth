@@ -326,6 +326,13 @@ T{ 1 5 9 two memo!  high-twins 5 9 two memo-or-0 -> outcome-ok 0 1 }T
 T{ 0 5 hash-cell 9 hash-cell  0 6 hash-cell 9 hash-golden - hash-cell = -> true }T
 T{ 6 9 hash-golden - two memo-at -> 0 }T
 [then]
+\ Each bit of the second cell counts, the sign too.
+create k59 5 , 9 ,
+lf-lib-private order+
+: second-told ( -- n )
+  0 cell-bits 0 do k59 9 1 i lshift xor true memo-second? 0= if 1+ then loop ;
+T{ second-told  k59 9 true memo-second? -> cell-bits true }T
+order-
 two memo-free  one memo-free
 T{ blocks -> 0 }T
 bye

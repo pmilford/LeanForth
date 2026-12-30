@@ -500,8 +500,10 @@ reason = "a constructor that ends one cell after the file is read"
 [[fault]]
 id = "lib-memo-first-cell-only"
 file = "src/lib/memo.fs"
-old = '''bounds ?do i @ hash-cell cell +loop hash-folded ;'''
-new = '''bounds ?do i @ hash-cell 2 cells +loop hash-folded ;'''
+old = '''bounds ?do i @ hash-cell cell +loop
+'''
+new = '''bounds ?do i @ hash-cell 2 cells +loop
+'''
 test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "keys that share their first cell all collide: right answers, slowly"
 

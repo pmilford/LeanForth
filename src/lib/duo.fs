@@ -79,7 +79,7 @@ macro: /duo-entry ( duo -- au ) duo-more @ 3 + cells ;macro
 
 \ ---- Finding.
 macro: duo-home ( k1 k2 duo -- i )
-  duo-shift @ -rot 0 swap hash-cell swap hash-cell swap rshift ;macro
+  duo-shift @ -rot hash-cell hash-golden * swap rshift ;macro
 macro: duo-value ( entry -- a-addr ) 2 cells + ;macro
 macro: duo-places ( duo -- index mask base )   \ base + what a slot holds is its entry
   dup duo-index @ swap dup duo-mask @ swap duo-entries slab-base 1- ;macro

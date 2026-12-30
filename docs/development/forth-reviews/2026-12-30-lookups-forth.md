@@ -130,3 +130,111 @@ four values through a loop, as in `duo.fs`; accepted. The one factoring finding 
 | L2 | The limit is stated in the header; not checked, as a test of it would need 16 GB. |
 | L3 | Both done: the row is out of the baseline, the test names `memo-seek`. |
 | L4 | Done in both headers and at `memo-seek`. |
+
+# Second look, 30 December 2026: `9754c1cfe..ae2ba9775`, and tr-walk's last commit `1a1c7e752`
+
+Verdict: tr-lookups **GO WITH CHANGES** (S1: change the hash or make it a plan row; S2 and S3 as convenient).
+`1a1c7e752`: **GO**, no finding. New: 3: 0 high, 1 medium, 2 low. Answers of the checker stay right in all of them.
+Scripts: `.claude/work/speed/review-lookups/probes/spread*.py` and `second/`.
+
+## The two lists
+
+| Finding | State |
+| --- | --- |
+| M1, M3, L1, L2, L3, L4 | Closed. The new test for M3 also catches the off-by-one that survived the first time. |
+| M2 | Better, **not closed**: S1. |
+| K1 | Closed for what it named; what is left is S2. |
+| K2 | Closed; the other half of the guard has no test: S3. |
+| K3, K4 | Closed. |
+
+## S1 (medium). The fold by 48 bits fails in tables of more than 65,536 keys
+`src/lib/hash32.fs`, `hash-fold`. It mixes 16 bits only. Keys that agree in their low 20 bits or more then have at
+most 2^16 home slots, all at the start of the table, and form one long run. The comment says "over 2^16 at the least";
+it does not say that this makes a search pass tens of thousands of slots.
+
+Slots passed beyond the first, average for one search (computed exactly for linear probing):
+
+| Keys | by 32 | by 48 | my second fold | fold, multiply, high half | before the branch |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ids, pairs of ids, input ids; 5,000 to 3,000,000 | 0.4-1.7 | 0.4-1.3 | 0.5-1.5 | 0.5-1.3 | 0.5-1.3 |
+| the same, 300 keys (`i, i+1` is the worst) | 0.9 | 4.2 | 7.3 | 0.8 | 1.0 |
+| addresses, steps of 16, 48, 64, 4,096; up to 3,000,000 | 1.8 | 7.8 | **22.9** | 1.3 | 1.3 |
+| literals i, 1000i, 10^9 i | 2.1 | 2.3 | **23.2** | 1.3 | 1.3 |
+| i*2^32, 45,000 keys | 0.0 | 0.3 | 0.9 | 1.1 | 1.1 |
+| i*2^20 to i*2^44, 90,000 keys | not computed | **12,232** | not computed | 0.7-1.1 | 1.1 |
+| i*2^20 to i*2^40, 500,000 keys | 0-61 | **217,232** | 3.6-3.8 | 0.4-0.5 | 0.5 |
+| i*2^48, 45,000 keys | **22,500** | 0.0 | 0.0 | 0.4 | 1.1 |
+| i*2^52, all 4,095 | 2,047 | 3.5 | 3.5 | 0.0 | 0.5 |
+| i*2^56, all 255 | 127 | 63 | 63 | 0.0 | 0.4 |
+
+- **The keys that the checker really makes** are fine with 48, as good as before the branch.
+- **From bit 52 up** it does not matter: only 4,095 such keys exist (255 from bit 56), so the runs stay short.
+- **My second fold was not good advice**: it is poor for addresses and round numbers in large tables.
+
+**With the real checker.** One definition that holds N different literals (`second/lits.py`), `leanforth check`,
+gforth 1.0.2, one run each on a busy PC; "before" is a8e2a9de1:
+
+| File | before the branch | by 48 | by 32 | fold, multiply, high half |
+| --- | ---: | ---: | ---: | ---: |
+| 60,000 literals i*2^32 | 5.1 s | 4.4 s | - | - |
+| 70,000 literals i*2^32 | - | 16 s | - | - |
+| 90,000 literals i*2^32 | 7.0 s | **stopped at 60 s** | 6.3 s | 7.0 s |
+| 190,000 literals i*2^32 | 11.8 s | **stopped at 100 s** | - | - |
+| 60,000 literals i*2^48 | - | 4.9 s | **stopped at 30 s** | 4.9 s |
+
+**A file made on purpose** is another matter, and not new: whoever knows the hash can compute numerals that all share
+one slot (`second/hostile.py`). 30,000 of them: the program before the branch was stopped at 40 s with those made for
+it, this one took 36.5 s with those made for it, and each took 3 to 4 s with the other's. No fold prevents that. The
+literal table is emptied for each check, and I saw no limit by fuel on these searches. A plan row, if the owner cares.
+
+*Repair,* the only one of the four without a weak family among those tried:
+
+    cell-bits 2/ constant hash-half
+    macro: hash-folded ( h -- h' ) dup hash-half rshift xor hash-golden * hash-half rshift ;macro
+
+By reading it costs a multiplication and a shift more, about what the second fold cost you (0.15 to 0.24 G a run);
+**I did not count it.** `memo.fs`, `htab-counted.fs` and `duo.fs` pass with it. `tests/lib/hash32.fs` fails on one line:
+at half a cell 256 of the 1,024 places occur and the line asks for more than 256; "more than 200" is enough there. On a
+host of 32-bit cells it leaves 16 bits; fold again there instead of shifting. If the 0.2 G are not worth it, keep 48,
+say in the comment what a table of more than 2^16 such keys costs, and make it a plan row. The sentence in
+KERNEL_LOOKUPS_NATIVE.md about "chosen numerals of a file" needs a correction in either case.
+
+## S2 (low). A second cell compared by its low 48 bits, or without its sign, is not noticed
+Your tests catch the low half, the high half, the hash alone, and a comparison of the two cells' sum. These two of mine
+survive `tests/lib/memo.fs`. No key of a run comes near the difference. One line sees every bit; it passes at this head
+and fails with both faults (in `tests/lib/memo.fs`, private words open; `second/tw.fs`):
+
+    create k59 5 , 9 ,
+    : second-told ( -- n ) 0 cell-bits 0 do k59 9 1 i lshift xor true memo-second? 0= if 1+ then loop ;
+    T{ second-told  k59 9 true memo-second? -> cell-bits true }T
+
+## S3 (low). Nothing tests that a borrowed view refuses a session
+K2 is in the right place: `lf-tview-lendable?` is asked once, when a worker borrows. No product path is broken: the only
+caller of `lf-term-borrow` is `lf-feed-shared`, whose `feed-set` erases the feed's session stage and whose `feed-fresh`
+attaches the view anew, so the borrower never has a session there. But the new comment rests as much on the other half,
+`lf-tview-borrowed @ 0=` in `lf-tsession-ok?`. With that taken out, `session-refusals.fs`, `check-declaration-ndjson.fs`,
+`session-room.fs`, `env-session.fs` and `environment-tasks.fs` all pass, and no planted fault names it. Add a test: a
+context that borrowed asks for `lf-term-session` and gets invalid; plant the fault.
+
+## `1a1c7e752` (tr-walk)
+`uses-import` and `how+` (`src/bridge/add-decl.fs:336-339`): stack right on both ways; every text given to `how+` in
+these words begins with the quote that it drops; with a culprit the text is as before. The tests for S1 and S2 of that
+review's second look are there. `recheck.fs`, `add-decl.fs` and `machine-code.fs` pass; its three new faults and the
+one aimed anew are caught (4 of 4).
+
+## Run
+- The five library tests, `session-refusals.fs` and `check-declaration-ndjson.fs`: exit 0 on gforth and gforth-fast
+  1.0.2, gforth 1.0.0, 0.7.3 and as machine code.
+- 8 of the branch's faults, the 6 new ones among them: all caught. 16 of my own: 13 caught, 3 survived (S2 twice, S3).
+- Duplicates, library callers, `mutants.py --check` (8,477, 0 stale): clean. `check-forth-quality.py --strict` asks only
+  for the LOG rows of `1a1c7e752` and `c64dd15f4`.
+- **Not run:** the full tier, instruction counts, a 32-bit host, the trust reviewer's probes.
+
+## Answers to the second look (30 December 2026)
+
+| Finding | Answer |
+| --- | --- |
+| S1 | Done, by another hash than the one proposed. Yours costs a product more by reading (not counted); and in a table just before it grows, which neither of us had tried, keys `i * 2^40` passed 16 slots. Now the fold comes before the last product (`k1 * golden + k2`, folded by 33 bits, times a second odd factor, the high half), so a key of two cells takes two products as before; a key of one cell is hashed as `(k, 0)`. Fold and factor chosen by computing all slots for 64 to 1,500,000 keys, tables 40 to 74 % full: small numbers, pairs, addresses, round numbers, `i * 2^s` for every s: at most 4.6 slots passed, 6,897 cases. Cost: HM, SmallM, Small, Core, Digits 80.11, 146.84, 37.65, 65.56, 164.74 G against 80.05, 146.78, 37.61, 65.52, 164.41 with the fold by 48. Your files, on a busy PC: 90,000 literals i*2^32 11.6 s, 190,000 23.0 s, 60,000 i*2^48 7.5 s, all accepted. The families are a test (`htab-counted.fs`: at most 4 slots compared for a key put; it is 0.3 to 2.4); faults `hash-folded-by-48` and `hash-folded-by-32`, both caught. |
+| S2 | Done: your test, with faults `memo-second-low-48` and `memo-second-unsigned`, both caught. |
+| S3 | Done in `session-refusals.fs`: a context that borrowed is refused a session, and the same one without the borrowing gets it. Fault `tview-session-over-borrowed`, caught. |
+| A file made on purpose | Not changed: whoever knows the hash can still make numerals that share a slot. Such a file is slow, never wrongly accepted. A plan row is the owner's to decide. |

@@ -39,15 +39,44 @@ create m /memo allot   create k 2 cells allot
 T{ 1 1 m memo-init -> outcome-ok }T
 T{ 500 m spread m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free
-\ And from bit 48 up alone.
-: spread-high ( n memo -- ) swap 0 ?do i i high 16 lshift 0 3 pick put loop drop ;
-T{ 1 1 m memo-init -> outcome-ok }T
-T{ 500 m spread-high m memo-count m finds-compared 3000 < -> 500 500 true }T
-m memo-free
 [then]
 \ The same of keys of two cells that differ only in the second: every cell of a key counts.
 : spread-2 ( n memo -- ) swap 0 ?do i 5 i 3 pick put loop drop ;
 T{ 2 1 m memo-init -> outcome-ok }T
 T{ 500 m spread-2 m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free
+
+\ ---- Families of keys that a run or a file makes, at sizes where a table shows a hash that
+\ brings many keys together (reviews of 30 December 2026: folded by 48 bits, 90,000 keys
+\ i * 2^32 passed 12,232 slots for a search, folded by 32 45,000 keys i * 2^48 22,500).
+\ Slots compared for each key put, as the table grows: at most 4 (it is 0.3 to 2.4);
+\ asked after each 1,000 keys, so that a hash that fails here fails soon.
+1 high 0<> [if]
+defer key-i ( i -- k1 k2 )
+variable by   \ a shift or a step
+: shifted ( i -- k1 k2 ) by @ lshift 1 ;         \ as a literal of one limb is kept
+: address ( i -- k1 k2 ) by @ * $7F3A high + 0 ;
+: multiple ( i -- k1 k2 ) by @ * 1 ;             \ round numbers
+: grid ( i -- k1 k2 ) 300 /mod ;                 \ pairs of small numbers
+: neighbours ( i -- k1 k2 ) dup 1+ ;
+: input-ids ( i -- k1 k2 ) invert 0 ;
+: few? ( -- flag ) m finds-compared 4 rot * > 0= ;
+: puts-few? ( n -- flag )
+  true swap 0 ?do i i 1+ key-i m put
+    i 1000 mod 999 = if few? 0= if drop false leave then then loop  few? and ;
+: family ( n x xt -- flag )   \ as keys of one cell and of two
+  is key-i by !  true 3 1 do i 1 m memo-init drop
+    over puts-few? and m memo-free loop nip ;
+T{ 90000 20 ' shifted family  90000 32 ' shifted family  90000 40 ' shifted family
+   60000 48 ' shifted family  4000 52 ' shifted family -> true true true true true }T
+T{ 90000 16 ' address family  90000 64 ' address family  90000 4096 ' address family
+   -> true true true }T
+T{ 90000 1 ' multiple family  90000 1000 ' multiple family
+   90000 1000000000 ' multiple family -> true true true }T
+T{ 90000 0 ' input-ids family  300 0 ' neighbours family  90000 0 ' neighbours family
+   -> true true true }T
+\ (Pairs only: as keys of one cell most of them are one key.)
+T{ 2 1 m memo-init drop  ' grid is key-i  90000 puts-few? -> true }T
+m memo-free
+[then]
 bye

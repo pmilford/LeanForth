@@ -110,6 +110,15 @@ lender value a-lender
 whole-shape
 T{ lf-term-session? a-lender lf-term-borrow unchanged? tview lf-tview-borrowed @
    -> true outcome-invalid true 0 }T
+\ Nor does a context that borrowed take a session: the session's tier is over the one it
+\ reads, and without the borrowing it is taken.
+kss-session-stage stage-tier constant session-tier   \ (asked in this context)
+: session-asked ( borrow? -- borrowed outcome )
+  context-new throw dup context-use >r  two-stage stage-tier lf-term-attach throw
+  if a-lender lf-term-borrow else outcome-ok then
+  session-tier 8 lf-term-session  context-main context-use r> context-free throw ;
+T{ true session-asked  false session-asked
+   -> outcome-ok outcome-invalid outcome-ok outcome-ok }T
 a-lender context-free throw  plain-feed feed-free
 
 \ ---- A step staged, fed and given back, each layer in turn: rich has a
