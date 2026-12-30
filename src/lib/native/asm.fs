@@ -141,8 +141,8 @@ create forms forms# /form * allot   forms forms# /form * erase
 : form-copied ( form -- ) dup form-bytes 2@ code-here 2!  form-size @ code-allot ;
 : form-kept ( a b c xt from form -- )
   {: a b c xt from f :}  code-here from - dup 16 u> if drop exit then  f form-size !
-  from 2@ f form-bytes 2!  c b a f form-operands dup >r ! r@ cell+ ! r> 2 cells + !
-  xt f form-word ! ;
+  from 2@ f form-bytes 2!  f form-operands {: to :}
+  a to !  b to cell+ !  c to 2 cells + !  xt f form-word ! ;
 \ What xt lays down for a b c, which it takes: copied, or made and kept.
 : laid-down ( a b c xt -- )
   {: a b c xt :}  a b c xt form-at {: f :}
@@ -154,10 +154,11 @@ create forms forms# /form * allot   forms forms# /form * erase
 : .again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
   {: a u n :}  ." : " a u type  3 n ?do ."  0" loop  ."  [:"  3 n ?do ."  drop" loop
   space a u type ."  ;] laid-down ;" ;
+: again ( c-addr u n -- )
+  ['] .again >string-execute {: a u :}  a u evaluate  a free throw ;
 : kept: ( n "names"... -- )
-  warnings @ >r warnings off
-  >r begin parse-name dup while r@ ['] .again >string-execute 2dup 2>r evaluate
-    2r> drop free throw repeat 2drop rdrop  r> warnings ! ;
+  warnings @ {: n told :}  warnings off
+  begin parse-name dup while n again repeat 2drop  told warnings ! ;
 
 \ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
 : ld, ( disp base reg -- ) >r mem r> reg g-mov ;
@@ -252,7 +253,7 @@ create forms forms# /form * allot   forms forms# /form * erase
 : jump, ( addr -- )
   near dup soon? if g-rel) g-jmp else jump-later, lands-at then ;
 : jump-if, ( addr cc -- )
-  over near soon? if >r g-plain r> g-jmpif else jump-if-later, lands-at then ;
+  over near soon? if g-plain g-jmpif else jump-if-later, lands-at then ;
 \ The same in two bytes, over at most 127.
 : hop, ( -- ) code-here 2 + g-rel) g-jmp ;
 : hop-if, ( cc -- ) code-here 2 + swap g-jmpif ;
@@ -271,14 +272,14 @@ create forms forms# /form * allot   forms forms# /form * erase
 
 \ ---- An address of the dictionary or of the region, held by its distance: a hole, too.
 : distant ( n -- m ) later code-here - swap - g-r#) ;   \ n: the size of the instruction
-: lea-far, ( reg -- ) >r 7 distant r> reg g-lea ;
-: ld-far, ( reg -- ) >r 7 distant r> reg g-mov ;
+: lea-far, ( reg -- ) reg 7 distant swap g-lea ;
+: ld-far, ( reg -- ) reg 7 distant swap g-mov ;
 : call-by-far, ( -- ) 6 distant g-call ;
 1 kept: lea-far, ld-far,
 0 kept: call-by-far,
 : lea-later, ( reg -- at ) lea-far, its-place ;
-: lea-abs, ( addr reg -- ) >r near r> lea-later, lands-at ;
-: ld-abs, ( a-addr reg -- ) >r near r> ld-far, its-place lands-at ;
+: lea-abs, ( addr reg -- ) swap near swap lea-later, lands-at ;
+: ld-abs, ( a-addr reg -- ) swap near swap ld-far, its-place lands-at ;
 : call-abs, ( a-addr -- ) near call-by-far, its-place lands-at ;   \ to what it holds
 module-close
 base !
