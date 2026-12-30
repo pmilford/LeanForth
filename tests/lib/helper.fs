@@ -2,6 +2,7 @@
 \ the other: from its own state, long texts, after a wrong, a late, a double or a cut
 \ answer, when it dies, and what it has open. Every helper is stopped here.
 include ../support/tester.fs
+include ../support/scratch.fs
 require ../../src/lib/helper.fs
 include ../support/copy-coverage.fs
 include ../support/open-files.fs
@@ -39,6 +40,22 @@ T{ s" a" say s" " heard? s\" line\n" say s" " heard? -> true true }T
 : ended$ ( -- c-addr u ) hp hp-to fd-shut 5000 hp helper-ended copy-message drop ;
 T{ ended$ s" 2" compare -> 0 }T
 hp helper-stop
+\ What this process does while it waits for an answer: fifty times, as often as it asks
+\ for (a look each 200 ms would take ten seconds), until the helper sees its file.
+s" helper-while" scratch-file 2constant seen$
+variable looks   looks off
+: looked-50 ( -- ms )
+  1 looks +!  looks @ 50 = if seen$ w/o create-file throw close-file throw then  10 ;
+: seen? ( -- flag )   \ within six seconds
+  600 0 do seen$ file-status nip 0= if unloop true exit then 10 ms loop false ;
+: waits-for-it ( item slab -- ) 2drop  hp helper-question drop 2drop
+  seen? if s" yes" else s" no" then hp helper-reply drop ;
+seen$ delete-file drop   ' waits-for-it begun   ' looked-50 hp helper-while!
+: heard-late? ( c-addr u -- flag ) 9000 hp helper-answer if compare 0= else 2drop false then ;
+T{ s" q" say  s" yes" heard-late?  looks @ 49 > -> true true }T
+hp helper-stop   seen$ delete-file drop
+\ (More than fifty, by a look at the end, does no harm. helper-init sets it back.)
+hp helper-free   7 hp helper-init throw
 \ Long texts both ways, longer than a pipe holds; line feeds and zero bytes.
 : echoes ( item slab -- ) 2drop begin hp helper-question while hp helper-reply drop repeat ;
 create big 300000 allot  big 300000 10 fill  0 big 77 + c!  1 big 299999 + c!

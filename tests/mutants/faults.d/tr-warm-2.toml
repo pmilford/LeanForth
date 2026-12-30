@@ -102,7 +102,7 @@ reason = "the chain of waiting processes, each with its memory, has no end"
 [[fault]]
 id = "after-gone-not-retried"
 file = "src/cli/warm.fs"
-old = '''  no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;'''
+old = '''  no-base? if drop 0 wm wm-steps !  0 bases-cut  0 heard? then ;'''
 new = ''';'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt whose process to go on from is gone is answered as malformed units"
@@ -199,8 +199,10 @@ reason = "no text that went on from another is ever accepted: it is not run alon
 [[fault]]
 id = "after-again-goes-on"
 file = "src/cli/warm.fs"
-old = '''  true wm wm-again !  0 wm wm-steps !  item-anew drop'''
-new = '''  true wm wm-again !  item-anew drop'''
+old = '''  true wm wm-again !  0 wm wm-steps !
+'''
+new = '''  true wm wm-again !
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the second run goes on from the earlier attempt too"
 
@@ -215,34 +217,36 @@ reason = "the run alone takes the place of the whole chain"
 [[fault]]
 id = "after-again-old-time"
 file = "src/cli/warm.fs"
-old = '''0 wm wm-steps !  item-anew drop
-'''
-new = '''0 wm wm-steps !
-'''
+old = '''wm wm-earlier !  item-anew drop  0 heard? ;'''
+new = '''wm wm-earlier !  0 heard? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the run alone gets only the time that the quick one left, and its report is mixed with that one's"
 
 [[fault]]
 id = "after-quick-not-asked"
 file = "src/cli/warm.fs"
-old = '''rq rq-quick @ 0= and  ap ap-status'''
-new = '''ap ap-status'''
+old = '''wm wm-steps @ 0<>  rq rq-quick @ 0= and ;'''
+new = '''wm wm-steps @ 0<> ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "quick is asked for and the text is run alone all the same"
 
 [[fault]]
 id = "after-stop-again"
-file = "src/cli/warm.fs"
-old = '''rq rq-quick @ 0= and  ap ap-status @ 0= and'''
-new = '''rq rq-quick @ 0= and'''
+file = "src/cli/warm-attempt.fs"
+old = '''  ap ap-status @ 0=  ap-units units-failed? 0= and
+'''
+new = '''  ap-units units-failed? 0=
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt that was stopped is run a second time"
 
 [[fault]]
 id = "after-error-again"
-file = "src/cli/warm.fs"
-old = '''  ap-units units-failed? 0= and  ap-units other-header'''
-new = '''  ap-units other-header'''
+file = "src/cli/warm-attempt.fs"
+old = '''  ap ap-status @ 0=  ap-units units-failed? 0= and
+'''
+new = '''  ap ap-status @ 0=
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an error is not told at once: the text is run again"
 
@@ -398,7 +402,7 @@ reason = "an example that no command is known for is not told"
 [[fault]]
 id = "after-lost-no-answer"
 file = "src/cli/warm-attempt.fs"
-old = '''if asker-told else no-base-told then ;'''
-new = '''if asker-told then ;'''
+old = '''helper-answer 0= if no-base-told false exit then'''
+new = '''helper-answer 0= if false exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "when the process gone on from is lost, the asker waits until the whole time is over"

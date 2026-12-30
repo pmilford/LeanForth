@@ -78,7 +78,25 @@ set-order
   context-new throw context-use  s" less" type0 prop 1 def add  context-main context-use ;
 : broken-one ( -- ) less-one  session-stopped ;
 \ What an attempt's code leaves in its process, and texts whose meaning hangs on it.
+variable texts-run   texts-run off   \ by this process and those it is a copy of
 variable left-behind   left-behind off
+: marks ( -- ) s" x" s" elab-warm-attempt" scratch-file written ;
+: mark$ ( alone? -- c-addr u )
+  if s" elab-warm-alone" else s" elab-warm-quick" then scratch-file ;
+: alone? ( -- flag ) left-behind @ 0= ;
+: marked? ( alone? -- flag )   \ by the other run, within 20 seconds
+  mark$ {: a u :}  400 0 do a u file-status nip 0= if unloop true exit then 50 sleep-ms loop
+  false ;
+\ Two runs of a text that pass only while both are there: each waits for the other.
+: meets ( -- )
+  s" x" alone? mark$ written  alone? 0= marked? if good else errors-only then ;
+\ The one alone prints more than a pipe holds before the other goes on.
+: floods ( -- ) 7000 0 do ." xxxxxxxxxx" loop ;
+\ One whose run alone passes the first time only.
+: ran-before? ( -- flag ) true mark$ file-status nip 0= ;
+: passes-once ( -- )
+  alone? 0= if good exit then
+  ran-before? if errors-only else s" x" true mark$ written good then ;
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
@@ -102,15 +120,20 @@ variable left-behind   left-behind off
   s" SAYS" in-text? if says-all then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then  s" WAITS-ON" in-text? if 1100 sleep-ms then
-  s" MARKS" in-text? if s" x" s" elab-warm-attempt" scratch-file written then
+  s" MARKS" in-text? if marks then
   s" COUNTS" in-text? if children-told then
   s" STRAY" in-text? if one-example  0 task-mark ! one-example  0 ends exit then
   s" REFUSES" in-text? if [: 2drop drop outcome-full ;] ['] copy-start replace-word then
   s" FELLS" in-text? if left-behind @ if 0 110 call-1 9 62 call-2 drop loops then then
+  s" FLOODS" in-text? if alone? if floods then meets exit then
+  s" TWICE" in-text? if passes-once exit then
+  s" MEETS" in-text? if meets exit then
+  s" SPINS" in-text? if alone? if loops then good exit then
+  s" SECOND" in-text? if texts-run @ 2 = if marks then then
+  s" LATE" in-text? if left-behind @ if errors-only else 600 sleep-ms marks good then exit then
   s" STRIKES" in-text? if left-behind @ 0= if 0 110 call-1 9 62 call-2 drop loops then then
   s" KILLS" in-text? if 0 110 call-1 9 62 call-2 drop loops then   \ (the process that waits)
   ." said by the attempt" cr  good ;
-variable texts-run   texts-run off   \ by this process and those it is a copy of
 : from-first ( xt -- ) no-commands  env-first @ counted env !  command ;
 :noname ( -- )
   1 texts-run +!  s" TELLS" in-text? if ." texts: " texts-run ? cr then
@@ -261,6 +284,48 @@ T{ warm{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":
    s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"MORE\",\"after\":\"h\",\"quick\":true}\n" asked$
    s\" ,\"after\":\"h\",\"kept\":true,\"judged\":\"after\"" told?  s" p" declares? -> 0 true 1 }T
+\ With --jobs 2 the run alone is begun beside the quick one: the same answers,
+: two{ ( -- ) warm{ s" --jobs" arg+ s" 2" arg+ ;
+T{ two{ s\" MORE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?
+   s\" ,\"after\":\"g\",\"kept\":true,\"judged\":\"alone\",\"declarations\":2," told?  judged# -> 0 true true 2 0 }T
+T{ two{ s\" HANGS\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged#
+   differs-text told# -> 0 true 2 0 1 }T
+T{ two{ s\" WRONG\"" after-g  s\" \"id\":\"h\",\"status\":\"rejected\",\"code\":1," told?  judged# -> 0 true 1 1 }T
+T{ two{ s\" FELLS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged#
+   s\" ,\"after\":" told# -> 0 true 2 0 0 }T
+T{ two{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3," told?
+   s\" ,\"after\":\"g\",\"kept\":false" told? -> 0 true true }T
+\ ... both there at one time, and with the processor time of both. (By files that each
+\ waits for, so that no busy machine changes the outcome.)
+: unmarked ( -- ) true mark$ delete-file drop  false mark$ delete-file drop ;
+: h-first-ms ( -- n )   \ of the quick run, told after the check's
+  printed printed# @ s\" \"id\":\"h\"" search 0= throw  s\" \"check\":" search 0= throw
+  s\" \"after\":" 2swap number-in ;
+unmarked
+T{ two{ s\" MEETS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged#
+   h-first-ms 0> -> 0 true 2 0 true }T
+\ The run beside is the one that answers: the text is not run alone once more.
+unmarked
+T{ two{ s\" TWICE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged# -> 0 true 2 0 }T
+\ What the run beside prints is read while the quick one is waited for.
+unmarked
+T{ two{ s\" FLOODS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged#
+   s" xxxxxxxxxxxx" told? -> 0 true 2 0 true }T
+unmarked
+\ It has limits of its own: it is ended by them, not with the process that waits.
+T{ two{ s\" SPINS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3," told?
+   judged#  s" was lost: it is made again" told# -> 0 true 2 0 0 }T
+\ Its answer is that of its own attempt: another's is none, and the text is run then.
+: one-other ( item slab -- ) 2drop ;
+: begins-other ( -- )
+  [: wa wa-number @ 1+ ['] one-other wa wa-copies copy-start drop ;]
+  ['] alone-begun replace-word ;
+T{ two{ ' begins-other is import-world  s\" MORE\"" after-g
+   s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged# -> 0 true 2 0 }T
+T{ two{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
+\ The time of a quick run belongs to its own attempt, not to the next one too.
+T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"i\",\"text\":\"WAITS\",\"after\":\"g\"}\n{\"id\":\"h\",\"text\":\"GOOD\"}\n" asked$
+   s\" \"all\":" h-number  s\" \"elaborate\":" h-number -  s\" \"check\":" h-number -  1100 < -> 0 true }T
 \ One that another took the place of is gone: from the start file then, and told so.
 T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"m\",\"text\":\"MORE\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"l\",\"text\":\"LESS\",\"after\":\"g\",\"quick\":true}\n{\"id\":\"n\",\"text\":\"MORE\",\"after\":\"m\",\"quick\":true}\n{\"id\":\"o\",\"text\":\"MORE\",\"after\":\"l\",\"quick\":true}\n" asked$
    s\" \"status\":\"accepted\"" told#  s\" \"status\":\"accepted-after\"" told#  s\" \"after\":\"g\"" told#  s\" \"after\":\"m\"" told?  s\" \"after\":\"l\"" told?
@@ -281,9 +346,7 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"COUNTS\
 T{ warm{ s" LACKS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\"" told? -> 0 1 false true }T
 T{ warm{ s" ASKS" gone-on?  warm{ s" OPENS" gone-on? -> 0 1 false 0 1 false }T
 T{ warm{ s" ENDS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\",\"code\":2," told? -> 0 1 false true }T
-\ (Its time is up by the clock after 2 s, of which a busy machine gives it a part: 1000 here
-\ failed twice on 2026-12-29. One that does not loop has 10.)
-T{ warm{ s" LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 100 >
+T{ warm{ s" WORKS LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 199 >
    -> 0 1 false true true }T
 T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-imports\"" told? -> 0 1 false true }T
 \ One that was stopped while it went on harms not the one it went on from.
@@ -406,6 +469,23 @@ T{ bytes-new ' byte+ jl jw-start warm-ended -> false }T
 : helper-gone ( -- ) settled [: attempts-end true ;] ['] ?files-same replace-word ;
 ' helper-gone is before-run
 T{ warm{ one$  s" was lost: it is made again" told#  s\" \"status\":\"limit\",\"code\":3," told? -> 0 1 true }T
+\ The run beside is ended when Lean reports an error in the other: it comes not so far that
+\ it marks a file. (Before each attempt there is more time than that needs.)
+: takes-its-time ( -- ) settled [: 900 sleep-ms true ;] ['] ?files-same replace-word ;
+' takes-its-time is before-run
+attempt$ delete-file drop
+: attempt-marked? ( -- flag ) attempt$ file-status nip 0= ;
+T{ two{ s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LATE\",\"after\":\"g\"}\n{\"text\":\"GOOD\"}\n" asked$
+   s\" \"judged\":\"after\"" told#  attempt-marked? -> 0 1 false }T
+' settled is before-run
+\ No process of the chain but the first runs it beside: the third text marks a file where
+\ it would be the second one run.
+T{ two{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"SECOND WAITS\",\"after\":\"h\"}\n" asked$
+   s\" \"judged\":\"alone\"" told#  attempt-marked? -> 0 3 false }T
+\ One that could not be begun, or was not there when it was asked for: it is run then.
+: begins-none ( -- ) [: ;] ['] alone-begun replace-word ;
+T{ two{ ' begins-none is import-world  s\" MORE\"" after-g
+   s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged# -> 0 true 2 0 }T
 : once-only ( -- ) attempt$ file-status nip 0= if 3 process-end then ;
 : made-once ( -- ) attempt$ delete-file drop  settled ;
 ' made-once is before-run

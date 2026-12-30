@@ -8,9 +8,9 @@
 \ in a copy of itself. What that hands over is checked in a copy of this process, by
 \ elab-all.fs's second half of a check: status and report are those of elab --kept.
 \ An attempt that goes on from an earlier one runs beside what that one's code left. So it
-\ gives quick answers alone: an error, at once. When it met none, the same text is run
-\ again from the start file, and that run is the answer: `accepted`, with the status
-\ 0, is never said of another (answer-code).
+\ gives quick answers alone: an error, at once. When it met none, the answer is that of a
+\ run of the same text from the start file, begun beside it (--jobs 2 or more) or then:
+\ `accepted`, with the status 0, is never said of another (answer-code).
 \ The two ways to the asker are open in this process alone: every copy closes them
 \ (lib/copies.fs), so no code of an attempt can write an answer or ask in its place.
 \
@@ -45,7 +45,9 @@ begin-structure /wm
   field: wm-goable        \ true: later attempts can go on from this one
   field: wm-again         \ true: the answer is of the second run, alone
   field: wm-differs       \ true: Lean reports errors in that one and did not in the first
+  field: wm-beside        \ true: that one was begun beside the first
   field: wm-first   field: wm-first-spent   \ milliseconds, microseconds of the first
+  field: wm-earlier       \ milliseconds of the attempt before the item's own begin
   field: wm-judged        \ true: a clean process has checked what the attempt declares
   field: wm-unproved   field: wm-checked   field: wm-kept    \ of the report
   field: wm-declared      \ the declarations and examples that the kernel accepted
@@ -184,7 +186,7 @@ texts-end constant warm-words
 : text-sum ( -- c-addr u )
   rq rq-text @ string-text wm wm-sum span-sha256  wm wm-sum wm wm-hex sha256-hex
   wm wm-hex 64 ;
-: attempt-ms ( -- n ) this it-begun 2@ ms-since wm wm-first @ + ;
+: attempt-ms ( -- n ) this it-begun 2@ ms-since wm wm-earlier @ + ;
 : told-times ( -- )
   s" ms" jl jw-key jl jw-open-object  wm wm-elaborate @ s" elaborate" jl-n
   wm wm-check @ s" check" jl-n  wm wm-again @ if wm wm-first @ s" after" jl-n then
@@ -276,33 +278,44 @@ texts-end constant warm-words
   s" the process that holds the imports was lost: it is made again" exit-limit told-stop
   0 bases-cut  start-begun start-waits? 0= if
     s" the imports could not be loaded again" exit-fault fail then ;
-: asked-ok? ( -- flag )
-  ms-asked rq rq-seconds @ rq rq-megabytes @ wm wm-steps @
-  rq rq-keep @ wm wm-again @ 0= and
-  1 item it-file @ string-text  rq rq-text @ string-text attempt-asked ok? ;
-: heard? ( -- flag )
-  asked-ok? if ms-asked attempt-heard if heard-parts exit then then false ;
+\ alone: 0, alone-beside or alone-asked.
+: question! ( alone -- )
+  wa wa-alone !  wm wm-attempts @ wa wa-number !
+  rq rq-seconds @ wa wa-seconds !  rq rq-megabytes @ wa wa-megabytes !
+  wm wm-steps @ wa wa-steps !  rq rq-keep @ wm wm-again @ 0= and wa wa-keep !
+  1 item it-file @ string-text wa wa-file 2!  rq rq-text @ string-text wa wa-body 2! ;
+: heard? ( alone -- flag )
+  question!  ms-asked attempt-asked ok? 0= if false exit then
+  ms-asked attempt-heard if heard-parts else false then ;
 : no-base? ( -- flag ) ap ap-status @ 0=  ap-units no-base compare 0= and ;
+\ An attempt that goes on from another, and is to be answered by a run of its own.
+: went-quickly? ( -- flag ) wm wm-steps @ 0<>  rq rq-quick @ 0= and ;
+: beside? ( -- flag ) went-quickly? helped? and ;
 \ (The attempt to go on from can be gone: then this one begins at the start file.)
 : tried? ( -- flag )
-  steps-asked wm wm-steps !  heard? dup 0= if exit then
-  no-base? if drop 0 wm wm-steps !  0 bases-cut  heard? then ;
+  steps-asked wm wm-steps !  beside? wm wm-beside !
+  wm wm-beside @ if alone-beside else 0 then heard? dup 0= if exit then
+  no-base? if drop 0 wm wm-steps !  0 bases-cut  0 heard? then ;
 : run-timed ( -- ) ms-of-item wm wm-elaborate ! ;
 : lean-failed? ( -- flag ) ap ap-status @ 0=  ap-units units-failed? and ;
 \ An error, a stop and another header are answers; no error is none yet.
-: goes-again? ( -- flag )
-  wm wm-steps @ 0<>  rq rq-quick @ 0= and  ap ap-status @ 0= and
-  ap-units units-failed? 0= and  ap-units other-header compare 0<> and ;
-\ The same text from the start file, with all of its time.
+: goes-again? ( -- flag ) went-quickly? no-error-met? and ;
+\ The answer of the run beside, or, where there is none, of one begun now, with all of
+\ its time.
+: beside-heard? ( -- flag )
+  wm wm-beside @ if alone-asked heard? else false then dup if no-base? 0= and then ;
+: alone-heard? ( -- flag )
+  beside-heard? if true exit then
+  wm wm-first @ wm wm-earlier !  item-anew drop  0 heard? ;
 : tried-alone ( -- flag )
   ms-of-item wm wm-first !  ap ap-spent @ wm wm-first-spent !
-  true wm wm-again !  0 wm wm-steps !  item-anew drop
-  heard? run-timed 0= if helper-lost exit then
+  true wm wm-again !  0 wm wm-steps !
+  alone-heard? run-timed 0= if helper-lost exit then
   lean-failed? wm wm-differs !  heard-told ;
 : tried-anew ( -- )
   item-anew drop  0 wm wm-elaborate !  0 wm wm-check !
   false wm wm-again !  false wm wm-differs !
-  0 wm wm-first !  0 wm wm-first-spent ! ;
+  0 wm wm-first !  0 wm wm-first-spent !  0 wm wm-earlier ! ;
 : attempt-tried ( -- flag )   \ false: nobody reads the answers
   tried-anew  tried? run-timed  wm wm-steps @ wm wm-went !
   0= if helper-lost exit then  rq rq-keep @ if base-noted then
