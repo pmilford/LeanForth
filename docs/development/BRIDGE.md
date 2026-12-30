@@ -676,8 +676,8 @@ that Lean builds from projections instead, or none).
   propositions of each elimination) with every field of each ConstantInfo compared, definitions by
   their recursors, and 38 `bad-ind-*` cases, 36 of them
   refused by Lean and by LeanForth and 2 accepted by both (a type or a constructor named `_nested`), and the 28 of its review (mdata in each
-  place above, a name `T.rec_1` taken, a field that grows). On 2026-12-21: 169 equal, 63 known differences
-  (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
+  place above, a name `T.rec_1` taken, a field that grows). On 2026-12-30, with
+  the unsafe blocks and `init_quot`: 299 equal, 45 known differences (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
   `prelude` inputs of `tests/il/fixtures/Frontend.lean` (and on 12 that import Init, slice 5a:
