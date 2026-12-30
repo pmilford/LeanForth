@@ -355,9 +355,9 @@ defer walk ( name -- )
 : t-end ( -- )
   ." modules: " items# .decimal ." ; accepted and written: " accepted# .decimal
   ." ; not accepted: " items# accepted# - .decimal cr  cli-not-proved-noted .way-line ;
+: j-build ( -- ) j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
 : j-end ( -- )
-  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
-  items# s" modules" j-n  accepted# s" accepted" j-n  cli-not-proved @ s" notProved" j-n
+  j-build  items# s" modules" j-n  accepted# s" accepted" j-n  cli-not-proved @ s" notProved" j-n
   cli-worst @ s" status" j-n  j-close ;
 
 \ ---- The command.
@@ -389,8 +389,11 @@ defer walk ( name -- )
 : build-hooks ( -- )
   true el el-build !  [: dir-only search-path! ;] is search-path
   [: ['] build-closed? io-closed!  ['] dir-answer io-answers! ;] is names-closed ;
+: j-build-stopped ( -- )
+  j-build  stop-text s" stopped" j-text  cli-worst @ s" status" j-n  j-close ;
+: t-build-stopped ( -- ) ." error: " stop-text type cr ;
 : build-stopped ( code -- )
-  status-of-stop cli-code!  json? if false j-stopped else ." error: " stop-text type cr then ;
+  status-of-stop cli-code!  ['] j-build-stopped ['] t-build-stopped reported ;
 lf-bridge set-current
 : build-run ( -- n )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2!  cli-start  build-hooks

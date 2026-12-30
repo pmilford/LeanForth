@@ -241,7 +241,8 @@ T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such
 T{ src s" -o: there is something already" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T
 T{ out s" /a/b" s+ s" -o: its folder does not exist" dir-says  out file-status nip 0<> -> 4 true true }T
-T{ s" Base --json --kept" s\" \"status\":4" line-says -> 4 true }T
+T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"stopped\":\"usage: build " line-says
+   s\" \"status\":4}\n" said? -> 4 true true }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye

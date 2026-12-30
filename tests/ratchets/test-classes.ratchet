@@ -92,7 +92,7 @@ test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fix
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
 test-cli-library                   unit    tests/cli/library.fs: check --olean --session's words: the table, a stop, a session broken by a throw
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
-test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
+test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end; tests/cli/build.fs: bin/leanforth build with doubles for Lean: refused files, hostile messages, what a file's code sees of the folder
 test-elab-1                        e2e     once: each file both ways itself, the reports compared (--fast); a fifth of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
 test-elab-2                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the second part of its files
 test-elab-3                        e2e     once: each file both ways itself, the reports compared (--fast); the same, the third part of its files
@@ -101,6 +101,7 @@ test-elab-5                        e2e     once: each file both ways itself, the
 test-fork-server                   unit    tests/elab/test_fork_server.py: the server of test-elab without its seeds: each run's status, no ended process left, the time limit
 test-elab-output                   e2e     tests/elab/elab_output.py: bin/leanforth elab -o (SEED=DIR): every byte of the module files, with and without a `module` header and with a package's name, against pinned Lean's `lean -o`; a value of every kind that a file's own code saves; no file for an error; our file imported by pinned Lean and by elab
 test-elab-output-all               e2e     tests/elab/elab_output_all.py: bin/leanforth elab --all LIST -o DIR (SEED=DIR): the module files of a list, with --jobs 1 and 2 and with --separate, are pinned Lean's bytes for each accepted file and are not there for any other
+test-elab-build                    e2e     tests/elab/elab_build.py: bin/leanforth build (SEED=DIR): the first 50 files of Init from their sources alone, each part Lean's bytes; parts taken from the disk meanwhile; a wrong theorem and what imports it
 test-elab-modules-1                e2e     a fourth of tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered
 test-elab-modules-2                e2e     the same, the second part of its cases
 test-elab-modules-3                e2e     the same, the third part of its cases
