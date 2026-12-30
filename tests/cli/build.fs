@@ -286,7 +286,7 @@ T{ link-comes on  s" A.One" built  s" A.One: not accepted (status 4): one of its
 variable link-throws
 :noname ( fname c-addr u -- ) part-filled  link-throws @ throw ; ' output-part replace-word
 \ (Looked for as the process ends, not after its context has been cleared.)
-: said-and-left ( -- n flag ) build-said  s" find '" out s+ s" ' -type f | grep -q One" s+ system $? 0= ;
+: said-and-left ( -- n flag ) build-said  s" find '" out s+ s" ' -name '*.partial' | grep -q ." s+ system $? 0= ;
 T{ -4 link-throws !  out-gone s" A.One" line-for  ' said-and-left in-context  s" error: " said?  link-throws off
    -> 5 false true }T
 T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
