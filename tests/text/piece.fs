@@ -74,6 +74,11 @@ T{ 80 80 81 grouping made-text 2drop  2 0 9 sign-owned  6 4 9 sign-owned  wrong-
 T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-owned  wrong-sign -> 8 }T   \ its end is right
 T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 0 7 sign-owned  wrong-sign -> 8 }T   \ its beginning is
 T{ 0 0 9 sign-owned  wrong-sign -> 8 }T                  \ a is no sign
+\ A node of the sign alone says nothing of its values; and a sign without values has none
+\ that could be wrong.
+T{ 80 80 81 grouping made-text 2drop  2 2 3 sign-owned  2 0 5 sign-owned  6 6 7 sign-owned  wrong-sign -> 8 }T
+: lone-sign ( -- p ) 70 70 whole  s" 0" 0 1 token made-by part+ operands-marked ;
+T{ lone-sign made-text 2drop  wrong-sign -> -1 }T
 \ One of a row need only end where its value does, if another sign stands before that.
 T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-in-row  wrong-sign -> 8 }T
 : rowed ( -- p )   \ a > b > c, the second made first
