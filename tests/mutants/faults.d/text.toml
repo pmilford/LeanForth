@@ -2668,7 +2668,7 @@ id = "text-sign-takes-below"
 file = "src/text/steps.fs"
 old = '''?open 1 ?values  dup marked? ?second'''
 new = '''?open  dup marked? ?second'''
-test = "$GFORTH tests/text/every-word.fs"
+test = "$GFORTH tests/text/steps.fs"
 reason = "<-, ↓ or ↑ with no value before it takes a cell of the caller and is skipped in silence"
 
 [[fault]]
