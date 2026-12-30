@@ -169,11 +169,21 @@ class Hosts(unittest.TestCase):
         self.change()
         for row, why in (("tests/lib/a.fs 073", "a row is FILE HOST REASON"),
                          ("tests/lib/a.fs 0.6 old", "no host 0.6"),
-                         ("tests/lib/gone.fs 073 old", "is no unit test file")):
+                         ("tests/lib/gone.fs 073 old", "is no unit test file"),
+                         ("tests/lib/gone.fs native old", "is no unit test file"),
+                         ("tests/lib/helper-file.fs 073 old", "is no unit test file")):
+            self.repo.write("tests/lib/helper-file.fs", "\\ run by a program\n")
             self.repo.write("tests/ratchets/hosts-excluded.ratchet", row + "\n")
             status, out = self.check()
             self.assertEqual((status, self.ran()), (2, []), out)
             self.assertIn(why, out)
+
+    def test_a_file_that_a_program_runs_may_have_a_native_row(self):
+        self.repo.write("tests/lib/helper-file.fs", "\\ run by a program\n")
+        self.repo.write("tests/ratchets/hosts-excluded.ratchet", "tests/lib/helper-file.fs native it loads no word\n")
+        self.change()
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
 
     def test_an_unknown_base_is_no_pass(self):
         status, out = self.check("--base", "nowhere")
