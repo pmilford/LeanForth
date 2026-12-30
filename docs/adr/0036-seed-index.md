@@ -38,6 +38,20 @@ One file more in the seeds' folder, `seeds.index`. With it a run learns of a fun
 
 **What this means for trust.** The kernel checks every proof of what it is given, whatever the index says; nothing of it reaches the checker. Whoever can write into the seeds' folder can do all of the last row today by changing a seed, so the index gives an attacker nothing new. A kept proof is filed under the index too (its header, which holds the SHA-256 of every section), as it is under the seeds. `--final` rests on what it rested on before, and its list names no index.
 
+## What it gives (2026-12-29)
+Instructions in G (10^9) of `elab --no-kept` on gforth-fast 1.0.2 with machine code, one processor, each report the same byte for byte:
+
+| File | whole | by the index | memory, whole and by the index |
+|---|---|---|---|
+| four lines without an import | 38.5 | 28.4 | 1.06 and 0.80 GB |
+| the same `--kept`, first and second run | 46.9, 40.2 | 36.7, 30.0 | the same |
+| `Mathlib/CategoryTheory/Core.lean`, imports not checked | 66.7 | 57.0 | |
+| `import Mathlib` and nothing else | 80.7 | 70.5 | |
+| the same and two short proofs | 150.7 | 140.7 | |
+| `Mathlib/Data/Nat/Digits/Defs.lean` | 170.6 | 160.9 | |
+
+`--final` is as before (52.2). The index takes 10.7 MB of disk and is made in 3 s.
+
 ## Considered and not taken
 - *Seeds without the bodies, a second set of files*: saves 2.5 G only.
 - *The seeds mapped into memory and not read* saves about 0.1 s more. A mapped file that is written over during a run changes under the reader, or ends the program when it gets shorter. And the default run hashes every byte anyway.
