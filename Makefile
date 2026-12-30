@@ -1327,6 +1327,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/closure.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/quot-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs

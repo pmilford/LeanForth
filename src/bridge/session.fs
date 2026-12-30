@@ -6,9 +6,9 @@
 \ a set of slots the kernel admitted, and only that very object is inserted.
 \
 \ The slots. The first call opens the kernel's session over a small checked base: Eq and
-\ the quotient's four constants, written from the Environment's own objects (a session
-\ takes no quotient record), or, for an Environment without them (a `prelude` file), one
-\ definition whose name is a number. Every later slot has an owner: a constant of the
+\ the quotient's four constants, written from the Environment's own objects, or, for an
+\ Environment without them (a `prelude` file), one definition whose name is a number:
+\ then the four are steps like any other, once `init_quot` or a module brings them. Every later slot has an owner: a constant of the
 \ Environment checked because a declaration needs it (a library slot: ks-library?), or a
 \ ConstantInfo the session inserted (a user's slot); a slot neither accepted nor
 \ relaxed has none.
@@ -40,6 +40,8 @@
 \       ks-need-for ( e marked? -- )  the same, for a user that is unsafe or partial when
 \       marked? is true: it may use imports that are so (ADR 0027), which are then checked
 \       in Lean's relaxed mode and get a library slot that is relaxed, never accepted
+\       ks-need-eq ( -- )  the same for Eq, which the quotient's constants rest on and do
+\       not all name
 \   ks-need-names ( names -- )  the same for a Lean Array of the names used, by a user of
 \       which only the kernel will say whether it is safe
 \   ks-dump ( name -- )  the constant itself and what it needs, checked so
@@ -49,7 +51,9 @@
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
 \       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
 \       all accepted, each of its name. ks-run-mutual ( cinfos fuel -- outcome ) is the
-\       same for a mutual declaration's definitions, a line each.
+\       same for a mutual declaration's definitions, a line each; ks-run-quot for the
+\       quotient's four constants (bridge/quot-decl.fs), a step each: ok only when all
+\       four are accepted and without a warning.
 \       ks-run-lines ( cinfos fuel mutual? lines records -- outcome ) is the same for one
 \       that another writer wrote (bridge/units-check.fs): lines ( -- outcome ) gives its
 \       lines to step-line, of which records are declarations, and cinfos stand for them
@@ -353,6 +357,12 @@ lf-bridge-private set-current
 : unit! ( i*x n xt -- ) ks ks-xt ! args! ;
 : unit-arg@ ( k -- x ) cells ks ks-args + @ ;
 : args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
+: quot-unit? ( -- flag ) ks ks-xt @ ['] bx-quot = ;
+\ xt ( i*x val -- j*x ) on the Val of each constant of the unit.
+: unit-each ( i*x xt -- j*x ) {: xt :}
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ cinfo-val xt execute exit then
+  quot-unit? if 0 unit-arg@ xt execute exit then
+  ks ks-n @ 0 ?do i unit-arg@ xt array-each loop ;
 \ The group mark of one given alone; of the library's, an unsafe or partial definition is
 \ a group of itself (ADR 0027 U2). Only cinfos of the simple kinds are asked about.
 : simple-mark ( cinfo -- mark ) dup cinfo-val swap cinfo-kind alone-mark ;
@@ -380,9 +390,6 @@ lf-bridge-private set-current
 : relaxed-only ( first n outcome -- first n outcome' )
   3dup relaxed-run? if drop outcome-ok else outcome-invalid outcome-and then ;
 : taken-as ( first n outcome -- first n outcome' ) unit-marked? if relaxed-only then ;
-\ The quotient is only ever in the base, as a session takes no quotient record: met later,
-\ it gets the base's outcome when that was refused.
-: no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
 : warned ( -- outcome )
   s" the kernel accepts it with a warning only" msg-new outcome-rejected tuck cl-refuse ;
 \ A unit the kernel accepts with a warning is not the one Lean's Environment has: refused,
@@ -395,9 +402,11 @@ lf-bridge-private set-current
 : library-set ( -- set outcome )
   ks ks-library-set @ ?dup if outcome-ok exit then
   ['] ks-library? ks ks-library-set picked-set ;
-: (library-set+) ( first n -- ) {: f n :}
-  ks ks-library-set @ f n kss-set-grow
-  ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
+\ The set kept at last, grown by the n slots from first, or let go.
+: set-grown ( first n last -- outcome )
+  {: last :}  last @ -rot kss-set-grow
+  dup ok? 0= if swap kss-set-free 0 swap then  swap last ! ;
+: (library-set+) ( first n -- ) ks ks-library-set set-grown drop ;
 : library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
 : unit-kept ( first n -- outcome )
   over ks ks-unit !  2dup unit-verdict
@@ -409,11 +418,18 @@ lf-bridge-private set-current
 : assumed-step ( -- first n outcome )
   true ks ks-assuming !  ['] unit-stepped catch  false ks ks-assuming !  throw
   dup ok? if 1 ks ks-assumed +! then ;
+\ The quotient's constants are never assumed, nor is Eq, which they rest on (ADR 0037 Q8):
+\ the audit alone sees nothing of a quotient record but its form.
+: eq-unit? ( -- flag )
+  false [: ( flag val -- flag' ) val-name cl cl-eq @ name= or ;] unit-each ;
+: assumed-unit? ( -- flag )
+  ks-assumes? if quot-unit? eq-unit? or 0= else false then ;
 : step-now ( -- outcome )
-  default-fuel lf-check-budget  ks-assumes? if assumed-step else unit-stepped then
+  default-fuel lf-check-budget  assumed-unit? if assumed-step else unit-stepped then
   dup ok? if drop unit-kept else nip nip with-reason then ;
+\ (The quotient of an Environment whose own base was refused gets that base's outcome.)
 : new-unit ( -- outcome )
-  ks ks-xt @ ['] bx-quot = if no-quot exit then
+  quot-unit? if ks ks-no-quot @ ?dup if exit then then
   ks ks-ahead @ ?dup if execute else step-now then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
@@ -451,11 +467,6 @@ lf-bridge-private set-current
 \ A constant of the last unit accepted. (Its slot is noted for the copies; in one, the
 \ notes stay the library's, though the file check the same object again.)
 : made-known! ( cinfo -- ) dup known!  ks ks-first @ if drop else step-noted then ;
-\ xt ( i*x val -- j*x ) on the Val of each constant of the unit.
-: unit-each ( i*x xt -- j*x ) {: xt :}
-  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ cinfo-val xt execute exit then
-  ks ks-xt @ ['] bx-quot = if 0 unit-arg@ xt execute exit then
-  ks ks-n @ 0 ?do i unit-arg@ xt array-each loop ;
 : unit-known! ( -- ) [: ( val -- ) val-name kenv-find if made-known! then ;] unit-each ;
 : any-known? ( -- flag )
   false [: ( flag val -- flag' ) val-name ks-library-of 0<> or ;] unit-each ;
@@ -669,6 +680,7 @@ lf-bridge set-current
 : ks-set-ready ( -- outcome ) ['] library-set step-set step-in nip ;
 : ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps during-imported ;
 : ks-need ( e -- ) false ks-need-for ;
+: ks-need-eq ( -- ) cl cl-eq @ counted 0 box expr-mk-const dup ks-need dec ;
 : ks-need-names ( names -- ) true cl-asking! ['] cl-names during-imported ;
 : ks-dump ( name -- ) false cl-asking! ['] cl-dump during-imported ;
 
@@ -730,10 +742,11 @@ lf-bridge-private set-current
   first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
 : user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
-: run-over ( cinfos fuel mutual? -- outcome )
-  ks ks-mutual ! own-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
+: run-in ( cinfos fuel mutual? set-xt -- outcome )
+  {: made :}  ks ks-mutual ! own-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
   0 ks ks-stray !  lf-diag-clear
-  ['] step-lines ['] user-set stepped ks-ended own-verdict ;
+  ['] step-lines made stepped ks-ended own-verdict ;
+: run-over ( cinfos fuel mutual? -- outcome ) ['] user-set run-in ;
 : run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
@@ -745,6 +758,24 @@ lf-bridge set-current
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
 : ks-warned? ( -- flag ) ks-slot cinfos# unwarned? 0= ;
+lf-bridge-private set-current
+\ The quotient's constants, a step each (ADR 0037 Q1, Q2): the first over the visible
+\ slots, each later one over that set and the ones before it. One that the kernel accepts
+\ with a warning is not Lean's.
+: grown-set ( -- set outcome ) ks ks-user-set @ outcome-ok ;
+: quot-set ( k -- set-xt ) if ['] grown-set else ['] user-set then ;
+: quot-taken ( outcome -- outcome' )
+  dup ok? 0= if exit then
+  ks-warned? if drop outcome-invalid else drop ks-slot 1 ks ks-user-set set-grown then ;
+: quot-step ( cinfos fuel k -- outcome )
+  {: k :} swap k array-uget-borrowed counted mk-empty-array swap array-push {: one :}
+  0 ks ks-lines !  one swap false k quot-set run-in quot-taken  one dec ;
+lf-bridge set-current
+: ks-run-quot ( cinfos fuel -- outcome )
+  {: cinfos fuel :}  outcome-ok
+  4 0 do dup ok? if drop cinfos fuel i quot-step then loop
+  cinfos ks ks-cinfos !
+  dup ok? if ks-slot 3 - ks ks-last ! then ;   \ (their slots follow one another)
 lf-bridge-private set-current
 : clash-of ( cinfo -- name | 0 ) info-name dup ks-library-of 0= if drop 0 then ;
 : slot-clash ( d -- name | 0 )

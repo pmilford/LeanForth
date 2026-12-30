@@ -17,8 +17,8 @@
 \     it is closed unread and forgotten, and the walk is made once more, from its
 \     beginning, without copies. So every refusal is found, and told, as if there were
 \     none.
-\   - An unsafe or partial constant (ADR 0027) is not written ahead: all before it is
-\     published, then it is checked here.
+\   - An unsafe or partial constant (ADR 0027) is not written ahead, nor one of the
+\     quotient's: all before it is published, then it is checked here.
 \
 \ Only for a process that runs no code of a file, with one thread, in which no other copy
 \ runs that must not hold a pipe of these: each copy begun meanwhile has to be one of the
@@ -210,7 +210,7 @@ end-structure
   all-published ahead-refused? if outcome-unsupported else step-now then ;
 : ahead-unit ( -- outcome )
   ahead-refused? if outcome-unsupported exit then
-  unit-marked? if marked-now else written-ahead then ;
+  unit-marked? quot-unit? or if marked-now else written-ahead then ;
 
 \ ---- After a refusal: as if nothing had been written after the last step accepted.
 : ahead-slot-closed ( d -- ) step-begins library-set? swap 1 kss-checks ;

@@ -35,8 +35,9 @@
 \ a constant it uses that LeanForth's kernel does not accept (each is
 \ checked when a declaration first needs it, with all it needs: session.fs's
 \ ks-need), an imported constant that is unsafe or partial and that the
-\ declaration names itself, an unsafe inductive block and a quotient
-\ declaration. Unsafe and partial declarations (ADR 0023) are checked in
+\ declaration names itself, an unsafe inductive block, and the quotient over
+\ an unsafe Eq. `init_quot` (ADR 0037) adds the quotient's four constants, all or
+\ none. Unsafe and partial declarations (ADR 0023) are checked in
 \ Lean's relaxed mode: a constant of a class the declaration's mode does
 \ not allow is refused (type_checker.cpp 109-117); a mutual one by
 \ add_mutual's rules and in its two phases
@@ -82,8 +83,11 @@ require ./replace.fs
 require ./kexc.fs
 require ./session.fs
 require ./inductive.fs
+require ./quot-decl.fs
 
 bridge-open
+import: quot-init? _private.Lean.Environment.0.Lean.Kernel.Environment.isQuotInit
+import: quot-init! _private.Lean.Environment.0.Lean.Kernel.Environment.markQuotInit
 import: to-kernel-env Lean.Environment.toKernelEnv
 import: update-base _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd
 \ Not by its C name, lean_io_cancel_token_is_set: that is isSetExport, which takes the
@@ -230,8 +234,9 @@ lf-bridge-private set-current
 : missing-noted ( name -- )
   dup undecided-as if swap unchecked-text swap undecided! else
     sorry-name? if stand-in-noted then then ;
-: unknown-exc ( e -- exc )
-  const-name dup missing-noted kenv+ swap counted kexc-unknown ;
+: unknown-name-exc ( name -- exc )
+  dup missing-noted kenv+ swap counted kexc-unknown ;
+: unknown-exc ( e -- exc ) const-name unknown-name-exc ;
 \ A refused declaration can use such an axiom of Lean's: then the refusal can be the
 \ axiom's fault, and there is no verdict on that declaration either.
 : stands-in? ( name -- flag )
@@ -407,7 +412,44 @@ lf-bridge-private set-current
   ind-decl-types ['] member-need list-each
   ind-decl-types ['] ctors-need list-each  unmet ;
 
-\ ---- Mutual definitions (add_mutual) and quotients.
+\ ---- `init_quot` (ADR 0037 Q3): Eq as quot.cpp 19-44 asks for it, the four names, and
+\ what Lean does not ask, whether that Eq is unsafe.
+: quot-exc ( c-addr u -- exc )
+  s" failed to initialize quot module, " msg-new -rot msg+ text-exc ;
+\ Whether the constant's type is the one that xt ( level -- e ) makes of its own universe
+\ parameter.
+: typed-as? ( cinfo xt -- flag )
+  swap cinfo-val dup val-params hd counted level-mk-param rot execute
+  dup rot val-type expr-eqv 0<> swap dec ;
+: eq-form-exc ( cinfo -- exc | 0 )
+  dup cinfo-kind info-induct <> if
+    drop s" environment does not have 'Eq' type" quot-exc exit then
+  dup params# 1 <> if
+    drop s" unexpected number of universe params at 'Eq' type" quot-exc exit then
+  dup cinfo-val ind-ctors list-length 1 <> if
+    drop s" unexpected number of constructors for 'Eq' type" quot-exc exit then
+  ['] eq-type typed-as? if 0 else s" 'Eq' has an expected type" quot-exc then ;
+: unsafe-eq-exc ( -- exc )
+  s" the quotient over an unsafe 'Eq' is not supported" msg-new
+  exit-undecided unchecked-exc ;
+\ (A constructor has its type's universe parameters. One of another number, which only
+\ Lean code can put there, is not Eq's.)
+: refl-exc ( name -- exc | 0 )
+  dup find+ ?dup 0= if unknown-name-exc exit then nip
+  dup params# 1 = if dup ['] eq-refl-type typed-as? else false then
+  nip if 0 else s" unexpected type for 'Eq' type constructor" quot-exc then ;
+: eq-exc ( cinfo -- exc | 0 )
+  dup eq-form-exc ?dup if nip exit then cinfo-val ind-ctors hd refl-exc ;
+: quot-taken-exc ( -- exc | 0 )
+  0 4 0 do dup 0= if drop i quot-name taken then loop ;
+: quot-audit ( -- exc | 0 )
+  cl cl-eq @ dup find+ ?dup 0= if unknown-name-exc exit then nip
+  dup cinfo-shaped? 0= if drop s" environment does not have 'Eq' type" quot-exc exit then
+  dup eq-exc ?dup if nip exit then  quot-taken-exc ?dup if nip exit then
+  cinfo-unsafe? if unsafe-eq-exc else 0 then ;
+: quot-needs ( -- exc | 0 ) ks-need-eq unmet ;
+
+\ ---- Mutual definitions (add_mutual).
 : safety-of ( list -- code ) hd kind-defn val-safety ;
 : empty-text ( -- c-addr u ) s" invalid empty mutual definition" ;
 : safe-text ( -- c-addr u )
@@ -446,15 +488,13 @@ lf-bridge-private set-current
   dup member-heads ?dup if nip exit then
   dup vals-names own-names! ['] member-value list-first ;
 : member-needs ( val -- exc | 0 ) kind-defn needs-exc ;
-: other-kind ( -- c-addr u )
-  s" quotient declarations are not supported yet" ;
-: kind-exc ( -- exc )
-  other-kind msg-new exit-undecided unchecked-exc ;
-\ The name a declaration is reported by: a block's first; none for the quotient.
+\ The name a declaration is reported by: a block's first; Quot for the quotient (none
+\ before the session is open).
+: quot-reported ( -- name ) 0 quot-name dup 0= if drop 0 box then ;
 : block-name ( list -- name | 0 )
   dup scalar? if drop 0 box else hd 0 ctor-get then ;
 : decl-name ( decl -- name )
-  dup scalar? if drop 0 box exit then dup decl-kind case
+  dup scalar? if drop quot-reported exit then dup decl-kind case
     kind-mutual of decl-defs dup scalar? if drop 0 box else hd val-name then endof
     kind-induct of 2 ctor-get block-name endof
     drop decl-val val-name 0 endcase ;
@@ -465,7 +505,7 @@ lf-bridge-private set-current
 : block-names ( types -- names )
   mk-empty-array swap ['] type-names+ list-each array-to-list ;
 : decl-names ( decl -- names )
-  dup scalar? if drop 0 box exit then
+  dup scalar? if drop quot-names exit then
   dup decl-kind kind-mutual = if decl-defs vals-names exit then
   dup decl-kind kind-induct = if 2 ctor-get block-names exit then
   decl-name counted 0 box list-cons ;
@@ -627,8 +667,6 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   ks-clash ?dup if clash-exc exit then
   ks-strayed dup if stray-text exit-undecided unchecked-exc then ;
 \ how ( e -- x | 0 ) asked of each of the declaration's terms, until one gives an x.
-: sessioned? ( decl -- flag )
-  decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
 : member-first ( how ind-type|ctor -- how x | how 0 ) 1 ctor-get over execute ;
 : type-first ( how ind-type -- how x | how 0 )
   tuck member-first dup if rot drop exit then
@@ -638,7 +676,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   kd kd-decl @ dup decl-kind {: d k :}
   k kind-induct = if ind-decl-types ['] type-first list-first nip exit then
   k kind-mutual = if d decl-defs ['] def-first list-first nip exit then
-  d sessioned? if d decl-val k val-first nip else drop 0 then ;
+  k kind-quot = if drop 0 else d decl-val k val-first nip then ;
 \ The kernel's refusal alone can rest on a stand-in: what the audit finds, but for a count
 \ of levels, is so whatever that constant is. (ask.fs takes it back when the two types of
 \ the refusal show that it does not.)
@@ -777,10 +815,18 @@ defer step-shown ( infos -- )  ' drop is step-shown
   exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at !
   0 kd kd-apart ! 0 kd kd-asks !  false kd kd-bare ! ;
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
+\ The quotient's four constants, all or none, and the flag set; nothing when it is.
+: given-back ( -- kenv ) kd kd-kenv @ 0 kd kd-kenv !  give-back ;
+: quotient ( -- r flag )
+  0 quot-name named!
+  kenv+ quot-init? if given-back true exit then
+  quot-audit ?dup if failed exit then  quot-needs ?dup if failed exit then
+  kd kd-run held-go  quot-infos kd kd-run !
+  kd kd-run @ kd kd-fuel @ ks-run-quot judged  dup if swap quot-init! swap then ;
 : added ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-mutual = if decl-defs mutual exit then
-  decl-kind kind-induct = if kd kd-decl @ block else kind-exc failed then ;
+  decl-kind kind-induct = if kd kd-decl @ block else quotient then ;
 \ ---- Which view of its imports an Environment shows: told by its header, that is by what
 \ was imported for it, not by the file's text.
 lf-bridge set-current
@@ -828,7 +874,7 @@ lf-bridge-private set-current
   kd kd-kenv @ ks-enter dup ok? if drop added else nip unopened then ;
 : kadd ( kenv decl fuel cancel -- r flag )
   {: cancel :} call-start  cancel cancelled? if interrupted exit then
-  kd kd-decl @ dup sessioned? if entered else added then ;
+  kd kd-decl @ entered ;
 \ The add, a THROW of the stacks' overflow (the audit's and the writer's walks recurse; kd
 \ holds what is owned until ks-insert, which does not recurse) as deepRecursion: the
 \ constants met and not written then failed too.

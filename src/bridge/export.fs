@@ -304,6 +304,9 @@ create stage-taker   \ in /taker's order
 \ ---- The quotient's four constants, a line each.
 : quot-line ( val -- )
   s" quot" lrw-decl-open dup quot-kind lrw-quot-kind dup m-head m-type lrw-decl-close ;
+: quot, ( val -- )
+  dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
+  drop malformed ;
 \ ---- An inductive block: its types, constructors and recursors (Lean Arrays of their
 \ Vals), their names and expressions first, then one line of three lists in key order.
 : shaped ( kind xt val -- kind xt )
@@ -373,6 +376,7 @@ create stage-taker   \ in /taker's order
   dup cinfo-val over cinfo-kind dup simple-kind? 0= if xt execute drop exit then
   rot cinfo-mark bx bx-mark ! bx-val ;
 : gather ( val kind -- )
+  dup info-quot = if drop gathered, quot, exit then
   dup info-induct info-rec 1+ within if member, else other, then ;
 : cinfo, ( cinfo -- )
   dup obj-tag simple-kind? if gathered, then ['] gather cinfo-with ;
@@ -395,9 +399,7 @@ lf-bridge set-current
 : bx-taken-by ( taker -- ) bx bx-taker ! ;
 : bx-end ( -- outcome ) bx-let-go bx-empty 0 bx-marks! lrw-outcome ;
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
-: bx-quot ( val -- )
-  dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
-  drop malformed ;
+: bx-quot ( val -- ) quot, ;
 : bx-block ( types ctors recs -- ) block, ;
 : bx-cinfos ( cinfos -- ) cinfos, ;
 : bx-export ( cinfos sink -- outcome ) bx-start bx-cinfos bx-end ;

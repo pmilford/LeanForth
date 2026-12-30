@@ -148,11 +148,10 @@ T{ roomless-need ks-code lf-diag-session-room = quotless 0 opened-on ok? ks-code
    -> true false 0 }T
 ks-close
 
-\ ---- An Environment without the quotient: the small base. The quotient met later is not
-\ checked: unsupported, never ok.
+\ ---- An Environment without the quotient: the small base. The quotient met later is checked
+\ as library steps, after Eq (quot-decl.fs has the rest).
 T{ none ax-A added? kss-base# -> true 1 }T
-T{ full s" q" unit s" mk" Quot. zero cst1 thm added? -> false }T
-T{ refusals 1- refusal@ dup refusal-code @ swap refusal-lean? -> exit-undecided false }T
+T{ full s" Quot.mk" dotted none expr-mk-const needed -> outcome-ok 9 }T
 ks-close
 
 \ ---- An Environment whose Eq is not Lean's (its recursor without the K rule): its base is
