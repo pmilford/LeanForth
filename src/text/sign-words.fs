@@ -48,6 +48,7 @@ command-forms ' scoped-command has-words scopedNS
   0 child-of dup s" docComment" kind-is? if drop 0 exit then
   s" attributes" kind-is? if 1 else 2 then ;
 : before-part-out ( part -- )
+  dup scalar? ?words
   dup s" declModifiers" kind-is? if modifiers-out else dup before-kind modifier-out then ;
 : up-to-word-out ( stx -- k )   \ k: where its word stands
   dup word-place {: stx k :}  k 0 ?do stx i child-of before-part-out loop
@@ -105,7 +106,6 @@ command-forms ' note-out has-words adaptationNoteCmd
 \ COMMAND[[ a 1 "b" ]]: names, numbers, texts and the command's own words. One that holds
 \ a term or a step of more than one word stays Lean text.
 defer holds-lean? ( stx -- flag )   \ cli/text-out.fs
-:noname ( stx -- false ) drop false ; is holds-lean?
 :noname ( stx -- )
   dup holds-lean? over holds-value? or ?words
   dup up-to-word-out 1+ behind-word ; is general-out

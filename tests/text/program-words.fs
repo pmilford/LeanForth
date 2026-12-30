@@ -63,4 +63,6 @@ T{ s" k[ 'mutual null[ declaration[ 'theorem a val[ ':= b ] ] ] 'end ]" wordless
    s" k[ 'elab str[ '~foo ] tail[ '=> b ] ]" wordless
    s" k[ null[ ] 'word null[ '( ~b ':= c '~) ] ]" s" word[[ (b := c) ]]" becomes -> true true true }T
 T{ s" registerHint[ 'register_hint num[ '200 ] linarith[ 'linarith ] x ]" wordless -> true }T
+\ (Nor one with a part that Lean left out as no tree at all.)
+T{ s" k[ 'word %missing ]" wordless  s" k[ %missing 'word ]" wordless -> true true }T
 .( tests/text/program-words.fs: all tests passed) cr bye

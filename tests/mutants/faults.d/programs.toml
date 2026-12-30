@@ -220,3 +220,20 @@ old = '''dup holds-lean? over holds-value? or ?words'''
 new = '''dup holds-lean? ?words'''
 test = "$GFORTH tests/text/program-words.fs"
 reason = "mutual ... end is written as mutual[[ ... ]], whole declarations in Lean's words that count as translated"
+
+[[fault]]
+id = "program-missing-part"
+file = "src/text/words.fs"
+old = '''dup scalar? ?words   \ Lean's missing, a part that is no tree'''
+new = '''\ Lean's missing, a part that is no tree'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "a part that Lean left out as no tree is read as one, from an address that is none"
+
+[[fault]]
+id = "program-missing-before"
+file = "src/text/sign-words.fs"
+old = ''': before-part-out ( part -- )
+  dup scalar? ?words'''
+new = ''': before-part-out ( part -- )'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "a missing part before a command's word is read as a tree, from an address that is none"

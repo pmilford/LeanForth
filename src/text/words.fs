@@ -565,6 +565,7 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
 \ has them, simps[[ +simpRhs ]]. (to: where the leaf before ends; -1 for the first, which
 \ is the name and written already.)
 : argument-word ( to leaf -- to' )
+  dup scalar? ?words   \ Lean's missing, a part that is no tree
   over 0< if 2drop 0 exit then
   dup leaf-place {: to leaf from to' :}
   leaf leaf-text ?argument  from to = if out+ else word-out then  to' ;
