@@ -124,15 +124,29 @@ T{ 0 box decl-answer ! init io-text s" (interpreter) unknown declaration 'act'" 
 \ No sorry check: Lean's run_init has none.
 T{ s" bad" lean-name some sorry-answer ! ' give-leaf 7 box action! init io-result-is-ok -> true }T
 
-\ ---- interpreter.prefer_native: set to true as unset; false refused by both, before any code
-\ runs; the options stay the caller's and the look costs no heartbeats.
-: options-kept ( -- n beats ) leaf 0 heartbeats! dup ?native rc@ heartbeats@ ;
-T{ options-kept -> 1 0 }T
-T{ 1 prefer ! ' give-9 7 box action! init io-result-is-ok -> true }T
-0 prefer !  0 init-value !
-.( two "the option interpreter.prefer_native=false" lines on stderr are expected) cr
-T{ ' eval catch ' init catch init-value @ -> rt-not-native rt-not-native 0 }T
+\ ---- interpreter.prefer_native: set to true as unset; both hand its value to the program before
+\ any code is asked for; the options stay the caller's and the look costs no heartbeats.
+variable native-asked   variable order-ok
+:noname ( flag -- ) native-asked ! ; is code-native!
+: options-kept ( -- n beats ) leaf 0 heartbeats! dup options-taken rc@ heartbeats@ ;
+T{ options-kept native-asked @ -> 1 0 1 }T
+: given-9 ( w -- r ) native-asked @ order-ok ! give-9 ;
+: asked-by ( value xt -- flag flag )   \ what the hook was told, and what the code found
+  swap prefer !  2 native-asked !  2 order-ok !  execute drop native-asked @ order-ok @ ;
+T{ ' given-9 7 box action! 1 ' init asked-by 0 ' init asked-by -> 1 1 0 0 }T
+: eval-asked ( value -- flag ) ['] eval asked-by drop ;
+T{ 1 eval-asked 0 eval-asked -1 eval-asked -> 1 0 1 }T
 -1 prefer !
+\ The option as Lean's C++ registers it (cpp 1213); without the export, nothing.
+: as-registered? ( decl -- flag ) {: d :}  d 0 ctor-get prefer-name?
+  d 1 ctor-get 0 box = and  d 2 ctor-get dup obj-tag 1 = swap 0 ctor-get-uint8 1 = and and
+  d 3 ctor-get string-text s" (interpreter) whether to use precompiled code where available"
+  compare 0= and  d 4 ctor-get 0 box = and ;
+T{ options-ready -> }T
+variable registered
+:noname ( n decl -- r ) over prefer-name? over as-registered? and registered !
+  dec dec io-ok-unit ; is register-option
+T{ options-ready registered @ -> true }T
 
 \ ---- the texts of cpp 873-875, 920-923 and 966-973, and an exception's text kept
 T{ s" X" lean-name dup init-read-text swap dec

@@ -23,5 +23,5 @@ lf-bridge order+  ' il-find is bridge-find  ' bridge-bind is load-bind
 ' lean-code-sealed? is bridge-sealed?
 lf-rt order+  ' init-symbol? is image-init?  ' name-string is image-name
 ' code-value-of is code-value  ' code-boxed-of is code-boxed
-' init-value! is code-init!  order-
+' init-value! is code-init!  ' prefer-native! is code-native!  order-
 order-

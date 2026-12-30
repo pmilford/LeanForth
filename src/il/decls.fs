@@ -106,6 +106,7 @@ begin-structure /lean-info
   \ Of a run's program (program.fs; 0 in the image): its Lean.IR.Decl object, and the
   \ environment it was found in, counted, until it is compiled.
   field: info-decl  field: info-env
+  field: info-own      \ made while interpreter.prefer_native was false (its callees too)
   field: info-maker    \ of a body not compiled yet: the word that does it (stubs.fs)
   \ Of a seed's body (load.fs): the source it is read from again, and its F record's
   \ offset there, a double, and hash.

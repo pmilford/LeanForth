@@ -1712,3 +1712,24 @@ never bad: accepted
 theorem bad : 1 = 2 := rfl
 theorem good : 1 = 1 := rfl
 #eval (IO.Process.exit 0 : IO Unit)
+=== prefer-native-false
+options -Dinterpreter.prefer_native=false
+same-output
+def twice (n : Nat) : Nat := 2 * n
+syntax "the " num : term
+macro_rules | `(the $n) => `($n)
+initialize counter : IO.Ref Nat ← IO.mkRef 7
+@[export lean_own_name] def exported (n : Nat) : Nat := n + 40
+#eval (List.range 5).map twice
+#eval s!"{(3.5 : Float).sqrt} {"abc".length} {exported 2}"
+theorem the_four : the 4 = twice 2 := rfl
+twin the 4 => the 5
+=== prefer-native-set
+same-output
+def twice (n : Nat) : Nat := 2 * n
+set_option interpreter.prefer_native false in
+#eval (List.range 3).map twice
+set_option interpreter.prefer_native true
+#eval "ab".length + twice 4
+theorem twice_two : twice 2 = 4 := rfl
+twin = 4 => = 5

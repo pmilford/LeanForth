@@ -18,6 +18,11 @@
 \ exported under, any symbol of its executable, and runs that; the image does not know
 \ which names those are, so a declaration with @[export] is refused when it would run.
 \ Mathlib and its packages have none.)
+\ With interpreter.prefer_native=false (prefer-native! ( flag -- ), the hook code-native!)
+\ only an extern and a declaration with an init attribute, builtin or not, are looked for
+\ in the image (cpp 848), under either name; all else is compiled from the environment's
+\ IR, its callees too, whenever they are compiled (info-own). A Decl has one record: the
+\ option at its first lookup decides, as Lean's process keeps the first lookup of a name.
 \
 \ Records and stubs. The key of a record is the address of the Decl object, never its
 \ name: an environment only grows and a function's callees are declared before it, so
@@ -74,12 +79,14 @@ lf-il set-current
 lf-il-private module-open
 rt-needs inc dec option-take ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
-rt-needs get-regular-init-fn-name-for get-export-name-for raise unknown-text
+rt-needs get-regular-init-fn-name-for get-init-fn-name-for get-export-name-for raise
+rt-needs unknown-text
 rt-needs ?room init-read-text no-native-text no-ir-text owned2
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
   /memo +field prog-names     \ a Name object -> its record in prog-env
   field: prog-env             \ the environment prog-names is of, counted, or 0
+  field: prog-own             \ interpreter.prefer_native is false for the lookups now
   /slab +field prog-inits     \ the records with a value of run-init
   field: prog-em              \ an emitter not in use, or 0
   field: prog-records  field: prog-bodies
@@ -106,7 +113,20 @@ end-structure
 : init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for some? ;
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
+: init-marked? ( env n -- flag ) [rt] owned2 [rt] get-init-fn-name-for some? ;
 : export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for some? ;
+
+\ ---- interpreter.prefer_native: the names met under the other value are forgotten. (A
+\ compile leaves the value its code was asked for under; interp.fs sets it at each call.)
+: own! ( flag -- )
+  dup program prog-own @ = if drop exit then  program prog-own !
+  program prog-env cell-take ?dup if [rt] dec then ;
+\ (A Decl that is not well formed is no extern: stub-record then refuses it by its name.)
+: extern? ( d -- flag ) ['] extern-decl? catch if drop false then ;
+\ Whether Lean looks for a symbol of its executable (cpp 848).
+: looked-for? ( env n d own? -- flag )
+  0= if 2drop drop true exit then
+  extern? if 2drop true else init-marked? then ;
 
 \ ---- refusals
 : refuse ( info c-addr u -- )
@@ -122,7 +142,7 @@ end-structure
 
 \ ---- compiling a record's Decl
 defer name-record ( env n -- info )
-: callee-of ( n info -- info' ) info-env @ swap name-record ;
+: callee-of ( n info -- info' ) dup info-own @ own!  info-env @ swap name-record ;
 : decl-into ( info em -- decl ) {: info em :}
   info info-decl @ ['] callee-of info em emit-arena read-decl ;
 : read-checked ( info em -- decl ) dup emit-arena il-empty
@@ -134,7 +154,11 @@ defer name-record ( env n -- info )
   1 program prog-bodies +! info env-done ;
 : compile-one ( info -- ) take-emitter ['] compile-with ['] give-emitter finally ;
 \ Refused: Lean may run another function, found by the C name (cpp 855-864).
-: ?exported ( info -- info ) dup info-env @ over info-decl @ decl-name-of export-name? if
+: by-symbol? ( info -- flag )
+  {: info :} info info-env @  info info-decl @ dup decl-name-of swap  info info-own @
+  looked-for? ;
+: ?exported ( info -- info ) dup by-symbol? 0= if exit then
+  dup info-env @ over info-decl @ decl-name-of export-name? if
   s" its @[export] name, which Lean looks up in its executable, is not supported yet"
   refuse then ;
 \ An extern has no code to compile. Called with arguments: call's error (cpp 966-973);
@@ -176,7 +200,7 @@ defer name-record ( env n -- info )
 : text-record ( n -- info ) 1 name-string dup [rt] string-text info-lay swap [rt] dec ;
 \ Decl d of env, not in the image: its shape checked, then its stub.
 : stub-record ( env d -- info ) dup decl-name-of text-record {: env d info :}
-  env [rt] inc env info info-env ! d info info-decl !
+  env [rt] inc env info info-env ! d info info-decl !  program prog-own @ info info-own !
   d ['] decl-shape catch ?dup if nip info swap refuse-read then
   obj-type? info info-obj ! [rt] array-size info info-arity ! drop
   info dup info-arity @ if own-stub else constant-stub then info ;
@@ -195,7 +219,8 @@ defer name-record ( env n -- info )
 \ The image's record of n when Lean's executable would hold n's symbol, else 0.
 : image-record ( env n -- info | 0 ) tuck l-stem? if image-info else drop 0 then ;
 : decl-record ( env n d -- info ) dup code-at ?dup if >r drop 2drop r> @ exit then
-  {: env n d :} env n image-record ?dup if d over keep-code exit then env d own-record ;
+  {: env n d :}  env n d program prog-own @ looked-for? if
+    env n image-record ?dup if d over keep-code exit then then env d own-record ;
 \ The record of a name that env does not declare: a call raises Lean's error.
 : raise-unknown ( info -- ) info-decl @ [rt] unknown-text [rt] raise ;
 : unknown-record ( n -- info ) dup text-record tuck info-decl !
@@ -239,6 +264,7 @@ lf-il set-current
   2dup record-of dup info-decl @ if own-boxed exit then drop image-boxed ;
 : init-value! ( v env n -- ) 2dup record-of dup constant? 0= if drop no-native-of then
   nip nip dup program prog-inits slab-push [rt] ?room info-cell @ ! ;
+: prefer-native! ( flag -- ) 0= own! ;
 : program-counts ( -- records bodies ) program prog-records cell-pair@ ;
 module-close
 base !   \ the BASE this file was loaded with

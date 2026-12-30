@@ -1,10 +1,10 @@
 \ Unit tests of src/il/program.fs: the declarations of an environment that the image lacks,
 \ compiled when first called. The environment here is an array of Decl objects (ir-build.fs)
-\ and the eight exports of Lean that program.fs and interp.fs ask are stand-ins on it; a name
+\ and the nine exports of Lean that program.fs and interp.fs ask are stand-ins on it; a name
 \ is one component, its text that component (a stand-in Lean.Name.toString in a small seed).
 \ Tested: which code runs (the image's by getSymbolStem, never by the bare name), stubs, keys
 \ (two environments with different code under one name; one Decl in two), the memo of names,
-\ constants, [init] constants, Lean's errors, refusals of malformed and unsupported IR, the
+\ constants, [init] constants, interpreter.prefer_native=false, Lean's errors, refusals of malformed and unsupported IR, the
 \ heartbeats, nested compiles, a heap that refuses, the counts of the objects.
 \ Run from the repository root:  gforth tests/il/program.fs
 include ../support/tester.fs
@@ -51,6 +51,10 @@ variable lookups   \ calls of ir-find-env-decl
 \ Declarations named i... have a regular init function.
 :noname ( env n -- opt ) dup name-text drop c@ [char] i = if s" act" nm option-some else 0 box then
   used ; is get-regular-init-fn-name-for
+\ Those named b... have a builtin one, which only this export tells.
+: marked ( env n -- opt ) dup name-text drop c@ dup [char] i = swap [char] b = or
+  if s" act" nm option-some else 0 box then used ;
+' marked is get-init-fn-name-for
 \ A name that ends in ! is exported under a C name.
 :noname ( env n -- opt ) dup name-text + 1- c@ [char] ! = if s" lean_nat_gcd" nm option-some
   else 0 box then used ; is get-export-name-for
@@ -124,6 +128,47 @@ T{ 5 box e7 s" Fn" run1 5 box e7 s" Fn" run1 -> 2 box 2 box }T
 \ An image constant asked for as a function: Lean's error.
 T{ e5 s" k" nm ' code-boxed-of catch nip nip caught-text string-text
    s" Could not find native implementation of " string-prefix? -> true }T
+
+\ ---- interpreter.prefer_native=false (cpp 848): the environment's own IR, though the image has
+\ code of the name; the image's for an extern and for a declaration with an init attribute.
+s" k" 7 0 box e-num const s" g" 1 ret-num fun s" gg" s" g" call1 fun 3 env1 constant n1
+false prefer-native!
+T{ n1 s" k" nm code-value-of 5 box n1 s" g" run1 5 box n1 s" gg" run1 -> 0 box 1 box 1 box }T
+\ A Decl's first lookup decides: e5's are the image's still, and n1's their own afterwards.
+T{ 5 box e5 s" g" run1 -> 5 box }T
+true prefer-native!
+T{ 5 box n1 s" g" run1 n1 s" k" nm code-value-of -> 1 box 0 box }T
+\ A new Decl is the image's again, though the name was met in this environment before.
+s" g" 1 ret-num fun s" gg" s" g" call1 fun 2 env1 constant n2
+false prefer-native!  n2 s" gg" nm code-boxed-of constant own-gg
+true prefer-native!
+\ The callee of code that was asked for under false is compiled later, under true, and is the
+\ environment's; one asked for under true is the image's, though it is compiled under false.
+T{ 5 box own-gg execute -> 1 box }T
+s" g" 1 ret-num fun s" gg" s" g" call1 fun 2 env1 constant n3
+true prefer-native!  n3 s" gg" nm code-boxed-of constant image-gg  false prefer-native!
+T{ 5 box image-gg execute -> 5 box }T
+\ An extern; a regular and a builtin init attribute, on functions as on constants.
+false prefer-native!
+s" g" nm p1 7 d-extern 1 env1 constant n4
+T{ 5 box n4 s" g" run1 -> 5 box }T
+: all-marked ( env n -- opt ) s" act" nm option-some used ;
+' all-marked is get-init-fn-name-for
+s" k" 7 0 box e-num const s" g" 1 ret-num fun 2 env1 constant n5
+T{ n5 s" k" nm code-value-of 5 box n5 s" g" run1 -> 7 box 5 box }T
+' marked is get-init-fn-name-for
+\ An @[export] name matters only where Lean looks for a symbol: own code runs, an extern that
+\ the image lacks is refused as before.
+s" J!" 3 ret-num fun s" X!" nm p1 7 d-extern s" JK!" 7 4 box e-num const 3 env1 constant n6
+T{ 5 box n6 s" J!" run1 n6 s" JK!" nm code-value-of -> 3 box 4 box }T
+T{ 5 box n6 s" X!" run-code -> ir-refused-throw }T
+\ A Decl that is not well formed is refused by its name, as under true.
+s" BadN" nm 5 box 7 1 a-var b-ret d-fdecl 1 env1 constant n7
+T{ 5 box n7 s" BadN" run-code -> ir-refused-throw }T
+\ The environment is counted once by the memo of names, and let go when the option changes.
+s" Cn" 1 ret-num fun s" Cg" s" Cn" call1 fun 2 env1 constant n8  false prefer-native!
+T{ 5 box n8 s" Cg" run1 n8 rc@ true prefer-native! n8 rc@ true prefer-native! n8 rc@
+   -> 1 box 2 1 1 }T
 
 \ ---- constants: made at the first read, kept; one of unboxed type; one read by a function
 s" Ku" 4 77 box e-num const s" Kr" s" Kt" read1 fun s" Kt" 7 11 box e-num const 3 env1 constant e8
