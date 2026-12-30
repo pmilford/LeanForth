@@ -575,7 +575,7 @@ def ends(expect, tree):
 
 
 def engine(gforth):
-    """The Gforth itself, as a user has it: the tests' own wrappers stay as a shell that holds the way to the asker
+    """The Gforth itself, as a user has it: the tests' own wrappers stay as a shell that takes the signals and holds the way to the asker
     open, closed to nobody, as docs/user/WARM.md says of the asker's own process."""
     if pathlib.Path(gforth).name == "gforth-strict.sh":
         gforth = os.environ["LEANFORTH_GFORTH"]
@@ -594,7 +594,7 @@ def main():
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
-    options.gforth = engine(options.gforth) if options.part == "closed" else options.gforth
+    options.gforth = engine(options.gforth) if options.part in ("closed", "ends") else options.gforth
     failures = []
 
     def expect(what, passed):
