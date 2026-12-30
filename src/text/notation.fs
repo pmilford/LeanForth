@@ -90,7 +90,7 @@ lf-text-private set-current
 : sign-in ( p c-addr u more? -- p' )
   {: more? :}  untight {: joined? :}  tight-behind
   2dup ends-name? 0= {: apart? :}
-  here-place kept-token  over first-part 0= more? and apart? and joined? or
+  here-place kept-token made-by  over first-part 0= more? and apart? and joined? or
   if glued then +part ;
 : ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
 : after-last-mark ( c-addr u -- c-addr' u' )
@@ -107,7 +107,7 @@ lf-text-private set-current
   piece-end levels# 1- level-at min open-to ;
 : put-together ( v1 .. vn level c-addr u -- p )
   {: level a u :}  level closed whole  a u ends-in-operand? if over last-open then
-  level levels# a u begin dup while part-in repeat 2drop 2drop ;
+  level levels# a u begin dup while part-in repeat 2drop 2drop  operands-marked ;
 :noname ( v1 .. vn c-addr u -- v )
   ?open  2dup kind-of levels-of 0= if refuse-sign then
   {: level :} 2drop  binds? if ?closing in-lean-order else levels# ?values then

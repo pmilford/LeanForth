@@ -155,6 +155,8 @@ T{ asks-once leaked-by -> 0 }T
 50 51 symbol symbol both 51 cat both infix-descr s" N.term_=_" known
 35 36 symbol 35 cat both infix-descr s" term_|_" known
 30 20 symbol 40 cat both infix-descr s" M.term_|__1" known
+35 20 symbol 35 cat both infix-descr s" term_&_" known
+30 36 symbol 40 cat both infix-descr s" M.term_&_" known
 10 10 symbol infix-descr s" term_!_" known            \ it ends with a sign, not a value
 9 9 0 box infix-descr s" term_?_" known
 symbol s" term_~_" known  0 box s" term_%_" known      \ no trailing notation
@@ -166,6 +168,8 @@ T{ s" +" asked-sign s" =" asked-sign -> 65 65 66 true 50 51 51 true }T
 \ Two with one sign: that of an open namespace, or of none, goes before the other; of two
 \ such the least level, the most of each side. One of no open namespace serves alone.
 T{ s" |" asked-sign  s" M" open-scope 2!  s" |" asked-sign  s" " open-scope 2! -> 35 36 35 true 30 36 40 true }T
+\ (The most of the left sides too when the first one asked has it.)
+T{ s" M" open-scope 2!  s" &" asked-sign  s" " open-scope 2! -> 30 36 40 true }T
 T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" asked-sign s" -" asked-sign
    -> false false false false false false }T
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
@@ -378,6 +382,19 @@ sum-again T{ sum-tree met -> -1 }T
 sum-again T{ 0 1 ident 2 3 atom 2 node met -> 2 }T     \ b is not in the tree
 sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all three words
 sum-again T{ 0 box met -> 0 }T
+\ And of its signs: the node that has one as its own, through lists without a kind; Lean's
+\ leaves of no length at a sign's place (hygieneInfo) are none.
+: signed-sum ( -- )   \ a + b, + a sign with operands
+  pieces-clear s" a b +" pieces-text!  0 closed whole s" a" 0 1 token part+ s" +" 4 5 token made-by part+
+  s" b" 2 3 token part+  made-text 2drop ;
+: wrong-in ( stx -- flag ) tree-told misgrouped 0<> ;
+: listed-in ( stx c-addr u -- stx' ) 2>r 1 node dup 1 ctor-release dup 1 2r> name ctor-set ;
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node 2 node wrong-in -> true }T            \ + ( b ) is a node of its own
+signed-sum T{ 0 1 ident 2 3 atom s" null" listed-in 4 5 ident 3 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom s" group" listed-in 4 5 ident 3 node wrong-in -> false }T
+signed-sum T{ 0 1 ident 2 3 atom s" other" listed-in 4 5 ident 3 node wrong-in -> true }T
+signed-sum T{ 0 1 ident 2 2 ident 1 node 2 3 atom 4 5 ident 4 node wrong-in -> false }T
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
 \ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
@@ -465,7 +482,9 @@ T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
 \ ---- The hook and the commands (src/cli/text.fs). Lean's parser is a double: a text that it
 \ is given makes a token of each of its words, in one node; BAD in it is an error there, HALF
 \ ends the command before it, SWALLOWED is no token, a word with A_ before it is an
-\ attribute, with E_ one taken off, and with N_ one that has another one inside; EXIT makes a command that ends Lean's
+\ attribute, with E_ one taken off, and with N_ one that has another one inside; the words
+\ behind := are one node when → or ▸ is among them, and those in parentheses one of their own: it knows no signs;
+\ BARE is an error where a parenthesis is, and NEVER leaves all in one node; EXIT makes a command that ends Lean's
 \ reading; at the end of a text it says `eoi`.
 0 box meanings' !   \ no name is known
 variable plain   \ how often it was given a text that is not made here
@@ -506,12 +525,33 @@ defer in-noted ( stx -- stx' )
   3 node dup 1 ctor-release dup 1 s" in" name ctor-set  stx dec ;
 :noname ( stx -- stx' )
   dup children# 0= if exit then  dup in-at dup 0< if drop else split-at then ; is in-noted
+: leaf-is? ( stx k c-addr u -- flag ) 2>r child-of leaf-text 2r> str= ;
+: sign-kind ( stx -- stx' )   \ Lean's node of a row of these
+  dup children# 0 ?do dup i s" ▸" leaf-is? if dup 1 ctor-release dup 1 s" subst" name ctor-set leave then loop ;
+: value-of ( stx k -- .. node k' )   \ to the ) or the end
+  {: stx k :}  0 begin
+    k stx children# < dup if drop stx k s" )" leaf-is? 0= then while
+    >r stx k child-of counted  k 1+ to k
+    stx k 1- s" (" leaf-is? if
+      stx k recurse to k  stx k child-of counted  k 1+ to k  3 node then
+    r> 1+ repeat
+  node sign-kind k ;
+: at-value ( stx -- k | 0 )   \ behind its :=
+  0 swap dup children# 0 ?do dup i s" :=" leaf-is? if nip i 1+ swap leave then loop drop ;
+: grouped ( stx -- stx' )
+  dup at-value {: stx k :}  k 0= if stx exit then
+  k 0 ?do stx i child-of counted loop  stx k value-of drop  k 1+ node  stx dec ;
+: values-noted ( c-addr u stx -- stx' )   \ of a text with one of these signs
+  {: a u stx :}  a u s" NEVER" found-at if drop stx exit then
+  a u s" →" found-at if drop true else a u s" ▸" found-at dup if nip then then
+  if stx grouped else stx then ;
 : tree-of ( c-addr u -- stx )
-  2dup words-tree in-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup 2dup words-tree in-noted values-noted 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
   a u s" BAD" found-at if log ictx rot said-bad to log then
+  a u s" BARE" found-at if drop a u s" (" found-at if log ictx rot said-bad to log then then
   a u s" HALF" found-at 0= if u then {: end :}  a end tree-of  end log r-new ;
 : parser' ( ictx context mps log -- r )   \ and what it was given is let go
   {: i c m l :} i c m l parser  i dec c dec m dec ;
@@ -598,7 +638,24 @@ T{ all-listed -> false }T
   context [: 0 command-read drop command-text tree-of all-read? ;] asking ;
 T{ s" @[ A_a A_b ] def f := 1 end f" tree-read?  s" @[ A_a[[ , A_b ]] ] def f := 1 end f" tree-read?
    s" def f := SWALLOWED end f" tree-read? -> true false false }T
+T{ s" def f := A b → c → end f" tree-read?  s" def f := A b c → → end f" tree-read? -> true false }T   \ and its signs' values
 T{ no-info s" run_tac" mk-string 2 ctor-2 own-place -> false }T
+\ Which values a sign has is what the words say: where Lean gives it others, the command is
+\ read once more with parentheses around them, and refused if they do not help, or cannot
+\ stand there. The words' own values are right at once, in a row of ▸ too.
+: said-of ( c-addr u -- n )   \ how many errors; made-text is what was read last
+  s" d.lf" 2swap 0 command dup r-errors swap dec ;
+: made-is? ( c-addr u -- flag ) command-text 2swap str= ;
+T{ s" def f := A b → end f" said-of  s" def f := A → b" made-is? -> 0 true }T
+T{ s" def f := A b c → → end f" said-of  s" def f := ( A → ( b → c ) )" made-is? -> 0 true }T
+T{ s" def f := A b → c → end f" said-of  s" def f := ( A → b ) → c" made-is? -> 0 true }T
+T{ s" def f := h k c ▸ ▸ end f" said-of  s" def f := h ▸ k ▸ c" made-is? -> 0 true }T
+T{ s" def f := h k → c ▸ d ▸ end f" said-of -> 0 }T
+: refused-at ( c-addr u -- column )
+  s" d.lf" 2swap 0 command dup r-errors 1 <> throw  dup 0 r-says
+  s" Lean gives this sign other values than the words do, with parentheses too" str= 0= throw
+  dup r-first swap dec ;
+T{ s" def f := A b NEVER → → end f" refused-at  s" def f := A b BARE → → end f" refused-at -> 23 18 }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T

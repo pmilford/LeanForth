@@ -12,7 +12,9 @@
 \ command that has an error is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
-\ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
+\ words, and each of its Lean texts whole (tree-told, unmet), and give each sign the
+\ values that the words gave it (misgrouped): if not, the command is read once more with
+\ parentheses around these values, and refused if that does not help; one that ends Lean's
 \ reading (#exit) is refused; and at the end each theorem and def that was read
 \ must be there, else its place is told: a macro of the file can make another command
 \ of it.
@@ -97,6 +99,9 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   if s" this Lean text is not whole by itself: more than one term, or it goes on"
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
+: misgrouped-told ( place -- )
+  s" Lean gives this sign other values than the words do, with parentheses too" msg-new
+  swap place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
@@ -108,9 +113,22 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : whole? ( stx -- flag )
   dup ends-reading? if drop last-told false exit then
   dup tree-told unmet ?dup if unmet-told drop false exit then
+  misgrouped ?dup if misgrouped-told drop false exit then
   dup programs-noted  strange-attribute if strange-told false else true then ;
+\ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
+\ read it with other values, it reads the text with parentheses around them; if they
+\ cannot stand there, the first reading is the answer, and whole? refuses it.
+: made-read ( -- ictx r ) input-of-made dup parsed ;
+: silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
+: guessed-wrong? ( r -- flag )
+  dup silent? 0= if drop false exit then
+  hd tree-told  unmet 0= misgrouped 0<> and ;
+: read-as-grouped ( -- ictx r )
+  made-read dup guessed-wrong? 0= if exit then  dec dec
+  true operands-closed made-read dup silent? if exit then  dec dec
+  false operands-closed made-read ;
 : command-tree ( -- stx | 0 )
-  input-of-made dup parsed {: ictx r :}
+  read-as-grouped {: ictx r :}
   ictx r good? if r hd whole? else false then
   if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;

@@ -324,7 +324,9 @@ writes by hand never needs it.
 The design of 2026-12-18 had each word build a node of Lean's tree. Here **each word makes a piece of Lean's text, and Lean's own parser builds the
 tree.** A word must then know the order of its tokens and where no blank may stand, not the exact shape of its node (459 kinds in 11 files, M); signs
 with two readings come right by themselves; a user's mistake gets Lean's own "expected term"; and the text that comes out can be given to pinned Lean
-as an independent test. The price is that blanks, layout and parentheses must be right. That was measured first (appendix A): the tokens of 3,138
+as an independent test. (Added 2026-12-30: which values a sign has is not left to the guess of its strengths. `misgrouped` in `src/text/piece.fs` compares each sign's node in Lean's
+tree with the value that the words made; a wrong guess costs a second reading with parentheses or a refusal, never another statement. What it does not reach is in
+[LF_TEXT.md](../user/LF_TEXT.md), "Which values a sign has".) The price is that blanks, layout and parentheses must be right. That was measured first (appendix A): the tokens of 3,138
 commands, laid out again by one simple rule, gave the same tree in 3,115 cases (99.3%, M). **Some differences are silent**: `xs [i]` for `xs[i]` is
 another tree and no error. So the rows say where no blank may stand, and the writer always compares.
 

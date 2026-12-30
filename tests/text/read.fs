@@ -163,6 +163,13 @@ T{ s" var: y y fun x $" s" ( fun y => y ) x" valued  s" var: y y fun double" s" 
 T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit: y x x -> -> double" s" double ( { y : Nat } -> x -> x )" valued
    s" x Nat explicit: x x double -> ->" s" x -> ( x : Nat ) -> double x" valued  s" Nat explicit: y y 1 -> fun" s" fun ( y : Nat ) => y -> 1" valued
    -> true true true true }T
+\ With each value of a sign in parentheses: the variable (y : Nat) is none, a sign's operand is
+\ (one that had them already too).
+: closed-as ( c-addr u c-addr2 u2 -- flag )
+  2swap body-of 0 command-read drop  true operands-closed command-text
+  s" def f ( x : Nat ) := " nip /string 2over 2over str= dup 0= if >r 2dup type cr r> then >r 2drop 2drop r> ;
+T{ s" Nat explicit: y y x = ->" s" ( ( y : Nat ) -> ( y = x ) )" closed-as  s" x x + ‖_‖" s" ( ‖ ( x + x )‖ )" closed-as
+   s" x x + -_ double" s" double ( ( - ( ( ( x + x ) ) ) ) )" closed-as  s" x double x =" s" ( ( double x ) = x )" closed-as -> true true true true }T
 T{ s" def f := << 1 + >> end f" s" a value is missing: '+' takes 2" refuses -> 14 true }T
 \ In a statement: those that no word has closed are the declaration's.
 T{ s" def f Nat explicit: a var: b a b = ∀ := x f end f" s" def f ( a : Nat ) : ∀ b , a = b := f x" gives -> true }T
