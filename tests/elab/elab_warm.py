@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import resource
 import select
 import secrets
@@ -42,6 +43,8 @@ WAIT = 300   # seconds until an answer counts as missing
 class Warm:
     """A running bin/leanforth warm. Its streams are pipes, or one end of a socket."""
 
+    begun = []   # each one of the run
+
     def __init__(self, tree, start, *options, through_socket=False):
         command = [tree.program / "bin" / "leanforth", "warm", "--seeds", str(tree.folder / "seeds"), "--lean-path",
                    f"{tree.folder / 'lib'}:{tree.library}", *options, start]
@@ -51,6 +54,7 @@ class Warm:
         else:
             streams = {"stdin": subprocess.PIPE, "stdout": subprocess.PIPE}
         self.errors = tempfile.TemporaryFile()
+        self.begun.append(self)
         self.process = subprocess.Popen(command, cwd=tree.folder, env=tree.settings(), stderr=self.errors, start_new_session=True, **streams)
         if through_socket:
             there.close()
@@ -594,7 +598,7 @@ def main():
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
-    options.gforth = engine(options.gforth) if options.part in ("closed", "ends") else options.gforth
+    wrapped = options.gforth
     failures = []
 
     def expect(what, passed):
@@ -604,7 +608,11 @@ def main():
     elab_kept.settled(ROOT)
     with tempfile.TemporaryDirectory() as name:
         for part in [options.part] if options.part else parts:
+            options.gforth = engine(wrapped) if part in ("closed", "ends") else wrapped
             parts[part](expect, elab_kept.Kept(pathlib.Path(name) / part, options))
+        # The wrapper looks for this where it is; nothing does for the engine alone.
+        broken = [warm.said()[-600:] for warm in Warm.begun if re.search("Backtrace:|uncaught exception", warm.said())]
+        expect(f"no run ends with an error that Gforth reports itself {broken[:2]}", not broken)
     print(f"elab_warm: {len(failures)} failures")
     return 1 if failures else 0
 
