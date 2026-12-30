@@ -16,6 +16,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./structure.fs
 require ./quoted.fs
 require ./actions.fs
+require ./holes.fs
 require ./notation.fs
 require ./signs.fs
 

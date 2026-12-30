@@ -31,9 +31,10 @@ lf-text-private set-current
 : as-data? ( c-addr u -- flag )
   {: a u :}  a u character?  a u name-as-data? or ;
 : text-value ( c-addr u -- v ) ?open string-token 2drop here-token ;
-:noname ( i*v c-addr u -- j*v true | c-addr u false )
+: data-token ( i*v c-addr u -- j*v true | c-addr u false )
   2dup string-token? if text-value true exit then
-  2dup as-data? if 2drop itself true else pipe-token then ; is term-token
+  2dup as-data? if 2drop itself true else pipe-token then ;
+' data-token is term-token
 : blank-ahead? ( -- flag )   \ the tick just read begins ' ': its end is read then
   rest s"  '" string-prefix? if s" '" ahead? else false then ;
 : next-name ( "name" -- v )   \ '
