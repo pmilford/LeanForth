@@ -1,6 +1,6 @@
 # Programs in LeanForth text: `do` blocks, quotations, commands that define grammar (design, 2026-12-30)
 
-Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), nothing built; the spellings wait for the owner's yes. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
+Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A being built. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
 values stand before the word that takes them, a word may read the next name, structure words are closed, and a sign of Lean's or Mathlib's is its own word with `_` for each value.
 Numbers are marked M (measured, [section 7](#7-how-it-was-measured)), R (read in Lean's source), T (a text search, so only a size) or E (estimated).
 
@@ -721,3 +721,16 @@ The review of 2026-12-30 (independent architect, AI; `.claude/work/text/REVIEW-p
 - a picture counted as translated: it is Lean text.
 
 **Until somebody asks:** `mutual` (27 commands, 4 of them stopped by it alone, and the reader has one record for one command), `let rec` as an action (19), `match (dependent := ...)` (23 commands, 21 more in words), `catch` with alternatives (2).
+
+## 10. The owner's answers (2026-12-30)
+
+Asked with the page for the owner (`.claude/work/text/programs-for-owner.md` of the main checkout, not in git), five questions with a recommendation each; answered at about 10:00 with "yes to your open questions and merge",
+which the coordinating agent, who asked, reads as a yes to all five as recommended:
+
+1. `do[ ... ]do` for Lean's `do`.
+2. A picture such as `` `[[ tactic| ... ]] `` may stay in Lean's order. It is counted by itself, never as translated: every report has four counts, in words, in words with a picture, mixed, still Lean.
+3. `do-` before the words for actions.
+4. Three pieces of work, one after the other: A, B and C of section 5.
+5. The rest (section 9, "Left out for good" and "Until somebody asks") stays Lean text until something needs it.
+
+Open findings of the review when branch A began, all of them work and none a question: F8 (names of `open ... in`), F11 (the patterns, strings and characters), F12 (the shared pieces), all three in branch A; F13.5 and F13.6 in branch B; made-up constant names, before branch C.
