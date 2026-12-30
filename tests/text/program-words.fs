@@ -24,6 +24,7 @@ T{ s" termQ(__)_1[ 'q( typeAscription[ '( one ': null[ x ] ') ] null[ ] ') ]" s"
 
 \ ---- StateRefT; one with `$` before its last part has no word.
 T{ s" stateRefT[ 'StateRefT Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ one null[ x ] ] ') ] y ]" s" x one y StateRefT" term -> true }T
+T{ s" app[ x null[ declName[ 'decl_name% ] ] ]" s" x decl_name% $" term -> true }T
 T{ s" stateRefT[ 'StateRefT x macroDollarArg[ '$ y ] ]" s" lean[ StateRefT x $ y ]lean" term -> true }T
 
 \ ---- x@p; x@h:p has no word.

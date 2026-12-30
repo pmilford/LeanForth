@@ -58,4 +58,6 @@ open Shapes hiding twice_eq in
 theorem six : twice 3 = 6 := rfl
 open Shapes (twice) in
 theorem eight : twice 4 = 8 := rfl
+def actions := StateRefT (Array Nat) MetaM Unit
+def here := decl_name%
 def after (twice : Nat) : Nat := Shapes.twice twice

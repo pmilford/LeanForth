@@ -171,6 +171,7 @@ program simproc dsimproc simproc_decl dsimproc_decl
 ' hole-type spelled '_
 ' itself spelled Prop
 ' itself spelled nofun
+' itself spelled decl_name%
 ' itself spelled Type*
 ' itself spelled Sort*
 ' sort-word spelled Type
