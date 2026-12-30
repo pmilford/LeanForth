@@ -47,9 +47,9 @@ T{ s" `" s" '`' is no word" meaningless  s" `a+" s" '`a+' is no word" meaningles
    -> 0 true 0 true 0 true }T
 
 \ ---- nat_lit and #[ ].
-T{ s" 1 nat_lit" s" nat_lit 1" means  s" 1 nat_lit double" s" double nat_lit 1" means  s" 1 2 nat_lit" s" this value is left over" meaningless
+T{ s" 1 nat_lit" s" nat_lit 1" means  s" 1 nat_lit double" s" double ( nat_lit 1 )" means  s" 1 nat_lit .cast" s" ( nat_lit 1 ).cast" means  s" 1 2 nat_lit" s" this value is left over" meaningless
    s" nat_lit" s" a value is missing: 'nat_lit' takes 1" meaningless  s" ' x nat_lit" s" one number stands before this word" meaningless
-   -> true true 0 true 0 true 4 true }T
+   -> true true true 0 true 0 true 4 true }T
 T{ s" #[ ]" s" #[ ]" means  s\" #[ 1 \"a\" 2 double ]" s\" #[ 1 , \"a\" , double 2 ]" means
    s" #[ 1 >>" s" what is open here is not closed by this word" meaningless -> true true 5 true }T
 

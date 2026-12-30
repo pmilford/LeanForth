@@ -245,6 +245,10 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : indexed ( v i -- v )   \ v[i], where no blank may stand
   ?open 2 ?values >r at-the-left
   s" [" stands-for glued part+ r> alone part+  s" ]" stands-for part+ ;
+: named-pattern ( x p -- v )   \ x@p, a pattern and a name for all of it
+  ?open 2 ?values  over piece-text one-name? 0=
+  s" the name of a pattern stands before the pattern" ?refuse
+  >r at-the-left  s" @" stands-for glued part+  r> argument part+ ;
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type parenthesized ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name

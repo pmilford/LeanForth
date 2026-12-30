@@ -40,7 +40,7 @@ lf-text-private set-current
 : natural ( n -- v )   \ nat_lit
   ?open 1 ?values  dup piece-text decimal-digits? 0=
   s" one number stands before this word" ?refuse
-  level-max closed whole s" nat_lit" +sign swap +alone ;
+  s" nat_lit" open-headed swap +alone ;
 ' natural spelled nat_lit
 
 \ ---- Q( T ), q( t ), and q( t T : ), which Lean writes q(t : T).

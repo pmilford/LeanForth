@@ -72,6 +72,11 @@ term-forms ' struct-out has-words structInst
   s" [" out+  ['] inner-out children-each  ['] list-closed closing-say ;
 term-forms ' pipe-out has-words pipeProj
 
+: named-pattern-out ( stx -- )   \ x@p; one with a name for its proof has no word
+  dup 2 child-of leaves# ?words  dup 0 child-of operand-out  3 child-of operand-out
+  ['] named-pattern sign-say ;
+term-forms ' named-pattern-out has-words namedPattern
+
 \ ---- Data for a program: "a b", 'c', `a.b, nat_lit 1, Q(T), q(t : T).
 : string-out ( stx -- )   \ (r"a" is no token of the text)
   stx-text 2dup string-token? 0= ?words  word-out ;
@@ -85,7 +90,8 @@ term-forms ' natural-out has-words rawNatLit
 : quote-type-out ( null -- )   \ of `: T`
   dup children# if 0 child-of 1 child-of inner-out ['] ascribed-here say else drop then ;
 : quote-parts ( stx -- )
-  dup 1 child-of inner-out  2 child-of quote-type-out  ['] round-closed closing-say ;
+  dup 1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then
+  2 child-of quote-type-out  ['] round-closed closing-say ;
 : quote-out ( stx -- )   \ the variables outside are no names in it
   dup 0 child-of leaf-out  ['] quote-parts locals# rd rd-hidden cell-with ;
 term-forms ' quote-out has-words termQ(__)

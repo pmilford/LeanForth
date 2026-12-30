@@ -37,7 +37,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "signs.lean", "attributes.lean", "quoted.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
+CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
@@ -54,6 +54,8 @@ ALL_LEANS = (0, "the file's constants are all Lean's")
 COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_def, halves.eq_def)"),
             "quoted.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 1 ("),
             "open-signs.lf": (0, "; equal but for a made-up number in a name that is quoted in it: 2 ("),
+            # (the programs of register_option are constants whose names hold a number made from the command's characters)
+            "options.lf": (7, "; different: 0; only here: 6 ("),
             "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 ("),
             "blanks.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
 

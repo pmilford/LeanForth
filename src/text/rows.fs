@@ -181,6 +181,7 @@ program #eval! initialize builtin_initialize register_option simproc dsimproc si
 ' kept-apart spelled apart
 ' in-parentheses spelled parens
 ' indexed spelled _[_]
+' named-pattern spelled _@_
 
 \ ---- Brackets.
 bracket: angle-signs ⟨ ⟩
