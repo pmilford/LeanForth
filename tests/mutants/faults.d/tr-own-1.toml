@@ -92,9 +92,9 @@ reason = "a second init_quot is not Lean's no change"
 [[fault]]
 id = "quot-names-before-eq"
 file = "src/bridge/add-decl.fs"
-old = ''': quot-audit ( -- exc | 0 )
+old = ''': quot-refusal ( -- exc | 0 )
 '''
-new = ''': quot-audit ( -- exc | 0 )
+new = ''': quot-refusal ( -- exc | 0 )
   quot-taken-exc ?dup if exit then
 '''
 test = "$GFORTH tests/bridge/quot-decl.fs"
@@ -111,8 +111,8 @@ reason = "a taken name is refused in LeanForth's words, not Lean's"
 [[fault]]
 id = "quot-unsafe-eq-unasked"
 file = "src/bridge/add-decl.fs"
-old = '''  cinfo-unsafe? if unsafe-eq-exc else 0 then ;'''
-new = '''  drop 0 ;'''
+old = '''  cinfo-unsafe? if unsafe-eq-exc else ks-need-eq unmet then ;'''
+new = '''  drop ks-need-eq unmet ;'''
 test = "$GFORTH tests/bridge/quot-decl.fs"
 reason = "the quotient over an unsafe Eq is told as a wrong declaration"
 
@@ -404,3 +404,147 @@ old = '''ks-code lf-diag-recursors-missing = if drop outcome-ok then ;'''
 new = '''ks-code drop ;'''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "the kernel's word on a block without its recursors is the last"
+
+[[fault]]
+id = "pnat-false-by-image"
+file = "src/il/program.fs"
+old = '''env n d program prog-own @ looked-for? if'''
+new = '''env n d 0 looked-for? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "interpreter.prefer_native=false runs the image's code of the name, not the environment's"
+
+[[fault]]
+id = "pnat-extern-by-ir"
+file = "src/il/program.fs"
+old = '''  extern? if 2drop true else init-marked? then ;'''
+new = '''  drop init-marked? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "an extern is not looked for in the image under false"
+
+[[fault]]
+id = "pnat-init-by-ir"
+file = "src/il/program.fs"
+old = '''  extern? if 2drop true else init-marked? then ;'''
+new = '''  extern? if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a builtin_initialize constant is read from its IR, an empty reference, under false"
+
+[[fault]]
+id = "pnat-callee-current"
+file = "src/il/program.fs"
+old = '''dup info-own @ own!  info-env @ swap name-record'''
+new = '''info-env @ swap name-record'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a callee compiled later follows the option of another evaluation"
+
+[[fault]]
+id = "pnat-names-kept"
+file = "src/il/program.fs"
+old = '''  program prog-env cell-take ?dup if [rt] dec then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "a name met under the other value of the option gives that record"
+
+[[fault]]
+id = "pnat-export-refused"
+file = "src/il/program.fs"
+old = '''dup by-symbol? 0= if exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "an @[export] declaration of the environment is refused under false, where Lean runs its IR"
+
+[[fault]]
+id = "share-number-of-a-file"
+file = "src/rt/share.fs"
+old = ''': file-size ( o -- u ) dup ptr-tag tag-mpz = if cs-sz else drop 0 then ;'''
+new = ''': file-size ( o -- u ) drop 0 ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a big number of a module file and an equal one of the heap become one object: Lean keeps two, and USize.size_le's module file has other bytes"
+
+[[fault]]
+id = "share-heap-number-sized"
+file = "src/rt/nat.fs"
+old = '''1 add-heartbeats  tag-mpz 0 rot alloc-object'''
+new = '''tag-mpz 0 rot alloc-small'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a big number of the heap has its size in the header, as a module file's has"
+
+[[fault]]
+id = "share-walks-paths"
+file = "src/rt/share.fs"
+old = '''  0 sharer sh-cache memo-or-0 dup if dup inc then ;'''
+new = '''  drop 0 ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a tree with sharing is walked once for each path: exponential"
+
+[[fault]]
+id = "share-copies-kept"
+file = "src/rt/share.fs"
+old = '''  dup single-of 2dup <> if dup inc swap dec else nip then'''
+new = '''  dup drop'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "equal constructors stay two objects"
+
+[[fault]]
+id = "share-copy-not-let-go"
+file = "src/rt/share.fs"
+old = '''if dup inc swap dec else nip then'''
+new = '''if dup inc nip else nip then'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "the copy that was not needed is never freed"
+
+[[fault]]
+id = "share-leaf-uncounted"
+file = "src/rt/share.fs"
+old = ''': leaf-shared ( o -- r ) single-of dup inc ;'''
+new = ''': leaf-shared ( o -- r ) single-of ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "a string of the result is not counted: freed while used"
+
+[[fault]]
+id = "share-leaves-two"
+file = "src/rt/share.fs"
+old = ''': leaf-shared ( o -- r ) single-of dup inc ;'''
+new = ''': leaf-shared ( o -- r ) dup inc ;'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "equal strings and big numbers stay two objects: the bytes of the module file differ"
+
+[[fault]]
+id = "share-tag-ignored"
+file = "src/rt/share.fs"
+old = '''  over content-kind over content-kind <> if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/rt/share.fs"
+reason = "constructors of other tags with the same fields become one: another value"
+
+[[fault]]
+id = "share-old-tables"
+file = "src/rt/share.fs"
+old = ''': sharecommon-quick ( a -- r ) sharer-empty shared'''
+new = ''': sharecommon-quick ( a -- r ) shared'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "what a call that was thrown out of had met is found by the next one: objects that are gone"
+
+[[fault]]
+id = "share-capacity-copied"
+file = "src/rt/share.fs"
+old = '''if 0 over filled then  dup fields-shared'''
+new = '''if then  dup fields-shared'''
+test = "$GFORTH tests/rt/share.fs"
+reason = "the copy of an array has the old one's capacity without its room"
+
+[[fault]]
+id = "pnat-option-unregistered"
+file = "src/rt/interp.fs"
+old = ''': options-ready ( -- ) prefer-native-name prefer-native-decl register-option dec ;'''
+new = ''': options-ready ( -- ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "-D and set_option do not know interpreter.prefer_native"
+
+[[fault]]
+id = "pnat-option-default"
+file = "src/rt/interp.fs"
+old = ''': data-true ( -- d ) 1 0 1 alloc-ctor 1 swap'''
+new = ''': data-true ( -- d ) 1 0 1 alloc-ctor 0 swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "the option is registered with the default false"

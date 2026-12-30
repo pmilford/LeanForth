@@ -19,4 +19,5 @@ require ../rt/facts.fs
 require ../rt/sync.fs
 require ../rt/region.fs
 require ../rt/region-write.fs
+require ../rt/share.fs
 require ../rt/interp.fs

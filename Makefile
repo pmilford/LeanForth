@@ -1289,6 +1289,7 @@ test-rt:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
+	$(RUN) $(GFORTH) tests/rt/share.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
