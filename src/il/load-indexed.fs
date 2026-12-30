@@ -10,14 +10,17 @@
 \ c-addr u ) gives, loaded by the index file c-addr u into a loader that has read nothing
 \ yet. why (seed-index.fs's index-why): the index cannot be used, the loader is as it was,
 \ and the seeds can be loaded whole; the outcome is then ok. Else 0 and load-seed's
-\ outcomes, of the index's records. Before any of that the size of each seed is compared
-\ with the index's, and its SHA-256 where whoever is told the bytes makes one
-\ (lib/bytes-used.fs); the index is told as its header, which has all its SHA-256s. The
-\ system's hash socket is shut after it: Lean code that runs next finds no file open.
+\ outcomes, of the index's records. Before any of that the index's header is compared with
+\ index-pinned, the SHA-256 that this file has of the one right index (its header has the
+\ SHA-256 of all the rest), and the size and SHA-256 of each seed with the index's: an
+\ index that is old, forged or of other seeds is refused, and the seeds are read whole.
+\ The hash that a listener made (lib/bytes-used.fs) serves for that; it is told the index
+\ as its header. The system's hash socket is shut after it: Lean code that runs next finds
+\ nothing open.
 \
-\ Later, in the middle of a run: a name whose place in the seed holds no record of that
-\ name, or whose text has another hash when its body is read, means that the seeds are not
-\ those of the index: said on standard error, and that use THROWs as the reader does.
+\ Later, in the middle of a run, a second lock: a name whose place in the seed holds no
+\ record of that name, or whose text has another hash when its body is read, is said on
+\ standard error, and that use THROWs as the reader does.
 \
 \ Example:
 \   : seed-name ( k -- c-addr u ) case 0 of s" a.seed" endof 1 of s" b.seed" endof
@@ -29,17 +32,24 @@ base @ decimal
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/bytes-used.fs
+require ../lib/fields.fs
 require ../lib/outcome.fs
 require ../lib/span-sha256.fs
 require ./load.fs
 require ./seed-index.fs
 
 lf-il-private module-open
+\ The index of pinned Lean's three seeds (docs/development/SEED.md): the SHA-256 of its
+\ header. scripts/make-seeds.sh --index makes that index again, byte for byte.
+create index-pinned sha-digest-bytes allot
+s" 04a191f5bef66cff9c9985c3ed06b0e8fb7994c8871fd3f87c0ee0a13946b54d"
+sha-digest-bytes 2* = 0= throw  index-pinned sha-digest-bytes hex>bytes 0= throw
 1000000 constant head-room   \ for the first line of a record: its parameters, its name
 begin-structure /by-index
   /seed-index +field by-file
   seeds# cells +field by-sources
   field: by-arena   \ of the first line that is being read
+  sha-digest-bytes +field by-digest
 end-structure
 : by-source ( k by -- a-addr ) by-sources swap cells + ;
 
@@ -81,12 +91,16 @@ end-structure
 : sizes-right? ( xt by -- flag )
   {: xt by :}  seeds# 0 do i xt execute size-of i by by-file index-size? 0= if
     false unloop exit then loop true ;
-: told-right? ( k by -- flag )
-  bytes-sum@ dup 0= if nip nip 0= exit then  -rot by-file index-sum? ;
+: hashed ( c-addr u by -- digest ) by-digest dup >r span-sha256 r> ;
+: pinned? ( by -- flag )
+  dup by-file index-header rot hashed  sha-digest-bytes index-pinned over compare 0= ;
+: source-sum ( by ld -- digest )   \ of the seed read last
+  bytes-sum@ ?dup if nip nip exit then  ld-sources @ src-seed seed-text@ rot hashed ;
 : source-kept ( ld k by -- ) by-source swap ld-sources @ swap ! ;
 : source-read ( c-addr u k by ld -- why | 0 )
   {: k by ld :}  ld source-open ok? 0= if why-no-room exit then
-  k by told-right? 0= if why-other-seeds exit then  ld k by source-kept 0 ;
+  by ld source-sum k by by-file index-sum? 0= if why-other-seeds exit then
+  ld k by source-kept 0 ;
 : sources-read ( xt by ld -- why | 0 )
   {: xt by ld :}  seeds# 0 do i xt execute i by ld source-read ?dup if unloop exit then
   loop 0 ;
@@ -94,6 +108,7 @@ end-structure
 \ All that can say no, in order.
 : opened ( xt c-addr u by ld -- why | 0 )
   {: xt a u by ld :}  a u by by-file index-open ?dup if exit then
+  by pinned? 0= if why-unknown exit then
   xt by sizes-right? 0= if why-other-seeds exit then
   xt by ld sources-read ?dup if ld sources-free exit then
   a u by index-told 0 ;

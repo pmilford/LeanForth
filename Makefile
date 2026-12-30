@@ -832,7 +832,7 @@ test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-whole.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-forged.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-stale.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-record.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-early.fs
 	$(RUN) python3 tests/il/emit-words.py
 

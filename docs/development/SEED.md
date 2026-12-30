@@ -172,8 +172,9 @@ scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (
 
 For the seeds of the table above it has 10,743,808 bytes: a row for each of the 381,548 functions and constants (the hash of its
 name, the hash of its text, its place) and the seeds' other records; the form is at the head of `src/il/seed-index.fs`. The same
-seeds give the same bytes. Without an index, or with one of other seeds or a damaged one, `elab` reads the seeds whole as
-before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
+seeds give the same bytes. LeanForth knows that one index by its SHA-256 (`index-pinned` in
+`src/il/load-indexed.fs`; to be changed with the seeds or the index's form). Without an index, or with any other, `elab`
+reads the seeds whole as before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
 constant without an initialiser is computed at its first read, not at the start.
 
 Compiling them all (the capacity test of the design's amendment 1, gforth-fast of Gforth
@@ -222,6 +223,8 @@ room for about 170 (`src/il/frame.fs`).
    mkdir -p .claude/work/seed/NEW
    LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh .claude/work/seed/NEW
    ```
+
+   (Put the SHA-256 of the first 4,096 bytes of the new `seeds.index` into `src/il/load-indexed.fs`, `index-pinned`.)
 
    (It runs `$LEAN --run scripts/dump_ir.lean OUT.seed ROOT` for Init, Std and Lean and then makes `seeds.index`.)
 

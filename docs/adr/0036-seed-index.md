@@ -15,28 +15,32 @@ One file more in the seeds' folder, `seeds.index`. With it a run learns of a fun
    - for each seed the other records (externs, exported names, signatures, initialisers) as a small seed text of its own, read by the reader of today.
 3. **What a run does with it.** It reads the seeds into memory as today, looks a name up in the rows when a body, an initialiser or a program first names it, reads the first line of its record, and compiles the body at its first use as today.
 4. **Constants.** With the index, a constant without an initialiser of its own is computed at its first read, as closed terms are today. Lean computes it at the start; its value is the same, and Lean's count of heartbeats is put back, so that no limit is met earlier. Constants *with* an initialiser (`initialize`, `builtin_initialize`: 5,072 records) are run at the start, in Lean's order, as today.
-5. **When it is not used.** Not by `--final`, which reads and hashes the seeds whole as today. Not by `leanforth run`. Not when a run of 12 files or more compiles all bodies before it starts its copies. Not when it is missing or does not fit: then the run says why on standard error and reads the seeds whole.
+5. **One index is accepted, no other.** LeanForth's own source has the SHA-256 of the one right index (`index-pinned` in `src/il/load-indexed.fs`), as it has the version and git hash of the one Lean. That index holds the SHA-256 of the three seeds, and every run that uses it hashes the seeds that it read and compares. The seeds and the index are the same bytes whoever makes them, so there is only one.
+6. **When it is not used.** Not by `--final`, which reads and hashes the seeds whole as today. Not by `leanforth run`. Not when a run of 12 files or more compiles all bodies before it starts its copies. Not when it is missing or refused: then the run says why on standard error and reads the seeds whole.
 
-## What is asked, and when
+## Who can write it
+Whoever may write in the seeds' folder: the person who runs `scripts/make-seeds.sh`, and any program that runs with that person's rights, the code of a Lean file that is checked included. No command of LeanForth writes it but that script. So nothing rests on who wrote it: a run uses an index only when its bytes are the known ones.
 
-| | Asked | Found out |
+## What a wrong index does
+**It never changes a verdict. It is refused before anything of it is used, the run says why on standard error, reads the seeds whole as without an index, and has the same report and status.**
+
+| The index is | Refused because | Test |
 |---|---|---|
-| every run | the index's own SHA-256s; its version; the size of each seed; Lean's version in the first line of each text | at the start: seeds read whole, with a message |
-| a run that hashes the seeds anyway (`--kept`, the default; `warm`) | also the SHA-256 of each seed against the index's | the same |
-| every run | the text of each function used, against the hash in its row; the name in the text against the name asked for | at its first use: a message, and the run ends without a verdict |
+| missing | there is none | `tests/il/seed-index.fs`, `tests/elab/elab_index.py` |
+| cut short, or longer | its size is not the one that its table gives | the same |
+| damaged | a SHA-256 of it does not match (a byte between two sections, which is never read, has no effect) | the same, a byte of each section |
+| old: of another version of its form, of an older LeanForth or Lean | the version, or its SHA-256 is not the known one | the same |
+| of other seeds | its SHA-256 is not the known one; or it is the known one and a seed's size or SHA-256 is another | the same, another size and the same size |
+| forged, with right SHA-256s inside | its SHA-256 is not the known one | `tests/il/seed-index-forged.fs`, `tests/il/seed-index-record.fs`, `tests/elab/elab_index.py` |
 
-## What a bad index can do
+What is compared is what is used: the header read once, each section after it is in memory, and the bytes of the seeds that are in memory. A file written over later changes nothing of that run.
 
-| The index is | What happens | Test |
-|---|---|---|
-| missing | seeds read whole, with a message | `tests/il/seed-index.fs`, `tests/elab/elab_index.py` |
-| cut short, or longer | the container's layout rule refuses it: whole, with a message | the same |
-| damaged in any byte that is used | a SHA-256 does not match: whole, with a message | the same, a byte of each section |
-| of another version of the format, or made on a machine with another order of bytes | whole, with a message | the same |
-| of other seeds | another size, or in a run that hashes them another SHA-256: whole, with a message. Same size and the run does not hash: every function used is compared with its row; the first one that differs ends the run without a verdict. A difference in a function that is not used has no effect; one in the other records means that the records in the index count | the same (hashed), `tests/il/seed-index-stale.fs` (not hashed) |
-| forged | It cannot give a function the text of another one: the text at the place must begin with the name asked for. It can leave a function out (the run ends, or an answer "not checked"), call a constant a closed term (no effect on its value), and change the other records: bind a C name to another function, or give a constant another initialiser. Lean's elaborator then works differently: an error, another proof, or **another statement than the one written** | rows: `tests/il/seed-index-forged.fs`; a record: `tests/il/seed-index-stale.fs` |
+**Behind that, a second lock.** The tests also make LeanForth take a forged index for the known one. Then a function's text must still begin with the name asked for and have the hash of its row, or its use is refused and the run ends without a verdict; and no record of the index can declare a function. But a forged record could give a constant another initialiser, so that Lean's elaborator works differently and proves another statement than the one written. That is why an index must be the known one and not merely sound in itself.
 
-**What this means for trust.** The kernel checks every proof of what it is given, whatever the index says; nothing of it reaches the checker. Whoever can write into the seeds' folder can do all of the last row today by changing a seed, so the index gives an attacker nothing new. A kept proof is filed under the index too (its header, which holds the SHA-256 of every section), as it is under the seeds. `--final` rests on what it rested on before, and its list names no index.
+**What stays as it is.** Changed *seeds* (not the index) are read whole today without a comparison with known hashes, and that is so with an index too: with changed seeds the index is refused and the run is that of today. `--final` lists the seeds' hashes. The kernel checks every proof of what it is given, whatever the index or the seeds say. A kept proof is filed under the index's header too, as it is under the seeds.
+
+## What it costs to keep
+When `scripts/dump_ir.lean`, the form of the index or Lean's version changes, the known SHA-256 has to be changed with it; `make test-elab-index` fails until then. Hashing the seeds costs nothing in a default run, which does it anyway, and about 0.2 s with `--no-kept`; on a system without a hash of its own (not Linux) about 3 s.
 
 ## What it gives (2026-12-29)
 Instructions in G (10^9) of `elab --no-kept` on gforth-fast 1.0.2 with machine code, one processor, each report the same byte for byte:

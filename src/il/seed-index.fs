@@ -1,8 +1,8 @@
 \ The index beside the seeds (docs/adr/0036-seed-index.md): where each function's text is
 \ in the seed files, so that a run reads of a function only when it needs it, and the
-\ other records of the seeds, which every run reads. Untrusted, as the seeds are: a wrong
-\ one makes Lean's code work otherwise, never a proof accepted. index-make.fs writes it,
-\ load-indexed.fs loads by it; a user's run only reads it.
+\ other records of the seeds, which every run reads. A run takes one index only, the one
+\ whose SHA-256 LeanForth itself has (load-indexed.fs): no other can change what Lean's
+\ code does. index-make.fs writes it; load-indexed.fs loads by it and only reads it.
 \
 \ The file: a sectioned file (lib/sections.fs), the version of this form in its field 0:
 \   section 0   a /seed-mark for each seed: its size in bytes and the SHA-256 of them
@@ -81,6 +81,7 @@ lf-il set-current
 /seed-index-record constant /seed-index
 1 constant why-missing  2 constant why-damaged  3 constant why-other-form
 4 constant why-other-seeds  5 constant why-no-room
+6 constant why-unknown
 lf-il-private set-current
 texts-begin
   s" there is no index beside them" text,
@@ -88,6 +89,7 @@ texts-begin
   s" the index beside them is of a form that this LeanForth does not read" text,
   s" the index beside them was made of other seeds" text,
   s" there is no room for the index beside them" text,
+  s" the index beside them is not the one that this LeanForth knows" text,
 texts-end constant index-whys
 \ (Unsupported: another version of the container, or the other order of bytes.)
 : outcome-why ( outcome -- why | 0 ) case

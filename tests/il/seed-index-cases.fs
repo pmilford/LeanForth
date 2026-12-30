@@ -70,6 +70,9 @@ s" ix-c.seed" scratch-file 2constant name-c  s" ix-seeds.index" scratch-file 2co
   s" end 1 2 0" l+ 2 seed-name }seed ;
 seed-a seed-b s" 5" seed-c
 : make ( -- outcome ) ['] seed-name index-name index-make ;
+\ The index that is there taken for the one that LeanForth knows (load-indexed.fs).
+: pin ( -- )
+  index-name slurp-file drop 4096 [ lf-il-private >order ] index-pinned [ previous ] span-sha256 ;
 
 \ ---- Loaded, one way or the other.
 1000000 load-new drop constant ld

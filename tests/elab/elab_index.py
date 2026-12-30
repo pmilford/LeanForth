@@ -4,10 +4,10 @@
   python3 tests/elab/elab_index.py --seeds DIR --lean LEAN --gforth GFORTH
 
 The seeds of DIR are linked into a folder of the test's own, never written, and scripts/make-seeds.sh --index makes the index
-there, twice the same bytes. A file with proofs and a wrong one then has the same report and the
-same status by the index as with the seeds read whole: with no index, one cut short, one with a changed byte, one of a seed of
-another size and, with --kept, of one of the same size; each time standard error says why. --final says nothing of it and its
-list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
+there, twice the same bytes, those that LeanForth knows. A file with proofs and a wrong one then has the same report and the same
+status by the index as with the seeds read whole: with no index, one cut short, one with a changed byte, one of a seed of another
+size or of the same size, and one that is right for other seeds but not the one that LeanForth knows; each time standard error
+says why. --final says nothing of it and its list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
 """
 import argparse, os, pathlib, subprocess, sys, tempfile
 
@@ -100,7 +100,11 @@ def main():
         # The same size, other bytes: the unit in the first line, which nothing reads.
         changed(own / "std.seed", head[:-1] + bytes([head[-1] ^ 1]) + b"\n" + rest)
         alike("a seed of the same size, --kept", other, "--kept")
-        alike("a seed of the same size, not hashed", None, "--no-kept")
+        alike("a seed of the same size, --no-kept", other, "--no-kept")
+        runs.want("an index of those seeds is made", runs.make(own) == 0 and index.read_bytes() != right)
+        alike("right for those seeds, not the one known",
+              "the index beside them is not the one that this LeanForth knows", "--no-kept")
+        changed(index, right)
         rested = folder / "rested"
         final = runs.elab(own, "--final", "--rested-on", rested)
         runs.want("--final does not use it", final[0] == status and not final[2] and "seeds.index" not in rested.read_text())

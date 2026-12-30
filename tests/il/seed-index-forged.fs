@@ -1,6 +1,6 @@
-\ The index beside the seeds, wrong with right SHA-256s (ADR 0036, "What a bad index can
-\ do"): forged rows and records, and seeds changed after it was made in a run that does not
-\ hash them. Each row's use THROWs, with a message; no function gets another's text.
+\ The index beside the seeds with forged rows and right SHA-256s (ADR 0036, "What a bad
+\ index can do"): refused, as it is not the one that LeanForth knows. And were it that one
+\ (pin): each such row's use THROWs, with a message; no function gets another's text.
 include ./seed-index-cases.fs
 lf-lib order+  lf-il order+  lf-il-private order+
 
@@ -25,7 +25,8 @@ lf-lib order+  lf-il order+  lf-il-private order+
   0 false 3 s" Ix.init2" place!                               \ of no seed
   s" Ix.v1" closed-flipped  s" Ix.k" closed-flipped           \ a closed term, and none
   s" N init Ix.io %" s" B xxxx Ix.io %" 1 replaced-text ;
-T{ ' forge forged -> outcome-ok }T
+T{ ' forge forged indexed -> outcome-ok why-unknown outcome-ok }T
+pin
 \ (An N record of a closed term is refused, as in a seed.)
 T{ indexed -> 0 outcome-invalid }T
 : name-thrown ( c-addr u -- outcome ) ['] info-find catch dup if nip nip seed-caught then ;

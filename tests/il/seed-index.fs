@@ -33,6 +33,7 @@ T{ no-folder make same-index? -> outcome-invalid outcome-ok true }T
 T{ s" Ix.k" name-key s" Ix.k" name-key = s" Ix.k" name-key s" Ix.K" name-key = -> true false }T
 
 \ ---- An index that cannot be used: why, and the loader as it was.
+\ (First whole, right for these seeds, and not the one that LeanForth knows.)
 : untouched? ( -- flag )
   ld ld-sources @ 0=  ld ld-indexed @ 0= and  image image-index @ 0= and ;
 : refused ( -- why outcome untouched? ) indexed untouched? ;
@@ -41,6 +42,10 @@ T{ s" Ix.k" name-key s" Ix.k" name-key = s" Ix.k" name-key s" Ix.K" name-key = -
   right-index dup allocate throw {: at a u b :}  a b u move
   b at + dup c@ 1 xor swap c!  b u with-index  b free throw ;
 : tried-at ( offset -- why ) changed refused true <> swap outcome-ok <> or if drop 99 then ;
+T{ refused -> why-unknown outcome-ok true }T
+pin
+: last-flipped ( -- ) index-pinned 31 + dup c@ 1 xor swap c! ;
+T{ last-flipped refused last-flipped -> why-unknown outcome-ok true }T   \ (each byte counts)
 index-name delete-file throw
 T{ refused -> why-missing outcome-ok true }T
 T{ s" " with-index refused -> why-damaged outcome-ok true }T
@@ -66,14 +71,15 @@ T{ 1 parts{ 3 8 small-parts refused -> why-other-form outcome-ok true }T
 T{ 1 parts{ }parts refused -> why-other-form outcome-ok true }T
 : one-more ( -- ) nothing 1 1 9 sf sections-add drop ;
 T{ 1 parts{ 3 /index-row small-sections one-more }parts refused -> why-other-form outcome-ok true }T
-\ (Of seeds of 0 bytes: other ones than these.)
-T{ 1 parts{ 3 /index-row small-parts refused -> why-other-seeds outcome-ok true }T
-\ Of other seeds: another size; the same size, which only a hash of the bytes tells.
+\ (Of the right form: a forged one, whose SHA-256s are right.)
+T{ 1 parts{ 3 /index-row small-parts refused -> why-unknown outcome-ok true }T
+\ Of other seeds: another size; the same size, which a hash of the bytes tells, made by a
+\ listener or here.
 : digest-told ( name-addr name-u c-addr u -- ) pad span-sha256 pad bytes-sum! 2drop ;
 : hashing ( xt -- ) ['] digest-told bytes-used! execute 0 bytes-used! ;
 right-index with-index
 T{ s" 15" seed-c refused -> why-other-seeds outcome-ok true }T
-T{ s" 6" seed-c ' refused hashing -> why-other-seeds outcome-ok true }T
+T{ s" 6" seed-c ' refused hashing  refused -> why-other-seeds outcome-ok true why-other-seeds outcome-ok true }T
 s" 5" seed-c
 : seed-gone ( -- why outcome untouched? ) 1 seed-name delete-file throw refused seed-b ;
 T{ seed-gone -> why-other-seeds outcome-ok true }T

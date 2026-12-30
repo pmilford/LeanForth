@@ -77,6 +77,7 @@ begin-structure /seed
   2 cells +field seed-at      \ the file offset of the current record, a double
   field: seed-hash            \ of the current record's lines, as the file has them
   field: seed-modules  field: seed-fdecls  field: seed-externs
+  2 cells +field seed-whole   \ all its bytes, when they are in memory (seed-text@)
   field: seed-skims           \ true: F's bodies are passed over (seed-skim!)
 end-structure
 lf-il-private set-current
@@ -363,11 +364,13 @@ lf-il set-current
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
 : text-read ( a-addr u seed -- )
-  seed-reader reader-strict over reader-rules! reader-whole ;
+  >r 2dup r@ seed-whole 2! r>  seed-reader reader-strict over reader-rules! reader-whole ;
 : seed-open-whole ( c-addr u arena seed -- outcome )
   {: a u arena seed :}  arena seed seed-init dup ok? 0= if exit then drop
   a u ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
   {: b n :}  a u b n bytes-used  b n seed text-read outcome-ok ;
+\ The bytes of a seed read whole; as the file has them until a record of it is read.
+: seed-text@ ( seed -- c-addr u ) seed-whole 2@ ;
 : seed-open-text ( a-addr u arena seed -- outcome )
   {: b n arena seed :}  arena seed seed-init dup ok? 0= if b free throw exit then drop
   b n seed text-read  seed header-read ;
