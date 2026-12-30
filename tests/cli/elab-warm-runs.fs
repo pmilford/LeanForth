@@ -162,7 +162,7 @@ s" LEANFORTH_KEPT" store$ 1 setenv drop   s" LEAN_PATH" s" tests/bridge/fixtures
 \ for itself.
 T{ warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n{\"id\":\"b\",\"text\":\"WRONG\"}\n{\"id\":\"c\",\"text\":\"AXIOM\"}\n{\"id\":\"d\",\"text\":\"ENDS\"}\n{\"id\":\"e\",\"text\":\"LOOPS\",\"seconds\":1}\n{\"id\":\"f\",\"text\":\"GOOD\"}\n"
    asked$ -> 0 }T
-T{ s\" \"version\":\"0.1\",\"status\":\"ready\",\"start\":\"start.lean\",\"attempts\":0," told?
+T{ s\" \"version\":\"0.1\",\"seeds\":\"known\",\"status\":\"ready\",\"start\":\"start.lean\",\"attempts\":0," told?
    s\" \"id\":\"a\",\"status\":\"accepted\",\"code\":0," told?  s\" \"id\":\"b\",\"status\":\"rejected\",\"code\":1," told?
    s\" \"id\":\"c\",\"status\":\"not-proved\",\"code\":0," told?
    s\" \"id\":\"d\",\"status\":\"undecided\",\"code\":2," told?  s\" \"id\":\"e\",\"status\":\"limit\",\"code\":3," told?
@@ -574,5 +574,10 @@ T{ warm{ one$  s\" \"status\":" told# -> 130 1 }T
   q-r fd-close a-w fd-close a-r fd-close  a u q-w fd-write-all drop
   process-ended status-code drop  q-w fd-close ;
 T{ warm{ s\" {\"text\":\"GOOD\"}\n" unread$ -> 0 }T
+\ With seeds that LeanForth does not know every answer says so (ADR 0039).
+: seeds-asked$ ( -- n f1 f2 )
+  warm{ s\" {\"id\":\"a\",\"text\":\"GOOD\"}\n" asked$
+  s\" \"seeds\":\"other\",\"status\":\"ready\"" told?  s\" \"seeds\":\"other\",\"id\":\"a\",\"status\":" told? ;
+T{ seeds-asked$  2 ' seeds-asked$ strangely -> 0 false false 0 true true }T
 ' noop is before-run   ' noop is processed   ' noop is import-world   store$ delete-file drop
 s" LEANFORTH_KEPT" unsetenv drop   s" LEAN_PATH" unsetenv drop

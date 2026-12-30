@@ -1824,8 +1824,8 @@ defer cli-convert-run ( -- code )
   ."       write each theorem as LeanForth text; a theorem it cannot convert is a" cr
   ."       comment line saying why (and a line on stderr), and the exit status 2" cr ;
 : cli-elab-form. ( -- )
-  ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
-  ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
+  ."   elab [--seeds DIR | --own-seeds DIR] [--lean-path DIR] [-D NAME=VALUE]" cr
+  ."         [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
   ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr

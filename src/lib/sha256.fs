@@ -25,7 +25,7 @@
 \
 \ Public words (word list lf-lib), each documented where it is defined:
 \   /sha256 sha256: sha256-init sha256-update sha256-line sha256-final sha256-hex
-\   sha-digest-bytes
+\   sha-digest-bytes same-digest?
 \ and FIPS 180-4's functions, for the program track's proofs: sha-w32
 \ (addition modulo 2^32), sha-shr, sha-rotr, sha-ch, sha-maj,
 \ sha-big-sigma0, sha-big-sigma1, sha-small-sigma0, sha-small-sigma1.
@@ -343,6 +343,9 @@ lf-lib set-current
 \ at c-addr2, as sha256sum prints them.
 : sha256-hex ( c-addr1 c-addr2 -- )   \ pass i writes byte i as two digits
   sha-digest-bytes 0 do over i chars + c@ over i 2* chars + hex-byte! loop 2drop ;
+\ Whether two digests, 32 bytes each, are the same.
+: same-digest? ( digest1 digest2 -- flag )
+  sha-digest-bytes chars tuck compare 0= ;
 
 module-close
 base !   \ the BASE this file was loaded with

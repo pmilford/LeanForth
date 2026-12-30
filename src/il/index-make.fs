@@ -82,8 +82,8 @@ begin-structure /named  field: is-closed  field: is-at  field: is-begun  end-str
   mk mk-marks mk mk-k @ /seed-mark * + {: mark :}
   mk mk-text 2@ dup 0 mark mark-size 2!  mark mark-sum span-sha256 ;
 : seed-begun ( -- )
-  mk mk-text 2@ dup allocate throw {: a u b :}  a b u move
-  b u mk mk-arena @ mk mk-seed seed-open-text ?read  true mk mk-seed seed-skim! ;
+  mk mk-text 2@ mk mk-arena @ mk mk-seed seed-open-copy ?read
+  true mk mk-seed seed-skim! ;
 : starts-sorted ( -- )
   /late-line ['] sort-unsigned mk mk-sorter sorter-init ?room
   ['] @ mk mk-sorter sorter-key!   \ (line-decl)
@@ -137,7 +137,7 @@ lf-il-private set-current
 : seed-in ( k -- c-addr u ) seed-texts texts-at in-folder ;
 : known-made? ( -- flag )   \ the index just written, by its header's SHA-256
   mk mk-file mk mk-digest header-digest
-  mk mk-digest sha-digest-bytes index-pinned over compare 0= ;
+  mk mk-digest index-pinned same-digest? ;
 : .digest ( digest -- ) pad sha256-hex  pad sha-digest-bytes 2* type ;
 : unknown-text ( -- )
   ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr

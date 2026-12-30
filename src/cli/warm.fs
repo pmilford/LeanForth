@@ -78,6 +78,7 @@ end-structure
 : warm-begun ( status-addr status-u -- )
   bytes-new ['] byte+ jl jw-start jl jw-open-object
   s" leanforth-warm" s" format" jl-text  s" 0.1" s" version" jl-text
+  seeds-word s" seeds" jl-text
   rq rq-id @ ?dup if string-text s" id" jl-text then  s" status" jl-text ;
 : warm-ended ( -- flag )   \ false: nobody reads, or it is no JSON text
   jl jw-close-object jl jw-end ok? if bytes$ line-out else false then ;

@@ -76,7 +76,7 @@ T{ s\" two\nA.lean: fine" msg-new exit-limit 0 item lost
    0 item it-short @ string-text s" stopped: two\nA.lean: fine" compare -> 0 }T
 T{ s" it was \n lost" msg-new exit-limit 0 item lost -> }T
 T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
-   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
+   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"machineCode\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"declarations\":\"as the file's code handed them over\",\"printed\":\"\"}" holds
    -> true true true true }T
 \ The processor time of its copies, in milliseconds; none for one in a process of its own.

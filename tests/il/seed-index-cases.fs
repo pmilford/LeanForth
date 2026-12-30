@@ -5,6 +5,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
 require ../support/capture.fs
+require ../support/pin-seeds.fs
 require ../../src/load/rt.fs
 require ../../src/il/load.fs
 require ../../src/il/load-indexed.fs
@@ -73,6 +74,7 @@ seed-a seed-b s" 5" seed-c
 : make ( -- outcome ) ['] seed-name index-name index-make ;
 \ The index that is there taken for the one that LeanForth knows (seed-index.fs).
 : pin ( -- ) index-name slurp-file drop 4096 index-pinned span-sha256 ;
+' seed-name pin-seeds   \ (the seeds as they are now, too)
 
 \ ---- Loaded, one way or the other.
 1000000 load-new drop constant ld

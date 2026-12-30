@@ -22,6 +22,7 @@ include ../bridge/support.fs
 : getenv ( c-addr u -- c-addr' u' )
   2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
+require ../support/pin-seeds.fs
 require ../support/store-faults.fs
 
 \ The system's rename that replaces nothing, by the one above.
@@ -666,7 +667,7 @@ T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
 T{ ' writer-off spoiled  ' kernel-off spoiled -> true true 2 true true 2 }T
 0 header !
 T{ ' writer-on spoiled  ' kernel-on spoiled -> true true 2 true true 2 }T
-T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
+T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"machineCode\":false,\"stopped\":\"the file's code changed" by-json -> 2 true }T
 1 header !
 \ Code of the file that Lean's writer runs (a predicate of reserved names) runs before the
 \ report's first line, and with --json before its empty line; how it ends the run is said.
@@ -857,7 +858,7 @@ T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
 T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"machineCode\":false,\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- --compare: beside a module file that Lean made of another file. After the verdicts,
 \ before the summary; 7 only when nothing else gives a status; no verdict changes.
@@ -1248,7 +1249,7 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
    -> 2 1 2 1 }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
-T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"machineCode\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"machineCode\":false,\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ No line says "accepted" or "relaxed" over a session that has an import assumed (ADR 0024): a fault, in
 \ a run that ends and in one cut short. Two locks, each alone: the session's count, and the mark on a
@@ -1995,7 +1996,7 @@ T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the fil
    ' honest-stops s\" \nt: " trusted-says -> 2 true 2 true 2 true 2 false }T
 \ As JSON.
 T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[],\"importedConstants\":1,\"importedBelieved\":1}\n" trusted-json
-   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"importsTrusted\":true,\"machineCode\":false,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
+   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"importsTrusted\":true,\"machineCode\":false,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
    ' honest s\" \"importedNotChecked\":899,\"importedChecked\":0,\"importedHidden\":0,\"importedBelieved\":1,\"status\":6}\n" trusted-json
    -> 6 true 6 true 6 true }T
 T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
@@ -2006,7 +2007,7 @@ T{ ' honest-stops s\" \"importsTrusted\":true,\"machineCode\":false,\"stopped\":
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !
   2>r ['] ran >string-execute 2r> holds ;
 T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and is checked as without it\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
-   ' good s\" \"version\":\"0.1\",\"final\":false,\"importsTrusted\":false,\"machineCode\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
+   ' good s\" \"version\":\"0.1\",\"final\":false,\"seeds\":\"not read\",\"importsTrusted\":false,\"machineCode\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
    -> 0 true 0 true }T
 \ Without the switch nothing of it is left from the run before, nor said.
 T{ ' honest trusted 2drop ' honest s" rust" as-module ' honest s" rust" module-json
@@ -2098,9 +2099,12 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
    ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+: own-seed ( k -- c-addr u ) s" tests/cli/elab-seeds" rot seed-texts texts-at s+ ;
+' own-seed pin-seeds   \ (these three are taken for the known ones from here on)
 include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 include elab-warm-runs.fs   \ (the same)
+include elab-seed-runs.fs   \ (the same)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
@@ -2118,7 +2122,7 @@ T{ s" " said#  s" leanforth-report 1 2" said# -> 1 0 }T
 variable index-says  variable by-index#  variable whole#  variable said-why
 : index-double ( xt c-addr u rn -- why ) 2drop 2drop 1 by-index# +! index-says @ ;
 : said-why-double ( why -- ) said-why ! ;
-: seed-double ( c-addr u rn -- ) drop 2drop 1 whole# +! ;
+: seed-double ( k xt c-addr u rn -- ) 2drop 2drop drop 1 whole# +! ;
 ' index-double ' elab-indexed replace-word  ' seed-double ' elab-seed replace-word
 ' said-why-double ' whole-said replace-word
 : read-as ( why final whole -- said by-index whole )
@@ -2133,6 +2137,57 @@ T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3
   0 by-index# !  0 whole# !  0 said-why !  index-told  said-why @ by-index# @ whole# @ ;
 T{ why-other-seeds false s" x" told-as  0 false s" x" told-as  why-missing true s" x" told-as
    why-missing false s" " told-as -> why-other-seeds 1 0  0 1 0  0 0 0  0 0 0 }T
+\ ---- The seeds compared with the ones that LeanForth knows (ADR 0039).
+\ The option names their folder as --seeds does; of several the last one counts.
+T{ arguments{ s" --own-seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code
+   el el-seeds 2@ s" d" compare  el el-own-seeds @ -> 0 0 true }T
+T{ arguments{ s" --own-seeds" arg+ s" d" arg+ s" --seeds" arg+ s" e" arg+ s" a.lean" arg+ parsed-code
+   el el-seeds 2@ s" e" compare  el el-own-seeds @ -> 0 0 false }T
+T{ arguments{ s" --own-seeds" arg+ parsed-code -> 4 }T
+\ By the index they are the known ones; index-tried's word says so.
+T{ 0 false false read-as 2drop drop seeds-word s" known" compare
+   why-missing false false read-as 2drop drop seeds-word s" not read" compare -> 0 0 }T
+\ Each byte of a digest counts, and which seed it is.
+create a-digest sha-digest-bytes allot
+: known-digest ( k -- digest ) seed-pin a-digest sha-digest-bytes move a-digest ;
+: changed-digest ( k n -- digest ) >r known-digest r> over + dup c@ 128 xor swap c! ;
+: strange# ( k -- n )   \ how many of its 32 changed digests are refused
+  0 sha-digest-bytes 0 do over i changed-digest 2 pick seed-pinned? 0= - loop nip ;
+T{ 0 strange# 1 strange# 2 strange# -> 32 32 32 }T
+T{ 0 known-digest 0 seed-pinned? 1 known-digest 1 seed-pinned? 2 known-digest 2 seed-pinned?
+   -> true true true }T
+\ (Each has its own: the three small seeds are the same file.)
+T{ 1 pin-flipped  0 known-digest 1 seed-pinned? 1 known-digest 0 seed-pinned? 1 known-digest 1 seed-pinned?
+   1 pin-flipped -> false false true }T
+: compared-as ( own final k digest -- code are )
+  {: own final k digest :}  arguments{  own el el-own-seeds !  final el el-final-run !
+  s" /s" el el-seeds 2!  k digest ['] seed-compared catch dup if elab-code? drop nip nip then
+  el el-seeds-are @ ;
+T{ false false 1 1 known-digest compared-as  false false 1 1 31 changed-digest compared-as
+   true false 1 1 0 changed-digest compared-as  true false 1 1 known-digest compared-as
+   -> 0 seeds-known 0 seeds-other 0 seeds-own 0 seeds-known }T
+\ --final stops at the first strange one, which it names.
+T{ false true 1 1 known-digest compared-as -> 0 seeds-known }T
+T{ false true 1 1 0 changed-digest compared-as  el el-why @ string-text s" /s/std.seed is another file" holds
+   -> 4 seeds-unread true }T
+\ A right seed after a strange one does not make it known again.
+T{ arguments{  0 0 5 changed-digest seed-compared  1 1 known-digest seed-compared  seeds-strange? -> true }T
+\ What is said of a run: the word of the JSON, `accepted`, and whether it stands alone.
+: words-of ( n -- word-addr word-u accepted-addr accepted-u vouched? )
+  arguments{ el el-seeds-are !  seeds-word accepted-text vouched? ;
+: are-words ( word-addr word-u accepted-addr accepted-u flag n -- f1 f2 f3 )
+  words-of {: a u b v f c w d x g :}  a u c w compare 0=  b v d x compare 0=  f g = ;
+T{ s" not read" s" accepted" true seeds-unread are-words -> true true true }T
+T{ s" known" s" accepted" true seeds-known are-words -> true true true }T
+T{ s" own" s" accepted with own seeds" false seeds-own are-words -> true true true }T
+T{ s" other" s" accepted with other seeds" false seeds-other are-words -> true true true }T
+\ (On trust is said of the imports; the report's first line says the rest.)
+: trust-too ( -- ) arguments{ seeds-other seeds-noted  true el el-trust !  true el el-module ! ;
+T{ trust-too accepted-text s" accepted on trust" compare  vouched? -> 0 false }T
+\ Another process's word, and one that is none.
+: told-by ( c-addr u -- n ) arguments{ seeds-told el el-seeds-are @ ;
+T{ s" known" told-by s" own" told-by s" other" told-by s" not read" told-by s" x" told-by
+   -> seeds-known seeds-own seeds-other seeds-unread seeds-unread }T
 arguments{
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)

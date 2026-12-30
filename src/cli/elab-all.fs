@@ -178,6 +178,9 @@ end-structure
   final-run? 0= if exit then  el el-trust @ if
     s" --final is not given with --trust-imports: a final run takes nothing on trust"
     exit-malformed fail then
+  el el-own-seeds @
+  s" --final is not given with --own-seeds: it takes only the seeds that LeanForth knows"
+  ?malformed
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
 \ -o FOLDER is the list's: each file gets a name of its own from it.
@@ -270,9 +273,12 @@ end-structure
 : uncoded-told ( -- )   \ what the line says of Lean's functions without machine code
   c" machineCodeRefused" 0 seen-json json-find if
     seen-json json-u if al al-refused +! then then ;
+: seeds-heard ( -- )     \ and of the seeds, for the list's own report
+  c" seeds" 0 seen-json json-find if
+    seen-json json-string-of if seeds-told then then ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
-  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told  tells-same? or
+  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told seeds-heard  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
@@ -804,8 +810,10 @@ end-structure
   cli-tally-state tallied-strict @ s" --strict-axioms " option+
   el el-trust @ s" --trust-imports " option+
   el el-over @ s" --write-over " option+ ;
+: seeds-option$ ( -- c-addr u )
+  el el-own-seeds @ if s" --own-seeds " else s" --seeds " then ;
 : options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  way+ flags+
+  el el-seeds 2@ dup if seeds-option$ byte+ word+ else 2drop then  way+ flags+
   package? if s" --package " byte+ output-package word+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : file-option ( s|0 c-addr u -- )
@@ -925,7 +933,7 @@ end-structure
   al al-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
     ."  of Lean's functions, over all files" cr then ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  .code-mode  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
@@ -950,7 +958,8 @@ end-structure
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)
 : j-way ( -- )
-  al al-separate @ 0= way-of s" way" j-text  s" final" jw jw-key final-run? jw jw-bool ;
+  al al-separate @ 0= way-of s" way" j-text  s" final" jw jw-key final-run? jw jw-bool
+  seeds-word s" seeds" j-text ;
 : j-all ( -- )
   cr cr  [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text

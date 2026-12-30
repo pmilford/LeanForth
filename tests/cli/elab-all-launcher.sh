@@ -11,6 +11,9 @@ for file; do :; done
 answer() { printf 'said\n\n%s\n{"file":"%s"}\n%s %s\n' "$mark" "$file" "$mark" "$1"; exit "${1%% *}"; }
 case $file in
 good.lean) answer "0 fine" ;;
+strange.lean)   # its report has "seeds": own when it was started with --own-seeds, else other
+  case " $* " in *" --own-seeds "*) seeds=own ;; *) seeds=other ;; esac
+  printf 'said\n\n%s\n{"seeds":"%s"}\n%s 0 fine\n' "$mark" "$seeds" "$mark" ;;
 wrong.lean) answer "1 not fine" ;;
 slow.lean) echo "so far"; exit 124 ;;
 *) echo "no report"; exit 9 ;;

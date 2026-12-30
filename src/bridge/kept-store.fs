@@ -102,12 +102,10 @@ lf-bridge-private set-current
 : keys-known ( -- )
   ksf st-known memo-free  2 1 ksf st-known memo-init ?room
   mp-modules 0 ?do i key-known loop ;
-: same-key? ( digest1 digest2 -- flag )
-  sha-digest-bytes tuck compare 0= ;
 \ The module of this run whose key the file's k-th has, or -1.
 : stored-module ( k -- m | -1 )
   stored-key dup key-cells ksf st-known memo@ 0= if drop -1 exit then
-  tuck kept-key same-key? 0= if drop -1 then ;
+  tuck kept-key same-digest? 0= if drop -1 then ;
 
 \ ---- Sound: as many rows as the modules say, each a row or none, and for a module of
 \ this run as many as it has constants.
@@ -156,7 +154,7 @@ lf-bridge-private set-current
     1 modules-kind /stored ksf st-modules section-taken and
     2 rows-kind /row ksf st-rows section-taken and else false then ;
 : owned-by? ( digest -- flag )
-  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at same-key?
+  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at same-digest?
   else drop false then ;
 : of-format? ( -- flag )
   0 ksf st-file sections-field@ dup if drop kept-format = then ;

@@ -115,7 +115,11 @@ T{ s" mkfifo" sh refused s" rm" sh -> why-no-file outcome-ok true }T
 \ listener or here.
 : digest-told ( name-addr name-u c-addr u -- ) pad span-sha256 pad bytes-sum! 2drop ;
 : hashing ( xt -- ) ['] digest-told bytes-used! execute 0 bytes-used! ;
+\ (The known index, and a seed that is not the known one: each of the three counts.)
 right-index with-index
+: refused-with ( k -- why outcome untouched? ) ['] refused strangely ;
+T{ 0 refused-with 1 refused-with 2 refused-with
+   -> why-other-seeds outcome-ok true why-other-seeds outcome-ok true why-other-seeds outcome-ok true }T
 T{ s" 15" seed-c refused -> why-other-seeds outcome-ok true }T
 T{ s" 6" seed-c ' refused hashing  refused -> why-other-seeds outcome-ok true why-other-seeds outcome-ok true }T
 s" 5" seed-c
