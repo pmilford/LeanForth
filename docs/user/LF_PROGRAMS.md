@@ -14,6 +14,7 @@ Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `o
 | `'c'`, `' '`, `'\n'` | `( -- v )` | a character. (`' NAME` with a blank behind the tick is still the name, not applied) |
 | `` `a.b ``, ``` ``Nat.add ``` | `( -- v )` | a name as data; with two ticks Lean looks the name up first |
 | `#[ a b ]` | `( -- v )` | an array: Lean's `#[a, b]` |
+| `0x1F600` | `( -- v )` | a number to the base 16, as Lean writes it |
 | `nat_lit` | `( n -- v )` | the bare number, without Lean's `OfNat`: `3 nat_lit` is `nat_lit 3` |
 | `_@_` | `( x p -- v )` | in a pattern: a name for all of it. `whole a _ :: _@_` is Lean's `whole@(a :: _)` |
 | `StateRefT` | `( S M -- v )` | Lean's `StateRefT S M`, a type of actions that can change a value of type S; `S ' MetaM StateRefT Unit $` is `StateRefT S MetaM Unit` |

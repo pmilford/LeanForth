@@ -41,6 +41,10 @@ T{ s" ' ' double" s" double ' '" means  s" ' 'a" s" a name must stand here" mean
 T{ s" 'ab" s" ''ab' is no word" meaningless  s" a' 1 $" s" a' 1" means -> 0 true true }T
 T{ s" ''" s" '''' is no word" meaningless -> 0 true }T
 
+\ ---- Numbers to the base 16.
+T{ s" 0x1F600 double" s" double 0x1F600" means  s" 0xaF" s" 0xaF" means  s" 0x" s" '0x' is no word" meaningless
+   s" 0x1G" s" '0x1G' is no word" meaningless  s" 1F" s" '1F' is no word" meaningless -> true true 0 true 0 true 0 true }T
+
 \ ---- Names as data.
 T{ s" `a.b" s" `a.b" means  s" ``a.b" s" ``a.b" means  s" `double 1 $" s" `double 1" means
    s" `«a b».c" s" `«a b».c" means -> true true true true }T

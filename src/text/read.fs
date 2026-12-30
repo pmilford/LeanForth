@@ -434,8 +434,13 @@ defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ e |>.f
 defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
-\ 2 and 2.5
+\ 2, 0x1F and 2.5
+: digits-end ( c-addr u -- u' ) 0 0 2swap >number nip nip nip ;   \ how many are none
+: hexadecimal? ( c-addr u -- flag )
+  2dup s" 0x" string-prefix? 0= over 3 < or if 2drop false exit then
+  2 /string ['] digits-end 16 in-base 0= ;
 : numeral? ( c-addr u -- flag )
+  2dup hexadecimal? if 2drop true exit then
   2dup [char] . byte-scan {: a u b n :}  n 0= if a u decimal-digits? exit then
   a u n - decimal-digits?  b n 1 /string decimal-digits? and ;
 : stands-alone? ( c-addr u -- flag )

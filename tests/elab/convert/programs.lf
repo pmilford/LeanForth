@@ -26,6 +26,9 @@ def raw
   Nat
 := 3 nat_lit Nat.succ 1 nat_lit ^
 end raw
+def face
+:= 0x1F600 Char.ofNat
+end face
 theorem raw_eq
   raw 4 =
 := rfl
@@ -131,4 +134,4 @@ def after
   Nat
 := twice Shapes.twice
 end after
-\ Made by bin/leanforth convert; SHA-256 of all before this line: f800ffae1b5fdda14a40635ff3fc1b6b57caf571bf1dddf7fd3878159d3db3c0
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ad103c08fde2b4a59aebfe7b94bfe4d92384b4261baf2e711b0de7fcbd387484

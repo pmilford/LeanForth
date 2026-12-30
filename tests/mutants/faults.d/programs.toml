@@ -204,3 +204,11 @@ old = '''dup obj-tag if drop false else'''
 new = '''false if drop false else'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "an `open A (b)` counts as all of A"
+
+[[fault]]
+id = "program-hexadecimal-any"
+file = "src/text/read.fs"
+old = '''16 in-base 0= ;'''
+new = '''16 in-base drop true ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "0x1G is a number"
