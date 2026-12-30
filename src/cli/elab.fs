@@ -263,8 +263,13 @@ end-structure
   s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
+: build-usage ( -- s )
+  s" usage: build [--seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" msg-new
+  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
+  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
 : usage ( -- )
-  el el-warm @ if warm-usage else elab-usage then string-text exit-malformed fail ;
+  el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
+  string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )

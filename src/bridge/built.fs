@@ -172,7 +172,10 @@ create part-deps  %00000 , %00001 , %00011 , %00000 , %01000 ,
 : slot-finds ( name -- cinfo | 0 )
   dup mp-found dup 0= if nip exit then  swap ks-library-of ?dup if nip then ;
 : twin? ( cinfo name -- flag ) ks-library-of dup if <> else nip then ;
-: twin-met ( name k -- ) number second-met  ks-slot-of slot-reached ;
+\ (With the first's own proof it has the first's step; with another, one of its own.)
+: twin-met ( name k -- )
+  seconds-met# >r number second-met
+  seconds-met# r> = if ks-slot-of slot-reached else drop then ;
 : constant-checked ( cinfo name k -- )
   {: c n k :}  c n twin? if n k twin-met exit then
   n c left-out? ks-dump-for  cl-ok? if c must-be-written then ;
