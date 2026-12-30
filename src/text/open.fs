@@ -83,7 +83,14 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   locals# {: style xt takes before :}
   style xt group  locals# before -  dup takes *  style opened+ ;
 : ?type ( T -- T ) ?open 1 ?values ;
-: explicit ( T "x" -- ) ?type round-signs ['] one-name 1 variable-opened ;
+defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
+: explicit-pair ( T "patterns ]" -- )   \ T explicit: tuple[ a b ] is ( ( a , b ) : T )
+  locals# {: T before :}
+  s" (" stands-for wrapped pair-names part+ T typed s" )" stands-for part+
+  locals# before - 1 round-signs opened+ ;
+: explicit ( T "x" -- )
+  ?type  s" tuple[" ahead? if explicit-pair exit then
+  round-signs ['] one-name 1 variable-opened ;
 : explicit-all ( T "names ]" -- ) ?type round-signs ['] names-to 1 variable-opened ;
 : implicit ( T "x" -- ) ?type curly-signs ['] one-name 0 variable-opened ;
 : implicit-all ( T "names ]" -- ) ?type curly-signs ['] names-to 0 variable-opened ;
@@ -96,7 +103,8 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
   locals# {: v xt before :}  round-signs xt group-open
   s" :=" stands-for part+  v alone part+  round-signs bracket-close stands-for part+
   locals# before - 0 round-signs opened+ ;
-: ?type+value ( T v -- T v ) ?open 2 ?values ;
+: ?type+value ( T v -- T v )
+  ?open  values 2 < s" default: takes a type and a value" ?refuse ;
 : defaulted ( T v "x" -- ) ?type+value ['] one-name default-opened ;
 : defaulted-all ( T v "names ]" -- ) ?type+value ['] names-to default-opened ;
 
@@ -242,9 +250,9 @@ s" (" universe-signs name-entry   s" )" universe-signs name-entry
 : universe-leaf? ( p -- flag )
   dup piece-text {: a u :}  a u universe-signs name-table-find  a u decimal-digits? or
   if drop true else universe-name? then ;
-: universe? ( p -- flag )   \ all its parts are such
-  dup first-part ?dup 0= if universe-leaf? exit then
-  nip begin dup while dup recurse 0= if drop false exit then next-part repeat drop true ;
+: no-universe? ( p -- flag ) recursive   \ one of its parts is no such
+  dup first-part 0= if universe-leaf? 0= exit then  ['] no-universe? part-that 0<> ;
+: universe? ( p -- flag ) no-universe? 0= ;
 : universe-given? ( | u -- | u flag ) values if dup universe? else false then ;
 : sort-word ( | u -- v )
   ?open universe-given? 0= if here-token exit then

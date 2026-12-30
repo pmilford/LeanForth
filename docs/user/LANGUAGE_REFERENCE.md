@@ -22,6 +22,13 @@ words, on a page of its own: [LF_TEXT.md](LF_TEXT.md). It goes through Lean's ow
 a Lean file this way; its report calls a command *translated*, *mixed* or *still Lean* ([the three names](LF_TEXT.md#from-lean-to-leanforth)). This page is about the first form, which
 `bin/leanforth check` reads.
 
+The newest words of that second form (2026-12-29), each explained on its page: in [The words](LF_TEXT.md#the-words) `@fun` and
+`T explicit: tuple[ a b ] p {_|_}`; in [Steps](LF_TEXT.md#steps) `c by-if: h { s } else { t }`, `c by-if { s } else { t }`, the marks of `by-grind[ ]`
+(`' f [=]`, `' h [→]`), `add[ simp [ a b ] ]` and the pattern `@<< a b >>`; in [Fields](LF_TEXT.md#fields) `field NAME` alone and `struct[ ... .. ]`; in
+[Structures and classes](LF_TEXT.md#structures-and-classes) the fields `T explicit: x`, `T implicit: x`, `C instance: h` and `T v default: x`; in
+[Other commands](LF_TEXT.md#other-commands) `recommended_spelling[[ ]]`, `to_dual_name_hint[[ ]]`, `extend_docs[[ ]]`, `deprecated_module[[ ]]`, `grind_pattern[[ ]]`,
+`to_dual_insert_cast` and `to_dual_for`.
+
 **What LeanForth is.** LeanForth lets you write a theorem and its proof as
 ordinary Forth text, and then has a small checking program (the *kernel*)
 confirm that the proof is correct. The theorem prover and its language come

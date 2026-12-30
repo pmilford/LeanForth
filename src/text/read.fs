@@ -136,7 +136,8 @@ lf-text-private set-current
 : act-at ( from how -- ) rd rd-acts slab-2push ?room ;
 : act+ ( -- ) rd rd-from @ by-word act-at ;     \ the last token can
 : attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
-: lean-begun ( -- ) 1 rd rd-lean +!  act+ ;         \ it opens a Lean text
+: lean-counted ( -- ) 1 rd rd-lean +! ;
+: lean-begun ( -- ) lean-counted act+ ;         \ it opens a Lean text
 
 \ ---- Tokens.
 : read-to! ( offset -- ) rd rd-at ! ;
@@ -197,7 +198,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token here-place token ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
-: stands-for ( c-addr u -- p ) here-place token ;
+: stands-for ( c-addr u -- p ) here-place lean-sign ;
 
 \ ---- Values: pieces on the data stack, above the floor.
 : values ( -- n ) depth rd rd-floor @ - ;

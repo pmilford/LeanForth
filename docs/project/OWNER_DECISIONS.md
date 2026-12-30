@@ -2681,6 +2681,10 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 
 - 1 is a yes to the merge and the push under the condition that was asked: the full test run is clean.
 - 3 holds for a text (`.lf`) only, and the report goes on naming both classes. 4 comes with the next batch.
+- 4 as built, on branch `tr-spell`: ten rows of the table as they stood. No. 10 stood there as `T var: tuple[ a b ] p {_|_}`; it could not be built, since `var:` takes no value and one to its left would be ambiguous.
+  It is `T explicit: tuple[ a b ] p {_|_}`. In the row of the fields, `[C x]` without a name does not exist in Lean's grammar: such a field always has a name, `C x $ instance: h`.
+  Two spellings came after the answer: `c by-if { s } else { t }` (an `if` without a name as a step) and `deprecated_module[[ (since := "...") ]]`. **These three choices are the coordinating agent's, not the owner's:** chosen after the
+  owner's yes of 2026-12-29, not approved one by one; the owner was told of them the same day. They are open to change ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), "Asked for by `Mathlib/Order`").
 - Not covered: kept proofs as the default (ADR 0029, slice 4), and slices 2 and 4 of ADR 0035.
 
 **Added in the same message:**
@@ -2696,3 +2700,13 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 - Decided so: `--final` uses it like every other run ([ADR 0034](../adr/0034-machine-code.md), amendment). `--no-machine-code`, with `--final` too, is the all-Forth answer. The kernel reviewer had advised to leave `--final` as Forth.
 - Every test that runs LeanForth runs both ways in the full tier ([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Both ways").
 - Unchanged, and to be asked again if it is to change: saved snapshots and run records are made as Forth.
+
+## The class `quoted` of the comparison for every sign (2026-12-29)
+
+**Asked:** may the class `quoted` of `--compare` hold every sign's helper of type `Lean.Macro`, not only that of a `local` sign? For LeanForth texts only, still named in the report. Recommended: yes. Two of the 1,793 files of Mathlib run so
+far need it (`Mathlib/Data/Bundle`, `Mathlib/Data/Set/Card`), one constant each, where only the made-up number of a `variable` command differs.
+The risk, as told: a file built to deceive could hide a misleading notation that it never uses itself. It does not affect which proofs are accepted.
+
+**Answered** (2026-12-29, about 21:25): "yes to the index file and the compare change". Only the second concerns this. The condition: its test and an independent review are clean.
+
+- Built on branch `tr-spell`. The test is `tests/elab/convert/open-signs.lean`: a public sign that means the other of two variables is `different` where a statement uses it. [ELAB.md](../user/ELAB.md) says what the class does not show.

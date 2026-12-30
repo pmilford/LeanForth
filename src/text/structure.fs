@@ -39,9 +39,7 @@ bracket: extends-signs extends ]
   s" extends" stands-for command+ command+  true ;
 \ deriving[ Repr DecidableEq ], the last before `end`.
 : names-with-commas ( "names ]" -- p )
-  0 begin next-token 2dup list-end? 0= while ?name here-token swap 1+ repeat
-  2drop  dup 0= s" a name must stand between the brackets" ?refuse
-  0 closed whole listed ;
+  names-taken 0 closed whole listed ;
 : derived ( | v "names ]" -- )
   between? s" 'deriving[' stands before the 'end' of a declaration" ?refuse
   ended-already? s" only 'end' stands here" ?refuse

@@ -222,7 +222,7 @@ end-structure
   rot .decimal ."  translated, " swap .decimal ."  mixed, " .decimal ."  still Lean" ;
 : .names-said ( -- )   \ what two of the three names say
   ." mixed: Forth words with a Lean part inside, between lean[ and ]lean or in the"
-  ."  [[ ]] of an attribute or a notation's pattern; "
+  ."  [[ ]] of an attribute or of grind_pattern, or in a notation's pattern; "
   ." still Lean: the whole command stands as Lean text" cr ;
 : t-other-signs ( n -- )
   .decimal ."  of the translated and mixed commands have other signs of the same"

@@ -7,7 +7,7 @@
 \   arm-assigned ( v1 .. vn -- )   the word => behind the patterns
 \   fun-arms match-arms ( -- )   fun[ | p => v ], match[ x y | p q => v ]
 \   arms-ended? ( i*v -- v true | i*v false )   the word ] , where it ends alternatives
-\   struct-begun struct-ended? ( ... )   struct[ s field a := 1 field b ], and its ]
+\   struct-begun struct-ended? ( ... )   struct[ s field a := 1 field b .. ], and its ]
 \   fields-begun ( | T -- )   where   field-begun ( "name" -- )   field NAME x T := v
 \   any-assigned any-ended ( ... )   := and end, of all that can be open
 \
@@ -90,7 +90,6 @@ bracket: struct-signs { }
 : steps-ended-here ( -- | v ) by-signs newest-is? if steps-done then ;
 \ struct[ s field a := 1 field b ]: { s with a := 1 , b }.
 : struct-begun ( -- ) ?open s" {" stands-for wrapped struct-signs arms-opened ;
-: in-struct? ( -- flag ) struct-signs outside? ;
 : sources-taken ( | s1 .. sn -- )   \ what stands before the first field
   values 0= last-step 0<> or if exit then
   values 0 closed whole listed head+  s" with" stands-for head+ ;
@@ -105,28 +104,69 @@ bracket: struct-signs { }
   newest dup op-head @ swap op-word 2@ {: p a u :}
   newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
-  ?no-values  newest op-head @ first-part next-part
-  s" ':=' and a value are missing before this word" ?refuse  field-closed ;
+  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;
 : field-done ( | v -- )
-  newest op-noted @ 0= in-struct? and if field-named exit then
-  newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
+  newest op-noted @ 0= if field-named exit then
   s" one value stands behind a field" 1 ?at-most 1 ?values
   alone head+  field-closed ;
 : field-stated ( | T k -- ) fact-stated field-closed ;
-: ?field-done ( | v -- )
+: plain-field-done ( | v -- )
   steps-ended-here ?equations-done
   record? if fact-header if field-stated exit then then
   field-signs newest-is? if field-done then ;
+
+\ A field in brackets has the words of a variable, A explicit: x. Behind another field it
+\ stands above that one's type or value, so it is seen as a field when the next begins.
+\ Open, from the oldest on, in: where field f A  B explicit: x  C explicit: y
+\     where    field f    [ A below ]  (x : B)    [ C below ]  (y : C)
+\     f-th: the last field or where    k-th: the first that has a value below it
+: first-variable ( -- k )   \ of those open on top; opened# where there is none
+  opened# begin dup if dup 1- opened-at op-piece @ else false then while 1- repeat ;
+: floor-over ( k -- n )   \ the stack's floor once the k-th was open
+  1+ dup opened# < if opened-at op-floor @ else drop rd rd-floor @ then ;
+: above-value? ( k -- flag ) dup floor-over swap opened-at op-floor @ <> ;
+: fields-from ( k -- k' )   \ the first from there on that stands above a value
+  begin dup opened# < if dup above-value? 0= else false then while 1+ repeat ;
+: in-field? ( f -- flag ) opened-at op-style @ field-signs = ;
+: field-below ( k -- k' | -1 )   \ the field, or the fields' own, that it stands in
+  begin 1- dup 0< if exit then
+    dup in-field? over opened-at op-style @ fields-signs = or until ;
+: bracketed-from ( -- k f )   \ those from the k-th on are fields, in or behind the f-th
+  first-variable dup field-below {: k f :}
+  f 0< if opened# f exit then
+  f 1+ k = f in-field? and if k fields-from else k then f ;
+\ The names of what is open from the f-th on, up to the k-th, can be named no more.
+: names-dropped ( k f -- )
+  opened-at op-locals @ swap opened-at op-locals @ over - 0 ?do
+    dup rd rd-locals slab-remove loop drop ;
+: names-settled ( f -- ) opened# swap ?do locals# i opened-at op-locals ! loop ;
+: into-group ( p a-addr -- p ) op-piece @ part+ ;
+: bracketed-taken ( k f -- p )   \ a piece whose parts are these fields
+  {: k f :}  f in-field? if k f names-dropped then
+  0 closed whole k ['] into-group variables-from  f in-field? if f names-settled then ;
+: lines+ ( p -- ) first-part begin dup while dup next-part swap line+ repeat drop ;
+: ?field-done ( | v -- )
+  record? inductive? 0= and 0= if plain-field-done exit then
+  bracketed-from over opened# = if 2drop plain-field-done exit then
+  bracketed-taken {: p :}  plain-field-done  p lines+ ;
 : ?fields-open ( -- )
   fields-signs newest-is? struct-signs newest-is? or 0=
   s" a field stands behind where or in struct[" ?refuse  ?no-values ;
 : steps-of-field? ( -- flag )
   by-signs newest-is? field-signs outside? and ;
+: field-of-struct? ( -- flag ) field-signs newest-is? struct-signs outside? and ;
+: struct-around? ( -- flag )   \ the ] here ends a struct[, or its last field and it
+  struct-signs newest-is? field-of-struct? or steps-of-field? or ;
+: rest-given? ( i*v -- i*v flag )   \ .. is the last value
+  values if dup piece-text s" .." lfa-token= else false then ;
+: rest-taken ( i*v .. -- i*v p | i*v 0 )   \ .. before the ] : the other fields are open
+  struct-around? if rest-given? if exit then then 0 ;
+: last-field-done ( | v -- )
+  steps-of-field? if steps-done then  field-signs newest-is? if ?field-done then ;
 : struct-ended? ( i*v -- v true | i*v false )   \ ]
-  steps-of-field? if steps-done then
-  field-signs newest-is? if ?field-done then
+  rest-taken {: rest :}  last-field-done
   struct-signs newest-is? 0= if false exit then
-  sources-taken steps-done s" }" stands-for part+ true ;
+  sources-taken  rest if rest field+ then  steps-done s" }" stands-for part+ true ;
 : headed-open ( p "name" -- )   \ a field or constructor: what stands before its name
   name-token {: p a u :}  p here-token part+ field-signs list-open
   a u newest op-word 2! ;

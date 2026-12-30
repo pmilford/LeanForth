@@ -1428,7 +1428,8 @@ elab --kept --all LIST --compare-all                                    (the tex
 ```
 
 The script works in blocks of about ten minutes, writes a line for each file into `OUT/lines.ndjson` and goes on from there when it is started again. `--again TEXT` runs those files once more
-whose line holds the text, after a repair say. `OUT/summary.txt` has the counts and the differences by cause. `--quiet FILE` makes it wait while that file exists, `--day FILE` makes it use fewer
+whose line holds the text, after a repair say. `OUT/summary.txt` has the counts and the differences by cause. `--later FILE` leaves out the files that FILE names (the dear ones, say). Several sections can share one OUT and its store: the summary is that of the folders named.
+`--quiet FILE` makes it wait while that file exists, `--day FILE` makes it use fewer
 processes while the file says `day`. The proofs of imports are kept from block to block in a store of its own, so a status 0 there is that of `--kept`. Pinned Lean is not started, and Lean's messages
 are not compared: that is the survey's part. Its tests are in the same target, `test-mathlib-survey-unit`, and its planted faults in `tests/mutants/faults.d/tr-sections.toml`.
 

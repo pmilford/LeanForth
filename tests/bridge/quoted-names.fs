@@ -1,6 +1,7 @@
 \ Names that Lean made up, written out as data, for the tests of --compare (compare.fs, staged.fs):
 \   q ( K N -- e ) for r._@.M.N._hygCtx._hyg.K, and the parts to write others with;
-\   in-sign ( e -- cinfo ) a constant like Lean's helper of a file's own sign, of the value e, and
+\   in-sign ( e -- cinfo ) a constant like Lean's helper of a file's own sign, of the value e;
+\   in-open-sign, in-scoped-sign the same of a sign that is not local; and
 \   as-defn ( value type name -- cinfo ) one like it in part. Needs support.fs, env-double.fs and
 \   bridge/closure.fs's dotted.
 : dcst ( c-addr u -- e ) dotted 0 box expr-mk-const ;
@@ -21,18 +22,21 @@
 : private-name ( c-addr u -- name ) 2>r s" _private" nm s" M" nm. 0 nm# 2r> nm. ;
 : sign-name ( -- name ) s" _aux_M___macroRules__private_M_0_term_x__1" private-name ;
 : in-sign ( e -- cinfo ) macro-type sign-name as-defn ;
-\ Seven like it but for one thing, of the value e: another type; a name that is not private, is
-\ the user's own, of a sign for all files, only like the helper's, or with a number behind; a theorem.
+\ That of a sign for all files, and in a namespace: of a name that is not private.
+: in-open-sign ( e -- cinfo ) macro-type s" _aux_M___macroRules_term_x_1" nm as-defn ;
+: in-scoped-sign ( e -- cinfo )
+  macro-type s" A" nm s" _aux_M___macroRules_A_term_x_1" nm. as-defn ;
+\ Six like it but for one thing, of the value e: another type; a name that is the user's own,
+\ private or not, only like the helper's, or with a number behind; a theorem.
 : other-typed ( e -- cinfo ) type0 sign-name as-defn ;
 : named-so ( e name -- cinfo ) >r macro-type r> as-defn ;
-: open-named ( e -- cinfo ) s" _aux_M___macroRules__private_M_0_term_x__1" nm named-so ;
+: open-named ( e -- cinfo ) s" which" nm named-so ;
 : own-named ( e -- cinfo ) s" which" private-name named-so ;
-: for-all-files ( e -- cinfo ) s" _aux_M___macroRules_term_x_1" private-name named-so ;
-: like-named ( e -- cinfo ) s" x___macroRules__private_" private-name named-so ;
+: like-named ( e -- cinfo ) s" x___macroRules_term_x_1" private-name named-so ;
 : numbered-so ( e -- cinfo ) sign-name 1 nm# named-so ;
 : thm-named ( e -- cinfo )
   sign-name own {: v n all :} n none macro-type cval v all thm-val 2 decl ci ;
-7 constant #no-signs
-create no-signs ' other-typed , ' open-named , ' own-named , ' for-all-files , ' like-named , ' numbered-so , ' thm-named ,
+6 constant #no-signs
+create no-signs ' other-typed , ' open-named , ' own-named , ' like-named , ' numbered-so , ' thm-named ,
 : no-sign ( e i -- cinfo ) cells no-signs + @ execute ;
 : no-signs-with ( i -- c1 c2 ) >r 1 2 q r@ no-sign  1 3 q r> no-sign ;

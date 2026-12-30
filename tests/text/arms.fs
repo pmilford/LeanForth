@@ -130,7 +130,7 @@ T{ s" def f := fun[ | a => by-rfl ] end f" s" a step stands in a block" refused-
 T{ s" def f | a => 1 ] end f" s" what is open here" refused-with -> 15 true }T
 T{ s" def f where field a := private 1 field b := private by by-rfl by-end end f" s" def f where~ a := private 1~ b := private by~  rfl" reads -> true }T
 T{ s" def f where field a := 1 private end f" s" 'f' is not closed" refused-with -> 25 true }T
-T{ s" def f where field a field b := 1 end f" s" ':=' and a value are missing" refused-with -> 20 true }T
+T{ s" def f where field a 1 field b := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
 T{ s" def f where field a := end f" s" a value is missing" refused-with -> 23 true }T
 T{ s" def f where field a := 1 2 end f" s" this value is left over: one value stands behind a field" refused-with -> 23 true }T
 T{ s" def f where 1 field a := 1 end f" s" this value is left over: no word behind it takes it" refused-with -> 12 true }T
@@ -151,7 +151,7 @@ T{ s" def f := $1 end f" result -> text-refused }T
 T{ s" def f a a default: x a explicit: y a := y f end f" s" def f ( x : a := a ) ( y : a ) : a := f y" reads -> true }T
 T{ s" def f a by by-rfl by-end default:[ x y ] a := x end f" s" def f ( x y : a := by~ rfl ) : a := x" reads -> true }T
 T{ s" def f _ a default: x a := x end f" s" def f ( x := a ) : a := x" reads -> true }T
-T{ s" def f a default: x a := x end f" s" a value is missing" refused-with -> 8 true }T
+T{ s" def f a default: x a := x end f" s" default: takes a type and a value" refused-with -> 8 true }T
 T{ s" def f a a default:[ ] a := x end f" s" a name must stand between the brackets" refused-with -> 20 true }T
 
 \ ---- Structures and classes: the header, what is extended, the fields with their types.
@@ -216,4 +216,44 @@ T{ s" instance _ a where /-- d -/ field x := 1 end instance"
    s" 'instance' is not closed" refused-with -> 19 true }T
 
 order-
+\ ---- struct[ ... .. ]: the rest is left to Lean.
+T{ s" def f := struct[ field a := 1 .. ] end f" s" def f := {~ a := 1 ,~ .. }" reads
+   s" def f := struct[ a field b .. ] end f" s" def f := { a with~ b ,~ .. }" reads
+   s" def f := struct[ .. ] end f" s" def f := {~ .. }" reads
+   s" def f := struct[ field a := by by-rfl .. ] end f" s" def f := {~ a := by~  rfl ,~ .. }" reads
+   s" def f := struct[ field a := h .. $ ] end f" s" def f := {~ a := h .. }" reads -> true true true true true }T
+T{ s" def f := struct[ field a := .. ] end f" s" a value is missing" refused-with nip -> true }T
+T{ s" def f := struct[ field a := 1 .. field b ] end f" s" this value is left over" refused-with nip -> true }T
+T{ s" def f := [ a .. ] end f" s" def f := [ a , .. ]" reads -> true }T
+
+\ ---- A field in brackets, with the words of a header.
+T{ s" structure C where a explicit: x a implicit:[ y z ] x double instance: h a 1 default: d end C"
+   s" structure C where~ ( x : a )~ { y z : a }~ [ h : double x ]~ ( d : a := 1 )" reads -> true }T
+\ Behind a field with a type, with a value, with steps; and before another one.
+T{ s" structure C where field x a explicit: n a n = a explicit: y field z a := y b explicit: w field v a := by by-rfl a explicit: u end C"
+   s" structure C where~ x ( n : a ) : a = n~ ( y : a )~ z : a := y~ ( w : b )~ v : a := by~  rfl~ ( u : a )" reads -> true }T
+\ Its own comment, a value that has variables itself, and deriving behind it.
+T{ s" structure C where /-- one -/ a explicit: x field f a := a explicit: y y fun a explicit: z deriving[ A ] end C"
+   s" structure C where~ /-- one -/~  ~ ( x : a )~ f : a := fun ( y : a ) => y~ ( z : a ) deriving A" reads -> true }T
+\ Those behind it can name it, and no more the variables of the field before it.
+T{ s" structure C where field f a explicit: double a double = a explicit: x field z x double end C"
+   s" structure C where~ f ( double : a ) : a = double~ ( x : a )~ z : double x" reads -> true }T
+T{ s" structure C where a explicit: double field z double 1 = end C" s" structure C where~ ( double : a )~ z : double = 1" reads -> true }T
+\ A field without a type keeps its variables; no field of an instance has brackets.
+T{ s" structure C where field x a a explicit: double field z double 1 = end C"
+   s" structure C where~ x : a~ ( double : a )~ z : double = 1" reads -> true }T
+T{ s" structure C where field x a explicit: n field y a end C" s" structure C where~ x ( n : a )~ y : a" reads -> true }T
+T{ s" def f where field x := 1 a explicit: y field z := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
+T{ s" structure C where field x a := a explicit: y y end C" s" a variable is open" refused-with nip -> true }T
+
+\ ---- A field alone behind where: the value of that name.
+T{ s" def f where field a c explicit: b end f" s" a variable is open" refused-with nip -> true }T
+T{ s" def f where field a field b := 1 field c end f" s" def f where~ a~ b := 1~ c" reads -> true }T
+T{ s" def f where field a var: x field b := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
+
+\ ---- .. in a bracket that stands in a struct[ is the bracket's.
+T{ s" def f := struct[ [ a .. ] field b := 1 ] end f" s" def f := { [ a , .. ] with~ b := 1 }" reads
+   s" def f := struct[ tuple[ s .. ] field b := 1 ] end f" s" def f := { ( s , .. ) with~ b := 1 }" reads
+   s" def f := struct[ field b := [ a .. ] ] end f" s" def f := {~ b := [ a , .. ] }" reads -> true true true }T
+T{ s" structure C where 2 default: x end C" s" default: takes a type and a value" refused-with nip -> true }T
 .( tests/text/arms.fs: all tests passed) cr bye

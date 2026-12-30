@@ -34,6 +34,7 @@ bridge-open
 import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
+import: reserved-name? Lean.isReservedName ( env name -- u8 )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
 import: token-table Lean.Parser.getTokenTable ( env -- trie )
 import: token-found Lean.Data.Trie.find?._redArg ( trie s -- option )
@@ -67,9 +68,12 @@ lf-text set-current
 : explicit-arguments ( type -- n )
   0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
 lf-text-private set-current
-: count-of ( name -- n )   \ of a constant that is there
+\ Lean finds half.induct and half.eq_1 by name before it makes them, at their first use.
+\ A text must read the same before and after it: such a name takes 0 values always.
+: count-of ( name -- n )
+  dup asked-env counted swap counted reserved-name? if drop 0 exit then
   asked-env counted swap counted 0 constant-found option-take
-  dup cinfo-val val-type explicit-arguments swap dec ;
+  dup 0= if exit then  dup cinfo-val val-type explicit-arguments swap dec ;
 : joined ( n1 n2 -- n )   \ of two meanings of a name
   over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
 : meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name

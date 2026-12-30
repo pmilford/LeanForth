@@ -219,6 +219,28 @@ class Sections(unittest.TestCase):
         self.assertEqual(self.listed(), [C, A, B, A, B])
         self.assertEqual(self.lines()[B]["module"]["other"], [])
 
+    def test_the_files_for_later_are_left_out_and_counted(self):
+        later = self.top / "later"
+        later.write_text(f"{B} 2792\n\nMathlib/Other.lean 3\n")
+        self.assertEqual(self.run_it("--later", str(later))[0], 0)
+        self.assertEqual(self.listed(), [C, A])
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("Mathlib/Order: 3 files, 1 left for later\nfiles done: 2 of 2;", said)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as refused:
+            self.run_it("--later", str(self.top / "none"))
+        self.assertEqual(refused.exception.code, 2)
+
+    def test_two_sections_share_a_store_and_each_has_its_summary(self):
+        other = self.mathlib / "Mathlib/Data/D.lean"
+        other.parent.mkdir(parents=True)
+        other.write_text("")
+        self.run_it()
+        self.run_it(folder="Mathlib/Data")
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("Mathlib/Data: 1 files, 0 left for later\nfiles done: 1 of 1;", said)
+        self.assertIn("time: 1 blocks", said)
+        self.assertEqual(len({c["kept"] for c in self.calls()}), 1)
+
     def test_a_run_that_is_cut_keeps_what_was_done(self):
         status, _ = self.run_it("--blocks", "1", cut=1)
         self.assertEqual(status, 1)

@@ -2,7 +2,7 @@
 """Mathlib by sections, each file three ways (docs/design/LEANFORTH_TEXT.md, section 9; a developer's tool).
 
   python3 scripts/mathlib-sections.py --mathlib DIR --out DIR --seeds DIR --gforth GFORTH --lean LEAN Mathlib/Order
-      [--minutes 10] [--blocks N] [--jobs 4] [--day FILE --day-jobs 2] [--quiet FILE] [--again TEXT]... [--summary]
+      [--minutes 10] [--blocks N] [--jobs 4] [--day FILE --day-jobs 2] [--quiet FILE] [--again TEXT]... [--later FILE] [--summary]
 
 For each source file below the folder, in the order of the imports:
 
@@ -18,9 +18,11 @@ OUT/lines.ndjson has a line for each file, written when its block is done; the l
 again, the script goes on with the files that have none, and with those that have changed since. A run that dies
 (of memory, say) has no result for some files: they are run once more, one by one, and when they have none then
 either, the summary names them and the exit status is 1. Three blocks in a row without any result end the script.
---again TEXT runs once more those whose line holds
-TEXT: a path, a cause, a commit; after a repair, that is the way to run what it touches. OUT/blocks.ndjson
-says what each block took. The texts stay in OUT/texts.lf; a module file stays in OUT/modules only when it is not
+--again TEXT runs once more those whose line holds TEXT: a path, a cause, a commit; after a repair, that is the way
+to run what it touches. --later FILE names files that are left out and counted as such (the dear ones, say), one at
+the start of each line. OUT/blocks.ndjson says what each block took, and for which folders. Several sections can
+share one OUT, and so its store of proofs; the summary is that of the folders named. The texts stay in
+OUT/texts.lf; a module file stays in OUT/modules only when it is not
 Mathlib's. OUT/summary.txt is made anew after each block (--summary: only that).
 
 Before each run it waits while the file --quiet exists (another measures times), and looks whether the file
@@ -189,12 +191,22 @@ class Section:
         self.path = os.pathsep.join([str(lean), *dict.fromkeys([str(built), *survey.library_path(self.tree.folder)])])
         self.commit = survey.commit_of(self.leanforth)
 
-    def files(self):
-        """The section's source files in the order of their imports."""
+    def chosen(self):
+        """The section's source files in the order of their imports, those for later too."""
         folder = self.tree.folder
         found = {f.relative_to(folder).as_posix(): survey.code_only(f.read_text(encoding="utf-8"))
                  for part in self.args.folder for f in (folder / part).rglob("*.lean")}
         return import_order.in_order(found)
+
+    def later(self):
+        """The files that --later names."""
+        file = self.args.later
+        return {line.split()[0] for line in file.read_text(encoding="utf-8").splitlines() if line.strip()} if file else set()
+
+    def files(self):
+        """The files to run, in the order of their imports."""
+        later = self.later()
+        return [f for f in self.chosen() if f not in later]
 
     def source(self, path):
         return hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest()[:16]
@@ -280,7 +292,7 @@ class Section:
             return None
         for path in files:
             self.keep(path, first.get(path), second.get(written.get(path)))
-        add(self.blocks, {"at": round(start), "commit": self.commit, "lean": took, "text": took_2})
+        add(self.blocks, {"at": round(start), "commit": self.commit, "folders": self.args.folder, "lean": took, "text": took_2})
         return took["wall"] + (took_2["wall"] if took_2 else 0) if first else None
 
     def keep(self, path, one, two):
@@ -323,9 +335,11 @@ class Section:
 
     def summary(self):
         done = stored(self.lines)
-        lines = [done[f] for f in self.files() if f in done]
+        files, whole = self.files(), len(self.chosen())
+        lines = [done[f] for f in files if f in done]
         blocks = [survey_one_run.parsed(t) for t in self.blocks.read_text().splitlines()] if self.blocks.is_file() else []
-        text = summary(lines, [b for b in blocks if b], len(self.files()))
+        own = [b for b in blocks if b and set(b.get("folders", self.args.folder)) <= set(self.args.folder)]
+        text = f"{' '.join(self.args.folder)}: {whole} files, {whole - len(files)} left for later\n" + summary(lines, own, len(files))
         (self.out / "summary.txt").write_text(text, encoding="utf-8")
         return text
 
@@ -428,6 +442,7 @@ def arguments(argv):
     p.add_argument("--day-jobs", type=int, default=2)
     p.add_argument("--quiet", type=pathlib.Path)
     p.add_argument("--again", action="append", default=[], metavar="TEXT")
+    p.add_argument("--later", type=pathlib.Path, metavar="FILE", help="files left out, the first word of each line")
     p.add_argument("--time", type=int, default=1800, help="seconds for each copy of a file")
     p.add_argument("--memory", type=int, default=11000, help="MB of address space for each copy")
     p.add_argument("--free", type=int, default=6000, help="MB the machine keeps before another file starts")
@@ -437,6 +452,8 @@ def arguments(argv):
     p.add_argument("--summary", action="store_true")
     args = p.parse_args(argv)
     args.library, args.started = None, time.time()
+    if args.later and not args.later.is_file():
+        p.error(f"no file {args.later}")
     for folder in args.folder:
         if not (args.mathlib / folder).is_dir() or folder.split("/")[0] != "Mathlib":
             p.error(f"no folder {folder} in {args.mathlib}")

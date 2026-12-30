@@ -1,0 +1,232 @@
+import Init.Data.Nat.Basic
+import Init.Grind
+/-! Spellings that Mathlib's Order folder asked for: Lean text had stood there before. -/
+namespace Spellings
+class Marked
+  Type explicit: α
+where
+  field mark α
+end Marked
+structure Walk
+  Type explicit: α
+where
+  field first α
+  α explicit: last
+  α implicit: middle
+  α Marked instance: marked
+  field steps Nat explicit: n Nat := n
+  /-- In brackets, and with a value where none is given. -/
+  Nat 3 default:[ long wide ]
+  field same first last =
+  wide wide = by by-rfl by-end default: none
+  field kept steps long $ steps long $ = := by by-simp
+end Walk
+class Small
+  Type explicit: α
+where
+  α explicit:[ zero one ]
+  field apart zero zero =
+end Small
+
+/-! `@fun`. -/
+def total
+  Nat Nat Nat → →
+:= var:[ a b ] a b + @fun
+end total
+def own
+  Type implicit: α α α → ∀
+:= var: α α explicit: a a @fun @fun
+end own
+def twice
+  Nat Nat Nat → →
+:= var: a var: b a b + @fun apart @fun
+end twice
+def mixed
+  Nat Nat Nat → →
+:= var: a var: b a b + fun @fun
+end mixed
+
+/-! Rules of `grind`, and its patterns. -/
+def f
+  Nat explicit: n
+  Nat
+:= n 1 +
+end f
+def le
+  Nat explicit:[ a b ]
+  Prop
+:= a b ≤
+end le
+theorem f_eq
+  Nat explicit: n
+  n f n 1 + =
+:= rfl
+end f_eq
+theorem f_pos
+  Nat explicit: n
+  0 n < explicit: h
+  0 n f <
+:= n Nat.succ_pos
+end f_pos
+theorem le_trans
+  Nat implicit:[ a b c ]
+  a b le explicit: h
+  b c le explicit: h'
+  a c le
+:= h h' Nat.le_trans
+end le_trans
+grind_pattern[[ le_trans => le a b, le b c ]]
+example
+  Nat explicit:[ a b c d ]
+  a b le explicit: h
+  b c le explicit: h'
+  c d le explicit: h''
+  a d le
+:= by
+  by-grind
+end example
+example
+  Nat explicit: a
+  a f f a 2 + =
+:= by
+  by-grind[ ' f_eq [=] ]
+end example
+example
+  Nat explicit: a
+  0 a < explicit: h
+  0 a f <
+:= by
+  by-grind-only[ ' f_pos [→] ' f_eq ]
+end example
+example
+  Nat explicit: a
+  a f a 1 + =
+:= by
+  by-grind[ ' f ]
+end example
+section _
+local grind_pattern[[ f_pos => f n ]]
+example
+  Nat explicit: a
+  0 a < explicit: h
+  0 a f <
+:= by
+  by-grind
+end example
+end _
+
+/-! `if` as a step. -/
+theorem halves
+  Prop explicit:[ p q ]
+  p Decidable instance: _
+  p q → explicit: hq
+  p ¬ q → explicit: hr
+  q
+:= by
+  p by-if: h {
+    hq h $ by-have:= h'
+    h' by-exact
+  } else { hr h $ by-exact }
+end halves
+theorem halves'
+  Prop explicit: p
+  p Decidable instance: _
+  p p ¬ ∨
+:= by
+  p by-if {
+    ?_ Or.inl by-refine
+    by-assumption
+  } else {
+    p by-if: _ {
+      by by-assumption by-end Or.inl by-exact
+    } else {
+      by by-assumption by-end Or.inr by-exact
+    }
+  }
+end halves'
+
+/-! Patterns with all arguments, a field alone, and the rest of a structure. -/
+theorem taken
+  Prop explicit:[ p q ]
+  p q ∧ explicit: h
+  q p ∧
+:= by
+  h by-rcases[ @<< hp hq >> ]
+  << hq hp >> by-exact
+end taken
+structure Two
+where
+  field one Nat
+  field two Nat := 2
+end Two
+def one
+:= 1
+end one
+def pair
+  Two
+where
+  field one
+end pair
+def pair'
+  Two
+where
+  field two := 3
+  field one
+end pair'
+theorem of_two
+  Two explicit: t
+  t struct[ field one := 1 .. ] = explicit: h
+  t.one 1 =
+:= by
+  h by-rcases[ rfl ]
+  by-rfl
+end of_two
+
+/-! Commands in Lean's order. -/
+deprecated_module[[ "It has moved." (since := "2026-05-28") ]]
+/-- As `Nat.le`. -/
+recommended_spelling[[ "le" for "≤" in [Spellings.le, f] ]]
+recommended_spelling[[ "f" for "f" in [f] ]]
+lean[
+macro "to_dual_insert_cast" n:ident " := " v:term : command => `(theorem $n : 1 = 1 := $v)
+]lean
+lean[
+macro "to_dual_for" n:ident " := " v:term : command => `(theorem $n : 2 = 2 := $v)
+]lean
+lean[
+macro "to_dual_name_hint" (ident ident),* : command => `(example : True := trivial)
+]lean
+lean[
+syntax "extend_docs" ident (colGt &"before " str)? (colGt &"after " str)? : command
+]lean
+lean[
+macro_rules | `(extend_docs $_ $[before $_]? $[after $_]?) => `(example : True := trivial)
+]lean
+to_dual_insert_cast cast_one := 1 Eq.refl end to_dual_insert_cast
+to_dual_for for_two := Nat explicit: n n Eq.refl fun 2 $ end to_dual_for
+to_dual_name_hint[[ Top Bot, Max Min ]]
+to_dual_name_hint[[ Le Ge ]]
+extend_docs[[ Two before "Two numbers." ]]
+extend_docs[[ Two before "Now" after "Then" ]]
+
+/-! A pair in a set, with its type. -/
+def Within
+  Type explicit: α
+  Type
+:= α Prop →
+end Within
+lean[
+macro (name := macroPattSetBuilder) (priority := low - 1)
+  "{" pat:term " : " t:term " | " p:term "}" : term =>
+  `((fun x : $t => match x with | $pat => $p : Within $t))
+]lean
+def below
+  Nat Nat × Within
+:= Nat Nat × explicit: tuple[ a b ] a b < {_|_}
+end below
+theorem below_one
+  below tuple[ 0 1 ] $
+:= Nat.zero_lt_one
+end below_one
+end Spellings
+\ Made by bin/leanforth convert; SHA-256 of all before this line: d0a7ba0da2619e109fcc6201fe475e733259254863d0d05f4c9bf4b4a132410f

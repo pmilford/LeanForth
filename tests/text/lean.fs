@@ -50,6 +50,8 @@ get-current lean-code set-current
 : Lean.Environment.find? ( env name u8 -- option )
   drop swap dec  constants' @ [: ( n c -- n c | n 0 ) 2dup info-name name-eq 0= if drop 0 then ;]
   list-first swap dec  dup if counted option-some else drop 0 box then ;
+: Lean.isReservedName ( env name -- u8 )   \ one name: once
+  swap dec  dup name-last string-text s" once" str= 1 and swap dec ;
 : Lean.NameSet.contains ( set name -- u8 )
   nip dup name-last string-text open-scope 2@ str= 1 and swap dec ;
 : Lean.Parser.getCategory ( categories name -- option )   \ categories borrowed
@@ -122,7 +124,12 @@ T{ s" one" meant 1 with-meanings s" two" meant 1 with-meanings s" none" meant 1 
 T{ s" one" meant s" M.one" meant 2 with-meanings -> 1 }T
 T{ s" one" meant s" two" meant 2 with-meanings s" two" meant s" one" meant s" M.one" meant 3 with-meanings
    -> takes-two takes-two }T
+\ Lean names f.induct before it makes it: it takes nothing until it is there, and nothing then.
+T{ s" unmade" meant 1 with-meanings s" unmade" meant s" one" meant 2 with-meanings -> 0 takes-two }T
 T{ s" two" meant-field 1 with-meanings s" two" meant-field s" one" meant 2 with-meanings -> takes-unknown 1 }T
+s" once" 0 nat nat pi constant-new constants' @ list-cons constants' !
+T{ s" once" meant 1 with-meanings s" once" meant s" one" meant 2 with-meanings -> 0 takes-two }T
+T{ s" one" meant 1 with-meanings -> 1 }T
 :noname s" n" asked-takes drop ; constant asks-once
 T{ asks-once leaked-by -> 0 }T
 
@@ -295,6 +302,10 @@ T{ sum 0 child 2 ctor-get s" x" name name-eq sum 0 child ctor-num-objs -> 1 4 }T
 T{ sum 0 child 0 ctor-get dup 0 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox
    rot 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 0 0 1 1 }T
 T{ sum 0 child 0 ctor-get 0 ctor-get 0 ctor-get string-text s" a b +" str= -> true }T
+\ (a, with the blank behind it that the made text has and the file too)
+: blank-behind ( -- substring ) s" a + b" mk-string 1 box 2 box 0 ctor-3 ;
+: spaced-a ( -- stx ) 0 0 sub 0 box blank-behind 1 box 0 4 0 ctor-n s" a" mk-string 2 ctor-2 ;
+T{ spaced-a re-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 1 1 }T
 \ Nothing to place: a missing node, an empty one, a leaf that no token made.
 T{ 0 box re-placed 0 box = 0 node re-placed 0 ctor-get no-info = -> true true }T
 T{ no-info s" t" mk-string 2 ctor-2 re-placed 0 ctor-get no-info = -> true }T
@@ -306,6 +317,20 @@ T{ 0 box 0 1 ident 2 node re-placed span -> 0 1 }T
 raw-made
 T{ 10 11 ident 12 13 ident 2 node re-placed dup 0 ctor-get no-info = swap dup 0 child span rot 1 child span
    -> true 9 10 11 12 }T
+\ The blanks behind a token of it stay, where they stand so in the file; a comment too. Never behind a word.
+: blanks-of ( stx -- c-addr u ) 0 ctor-get 2 ctor-get substring-text ;
+: in-made ( from to -- substring )   \ of the text that raw-made makes
+  >r >r s\" \n         p q\n" mk-string r> box r> box 0 ctor-3 ;
+: before-blanks ( from to end -- stx )   \ an atom of the made text, blanks from to to end behind it
+  {: from to end :}  from from in-made from box to end in-made to box 0 4 0 ctor-n  s" t" mk-string 2 ctor-2 ;
+s" t.lf" the-text ictx-new constant raw-input
+: raw-placed ( stx -- stx' ) raw-input ['] tree-placed placing ;
+: kept-blanks ( from to end -- c-addr u ) before-blanks raw-placed blanks-of ;
+T{ 10 11 12 kept-blanks s"  " str=  10 11 11 kept-blanks nip -> true 0 }T
+T{ 12 13 14 kept-blanks nip -> 0 }T   \ a new line there, a blank in the file
+T{ 10 11 12 before-blanks raw-placed 0 ctor-get 2 ctor-get dup 1 ctor-get unbox swap 2 ctor-get unbox -> 10 11 }T
+: blanks-once ( -- ) 10 11 12 before-blanks raw-placed dec ;
+T{ ' blanks-once leaked-by -> 0 }T
 sum-piece made-text 2drop
 : tree-once ( -- ) sum-tree re-placed dec ;
 T{ ' tree-once leaked-by -> 0 }T
@@ -319,6 +344,12 @@ sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all thr
 sum-again T{ 0 box met -> 0 }T
 sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
+\ Where a word of the text stands for a sign, a name of Lean's does not meet it (usr of [usr]).
+: signed-again ( -- )
+  pieces-clear  s" a b +" pieces-text!
+  0 closed whole s" a" 0 1 token part+ s" +" 4 5 lean-sign part+ s" b" 2 3 token part+ made-text 2drop ;
+signed-again T{ sum-tree met -> -1 }T
+signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
   pieces-clear the-text pieces-text!
