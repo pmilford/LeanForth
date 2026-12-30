@@ -152,7 +152,7 @@ file = "src/il/emit.fs"
 old = '''  dup info-lazy @ lazy-late = if literal, postpone constant-value exit then
 '''
 new = ''''''
-test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-early.fs"
 reason = "a constant is read by its cell before its initialiser is known"
 
 [[fault]]

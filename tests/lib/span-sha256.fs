@@ -4,7 +4,6 @@
 include ../support/tester.fs
 hex require ../../src/lib/span-sha256.fs base @ decimal constant base-after-load
 lf-lib-private order+ lf-lib order+
-include ../support/free-fd.fs
 decimal
 T{ base-after-load -> 16 }T
 create d1 32 allot  create d2 32 allot  create text 64 allot
@@ -29,6 +28,8 @@ T{ 1000 value-of  bytes c@ 1 xor bytes c! 1000 value-of compare 0=
 \ No descriptor is left open: far more hashes than a process may have files.
 : many-times ( n -- flag ) true swap 0 ?do s" abc" d1 system-sha256 here? = and loop ;
 T{ 3000 many-times -> true }T
+\ The lowest number that is free. (0 where there is no system call, on Gforth 0.7.3.)
+: free-fd ( -- fd ) process-copies? if pipe-open drop fd-close dup fd-close else 0 then ;
 T{ free-fd 10 many-times drop free-fd = -> true }T
 
 \ ---- The socket is kept: one for all hashes, until it is closed, by the caller or with

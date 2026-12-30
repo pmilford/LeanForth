@@ -8,11 +8,10 @@ get-current heap-watch set-current
 set-current
 include ./seed-index-cases.fs
 lf-lib order+  lf-il order+  lf-il-private order+
-include ../support/free-fd.fs
 
 \ ---- The maker.
 : slurped ( c-addr u -- c-addr' u' ) slurp-file ;
-T{ make mk mk-rows slab-count -> outcome-ok 13 }T
+T{ make mk mk-rows slab-count -> outcome-ok 15 }T
 index-name slurped 2constant right-index
 : same-index? ( -- flag ) index-name slurped right-index compare 0= ;
 T{ make same-index? -> outcome-ok true }T               \ the same seeds, the same bytes
@@ -57,13 +56,16 @@ create sf /sections allot
 : parts{ ( version -- ) sf sections-init  0 sf sections-field! drop ;
 : }parts ( -- ) index-name sf sections-write drop ;
 create nothing 200 allot  nothing 200 erase
-: small-parts ( marks rows-unit -- )
+: small-sections ( marks rows-unit -- )
   {: marks unit :}  nothing /seed-mark marks 1 sf sections-add drop
-  nothing unit 1 2 sf sections-add drop  3 0 do nothing 1 5 3 i + sf sections-add drop loop }parts ;
+  nothing unit 1 2 sf sections-add drop  3 0 do nothing 1 5 3 i + sf sections-add drop loop ;
+: small-parts ( marks rows-unit -- ) small-sections }parts ;
 T{ 2 parts{ 3 /index-row small-parts refused -> why-other-form outcome-ok true }T
 T{ 1 parts{ 2 /index-row small-parts refused -> why-other-form outcome-ok true }T
 T{ 1 parts{ 3 8 small-parts refused -> why-other-form outcome-ok true }T
 T{ 1 parts{ }parts refused -> why-other-form outcome-ok true }T
+: one-more ( -- ) nothing 1 1 9 sf sections-add drop ;
+T{ 1 parts{ 3 /index-row small-sections one-more }parts refused -> why-other-form outcome-ok true }T
 \ (Of seeds of 0 bytes: other ones than these.)
 T{ 1 parts{ 3 /index-row small-parts refused -> why-other-seeds outcome-ok true }T
 \ Of other seeds: another size; the same size, which only a hash of the bytes tells.
@@ -89,17 +91,25 @@ T{ seed-gone -> why-other-seeds outcome-ok true }T
 \ (Where the system makes the hashes: sha256.fs THROWs when it has no room for its record.)
 s" a" pad system-sha256 [if]  T{ rooms swap 12 > -> 0 true }T  [then]
 T{ opened-once untouched? -> 0 true }T
+\ An index alone: a refused one holds nothing; a name behind the last row has none.
+create ix /seed-index allot
+: blocks-after ( -- why n ) live-blocks @ index-name ix index-open live-blocks @ rot - ;
+T{ 20480 changed blocks-after  right-index with-index -> why-damaged 0 }T
+: row-number ( row -- n ) 1 ix ix-part @ - /index-row / ;
+T{ index-name ix index-open  s" Ix.k" ix index-row dup 0<> swap row-number ix ix-rows# !
+   s" Ix.k" ix index-row  ix index-free -> 0 true 0 }T
 \ ---- By the index.
-hasher-shut  free-fd constant open-before
+: open# ( -- n ) fds-open dup >r 0 ?do drop loop r> ;
+hasher-shut  open# constant open-before
 variable told-index  : index-seen ( name-addr name-u c-addr u -- )
   2swap s" index" search nip nip if nip 4096 = told-index ! else 2drop then ;
 T{ ' index-seen bytes-used! indexed 0 bytes-used! told-index @ -> 0 outcome-ok true }T
-T{ free-fd open-before = -> true }T                     \ no file, no socket is left open
+T{ open# open-before = -> true }T                       \ no file, no socket is left open
 T{ s" Ix.sum" lean-decls search-wordlist -> 0 }T        \ not asked for yet
 cases
 T{ ld load-inits -> 3 0 }T
 T{ ld ' load-free catch nip 0<> -> true }T
 lean-code-seal
-T{ indexed -> 0 outcome-invalid }T
+T{ image image-index @ indexed rot image image-index @ = -> 0 outcome-invalid true }T
 cr .( tests/il/seed-index.fs: all tests passed) cr
 bye

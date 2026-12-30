@@ -20,6 +20,8 @@ get-current lf-rt set-current
 : il-ix-mark1 ( w -- r ) drop 1 action ;
 : il-ix-mark2 ( w -- r ) drop 2 action ;
 : il-ix-mark3 ( w -- r ) drop 3 action ;
+\ (Its work: 1,000 heartbeats.)
+: il-ix-work ( r -- r ) heartbeats@ 1000 + heartbeats! ;
 set-current
 
 \ ---- The seeds, written to scratch files.
@@ -35,13 +37,16 @@ s" ix-c.seed" scratch-file 2constant name-c  s" ix-seeds.index" scratch-file 2co
   case 0 of name-a endof 1 of name-b endof drop name-c 0 endcase ;
 : seed-a ( -- ) seed{ s" M Ix.A 0" l+ s" I initialize_Ix_A" l+ s" L Ix.k" l+
   s" E Ix.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add" l+
+  s" E Ix.work tobj 1 1 1 tobj 1 standard all lean_il_ix_work" l+  s" L Ix.closed" l+
+  s" F Ix.closed tobj 0" l+ s" V 1 tobj num 9" l+ s" V 2 tobj fap Ix.work 1 1" l+ s" R 2" l+
+  s" F Ix.worked tobj 0" l+ s" V 1 tobj num 8" l+ s" V 2 tobj fap Ix.work 1 1" l+ s" R 2" l+
   s" F Ix.k tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+
   s" F Ix.twice tobj 1 1 1 tobj" l+ s" V 2 tobj fap Ix.add 2 1 1" l+ s" R 2" l+
   s" X Ix.twice lean_il_ix_twice" l+ s" Y Ix.twice 1 Nat Nat" l+
   s" F Ix.late tobj 0" l+ s" V 1 tobj num 21" l+ s" V 2 tobj fap Ix.twice 1 1" l+ s" R 2" l+
   s" F Ix.text obj 0" l+ s" V 1 obj str ab" l+ s" R 1" l+
   s" F Ix.a%20b tobj 1 1 1 tobj" l+ s" R 1" l+
-  s" B Ix.a%20b Ix.twice" l+ s" end 1 5 1" l+ 0 seed-name }seed ;
+  s" B Ix.a%20b Ix.twice" l+ s" end 1 7 2" l+ 0 seed-name }seed ;
 \ (Two of the initialised constants are named in the other order than declared.)
 : seed-b ( -- ) seed{ s" M Ix.B 1 Ix.A" l+ s" Q Ix.v1 0" l+ s" Q Ix.v2 0" l+
   s" E Ix.mark1 obj 1 1 1 obj 1 standard all lean_il_ix_mark1" l+
@@ -72,12 +77,15 @@ seed-a seed-b s" 5" seed-c
 : indexed ( -- why outcome ) ['] seed-name index-name ld load-indexed ;
 : value-of ( c-addr u -- v ) info-find constant-value ;
 : call1 ( n c-addr u -- n' ) il-find swap box swap execute unbox ;
+: work-of ( c-addr u -- v beats ) heartbeats@ -rot value-of unbox heartbeats@ rot - ;
 : cases ( -- )
   T{ ld load-init ran @ -> outcome-ok 123 }T              \ in the order of the declarations
   T{ s" Ix.v1" value-of unbox s" Ix.v2" value-of unbox 0 s" Ix.reads" call1 -> 1 2 3 }T
   T{ s" Ix.late" value-of unbox s" Ix.k" value-of unbox 4 s" Ix.sum" call1 -> 42 7 57 }T
   T{ 5 s" Ix.a b" call1 5 s" Ix.apart" call1 -> 5 5 }T
-  T{ heartbeats@ s" Ix.text" value-of drop heartbeats@ = -> true }T
+  \ A closed term's work counts for what reads it first, as in Lean; a constant's never.
+  T{ s" Ix.closed" work-of s" Ix.closed" work-of -> 9 1000 9 0 }T
+  T{ s" Ix.worked" work-of s" Ix.worked" work-of -> 8 0 8 0 }T
   T{ s" Ix.text" value-of dup rc@ swap string-text s" ab" compare -> 0 0 }T
   T{ s" Ix.text" value-of s" Ix.text" value-of = -> true }T     \ computed once
   T{ s" Ix.none" info-find s" Ix.twice" info-find info-sig @ 0<> -> 0 true }T
