@@ -316,7 +316,7 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-ctors-ok? lf-ind-recs-ok? and lf-ind-distinct? and ;
 : lf-ind-misshapen ( -- outcome )
   lf-ind-first@ 0 lf-ind-site lf-diag-block-shape lf-diag-note outcome-invalid ;
-: lf-ind-b0 ( -- outcome ) lf-ind-shape? if outcome-ok else lf-ind-misshapen then ;
+: lf-ind-b0 ( -- outcome ) lf-ind-shape? if outcome-ok exit then lf-ind-misshapen ;
 
 \ ---------------------------------------------------------------------------
 \ Every term of the block, in input order -- the types and constructor
@@ -579,7 +579,7 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-kind-inductive lf-safety-unsafe lf-ind-members lf-env-skip ;
 \ A marked block (ADR 0023, Amendment 1) is checked, and Lean has no
 \ block with members of both kinds: one safe member is malformed input.
-: lf-ind-checked-here? ( -- flag ) lf-ind-marked? if true else lf-ind-safe? then ;
+: lf-ind-checked-here? ( -- flag ) lf-ind-marked? lf-ind-safe? or ;
 \ M, U2 and V1 on every member's root, each step on all before the next.
 : lf-ind-m ( -- outcome ) ['] lf-ind-no-mvar lf-ind-each ;
 : lf-ind-u2 ( -- outcome ) ['] lf-ind-forms lf-ind-each ;

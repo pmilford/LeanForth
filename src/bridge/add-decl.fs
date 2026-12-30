@@ -443,12 +443,12 @@ lf-bridge-private set-current
   dup eq-form-exc ?dup if nip exit then cinfo-val ind-ctors hd refl-exc ;
 : quot-taken-exc ( -- exc | 0 )
   0 4 0 do dup 0= if drop i quot-name taken then loop ;
-: quot-audit ( -- exc | 0 )
+\ (Then Eq is checked, as the kernel needs it.)
+: quot-refusal ( -- exc | 0 )
   cl cl-eq @ dup find+ ?dup 0= if unknown-name-exc exit then nip
   dup cinfo-shaped? 0= if drop no-eq quot-exc exit then
   dup eq-exc ?dup if nip exit then  quot-taken-exc ?dup if nip exit then
-  cinfo-unsafe? if unsafe-eq-exc else 0 then ;
-: quot-needs ( -- exc | 0 ) ks-need-eq unmet ;
+  cinfo-unsafe? if unsafe-eq-exc else ks-need-eq unmet then ;
 
 \ ---- Mutual definitions (add_mutual).
 : safety-of ( list -- code ) hd kind-defn val-safety ;
@@ -824,7 +824,6 @@ defer step-shown ( infos -- )  ' drop is step-shown
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
 \ The quotient's four constants, all or none, and the flag set; nothing when it is.
 : given-back ( -- kenv ) kd kd-kenv @ 0 kd kd-kenv !  give-back ;
-: quot-refusal ( -- exc | 0 ) quot-audit ?dup 0= if quot-needs then ;
 : quot-run ( -- outcome )
   kd kd-run held-go  quot-infos kd kd-run !  kd kd-run @ kd kd-fuel @ ks-run-quot ;
 : quotient ( -- r flag )

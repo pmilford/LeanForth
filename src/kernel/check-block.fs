@@ -677,9 +677,9 @@ here lf-b3-rec - 2 cells / constant lf-b3-rec#
   lf-ind-marked? 0= lf-ind-recs@ lf-ind-types@ = or if outcome-ok exit then
   lf-ind-recs@ lf-ind-types@ lf-ind-site lf-diag-recursors-missing lf-diag-note
   outcome-invalid ;
+: lf-blk-recs-fit ( -- outcome ) lf-blk-recs-b3 ['] lf-blk-recs-all ok-and ;
 : lf-blk-compare ( -- outcome )
-  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-b3 ok-and
-  ['] lf-blk-recs-all ok-and ;
+  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-fit ok-and ;
 
 \ Step 14, B4: each type's fields Lean's replay ignores, against what
 \ LeanForth computed (its numIndices; isRec and isReflexive, the audit's

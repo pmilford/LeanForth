@@ -4558,8 +4558,7 @@ quick = true
 [[fault]]
 id = "ind-skip-compare"
 file = "src/kernel/check-block.fs"
-old = '''  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-b3 ok-and
-  ['] lf-blk-recs-all ok-and ;'''
+old = '''  lf-blk-shapes ['] lf-blk-ctors-b3 ok-and ['] lf-blk-recs-fit ok-and ;'''
 new = '''  lf-blk-shapes ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "B3 skipped: an exported recursor with swapped rules or k set is accepted"
@@ -7544,8 +7543,8 @@ reason = "5.2.7: a block with safe and unsafe members is skipped whole, where re
 [[fault]]
 id = "skip-block-unsafe-checked"
 file = "src/kernel/inductive-block.fs"
-old = '''if true else lf-ind-safe? then ;'''
-new = '''if true else lf-ind-any-safe? then ;'''
+old = '''lf-ind-marked? lf-ind-safe? or ;'''
+new = '''lf-ind-marked? lf-ind-any-safe? or ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "5.2.7: a block with one unsafe member is checked as a safe block"
 

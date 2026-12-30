@@ -169,7 +169,7 @@ recursors and refuses the block when the given ones differ (step 13 of
 block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
 
 **The quotient** (`init_quot`; [ADR 0037](../adr/0037-quotient-in-the-session.md)). When `env` has it already, nothing changes, as in
-Lean. Otherwise `add-decl.fs`'s `quot-audit` asks what Lean asks, in Lean's order and with its texts: `Eq` there, an inductive type of one
+Lean. Otherwise `add-decl.fs`'s `quot-refusal` asks what Lean asks, in Lean's order and with its texts: `Eq` there, an inductive type of one
 universe with Lean's type and one constructor of Lean's type (whatever its name), then the four names free. `quot-decl.fs` writes the four
 constants as Lean does, and four steps of the session check them, `Quot`, `Quot.mk`, `Quot.lift`, `Quot.ind`, each over those before it: the
 kernel's own rules for a quotient record, none new. All four are inserted and Lean's flag is set, or nothing changes. A type that is

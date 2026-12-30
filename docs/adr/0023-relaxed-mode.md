@@ -219,5 +219,6 @@ About 120 lines new, 65 of them on the kernel's side; tests about 350. No genera
 
 ### Not found out
 
-- What stands behind the refusal in each of the four files. `Lean/LibrarySuggestions/Basic` meets a second stop with the options of Lean's own build, status 5, `interpreter.prefer_native=false` (plan 9.4.9k, no matter of the kernel).
+- *Answered on 2026-12-30:* what stood behind the refusal in each of the four files. Nothing: with the amendment built, all four have status 0 and the bytes of Lean's module files (`Lean/LibrarySuggestions/Basic` once `interpreter.prefer_native=false` was supported too, plan 9.4.9k, no matter of the kernel).
+- *Found while building:* pinned Lean refuses a **safe** block too when a field `Nat → X` ends in an `X` that whnf refuses (`Nat.pow` by 2^32 and more), since `is_rec_argument` reduces every field to its end. LeanForth's positivity check of a safe block stops at the first type that does not mention the block, and accepts it. This is older than the amendment and not unsound (the field's type was inferred); to repair it would change the fuel of safe blocks and the verdict version, so it is a plan row of its own ([9.4.9zzzk](../project/PLAN_DRAFT.md)).
 - `example`s and helpers that Lean drops are in no module file, so the counts above do not have them.
