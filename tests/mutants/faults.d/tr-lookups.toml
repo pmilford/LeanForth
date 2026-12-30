@@ -46,7 +46,7 @@ reason = "a key on the stack and the same key by its address have different hash
 [[fault]]
 id = "hash-folded-low-only"
 file = "src/lib/hash32.fs"
-old = '''macro: hash-folded ( h -- h' ) dup hash-half rshift xor ;macro'''
+old = '''macro: hash-folded ( h -- h' ) dup hash-fold rshift xor ;macro'''
 new = '''macro: hash-folded ( h -- h' ) ;macro'''
 test = "$GFORTH tests/lib/hash32.fs"
 reason = "keys that differ in high bits alone all fall into one slot"
@@ -125,7 +125,8 @@ id = "tleaf-frozen-ignored"
 file = "src/core/terms.fs"
 old = '''  lf-term-view lf-tview-fields htab-ready dup ok? 0= if nip exit then
   drop lf-term-view lf-tview-nodes'''
-new = '''  lf-term-view lf-tview-nodes'''
+new = '''  lf-term-view lf-tview-fields htab-ready drop
+  lf-term-view lf-tview-nodes'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "a borrowed view takes a leaf: it writes into the array of the context it reads"
 
@@ -136,3 +137,53 @@ old = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part
 new = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part 2drop 0 0 ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "the pages of the node array, read by the workers, are not watched"
+
+[[fault]]
+id = "hash-folded-by-half"
+file = "src/lib/hash32.fs"
+old = '''cell-bits 3 4 */ constant hash-fold'''
+new = '''cell-bits 2/ constant hash-fold'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "keys that differ from bit 40 up alone share a few slots: a file with such numerals makes the look-ups slow"
+
+[[fault]]
+id = "memo-second-low-half"
+file = "src/lib/memo.fs"
+old = '''  if swap cell+ @ = else 2drop true then ;macro'''
+new = '''  if swap cell+ @ xor u32-mask and 0= else 2drop true then ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "K1: the second cell of a key is compared by its low 32 bits: another key's value is found"
+
+[[fault]]
+id = "memo-hash-decides"
+file = "src/lib/memo.fs"
+old = '''  begin dup memo memo-table htab@ ?dup while  1- dup memo memo-entry dup @ k1 = if
+    k2 two? memo-second? if nip true exit then else drop then'''
+new = '''  begin dup memo memo-table htab@ ?dup while  1- dup memo memo-table memo-rehash
+    k1 k2 two? memo-short-hash = if nip true exit then'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "K1: the hash alone decides: two keys with one hash are one key"
+
+[[fault]]
+id = "sparse-open-refused-live"
+file = "src/lib/sparse.fs"
+old = '''dup ok? if nip else swap sparse-free then ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "M1: an array whose making the heap refused takes values: the first page made is the page of zeros"
+
+[[fault]]
+id = "tleaf-units-one"
+file = "src/core/terms.fs"
+old = '''  lf-term-view lf-tview-nodes sparse@ dup if 1- true then ;'''
+new = '''  lf-term-view lf-tview-nodes sparse@ dup if drop 0 true then ;'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "M3: every leaf has the audit unit of the first: a leaf is passed over as already audited"
+
+[[fault]]
+id = "tview-lent-to-session"
+file = "src/core/terms.fs"
+old = '''lf-tview-borrowed @ 0= and lf-term-session? 0= and ;'''
+new = '''lf-tview-borrowed @ 0= and ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "K2: a context with a session borrows a view: a step taken back writes into the lender's node array"

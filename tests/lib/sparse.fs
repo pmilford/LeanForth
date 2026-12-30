@@ -42,6 +42,9 @@ T{ s sparse-free live-blocks @ -> 0 }T
 \ ---- The heap refuses: the array's making; the index's growth; the pages' growth.
 : refusing ( xt -- i*x ) 1 heap-refusals ! execute 0 heap-refusals ! ;
 T{ :noname s sparse-open ; refusing 3 at s sparse-free live-blocks @ -> outcome-full 0 0 }T
+\ Refused, it takes no value: page 0 would be the first one given out, and be written.
+T{ :noname s sparse-open ; refusing 35 s sparse-room 3 at 35 at live-blocks @
+   -> outcome-full outcome-invalid 0 0 0 }T
 T{ s sparse-open 6 3 put -> outcome-ok outcome-ok }T
 T{ :noname 8 1000000 put ; refusing 3 at 1000000 at -> outcome-full 6 0 }T
 \ Pages until the next one needs a larger block (its index has room already).

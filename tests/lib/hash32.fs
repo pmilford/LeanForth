@@ -86,5 +86,7 @@ create hit 1024 allot
   loop drop  0 1024 0 do hit i + c@ + loop ;
 T{ 0 spread-over 256 >  3 spread-over 256 >  cell-bits 2/ spread-over 256 >
    -> true true true }T
+\ From bit 40 and from bit 48 of 64 up alone: folded by half a cell, 8 and 1 of them occur.
+T{ cell-bits 5 8 */ spread-over 128 >  cell-bits 3 4 */ spread-over 128 > -> true true }T
 
 bye

@@ -101,6 +101,17 @@ T{ s" c1" open-set add 0 0 0 kss-set env-now?
    -> -1 0 outcome-invalid 0 outcome-invalid false }T
 T{ lf-input-unstep lf-input-unstep unchanged? -> outcome-ok outcome-invalid true }T
 
+\ ---- A context with a session borrows no view, another's of the same tier either: a step taken
+\ back would write into the lender's node array.
+: lender ( -- ctx )   \ a context that the session's input is fed to
+  context-new throw dup context-use two-stage plain-feed lf-feed ok? s" the lender is fed" must
+  context-main context-use ;
+lender value a-lender
+whole-shape
+T{ lf-term-session? a-lender lf-term-borrow unchanged? tview lf-tview-borrowed @
+   -> true outcome-invalid true 0 }T
+a-lender context-free throw  plain-feed feed-free
+
 \ ---- A step staged, fed and given back, each layer in turn: rich has a
 \ universe parameter, a let, binders and an unused bound variable; lits
 \ literals; dep-eq an inductive block.

@@ -740,9 +740,12 @@ defer lf-term-view-hook ( -- outcome )
 \ context and add no entry while it reads them; they are never freed here
 \ (lf-tview-tables-free erases the copies). ok, then the hook again (its
 \ failure, full, keeps the view); invalid, nothing changed, when this
-\ context has no view, its tier is not the source's, it borrowed already
-\ or the source is this context (context-in: a member's address in the
-\ source, lib/context.fs).
+\ context has no view, its tier is not the source's, it borrowed already,
+\ it has a session or the source is this context (context-in: a member's
+\ address in the source, lib/context.fs). A borrowed view has no session,
+\ then or later (lf-tsession-ok?), and only a session takes leaves back
+\ (lf-tview-back-ok?): so nothing is written into the source's node array,
+\ which, unlike a hash table, cannot be frozen.
 \ The units of a slab member copied from the same member of the source
 \ context into this context's, which must be empty (the literals' limbs
 \ and bytes, a few kilobytes, which checks append to): ok; invalid when it
@@ -760,9 +763,10 @@ defer lf-term-view-hook ( -- outcome )
 : lf-tview-copy ( source-view -- )
   lf-term-view dup lf-tview-tables-free >r lf-tview-nodes r@ lf-tview-nodes
   /lf-tview-shared move true r@ lf-tview-borrowed ! r> lf-tview-frozen ;
+: lf-term-session? ( -- flag ) lf-term-view lf-tview-session @ 0<> ;
 : lf-tview-lendable? ( source-view -- flag )
   dup lf-term-view <> swap lf-tview-tier @ lf-term-tier = and lf-term-viewed? and
-  lf-term-view lf-tview-borrowed @ 0= and ;
+  lf-term-view lf-tview-borrowed @ 0= and lf-term-session? 0= and ;
 : lf-term-borrow ( source -- outcome )
   lf-term-view swap context-in dup lf-tview-lendable?
   if lf-tview-copy lf-term-view-grown else drop outcome-invalid then ;
@@ -844,7 +848,6 @@ defer lf-term-view-hook ( -- outcome )
 \ for a room below 0 or one that would leave no 32-bit term numbers;
 \ then the hook's outcome (full when the heap has no room, the view
 \ detached).
-: lf-term-session? ( -- flag ) lf-term-view lf-tview-session @ 0<> ;
 : lf-term-live ( -- n ) lf-term-view lf-tview-live @ ;
 : lf-tsession-over? ( session -- flag ) tier-exprs cons-under @ lf-term-tier tier-exprs
   = ;

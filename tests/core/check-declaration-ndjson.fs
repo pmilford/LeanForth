@@ -580,6 +580,18 @@ T{ plant-run -> true }T
   context-new throw dup context-use s" tests/cli/bugs/rec-missing-ih.ndjson" fed ok? must
   paged? unstage context-main context-use rot context-free throw ;
 T{ leaves-paged -> true true }T
+\ Each leaf that is no record of its own (an even number: a projection's) has a unit of its
+\ own there, after the records': entry i the unit records + i. Two leaves with one unit
+\ would let the audit pass over the second unread.
+: leaf-node ( i -- n ) lf-tleaf lf-tleaf-node @ ;
+: own-unit? ( i -- flag )
+  dup lf-term-input-records + swap leaf-node lf-term-input-unit if = else drop false then ;
+: units-seen ( -- n own? )
+  0 true leaves# 0 ?do i leaf-node 1 and 0= if i own-unit? and swap 1+ swap then loop ;
+: units-of-leaves ( -- many? own? all? )
+  s" tests/cli/bugs/rec-missing-ih.ndjson" fed ok? must  units-seen swap 1 > swap
+  lf-term-input-records leaves# + lf-term-input-units =  unstage ;
+T{ units-of-leaves -> true true true }T
 
 \ ---------------------------------------------------------------------------
 \ The fused reads (plan 9.4.8z3, docs/design/KERNEL_TERM_READS.md): every

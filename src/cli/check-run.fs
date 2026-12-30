@@ -204,7 +204,8 @@ ck-phases constant ck-opening
 \ What workers reading this context's input in place depend on (ck-lent!):
 \ each part they read (import/feed.fs's lf-feed-shared), as its block's
 \ address and its count, a pair that changes when a record is made there
-\ or its block moves -- the view's node array (two blocks), two tables and
+\ or its block moves (a new leaf in a page of the node array that is there
+\ changes the leaves' pair only) -- the view's node array (two blocks), two tables and
 \ leaves, the declarations, their name index and inductive data, and the references'
 \ store, pairs and table. ck-parts lists a word ( -- addr n ) per part.
 : ck-store@ ( store -- addr n ) dup store-records swap store-count @ ;

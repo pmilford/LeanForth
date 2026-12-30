@@ -79,6 +79,9 @@ is dropped.
 - **Step 1** (`lf-tview-nodes`) is not the plain array of the table above. Of 983,918 nodes of B only 8,690 have a leaf entry, so
   `lib/sparse.fs` keeps a page of 16 numbers only where there is one: a quarter of a byte a node and at most 64 bytes a leaf (up to
   twice both while a block grows). That needs no limit for large exports, and so the hash table is gone and there is one way.
+- **After the reviews** (30 December 2026): the hash is folded by 48 bits and not by 32, as keys that differ only from bit 36 up, such
+  as chosen numerals of a file, shared a few slots. It costs nothing. A refused sparse array takes no value; a context with a session
+  borrows no view. The five files again: 80.05, 146.78, 37.61, 65.52 and 164.41 G, reports equal.
 - **Memory:** the peak of the `import Mathlib` run is 8.73 GB before and after; on the five files it moved by -0.09 to +0.03 %.
 - **`leanforth check` on a large export was not measured.** By size, Init's 12.2 million nodes take 3 MB and its leaves the rest.
 

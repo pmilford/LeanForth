@@ -39,6 +39,11 @@ create m /memo allot   create k 2 cells allot
 T{ 1 1 m memo-init -> outcome-ok }T
 T{ 500 m spread m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free
+\ And from bit 48 up alone.
+: spread-high ( n memo -- ) swap 0 ?do i i high 16 lshift 0 3 pick put loop drop ;
+T{ 1 1 m memo-init -> outcome-ok }T
+T{ 500 m spread-high m memo-count m finds-compared 3000 < -> 500 500 true }T
+m memo-free
 [then]
 \ The same of keys of two cells that differ only in the second: every cell of a key counts.
 : spread-2 ( n memo -- ) swap 0 ?do i 5 i 3 pick put loop drop ;

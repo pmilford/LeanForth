@@ -32,7 +32,7 @@ T{ [defined] memo-clear [defined] memo-empty [defined] memo-cut [defined] memo-c
    [defined] memo-admit! [defined] memo-small -> true true true true true true }T
 T{ [defined] memo-ready -> true }T
 T{ [defined] memo-table [defined] memo-hash [defined] memo-add [defined] memo-probe
-   [defined] memo-mix [defined] memo-hooks -> false false false false false false }T
+   [defined] memo-seek [defined] memo-hooks -> false false false false false false }T
 T{ memo-small -> 1024 }T
 
 \ ---- The header's example.
@@ -317,6 +317,15 @@ T{ 1 1 one memo-init one all-put one agree? one memo-count -> outcome-ok true 30
 \ A key of two cells is both: the same first with another second is not found. Of a key of
 \ one cell the second is not read.
 T{ 5 key-of 1+ two memo-at  5 key-of 1+ one memo-or-0 -> 0 5 }T
+\ The second cell is compared whole, and the hash decides nothing: keys whose second cell
+\ has the same low 32 bits, 999 of them so that some meet the entry in the table; and one
+\ whose hash is that of 5 9.
+1 high 0<> [if]
+: high-twins ( -- n ) 0 1000 1 do 5 9 i high + two memo-at if 1+ then loop ;
+T{ 1 5 9 two memo!  high-twins 5 9 two memo-or-0 -> outcome-ok 0 1 }T
+T{ 0 5 hash-cell 9 hash-cell  0 6 hash-cell 9 hash-golden - hash-cell = -> true }T
+T{ 6 9 hash-golden - two memo-at -> 0 }T
+[then]
 two memo-free  one memo-free
 T{ blocks -> 0 }T
 bye

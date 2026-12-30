@@ -10,11 +10,13 @@
 \ there. Page 0 is all zeros and never written: every page without a value is that one, so
 \ a read has no case for it. The memory is a quarter of a byte an index up to the highest
 \ one given room, and 64 bytes for each page with room (up to twice that while a slab
-\ grows).
+\ grows). Limit: 2^28 pages, 16 GB of them, as an element's number has 32 bits; this is
+\ not checked.
 \
 \ Interface: /sparse sparse-open sparse-free sparse@ sparse-room sparse!
 \   sparse-index-part sparse-pages-part
-\   sparse-open ( sparse -- outcome )  an empty array; full: the heap refused
+\   sparse-open ( sparse -- outcome )  an empty array; full: the heap refused, and the
+\       array is as if never opened (sparse-room then gives invalid)
 \   sparse-free ( sparse -- )  its memory given back; every read gives 0 then
 \   sparse@ ( i sparse -- u )  0 for an index that was given no value, a negative one too
 \   sparse-room ( i sparse -- outcome )  room for a value at i >= 0; no value changed
@@ -56,6 +58,9 @@ macro: sparse-in-page ( i -- k ) sparse-page 1- and ;macro
 macro: sparse-elements ( sparse -- addr ) sparse-pages slab-base ;macro
 macro: sparse-first ( i sparse -- a-addr )   \ where the first element of i's page is told
   sparse-index slab-base swap sparse-page-of u32s + ;macro
+macro: sparse-at ( i sparse -- a-addr )   \ where i's value is; the index reaches i's page
+  2dup sparse-first u32@ swap sparse-elements swap u32s +
+  swap sparse-in-page u32s + ;macro
 \ n more units, all zero.
 : sparse-zeros ( n slab -- outcome )
   2dup slab-claim ok-then? if over slab-at -rot slab-unit * erase outcome-ok
@@ -65,12 +70,11 @@ lf-lib set-current
 : sparse-pages-part ( sparse -- addr n ) sparse-pages slab-data ;
 : sparse-free ( sparse -- ) dup sparse-index slab-free sparse-pages slab-free ;
 : sparse-open ( sparse -- outcome )
-  1 u32s over sparse-index slab-open drop
-  1 u32s over sparse-pages slab-open drop  sparse-page swap sparse-pages sparse-zeros ;
+  1 u32s over sparse-index slab-open drop  1 u32s over sparse-pages slab-open drop
+  sparse-page over sparse-pages sparse-zeros  dup ok? if nip else swap sparse-free then ;
 : sparse@ ( i sparse -- u )
   over sparse-page-of over sparse-index slab-count u< 0= if 2drop 0 exit then
-  2dup sparse-first u32@ swap sparse-elements swap u32s +
-  swap sparse-in-page u32s + u32@ ;
+  sparse-at u32@ ;
 lf-lib-private set-current
 : sparse-reach ( i sparse -- outcome )   \ the index as far as i's page
   sparse-index tuck slab-count swap sparse-page-of 1+ swap - 0 max swap sparse-zeros ;
@@ -82,8 +86,6 @@ lf-lib set-current
 : sparse-room ( i sparse -- outcome )
   2dup sparse-reach dup ok? 0= if nip nip exit then drop
   2dup sparse-first u32@ if 2drop outcome-ok else sparse-paged then ;
-: sparse! ( u i sparse -- )
-  2dup sparse-first u32@ swap sparse-elements swap u32s +
-  swap sparse-in-page u32s + u32! ;
+: sparse! ( u i sparse -- ) sparse-at u32! ;
 module-close
 base !

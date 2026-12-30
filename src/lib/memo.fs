@@ -8,9 +8,10 @@
 \ The method. A memo's entries, each its key's cells then its value's,
 \ live in a slab (slab.fs) and are found through an open-addressing hash
 \ table (htab.fs) whose hooks hash and compare the key cells: every key
-\ cell is mixed in whole (hash32.fs's hash-cell), so two keys that differ
-\ only in their high bits do not collide. A key of one or two cells given
-\ on the stack is hashed and compared there, without a hook. The table
+\ cell is mixed in whole (hash32.fs's hash-cell), so keys that differ only
+\ in their high bits spread too (as far as hash-folded says). A key of
+\ one or two cells given on the stack is hashed and compared there, without
+\ a hook, by htab-find's loop written again (memo-seek). The table
 \ doubles before it is 3/4 full and the slab doubles as it fills, so a
 \ find or a put costs a few probes whatever the size; an entry takes its
 \ key and value cells in the slab (up to twice that while it doubles) and
@@ -98,7 +99,7 @@ lf-lib-private set-current
   field: memo-vcells            \ a value's cells
   field: memo-check             \ xt ( a-addr -- flag ): a found value holds; or 0
   field: memo-admit             \ xt ( memo -- flag ): an entry may be added; or 0
-  2 cells +field memo-probe     \ the key of memo-at and memo-claim while they run
+  2 cells +field memo-probe     \ the key of a new entry of memo-claim while it is made
 end-structure
 4 constant memo-first-log2      \ a new table's slots: 16
 lf-lib set-current
@@ -200,6 +201,8 @@ lf-lib-private set-current
 \ ---- Keys of one or two cells on the stack; a memo of more key cells has no such key.
 \ These are nearly all look-ups, so they take a way of their own: the hash and the
 \ compare of the general way (memo-hash, memo-same), without a key in memory or a hook.
+\ memo-seek's loop is that of htab.fs's htab-find, by its private words: a change of one
+\ is a change of both. htab-counting does not count these searches.
 macro: memo-short? ( memo -- flag ) memo-kcells @ 3 < ;macro
 macro: memo-short-hash ( k1 k2 two? -- h )
   if swap 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro
