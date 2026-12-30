@@ -437,7 +437,7 @@ kept-free
   0 refuse-at ! ;
 : sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
-T{ false regions-keep left-gone sweep 5 > sweep-bad @ -> true 0 }T
+T{ false regions-keep left-gone sweep  mapped? if 5 else 3 then > sweep-bad @ -> true 0 }T   \ (read as ever where nothing is mapped)
 : main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
 [then]
 \ ---- What the reader tells of a file: its path and its bytes as they are on the disk,
