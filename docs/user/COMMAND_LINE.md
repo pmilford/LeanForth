@@ -1041,8 +1041,9 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   too, by itself, unless it is the same proof. When it is wrong, or rests on its own name within its module, it is refused by
   name (`refused: tw: its proof in the module Q.G2 is not accepted: ...`), and the exit code is as for any refusal. When it rests on an axiom
   outside the allowlist it has a line of its own (`tw (its proof in Q.G2); NOT PROVED: depends on AXIOM`) and is
-  counted there. The names inside it stand for the first theorems too. (Without `--session` the *earlier*
-  proof is not checked, as said above.) Two other constants of one name end the run (status 2).
+  counted there. The names inside it stand for the first theorems too. A theorem that *uses* `tw` is told with the
+  axioms of the first proof, also in Q.G2: that `tw` rests on another axiom there, only the line of `tw` itself says.
+  (Without `--session` the *earlier* proof is not checked, as said above.) Two other constants of one name end the run (status 2).
 - "Accepted" is counted from the kernel's own verdicts. A constant that rests on an axiom outside the allowlist is named
   with that axiom (`NAME; NOT PROVED: depends on AXIOM`), as `check` names it; the one in Lean's own library is `sorryAx`
   itself. Unsafe and partial constants are left out and counted by kind.

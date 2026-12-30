@@ -44,8 +44,8 @@ reason = "a proof that rests on its own name is accepted"
 [[fault]]
 id = "second-first-stands"
 file = "src/bridge/second-proofs.fs"
-old = '''  standing dup sp sp-from @ <'''
-new = '''  dup sp sp-from @ <'''
+old = '''  standing dup 0< if'''
+new = '''  dup sp sp-from @ < if'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "two second proofs that rest on each other are accepted: the way stops at the first ones"
 
@@ -72,3 +72,19 @@ old = '''0= and  seconds-met# seconds-judged# = and ;'''
 new = '''0= and ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a run that ended before the second proofs does not say that they were left"
+
+[[fault]]
+id = "second-same-elsewhere"
+file = "src/bridge/second-proofs.fs"
+old = '''if s second-name stands-itself  sp'''
+new = '''if sp'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the way back ends at a theorem that both modules have word for word, so a circle through it is accepted"
+
+[[fault]]
+id = "second-refused-slot-kept"
+file = "src/bridge/second-proofs.fs"
+old = '''1 sp sp-refused +!  -1 s sd-own ! then'''
+new = '''1 sp sp-refused +! then'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the axioms of a second proof that was refused are told, as if it counted"

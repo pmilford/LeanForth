@@ -7,14 +7,23 @@
 \ what is not looked at here is told as checked.
 \
 \ A later theorem whose proof is the first's, too, is that same constant (compare.fs's
-\ one-constant?), and nothing is left to check.
+\ one-constant?), and needs no step.
 \
 \ A proof may use other constants of its own module, and those were checked over the first
 \ theorem's slot. So `tw := helper` beside `helper := tw`, in a module that imports or
 \ follows another `tw`, passes the kernel, though in the module the two hold each other
 \ up. Lean's module files have no such pair; a forged one can. The kernel's own record of
-\ what each step used says it: from the proof's slot over those made for this module, a
-\ later theorem standing for its first one, no way may lead back to the name.
+\ what each step used says it: from the proof's slot over those of this module's
+\ constants, a later theorem standing for its first one, no way may lead back to the name.
+\
+\ Of this module's are the slots made for it, and the first ones of all the theorems that
+\ it has again: one with the first's own proof needs no step, but the names in that proof
+\ mean this module's theorems here. (`tw := helper`, `helper := tw`, and before them
+\ `tw := axiom`, `helper := tw`.) A way ends at any other slot: it was made for an earlier
+\ module, of whose constants none can use one of this module. Every circle in a module is
+\ found so, however long: it goes through a theorem with a proof of its own here, as the
+\ rest was checked in an order, and all its members are this module's. What is not asked
+\ here is whether a module imports what it names (plan 9.4.9zzzo).
 \
 \ Words (lf-bridge):
 \   seconds-begin ( -- )  before a module's constants are checked: the slots made from now
@@ -54,7 +63,8 @@ begin-structure /sp
   field: sp-new             \ the first of them of this module
   field: sp-from            \ the session's first slot of this module's own
   field: sp-judged   field: sp-refused
-  /memo +field sp-stands    \ a first one's slot -> 1 + the slot of the second's step
+  /memo +field sp-stands    \ a first one's slot -> 1 + the slot that has this module's
+                            \ proof: the second's step, or the same slot
   /memo +field sp-seen      \ 1 + a slot -> 1: the way back went through it
   field: sp-goal    field: sp-back   \ the slot looked for, and whether it was met
 end-structure
@@ -74,6 +84,11 @@ lf-bridge-private set-current
 : new-each ( i*x xt -- j*x )   \ xt ( i*x second -- j*x ) on this module's
   {: xt :}  seconds-met# sp sp-new @ ?do i second@ xt execute loop ;
 
+\ In this module slot d' has the proof of the theorem whose first one's slot is d.
+: stands-for ( d' d -- ) swap 1+ swap 0 sp sp-stands memo! ?room ;
+: stands-itself ( name -- )   \ (a first one that was refused has no slot)
+  ks-slot-of dup 0< if drop else dup stands-for then ;
+
 lf-bridge set-current
 : seconds-begin ( -- )
   sp sp-all slab-live? 0= if /second sp sp-all slab-open ?room then
@@ -83,7 +98,7 @@ lf-bridge set-current
   sp sp-all slab-claim-one ?room {: s :}
   s sd-module !  s sd-at !  -1 s sd-first !  -1 s sd-own !
   s second-cinfo dup info-name mp-found one-constant?
-  if sp sp-all slab-drop then ;
+  if s second-name stands-itself  sp sp-all slab-drop then ;
 
 lf-bridge-private set-current
 \ ---- Its step: the theorem under another name, a number (0 and 1 are session.fs's and
@@ -111,11 +126,12 @@ lf-bridge-private set-current
   s over kernel-text swap cl-refuse ;
 
 \ ---- The way back.
-: standing ( d -- d' )   \ what the name of slot d means in this module
-  dup 0 sp sp-stands memo-or-0 ?dup if nip 1- then ;
 : stands! ( second -- )
-  dup sd-first @ 0< if drop exit then
-  dup sd-own @ 1+  swap sd-first @ 0 sp sp-stands memo! ?room ;
+  dup sd-first @ 0< if drop exit then  dup sd-own @ swap sd-first @ stands-for ;
+\ What the name of slot d means in this module; -1: d is of an earlier one alone.
+: standing ( d -- d' | -1 )
+  dup 0 sp sp-stands memo-or-0 ?dup if nip 1- exit then
+  dup sp sp-from @ < if drop -1 then ;
 : passed-by? ( d -- flag )   \ true from the second time on
   1+ dup 0 sp sp-seen memo-or-0 if drop true exit then
   1 swap 0 sp sp-seen memo! ?room  false ;
@@ -123,8 +139,10 @@ defer way-on ( d -- )
 : way-to ( d -- )
   sp sp-back @ if drop exit then
   dup sp sp-goal @ = if drop true sp sp-back ! exit then
-  standing dup sp sp-from @ < if drop exit then
+  standing dup 0< if drop exit then
   dup passed-by? if drop else way-on then ;
+\ (What a proof names is in both lists, as far as the tests go; what the check unfolded on
+\ the way only in the second. Both are asked, so that neither has to be the whole one.)
 :noname ( d -- ) dup ['] way-to ks-deps  ['] way-to ks-looked ; is way-on
 : comes-back? ( second -- flag )
   dup sd-first @ sp sp-goal !  false sp sp-back !
