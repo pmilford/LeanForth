@@ -48,7 +48,7 @@
 \   steps-on ( p -- p ), ends-in-steps? ( p -- flag )   whether p's end is that of a block
 \                        of steps: what Lean reads behind it belongs to the last of them
 \   rule-on ( p -- p ), marked? ( p -- flag )   a rule with a mark, of a step's list
-\   holds-mark? ( p -- flag )    it is one, or has one in it
+\   has-mark? ( p -- flag )    it is one, or has one in it
 \   mark-inside? ( p -- flag )   its marks taken off: has it another one in it?
 \ A block stands one column further than what it is in; but one that has a Lean text of
 \ several lines as a line stands where that text stands in the LeanForth text.
@@ -215,6 +215,8 @@ lf-text set-current
 \ The parts of a piece, 0 where there is none.
 : first-part ( p -- p' | 0 ) piece piece-first @ ;
 : next-part ( p -- p' | 0 ) piece piece-next @ ;
+: part-that ( p xt -- p' | 0 )   \ the first part for which xt ( p -- flag ) is true
+  {: xt :}  first-part begin dup while dup xt execute if exit then next-part repeat ;
 \ A piece of what stands between the first part and the last: x : T of ( x : T ).
 : inside ( p -- p' )
   level-max closed whole swap first-part next-part
@@ -230,11 +232,10 @@ lf-text set-current
 : steps-on ( p -- p ) dup piece piece-steps on ;
 : rule-on ( p -- p ) dup piece piece-rule on ;
 : marked? ( p -- flag ) piece piece-rule @ ;
-: holds-mark? ( p -- flag ) recursive
-  dup marked? if drop true exit then
-  first-part begin dup while dup holds-mark? if drop true exit then next-part repeat ;
+: has-mark? ( p -- flag ) recursive
+  dup marked? if drop true exit then  ['] has-mark? part-that 0<> ;
 : mark-inside? ( p -- flag )
-  begin dup marked? while dup piece piece-rule off last-part repeat holds-mark? ;
+  begin dup marked? while dup piece piece-rule off last-part repeat has-mark? ;
 : ends-in-steps? ( p -- flag ) recursive
   dup piece piece-steps @ if drop true exit then
   last-part dup if ends-in-steps? then ;
@@ -249,9 +250,9 @@ lf-text-private set-current
 \ of a `let` before it.)
 : spread? ( p -- flag ) piece dup piece-lines @ swap piece-raw @ or ;
 : broken? ( p -- flag ) dup spread? swap piece piece-line @ or ;
-: flat? ( p -- flag ) recursive   \ all its parts stand in one line
-  first-part begin dup while
-    dup broken? over flat? 0= or if drop false exit then next-part repeat 0= ;
+: holds-broken? ( p -- flag ) recursive   \ it is broken, or one of its parts holds such
+  dup broken? if drop true exit then  ['] holds-broken? part-that 0<> ;
+: flat? ( p -- flag ) ['] holds-broken? part-that 0= ;   \ all its parts stand in one line
 : lone-part ( p -- p' | 0 ) first-part dup if dup next-part if drop 0 then then ;
 : lone-step ( p -- p' | 0 )   \ of the block that p ends with
   last-part dup if dup lines? if lone-part else drop 0 then then

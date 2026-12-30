@@ -319,7 +319,7 @@ reason = "by-simp[ ' ax n ↑ $ ] is read as simp [ax (↑n)], the coercion"
 [[fault]]
 id = "spelling-mark-in-setting"
 file = "src/text/blocks.fs"
-old = '''1 ?values  dup holds-mark? ?unmarked'''
+old = '''1 ?values  dup has-mark? ?unmarked'''
 new = '''1 ?values '''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a setting takes a value with a mark, Lean's coercion"
@@ -379,3 +379,35 @@ old = '''a u s" apply-rules" lfa-token= or'''
 new = ''''''
 test = "$GFORTH tests/text/steps.fs"
 reason = "by-apply-rules[ -' a ] is refused"
+
+[[fault]]
+id = "spelling-second-mark"
+file = "src/text/steps.fs"
+old = ''': ?no-mark ( v -- v ) ?open 1 ?values  dup marked? ?second ;'''
+new = ''': ?no-mark ( v -- v ) ?open 1 ?values ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-simp[ ' a ↓ <- ] is read as ← ↓ a, two signs"
+
+[[fault]]
+id = "spelling-second-early-mark"
+file = "src/text/steps.fs"
+old = '''s" ←" lfa-token= 0= ?second ;'''
+new = '''2drop ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "by-simp[ ' a ↑ ↑ ] is read as ↑ (↑a), the coercion"
+
+[[fault]]
+id = "spelling-part-that-first"
+file = "src/text/piece.fs"
+old = '''dup xt execute if exit then next-part repeat'''
+new = '''dup xt execute if exit then drop 0 repeat'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "only the first part of a piece is asked"
+
+[[fault]]
+id = "spelling-broken-part-unseen"
+file = "src/text/piece.fs"
+old = '''['] holds-broken? part-that 0<> ;'''
+new = '''drop false ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a step whose inner part has lines of its own is put behind its by"

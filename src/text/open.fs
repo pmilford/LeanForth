@@ -250,9 +250,9 @@ s" (" universe-signs name-entry   s" )" universe-signs name-entry
 : universe-leaf? ( p -- flag )
   dup piece-text {: a u :}  a u universe-signs name-table-find  a u decimal-digits? or
   if drop true else universe-name? then ;
-: universe? ( p -- flag )   \ all its parts are such
-  dup first-part ?dup 0= if universe-leaf? exit then
-  nip begin dup while dup recurse 0= if drop false exit then next-part repeat drop true ;
+: no-universe? ( p -- flag ) recursive   \ one of its parts is no such
+  dup first-part 0= if universe-leaf? 0= exit then  ['] no-universe? part-that 0<> ;
+: universe? ( p -- flag ) no-universe? 0= ;
 : universe-given? ( | u -- | u flag ) values if dup universe? else false then ;
 : sort-word ( | u -- v )
   ?open universe-given? 0= if here-token exit then

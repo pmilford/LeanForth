@@ -361,6 +361,14 @@ T{ s" by-simp[ ' double a ↑ $ ]" inside-refused?       s" by-grind[ ' a a [usr
    s" by-simp[ ' double '* $ ]" inside-refused?        s" by-simp[ ' double a ↑ $ ↓ ]" inside-refused?
    s" by-simp[ a ↑ setting: m ]" inside-refused?       s" by-simp[ setting: m ]" s" a value is missing" refused-with nip
    -> true true true true true true true true }T
+\ One mark for a rule, but ↓ or ↑ behind <-.
+: second-refused? ( c-addr u -- flag ) s" this rule has a mark already" refused-with nip ;
+T{ s" by-simp[ ' a ↑ ↑ ]" second-refused?    s" by-simp[ ' a ↑ ↓ ]" second-refused?   s" by-simp[ ' a ↓ <- ]" second-refused?
+   s" by-simp[ ' a <- <- ]" second-refused?  s" by-simp[ -' a ↑ ]" second-refused?    s" by-simp[ '* ↓ ]" second-refused?
+   s" by-simp[ ' a <- ↓ ↑ ]" second-refused?  s" by-grind[ ' a [usr] [=] ]" second-refused?  s" by-grind[ ' a <- [=] ]" second-refused?
+   s" by-grind[ ' a [=] <- ]" second-refused?  s" by-rw[ '* <- ]" second-refused?
+   -> true true true true true true true true true true true }T
+T{ s" by-simp[ ↑ ]" s" a value is missing" refused-with nip   s" by-rw[ <- ]" s" a value is missing" refused-with nip -> true true }T
 T{ s" by-simp[ ' double a $ ↑ by by-simp[ ' a <- ↓ ] by-end '* ]"
    s" ~ simp [ ↑ double a , by~  simp [ ↓ ← a ] , * ]" steps -> true }T
 T{ s" by-exact add[ simp a ]" s" rules like these stand behind by-aesop" refused-with nip

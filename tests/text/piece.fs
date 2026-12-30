@@ -170,8 +170,12 @@ T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met un
 \ A rule with a mark: seen from what holds it; its own marks are taken off, and one inside is told.
 : ruled ( p -- p' ) 0 closed whole s" ↑" 0 3 lean-sign part+ swap part+ rule-on ;
 : b-piece ( -- p ) s" b" 0 1 token ;   : in-one ( p -- p' ) 0 closed whole swap part+ ;
-T{ b-piece holds-mark?  b-piece ruled in-one holds-mark?  b-piece ruled in-one marked? -> false true false }T
-T{ b-piece ruled ruled dup mark-inside? swap holds-mark?  b-piece ruled in-one ruled mark-inside?
+T{ b-piece in-one b-piece ruled part+ ' marked? part-that marked?  b-piece in-one ' marked? part-that
+   b-piece ' marked? part-that -> true 0 0 }T
+\ A line of its own at any depth: then a piece is not flat.
+T{ b-piece in-one flat?  b-piece as-line in-one flat?  b-piece as-line in-one in-one in-one flat? -> true false false }T
+T{ b-piece has-mark?  b-piece ruled in-one has-mark?  b-piece ruled in-one marked? -> false true false }T
+T{ b-piece ruled ruled dup mark-inside? swap has-mark?  b-piece ruled in-one ruled mark-inside?
    b-piece in-one mark-inside? -> false false true false }T
 T{ block-in ends-in-steps?  0 closed whole block-in part+ ends-in-steps?
    block-in parenthesized ends-in-steps?  s" b" 0 1 token ends-in-steps? -> true true false false }T

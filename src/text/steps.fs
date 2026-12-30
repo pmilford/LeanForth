@@ -135,7 +135,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : ?unmarked ( flag -- )
   s" a mark stands behind a whole rule of the list, not inside a value" ?refuse ;
 : ?marks-outside ( p -- p )   \ p: the list in its brackets
-  dup first-part begin dup while dup mark-inside? ?unmarked next-part repeat drop ;
+  dup ['] mark-inside? part-that ?unmarked ;
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
   over 0= newest op-noted @ and if nip exit then
   >r rule-signs enclosed ?marks-outside r> swap part+ ;
@@ -203,8 +203,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 
 \ ---- Items of a list.
 : with-sign ( v c-addr u -- v )   \ Lean's sign before it, which counts in a list only
-  {: a u :}  ?open 1 ?values
-  a u stands-for  0 closed whole swap part+ swap alone part+  rule-on ;
+  {: a u :}  a u stands-for  0 closed whole swap part+ swap alone part+  rule-on ;
 \ A mark on a rule, or one in its place, stands in the list of a step that has such marks;
 \ elsewhere Lean would read a name or a sign of its own: usr n, the function; ↑n, a value.
 : list-step ( -- c-addr u )   \ the name of the step whose list is open; none: no text
@@ -218,11 +217,18 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
 : erasing-step? ( c-addr u -- flag )
   {: a u :}  a u simp-step? a u grind-step? or
   a u s" apply-rules" lfa-token= or  a u s" solve-by-elim" lfa-token= or ;
-: leftward ( v -- v ) in-rules? ?marks s" ←" with-sign ;   \ <-
+\ One mark for a rule: Lean would read a second one as a sign of its own, ↑f. Only ↓ and
+\ ↑ can stand before a ←.
+: ?second ( flag -- ) s" this rule has a mark already" ?refuse ;
+: ?no-mark ( v -- v ) ?open 1 ?values  dup marked? ?second ;
+: ?at-most-leftward ( v -- v )
+  ?open 1 ?values  dup marked? 0= if exit then
+  dup first-part piece-text s" ←" lfa-token= 0= ?second ;
+: leftward ( v -- v ) in-rules? ?marks  ?no-mark s" ←" with-sign ;   \ <-
 : simp-early ( v -- v )   \ ↓ and ↑: when simp uses it
-  list-step simp-step? ?marks  the-token with-sign ;
+  list-step simp-step? ?marks  ?at-most-leftward the-token with-sign ;
 : grind-marked ( v -- v )   \ [=], how grind uses it
-  list-step grind-step? ?marks  the-token 1- 1 /string with-sign ;
+  list-step grind-step? ?marks  ?no-mark the-token 1- 1 /string with-sign ;
 : erased ( "name" -- v )   \ -' NAME
   list-step erasing-step? ?marks
   ?open next-token ?tickable

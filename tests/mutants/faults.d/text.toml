@@ -2382,8 +2382,8 @@ reason = "a chain loses the value that it begins with"
 [[fault]]
 id = "universe-any-value"
 file = "src/text/open.fs"
-old = '''dup recurse 0= if drop false exit then next-part'''
-new = '''next-part'''
+old = '''['] no-universe? part-that 0<> ;'''
+new = '''drop false ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "x + 1 before Type is taken for its universe, though x is a variable"
 
