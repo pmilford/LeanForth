@@ -168,8 +168,8 @@ order of the fields. When a condition does not hold, the definition itself judge
 refused file is let go whole; no half-read region is seen.
 
 **Two representations changed for both forms.** The object map is used by bytes: an offset's last six
-bits pick a mask from a table of 64, which is 0 for each offset that is at no cell, so a pointer
-between two cells finds nothing without a test of its own. And after the last part's view there is
+bits pick a mask from a table of 64 in the part's view, which is 0 for each offset that is at no cell,
+so a pointer between two cells finds nothing without a test of its own. And after the last part's view there is
 one of size 0 that ends the search. (A region built by hand with size 0, which no reader makes,
 would end it early: a pointer behind it is refused, never followed.)
 
@@ -188,20 +188,25 @@ Counted on one machine, gforth-fast 1.0.2, G = 10^9 instructions (29 December 20
 
 | | before | now |
 | --- | ---: | ---: |
-| `import Mathlib` alone | 109.0 | 80.5 |
-| the same with `--no-machine-code` | 193.7 | 165.2 |
-| two small theorems over Mathlib | 181.7 | 150.5 |
+| `import Mathlib` alone | 109.0 | 80.6 |
+| the same with `--no-machine-code` | 193.7 | 173.4 |
+| two small theorems over Mathlib | 181.7 | 152.7 |
 
-About 25 of the 28.6 G in the first row are the walk's; 3.4 are from another change (the class of a source file kept). A routine in C, tried
+About 25 of the 28.4 G in the first row are the walk's; 3.4 are from another change (the class of a source file kept). A routine in C, tried
 to see what is possible, saved 37 G of the walk's 57. The Forth word gets about two thirds of that, with one source
 for every platform, so no machine code is written by hand for it.
 
 ### How it is tested
 
-`tests/rt/region.fs`: each row of the table by a made file, through `read-walk`, and every cell of the
-memory and the map the same after both forms on real parts. `tests/rt/region-both-ways.fs`: files
-altered at random, thousands of them, read by both forms: the same refusal, or the same memory. Both
-run as Forth and as machine code. Planted faults: one for each condition of `read-walk`.
+`tests/rt/region.fs`: each row of the table by a made file, through `read-walk`; a pointer to every
+even address of a part; and every cell of the memory and the map the same after both forms on real
+parts. `tests/rt/region-both-ways.fs`: 30,000
+files with one to three alterations each, walked by both forms: the same memory and object map
+(5,019 of them are taken), or the same refusal at the same object (six kinds of refusal, each
+at least 90 times). Both run as Forth and as machine code. Planted faults: one or more for each condition of
+`read-walk` (`tests/mutants/faults.d/tr-walk.toml`, `tr-speed-7.toml`). One of them no test can see, that an
+array or string with less than 32 bytes left goes to the definition: it would go there anyway, and
+the condition only keeps the walk from reading a cell behind the buffer.
 
 ## Limits
 

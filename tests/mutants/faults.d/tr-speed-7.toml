@@ -300,56 +300,58 @@ reason = "after a THROW in a step the next writer's pieces would go to that step
 [[fault]]
 id = "region-plain-any-kind"
 file = "src/rt/region.fs"
-old = '''  dup big? over rc@ or if drop false else'''
-new = '''  dup rc@ if drop false else'''
+old = '''at-obj big? if other-step else ctor-step'''
+new = '''at-obj big? if ctor-step else ctor-step'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a closure or an external object whose header gives a constructor's size is read as a constructor"
 
 [[fault]]
 id = "region-plain-counted"
 file = "src/rt/region.fs"
-old = '''  dup big? over rc@ or if drop false else'''
-new = '''  dup big? if drop false else'''
+old = '''at-obj rc@ if other-step else  at-obj'''
+new = '''false if other-step else  at-obj'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a counted object of a module file would be freed inside the buffer"
 
 [[fault]]
 id = "region-plain-size-unasked"
 file = "src/rt/region.fs"
-old = '''    dup cs-sz swap ctor-num-objs cells /ctor + u< 0= then ;macro'''
-new = '''    drop true then ;macro'''
+old = '''tuck u< if drop other-step else
+  ctor-taken'''
+new = '''nip false if drop other-step else
+  ctor-taken'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a constructor whose size does not hold its fields is read over the next object"
 
 [[fault]]
 id = "region-plain-end-unasked"
 file = "src/rt/region.fs"
-old = '''  at-obj plain? if at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro'''
-new = '''  at-obj plain? ;macro'''
+old = '''2dup swap walk-end @ u> if drop other-step'''
+new = '''false if drop other-step'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a constructor that the file's end cuts is read into the object map"
 
 [[fault]]
 id = "region-plain-dependency-left"
 file = "src/rt/region.fs"
-old = '''if i @ over relocated-far i ! then then'''
-new = '''if then then'''
+old = '''2dup @ dup 1 and if nip exit then swap relocated-far ;'''
+new = '''dup @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a pointer into a dependency, or to no object, stays a saved address"
 
 [[fault]]
 id = "region-plain-unmarked"
 file = "src/rt/region.fs"
-old = '''  cell +loop  at-obj over own mark step-over ;'''
-new = '''  cell +loop  step-over ;'''
+old = '''over at-obj swap own mark aligned over walk-next +!'''
+new = '''aligned over walk-next +!'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a pointer to a constructor read before is refused"
 
 [[fault]]
 id = "region-plain-step-unaligned"
 file = "src/rt/region.fs"
-old = '''at-obj cs-sz aligned over walk-next +! ;macro'''
-new = '''at-obj cs-sz over walk-next +! ;macro'''
+old = '''own mark aligned over walk-next +!'''
+new = '''own mark over walk-next +!'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "the object after a constructor of 12 bytes is read from its middle"
 
@@ -490,8 +492,8 @@ reason = "a refused binder writes its kind into the record of the handler that r
 [[fault]]
 id = "region-plain-end-one-cell"
 file = "src/rt/region.fs"
-old = '''at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro'''
-new = '''at-obj dup cs-sz + over walk-end @ 8 + u> 0= else false then ;macro'''
+old = '''2dup swap walk-end @ u> if drop other-step'''
+new = '''2dup swap walk-end @ 8 + u> if drop other-step'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a constructor that ends one cell after the file is read"
 

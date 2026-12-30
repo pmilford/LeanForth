@@ -59,7 +59,7 @@ A slice that gives less than half of its gain in the finished code stops the wor
 | `asm.fs` | Gforth's assembler under names of our own, its faulty forms repaired, jumps, the code region (256 MB of addresses or a quarter of a smaller dictionary; only what is written takes memory: 1.3 MB for our words, 126 MB if all of Lean's functions were made) | 206 |
 | `engine.fs` | change of stacks; calls between threaded and machine code | 88 |
 | `body.fs` | a finished body read as a list of primitives, short words spliced | 168 |
-| `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels | 286 |
+| `regs.fs`, `labels.fs` | which register holds which stack item, spilling; labels (the stack pointer moves at one only when a later jump has it elsewhere than the first) | 286 |
 | `prims.fs` | one table: a primitive and its instructions | 290 |
 | `known-engine.fs`, `small-words.fs` | whether this is the engine it was made for: its bytes, then twenty small words run both ways | 90 |
 | `translate.fs` | one word; all words; the first cells changed | 283 |

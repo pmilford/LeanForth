@@ -25,8 +25,8 @@ quick = true
 [[fault]]
 id = "tr5a-forward-pointer"
 file = "src/rt/region.fs"
-old = '''  view-offset in-view? if 2dup marked? else false then ;macro'''
-new = '''  view-offset in-view? ;macro'''
+old = '''inside? if 2dup marked? if view-address else 2drop 0 then'''
+new = '''inside? if true if view-address else 2drop 0 then'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a pointer to no object's start (forward, into an object) is relocated to garbage"
 quick = true

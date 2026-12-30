@@ -54,12 +54,12 @@ T{ 0 word-class-of  ' type now-class  ' see now-class
 \ A file's class is found once and kept: each word has the class of its own file.
 : of-its-file? ( word -- flag )
   word-xt @ dup now-class swap file-of file-class = ;
-: classes-kept ( -- n ) file-classes memo-count ;
+: classes-found ( -- n ) source-files classes-kept memo-count ;
 : not-of-its-file? ( word -- flag ) of-its-file? 0= ;
 : ones-not-so ( -- n )
   0 words-found slab-count 0 ?do i found not-of-its-file? - loop ;
 T{ words-found slab-count 10000 > native-engine? =  ones-not-so
-   classes-kept dup 100 > native-engine? = swap files-loaded <= -> true 0 true true }T
+   classes-found dup 100 > native-engine? = swap files-loaded <= -> true 0 true true }T
 
 \ How many words that is, for the reports; and none found the region full.
 T{ code-words @ 5000 > words-without-room @ without-room -> native-engine? 0 0 }T

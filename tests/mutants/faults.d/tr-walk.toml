@@ -1,0 +1,120 @@
+# Planted faults of branch tr-walk (2026-12-29): the fast walk over a module file (src/rt/region.fs) and
+# the stack pointer's place at a label (src/lib/native/labels.fs); read with faults.toml as one list
+# (scripts/mutants.py). Those that the branch before had for the fast walk are in tr-speed-7.toml.
+
+[[fault]]
+id = "walk-forward-pointer"
+file = "src/rt/region.fs"
+old = '''inside? if 2dup marked? if view-address else 2drop far-field then'''
+new = '''inside? if true if view-address else 2drop far-field then'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the fast walk takes a pointer to no object's start"
+
+[[fault]]
+id = "walk-outside-unasked"
+file = "src/rt/region.fs"
+old = '''macro: inside? ( view off -- view off flag ) 2dup swap view-size @ u< ;macro'''
+new = '''macro: inside? ( view off -- view off flag ) dup 1 63 lshift u< ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer past a part is looked for behind its object map"
+
+[[fault]]
+id = "walk-last-view-missing"
+file = "src/rt/region.fs"
+old = ''': views-zeroed ( n -- addr ) /view * dup allocated tuck swap erase ;'''
+new = ''': views-zeroed ( n -- addr ) /view * dup allocated tuck swap 1 fill ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the search of the other parts does not end after the last"
+
+[[fault]]
+id = "walk-array-size-unasked"
+file = "src/rt/region.fs"
+old = '''tuck u> if drop not-plain then
+  not-plain umin'''
+new = '''nip
+  not-plain umin'''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "an array whose size is above its capacity has the next objects' cells for elements"
+
+[[fault]]
+id = "walk-capacity-wraps"
+file = "src/rt/region.fs"
+old = '''if drop not-plain then
+  not-plain umin ;macro'''
+new = '''if drop not-plain then ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the bytes of 2^61 elements wrap to a small object"
+
+[[fault]]
+id = "walk-array-end-unasked"
+file = "src/rt/region.fs"
+old = '''at-obj array-bytes too-long? if'''
+new = '''at-obj array-bytes drop false if'''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "an array that the file's end cuts is read into the object map"
+
+[[fault]]
+id = "walk-array-left"
+file = "src/rt/region.fs"
+old = '''  at-obj array-fields cells + swap at-obj array-cptr fields-moved
+'''
+new = ''''''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "an array's elements stay saved addresses"
+
+[[fault]]
+id = "walk-string-end-unasked"
+file = "src/rt/region.fs"
+old = '''at-obj string-bytes too-long? if'''
+new = '''at-obj string-bytes drop false if'''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "a string that the file's end cuts is taken when the byte there is 0"
+
+[[fault]]
+id = "walk-string-unended"
+file = "src/rt/region.fs"
+old = '''at-obj terminated? if at-obj string-bytes step-over else object-step then'''
+new = '''at-obj string-bytes step-over'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a string without its last NUL is taken by the fast walk"
+
+[[fault]]
+id = "walk-big-counted"
+file = "src/rt/region.fs"
+old = '''at-obj rc@ 0<> over remaining'''
+new = '''false over remaining'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a counted string or array of a module file would be freed inside the buffer"
+
+[[fault]]
+id = "walk-fixed-part-unasked"
+file = "src/rt/region.fs"
+old = '''at-obj rc@ 0<> over remaining /string-object u< or if'''
+new = '''at-obj rc@ 0<> if'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the size of an array that the file's end cuts is read in the object map"
+equivalent = "such an array or string is longer than what is left, whatever is read as its size, so it goes to the definition all the same; the condition is there so that no cell behind a small file's buffer is read"
+
+[[fault]]
+id = "native-label-memory-first"
+file = "src/lib/native/labels.fs"
+old = '''  recounted  label-memory @ stack-settled  locals-settled ;'''
+new = '''  recounted  drop  locals-settled ;'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "a later jump to a label leaves the stack pointer where it is, not where the first one had it"
+
+[[fault]]
+id = "native-label-memory-revived"
+file = "src/lib/native/labels.fs"
+old = '''dup label-memory @ nw w-memory !'''
+new = '''nw w-items @ nw w-memory !'''
+test = "GFORTH=scripts/gforth-fast python3 tests/lib/native/test_native.py"
+reason = "after a jump the items in memory are looked for at another place than the label's"
+
+[[fault]]
+id = "walk-mark-of-neighbour"
+file = "src/rt/region.fs"
+old = '''macro: cell-mark ( off -- x ) 3 rshift 7 and 1 swap lshift ;macro'''
+new = '''macro: cell-mark ( off -- x ) 3 rshift 7 and 1 max 1 swap lshift ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an object at the first cell of 64 bytes is marked as one at the second"

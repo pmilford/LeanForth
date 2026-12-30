@@ -804,15 +804,15 @@ reason = "a run with any option runs as Forth in the run on machine code"
 [[fault]]
 id = "machine-code-one-class"
 file = "src/cli/machine-code.fs"
-old = '''dup file-class tuck 1+ swap 0 file-classes memo! drop ;'''
-new = '''dup file-class tuck 1+ nip 0 0 file-classes memo! drop ;'''
+old = '''dup file-class tuck 1+ swap 0 source-files classes-kept memo! drop ;'''
+new = '''dup file-class tuck 1+ nip 0 0 source-files classes-kept memo! drop ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "the class of a file is not kept under its number: every word's file is searched again"
 
 [[fault]]
 id = "machine-code-class-of-another"
 file = "src/cli/machine-code.fs"
-old = '''dup 0 file-classes memo-or-0 dup if nip 1- else drop class-found then ;'''
-new = '''dup 2/ 0 file-classes memo-or-0 dup if nip 1- else drop class-found then ;'''
+old = '''dup 0 source-files classes-kept memo-or-0 dup if nip 1- else drop class-found then ;'''
+new = '''dup 2/ 0 source-files classes-kept memo-or-0 dup if nip 1- else drop class-found then ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "a word gets the class that was kept for another file: words of the checker's folders as Gforth's own"

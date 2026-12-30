@@ -26,7 +26,12 @@ require ./code-mode.fs
 
 native-host? [if]
 wordlist constant lf-machine-code   lf-machine-code module-open
-variable checkers-last   \ files are numbered in the order they were loaded
+\ What is known of the source files, which are numbered in the order they were loaded.
+begin-structure /source-files
+  field: checkers-last#          \ the number of the checker's last file
+  /memo +field classes-kept      \ 1 + a file's class, by its number
+end-structure
+create source-files /source-files allot   1 1 source-files classes-kept memo-init drop
 : files-loaded ( -- n ) included-files $[]# ;
 : holds? ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : checker-file? ( c-addr u -- flag )
@@ -40,7 +45,7 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ The checker's files are asked for first, wherever LeanForth lies. Gforth's own words
 \ get code for the calls from ours alone, and stay threaded for the rest.
 : beside-checker ( n -- class )
-  checkers-last @ > if translated-word else inner-word then ;
+  source-files checkers-last# @ > if translated-word else inner-word then ;
 : named-class ( n c-addr u translated? -- class )
   {: n a u ours? :}
   a u checker-file? if ours? if translated-word else threaded-word then exit then
@@ -49,14 +54,13 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ A word whose place in the source is not known stays threaded.
 : file-class ( n -- class )
   dup loadfilename#>str checker-translated? named-class ;
-\ A file's class is found by searches in its path, for its first word: 1 + class is kept
-\ by the file's number. (All files are loaded, and the checker's last one is known. What
-\ finds no room in memory is searched for again.)
-create file-classes /memo allot   1 1 file-classes memo-init drop
+\ A file's class is found by searches in its path, for its first word, and kept. (All
+\ files are loaded, and the checker's last one is known. What finds no room in memory is
+\ searched for again.)
 : class-found ( n -- class )
-  dup file-class tuck 1+ swap 0 file-classes memo! drop ;
+  dup file-class tuck 1+ swap 0 source-files classes-kept memo! drop ;
 : class-of-file ( n -- class )
-  dup 0 file-classes memo-or-0 dup if nip 1- else drop class-found then ;
+  dup 0 source-files classes-kept memo-or-0 dup if nip 1- else drop class-found then ;
 : word-class-of ( addr -- class )
   addr>view dup if view>filename# class-of-file else drop threaded-word then ;
 : reason-of ( code -- mode )
@@ -67,7 +71,7 @@ create file-classes /memo allot   1 1 file-classes memo-init drop
   dup 0 max code-words !  without-room words-without-room !
   dup 0< if reason-of else drop machine-code then code-mode ! ;
 forth-wordlist set-current
-: checker-loaded ( -- ) files-loaded 1- checkers-last ! ;
+: checker-loaded ( -- ) files-loaded 1- source-files checkers-last# ! ;
 : machine-code-made ( -- ) ['] word-class-of words-translated code-mode-set ;
 module-close
 [else]
