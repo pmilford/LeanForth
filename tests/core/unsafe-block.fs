@@ -144,10 +144,12 @@ T{ s" tests/core/relaxed-bad/block.ndjson" not-saved -> outcome-unsupported }T
 
 \ ---- No room for a binder of a field, which the walk to the field's end opens (I3): said,
 \ not passed over. The walk alone, over S.mk's type, in a scope that is full.
-: crowded ( xt -- outcome )
-  lf-minfer-fvars slab-capacity lf-minfer-context-depth !  1 heap-refusals !
-  execute  0 heap-refusals !  0 lf-minfer-context-depth ! ;
-: walk-mk ( -- outcome ) S0 1+ lf-input-decl lf-idecl-type @ lf-blk-to-end ;
+: mk-pi ( -- pi ) S0 1+ lf-input-decl lf-idecl-type @ ;
+: walk-mk ( -- outcome ) mk-pi lf-blk-to-end 0 lf-minfer-unbind ;
+: scope-filled ( -- )
+  begin lf-minfer-context-depth @ lf-minfer-fvars slab-capacity < while
+    mk-pi lf-blk-open ok? must repeat ;
+: crowded ( xt -- outcome ) scope-filled 1 heap-refusals ! execute 0 heap-refusals ! ;
 T{ S-open S0 checked  walk-mk  ' walk-mk crowded closed
    -> outcome-rejected lf-safety-unsafe outcome-ok outcome-full }T
 ." unsafe-block: done" cr bye
