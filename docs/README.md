@@ -218,7 +218,7 @@ approval; the others are proposals.
 [0033](adr/0033-cheaper-kernel-steps.md) accepted 2026-12-28: the kernel's own steps made cheaper: one walk to put universe levels in, a plain table for the walks that put terms in; what a step of a check is (in the batch approved for `main`) ·
 [0034](adr/0034-machine-code.md) proposed: LeanForth turns Lean's functions and its own words into machine code itself, the Forth word staying the definition; the checker's words last; all three slices in the batch approved for `main` on 2026-12-29 ·
 [0035](adr/0035-warm.md) proposed: `leanforth warm`, a LeanForth that stays in memory: one copy of a clean process makes the imports and waits, each attempt runs in a copy of that, and is checked in another copy of the clean one (2026-12-28; in the batch approved for `main` on 2026-12-29) ·
-[0037](adr/0037-quotient-in-the-session.md) proposed 2026-12-30: `init_quot` in a file that imports nothing: the four constants of the quotient as steps of the session (slice 3a of our own build; nothing is built before its trust review; with Amendment 1 of [0023](adr/0023-relaxed-mode.md)).
+[0037](adr/0037-quotient-in-the-session.md) proposed 2026-12-30: `init_quot` in a file that imports nothing: the four constants of the quotient as steps of the session (slice 3a of our own build; built on branch `tr-own-1`, in review; with Amendment 1 of [0023](adr/0023-relaxed-mode.md)).
 
 ## `reviews/` — review packets and records
 
