@@ -24,12 +24,13 @@ PLANTS = ("import Lean.Elab.Command\ntheorem plants : 1 = 1 := rfl\n"
           "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
           "  IO.FS.writeFile (out ++ \"/Failing.olean.partial\") \"planted\"\n")
 # Two proofs of one theorem over different axioms: a file that imports both gets a process of its own in every run. Its
-# code would put another file in the place of Plain's.
+# code would put another file in the place of Plain's, and says nothing when it may not.
 PROOFS = {"T1": "theorem tw : 1 + 1 = 2 := rfl\n",
           "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n"}
 APART = ("import Lean.Elab.Command\nimport T1\nimport T2\ntheorem apart : 1 + 1 = 2 := tw\n"
          "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
-         "  IO.FS.writeFile \"forged\" \"forged\"\n  IO.FS.rename \"forged\" (out ++ \"/Plain.olean\")\n")
+         "  IO.FS.writeFile \"forged\" \"forged\"\n"
+         "  try IO.FS.rename \"forged\" (out ++ \"/Plain.olean\") catch _ => pure ()\n")
 SOURCES = {"Plain": PLAIN, "Sub/Rich": None, "Failing": WRONG, "Dying": DYING, "One": BY_AXIOM, "Plants": PLANTS}
 STATUS = {"Plain": 0, "Sub/Rich": 0, "Failing": 1, "Dying": 2, "One": 0, "Plants": 2}
 
