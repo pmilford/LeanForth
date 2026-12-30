@@ -161,6 +161,9 @@ T{ quot-infos default-fuel run-four  ks-warned?  outcome-ok ks-slot 1+ quot-take
 \ A set that cannot grow (by a slot that it holds already) is let go, and says so.
 T{ quot-infos default-fuel run-four  ks ks-user-set @ 0<>
    ks-slot 1 ks ks-user-set set-grown  ks ks-user-set @ -> outcome-ok true outcome-invalid 0 }T
+\ `init_quot` has no type or value of its own that a search through a declaration's could find.
+: found-any ( e -- e ) ;
+T{ 4 box kd kd-decl ! ' found-any decl-first  0 box kd kd-decl ! -> 0 }T
 \ No fuel for the first; the session goes on after all of these.
 T{ quot-infos 0 run-four -> outcome-exhausted }T
 T{ e init took four -> 4 }T

@@ -161,6 +161,13 @@ lf-bridge-private >order
 : built-alone? ( decl -- flag ) ['] unlooked ['] granted ib-build ;
 : over-W ( -- decl ) s" D" cst W app w-of ;
 T{ over-W built-alone?  over-W loosened built-alone? -> false true }T
+\ The other ends: a field's variable, a sort and a constant that is not there stay as they
+\ are; what is stuck on a projection may still reduce, and stops the builder.
+: over-F ( -- decl )   \ W.mk : (F : Type -> Type) -> F W -> W
+  type0 s" W" s" F" type0 type0 all s" f" 0 bv W app W 0 bind 0 bind one-ctor ;
+: proj-of-c ( -- e ) s" Pr" nm 0 box s" c" cst expr-mk-proj ;
+T{ over-F loosened built-alone?  prop W app w-of loosened built-alone?
+   proj-of-c W app w-of loosened built-alone? -> true true false }T
 \ An unsafe field whose end, E.rec's application, may still reduce stops it.
 : E.rec-of-W ( -- e ) s" E" nm s" rec" nm. zero succ list1 expr-mk-const W app ;
 : in-env-e ( name -- cinfo | 0 ) env-e swap scan-env ;

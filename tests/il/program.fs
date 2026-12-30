@@ -260,6 +260,8 @@ T{ e13b s" G!" refused e13b s" UseG" refused e13b s" F!" refused
 T{ e13b s" K!" value-code e13b s" i!" value-code e13b s" Q!" value-code
    -> ir-refused-throw ir-refused-throw ir-refused-throw }T
 T{ bodies before - -> 1 }T   \ UseG's
+\ What is no Decl at all is no extern: whoever compiles it refuses it by its name.
+T{ 5 box extern? -> false }T
 \ The order of Lean's questions (re-check of M1, R2): [init] before an extern without a body,
 \ an @[export] name before an extern called, a value that run-init kept before the name.
 s" ix" nm p0 7 d-extern  s" UseF" s" F!" call1 fun  s" F!" nm p1 7 d-extern

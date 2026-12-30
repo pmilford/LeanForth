@@ -384,8 +384,7 @@ lf-bridge-private set-current
 \ then; never any other (ADR 0027 U3).
 : group-unit? ( -- flag ) ks ks-xt @ ['] bx-group = ;
 : unsafe-unit? ( -- flag )   \ an inductive block (its types are argument 2), all alike
-  ks ks-xt @ ['] bx-block <> if false exit then
-  2 unit-arg@ dup array-size if 0 array-uget-borrowed ind-unsafe? else drop false then ;
+  ks ks-xt @ ['] bx-block = if 2 unit-arg@ ['] ind-unsafe? array-first else false then ;
 : unit-marked? ( -- flag )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ left-out? else
     group-unit? unsafe-unit? or then ;
