@@ -7,7 +7,7 @@ src/bridge/built.fs as if a file's process had sent them
 - Stray proves `u` by `tw`, and Alike `h` by `tw` as One does; neither imports a module that has `tw`. Loop, which
   imports Alike, proves `tw` by `h`.
 - Bad has a right proof of `z`, then a wrong one of `x` and `y` over it; Fine has right ones of all three.
-- TwoBad has two wrong proofs, `x` before `w`. Clash proves another `tw`, by q : Q. Prefixed has the one name `pre.tw`.
+- TwoBad proves `tw` and then `h` by q, as Wrong does the one. Clash proves another `tw`, by q : Q. Prefixed has the one name `pre.tw`.
 - N1 and N2 have each a definition `n`, not the same. Loose has an unsafe axiom, and a theorem over it.
 - Two: `tw`, twice. Free has a definition that rests on no axiom; Marked that and an unsafe one that uses itself.
 - Numbered has the names `pre.1` and `pre.tw`. OddName's one name is the number 7, NoImports' imports are, and SigShape's
@@ -52,7 +52,7 @@ unsafe def main (args : List String) : IO Unit := do
   save `Loop #[thm `tw `h] #[`Alike]
   save `Bad #[thm `z `p, thm `x `q, thm `y `x]
   save `Fine #[thm `x `p, thm `y `x, thm `z `p]
-  save `TwoBad #[thm `x `q, thm `w `q]
+  save `TwoBad #[thm `tw `q, thm `h `q]
   save `Clash #[thm `tw `q (mkConst `Q)]
   save `Prefixed #[thm `pre.tw `p]
   save `N1 #[defn `n `P]

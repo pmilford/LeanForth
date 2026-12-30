@@ -153,9 +153,9 @@ variable looked   variable other-looks
   context-new throw {: xt own :}  own context-use  xt execute  context-main context-use
   own context-free throw ;
 : build-said ( -- n ) ['] build-run >string-execute save-mem printed 2! 100 - ;
-: built ( c-addr u -- n )   \ `build` with these words, S and DIR
-  out-gone  line{ words+ s" --source" arg+ src arg+ s" -o" arg+ out arg+ args!
-  ['] build-said in-context ;
+: line-for ( c-addr u -- )   \ `build` with these words, S and DIR
+  line{ words+ s" --source" arg+ src arg+ s" -o" arg+ out arg+ args! ;
+: built ( c-addr u -- n ) out-gone line-for ['] build-said in-context ;
 : said? ( c-addr u -- flag ) printed 2@ 2swap holds ;
 s" mkdir '" src s+ s" '" s+ shell
 s\" -\nsends Base" s" Base" source   s\" - Base\nsends One" s" One" source
@@ -286,8 +286,10 @@ T{ link-comes on  s" A.One" built  s" A.One: not accepted (status 4): one of its
 \ An error while they are written leaves none of them, not even an unfinished one.
 variable link-throws
 :noname ( fname c-addr u -- ) part-filled  link-throws @ throw ; ' output-part replace-word
-T{ -4 link-throws !  s" A.One" built  s" error: " said?  link-throws off
-   s" find '" out s+ s" ' -type f | grep -q One" s+ system $? 0= -> 5 true false }T
+\ (Looked for as the process ends, not after its context has been cleared.)
+: said-and-left ( -- n flag ) build-said  s" find '" out s+ s" ' -type f | grep -q One" s+ system $? 0= ;
+T{ -4 link-throws !  out-gone s" A.One" line-for  ' said-and-left in-context  s" error: " said?  link-throws off
+   -> 5 false true }T
 T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
 \ A folder taken away is made again, and what was in it stays away; later files do not miss it.
 s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
@@ -472,7 +474,7 @@ T{ s\" ok 1\nBase 0 2 0 \nabc" headers-say  s\" ok 0\n" headers-say  s" ok" head
 T{ s\" ok 1\nBase 0 3 1 \nabc" headers-say  s\" ok 1\nBase x 3 0 \nabc" headers-say
    s\" ok 1\nBase 0 1152921504606846976 0 \nabc" headers-say -> 5 true 5 true 5 true }T
 T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
-\ (`meta import` has the marks 1, `import all` 2, `public import` 4.)
+\ (`import all` has the mark 4, `public import` 2, `meta import` 1.)
 : marks-got ( c-addr u -- n flag )   \ and whether what follows the import is left
   import-got dup import-marks swap dec  -rot s" rest" compare 0= ;
 T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4 true 2 true 1 true }T

@@ -102,7 +102,8 @@ end-structure
 : library-arg ( c-addr u -- ) bd bd-library 2@ nip if usage then  bd bd-library 2! ;
 : absent-arg? ( a-addr -- flag ) 2@ nip 0= ;
 : ?line-whole ( -- )
-  bd bd-library absent-arg? bd bd-source absent-arg? or bd bd-dir absent-arg? or if usage then
+  bd bd-library absent-arg?  bd bd-source absent-arg? or  bd bd-dir absent-arg? or
+  if usage then
   bd bd-library 2@ dotted-gap? if usage then ;
 : build-line ( -- )
   begin next-arg dup while

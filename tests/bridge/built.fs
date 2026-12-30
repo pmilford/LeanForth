@@ -66,6 +66,8 @@ T{ s" Other" one built-seconds# built-relaxed# 0 ' tell-tw built-each kept?
 \ ---- Theorems that another module has: one alike is that one, any other is checked.
 T{ s" Wrong" one s" tw: its proof in the module Wrong is not accepted: rejected" why?
    s" tw" name-slot 0< 1 all-kept? -> outcome-rejected true false false }T
+\ Of two that are refused the first is told.
+T{ s" TwoBad" one s" tw: its proof in the module TwoBad is not accepted" why? -> outcome-rejected true }T
 T{ s" Base One" 1 s" Over" judged s" tw: its proof in the module Over is not accepted" why?
    -> outcome-rejected true }T
 
@@ -81,8 +83,6 @@ T{ s" Base One" 1 s" Stray" judged -> outcome-invalid }T   \ (its header says Ba
 \ ---- A module that is refused leaves nothing: another can have its names.
 T{ s" Bad" one s" x: rejected" why? s" x" name-slot s" y" name-slot s" z" name-slot
    -> outcome-rejected true -1 -1 -1 }T
-\ Of two refusals the first is told.
-T{ s" TwoBad" one s" x: rejected" why? -> outcome-rejected true }T
 \ (z was accepted; its slot serves no module any more.)
 T{ ks-slots# 1- dup ks-accepted? swap ks-library? -> false false }T
 T{ s" Fine" one s" x" name-slot 0< kept? -> outcome-ok false true }T
