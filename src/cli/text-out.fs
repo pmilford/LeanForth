@@ -98,18 +98,18 @@ end-structure
   dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
 \ What Lean's grammar has now, asked of a node.
 : in-category? ( node c-addr u -- flag )
-  asked-env -rot category-kinds {: node kinds :}
+  {: node a u :}  asked-env a u category-kinds {: kinds :}
   node 1 ctor-get kinds kind-among?  kinds dec ;
 : term-or-step? ( node -- flag )
-  dup no-more-than-name? over leaves# 0= or if drop false exit then
-  dup s" term" in-category? if drop true else s" tactic" in-category? then ;
+  {: node :}  node no-more-than-name? node leaves# 0= or if false exit then
+  node s" term" in-category? if true else node s" tactic" in-category? then ;
 : node-inside? ( stx xt -- flag )   \ xt ( node -- flag ) is true of it or of a part
   over node? 0= if 2drop false exit then
   2dup execute if 2drop true exit then
   {: stx xt :}  stx children# 0 ?do
     stx i child-of xt recurse if true unloop exit then loop  false ;
 \ In a command that has no words of its own: another command, an action of `do` or a step
-\ of conv is a program however short, a term or a step of tactics when it is more than a name.
+\ of conv is a program however short, a term or a step of tactics if it is no mere name.
 : short-program? ( node -- flag )
   dup s" command" in-category? if drop true exit then
   dup s" doElem" in-category? if drop true else s" conv" in-category? then ;

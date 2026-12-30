@@ -2721,16 +2721,16 @@ reason = "a command with a term of Lean in the [[ ]] of an attribute is called t
 [[fault]]
 id = "text-argument-step-translated"
 file = "src/cli/text-out.fs"
-old = '''if drop true else s" tactic" in-category? then'''
-new = '''if drop true else drop false then'''
+old = '''if true else node s" tactic" in-category? then'''
+new = '''if true else false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the same with a step"
 
 [[fault]]
 id = "text-argument-name-mixed"
 file = "src/cli/text-out.fs"
-old = '''dup no-more-than-name? over leaves# 0= or if'''
-new = '''dup leaves# 0= if'''
+old = '''node no-more-than-name? node leaves# 0= or if'''
+new = '''node leaves# 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name with a dot before it is counted as a term"
 
