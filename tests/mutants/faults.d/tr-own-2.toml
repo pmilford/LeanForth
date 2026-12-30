@@ -146,3 +146,158 @@ new = ''''''
 test = "$GFORTH tests/bridge/built.fs"
 reason = "a name that has a region gets another"
 
+[[fault]]
+id = "build-status-unbounded"
+file = "src/cli/build.fs"
+old = '''dup exit-code? 0= if malformed-list then '''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's process ends the library process with a status that no table has"
+
+[[fault]]
+id = "build-rest-unread"
+file = "src/cli/build.fs"
+old = '''r> m made-parts !
+  bd bd-rest 2@ nip if malformed-list then ;'''
+new = '''r> m made-parts ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what follows a message's last part is not seen"
+
+[[fault]]
+id = "build-parts-short"
+file = "src/cli/build.fs"
+old = '''n u u> if malformed-list then  a n +'''
+new = '''n u umin to n  a n +'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a part that did not come whole is taken as it is"
+
+[[fault]]
+id = "build-five-names"
+file = "src/cli/build.fs"
+old = '''m made-parts @ 0 ?do m made-files'''
+new = '''5 0 ?do m made-files'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code is told of parts that a module does not have, and Lean reads them"
+
+[[fault]]
+id = "build-folder-open"
+file = "src/cli/build.fs"
+old = '''if 2drop true else to-dir? then ;'''
+new = '''if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code writes into the build's folder"
+
+[[fault]]
+id = "build-disk-asked"
+file = "src/cli/build.fs"
+old = '''  ['] dir-answer io-answers! ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what is there is asked of the disk, which somebody can change meanwhile"
+
+[[fault]]
+id = "build-regions-from-disk"
+file = "src/cli/build.fs"
+old = '''  regions-only-kept  true regions-keep  built-begin'''
+new = '''  true regions-keep  built-begin'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module that was not accepted in this run is read from the disk"
+
+[[fault]]
+id = "build-over-refused"
+file = "src/cli/build.fs"
+old = '''if all-there? else drop false then ;'''
+new = '''if drop true else drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file is run though a module that it imports was refused"
+
+[[fault]]
+id = "build-error-with-parts"
+file = "src/cli/build.fs"
+old = '''  st whole-status? 0= if k mod'''
+new = '''  false if k mod'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file with an error is accepted because it sent a module"
+
+[[fault]]
+id = "build-unwritten-stays"
+file = "src/cli/build.fs"
+old = '''?dup if built-back k mod-refused else'''
+new = '''?dup if k mod-refused else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what could not be written stays in the session, though the build says that it is not accepted"
+
+[[fault]]
+id = "build-link-followed"
+file = "src/cli/build.fs"
+old = '''st[ false name-stat'''
+new = '''st[ true name-stat'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "module files are written into another folder through a link"
+
+[[fault]]
+id = "build-circle-passed"
+file = "src/cli/build.fs"
+old = '''over met-mark 2 = or if drop'''
+new = '''over met-mark or if drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "imports in a circle are no error"
+
+[[fault]]
+id = "build-into-sources"
+file = "src/cli/build.fs"
+old = '''  string-text source in-that? if s"'''
+new = '''  string-text source in-that? drop false if s"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the module files go among the sources"
+
+[[fault]]
+id = "build-strict-silent"
+file = "src/cli/build.fs"
+old = '''cli-not-proved +!  cli-not-proved-code  lf-axd'''
+new = '''cli-not-proved +!  lf-axd'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--strict-axioms ends with 0 for a library that rests on sorryAx"
+
+[[fault]]
+id = "build-header-swallowed"
+file = "src/cli/build.fs"
+old = '''bd bd-rest 2@ nip items# 0= or if malformed-list then ;'''
+new = '''bd bd-rest 2@ nip drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a list of no modules builds nothing and is a success"
+
+[[fault]]
+id = "elab-all-status-unbounded"
+file = "src/cli/elab-all.fs"
+old = '''! exit-code? r> and >r'''
+new = '''! drop r> >r'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a file's own code writes a status that no table has into its report"
+
+[[fault]]
+id = "io-answers-not-asked"
+file = "src/rt/io.fs"
+old = ''': answered? ( c-addr u -- flag ) io-answer 0<>'''
+new = ''': answered? ( c-addr u -- flag ) 2drop false'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/rt/io.fs"
+reason = "a file whose name is answered for is opened on the disk"
+
+[[fault]]
+id = "output-expected-lost"
+file = "src/cli/elab-output.fs"
+old = '''  output out-count ! parts-new ;
+: output-part'''
+new = '''  drop parts-new ;
+: output-part'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "a set with a part missing is put into place"
+
+[[fault]]
+id = "region-keep-unready"
+file = "src/rt/region.fs"
+old = '''  kept-ready  ['] keep array-each true ;'''
+new = '''  ['] keep array-each true ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/rt/region.fs"
+reason = "the first regions given from memory end the run when none was read before"
+

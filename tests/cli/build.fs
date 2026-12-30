@@ -50,12 +50,13 @@ variable to-slab
 : ending ( k -- c-addr u )
   case 0 of s" .olean" endof 1 of s" .olean.server" endof 2 of s" .olean.private" endof
     3 of s" .ir.sig" endof 4 of s" .ir" endof 0 0 rot endcase ;
-: parts-sent ( name-addr name-u n why-addr why-u -- )
-  {: a u n b v :}  0 say-n n say-n 0 say-n v say-n s\" \n" say
+: parts-sent ( status name-addr name-u n why-addr why-u -- )
+  {: a u n b v :}  say-n n say-n 0 say-n v say-n s\" \n" say
   n 0 ?do a u i ending fixture-part nip say-n loop s\" \n" say  b v say
   n 0 ?do a u i ending fixture-part say loop ;
-: sends ( "name" -- ) parse-name 1 s" ok" parts-sent ;
-: sends-five ( "name" -- ) parse-name 5 s" ok" parts-sent ;
+: sends-with ( status "name" -- ) parse-name 1 s" words" parts-sent ;
+: sends ( "name" -- ) 0 sends-with ;
+: sends-five ( "name" -- ) 0 parse-name 5 s" ok" parts-sent ;
 : ends ( status "why" -- )   \ with that status and no parts
   say-n 0 say-n 0 say-n parse-name dup say-n s\" \n\n" say say ;
 : raw ( -- ) 10 parse say ;   \ the rest of the line as it is
@@ -97,7 +98,11 @@ variable looked   variable other-looks
 \ Lean's own way to the disk, which no code of a file has but machine code of its own.
 : disk-gone ( "name" -- ) folder s" /" s+ parse-name s+ delete-file throw ;
 : folder-shut ( -- ) s" chmod 555 " folder s+ system ;
-: waits ( ms -- ) ms ;
+: waits ( ms -- ) [ also forth ] ms [ previous ] ;
+: when-there ( c-addr u -- ) folder s" /" s+ 2swap s+ begin 2dup file-status nip while 5 waits repeat 2drop ;
+: put-there ( "name" "fixture" -- )   \ a whole module file, by no word of the build's
+  s" cp tests/bridge/fixtures/built/" parse-name 2>r parse-name s+ s"  " s+ folder s+ s" /" s+ 2r> s+ system ;
+: in-dir ( c-addr u -- ) s" cd '" folder s+ s" ' && " s+ 2swap s+ system ;
 
 \ ---- A run: sources below SRC, the line's arguments, what is printed.
 s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
@@ -161,6 +166,7 @@ T{ s" sends-five Parted" s" its parts are not those that Lean writes" refused?
 \ A file that ends otherwise; and messages that are none, whatever their numbers are.
 T{ s" 1 ends wrong" s" (status 1): wrong" refused?
    s" 0 ends ok" s" its process sent no module file" refused? -> 1 true 5 true }T
+T{ s" 1 sends-with One" s" (status 1): words" refused? -> 1 true }T   \ (with parts all the same)
 T{ s" dies" s" the process of this file" refused?  s" throws" s" the process of this file" refused?
    s" noop" s" did not send its whole message" refused? -> 5 true 5 true 5 true }T
 : not-whole? ( c-addr u -- flag )
@@ -185,9 +191,9 @@ s\" - Base\ndisk-gone Base.olean  sends One" s" One" source
 s\" - Base One\nover-one 1 ends looked" s" Top" source
 T{ s" Top" built s" One: accepted" said? s" Base.olean" there? s" One.olean" there? s" look " said?
    -> 1 true false true false }T
-\ What was refused can be read by nobody.
-s\" - Base\nsends Bad" s" It" source
-s\" - Base\ns\" It.olean\" region-read told-so = is-so s\" It.olean\" asked none-such = is-so sends Fine" s" Side" source
+\ What was refused can be read by nobody, though a file of that name is there.
+s\" - Base\nput-there It.olean One.olean sends Bad" s" It" source
+s\" - Base\ns\" It.olean\" when-there s\" It.olean\" region-read told-so = is-so s\" It.olean\" asked none-such = is-so sends Fine" s" Side" source
 s\" - It Side\nsends Fine" s" All" source
 T{ s" All" built  s" x: rejected (" said? s" Side: accepted: 3 constants" said? s" look " said?
    s" All: not accepted (status 2): not tried: it imports It" said? -> 1 true true false true }T
@@ -196,6 +202,15 @@ s\" - Base\nfolder-shut sends One" s" It" source   s\" - It\nran Above" s" Above
 s" rm -f '" s" Above" src-file s+ s" .ran'" s+ shell
 T{ s" Above" built  s" It: not accepted (status 4): cannot write '" said?  s" Above: not accepted (status 2)" said?
    s" Above" ran?  s" It.olean" there? -> 4 true true false false }T
+\ A folder of DIR that a link has replaced: nothing is written through it.
+s" mkdir '" src s+ s" /A'" s+ shell
+s\" - Base\nsends One" s" A/One" source   s\" - A.One A.Two Last\n1 ends last" s" Links" source
+s\" - Base\nsends Bad" s" Last" source   \ (x and z, that A.Two has too: nothing of it stayed)
+s\" - Base\ns\" A/One.olean\" when-there s\" mv A B && ln -s B A\" in-dir sends Fine" s" A/Two" source
+T{ s" Links" built  s" A.One: accepted" said?
+   s" A.Two: not accepted (status 4): one of its folders is not a folder of this build any more" said?
+   s" Last: not accepted (status 1): x: rejected (" said?
+   s" B/One.olean" there?  s" B/Two.olean" there? -> 4 true true true true false }T
 \ They are judged and told in the order of the imports, whichever ends first.
 s\" - Base\n300 waits sends One" s" One" source   s\" - Base\nsends Fine" s" Fine" source
 s\" - One Fine\n1 ends last" s" Two" source

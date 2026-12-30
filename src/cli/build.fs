@@ -282,10 +282,19 @@ defer walk ( name -- )
 : parts-written ( mod -- )
   {: m :}  m made-parts @ output-expect  m made-parts @ 0 ?do
     m made-files @ i array-uget-borrowed  i 2* cells m made-bytes + 2@ output-part loop ;
+\ (A folder on the way to a file, DIR too, that somebody made a link leads elsewhere.)
+: folder-itself? ( c-addr u -- flag )
+  {: | st[ /stat ] :}  st[ false name-stat if false exit then  st[ stat-mode stat-folder? ;
+: own-folders? ( c-addr u -- flag )
+  begin folder-of 1- 2dup nip folder nip >= while
+    2dup folder-itself? 0= if 2drop false exit then repeat 2drop true ;
+: elsewhere ( -- s code ) s" one of its folders is not a folder of this build any more" msg-new exit-malformed ;
+: no-folder ( ior -- s code )
+  s" cannot make its folder: " msg-new swap ior-errno strerror msg+ exit-malformed ;
 : mod-written ( mod -- 0 | s code )
-  dup main-file 2dup output!  folders-made ?dup if
-    nip s" cannot make its folder: " msg-new swap ior-errno strerror msg+ exit-malformed exit then
-  parts-written output-place ;
+  dup main-file {: m a u :}  a u output!
+  a u folders-made ?dup if no-folder exit then  a u own-folders? 0= if elsewhere exit then
+  m parts-written  a u own-folders? if output-place else output-drop elsewhere then ;
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
