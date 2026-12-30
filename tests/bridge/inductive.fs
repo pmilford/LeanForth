@@ -240,7 +240,17 @@ T{ Y1h 0 bv Yb mark Yt Y-block marked?  Y1h s" Y" cst mark 0 bv app Yt Y-block m
 T{ s" Y" cst mark 0 bv app Y-field marked?  0 bv mark Yb Y-field marked?
    type0 prop lam 0 bv mark Yb app Y-field marked?  0 bv Yb mark Y-field marked?
    -> true true true false }T
-T{ 0 bv mark Yb Y-field loosened dup marked? swap built-alone? -> true false }T
+\ In an unsafe block too, when only unfolding shows it: D' Y A, D' := fun F a => F (mdata a).
+: D'-def ( -- decl )
+  s" D'" type0 type0 all type0 type0 all all
+  type0 type0 all type0 1 bv 0 bv mark app lam lam def-of ;
+e0 D'-def add took constant env-d
+: in-env-d ( name -- cinfo | 0 ) env-d swap scan-env ;
+: D'-of-Y ( -- decl ) s" D'" cst s" Y" cst app 0 bv app Y-field loosened ;
+lf-bridge-private >order
+T{ D'-of-Y ' in-env-d ' granted ib-build
+   ib-stopped execute s" has metadata" string-prefix? -> false true }T
+previous
 \ With no parameters the marked head is read as the type, and a marked function reduces.
 : added ( decl -- tag ) e0 swap add obj-tag ;   \ 1 when it was added
 : no ( -- e ) prop 0 bv all ;   \ the false proposition

@@ -155,8 +155,9 @@ T{ 0 made dup inc 1 one-other default-fuel run-four ok? -> false }T
 : relaxed-step ( -- outcome ) true ks ks-relaxed ! outcome-unsupported -1 quot-taken ;
 T{ relaxed-step ks-relaxed? -> outcome-invalid false }T
 T{ outcome-exhausted -1 quot-taken -> outcome-exhausted }T
+\ (The set is not grown by it either: a growth that fails would let it go.)
 T{ quot-infos default-fuel run-four  ks-warned?  outcome-ok ks-slot 1+ quot-taken
-   -> outcome-ok false outcome-invalid }T
+   ks ks-user-set @ 0<> -> outcome-ok false outcome-invalid true }T
 \ A set that cannot grow (by a slot that it holds already) is let go, and says so.
 T{ quot-infos default-fuel run-four  ks ks-user-set @ 0<>
    ks-slot 1 ks ks-user-set set-grown  ks ks-user-set @ -> outcome-ok true outcome-invalid 0 }T
