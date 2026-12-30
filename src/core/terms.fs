@@ -109,6 +109,7 @@ require ../lib/lib.fs
 require ../lib/u32.fs
 require ../lib/hash32.fs
 require ../lib/htab.fs
+require ../lib/sparse.fs
 require ../lib/bits.fs
 require ../lib/slab.fs
 require ../lib/cons.fs
@@ -220,7 +221,7 @@ begin-structure /lf-tview
   field: lf-tview-base       \ its expressions: the numbers below are input nodes
   field: lf-tview-records    \ address of its record 0
   /cons +field lf-tview-probe    \ a set over its expressions, never committed to
-  /htab +field lf-tview-nodes    \ leaf entries by node
+  /sparse +field lf-tview-nodes  \ by node: 1 + its leaf entry, 0 for none
   /htab +field lf-tview-fields   \ leaf entries by tag and fields
   /slab +field lf-tview-leaves   \ the entries: node, first, second, stamp
   /htab +field lf-tview-binders  \ input binders by tag and children
@@ -340,8 +341,6 @@ macro: lf-tleaf ( n -- entry ) lf-term-view lf-tview-leaves slab-at ;macro
 : lf-tleaf-tag ( entry -- tag ) lf-tleaf-node @ lf-tin-code lf-tin-tag-mask and ;
 : lf-tleaf-fields ( entry -- tag first second )
   dup lf-tleaf-tag over lf-tleaf-first @ rot lf-tleaf-second @ ;
-: lf-tnode-rehash ( n htab -- h ) drop lf-tleaf lf-tleaf-node @ hash-fmix ;
-macro: lf-tnode-same ( n key htab -- flag ) drop swap lf-tleaf lf-tleaf-node @ = ;macro
 \ The record a hash table is asked for (the input view's lf-tin-key, the
 \ store's lf-term-key, levels.fs's lf-level-key): a tag and two fields,
 \ hashed alike, and whether a record's fields are the ones sought.
@@ -362,13 +361,11 @@ macro: lf-sought@ ( key -- tag first second )
   dup >r lf-sought! r@ dup lf-sought@ hash-3 r> drop ;
 : lf-tfields-rehash ( n htab -- h ) drop lf-tleaf lf-tleaf-fields hash-3 ;
 : lf-tfields-same ( n key htab -- flag ) drop >r lf-tleaf lf-tleaf-fields r> lf-sought= ;
-create lf-tnode-hooks /htab-hooks allot
-' lf-tnode-rehash ' lf-tnode-same lf-tnode-hooks htab-hooks!
 create lf-tfields-hooks /htab-hooks allot
 ' lf-tfields-rehash ' lf-tfields-same lf-tfields-hooks htab-hooks!
 \ The entry of an input leaf node, or 0.
 : lf-tin-leaf ( index -- entry | 0 )
-  dup hash-fmix lf-term-view lf-tview-nodes htab-find if lf-tleaf else drop 0 then ;
+  lf-term-view lf-tview-nodes sparse@ dup if 1- lf-tleaf then ;
 \ The record sought, and its hash, for a table's find.
 /lf-sought context-record: lf-tin-key
 : lf-tin-key! ( tag first second -- key h ) lf-tin-key lf-sought-hash! ;
@@ -437,7 +434,7 @@ macro: lf-tin-other@ ( index x -- first second )
   if lf-tin-binder-kind true else drop false then ;
 \ The entry number of an input leaf node, or false.
 : lf-tin-leaf# ( index -- n true | false )
-  dup hash-fmix lf-term-view lf-tview-nodes htab-find dup 0= if nip then ;
+  lf-term-view lf-tview-nodes sparse@ dup if 1- true then ;
 \ The unit of an input node in a table of one unit per tier record and
 \ one per leaf entry (the audit's marks, constant-term-boundary.fs): a
 \ record's own; for a let's lambda that of the let's second record,
@@ -698,13 +695,13 @@ defer lf-term-view-hook ( -- outcome )
 0 lf-tview-binders /htab + 0 lf-tview-nodes - constant /lf-tview-shared
 : lf-tview-tables-free ( view -- )
   dup lf-tview-borrowed @ if lf-tview-nodes /lf-tview-shared erase exit then
-  dup lf-tview-nodes htab-free dup lf-tview-fields htab-free
+  dup lf-tview-nodes sparse-free dup lf-tview-fields htab-free
   dup lf-tview-leaves slab-free lf-tview-binders htab-free ;
 : lf-tview-free ( -- )
   lf-term-view dup lf-tview-probe cons-free dup lf-tview-tables-free /lf-tview erase ;
 :noname ( -- ) lf-tview-free ; context-teardown
 : lf-tview-tables ( -- outcome )
-  4 lf-tnode-hooks lf-term-view lf-tview-nodes htab-init dup ok? 0= if exit then drop
+  lf-term-view lf-tview-nodes sparse-open dup ok? 0= if exit then drop
   4 lf-tfields-hooks lf-term-view lf-tview-fields htab-init dup ok? 0= if exit then drop
   4 lf-tbind-hooks lf-term-view lf-tview-binders htab-init dup ok? 0= if exit then drop
   /lf-tleaf lf-term-view lf-tview-leaves slab-open ;
@@ -736,7 +733,9 @@ defer lf-term-view-hook ( -- outcome )
 \ context reads the source's leaf and binder tables in place, through
 \ copies of their headers, its own empty tables freed first; the hash
 \ tables' copies are frozen (lib/htab.fs), so a find writes nothing and no
-\ entry can be added. Its probe, store, stamps and marks stay its own.
+\ entry can be added (lf-tleaf-room asks a frozen one first; a read of the
+\ node array, lib/sparse.fs, writes nothing either). Its probe, store,
+\ stamps and marks stay its own.
 \ The source, which fed the tables (import/feed.fs), must outlive this
 \ context and add no entry while it reads them; they are never freed here
 \ (lf-tview-tables-free erases the copies). ok, then the hook again (its
@@ -756,7 +755,7 @@ defer lf-term-view-hook ( -- outcome )
   dup slab-count 2 pick slab-claim nip dup ok? 0= if nip nip exit then drop
   lf-slab-bytes-of rot 0 swap slab-at swap move outcome-ok ;
 : lf-tview-frozen ( view -- )
-  dup lf-tview-nodes htab-freeze dup lf-tview-fields htab-freeze
+  dup lf-tview-fields htab-freeze
   lf-tview-binders htab-freeze ;
 : lf-tview-copy ( source-view -- )
   lf-term-view dup lf-tview-tables-free >r lf-tview-nodes r@ lf-tview-nodes
@@ -773,22 +772,21 @@ defer lf-term-view-hook ( -- outcome )
 \ leaf of the view or has its entry already; full when the heap has no
 \ room. When another entry has the same fields, the first is kept for
 \ finding by fields (lf-term-add).
-: lf-tleaf-room ( -- outcome )
-  lf-term-view lf-tview-nodes htab-ready dup ok? 0= if exit then
-  drop lf-term-view lf-tview-fields htab-ready ;
+: lf-tleaf-room ( index -- outcome )   \ (a borrowed view's table is frozen: invalid)
+  lf-term-view lf-tview-fields htab-ready dup ok? 0= if nip exit then
+  drop lf-term-view lf-tview-nodes sparse-room ;
 : lf-tleaf-fill ( first second stamp index n -- )
   lf-tleaf tuck lf-tleaf-node ! tuck lf-tleaf-stamp ! tuck lf-tleaf-second !
   lf-tleaf-first ! ;
 : lf-tleaf-by-node ( n -- )
-  dup lf-tleaf lf-tleaf-node @ dup hash-fmix lf-term-view lf-tview-nodes htab-find
-  if 2drop else lf-term-view lf-tview-nodes htab-put then ;
+  dup 1+ swap lf-tleaf lf-tleaf-node @ lf-term-view lf-tview-nodes sparse! ;
 : lf-tleaf-hash ( n -- key h ) lf-tleaf lf-tleaf-fields hash-3 lf-tin-key swap ;
 : lf-tleaf-by-fields ( n -- )
   dup lf-tleaf lf-tleaf-fields lf-tin-leaf-find if 2drop exit then
   dup lf-tleaf-hash lf-term-view lf-tview-fields htab-find
   if 2drop else lf-term-view lf-tview-fields htab-put then ;
 : lf-tleaf-new ( first second stamp index -- outcome )
-  lf-tleaf-room dup ok? 0= if >r 2drop 2drop r> exit then drop
+  dup lf-tleaf-room dup ok? 0= if >r 2drop 2drop r> exit then drop
   1 lf-term-view lf-tview-leaves slab-claim dup ok? 0= if nip >r 2drop 2drop r> exit then
   drop dup >r lf-tleaf-fill r@ lf-tleaf-by-node r> lf-tleaf-by-fields outcome-ok ;
 : lf-tin-leaf-node? ( index -- flag )
@@ -888,7 +886,7 @@ end-structure
 \ current one, or a mark the slab refuses. The nodes given back must still
 \ be in the session's set (before the session is rolled back).
 : lf-tleaf-unlisted ( n -- )
-  dup dup lf-tleaf lf-tleaf-node @ hash-fmix lf-term-view lf-tview-nodes htab-remove drop
+  0 over lf-tleaf lf-tleaf-node @ lf-term-view lf-tview-nodes sparse!
   dup lf-tleaf-hash nip lf-term-view lf-tview-fields htab-remove drop ;
 : lf-tbind-unlisted ( node -- )
   dup lf-tin-tag@ lf-term-binder-tag? 0= if drop exit then

@@ -1,6 +1,7 @@
 # The kernel's table look-ups, now that the checker is machine code
 
-Design only (29 December 2026); nothing here is built. It takes up [KERNEL_LOOKUPS.md](KERNEL_LOOKUPS.md) of 26 November,
+Design of 29 December 2026; steps 1 and 4 are built on branch `tr-lookups` ([below](#what-steps-1-and-4-gave)), 2, 3 and 5 are
+not. It takes up [KERNEL_LOOKUPS.md](KERNEL_LOOKUPS.md) of 26 November,
 which was measured with threaded code on Init. Every step below leaves each answer, and each count of steps, as it is.
 
 **For the owner.** Look-ups are a fifth of the kernel's work, not the large step. The five changes below would save 4 to 7 % of a
@@ -58,6 +59,28 @@ the kernel is another question.
 **Order.** Step 4 first: a library, no kernel word changes, and it helps outside the kernel too. Then step 1, with its memory
 measured: in `elab` the imported part holds only what a file reaches; for `leanforth check` on a large export the array would be left
 out above the limit, and today's table used. Steps 2, 3 and 5 only if those two show their estimate.
+
+## What steps 1 and 4 gave
+
+Built on branch `tr-lookups`, 29 December 2026, one commit each. Counted instructions of whole `elab` runs as machine code, G; every
+report equal byte for byte to the one before, one run each. The rule set beforehand: a step that gives less than 1 % on every file
+is dropped.
+
+| file | before | with step 4 | with steps 4 and 1 | together |
+| --- | ---: | ---: | ---: | ---: |
+| `import Mathlib` and little else | 80.67 | 80.05 (-0.8 %) | 80.10 (0) | -0.7 % |
+| A: two theorems over Mathlib | 150.71 | 148.70 (-1.3 %) | 146.78 (-1.3 %) | -2.6 % |
+| the same over a small import | 38.54 | 37.82 (-1.9 %) | 37.64 (-0.5 %) | -2.3 % |
+| `CategoryTheory/Core.lean` | 66.73 | 65.72 (-1.5 %) | 65.52 (-0.3 %) | -1.8 % |
+| B: `Data/Nat/Digits/Defs.lean` | 170.56 | 167.37 (-1.9 %) | 164.43 (-1.8 %) | -3.6 % |
+
+- **Step 4** (`memo.fs`): `memo-at` and `memo-claim` hash and compare a key of one or two cells where it is. The hash is one product
+  a cell, the same for a key given by its address. The checks of a found value and of the memory limit are asked as before.
+- **Step 1** (`lf-tview-nodes`) is not the plain array of the table above. Of 983,918 nodes of B only 8,690 have a leaf entry, so
+  `lib/sparse.fs` keeps a page of 16 numbers only where there is one: a quarter of a byte a node and at most 64 bytes a leaf (up to
+  twice both while a block grows). That needs no limit for large exports, and so the hash table is gone and there is one way.
+- **Memory:** the peak of the `import Mathlib` run is 8.73 GB before and after; on the five files it moved by -0.09 to +0.03 %.
+- **`leanforth check` on a large export was not measured.** By size, Init's 12.2 million nodes take 3 MB and its leaves the rest.
 
 ## What could go wrong, and the guard
 

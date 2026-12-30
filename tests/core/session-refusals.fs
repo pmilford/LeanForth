@@ -20,12 +20,16 @@ variable failures  0 failures !
 
 \ ---- Everything a step may change, as counts.
 : tview ( -- view ) lf-term-view ;
+\ The nodes that have a leaf entry, over all that the array of them reaches.
+: nodes-placed ( -- n )
+  0 tview lf-tview-nodes sparse-index-part nip 16 * 0 ?do
+    i tview lf-tview-nodes sparse@ if 1+ then loop ;
 : shape-cells ( -- x1 .. xn )
   lf-input-count lf-input-fingerprint lf-input-intact? lf-input-stepping?
   lf-env lf-env-length lf-levels store-count @ lf-crefs store-count @ lf-terms store-count @
   lf-term-live lf-lscope-context-count @ lf-more-count
   lf-lit-limbs slab-count lf-str-bytes slab-count
-  tview lf-tview-leaves slab-count tview lf-tview-nodes htab-count
+  tview lf-tview-leaves slab-count nodes-placed
   tview lf-tview-fields htab-count tview lf-tview-binders htab-count
   kss kss-feed feed-copies# @ kss kss-feed feed-exprs-done @
   kss kss-feed feed-levels-done @ kss kss-feed feed-decls-done @

@@ -1,5 +1,5 @@
-# Planted faults of branch tr-lookups (docs/design/KERNEL_LOOKUPS_NATIVE.md): memo keys on the stack
-# and their hash.
+# Planted faults of branch tr-lookups (docs/design/KERNEL_LOOKUPS_NATIVE.md): memo keys on the stack,
+# their hash, sparse arrays and the leaves of the input by node number.
 
 [[fault]]
 id = "memo-seek-first-cell-only"
@@ -50,3 +50,89 @@ old = '''macro: hash-folded ( h -- h' ) dup hash-half rshift xor ;macro'''
 new = '''macro: hash-folded ( h -- h' ) ;macro'''
 test = "$GFORTH tests/lib/hash32.fs"
 reason = "keys that differ in high bits alone all fall into one slot"
+
+[[fault]]
+id = "sparse-page-not-kept"
+file = "src/lib/sparse.fs"
+old = '''  dup ok? if first i sparse sparse-first u32! then ;'''
+new = '''  first drop ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a page made for an index is not entered: values are written into the page of zeros"
+
+[[fault]]
+id = "sparse-end-unchecked"
+file = "src/lib/sparse.fs"
+old = '''sparse-index slab-count u< 0= if 2drop 0 exit then
+'''
+new = '''sparse-index slab-count > if 2drop 0 exit then
+'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a read one page past the index, or in a freed array, reads what lies there"
+
+[[fault]]
+id = "sparse-zeros-kept"
+file = "src/lib/sparse.fs"
+old = '''over slab-at -rot slab-unit * erase outcome-ok'''
+new = '''over slab-at -rot slab-unit * 7 fill outcome-ok'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "new units are not zero: indexes with no value have one"
+
+[[fault]]
+id = "sparse-reach-short"
+file = "src/lib/sparse.fs"
+old = '''sparse-page-of 1+ swap - 0 max swap sparse-zeros ;'''
+new = '''sparse-page-of swap - 0 max swap sparse-zeros ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "the index ends one page early: a value at its end is not found"
+
+[[fault]]
+id = "sparse-refusal-lost"
+file = "src/lib/sparse.fs"
+old = '''  2dup sparse-reach dup ok? 0= if nip nip exit then drop
+'''
+new = '''  2dup sparse-reach drop
+'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a heap that refuses the index is not told: the page is entered outside it"
+
+[[fault]]
+id = "sparse-pages-leak"
+file = "src/lib/sparse.fs"
+old = '''dup sparse-index slab-free sparse-pages slab-free ;'''
+new = '''sparse-index slab-free ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "the pages are not given back"
+
+[[fault]]
+id = "tleaf-place-kept"
+file = "src/core/terms.fs"
+old = '''  0 over lf-tleaf lf-tleaf-node @ lf-term-view lf-tview-nodes sparse!
+'''
+new = ''''''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a refused step's node keeps its leaf's number: a node given back names an entry that is gone"
+
+[[fault]]
+id = "tleaf-room-refused"
+file = "src/core/terms.fs"
+old = '''  drop lf-term-view lf-tview-nodes sparse-room ;'''
+new = '''  drop lf-term-view lf-tview-nodes sparse-room drop outcome-ok ;'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a heap that refuses the node array is not told"
+
+[[fault]]
+id = "tleaf-frozen-ignored"
+file = "src/core/terms.fs"
+old = '''  lf-term-view lf-tview-fields htab-ready dup ok? 0= if nip exit then
+  drop lf-term-view lf-tview-nodes'''
+new = '''  lf-term-view lf-tview-nodes'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a borrowed view takes a leaf: it writes into the array of the context it reads"
+
+[[fault]]
+id = "ck-pages-unwatched"
+file = "src/cli/check-run.fs"
+old = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part ;'''
+new = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part 2drop 0 0 ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "the pages of the node array, read by the workers, are not watched"

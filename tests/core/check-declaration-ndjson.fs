@@ -280,6 +280,15 @@ T{ 15 lf-cterm-ref lf-cterm-new -> 15 -16 true }T
 \ Attached without the feed, a leaf has no fields until it is given them,
 \ once; a node that is no input leaf is refused.
 T{ stg stage-tier lf-term-attach 15 lf-term-valid? 27 lf-term-valid? -> outcome-ok false true }T
+\ Refused by the heap where the array of the nodes grows, or by a frozen
+\ field table (a borrowed view's), it has none, and nothing was entered.
+: leaf-15 ( -- outcome ) 5 0 1 15 lf-term-input-leaf ;
+: leaf-refused ( -- outcome ) 1 heap-refusals ! leaf-15 0 heap-refusals ! ;
+: leaves# ( -- n ) lf-term-view lf-tview-leaves slab-count ;
+T{ leaf-refused 15 lf-term-valid? leaves# -> outcome-full false 0 }T
+lf-term-view lf-tview-fields htab-freeze
+T{ leaf-15 15 lf-term-valid? leaves# -> outcome-invalid false 0 }T
+T{ lf-term-detach stg stage-tier lf-term-attach -> outcome-ok outcome-ok }T
 T{ 5 0 1 15 lf-term-input-leaf 15 lf-term-read -> outcome-ok lf-tag-constant 5 0 true }T
 \ A number without a leaf's entry reads as the fields 0 0.
 T{ 15 lf-tin-leaf@ -1 lf-tin-leaf@ -> 5 0 0 0 }T

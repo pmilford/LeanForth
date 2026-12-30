@@ -309,10 +309,10 @@ reason = "a node past the input in use is valid"
 [[fault]]
 id = "ip-tnode-any"
 file = "src/core/terms.fs"
-old = '''macro: lf-tnode-same ( n key htab -- flag ) drop swap lf-tleaf lf-tleaf-node @ = ;macro'''
-new = '''macro: lf-tnode-same ( n key htab -- flag ) drop swap 2drop true ;macro'''
+old = '''  lf-term-view lf-tview-nodes sparse@ dup if 1- lf-tleaf then ;'''
+new = '''  drop lf-term-view lf-tview-leaves slab-count dup if 1- lf-tleaf then ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
-reason = "any leaf with the hash is the leaf sought"
+reason = "the newest leaf is given for every node"
 
 [[fault]]
 id = "ip-tin-other-leaf"
