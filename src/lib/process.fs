@@ -15,7 +15,8 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat same-file? plain-file?
-\ fid-stat fid-system nobody-writes? name-claimed name-placed file-mapped file-unmapped
+\ fid-stat fid-system ext4-system nobody-writes? name-claimed name-placed file-mapped
+\ file-unmapped
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory

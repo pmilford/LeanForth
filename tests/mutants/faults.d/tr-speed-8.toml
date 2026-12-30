@@ -308,7 +308,7 @@ id = "lease-of-no-meaning"
 file = "src/lib/process.fs"
 old = '''  lease-set lease-read fid-control 0= ;'''
 new = '''  drop true ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process-lease.fs"
 reason = "whoever writes to the file is not seen"
 
 [[fault]]
@@ -317,7 +317,7 @@ file = "src/lib/process.fs"
 old = '''  dup signal-set signal-child fid-control if drop false exit then
 '''
 new = ''''''
-test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process-lease.fs"
 reason = "a program that opens a module file in the instant of the question ends the run by a signal"
 
 [[fault]]
@@ -325,7 +325,7 @@ id = "lease-stays"
 file = "src/lib/process.fs"
 old = '''if lease-set lease-none fid-control 0= else'''
 new = '''if drop true else'''
-test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process-lease.fs"
 reason = "whoever opens the file for writing waits until this process closes it"
 
 [[fault]]
