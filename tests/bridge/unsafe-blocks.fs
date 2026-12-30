@@ -43,6 +43,15 @@ T{ blocked 0 S-uses obj-tag ks-relaxed? -> 1 true }T
 T{ s" S" nm class S.mk class S.rec class -> lf-safety-unsafe dup dup }T
 T{ s" S" nm accepted? S.mk accepted? S.rec accepted? s" A" nm accepted? -> false false false true }T
 ks-close
+\ The file's own unsafe block may use it (as in Lean/Util/FoldConsts); a safe one may not.
+: V-over-S ( unsafe -- r )   \ inductive V : Prop | mk : S -> V
+  >r  blocked ref  s" V" nm s" mk" nm. S s" V" cst all ctor-decl none list-cons
+  >r s" V" nm prop r> type-decl none list-cons >r none 0 r> r> block-of add ;
+T{ 1 V-over-S obj-tag ks-relaxed?  s" V" nm class  0 V-over-S obj-tag
+   -> 1 true lf-safety-unsafe 0 }T
+ks-close
+T{ blocked 0 S-uses obj-tag ks-relaxed? -> 1 true }T
+ks-close
 \ A safe declaration, in Lean's words, before anything is asked and after the block is there.
 : uses-S ( -- c-addr u ) s" it uses unsafe declaration 'S'" ;
 T{ blocked 1 S-names uses-S exit-rejected refused-as? -> true }T
@@ -68,10 +77,11 @@ ks-close
 : made-safe ( k xt -- )   \ xt runs while member k says that it is safe
   >r unsafe-byte  0 over c!  r> swap >r execute  1 r> c! ;
 T{ 0 unsafe-byte c@ 1 unsafe-byte c@ 2 unsafe-byte c@ -> 1 1 1 }T
-: mixed? ( -- flag ) blocked 0 S-names obj-tag 0= refusal refusal-code @ exit-malformed = and ;
+: mixed ( -- c-addr u ) s" is not of the kind or safety its block needs" ;
+: mixed? ( -- flag ) blocked 0 S-names mixed exit-malformed refused-as? ;
 T{ ' mixed? 0 swap made-safe  ks-close  ' mixed? 1 swap made-safe  ks-close -> true true }T
 \ With the type itself safe, a safe use is asked for as such, and finds an unsafe constructor.
-: safe-type? ( -- flag ) blocked 1 S-names obj-tag 0= refusal refusal-code @ exit-malformed = and ;
+: safe-type? ( -- flag ) blocked 1 S-names mixed exit-malformed refused-as? ;
 T{ ' safe-type? 2 swap made-safe  ks-close -> true }T
 \ All three safe: the kernel checks a safe block, and positivity refuses it.
 : all-safe? ( -- flag )
@@ -107,6 +117,11 @@ T{ grouped-imports A s" ping" cst 1 using s" it uses unsafe declaration 'ping'" 
    refused-as?
    grouped-imports A s" p" cst 1 using s" must not contain partial declaration 'p'" exit-rejected
    refused-as? -> true true }T
+ks-close
+\ What only a member's value uses is checked before the group: the axiom a0 : A.
+: by-a0 ( -- decl ) s" ping" A s" a0" cst 0 def ping-pong listing ;
+over-A ref s" a0" A 0 ax ci with by-a0 ci with pong with constant over-a0
+T{ over-a0 s" pong" by-name obj-tag ks-relaxed? s" a0" nm accepted? -> 1 true true }T
 ks-close
 \ A group whose second member is wrong: the whole group is refused, whoever is asked for.
 over-A ref ping with s" pong" A A 0 def ping-pong listing ci with constant wrong-group

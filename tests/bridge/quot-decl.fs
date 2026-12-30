@@ -2,6 +2,7 @@
 \ src/bridge/quot-decl.fs's constants, the audit of Lean's own rules in add-decl.fs, the
 \ four steps of session.fs, all or none, and the quotient as library steps of a session that
 \ was opened without it. What pinned Lean says in the same cases: tests/kernel-calls.
+include ../support/heap-watch.fs
 include support.fs
 include env-double.fs
 
@@ -149,9 +150,29 @@ T{ 0 wrong-at 1 wrong-at 2 wrong-at 3 wrong-at
 T{ 1 axiom-at 2 axiom-at 3 axiom-at -> false false false }T
 \ One of them twice.
 T{ 0 made dup inc 1 one-other default-fuel run-four ok? -> false }T
+\ A step that ended relaxed, which the kernel gives no quotient's constant, is none of the
+\ four, and the add does not take it for one that stood; nor is one of another slot.
+: relaxed-step ( -- outcome ) true ks ks-relaxed ! outcome-unsupported -1 quot-taken ;
+T{ relaxed-step ks-relaxed? -> outcome-invalid false }T
+T{ outcome-exhausted -1 quot-taken  outcome-ok ks-slot 1+ quot-taken
+   -> outcome-exhausted outcome-invalid }T
 \ No fuel for the first; the session goes on after all of these.
 T{ quot-infos 0 run-four -> outcome-exhausted }T
 T{ e init took four -> 4 }T
+\ Every allocation refused in turn, the session open: Lean's memory answer, never one, two
+\ or three of them and no slot with an owner; and the next `init_quot` gives four.
+variable owned-before
+: e-init ( -- r ) owned# owned-before ! e init ;
+: four-or-none ( r -- flag )   \ an answer of init
+  dup obj-tag if took four 4 = else drop last-code drop exit-limit = owned# owned-before @ <= and then ;
+T{ ' e-init ' four-or-none rt-internal-panic heap-throw-sweep swap 0> -> 0 true }T
+T{ ks-close ' e-init ' four-or-none rt-internal-panic heap-throw-sweep swap 0> -> 0 true }T
+T{ e init took four -> 4 }T
+\ Fuel of 0, 1, 2 ...: used up with none of them, until there is enough for four.
+: fuelled ( n -- outcome ) quot-infos dup rot run-four swap dec ;
+: enough ( -- n )
+  owned# owned-before !  0 begin dup fuelled ok? 0= while 1+ repeat ;
+T{ enough dup 0> swap 1- fuelled owned# owned-before @ = -> true outcome-exhausted true }T
 
 \ ---- As library steps, in a session opened without the quotient.
 ks-close
@@ -171,6 +192,11 @@ none u-v eq-as refl-names eq-with with eq-refl with eq-rec with
 quot-type with quot-mk with quot-lift with quot-ind with constant other-eq
 T{ false base-one forged s" Quot.mk" needs ok?  false base-one other-eq s" Quot" needs ok?
    -> false false }T
+\ Over an unsafe Eq, which Lean allows: not supported, and no fault of the import.
+none unsafe-eq with eq-refl with eq-rec with
+quot-type with quot-mk with quot-lift with quot-ind with constant loose-eq
+T{ false base-one loose-eq s" Quot.mk" needs  true base-one loose-eq s" Quot.mk" needs
+   -> outcome-unsupported dup }T
 \ Imports assumed: these are not (the audit alone would take both), nor is Eq.
 T{ true base-one full s" Quot.lift" needs ks-assumed# -> outcome-ok 0 }T
 T{ true base-one forged s" Quot.mk" needs ok?  true base-one other-eq s" Quot" needs ok?

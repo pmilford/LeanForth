@@ -49,7 +49,12 @@ T{ s" ab" str s" ac" str shared-one? -> false }T
 T{ s" ab" str s" abc" str shared-one? -> false }T
 T{ s" x" str 7 with-u8 s" x" str 8 with-u8 shared-one? -> false }T
 T{ 5 box 6 box pair 5 box 6 box 1 ctor-2 shared-one? -> false }T       \ their tags
+\ (The tag is in the hash too, so content= itself is asked.)
+T{ 5 box 6 box pair 5 box 6 box 1 ctor-2 content=  5 box 6 box pair dup content= -> false true }T
 T{ 5 box 0 ctor-1 5 box 0 box pair shared-one? -> false }T
+\ The same tag, size and bytes, but one field and 8 bytes of scalars.
+: with-u64 ( x u -- o ) swap 0 1 8 alloc-ctor 0 field! tuck 2 cells + ! ;
+T{ 5 box 7 box with-u64 5 box 7 box pair shared-one? -> false }T
 T{ three three 4 box array-push shared-one? -> false }T
 T{ mk-empty-array 0 box mk-empty-byte-array shared-one? -> false }T
 T{ 1 2 bytes 2 1 bytes shared-one? -> false }T
@@ -61,6 +66,12 @@ T{ big s" -18446744073709551616" cstr-to-int shared-one? -> false }T
 T{ big cs-sz big filed cs-sz -> 0 40 }T
 T{ big big filed shared-one? -> false }T
 T{ big filed big filed shared-one? -> true }T
+
+\ Equal strings or scalar arrays of different capacity stay two, as in the C++.
+: spare ( -- s ) s" a" str [char] b string-push ;
+: roomy-bytes ( -- b ) 9 box mk-empty-byte-array 1 byte-array-push 2 byte-array-push ;
+T{ s" ab" str spare string-eq  s" ab" str spare shared-one?  1 2 bytes roomy-bytes shared-one?
+   -> true false false }T
 
 \ ---- What it does not look into: a closure is the argument's own, with one count more
 : adder ( x y -- z ) unbox swap unbox + box ;
@@ -99,7 +110,14 @@ T{ tower tower shared-one? -> true }T
 : many ( n -- a ) mk-empty-array swap 0 ?do i box i 1 and box pair array-push loop ;
 T{ 5000 many sharecommon-quick dup array-size swap 4999 array-get-core both
    sharer sh-set htab-slots htab-small-slots <= sharer sh-objects slab-count sharer sh-cache memo-count
-   -> 5000 4999 box 1 box true 0 0 }T
+   sharer sh-objects slab-capacity htab-small-slots <= -> 5000 4999 box 1 box true 0 0 true }T
+
+\ ---- The copies not needed are let go: after the first calls no page of the heap is new
+: shared-pair ( -- ) s" a" str s" b" str pair  s" a" str s" b" str pair  pair
+  dup sharecommon-quick dec dec ;
+: pairs ( n -- ) 0 ?do shared-pair loop ;
+10 pairs  page-next @ constant pages
+T{ 100000 pairs page-next @ pages - -> 0 }T
 
 \ ---- No heap for a table: out of memory, and the next call is right
 : refused-at ( a k -- code ) allocs @ + refuse-at !

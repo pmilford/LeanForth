@@ -162,6 +162,9 @@ T{ n5 s" k" nm code-value-of 5 box n5 s" g" run1 -> 7 box 5 box }T
 s" J!" 3 ret-num fun s" X!" nm p1 7 d-extern s" JK!" 7 4 box e-num const 3 env1 constant n6
 T{ 5 box n6 s" J!" run1 n6 s" JK!" nm code-value-of -> 3 box 4 box }T
 T{ 5 box n6 s" X!" run-code -> ir-refused-throw }T
+\ What was asked for under false is the environment's own when it is called under true.
+s" J!" 3 ret-num fun 1 env1 constant n9  n9 s" J!" nm code-boxed-of constant own-J
+T{ true prefer-native! 5 box own-J execute  false prefer-native! -> 3 box }T
 \ A Decl that is not well formed is refused by its name, as under true.
 s" BadN" nm 5 box 7 1 a-var b-ret d-fdecl 1 env1 constant n7
 T{ 5 box n7 s" BadN" run-code -> ir-refused-throw }T

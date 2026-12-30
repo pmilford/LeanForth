@@ -768,21 +768,26 @@ lf-bridge set-current
 lf-bridge-private set-current
 \ The quotient's constants, a step each (ADR 0037 Q1, Q2): the first over the visible
 \ slots, each later one over that set and the ones before it. One that the kernel accepts
-\ with a warning is not Lean's.
+\ with a warning is not Lean's, and none may end relaxed, though the kernel checks a
+\ quotient's constant in the safe mode alone. Each slot follows the one before it.
 : grown-set ( -- set outcome ) ks ks-user-set @ outcome-ok ;
 : quot-set ( k -- set-xt ) if ['] grown-set else ['] user-set then ;
-: quot-taken ( outcome -- outcome' )
-  dup ok? 0= if exit then
-  ks-warned? if drop outcome-invalid else drop ks-slot 1 ks ks-user-set set-grown then ;
+: not-quot ( -- outcome ) ks-unjudged outcome-invalid ;
+: quot-stood ( outcome -- outcome' ) ks-relaxed? if drop not-quot then ;
+: quot-taken ( outcome next -- outcome' )   \ next: the slot it must have, -1 any
+  over ok? 0= if drop quot-stood exit then nip
+  dup 0< swap ks-slot = or  ks-warned? 0= and 0= if not-quot exit then
+  ks-slot 1 ks ks-user-set set-grown ;
 : quot-step ( cinfos fuel k -- outcome )
   {: k :} swap k array-uget-borrowed counted mk-empty-array swap array-push {: one :}
-  0 ks ks-lines !  one swap false k quot-set run-in quot-taken  one dec ;
+  k if ks-slot 1+ else -1 then {: next :}
+  0 ks ks-lines !  one swap false k quot-set run-in next quot-taken  one dec ;
 lf-bridge set-current
 : ks-run-quot ( cinfos fuel -- outcome )
   {: cinfos fuel :}  outcome-ok
   4 0 do dup ok? if drop cinfos fuel i quot-step then loop
   cinfos ks ks-cinfos !
-  dup ok? if ks-slot 3 - ks ks-last ! then ;   \ (their slots follow one another)
+  dup ok? if ks-slot 3 - ks ks-last ! then ;
 lf-bridge-private set-current
 : clash-of ( cinfo -- name | 0 ) info-name dup ks-library-of 0= if drop 0 then ;
 : slot-clash ( d -- name | 0 )

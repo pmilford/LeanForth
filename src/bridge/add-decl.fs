@@ -431,8 +431,7 @@ lf-bridge-private set-current
   ['] eq-type typed-as? if 0 0 else s" 'Eq' has an expected type" then ;
 : eq-form-exc ( cinfo -- exc | 0 ) eq-form dup if quot-exc else nip then ;
 : unsafe-eq-exc ( -- exc )
-  s" the quotient over an unsafe 'Eq' is not supported" msg-new
-  exit-undecided unchecked-exc ;
+  unsafe-eq-text msg-new exit-undecided unchecked-exc ;
 \ (A constructor has its type's universe parameters. One of another number, which only
 \ Lean code can put there, is not Eq's.)
 : refl-exc ( name -- exc | 0 )
@@ -512,10 +511,9 @@ lf-bridge-private set-current
 
 \ ---- The kernel's verdict as Lean's exception.
 \ Lean's heading of the rule each diagnostic code reports (type_checker.cpp's
-\ and environment.cpp's exceptions), in core/diagnostics.fs's catalogue
-\ layout; the last entry, lf-diag-none, has no text and stands for every
-\ other code.
-here   \ rules
+\ and environment.cpp's exceptions), a table of
+\ core/diagnostics.fs (diag-table).
+diag-table   \ rules
   lf-diag-type-expected s" type expected" lf-diag-entry,
   lf-diag-block-not-sort s" type expected" lf-diag-entry,
   lf-diag-domain-type s" type expected" lf-diag-entry,
@@ -529,8 +527,7 @@ here   \ rules
   lf-diag-not-defeq s" type mismatch" lf-diag-entry,
   lf-diag-undeclared-param undefined-text lf-diag-entry,
   lf-diag-duplicate-param s" duplicate universe level parameter" lf-diag-entry,
-  lf-diag-none 0 0 lf-diag-entry,
-constant rules
+diag-table-end constant rules
 : rule-msg ( code -- s )
   rules lf-diag-entry-in lf-diag-entry-name msg-new ;
 : ruled? ( code -- flag ) rules lf-diag-entry-in lf-diag-entry-code lf-diag-none <> ;
@@ -548,8 +545,8 @@ constant rules
   kexc-not-prop ;
 
 \ ---- What the kernel says of an inductive block, in the sentences of inductive.cpp.
-\ Sentences without a part; the last, lf-diag-none, has no text.
-here   \ block-rules
+\ Sentences without a part.
+diag-table   \ block-rules
   lf-diag-param-binders
   s" invalid inductive datatype declaration, incorrect number of parameters"
   lf-diag-entry,
@@ -567,8 +564,7 @@ here   \ block-rules
   lf-diag-entry,
   lf-diag-nested-shape
   s" invalid nested inductive datatype, ill-formed declaration" lf-diag-entry,
-  lf-diag-none 0 0 lf-diag-entry,
-constant block-rules
+diag-table-end constant block-rules
 \ The name of the k-th of the declaration's ConstantInfos.
 : own-name ( k -- name ) kd kd-run @ swap array-uget-borrowed info-name ;
 \ The member the diagnostic's first number gives (a constructor; a type stands for a

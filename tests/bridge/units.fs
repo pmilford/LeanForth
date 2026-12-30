@@ -269,6 +269,13 @@ T{ }lie quot-codes -> outcome-ok 0 -1 0 2 }T
 lie{ Eq-unit 1 quot-one-of s" u 0 1 0 0" unit-of 0 quot-one-of s" u 0 1 0 0" unit-of
 T{ }lie quot-codes 2drop -> outcome-ok 0 2 }T
 lie{ 0 quot-one-of s" u 0 1 0" unit-of               T{ }lie quot-codes 2drop drop 0= -> outcome-ok false }T
+\ `Quot` alone over an Eq of the imports (no process of ours hands that over): Eq, which its
+\ terms do not name, is one of the names that it uses, so it is checked first.
+: imported-Eq ( -- )
+  none eq-ind with eq-refl with eq-rec with hidD over-Plain  fine adds  written
+  made{ s" s 0 P" +l s" s 0 Eq" +l  s" i 2 1" +t s" Eq" in-main address+ ;
+imported-Eq 0 quot-one-of s" u 0 1 0" unit-of
+T{ }lie s" Quot" verdict -> outcome-ok 0 }T
 \ An axiom said to be one of the four: its name is held once Quot is there.
 lie{ Eq-unit Quot-unit s" Quot" nm s" mk" nm. none prop cval 0 axiom-val 0 cinfo-new one-of
 s" u 0 1 0 0 1" unit-of  2 quot-one-of lift-unit     T{ }lie quot-codes -> outcome-ok 0 1 0 -1 }T

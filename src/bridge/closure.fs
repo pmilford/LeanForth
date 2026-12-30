@@ -296,6 +296,7 @@ lf-bridge-private set-current
   dup loose-defn? if cinfo-val names-others? else drop false then ;
 : not-yet ( c-addr u -- ) msg-new outcome-unsupported cl-refuse ;
 lf-bridge set-current
+: unsafe-eq-text ( -- c-addr u ) s" the quotient over an unsafe 'Eq' is not supported" ;
 : same-names? ( list list' -- flag ) ['] name-eq lists= ;
 lf-bridge-private set-current
 : in-group? ( c first -- flag )   \ of the same safety and list as the group's first
@@ -339,8 +340,12 @@ lf-bridge-private set-current
 : quot-one ( name -- )
   info-quot of-kind ?dup 0= if exit then
   dup met! dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
+\ (An unsafe Eq is right for Lean; LeanForth's kernel has no quotient over a relaxed slot,
+\ so that is not supported, and not the import's fault: ADR 0037 Q5.)
+: unsafe-eq? ( -- flag ) cl cl-eq @ const@ if cinfo-unsafe? else false then ;
 : quot ( c -- )
-  drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
+  drop unsafe-eq? if cl cl-eq @ blame unsafe-eq-text not-yet exit then
+  cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
   drop s" constructor" bad-shape ;

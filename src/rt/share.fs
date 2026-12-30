@@ -8,7 +8,11 @@
 \
 \ sharecommon-quick ( a -- r ) (a borrowed, r new): an object equal to a in which no two
 \ constructors, arrays, scalar arrays, strings or big numbers are equal and not the same
-\ object. What else it reaches (closures, thunks, tasks, references) is a's own.
+\ object. What else it reaches (closures, thunks, tasks, references) is a's own. As in the
+\ C++, which compares their capacities too, two equal strings or scalar arrays of other
+\ capacity stay two, and so does a big number of a module file beside the heap's. Not
+\ here: ShareCommon.State.shareCommon, with a state from call to call, which of Lean's own
+\ code only bv_decide calls: externs.fs's state-sharecommon, which shares nothing.
 \
 \ The method (the C++'s). Children first: a constructor or array is copied with its
 \ children shared; when an equal one was met before, that one is taken and the copy let
@@ -86,20 +90,23 @@ defer shared ( x -- r )
   dup met-before ?dup if nip exit then
   dup twin  dup ptr-tag tag-array = if 0 over filled then  dup fields-shared settled ;
 : leaf-shared ( o -- r ) single-of dup inc ;
-: leaf-kind? ( tag -- flag )
-  dup tag-mpz = over tag-string = or swap tag-sarray = or ;
+: leaf-kind? ( tag -- flag ) tag-mpz tag-string tag-sarray one-of3? ;
 :noname ( x -- r )
-  dup scalar? if exit then  dup ptr-tag
-  dup tag-array = over max-ctor-tag > 0= or if drop parts-shared exit then
-  leaf-kind? if leaf-shared else dup inc then ; is shared
+  dup scalar? if exit then
+  dup big? 0= over ptr-tag tag-array = or if parts-shared exit then
+  dup ptr-tag leaf-kind? if leaf-shared else dup inc then ; is shared
 
-\ ---- The tables: made at the first call, small again after a large one
+\ ---- The tables and the list of objects: made at the first call, small again after a
+\ large one
 : set-made ( -- )
   ['] made-hash ['] made-same? sharer sh-hooks htab-hooks!
   4 sharer sh-hooks sharer sh-set htab-init ?room ;
+: objects-empty ( -- )
+  sharer sh-objects  dup slab-capacity htab-small-slots > if dup slab-free then
+  dup slab-live? if slab-clear else cell swap slab-open ?room then ;
 : sharer-empty ( -- )
   sharer sh-set ['] set-made htab-renew  1 1 sharer sh-cache memo-ready ?room
-  sharer sh-objects dup slab-live? if slab-clear else cell swap slab-open ?room then ;
+  objects-empty ;
 : sharer-free ( -- )
   sharer sh-set htab-free  sharer sh-cache memo-free  sharer sh-objects slab-free ;
 ' sharer-free context-teardown

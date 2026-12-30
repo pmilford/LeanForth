@@ -501,10 +501,19 @@ T{ ends s" N" verdict s" M" verdict s" M" s" it uses 'N', which was refused" why
   2swap nm refused-as refusal-names @  s" " msg-new swap ['] name-text+ list-each {: s :}
   s string-text compare 0=  s dec ;
 T{ s" M" s" M M.mk M.k " refused-with?  s" N" s" N N.z N.s " refused-with? -> true true }T
+\ `init_quot` over an Eq of the imports, which no Environment of Lean's allows: Eq, which the
+\ four rest on and no term of `Quot` names, is checked before them.
+none eq-ind with eq-refl with eq-rec with hidD over-Plain  4 box adds
+T{ ends quot-codes -> outcome-ok 0 0 0 0 }T
 
 \ ---- Unsafe and partial declarations (ADR 0023): checked again as the relaxed ones they
 \ are, a mutual declaration whole, and never accepted.
 : class ( c-addr u -- class ) nm lf-env-view drop slot-of lf-env-relaxed ;
+\ An unsafe block, relaxed whatever its flags, is refused too when they are not the kernel's.
+none quotient hidD over-Plain N-block loosened adds
+T{ ends s" N" class refusals -> outcome-ok lf-safety-unsafe 0 }T
+none quotient hidD over-Plain N-block loosened adds other-flag
+T{ ends s" N" s" refused it over the real constants" why? -> outcome-ok true }T
 : cst-self ( c-addr u -- decl ) 2dup cst A swap 0 def ;   \ unsafe def T : A := T
 : two-parts ( -- decl )   \ mutual partial def p : A := q, q : A := p
   s" p" A s" q" cst 2 def decl-val dup inc  s" q" A s" p" cst 2 def decl-val dup inc

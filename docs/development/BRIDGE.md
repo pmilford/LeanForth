@@ -663,7 +663,7 @@ that Lean builds from projections instead, or none).
   spoiled after the build, each allocation refused in turn, what counts as a step), `tests/bridge/lctx.fs`, `tests/bridge/reduce.fs`
   (each step at a term's head, `cheap_beta_reduce`; its faults in `tr-status2.toml`), and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 342 hand-built declarations
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 344 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
   `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
   (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of

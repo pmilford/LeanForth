@@ -141,4 +141,10 @@ T{ by-heap passed @ 0> wrong @ -> true 0 }T
 
 \ ---- No snapshot has a place for one.
 T{ s" tests/core/relaxed-bad/block.ndjson" not-saved -> outcome-unsupported }T
+
+\ ---- No room for a binder of a field, which the walk to the field's end opens (I3): the
+\ block is not checked, and nothing marked.
+: roomless ( binder -- outcome ) drop outcome-full ;
+S-open  ' roomless ' lf-blk-open replace-word
+T{ S0 checked members-marked closed -> outcome-full 0 0 }T
 ." unsafe-block: done" cr bye

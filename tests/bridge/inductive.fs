@@ -111,6 +111,12 @@ T{ env-w list-length env-l list-length - -> 4 }T        \ W, W.mk, W.rec, W.rec_
 T{ env-w 0 val val-name s" W" nm s" rec_1" nm. name-eq env-w 1 val recv-motives# unbox
    env-w 3 val ind-nested# unbox -> 1 2 1 }T
 T{ env-w 0 val dup recv-all list-length swap recv-rules list-length -> 1 2 }T
+\ T.rec_1 over a name that Lean's map has and the kernel does not see: alreadyDeclared, for an
+\ unsafe block too.
+: rec_1-there ( decl -- r )
+  env-l ref s" W" nm s" rec_1" nm. none prop cval 0 axiom-val 0 cinfo-new swap list-cons
+  swap add ;
+T{ W lst w-of rec_1-there exc#  W lst w-of loosened rec_1-there exc# -> 1 1 }T
 \ The same occurrence twice is one type; an occurrence under a binder of its own field.
 T{ env-l ref type0 s" W" s" f" W lst s" g" W lst W 0 bind 0 bind one-ctor add took 0 val
    recv-motives# unbox -> 2 }T
@@ -130,8 +136,11 @@ T{ env-l ref s" i" type0 type0 W lam 0 bv app lst 0 bind w-of add
 : loose-val ( decl k -- val ) >r loosened e0 swap add took r> val ;
 T{ W w-of 0 loose-val recv-unsafe?  W w-of 1 loose-val ctorv-unsafe?  W w-of 2 loose-val ind-unsafe?
    ks-relaxed? -> true true true true }T
-T{ ks-close W w-of 0 loose-val drop lf-env-view drop
-   0 [: ( n d cinfo -- n' ) drop lf-env-relaxed lf-safety-unsafe = 1 and + ;] ks-each -> 3 }T
+: unsafe-slot+ ( n d cinfo -- n' ) drop lf-env-relaxed lf-safety-unsafe = 1 and + ;
+T{ ks-close W w-of 0 loose-val drop lf-env-view drop  0 ' unsafe-slot+ ks-each -> 3 }T
+\ Whether the motives are large is asked of the kernel, over the block without its recursors.
+T{ env-a ref s" A" cst P loosened add took large? -> true }T
+T{ e0 prop P loosened add took large? -> false }T
 T{ W w-of loose-facts -> true false 2 1 }T
 T{ s" i" W W 0 bind w-of loose-facts -> true true 2 1 }T          \ (i : W) -> W
 T{ s" i" W prop 0 bind w-of loose-facts -> true true 1 1 }T       \ W -> Prop
@@ -145,6 +154,19 @@ T{ type0 X x-of loose-facts -> true false 2 1 }T
 T{ type0 X X x-of loose-facts -> true false 1 1 }T                 \ X (X Type)
 \ (A safe block with that field is refused, as Lean's kernel does.)
 T{ e0 type0 X X x-of add s" contains a non valid occurrence" says? -> true }T
+\ A field that ends in D W, for a D that nothing unfolds: the builder itself stops at it in a
+\ safe block; in an unsafe one it has no hypothesis.
+lf-bridge-private >order
+: unlooked ( name -- 0 ) drop 0 ;   : granted ( types ctors -- true ) 2drop true ;
+: built-alone? ( decl -- flag ) ['] unlooked ['] granted ib-build ;
+: over-W ( -- decl ) s" D" cst W app w-of ;
+T{ over-W built-alone?  over-W loosened built-alone? -> false true }T
+\ An unsafe field whose end, E.rec's application, may still reduce stops it.
+: E.rec-of-W ( -- e ) s" E" nm s" rec" nm. zero succ list1 expr-mk-const W app ;
+: in-env-e ( name -- cinfo | 0 ) env-e swap scan-env ;
+T{ E.rec-of-W w-of loosened dup ' in-env-e ' granted ib-build
+   swap ' unlooked ' granted ib-build -> false true }T
+previous
 
 \ ---- Refused by the kernel, in Lean's words, and nothing inserted (the environment
 \ given back is what a refusal leaves: the caller's own).
@@ -218,6 +240,7 @@ T{ Y1h 0 bv Yb mark Yt Y-block marked?  Y1h s" Y" cst mark 0 bv app Yt Y-block m
 T{ s" Y" cst mark 0 bv app Y-field marked?  0 bv mark Yb Y-field marked?
    type0 prop lam 0 bv mark Yb app Y-field marked?  0 bv Yb mark Y-field marked?
    -> true true true false }T
+T{ 0 bv mark Yb Y-field loosened marked? -> true }T
 \ With no parameters the marked head is read as the type, and a marked function reduces.
 : added ( decl -- tag ) e0 swap add obj-tag ;   \ 1 when it was added
 : no ( -- e ) prop 0 bv all ;   \ the false proposition
@@ -365,6 +388,9 @@ T{ enum ' rhs-other spoiled added? -> false }T
 T{ enum ' cidx-other spoiled added? -> false }T
 \ A flag the kernel only warns of (isRec on an enumeration) refuses the block too.
 T{ enum ' rec-flag spoiled swap 0 ctor-get string-text
+   s" 'E' is not checked: its counts or flags differ" search nip nip
+   -> false true }T
+T{ enum loosened ' rec-flag spoiled swap 0 ctor-get string-text
    s" 'E' is not checked: its counts or flags differ" search nip nip
    -> false true }T
 \ Released after a refusal: the run, the environment, the names, and what was built.

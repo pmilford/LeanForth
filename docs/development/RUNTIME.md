@@ -268,9 +268,10 @@ compiled callers.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`, `share.fs`) makes equal sub-objects one object, as
   Lean's C++ (`sharecommon_quick_fn`); the elaborator calls it before each definition
   (`shareCommonPreDefs`), and a module file's bytes show it where numbers of 2^63 and more occur. `ShareCommon.State.shareCommon`
-  (`state-sharecommon`, behind `Lean.ShareCommon.shareCommon`, which `bv_decide` calls) gives
+  (`state-sharecommon`, behind `Lean.ShareCommon.shareCommon`, which of Lean's own code only `bv_decide` calls) gives
   the object and the state as they are, again its Lean definition; without the sharing a later walk
-  that remembers nodes by address can take longer.
+  that remembers nodes by address can take longer, and a module file of what it gave can have other
+  bytes than Lean's, where numbers of 2^63 and more are in it.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

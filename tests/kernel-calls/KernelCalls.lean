@@ -662,6 +662,8 @@ def casesU : Array (String × List Step × Declaration) := #[
   ("unsafe-param-uniform", [sNat], loose (ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (y N) fun _ => y α)]])),
   ("unsafe-universe", [], simpleU "Big" type0 [("t", type0)]),
   ("unsafe-nested-list", [.add dList], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-rec1-unseen", [.add dList, .ins (axI (dot "S" "rec_1") [] prop)], simpleU "S" type0 [("l", listOf (c "S"))]),
+  ("unsafe-rec1-checked", [.add dList, .add (ax (dot "S" "rec_1") [] prop)], simpleU "S" type0 [("l", listOf (c "S"))]),
   ("unsafe-nested-to-nat", [sNat, .add dList], simpleU "S" type0 [("f", pi (listOf (c "S")) N)]),
   ("unsafe-nested-twice-left", [sNat, .add dList], simpleU "S" type0 [("f", pi (pi (listOf (c "S")) N) N)]),
   ("unsafe-nested-arrow", [sNat, .add dList], simpleU "S" type0 [("l", listOf (pi (listOf (c "S")) N))]),

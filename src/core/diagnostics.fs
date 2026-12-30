@@ -243,6 +243,10 @@ end-structure
 \ name's length and its characters, aligned. The last entry, lf-diag-none,
 \ names every code the catalogue does not list. Shared and read-only.
 : lf-diag-entry, ( code c-addr u -- ) rot , cell-counted, ;
+\ Another table of entries: diag-table ENTRIES diag-table-end constant NAME. It is read
+\ only once laid down; its last entry has no text and stands for every other code.
+: diag-table ( -- table ) align here ;
+: diag-table-end ( -- ) lf-diag-none 0 0 lf-diag-entry, ;
 : lf-diag-entry-code ( entry -- code ) @ ;
 : lf-diag-entry-name ( entry -- c-addr u ) cell+ cell-count ;
 : lf-diag-entry-next ( entry -- entry' ) lf-diag-entry-name + aligned ;
