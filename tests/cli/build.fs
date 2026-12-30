@@ -375,7 +375,10 @@ s\" - Base\nturned sends One" s" One" source
 T{ s" One" by-link  says-moved?  s" rm -r '" ways s+ s" '" s+ shell -> 4 true }T
 \ Interrupted by the user: said so, and no fault.
 : when-cut ( -- n ) [: user-interrupt build-stopped ;] >string-execute save-mem printed 2!  cli-worst @ ;
-T{ ' when-cut in-context  s" error: interrupted; the modules reported before were accepted and written" said? -> 2 true }T
+T{ ' when-cut in-context  s\" error: interrupted\n" said? -> 2 true }T
+: when-late ( -- n ) 1 bd bd-next !  when-cut ;
+T{ ' when-late in-context
+   s" error: interrupted; the modules reported as accepted were written, and not compared again" said? -> 2 true }T
 s\" - Base\nsends One" s" One" source
 
 \ What a file declared beside its module, an example above all, is asked of the kernel by a

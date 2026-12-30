@@ -62,7 +62,9 @@
 \ runs Lean's code and hands over what it declared (bridge/units.fs), elab-second-half
 \ checks that and reports; elab-first-goes-on is a first half within a first
 \ half. --packed MARK, for a file that elab --all --separate starts,
-\ prints the report as JSON after a line that begins with MARK; no user needs it.
+\ prints the report as JSON after a line that begins with MARK; no user needs it. Nor
+\ --closed DIR: that run's folder of outputs, closed to the file's code
+\ (folder-closed.fs).
 \ --final, the final run of one file, is cli/final-run.fs's, by the deferred elab-final:
 \ it too checks the file by those two halves.
 \
@@ -304,8 +306,11 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" --compare" option-is if value-arg el el-olean 2! true exit then
   s" --rested-on" option-is if value-arg el el-rested 2! true exit then
   s" -o" option-is if value-arg out-option true else false then ;
+: closed-arg ( c-addr u -- )
+  folder-held 0= if s" --closed: this folder cannot be used" exit-malformed fail then ;
 : value-option ( c-addr u -- true | c-addr u false )
   path-option if true exit then
+  s" --closed" option-is if value-arg closed-arg true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
 : one-option ( c-addr u -- )

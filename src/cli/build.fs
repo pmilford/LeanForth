@@ -696,10 +696,14 @@ defer walk ( name -- )
   j-build  stop-text s" stopped" j-text  cli-worst @ s" status" j-n  j-close ;
 : t-build-stopped ( -- ) ." error: " stop-text type cr ;
 : build-cut ( -- status )
-  s" interrupted; the modules reported before were accepted and written" msg-new why!
-  exit-undecided ;
+  s" interrupted" msg-new why!  exit-undecided ;
+\ (Files written before the end came are not read again, as disk-asked does.)
+: ?unasked ( -- )
+  bd bd-next @ 0= if exit then
+  stop-text msg-new
+  s" ; the modules reported as accepted were written, and not compared again" msg+ why! ;
 : build-stopped ( code -- )
-  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!
+  dup user-interrupt = if drop build-cut else status-of-stop then cli-code!  ?unasked
   ['] j-build-stopped ['] t-build-stopped reported ;
 lf-bridge set-current
 : build-run ( -- n )

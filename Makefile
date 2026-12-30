@@ -1338,6 +1338,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/ahead.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/built.fs
+	$(RUN) $(GFORTH) tests/bridge/built-doubles.fs
 	$(RUN) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs

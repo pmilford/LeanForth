@@ -396,6 +396,39 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
 reason = "a later file of a list can replace the module file of an earlier one"
 
 [[fault]]
+id = "elab-all-folder-untold"
+file = "src/cli/elab-all.fs"
+old = '''  any-shut? if s" --closed " byte+ shut-name word+ then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "a file set apart, or any with --separate, can replace the module file of another"
+
+[[fault]]
+id = "elab-closed-unheld"
+file = "src/cli/elab.fs"
+old = '''  folder-held 0= if s" --closed: this folder cannot be used"'''
+new = '''  2drop false if s" --closed: this folder cannot be used"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "a process of a list's file is told the folder and leaves it open"
+
+[[fault]]
+id = "type-c1-raw"
+file = "src/lib/bytes.fs"
+old = '''2dup c1-control? if [char] ? emit 2 else'''
+new = '''2dup c1-control? if 2dup drop 2 type 2 else'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "U+009B, which begins a cursor command for some terminals, is printed as it is"
+
+[[fault]]
+id = "build-stopped-unsaid"
+file = "src/cli/build.fs"
+old = '''cli-code!  ?unasked'''
+new = '''cli-code!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build that ends early does not say that its files were not compared again"
+
+[[fault]]
 id = "elab-all-texts-open"
 file = "src/cli/elab-all.fs"
 old = '''  texts? if al al-texts 2@ folder-held drop then ;'''
@@ -464,8 +497,8 @@ reason = "that --limit left out the module named is not told"
 [[fault]]
 id = "build-shown-raw"
 file = "src/lib/bytes.fs"
-old = '''i c@ plain-byte emit'''
-new = '''i c@ emit'''
+old = '''over c@ plain-byte emit'''
+new = '''over c@ emit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a printed line can move the cursor over a line of the report"
 
@@ -581,36 +614,32 @@ id = "built-deps-unasked"
 file = "src/bridge/built.fs"
 old = '''dup ['] ?reached ks-deps  ['] ?reached ks-looked ;'''
 new = '''['] ?reached ks-looked ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built-doubles.fs"
 reason = "the slots that a step names are not asked whether the module reaches them"
-gap = "a second guard: the kernel looked each of them up when it checked the step, so ks-looked has them too"
 
 [[fault]]
 id = "built-looked-unasked"
 file = "src/bridge/built.fs"
 old = '''['] ?reached ks-deps  ['] ?reached ks-looked ;'''
 new = '''['] ?reached ks-deps drop ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built-doubles.fs"
 reason = "the slots that the kernel looks up by itself (Char.ofNat for a text) are not asked"
-gap = "the kernel looks Char.ofNat up only to compare a text with an application of String.ofList, which succeeds only against a term or a definition in the view that names Char.ofNat itself, so its module is reached"
 
 [[fault]]
 id = "built-reach-uncalled"
 file = "src/bridge/built.fs"
 old = '''  fine? if all-judged then  fine? if all-reached then ;'''
 new = '''  fine? if all-judged then ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built-doubles.fs"
 reason = "the second asking whether every slot is of a module that is reached is left out"
-gap = "a second guard: a step is written only when the view has each of its names (mp-found), and a twin's step is asked in twin-met; the word itself is tested with a view emptied in between"
 
 [[fault]]
 id = "built-main-unasked"
 file = "src/bridge/built.fs"
 old = '''  cl-ok? if mod# module-agrees then  cl-ok? if mod# main-agrees then'''
 new = '''  cl-ok? if mod# module-agrees then'''
-test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/built-doubles.fs"
 reason = "the exported part is not compared once more with the real constants"
-gap = "a second guard: module-agrees has compared the exported and the server part with the private one, constant by constant; module-view.fs asks both of a library's files, and this keeps to it"
 
 [[fault]]
 id = "warm-limit-spent"

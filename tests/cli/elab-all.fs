@@ -200,6 +200,11 @@ T{ command-of s"  --compare 'built/It.olean' 'it" holds -> true }T
 T{ command-of s" --seeds" holds  command-of s" --compare" holds -> false false }T
 false el el-trust !
 T{ command-of s" --trust-imports" holds -> false }T
+\ The folder that this run holds closed is closed to that process too.
+T{ command-of s" --closed" holds -> false }T
+process-copies? [if]
+T{ scratch-folder folder-held  command-of s"  --closed '" scratch-folder s+ s" ' " s+ holds  sf-free -> true true }T
+[then]
 \ F that can no longer be written to; one that cannot be opened is no earlier run's.
 s" /dev/full" w/o open-file throw al al-file !
 T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" record-start starts-with? -> true false }T

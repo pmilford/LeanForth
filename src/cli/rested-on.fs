@@ -145,7 +145,7 @@ texts-end constant start-scripts
 : rested-own ( -- )
   ['] ?own-file+ loaded-each  #start-scripts 0 do i script+ loop ;
 : hashed-file ( c-addr u -- c-addr' u' )
-  ['] slurp-file catch if 2drop s" unknown" exit then
+  file-slurped 0= if s" unknown" exit then
   {: a u :}  a u digest$  a free throw ;
 : image-path ( -- c-addr u )
   s" gforth.fi" fpath open-path-file if s" " exit then  rot close-file drop ;
