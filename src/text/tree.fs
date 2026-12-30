@@ -94,7 +94,9 @@ defer placed-with-span ( stx -- stx' from to words? )
 lf-text set-current
 : tree-placed ( stx -- stx' ) placed-with-span drop 2drop ;
 
-\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
+\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed), and
+\ of each sign which node has it as its own: a list that has no kind (null, group) is a
+\ part of the node around it.
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
 : leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
@@ -105,8 +107,26 @@ defer told-span ( stx -- from to )   \ max-n 0 of nothing
   dup obj-tag stx-ident = swap leaf-place {: name? from to :}
   to if from to name? token-met then  from to ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
+: nameless? ( stx -- flag )
+  dup node? 0= if drop false exit then
+  1 ctor-get dup s" null" last-part? swap s" group" last-part? or ;
+\ xt ( at from to -- ) on each sign of the node over from .. to. (Lean has leaves of no
+\ length too, its hygieneInfo, at the place where the next token begins.)
+: leaf-sign ( from to xt stx -- from to xt )
+  leaf-place over <= if drop exit then
+  {: from to xt at :}  at from to xt execute  from to xt ;
+defer signs-told ( from to xt stx -- from to xt )
+: child-signs ( from to xt stx -- from to xt )
+  dup scalar? if drop exit then
+  dup node? 0= if leaf-sign exit then
+  dup nameless? if signs-told else drop then ;
+:noname ( from to xt stx -- from to xt )
+  2 ctor-get ['] child-signs array-each ; is signs-told
+: sign-teller ( stx -- xt )   \ a ▸ b ▸ c is one node of Lean's
+  1 ctor-get s" subst" last-part? if ['] sign-in-row else ['] sign-owned then ;
 : node-told ( stx -- from to )
-  max-n 0 rot 2 ctor-get ['] child-told array-each ;
+  {: stx :}  max-n 0 stx 2 ctor-get ['] child-told array-each
+  stx nameless? if exit then  stx sign-teller stx signs-told drop ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then

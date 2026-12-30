@@ -525,8 +525,15 @@ text has, not a Forth order. Names, numbers and flags there are arguments of the
 ([where the line is](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
 **The signs of a namespace that is open for one command.** Behind `open A in` and `open-scoped[ A ] in` a sign of A binds as A says: with `scoped infixl :70 " ⊹ "` in A and `infixl :50 " ⊹ "` outside,
-`1 2 + 3 ⊹` is (1 + 2) ⊹ 3 there too, and where both could be meant Lean says so. Behind `open[ A ] only[ b ] in` and `open[ A ] hiding[ b ] in` the signs of A are not open, as in Lean; and no other command
+`1 2 + 3 ⊹` is (1 + 2) ⊹ 3 there too, and where the types allow both meanings Lean reports "Ambiguous term". Behind `open[ A ] only[ b ] in` and `open[ A ] hiding[ b ] in` the signs of A are not open, as in Lean; and no other command
 that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl`, `attribute[ ]`, `export[ ]`, `universe`) changes how the words behind it are read.
+
+**Which values a sign has** is what the words before it say, whatever strengths its notations have. LeanForth guesses from the strengths where Lean needs parentheses; when Lean has
+read the text, its syntax tree is compared: each sign must stand in a node of the tree that has exactly the tokens of the sign and its values, in each reading if Lean kept several. If
+not, the command is read once more with parentheses around each of these values, and if that does not help it is refused at the sign: *Lean gives this sign other values than the words
+do, with parentheses too*. (That happens to `· 2 + 3 ⊹ parens` when the guess was wrong, for a pair of parentheses would end the function of `·`: write it with `var: x` and `fun`.)
+The comparison does not reach three things. Inside `lean[ ]lean` Lean's grouping is what you wrote; only that the text is one whole term is checked. Lean's own binders (`∀`, `∃`, `fun`) and
+`f x` have no strengths that a file can change. And a macro can make something else of the signs after Lean has read them: the report prints the statement that was accepted.
 
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.

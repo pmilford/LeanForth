@@ -64,7 +64,6 @@ end-structure
 : read-back ( k -- r | 0 )
   text-made rot command-read text-command <> if 0 exit then
   input-of-made dup parsed swap dec ;
-: silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
 : each-met? ( stx -- flag )
   dup ends-reading? if drop false exit then  all-read? ;
 : as-read? ( stx r -- flag )

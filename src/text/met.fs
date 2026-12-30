@@ -9,7 +9,7 @@
 \
 \   strange-attribute ( stx -- from true | false )   the place in the text of the first
 \       attribute that the reader did not read; none in a Lean text counts
-\   all-read? ( stx -- flag )   that, and `unmet` of piece.fs
+\   all-read? ( stx -- flag )   that, `unmet` and `misgrouped` of piece.fs
 \   programs-noted ( stx -- )   each word that runs a program (`program` in rows.fs)
 \       joins those of acts-each
 \ Both take the tree as the parser gave it, before tree-placed.
@@ -48,9 +48,10 @@ lf-text set-current
   >r 0 -1 ['] attribute-met r> attributes-each nip
   dup 0< if drop false else true then ;
 
-\ Every word of the text is in the tree, and every attribute was read.
+\ Every word of the text is in the tree, every sign makes the value that the words made of
+\ it, and every attribute was read.
 : all-read? ( stx -- flag )
-  dup tree-told unmet if drop false exit then
+  dup tree-told unmet misgrouped or if drop false exit then
   strange-attribute dup if nip then 0= ;
 
 \ ---- Programs.

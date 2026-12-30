@@ -1,0 +1,76 @@
+# Which values a sign has is what the words say, and Lean's tree is asked for it: piece.fs, tree.fs, cli/text.fs.
+
+[[fault]]
+id = "sign-owner-unasked"
+file = "src/text/met.fs"
+old = '''unmet misgrouped or if'''
+new = '''unmet if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the converter keeps a command whose signs Lean gives other values (the trees are compared too)"
+
+[[fault]]
+id = "sign-owner-untold"
+file = "src/cli/text.fs"
+old = '''  misgrouped ?dup if misgrouped-told drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a statement that groups otherwise than its words is accepted when parentheses do not help"
+
+[[fault]]
+id = "sign-owner-once"
+file = "src/cli/text.fs"
+old = '''  true operands-closed made-read'''
+new = '''  false operands-closed made-read'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a wrong guess of a strength refuses the command: no parentheses are tried"
+
+[[fault]]
+id = "sign-owner-anything"
+file = "src/text/piece.fs"
+old = '''to p ends?  from p begins? and ;'''
+new = '''to p ends?  from p begins? or ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a node that only begins or ends where the sign's value does is taken for it"
+
+[[fault]]
+id = "sign-owner-second-reading"
+file = "src/text/piece.fs"
+old = '''if dup @ 0= if 1 swap ! else drop then  else'''
+new = '''if 1 swap !  else'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "of several readings of one text the last alone counts, though Lean's elaborator may take another"
+
+[[fault]]
+id = "sign-owner-no-list"
+file = "src/text/tree.fs"
+old = '''  dup nameless? if signs-told else drop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a sign inside a list without a kind is not found in the node that has it: refused though right"
+
+[[fault]]
+id = "sign-owner-no-length"
+file = "src/text/tree.fs"
+old = '''  leaf-place over <= if drop exit then
+  {: from to xt at :}'''
+new = '''  leaf-place 0= if drop exit then
+  {: from to xt at :}'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a leaf without length before a sign is taken for the sign: suffices ¬p is refused"
+
+[[fault]]
+id = "sign-owner-binder-closed"
+file = "src/text/read.fs"
+old = '''  dup operand-marked  b' operand-marked ;'''
+new = '''  operands-marked ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the binder of (a : A) → B gets parentheses too, which makes a value of it"
+
+[[fault]]
+id = "sign-owner-most-left"
+file = "src/text/ask.fs"
+old = '''2 ctor-get unbox ak ak-left max! ;'''
+new = '''2 ctor-get unbox ak ak-left ! ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "of two open signs of one look the last one's left strength is taken, not the greater"

@@ -242,7 +242,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : signed ( a b level left right -- p )
   {: a b level left right :}  b right nothing placed {: b' :}
   level right whole
-  a left level placed part+ here-token part+ b' part+ ;
+  a left level placed part+ here-token made-by part+ b' part+ operands-marked ;
 
 \ ---- Names: which are the command's own, and how many values one takes.
 : named-at? ( c-addr u slab k -- c-addr u slab flag )
@@ -292,7 +292,8 @@ defer binding-sign? ( c-addr u -- flag )   \ rows.fs
 defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : binding ( b level right -- p )
   {: b level right :}  variable-taken  b right nothing placed {: v b' :}
-  level right whole  v part+ here-token part+ b' part+ ;
+  level right whole  v part+ here-token made-by part+ b' part+
+  dup operand-marked  b' operand-marked ;   \ (a : A) is no value
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if notation-value exit then
   {: level left right :}  closes-one? nip nip if level right binding exit then
