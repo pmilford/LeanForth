@@ -29,6 +29,9 @@ The newest words of that second form (2026-12-29), each explained on its page: i
 [Other commands](LF_TEXT.md#other-commands) `recommended_spelling[[ ]]`, `to_dual_name_hint[[ ]]`, `extend_docs[[ ]]`, `deprecated_module[[ ]]`, `grind_pattern[[ ]]`,
 `to_dual_insert_cast` and `to_dual_for`.
 
+The words of 2026-12-30, for the data of programs and for commands that define grammar, are on a page of their own, [Words for programs](LF_PROGRAMS.md): `"a b"`, `'c'`, `` `a.b ``,
+`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `Q( )`, `q( )`; `syntax ... end syntax`, `opaque`, `register_option` and `COMMAND[[ ... ]]`.
+
 **What LeanForth is.** LeanForth lets you write a theorem and its proof as
 ordinary Forth text, and then has a small checking program (the *kernel*)
 confirm that the proof is correct. The theorem prover and its language come

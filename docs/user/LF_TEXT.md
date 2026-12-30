@@ -168,6 +168,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `end NAME` | `( v "name" -- )` | the proof or value; the command goes to Lean |
 | `namespace N`, `section N`, `end N`, `section _`, `end _` | `( "name" -- )` | Lean's own commands of one line; `_` where Lean has no name |
 | `open A`, `open[ A B ]`, `universe u`, `universe[ u v ]`, `include h`, `include[ h k ]` | `( "names" -- )` | the same |
+| `"a b"` `'c'` `` `a.b `` `#[ ]` `nat_lit` `_@_` `StateRefT` `Q( )` `q( )` `opaque` `register_option` `syntax` `COMMAND[[ ]]` | | texts, characters and other data of programs, and commands that define grammar: [Words for programs](LF_PROGRAMS.md) |
 | `lean[ ... ]lean` | `( "text" -- )` or `( "text" -- v )` | Lean text: one whole command, or one value inside a declaration |
 | `\ ...`, `/- ... -/` | | comments, to the end of the line; to the matching `-/` |
 | `/-- ... -/`, `/-! ... -/` | | Lean's doc comments, before a declaration; a comment of its own |
@@ -498,7 +499,7 @@ end _
 - The new word is the picture without the names, `_` for each operand: `⟪_,_⟫`. A sign between two operands is the sign alone: `⊹`.
 - `local` and `scoped` stand before the command, and so does `scoped[ NAMESPACE ]`, Mathlib's `scoped[NAMESPACE]`, which can also stand before `attribute[`.
 - A sign that looks as a name does, `notation "const" := ...`, is no name any more in the lines behind it, as in Lean, until its section ends.
-- `syntax`, `macro`, `macro_rules` and `elab`, whose values are programs that make Lean text, have no words: they stand between `lean[` and `]lean`.
+- `syntax` has [words for programs](LF_PROGRAMS.md#commands). `macro`, `macro_rules` and `elab`, whose values are programs that make Lean text, have none: they stand between `lean[` and `]lean`.
 
 ### Other commands
 
@@ -524,8 +525,8 @@ An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_
 text has, not a Forth order. Names, numbers and flags there are arguments of the word; a term or a step there is Lean text, and the command counts as mixed
 ([where the line is](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
-Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
-And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
+Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
+A name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
 
 ## When something is wrong
 
@@ -631,4 +632,4 @@ With `--json` a line has the field `text`: `file`, `written`, and `translatedInF
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Steps of other shapes than those above, functions behind `where` in a definition, `mutual`, `open A renaming b → c`, `syntax`, `macro`, `elab` and all other commands are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Steps of other shapes than those above, functions behind `where` in a definition, `mutual`, `open A renaming b → c`, `macro`, `elab`, `do` blocks and commands that hold a program are written between `lean[` and `]lean` until they have words. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
