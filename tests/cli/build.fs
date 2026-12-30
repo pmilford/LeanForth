@@ -162,6 +162,9 @@ s\" -\nsends Base" s" Base" source   s\" - Base\nsends One" s" One" source
 s\" m Base\nsends-five Parted" s" Parted" source
 
 \ ---- Right files.
+\ (Records are written also when a source file of LeanForth was changed a moment ago, as by
+\ a planted fault; the rule for that is kept-run.fs's and has its tests.)
+:noname ( sec true | false -- flag ) if drop then false ; ' source-unsure? replace-word
 T{ s" One" built  s" Base: accepted: 4 constants" said?
    s" One: accepted: 2 constants" said?  s" modules: 2; accepted and written: 2; not accepted: 0" said?
    s" Base.olean" there? s" One.olean" there? -> 0 true true true true true }T
@@ -446,6 +449,9 @@ T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s"
    s" a" s" k" key-of  s" a" s" l" key-of  compare 0=  rec record-free -> 0 false false }T
 
 \ ---- Whose folder: one that a build made, and one build at a time.
+: dir-says ( dir-addr dir-u why-addr why-u -- n flag )
+  2>r line{ s" Base --source" words+ src arg+ s" -o" arg+ arg+ args!
+  ['] build-said in-context  2r> said? ;
 : refused-now? ( why-addr why-u -- n flag ) 2>r s" One" again 2r> said? ;
 out-gone s" mkdir '" out s+ s" ' && echo mine > '" s+ out s+ s" /mine'" s+ shell
 T{ s" it holds something, and no build made it" refused-now?  s" mine" there?  s" .lock" there? -> 4 true true false }T
@@ -512,9 +518,6 @@ T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 \ ---- The command line, and DIR: a new folder, in one that is there, not among the sources.
 : line-says ( args-addr args-u why-addr why-u -- n flag )
   2>r out-gone line{ words+ args!  ['] build-said in-context  2r> said? ;
-: dir-says ( dir-addr dir-u why-addr why-u -- n flag )
-  2>r line{ s" Base --source" words+ src arg+ s" -o" arg+ arg+ args!
-  ['] build-said in-context  2r> said? ;
 T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " line-says
    s" --source x -o y" s" usage: build " line-says  s" Base Base --source x -o y" s" usage: build " line-says
    -> 4 true 4 true 4 true 4 true }T

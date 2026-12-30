@@ -53,8 +53,8 @@
 \   code can add or leave out any:
 \   file-opened ( name-addr name-u -- )  one more, for bytes-wanted! (lib/bytes-used.fs);
 \       units-write and units-stopped hand over each name once
-\   units-files ( c-addr u xt -- )  xt ( name-addr name-u -- ) on each in such a text,
-\       once, as its bytes are changed; whether or not units-read had it
+\   units-files ( i*x c-addr u xt -- j*x )  xt ( i*x name-addr name-u -- j*x ) on each in
+\       such a text, once, as its bytes are changed; whether or not units-read had it
 \   What the layer above says of names, for the report (cli/statement.fs), as untrusted:
 \   handed-texts ( -- a )  an Array of pairs: a name and an Array of Strings
 \   texts-told ( a -- )  units-write hands these over (a taken)
@@ -366,11 +366,11 @@ lf-bridge set-current
   ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
   un un-whole @ ;
 lf-bridge-private set-current
-: file-given ( xt c-addr u -- xt )
+: file-given ( i*x xt c-addr u -- j*x xt )
   2dup s" w " string-prefix? 0= if 2drop exit then
-  2 /string field-decode ok? if 2 pick execute else 2drop then ;
+  2 /string field-decode ok? if rot dup >r execute r> else 2drop then ;
 lf-bridge set-current
-: units-files ( c-addr u xt -- ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
+: units-files ( i*x c-addr u xt -- j*x ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
 lf-bridge-private set-current
 : line-given ( c-addr u xt -- outcome )
   {: xt :}  un un-line slab-clear  un un-line slab-append ?room

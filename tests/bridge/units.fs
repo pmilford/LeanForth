@@ -114,6 +114,9 @@ variable files  2variable last-file
 : files-of ( c-addr u -- n ) files off  copied ['] file-seen units-files  files @ ;
 T{ s\" w a%\nw\nW x\nl w\n" files-of  s\" u 0 1 0\nw one\nw two%20words" files-of
    last-file 2@ s" two words" compare  s" " files-of -> 0 2 0 0 }T
+\ (What lies under the names is the caller's: here how many bytes they have.)
+: sizes+ ( n c-addr u -- n' ) nip + ;
+T{ 7 s\" w a\nw two%20words" ' sizes+ units-files -> 17 }T
 \ Those that this process opened are handed over once each, in their order, with the end or
 \ the reason of a stop, whatever was read or let go before.
 T{ s" x/one" file-opened s" x one" file-opened s" x/one" file-opened  fine-world written  out$ files-of
