@@ -229,6 +229,8 @@ the condition only keeps the walk from reading a cell behind the buffer.
 - Version 3 (closures as code) is refused.
 - A base address that is not a multiple of 8 is refused; Lean takes it as it is. Lean writes multiples of
   64 KiB, and so has each of the 57,979 module files of its library, Mathlib and our tests (29 December 2026).
+- A big number of the file may be negative (an `Int` may be); where a `Nat` is asked for, as in a literal, one
+  that is not above 0 is refused by the bridge (`nat-shaped?`): what uses that constant is "not checked".
 
 ## Measured (2026-12-19, WSL2, 10 cores, other work running)
 

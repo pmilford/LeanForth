@@ -166,3 +166,29 @@ old = '''dup own view-base @ 7 and 0<> 11 ?refuse ;'''
 new = '''dup own view-base @ 1 and 0<> 11 ?refuse ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a base address between two cells is taken when it is even"
+
+[[fault]]
+id = "nat-negative-taken"
+file = "src/bridge/expr.fs"
+old = '''  dup scalar? if drop true else mpz-sign @ 0> then ;'''
+new = '''  drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a negative big number of a damaged module file is read as a Nat literal (review tr-walk F4)"
+
+[[fault]]
+id = "nat-zero-big-taken"
+file = "src/bridge/expr.fs"
+old = '''else mpz-sign @ 0> then ;'''
+new = '''else mpz-sign @ 0< 0= then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a big number of sign 0 is read as a Nat literal"
+
+[[fault]]
+id = "int-negative-refused"
+file = "src/bridge/module-parts.fs"
+old = '''    4 of int-shaped? endof
+'''
+new = '''
+'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a negative big Int in an mdata value makes two modules' one theorem two"
