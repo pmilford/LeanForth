@@ -44,9 +44,9 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
 
 ## Words
 There already: `span-sha256` (Linux's hash, or ours), `bytes-sum@` (the hash that a listener made), `hex>bytes`, `sha256-hex`, `seed-open-text`, `seed-open-whole`, `index-sum?`, `texts-at`.
-New, in the library: `same-digest?` (moved from `bridge/kept-store.fs`; the four comparisons of a digest written out in `src/il` call it).
-New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-open-copy` (seed-read.fs; the index's maker had it written out); `load-text`, `load-sum`, `load-records`, the two halves of `load-seed` and the hash between them (load.fs).
-New, in `src/cli`: `seed-compared`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs) and the option.
+New, in the library: `same-digest?` (moved from `bridge/kept-store.fs`; the comparisons of a digest written out in `src/lib/sections.fs` and `src/il` call it).
+New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-open-copy` (seed-read.fs; the index's maker had it written out); `load-text`, `load-sum`, `load-records`, the two halves of `load-seed` and the hash between them (load.fs); `load-looked` (run.fs), which hands that hash to the caller's word before a record is read; `.strange-seed` (index-make.fs).
+New, in `src/cli`: `seed-compared`, `seed-refused`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `seeds-heard` (elab-all.fs) and the option.
 State: one field in the command's record, `el-seeds-are`. No module-level state.
 
 ## Open for the owner

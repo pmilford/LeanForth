@@ -1,4 +1,5 @@
-\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]...
+\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR | --own-seeds DIR]
+\ [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
 \ [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]
 \ [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]] FILE.lean:
@@ -46,11 +47,12 @@
 \ A file that ends the process itself (IO.Process.exit) gives 2, never its own status.
 \
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
-\ (docs/development/SEED.md; LEANFORTH_SEEDS without it). Their bytes are compared with the
-\ SHA-256s that LeanForth has (il/seed-pins.fs, ADR 0039): with others the run goes on, and
-\ its report says so first, never says a bare `accepted`, and has "seeds" in the JSON;
+\ (docs/development/SEED.md; LEANFORTH_SEEDS without it). Their bytes are compared with
+\ the SHA-256s that LeanForth has (il/seed-pins.fs, ADR 0039): with others the run goes
+\ on, and its report says so first, never says a bare `accepted`, and has "seeds" in the JSON;
 \ --own-seeds DIR says that they are meant. --final takes no others. --lean-path DIR, the
-\ folder of the module files an import reads, is the launcher's (scripts/leanforth-run.sh);
+\ folder of the module files an import reads, is the launcher's
+\ (scripts/leanforth-run.sh);
 \ -D sets an option of Lean's, as `lean` has it; --strict-axioms gives 6 when something is
 \ not proved; --times adds where the time went, after all else, and --compare whether the
 \ file's constants are those of the module file that Lean made of it (bridge/compare.fs),
@@ -233,8 +235,8 @@ texts-end constant seeds-words
 \ file.
 : vouched? ( -- flag ) trusting? seeds-strange? or 0= ;
 : .own-seeds ( -- )
-  ." OWN SEEDS (--own-seeds): Lean's code, which reads the file, is not that of the seeds "
-  ." that this LeanForth was made for" ;
+  ." OWN SEEDS (--own-seeds): Lean's code, which reads the file, is not that of the "
+  ." seeds that this LeanForth was made for" ;
 : .other-seeds ( -- )
   ." OTHER SEEDS: the files with Lean's code, which reads the file, are not those that "
   ." this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says "
@@ -284,15 +286,14 @@ texts-end constant seeds-words
 \ ---- The command line.
 : warm-usage ( -- s )
   s" usage: warm [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
-  s"  [-D NAME=VALUE] [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB]" msg+
-  s"  [--jobs N] [--no-machine-code] START.lean" msg+ ;
+  s"  [-D NAME=VALUE] [--strict-axioms] [--package NAME] [--max-seconds N]" msg+
+  s"  [--max-memory MB] [--jobs N] [--no-machine-code] START.lean" msg+ ;
 : usage-options ( -- )
-  s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
+  s"  [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
   s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
 : elab-usage ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
-  s"  [-D NAME=VALUE]" msg+  usage-options
-  s"  [-o FILE.lf [--write-over]]" msg+
+  usage-options  s"  [-o FILE.lf [--write-over]]" msg+
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
 : usage ( -- )
@@ -399,8 +400,8 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 : seed-name ( k -- c-addr u ) seed-path string-text ;
 \ Each is compared with the known one, before a record of it is read.
 : seed-refused ( k -- )
-  s" --final: a final run takes only the seeds that this LeanForth was made for, and " msg-new
-  swap seed-path tuck string-text msg+ swap dec  s"  is another file" msg+ why!
+  s" --final: a final run takes only the seeds that this LeanForth was made for, and "
+  msg-new  swap seed-path tuck string-text msg+ swap dec  s"  is another file" msg+ why!
   exit-malformed elab-stop ;
 : seed-strange ( k -- )
   final-run? if seed-refused else drop then

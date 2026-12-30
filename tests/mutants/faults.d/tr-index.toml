@@ -85,8 +85,8 @@ reason = "an index of other seeds of the same size is used"
 [[fault]]
 id = "seed-sum-left-out"
 file = "src/il/load.fs"
-old = '''2 pick src-sum span-sha256  src-sum ;'''
-new = '''2drop  src-sum ;'''
+old = '''src src-sum span-sha256  src src-sum ;'''
+new = '''2drop  src src-sum ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "the seeds are compared with the known ones only where somebody else hashed them"
 

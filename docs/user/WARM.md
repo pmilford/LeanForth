@@ -23,8 +23,8 @@ printf 'Try.lean\n' | bin/leanforth warm --lean-path "$LEAN_PATHS" Start.lean
 It writes two lines, the second when `Try.lean` is judged (shortened here; each is one line):
 
 ```text
-{"format":"leanforth-warm","version":"0.1","status":"ready","start":"Start.lean","attempts":0,...}
-{"format":"leanforth-warm","version":"0.1","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"ready","start":"Start.lean","attempts":0,...}
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
  "restsOn":{...},"report":[{"declaration":"t","verdict":"accepted","proved":true,"axioms":[...]},...],"messages":[],"ms":{...}}
 ```
 
@@ -92,7 +92,7 @@ It is written by the process that checked, from the kernel's own memory, and cos
 
 ## Usage
 
-`bin/leanforth warm [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
+`bin/leanforth warm [--lean-path DIR]... [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
 
 - `--max-seconds N` (60 when not given) and `--max-memory MB` (4096): the most that one attempt may take. A request can ask for less. The
   time is that by the clock and that of the processor, whichever ends first; the check gets what the elaboration left, a second at least. The memory is what a

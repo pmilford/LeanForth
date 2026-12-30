@@ -173,14 +173,15 @@ end-structure
 : ?trust-apart ( -- )
   el el-trust @ al al-separate @ 0= and 0= if exit then
   s" --all takes --trust-imports only with --separate" exit-malformed fail ;
-\ --final checks everything, and whatever the way each file by a process of its own.
-: ?final ( -- )
-  final-run? 0= if exit then  el el-trust @ if
-    s" --final is not given with --trust-imports: a final run takes nothing on trust"
-    exit-malformed fail then
+: ?final-seeds ( -- )
   el el-own-seeds @
   s" --final is not given with --own-seeds: it takes only the seeds that LeanForth knows"
-  ?malformed
+  ?malformed ;
+\ --final checks everything, and whatever the way each file by a process of its own.
+: ?final ( -- )
+  final-run? 0= if exit then  el el-trust @
+  s" --final is not given with --trust-imports: a final run takes nothing on trust"
+  ?malformed  ?final-seeds
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
 \ -o FOLDER is the list's: each file gets a name of its own from it.
@@ -278,7 +279,8 @@ end-structure
     seen-json json-string-of if seeds-told then then ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
-  seen-json json-parse ok? if 0 seen-json jl jw-copy  uncoded-told seeds-heard  tells-same? or
+  seen-json json-parse ok? if
+    0 seen-json jl jw-copy  uncoded-told seeds-heard  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : in-run? ( item -- flag ) it-alone @ al al-separate @ or 0= ;
 : way-of ( flag -- c-addr u ) if s" in-this-run" else s" with-file" then ;
@@ -933,7 +935,8 @@ end-structure
   al al-refused @ ?dup if ." machine code refused, run as Forth: " .decimal
     ."  of Lean's functions, over all files" cr then ;
 : .report-begins ( -- )
-  cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode  final-run? if .final-run then ;
+  cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode
+  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each

@@ -66,7 +66,7 @@
 \ constant whose initialisation THROWs, which ends that initialisation: the declarations
 \ after it are not initialised, as EmitC's emitDeclInit returns at the first error. Both
 \ refuse a sealed program (decls.fs's lean-code-seal): invalid, nothing read or run.
-\ Its two halves, for who asks what the text is before a record of it is read (cli/elab.fs):
+\ Its two halves, for who asks what the text is before a record is read (cli/elab.fs):
 \ load-text ( c-addr u loader -- outcome ) the file's bytes in memory; load-records (
 \ loader -- outcome ) the records of the text that load-text read last. Between them
 \ load-sum ( loader -- digest ) the SHA-256 of these bytes: a listener's
@@ -406,7 +406,7 @@ lf-il set-current
   2dup file-outcome dup ok? if drop ld source-open else nip nip then ;
 : load-sum ( loader -- digest )
   bytes-sum@ ?dup if nip exit then
-  ld-sources @ dup src-seed seed-text@ 2 pick src-sum span-sha256  src-sum ;
+  ld-sources @ {: src :}  src src-seed seed-text@ src src-sum span-sha256  src src-sum ;
 : load-records ( loader -- outcome )
   {: ld :}  0 ld ld-lazy-open !
   ld ld-sources @ src-seed seed-text@ ld ld-arena @ ld ld-seed seed-open-copy

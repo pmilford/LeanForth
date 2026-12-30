@@ -20,8 +20,10 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **discarded** when LeanForth's translated compiler produces the same IR from
   Lean's source (plan of the translation route, stage 8): from then on the seed is
   only a regression oracle, and then not even that.
-- It is **untrusted**. Compiled code is never evidence for a proof; a wrong seed makes
-  a program wrong, never a theorem accepted.
+- It is **no evidence for a proof**: the kernel checks every one. But Lean's code says *what* a theorem
+  states, so a changed seed can make the kernel check another statement than the one in the file.
+  Hence LeanForth knows the SHA-256 of the three seeds, compares them in each run of `elab`, and
+  `--final` takes no others ([ADR 0039](../adr/0039-pinned-seeds.md); [for users](../user/ELAB.md#other-seeds)).
 
 ## The seed file
 
@@ -134,7 +136,8 @@ those of format 1 (Init's re-checked: 276,190), the lines and bytes grew by the 
 records. SHA-256 of the files: Init
 `588f46300671c38ac2bf3d5309008a9118c8d4410cd21fa07778871d00671ffd`, Std
 `0d25b7bd32570c77e69809b959a6bcca2e1db0b12fcb1693a71d984735526e7b`, Lean
-`f5aa85aaafeb776c9e8c31dba2cb09d8bbd86823c532daf0b8e157df7dd10e12`. The dump is
+`f5aa85aaafeb776c9e8c31dba2cb09d8bbd86823c532daf0b8e157df7dd10e12` (the same in
+`src/il/seed-pins.fs`, with which each run of `elab` compares). The dump is
 deterministic: two further dumps of Init (2026-12-19) gave the same bytes, so the hashes
 are reproducible on any machine with the same toolchain. Every extern entry of 4.35.0 is
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
@@ -154,8 +157,8 @@ about 70,600 of the 381,548 bodies to initialise the modules and 2,000 to 7,500 
 `#check`, an import of Init or an `omega` proof. The seeds' texts (231 MB for the three) stay
 in memory for that, and no seed file is open once the seeds are loaded: a program that runs
 cannot write to one through `/proc/self/fd`, and a file written over later changes nothing.
-Each file is read twice while it is loaded: a body whose text changed in between is refused (a
-hash of each `F` record is kept), and a pipe cannot be a seed. `dump_ir.lean` puts a seed in
+Each file is read once (since 2026-12-30): its bytes are hashed, compared by `elab` with the known hash, and
+only then read as records, and the bodies come from the same bytes later. A pipe cannot be a seed. `dump_ir.lean` puts a seed in
 its place whole and read-only (mode 444). `--stats`, `--missing`, `--no-init` and
 `--trace-stop` compile every body.
 
@@ -173,7 +176,7 @@ scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (
 For the seeds of the table above it has 10,743,808 bytes: a row for each of the 381,548 functions and constants (the hash of its
 name, the hash of its text, its place) and the seeds' other records; the form is at the head of `src/il/seed-index.fs`. The same
 seeds give the same bytes. LeanForth knows that one index by the SHA-256 of its header (`index-pinned` in
-`src/il/seed-index.fs`; to be changed with the seeds or the index's form: the maker prints the new one when it is not the known one). Without an index, or with any other, `elab`
+`src/il/seed-pins.fs`; to be changed with the seeds or the index's form: the maker prints the new one when it is not the known one). Without an index, or with any other, `elab`
 reads the seeds whole as before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
 constant without an initialiser is computed at its first read, not at the start.
 
@@ -224,7 +227,9 @@ room for about 170 (`src/il/frame.fs`).
    LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh .claude/work/seed/NEW
    ```
 
-   (Put the SHA-256 of the first 4,096 bytes of the new `seeds.index` into `src/il/seed-index.fs`, `index-pinned`.)
+   Put the four hashes into `src/il/seed-pins.fs`, in the commit that moves LeanForth to the new version: the script
+   prints the SHA-256 of each seed that is not the known one, and that of the first 4,096 bytes of the new `seeds.index`.
+   Until then use `elab --own-seeds DIR`; `--final` refuses the new seeds. Have a second person make them: the bytes must be the same.
 
    (It runs `$LEAN --run scripts/dump_ir.lean OUT.seed ROOT` for Init, Std and Lean and then makes `seeds.index`.)
 
