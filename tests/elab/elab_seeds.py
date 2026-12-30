@@ -46,7 +46,7 @@ def last(run):
 def bare(run):
     """Whether a line says accepted, or proved, and not with which seeds. (Not the reason why a run was refused.)"""
     return any(word in line for line in run[1] if not line.startswith("not accepted: ")
-               for word in (": accepted;", "accepted:", '"verdict":"accepted"', '"proved":true'))
+               for word in (": accepted;", "accepted:", '"verdict":"accepted"', '"proved":true', '"accepted":1'))
 
 
 def known(runs, own, good):
@@ -75,6 +75,7 @@ def refused(runs, what, folder, seed, *more):
     run = runs.elab(folder, "--final", *more, file="good.lean")
     runs.want(f"{what}: --final refuses it by its name",
               run[0] == 4 and any(f"{seed} is another file" in line for line in run[1]) and not bare(run))
+    runs.want(f"{what}: and says other in JSON", last(runs.elab(folder, "--final", "--json", *more, file="good.lean"))["seeds"] == "other")
 
 
 def each_seed(runs, folder, seeds, right):
@@ -93,7 +94,7 @@ def gone_or_short(runs, folder, seeds):
         (there / name).unlink()
         for way in ("--no-kept", "--final"):
             run = runs.elab(there, way, "--json", file="good.lean")
-            runs.want(f"no {name}, {way}: status 4", run[0] == 4 and last(run)["accepted"] == 0 and last(run)["seeds"] != "other")
+            runs.want(f"no {name}, {way}: status 4", run[0] == 4 and last(run)["accepted"] == 0 and last(run)["seeds"] == "not read")
     there = linked(folder / "short", seeds)
     changed(there / "std.seed", (seeds / "std.seed").read_bytes()[:-1])
     run = runs.elab(there, "--no-kept", "--json", file="good.lean")
@@ -160,6 +161,7 @@ def commands(runs, folder, own):
         run = leanforth("warm", seeds, "good.lean", text="false.lean\n")
         answers = [json.loads(line) for line in run.stdout.splitlines()]
         runs.want(f"warm: {word} in each answer", len(answers) >= 2 and all(answer["seeds"] == word for answer in answers))
+        runs.want(f"warm, {word}: the false theorem is not accepted", answers[1]["status"] == {"known": "rejected", "other": "accepted-other-seeds"}[word])
 
 
 def main():

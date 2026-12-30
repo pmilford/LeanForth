@@ -351,8 +351,10 @@ reason = "a text that proves nothing is accepted without a word of it"
 [[fault]]
 id = "warm-declared-unread"
 file = "src/cli/warm.fs"
-old = '''said-u wm wm-declared !'''
-new = '''said-u drop  1 wm wm-declared !'''
+old = '''line said-u +
+  wm wm-declared ! ;'''
+new = '''line said-u +
+  drop  1 wm wm-declared ! ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the number of declarations is not the report's"
 

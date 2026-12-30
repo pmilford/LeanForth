@@ -10,7 +10,7 @@ create told-copy 1000000 allot   \ (reading changes the bytes)
 \ (Nothing of the first half is left but the text.)
 : second-begins ( -- )
   unpin  ks-close recheck-free units-check-free units-let-go refusals-free compare-free
-  io-refused-clear  el /el erase cli-start  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
+  io-refused-clear  el /el erase cli-start  seeds-known seeds-noted  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
 : no-modules ( -- ) mk-empty-array mp-imports ;
 : json-on ( -- ) true el el-json ! ;
 defer half-imports ( -- )  ' no-modules is half-imports

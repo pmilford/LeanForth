@@ -16,7 +16,7 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
 4. **Every run of `elab`, `convert` and `warm` compares**, by the index or whole, whatever the other options. There is no switch against it. A seed that is not the known one is one of two things:
    - *own seeds*: the user named the folder with `--own-seeds DIR` (in place of `--seeds DIR`);
    - *other seeds*: nobody said so.
-5. **What such a run says.** It goes on, with the same checks. The text report begins with `OWN SEEDS` or `OTHER SEEDS` and what that means. No line says a bare `accepted`: it is `accepted with own seeds` or `accepted with other seeds`. In the JSON each report has `"seeds"`: `known`, `own`, `other`, or `not read` (the run stopped before); the verdict of a declaration has the same words as the text, and its `proved` is false, as with `--trust-imports`. So a tool that counts `"accepted"` or `"proved": true` counts nothing.
+5. **What such a run says.** It goes on, with the same checks. The text report begins with `OWN SEEDS` or `OTHER SEEDS` and what that means. No line says a bare `accepted`: it is `accepted with own seeds` or `accepted with other seeds`. In the JSON each report has `"seeds"`: `known`, `own`, `other`, or `not read` (the run stopped before); the verdict of a declaration has the same words as the text, and its `proved` is false, as with `--trust-imports`; the count `accepted` is 0 and `acceptedWithSeeds` has the number. `known` is said only when all three were compared. So a tool that counts `"accepted"` or `"proved": true` counts nothing. A verdict in a run that compared nothing is refused as an internal fault.
 6. **`--final` takes the known seeds only.** Others are refused before a record of them is read, status 4, with the name of the seed. **`--final` with `--own-seeds` is refused too**, whatever the seeds are. *Recommendation, built so:* a final run is what one shows to others, and its report must not depend on a folder that only its author knows. Who has made seeds for another Lean puts their hashes into the source; then they are the known ones, and the list of `--rested-on` shows the changed source.
 
 | Run | What it does |
@@ -28,7 +28,7 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
 | `--separate` | each file's process compares; the list's report takes the word from theirs. `--own-seeds` is handed on |
 | `--final`, `--final --all` | refused, for each file |
 | `convert`, `-o FILE.olean` | written as before; the report says it, the written file does not |
-| `warm` | compares once at the start; each answer has `"seeds"` |
+| `warm` | compares once at the start; each answer has `"seeds"`, and its status is `accepted-own-seeds` or `accepted-other-seeds`, never `accepted` |
 | `run` | does not compare: it runs any seed that is named, and gives no verdict |
 | `check`, `replay` | read no seeds. `build` does not exist yet; when it does, it starts `elab` and has its rule |
 
@@ -46,7 +46,7 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
 There already: `span-sha256` (Linux's hash, or ours), `bytes-sum@` (the hash that a listener made), `hex>bytes`, `sha256-hex`, `seed-open-text`, `seed-open-whole`, `index-sum?`, `texts-at`.
 New, in the library: `sha-digest=` (moved from `bridge/kept-store.fs`; the comparisons of a digest written out in `src/lib/sections.fs` and `src/il` call it).
 New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-open-copy` (seed-read.fs; the index's maker had it written out); `load-text`, `load-sum`, `load-records`, the two halves of `load-seed` and the hash between them (load.fs); `load-looked` (run.fs), which hands that hash to the caller's word before a record is read; `.strange-seed` (index-make.fs).
-New, in `src/cli`: `seed-compared`, `seed-refused`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `seeds-heard` (elab-all.fs) and the option.
+New, in `src/cli`: `seed-compared`, `seed-not-final`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `?seeds-compared`, `j-apart#` (elab.fs), `seeds-heard` (elab-all.fs), `seeds-yes?`, `strange-word` (warm.fs) and the option.
 State: one field in the command's record, `el-seeds-are`. No module-level state.
 
 ## Open for the owner

@@ -27,8 +27,8 @@ reason = "trust: the report says accepted alone"
 [[fault]]
 id = "trust-status-0"
 file = "src/cli/elab.fs"
-old = '''  .begin  trusting? if exit-not-proved cli-code! then'''
-new = '''  .begin'''
+old = '''.begin  trusting? if exit-not-proved cli-code! then'''
+new = '''.begin'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: status 0 for a run that believed its imports"
 
@@ -51,16 +51,16 @@ reason = "trust: proved is true in the JSON of a run that believed its imports"
 [[fault]]
 id = "trust-json-counts"
 file = "src/cli/elab.fs"
-old = '''  0 s" accepted" j-n  el el-shown @ s" acceptedOnTrust" j-n'''
-new = '''  el el-shown @ s" accepted" j-n  el el-shown @ s" acceptedOnTrust" j-n'''
+old = '''0 s" accepted" j-n  el el-shown @ a u j-n'''
+new = '''el el-shown @ s" accepted" j-n  el el-shown @ a u j-n'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a tool that adds up `accepted` counts them"
 
 [[fault]]
 id = "trust-json-helpers"
 file = "src/cli/elab.fs"
-old = '''  0 s" acceptedAuxiliary" j-n  el el-made @ s" acceptedOnTrustAuxiliary" j-n ;'''
-new = '''  el el-made @ s" acceptedAuxiliary" j-n  el el-made @ s" acceptedOnTrustAuxiliary" j-n ;'''
+old = '''0 s" acceptedAuxiliary" j-n  el el-made @ b v j-n ;'''
+new = '''el el-made @ s" acceptedAuxiliary" j-n  el el-made @ b v j-n ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: the helpers count as accepted"
 

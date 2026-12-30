@@ -399,34 +399,36 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 : seed-path ( k -- s ) el el-seeds 2@ msg-new swap seed-texts texts-at msg+ ;
 : seed-name ( k -- c-addr u ) seed-path string-text ;
 \ Each is compared with the known one, before a record of it is read.
-: seed-refused ( k -- )
+: seed-not-final ( k -- )
+  seeds-other seeds-noted
   s" --final: a final run takes only the seeds that this LeanForth was made for, and "
   msg-new  swap seed-path tuck string-text msg+ swap dec  s"  is another file" msg+ why!
   exit-malformed elab-stop ;
 : seed-strange ( k -- )
-  final-run? if seed-refused else drop then
+  final-run? if seed-not-final else drop then
   el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;
-: seed-compared ( k digest -- )
-  over seed-pinned? if drop seeds-known seeds-noted else seed-strange then ;
+: seed-compared ( k digest -- ) over seed-pinned? if drop else seed-strange then ;
 \ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
 \ every body anyway (elab-all.fs), take no notice of the index; another says why not.
 : whole-said ( why -- )
   packed? if drop exit then
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
+: seed-whole ( rn k -- rn )
+  {: rn k :}  k ['] seed-compared k seed-name rn elab-seed  rn ;
 \ (The system's hash socket is shut: Lean's code that runs next finds nothing open.)
-: seeds-whole ( rn -- )
-  seeds# 0 do i ['] seed-compared i seed-name 4 pick elab-seed loop drop  hasher-shut ;
+: seeds-whole ( rn -- ) seeds# 0 do i seed-whole loop drop  hasher-shut ;
 : index-tried ( rn -- why | 0 ) >r ['] seed-name seeds# seed-name r> elab-indexed ;
 : seeds-by-index ( rn -- )
-  {: rn :}  rn index-tried ?dup if whole-said rn seeds-whole
-  else seeds-known seeds-noted then ;
+  {: rn :}  rn index-tried ?dup if whole-said rn seeds-whole then ;
 \ A list whose files have a process each: a file's own says nothing, as that would stand
 \ among what the file printed, so the one that starts them says it, once.
 : index-told ( -- )
   final-run? el el-seeds 2@ nip 0= or if exit then
   elab-loader index-tried ?dup if whole-said then ;
+\ (Known only when all three were compared, and none was strange.)
 : seeds-read ( rn -- )
-  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
+  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then
+  seeds-known seeds-noted ;
 : seeds-loaded ( -- )
   el el-seeds 2@ nip 0= if
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
@@ -1175,14 +1177,19 @@ texts-end constant cmp-texts
   unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
-\ (A tool that counts what was accepted counts nothing of a run that trusted its imports.)
-: j-trusted# ( -- )
-  0 s" accepted" j-n  el el-shown @ s" acceptedOnTrust" j-n
-  0 s" acceptedAuxiliary" j-n  el el-made @ s" acceptedOnTrustAuxiliary" j-n ;
+\ (A tool that counts what was accepted counts nothing of a run that trusted its imports,
+\ nor of one with strange seeds: these have names of their own.)
+: j-apart# ( shown-addr shown-u made-addr made-u -- )
+  {: a u b v :}  0 s" accepted" j-n  el el-shown @ a u j-n
+  0 s" acceptedAuxiliary" j-n  el el-made @ b v j-n ;
 : j-accepted# ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n ;
+: j-taken# ( -- )
+  trusting? if s" acceptedOnTrust" s" acceptedOnTrustAuxiliary" j-apart# exit then
+  seeds-strange? 0= if j-accepted# exit then
+  s" acceptedWithSeeds" s" acceptedWithSeedsAuxiliary" j-apart# ;
 : j-totals ( -- )
-  trusting? if j-trusted# else j-accepted# then
+  j-taken#
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-code# ( -- )
@@ -1294,9 +1301,13 @@ texts-end constant cmp-texts
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all
   ?compared ?written summary ;
+\ (A second lock: no verdict in a run that did not compare the seeds.)
+: ?seeds-compared ( -- )
+  el el-seeds-are @ ?exit
+  s" internal fault: the seeds were not compared with the known ones" exit-fault fail ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
-  .begin  trusting? if exit-not-proved cli-code! then
+  ?seeds-compared .begin  trusting? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)

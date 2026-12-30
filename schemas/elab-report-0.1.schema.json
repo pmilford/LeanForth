@@ -125,6 +125,14 @@
             "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}, "status": {"minimum": 1}}
           },
           "else": {"not": {"anyOf": [{"required": ["acceptedOnTrust"]}, {"required": ["acceptedOnTrustAuxiliary"]}, {"required": ["importedBelieved"]}]}}
+        },
+        {
+          "if": {"properties": {"seeds": {"enum": ["own", "other"]}, "importsTrusted": {"const": false}}},
+          "then": {
+            "required": ["acceptedWithSeeds", "acceptedWithSeedsAuxiliary"],
+            "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}}
+          },
+          "else": {"not": {"anyOf": [{"required": ["acceptedWithSeeds"]}, {"required": ["acceptedWithSeedsAuxiliary"]}]}}
         }
       ],
       "properties": {
@@ -145,6 +153,8 @@
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
         "acceptedOnTrust": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of accepted"},
         "acceptedOnTrustAuxiliary": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of acceptedAuxiliary"},
+        "acceptedWithSeeds": {"type": "integer", "minimum": 0, "description": "with seeds own or other, in place of accepted"},
+        "acceptedWithSeedsAuxiliary": {"type": "integer", "minimum": 0, "description": "with seeds own or other, in place of acceptedAuxiliary"},
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "leanTexts": {"type": "integer", "minimum": 0, "description": "only for a .lf file: how many lean[ ... ]lean it has"},

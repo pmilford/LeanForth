@@ -4,7 +4,6 @@
 \ the real seeds: tests/elab/elab_seeds.py; warm's are in elab-warm-runs.fs.
 ' settled is before-run
 : own-named ( -- ) true el el-own-seeds ! ;
-: own{ ( -- ) s" --own-seeds" arg+ s" tests/cli/elab-seeds" arg+ ;
 : said-strange? ( word-addr word-u -- flag )   \ the report's second line begins with it
   s\" ---- LeanForth's report ----\n" 2swap s+ told? ;
 
@@ -42,6 +41,16 @@ T{ final-run 1 ' final-run strangely -> 0 false true true 4 true false false }T
 T{ final-own  1 ' final-own strangely -> 4 true 4 true }T
 T{ s" good.lean" listed{ s" --final" arg+ own{ s" --final is not given with --own-seeds" refused-as -> 4 true }T
 
+\ (Its JSON says so too, also when the first seeds were right.)
+: final-json ( -- n f1 f2 )
+  s" good.lean" final{ s" --json" arg+ ran$  s\" \"seeds\":\"other\"" told?  s\" \"seeds\":\"known\"" told? ;
+T{ 1 ' final-json strangely -> 4 true false }T
+\ Lean's code finds the socket of the system's hash shut.
+: ?hash-shut ( -- ) hsh hsh-kept @ if 9 process-end then ;
+' ?hash-shut is by-name'
+T{ s" good.lean" begun{ arg+ ran$ -> 0 }T
+' noop is by-name'
+
 \ ---- A list: each file's report and the list's own.
 : list-run ( -- n f1 f2 )
   s\" good.lean\nwrong.lean" listed{ ran$  s" OTHER SEEDS: " said-strange?
@@ -54,6 +63,7 @@ T{ list-json  0 ' list-json strangely -> 0 false false 0 true true }T
 \ With --separate each file's process compares, and gets the option.
 s" LEANFORTH_LAUNCHER" s" tests/cli/elab-all-launcher.sh" 1 setenv drop
 : apart{ ( c-addr u -- ) listed{ s" --separate" arg+ ;
+T{ s\" strange.lean\ngood.lean" apart{ ran$  s" OTHER SEEDS: " said-strange? -> 0 true }T
 T{ s\" good.lean\nstrange.lean" apart{ ran$  s" OTHER SEEDS: " said-strange?
    s" good.lean" apart{ ran$  s" SEEDS" told? -> 0 true 0 false }T
 T{ s" strange.lean" apart{ own{ s" --json" arg+ ran$

@@ -222,12 +222,19 @@ accepted with other seeds: 1 declarations; refused: 0
 ```
 
 - **With `--own-seeds DIR`** it says `OWN SEEDS` and `accepted with own seeds`. That is for whoever works on another version of Lean or on the script that makes the seeds. `--final` is refused with this option, whatever the seeds are.
-- **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false. The answers of `warm` have `"seeds"` too.
+- **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false; in the last object `"accepted"` is 0 and `"acceptedWithSeeds"` has the count. `warm` answers `accepted-own-seeds` or `accepted-other-seeds`, never `accepted`.
 
 **The exit status does not tell**: it is that of the same run with the right seeds, 0 when all is accepted. A script has to read the report, or use `--final`.
 If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh`, in a new folder.
 
-The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. It does not protect against a LeanForth that was changed itself: whoever can write its source can write other hashes into it. `make test-elab-seeds SEED=DIR` runs all of this (`tests/elab/elab_seeds.py`).
+The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. What it does not protect against:
+
+- a LeanForth that was changed itself: whoever can write its source can write other hashes into it;
+- changed module files (`.olean`): the kernel checks what they declare, but their notations and macros can change what a text means (`--rested-on` lists their hashes);
+- [the file's own code](#what-a-files-code-can-do), which can change what its own text means;
+- a `.lf` or `.olean` file written in a run with other seeds: the file itself does not say so, only the run's report does.
+
+`make test-elab-seeds SEED=DIR` runs all of this (`tests/elab/elab_seeds.py`).
 
 ## Kept proofs
 
