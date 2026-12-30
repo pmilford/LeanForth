@@ -16,8 +16,9 @@ Mathlib is changed, and no run imports what another wrote.
 
 OUT/lines.ndjson has a line for each file, written when its block is done; the last line of a file counts. Started
 again, the script goes on with the files that have none, and with those that have changed since. A run that dies
-(of memory, say) has no result for some files: they are run once more, one by one, and when they have none then
-either, the summary names them and the exit status is 1. Three blocks in a row without any result end the script.
+(of memory, say) has no result for some files, and a file whose own process passes its limit or dies has none
+either: they are run once more, one by one, and when they have none then either, the summary names them with the
+reason, and the exit status is 1. Three blocks in a row without any result end the script.
 --again TEXT runs once more those whose line holds TEXT: a path, a cause, a commit; after a repair, that is the way
 to run what it touches. --later FILE names files that are left out and counted as such (the dear ones, say), one at
 the start of each line. OUT/blocks.ndjson says what each block took, and for which folders. Several sections can
@@ -58,7 +59,9 @@ SPEC.loader.exec_module(survey)
 FIRST, MOST = 8, 80             # files in the first block, and in the largest
 KEPT = "leanforth-elab-kept"
 WAYS = ("lean", "text", "module")
-NO_RESULT = "no result: the run ended before this file"
+NONE = "no result: "
+NO_RESULT = NONE + "the run ended before this file"
+ENDED = (3, 5)                  # a limit, a fault: a file whose check stopped so has no result
 TRIES = 2                       # of a file whose run ends before its result
 EMPTY = 3                       # blocks in a row without any result: something else is wrong
 COUNTS = ("commands", "translated", "mixed", "stillLean")
@@ -129,6 +132,9 @@ def judged(told):
     found = {"status": told["status"], "equal": equal, "others": others,
              "cause": cause_of(told["status"], report, others, printed), "cpu": told.get("cpuMs", 0) / 1e3,
              "ownMB": told.get("ownMB", 0)}
+    stopped = (report["summary"] or {}).get("stopped")
+    if stopped and told["status"] in ENDED:
+        found["cause"] = NONE + survey.mask(stopped)
     if told["status"] not in (0, 7):
         lines = [d for d in survey.refusals(report["declarations"])] + report["operations"]
         found["detail"] = ([f"line {m[1]}: {m[5]}" for m in report["messages"] if m[0] == "error"] +
@@ -286,7 +292,7 @@ class Section:
         first, took = self.run("lean", files, self.tree.folder, "-o", str(self.texts), "-o", str(self.modules.folder), "--write-over")
         if bounded_run.STOP.is_set() or not self.quiet():
             return None
-        written = {f: f[:-len(".lean")] + ".lf" for f in files if first.get(f, {}).get("text", {}).get("written")}
+        written = {f: f[:-len(".lean")] + ".lf" for f in files if text_of(first.get(f)).get("written")}
         second, took_2 = self.run("text", list(written.values()), self.texts) if written else ({}, None)
         if bounded_run.STOP.is_set():
             return None
@@ -297,8 +303,8 @@ class Section:
 
     def keep(self, path, one, two):
         no_line = {"status": None, "cause": NO_RESULT}
-        text = (one or {}).get("text", {})
-        without = dict(no_line, cause=f"no text: {text.get('reason', 'the Lean file gave none')}") if one else no_line
+        text = text_of(one)
+        without = dict(no_line, cause=f"no text: {text.get('reason') or 'the Lean file gave none'}") if one else no_line
         line = {"file": path, "at": time.time(), "commit": self.commit, "source": self.source(path),
                 "lean": judged(one) if one else no_line,
                 "text": judged(two) if two else no_line if text.get("written") else without,
@@ -345,8 +351,13 @@ class Section:
 
 
 def without_result(line):
-    """Whether a run ended before the file, as the Lean file or as the text."""
-    return any(line[way].get("cause") == NO_RESULT for way in ("lean", "text"))
+    """Whether the check of the file, as the Lean file or as the text, ended before it had a result."""
+    return any((line[way].get("cause") or "").startswith(NONE) for way in ("lean", "text"))
+
+
+def text_of(told):
+    """What a line of `elab --all -o` says of the text; {} when it says nothing (null: the file's process was lost)."""
+    return (told or {}).get("text") or {}
 
 
 def next_size(size, took, wish):
@@ -367,6 +378,12 @@ def short(line):
     seconds = sum(line[w].get("cpu", 0) for w in ("lean", "text"))
     return f"{line['file']}: lean {way(line['lean'])}, text {way(line['text'])}, module {bytes_}; {words}; {seconds:.0f} s" + (
         f"; {causes}" if causes else "")
+
+
+def reasons(line):
+    """Why a file has no result, the way named."""
+    return "; ".join(f"{way}: {line[way]['cause'][len(NONE):]}" for way in ("lean", "text")
+                     if (line[way].get("cause") or "").startswith(NONE))
 
 
 def percent(part, whole):
@@ -415,10 +432,13 @@ def summary(lines, blocks, total):
     good = sum(all(line[w]["status"] == 0 and not line[w]["cause"] for w in ("lean", "text")) and line["module"]["written"]
                and not line["module"]["other"] for line in lines)
     commits = collections.Counter(line["commit"] for line in lines)
-    said = [f"files done: {len(lines)} of {total}; all three ways as Lean's: {good}",
+    none = [line for line in lines if without_result(line)]
+    without = f", {len(none)} without a result" if none else ""
+    said = [f"files done: {len(lines) - len(none)} of {total}{without}; all three ways as Lean's: {good}",
             f"translated: {percent(sums['translated'], sums['commands'])} commands; mixed {sums['mixed']:,}, still Lean {sums['stillLean']:,}",
             f"translated in full: {percent(full, len(lines))} files",
-            "LeanForth: " + ", ".join(f"{c} ({n} files)" for c, n in commits.items()), ""]
+            "LeanForth: " + ", ".join(f"{c} ({n} files)" for c, n in commits.items()),
+            *(f"without a result: {line['file']}: {reasons(line)}" for line in none), ""]
     said += way_said(lines, "lean") + way_said(lines, "text") + modules_said(lines) + [""] + time_said(blocks)
     return "\n".join(said) + "\n"
 

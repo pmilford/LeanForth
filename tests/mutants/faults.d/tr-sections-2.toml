@@ -17,6 +17,22 @@ test = "python3 tests/scripts/test_mathlib_sections.py"
 reason = "a folder's time counts the blocks of the others"
 
 [[fault]]
+id = "sections-lost-file-is-a-result"
+file = "scripts/mathlib-sections.py"
+old = '''if stopped and told["status"] in ENDED:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file whose process was lost counts as done, not as without a result"
+
+[[fault]]
+id = "sections-null-text-stops-the-script"
+file = "scripts/mathlib-sections.py"
+old = '''(told or {}).get("text") or {}'''
+new = '''(told or {}).get("text", {})'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file whose process was lost ends the script"
+
+[[fault]]
 id = "blanks-lost"
 file = "src/text/tree.fs"
 old = '''string-prefix? if to u + else to then ;'''
