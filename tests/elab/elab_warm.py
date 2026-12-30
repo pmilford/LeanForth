@@ -330,7 +330,9 @@ def session (pid : Nat) : IO String := do
   let mine ← session me
   let mut met := 0
   let mut opened := 0
-  for pid in (THERE ++ (List.range 200).map (me - 100 + ·)).eraseDups do
+  let near : List Nat := (List.range 200).map fun k => me - 100 + k
+  let pids : List Nat := THERE ++ near.filter fun pid => !(THERE : List Nat).contains pid
+  for pid in pids do
     if pid != me && (← session pid) == mine then
       met := met + 1
       for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
