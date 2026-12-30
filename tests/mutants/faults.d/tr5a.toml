@@ -43,8 +43,8 @@ quick = true
 [[fault]]
 id = "tr5a-mpz-limbs-unchecked"
 file = "src/rt/region.fs"
-old = ''': settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse dup mpz-from-gmp ;'''
-new = ''': settle-mpz ( w o -- w o ) dup mpz-from-gmp ;'''
+old = ''': settle-mpz ( w o -- w o ) gmp? 0= 5 ?refuse number-noted dup mpz-from-gmp ;'''
+new = ''': settle-mpz ( w o -- w o ) number-noted dup mpz-from-gmp ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a big number whose limbs are elsewhere, or whose top limb is 0, is read as a number"
 quick = true

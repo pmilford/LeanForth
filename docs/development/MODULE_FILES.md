@@ -264,6 +264,13 @@ become the process's own. Whoever tells or keeps a verdict asks `regions-same?` 
 `tests/rt/region-all-mapped.fs` runs `region.fs`'s tests on mapped files; `tests/rt/region-mapped.fs` has the address taken, odd bases, young files, and files written over,
 replaced, deleted and cut short; `tests/elab/elab_mapped.py` whole runs whose own code does that.
 
+## Files that are not walked again
+
+`elab --kept` alone, [ADR 0039](../adr/0039-checked-module-files.md). `region.fs` asks, when `known-good!` gave it whom to ask, whether a file that it has mapped and hashed is known to be
+good; then `believed-it` takes the place of the walk: the big numbers at the cells that the list names are changed by `object-step`, and the root is seen to lie in the file or in a part before
+it. The object map of such a file was never made (`map-believed?`), so a part that must be walked over it throws `region-unlooked`, and `module-parts.fs` lets the whole module go and reads it
+anew. Who is asked is `src/cli/parts-known.fs`; no other file may be (`tests/core/check_believing.py`).
+
 ## Differences from Lean
 
 - Lean maps a file at its saved base address when it can and relocates only otherwise. LeanForth does so

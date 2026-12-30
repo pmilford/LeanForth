@@ -168,8 +168,8 @@ reason = "a final run rests on files that can change"
 [[fault]]
 id = "mapped-unasked-first"
 file = "src/cli/elab.fs"
-old = '''  ?files-unchanged  .begin'''
-new = '''  .begin'''
+old = '''  ?all-looked-at ?files-unchanged  .begin'''
+new = '''  ?all-looked-at  .begin'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "verdicts are printed over a module file that changed"
 
