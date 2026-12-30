@@ -149,7 +149,8 @@ end-structure
   judging made-name @ {: md name :}  name md mp-known  mp-modules 1- mj mj-number !
   mod# name vw vw-numbers number-put!  view-room ;
 : module-added ( -- )
-  judging made-module? @ if 0 data# 1 data# main-data outers! then  main-data known-numbered ;
+  judging made-module? @ if 0 data# 1 data# main-data outers! then
+  main-data known-numbered ;
 : ?one-each ( -- )   \ no name of it is another constant's
   vw vw-odd @ dup array-size 0= if drop exit then
   0 array-uget-borrowed mod# clash-text outcome-unsupported cl-refuse ;

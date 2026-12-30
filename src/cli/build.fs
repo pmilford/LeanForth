@@ -243,8 +243,8 @@ defer walk ( name -- )
   parts-told# if [: number. 2drop ;] saves-held-each then  s\" \n" byte+
   el el-short @ string-text byte+ ;
 : message-made ( slab -- )
-  message-head bytes$ over slab-append ?room
-  parts-told# if ['] part-sent saves-held-each then drop ;
+  {: slab :}  message-head bytes$ slab slab-append ?room
+  parts-told# if slab ['] part-sent saves-held-each drop then ;
 : this-module ( k -- )   \ what the elaborator is to know of it
   dup this-item drop  mod dup mod-name @ string-text el el-name 2!  main-file output! ;
 : file-copy ( k slab -- )
