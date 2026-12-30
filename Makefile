@@ -420,6 +420,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/dates.fs
 	$(RUN) $(GFORTH) tests/lib/process.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process-lease.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
