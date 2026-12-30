@@ -240,11 +240,14 @@ T{ s" structure C where field f a explicit: double a double = a explicit: x fiel
    s" structure C where~ f ( double : a ) : a = double~ ( x : a )~ z : double x" reads -> true }T
 T{ s" structure C where a explicit: double field z double 1 = end C" s" structure C where~ ( double : a )~ z : double = 1" reads -> true }T
 \ A field without a type keeps its variables; no field of an instance has brackets.
+T{ s" structure C where field x a a explicit: double field z double 1 = end C"
+   s" structure C where~ x : a~ ( double : a )~ z : double = 1" reads -> true }T
 T{ s" structure C where field x a explicit: n field y a end C" s" structure C where~ x ( n : a )~ y : a" reads -> true }T
 T{ s" def f where field x := 1 a explicit: y field z := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
 T{ s" structure C where field x a := a explicit: y y end C" s" a variable is open" refused-with nip -> true }T
 
 \ ---- A field alone behind where: the value of that name.
+T{ s" def f where field a c explicit: b end f" s" ':=' and a value are missing" refused-with nip -> true }T
 T{ s" def f where field a field b := 1 field c end f" s" def f where~ a~ b := 1~ c" reads -> true }T
 T{ s" def f where field a var: x field b := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
 .( tests/text/arms.fs: all tests passed) cr bye

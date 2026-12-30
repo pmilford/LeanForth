@@ -3226,7 +3226,7 @@
   "shuffles": 9,
   "words": 91
  },
- "src/text/structure-words.fs": {"globals": 1},
+ "src/text/structure-words.fs": {"globals": 1, "rstack": 2},
  "src/text/structure.fs": {"globals": 1},
  "src/text/term-words.fs": {
   "globals": 0,
