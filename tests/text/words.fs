@@ -30,7 +30,7 @@ T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y 
    -> true true true true true true true }T
 T{ s" term‖_‖[ '‖ null[ x ] '‖ ]" s" lean[ ‖ x ‖ ]lean" term  s" term‖_‖[ '‖ x y '‖ ]" s" lean[ ‖ x y ‖ ]lean" term
    -> true true }T
-T{ s" num[ '12 ]" s" 12" term  s" num[ '0x1 ]" s" lean[ 0x1 ]lean" term  s" hole[ '_ ]" s" _" term
+T{ s" num[ '12 ]" s" 12" term  s" num[ '1_0 ]" s" lean[ 1_0 ]lean" term  s" hole[ '_ ]" s" _" term
    s" type[ 'Type null[ ] ]" s" Type" term  s" type[ 'Type null[ u ] ]" s" u Type" term
    s" sort[ 'Sort null[ num[ '1 ] ] ]" s" 1 Sort" term  s" termType*[ 'Type* ]" s" Type*" term
    -> true true true true true true true }T
