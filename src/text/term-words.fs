@@ -85,6 +85,10 @@ term-forms ' string-out has-words str
 term-forms ' data-out has-words char
 term-forms ' data-out has-words quotedName
 term-forms ' data-out has-words doubleQuotedName
+: state-out ( stx -- )   \ StateRefT S M; one with `$` before M has no word
+  dup 2 child-of s" macroDollarArg" kind-is? ?words
+  dup 1 child-of operand-out  2 child-of operand-out  ['] state-held sign-say ;
+term-forms ' state-out has-words stateRefT
 : natural-out ( stx -- ) 1 child-of operand-out  ['] natural sign-say ;
 term-forms ' natural-out has-words rawNatLit
 : quote-type-out ( null -- )   \ of `: T`

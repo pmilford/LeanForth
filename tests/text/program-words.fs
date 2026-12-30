@@ -22,6 +22,10 @@ T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> app[ x null[ termQ(__)_1[ 'Q( 
 
 T{ s" termQ(__)_1[ 'q( typeAscription[ '( one ': null[ x ] ') ] null[ ] ') ]" s" q( ' one x : apart )" term -> true }T
 
+\ ---- StateRefT; one with `$` before its last part has no word.
+T{ s" stateRefT[ 'StateRefT Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ one null[ x ] ] ') ] y ]" s" x one y StateRefT" term -> true }T
+T{ s" stateRefT[ 'StateRefT x macroDollarArg[ '$ y ] ]" s" lean[ StateRefT x $ y ]lean" term -> true }T
+
 \ ---- x@p; x@h:p has no word.
 T{ s" namedPattern[ one '@ null[ ] x ]" s" ' one x _@_" term
    s" namedPattern[ one '@ null[ h ': ] x ]" s" lean[ one @ h : x ]lean" term -> true true }T
@@ -50,5 +54,8 @@ T{ s" registerHint[ 'register_hint num[ '200 ] abel[ 'abel ] ]" s" register_hint
    s" declareFoo[ null[ docComment[ '/-- 'd-/ ] ] attrKind[ null[ 'local ] ] 'declare_foo '[ null[ A '~, B ] '~] ]"
    s\" /-- d-/\nlocal declare_foo[[ [ A, B] ]]" becomes
    s" k[ null[ attributes[ '@[ null[ simp ] '] ] ] 'word ]" s" @[ simp ] word[[ ]]" becomes  s" k[ a b ]" wordless -> true true true true }T
+\ What stands between the brackets: a string over lines is one token too, a name with blanks as well.
+T{ s\" \"a\nb\"" ' ?argument catch nip nip  s" x.y" ' ?argument catch nip nip
+   s" «a b».c" ' ?argument catch nip nip  s" a b" ' ?argument catch nip nip -> 0 0 0 no-words }T
 T{ s" registerHint[ 'register_hint num[ '200 ] linarith[ 'linarith ] x ]" wordless -> true }T
 .( tests/text/program-words.fs: all tests passed) cr bye

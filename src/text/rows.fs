@@ -422,6 +422,8 @@ kind-row IsClosed[_] IsClosed_of
 kind-row IsClopen[_] IsClopen_of
 kind-row closure[_] closure_of
 kind-row Continuous[_,_] Continuous_of
+kind-row delta%_ deltaStx
+kind-row beta%_ betaStx
 kind-row |_| term|___|
 kind-row _[_]! term__[_]_!
 kind-row _[_]? term__[_]_?

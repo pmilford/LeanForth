@@ -559,8 +559,8 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
 : raw-out ( c-addr u -- ) 0 fresh-line out+ 0 fresh-line ;
 : ?one-token ( c-addr u -- c-addr u )   \ (a string can hold a blank)
   2dup lfa-token-of 2over lfa-token= 0= ?words ;
-: ?argument ( c-addr u -- c-addr u )   \ one token, or a string in one line
-  2dup string-token? 0= if ?one-token exit then  2dup 10 byte-scan nip ?words ;
+: ?argument ( c-addr u -- c-addr u )   \ one token; a string and «a b» can hold blanks
+  2dup string-token? if exit then  2dup one-name? 0= if ?one-token then ;
 \ An attribute of one word; one with arguments, simp[[ high ]], with blanks where the file
 \ has them, simps[[ +simpRhs ]]. (to: where the leaf before ends; -1 for the first, which
 \ is the name and written already.)

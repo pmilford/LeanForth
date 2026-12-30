@@ -5,6 +5,7 @@
 \
 \   "a b"  'c'  `a.b  ``a.b     each one token, as Lean writes it
 \   nat_lit ( n -- v )          the number itself, without the OfNat of a type
+\   StateRefT ( S M -- v )      actions of M that can change a value of type S
 \   Q( T )  q( t )  q( t T : )  ( -- v ) an expression as data: from the opening word to )
 \       the variables of the program outside are no names; $x takes one of them in
 \
@@ -45,6 +46,11 @@ lf-text-private set-current
   s" one number stands before this word" ?refuse
   level-lead closed whole  s" nat_lit" stands-for part+  swap +alone ;
 ' natural spelled nat_lit
+
+: state-held ( S M -- v )   \ StateRefT S M, a word of Lean's and no name
+  ?open 2 ?values >r  level-max closed whole s" StateRefT" stands-for part+
+  swap argument part+  r> argument part+ ;
+' state-held spelled StateRefT
 
 \ ---- Q( T ), q( t ), and q( t T : ), which Lean writes q(t : T).
 bracket: type-quote-signs Q( )

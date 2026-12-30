@@ -71,6 +71,10 @@ T{ s" Q( 1 double ) double $" with-double s" def f ( double : 0 ) := Q( double 1
 T{ s" def f 0 explicit: x := Q( 1 2 ) end f" s" this value is left over" refused-with nip
    s" def f 0 explicit: double := double end f" s" def f ( double : 0 ) := double" reads -> true true }T
 
+\ ---- StateRefT S M: both are arguments of it, and what is applied to it stands behind.
+T{ s" 1 0 double StateRefT" s" StateRefT 1 ( double 0 )" means  s" 1 2 StateRefT 3 $" s" StateRefT 1 2 3" means
+   s" 1 StateRefT" s" a value is missing: 'StateRefT' takes 2" meaningless -> true true 2 true }T
+
 \ ---- x@p, a pattern with a name for all of it.
 T{ s" ' a 1 _@_" s" a@ 1" means  s" ' a ' b double _@_ double" s" double a@ ( double b )" means
    s" 1 ' a _@_" s" the name of a pattern stands before the pattern" meaningless
