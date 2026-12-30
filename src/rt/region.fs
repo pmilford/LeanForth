@@ -269,7 +269,7 @@ macro: moved! ( x a -- ) 2dup @ = if 2drop else ! then ;macro
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;
 \ ---- What an earlier run found good (ADR 0039; region-map.fs's map-believed!). This file
 \ knows no list and no switch: it asks, when it was given somebody to ask. Only
-\ cli/kept-run.fs may give that (tests/core/check_believing.py).
+\ cli/parts-known.fs may give that (tests/core/check_believing.py).
 begin-structure /knowing
   field: kn-ask   field: kn-told   field: kn-anew
   field: kn-believed        \ how many files were believed in this process
@@ -289,7 +289,7 @@ lf-rt set-current
 : known-good! ( ask told anew -- )
   kn kn-anew !  kn kn-told !  kn kn-ask !
   kn kn-numbers slab-live? ?exit
-  4 kn kn-numbers slab-open ok? 0= if out-of-memory then ;
+  1 u32s kn kn-numbers slab-open ok? 0= if out-of-memory then ;
 : regions-believed# ( -- n ) kn kn-believed @ ;
 : regions-anew ( k -- ) kn kn-anew @ ?dup if execute else drop then ;
 lf-rt-private set-current
@@ -495,7 +495,7 @@ lf-rt-private set-current
   dup rd-buffer @ olean-header + @  dup 7 and 0<> 6 ?refuse
   over root-seen over rd-root ! ;
 : believed-it ( rd a-addr n -- rd )
-  4 * bounds ?do i number-step 4 +loop  root-there
+  u32s bounds ?do i number-step 1 u32s +loop  root-there
   dup rd-buffer @ map-believed!  1 kn kn-believed +! ;
 : placed? ( rd -- flag ) rd-buffer @ map-bits 0<> ;
 : known? ( rd -- rd a-addr n true | rd false )

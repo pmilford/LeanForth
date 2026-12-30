@@ -71,8 +71,7 @@ end-structure
 \ ---- The module: its first part has none before it.
 : one-in ( -- n ) pn pn-one-in @ ?dup 0= if 100 then ;
 : picked? ( -- flag ) steady-us one-in mod 0= ;
-: parts-none ( -- )
-  1 cells pn pn-buffers units-anew  sha-digest-bytes pn pn-digests units-anew ;
+: parts-none ( -- ) pn pn-buffers pn pn-digests 2 slabs-clear ;
 : module-new ( -- )
   parts-none  false pn pn-counted !
   pn pn-again @ picked? or pn pn-walk !  false pn pn-again ! ;
@@ -111,7 +110,7 @@ end-structure
     drop parts-none false exit then
   buffer swap part-hashed  key-made row-asked ;
 : same-numbers? ( a-addr n -- flag )
-  4 * pn pn-row @ kept-numbers 4 * compare 0= ;
+  u32s pn pn-row @ kept-numbers u32s compare 0= ;
 : day-of-part ( -- day ) pn pn-old @ if pn pn-row @ row-found else today then ;
 : ?counted ( -- )
   pn pn-old @ pn pn-buffers slab-count 1 = and if
@@ -128,7 +127,8 @@ end-structure
   pn pn-counted @ if -1 pn pn-modules +! then ;
 
 : parts-on ( believe? sums -- )
-  pn pn-sums !  pn pn-believes !  parts-none
+  pn pn-sums !  pn pn-believes !
+  1 cells pn pn-buffers units-anew  sha-digest-bytes pn pn-digests units-anew
   ['] part-asked ['] part-told ['] parts-anew known-good! ;
 : parts-off ( -- flag )
   0 0 0 known-good!  ?doubt  parts-doubted 0= ;

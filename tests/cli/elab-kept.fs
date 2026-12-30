@@ -264,6 +264,19 @@ T{ fresh list-put wrong-list ' ?list-right s" wrong about A.olean: nothing count
 T{ fresh wrong-list ' ?list-right s" nothing counts. Delete " says -> exit-fault true }T
 pn-free
 T{ fresh s" a seed" own ' ?list-right refused-with -> 0 0 0 }T
+\ Whether the list may be believed is the caller's word: warm's is no.
+: in-list-file ( -- ) s" a seed" own  list-file msg-new kr kr-path held! ;
+: believes? ( believe? -- flag )
+  in-list-file modules-begun  pn pn-believes @  modules-ended drop kept-dropped ;
+T{ false believes? true believes? -> false true }T
+\ The parts found good go into the file at the end of a run, and the next one finds them.
+: listed-day ( -- day | 0 ) a-key kept-part dup if row-found then ;
+: next-list ( -- day | 0 )
+  pn-free in-list-file true modules-begun  listed-day  modules-ended drop kept-dropped ;
+T{ list-file delete-file drop  pn-free in-list-file  a-key 20814 0 0 parts-good good-put
+   keeping-ended unwritten-why nip  next-list -> 0 20814 }T
+T{ list-file delete-file -> 0 }T
+pn-free
 fresh kr-free
 [defined] replace-word [if]
 \ A copy whose rows cannot be made says that it has none; Ctrl-C there ends it.

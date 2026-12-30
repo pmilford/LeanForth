@@ -45,6 +45,11 @@ T{ 5 1 number-of with-u32  4 1 number-of with-u32  20 1 number-of with-u32
    9 2 number-of with-u32  3 0 number-of with-u32  8 0 number-of with-u32
    -> false false false false true true }T
 T{ reread -> true }T
+\ A key that is there twice: one row's numbers would be taken for the other's.
+: twice ( -- flag )   \ the first row gets the third one's key
+  0 k-th {: was :}  2 k-th 0 t good-at good-key sha-digest-bytes move  reread
+  was 0 t good-at good-key sha-digest-bytes move ;
+T{ twice reread -> false true }T
 \ The last row's too, and a number more than the rows say.
 T{ t good-cells slab-claim-one drop 21 swap u32-le!  reread -> false }T
 t good-free

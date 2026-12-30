@@ -70,7 +70,7 @@ reason = "a walk that finds other big numbers than the list is not heard"
 [[fault]]
 id = "good-numbers-counted"
 file = "src/cli/parts-known.fs"
-old = '''  4 * pn pn-row @ kept-numbers 4 * compare 0= ;'''
+old = '''  u32s pn pn-row @ kept-numbers u32s compare 0= ;'''
 new = '''  nip pn pn-row @ kept-numbers nip = ;'''
 test = "$GFORTH tests/cli/parts-known.fs"
 reason = "only how many big numbers there are is compared"
@@ -190,8 +190,8 @@ reason = "the files of the first reading stay in the list that kept proofs' keys
 [[fault]]
 id = "files-cut-short"
 file = "src/bridge/module-parts.fs"
-old = '''  mp-files# over < if slab-bad-cut throw then'''
-new = ''''''
+old = '''  mp-files# <> if slab-bad-cut throw then ;'''
+new = '''  drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/parts-anew.fs"
 reason = "a list of files shorter than before the module is passed over"
 
@@ -214,7 +214,7 @@ reason = "numbers that no row counts pass"
 [[fault]]
 id = "good-key-begins"
 file = "src/bridge/good-parts.fs"
-old = '''  key over same-row? 0= if drop 0 then ;'''
+old = '''  key over good-key digest= 0= if drop 0 then ;'''
 new = '''  ;'''
 test = "$GFORTH tests/bridge/good-parts.fs"
 reason = "a part whose key begins like a row's is taken for that part"
@@ -246,7 +246,7 @@ reason = "without a row of a proof the list is not written"
 [[fault]]
 id = "kept-parts-over-limit"
 file = "src/bridge/kept-store.fs"
-old = '''  dup ksf st-good row-numbers nip 4 * /good-row + room-for?'''
+old = '''  dup ksf st-good row-numbers nip u32s /good-row + room-for?'''
 new = '''  true'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "others' parts are kept past the limit"
@@ -331,3 +331,55 @@ old = '''else bits bits-back then ;'''
 new = '''else bits 8 + bits-back then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "the next object map does not begin where the unused one did"
+
+[[fault]]
+id = "good-key-twice"
+file = "src/bridge/good-parts.fs"
+old = '''index-entry if false exit then'''
+new = '''index-entry drop'''
+test = "$GFORTH tests/bridge/good-parts.fs"
+reason = "of two rows with one key the numbers of the one are read with the count of the other"
+
+[[fault]]
+id = "warm-list-believed"
+file = "src/cli/kept-run.fs"
+old = '''  kr kr-sums parts-on '''
+new = '''  drop true kr kr-sums parts-on '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "warm goes by the list, whatever its caller says"
+
+[[fault]]
+id = "list-never-written"
+file = "src/cli/kept-run.fs"
+old = '''kept-path kr kr-own parts-good kept-write'''
+new = '''kept-path kr kr-own 0 kept-write'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the parts found good are not kept"
+
+[[fault]]
+id = "list-never-read"
+file = "src/cli/kept-run.fs"
+old = '''  kept-path kr kr-own kept-fetch
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the file is not read before the modules: nothing is ever believed"
+
+[[fault]]
+id = "region-root-own-only"
+file = "src/rt/region.fs"
+old = '''2drop /view + repeat
+  6 refuse'''
+new = '''2drop 6 refuse repeat
+  6 refuse'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a believed part whose root lies in a part before it is refused"
+
+[[fault]]
+id = "digest-first-half"
+file = "src/lib/sha256.fs"
+old = ''': digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck'''
+new = ''': digest= ( digest1 digest2 -- flag ) 16 tuck'''
+test = "$GFORTH tests/lib/sha256.fs"
+reason = "two SHA-256 count as the same when only their first halves are"

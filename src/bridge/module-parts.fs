@@ -238,8 +238,8 @@ lf-bridge-private set-current
 \ The files from the k-th on, and the regions before the list old, let go: what is known
 \ of them is as it was before the module. (A list of files shorter than that is a fault.)
 : files-cut ( k -- )
-  mp-files# over < if slab-bad-cut throw then
-  mp-files# swap ?do mp mp-files held-pop  mp mp-folders held-pop loop ;
+  begin mp-files# over > while  mp mp-files held-pop  mp mp-folders held-pop repeat
+  mp-files# <> if slab-bad-cut throw then ;
 : region-back ( -- )   \ the newest region let go
   regions-read dup hd dup inc swap tl dup inc  mp mp-regions held!  region-let-go ;
 : regions-cut ( old -- )

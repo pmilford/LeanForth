@@ -201,4 +201,12 @@ T{ s" " lines-hashed s" 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805
 T{ three-lines s" 9e999adc348bc9bf4cd26312129af41b3255e8a06b523e17b2398f808ef52fff"
    hex? -> true }T
 
+\ digest= compares all 32 bytes, the last one too.
+create a-digest sha-digest-bytes allot   create b-digest sha-digest-bytes allot
+: turned= ( i -- flag )   \ after byte i of the second is changed
+  a-digest b-digest sha-digest-bytes move
+  b-digest + dup c@ 1 xor swap c!  a-digest b-digest digest= ;
+s" abc" hashed  digest a-digest sha-digest-bytes move
+T{ a-digest a-digest digest=  0 turned= 15 turned= 31 turned= -> true false false false }T
+
 bye

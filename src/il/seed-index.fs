@@ -114,7 +114,7 @@ texts-end constant index-whys
     outcome-unsupported of why-other-form endof  why-damaged swap endcase ;
 : header-right? ( digest ix -- flag )
   dup ix-file over ix-digest header-digest
-  ix-digest sha-digest-bytes tuck compare 0= ;
+  ix-digest digest= ;
 : opened-right ( digest c-addr u ix -- why | 0 )
   {: d a u ix :}  a u ix ix-file sections-open outcome-why ?dup if exit then
   d ix header-right? if 0 else why-unknown then ;
@@ -159,7 +159,7 @@ lf-il set-current
 : index-rows# ( ix -- n ) ix-rows# @ ;
 : index-size? ( ud k ix -- flag ) index-mark mark-size 2@ d= ;
 : index-sum? ( digest k ix -- flag )
-  index-mark mark-sum sha-digest-bytes tuck compare 0= ;
+  index-mark mark-sum digest= ;
 : index-row ( c-addr u ix -- row | 0 )
   {: ix :}  name-key  ix 0 over index-rows# ['] row-below? lower-bound nip {: h n :}
   n ix index-rows# = if 0 exit then

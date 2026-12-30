@@ -25,7 +25,7 @@
 \
 \ Public words (word list lf-lib), each documented where it is defined:
 \   /sha256 sha256: sha256-init sha256-update sha256-line sha256-final sha256-hex
-\   sha-digest-bytes
+\   sha-digest-bytes digest=
 \ and FIPS 180-4's functions, for the program track's proofs: sha-w32
 \ (addition modulo 2^32), sha-shr, sha-rotr, sha-ch, sha-maj,
 \ sha-big-sigma0, sha-big-sigma1, sha-small-sigma0, sha-small-sigma1.
@@ -106,6 +106,7 @@ lf-lib set-current
 
 \ The digest's size in bytes: 256 bits.
 32 constant sha-digest-bytes
+: digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck compare 0= ;
 lf-lib-private set-current
 
 \ 4.2.2: the constants K0 .. K63, the first 32 bits of the fractional

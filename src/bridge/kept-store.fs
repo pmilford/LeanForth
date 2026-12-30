@@ -67,9 +67,9 @@ lf-bridge-private set-current
 1414546763 constant kept-mark                 \ the letters KEPT
 1 constant owner-kind   2 constant modules-kind   3 constant rows-kind
 4 constant parts-kind   5 constant numbers-kind
-sha-digest-bytes 4 chars + constant /stored     \ a module in the file
+sha-digest-bytes 1 u32s + constant /stored     \ a module in the file
 begin-structure /ksf
-  /slab +field st-owner     \ the three sections, as read
+  /slab +field st-owner     \ the five sections, as read
   /slab +field st-modules
   /slab +field st-rows
   /good +field st-good
@@ -114,12 +114,10 @@ lf-bridge-private set-current
 : keys-known ( -- )
   ksf st-known memo-free  2 1 ksf st-known memo-init ?room
   mp-modules 0 ?do i key-known loop ;
-: same-key? ( digest1 digest2 -- flag )
-  sha-digest-bytes tuck compare 0= ;
 \ The module of this run whose key the file's k-th has, or -1.
 : stored-module ( k -- m | -1 )
   stored-key dup digest-cells ksf st-known memo@ 0= if drop -1 exit then
-  tuck kept-key same-key? 0= if drop -1 then ;
+  tuck kept-key digest= 0= if drop -1 then ;
 
 \ ---- Sound: as many rows as the modules say, each a row or none, and for a module of
 \ this run as many as it has constants.
@@ -178,11 +176,11 @@ lf-bridge-private set-current
   2 rows-kind /row ksf st-rows section-taken and ;
 : parts-taken ( -- flag )
   3 parts-kind /good-row ksf st-good good-rows records-taken
-  4 numbers-kind 4 ksf st-good good-cells records-taken and ;
+  4 numbers-kind 1 u32s ksf st-good good-cells records-taken and ;
 : sections-taken ( -- flag )
   ksf st-file sections-count 5 = if proofs-taken parts-taken and else false then ;
 : owned-by? ( digest -- flag )
-  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at same-key?
+  ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at digest=
   else drop false then ;
 : of-format? ( -- flag )
   0 ksf st-file sections-field@ dup if drop kept-format = then ;
@@ -241,7 +239,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : store+ ( c-addr u slab -- ) slab-append ?room ;
 : number-out ( u slab -- )
-  swap ksf st-key u32-le!  ksf st-key 4 chars rot store+ ;
+  swap ksf st-key u32-le!  ksf st-key 1 u32s rot store+ ;
 : found-at ( m -- a-addr ) ksf st-found slab-at ;
 : module-found ( k from -- )
   1+ swap stored-module dup 0< if 2drop else found-at ! then ;
@@ -260,7 +258,7 @@ lf-bridge-private set-current
   m module-rows# 0 ?do i m joined-row ksf st-rows-out number-out loop ;
 \ One of the file's that this run has not, while there is room.
 : good-bytes ( good -- u )
-  dup good# /good-row *  swap good-numbers# 4 * + ;
+  dup good# /good-row *  swap good-numbers# u32s + ;
 : room-for? ( u -- flag )
   ksf st-modules-out slab-count + ksf st-rows-out slab-count +
   ksf st-good-out good-bytes + kept-most u> 0= ;
@@ -281,7 +279,7 @@ lf-bridge-private set-current
   ksf st-mine @ ?dup if ['] my-part-out swap good-each then ;
 : other-part-out ( row -- )
   dup good-key ksf st-good-out good-row if drop exit then
-  dup ksf st-good row-numbers nip 4 * /good-row + room-for?
+  dup ksf st-good row-numbers nip u32s /good-row + room-for?
   if ksf st-good part-out else drop then ;
 : all-out ( -- )
   1 ksf st-modules-out units-anew  1 ksf st-rows-out units-anew
@@ -295,7 +293,7 @@ lf-bridge-private set-current
   kept-mark 1 ksf st-file sections-field! outcome-and ;
 : good-filled ( -- outcome )
   ksf st-good-out good-rows slab-data /good-row * /good-row parts-kind section+
-  ksf st-good-out good-cells slab-data 4 * 4 numbers-kind section+  outcome-and ;
+  ksf st-good-out good-cells slab-data u32s 1 u32s numbers-kind section+  outcome-and ;
 : file-filled ( digest -- outcome )
   head-filled  swap sha-digest-bytes dup owner-kind section+  outcome-and
   ksf st-modules-out slab-data /stored modules-kind section+  outcome-and

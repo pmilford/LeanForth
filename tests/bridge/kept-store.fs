@@ -236,6 +236,21 @@ T{ whole-u beside-L found-both Y-there?  whole-u 1- beside-L found-both Y-there?
    -> 20 31 true -1 31 true }T
 T{ whole-u 48 - beside-L found-both Y-there? -> -1 31 true }T
 T{ whole-u 49 - beside-L found-both Y-there? -> -1 31 false }T
+\ What cannot be used is not joined to this run's own either, and the next run reads a
+\ sound file: one of another LeanForth, and one with a byte turned in each section.
+: then-mine ( -- )   \ this LeanForth writes part-b over what is there
+  XY part-b 31 0 a-part  write-parts 2drop ;
+: next-parts ( -- a-day b-day flag )   \ flag: a proof of the file is believed
+  XY fetch  part-a day-found part-b day-found  kept-taken 2drop kept-any? ;
+: of-another-parts ( -- )
+  gone XY-rows part-a 20 2 a-part  path other gd kept-write 2drop  gd good-free ;
+T{ of-another-parts then-mine next-parts -> -1 31 false }T
+: part-byte-turned ( offset -- )
+  gone XY-rows part-a 20 2 a-part write-parts 2drop
+  path slurp-file {: at a u :}  a at + dup c@ 1 xor swap c!  a u put  a free throw ;
+: after-byte ( offset -- a-day b-day flag ) part-byte-turned then-mine next-parts ;
+T{ 4096 after-byte 8192 after-byte 12288 after-byte 16384 after-byte 20480 after-byte
+   -> -1 31 false -1 31 false -1 31 false -1 31 false -1 31 false }T
 \ One of its two sections unsound: nothing of the file is used, no proof either.
 : parts-changed ( xt -- why-addr why-u )
   is change  gone XY-rows keys-known  part-a 20 2 a-part  gd ksf st-mine !  all-out

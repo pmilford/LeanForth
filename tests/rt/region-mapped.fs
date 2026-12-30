@@ -256,6 +256,16 @@ T{ asking 0 known main-in server-in  0 to answer  ' private-in catch server gone
 T{ asking main-in server-in  regions-believed# right private-in  regions-believed# swap -
    all-held walked compare all-gone -> 1 0 }T
 
+\ The root of a believed part may lie in one before it, as that of Init's .server does.
+: main-root ( -- x ) main-part drop olean-header + @ ;   \ its saved address
+: server-rooted ( x -- )
+  one-server slurp-file {: x a u :}
+  x a olean-header + !  a u one-server put-file  a free throw ;
+one-server slurp-file 2constant server-part
+T{ main-root server-rooted  asking 0 known main-in server-in  regions-believed#
+   server region-root@ main region-root@ =  server gone main gone -> 2 true }T
+server-part one-server put-file
+
 \ ---- Let go though it is kept: the next read of its path reads the file.
 : kept-one ( -- region | 0 ) one mk-string dup region-kept swap dec ;
 T{ asking true regions-keep main-in one part-of main = asks -> true 1 }T
