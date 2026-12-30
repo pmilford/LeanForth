@@ -1358,7 +1358,9 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/kept.fs
 	$(RUN) $(GFORTH) tests/bridge/kept-doubles.fs
+	$(RUN) $(GFORTH) tests/bridge/good-parts.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/kept-store.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/parts-anew.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
@@ -1399,6 +1401,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
+	$(RUN) $(GFORTH) tests/cli/parts-known.fs
 	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
 	$(RUN) $(SCRATCH) $(GFORTH) -m 1G tests/cli/words-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
@@ -1448,6 +1451,10 @@ test-elab-index:
 test-elab-mapped: RUN := timeout 3600
 test-elab-mapped:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_mapped.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab --kept goes by the list of module files found good before; --final, --no-kept never; a forged list (ADR 0039).
+test-elab-checked: RUN := timeout 3600
+test-elab-checked:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_checked.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # Files that use imported unsafe definitions and types: alone, in lists, with kept proofs, in a final run and by warm.
 test-elab-ways: RUN := timeout 3600
 test-elab-ways:
@@ -1537,9 +1544,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-ways test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-assumed test-elab-index test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -2242,6 +2249,8 @@ test-log:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/check_log_catalogue.py
 	$(RUN) python3 tests/core/check_log_isolation.py
 	$(RUN) python3 tests/core/test_check_log_isolation.py
+	$(RUN) python3 tests/core/check_believing.py
+	$(RUN) python3 tests/core/test_check_believing.py
 
 # The proof outline of every declaration of a Lean export (or of the one
 # named NAME), or with DETAIL=1 every step of its derivation log: bin/leanforth

@@ -219,6 +219,52 @@ T{ fresh kr-free ' t-keeping shown s" no checked proof is kept: no proof of an i
 T{ s" its file could not be written" kr kr-not-kept 2! ' t-keeping shown
    s\" no checked proof is kept: its file could not be written\n" is-text -> true }T
 fresh kr-free
+\ Module files that an earlier run found good (ADR 0039): what the report says of them, and
+\ what a run does that went by them and may not.
+create a-key sha-digest-bytes allot   s" x" a-key forth-sha256
+: gone-by ( n day -- )   \ n modules believed, one part of that day
+  pn-free  a-key swap 0 0 parts-good good-put  pn pn-modules ! ;
+: j-parts' ( -- ) json-tools-made j-open j-parts j-close ;
+T{ pn-free ' t-parts shown nip ' j-parts' shown s\" {}\n" is-text -> 0 true }T
+T{ 7 20814 gone-by ' t-parts shown
+   s" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final FILE"
+   holds  ' j-parts' shown s\" {\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" is-text
+   -> true true }T
+\ (With kept proofs too a line for each.)
+T{ s" a reason" kept-off ' t-kept shown 2dup s" kept proofs not used" holds
+   -rot s" not looked at again" holds -> true true }T
+kept-gone
+\ Parts alone are something to keep.
+T{ fresh kr-free 1 20814 gone-by ' t-keeping shown s" the list of good module files is kept for the next run in " holds -> true }T
+pn-free
+lf-rt-private order+
+\ Whoever must look at all and did not says nothing about the file.
+: with-believed ( xt -- )   \ xt sets the run's way
+  fresh execute  1 kn kn-believed !  ['] ?all-looked-at catch  0 kn kn-believed !  throw ;
+previous
+: kept-way ( -- ) ;
+: final-way ( -- ) false el el-kept !  true el el-final ! ;
+: warm-way ( -- ) true el el-warm ! ;
+0 value way
+: looked? ( xt -- n flag )
+  to way  [: way with-believed ;] s" a module file was not looked at: nothing counts" says ;
+T{ ' kept-way with-believed -> }T
+T{ ' final-way looked? ' warm-way looked? -> exit-fault true exit-fault true }T
+T{ fresh ' ?all-looked-at refused-with -> 0 0 0 }T
+\ A file of a file's own code, read over one that was not looked at: not supported.
+: read-over ( -- ) region-unlooked throw ;
+T{ fresh ' read-over s" a file read over a module file that was not looked at" says -> exit-undecided true }T
+\ The list was wrong: no verdict, the file is named and is out of its place.
+: list-file ( -- c-addr u ) s" wrong.bin" scratch-file ;
+: wrong-list ( -- )
+  s" a seed" own  list-file msg-new kr kr-path held!  s" A.olean" msg-new pn pn-doubted ! ;
+: list-put ( -- ) s" x" list-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+T{ fresh list-put wrong-list ' ?list-right s" wrong about A.olean: nothing counts. The list is now " says
+   list-file file-status nip 0=  list-file s" .doubted" s+ delete-file -> exit-fault true false 0 }T
+T{ fresh wrong-list ' ?list-right s" nothing counts. Delete " says -> exit-fault true }T
+pn-free
+T{ fresh s" a seed" own ' ?list-right refused-with -> 0 0 0 }T
+fresh kr-free
 [defined] replace-word [if]
 \ A copy whose rows cannot be made says that it has none; Ctrl-C there ends it.
 variable code
