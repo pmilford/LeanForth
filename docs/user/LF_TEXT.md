@@ -529,7 +529,7 @@ text has, not a Forth order. Names, numbers and flags there are arguments of the
 `1 2 + 3 ⊹` is (1 + 2) ⊹ 3 there too, and where both could be meant Lean says so. Behind `open[ A ] only[ b ] in` and `open[ A ] hiding[ b ] in` the signs of A are not open, as in Lean; and no other command
 that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl`, `attribute[ ]`, `export[ ]`, `universe`) changes how the words behind it are read.
 
-Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
+Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. (Until 2026-12-30 they took none there. A text with `open A in` that was made before is not read otherwise in silence: a value is missing, and the word is named; convert the Lean file again.) Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
 A name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
 
 ## When something is wrong

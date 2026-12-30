@@ -96,23 +96,28 @@ end-structure
 \ with a dot before it, .lemmasOnly, and _ for none.
 : no-more-than-name? ( node -- flag )
   dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
-: term-or-step? ( least node terms steps -- flag )   \ of so many words at least
-  {: least node terms steps :}  node no-more-than-name? if false exit then
-  node leaves# least < if false exit then
-  node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
-: lean-inside? ( least terms steps stx -- flag )
-  {: least terms steps stx :}  stx node? 0= if false exit then
-  least stx terms steps term-or-step? if true exit then
-  stx children# 0 ?do
-    least terms steps stx i child-of recurse if true unloop exit then loop  false ;
-\ xt ( i*x terms steps -- j*x ) with the kinds that Lean's grammar has as either now.
-: with-kinds ( i*x xt -- j*x )
-  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds {: xt t s :}
-  t s xt execute  t dec s dec ;
-: program-in? ( stx terms steps -- flag )
-  {: stx terms steps :}  2 terms steps stx lean-inside? ;
-: program-inside? ( stx -- flag )   \ one of more words than a name has
-  ['] program-in? with-kinds ;
+\ What Lean's grammar has now, asked of a node.
+: in-category? ( node c-addr u -- flag )
+  asked-env -rot category-kinds {: node kinds :}
+  node 1 ctor-get kinds kind-among?  kinds dec ;
+: term-or-step? ( node -- flag )
+  dup no-more-than-name? over leaves# 0= or if drop false exit then
+  dup s" term" in-category? if drop true else s" tactic" in-category? then ;
+: node-inside? ( stx xt -- flag )   \ xt ( node -- flag ) is true of it or of a part
+  over node? 0= if 2drop false exit then
+  2dup execute if 2drop true exit then
+  {: stx xt :}  stx children# 0 ?do
+    stx i child-of xt recurse if true unloop exit then loop  false ;
+\ In a command that has no words of its own: another command, an action of `do` or a step
+\ of conv is a program however short, a term or a step of tactics when it is more than a name.
+: short-program? ( node -- flag )
+  dup s" command" in-category? if drop true exit then
+  dup s" doElem" in-category? if drop true else s" conv" in-category? then ;
+: program-node? ( node -- flag )
+  dup short-program? if drop true exit then
+  dup leaves# 2 < if drop false else term-or-step? then ;
+: program-inside? ( stx -- flag )   \ below the command itself
+  [: ['] program-node? node-inside? ;] any-child? ;
 ' program-inside? is holds-lean?
 \ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
 : defines-sign? ( stx -- flag )
@@ -125,12 +130,9 @@ end-structure
   {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
   sign defines-sign? if xt sign pattern-each then
   sign general? if sign xt execute then ;
-: lean-found ( terms steps flag stx -- terms steps flag' )
-  {: terms steps met? stx :}  terms steps
-  met? if true else 1 terms steps stx lean-inside? then ;
-: argument-in? ( stx terms steps -- flag )
-  {: stx terms steps :}  terms steps false ['] lean-found stx lean-ordered-each  nip nip ;
-: lean-argument? ( stx -- flag ) ['] argument-in? with-kinds ;
+: lean-found ( flag stx -- flag' )
+  over if drop else ['] term-or-step? node-inside? or then ;
+: lean-argument? ( stx -- flag ) false swap ['] lean-found swap lean-ordered-each ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then

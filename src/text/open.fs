@@ -52,7 +52,8 @@ lf-text-private set-current
 0 constant at-square   1 constant at-end   2 constant at-round   3 constant closers
 : bracket: ( "name" "open" "close" -- )
   create closers 0 ?do 0 , loop  parse-name counted, parse-name counted, ;
-: closes ( xt closer bracket -- ) swap cells + ! ;
+: closes ( xt closer bracket -- )
+  context-sealed? abort" open.fs: closes after context-new"  swap cells + ! ;
 : bracket-open ( bracket -- c-addr u ) closers cells + count ;
 : bracket-close ( bracket -- c-addr u ) closers cells + counted-next count ;
 bracket: round-signs ( )

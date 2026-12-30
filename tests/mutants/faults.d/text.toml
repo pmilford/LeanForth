@@ -2721,24 +2721,24 @@ reason = "a command with a term of Lean in the [[ ]] of an attribute is called t
 [[fault]]
 id = "text-argument-step-translated"
 file = "src/cli/text-out.fs"
-old = '''kind terms kind-among? kind steps kind-among? or'''
-new = '''kind terms kind-among?'''
+old = '''if drop true else s" tactic" in-category? then'''
+new = '''if drop true else drop false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the same with a step"
 
 [[fault]]
 id = "text-argument-name-mixed"
 file = "src/cli/text-out.fs"
-old = '''node no-more-than-name? if false exit then'''
-new = ''''''
+old = '''dup no-more-than-name? over leaves# 0= or if'''
+new = '''dup leaves# 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name with a dot before it is counted as a term"
 
 [[fault]]
 id = "text-argument-last-counts"
 file = "src/cli/text-out.fs"
-old = '''met? if true else 1 terms steps stx lean-inside? then'''
-new = '''1 terms steps stx lean-inside?'''
+old = '''over if drop else ['] term-or-step? node-inside? or then'''
+new = '''nip ['] term-or-step? node-inside?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "only the last attribute of a command is asked"
 

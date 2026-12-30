@@ -127,8 +127,8 @@ reason = "syntax, which changes how the next lines are read, is not told"
 [[fault]]
 id = "program-general-unnoted"
 file = "src/text/signs.fs"
-old = '''if act+ tokens-given nip nip then'''
-new = '''if tokens-given nip nip then'''
+old = '''?no-own-form act+ tokens-given true then'''
+new = '''?no-own-form tokens-given true then'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "a command of any name is not told as one that can change the grammar"
 
@@ -221,3 +221,59 @@ old = ''': before-part-out ( part -- )
 new = ''': before-part-out ( part -- )'''
 test = "$GFORTH tests/text/program-words.fs"
 reason = "a missing part before a command's word is read as a tree, from an address that is none"
+
+[[fault]]
+id = "program-own-form"
+file = "src/text/signs.fs"
+old = '''drop ?no-own-form act+'''
+new = '''drop 2drop act+'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "theorem[[ .. ]] is a declaration in Lean's order that is not asked for the constant it promises"
+
+[[fault]]
+id = "program-own-form-bracket"
+file = "src/text/signs.fs"
+old = '''2dup 1- openers name-table-find 0<>  if'''
+new = '''false if'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "attribute[[ .. ]] is a second way to say attribute[ .. ]"
+
+[[fault]]
+id = "program-short-action"
+file = "src/cli/text-out.fs"
+old = '''s" doElem" in-category? if drop true else'''
+new = '''s" doElem" in-category? if drop false else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "run_cmd[[ do return ]] counts as translated"
+
+[[fault]]
+id = "program-short-command"
+file = "src/cli/text-out.fs"
+old = '''dup s" command" in-category? if drop true exit then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "mutual[[ inductive .. ]] counts as translated"
+
+[[fault]]
+id = "program-itself"
+file = "src/cli/text-out.fs"
+old = '''[: ['] program-node? node-inside? ;] any-child? ;'''
+new = '''['] program-node? node-inside? ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "every command counts as holding a command, itself"
+
+[[fault]]
+id = "program-opens-from-nowhere"
+file = "src/text/ask.fs"
+old = '''asked-env counted 2 asked counted opens counted name namespaces-meant ;'''
+new = '''asked-env counted 0 box opens counted name namespaces-meant ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "in namespace Outer, open Inner in opens nothing: its names and signs are read as unknown"
+
+[[fault]]
+id = "program-word-of-two"
+file = "src/text/sign-words.fs"
+old = '''child-of leaf-text ?one-token word-out  k ;'''
+new = '''child-of leaf-text word-out  k ;'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "a command whose word has a blank is written as two words"

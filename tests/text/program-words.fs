@@ -55,6 +55,9 @@ T{ s" registerHint[ 'register_hint num[ '200 ] abel[ 'abel ] ]" s" register_hint
    s" declareFoo[ null[ docComment[ '/-- 'd-/ ] ] attrKind[ null[ 'local ] ] 'declare_foo '[ null[ A '~, B ] '~] ]"
    s\" /-- d-/\nlocal declare_foo[[ [ A, B] ]]" becomes
    s" k[ null[ attributes[ '@[ null[ simp ] '] ] ] 'word ]" s" @[ simp ] word[[ ]]" becomes  s" k[ a b ]" wordless -> true true true true }T
+\ A command's word is one token.
+: word-of ( c-addr u -- stx ) 0 file# !  2>r 0 box s" k" dotted mk-empty-array 2r> atom-of array-push 1 ctor-3 ;
+T{ s" run" word-of text-new ' up-to-word-out catch nip  s" run it" word-of text-new ' up-to-word-out catch nip -> 0 no-words }T
 \ What stands between the brackets: a string over lines is one token too, a name with blanks as well.
 T{ s\" \"a\nb\"" ' ?argument catch nip nip  s" x.y" ' ?argument catch nip nip
    s" «a b».c" ' ?argument catch nip nip  s" a b" ' ?argument catch nip nip -> 0 0 0 no-words }T

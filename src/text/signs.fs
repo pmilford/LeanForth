@@ -56,11 +56,13 @@ lf-text-private set-current
 : pattern-ends? ( n c-addr u end-addr end-u -- flag ) lfa-token= swap 0= and ;
 : ?pattern-goes-on ( u end-addr end-u -- )   \ u: the token's length, 0 behind the last
   rot if 2drop exit then  s" no '" why+ why+ s" ' ends this pattern" refuse ;
+: more-pattern? ( n "token" end-addr end-u -- n c-addr u flag )   \ false: its end
+  {: n e v :}  next-token  dup e v ?pattern-goes-on
+  {: a u :}  n a u  n a u e v pattern-ends? 0= ;
 : pattern-to ( "pattern end" end-addr end-u -- p )
-  level-max closed whole 0 0 0 {: e v p n a u :}
-  begin next-token to u to a  u e v ?pattern-goes-on
-    n a u e v pattern-ends? 0= while
-    n a u pattern-token to n  p here-token part+ drop repeat  p ;
+  level-max closed whole {: e v p :}
+  0 begin e v more-pattern? while pattern-token  p here-token part+ drop repeat
+  2drop drop p ;
 : pattern-taken ( "pattern :=" -- p ) s" :=" pattern-to ;
 
 : sign-begun ( "pattern :=" -- )
@@ -82,9 +84,15 @@ lf-text-private set-current
 : tokens-given ( "tokens ]]" -- )
   the-token 2 - names-heading  level-max closed whole arguments-to drop
   command+ command-done ;
+\ theorem[[ .. ]] would be a second way to say what has words, and one that is asked less.
+: own-form? ( c-addr u -- flag )   \ of COMMAND[[ : a word of its own, or COMMAND[
+  2dup 1- openers name-table-find 0<>  if 2drop true else 2 - spelling 0<> then ;
+: ?no-own-form ( c-addr u -- )
+  own-form? s" this command has words of its own" ?refuse ;
 :noname ( "tokens ]]" c-addr u -- true | c-addr u false )   \ any other command
   dup 3 < if false exit then
-  2dup s" [[" text-ends? dup if act+ tokens-given nip nip then ; is general-command
+  2dup s" [[" text-ends? dup if
+    drop ?no-own-form act+ tokens-given true then ; is general-command
 : terms-given ( "tokens ]]" -- ) lean-counted tokens-given ;
 : value-given ( "name := v" -- )
   heading the-token own-name!  name-token 2drop here-token command+
