@@ -82,6 +82,48 @@ T{ one part-of to a  regions-same? main-part one over-put regions-same? -> true 
 \ Let go, it stays seen, whatever is asked later.
 T{ a gone regions-same?  two part-of gone regions-same? -> false false }T
 T{ maps-new regions-same? -> true }T
+\ A program that has had the file mapped for writing since before, and wrote to that page
+\ already, writes to it again: seen, though the system notes no time for a page that waits
+\ to go to the disk.
+lf-lib-private order+
+: shared-at ( name u -- addr )
+  r/w open-file throw >r  0 4096 3 1 r@ fileno 0 nr-mmap system-call
+  r> close-file throw  dup 0< abort" no shared mapping" ;
+one shared-at constant writer
+: written-again ( -- ) writer 100 + c@ writer 100 + c! 30 sleep-ms ;
+T{ written-again one part-of to a  a at-base? regions-same? written-again regions-same?  a gone
+   -> true true false }T
+writer 4096 file-unmapped
+order-
+\ On another file system than ext4 (here one in memory, where that does not help) a file
+\ is read.
+: shm-name ( -- c-addr u ) s" /dev/shm/leanforth-region-mapped-" steady-us 0 <# #s #> s+ ;
+: on-other ( name u -- flag )   \ whether the file is mapped there
+  {: a u :}  a u part-put  a u part-of dup at-base? swap gone  a u delete-file throw ;
+: noted-on ( name u -- flag )
+  r/o open-file throw >r r@ pad file-noted r> close-file throw ;
+T{ s" /proc/self/status" noted-on one noted-on -> false true }T
+T{ maps-new s" /dev/shm" file-status nip 0= [if] shm-name on-other [else] false [then]
+   -> false }T
+T{ maps-new one part-of dup at-base? swap gone regions-same? -> true true }T
+\ An address that was let go is anybody's: it is not unmapped once more, nor asked for.
+T{ base-of map-end base-of map-bits -> false 0 }T
+\ Reached through a symbolic link, as whole folders of module files can be: the same file as
+\ long as the one it leads to is; seen when that one changes.
+s" link.olean" scratch-file 2constant link-name
+: linked ( -- ) s" ln -s '" one s+ s" ' '" s+ link-name s+ s" '" s+ system $? throw ;
+T{ linked link-name part-of to a  a at-base? regions-same?  main-part one over-put regions-same?
+   a gone maps-new -> true true false }T
+\ Another context knows nothing of the files that this one mapped (so nobody may ask there),
+\ and its end lets go of its own.
+lf-context @ constant home   context-new throw constant other
+one part-put
+: there ( -- flag )   \ mapped there; and at home changed, or not
+  other context-use  maps-new  one part-of at-base?  home context-use ;
+T{ there base-of map-bits regions-same? -> true 0 true }T
+T{ main-part one over-put regions-same?  other context-use regions-same? home context-use
+   -> true false }T
+T{ other context-free base-of ' @ catch nip 0<> -> 0 true }T
 \ Changed, and let go before anybody asked: seen as well.
 T{ one part-of to a  main-part one over-put  a gone regions-same? -> false }T
 \ Of two files, at two addresses, either can be the one that changed.
@@ -225,4 +267,16 @@ T{ 7 regions-anew anew-from  nobody 9 regions-anew anew-from -> 7 7 }T
 T{ maps-new 24 bits-new 24 + 8 bits-new = -> true }T
 T{ maps maps-room @ 8 + bits-new drop  maps maps-room @ maps-piece 8 - < -> true }T
 T{ maps-piece 64 + bits-new maps-piece + 56 + @ maps maps-room @ -> 0 0 }T
+\ What was taken for a file that could not be mapped is taken again.
+T{ maps-new 24 bits-new drop  64 bits-new dup bits-back  64 bits-new = -> true }T
+one part-put
+131072 zero-pages 65535 + -65536 and constant occupied
+: made-at ( base -- flag )
+  one mk-string one r/o open-file throw {: base fname fid :}
+  fname fid main-part nip base map-made  fid close-file throw  fname dec ;
+T{ maps-new 8 bits-new 8 +  occupied leans-base? occupied made-at  8 bits-new 3 roll = -> true false true }T
+\ The end of a context gives every piece back.
+: no-more? ( a-addr -- flag ) ['] @ catch nip 0<> ;
+T{ maps-new 24 bits-new maps-piece bits-new maps-free  no-more? swap no-more?
+   maps maps-pieces @ maps maps-room @ -> true true 0 0 }T
 .( src/rt/region-map.fs: all tests passed) cr bye

@@ -126,8 +126,8 @@ reason = "the object map of a believed file is taken for an answer"
 [[fault]]
 id = "map-believed-stays"
 file = "src/rt/region-map.fs"
-old = '''  false m mapped-believed !  u map-bytes'''
-new = '''  u map-bytes'''
+old = '''  false m mapped-believed !  dup inc'''
+new = '''  dup inc'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file mapped where a believed one was is taken for believed"
 
@@ -314,3 +314,20 @@ old = '''= if sum-digest else drop 0 then ;'''
 new = '''2drop sum-digest ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/file-sums.fs"
 reason = "a sum that is not made yet is taken for one"
+
+[[fault]]
+id = "maps-pieces-stay"
+file = "src/rt/region-map.fs"
+old = '''maps maps-files memo-free
+  pieces-free'''
+new = '''maps maps-files memo-free'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the object maps of a context stay in memory after its end"
+
+[[fault]]
+id = "maps-back-untaken"
+file = "src/rt/region-map.fs"
+old = '''else bits bits-back then ;'''
+new = '''else bits 8 + bits-back then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the next object map does not begin where the unused one did"

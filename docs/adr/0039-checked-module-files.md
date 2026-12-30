@@ -42,7 +42,7 @@ Any program that runs as the user. That includes a program that a Lean file's co
 Today's equal is a forged kept proof: the same writer, the same `False`. The list is wider, as said above. `--final`, `check` and `warm` read none of it.
 
 ## Races
-- *A file changes after it was hashed.* ADR 0038's question finds it before a verdict and before a row is written. Its limit stays: a program that has held a writable shared mapping of the file since before the run can change it unseen.
+- *A file changes after it was hashed.* ADR 0038's question finds it before a verdict and before a row is written. That holds also for a program that has held a writable shared mapping of the file since before the run: a file is mapped, and so believed or given a row, only on ext2 to ext4, and only after what others wrote to it is on the disk (rule 1 there).
 - *A file is replaced while it is opened.* The open file is asked, mapped and hashed; its name plays no part until the question at the end.
 - *Two runs write at once.* The later rename stays; rows of the other are lost, not mixed.
 
@@ -67,7 +67,7 @@ Tests: `tests/rt/region-mapped.fs` (the same bytes in memory by both ways; lists
 
 ## Part A, remembered sums: not built, not approved
 *The file with this device, inode, size, time of writing and time of change had this SHA-256.* It would save hashing 7.7 GB in each run (40 % of the first process's time in the earlier profile). It needs a yes of its own, and first:
-- **A file can change with all five numbers the same (F5, ran on ext4 and tmpfs).** A program that has a writable shared mapping and wrote to a page before writes to it again, and the system notes no new time until the page has gone to the disk. In one run that is ADR 0038's limit; in a list it would last. The repair to try: `fsync` of the open file, then its record, the hash, and the record again. That helped on ext4 and **not on tmpfs**. xfs and btrfs were not tried; its cost for 54,880 files is not measured. So the list of file systems would hold only those on which this test ran, today ext4.
+- **A file can change with all five numbers the same (F5, ran on ext4 and tmpfs).** A program that has a writable shared mapping and wrote to a page before writes to it again, and the system notes no new time until the page has gone to the disk. In one run that is ADR 0038's limit; in a list it would last. For one run that is repaired (`file-settled`, ADR 0038); for a list that outlives the run the same is to be tried: `fsync` or `sync_file_range` of the open file, then its record, the hash, and the record again. That helped on ext4 and **not on tmpfs**. xfs and btrfs were not tried; its cost for 54,880 files is not measured. So the list of file systems would hold only those on which this test ran, today ext4.
 - **What is concluded under a remembered sum is written under it (F6).** One wrong sum would put new kept proofs and rows under the key of other bytes for good, and end K14's promise, "a row can never stand under the key of other bytes". So a row of the list above only ever comes from a sum made in the same run (C5), whatever becomes of A; for kept proofs the owner would have to give up K14's promise or take the same rule.
 - After a power cut, new data beside an old time of change is thinkable (not tried).
 - `file-sums.fs` says that no program can set the time of the last change. True, but by the first point a change need not set it: the sentence is to be corrected.

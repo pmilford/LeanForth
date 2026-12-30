@@ -1226,8 +1226,16 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
   cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then  true el el-ended ! ;
+\ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
+\ with the file. So before a verdict, and again after the last use of one, the files are
+\ asked for: one that changed since it was opened, and nothing counts.
+: ?files-unchanged ( -- )
+  regions-same? ?exit
+  s" a module file changed on the disk while it was in use: nothing counts, run again"
+  exit-undecided fail ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
+  ?files-unchanged
   el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
   ?no-comparison  s" Lean reported errors" ?no-output
   ['] j-errors ['] t-errors reported ;
@@ -1247,13 +1255,6 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
 : all-settled ( -- )
   el el-handed @ if units-settle exit then
   ?paired  el el-env @ import-rule el el-public @ settle 0= if unreadable then ;
-\ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
-\ with the file. So before a verdict, and again after the last use of one, the files are
-\ asked for: one that changed since it was opened, and nothing counts.
-: ?files-unchanged ( -- )
-  regions-same? ?exit
-  s" a module file changed on the disk while it was in use: nothing counts, run again"
-  exit-undecided fail ;
 \ Only a development run goes by the list of good module files, and never warm (ADR 0039).
 : may-believe? ( -- flag ) el el-warm @ if false else keeps? then ;
 : ?all-looked-at ( -- )

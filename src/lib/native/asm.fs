@@ -33,6 +33,8 @@
 \ word laid down for its operands are kept in a table (forms) and copied the next time.
 \ What depends on the place or is one of many numbers (a distance, a constant) is a hole
 \ in such a form, filled in after the copy. The bytes are the assembler's own either way.
+\ (No memo.fs: the table never grows, as it is written while code is made, and the last
+\ form of a place stays, so that nothing is ever to be taken out.)
 \
 \ THROW codes: native-full (-4140), the region has no room; native-far (-4141), a target
 \ out of reach; native-form (-4142), an operand that has no right encoding.
@@ -59,7 +61,7 @@ module-close
 
 lf-native module-open
 \ ---- The region: 256 MB, or a quarter of a smaller dictionary. LeanForth's words fill
-\ 2 MB of it, all functions of Lean would fill 126; what stays empty costs no memory. (So
+\ 2.7 MB of it, all functions of Lean would fill 126; what stays empty costs none. (So
 \ it is a section of Gforth's of its own: for each cell allotted in the dictionary Gforth
 \ writes down a place in the source, which took as much memory again, and 0.15 seconds.)
 \ Where the system gives no such stretch of addresses, a page: nothing finds room in it,
@@ -95,7 +97,7 @@ asm: jmp g-jmp  asm: jmpif g-jmpif  asm: setif g-setif  asm: d) g-d)
 asm: i) g-i)  asm: disp g-disp  asm: disp# g-disp#  asm: r#) g-r#)  asm: rel) g-rel)
 asm: # g-#  asm: l# g-l#  asm: .d long  asm: .w short  asm: .b byte  asm: -rex g-plain
 asm: modf, g-modf  asm: mod0f two-byte  asm: cmovif g-cmovif  asm: >codes g->codes
-asm: .amd64 g-reset
+asm: .amd64 g-reset  asm: .64now g-64now  asm: byte? g-byte?
 : ours+rel ( -- ) ;
 create our-codes ' code-byte , ' code-here , ' code-allot , ' c! , ' ours+rel ,
 \ Run xt with the assembler writing to the region.
@@ -131,7 +133,8 @@ end-structure
 8192 constant forms#
 create forms forms# /form * allot   forms forms# /form * erase
 : form-at ( a b c xt -- form )
-  hash-cell hash-cell hash-cell hash-folded forms# 1- and /form * forms + ;
+  {: a b c xt :}  a b hash-cell c hash-cell xt hash-cell   \ (their order counts)
+  hash-folded forms# 1- and /form * forms + ;
 : form-of? ( a b c xt form -- flag )
   {: a b c xt f :}  f form-word @ xt = if
     f form-operands dup @ a = if cell+ dup @ b = if cell+ @ c = exit then then drop then
@@ -143,23 +146,25 @@ create forms forms# /form * allot   forms forms# /form * erase
   {: a b c xt from f :}  code-here from - dup 16 u> if drop exit then  f form-size !
   from 2@ f form-bytes 2!  f form-operands {: to :}
   a to !  b to cell+ !  c to 2 cells + !  xt f form-word ! ;
+\ long, short or byte was said and waits for its instruction, which is another one then.
+: prefixed? ( -- flag ) g-64now @ 0= g-byte? @ or ;
 \ What xt lays down for a b c, which it takes: copied, or made and kept.
 : laid-down ( a b c xt -- )
+  prefixed? if execute exit then
   {: a b c xt :}  a b c xt form-at {: f :}
   a b c xt f form-of? form-fits? and if f form-copied exit then
   code-here {: from :}  a b c xt execute  a b c xt from f form-kept ;
 \ n kept: NAMES... defines each of these instruction words of n operands again, as one
-\ that goes through the table. What was defined before goes on with the old one, and a
-\ word that says long, short or byte first must: the table does not know of it.
+\ that goes through the table. What was defined before goes on with the old one.
 : dropping ( xt n -- xt' )   \ xt behind n cells that it does not know of
   {: xt n :}  :noname  n 0 ?do postpone drop loop  xt compile,  postpone ; ;
-: again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
+: kept-again ( c-addr u n -- )   \ : mov, 0 [: drop mov, ;] laid-down ;
   3 swap - {: a u n :}  a u get-current find-name-in name>interpret n dropping {: xt :}
   a u get-current ['] : named-in  n 0 ?do 0 postpone literal loop
   xt postpone literal  postpone laid-down  postpone ; ;
 : kept: ( n "names"... -- )
   warnings @ {: n told :}  warnings off
-  begin parse-name dup while n again repeat 2drop  told warnings ! ;
+  begin parse-name dup while n kept-again repeat 2drop  told warnings ! ;
 
 \ ---- Between memory and registers: 8 bytes, or fewer with zeros above.
 : ld, ( disp base reg -- ) >r mem r> reg g-mov ;
@@ -235,7 +240,8 @@ create forms forms# /form * allot   forms forms# /form * erase
 
 \ ---- Jumps and calls. The distance is a hole of four bytes: a forward one is laid down
 \ with the hole's place kept, and lands says where it goes. A jump over less than 128
-\ bytes whose target is known is Gforth's short form.
+\ bytes whose target is known is Gforth's short form. (near measures from the start of the
+\ instruction, so the last few bytes of the 2 GB ahead are refused as well.)
 : near ( addr -- addr ) dup code-here - n32? 0= far-throw ;
 : later ( -- addr ) code-here 1048576 + ;
 : call-far, ( -- ) later g-rel) g-plain g-call ;

@@ -89,6 +89,13 @@ T{ far-off self-at self-start s" Unit" compare far-off 8192 file-unmapped -> tru
 T{ empty-at 0<> empty-at 1048576 zero-ends  5 empty-at 8192 + ! empty-at 8192 + @ -> true 0 0 5 }T
 T{ empty-at 1048576 file-unmapped  empty-at ' c@ catch nip 0<> -> true }T
 T{ 1 62 lshift zero-pages 0 zero-pages -> 0 0 }T
+\ The kind of file system (proc's number is $9fa0), and a file whose bytes are on the disk;
+\ a pipe has neither.
+: of-file ( c-addr u xt -- x )
+  {: xt :} r/o open-file throw dup xt execute swap close-file throw ;
+T{ s" /proc/self/status" ' fid-system of-file  s" tests/lib/process.fs" ' fid-system of-file 0=
+   -> $9fa0 false }T
+T{ s" tests/lib/process.fs" ' file-settled of-file -> true }T
 \ An older Linux takes the address for a hint only: a file that lands elsewhere is let go.
 lf-lib order+ lf-lib-private order+
 T{ far-off self-at  far-off 65536 + 8192 far-off landed?  far-off ' c@ catch nip 0<> -> true false true }T

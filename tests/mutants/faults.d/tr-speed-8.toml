@@ -112,7 +112,7 @@ reason = "only the last mapped file is asked for"
 [[fault]]
 id = "map-change-forgotten"
 file = "src/rt/region-map.fs"
-old = '''m same-still? 0= if true maps maps-changed ! then'''
+old = '''dup same-still? 0= if true maps maps-changed ! then'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file that changed and was let go is not told"
@@ -120,7 +120,7 @@ reason = "a file that changed and was let go is not told"
 [[fault]]
 id = "map-never-ended"
 file = "src/rt/region-map.fs"
-old = '''addr m mapped-size @ file-unmapped  '''
+old = '''m mapped-at @ m mapped-stat stat-size file-unmapped'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "the memory stays, and the address is never free again"
@@ -196,3 +196,117 @@ old = '''  keeping? if ?files-as-read then  keeping?'''
 new = '''  keeping?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a proof is kept under the sum of a module file that changed"
+
+[[fault]]
+id = "map-unsettled"
+file = "src/rt/region-map.fs"
+old = '''  fid file-settled if fid'''
+new = '''  true if fid'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a program that wrote to the file through a mapping before the run writes again, unseen"
+
+[[fault]]
+id = "map-on-any-system"
+file = "src/rt/region-map.fs"
+old = '''fid fid-system ext4-system <> if false exit then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a file is mapped where a later write through a mapping gives it no new time"
+
+[[fault]]
+id = "settled-half"
+file = "src/lib/process.fs"
+old = '''7 constant sync-whole'''
+new = '''0 constant sync-whole'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "nothing is written to the disk, so nothing is noted"
+
+[[fault]]
+id = "form-after-prefix"
+file = "src/lib/native/asm.fs"
+old = '''  prefixed? if execute exit then
+'''
+new = ''''''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "an instruction made after long, short or byte is copied for the plain one"
+
+[[fault]]
+id = "form-byte-unseen"
+file = "src/lib/native/asm.fs"
+old = '''g-64now @ 0= g-byte? @ or ;'''
+new = '''g-64now @ 0= ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "the same after byte alone"
+
+[[fault]]
+id = "jump-never-soon"
+file = "src/lib/native/asm.fs"
+old = ''': soon? ( addr -- flag ) code-here 2 + - -128 128 within ;'''
+new = ''': soon? ( addr -- flag ) drop false ;'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "every jump to a known place takes the long form"
+
+[[fault]]
+id = "map-link-itself"
+file = "src/rt/region-map.fs"
+old = '''st[ true name-stat'''
+new = '''st[ false name-stat'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "a module file reached through a link counts as changed in every run"
+
+[[fault]]
+id = "map-ended-twice"
+file = "src/rt/region-map.fs"
+old = '''maps maps-files memo-at dup if dup mapped-bits @ 0= if drop 0 then then ;'''
+new = '''maps maps-files memo-at ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "memory that got the address of a file let go is unmapped with it"
+
+[[fault]]
+id = "maps-outlive-context"
+file = "src/rt/region-map.fs"
+old = '''  ['] ?let-go maps maps-files memo-each  maps'''
+new = '''  maps'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the files of a context stay mapped after its end, and nobody knows of them"
+
+[[fault]]
+id = "maps-teardown-unsaid"
+file = "src/rt/region-map.fs"
+old = '''' maps-free context-teardown'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
+reason = "the same, the end of the context asking nothing"
+
+[[fault]]
+id = "warm-reads"
+file = "src/cli/warm.fs"
+old = '''  true regions-map  true dup'''
+new = '''  false regions-map  true dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "warm copies its module files, unseen"
+
+[[fault]]
+id = "errors-over-changed-files"
+file = "src/cli/elab.fs"
+old = '''  ?files-unchanged
+  el el-refused @'''
+new = '''  el el-refused @'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "Lean's errors over a module file that changed are told as the file's own"
+
+[[fault]]
+id = "landed-elsewhere"
+file = "src/lib/process.fs"
+old = '''at a = if true exit then'''
+new = '''at 0> if true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "on a system before Linux 4.17 a file mapped at another address counts as at the one asked for"
+
+[[fault]]
+id = "form-order-lost"
+file = "src/lib/native/asm.fs"
+old = '''{: a b c xt :}  a b hash-cell c hash-cell xt hash-cell'''
+new = '''hash-cell hash-cell hash-cell'''
+test = "scripts/gforth-fast tests/lib/native/asm.fs"
+reason = "instructions with their operands exchanged push each other out of the table: three times as many are written anew"

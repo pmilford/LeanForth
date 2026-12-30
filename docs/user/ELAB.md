@@ -452,9 +452,9 @@ changes in such a file on the disk can then change in memory too. So a run asks,
 the one it opened. If one was written, replaced or deleted, also with the same content, nothing counts: status 2, `a module file changed on the disk while it was in use: nothing
 counts, run again`, and no proof is kept. This happens when `lake build` runs beside it. A file cut short can also stop the run with an internal fault; that is no verdict either.
 
-Two limits. The question rests on the times that the file system keeps: on a network or Windows drive that keeps none, a change could be missed. And a program of
-yours that holds the file open for writing in a special way (a shared mapping) could change it unseen, as it could change LeanForth itself. `--final` does not depend on
-either: it reads each file once into its own memory. So do Gforth 0.7.3 and other systems than Linux on x86-64.
+The question rests on the times that the file system keeps, so this is done only for module files on ext4 (and ext2, ext3), the usual file system of Linux and WSL. From any other place, a network
+or Windows drive for example, the files are read as a whole, which takes longer and gives the same answers. `--final` always reads each file once into its own memory. So do Gforth 0.7.3 and other
+systems than Linux on x86-64.
 
 ### Files with a module header
 

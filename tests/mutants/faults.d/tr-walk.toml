@@ -21,7 +21,7 @@ reason = "a pointer past a part is looked for behind its object map"
 [[fault]]
 id = "walk-last-view-missing"
 file = "src/rt/region.fs"
-old = ''': views-zeroed ( n -- addr ) /view * dup allocated tuck swap erase ;'''
+old = ''': views-zeroed ( n -- addr ) /view * zeroed ;'''
 new = ''': views-zeroed ( n -- addr ) /view * dup allocated tuck swap 1 fill ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "the search of the other parts does not end after the last"
