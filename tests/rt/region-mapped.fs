@@ -272,12 +272,11 @@ T{ maps maps-room @ 8 + bits-new drop  maps maps-room @ maps-piece 8 - < -> true
 T{ maps-piece 64 + bits-new maps-piece + 56 + @ maps maps-room @ -> 0 0 }T
 \ What was taken for a file that could not be mapped is taken again.
 T{ maps-new 24 bits-new drop  64 bits-new dup bits-back  64 bits-new = -> true }T
-one part-put
-131072 zero-pages 65535 + -65536 and constant occupied
-: made-at ( base -- flag )
-  one mk-string one r/o open-file throw {: base fname fid :}
-  fname fid main-part nip base map-made  fid close-file throw  fname dec ;
-T{ maps-new 8 bits-new 8 +  occupied leans-base? occupied made-at  8 bits-new 3 roll = -> true false true }T
+\ (The address is taken by a file that no table knows of. Memory from zero-pages would not
+\ do: the system puts it above region-top now and then, and nothing is tried there.)
+one part-put  two part-put
+T{ maps-new 8 bits-new 8 +  base-of two file-at  main-part nip made-of  8 bits-new 3 roll =
+   base-of 4096 file-unmapped -> true false true }T
 \ The end of a context gives every piece back.
 : no-more? ( a-addr -- flag ) ['] @ catch nip 0<> ;
 T{ maps-new 24 bits-new maps-piece bits-new maps-free  no-more? swap no-more?
