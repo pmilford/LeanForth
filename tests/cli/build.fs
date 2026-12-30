@@ -55,16 +55,16 @@ variable to-slab
 : ending ( k -- c-addr u )
   case 0 of s" .olean" endof 1 of s" .olean.server" endof 2 of s" .olean.private" endof
     3 of s" .ir.sig" endof 4 of s" .ir" endof 0 0 rot endcase ;
-variable examples-said
+2variable units-said   s\" e \n" units-said 2!   \ what bridge/units.fs would write
 : parts-sent ( status name-addr name-u n why-addr why-u -- )
-  {: a u n b v :}  say-n n say-n examples-said @ say-n v say-n s\" \n" say
+  {: a u n b v :}  say-n n say-n v say-n s\" \n" say
   n 0 ?do a u i ending fixture-part nip say-n loop s\" \n" say  b v say
-  n 0 ?do a u i ending fixture-part say loop ;
+  n 0 ?do a u i ending fixture-part say loop  units-said 2@ say ;
 : sends-with ( status "name" -- ) parse-name 1 s" words" parts-sent ;
 : sends ( "name" -- ) 0 sends-with ;
 : sends-five ( "name" -- ) 0 parse-name 5 s" ok" parts-sent ;
 : ends ( status "why" -- )   \ with that status and no parts
-  say-n 0 say-n 0 say-n parse-name dup say-n s\" \n\n" say say ;
+  say-n 0 say-n parse-name dup say-n s\" \n\n" say say ;
 : raw ( -- ) 10 parse say ;   \ the rest of the line as it is
 : dies ( -- ) 9 (bye) ;
 : throws ( -- ) -4 throw ;
@@ -74,7 +74,7 @@ variable examples-said
 
 : two-ends ( -- ) s\" \n\n" say ;
 : long-part ( -- )   \ of more bytes than come
-  0 say-n 1 say-n 0 say-n 2 say-n s\" \n99999 \nok" say s" abc" say ;
+  0 say-n 1 say-n 2 say-n s\" \n99999 \nok" say s" abc" say ;
 \ What the code of a file (It) finds below DIR, by the runtime's words; which answers are not
 \ as they have to be is printed, and then the file ends as one with an error.
 variable looked   variable other-looks
@@ -91,6 +91,7 @@ variable looked   variable other-looks
   s" Base.olean" region-read -1 = is-so  s" Later.olean" region-read told-so = is-so
   s" Base.olean" kind-of 1 = is-so  s" " kind-of 0= is-so
   s" Later.olean" asked none-such = is-so  s" Base.olean.server" asked none-such = is-so
+  s" Base.olean/" asked none-such = is-so
   s" ./Base.olean" asked denied = is-so  s" ../build-src/Base.lean" asked denied = is-so
   s" Base.olean" 0 opened denied = is-so  s" Later.olean" 0 opened denied = is-so ;
 : looks-write ( -- )
@@ -162,12 +163,12 @@ T{ s" One --limit 1 --json" built
 T{ s" One --strict-axioms" built -> 6 }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
-s\" - Base\nsends Free" s" Free" source   s\" - Base\n2 examples-said ! sends Marked" s" Marked" source
+s\" - Base\nsends Free" s" Free" source   s\" - Base\nsends Marked" s" Marked" source
 s\" - Base\nsends Other" s" Other" source   s\" - One Other\n1 ends last" s" Twice" source
 T{ s" Free" built  s\" Free: accepted: 1 constants\nmodules: 2;" said? -> 0 true }T
 T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true }T
 T{ s" Marked" built
-   s" ; passed Lean's relaxed check: 1; examples, by its own process's word: 2" said? -> 0 true }T
+   s" ; passed Lean's relaxed check: 1" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
 
 \ ---- Files that are refused: status and why, no module file, nothing that imports them run,
@@ -199,11 +200,11 @@ T{ s" dies" s" the process of this file" refused?  s" throws" s" the process of 
    s" noop" s" did not send its whole message" refused? -> 5 true 5 true 5 true }T
 : not-whole? ( c-addr u -- flag )
   s" the process of this file did not send its whole message" refused? swap 5 = and ;
-T{ s" raw 0 1 0 2" not-whole?  s" 0 ends ok raw 7" not-whole?  s" sends One raw x" not-whole?
+T{ s" raw 0 1 2" not-whole?  s" 0 ends ok raw 7" not-whole?  s" sends One raw x" not-whole?
    -> true true true }T
-T{ s" 0 say-n 6 say-n 0 say-n 0 say-n two-ends" not-whole?
+T{ s" 0 say-n 6 say-n 0 say-n two-ends" not-whole?
    s" 8 ends odd" not-whole?  s" 1152921504606846976 ends odd" not-whole?
-   s" 0 say-n 1 say-n 0 say-n 1152921504606846976 say-n two-ends" not-whole?
+   s" 0 say-n 1 say-n 1152921504606846976 say-n two-ends" not-whole?
    -> true true true true }T
 T{ s" long-part" not-whole? -> true }T
 \ (What a file printed is shown with it, and is no part of the message.)
@@ -214,13 +215,17 @@ T{ s\" s\" hello\" stdout write-file throw sends One" one-file s" hello" said? s
 T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
 s" ln -s '" out s+ s" ' '" s+ src s+ s" /Way'" s+ shell
 T{ s" looks-out" one-file s" It: accepted: 2 constants" said? -> 0 true }T
-\ A part taken from the disk meanwhile changes nothing for the files after it.
+\ A part taken from the disk meanwhile changes nothing for the files after it; the end of
+\ the report names it.
 s\" - Base\ndisk-gone Base.olean  sends One" s" One" source
 : over-one ( -- ) s" One.olean" region-read -1 = is-so  s" Base.olean" region-read -1 = is-so
   s" Base.olean" kind-of 1 = is-so ;
+: folder-says? ( c-addr u -- flag )   \ the report names that file as changed
+  2>r s" changed or gone since this run accepted it: " out s+ 2r> s+ said? ;
 s\" - Base One\nover-one 1 ends looked" s" Top" source
 T{ s" Top" built s" One: accepted" said? s" Base.olean" there? s" One.olean" there? s" look " said?
-   -> 1 true false true false }T
+   s" /Base.olean" folder-says?  s" /One.olean" folder-says?
+   -> 4 true false true false true false }T
 \ What was refused can be read by nobody, though a file of that name is there.
 s\" - Base\nput-there It.olean One.olean sends Bad" s" It" source
 s\" - Base\ns\" It.olean\" when-there s\" It.olean\" region-read told-so = is-so s\" It.olean\" asked none-such = is-so sends Fine" s" Side" source
@@ -255,7 +260,8 @@ T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
 \ A folder taken away is made again, and what was in it stays away; later files do not miss it.
 s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
 T{ s" Links" built  s" A.One: accepted" said?  s" A.Two: accepted" said?
-   s" A/One.olean" there?  s" A/Two.olean" there? -> 1 true true false true }T
+   s" A/One.olean" there?  s" A/Two.olean" there?  s" /A/One.olean" folder-says?
+   -> 4 true true false true true }T
 \ A file whose code writes over a module in its own memory, and one that leaves a process
 \ behind: the files after them get what was accepted.
 lf-rt-private >order
@@ -325,7 +331,7 @@ T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " l
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
-T{ src s" -o: there is something already" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
+T{ src s" -o: it would be among the sources" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T
 s" build-shut" scratch-file 2constant shut   s" mkdir -m 555 '" shut s+ s" '" s+ shell
 T{ shut s" /x" s+ s" -o: cannot make the folder '" dir-says  s" rmdir '" shut s+ s" '" s+ shell -> 4 true }T
