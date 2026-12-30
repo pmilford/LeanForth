@@ -103,6 +103,14 @@ T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode sta
 T{ errno-there errno>ior  errno-invalid errno>ior -> -529 -534 }T
 T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
    st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
+\ The kind of what has a name, a link itself or what it leads to; of nothing, none.
+T{ s" tests/lib" true name-mode stat-folder?  s" /proc/self/exe" false name-mode stat-link?
+   s" /proc/self/exe" true name-mode stat-plain?  s" none" true name-mode -> true true true 0 }T
+\ The bytes of a plain file; not of a folder, a device, or nothing.
+: slurped ( -- ior n flag )   \ this file: freed, its first bytes compared, whether it came
+  s" tests/lib/process.fs" file-slurped >r  over 2 s" \ " compare >r  drop free r> r> ;
+T{ slurped -> 0 0 true }T
+T{ s" tests/lib" file-slurped  s" /dev/null" file-slurped  s" none" file-slurped -> false false false }T
 \ Of an open file: the one that was opened, whatever its name is by then.
 : opened-stat ( c-addr u -- errno ) r/o open-file throw dup st2 fid-stat swap close-file throw ;
 T{ s" tests/lib/process.fs" 2dup st true name-stat -rot opened-stat st st2 stat-same?  st2 stat-mode stat-plain?

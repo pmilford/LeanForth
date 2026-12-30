@@ -16,8 +16,9 @@
     "secondProofs",
     "onOtherAxioms",
     "axioms",
-    "examplesClaimed",
-    "parts"
+    "examples",
+    "parts",
+    "taken"
    ],
    "properties": {
     "module": {
@@ -67,10 +68,10 @@
      },
      "description": "the axioms of that kind that this module declares"
     },
-    "examplesClaimed": {
+    "examples": {
      "type": "integer",
      "minimum": 0,
-     "description": "examples of the file, by the word of the file's own process: nobody else checked them"
+     "description": "examples of the file, which are in no module file: checked by a second process, in this run or, when taken, in the earlier one"
     },
     "parts": {
      "enum": [
@@ -78,6 +79,10 @@
       5
      ],
      "description": "files written: NAME.olean, or it and four more"
+    },
+    "taken": {
+     "type": "boolean",
+     "description": "the module's files are of an earlier build into this folder, whose record fits: Lean's code was not run again for it. Every constant was checked again in this run"
     }
    },
    "description": "a module accepted and written"
@@ -128,8 +133,13 @@
    "required": [
     "format",
     "version",
+    "library",
+    "options",
+    "stoppedByLimit",
+    "changed",
     "modules",
     "accepted",
+    "taken",
     "notProved",
     "status"
    ],
@@ -140,6 +150,32 @@
     "version": {
      "const": "0.1"
     },
+    "library": {
+     "type": "string",
+     "description": "the module named on the command line"
+    },
+    "options": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the -D options, NAME=VALUE, in their order"
+    },
+    "stoppedByLimit": {
+     "type": "boolean",
+     "description": "--limit ended the list before the module named was reached: it was not built"
+    },
+    "changed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "files that at the end were not there, or not as this run judged them (status 4)"
+    },
+    "noRecords": {
+     "type": "string",
+     "description": "why this run wrote no records, so that no later one can go on from it; absent when it did"
+    },
     "modules": {
      "type": "integer",
      "minimum": 0
@@ -147,6 +183,11 @@
     "accepted": {
      "type": "integer",
      "minimum": 0
+    },
+    "taken": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "how many of these were taken from an earlier build"
     },
     "notProved": {
      "type": "integer",

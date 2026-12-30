@@ -256,8 +256,7 @@ errno-invalid errno>ior constant ior-invalid   \ "Invalid argument"
   part part-fname @ ior part-failed
   part part-fname @ string-text part part-partial partial-named drop ;
 : odd-file? ( s -- flag )   \ neither a file nor a folder, which can be opened
-  {: | st[ /stat ] :}  string-text st[ true name-stat if false exit then
-  st[ stat-mode dup stat-plain? swap stat-folder? or 0= ;
+  string-text true name-mode dup if dup stat-plain? swap stat-folder? or 0= then ;
 \ (A pipe is never opened: that would wait for its other end. When the name has no room
 \ it is empty, which names no file; partial-adopt then says so.)
 : odd-partial? ( fname part -- flag )

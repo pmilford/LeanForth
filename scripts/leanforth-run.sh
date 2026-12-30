@@ -201,9 +201,14 @@ if [ -n "$lf_route" ]; then
   esac
   # warm (docs/user/WARM.md) reads its requests from standard input. Gforth takes this
   # process's place, so that whoever ends it ends the command itself; the status is its own.
+  # So with build, which would go on writing module files after this process had been ended.
   if [ "$lf_command" = warm ]; then
     exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
       "$root/src/load/elab$lf_code.fs" -e "caller-shut warm-run (bye)" "${lf_args[@]}" "$@"
+  fi
+  if [ "$lf_command" = build ]; then
+    exec "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M \
+      "$root/src/load/elab$lf_code.fs" -e "caller-shut build-run 100 - (bye)" "${lf_args[@]}" "$@" </dev/null
   fi
   "$GFORTH" ${lf_quick:+"$lf_quick"} -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_route$lf_code.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null

@@ -181,7 +181,8 @@ lf-rt-private set-current
 \   io-answers! ( xt | 0 -- )  xt ( c-addr u -- n ) says what is there under a name for
 \       such code, and the disk is not asked: 1 nothing, 2 a file, 3 a folder; 4 what may
 \       not be asked; 0 for a name that the disk answers. No name that has an answer is
-\       opened for reading either
+\       opened for reading either. They are answer-disk (0), answer-none, answer-file,
+\       answer-folder and answer-refused
 begin-structure /io-state
   field: io-way-out         \ the command's own way out, or 0
   field: io-refused         \ the operations refused, a bit for each
@@ -193,6 +194,8 @@ end-structure
 cell-bits 2 - constant noted-closed   \ its bit, far above those of the operations
 lf-rt set-current
 : io-closed! ( xt | 0 -- ) io-state io-closed ! ;
+0 constant answer-disk  1 constant answer-none  2 constant answer-file
+3 constant answer-folder  4 constant answer-refused
 : io-answers! ( xt | 0 -- ) io-state io-answers ! ;
 : io-answer ( c-addr u -- n ) io-state io-answers @ ?dup if execute else 2drop 0 then ;
 : io-closed-tried? ( -- flag ) io-state io-refused @ noted-closed mask-bit? ;
@@ -368,8 +371,10 @@ lf-rt-private set-current
 \ The answers of io-answers!: a file or a folder, of no size and time, or an error.
 : answer-made ( type -- r ) 0 1 rot metadata-new 0 0 0 0 metadata-times io-result-mk-ok ;
 : answer-given ( fname n -- r )
-  case 2 of drop 1 answer-made endof  3 of drop 0 answer-made endof
-    1 = if 2 else 13 then swap decode-io-error io-result-mk-error 0 endcase ;
+  case answer-file of drop 1 answer-made endof
+    answer-folder of drop 0 answer-made endof
+    answer-none = if errno-none else errno-denied then
+    swap decode-io-error io-result-mk-error 0 endcase ;
 : asked-metadata ( fname follow? -- r )
   over string-text nul-inside? if drop nul-error exit then
   over string-text io-answer ?dup if nip answer-given exit then

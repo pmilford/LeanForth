@@ -14,10 +14,10 @@
 \ poll-fd! poll-room! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
-\ name-stat same-file? plain-file?
+\ name-stat name-mode same-file? plain-file? file-slurped
 \ fid-stat name-claimed name-placed file-locked lock-stands?
-\ errno-none errno-busy errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
-\ file-rights! process-dumpable! process-dumpable? process-closed?
+\ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
+\ file-opens? process-user file-rights! process-dumpable! process-dumpable? process-closed?
 \ process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
@@ -94,6 +94,11 @@
 \       another one has it. It ends with the process, however that ends, or by fd-close; a
 \       copy that closed its fd has no part in it, and no program started later has
 \   lock-stands? ( c-addr u fd -- flag )  the name still leads to the file locked
+\   name-mode ( c-addr u follow? -- mode | 0 )  what has that name, for stat-plain?,
+\       stat-folder?, stat-link? and stat-stream?, which all say no of the 0 of a name
+\       that nothing has (or that cannot be asked about)
+\   file-slurped ( c-addr u -- c-addr2 u2 true | false )  the bytes of a plain file, in a
+\       block of the heap that the caller frees; false: it is none, or cannot be read
 \   plain-file? ( c-addr u -- flag )  a file of bytes, or a link to one: no folder, and no
 \       device or pipe, whose reading may never end; false where the system does not say
 \   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
@@ -350,8 +355,8 @@ lf-lib set-current
 /stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
-2 constant errno-none  11 constant errno-busy  17 constant errno-there  38 constant errno-no-call
-22 constant errno-invalid
+2 constant errno-none  11 constant errno-busy  17 constant errno-there
+38 constant errno-no-call  22 constant errno-invalid  13 constant errno-denied
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
 : fd-stat ( fd a-addr -- errno | 0 ) nr-fstat call-2 negate ;
@@ -433,8 +438,10 @@ end-structure
   {: a u b v st :}  a u st stat-one true name-stat
   b v st stat-other true name-stat  or 0= ;
 lf-lib set-current
+: name-mode ( c-addr u follow? -- mode | 0 )
+  {: follow? | st[ /stat ] :}  st[ follow? name-stat if 0 else st[ stat-mode then ;
 : plain-file? ( c-addr u -- flag )
-  {: | st[ /stat ] :}  st[ true name-stat if false else st[ stat-mode stat-plain? then ;
+  true name-mode stat-plain? ;
 : file-slurped ( c-addr u -- c-addr' u' true | false )
   2dup plain-file? 0= if 2drop false exit then
   ['] slurp-file catch if 2drop false else true then ;

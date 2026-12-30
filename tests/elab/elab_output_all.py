@@ -19,7 +19,8 @@ from elab_output import FILES, ODD, PARTS, PLAIN, WRONG, report  # noqa: E402
 # NOT PROVED without a warning, which -DwarningAsError=true would make an error of pinned Lean's (as for sorry).
 BY_AXIOM = "axiom open' : 1 = 2\ntheorem one : 1 = 2 := open'\n"
 DYING = "theorem before : 1 = 1 := rfl\n#eval (IO.Process.exit 0 : IO Unit)\n"
-# Its own code writes beside the place of Failing's module file, which must not become one.
+# Its own code writes beside the place of Failing's module file, which must not become one: in one run for all it
+# may not, and is refused; by --separate it can.
 PLANTS = ("import Lean.Elab.Command\ntheorem plants : 1 = 1 := rfl\n"
           "#eval show IO Unit from do\n  let some out ← IO.getEnv \"OUT\" | return\n"
           "  IO.FS.writeFile (out ++ \"/Failing.olean.partial\") \"planted\"\n")
@@ -74,19 +75,20 @@ def main():
             out = top / way
             out.mkdir()
             (out / "Failing.olean").write_bytes(b"olean, an older one")
+            expected = {**STATUS, "Plants": 0 if way == "separate" else 2}
             status, output = elab_all(out, "--json", *more)
             *records, last = report(output)
             wrong = [e for line in (*records, last) for e in schema_subset.Validator(schema).errors(line)]
             wrong += [e for r in records for line in r["report"]
                       for e in schema_subset.Validator(lines_schema).errors(line)]
             expect(f"{way}: status {status}, the lines follow their schemas: {wrong[:3]}", status == 1 and not wrong)
-            expect(f"{way}: {last.get('moduleFiles')} of 6 written", last.get("moduleFiles") == 4)
+            expect(f"{way}: {last.get('moduleFiles')} of 6 written", last.get("moduleFiles") == list(expected.values()).count(0))
             for record in records:
                 file = record["file"][:-len(".lean")]
                 told = [line for line in record["report"] if "moduleFile" in line]
                 own, theirs = files(out, file), files(leans, file)
-                expect(f"{way}: {file}: status {record['status']}, {len(own)} parts", record["status"] == STATUS[file])
-                if STATUS[file] == 0:
+                expect(f"{way}: {file}: status {record['status']}, {len(own)} parts", record["status"] == expected[file])
+                if expected[file] == 0:
                     sizes = [{"file": str(out / f"{file}.{p}"), "bytes": len(own.get(p, b""))} for p in PARTS if p in own]
                     expect(f"{way}: {file}: Lean's bytes, and so said", own == theirs and len(own) > 0 and told == [
                         {"moduleFile": str(out / f"{file}.olean"), "written": True, "parts": sizes}])
@@ -95,7 +97,7 @@ def main():
                     expect(f"{way}: {file}: nothing written: {told}", own == older and len(told) == 1
                            and not told[0]["written"] and told[0]["olderThere"] == bool(older))
             left = [f.name for f in out.rglob("*.partial")]
-            expect(f"{way}: no partial is left: {left}", left == [] or left == ["Failing.olean.partial"])
+            expect(f"{way}: no partial is left: {left}", left == (["Failing.olean.partial"] if way == "separate" else []))
 
         # As text; what is refused at the start; a folder that takes no file.
         (source / "short").write_text("Plain.lean\nFailing.lean\n")

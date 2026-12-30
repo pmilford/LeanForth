@@ -250,7 +250,7 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"quick\":true}\n" asked$  s\" \"st
    -> 0 true 1 0 }T
 \ The run alone has the whole time again, and takes no one's place.
 T{ warm{ s\" WAITS\",\"seconds\":2" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?
-   s\" \"all\":" h-number 2200 >  s\" \"elaborate\":" h-number 2100 < -> 0 true true true }T
+   s\" \"all\":" h-number dup 2200 >  swap s\" \"elaborate\":" h-number - 1000 > -> 0 true true true }T
 T{ warm{ s\" WORKS\"" after-g  s\" \"cpu\":" h-number 380 > -> 0 true }T
 \ The process that it goes on from is lost: then the text is run from the start file.
 T{ warm{ s\" FELLS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged#
@@ -280,7 +280,8 @@ T{ warm{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"COUNTS\
 T{ warm{ s" LACKS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\"" told? -> 0 1 false true }T
 T{ warm{ s" ASKS" gone-on?  warm{ s" OPENS" gone-on? -> 0 1 false 0 1 false }T
 T{ warm{ s" ENDS" gone-on?  s\" \"id\":\"b\",\"status\":\"undecided\",\"code\":2," told? -> 0 1 false true }T
-T{ warm{ s" LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 1000 >
+\ (WORKS spends 200 ms of its own before; how much of its time a loop gets is the machine's.)
+T{ warm{ s" WORKS LOOPS" gone-on?  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"cpu\":" told-number 199 >
    -> 0 1 false true true }T
 T{ warm{ s\" import X\\nGOOD" gone-on?  s\" \"id\":\"b\",\"status\":\"other-imports\"" told? -> 0 1 false true }T
 \ One that was stopped while it went on harms not the one it went on from.

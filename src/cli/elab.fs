@@ -102,7 +102,7 @@ require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ./elab-output.fs
-require ./kept-closed.fs
+require ./folder-closed.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -148,6 +148,8 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   2 cells +field el-name    \ its module's dotted name when its path does not say it
   field: el-build           \ true: a file of `build`, judged by another process
+  field: el-paths           \ xt ( -- list ): Lean's search path, or 0: LEAN_PATH's
+  field: el-closer          \ xt ( -- ): closes names to the file's code, or 0: names-shut
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
@@ -431,9 +433,9 @@ texts-end constant seed-files
   el el-name 2@ dup if dotted exit then 2drop  el el-file 2@ below-here path-name ;
 : main-module ( -- name ) main-name ?dup 0= if s" _stdin" dotted then ;
 : search-path! ( list -- ) s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
-defer search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
-:noname ( -- ) 0 box io-mk-world path-from-env exit-malformed io-value search-path! ;
-is search-path
+: env-paths ( -- list ) 0 box io-mk-world path-from-env exit-malformed io-value ;
+: search-path ( -- )   \ of `build` its own folder alone (cli/build.fs)
+  el el-paths @ ?dup 0= if ['] env-paths then execute search-path! ;
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
 : module-setup ( -- opt )
@@ -484,8 +486,9 @@ is search-path
   dup exported-pass  0= el el-handed @ el el-build @ or and if named-pass then ;
 \ (An import's code runs first, its initialisers: the kept proofs are closed to it too,
 \ and stay so in this process.)
-defer names-closed ( -- )   \ to the file's code; for `build` its folder too
-:noname ( -- ) ['] kept-closed? io-closed! ; is names-closed
+: names-shut ( -- ) ['] writes-shut? io-closed! ;
+: names-closed ( -- )   \ to the file's code; `build` answers for its folder besides
+  el el-closer @ ?dup 0= if ['] names-shut then execute ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   names-closed
   io-mk-world initializers-on drop search-path  true el el-elaborating !
@@ -870,14 +873,17 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
   1 el el-operations +!  exit-undecided cli-code!  cause-kept ;
 : differs ( c-addr u why -- )
   3dup differs-noted  ['] j-unsupported ['] t-unsupported reported ;
-\ The file's code would have written to the kept proofs (kept-closed.fs): it was told that
-\ it may not.
+\ The file's code would have written to the kept proofs, or to the folder that this run
+\ writes to (folder-closed.fs): it was told that it may not.
+: closed-what ( -- c-addr u )
+  any-shut? if s" a change to the kept proofs or in the folder that this run writes to"
+  else s" a change to the kept proofs" then ;
 : closed-text ( -- c-addr u )
   s" no code of a file may write, rename or remove them; the run may differ from Lean's" ;
 : j-closed ( c-addr u why -- ) s" refused" j-operation ;
 : t-closed ( c-addr u why -- ) {: why :} type ." : refused: " why execute type cr ;
 : closed-told ( -- )
-  io-closed-tried? 0= if exit then  s" a change to the kept proofs" ['] closed-text
+  io-closed-tried? 0= if exit then  closed-what ['] closed-text
   3dup differs-noted  ['] j-closed ['] t-closed reported ;
 : operation-refused ( c-addr u -- ) ['] operation-text differs ;
 \ An answer that lacks no more than binder names and infos is right by Lean's ==, so the

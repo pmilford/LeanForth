@@ -7,10 +7,12 @@ src/bridge/built.fs as if a file's process had sent them
 - Stray proves `u` by `tw`, and Alike `h` by `tw` as One does; neither imports a module that has `tw`. Loop, which
   imports Alike, proves `tw` by `h`.
 - Bad has a right proof of `z`, then a wrong one of `x` and `y` over it; Fine has right ones of all three.
+- TwoBad has two wrong proofs, `x` before `w`. Clash proves another `tw`, by q : Q. Prefixed has the one name `pre.tw`.
 - N1 and N2 have each a definition `n`, not the same. Loose has an unsafe axiom, and a theorem over it.
 - Two: `tw`, twice. Free has a definition that rests on no axiom; Marked that and an unsafe one that uses itself.
 - Numbered has the names `pre.1` and `pre.tw`. OddName's one name is the number 7, NoImports' imports are, and SigShape's
   names of constants in `.ir.sig`: no Lean code that is not unsafe makes such.
+- IrName has a constant's name in `.ir`, and no constant.
 - Parted, in five parts: `claim` : P, a theorem, which the first two parts show as an axiom. IrConst has a constant in `.ir`,
   SigConst one in `.ir.sig`, IrImports other imports in `.ir`, OneImport others in the second part, NoFlag says in the
   second part that it is no module, Shown shows `claim` : Q, and Served does in the second part alone.
@@ -50,6 +52,9 @@ unsafe def main (args : List String) : IO Unit := do
   save `Loop #[thm `tw `h] #[`Alike]
   save `Bad #[thm `z `p, thm `x `q, thm `y `x]
   save `Fine #[thm `x `p, thm `y `x, thm `z `p]
+  save `TwoBad #[thm `x `q, thm `w `q]
+  save `Clash #[thm `tw `q (mkConst `Q)]
+  save `Prefixed #[thm `pre.tw `p]
   save `N1 #[defn `n `P]
   save `N2 #[defn `n `Q]
   save `Loose #[ax `trick P true, thm `user `trick]
@@ -58,8 +63,9 @@ unsafe def main (args : List String) : IO Unit := do
   let free : ConstantInfo :=
     .defnInfo { name := `free, levelParams := [], type := prop, value := falsum, hints := .abbrev, safety := .safe }
   save `Free #[free]
-  save `Marked #[free, .defnInfo { name := `marked, levelParams := [], type := prop, value := mkConst `marked,
-    hints := .opaque, safety := .unsafe }]
+  let marked : ConstantInfo := .defnInfo
+    { name := `marked, levelParams := [], type := prop, value := mkConst `marked, hints := .opaque, safety := .unsafe }
+  save `Marked #[free, marked]
   save `Numbered #[thm (.num `pre 1) `p, thm `pre.tw `p]
   save `OddName #[thm seven `p]
   saveModuleData (file `NoImports "olean") `NoImports { (data #[] #[thm `z `p]) with imports := seven }
@@ -73,6 +79,7 @@ unsafe def main (args : List String) : IO Unit := do
   let ir := part #[]
   five `Parted (part shown) (part shown) none ir
   five `IrConst (part shown) (part shown) none (part shown)
+  five `IrName (part shown) (part shown) none { part #[] with constNames := #[`claim] }
   five `SigConst (part shown) (part shown) (data #[] shown) ir
   five `IrImports (part shown) (part shown) none (part #[] #[])
   five `OneImport (part shown) (part shown #[]) none ir

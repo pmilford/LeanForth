@@ -29,6 +29,9 @@ T{ s" /plain/x" in-top folders-made 0<>  s" /plain/more/x" in-top folders-made 0
    s" /plain" in-top r/o open-file nip -> true true false 0 }T
 \ The first refusal is the answer.
 T{ s" /proc/none/deep/x" folders-made  s" /proc/none/x" folders-made = -> true }T
+\ One folder, made now by this process: an error when it is there, as when none is above it.
+T{ s" /one" in-top folder-new  s" /one" there?  s" /one" in-top folder-new 0<>
+   s" /two/x" in-top folder-new 0<>  s" /two" there? -> 0 true true true false }T
 \ Made by another process between two looks; a link to a folder.
 T{ quicker on  s" /q/r/x" in-top folders-made  quicker off  s" /q/r" there? -> 0 true }T
 s" ln -s a " s" /link" in-top quoted s+ shell
