@@ -247,7 +247,8 @@ defer walk ( name -- )
 : parts-got ( mod n -- )
   {: m n :}  n 0 ?do m made-bytes i 2* cells + dup @ bytes-taken rot 2! loop ;
 : file-got ( c-addr u mod -- )
-  {: m :}  rest!  line-next n-field m mod-status !  n-field >r  n-field m mod-examples !
+  {: m :}  rest!  line-next n-field dup exit-code? 0= if malformed-list then m mod-status !
+   n-field >r  n-field m mod-examples !
   n-field nip nip  r@ most-parts > if malformed-list then
   m r@ lengths-got  bytes-taken msg-new m mod-why held!  m r@ parts-got  r> m made-parts !
   bd bd-rest 2@ nip if malformed-list then ;
@@ -286,7 +287,8 @@ defer walk ( name -- )
     nip s" cannot make its folder: " msg-new swap ior-errno strerror msg+ exit-malformed exit then
   parts-written output-place ;
 : given-out ( k -- )
-  mod dup made-files @ ['] file-there array-each  true swap mod-done ! ;
+  mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
+  true m mod-done ! ;
 : ?given ( -- )
   built-given 0= if s" a module file was read before it was accepted" exit-fault fail then ;
 : placed-or-back ( k -- )
@@ -311,7 +313,7 @@ defer walk ( name -- )
 : axiom+ ( name -- ) spelled msg-new bd bd-axioms held+ ;
 : axiom-rest ( name d -- )
   dup lf-env-unlisted? 0= if 2drop exit then
-  1 bd bd-unlisted +!  1 cli-not-proved +!  lf-axd-axiom? if axiom+ else drop then ;
+  1 bd bd-unlisted +!  1 cli-not-proved +!  cli-not-proved-code  lf-axd-axiom? if axiom+ else drop then ;
 : one-counted ( n name d -- n+1 ) axiom-rest 1+ ;
 : constants-counted ( -- n )   \ of the module judged last; and its axioms
   0 bd bd-unlisted !  mk-empty-array bd bd-axioms held!

@@ -43,6 +43,7 @@ require ../kernel/environment.fs
 create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 1 ,
 here cli-severity - exit-not-leans 1+ cells <>
 [if] .( tally.fs: one rank per exit code) cr abort [then]
+: exit-code? ( n -- flag ) exit-not-leans 1+ u< ;   \ one of those above
 : code-severity ( code -- n ) cells cli-severity + @ ;
 : worse-code ( code1 code2 -- code )
   2dup code-severity swap code-severity > if nip else drop then ;
