@@ -447,6 +447,8 @@ T{ s" One" built  s" error: a module file was read before it was accepted" said?
 \ An interrupt while a file's message is read is the user's: no word against that file.
 :noname ( c-addr u mod -- ) user-interrupt throw ; ' file-got replace-word
 T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2 true false }T
+:noname ( c-addr u -- flag ) 2drop false ; ' folder-held replace-word
+T{ s" One" built  s" error: -o: cannot use the folder '" said? -> 4 true }T
 :noname ( -- flag ) false ; ' copies? replace-word
 T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
 out-gone

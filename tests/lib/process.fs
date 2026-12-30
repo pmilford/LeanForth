@@ -6,6 +6,7 @@ require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
 include ../support/copy-coverage.fs
 include ../support/open-files.fs
+include ../support/scratch.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -110,6 +111,10 @@ T{ s" tests/lib" true name-mode stat-folder?  s" /proc/self/exe" false name-mode
   s" tests/lib/process.fs" file-slurped >r  over 2 s" \ " compare >r  drop free r> r> ;
 T{ slurped -> 0 0 true }T
 T{ s" tests/lib" file-slurped  s" /dev/null" file-slurped  s" none" file-slurped -> false false false }T
+s" closed" scratch-file 2constant closed-file
+s" printf x > '" closed-file s+ s" ' && chmod 0 '" s+ closed-file s+ s" '" s+ system
+T{ closed-file plain-file?  closed-file file-slurped -> true false }T   \ (one that may not be read)
+closed-file delete-file throw
 \ Of an open file: the one that was opened, whatever its name is by then.
 : opened-stat ( c-addr u -- errno ) r/o open-file throw dup st2 fid-stat swap close-file throw ;
 T{ s" tests/lib/process.fs" 2dup st true name-stat -rot opened-stat st st2 stat-same?  st2 stat-mode stat-plain?

@@ -4,7 +4,6 @@
 \ lies beside it; and the folder moved away with another in its place.
 include ../support/tester.fs
 include ../support/scratch.fs
-[undefined] setenv [if] require unix/libc.fs [then]
 require ../../src/load/elab.fs
 decimal
 lf-rt order+ lf-lib order+ lf-lib-private order+ lf-bridge order+ lf-bridge-private order+
@@ -14,15 +13,23 @@ s" folder-closed" scratch-file 2constant top
 : shell ( c-addr u -- ) s" cd '" top s+ s" ' && " s+ 2swap s+ system $? 0<> abort" shell" ;
 s" mkdir '" top s+ s" '" s+ system
 s" mkdir -p a/b/out/In a/b/outer free kept && ln -s a/b short && echo x > a/b/out/X.olean" shell
+\ (Gforth 0.7.3 has no setenv, and no kept proofs, as it makes no copies of a process.)
+[defined] setenv [if]
 s" XDG_CACHE_HOME" s" /kept" in-top 1 setenv drop
 s" HOME" s" /kept" in-top 1 setenv drop
+[then]
 
 \ ---- With no folder held nothing is closed but the kept proofs.
 T{ s" /a/b/out/X.olean" in-top writes-shut?  s" /a/b/out" in-top in-shut?  shut-stands?
-   s" /kept/leanforth/x" in-top writes-shut? -> false false false true }T
+   -> false false false }T
+[defined] setenv [if]
+T{ s" /kept/leanforth/x" in-top writes-shut? -> true }T
+[then]
+T{ s" /a/b/out" in-top folder-same?  closed-what s" a change to the kept proofs" compare -> false 0 }T
 T{ s" /none" in-top folder-held  s" /a/b/out/X.olean" in-top folder-held  any-shut? -> false false false }T
 process-copies? [if]
 T{ s" /short/out" in-top folder-held  any-shut?  shut-stands? -> true true true }T
+T{ closed-what s" a change to the kept proofs or in the folder that this run writes to" compare -> 0 }T
 
 : count-not ( c-addr u xt flag -- n )   \ of names with a blank after each: how many say otherwise
   {: xt f :}  0 -rot begin dup while
