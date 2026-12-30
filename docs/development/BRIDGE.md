@@ -309,7 +309,8 @@ What it leaves: the slot, without owner, and the imported constants it needed, c
 **A question changes nothing for a later declaration** (`ks-apart`):
 
 - It is asked over the file's own imports. Lean's front end marks the Environment that it imported persistent before any code
-  of the file runs (`Environment.lean` 2403), and the runtime keeps the first object so marked (`runtime-first-marked`); every Environment
+  of the file runs (`Environment.lean` 2403), and the runtime holds the first object given to that word (`runtime-first-marked`; it marks
+  nothing); every Environment
   made by adding to it shares its map of the imports (`file-kenv`, `imports-of`). Over another map (one changed by hand,
   or of `importModules` or `mkEmptyEnvironment`) only a term that needs no constant has an answer, also when the session
   has the constant already: it would be the file's, not the asked Environment's.

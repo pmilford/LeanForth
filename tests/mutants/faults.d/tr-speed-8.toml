@@ -66,3 +66,11 @@ old = ''': call, ( addr -- ) near call-later, lands-at ;'''
 new = ''': call, ( addr -- ) call-later, lands-at ;'''
 test = "scripts/gforth-fast tests/lib/native/asm.fs"
 reason = "a call out of reach is refused only when its bytes are laid down"
+
+[[fault]]
+id = "first-marked-not-held"
+file = "src/rt/externs.fs"
+old = '''if dup inc dup first-marked ! then ;'''
+new = '''if dup first-marked ! then ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "the Environment that the file imported can be freed or changed in place, and bridge/replaced.fs compares with it"

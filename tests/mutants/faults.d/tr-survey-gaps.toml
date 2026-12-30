@@ -446,8 +446,8 @@ reason = "a constant is held once more at each look-up"
 [[fault]]
 id = "first-marked-is-last"
 file = "src/rt/externs.fs"
-old = '''first-marked @ 0= if dup first-marked ! then ;'''
-new = '''dup first-marked ! ;'''
+old = '''first-marked @ 0= if dup inc dup first-marked ! then ;'''
+new = '''dup inc dup first-marked ! ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "an Environment that the file's code imports later passes for the file's own"
 
