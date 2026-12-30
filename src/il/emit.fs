@@ -354,12 +354,21 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 \ A constant's object value marked persistent (a scalar or unboxed one left).
 : persistent ( info v -- v )
   swap info-obj @ if dup 1 and 0= if dup [rt] mark-persistent then then ;
-1 constant lazy-unread  2 constant lazy-read
+\ (Late: a constant that Lean computes when it starts, and LeanForth at its first read when
+\ the seeds have an index, ADR 0036. Odd: not read yet.)
+1 constant lazy-unread  2 constant lazy-read  3 constant lazy-late
 \ A closed term's value computed by its word, kept in its cell, marked persistent and
 \ read from then on (lean_obj_once_cold); a THROW leaves it unread.
-: once ( info -- ) made-usable dup info-thunk @ execute over swap persistent
+\ A late one's work is no part of the heartbeats of what reads it.
+rt-needs heartbeats@ heartbeats!
+: beats-back! ( beats -- ) [rt] heartbeats! ;
+: uncounted ( info beats -- v ) drop info-thunk @ execute ;
+: computed ( info -- v )
+  dup info-lazy @ lazy-late <> if info-thunk @ execute exit then
+  [rt] heartbeats@ ['] uncounted ['] beats-back! finally ;
+: once ( info -- ) made-usable dup computed over swap persistent
   over info-cell @ ! lazy-read swap info-lazy ! ;
-: lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;
+: lazy@ ( info -- v ) dup info-lazy @ 1 and if dup once then info-cell @ @ ;
 lf-il set-current
 lf-il-private set-current
 \ A constant is made just before its cell is written (load.fs, init-one), so one that a
@@ -377,7 +386,9 @@ lf-il set-current
   dup info-maker @ swap made-usable swap ?written info-cell @ @ ;
 lf-il-private set-current
 \ A constant's read compiled: of its cell when its body is compiled, else by its record.
+\ (A late one may still get an initialiser, whose value a read must not come before.)
 : const, ( info -- )
+  dup info-lazy @ lazy-late = if literal, postpone constant-value exit then
   dup info-lazy @ if literal, postpone lazy@ exit then
   dup info-maker @ if literal, postpone constant-value exit then
   info-cell @ literal, postpone @ ;
@@ -651,6 +662,9 @@ lf-il set-current
   ['] undeclared over info-maker !
   r> if function-stub else info-constant swap info-kind ! then ;
 : lazy-mark ( info -- ) lazy-unread swap info-lazy ! ;
+: late-mark ( info -- ) lazy-late swap info-lazy ! ;
+\ One with an initialiser: computed by that, when the modules are initialised.
+: late-unmark ( info -- ) dup info-lazy @ lazy-late = if 0 swap info-lazy ! else drop then ;
 lf-il-private set-current
 \ A declaration's arity, its trailing voids and whether it gives an object, in its record.
 : decl-info ( decl info -- ) over export-voids over info-voids !

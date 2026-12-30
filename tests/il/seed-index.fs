@@ -1,0 +1,102 @@
+\ Unit tests of the index beside the seeds (ADR 0036; src/il/{seed-index,index-make,
+\ load-indexed}.fs): the cases of seed-index-cases.fs by the index, as
+\ seed-index-whole.fs has them without; each index that cannot be used leaves the loader
+\ as it was and says why; what the maker refuses; a seed changed after the index was made.
+include ../support/heap-watch.fs
+get-current heap-watch set-current
+: slurp-file ( c-addr u -- c-addr' u' ) slurp-file 1 live-blocks +! ;   \ (a block too)
+set-current
+include ./seed-index-cases.fs
+lf-lib order+  lf-il order+  lf-il-private order+
+
+\ ---- The maker.
+: slurped ( c-addr u -- c-addr' u' ) slurp-file ;
+T{ make mk mk-rows slab-count -> outcome-ok 13 }T
+index-name slurped 2constant right-index
+: same-index? ( -- flag ) index-name slurped right-index compare 0= ;
+T{ make same-index? -> outcome-ok true }T               \ the same seeds, the same bytes
+\ A seed that it refuses: the index that is there stays.
+: a-body ( -- ) s" V 1 tobj num 7" l+ s" R 1" l+ ;
+: a-seed ( -- ) 0 seed-name }seed ;
+T{ seed{ s" M Ix.A 0" l+ s" F Ix.k tobj 0" l+ a-body s" F Ix.k tobj 0" l+ a-body
+   s" end 1 2 0" l+ a-seed make same-index? -> outcome-invalid true }T
+T{ seed{ s" M Ix.A 0" l+ s" N init Ix.k %" l+ s" F Ix.k tobj 0" l+ a-body s" end 1 1 0" l+ a-seed
+   make same-index? -> outcome-invalid true }T
+T{ seed{ s" M Ix.A 0" l+ s" F Ix.k tobj 0" l+ a-body s" N init Ix.k %" l+ s" N init Ix.k %" l+
+   s" end 1 1 0" l+ a-seed make same-index? -> outcome-invalid true }T
+T{ seed{ s" M Ix.A 0" l+ s" F Ix.k tobj 0" l+ s" V 1 tobj num 7" l+ s" end 1 1 0" l+ a-seed
+   make same-index? -> outcome-invalid true }T
+: no-folder ( -- outcome ) ['] seed-name s" /nowhere/seeds.index" index-make ;
+seed-a
+T{ no-folder make same-index? -> outcome-invalid outcome-ok true }T
+\ A name of the same hash as another: told by the row, whatever the names are.
+T{ s" Ix.k" name-key s" Ix.k" name-key = s" Ix.k" name-key s" Ix.K" name-key = -> true false }T
+
+\ ---- An index that cannot be used: why, and the loader as it was.
+: untouched? ( -- flag )
+  ld ld-sources @ 0=  ld ld-indexed @ 0= and  image image-index @ 0= and ;
+: refused ( -- why outcome untouched? ) indexed untouched? ;
+: with-index ( addr u -- ) index-name spit ;
+: changed ( offset -- )   \ one byte of the right index
+  right-index dup allocate throw {: at a u b :}  a b u move
+  b at + dup c@ 1 xor swap c!  b u with-index  b free throw ;
+: tried-at ( offset -- why ) changed refused true <> swap outcome-ok <> or if drop 99 then ;
+index-name delete-file throw
+T{ refused -> why-missing outcome-ok true }T
+T{ s" " with-index refused -> why-damaged outcome-ok true }T
+: cut-to ( u -- why ) right-index drop swap with-index refused 2drop ;
+T{ 4095 cut-to 4096 cut-to 8192 cut-to right-index nip 1- cut-to
+   -> why-damaged why-damaged why-damaged why-damaged }T
+T{ right-index 2dup + 0 swap c! 1+ with-index refused -> why-damaged outcome-ok true }T
+\ A byte of the magic, of the header, and of each section.
+T{ 0 tried-at 100 tried-at 4096 tried-at 8192 tried-at 12288 tried-at 16384 tried-at 20480 tried-at
+   -> why-damaged why-damaged why-damaged why-damaged why-damaged why-damaged why-damaged }T
+\ Whole, but of another version, or other parts.
+create sf /sections allot
+: parts{ ( version -- ) sf sections-init  0 sf sections-field! drop ;
+: }parts ( -- ) index-name sf sections-write drop ;
+create nothing 200 allot  nothing 200 erase
+: small-parts ( marks rows-unit -- )
+  {: marks unit :}  nothing /seed-mark marks 1 sf sections-add drop
+  nothing unit 1 2 sf sections-add drop  3 0 do nothing 1 5 3 i + sf sections-add drop loop }parts ;
+T{ 2 parts{ 3 /index-row small-parts refused -> why-other-form outcome-ok true }T
+T{ 1 parts{ 2 /index-row small-parts refused -> why-other-form outcome-ok true }T
+T{ 1 parts{ 3 8 small-parts refused -> why-other-form outcome-ok true }T
+T{ 1 parts{ }parts refused -> why-other-form outcome-ok true }T
+\ (Of seeds of 0 bytes: other ones than these.)
+T{ 1 parts{ 3 /index-row small-parts refused -> why-other-seeds outcome-ok true }T
+\ Of other seeds: another size; the same size, which only a hash of the bytes tells.
+: digest-told ( name-addr name-u c-addr u -- ) pad span-sha256 pad bytes-sum! 2drop ;
+: hashing ( xt -- ) ['] digest-told bytes-used! execute 0 bytes-used! ;
+right-index with-index
+T{ s" 15" seed-c refused -> why-other-seeds outcome-ok true }T
+T{ s" 6" seed-c ' refused hashing -> why-other-seeds outcome-ok true }T
+s" 5" seed-c
+: seed-gone ( -- why outcome untouched? ) 1 seed-name delete-file throw refused seed-b ;
+T{ seed-gone -> why-other-seeds outcome-ok true }T
+\ No room, for each block in turn that it asks for before it reads a record: said so, and
+\ nothing is left held.
+: opened-once ( -- why )
+  by-new 0= if why-no-room exit then {: by :}
+  ['] seed-name index-name by ld opened  ld sources-free  by by-free ;
+: room-refused ( k -- why held refused? )
+  live-blocks @ {: blocks :}  heap-refusals ! opened-once  live-blocks @ blocks -
+  heap-refusals @ 0=  0 heap-refusals ! ;
+: rooms ( -- refusals bad )
+  0 0 begin over 1+ room-refused while
+    0= swap why-no-room = and 0= if 1+ then swap 1+ swap repeat 2drop ;
+\ (Where the system makes the hashes: sha256.fs THROWs when it has no room for its record.)
+s" a" pad system-sha256 [if]  T{ rooms swap 12 > -> 0 true }T  [then]
+T{ opened-once untouched? -> 0 true }T
+\ ---- By the index.
+variable told-index  : index-seen ( name-addr name-u c-addr u -- )
+  2swap s" index" search nip nip if nip 4096 = told-index ! else 2drop then ;
+T{ ' index-seen bytes-used! indexed 0 bytes-used! told-index @ -> 0 outcome-ok true }T
+T{ s" Ix.sum" lean-decls search-wordlist -> 0 }T        \ not asked for yet
+cases
+T{ ld load-inits -> 3 0 }T
+T{ ld ' load-free catch nip 0<> -> true }T
+lean-code-seal
+T{ indexed -> 0 outcome-invalid }T
+cr .( tests/il/seed-index.fs: all tests passed) cr
+bye

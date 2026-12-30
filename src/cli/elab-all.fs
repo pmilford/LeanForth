@@ -781,7 +781,8 @@ end-structure
 : bodies-pay? ( files -- flag ) bodies-pay-from < 0= ;
 : ?bodies-made ( -- ) items# bodies-pay? if el el-loader @ elab-bodies-made then ;
 : in-this-run ( -- )
-  keeps? if keeping-begun then  ['] seeds-loaded part-seeds during
+  keeps? if keeping-begun then  items# bodies-pay? el el-seeds-whole !
+  ['] seeds-loaded part-seeds during
   keeps? if keeping-ready then  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
   0 ['] planned copy-made planning-ended library-made  library-planned all-copied ;
