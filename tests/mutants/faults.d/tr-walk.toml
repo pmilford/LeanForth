@@ -29,19 +29,19 @@ reason = "the search of the other parts does not end after the last"
 [[fault]]
 id = "walk-array-size-unasked"
 file = "src/rt/region.fs"
-old = '''tuck u> if drop not-plain then
-  not-plain umin'''
+old = '''tuck u> if drop past-any-file then
+  past-any-file umin'''
 new = '''nip
-  not-plain umin'''
+  past-any-file umin'''
 test = "$GFORTH tests/rt/region-both-ways.fs"
 reason = "an array whose size is above its capacity has the next objects' cells for elements"
 
 [[fault]]
 id = "walk-capacity-wraps"
 file = "src/rt/region.fs"
-old = '''if drop not-plain then
-  not-plain umin ;macro'''
-new = '''if drop not-plain then ;macro'''
+old = '''if drop past-any-file then
+  past-any-file umin ;macro'''
+new = '''if drop past-any-file then ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "the bytes of 2^61 elements wrap to a small object"
 
@@ -118,3 +118,51 @@ old = '''macro: cell-mark ( off -- x ) 3 rshift 7 and 1 swap lshift ;macro'''
 new = '''macro: cell-mark ( off -- x ) 3 rshift 7 and 1 max 1 swap lshift ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "an object at the first cell of 64 bytes is marked as one at the second"
+
+[[fault]]
+id = "walk-all-to-definition"
+file = "src/rt/region.fs"
+old = '''    at-obj rc@ if other-step else  at-obj big?'''
+new = '''    true if object-step else  at-obj big?'''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "every object goes to the definition: right, and slow (review tr-walk M1)"
+
+[[fault]]
+id = "walk-plain-to-definition"
+file = "src/rt/region.fs"
+old = '''ctor-fields-end tuck u< if drop other-step else'''
+new = '''ctor-fields-end tuck u> 0= if drop other-step else'''
+test = "$GFORTH tests/rt/region-both-ways.fs"
+reason = "a constructor without scalars goes to the definition: right, and slow (review tr-walk M1)"
+
+[[fault]]
+id = "walk-map-one-page"
+file = "src/rt/region.fs"
+old = '''macro: map-byte ( view off -- c-addr ) 6 rshift swap'''
+new = '''macro: map-byte ( view off -- c-addr ) 6 rshift 62 min swap'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "past 4 KB the marks fall together: a pointer into the middle of an object is taken (review tr-walk F1)"
+
+[[fault]]
+id = "walk-size-inside"
+file = "src/rt/region.fs"
+old = '''2dup swap view-size @ u< ;macro'''
+new = '''2dup swap view-size @ 1+ u< ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "the offset equal to the size is looked up behind the object map (review tr-walk F1)"
+
+[[fault]]
+id = "walk-odd-base-taken"
+file = "src/rt/region.fs"
+old = '''dup own view-base @ 7 and 0<> 11 ?refuse ;'''
+new = ''';'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a file with an odd base address is taken: a scalar passes for an object (review tr-walk F2)"
+
+[[fault]]
+id = "walk-base-odd-only"
+file = "src/rt/region.fs"
+old = '''dup own view-base @ 7 and 0<> 11 ?refuse ;'''
+new = '''dup own view-base @ 1 and 0<> 11 ?refuse ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a base address between two cells is taken when it is even"

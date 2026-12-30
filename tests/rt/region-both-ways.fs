@@ -5,7 +5,8 @@
 \ of elsewhere, a number near a limit, the file cut). Both must take it and leave the same
 \ memory and the same object map, or refuse it with the same THROW code at the same object.
 \ The numbers come from a counter, so each run makes the same files; a failure names its
-\ number, and  N seed ! altered  makes that file again.
+\ number, and  N drawn ! altered  makes that file again. Last, how many objects the fast form
+\ leaves to the definition: the results alone would not show that it takes nothing.
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/region.fs
@@ -26,9 +27,9 @@ mk-empty-array main-path rot part-read server-path rot part-read constant two-de
 2variable part   variable part-deps
 
 \ ---- The altered file
-variable seed
+variable drawn
 : any ( n -- u )   \ below n
-  1 seed +! seed @ hash-fmix $7fffffff and swap mod ;
+  1 drawn +! drawn @ hash-fmix $7fffffff and swap mod ;
 create image 8192 allot   variable image#
 : any-cell ( -- addr )
   image# @ objects-start - 3 rshift any cells objects-start + image + ;
@@ -59,8 +60,8 @@ here alterations - cell / constant #alterations
   reading-made {: xt rd :}  rd xt catch nip  rd swap ;
 : stopped-at ( rd -- offset ) dup walk-next @ swap rd-buffer @ - ;
 : same-memory? ( rd1 rd2 -- flag ) 2dup buffers-differ 0= -rot maps-same? and ;
-create ends 12 cells allot   ends 12 cells erase   \ how many ended with each refusal; 11: taken
-: end-told ( code -- ) dup if refusal else drop 11 then cells ends + 1 swap +! ;
+create ends 13 cells allot   ends 13 cells erase   \ how many ended with each refusal; 12: taken
+: end-told ( code -- ) dup if refusal else drop 12 then cells ends + 1 swap +! ;
 : compared ( -- same? )
   ['] read-walk walked ['] region-walk walked {: a a-code b b-code :}
   a-code b-code = a stopped-at b stopped-at = and
@@ -68,18 +69,36 @@ create ends 12 cells allot   ends 12 cells erase   \ how many ended with each re
   a-code end-told  a discard b discard ;
 variable unlike   \ how many files were not walked alike
 : file-tried ( -- )
-  seed @ {: from :}  altered compared if exit then
+  drawn @ {: from :}  altered compared if exit then
   1 unlike +!  unlike @ 6 < if ." not walked alike: seed " from . cr then ;
 : part-tried ( c-addr u deps -- )
-  part-deps !  slurp-file part 2!  10000 0 do file-tried loop ;
+  part-deps !  slurp-file part 2!  part 2@ nip 8192 > abort" a part larger than the image"
+  10000 0 do file-tried loop ;
 
 T{ main-path no-deps part-tried  server-path one-dep part-tried
    private-path two-deps part-tried  unlike @ -> 0 }T
 \ Files of every end that an alteration can lead to: taken, and each refusal of an object.
 : ended ( k -- n ) cells ends + @ ;
-: all-ended ( -- n ) 0 12 0 do i ended + loop ;
-T{ 11 ended 2000 >  0 ended 2000 >  1 ended 2000 >  -> true true true }T
+: all-ended ( -- n ) 0 13 0 do i ended + loop ;
+T{ 12 ended 2000 >  0 ended 2000 >  1 ended 2000 >  -> true true true }T
 T{ 2 ended 50 >  3 ended 50 >  4 ended 50 >  5 ended 50 >  10 ended 50 >
    -> true true true true true }T
 T{ all-ended -> 30000 }T
+
+\ ---- What the fast form leaves to the definition (review tr-walk M1; the reviewer's count):
+\ only the definition runs the record's object action.
+variable left
+: settle-counted ( w o -- w ) 1 left +! settle ;
+: left-by ( rd -- n )
+  ['] settle-counted over walk-object-xt !  0 left !
+  dup read-walk drop discard  left @ ;
+: whole-part ( c-addr u deps -- rd )
+  part-deps !  slurp-file dup image# !  image swap move  reading-made ;
+T{ main-path no-deps whole-part left-by  server-path one-dep whole-part left-by
+   private-path two-deps whole-part left-by -> 0 0 3 }T
+\ An empty array at a file's end has less than a string's fixed part: the definition's.
+: array-end ( -- )   \ the header of the part in image, an object's place, an empty array
+  objects-start 24 + image# !  image objects-start + 24 erase
+  tag-array image objects-start + 7 + c! ;
+T{ no-deps part-deps ! array-end reading-made left-by -> 1 }T
 .( src/rt/region.fs, altered files both ways: all tests passed) cr bye

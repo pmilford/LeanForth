@@ -295,6 +295,14 @@ T{ img-reset leaf, root! 3 img hdr-version c! 9 refused? -> true }T
 \ The fixture with another base address (64 KiB on): every pointer outside its range.
 T{ 82 main-part drop 82 + c@ 1+ patched path-read 1 answer-refused? -> true }T
 
+\ A base address that is not at a cell (review tr-walk F2): with an odd one a scalar would
+\ pass for an object. Lean writes multiples of 64 KiB, and so has every file of its library
+\ and of Mathlib.
+T{ img-reset img-base 1+ img hdr-base ! leaf, root! 11 refused? -> true }T
+T{ img-reset img-base 4 + img hdr-base ! leaf, root! 11 refused? -> true }T
+T{ img-reset img-base 8 + img hdr-base ! leaf, root! path-read drop img-read io-result-is-ok
+   -> true }T
+
 \ ---- Dependencies: a second part pointing into the first, as a server part does
 s" rt-region-b.olean" scratch-file 2constant scratch-b
 0 value leaf-a
@@ -326,6 +334,29 @@ T{ part-s img-base img# @ part-base part-b leaf-a 4 + points read-b 1 answer-ref
 : all-alike? ( xt -- flag ) {: xt :}
   true  objects-start 328 + objects-start 8 - do i xt execute i taken-alike? and 2 +loop ;
 T{ strings-read ' own-taken all-alike? ' part-taken all-alike? -> true true }T
+\ The reviewer's file: an odd base and the root in the earlier part, where it is found; a
+\ constructor of the own part has an odd field, a scalar.
+T{ part-a img-base img# @ part-base 1+ part-b leaf-a root! 0 1 ctor-start drop saved 1- cell,
+   read-b 11 answer-refused? -> true }T
+
+\ ---- The object map asked without the walk (review tr-walk F1, the reviewer's test): each
+\ cell of a part of size bytes marked alone, then every offset around the part asked, past
+\ its first 4 KiB and at the offset equal to its size too. Wrong answers are counted.
+create one-view /view allot   variable wrong
+: ?right ( flag -- ) 0= if 1 wrong +! then ;
+: object-there? ( off -- flag ) one-view view-base @ + one-view view-object 0<> ;
+: one-marked ( size off -- ) {: size off :}
+  one-view view-begin @ off + one-view mark
+  size 9 + -9 do i object-there?  i off = = ?right loop
+  one-view view-bits @ size map-bytes erase ;
+: size-asked ( size -- ) {: size :}
+  size region-memory  one-view /view erase
+  dup size $7f0000000000 one-view view!
+  one-view size inside? nip nip 0= ?right
+  size 0 ?do size i one-marked cell +loop  free throw ;
+T{ 1 size-asked 64 size-asked 65 size-asked 512 size-asked 513 size-asked 4680 size-asked
+   wrong @ -> 0 }T
+
 \ A part whose range is its dependency's: Lean's two overlap texts.
 T{ part-a img-base part-b leaf-a points read-b 8 answer-refused? -> true }T
 : two-a ( -- deps ) part-a part-a mk-empty-array swap deps+ swap deps+ ;
