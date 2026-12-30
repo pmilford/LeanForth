@@ -92,6 +92,11 @@ variable left-behind   left-behind off
   s" x" alone? mark$ written  alone? 0= marked? if good else errors-only then ;
 \ The one alone prints more than a pipe holds before the other goes on.
 : floods ( -- ) 7000 0 do ." xxxxxxxxxx" loop ;
+\ One whose run alone passes the first time only.
+: ran-before? ( -- flag ) true mark$ file-status nip 0= ;
+: passes-once ( -- )
+  alone? 0= if good exit then
+  ran-before? if errors-only else s" x" true mark$ written good then ;
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
@@ -121,6 +126,7 @@ variable left-behind   left-behind off
   s" REFUSES" in-text? if [: 2drop drop outcome-full ;] ['] copy-start replace-word then
   s" FELLS" in-text? if left-behind @ if 0 110 call-1 9 62 call-2 drop loops then then
   s" FLOODS" in-text? if alone? if floods then meets exit then
+  s" TWICE" in-text? if passes-once exit then
   s" MEETS" in-text? if meets exit then
   s" SPINS" in-text? if alone? if loops then good exit then
   s" SECOND" in-text? if texts-run @ 2 = if marks then then
@@ -297,6 +303,9 @@ T{ two{ s\" STRIKES\"" after-g  s\" \"id\":\"h\",\"status\":\"limit\",\"code\":3
 unmarked
 T{ two{ s\" MEETS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged#
    h-first-ms 0> -> 0 true 2 0 true }T
+\ The run beside is the one that answers: the text is not run alone once more.
+unmarked
+T{ two{ s\" TWICE\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged# -> 0 true 2 0 }T
 \ What the run beside prints is read while the quick one is waited for.
 unmarked
 T{ two{ s\" FLOODS\"" after-g  s\" \"id\":\"h\",\"status\":\"accepted\"" told?  judged#
