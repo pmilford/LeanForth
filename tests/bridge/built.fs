@@ -143,7 +143,7 @@ T{ s" Numbered" one s" OddName" one other-hash? -> outcome-ok true }T
   s" Base" 1 s" Prefixed" from-file drop  s" pre" dotted {: pre :}
   pre whole-hash hash-cell !  hash-cell 8 0 at-made 2@ 2swap search 0= abort" no hash" drop {: at :}
   pre name-hash hash-cell !  hash-cell 8 byte-off
-  pre cell 2* + dup c@ 1 xor swap c!  pre whole-hash at !  pre dec  sent built-judged ;
+  pre 3 cells + dup @ 1 xor swap !  pre whole-hash at !  pre dec  sent built-judged ;
 T{ s" Prefixed" one prefix-off other-hash? -> outcome-ok true }T
 : cut-to ( u -- outcome )
   >r s" Base" 1 s" Fine" from-file drop  r> 0 at-made !  sent built-judged ;
