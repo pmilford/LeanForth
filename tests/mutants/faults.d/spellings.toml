@@ -399,15 +399,15 @@ reason = "by-simp[ ' a ↑ ↑ ] is read as ↑ (↑a), the coercion"
 [[fault]]
 id = "spelling-part-that-first"
 file = "src/text/piece.fs"
-old = '''dup xt execute if exit then next-part repeat'''
-new = '''dup xt execute if exit then drop 0 repeat'''
+old = '''dup x xt execute if exit then next-part repeat'''
+new = '''dup x xt execute if exit then drop 0 repeat'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "only the first part of a piece is asked"
 
 [[fault]]
 id = "spelling-broken-part-unseen"
 file = "src/text/piece.fs"
-old = '''['] holds-broken? part-that 0<> ;'''
-new = '''drop false ;'''
+old = '''['] anywhere? part-with 0<> ;'''
+new = '''2drop false ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a step whose inner part has lines of its own is put behind its by"

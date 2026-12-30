@@ -170,6 +170,7 @@ T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met un
 \ A rule with a mark: seen from what holds it; its own marks are taken off, and one inside is told.
 : ruled ( p -- p' ) 0 closed whole s" ↑" 0 3 lean-sign part+ swap part+ rule-on ;
 : b-piece ( -- p ) s" b" 0 1 token ;   : in-one ( p -- p' ) 0 closed whole swap part+ ;
+T{ b-piece ruled in-one in-one ' marked? anywhere?  b-piece ' marked? anywhere? -> true false }T
 T{ b-piece in-one b-piece ruled part+ ' marked? part-that marked?  b-piece in-one ' marked? part-that
    b-piece ' marked? part-that -> true 0 0 }T
 \ A line of its own at any depth: then a piece is not flat.

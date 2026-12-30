@@ -215,8 +215,13 @@ lf-text set-current
 \ The parts of a piece, 0 where there is none.
 : first-part ( p -- p' | 0 ) piece piece-first @ ;
 : next-part ( p -- p' | 0 ) piece piece-next @ ;
-: part-that ( p xt -- p' | 0 )   \ the first part for which xt ( p -- flag ) is true
-  {: xt :}  first-part begin dup while dup xt execute if exit then next-part repeat ;
+\ The first part for which xt ( p x -- flag ) is true, or xt ( p -- flag ); and whether it
+\ is true of p or of what is in it, at any depth.
+: part-with ( p x xt -- p' | 0 )
+  {: x xt :}  first-part begin dup while dup x xt execute if exit then next-part repeat ;
+: part-that ( p xt -- p' | 0 ) ['] execute part-with ;
+: anywhere? ( p xt -- flag ) recursive
+  2dup execute if 2drop true exit then  ['] anywhere? part-with 0<> ;
 \ A piece of what stands between the first part and the last: x : T of ( x : T ).
 : inside ( p -- p' )
   level-max closed whole swap first-part next-part
@@ -232,8 +237,7 @@ lf-text set-current
 : steps-on ( p -- p ) dup piece piece-steps on ;
 : rule-on ( p -- p ) dup piece piece-rule on ;
 : marked? ( p -- flag ) piece piece-rule @ ;
-: has-mark? ( p -- flag ) recursive
-  dup marked? if drop true exit then  ['] has-mark? part-that 0<> ;
+: has-mark? ( p -- flag ) ['] marked? anywhere? ;
 : mark-inside? ( p -- flag )
   begin dup marked? while dup piece piece-rule off last-part repeat has-mark? ;
 : ends-in-steps? ( p -- flag ) recursive
@@ -250,9 +254,8 @@ lf-text-private set-current
 \ of a `let` before it.)
 : spread? ( p -- flag ) piece dup piece-lines @ swap piece-raw @ or ;
 : broken? ( p -- flag ) dup spread? swap piece piece-line @ or ;
-: holds-broken? ( p -- flag ) recursive   \ it is broken, or one of its parts holds such
-  dup broken? if drop true exit then  ['] holds-broken? part-that 0<> ;
-: flat? ( p -- flag ) ['] holds-broken? part-that 0= ;   \ all its parts stand in one line
+: flat? ( p -- flag )   \ all its parts stand in one line
+  ['] broken? ['] anywhere? part-with 0= ;
 : lone-part ( p -- p' | 0 ) first-part dup if dup next-part if drop 0 then then ;
 : lone-step ( p -- p' | 0 )   \ of the block that p ends with
   last-part dup if dup lines? if lone-part else drop 0 then then
