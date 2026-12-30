@@ -42,10 +42,13 @@ exec {shlex.quote(gforth)} "${{arguments[@]}}"
 
 
 def started(gforth, seeds, folder, machine):
-    """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors."""
+    """The file through the launcher on gforth-fast, as on MACHINE: status, output, errors. In a test run on machine
+    code too on the engine itself: gforth-native.sh, its Gforth there, would translate the run as Forth."""
+    own = dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine)
+    if pathlib.Path(own.get("LEANFORTH_GFORTH", "")).name == "gforth-native.sh":
+        own["LEANFORTH_GFORTH"] = own["LF_NATIVE_GFORTH"]
     done = subprocess.run([ROOT / "bin/leanforth", "elab", "--no-kept", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
-                          capture_output=True, text=True,
-                          env=dict(os.environ, GFORTH=str(gforth), HOSTTYPE=machine))
+                          capture_output=True, text=True, env=own)
     return done.returncode, done.stdout, done.stderr
 
 
