@@ -2108,6 +2108,13 @@ include elab-halves.fs
 \ ---- By the index beside the seeds, or whole (ADR 0036): whole for --final and a long list,
 \ and with a word on it when the index cannot be used.
 \ (The words themselves are on standard error: tests/elab/elab_index.py.)
+\ A file's own process in a list says nothing: it would stand in the file's text.
+variable labelled#
+: labelled-double ( c-addr u c-addr' u' -- ) 2drop 2drop 1 labelled# +! ;
+' labelled-double ' err-labelled replace-word
+: said# ( mark-addr mark-u -- n )
+  arguments{  el el-mark 2!  0 labelled# !  why-other-seeds whole-said  labelled# @ ;
+T{ s" " said#  s" leanforth-report 1 2" said# -> 1 0 }T
 variable index-says  variable by-index#  variable whole#  variable said-why
 : index-double ( xt c-addr u rn -- why ) 2drop 2drop 1 by-index# +! index-says @ ;
 : said-why-double ( why -- ) said-why ! ;
@@ -2119,9 +2126,12 @@ variable index-says  variable by-index#  variable whole#  variable said-why
   0 by-index# !  0 whole# !  0 said-why !  0 seeds-read  said-why @ by-index# @ whole# @ ;
 T{ 0 false false read-as  why-missing false false read-as -> 0 1 0 why-missing 1 3 }T
 T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3 }T
-\ A file's own process in a list says nothing of it, which else stands in the file's text.
-T{ arguments{ s" leanforth-report 1 2" el el-mark 2!  0 said-why !  why-missing ?whole-said
-   said-why @ -> 0 }T
+\ The process that starts one for each file says it for them, but not of a final run.
+: told-as ( why final -- said by-index whole )
+  arguments{  el el-final-run !  index-says !
+  0 by-index# !  0 whole# !  0 said-why !  index-told  said-why @ by-index# @ whole# @ ;
+T{ why-other-seeds false told-as  0 false told-as  why-missing true told-as
+   -> why-other-seeds 1 0  0 1 0  0 0 0 }T
 arguments{
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)

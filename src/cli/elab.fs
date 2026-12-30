@@ -363,13 +363,16 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
 \ every body anyway (elab-all.fs), take no notice of the index; another says why not.
 : whole-said ( why -- )
+  packed? if drop exit then
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
-\ (Not a file's own process in a list: it would stand among what the file printed.)
-: ?whole-said ( why -- ) packed? if drop else whole-said then ;
 : seeds-whole ( rn -- ) seeds# 0 do i seed-name 2 pick elab-seed loop drop ;
+: index-tried ( rn -- why | 0 ) >r ['] seed-name seeds# seed-name r> elab-indexed ;
 : seeds-by-index ( rn -- )
-  {: rn :}  ['] seed-name seeds# seed-name rn elab-indexed
-  ?dup if ?whole-said rn seeds-whole then ;
+  {: rn :}  rn index-tried ?dup if whole-said rn seeds-whole then ;
+\ A list whose files have a process each: a file's own says nothing, as that would stand
+\ among what the file printed, so the one that starts them says it, once.
+: index-told ( -- )
+  final-run? if exit then  elab-loader index-tried ?dup if whole-said then ;
 : seeds-read ( rn -- )
   final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
 : seeds-loaded ( -- )

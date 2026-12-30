@@ -2,7 +2,7 @@
 # Makes the seeds of pinned Lean and the index beside them (docs/development/SEED.md,
 # docs/adr/0036-seed-index.md):
 #   scripts/make-seeds.sh DIR           init.seed, std.seed, lean.seed and seeds.index in DIR
-#                                       (about 2 minutes, up to 4 GB; needs Lean)
+#                                       (2 to 5 minutes, up to 4 GB; needs Lean)
 #   scripts/make-seeds.sh --index DIR   seeds.index alone, for the seeds that are in DIR,
 #                                       which are only read (a few seconds; needs no Lean)
 # GFORTH and LEAN name the programs (default: those of .tools). A seed that is there is
@@ -15,7 +15,9 @@ if [ "${1:-}" = --index ]; then only=1; shift; fi
 [ $# = 1 ] || fail "usage: scripts/make-seeds.sh [--index] DIR" 2
 [ -d "$1" ] || fail "no such folder: $1" 2
 dir=$(cd "$1" && pwd -P)
-gforth=${GFORTH:-$root/.tools/gforth/bin/gforth}
+. "$root/scripts/start-limit.sh"
+lf_local_gforth "$root/.tools" gforth || true
+gforth=${GFORTH:-$lf_gforth}
 lean=${LEAN:-$root/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 export GFORTH_ENV=off
 ulimit -u 1200
