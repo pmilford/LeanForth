@@ -26,9 +26,9 @@ reason = "the run beside takes a processor after the error was told"
 id = "alone-answer-lost"
 file = "src/cli/warm-attempt.fs"
 old = '''copies-next ?dup 0= if no-base-told exit then
-  {: c :}  c its-own?'''
+  {: c :}  c asked-of?'''
 new = '''copies-next drop no-base-told exit
-  {: c :}  c its-own?'''
+  {: c :}  c asked-of?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the run beside is thrown away and made again"
 
@@ -77,7 +77,7 @@ reason = "the run beside goes on for ever; the process that waits is given up fo
 [[fault]]
 id = "alone-of-another"
 file = "src/cli/warm-attempt.fs"
-old = '''c its-own? if 0 false c just-told else no-base-told then'''
+old = '''c asked-of? if 0 false c just-told else no-base-told then'''
 new = '''0 false c just-told'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the answer of another attempt is told for this one"

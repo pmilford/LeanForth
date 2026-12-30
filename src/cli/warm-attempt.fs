@@ -264,10 +264,10 @@ end-structure
   ['] beside-read chain-next helper-while!  wa wa-seconds @ copy-limits
   wa wa-number @ ['] attempt wa wa-copies copy-start drop ;
 : alone-stopped ( -- ) wa wa-copies copies-stop ;
-: its-own? ( copy -- flag ) copy-item wa wa-number @ = ;
+: asked-of? ( copy -- flag ) copy-item wa wa-number @ = ;
 : alone-told ( -- )   \ (one of another attempt is no answer)
   wa wa-copies copies-next ?dup 0= if no-base-told exit then
-  {: c :}  c its-own? if 0 false c just-told else no-base-told then  c copy-done ;
+  {: c :}  c asked-of? if 0 false c just-told else no-base-told then  c copy-done ;
 \ (One that is not there, or cannot be asked, gives no answer either.)
 : way-answered ( -- flag )   \ the answer told on; whether Lean met no error in it
   way-ms chain-next helper-answer 0= if no-base-told false exit then
