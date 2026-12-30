@@ -50,6 +50,12 @@ create right-hex 64 allot   right-digest right-hex sha256-hex
 T{ folder commanded 2dup made$ string-prefix? -rot s" not the index that LeanForth knows" search nip nip
    3 folder-seed slurped right-index compare -> 0 true true 0 }T
 T{ folder commanded right-hex 64 search nip nip -> 0 true }T
+\ (A seed that is not the known one: its name and hash too, and nothing of the others.)
+create std-hex 64 allot   1 seed-pin std-hex sha256-hex
+: std-said ( -- status f1 f2 f3 )
+  folder commanded 2dup s" std.seed is not the known one; its SHA-256: " search nip nip -rot
+  2dup std-hex 64 search nip nip -rot  s" init.seed" search nip nip ;
+T{ std-said 1 ' std-said strangely -> 0 false false false 0 true true false }T
 create pinned-before sha-digest-bytes allot   index-pinned pinned-before sha-digest-bytes move
 pin
 T{ folder commanded made$ compare -> 0 0 }T

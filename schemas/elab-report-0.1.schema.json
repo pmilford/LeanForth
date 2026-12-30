@@ -36,7 +36,7 @@
       "required": ["declaration", "verdict", "proved", "axioms", "importedConstants"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"enum": ["accepted", "not proved"], "description": "not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
+        "verdict": {"enum": ["accepted", "accepted with own seeds", "accepted with other seeds", "not proved"], "description": "with own or other seeds (see seeds): the kernel accepted what other code of Lean's than the known one made of the file, which may be another statement; proved is then false. not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
         "proved": {"type": "boolean"},
         "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean with the notations of the file's imports alone, whole"},
         "statementHandedOver": {"type": "boolean", "description": "with statement: true when the process that ran the file's code printed it and this report is by another one, as with --final and --all: the kernel did not see the text"},
@@ -104,7 +104,7 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "final", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
+      "required": ["format", "version", "final", "seeds", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
       "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
       "if": {"required": ["stopped"]},
       "then": {"required": ["leanErrorsShown"]},
@@ -131,6 +131,7 @@
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
         "final": {"type": "boolean", "description": "true: --final: a process that ran none of the file's code checked it with all that it uses of its imports, nothing on trust"},
+        "seeds": {"enum": ["not read", "known", "own", "other"], "description": "whether the files with Lean's code, which reads the Lean file and says what its theorems are, are those that this LeanForth was made for (by their SHA-256, ADR 0039). other: they are not, so what was accepted may be another statement than the one in the file; own: the same, and --own-seeds named them; not read: the run stopped before all of them were compared. Always there since 2026-12-30"},
         "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the report does not know it: the run stopped before its header was read, or its process was ended from outside"},
         "machineCode": {"type": "boolean", "description": "true: LeanForth's own words, and Lean's functions, ran as machine code, the checker's words only if checkerMachineCode says so; false: as Forth, as with --no-machine-code and another Gforth than gforth-fast on x86-64, or as this Gforth is not the one that the machine code is made for, its test words gave other results or there was no room: the answers are the same, the run is slower. Always there since 2026-12-29"},
         "checkerMachineCode": {"type": "boolean", "description": "with machineCode true: whether the checker's words, which gave the verdicts, ran as machine code too; false: as Forth. Without this member the checker ran as Forth"},

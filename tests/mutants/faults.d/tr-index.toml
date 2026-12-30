@@ -77,18 +77,18 @@ reason = "an index of seeds of another size is used"
 [[fault]]
 id = "index-sum-unasked"
 file = "src/il/load-indexed.fs"
-old = '''index-sum? 0= if why-other-seeds'''
-new = '''index-sum? drop false if why-other-seeds'''
+old = '''by seed-right? 0= if why-other-seeds'''
+new = '''by seed-right? drop false if why-other-seeds'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "an index of other seeds of the same size is used"
 
 [[fault]]
 id = "seed-sum-left-out"
-file = "src/il/load-indexed.fs"
-old = '''bytes-sum@ ?dup if nip nip exit then  ld-sources'''
-new = '''bytes-sum@ ?dup if nip nip exit then  drop by-digest exit  ld-sources'''
-test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
-reason = "the seeds are compared with the index only where somebody else hashed them"
+file = "src/il/load.fs"
+old = '''2 pick src-sum span-sha256  src-sum ;'''
+new = '''2drop  src-sum ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the seeds are compared with the known ones only where somebody else hashed them"
 
 [[fault]]
 id = "index-sources-kept-open"
@@ -354,8 +354,8 @@ reason = "a forged index is used"
 [[fault]]
 id = "index-pin-half"
 file = "src/il/seed-index.fs"
-old = '''ix-digest sha-digest-bytes tuck compare 0= ;'''
-new = '''ix-digest sha-digest-bytes drop 8 tuck compare 0= ;'''
+old = '''  ix-digest same-digest? ;'''
+new = '''  ix-digest 8 tuck compare 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "an index is known by the first 8 bytes of its hash"
 
@@ -386,8 +386,8 @@ reason = "a file whose name has the hash of one of Lean's functions gets no verd
 [[fault]]
 id = "index-sum-half"
 file = "src/il/seed-index.fs"
-old = '''index-mark mark-sum sha-digest-bytes tuck compare'''
-new = '''index-mark mark-sum 16 tuck compare'''
+old = '''index-mark mark-sum same-digest? ;'''
+new = '''index-mark mark-sum 16 tuck compare 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "a seed is known by the first 16 bytes of its hash"
 
@@ -410,8 +410,8 @@ reason = "machine code reads the cell of a constant that is not computed yet"
 [[fault]]
 id = "maker-unknown-unsaid"
 file = "src/il/index-make.fs"
-old = '''known-made? 0= if unknown-text then ;'''
-new = '''known-made? drop ;'''
+old = '''known-made? 0= if unknown-text then  seeds#'''
+new = '''known-made? drop  seeds#'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "the maker of an index that no run will use says nothing"
 

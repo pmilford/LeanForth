@@ -96,9 +96,12 @@ def main():
         right = index.read_bytes()
         runs.want("made again, the same bytes", runs.make(own) == 0 and index.read_bytes() == right)
 
-        def alike(what, why, *arguments):
-            other = runs.elab(own, *arguments)
-            runs.want(what, other == (status, report, [WHOLE + why] if why else []))
+        def alike(what, why, *arguments, strange=False):
+            """The first run's report; with strange seeds after a line that says so (elab_seeds.py has the rest)."""
+            code, lines, told = runs.elab(own, *arguments)
+            others = [line for line in lines if line.startswith("OTHER SEEDS: ")]
+            runs.want(what, len(others) == strange and (code, [line for line in lines if line not in others], told)
+                      == (status, report, [WHOLE + why] if why else []))
 
         alike("by the index", None, "--no-kept")
         separate("by the index, --separate", [])
@@ -132,13 +135,14 @@ def main():
         runs.want("a seed of another size", runs.elab(own, "--no-kept")[2][:1] == [WHOLE + other])
         # The same size, other bytes: the unit in the first line, which nothing reads.
         changed(own / "std.seed", head[:-1] + bytes([head[-1] ^ 1]) + b"\n" + rest)
-        alike("a seed of the same size, --kept", other, "--kept")
-        alike("a seed of the same size, --no-kept", other, "--no-kept")
+        alike("a seed of the same size, --kept", other, "--kept", strange=True)
+        alike("a seed of the same size, --no-kept", other, "--no-kept", strange=True)
         separate("a seed of the same size, --separate", [WHOLE + other])
         runs.want("an index of those seeds is made", runs.make(own) == 0 and index.read_bytes() != right)
         alike("right for those seeds, not the one known",
-              "the index beside them is not the one that this LeanForth knows", "--no-kept")
+              "the index beside them is not the one that this LeanForth knows", "--no-kept", strange=True)
         changed(index, right)
+        changed(own / "std.seed", text)
         rested = folder / "rested"
         final = runs.elab(own, "--final", "--rested-on", rested)
         runs.want("--final does not use it", final[0] == status and not final[2] and "seeds.index" not in rested.read_text())

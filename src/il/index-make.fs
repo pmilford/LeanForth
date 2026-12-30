@@ -143,9 +143,14 @@ lf-il-private set-current
   ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr
   ." pinned Lean's, or a new version (docs/development/SEED.md); its header's SHA-256:" cr
   mk mk-digest .digest cr ;
+: seed-sum ( k -- digest ) /seed-mark * mk mk-marks + mark-sum ;
+: .strange-seed ( k -- )   \ nothing of a known one
+  dup seed-sum over seed-pinned? if drop exit then
+  dup seed-texts texts-at 1 /string type ."  is not the known one; its SHA-256: "
+  seed-sum .digest cr ;
 : made-text ( -- )
   ." seeds.index: " mk mk-rows slab-count . ." functions and constants" cr
-  known-made? 0= if unknown-text then ;
+  known-made? 0= if unknown-text then  seeds# 0 do i .strange-seed loop ;
 lf-il set-current
 : index-command ( c-addr u -- status )   \ the index of the seeds in that folder, told
   dup 0= if 2drop ." usage: scripts/make-seeds.sh --index DIR" cr 4 exit then
