@@ -24,8 +24,8 @@ Every sample is from `tests/elab/convert/programs.lean` and `programs.lf`, or `o
 | `q( t T : )` | `( -- v )` | Lean's `q(t : T)`. A pair of parentheses of its own, `q((t : T))`, is `q( t T : apart )` |
 
 **Between `Q(` or `q(` and its `)` is another text.** The variables of the program around it are no names there, as in Lean; `$x` takes the value of one of them in. Behind the `)` they are names again.
-**One limit:** in `$(_)` the names are the program's for Lean, but the reader still takes them as names of the library, as anywhere between the brackets: it meets `$(_)` only behind the value. So where a variable and a library function have one name, `3 dbl $(_)` gives the variable its value as if it
-were the function. Outside the brackets first, `3 dbl do-let:= x` or a definition, and `$x` inside, says it without doubt.
+**One limit:** what `$(_)` puts in is a part of the program again, and Lean knows the program's variables there. The reader does not: it meets `$(_)` only behind the value, and has read the names in it as the library's. With a function `dbl` in the library and a variable `dbl`, `q( mkNatLitQ 3 dbl $ $(_) )`
+looks like the library's `dbl` and means the variable. Give the value a name of its own before the `q(`, and write `$x` inside.
 
 ```text
 def quoted                                 def quoted (n : Q(Nat)) : Q(Nat) :=
