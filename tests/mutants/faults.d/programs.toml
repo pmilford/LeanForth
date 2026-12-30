@@ -174,28 +174,12 @@ test = "$GFORTH tests/text/program-words.fs"
 reason = "x@h:p is written without h"
 
 [[fault]]
-id = "program-opens-forgotten-not"
-file = "src/text/read.fs"
-old = '''rd rd-opens slab-clear ;'''
-new = ''';'''
-test = "$GFORTH tests/text/lean.fs"
-reason = "open A in stays open for the commands behind the next"
-
-[[fault]]
-id = "program-opens-unnoted"
-file = "src/text/command.fs"
-old = '''names-command  the-token open-noted ;'''
-new = '''names-command ;'''
+id = "program-opens-names-unasked"
+file = "src/text/ask.fs"
+old = '''2 asked counted opens-now name names-meant ;'''
+new = '''2 asked counted 3 asked counted name names-meant ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "open A in: a name of A takes nothing"
-
-[[fault]]
-id = "program-opens-unwritten"
-file = "src/text/command-words.fs"
-old = '''  [: leaf-text open-noted ;] over leaves-each  s" open"'''
-new = '''  s" open"'''
-test = "$GFORTH tests/text/words.fs"
-reason = "behind open A in the writer does not know what the reader knows"
 
 [[fault]]
 id = "program-opens-plain-name"

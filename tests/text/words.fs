@@ -176,8 +176,13 @@ T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c
    s" attribute[ local[[ simp ]] -foo ] a b end attribute" becomes -> true true true }T
 \ A command before another; one without words is Lean's text there. An attribute with a string of
 \ two words is Lean's too, and one whose name is none.
+\ Behind each `in` the writer knows what the reader will: which signs are open, which names.
+: noted-for ( c-addr u -- signs# names# )
+  written drop 2drop  0 [: og-names @ if 1+ then ;] rd rd-openings slab-each  rd rd-openings slab-count swap ;
+T{ s" open[ 'open openSimple[ null[ A B ] ] ]" noted-for  s" open[ 'open openScoped[ 'scoped null[ A ] ] ]" noted-for
+   s" open[ 'open openHiding[ A 'hiding null[ b ] ] ]" noted-for  s" end[ 'end null[ A ] ]" noted-for -> 2 2 1 0 0 0 0 0 }T
 T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\" open A in\nend A" becomes
-   rd rd-opens slab-count
+   rd rd-openings slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
    s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
 \ The names of the first are not the second's; a string of two words is no word.

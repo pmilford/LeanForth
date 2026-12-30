@@ -1,0 +1,27 @@
+\ Signs that only the commands before this one's `in` open: Lean reads the command with them, so
+\ they group what the text wrote. Outside, ⊹ is `or` and binds loosely; in A it
+\ multiplies and binds tighter than +, and so does ⊕⊕ in A.B.
+infixl :50 " ⊹ " := ' or end infixl
+infixl :50 " ⊕⊕ " := ' or end infixl
+namespace A
+scoped infixl :70 " ⊹ " := ' Nat.mul end infixl
+theorem one  1 1 =  :=  rfl  end one
+namespace B
+scoped infixl :70 " ⊕⊕ " := ' Nat.mul end infixl
+theorem two  2 2 =  :=  rfl  end two
+end B
+end A
+
+open-scoped[ A ] in
+theorem by_sign  1 2 + 3 ⊹  9 =  :=  rfl  end by_sign
+
+open A in
+theorem by_name  1 2 + 3 ⊹  9 =  :=  rfl  end by_name
+
+open A in
+open-scoped[ B ] in
+theorem by_both  1 2 + 3 ⊕⊕  9 =  :=  rfl  end by_both
+
+\ Only this one: Lean asks nothing of A for it.
+open[ A ] hiding[ one ] in
+theorem not_there  true false ⊹  true =  :=  rfl  end not_there
