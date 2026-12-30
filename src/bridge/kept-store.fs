@@ -210,10 +210,7 @@ lf-bridge-private set-current
 \ ... and, by this run's keys, whether what is held is sound.
 : held-sound ( c-addr u -- c-addr' u' )
   dup if exit then  whole-rows? 0= if 2drop damaged then ;
-\ (What cannot be used is let go: a writer would join it to this run's rows, as this
-\ LeanForth's own.)
-: file-read ( path-addr path-u digest -- c-addr u )
-  file-held held-sound  dup if stored-free then ;
+: file-read ( path-addr path-u digest -- c-addr u ) file-held held-sound ;
 \ Its rows put where this run has none.
 : row-joined ( i row m -- )
   {: i row m :}  i m kept-row@ 0= row 0<> and if i m row row-put drop then ;
@@ -308,8 +305,9 @@ lf-bridge-private set-current
 63 constant mine-only         \ octal 077: no rights for the group and for others
 : put-mine ( path-addr path-u digest -- outcome )
   mine-only file-rights! >r  ['] put-out catch  r> file-rights! drop  throw ;
+\ (What cannot be used is let go: its rows would be written out as this LeanForth's own.)
 : joined-out ( path-addr path-u digest -- outcome )
-  {: digest :}  keys-known  2dup digest file-read 2drop
+  {: digest :}  keys-known  2dup digest file-read nip if stored-free then
   ksf st-short @ if 2drop outcome-exhausted exit then  all-out
   nothing-out? if 2drop outcome-ok else digest put-mine then ;
 : write-why ( path-addr path-u digest -- why-addr why-u )

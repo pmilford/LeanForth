@@ -5,8 +5,8 @@
 [[fault]]
 id = "list-kept-write-believed"
 file = "src/bridge/kept-store.fs"
-old = '''keys-known  2dup digest file-read 2drop'''
-new = '''2dup digest rows-joined 2drop'''
+old = '''keys-known  2dup digest file-read nip'''
+new = '''keys-known  2dup digest kept-read 2drop  2dup digest file-read nip'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "what a file's code wrote into the store while a list ran is believed for the list's next file"
 
