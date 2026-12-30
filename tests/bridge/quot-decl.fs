@@ -158,6 +158,12 @@ T{ outcome-exhausted -1 quot-taken -> outcome-exhausted }T
 \ (The set is not grown by it either: a growth that fails would let it go.)
 T{ quot-infos default-fuel run-four  ks-warned?  outcome-ok ks-slot 1+ quot-taken
    ks ks-user-set @ 0<> -> outcome-ok false outcome-invalid true }T
+\ Each step asks for the slot after the last one: one that the session did not count comes
+\ between here, as nothing does today, and the step is none.
+: stepped ( k -- outcome ) quot-infos default-fuel rot quot-step ;
+: second-step ( n -- outcome )   \ after the first, and with n added to the last slot
+  e ks-enter drop ks-need-eq  0 stepped drop  ks ks-last +!  1 stepped  ks-leave ;
+T{ 0 second-step  -1 second-step -> outcome-ok outcome-invalid }T
 \ A set that cannot grow (by a slot that it holds already) is let go, and says so.
 T{ quot-infos default-fuel run-four  ks ks-user-set @ 0<>
    ks-slot 1 ks ks-user-set set-grown  ks ks-user-set @ -> outcome-ok true outcome-invalid 0 }T
