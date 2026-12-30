@@ -364,9 +364,12 @@ defer walk ( name -- )
   bd bd-next @ ['] j-module ['] t-module reported
   next-item dup it-units slab-free  dup it-text held-go  it-done swap it-state !
   1 bd bd-next +! ;
+: declared-next? ( -- flag ) next-item it-state @ it-declared = ;
+\ (One that waits with all its imports there only waits for room.)
+: hopeless-next? ( -- flag ) next-item to-begin? if bd bd-next @ all-there? 0= else false then ;
 : one-step ( -- )
-  next-item it-state @ dup it-declared = if drop bd bd-next @ file-judged next-settled exit then
-  it-waits = if bd bd-next @ not-tried next-settled exit then
+  declared-next? if bd bd-next @ file-judged next-settled exit then
+  hopeless-next? if bd bd-next @ not-tried next-settled exit then
   al al-copies copies-next file-heard ;
 : all-built ( -- )
   0 bd bd-next !  begin files-begun  bd bd-next @ items# < while one-step repeat ;
