@@ -2,7 +2,8 @@
 \ one line (docs/design/LEANFORTH_TEXT.md, sections 3, 4 and 11; docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
-\ spelled ( xt "spelling" -- ) makes a word of the text. A sign that Lean's own source
+\ Each row is `spelled` of read.fs; a module that has few words, all its own, brings its rows
+\ itself (quoted.fs). A sign that Lean's own source
 \ parses has no entry in the grammar's data, so how it binds stands here: sign-row
 \ ( level left right "sign" -- ); sign-row? ( c-addr u -- level left right true | false ).
 \ The owner chose `$`, `lean[ ... ]lean` and `var:` on 2026-12-27.
@@ -18,7 +19,6 @@ require ./signs.fs
 
 text-open
 lf-text-private set-current
-: spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
 \ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
 : step-row ( "word" "lean" "spelling" -- )
   ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
@@ -197,14 +197,13 @@ bracket: adjoined-signs ⟮ ⟯
   adjoined-signs bracket-closed swap at-the-left swap part+ ;
 bracket: tuple-signs ( )
 : tuple-opened ( -- ) tuple-signs bracket-opened ;
-: opened-square ( -- bracket )   \ which of those that ] closes is open
-  set-signs opened-by? if set-signs exit then
-  vector-signs opened-by? if vector-signs exit then
-  tuple-signs opened-by? if tuple-signs else list-signs then ;
-: list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then  each-ended? if exit then  arms-ended? if exit then
-  struct-ended? if exit then  parents-ended? if exit then  pipe-ended? if exit then
-  opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
+: items-closed ( v1 .. vn -- v ) newest-style bracket-closed ;
+' items-closed at-square list-signs closes
+' items-closed at-square set-signs closes
+' items-closed at-square vector-signs closes
+: tuple-ended ( v1 .. vn -- v ) tuple-signs tuple-closed ;
+' tuple-ended at-square tuple-signs closes
+: list-closed ( v1 .. vn -- | v ) at-square closed-by ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
@@ -433,8 +432,6 @@ lf-text set-current
 lf-text-private set-current
 
 \ ---- Where reading goes on after a refusal: at the words that begin a command.
-name-table: openers
-: opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
 opener omit  opener omit[

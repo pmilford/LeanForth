@@ -49,6 +49,8 @@ lf-text set-current
 \ The words of a LeanForth text; case counts.
 name-table: lf-spellings
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
+\ A row of that table: a word of the text, and the word here that it runs.
+: spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
 0 constant text-ended  1 constant text-command  2 constant text-refused
 -1 constant takes-unknown      \ no constant has the name
 -2 constant takes-two          \ two opened namespaces have it, with other counts
@@ -457,6 +459,8 @@ defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ After a refusal: behind the command's `end NAME`, or at the next word that begins a
 \ command. Comments, and in an open declaration Lean text, are passed over; one that does
 \ not end takes all.
+name-table: openers
+: opener ( "word" -- ) parse-name openers name-entry ;
 defer command-begins? ( c-addr u -- flag )     \ both in rows.fs
 defer passed-over? ( "text" c-addr u -- flag )
 : end-passed? ( c-addr u -- flag )

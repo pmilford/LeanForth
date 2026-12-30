@@ -6,8 +6,8 @@
 \       behind a declaration's statement in the place of := its first equation
 \   arm-assigned ( v1 .. vn -- )   the word => behind the patterns
 \   fun-arms match-arms ( -- )   fun[ | p => v ], match[ x y | p q => v ]
-\   arms-ended? ( i*v -- v true | i*v false )   the word ] , where it ends alternatives
-\   struct-begun struct-ended? ( ... )   struct[ s field a := 1 field b .. ], and its ]
+\   arms-ended ( i*v -- v )   the word ] , where it ends alternatives
+\   struct-begun struct-ended ( ... )   struct[ s field a := 1 field b .. ], and its ]
 \   fields-begun ( | T -- )   where   field-begun ( "name" -- )   field NAME x T := v
 \   any-assigned any-ended ( ... )   := and end, of all that can be open
 \
@@ -77,9 +77,9 @@ bracket: struct-signs { }
   ?open  arm-of-steps if exit then
   arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
   ?arms-open arm-begun ;
-: arms-ended? ( i*v -- v true | i*v false )   \ ]
-  arm-open? if equation-signs outside? 0= else false then
-  dup if drop arm-done steps-done true then ;
+: arms-ended ( i*v -- v )   \ ]
+  equation-signs outside? 0= ?closes  arm-done steps-done ;
+' arms-ended at-square arm-signs closes
 : ?equations-done ( | v -- | v )
   arm-open? if arm-done then  equation-signs newest-is? if steps-done then ;
 
@@ -163,10 +163,12 @@ bracket: struct-signs { }
   struct-around? if rest-given? if exit then then 0 ;
 : last-field-done ( | v -- )
   steps-of-field? if steps-done then  field-signs newest-is? if ?field-done then ;
-: struct-ended? ( i*v -- v true | i*v false )   \ ]
-  rest-taken {: rest :}  last-field-done
-  struct-signs newest-is? 0= if false exit then
-  sources-taken  rest if rest field+ then  steps-done s" }" stands-for part+ true ;
+: struct-ended ( i*v -- v )   \ ]
+  rest-taken {: rest :}  last-field-done  struct-signs ?its-own
+  sources-taken  rest if rest field+ then  steps-done s" }" stands-for part+ ;
+' struct-ended at-square struct-signs closes
+' struct-ended at-square field-signs closes
+' struct-ended at-square by-signs closes   \ steps that are its last field's value
 : headed-open ( p "name" -- )   \ a field or constructor: what stands before its name
   name-token {: p a u :}  p here-token part+ field-signs list-open
   a u newest op-word 2! ;
@@ -228,6 +230,6 @@ bracket: struct-signs { }
   0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
 : any-ended ( | v "name" -- )
   between? if block-named exit then  parts-ended
-  fact-signs newest-is? if fact-ended else declaration-ended then ;
+  at-end closer-here ?dup if execute else declaration-ended then ;
 text-close
 base !   \ the BASE this file was loaded with

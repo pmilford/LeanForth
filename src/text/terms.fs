@@ -87,11 +87,11 @@ bracket: pipe-signs |>. ]
   1- pipe-head pipe-signs list-open ;
 : piped ( v1 .. vn p n -- p' )   \ its arguments, the last of them on top
   0 ?do swap i if argument-before else argument then +part loop ;
-: pipe-ended? ( i*v -- v true | i*v false )   \ ]
-  pipe-signs newest-is? 0= if false exit then
+: pipe-ended ( v1 .. vn -- v )   \ ]
   values 0= s" an argument is missing before this word" ?refuse
   level-pipe closed whole values 1- piped
-  newest op-head @ newest-forgotten swap part+ true ;
+  newest op-head @ newest-forgotten swap part+ ;
+' pipe-ended at-square pipe-signs closes
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" |>." string-prefix? if pipe true else false then ; is term-token
 text-close

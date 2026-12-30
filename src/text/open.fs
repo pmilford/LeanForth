@@ -44,9 +44,14 @@ lf-text-private set-current
   rd rd-opened slab-drop ;
 
 \ ---- Signs around some values: Lean's, laid down one behind the other.
-: bracket: ( "name" "open" "close" -- ) create parse-name counted, parse-name counted, ;
-: bracket-open ( bracket -- c-addr u ) count ;
-: bracket-close ( bracket -- c-addr u ) counted-next count ;
+\ Before the signs stands what each closing word of the text does ( i*v -- j*v ) where
+\ such a bracket is the newest open thing, 0 for nothing: the words ] and `end NAME`.
+0 constant at-square   1 constant at-end   2 constant closers
+: bracket: ( "name" "open" "close" -- )
+  create closers 0 ?do 0 , loop  parse-name counted, parse-name counted, ;
+: closes ( xt closer bracket -- ) swap cells + ! ;
+: bracket-open ( bracket -- c-addr u ) closers cells + count ;
+: bracket-close ( bracket -- c-addr u ) closers cells + counted-next count ;
 bracket: round-signs ( )
 bracket: curly-signs { }
 bracket: double-signs ⦃ ⦄
@@ -204,9 +209,13 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 
 \ ---- Brackets.
 : bracket-opened ( bracket -- ) ?open >r 0 0 0 r> opened+ ;
-: opened-by? ( bracket -- flag ) opened# if newest op-style @ = else drop false then ;
-: ?its-own ( bracket -- )
-  opened-by? 0= s" what is open here is not closed by this word" ?refuse ;
+: newest-style ( -- bracket | 0 ) opened# if newest op-style @ else 0 then ;
+: newest-is? ( bracket -- flag ) newest-style = ;
+: ?closes ( flag -- ) 0= s" what is open here is not closed by this word" ?refuse ;
+: ?its-own ( bracket -- ) newest-is? ?closes ;
+: closer-here ( closer -- xt | 0 )
+  newest-style dup if swap cells + @ else nip then ;
+: closed-by ( i*v closer -- j*v ) ?open closer-here dup ?closes execute ;
 : comma ( -- p ) s" ," stands-for ;
 \ v1 .. vn before what p has, and commas between them: from the last to the first.
 : listed ( v1 .. vn n p -- p )
