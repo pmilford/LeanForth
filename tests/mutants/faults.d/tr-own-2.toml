@@ -315,8 +315,10 @@ reason = "through a link from outside a file's code reads the build's folder fro
 [[fault]]
 id = "build-late-link-followed"
 file = "src/cli/build.fs"
-old = '''or-dropped  a u own-folders? if output-place'''
-new = '''or-dropped  true if output-place'''
+old = '''or-dropped
+  a u own-folders? if output-place'''
+new = '''or-dropped
+  true if output-place'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a link made while the parts are written leads a module file elsewhere"
 
@@ -511,9 +513,8 @@ reason = "the unfinished files of two runs have the same names"
 [[fault]]
 id = "build-name-gap"
 file = "src/cli/build.fs"
-old = '''  bd bd-library 2@ dotted-gap? if usage then
-'''
-new = ''''''
+old = '''  bd bd-library 2@ dotted-gap? if usage then ;'''
+new = '''  ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "build A. builds A"
 

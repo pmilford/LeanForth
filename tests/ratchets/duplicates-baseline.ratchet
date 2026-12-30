@@ -685,16 +685,6 @@
   "reason": "accepted: a row's precedence copied into its left or its right precedence, six tokens each",
   "tokens": 6
  },
- "5a5a01221e51": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/kernel/mixed-instantiate.fs:lf-minst-visit",
-   "src/kernel/mixed-open.fs:lf-open-visit"
-  ],
-  "reason": "family, table-driven later: the replace walks (mixed-instantiate.fs, mixed-shift.fs, mixed-open.fs, inductive-nested.fs) keep their visit, pair, memo and keep words per walk; one walk record of xts would serve them (9.4.8k follow-up 5); their shared leaf, clean and rebuild steps are in mixed-rebuild.fs",
-  "tokens": 15
- },
  "5b8bf4c0e36f": {
   "copies": 2,
   "kind": "shape",
@@ -972,12 +962,11 @@
   "tokens": 7
  },
  "7668d3dc0215": {
-  "copies": 3,
+  "copies": 2,
   "kind": "shape",
   "members": [
    "src/present/log-view.fs:lf-lv-ref-here",
-   "src/present/log-view.fs:lf-lv-redex-here",
-   "src/text/steps.fs:list-begun"
+   "src/present/log-view.fs:lf-lv-redex-here"
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 7
@@ -992,23 +981,13 @@
   "reason": "false positive: two different steps on a record's field (a message added to a log; a window's start exchanged)",
   "tokens": 7
  },
- "79d68c547672": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/core/names.fs:lf-name-root",
-   "src/text/piece.fs:leftmost"
-  ],
-  "reason": "false positive: a loop down one link until there is none, over different data (a name's prefixes, the first parts of a piece)",
-  "tokens": 7
- },
  "7b1d368100da": {
   "copies": 3,
   "kind": "shape",
   "members": [
-   "src/core/terms.fs:lf-term-data-word",
    "src/core/terms.fs:lf-term-first@",
-   "src/core/terms.fs:lf-term-second@"
+   "src/core/terms.fs:lf-term-second@",
+   "src/core/terms.fs:lf-term-data-word"
   ],
   "reason": "accepted: the term store's three field readers, from the input tier or the own slot, the base fetched once (plan 9.4.8z3; the data word took their form when it was put in place, KERNEL_SPEED section 18); they are the checker's hottest words, each compiled in place, and differ in the input's reader and the field",
   "tokens": 13
@@ -1586,16 +1565,6 @@
   "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 8
  },
- "c1af28d5f4e5": {
-  "copies": 2,
-  "kind": "copy",
-  "members": [
-   "src/front/meta-env.fs:lf-menv-sunfold",
-   "src/front/meta-env.fs:lf-menv-matcher"
-  ],
-  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
-  "tokens": 6
- },
  "c24c8ecb19c0": {
   "copies": 2,
   "kind": "shape",
@@ -1699,6 +1668,16 @@
   ],
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 9
+ },
+ "c9905d3da76e": {
+  "copies": 2,
+  "kind": "copy",
+  "members": [
+   "src/front/meta-env.fs:lf-menv-sunfold",
+   "src/front/meta-env.fs:lf-menv-matcher"
+  ],
+  "reason": "accepted: two readers of different records (sunfold, matcher) of the data's declaration, both on lf-menv-elab; a shared word would take an xt and be no shorter",
+  "tokens": 6
  },
  "ca01f3ffe72b": {
   "copies": 4,

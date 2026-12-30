@@ -82,12 +82,14 @@ end-structure
   2dup s" -D" string-prefix? if define-arg exit then
   build-path ?exit  build-flag ?exit  build-number ?exit  2drop usage ;
 : library-arg ( c-addr u -- ) bd bd-library 2@ nip if usage then  bd bd-library 2! ;
+: absent-arg? ( a-addr -- flag ) 2@ nip 0= ;
+: ?line-whole ( -- )
+  bd bd-library absent-arg? bd bd-source absent-arg? or bd bd-dir absent-arg? or if usage then
+  bd bd-library 2@ dotted-gap? if usage then ;
 : build-line ( -- )
   begin next-arg dup while
     2dup minus? if build-option else library-arg then repeat 2drop
-  bd bd-library 2@ nip 0= bd bd-source 2@ nip 0= or bd bd-dir 2@ nip 0= or if usage then
-  bd bd-library 2@ dotted-gap? if usage then
-  al al-jobs @ 0= if 1 al al-jobs ! then ;
+  ?line-whole  al al-jobs @ 0= if 1 al al-jobs ! then ;
 
 \ ---- DIR: a new folder, not in S.
 : folder-fail ( c-addr u -- ) bd bd-dir cannot-use ;
@@ -122,7 +124,7 @@ end-structure
   2dup below-dir? 0= if in-shut? if answer-refused else answer-disk then exit then
   2dup there@ ?dup if nip nip exit then
   odd-spelling? if answer-refused else answer-none then ;
-: folder-above ( c-addr u -- c-addr' u' flag )   \ that of the name; is it DIR or below it?
+: folder-above ( c-addr u -- c-addr' u' flag )   \ whether it is DIR or below
   folder-of 1-  dup folder nip < 0= ;
 : folders-there ( c-addr u -- )   \ those from DIR to that file
   begin folder-above while 2dup answer-folder -rot there! repeat 2drop ;
@@ -317,7 +319,8 @@ defer walk ( name -- )
 : parts-put ( mod -- 0 | s code )
   dup main-file {: m a u :}  a u output!
   a u folders-made ?dup if no-folder exit then  a u own-folders? 0= if elsewhere exit then
-  m ['] parts-written or-dropped  a u own-folders? if output-place else output-drop elsewhere then ;
+  m ['] parts-written or-dropped
+  a u own-folders? if output-place else output-drop elsewhere then ;
 : mod-written ( mod -- 0 | s code ) ?dir-stands parts-put ?dir-stands ;
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
@@ -374,14 +377,16 @@ defer walk ( name -- )
   built-seconds# ?dup if ." ; second proofs: " .decimal then
   mod mod-examples @ ?dup if ." ; examples, by its own process's word: " .decimal then ;
 : t-built ( k -- )   \ (counted first: a line that says accepted is a whole one)
-  constants-counted over mod-name$ .text ." : accepted: " .decimal ."  constants" .other-counts cr .rests-on ;
+  constants-counted over mod-name$ .text ." : accepted: " .decimal ."  constants"
+  .other-counts cr .rests-on ;
 \ What a file printed stands behind a mark with which no line of the report begins, so
 \ that it cannot pass for one: a byte that could move the cursor is shown as ?.
 : .printed ( c-addr u -- ) [: ." | " type-plain cr ;] lines-each ;
 : t-module ( k -- )
   dup item it-printed @ string-of .printed
   dup done? if t-built exit then
-  dup mod-name$ .text ." : not accepted (status " dup item it-status @ .decimal ." ): " mod-why$ .text cr ;
+  dup mod-name$ .text ." : not accepted (status " dup item it-status @ .decimal
+  ." ): " mod-why$ .text cr ;
 : j-flag ( flag key-addr key-u -- ) jw jw-key jw jw-bool ;
 : j-strings ( array|0 key-addr key-u -- )
   jw jw-key jw jw-open-array

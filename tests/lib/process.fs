@@ -106,7 +106,9 @@ T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe"
 T{ s" tests/lib" true name-mode stat-folder?  s" /proc/self/exe" false name-mode stat-link?
    s" /proc/self/exe" true name-mode stat-plain?  s" none" true name-mode -> true true true 0 }T
 \ The bytes of a plain file; not of a folder, a device, or nothing.
-T{ s" tests/lib/process.fs" file-slurped >r over 2 s" \ " compare >r drop free r> r> -> 0 0 true }T
+: slurped ( -- ior n flag )   \ this file: freed, its first bytes compared, whether it came
+  s" tests/lib/process.fs" file-slurped >r  over 2 s" \ " compare >r  drop free r> r> ;
+T{ slurped -> 0 0 true }T
 T{ s" tests/lib" file-slurped  s" /dev/null" file-slurped  s" none" file-slurped -> false false false }T
 \ Of an open file: the one that was opened, whatever its name is by then.
 : opened-stat ( c-addr u -- errno ) r/o open-file throw dup st2 fid-stat swap close-file throw ;

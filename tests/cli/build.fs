@@ -392,9 +392,9 @@ T{ s\" ok 1\nBase 0 3 1 \nabc" headers-say  s\" ok 1\nBase x 3 0 \nabc" headers-
    s\" ok 1\nBase 0 1152921504606846976 0 \nabc" headers-say -> 5 true 5 true 5 true }T
 T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
 \ (`meta import` has the marks 1, `import all` 2, `public import` 4.)
-: marks-got ( c-addr u -- c-addr' u' n ) import-got dup import-marks swap dec ;
-T{ s" A 4 rest" marks-got  s" A.B 2 " marks-got nip nip  s" A 1 " marks-got nip nip
-   2>r >r s" rest" compare r> 2r> -> 0 4 2 1 }T
+: marks-got ( c-addr u -- n flag )   \ and whether what follows the import is left
+  import-got dup import-marks swap dec  -rot s" rest" compare 0= ;
+T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4 true 2 true 1 true }T
 \ An import that is not in the list is never there: its file is not begun.
 : begun? ( c-addr u -- flag )
   line{ s" X --source . -o x" words+ args!  cli-start build-line
