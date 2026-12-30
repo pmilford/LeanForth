@@ -1,0 +1,59 @@
+# ADR 0039: the seeds that LeanForth knows
+
+Approval status: proposed 2026-12-30. The owner approved building it on a branch of its own (tr-seed-pin) on 2026-12-30: the hashes are always compared, `--final` refuses other seeds, other runs go on and say so in the text report and the JSON, own seeds are named by an option. Whether it goes into `main` is a question of its own, after the reviews.
+
+## Context
+Lean's own code reads the Lean file and tells the kernel what each theorem says. That code is in three files, the seeds ([SEED.md](../development/SEED.md)). The kernel checks what it is told and nothing else. With ONE word of `init.seed` changed (`str Ne` to `str Eq`, line 50163, the same size) the file
+
+    theorem t : (1 : Nat) ≠ 1 := rfl
+
+was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel was given `1 = 1`. LeanForth knows the SHA-256 of the one right index beside the seeds ([ADR 0036](0036-seed-index.md)), but not that of the seeds.
+
+## Decision
+1. **Where the hashes are.** In LeanForth's own source, one small file, `src/il/seed-pins.fs`: the SHA-256 of `init.seed`, `std.seed` and `lean.seed`, and that of the index (moved there from `seed-index.fs`). Nothing beside the seeds and no option can name others.
+2. **Who changes them.** Whoever moves LeanForth to another Lean or changes `scripts/dump_ir.lean`, in the commit that does it (SEED.md, "A new Lean version"). `scripts/make-seeds.sh` prints the hashes of seeds that are not the known ones. The seeds are the same bytes on every machine, so the change can be checked by making them again. A run never changes a hash.
+3. **What is compared is what is used.** A seed is now read from the disk once. The bytes in memory are hashed, compared, and only then read as records; the bodies come from the same bytes later. Until now the whole reading took the records (initialisers, externs, exported names) from a first reading and hashed a second one, so a file changed in between could pass. A file that is written over later changes nothing of the run.
+4. **Every run of `elab`, `convert` and `warm` compares**, by the index or whole, whatever the other options. There is no switch against it. A seed that is not the known one is one of two things:
+   - *own seeds*: the user named the folder with `--own-seeds DIR` (in place of `--seeds DIR`);
+   - *other seeds*: nobody said so.
+5. **What such a run says.** It goes on, with the same checks. The text report begins with `OWN SEEDS` or `OTHER SEEDS` and what that means. No line says a bare `accepted`: it is `accepted with own seeds` or `accepted with other seeds`. In the JSON each report has `"seeds"`: `known`, `own`, `other`, or `not read` (the run stopped before); the verdict of a declaration has the same words as the text, and its `proved` is false, as with `--trust-imports`. So a tool that counts `"accepted"` or `"proved": true` counts nothing.
+6. **`--final` takes the known seeds only.** Others are refused before a record of them is read, status 4, with the name of the seed. **`--final` with `--own-seeds` is refused too**, whatever the seeds are. *Recommendation, built so:* a final run is what one shows to others, and its report must not depend on a folder that only its author knows. Who has made seeds for another Lean puts their hashes into the source; then they are the known ones, and the list of `--rested-on` shows the changed source.
+
+| Run | What it does |
+|---|---|
+| `elab`, `--no-kept` | compares; hashes for it, about 0.2 s |
+| by the index | as before the index is used for the known seeds only; its own marks are compared as well |
+| `--kept`, `--jobs N` | the seeds are hashed there already (kept proofs are filed under it); the same hash is compared. Runs with other seeds have a file of kept proofs of their own, as before |
+| `--all LIST` | the process that starts the copies reads and compares once; each file's report and the list's say it |
+| `--separate` | each file's process compares; the list's report takes the word from theirs. `--own-seeds` is handed on |
+| `--final`, `--final --all` | refused, for each file |
+| `convert`, `-o FILE.olean` | written as before; the report says it, the written file does not |
+| `warm` | compares once at the start; each answer has `"seeds"` |
+| `run` | does not compare: it runs any seed that is named, and gives no verdict |
+| `check`, `replay` | read no seeds. `build` does not exist yet; when it does, it starts `elab` and has its rule |
+
+**A folder with more files** is as before: only the four names are looked at. A missing or shortened seed ends the run, status 4; of a shortened one the report also says `other`.
+
+**Without Linux's hash** the seeds are hashed by our own SHA-256: about 3 s, the same answer. On Gforth 0.7.3 the same.
+
+## What this does not protect against
+- **A changed LeanForth.** Who can write its source can change the hashes, or the report. The commit, and the list of `--rested-on` compared with another machine's, are for that.
+- **Seeds that were wrong when they were pinned**, or a wrong pinned Lean. Two people who make them get the same bytes; nothing more is known of them.
+- **Module files (`.olean`) changed on the disk.** What the kernel gets of them it checks, but notations and macros of an import can also change what a text means; `--rested-on` lists their hashes.
+- **The code of the file itself and of its imports**, which can change Lean's own environment during the run ([ELAB.md](../user/ELAB.md), "What a file's code can do").
+
+## Words
+There already: `span-sha256` (Linux's hash, or ours), `bytes-sum@` (the hash that a listener made), `hex>bytes`, `sha256-hex`, `seed-open-text`, `seed-open-whole`, `index-sum?`, `texts-at`.
+New, in the library: `same-digest?` (moved from `bridge/kept-store.fs`; the four comparisons of a digest written out in `src/il` call it).
+New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-open-copy` (seed-read.fs; the index's maker had it written out); `load-text`, `load-sum`, `load-records`, the two halves of `load-seed` and the hash between them (load.fs).
+New, in `src/cli`: `seed-compared`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs) and the option.
+State: one field in the command's record, `el-seeds-are`. No module-level state.
+
+## Open for the owner
+**The exit status of an ordinary run with other seeds.** What was approved is that it goes on and says so, so the status is what it was: 0 when all is accepted. A script that looks at the status alone sees nothing. *Recommendation:* 6 at best for `other` (as `--trust-imports` has it), and as it is for `--own-seeds`, whose user knows. It is a small change, once it is wanted: the copies that check a list's files read each other's statuses, so it belongs at the very end of the run.
+
+## Considered and not taken
+- *Refuse other seeds in every run*: whoever works on a new Lean version or on the dumper needs runs with them.
+- *The hashes in a file beside the seeds*: who can change the one can change the other.
+- *Only the index's hash, and seeds only through it*: `--final` does not use the index on purpose.
+- *Hash the file and then read it*: the file can change in between.
