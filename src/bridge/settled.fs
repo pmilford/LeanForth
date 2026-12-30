@@ -184,13 +184,11 @@ lf-bridge-private set-current
   dup accepted-slot? 0= if drop exit then
   dup dup st st-xt @ execute settled!
   dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;
-\ (Without an open session no slot is anyone's.)
-: slots# ( -- n ) kss-open? if lf-input-count else 0 then ;
-: st-slab ( slab -- ) slots# swap cells-zeroed ;
+: st-slab ( slab -- ) ks-slots# swap cells-zeroed ;
 lf-bridge set-current
 : settle-by ( xt -- )
   st st-xt !  #states 1 ?do i founds st-slab loop
-  slots# if ['] settle-one ks-slots-each then ;
+  ks-slots# if ['] settle-one ks-slots-each then ;
 : public-judged ( kenv public|0 -- flag )
   swap settle-begun ?dup if public-read else true then ;
 : settle ( kenv rule public|0 -- flag )

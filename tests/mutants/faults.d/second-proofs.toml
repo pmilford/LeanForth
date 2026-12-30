@@ -1,0 +1,74 @@
+# Planted faults of the second proofs of a library's theorems (check --olean ... --session): what is not
+# looked at there would be told as checked. Each is caught by tests/cli/library.fs.
+
+[[fault]]
+id = "second-not-met"
+file = "src/bridge/library-session.fs"
+old = '''else drop second-met then ;'''
+new = '''else drop 2drop then ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a theorem met again is passed over: its proof is told as checked and was not"
+
+[[fault]]
+id = "second-not-stepped"
+file = "src/bridge/second-proofs.fs"
+old = '''if ['] one-stepped new-each ['] one-way new-each then drop ;'''
+new = '''if 1 sp sp-judged +! then drop ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the second proof is counted as judged and never given to the kernel"
+
+[[fault]]
+id = "second-by-statement"
+file = "src/bridge/second-proofs.fs"
+old = '''mp-found one-constant?'''
+new = '''mp-found same-theorem?'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "another proof counts as the first one's, as the statement is the same"
+
+[[fault]]
+id = "second-first-axioms"
+file = "src/bridge/second-proofs.fs"
+old = '''swap sd-own @ xt execute then loop ;'''
+new = '''swap sd-first @ xt execute then loop ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the axioms of the first proof are given for the second"
+
+[[fault]]
+id = "second-way-not-asked"
+file = "src/bridge/second-proofs.fs"
+old = '''dup ?comes-back told ;'''
+new = '''told ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a proof that rests on its own name is accepted"
+
+[[fault]]
+id = "second-first-stands"
+file = "src/bridge/second-proofs.fs"
+old = '''  standing dup sp sp-from @ <'''
+new = '''  dup sp sp-from @ <'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "two second proofs that rest on each other are accepted: the way stops at the first ones"
+
+[[fault]]
+id = "second-refusal-unsaid"
+file = "src/bridge/library-session.fs"
+old = '''if drop exit then false tell  kss-ready?'''
+new = '''if drop exit then drop  kss-ready?'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a second proof that was refused is neither named nor in the exit code"
+
+[[fault]]
+id = "second-own-name"
+file = "src/bridge/second-proofs.fs"
+old = '''{: val :}  apart-name {: n :}'''
+new = '''{: val :}  val val-name counted {: n :}'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the step has the theorem's own name, which the first one has already: every second proof is refused"
+
+[[fault]]
+id = "second-left-unsaid"
+file = "src/cli/library.fs"
+old = '''0= and  seconds-met# seconds-judged# = and ;'''
+new = '''0= and ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a run that ended before the second proofs does not say that they were left"
