@@ -371,8 +371,8 @@ lf-lib-private set-current
 lf-lib set-current
 process-copies? [if]
 : file-mapped ( addr u fid -- flag )
-  {: a u fid :}  a u  2dup map-read-write map-own-there fid fileno 0 nr-mmap system-call
-  landed? ;
+  {: a u fid :}  a u  2dup map-read-write map-own-there fid fileno 0 nr-mmap
+  system-call landed? ;
 [else]
 : file-mapped ( addr u fid -- false ) 2drop drop false ;
 [then]
