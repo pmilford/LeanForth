@@ -1,5 +1,5 @@
 \ A test's own seeds taken for the ones that LeanForth knows (src/il/seed-pins.fs, ADR
-\ 0039). pin-seeds ( xt -- ): xt ( k -- c-addr u ) gives the names of its three seeds.
+\ 0040). pin-seeds ( xt -- ): xt ( k -- c-addr u ) gives the names of its three seeds.
 \ strangely ( i*x k xt -- j*x ): xt run while seed k is another than the known one.
 get-current base @ decimal
 require ../../src/lib/span-sha256.fs
