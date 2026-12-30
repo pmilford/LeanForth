@@ -1,0 +1,268 @@
+\ bin/leanforth build LIB --source S -o DIR [--limit N] [--jobs N] ... (docs/user/BUILD.md;
+\ ADR 0025's amendment on a build; docs/design/OWN_BUILD.md, slice 3b-1): module files of
+\ LIB and of all that it imports, made from the sources below S alone, in the order of
+\ their imports, and written to the new folder DIR.
+\
+\ This process runs no code of any file. A first copy of it reads the headers and gives
+\ back which modules there are, their imports and their texts. Then each file is run by a
+\ copy, begun when all that it imports is accepted: it hands over how the file ended and
+\ the bytes of its module file's parts, never a name on the disk. Here, one after another
+\ in their order, the bytes are read, held against the header, and every constant is
+\ checked (bridge/built.fs). Only then the parts are written and the module is there for
+\ the others, from memory: no module file is read from a disk at all.
+\
+\ To a file's code DIR looks as if it held the modules accepted when its copy was made,
+\ and nothing else. It can neither write there nor read there but through that.
+\
+\ Entry: build-run ( -- n )  the command line run; the exit status plus 100.
+\ State: one context record, bd, and those of elab.fs, elab-all.fs and bridge/built.fs.
+
+base @ decimal
+require ../lib/fields.fs
+require ../lib/ways.fs
+require ../lib/folders.fs
+require ../bridge/built.fs
+require ./tally.fs
+require ./elab-output.fs
+require ./elab-all.fs
+require ./kept-closed.fs
+
+bridge-open
+lf-bridge-private set-current
+begin-structure /mod
+  /made +field mod-made        \ for bridge/built.fs
+  field: mod-name              \ its dotted name, a String
+  field: mod-done              \ true: accepted, written and given out
+  field: mod-status            \ how its file's process ended,
+  field: mod-why               \ in a few words, a String, or 0
+  field: mod-examples          \ how many examples that process says that it judged
+end-structure
+begin-structure /bd
+  2 cells +field bd-library    \ LIB
+  2 cells +field bd-source     \ S
+  2 cells +field bd-dir        \ -o DIR
+  field: bd-limit              \ --limit, or 0
+  field: bd-folder             \ DIR's real path, a String
+  field: bd-met                \ by module name: 1 + its number; in the headers' copy 1 begun, 2 done
+  field: bd-there              \ below DIR: 2 a file, 3 a folder, by path
+  2 cells +field bd-rest       \ of a message being read
+  field: bd-next               \ the module to be judged next
+  field: bd-unlisted           \ constants that rest on an axiom that is not Lean's
+  /slab +field bd-mods         \ /mod each, beside elab-all.fs's items
+end-structure
+/bd context-record: bd
+: mod ( k -- a-addr ) bd bd-mods slab-at ;
+: mod-free ( mod -- )
+  dup mod-name held-go dup mod-why held-go dup made-name held-go
+  dup made-imports held-go made-files held-go ;
+: bd-free ( -- )
+  ['] mod-free bd bd-mods slab-free-each  bd bd-folder held-go
+  bd bd-met nmap-free  bd bd-there nmap-free  bd /bd erase ;
+' bd-free context-teardown
+
+\ ---- The command line.
+: build-path ( c-addr u -- true | c-addr u false )
+  s" --source" option-is if value-arg bd bd-source 2! true exit then
+  s" --seeds" option-is if value-arg el el-seeds 2! true exit then
+  s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
+: build-flag ( c-addr u -- true | c-addr u false )
+  s" --json" option-is if true el el-json ! true exit then
+  threaded-option if true exit then
+  s" --strict-axioms" option-is if true cli-strict-axioms! true else false then ;
+: build-number ( c-addr u -- true | c-addr u false )
+  s" --limit" option-is if bd bd-limit true else all-number then
+  if number-arg swap ! true else false then ;
+: build-option ( c-addr u -- )
+  2dup s" -D" string-prefix? if define-arg exit then
+  build-path ?exit  build-flag ?exit  build-number ?exit  2drop usage ;
+: library-arg ( c-addr u -- ) bd bd-library 2@ nip if usage then  bd bd-library 2! ;
+: build-line ( -- )
+  begin next-arg dup while
+    2dup minus? if build-option else library-arg then repeat 2drop
+  bd bd-library 2@ nip 0= bd bd-source 2@ nip 0= or bd bd-dir 2@ nip 0= or if usage then
+  al al-jobs @ 0= if 1 al al-jobs ! then ;
+
+\ ---- DIR: a new folder, not in S.
+: folder-fail ( c-addr u -- ) bd bd-dir cannot-use ;
+: ?dir-new ( -- )
+  bd bd-dir 2@ file-status nip 0= if s" -o: there is something already '" folder-fail then
+  bd bd-source 2@ real-folder 0= if
+    drop s" --source: there is no folder '" bd bd-source cannot-use then {: source :}
+  bd bd-dir 2@ folder-of real-folder 0= if
+    drop s" -o: its folder does not exist, of '" folder-fail then
+  string-text source in-that? if s" -o: it would be among the sources, '" folder-fail then ;
+: dir-made ( -- )
+  ?dir-new  bd bd-dir 2@ folder-made if s" -o: cannot make the folder '" folder-fail then
+  bd bd-dir 2@ real-folder 0= if s" -o: cannot use the folder '" folder-fail then
+  bd bd-folder held! ;
+
+\ ---- What the names below DIR are to a file's code.
+: path-key ( c-addr u -- name ) 0 box -rot name-dot ;
+: there! ( n c-addr u -- ) path-key rot box swap bd bd-there nmap! ;
+: there@ ( c-addr u -- n | 0 ) path-key dup bd bd-there nmap-number swap dec ;
+: folder ( -- c-addr u ) bd bd-folder @ string-text ;
+: below-dir? ( c-addr u -- flag ) bd bd-folder @ in-that? ;
+: dir-way? ( c-addr u way-addr way-u -- c-addr u flag ) below-dir? ;
+: to-dir? ( c-addr u -- flag ) 2dup below-dir? if 2drop true exit then
+  ['] below-dir? way-any? ;
+\ (A spelling with . or .. or // inside is not one that Lean makes of a module's name.)
+: odd-spelling? ( c-addr u -- flag )
+  2dup s" /." search nip nip -rot s" //" search nip nip or ;
+1 constant not-there   2 constant a-file   3 constant a-folder   4 constant not-asked
+: dir-answer ( c-addr u -- n )
+  2dup below-dir? 0= if to-dir? if not-asked else 0 then exit then
+  2dup there@ ?dup if nip nip exit then
+  odd-spelling? if not-asked else not-there then ;
+: build-closed? ( c-addr u -- flag ) 2dup kept-closed? if 2drop true else to-dir? then ;
+: folders-there ( c-addr u -- )   \ those from DIR to that file
+  begin folder-of 1- 2dup nip folder nip > while a-folder -rot 2dup 2>r there! 2r> repeat
+  2drop ;
+: file-there ( s -- ) string-text 2dup a-file -rot there!  folders-there ;
+: dir-only ( -- list ) folder mk-string 0 box list-cons ;
+
+\ ---- The headers: a copy reads them, from LIB on, a module after all that it imports.
+\ Its message: `ok N`, then for each module a line `NAME header? textbytes imports` with
+\ `NAME marks` for each import, and the text; or `no STATUS` and why.
+: name-byte? ( c -- flag )   \ of a file's name, and of a field of the message
+  dup bl > swap dup [char] . <> swap [char] / <> and and ;
+: name-part? ( s -- flag )
+  dup object? 0= if drop false exit then  string-text {: a u :}
+  u 0<>  a u ['] name-byte? bytes-all? and ;
+: plain-module? ( name -- flag )
+  dup scalar? if drop false exit then
+  begin dup scalar? 0= while
+    dup obj-tag 1 <> if drop false exit then
+    dup name-last name-part? 0= if drop false exit then  name-pre repeat drop true ;
+: ?plain-module ( name -- )
+  dup plain-module? if drop exit then
+  s" a module with such a name cannot be built: " msg-new swap msg-name+
+  exit-undecided status-fail ;
+: source-of ( name -- s ) bd bd-source 2@ msg-new s" /" msg+ swap s" /" msg-parts+ s" .lean" msg+ ;
+: met-mark ( name -- n ) bd bd-met nmap-number ;
+: met! ( n name -- ) swap box swap bd bd-met nmap! ;
+: enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
+: number. ( u -- ) count+ s"  " byte+ ;
+: import. ( import -- )
+  dup import-of dup 0= if s" a header has an import without a name" exit-fault fail then
+  spelled byte+ s"  " byte+  import-marks number. ;
+: module. ( text imports module? name -- )
+  spelled byte+ s"  " byte+  0<> 1 and number.
+  over string-text nip number.  dup array-size number.
+  ['] import. array-each  s\" \n" byte+  string-text byte+  1 bd bd-next +! ;
+: header-of ( name -- text imports module? )
+  source-of dup string-text el el-file 2!  drop  text-from-file
+  dup counted header-syntax  dup counted module-syntax? 0<> >r
+  1 syntax-imports r> ;
+: ?no-circle ( name -- )
+  dup met-mark 1 <> if drop exit then
+  s" these imports go in a circle, by " msg-new swap msg-name+ exit-rejected status-fail ;
+: walk ( name -- )
+  enough? over met-mark 2 = or if drop exit then
+  dup ?no-circle  dup ?plain-module  1 over met!
+  dup header-of {: name text imports module? :}
+  imports [: import-of recurse ;] array-each
+  enough? 0= if text imports module? name module. then  2 name met! ;
+: walk-all ( -- ) bytes-new  bd bd-library 2@ dotted walk ;
+: headers-read ( k slab -- )
+  nip {: slab :}  ['] walk-all catch ?dup if
+    status-of-throw s" no " msg-new swap msg-u+ s\" \n" msg+ el el-why @ string-of msg+
+  else s" ok " msg-new bd bd-next @ msg-u+ s\" \n" msg+ bytes$ msg+ then
+  string-text slab slab-append ?room ;
+
+\ ---- That message read, strictly.
+: malformed-list ( -- )
+  s" the process that read the headers did not say all of them" exit-fault fail ;
+: rest! ( c-addr u -- ) bd bd-rest 2! ;
+: line-next ( -- c-addr u )
+  bd bd-rest 2@ 2dup 10 byte-index over = if malformed-list then
+  2dup 10 after-char rest!  10 before-char ;
+: taken ( u -- c-addr u )   \ that many bytes
+  bd bd-rest 2@ {: n a u :}  n u u> if malformed-list then  a n + u n - rest!  a n ;
+: n-field ( c-addr u -- c-addr' u' n ) field-next field-number 0= if malformed-list then ;
+: import-new ( name marks -- import )
+  {: marks :}  0 1 3 alloc-ctor swap 0 field!
+  3 0 do dup cell i + marks i mask-bit? 1 and ctor-set-uint8 loop ;
+: imports-got ( c-addr u n -- imports )
+  mk-empty-array swap 0 ?do >r field-next dotted >r n-field r> swap import-new
+    r> swap array-push loop
+  nip nip ;
+: module-got ( -- )
+  bd bd-mods slab-claim-one ?room {: m :}  m /mod erase
+  line-next field-next 2dup msg-new m mod-name !  dotted m made-name !
+  n-field m made-module? !  n-field >r  n-field imports-got m made-imports !
+  m made-name @ source-of string-text item+
+  items# m made-name @ met!  r> taken msg-new  items# 1- item it-text ! ;
+: status-got ( c-addr u -- )
+  field-number 0= if malformed-list then  bd bd-rest 2@ msg-new swap status-fail ;
+: list-got ( c-addr u -- )
+  rest!  /item al al-items slab-open ?room  /mod bd bd-mods slab-open ?room
+  line-next field-next s" ok" compare if status-got then
+  field-number 0= if malformed-list then  0 ?do module-got loop
+  bd bd-rest 2@ nip items# 0= or if malformed-list then ;
+: headers-heard ( -- )
+  0 ['] headers-read copy-made  al al-copies copies-next {: copy :}
+  copy copy-message 0= if copy loss status-fail then  list-got  copy copy-done ;
+
+\ ---- A file, in its copy. Its message: a line `status parts examples whybytes`, one
+\ with the length of each part, why, and the parts.
+: examples# ( -- n ) 0 [: ( n d cinfo -- n' ) nip info-name example? - ;] ks-each ;
+: file-run ( -- )
+  ['] code-ended io-exit!  elaborated ?undisturbed all-refused ?broken
+  no-errors? 0= if exit-rejected cli-code! then ;
+: ended-how ( -- )   \ el-short and cli-worst say it from here on
+  ['] file-run catch ?dup if status-of-stop cli-code! ['] .stopped else ['] .own-short then
+  printed-text msg-new el el-short held! ;
+: parts-told# ( -- n ) cli-worst @ whole-status? if saves-held# else 0 then ;
+: message-made ( slab -- )
+  {: slab :}  bytes-new  cli-worst @ number.  parts-told# number.
+  kss-open? ks-broken? 0= and if examples# else 0 then number.
+  el el-short @ string-text nip number.  s\" \n" byte+
+  parts-told# if [: number. 2drop ;] saves-held-each then  s\" \n" byte+
+  el el-short @ string-text byte+  bytes$ slab slab-append ?room
+  parts-told# if slab [: {: slab :} slab slab-append ?room drop slab ;] saves-held-each drop then ;
+: file-copy ( k slab -- )
+  library-left  regions-only-kept  over this-item drop  over mod mod-name @ string-text el el-name 2!
+  over mod made-files @ 0 array-uget-borrowed string-text output!
+  nip ended-how  own-saves? if exit-undecided cli-code! then  message-made  io-flush-all ;
+
+\ ---- The message of a file's copy, kept until the module's turn.
+: mod-lost ( s status mod -- ) tuck mod-status ! mod-why held! ;
+: lengths-got ( mod n -- )
+  {: m n :}  line-next n 0 ?do n-field 0 m made-bytes i 2* cells + 2! loop 2drop ;
+: parts-got ( mod n -- )
+  {: m n :}  n 0 ?do m made-bytes i 2* cells + dup @ taken rot 2! loop ;
+: file-got ( c-addr u mod -- )
+  {: m :}  rest!  line-next n-field m mod-status !  n-field >r  n-field m mod-examples !
+  n-field nip nip  r@ most-parts > if malformed-list then
+  m r@ lengths-got  taken msg-new m mod-why held!  m r@ parts-got  r> m made-parts !
+  bd bd-rest 2@ nip if malformed-list then ;
+: message-kept ( c-addr u item -- c-addr' u' )   \ (the parts stay in it)
+  it-units {: s :}  1 s slab-open ?room  s slab-append ?room  s slab-data ;
+: ?got ( c-addr u k -- )
+  {: k :}  k item message-kept  k mod ['] file-got catch if
+    2drop drop  el el-why held-go
+    s" the process of this file did not send its whole message" msg-new exit-fault k mod mod-lost
+  then ;
+: file-heard ( copy -- )
+  dup copy-item {: copy k :}  copy k item measured  copy copy-printed k item printed-kept
+  copy copy-message if k ?got else copy loss k mod mod-lost then
+  it-declared k item it-state !  copy copy-done ;
+
+\ ---- Which file is begun: the first whose imports are all there. No more of them wait
+\ to be judged than twice the copies that run at once.
+: number-of ( name -- k | -1 ) bd bd-met nmap-number 1- ;
+: there? ( import -- flag )
+  import-of number-of dup 0< if drop false else mod mod-done @ then ;
+: all-there? ( k -- flag ) mod made-imports @ [: there? 0= ;] array-first 0= ;
+: ready? ( x k -- x flag ) dup item to-begin? if all-there? else drop false then ;
+: ready-first ( -- k | -1 ) 0 items# ['] ready? find-index 0= if -1 then ;
+: files-begun ( -- )
+  begin copy-room? begin-more? and if ready-first else -1 then dup 0< 0= while
+    dup item begun  dup ['] file-copy copy-made  it-runs swap item it-state ! repeat drop ;
+
+\ ---- A module judged, written and given out, or refused.
+: output-named! ( k -- )
+  mod made-name @ folder msg-new s" /" msg+ swap s" /" msg-parts+ s" .olean" msg+ {: s :}
+  s string-text output!  output-names dup array-size drop bd drop drop s dec ;
+bridge-close
+base !
