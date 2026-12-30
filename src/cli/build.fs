@@ -560,6 +560,8 @@ defer walk ( name -- )
 : t-built ( k -- )
   not-proved+  dup mod-name$ .text ." : accepted: " bd bd-constants @ .decimal
   ."  constants"  dup .other-counts .taken cr .rests-on ;
+: older-there? ( k -- flag )   \ files of an earlier run, which this one did not take over
+  mod main-file file-status nip 0= ;
 \ What a file printed stands behind a mark with which no line of the report begins, so
 \ that it cannot pass for one: a byte that could move the cursor is shown as ?.
 : .printed ( c-addr u -- ) [: ." | " type-plain cr ;] lines-each ;
@@ -567,17 +569,20 @@ defer walk ( name -- )
   dup item it-printed @ string-of .printed
   dup done? if t-built exit then
   dup mod-name$ .text ." : not accepted (status " dup item it-status @ .decimal
-  ." ): " mod-why$ .text cr ;
+  ." ): " dup mod-why$ .text
+  older-there? if ."  (its files of an earlier run are still there)" then cr ;
 : j-flag ( flag key-addr key-u -- ) jw jw-key 0<> jw jw-bool ;
 : j-built ( k -- )
   not-proved+  j-what-it-has  mod dup mod-examples @ s" examples" j-n
   dup made-parts @ s" parts" j-n  mod-taken @ s" taken" j-flag ;
 : j-spent ( item -- )
   dup it-spent @ 1000 / s" cpuMs" j-n  it-own @ 20 rshift s" ownMB" j-n ;
+: j-refused ( k -- )
+  dup mod-why$ s" reason" j-text  older-there? s" olderThere" j-flag ;
 : j-module ( k -- )
   j-open  dup mod-name$ s" module" j-text  dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
-  dup done? if j-built else mod-why$ s" reason" j-text then  j-close ;
+  dup done? if j-built else j-refused then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
 : taken# ( -- n ) 0 items# 0 ?do i done? i mod mod-taken @ and 0<> - loop ;
 : unrecorded ( -- c-addr u )   \ why no records are written, or an empty text

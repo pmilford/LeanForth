@@ -96,7 +96,8 @@
     "cpuMs",
     "ownMB",
     "printed",
-    "reason"
+    "reason",
+    "olderThere"
    ],
    "properties": {
     "module": {
@@ -123,9 +124,13 @@
     },
     "reason": {
      "type": "string"
+    },
+    "olderThere": {
+     "type": "boolean",
+     "description": "files of it that an earlier run wrote are still in the folder: this run did not accept them"
     }
    },
-   "description": "a module not accepted; no file of it is written"
+   "description": "a module not accepted; this run wrote no file of it"
   },
   {
    "type": "object",

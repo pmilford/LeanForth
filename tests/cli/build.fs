@@ -371,6 +371,14 @@ T{ s" One" by-link  says-moved?  s" rm -r '" ways s+ s" '" s+ shell -> 4 true }T
 T{ ' when-cut in-context  s" error: interrupted; the modules reported before were accepted and written" said? -> 2 true }T
 s\" - Base\nsends One" s" One" source
 
+\ What a file declared beside its module, an example above all, is asked of the kernel by a
+\ copy over the modules accepted so far, and a refusal there is one of the file.
+:noname ( c-addr u -- ) 2drop exit-rejected cli-code! ; ' item-reported replace-word
+: has-beside ( -- ) s\" e \nu example\n" units-said 2! ;
+s\" - Base\nhas-beside sends One" s" It" source
+T{ s" It" built  s" It: not accepted (status 1): what its file declared beside it, such as an example: " said?
+   s" It.olean" there? -> 1 true false }T
+
 \ ---- Going on from an earlier build: a module whose record says the same sources, options,
 \ LeanForth and imports is not elaborated again, and is judged again all the same.
 : again ( c-addr u -- n )   \ `build` into the folder as it is
@@ -424,6 +432,17 @@ T{ s" All" again  runs  s" All" again  runs -> 1 false true false 1 false false 
 s" 2" data-is
 T{ s" All" again  runs  data delete-file throw  s" All" again  runs -> 1 false true false 1 false true false }T
 
+\ A module's key changes with its parts and with the keys of its imports, so with anything
+\ below them, though it imports the same and its parts are the same.
+/record buffer: rec   rec /record erase
+: strings1 ( c-addr u -- strings ) mk-empty-array -rot msg-new array-push ;
+: key-of ( part-addr part-u import-addr import-u -- c-addr u )
+  2>r  s" M" msg-new s" text" msg-new mk-empty-array rec record-begun
+  strings1 mk-empty-array rec record-parts  2r> strings1 rec record-keys
+  rec record-key string-text save-mem ;
+T{ s" a" s" k" key-of  s" a" s" k" key-of  compare  s" a" s" k" key-of  s" b" s" k" key-of  compare 0=
+   s" a" s" k" key-of  s" a" s" l" key-of  compare 0=  rec record-free -> 0 false false }T
+
 \ ---- Whose folder: one that a build made, and one build at a time.
 : refused-now? ( why-addr why-u -- n flag ) 2>r s" One" again 2r> said? ;
 out-gone s" mkdir '" out s+ s" ' && echo mine > '" s+ out s+ s" /mine'" s+ shell
@@ -433,7 +452,9 @@ s" rm '" out s+ s" /mine'" s+ shell
 T{ s" One" again  s" .lock" there? -> 0 true }T
 T{ s" (flock 9; sleep 2) 9<>.lock & sleep 0.3" spoilt  s" another build is at work there" refused-now? -> 4 true }T
 s" sleep 2" shell
-\ Its lock ends with it, though a process that a file left behind lives on.
+\ No copy has the lock, so it ends with the build, whoever lives on.
+: lockless ( -- ) lk lk-fd @ if s" 1 ends locked" else s" sends One" then evaluate ;
+T{ s" lockless" one-file -> 0 }T
 s\" - Base\ns\" sleep 3 &\" in-dir sends One" s" One" source
 T{ s" One" again  s" One" again -> 0 0 }T
 \ The lock taken away under it, by a program: nothing more is written.

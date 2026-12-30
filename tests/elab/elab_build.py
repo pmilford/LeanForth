@@ -7,6 +7,8 @@ The first files of Init (50), made from their sources alone into a new folder: e
 parts is compared with the one that Lean ships, and LEAN_PATH names a folder with other files of
 these names, which must not matter. Then on private copies of the first five sources: parts that
 somebody deletes or writes over while the build runs change nothing in the modules after them; a
+second build takes every module from the first one's records and checks it again, and one that was
+ended goes on; a
 file with a wrong theorem is not written, what imports it is not tried, what came before stays.
 A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
 is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
@@ -15,7 +17,7 @@ ends all of its processes.
 The JSON lines follow schemas/build-0.1.schema.json. Hostile modules and messages:
 tests/bridge/built.fs and tests/cli/build.fs.
 """
-import argparse, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+import argparse, json, os, pathlib, shutil, signal, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
@@ -57,6 +59,8 @@ def main():
     library, sources = prefix / "lib" / "lean", prefix / "src" / "lean"
     schema = json.loads((ROOT / "schemas" / "build-0.1.schema.json").read_text())
     validator = schema_subset.Validator(schema)
+    module_validator = schema_subset.Validator(
+        json.loads((ROOT / "schemas" / "leanforth-module-0.1.schema.json").read_text()))
     failures = []
 
     def expect(what, passed):
@@ -106,20 +110,37 @@ def main():
         differ = compared(folder, [line["module"] for line in modules])
         expect(f"{len(modules) * len(PARTS)} parts, other than Lean's: {differ[:5]}", not differ)
         there = [file for file in folder.rglob("*") if file.is_file()]
-        expect(f"nothing else is there: {len(there)} files", len(there) == len(modules) * len(PARTS))
+        expect(f"nothing else is there but their records and .lock: {len(there)} files",
+               len(there) == len(modules) * (len(PARTS) + 1) + 1)
         first = modules[0]
         expect(f"Init.Prelude: its own axioms told: {first['axioms']}, {first['relaxed']} by the relaxed check",
                first["module"] == "Init.Prelude" and "sorryAx" in first["axioms"] and first["relaxed"] > 0)
-        status, lines = build("Init", sources, folder, "--limit", "1")
-        expect(f"a second build into it: status 4 ({status}), {lines}", status == 4 and "stopped" in lines[-1])
+        records = [json.loads(file.read_text()) for file in there if file.suffix == ".json"]
+        wrong = [record["module"] for record in records if module_validator.errors(record)]
+        expect(f"{len(records)} records, by their schema: {wrong}", len(records) == len(modules) and not wrong)
+        before = {file: file.read_bytes() for file in there}
+        status, lines = build("Init", sources, folder, "--limit", str(options.limit))
+        last = lines[-1]
+        expect(f"a second build into it: status 0 ({status}), all taken: {last}",
+               status == 0 and last["accepted"] == last["taken"] == options.limit)
+        same = ("constants", "relaxed", "secondProofs", "onOtherAxioms", "axioms", "examples", "parts")
+        expect("it checked the same constants again", [{key: line[key] for key in same} for line in lines[:-1]]
+               == [{key: line[key] for key in same} for line in modules])
+        expect("and changed no file", before == {file: file.read_bytes() for file in folder.rglob("*") if file.is_file()})
 
-        # Ended from outside: nobody goes on writing after the command itself has ended.
+        # Ended from outside: nobody goes on writing after the command itself has ended. While it runs a second build
+        # into its folder is refused; and the same command goes on from what is there.
         folder = top / "ended"
         run = subprocess.Popen([ROOT / "bin" / "leanforth", "build", "Init", "--source", sources, "-o", folder,
                                 "--jobs", str(options.jobs), *OPTIONS], env=environment, stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        while run.poll() is None and not (folder / "Init" / "Prelude.ir").exists():
+        while run.poll() is None and not (folder / "Init" / "Prelude.json").exists():
             time.sleep(0.05)
+        os.kill(run.pid, signal.SIGSTOP)
+        status, lines = build("Init", sources, folder, "--limit", "1")
+        expect(f"another build at work there: status 4 ({status}), {lines}",
+               status == 4 and "another build is at work there" in lines[-1].get("stopped", ""))
+        os.kill(run.pid, signal.SIGCONT)
         run.terminate()
         status = run.wait(timeout=60)
         time.sleep(1)
@@ -129,6 +150,15 @@ def main():
         expect(f"SIGTERM ends the build and its copies: status {status}, still there: {left}", status != 0 and not left)
         expect(f"and nothing is written after it, nor left unfinished: {len(there)} names", there == sorted(folder.rglob("*"))
                and not [file for file in there if file.name.endswith(".partial")])
+        for ending in (None, "ir"):   # ended after a record, and (as if) between a module's files and its record
+            if ending:
+                (folder / "Init" / "Prelude.json").unlink()
+                (folder / "Init" / f"Prelude.{ending}").unlink()
+            status, lines = build("Init", sources, folder, "--limit", "3")
+            told = {line["module"]: line for line in lines[:-1]}
+            expect(f"going on after it: status {status}, taken: {lines[-1].get('taken')}", status == 0
+                   and told["Init.Prelude"]["taken"] == (ending is None)
+                   and not compared(folder, list(told)))
 
         # Private copies of the first five sources.
         def copied(where):
@@ -162,7 +192,8 @@ def main():
                and told["Init.Prelude"]["status"] == 0 and told["Init.Coe"]["status"] == 1)
         expect("what imports it is not tried", "not tried: it imports " in told["Init.SizeOf"]["reason"])
         there = sorted(file.name for file in folder.rglob("*") if file.is_file())
-        expect(f"only Init.Prelude's parts are there: {there}", there == sorted(f"Prelude.{part}" for part in PARTS)
+        expect(f"only Init.Prelude's parts and record are there: {there}",
+               there == sorted([".lock"] + [f"Prelude.{part}" for part in (*PARTS, "json")])
                and not compared(folder, ["Init.Prelude"]))
 
         # A hostile file, a wrong one, and good ones that import neither.
@@ -177,6 +208,8 @@ def main():
         shutil.copy(ROOT / "tests" / "elab" / "build" / "Io.lean", source)
         for module in ("Base", "Good", "Better"):
             (source / f"{module}.lean").write_text(SIMPLE.format(module.lower()))
+        with open(source / "Good.lean", "a") as file:
+            file.write("example : True := True.intro\n")
         (source / "Bad.lean").write_text("prelude\nimport Init.Prelude" + WRONG)
         (source / "All.lean").write_text("prelude\nimport Hostile\nimport Bad\nimport Good\nimport Better\n")
         reports = []
@@ -190,7 +223,8 @@ def main():
             states = {module: told[module]["status"] for module in ("Base", "Good", "Better", "Bad", "All")}
             expect(f"the good files are accepted beside them: {states}",
                    states == {"Base": 0, "Good": 0, "Better": 0, "Bad": 1, "All": 2})
-            there = sorted(file.name for file in (above / "built").glob("*") if file.is_file())
+            expect("an example is checked and counted", told["Good"]["examples"] == 1 and told["Base"]["examples"] == 0)
+            there = sorted(file.name for file in (above / "built").glob("*.olean"))
             expect(f"in the folder: {there}, changed: {lines[-1]['changed']}", lines[-1]["changed"] == []
                    and there == ["Base.olean", "Better.olean", "Good.olean", "Io.olean"]
                    and b"no module file" not in (above / "built" / "Base.olean").read_bytes())

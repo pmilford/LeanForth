@@ -1,15 +1,105 @@
-[[fault]]
-id = "build-unread-looked-at"
-file = "src/cli/build.fs"
-old = '''copy copy-message if 2drop 0 else copy look-lost then'''
-new = '''copy copy-message if 2drop then 0'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
-reason = "bytes whose reading ended a process are read by the one that judges"
+# Planted faults of branch tr-own-3: going on from an earlier build (ADR 0025, W2, W5b, W6, W9, W10).
 
 [[fault]]
-id = "build-order-by-place"
+id = "record-in-place-of-check"
 file = "src/cli/build.fs"
-old = ''': turn ( n -- k ) bd bd-order work-turn ;'''
-new = ''': turn ( n -- k ) ;'''
+old = '''k mod dup ?summed built-judged'''
+new = '''k mod dup ?summed dup mod-taken @ if drop outcome-ok else built-judged then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
-reason = "the modules are judged in the order in which they were met"
+reason = "a module is accepted because a record says that it was"
+
+[[fault]]
+id = "record-before-parts"
+file = "src/cli/build.fs"
+old = '''  dup parts-put dup if rot drop exit then drop  ?place-held  record-due ;'''
+new = '''  dup record-due if drop then  parts-put ?place-held ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record stands beside files that were never written whole"
+
+[[fault]]
+id = "record-key-shallow"
+file = "src/cli/build-record.fs"
+old = '''  rc-keys @ ['] line+ array-each  bytes$ sum-of-text ;'''
+new = '''  drop  bytes$ sum-of-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a change further down than a module's own imports is not seen"
+
+[[fault]]
+id = "record-source-unasked"
+file = "src/cli/build-record.fs"
+old = '''  rc-source @ string-text s" source" j-text
+'''
+new = '''  drop
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over though its source changed"
+
+[[fault]]
+id = "record-opened-unasked"
+file = "src/cli/build-record.fs"
+old = '''if 2drop false exit then  opened-same? ;'''
+new = '''if 2drop false exit then  drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that the source includes changed, and the module is taken over"
+
+[[fault]]
+id = "record-final-believed"
+file = "src/cli/build.fs"
+old = '''  bd bd-final @ if exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--final takes modules over"
+
+[[fault]]
+id = "lock-kept-by-copy"
+file = "src/cli/build.fs"
+old = ''': set-up-apart ( -- ) set-up lock-shut ;'''
+new = ''': set-up-apart ( -- ) set-up ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's process holds the folder's lock when the build is gone"
+
+[[fault]]
+id = "lock-replaced-unseen"
+file = "src/cli/build.fs"
+old = '''  lock-held? 0= if
+'''
+new = '''  false if
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "two builds write into one folder after .lock was replaced"
+
+[[fault]]
+id = "lock-foreign-taken"
+file = "src/cli/build-lock.fs"
+old = '''  lock-marked? 0= if dup others-in? if drop foreign exit then then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a folder with other things in it gets a file .lock"
+
+[[fault]]
+id = "build-examples-unasked"
+file = "src/cli/build.fs"
+old = '''  dup mod any-units? 0= if drop false exit then
+'''
+new = '''  drop false exit
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "an example that the kernel refuses is told as right, by the word of the file's process"
+
+[[fault]]
+id = "build-unlooked"
+file = "src/cli/build.fs"
+old = '''  {: k :}  k ?looked if exit then  k ?examples'''
+new = '''  {: k :}  k ?examples'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "bytes that end the process that reads them end the whole build"
+
+[[fault]]
+id = "record-import-unasked"
+file = "src/cli/build-record.fs"
+old = '''  dup head-said dup imports-said  dup begins-so?'''
+new = '''  dup head-said  dup begins-so?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over though what it imports came out different"

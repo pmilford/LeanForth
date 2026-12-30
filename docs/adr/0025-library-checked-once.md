@@ -564,8 +564,8 @@ last the record, written to the disk, and later files given the module, which th
 
 **As built in slice 3b-1** (`src/cli/build.fs`, `src/bridge/built.fs`; `region-from` and `regions-kept-all` of `src/rt/region.fs`; `io-answers!` of `src/rt/io.fs`). Where it differs from the rules above, or they were not exact:
 - W3: one copy reads the headers *and* the texts and hands both over, checked field by field, and ends; the library process parses no text of a file. (The rule had the texts read by the library process first.) Module names whose parts are empty, or have a blank, a dot or a slash, are refused, as they name other files.
-- W2: that a copy reads the bytes first comes with 3b-2. A fault of the reader ends the build until then; it accepts nothing.
-- W5b: the order is the one in which the headers were met, a module after all that it imports, and is the same for every `--jobs`. The longest chain first comes with 3b-2.
+- W2: that a copy reads the bytes first came with 3b-2 (below).
+- W5b: the order is the one in which the headers were met, a module after all that it imports, and is the same for every `--jobs`. The longest chain first came with 3b-2 (below).
 - W8: the SHA-256 of each part is made of the bytes just before they are judged, and compared at the end with the file read again, as the rule says (built here after the review below, not in 3b-3); the record is 3b-3's. A folder on the way to a file, `DIR` too, that is a link is refused after the folders are made and again when the unfinished files are complete, before the first rename, not before each.
 - W4: one module may not hold two constants of one name, and the status that a file's process gives must be one that this command has.
 - W8, after the trust review of the code (2026-12-30, H1): `DIR` was closed to a file's code by comparing names, so one with `..` from above `DIR` got in, and the folder above `DIR` could be moved away. Now it is known by its identity (device and inode), as the kept proofs are (`src/cli/folder-closed.fs`): closed is every name that goes by it, and each folder and link through which it is reached. Before and after each module is written, and at the end, `-o`'s name and the real path must still lead to it; else the build stops, status 4. `elab --all -o` and `convert --all -o`, which had no such closing, use the same word.
@@ -573,6 +573,14 @@ last the record, written to the disk, and later files given the module, which th
 - In the text report each line that a file printed stands behind `| ` (M1), and the end names `MODULE`, the options, and whether `--limit` left `MODULE` out (M3).
 - W12: the constants on `sorryAx` are not told apart from those on another such axiom; a module's own axioms are named.
 - `Eq` and the quotient's four come as steps of `Init.Prelude` like any other constant (ADR 0037 Q8).
+
+**As built in slices 3b-2 and 3b-3** (`src/lib/work-order.fs`, `src/cli/build-lock.fs`, `src/cli/build-record.fs`). Where it differs from the rules, or they were not exact:
+- W2: the copy that reads first goes through the same reader (`built-looked`) and answers `ok`; only then the library process reads the same bytes. It decides nothing else.
+- W5b: the order is the one in which four copies would end if a file took time by the length of its text, the file with the longest chain of files behind it first. It is made from the texts and the imports alone, before any file is begun, and is the same for every `--jobs`.
+- W6: examples are checked by a second copy over the modules accepted so far, from the text of `bridge/units.fs` that the file's process sends, and only for a module whose process declared something that the finished module does not have. That process says whether it did: one that hides an example hides it as it can hide it from `elab`.
+- W9: a record is `NAME.json` beside `NAME.olean`. It fits when it *begins with the very bytes* that this run would write for what goes in (LeanForth with its seeds and Gforth, module, source, options, imports with their marks and keys), so no part of that is parsed; the rest is read strictly. The key of a module is a sum over its files' sums and its imports' keys. A module that is taken over goes the way of one that was just made: the first reading, the header, every constant.
+- W9: when LeanForth's own files could not all be read, or one of them changed while it was starting, no record is written, and the report says why. When a record cannot be written the module's files are deleted and the module is refused (status 3 or 4): without it no later run would know them.
+- W10: what tells a build's folder from another is the text of its `.lock`, not "a part without a record of ours": after `kill -9` between the files and their record such a part is there and is ours. A folder that holds something and no such `.lock` is refused and not touched. The lock is the system's (`flock`) and ends with the process; no copy keeps it. That `.lock` is still the file that was locked is asked before and after each module and at the end.
 
 **Why one process for the checks, and not copies** (ADR 0031's way, or proofs told by copies as in ADR 0029): because it is cheap enough. All 208,149 constants take the kernel E 0.1 to 0.2 hours of a build of 2 to 2.7 processor hours (1 ms a constant in Init and Lean, 3.7 in Std, M), and with four copies the library process is busy about half of the time.
 A verdict told by a copy would be one more thing to trust, and with four jobs it would save little by the clock. If a later library (Mathlib) needs it, it is a change of its own.
@@ -585,10 +593,10 @@ A verdict told by a copy would be one more thing to trust, and with four jobs it
 | a module that rests on one that it does not import, or on a refused one | W4, W5 |
 | a file's own code changes its module after the check | its process has sent the bytes, and has no way to the library process's memory (separate memory, dumpable 0). The disk is not read again before the end (W1, W7, W8) |
 | ... or an earlier module | the regions in its memory are its own copy; `DIR` is closed to it (W8), and later files neither read there nor ask what is there (W7) |
-| a process that the file's code left running | it can keep the pipe open: the time limit ends the file as "died". It can change `DIR` by machine code of its own: W8's comparison at the end names the file (from 3b-3), and the next run finds another SHA-256 |
+| a process that the file's code left running | it can keep the pipe open: the time limit ends the file as "died". It can change `DIR` by machine code of its own: W8's comparison at the end names the file, and the next run finds another SHA-256 |
 | a record that claims a check nobody made | no constant's check is left out because of a record; what else a record is believed for is said in the report (W9) |
 | a module from outside `DIR` | W7; and W3, for a file whose module names other imports than its text |
-| two builds at once | W10: until 3b-3 as `DIR` must be new |
+| two builds at once | W10 |
 | a half-written module | in the run: a message without its end is "died" (D9). On the disk: the record comes last and names each part's SHA-256; without it the module does not exist |
 | two modules of one name, or a name that an import has | the order is made from distinct module names; W4 |
 
