@@ -246,5 +246,19 @@ against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) aga
 `machineCodeRefused` in an answer's `report` counts the functions of Lean that ran as Forth for it: in the attempt and its check, while the header was made, and with
 `"judged":"after"` in the attempts that it went on from.
 
+**With Lean's functions and the checker as machine code, and `--jobs 2`** (2026-12-30, gforth-fast 1.0.2, load 5 to 7 on 10 processors, one attempt at a time, the
+proofs of the imports kept from an earlier attempt, none taken on trust). The two small proofs of the table above; medians of 8 attempts (4 for `--no-machine-code`), taken in turns; seconds by the clock. The gain
+over that table is that of the machine code, of Gforth 1.0.2 and of a less busy machine together; the last column tells the first of these.
+
+| | narrow, `--jobs 1` | narrow, `--jobs 2` | Mathlib, `--jobs 1` | Mathlib, `--jobs 2` | Mathlib, `--no-machine-code` |
+|---|---|---|---|---|---|
+| by itself, accepted | 2.0 | 2.0 | 2.7 | 2.8 | 5.2 |
+| ... wrong | 1.5 | 1.4 | 2.0 | 1.8 | 4.0 |
+| with `after`, accepted | 2.2 | 2.05 | 3.2 | 2.8 | 6.05 |
+| ... wrong | 0.4 | 0.45 | 0.7 | 0.7 | 1.1 |
+
+So with `--jobs 2` an accepted attempt with `after` takes as long as one by itself. `warm` was ready after 20 s with `import Mathlib` (26 s with `--no-machine-code`).
+At its highest, an accepted attempt with `after` left the machine 0.2 to 0.5 GB less memory with `--jobs 2` than with `--jobs 1`; that is read from the system's total while other programs ran, so it is rough.
+
 Memory: with `import Mathlib`, the machine had about 9 GB less to give while `warm` waited. Four attempts kept with
 `"keep":true` took 0.1 to 0.2 GB each more. This is read from the system's total while other programs ran, so it is rough.
