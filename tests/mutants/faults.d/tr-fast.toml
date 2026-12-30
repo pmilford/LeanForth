@@ -467,12 +467,10 @@ reason = "the seal does not see the limit"
 [[fault]]
 id = "ip-memo-probe-three-keys"
 file = "src/lib/memo.fs"
-old = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
-  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro'''
-new = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
-  dup memo-kcells @ 4 < if memo-probe! true else drop 2drop false then ;macro'''
+old = '''  dup memo-short? if memo-short-claim else 2drop drop 0 outcome-invalid then ;macro'''
+new = '''  memo-short-claim ;macro'''
 test = "$GFORTH tests/lib/memo.fs"
-reason = "a memo of three key cells is probed with two"
+reason = "a key of two cells is put into a memo of three key cells"
 
 [[fault]]
 id = "ip-env-limit-self"

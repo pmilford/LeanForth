@@ -1,0 +1,52 @@
+# Planted faults of branch tr-lookups (docs/design/KERNEL_LOOKUPS_NATIVE.md): memo keys on the stack
+# and their hash.
+
+[[fault]]
+id = "memo-seek-first-cell-only"
+file = "src/lib/memo.fs"
+old = '''  if swap cell+ @ = else 2drop true then ;macro'''
+new = '''  drop 2drop true ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "of a key of two cells on the stack only the first is compared: another key's value is found"
+
+[[fault]]
+id = "memo-seek-second-always"
+file = "src/lib/memo.fs"
+old = '''  dup memo-kcells @ 2 = {: k1 k2 memo two? :}'''
+new = '''  true {: k1 k2 memo two? :}'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a key of one cell is hashed and compared with two: its value cell is read as a key"
+
+[[fault]]
+id = "memo-short-check-skipped"
+file = "src/lib/memo.fs"
+old = '''  k1 k2 memo memo-seek if memo memo-found else drop 0 then ;'''
+new = '''  k1 k2 memo memo-seek if memo memo-value-at else drop 0 then ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-at finds a value the check hook refuses (stale)"
+
+[[fault]]
+id = "memo-short-dead"
+file = "src/lib/memo.fs"
+old = '''  {: k1 k2 memo :}  memo memo-live? 0= if 0 outcome-invalid exit then
+'''
+new = '''  {: k1 k2 memo :}
+'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-claim goes on in a memo that is not live"
+
+[[fault]]
+id = "memo-short-other-hash"
+file = "src/lib/memo.fs"
+old = '''  if swap 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro'''
+new = '''  if 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a key on the stack and the same key by its address have different hashes: an entry put one way is not found the other way"
+
+[[fault]]
+id = "hash-folded-low-only"
+file = "src/lib/hash32.fs"
+old = '''macro: hash-folded ( h -- h' ) dup hash-half rshift xor ;macro'''
+new = '''macro: hash-folded ( h -- h' ) ;macro'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "keys that differ in high bits alone all fall into one slot"

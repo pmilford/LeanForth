@@ -18510,10 +18510,8 @@ reason = "S2 lazy delta: the left side's unfolding unfolds the right one instead
 [[fault]]
 id = "lib-memo-high-bits-ignored"
 file = "src/lib/memo.fs"
-old = ''': memo-mix ( h x -- h' )
-  tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;'''
-new = ''': memo-mix ( h x -- h' )
-  hash-step ;'''
+old = '''bounds ?do i @ hash-cell cell +loop hash-folded ;'''
+new = '''bounds ?do i @ u32-mask and hash-cell cell +loop hash-folded ;'''
 test = "$GFORTH tests/lib/htab-counted.fs"
 reason = "keys that differ only above bit 31 all hash alike: found, but one long probe run (the compared count on a 64-bit host)"
 
@@ -18600,10 +18598,10 @@ reason = "a memo of keys of no cells is accepted"
 [[fault]]
 id = "lib-memo-wide-key-probe"
 file = "src/lib/memo.fs"
-old = '''  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;'''
-new = '''  dup memo-kcells @ 4 < if memo-probe! true else drop 2drop false then ;'''
+old = '''macro: memo-short? ( memo -- flag ) memo-kcells @ 3 < ;macro'''
+new = '''macro: memo-short? ( memo -- flag ) memo-kcells @ 4 < ;macro'''
 test = "$GFORTH tests/lib/memo.fs"
-reason = "review reuse-k1 L3: a memo of three key cells probed by memo-at reads the cell after the two-cell probe as its third"
+reason = "review reuse-k1 L3: a memo of three key cells is searched by memo-at with two"
 
 [[fault]]
 id = "lib-pq-tie-left"

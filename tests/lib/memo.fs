@@ -294,4 +294,29 @@ variable mismatches
 T{ 0 mismatches ! 4000 run-ops mismatches @ -> 0 }T
 rm memo-free
 T{ blocks -> 0 }T
+
+\ ---- A key of one or two cells on the stack (memo-at, memo!) and the same key by its
+\ address (memo-find, memo-put) are one key, however the table grew: every other entry is
+\ put each way, then all are found both ways, and a neighbour that was not put neither way.
+create two /memo allot   create one /memo allot   create k 2 cells allot
+: key-of ( i -- k1 k2 ) dup 7919 * 40 lshift swap 3 / invert over xor ;
+: by-address ( k1 k2 -- key ) k cell+ ! k ! k ;
+: put-pair ( i memo -- )
+  {: i memo :}  i i key-of  i 1 and if memo memo! drop else
+    by-address memo memo-put drop ! then ;
+: both-found? ( i memo -- flag )
+  {: i memo :}  i key-of memo memo-or-0 i =  i key-of by-address memo memo-find @ i = and ;
+: neither? ( i memo -- flag )
+  {: i memo :}  i key-of swap 1+ swap memo memo-at 0=
+  i key-of swap 1+ swap by-address memo memo-find 0= and ;
+: agree? ( memo -- flag )
+  {: memo :}  true 3001 1 do i memo both-found? and i memo neither? and loop ;
+: all-put ( memo -- ) 3001 1 do i over put-pair loop drop ;
+T{ 2 1 two memo-init two all-put two agree? two memo-count -> outcome-ok true 3000 }T
+T{ 1 1 one memo-init one all-put one agree? one memo-count -> outcome-ok true 3000 }T
+\ A key of two cells is both: the same first with another second is not found. Of a key of
+\ one cell the second is not read.
+T{ 5 key-of 1+ two memo-at  5 key-of 1+ one memo-or-0 -> 0 5 }T
+two memo-free  one memo-free
+T{ blocks -> 0 }T
 bye

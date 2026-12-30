@@ -73,4 +73,18 @@ T{ fnv64-codes bytes256 256 fnv64-text -> 8204363236661433396 477462080094910621
 T{ fnv64-start 7 ' fnv64-step rs-checked -> fnv64-start 7 fnv64-step }T
 [then]
 T{ s" fnv64-prime" lf-lib search-wordlist s" fnv64-step" lf-lib search-wordlist nip -> 0 -1 }T
+\ ---- hash-cell and hash-folded, for tables in memory: a step is a sum and a product by an
+\ odd factor, so one to one in each cell; keys that differ in one bit alone, whichever it
+\ is, differ in the folded hash; the low 10 bits of it spread 512 such neighbours well.
+T{ hash-golden 1 and  0 0 hash-cell  0 1 hash-cell  1 1 hash-cell
+   -> 1 0 hash-golden hash-golden 2* }T
+: bit-kept? ( k -- flag ) 0 swap 1 swap lshift hash-cell hash-folded 0<> ;
+T{ :noname true cell-bits 0 do i bit-kept? and loop ; execute -> true }T
+create hit 1024 allot
+: spread-over ( shift -- n )   \ of 512 keys i * 2^shift: the low 10 bits that occur
+  hit 1024 erase  512 0 do 0 i 2 pick lshift hash-cell hash-folded 1023 and hit + 1 swap c!
+  loop drop  0 1024 0 do hit i + c@ + loop ;
+T{ 0 spread-over 256 >  3 spread-over 256 >  cell-bits 2/ spread-over 256 >
+   -> true true true }T
+
 bye
