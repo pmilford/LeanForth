@@ -4,8 +4,8 @@
 \ An item of the data stack is a register and an offset, reg disp: its value is their
 \ sum. With reg none it is the number disp itself. So lit, +, 1+ and cells of numbers
 \ make no code. The newest items are held so (w-items of them, a ring); older ones lie
-\ in memory, the newest of those at [r13 + 8*w-memory]. r13 itself moves only at calls
-\ and labels. Eight registers hold items; rax, rcx and rdx are for the code of one step.
+\ in memory, the newest of those at [r13 + 8*w-memory]. r13 itself moves only at calls,
+\ and at a label that is reached with another w-memory than first. Eight registers hold items; rax, rcx and rdx are for the code of one step.
 \
 \ A register may also be known to equal a local, a cell of the return stack or the user
 \ area's address (kinds local, returned, user): a second read then makes no code. w-uses
@@ -22,8 +22,8 @@
 \ uses its caller's return address: below-own? THROWs native-caller.
 \
 \ Labels. The first jump to a label, or the code that runs into it, settles its state:
-\ at most five items, each in a register of its own, the rest in memory. Later ones move
-\ theirs there (fit-label). The flags live through all of it, so a condition may be
+\ at most five items, each in a register of its own, the rest in memory, and w-memory as
+\ it is then. Later ones move theirs there (fit-label). The flags live through all of it, so a condition may be
 \ tested before and used after.
 \ canonical is the state at a call: one item, in r8.
 \
