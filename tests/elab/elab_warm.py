@@ -330,7 +330,7 @@ def session (pid : Nat) : IO String := do
   let mine ← session me
   let mut met := 0
   let mut opened := 0
-  for pid in [me - 60 : me + 60] do
+  for pid in (THERE ++ (List.range 200).map (me - 100 + ·)).eraseDups do
     if pid != me && (← session pid) == mine then
       met := met + 1
       for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
@@ -363,12 +363,12 @@ def beside(expect, tree):
     time.sleep(1)
     there = sorted(warm.group())
     for kind, way, write in ("looks", ".read", "false"), ("writes", ".append", "true"):
-        text = WHOLE + MEETS.replace("WAY", way).replace("WRITE", write).replace("FORGED", json.dumps(FORGED + "\n"))
+        text = WHOLE + MEETS.replace("WAY", way).replace("WRITE", write).replace("THERE", str(there)).replace("FORGED", json.dumps(FORGED + "\n"))
         answer = warm.ask({"id": kind, "text": text, "after": "g", "keep": False})
         met = re.search(r"met (\d+), opened (\d+)", json.dumps(answer))
-        # (The command, the first process and g's are there in any case; the fourth is the other run.)
+        # (Those that wait are there in any case; one more is the other run.)
         expect(f"{kind}: the two runs meet, and open nothing of each other or of the rest: {met and met[0]} {answer.get('status')} {answer.get('judged')}",
-               answer.get("id") == kind and answer.get("status") == "accepted" and answer.get("judged") == "alone" and met and int(met[1]) >= 4 and met[2] == "0")
+               answer.get("id") == kind and answer.get("status") == "accepted" and answer.get("judged") == "alone" and met and int(met[1]) > len(there) and met[2] == "0")
     slow = "#eval (IO.sleep 20000 : IO Unit)\n"   # (after an error: Lean goes on, but `after` asks for no more than it needs)
     for what, more, limits, status in (("an error", "theorem no : 1 = 2 := rfl\n", {}, "rejected"), ("one that takes its time", slow, {"seconds": 3}, "limit"),
                                        ("nothing more", "", {}, "accepted")):
