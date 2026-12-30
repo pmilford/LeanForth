@@ -70,12 +70,13 @@ FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
                 "il": {"lib", "rt", "il"}, "bridge": {"lib", "rt", "il", "bridge"}}
 # The files of the kernel bridge's add path (docs/development/BRIDGE.md) and the files of the
 # checker each may load besides: the export record layer, the kernel's session with the check of
-# one declaration (slice 6a2), the inference whose terms are read back (ADR 0012 Amendment 4),
+# one declaration (slice 6a2) and of a mutual group, the inference whose terms are read back (ADR 0012 Amendment 4),
 # the names of a tier, and the exit codes.
 BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs",
                                            "src/import/pieces.fs"},   # without text (ADR 0030)
                   "src/bridge/session.fs": {"src/kernel/env-session.fs",
-                                            "src/kernel/check-declaration.fs"},
+                                            "src/kernel/check-declaration.fs",
+                                            "src/kernel/check-mutual.fs"},   # a group, assumed
                   # ADR 0025, D15: declarations without objects compare by the numbers of a stage.
                   "src/bridge/staged.fs": {"src/import/stage.fs"},
                   # tier-name, a name of a tier as Lean's: session.fs and staged.fs ask it, and both load compare.fs.

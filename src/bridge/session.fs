@@ -178,6 +178,7 @@ require ../lib/xt-table.fs   \ ?execute
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ../kernel/env-session.fs
+require ../kernel/check-mutual.fs   \ a group assumed
 require ../kernel/check-declaration.fs
 require ./closure.fs
 require ./compare.fs
@@ -563,8 +564,16 @@ texts-end constant own-base
 : block-audited ( -- outcome )
   lf-check-left @ lf-blk-begin ['] lf-ind-audit ok-and
   dup ok? if lf-ind-in-types@ 0 ?do i recorded-shape outcome-and loop then ;
+\ A group of unsafe or partial definitions is one step of all its members, as it is when
+\ it is checked (kernel/check-mutual.fs): each audited, and all of them marked with it.
+: member-audited ( k -- outcome ) lf-mut-member one-audited ;
+: group-audited ( -- outcome )
+  lf-mut-sound? 0= if lf-mut-unsound exit then
+  lf-mut# lf-env-span!
+  outcome-ok lf-mut# 0 do i member-audited outcome-and loop ;
 : slot-audited ( -- outcome )
-  lf-check-decl lf-ind-member? if block-audited else one-audited then ;
+  lf-check-decl lf-ind-member? if block-audited exit then
+  lf-check-decl lf-idecl-group if group-audited else one-audited then ;
 : judge-assumed ( -- )
   lf-env-limit assumed!  lf-check-begin ['] slot-audited ok-and
   lf-check-over lf-env-finish lf-meter-stop ;

@@ -310,6 +310,28 @@ T{ none quotient typeless with unit-mk with unit-rec with said-of
 
 \ ---- The mark on a slot, on a block's first; its owner stays.
 : slot-w ( -- d ) lf-input-count 1- ;
+\ Two unsafe ones that use each other are one step of two slots, both relaxed, as when they are
+\ checked; each member is audited. The kernel then lets no safe one use them, whoever asks.
+: paired ( c-addr u e -- cinfo )   \ ... : U := e, of the group w, w2
+  {: a u e :}  a u nm none unit cval e 1 regular s" w" nm s" w2" nm list2 0 defn-val 1 decl ci ;
+: group-with ( e -- kenv )   \ w := w2, w2 := e
+  full ref s" w" s" w2" cst paired with  s" w2" 3 roll paired with ;
+T{ w group-with true true asked-of  lf-env-view drop
+   slot-w 1- lf-env-relaxed slot-w lf-env-relaxed  slot-w 1- ks-assumed?
+   -> outcome-ok 2 lf-safety-unsafe lf-safety-unsafe true }T
+T{ s" m" mv group-with true true asked-of  0 bv group-with true true asked-of
+   -> outcome-unsupported 1 outcome-invalid 1 }T
+: over-w ( safety -- outcome relaxed? )   \ x : U := w, given to the kernel unasked
+  {: safety :}  w group-with dup ref true true asked-of 2drop {: kenv :}
+  mk-empty-array s" x" unit w safety def ci array-push {: cinfos :}
+  kenv ks-enter drop  cinfos default-fuel ks-run ks-relaxed?  ks-leave ;
+T{ 1 over-w  0 over-w -> outcome-rejected false outcome-rejected true }T
+\ A record that is no group is not taken as one: an unsafe opaque constant in a mutual group.
+: odd-group ( -- outcome code )
+  ks-close  true ks-assumes!  full ks-enter drop  unit ks-need
+  mk-empty-array s" o" unit unit.mk none expr-mk-const 1 opq ci array-push
+  true ks ks-assuming !  default-fuel ks-run-mutual  false ks ks-assuming !  ks-code  ks-leave ;
+T{ odd-group -> outcome-invalid lf-diag-bad-argument }T
 T{ wrong-def true over-import 2drop
    slot-w ks-assumed? slot-w ks-library? slot-w ks-owner 0<> kss-base# ks-assumed? 0 ks-assumed?
    -> true true true true false }T
