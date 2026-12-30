@@ -54,7 +54,8 @@ command-forms ' option-out has-words set_option
   dup 0 s" open[" names-at-out  2 s" only[" names-at-out ;
 : open-hiding-out ( stx -- )   \ A hiding b c
   dup 0 s" open[" names-at-out  2 s" hiding[" names-at-out ;
-: open-simple-out ( stx -- ) s" open" rot some-names-out ;
+: open-simple-out ( stx -- )
+  [: leaf-text open-noted ;] over leaves-each  s" open" rot some-names-out ;
 : open-scoped-out ( stx -- ) 1 s" open-scoped[" names-at-out ;
 name-table: open-forms   \ xt ( stx -- )
 open-forms ' open-simple-out has-words openSimple

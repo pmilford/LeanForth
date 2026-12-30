@@ -157,18 +157,23 @@ name-table: programs
 : namespace-named ( "name" -- ) act+ block-named ;
 : names-heading ( c-addr u -- ) ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
-: opened-one ( "name" -- ) act+ names-command ;
+: opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
   s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
 \ open[ A ] hiding[ b c ]: all but these.
 : all-but ( "names ]" -- )
   s" hiding" stands-for command+ level-max closed whole names-to command+ ;
-: names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
-  the-token 1- names-heading  level-max closed whole names-to command+
-  s" only[" ahead? if some-of else s" hiding[" ahead? if all-but then then
+: bracketed-heading ( "names ]" -- )   \ the word is Lean's with a bracket behind it
+  the-token 1- names-heading  level-max closed whole names-to command+ ;
+: names-all ( "names ]" -- ) bracketed-heading command-done ;
+\ (Behind `in` stands a command that sees all names of A. Of only[ ] and hiding[ ] it is
+\ asked nothing: their names take their values by $ there.)
+: names-opened ( -- ) [: 2@ open-noted ;] rd rd-locals slab-each ;
+: opened-all ( "names ]" -- )   \ open[ and export[
+  act+ bracketed-heading
+  s" only[" ahead? if some-of else s" hiding[" ahead? if all-but else names-opened then then
   command-done ;
-: opened-all ( "names ]" -- ) act+ names-all ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+

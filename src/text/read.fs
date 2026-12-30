@@ -89,6 +89,7 @@ begin-structure /reading
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
+  /slab +field rd-opens         \ the namespaces of `open A in` before it, texts
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
@@ -442,10 +443,11 @@ defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
   2dup with-universes? if 2drop false exit then
   2dup sign-word? if 2drop true else odd-name? then ;
 \ COMMAND[[ .. ]], where no command is open.
-defer general-command? ( "tokens ]]" c-addr u -- flag )   \ signs.fs
+defer general-command ( "tokens ]]" c-addr u -- true | c-addr u false )   \ signs.fs
+: shaped-token ( i*v c-addr u -- j*v true | c-addr u false )
+  between? if general-command exit then  step-token if true else term-token then ;
 : other-value ( i*v c-addr u -- j*v )
-  between? if 2dup general-command? if 2drop exit then then
-  step-token if exit then  term-token if exit then
+  shaped-token if exit then
   2dup stands-alone? if 2drop itself exit then
   2dup notation? if notation-value exit then  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;
@@ -497,13 +499,14 @@ defer passed-over? ( "text" c-addr u -- flag )
 : slabs-ready ( -- )
   act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
-  2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
-  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  2 cells rd rd-own-signs slab-ready  2 cells rd rd-opens slab-ready  /opened rd rd-opened slab-ready  signs-ready
+  1 chars rd rd-why slab-ready  rd rd-why rd rd-opens 2 slabs-clear ;
+: open-noted ( c-addr u -- ) rd rd-opens slab-2push ?room ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-before !
-  none-taken  rd rd-acts slab-clear  rd rd-attributes slab-clear ;
+  none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 \ ---- The bytes of a whole text.
 \ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)

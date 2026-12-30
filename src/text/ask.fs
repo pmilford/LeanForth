@@ -33,6 +33,7 @@ require ../bridge/closure.fs
 bridge-open
 import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
+import: namespaces-meant Lean.ResolveName.resolveNamespace ( env ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
 import: reserved-name? Lean.isReservedName ( env name -- u8 )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
@@ -54,6 +55,16 @@ end-structure
 : asked ( i -- x ) ak ak-context @ swap ctor-get ;   \ a field of the context, borrowed
 : asked-env ( -- env ) 0 asked ;
 : asked-options ( -- opts ) 1 asked ;
+
+\ ---- The opened namespaces: those that Lean has, and those of `open A in` before this
+\ command, which Lean opens for it only when it runs it. Added as Lean adds them.
+: also-open ( opens namespace -- opens' ) counted 0 box 0 ctor-2 swap list-cons ;
+: with-opened ( opens c-addr u -- opens' )
+  asked-env counted 2 asked counted {: opens a u env ns :}
+  opens  env ns opens counted a u mk-string name-of-text namespaces-meant
+  dup >r ['] also-open list-each  r> dec ;
+: opens-now ( -- opens )   \ owned
+  3 asked counted  [: 2@ with-opened ;] rd rd-opens slab-each ;
 
 \ ---- A name's explicit arguments.
 \ (T := v and T := by t are written by Lean when they are left out.)
@@ -80,7 +91,7 @@ lf-text-private set-current
   dup tl scalar? if hd count-of joined else drop then ;
 : meanings ( c-addr u -- list )
   mk-string name-of-text {: name :}
-  asked-env counted asked-options 2 asked counted 3 asked counted name names-meant ;
+  asked-env counted asked-options 2 asked counted opens-now name names-meant ;
 :noname ( c-addr u -- n )
   meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
 
@@ -122,10 +133,14 @@ lf-text-private set-current
 \ goes before the others: X ≫ Y of an unopened one binds otherwise.
 defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
 ' 0<> is scope-open?
+: opens-it? ( name decl -- name flag ) dup obj-tag if drop false else 0 ctor-get over name= then ;
+: opened-before? ( name -- flag )   \ by `open A in`, where there is one
+  rd rd-opens slab-count 0= if drop false exit then
+  opens-now dup >r ['] opens-it? list-first nip 0<>  r> dec ;
 : counts? ( name -- flag )
   ak ak-all @ if drop true exit then
   name-pre dup scalar? if drop true exit then
-  dup private? if drop true else scope-open? then ;
+  dup private? if drop true exit then  dup scope-open? if drop true else opened-before? then ;
 \ xt ( i*x kinds -- j*x true | i*x false ) with the open ones, and then with all.
 : open-first ( i*x xt -- j*x true | i*x false )
   asked-env counted syntax-kinds {: xt kinds :}

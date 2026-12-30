@@ -15,8 +15,8 @@
 \   scoped-in ( "name ]" -- )   scoped[ NAMESPACE ], before such a command
 \   tokens-given ( "tokens ]]" -- )   initialize_simps_projections[[ NAME ( ... ) ]]
 \   syntax-begun ( "pattern end syntax" -- )   syntax "foo " ident : tactic end syntax
-\   general-command? ( "tokens ]]" c-addr u -- flag )   register_simp_attr[[ foo ]]: true, a
-\       command that has no word of its own was read
+\   general-command ( "tokens ]]" c-addr u -- true | c-addr u false )   true: it was a
+\       command that has no word of its own, register_simp_attr[[ foo ]]
 \   terms-given ( "tokens ]]" -- )   grind_pattern[[ f => p, q ]], whose terms are Lean's
 \   value-given ( "name := v" -- )   to_dual_for f := v end to_dual_for
 \   noted-text ( "comment" -- )   #adaptation_note /-- ... -/
@@ -82,9 +82,9 @@ lf-text-private set-current
 : tokens-given ( "tokens ]]" -- )
   the-token 2 - names-heading  level-max closed whole arguments-to drop
   command+ command-done ;
-:noname ( c-addr u -- flag )   \ any other command: COMMAND[[ tokens ]]
-  dup 3 < if 2drop false exit then
-  s" [[" text-ends? dup if act+ tokens-given then ; is general-command?
+:noname ( "tokens ]]" c-addr u -- true | c-addr u false )   \ any other command
+  dup 3 < if false exit then
+  2dup s" [[" text-ends? dup if act+ tokens-given nip nip then ; is general-command
 : terms-given ( "tokens ]]" -- ) lean-counted tokens-given ;
 : value-given ( "name := v" -- )
   heading the-token own-name!  name-token 2drop here-token command+
