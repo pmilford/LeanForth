@@ -201,4 +201,13 @@ T{ s" " lines-hashed s" 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805
 T{ three-lines s" 9e999adc348bc9bf4cd26312129af41b3255e8a06b523e17b2398f808ef52fff"
    hex? -> true }T
 
+\ same-digest?: each of the 32 bytes counts, and no byte after them.
+create digests 66 allot   digests 66 erase
+: second ( -- digest ) digests 33 + ;
+: flipped# ( n -- n' )   \ how many of its first n bytes make the two differ
+  0 swap 0 ?do second i + 128 over c!  digests second same-digest? 0= 1 and rot +
+    swap 0 swap c! loop ;
+T{ digests second same-digest?  32 flipped#  33 flipped#  digests second same-digest?
+   -> true 32 32 true }T
+
 bye
