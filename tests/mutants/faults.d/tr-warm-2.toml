@@ -232,17 +232,21 @@ reason = "quick is asked for and the text is run alone all the same"
 
 [[fault]]
 id = "after-stop-again"
-file = "src/cli/warm.fs"
-old = '''rq rq-quick @ 0= and  ap ap-status @ 0= and'''
-new = '''rq rq-quick @ 0= and'''
+file = "src/cli/warm-attempt.fs"
+old = '''  ap ap-status @ 0=  ap-units units-failed? 0= and
+'''
+new = '''  ap-units units-failed? 0=
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an attempt that was stopped is run a second time"
 
 [[fault]]
 id = "after-error-again"
-file = "src/cli/warm.fs"
-old = '''  ap-units units-failed? 0= and  ap-units other-header'''
-new = '''  ap-units other-header'''
+file = "src/cli/warm-attempt.fs"
+old = '''  ap ap-status @ 0=  ap-units units-failed? 0= and
+'''
+new = '''  ap ap-status @ 0=
+'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an error is not told at once: the text is run again"
 
@@ -398,7 +402,7 @@ reason = "an example that no command is known for is not told"
 [[fault]]
 id = "after-lost-no-answer"
 file = "src/cli/warm-attempt.fs"
-old = '''if asker-told else no-base-told then ;'''
-new = '''if asker-told then ;'''
+old = '''helper-answer 0= if no-base-told false exit then'''
+new = '''helper-answer 0= if false exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "when the process gone on from is lost, the asker waits until the whole time is over"

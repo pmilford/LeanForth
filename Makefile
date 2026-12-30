@@ -1477,7 +1477,7 @@ $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
 # bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
-ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-within test-elab-warm-ends
+ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-beside test-elab-warm-within test-elab-warm-ends
 $(ELAB_WARM_PARTS): RUN := timeout 3600
 test-elab-warm: $(ELAB_WARM_PARTS)
 $(ELAB_WARM_PARTS):

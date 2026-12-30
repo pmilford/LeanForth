@@ -9,8 +9,8 @@
 \ elab-all.fs's second half of a check: status and report are those of elab --kept.
 \ An attempt that goes on from an earlier one runs beside what that one's code left. So it
 \ gives quick answers alone: an error, at once. When it met none, the answer is that of a
-\ run of the same text from the start file, begun beside it (--jobs 2 or more) or then: `accepted`, with the status
-\ 0, is never said of another (answer-code).
+\ run of the same text from the start file, begun beside it (--jobs 2 or more) or then:
+\ `accepted`, with the status 0, is never said of another (answer-code).
 \ The two ways to the asker are open in this process alone: every copy closes them
 \ (lib/copies.fs), so no code of an attempt can write an answer or ask in its place.
 \

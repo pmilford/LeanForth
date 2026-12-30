@@ -92,8 +92,8 @@
           "properties": {
             "elaborate": {"$ref": "#/$defs/count"},
             "check": {"$ref": "#/$defs/count"},
-            "after": {"type": "integer", "minimum": 0, "description": "of the run that went on from the earlier attempt, when a run alone followed it: elaborate and check are of the latter, cpu and all of both"},
-            "cpu": {"type": "integer", "minimum": 0, "description": "processor time of the attempt's processes"},
+            "after": {"type": "integer", "minimum": 0, "description": "of the run that went on from the earlier attempt, when a run alone gave the answer: elaborate and check are of the latter, cpu and all of both. With --jobs 2 or more the two ran beside each other, and elaborate is from their common begin"},
+            "cpu": {"type": "integer", "minimum": 0, "description": "processor time of the attempt's processes, but not of a run alone that was ended because the quick one met an error"},
             "all": {"$ref": "#/$defs/count"}
           }
         }

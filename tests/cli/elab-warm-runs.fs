@@ -435,7 +435,7 @@ T{ two{ s\" {\"id\":\"g\",\"text\":\"LEAVES\",\"keep\":true}\n{\"id\":\"h\",\"te
 T{ two{ s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"LESS\",\"after\":\"g\"}\n{\"id\":\"i\",\"text\":\"SECOND WAITS\",\"after\":\"h\"}\n" asked$
    s\" \"judged\":\"alone\"" told#  marked? -> 0 3 false }T
 \ One that could not be begun, or was not there when it was asked for: it is run then.
-: begins-none ( -- ) ['] noop ['] alone-begun replace-word ;
+: begins-none ( -- ) [: ;] ['] alone-begun replace-word ;
 T{ two{ ' begins-none is import-world  s\" MORE\"" after-g
    s\" \"id\":\"h\",\"status\":\"accepted\",\"code\":0," told?  judged# -> 0 true 2 0 }T
 : once-only ( -- ) attempt$ file-status nip 0= if 3 process-end then ;
