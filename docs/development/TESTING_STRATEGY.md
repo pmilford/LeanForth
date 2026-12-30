@@ -697,7 +697,7 @@ each other).
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
   (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-index`, `test-elab-ways`,
-  `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
+  `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text-1` to `-4`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,
   `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-beside`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
@@ -973,7 +973,7 @@ the suite `testcode` (`make test-both-ways` with that `GFORTH`), the targets sid
 | Unit tests of the kernel, the core, the import, the libraries, the runtime, the front end, tactics | `test-core`, `test-kernel-*`, `test-lib`, `test-olean`, `test-rt`, `test-front`, `test-tactic-*` and the like | plain gforth; gforth-fast as well (`testfast`) | `testcode`; the files with a `native` row in `hosts-excluded.ratchet` as Forth (they put another word in place of one of ours, or compare compiled cells) |
 | The command line; hostile and damaged proofs; limits; several workers | `test-cli-1` to `-4`, `test-cli-checker`, `test-parallel-stress`, `test-relaxed`, `test-run-records`, `test-depth-*` | plain gforth | `testcode` |
 | Comparisons with pinned Lean | `test-*-differential`, `reference-inductive`, `reference-compact-init`, `reference-front` and the like | plain gforth | `testcode`; those that run Lean alone once |
-| Files elaborated and checked | `test-elab-modules-*`, `-listed-*`, `-all`, `-text`, `-output*`, `-compare`, `-assumed`, `test-two-ways`, `test-il-*` | plain gforth | `testcode` |
+| Files elaborated and checked | `test-elab-modules-*`, `-listed-*`, `-all`, `-text-*`, `-output*`, `-compare`, `-assumed`, `test-two-ways`, `test-il-*` | plain gforth | `testcode` |
 | `--final`, `--jobs`, kept results | `test-elab-final-*`, `test-elab-parallel-*`, `test-elab-kept-*` | plain gforth | `testcode` |
 | The corpus and its wrong twins | `test-elab-1` to `-5` | in the target itself | in the target itself, and both reports compared: once in the tier |
 | Programs and their proofs | `test-program*`, `reference-program-*`, `program-clamp-record` | plain gforth | `testcode` |

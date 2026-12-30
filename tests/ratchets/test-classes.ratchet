@@ -116,7 +116,10 @@ test-elab-listed-1                 e2e     a third of the cases of tests/elab/mo
 test-elab-listed-2                 e2e     the same, the second part of its cases
 test-elab-listed-3                 e2e     the same, the third part of its cases
 test-text                          unit    tests/text/*.fs: the words of a LeanForth text (src/text), and src/cli/text.fs over doubles of Lean's functions
-test-elab-text                     e2e     tests/elab/elab_text.py: .lf files through bin/leanforth elab (SEED=DIR): verdicts, statements and the places of errors; the constants of one those of pinned Lean's twin of it; planted changes refused; Lean files through convert, alone and as a list, and their texts
+test-elab-text-1                   e2e     a fourth of tests/elab/elab_text.py: .lf files through bin/leanforth elab (SEED=DIR): verdicts, statements and the places of errors; the constants of one those of pinned Lean's twin of it; planted changes refused; Lean files through convert, alone and as a list, and their texts
+test-elab-text-2                   e2e     the same, the second part of its pieces
+test-elab-text-3                   e2e     the same, the third part of its pieces
+test-elab-text-4                   e2e     the same, the fourth part of its pieces
 test-elab-final-verdicts           e2e     tests/elab/elab_final.py: bin/leanforth elab --final over files that pass, fail, rest on an axiom, end their process, forge a report or a list, or spoil a module file, in text and JSON (SEED=DIR); nothing taken on trust; which options go with it
 test-elab-final-number             e2e     the same script: the list of what the run rested on, by sha256sum; the same number from another folder and another copy of LeanForth, another when a byte of the file, a module file, a seed or LeanForth's source changed
 test-elab-final-lists              e2e     the same script: --all --final, and two proofs of one theorem over different axioms
