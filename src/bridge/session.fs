@@ -55,6 +55,8 @@
 \       same for a mutual declaration's definitions, a line each; ks-run-quot for the
 \       quotient's four constants (bridge/quot-decl.fs), a step each: ok only when all
 \       four are accepted and without a warning.
+\       ks-run-apart ( cinfos fuel -- outcome ) is ks-run over the library's slots alone,
+\       for a declaration of a simple kind that no later set has (second-proofs.fs).
 \       ks-run-lines ( cinfos fuel mutual? lines records -- outcome ) is the same for one
 \       that another writer wrote (bridge/units-check.fs): lines ( -- outcome ) gives its
 \       lines to step-line, of which records are declarations, and cinfos stand for them
@@ -82,13 +84,15 @@
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
 \   ks-library-of ( name -- cinfo | 0 )  the constant of a name that has a library slot,
-\       the first object of it met (borrowed)
+\       the first object of it met (borrowed); ks-slot-of ( name -- d | -1 )  the first
+\       slot of its unit, in the process that made it
 \   ks-clash ( -- name | 0 )  after ks-run, before ks-leave: a name of a library slot that
 \       the declaration has too, or a user slot visible to it. The kernel then judged
 \       nothing: the file declares a name that another environment of its code imports
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
+\   ks-slots# ( -- n )  the session's slots so far, 0 without one
 \   ks-accepted# ( -- n )  the constants the kernel accepted in this session, counted from
 \       its own verdicts: the base and library slots whose outcome is ok (not own-base's)
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
@@ -281,6 +285,7 @@ lf-bridge set-current
 : ks-assumed? ( d -- flag ) owner@ assumed-bit and 0<> ;
 : ks-accepted? ( d -- flag )
   dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
+: ks-slots# ( -- n ) kss-open? if lf-input-count else 0 then ;
 : ks-accepted# ( -- n )
   0 kss-open? if lf-input-count ['] ks-accepted? count-index then ;
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
@@ -467,6 +472,8 @@ lf-bridge-private set-current
 \ ---- The library slots' constants by name, and a unit met again in another environment.
 lf-bridge set-current
 : ks-library-of ( name -- cinfo | 0 ) ks ks-known nmap-of ;
+: ks-slot-of ( name -- d | -1 )
+  ks-library-of dup if 0 ks ks-steps-of memo-or-0 then 1- ;
 lf-bridge-private set-current
 : known! ( cinfo -- ) dup counted swap info-name ks ks-known nmap! ;
 : step-noted ( cinfo -- )
@@ -773,6 +780,8 @@ lf-bridge set-current
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
 : ks-warned? ( -- flag ) ks-slot cinfos# unwarned? 0= ;
+: ks-run-apart ( cinfos fuel -- outcome )
+  0 ks ks-lines !  false ['] library-set run-in ;
 lf-bridge-private set-current
 \ The quotient's constants, a step each (ADR 0037 Q1, Q2): the first over the visible
 \ slots, each later one over that set and the ones before it. One that the kernel accepts

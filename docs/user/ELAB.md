@@ -876,8 +876,9 @@ first place where two module files differ: the part, the constant, or the extens
 
 ## Two proofs of one theorem
 
-Two modules may each prove a theorem of the same name and statement, and a file may import both. Lean keeps the proof of the module that it read last. LeanForth checks that proof, and the
-axioms that its report names are those of that proof: the same for `elab FILE.lean`, `--all` and `--all --separate`, with or without a `module` header, and with the same status under `--strict-axioms`.
+Two modules may each prove a theorem of the same name and statement, and a file may import both. Lean keeps the proof of the module that it read last. LeanForth checks that proof, and
+what it says is about that proof alone: when the *other* one is wrong, the file's verdict is the same, as the file does not rest on it (to check every proof of the modules: [`check --olean MODULE --session`](COMMAND_LINE.md)). The
+axioms that its report names are those of the proof that Lean keeps: the same for `elab FILE.lean`, `--all` and `--all --separate`, with or without a `module` header, and with the same status under `--strict-axioms`.
 
 **Lean's `#print axioms` can say something else there.** It looks the axioms up under the module that had the name *first*. With `T1` proving `tw : 1 + 1 = 2` by `rfl` and `T2` proving it by an axiom
 `cheat : 1 + 1 = 2`, and a file with `theorem g : 1 + 1 = 2 := tw` and `#print axioms g` (run on pinned Lean 4.35.0, 2026-12-24):

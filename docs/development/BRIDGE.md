@@ -545,7 +545,9 @@ a better status for its file than it deserves. `--compare-all` finds that, as it
 module as soon as it is read; it counts as accepted what the kernel's slots say (`ks-accepted#`), and its other counts, made one constant at a time, must
 add up with that to the constants met (`lib-balanced?`), else the command reports an internal fault. A constant that its own
 dump did not write (a constructor or recursor that the block of its type does not have) is refused by `closure.fs`
-(`must-be-written`), for every caller. The session takes
+(`must-be-written`), for every caller. A theorem that an earlier module has too, with another
+proof, has no slot of its name: `second-proofs.fs` checks that proof as a step under a number for a name (`ks-run-apart`), over the library's slots, and then asks the
+kernel's record of what each step used whether, within the module, the proof leads back to its own name. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ### Times and the comparison

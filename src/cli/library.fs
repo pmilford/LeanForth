@@ -10,8 +10,9 @@
 \   - the largest growth of the memory during one constant, and which;
 \   - "NAME; NOT PROVED: depends on AXIOM" for each constant that rests on an axiom
 \     outside the allowlist (status 6 with --strict-axioms), as check says it;
+\     (after the name of a second proof, whose it is: "(its proof in MODULE)");
 \   - the totals: the constants the kernel accepted, those refused, the unsafe and partial
-\     ones left out;
+\     ones left out, the theorems of two modules and how many second proofs were checked;
 \   - "PARTIAL: ..." when not every constant was gone through: why (--constants, or an
 \     early end), how many of the modules read were not checked, and whether more come
 \     after them;
@@ -82,17 +83,28 @@ end-structure
 : ls-slots-axioms ( -- )
   lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop ;
 \ (Slots that cannot be read are a fault: passed over, they would be told as proved.)
+: ls-second-axioms ( name number d -- )
+  {: n m d :}  d decl-outcome d decl-axioms  2dup not-proved? if
+    n ls-name. ."  (its proof in " m mp-name@ ls-name. ." )" d cli-not-proved. cr then
+  cli-tally-proved ;
 : ls-axioms ( -- )
   ks-accepted# 0= if exit then
-  lf-env-view ok? 0= if axioms-unread throw then  ls-slots-axioms  lf-env-clear ;
+  lf-env-view ok? 0= if axioms-unread throw then
+  ls-slots-axioms  ['] ls-second-axioms seconds-each  lf-env-clear ;
 : ls-jump. ( -- )
   ls ls-jump-name @ ?dup if ." largest growth of memory at one constant: "
     ls ls-jump @ 1000000 / .decimal ."  MB, at " ls-name. cr then ;
+\ A theorem met again with the first one's proof is that constant; another proof is
+\ checked by itself.
+: ls-twins. ( -- )
+  mp-twins .decimal ."  theorems in two modules, " seconds-met# .decimal
+  ."  with another proof there: " seconds-judged# seconds-refused# - .decimal
+  ."  accepted, " seconds-refused# .decimal ."  refused" ;
 : ls-totals. ( -- )
   ks-accepted# .decimal ."  constants of " mp-modules .decimal
   ."  modules accepted in one session, " lib-refused# .decimal ."  refused; "
   cli-not-proved @ .decimal ."  NOT PROVED (an axiom outside the allowlist); "
-  mp-twins .decimal ."  theorems in two modules (the first checked)" cr  lib-left left. ;
+  ls-twins. cr  lib-left left. ;
 \ What was not checked. (A run that was not stopped leaves one so only when it ended
 \ early, with the reason and the code of that.)
 : ls-cut. ( -- )
@@ -100,11 +112,14 @@ end-structure
   else ." ended early" then ;
 : ls-unread. ( -- )
   lib-unread? if ." , and all that come after them, not read or not counted" then ;
+: ls-seconds-left. ( -- )
+  seconds-met# seconds-judged# - ?dup if ."  and " .decimal ."  second proofs" then ;
 : ls-partial. ( -- )
   ." PARTIAL: " ls-cut. ." ; not checked: " lib-unchecked# .decimal
-  ."  constants of the modules read" ls-unread. cr ;
-: ls-unchecked ( -- )
-  lib-unchecked# 0= lib-unread? 0= and if exit then ls-partial. ;
+  ."  constants of the modules read" ls-seconds-left. ls-unread. cr ;
+: ls-all? ( -- flag )
+  lib-unchecked# 0= lib-unread? 0= and  seconds-met# seconds-judged# = and ;
+: ls-unchecked ( -- ) ls-all? 0= if ls-partial. then ;
 : ls-unbalanced. ( -- )
   exit-fault cli-code!  ." error: internal fault: the counts do not add up: "
   ks-accepted# .decimal ."  accepted, " lib-refused# .decimal ."  refused, "
