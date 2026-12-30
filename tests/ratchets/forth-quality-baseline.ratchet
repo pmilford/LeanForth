@@ -3112,6 +3112,8 @@
   "shuffles": 8,
   "words": 32
  },
+ "src/text/action-words.fs": {"globals": 2, "rstack": 6, "shuffles": 3, "words": 74},
+ "src/text/actions.fs": {"globals": 14, "rstack": 40, "shuffles": 12, "words": 80},
  "src/text/arm-words.fs": {
   "globals": 0,
   "long lines": 0,
@@ -3154,6 +3156,7 @@
   "shuffles": 3,
   "words": 36
  },
+ "src/text/holes.fs": {"globals": 1, "rstack": 10, "shuffles": 3, "words": 21},
  "src/text/notation.fs": {
   "globals": 1,
   "long lines": 0,
@@ -3186,7 +3189,7 @@
   "shuffles": 8,
   "words": 78
  },
- "src/text/quoted.fs": {"globals": 2, "rstack": 2, "shuffles": 1, "words": 19},
+ "src/text/quoted.fs": {"globals": 3, "rstack": 2, "shuffles": 1, "words": 19},
  "src/text/read.fs": {
   "globals": 2,
   "long lines": 0,
@@ -3212,7 +3215,7 @@
   "words": 35
  },
  "src/text/step-words.fs": {
-  "globals": 5,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 15,
@@ -3220,7 +3223,7 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 17,
+  "globals": 18,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,

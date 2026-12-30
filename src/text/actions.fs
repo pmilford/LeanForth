@@ -218,7 +218,7 @@ bracket: fits-signs matches[ ]
   ?acts 1 ?values  values locals# {: n before :}  s" for" stands-for wrapped
   n 0 ?do i if comma part+ then  n i - pick walked loop
   next-token list-end? 0= s" one name stands here for each list" ?refuse
-  >r n 0 ?do drop loop r> before loop-opened ;
+  {: p :}  n ndrop  p before loop-opened ;
 : loop-begun ( -- )   \ begin
   ?bare-act level-max closed whole 0 begin-signs compound-begun ;
 : while-begun ( c -- )   \ begin c while
@@ -238,8 +238,8 @@ bracket: fits-signs matches[ ]
   s" catch" stands-for wrapped target s" =>" +sign
   locals# rot - catch-signs first part-of ;
 : at-last ( -- )   \ finally
-  ?open trying? ?closes  part-done >r
-  s" finally" stands-for wrapped 0 finally-signs r> part-of ;
+  ?open trying? ?closes  part-done {: first :}
+  s" finally" stands-for wrapped 0 finally-signs first part-of ;
 
 \ ---- match x with | p => s end match
 : match-acts-begun ( v1 .. vn -- )   \ match-with

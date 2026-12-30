@@ -314,4 +314,10 @@ T{ s" theorem f 1 := by do-return by-end end f" s" an action stands in a block" 
 \ (No name of a block is known behind it.)
 T{ s" x for: some some end for a some do-run" s" this value is left over" no-program nip
    s" xs for: some some do-run end for x some do-run" s" ;1 for some in xs do;2 some;1 some x" lays -> true true }T
+\ (It is known in each of its branches, and h of `membership: h` in the loop.)
+T{ s" c do-if: some some do-run else some do-run then" s" ;1 if some : c then;2 some;1 else;2 some" lays
+   s" c do-if: some a do-run else d else-if: y some do-run then" s" ;1 if some : c then;2 a;1 else if y : d then;2 some" lays
+   s" xs membership: some for: x some do-run end for" s" ;1 for some : x in xs do;2 some" lays -> true true true }T
+\ (An equation before `matches` stands in parentheses.)
+T{ s" x y == matches[ z ] do-run" s" ;1 ( x == y ) matches z" lays -> true }T
 .( tests/text/actions.fs: all tests passed) cr bye

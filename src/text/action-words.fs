@@ -41,7 +41,8 @@ name-table: act-forms
 : only-act ( items -- ) 0 child-of 0 child-of act-out ;
 : acts-below ( doSeq -- )   \ two columns further in than the word before them
   seq-acts indent {: n :}  n 2 + acts-lines  n fresh-line ;
-: acts-here ( doSeq -- ) dup seq-acts dup in-line? if only-act drop else drop acts-below then ;
+: acts-here ( doSeq -- )
+  dup seq-acts dup in-line? if nip only-act else drop acts-below then ;
 \ The names that a block brings end with it.
 : acts-out ( doSeq -- ) ['] acts-here scoped-out ;
 \ An action of several parts stands in one line when all of it is short.
@@ -72,7 +73,8 @@ act-forms ' plain-act-out has-words doContinue
 : nested-out ( stx -- ) 1 child-of value-of-run operand-out  ['] nested sign-say ;
 term-forms ' nested-out has-words nestedAction
 : value-returned-out ( stx -- )
-  1 child-of dup children# 0= ?words  0 child-of operand-out  ['] value-returned sign-say ;
+  1 child-of dup children# 0= ?words  0 child-of operand-out
+  ['] value-returned sign-say ;
 term-forms ' value-returned-out has-words termReturn
 
 \ ---- let, let mut, and a variable that is changed.
@@ -134,12 +136,12 @@ compounds these-names doNested doIf doMatch doTry doFor doUnless
 defer unfit-result-out ( stx -- )   \ let p ← e | s
 : other-way? ( decl -- flag )
   dup children# 4 > if 4 child-of children# 0<> else drop false then ;
+: variable-result-out ( decl mut? -- )
+  over compound-decl? if ?words compound-result-out else base-word result-out then ;
 : let-result-out ( stx -- )
   dup 2 child-of no-settings
   dup 3 child-of other-way? if unfit-result-out exit then
-  dup 1 child-of children# 0<> {: mut? :}  3 child-of
-  dup compound-decl? if mut? ?words compound-result-out
-  else mut? base-word result-out then ;
+  dup 3 child-of swap 1 child-of children# 0<> variable-result-out ;
 act-forms ' let-result-out has-words doLetArrow
 : change-by-out ( stx -- )
   0 child-of dup compound-decl? over 1 child-of children# or ?words
@@ -167,13 +169,15 @@ act-forms ' let-unfit-out has-words doLetElse
   2>r  dup 2 child-of dup 1 child-of above-out
   s" doIfLetBind" kind-is?  2r> word-out s" -let" out+ if s" ←" out+ then
   s" [" out+  1 child-of term-out  ['] list-closed say ;
+: fit-word ( further? -- c-addr u ) if s" else-if" else s" if" then ;
+: choice-word-out ( name? further? -- )
+  if if ['] named-further else ['] further then
+  else if ['] named-choice else ['] choice then then say ;
 : tested-out ( cond further? -- )
-  over s" doIfLet" kind-is? if if s" else-if" else s" if" then fitting-out exit then
+  over s" doIfLet" kind-is? if fit-word fitting-out exit then
   over s" doIfProp" kind-is? 0= ?words  {: c further? :}  c 1 child-of above-out
-  c 0 child-of children# 0= if
-    further? if ['] further else ['] choice then say exit then
-  further? if ['] named-further else ['] named-choice then say
-  c 0 child-of 0 child-of leading-text new-name-out ;
+  c 0 child-of dup children# 0<> dup further? choice-word-out
+  if 0 child-of leading-text new-name-out else drop then ;
 : further-out ( group short? -- )   \ else c else-if s
   ['] otherwise say  over 1 child-of true tested-out  swap 3 child-of swap part-out ;
 : last-branch ( null short? -- )

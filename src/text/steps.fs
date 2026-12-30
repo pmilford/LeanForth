@@ -423,7 +423,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   2>r ?no-values 2r>  stands-for wrapped name-token {: head a u :}
   a u anonymous? 0= if head here-token part+ drop then
   head fact-signs list-open  a u newest op-word 2! ;
-: fact-named ( c-addr u "name" -- ) 2>r ?steps 2r> headed-fact ;
+: fact-named ( c-addr u "name" -- ) ?steps headed-fact ;
 : headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
 : fact ( "name" -- ) s" have" fact-named ;
 : fact-again ( "name" -- ) s" replace" fact-named ;   \ by-replace

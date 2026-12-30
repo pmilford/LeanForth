@@ -1,0 +1,383 @@
+# Planted faults in the words for actions of programs and for texts with values in them
+# (src/text/actions.fs, action-words.fs, holes.fs, hole-words.fs).
+
+[[fault]]
+id = "act-outside"
+file = "src/text/actions.fs"
+old = '''?open acts-open? 0= s" an action stands'''
+new = '''?open false s" an action stands'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an action outside a do block ends in a fault, or stands in a proof"
+
+[[fault]]
+id = "act-value-two"
+file = "src/text/actions.fs"
+old = '''?acts s" an action takes one value" 1 ?at-most 1 ?values ;'''
+new = '''?acts 1 ?values ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value too many before do-run is lost without a word"
+
+[[fault]]
+id = "act-block-empty"
+file = "src/text/actions.fs"
+old = '''?no-values ?some-acts steps-done ;'''
+new = '''?no-values steps-done ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do[ ]do is read, for which Lean has no tree"
+
+[[fault]]
+id = "act-block-value-left"
+file = "src/text/actions.fs"
+old = '''program-signs ?its-own ?no-values'''
+new = '''program-signs ?its-own'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value before ]do is dropped"
+
+[[fault]]
+id = "act-other-closer"
+file = "src/text/actions.fs"
+old = '''2dup 2>r lfa-token= if 2rdrop exit then'''
+new = '''2dup 2>r 2drop 2drop 2rdrop exit'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "end try closes a loop"
+
+[[fault]]
+id = "act-block-parens"
+file = "src/text/actions.fs"
+old = '''if parenthesized else alone then ;
+: run'''
+new = '''drop alone ;
+: run'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "x ← do .. as an action alone in its line: Lean reads an action of its own there"
+
+[[fault]]
+id = "act-reached-level"
+file = "src/text/actions.fs"
+old = '''10 0 whole s" ←" +sign'''
+new = '''level-max closed whole s" ←" +sign'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "f ←_ is written without parentheses: Lean does not read f ← x"
+
+[[fault]]
+id = "act-mut-lost"
+file = "src/text/actions.fs"
+old = '''s" let" stands-for wrapped s" mut" +sign exit'''
+new = '''s" let" stands-for wrapped exit'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "let mut is read as let"
+
+[[fault]]
+id = "act-arrow-lost"
+file = "src/text/actions.fs"
+old = ''': arrow+value ( p v -- p ) >r s" ←" +sign'''
+new = ''': arrow+value ( p v -- p ) >r s" :=" +sign'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "what an action gives is read as the action"
+
+[[fault]]
+id = "act-type-lost"
+file = "src/text/actions.fs"
+old = '''2r> let-begins target rot typed ;'''
+new = '''2r> let-begins target rot drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the type of a let is dropped"
+
+[[fault]]
+id = "act-result-any"
+file = "src/text/actions.fs"
+old = '''?bare-act  last-compound dup 0=
+'''
+new = '''?bare-act  last-compound dup drop false
+'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-result← stands behind a plain action"
+
+[[fault]]
+id = "act-result-twice"
+file = "src/text/actions.fs"
+old = '''+part drop  0 0 newest op-compound 2! ;'''
+new = '''+part drop ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "one block gives its value to two names"
+
+[[fault]]
+id = "act-pattern-many"
+file = "src/text/actions.fs"
+old = '''s" one pattern stands here" 1 ?at-most  1 ?values  newest-forgotten'''
+new = '''1 ?values  newest-forgotten'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a value before the pattern of a let is lost"
+
+[[fault]]
+id = "act-no-else-names"
+file = "src/text/actions.fs"
+old = '''2dup anonymous? r> or if 2drop 0 else local+ 1 then ;'''
+new = '''2dup anonymous? r> or if 2drop 0 else 2drop 0 then ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the h of if h : c takes values in the else part"
+
+[[fault]]
+id = "act-further-late"
+file = "src/text/actions.fs"
+old = '''?act-value  otherwise-signs newest-is? last-step 0= and 0='''
+new = '''?act-value  otherwise-signs newest-is? 0='''
+test = "$GFORTH tests/text/actions.fs"
+reason = "else a c else-if loses a"
+
+[[fault]]
+id = "act-while-late"
+file = "src/text/actions.fs"
+old = '''?act-value  begin-signs newest-is? last-step 0= and 0='''
+new = '''?act-value  begin-signs newest-is? 0='''
+test = "$GFORTH tests/text/actions.fs"
+reason = "actions between begin and while are lost"
+
+[[fault]]
+id = "act-else-twice"
+file = "src/text/actions.fs"
+old = '''?open choice-signs ?its-own  newest op-word'''
+new = '''?open newest op-word'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a second else is read"
+
+[[fault]]
+id = "act-loop-names-kept"
+file = "src/text/actions.fs"
+old = '''>r s" do" +sign locals# r> - loop-signs'''
+new = '''drop s" do" +sign 0 loop-signs'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a loop's variable is a name behind the loop"
+
+[[fault]]
+id = "act-member-lost"
+file = "src/text/actions.fs"
+old = '''dup piece-text local+  copied rot swap'''
+new = '''copied rot swap'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "for h : x in xs does not know h"
+
+[[fault]]
+id = "act-catch-again"
+file = "src/text/actions.fs"
+old = '''?open trying? ?closes  part-done {: first :}  locals#'''
+new = '''?open part-done {: first :}  locals#'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "catch: stands in any block"
+
+[[fault]]
+id = "act-lone-word-any"
+file = "src/text/actions.fs"
+old = '''2r> tactic-name? 0= s" no name of an action'''
+new = '''2r> 2drop false s" no name of an action'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "do-1 is read as an action"
+
+[[fault]]
+id = "act-match-values"
+file = "src/text/actions.fs"
+old = '''?acts match-head 0 match-acts-signs compound-begun  newest op-only on ;'''
+new = '''?acts match-head 0 match-acts-signs compound-begun ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an action stands between match-with and its first alternative"
+
+[[fault]]
+id = "act-match-empty"
+file = "src/text/actions.fs"
+old = '''?no-values ?alternative-done named-end'''
+new = '''?no-values named-end'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "an alternative without an action is read"
+
+[[fault]]
+id = "act-matches-level"
+file = "src/text/actions.fs"
+old = '''50 51 whole swap 51 50 placed'''
+new = '''50 51 whole swap 0 50 placed'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the value before matches loses its parentheses"
+
+[[fault]]
+id = "hole-short"
+file = "src/text/holes.fs"
+old = '''n ?values  a u level-max'''
+new = '''a u level-max'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "a text with more holes than values takes what lies below"
+
+[[fault]]
+id = "hole-order"
+file = "src/text/holes.fs"
+old = '''n 0 ?do n 1- i - hole+ loop'''
+new = '''n 0 ?do i hole+ loop'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the values stand in the holes in reverse order"
+
+[[fault]]
+id = "hole-brace"
+file = "src/text/holes.fs"
+old = '''dup 0=
+  s" a value has the place'''
+new = '''dup drop false
+  s" a value has the place'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "s!\"{x}\" reads x inside the text, and values are not where they seem"
+
+[[fault]]
+id = "hole-escaped"
+file = "src/text/holes.fs"
+old = '''while past-escape repeat ;'''
+new = '''while 1 /string repeat ;'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "\\{ counts as a hole"
+
+[[fault]]
+id = "hole-text-missing"
+file = "src/text/holes.fs"
+old = '''next-token 2dup string-token? 0=
+'''
+new = '''next-token 2dup string-token? drop false
+'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "throwError without a text is read"
+
+[[fault]]
+id = "hole-trace-many"
+file = "src/text/holes.fs"
+old = '''next-token list-end? 0= s" one name stands in these brackets"'''
+new = '''next-token list-end? drop false s" one name stands in these brackets"'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the second name of do-trace[ a b ] is lost"
+
+[[fault]]
+id = "hole-at-one"
+file = "src/text/holes.fs"
+old = '''?open text-behind holed  2 ?values'''
+new = '''?open text-behind holed'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "throwErrorAt without its place takes what lies below"
+
+[[fault]]
+id = "act-out-mut"
+file = "src/text/action-words.fs"
+old = '''dup 1 child-of children# 0<> base-word 2>r'''
+new = '''false base-word 2>r'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let mut is written as let"
+
+[[fault]]
+id = "act-out-type"
+file = "src/text/action-words.fs"
+old = '''if 0 child-of 1 child-of above-out true else drop false then ;'''
+new = '''if drop false else drop false then ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the type of a let is not written"
+
+[[fault]]
+id = "act-out-else-lost"
+file = "src/text/action-words.fs"
+old = '''over children# 0= if 2drop exit then
+  ['] otherwise say'''
+new = '''over children# 0<> if 2drop exit then
+  ['] otherwise say'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the last else is not written"
+
+[[fault]]
+id = "act-out-other-way"
+file = "src/text/action-words.fs"
+old = '''dup children# 4 > if 4 child-of children# ?words else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the other way of let mut p := e | s is lost"
+
+[[fault]]
+id = "act-out-while-named"
+file = "src/text/action-words.fs"
+old = '''dup 0 child-of leaves# ?words 1 child-of then'''
+new = '''1 child-of then'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "while h : c is written without h"
+
+[[fault]]
+id = "act-out-names-kept"
+file = "src/text/action-words.fs"
+old = ''': acts-out ( doSeq -- ) ['] acts-here scoped-out ;'''
+new = ''': acts-out ( doSeq -- ) acts-here ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "a name bound in a block hides a function behind it"
+
+[[fault]]
+id = "act-out-loop-names"
+file = "src/text/action-words.fs"
+old = ''': for-act-out ( stx -- ) ['] for-act-words scoped-out ;'''
+new = ''': for-act-out ( stx -- ) for-act-words ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "a loop's variable hides a function behind the loop"
+
+[[fault]]
+id = "act-out-if-names"
+file = "src/text/action-words.fs"
+old = ''': if-act-out ( stx -- ) ['] if-act-words scoped-out ;'''
+new = ''': if-act-out ( stx -- ) if-act-words ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "the h of a condition hides a function behind then"
+
+[[fault]]
+id = "act-out-catch-type"
+file = "src/text/action-words.fs"
+old = '''0= ?words  c 2 child-of children# ?words'''
+new = '''0= ?words'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "catch e : T is written without T"
+
+[[fault]]
+id = "act-out-mut-block"
+file = "src/text/action-words.fs"
+old = '''over compound-decl? if ?words compound-result-out'''
+new = '''over compound-decl? if drop compound-result-out'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let mut x ← if .. is written as let x"
+
+[[fault]]
+id = "act-out-type-block"
+file = "src/text/action-words.fs"
+old = '''dup no-other-way  dup 1 child-of children# ?words
+'''
+new = '''dup no-other-way
+'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "let x : T ← if .. loses T"
+
+[[fault]]
+id = "act-out-match-settings"
+file = "src/text/action-words.fs"
+old = '''dup 1 child-of leaves# over 2 child-of leaves# or over 3 child-of leaves# or ?words
+  dup 4'''
+new = '''dup 4'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "match (motive := T) loses its setting"
+
+[[fault]]
+id = "act-out-member"
+file = "src/text/action-words.fs"
+old = '''['] member-named say  0 child-of leaf-out else drop then ;'''
+new = '''drop else drop then ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "for h : x in xs loses h"
+
+[[fault]]
+id = "hole-out-order"
+file = "src/text/hole-words.fs"
+old = '''t children# 1 ?do t i child-of operand-out 2 +loop ;'''
+new = '''t children# 1 ?do t t children# 1- i - child-of operand-out 2 +loop ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "values and pieces of a text are exchanged"
+
+[[fault]]
+id = "hole-out-plain"
+file = "src/text/hole-words.fs"
+old = '''with-holes? 0= if s" _" out+ then'''
+new = '''with-holes? if s" _" out+ then'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "throwError with a message that is a value reads the next token as a text"

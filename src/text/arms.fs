@@ -73,7 +73,8 @@ bracket: struct-signs { }
   fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
   header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
 : arm-of-steps ( i*v "|" -- j*v flag )   \ true: it began an alternative of steps
-  match-steps-signs among? match-acts-signs among? or if case-next arm-begun true exit then
+  match-steps-signs among? match-acts-signs among? or if
+    case-next arm-begun true exit then
   first-signs among? if first-next true exit then
   cases-open? dup if drop alternative true then ;
 : arm ( i*v "|" -- )   \ |

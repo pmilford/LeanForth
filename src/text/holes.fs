@@ -1,6 +1,6 @@
 \ Texts with values in them: x s!"{_}_def" is Lean's s!"{x}_def"
-\ (docs/design/LEANFORTH_PROGRAMS.md, section 3.3; docs/user/LF_PROGRAMS.md). Untrusted, as
-\ read.fs, whose words these are.
+\ (docs/design/LEANFORTH_PROGRAMS.md, section 3.3; docs/user/LF_PROGRAMS.md).
+\ Untrusted, as read.fs, whose words these are.
 \
 \ Each hole {_} takes one of the values before the text, in the order of the holes, as
 \ printf does. \{ is a brace; another { is refused, for Lean would read a value there. In
@@ -31,7 +31,7 @@ lf-text-private set-current
   dup 0= if 2drop false exit then  s" {_}" string-prefix? dup 0=
   s" a value has the place {_} in such a text, and the sign { is written \{" ?refuse ;
 : holes ( c-addr u -- n )
-  0 -rot begin to-brace 2dup hole? while 3 /string rot 1+ -rot repeat 2drop ;
+  0 {: n :}  begin to-brace 2dup hole? while 3 /string  n 1+ to n repeat 2drop n ;
 : cut-at-hole ( c-addr u -- c-addr' u' c-addr n )   \ the rest, and the piece before it
   over >r to-brace  over 1+ r@ - >r  2 /string  r> r> swap ;
 : piece-of-text ( p c-addr u -- p' )
@@ -39,11 +39,10 @@ lf-text-private set-current
 : hole+ ( v1 .. vn c-addr u p k -- v1 .. vn c-addr' u' p' )   \ k: how deep the value is
   {: a u p k :}  k pick  a u cut-at-hole {: v b w c n :}
   b w  p c n piece-of-text  v alone part+ ;
-: drops ( i*x n -- ) 0 ?do drop loop ;
 \ (Lean's sign s! and the text are two tokens without a blank between them.)
 : holed ( v1 .. vn c-addr u -- p )
-  2dup holes {: n :}  2>r n ?values 2r>  level-max closed whole
-  n 0 ?do n 1- i - hole+ loop  -rot piece-of-text  >r n drops r> ;
+  2dup holes {: a u n :}  n ?values  a u level-max closed whole
+  n 0 ?do n 1- i - hole+ loop  {: c w p :}  n ndrop  p c w piece-of-text ;
 
 \ ---- s!"..", m!"..", f!"..".
 name-table: text-signs   text-signs these-names s! m! f!
@@ -52,8 +51,8 @@ name-table: text-signs   text-signs these-names s! m! f!
   2dup 2 /string string-token? if drop 2 text-signs name-table-find 0<>
   else 2drop false then ;
 : signed-text ( v1 .. vn c-addr u -- v )
-  ?open  over 2 here-place token >r  2 /string string-token holed
-  dup first-part glued drop  r> wrapped swap part+ ;
+  ?open {: a u :}  a u 2 /string string-token holed  dup first-part glued drop
+  a 2 here-place token wrapped swap part+ ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup signed-text? if signed-text true else data-token then ; is term-token
 
@@ -62,7 +61,7 @@ name-table: text-signs   text-signs these-names s! m! f!
   next-token 2dup string-token? 0=
   s" a text in quotes stands behind this word" ?refuse  string-token ;
 : thrown ( v1 .. vn c-addr u "text" -- v )   \ throwError ".."
-  2>r ?open text-behind holed  2r> open-headed swap part+ ;
+  {: a u :}  ?open text-behind holed  a u open-headed swap part+ ;
 : thrown-value ( m c-addr u -- v )   \ throwError_
   2>r ?open 1 ?values  2r> open-headed swap +alone ;
 : thrown-at ( r v1 .. vn "text" -- v )   \ throwErrorAt ".."
@@ -80,7 +79,6 @@ name-table: text-signs   text-signs these-names s! m! f!
   p swap part+ step+ ;
 : traced-value ( m "name ]" -- )   \ do-trace_[ c ]
   ?act-value trace-head swap +alone step+ ;
-
 : debugged ( v1 .. vn "text" -- )   \ do-dbg_trace ".."
   ?acts text-behind holed  s" dbg_trace" stands-for wrapped swap part+ step+ ;
 : debugged-value ( m -- )   \ do-dbg_trace_

@@ -27,9 +27,12 @@ term-forms ' signed-text-out has-words termS!_
 term-forms ' signed-text-out has-words termM!_
 term-forms ' signed-text-out has-words termF!_
 \ A word, and a text or a message: throwError "..", m throwError_.
+: message-values ( stx -- ) dup with-holes? if hole-values-out else above-out then ;
+: message-text ( stx -- )   \ behind the word; a message that is a value has none
+  dup with-holes? if s" " holed-text-out else drop then ;
 : message-out ( stx c-addr u -- )
-  {: t a u :}  t with-holes? if t hole-values-out a u word-out  t s" " holed-text-out exit then
-  t above-out  a u word-out s" _" out+ ;
+  {: t a u :}  t message-values  a u word-out
+  t with-holes? 0= if s" _" out+ then  t message-text ;
 : throw-out ( stx -- ) dup 1 child-of swap head-text message-out ;
 term-forms ' throw-out has-words termThrowError__
 : throw-at-out ( stx -- )
@@ -40,10 +43,10 @@ term-forms ' throw-at-out has-words termThrowErrorAt____
   above-out s" panic!_" word-out ;
 term-forms ' panic-out has-words panic
 : trace-out ( stx -- )   \ do-trace[ c ] ".."
-  {: t :}  t 3 child-of with-holes? dup if t 3 child-of hole-values-out else t 3 child-of above-out then
-  if s" do-trace[" else s" do-trace_[" then word-out
+  {: t :}  t 3 child-of dup message-values
+  with-holes? if s" do-trace[" else s" do-trace_[" then word-out
   t 1 child-of leaf-text ?one-name word-out  ['] list-closed say
-  t 3 child-of dup with-holes? if s" " holed-text-out else drop then ;
+  t 3 child-of message-text ;
 act-forms ' trace-out has-words doElemTrace[_]__
 : dbg-out ( stx -- ) 1 child-of s" do-dbg_trace" message-out ;
 act-forms ' dbg-out has-words doDbgTrace
