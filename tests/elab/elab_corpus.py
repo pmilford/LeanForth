@@ -22,7 +22,7 @@ that three runs side by side cover the corpus. A failure is any of:
 It ends with the count of the files by what LeanForth said: accepted as Lean, not supported yet (by
 cause), and different from Lean on purpose (sorry, an axiom, a false import).
 """
-import argparse, collections, ctypes, json, os, pathlib, re, resource, signal, subprocess, sys, tempfile, time
+import argparse, collections, ctypes, difflib, json, os, pathlib, re, resource, signal, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -285,7 +285,10 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
-        machine = options.fast and Server(options.fast, folder, LF_MACHINE_CODE="1")
+        # Through the wrapper too, if the other server is: it holds back what goes to stderr.
+        wrapped = pathlib.Path(options.gforth).name == "gforth-strict.sh"
+        machine = options.fast and Server(options.gforth if wrapped else options.fast, folder,
+                                          LF_MACHINE_CODE="1", LEANFORTH_GFORTH=options.fast)
         for case in corpus(HERE / "corpus.txt")[options.part]:
             name, status, cause, text = case.name, case.status, case.cause, case.text
             if options.only and name not in options.only:
@@ -303,7 +306,10 @@ def main():
                 got, report = server.run(line)
                 runs += 1
                 bad = []
-                other = as_forth(machine.run(line)) if machine else (got, report)
+                fast = machine.run(line) if machine else (got, report)
+                if machine and "the checker ran as Forth" in fast[1]:
+                    bad.append("the server on machine code ran as Forth")
+                other = as_forth(fast)
                 if other != (got, report):
                     bad.append("the run on machine code prints otherwise: "
                                f"{other[0]}, " + "\n".join(difflib.unified_diff(report.split("\n"), other[1].split("\n"), lineterm="", n=0)))
