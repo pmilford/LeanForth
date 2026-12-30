@@ -27,8 +27,9 @@
 \   u32-mask u> 0= .
 \   s" a" hash-bytes .  1 hash-fmix .  fnv64-start char a fnv64-step u.
 \   \ prints: -1 -1 3826002220 1364076727 12638187200555641996
-\ Interface: hash-fmix, hash-step, hash-3, hash-bytes, fnv64?, fnv64-start,
-\ fnv64-step. No state. Loads in decimal whatever BASE is, then restores it.
+\ Interface: hash-fmix, hash-step, hash-3, hash-golden, hash-cell, hash-folded (these
+\ three differ with the host's cell), hash-bytes, fnv64?, fnv64-start, fnv64-step.
+\ No state. Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
@@ -59,6 +60,20 @@ macro: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;macro
 \ A record of three fields a, b, c: a's finaliser, then b and c mixed in
 \ (the hash of terms', levels' and stored names' records).
 : hash-3 ( a b c -- h ) rot hash-fmix rot hash-step swap hash-step ;
+\ For a table in memory only, keys of whole cells: multiplicative hashing (Knuth), a step
+\ a cell with an odd factor near 2^w / 1.618 for cells of w bits, so that keys that differ
+\ in any bit spread, high ones too. The product's high bits are the good ones: take those
+\ as they are, or hash-folded, for a table that goes by the low bits. A product carries a
+\ difference only upwards; folded, its top quarter is mixed into its low bits, so keys
+\ that differ from bit 48 of 64 up alone, or from any lower bit, spread over the slots, of
+\ a larger table over 2^16 at the least; from bit 52 up over 2^12, and 16 times fewer each
+\ 4 bits. (Folded by a half it was 128 slots from bit 36 up and 1 from bit 44 up.)
+\ 2^64 / 1.618; on a host of 32-bit cells its low half, odd too.
+$9E37 16 lshift $79B9 or 16 lshift 16 lshift
+$7F4A 16 lshift $7C15 or or constant hash-golden
+macro: hash-cell ( h x -- h' ) + hash-golden * ;macro
+cell-bits 3 4 */ constant hash-fold
+macro: hash-folded ( h -- h' ) dup hash-fold rshift xor ;macro
 \ FNV-1a of the u bytes at addr; 0 bytes give the basis.
 : hash-bytes ( addr u -- h )
   fnv-basis -rot over + swap ?do i c@ xor fnv-prime hash-mul loop ;

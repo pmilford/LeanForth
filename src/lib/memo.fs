@@ -8,9 +8,10 @@
 \ The method. A memo's entries, each its key's cells then its value's,
 \ live in a slab (slab.fs) and are found through an open-addressing hash
 \ table (htab.fs) whose hooks hash and compare the key cells: every key
-\ cell is mixed in by its low 32 bits, and its high bits too when any are
-\ set (hash32.fs), so 32- and 64-bit hosts find the same entries and two
-\ keys that differ only in their high bits do not collide. The table
+\ cell is mixed in whole (hash32.fs's hash-cell), so keys that differ only
+\ in their high bits spread too (as far as hash-folded says). A key of
+\ one or two cells given on the stack is hashed and compared there, without
+\ a hook, by htab-find's loop written again (memo-seek). The table
 \ doubles before it is 3/4 full and the slab doubles as it fills, so a
 \ find or a put costs a few probes whatever the size; an entry takes its
 \ key and value cells in the slab (up to twice that while it doubles) and
@@ -98,7 +99,7 @@ lf-lib-private set-current
   field: memo-vcells            \ a value's cells
   field: memo-check             \ xt ( a-addr -- flag ): a found value holds; or 0
   field: memo-admit             \ xt ( memo -- flag ): an entry may be added; or 0
-  2 cells +field memo-probe     \ the key of memo-at and memo-claim while they run
+  2 cells +field memo-probe     \ the key of a new entry of memo-claim while it is made
 end-structure
 4 constant memo-first-log2      \ a new table's slots: 16
 lf-lib set-current
@@ -110,13 +111,9 @@ lf-lib-private set-current
 macro: memo-entry ( n memo -- a-addr ) memo-entries slab-at ;macro
 macro: memo-value-at ( n memo -- a-addr )
   tuck memo-entry swap memo-kcells @ cells + ;macro
-\ A cell into a hash: its low 32 bits, then its high bits when any is set
-\ (two shifts: one by the cell's width would be ambiguous on a 32-bit host).
-macro: memo-mix ( h x -- h' )
-  tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;macro
 \ (A loop of its own, not cells-each: it runs for each look-up of every memo.)
 : memo-hash ( key memo -- h )
-  memo-kcells @ cells 0 -rot bounds ?do i @ memo-mix cell +loop ;
+  memo-kcells @ cells 0 -rot bounds ?do i @ hash-cell cell +loop hash-folded ;
 \ The table's hooks: entry n's hash, and whether its key is the one at key
 \ (the table is the memo's first field, so htab is the memo).
 : memo-rehash ( n htab -- h ) tuck memo-entry swap memo-hash ;
@@ -201,15 +198,37 @@ lf-lib set-current
   memo-place ;
 lf-lib-private set-current
 
-\ ---- Keys of one or two cells on the stack; a memo of more key cells
-\ has no such key (the probe holds two cells).
-: memo-probe! ( k1 k2 memo -- key memo ) dup >r memo-probe tuck cell+ ! tuck ! r> ;
-macro: memo-probe? ( k1 k2 memo -- key memo true | false )
-  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro
+\ ---- Keys of one or two cells on the stack; a memo of more key cells has no such key.
+\ These are nearly all look-ups, so they take a way of their own: the hash and the
+\ compare of the general way (memo-hash, memo-same), without a key in memory or a hook.
+\ memo-seek's loop is that of htab.fs's htab-find, by its private words: a change of one
+\ is a change of both. htab-counting does not count these searches.
+macro: memo-short? ( memo -- flag ) memo-kcells @ 3 < ;macro
+macro: memo-short-hash ( k1 k2 two? -- h )
+  if swap 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro
+macro: memo-start ( h memo -- i ) memo-table htab-start ;macro
+macro: memo-second? ( entry k2 two? -- flag )
+  if swap cell+ @ = else 2drop true then ;macro
+\ The entry of (k1 k2), or the empty slot where it belongs, as memo-look.
+: memo-seek ( k1 k2 memo -- n true | i false )
+  dup memo-kcells @ 2 = {: k1 k2 memo two? :}  k1 k2 two? memo-short-hash memo memo-start
+  begin dup memo memo-table htab@ ?dup while  1- dup memo memo-entry dup @ k1 = if
+    k2 two? memo-second? if nip true exit then else drop then
+  drop memo memo-table htab-next repeat false ;
+: memo-short-at ( k1 k2 memo -- a-addr | 0 )
+  {: k1 k2 memo :}  memo memo-live? 0= if 0 exit then
+  k1 k2 memo memo-seek if memo memo-found else drop 0 then ;
+: memo-probe! ( k1 k2 memo -- key ) memo-probe tuck cell+ ! tuck ! ;
+: memo-short-claim ( k1 k2 memo -- a-addr outcome )
+  {: k1 k2 memo :}  memo memo-live? 0= if 0 outcome-invalid exit then
+  memo memo-table htab-ready dup ok? 0= if 0 swap exit then drop
+  k1 k2 memo memo-seek if memo memo-value-at outcome-ok exit then
+  k1 k2 memo memo-probe! swap memo memo-add ;
 lf-lib set-current
-macro: memo-at ( k1 k2 memo -- a-addr | 0 ) memo-probe? if memo-find else 0 then ;macro
+macro: memo-at ( k1 k2 memo -- a-addr | 0 )
+  dup memo-short? if memo-short-at else 2drop drop 0 then ;macro
 macro: memo-claim ( k1 k2 memo -- a-addr outcome )
-  memo-probe? if memo-put else 0 outcome-invalid then ;macro
+  dup memo-short? if memo-short-claim else 2drop drop 0 outcome-invalid then ;macro
 \ A memo with at least one value cell: the first value cell of (k1 k2).
 macro: memo@ ( k1 k2 memo -- x true | false ) memo-at dup if @ true then ;macro
 : memo-or-0 ( k1 k2 memo -- x | 0 ) memo-at dup if @ then ;

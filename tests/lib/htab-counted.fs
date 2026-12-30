@@ -28,17 +28,25 @@ t htab-free
 
 \ 500 keys that differ only in their high bits (cells of more than 32 bits): their 500
 \ finds compare a few slots each, not hundreds.
-create m /memo allot
+\ (By the key's address: that way's hash serves a key on the stack too, tests/lib/memo.fs,
+\ and only its finds are counted.)
+create m /memo allot   create k 2 cells allot
+: put ( x k1 k2 memo -- ) >r k cell+ ! k ! k r> memo-put drop ! ;
 : high ( i -- x ) 16 lshift 16 lshift ;
-: spread ( n memo -- ) swap 0 ?do i i high 7 + 0 3 pick memo! drop loop drop ;
+: spread ( n memo -- ) swap 0 ?do i i high 7 + 0 3 pick put loop drop ;
 : finds-compared ( memo -- finds compared ) memo-table htab-stats drop ;
 1 high 0<> [if]
 T{ 1 1 m memo-init -> outcome-ok }T
 T{ 500 m spread m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free
+\ And from bit 48 up alone.
+: spread-high ( n memo -- ) swap 0 ?do i i high 16 lshift 0 3 pick put loop drop ;
+T{ 1 1 m memo-init -> outcome-ok }T
+T{ 500 m spread-high m memo-count m finds-compared 3000 < -> 500 500 true }T
+m memo-free
 [then]
 \ The same of keys of two cells that differ only in the second: every cell of a key counts.
-: spread-2 ( n memo -- ) swap 0 ?do i 5 i 3 pick memo! drop loop drop ;
+: spread-2 ( n memo -- ) swap 0 ?do i 5 i 3 pick put loop drop ;
 T{ 2 1 m memo-init -> outcome-ok }T
 T{ 500 m spread-2 m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free

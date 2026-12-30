@@ -32,7 +32,7 @@ T{ [defined] memo-clear [defined] memo-empty [defined] memo-cut [defined] memo-c
    [defined] memo-admit! [defined] memo-small -> true true true true true true }T
 T{ [defined] memo-ready -> true }T
 T{ [defined] memo-table [defined] memo-hash [defined] memo-add [defined] memo-probe
-   [defined] memo-mix [defined] memo-hooks -> false false false false false false }T
+   [defined] memo-seek [defined] memo-hooks -> false false false false false false }T
 T{ memo-small -> 1024 }T
 
 \ ---- The header's example.
@@ -293,5 +293,39 @@ variable mismatches
 : run-ops ( n -- ) 0 ?do op i 50 mod 0= if check-all then loop check-all ;
 T{ 0 mismatches ! 4000 run-ops mismatches @ -> 0 }T
 rm memo-free
+T{ blocks -> 0 }T
+
+\ ---- A key of one or two cells on the stack (memo-at, memo!) and the same key by its
+\ address (memo-find, memo-put) are one key, however the table grew: every other entry is
+\ put each way, then all are found both ways, and a neighbour that was not put neither way.
+create two /memo allot   create one /memo allot   create k 2 cells allot
+: key-of ( i -- k1 k2 ) dup 7919 * 40 lshift swap 3 / invert over xor ;
+: by-address ( k1 k2 -- key ) k cell+ ! k ! k ;
+: put-pair ( i memo -- )
+  {: i memo :}  i i key-of  i 1 and if memo memo! drop else
+    by-address memo memo-put drop ! then ;
+: both-found? ( i memo -- flag )
+  {: i memo :}  i key-of memo memo-or-0 i =  i key-of by-address memo memo-find @ i = and ;
+: neither? ( i memo -- flag )
+  {: i memo :}  i key-of swap 1+ swap memo memo-at 0=
+  i key-of swap 1+ swap by-address memo memo-find 0= and ;
+: agree? ( memo -- flag )
+  {: memo :}  true 3001 1 do i memo both-found? and i memo neither? and loop ;
+: all-put ( memo -- ) 3001 1 do i over put-pair loop drop ;
+T{ 2 1 two memo-init two all-put two agree? two memo-count -> outcome-ok true 3000 }T
+T{ 1 1 one memo-init one all-put one agree? one memo-count -> outcome-ok true 3000 }T
+\ A key of two cells is both: the same first with another second is not found. Of a key of
+\ one cell the second is not read.
+T{ 5 key-of 1+ two memo-at  5 key-of 1+ one memo-or-0 -> 0 5 }T
+\ The second cell is compared whole, and the hash decides nothing: keys whose second cell
+\ has the same low 32 bits, 999 of them so that some meet the entry in the table; and one
+\ whose hash is that of 5 9.
+1 high 0<> [if]
+: high-twins ( -- n ) 0 1000 1 do 5 9 i high + two memo-at if 1+ then loop ;
+T{ 1 5 9 two memo!  high-twins 5 9 two memo-or-0 -> outcome-ok 0 1 }T
+T{ 0 5 hash-cell 9 hash-cell  0 6 hash-cell 9 hash-golden - hash-cell = -> true }T
+T{ 6 9 hash-golden - two memo-at -> 0 }T
+[then]
+two memo-free  one memo-free
 T{ blocks -> 0 }T
 bye

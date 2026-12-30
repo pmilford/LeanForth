@@ -1,0 +1,189 @@
+# Planted faults of branch tr-lookups (docs/design/KERNEL_LOOKUPS_NATIVE.md): memo keys on the stack,
+# their hash, sparse arrays and the leaves of the input by node number.
+
+[[fault]]
+id = "memo-seek-first-cell-only"
+file = "src/lib/memo.fs"
+old = '''  if swap cell+ @ = else 2drop true then ;macro'''
+new = '''  drop 2drop true ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "of a key of two cells on the stack only the first is compared: another key's value is found"
+
+[[fault]]
+id = "memo-seek-second-always"
+file = "src/lib/memo.fs"
+old = '''  dup memo-kcells @ 2 = {: k1 k2 memo two? :}'''
+new = '''  true {: k1 k2 memo two? :}'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a key of one cell is hashed and compared with two: its value cell is read as a key"
+
+[[fault]]
+id = "memo-short-check-skipped"
+file = "src/lib/memo.fs"
+old = '''  k1 k2 memo memo-seek if memo memo-found else drop 0 then ;'''
+new = '''  k1 k2 memo memo-seek if memo memo-value-at else drop 0 then ;'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-at finds a value the check hook refuses (stale)"
+
+[[fault]]
+id = "memo-short-dead"
+file = "src/lib/memo.fs"
+old = '''  {: k1 k2 memo :}  memo memo-live? 0= if 0 outcome-invalid exit then
+'''
+new = '''  {: k1 k2 memo :}
+'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "memo-claim goes on in a memo that is not live"
+
+[[fault]]
+id = "memo-short-other-hash"
+file = "src/lib/memo.fs"
+old = '''  if swap 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro'''
+new = '''  if 0 hash-cell hash-cell else drop 0 hash-cell then hash-folded ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a key on the stack and the same key by its address have different hashes: an entry put one way is not found the other way"
+
+[[fault]]
+id = "hash-folded-low-only"
+file = "src/lib/hash32.fs"
+old = '''macro: hash-folded ( h -- h' ) dup hash-fold rshift xor ;macro'''
+new = '''macro: hash-folded ( h -- h' ) ;macro'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "keys that differ in high bits alone all fall into one slot"
+
+[[fault]]
+id = "sparse-page-not-kept"
+file = "src/lib/sparse.fs"
+old = '''  dup ok? if first i sparse sparse-first u32! then ;'''
+new = '''  first drop ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a page made for an index is not entered: values are written into the page of zeros"
+
+[[fault]]
+id = "sparse-end-unchecked"
+file = "src/lib/sparse.fs"
+old = '''sparse-index slab-count u< 0= if 2drop 0 exit then
+'''
+new = '''sparse-index slab-count > if 2drop 0 exit then
+'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a read one page past the index, or in a freed array, reads what lies there"
+
+[[fault]]
+id = "sparse-zeros-kept"
+file = "src/lib/sparse.fs"
+old = '''over slab-at -rot slab-unit * erase outcome-ok'''
+new = '''over slab-at -rot slab-unit * 7 fill outcome-ok'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "new units are not zero: indexes with no value have one"
+
+[[fault]]
+id = "sparse-reach-short"
+file = "src/lib/sparse.fs"
+old = '''sparse-page-of 1+ swap - 0 max swap sparse-zeros ;'''
+new = '''sparse-page-of swap - 0 max swap sparse-zeros ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "the index ends one page early: a value at its end is not found"
+
+[[fault]]
+id = "sparse-refusal-lost"
+file = "src/lib/sparse.fs"
+old = '''  2dup sparse-reach dup ok? 0= if nip nip exit then drop
+'''
+new = '''  2dup sparse-reach drop
+'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "a heap that refuses the index is not told: the page is entered outside it"
+
+[[fault]]
+id = "sparse-pages-leak"
+file = "src/lib/sparse.fs"
+old = '''dup sparse-index slab-free sparse-pages slab-free ;'''
+new = '''sparse-index slab-free ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "the pages are not given back"
+
+[[fault]]
+id = "tleaf-place-kept"
+file = "src/core/terms.fs"
+old = '''  0 over lf-tleaf lf-tleaf-node @ lf-term-view lf-tview-nodes sparse!
+'''
+new = ''''''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a refused step's node keeps its leaf's number: a node given back names an entry that is gone"
+
+[[fault]]
+id = "tleaf-room-refused"
+file = "src/core/terms.fs"
+old = '''  drop lf-term-view lf-tview-nodes sparse-room ;'''
+new = '''  drop lf-term-view lf-tview-nodes sparse-room drop outcome-ok ;'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a heap that refuses the node array is not told"
+
+[[fault]]
+id = "tleaf-frozen-ignored"
+file = "src/core/terms.fs"
+old = '''  lf-term-view lf-tview-fields htab-ready dup ok? 0= if nip exit then
+  drop lf-term-view lf-tview-nodes'''
+new = '''  lf-term-view lf-tview-fields htab-ready drop
+  lf-term-view lf-tview-nodes'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a borrowed view takes a leaf: it writes into the array of the context it reads"
+
+[[fault]]
+id = "ck-pages-unwatched"
+file = "src/cli/check-run.fs"
+old = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part ;'''
+new = ''': ck-pages@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-pages-part 2drop 0 0 ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "the pages of the node array, read by the workers, are not watched"
+
+[[fault]]
+id = "hash-folded-by-half"
+file = "src/lib/hash32.fs"
+old = '''cell-bits 3 4 */ constant hash-fold'''
+new = '''cell-bits 2/ constant hash-fold'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "keys that differ from bit 40 up alone share a few slots: a file with such numerals makes the look-ups slow"
+
+[[fault]]
+id = "memo-second-low-half"
+file = "src/lib/memo.fs"
+old = '''  if swap cell+ @ = else 2drop true then ;macro'''
+new = '''  if swap cell+ @ xor u32-mask and 0= else 2drop true then ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "K1: the second cell of a key is compared by its low 32 bits: another key's value is found"
+
+[[fault]]
+id = "memo-hash-decides"
+file = "src/lib/memo.fs"
+old = '''  begin dup memo memo-table htab@ ?dup while  1- dup memo memo-entry dup @ k1 = if
+    k2 two? memo-second? if nip true exit then else drop then'''
+new = '''  begin dup memo memo-table htab@ ?dup while  1- dup memo memo-table memo-rehash
+    k1 k2 two? memo-short-hash = if nip true exit then'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "K1: the hash alone decides: two keys with one hash are one key"
+
+[[fault]]
+id = "sparse-open-refused-live"
+file = "src/lib/sparse.fs"
+old = '''dup ok? if nip else swap sparse-free then ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/lib/sparse.fs"
+reason = "M1: an array whose making the heap refused takes values: the first page made is the page of zeros"
+
+[[fault]]
+id = "tleaf-units-one"
+file = "src/core/terms.fs"
+old = '''  lf-term-view lf-tview-nodes sparse@ dup if 1- true then ;'''
+new = '''  lf-term-view lf-tview-nodes sparse@ dup if drop 0 true then ;'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "M3: every leaf has the audit unit of the first: a leaf is passed over as already audited"
+
+[[fault]]
+id = "tview-lent-to-session"
+file = "src/core/terms.fs"
+old = '''lf-tview-borrowed @ 0= and lf-term-session? 0= and ;'''
+new = '''lf-tview-borrowed @ 0= and ;'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "K2: a context with a session borrows a view: a step taken back writes into the lender's node array"

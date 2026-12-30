@@ -1838,16 +1838,6 @@
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 11
  },
- "d7e182cef6de": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/core/generation-handles.fs:lf-stamp-same",
-   "src/core/terms.fs:lf-tnode-same"
-  ],
-  "reason": "false positive: two htab same-hooks of different records (a stamp unit's term, a leaf's node)",
-  "tokens": 6
- },
  "dd3adb4fa8c6": {
   "copies": 2,
   "kind": "shape",
