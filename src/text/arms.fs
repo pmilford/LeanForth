@@ -104,8 +104,7 @@ bracket: struct-signs { }
   newest dup op-head @ swap op-word 2@ {: p a u :}
   newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
-  values 0<> newest op-head @ first-part next-part 0<> or
-  s" ':=' and a value are missing before this word" ?refuse  field-closed ;
+  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;
 : field-done ( | v -- )
   newest op-noted @ 0= if field-named exit then
   s" one value stands behind a field" 1 ?at-most 1 ?values

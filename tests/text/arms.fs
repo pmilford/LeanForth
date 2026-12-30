@@ -247,7 +247,7 @@ T{ s" def f where field x := 1 a explicit: y field z := 1 end f" s" ':=' and a v
 T{ s" structure C where field x a := a explicit: y y end C" s" a variable is open" refused-with nip -> true }T
 
 \ ---- A field alone behind where: the value of that name.
-T{ s" def f where field a c explicit: b end f" s" ':=' and a value are missing" refused-with nip -> true }T
+T{ s" def f where field a c explicit: b end f" s" a variable is open" refused-with nip -> true }T
 T{ s" def f where field a field b := 1 field c end f" s" def f where~ a~ b := 1~ c" reads -> true }T
 T{ s" def f where field a var: x field b := 1 end f" s" ':=' and a value are missing" refused-with nip -> true }T
 .( tests/text/arms.fs: all tests passed) cr bye
