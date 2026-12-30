@@ -89,6 +89,7 @@ lf-text-private set-current
 ' tokens-given spelled recommended_spelling[[
 ' tokens-given spelled to_dual_name_hint[[
 ' tokens-given spelled extend_docs[[
+' tokens-given spelled deprecated_module[[
 ' terms-given spelled grind_pattern[[
 ' value-given spelled to_dual_insert_cast
 ' value-given spelled to_dual_for
@@ -446,6 +447,7 @@ opener notation  opener notation3  opener infix  opener infixl  opener infixr
 opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections
 opener initialize_simps_projections[[
 opener recommended_spelling[[  opener to_dual_name_hint[[  opener extend_docs[[
+opener deprecated_module[[
 opener grind_pattern[[  opener to_dual_insert_cast  opener to_dual_for
 opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable

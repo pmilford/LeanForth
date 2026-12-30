@@ -94,9 +94,10 @@ T{ s\" recommended_spelling[ null[ ] 'recommended_spelling str[ '\"le\" ] 'for s
    s\" recommended_spelling[[ \"le\" for \"≤\" in [LE.le, y] ]]" becomes -> true }T
 T{ s" commandTo_dual_name_hint__,,[ 'to_dual_name_hint null[ group[ A B ] '~, group[ C D ] ] ]" s" to_dual_name_hint[[ A B, C D ]]" becomes
    s\" commandExtend_docs__Before__After_[ 'extend_docs A null[ 'before str[ '\"b\" ] ] null[ ] ]" s\" extend_docs[[ A before \"b\" ]]" becomes
+   s\" deprecated_module[ 'deprecated_module null[ str[ '\"m\" ] ] null[ '( 'since ':= str[ '\"2026\" ] ') ] ]" s\" deprecated_module[[ \"m\" ( since := \"2026\" ) ]]" becomes
    s" grindPattern[ attrKind[ null[ ] ] 'grind_pattern null[ ] h '=> null[ app[ f null[ x ] ] '~, y ] null[ ] ]" s" grind_pattern[[ h => f x, y ]]" becomes
    s" grindPattern[ attrKind[ null[ scoped[ 'scoped ] ] ] 'grind_pattern null[ '[ k '~] ] h '=> null[ y ] null[ ] ]" s" scoped grind_pattern[[ [ k] h => y ]]" becomes
-   -> true true true true }T
+   -> true true true true true }T
 T{ s\" recommended_spelling[ null[ docComment[ '/-- 'd-/ ] ] 'recommended_spelling str[ '\"le\" ] 'for str[ '\"≤\" ] 'in '[ null[ LE.le ] '~] ]"
    s\" /-- d-/\nrecommended_spelling[[ \"le\" for \"≤\" in [ LE.le] ]]" becomes -> true }T
 T{ s" commandTo_dual_for_:=_[ 'to_dual_for a ': app[ f null[ x ] ] ]" s" to_dual_for a := f x $ end to_dual_for" becomes

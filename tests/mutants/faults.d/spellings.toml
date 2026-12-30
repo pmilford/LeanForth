@@ -54,7 +54,7 @@ file = "src/text/words.fs"
 old = '''tuple-pair? 0= swap odd-part? or ?words'''
 new = '''tuple-pair? 0= swap drop ?words'''
 test = "$GFORTH tests/text/words.fs"
-reason = "a pattern with a number in it is written as names"
+reason = "a function in a pair of names, {(f y, z) : T | p}, is written as two names"
 
 [[fault]]
 id = "spelling-by-if-name-lost"

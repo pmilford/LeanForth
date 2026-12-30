@@ -140,8 +140,9 @@ T{ s" structure A where @[ simp ] field x ' one protected field y ' one end A"
 T{ s\" recommended_spelling[[ \"le\" for \"≤\" in [LE.le, a] ]]" s\" recommended_spelling \"le\" for \"≤\" in [LE.le, a]" reads
    s" to_dual_name_hint[[ A B, C D ]]" s" to_dual_name_hint A B, C D" reads
    s\" extend_docs[[ A before \"b c\" ]]" s\" extend_docs A before \"b c\"" reads
+   s\" deprecated_module[[ (since := \"2026\") ]]" s\" deprecated_module (since := \"2026\" )" reads
    s" grind_pattern[[ h => f x, p ]]" s" grind_pattern h => f x, p" reads
-   s" scoped grind_pattern[[ h => p ]]" s" scoped grind_pattern h => p" reads -> true true true true true }T
+   s" scoped grind_pattern[[ h => p ]]" s" scoped grind_pattern h => p" reads -> true true true true true true }T
 \ (The terms of a pattern are Lean text, the others are not.)
 T{ s" grind_pattern[[ h => p ]]" result nip nip lean-parts  s" extend_docs[[ A ]]" result nip nip lean-parts -> text-command 1 text-command 0 }T
 T{ s" grind_pattern[[ h => p" s" no ]] ends this list" refused-with nip -> true }T

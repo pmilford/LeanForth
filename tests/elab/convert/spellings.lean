@@ -73,6 +73,7 @@ theorem of_two (t : Two) (h : t = { one := 1, .. }) : t.one = 1 := by
   rfl
 
 /-! Commands in Lean's order. -/
+deprecated_module "It has moved." (since := "2026-05-28")
 /-- As `Nat.le`. -/
 recommended_spelling "le" for "≤" in [Spellings.le, f]
 recommended_spelling "f" for "f" in [f]

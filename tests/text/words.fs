@@ -387,7 +387,7 @@ T{ s" app[ explicit[ '@ fun[ '~fun basicFun[ null[ two ] null[ ] '=> two ] ] ] n
 
 \ ---- {(a, b) : T | p}
 T{ s" macroPattSetBuilder[ '{ tuple[ '( null[ y ', null[ z ] ] ') ] ': x '| term_=_[ y '= z ] '} ]" s" x explicit: tuple[ y z ] y z = {_|_}" term
-   s" macroPattSetBuilder[ '{ tuple[ '( null[ y ', null[ num[ '1 ] ] ] ') ] ': x '| y '} ]" s" lean[ { ( y , 1 ) : x | y } ]lean" term
+   s" macroPattSetBuilder[ '{ tuple[ '( null[ app[ f null[ y ] ] ', null[ z ] ] ') ] ': x '| y '} ]" s" lean[ { ( f y , z ) : x | y } ]lean" term
    s" macroPattSetBuilder[ '{ app[ f null[ y ] ] ': x '| y '} ]" s" lean[ { f y : x | y } ]lean" term
    s" macroPattSetBuilder[ '{ tuple[ '( null[ two ', null[ z ] ] ') ] ': two '| two '} ]" s" ' two explicit: tuple[ two z ] two {_|_}" term -> true true true true }T
 .( tests/text/words.fs: all tests passed) cr bye

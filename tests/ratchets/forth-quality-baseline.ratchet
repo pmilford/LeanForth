@@ -3219,13 +3219,14 @@
   "words": 115
  },
  "src/text/steps.fs": {
-  "globals": 17,
+  "globals": 19,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,
   "shuffles": 9,
   "words": 91
  },
+ "src/text/structure-words.fs": {"globals": 1},
  "src/text/structure.fs": {"globals": 1},
  "src/text/term-words.fs": {
   "globals": 0,

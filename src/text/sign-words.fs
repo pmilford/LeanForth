@@ -57,6 +57,7 @@ command-forms ' projections-out has-words initialize_simps_projections
 : tokens-out ( stx -- ) dup 0 child-of leaf-text word-out  1 behind-word ;
 command-forms ' tokens-out has-words commandTo_dual_name_hint__,,
 command-forms ' tokens-out has-words commandExtend_docs__Before__After_
+command-forms ' tokens-out has-words deprecated_module
 : spelling-out ( stx -- )   \ [doc] recommended_spelling ...
   dup 0 child-of 0 modifier-out  dup 1 child-of leaf-text word-out  2 behind-word ;
 command-forms ' spelling-out has-words recommended_spelling
