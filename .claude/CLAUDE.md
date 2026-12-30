@@ -6,7 +6,7 @@ The project rules live in `AGENTS.md`, shared with Codex. This file adds Claude 
 
 ## Toolchain
 
-- Gforth 1.0.0: `.tools/gforth/bin/gforth`; Lean 4.35.0: `.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean`;
+- Gforth 1.0.2: `.tools/gforth-1.0.2/bin/gforth`; Lean 4.35.0: `.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean`;
   the Makefile finds both. Reinstall with `scripts/install-gforth.sh` and `scripts/install-lean.sh`.
 - **Never run the elan proxies (`.tools/elan/bin/{elan,lean,lake}`) without `ELAN_HOME` at `.tools/elan`**: elan would
   download 3 GB into `~/.elan`. Use the binary above.
