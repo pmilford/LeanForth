@@ -82,6 +82,10 @@ def main():
         index = own / "seeds.index"
         status, report, said = runs.elab(own, "--no-kept")
         runs.want("no index: read whole", status == 1 and said == [WHOLE + "there is no index beside them; scripts/make-seeds.sh --index DIR makes it"])
+        (folder / "list").write_text("file.lean\n")
+        alone = runs.elab(own, "--no-kept", "--separate", "--json", "--all", file="list")
+        runs.want("no index, --separate: not in the file's text",
+                  alone[0] == 1 and '"status":1' in "".join(alone[1]) and "read whole" not in "".join(alone[1]))
         runs.want("the index is made", runs.make(own) == 0)
         right = index.read_bytes()
         runs.want("made again, the same bytes", runs.make(own) == 0 and index.read_bytes() == right)

@@ -287,10 +287,18 @@ reason = "a long list compiles every body of an index that has none"
 [[fault]]
 id = "seeds-whole-unsaid"
 file = "src/cli/elab.fs"
-old = '''?dup if whole-said rn seeds-whole then ;'''
+old = '''?dup if ?whole-said rn seeds-whole then ;'''
 new = '''?dup if drop rn seeds-whole then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "nothing says that the index is not used"
+
+[[fault]]
+id = "seeds-whole-in-a-list"
+file = "src/cli/elab.fs"
+old = ''': ?whole-said ( why -- ) packed? if drop else whole-said then ;'''
+new = ''': ?whole-said ( why -- ) whole-said ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the notice about the index stands in the text of each file of a list with --separate"
 
 [[fault]]
 id = "maker-room-thrown"

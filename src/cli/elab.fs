@@ -364,10 +364,12 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ every body anyway (elab-all.fs), take no notice of the index; another says why not.
 : whole-said ( why -- )
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
+\ (Not a file's own process in a list: it would stand among what the file printed.)
+: ?whole-said ( why -- ) packed? if drop else whole-said then ;
 : seeds-whole ( rn -- ) seeds# 0 do i seed-name 2 pick elab-seed loop drop ;
 : seeds-by-index ( rn -- )
   {: rn :}  ['] seed-name seeds# seed-name rn elab-indexed
-  ?dup if whole-said rn seeds-whole then ;
+  ?dup if ?whole-said rn seeds-whole then ;
 : seeds-read ( rn -- )
   final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
 : seeds-loaded ( -- )

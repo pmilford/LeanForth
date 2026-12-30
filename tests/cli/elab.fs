@@ -2119,6 +2119,9 @@ variable index-says  variable by-index#  variable whole#  variable said-why
   0 by-index# !  0 whole# !  0 said-why !  0 seeds-read  said-why @ by-index# @ whole# @ ;
 T{ 0 false false read-as  why-missing false false read-as -> 0 1 0 why-missing 1 3 }T
 T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3 }T
+\ A file's own process in a list says nothing of it, which else stands in the file's text.
+T{ arguments{ s" leanforth-report 1 2" el el-mark 2!  0 said-why !  why-missing ?whole-said
+   said-why @ -> 0 }T
 arguments{
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)
