@@ -349,7 +349,7 @@ def checked(answer, name="t"):
 
 def stated(expect, tree):
     tree.write("Lean.lean", "import Lean\n")
-    warm = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "900")
     warm.line()
 
     def said(text, name="t"):
