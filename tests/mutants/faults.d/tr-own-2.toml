@@ -182,8 +182,8 @@ reason = "a file's code is told of parts that a module does not have, and Lean r
 [[fault]]
 id = "build-folder-open"
 file = "src/cli/build.fs"
-old = '''if 2drop true else to-dir? then ;'''
-new = '''if 2drop true else 2drop false then ;'''
+old = '''['] writes-shut? io-closed!  ['] dir-answer'''
+new = '''['] kept-closed? io-closed!  ['] dir-answer'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code writes into the build's folder"
 
@@ -307,7 +307,7 @@ reason = "the first regions given from memory end the run when none was read bef
 [[fault]]
 id = "build-way-answered"
 file = "src/cli/build.fs"
-old = '''to-dir? if not-asked else 0 then exit then'''
+old = '''in-shut? if not-asked else 0 then exit then'''
 new = '''2drop 0 exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "through a link from outside a file's code reads the build's folder from the disk"
@@ -343,3 +343,127 @@ old = '''  drop tuck judged? if drop exit then'''
 new = '''  drop tuck judged? drop true if drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/built.fs"
 reason = "a constant that the kernel was never asked about passes"
+
+[[fault]]
+id = "build-folder-by-text"
+file = "src/cli/build.fs"
+old = '''if in-shut? if not-asked else 0 then exit then'''
+new = '''if below-dir? if not-asked else 0 then exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a name that leads into DIR by .. from above it is answered by the disk"
+
+[[fault]]
+id = "folder-by-its-last-name"
+file = "src/cli/folder-closed.fs"
+old = '''any-shut? if plain-name ['] folder-same? way-any? else'''
+new = '''any-shut? if plain-name folder-same? else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "only DIR itself is closed, not what lies in it"
+
+[[fault]]
+id = "folder-way-open"
+file = "src/cli/folder-closed.fs"
+old = '''  2dup in-shut? if 2drop true else to-shut? then ;'''
+new = '''  in-shut? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "the folder above DIR can be moved away and another put there"
+
+[[fault]]
+id = "folder-kept-open"
+file = "src/cli/folder-closed.fs"
+old = '''  2dup kept-closed? if 2drop true exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "with a folder held the kept proofs are open"
+
+[[fault]]
+id = "folder-of-any-identity"
+file = "src/cli/folder-closed.fs"
+old = '''st[ sf sf-stat stat-same? then ;'''
+new = '''st[ sf sf-stat stat-same? drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "another folder in the place of DIR is taken for it"
+
+[[fault]]
+id = "elab-all-folder-open"
+file = "src/cli/elab-all.fs"
+old = '''  outputs? if al al-output 2@ folder-held drop then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "a later file of a list can replace the module file of an earlier one"
+
+[[fault]]
+id = "elab-all-texts-open"
+file = "src/cli/elab-all.fs"
+old = '''  texts? if al al-texts 2@ folder-held drop then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/folder-closed.fs"
+reason = "a later file of a list can replace the text of an earlier one"
+
+[[fault]]
+id = "build-folder-unasked-before"
+file = "src/cli/build.fs"
+old = '''( mod -- 0 | s code ) ?dir-stands parts-put ?dir-stands ;'''
+new = '''( mod -- 0 | s code ) parts-put ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "modules are written into a folder that took the place of DIR"
+
+[[fault]]
+id = "build-folder-unasked-at-end"
+file = "src/cli/build.fs"
+old = '''  ?dir-stands  mk-empty-array bd bd-changed held!'''
+new = '''  mk-empty-array bd bd-changed held!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "DIR moved away after the last module is not told apart"
+
+[[fault]]
+id = "build-status-inherited"
+file = "src/cli/build.fs"
+old = ''': own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;'''
+new = ''': own-tally ( -- ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file begins with the status of the files before it and is refused for it"
+
+[[fault]]
+id = "build-printed-unmarked"
+file = "src/cli/build.fs"
+old = '''[: ." | " type-plain cr ;]'''
+new = '''[: type-plain cr ;]'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "what a file prints can pass for a line of the report"
+
+[[fault]]
+id = "build-files-unread-at-end"
+file = "src/cli/build.fs"
+old = '''  2dup part-same? if 2drop exit then
+'''
+new = '''  2drop exit
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a part replaced after it was accepted is not named"
+
+[[fault]]
+id = "build-one-sum-for-all"
+file = "src/cli/build.fs"
+old = '''  m mod-sums @ k array-uget-borrowed string-text compare 0= ;'''
+new = '''  m mod-sums @ k array-uget-borrowed string-text 2drop 2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "whether a part has the bytes that were judged is not asked"
+
+[[fault]]
+id = "build-limit-unsaid"
+file = "src/cli/build.fs"
+old = '''dotted dup met-mark swap dec 0= ;'''
+new = '''dotted dup met-mark swap dec drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "that --limit left out the module named is not told"
+
+[[fault]]
+id = "build-shown-raw"
+file = "src/lib/bytes.fs"
+old = '''i c@ plain-byte emit'''
+new = '''i c@ emit'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a printed line can move the cursor over a line of the report"

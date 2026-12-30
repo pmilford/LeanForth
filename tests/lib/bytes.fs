@@ -440,6 +440,9 @@ T{ s" beta" kinds-table counted-index s" alpha" kinds-table counted-index -> 1 t
 T{ s" gamma" kinds-table counted-index s" " kinds-table counted-index -> false false }T
 \ counted-has?: whether the table holds a text.
 T{ s" beta" kinds-table counted-has? s" alpha" kinds-table counted-has? -> true true }T
+\ plain-byte: control bytes but the tab become ?, all else stays.
+T{ 27 plain-byte 13 plain-byte 0 plain-byte 127 plain-byte -> char ? dup dup dup }T
+T{ 9 plain-byte bl plain-byte char ~ plain-byte 195 plain-byte -> 9 bl char ~ 195 }T
 T{ s" gamma" kinds-table counted-has? s" " kinds-table counted-has? s" bet" kinds-table counted-has?
    -> false false false }T
 

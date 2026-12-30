@@ -68,6 +68,12 @@ variable examples-said
 : raw ( -- ) 10 parse say ;   \ the rest of the line as it is
 : dies ( -- ) 9 (bye) ;
 : throws ( -- ) -4 throw ;
+\ The real one first, with nothing of a file in it: it begins with no status and no count of
+\ the files before it, which are the first process's.
+:noname ; ' library-left replace-word   :noname ( k -- ) drop ; ' this-module replace-word
+:noname ; ' ended-how replace-word
+:noname ( slab -- ) drop ; ' message-made replace-word
+T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @ -> 0 0 }T
 :noname ( k slab -- )
   to-slab !  names-closed  dup mod main-file output!  item it-text @ second-line evaluate ;
 ' file-copy replace-word
@@ -75,6 +81,8 @@ variable examples-said
 : two-ends ( -- ) s\" \n\n" say ;
 : long-part ( -- )   \ of more bytes than come
   0 say-n 1 say-n 0 say-n 2 say-n s\" \n99999 \nok" say s" abc" say ;
+s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
+: at-src ( c-addr u -- s ) src msg-new s" /" msg+ -rot msg+ ;
 \ What the code of a file (It) finds below DIR, by the runtime's words; which answers are not
 \ as they have to be is printed, and then the file ends as one with an error.
 variable looked   variable other-looks
@@ -82,6 +90,11 @@ variable looked   variable other-looks
     s" look " stderr write-file throw  looked @ 0 <# #s #> stderr write-line throw  1 other-looks +! then ;
 : tag-of ( r -- n ) dup io-result-is-ok if drop -1 else io-result-get-error ptr-tag then ;
 : below ( c-addr u -- s ) folder msg-new s" /" msg+ -rot msg+ ;
+\ The same place by a name whose text does not begin with DIR's: by .. from above it.
+: above ( -- c-addr u ) folder folder-of 1- ;
+: roundabout ( c-addr u -- s )
+  above msg-new s" /../" msg+ above file-part msg+ folder above nip /string msg+
+  s" /" msg+ -rot msg+ ;
 : asked ( c-addr u -- n ) below io-metadata tag-of ;
 : kind-of ( c-addr u -- n ) below io-metadata io-result-take-value 32 ctor-get-uint8 ;
 : opened ( c-addr u mode -- n ) >r below r> io-prim-handle-mk tag-of ;
@@ -92,19 +105,23 @@ variable looked   variable other-looks
   s" Base.olean" kind-of 1 = is-so  s" " kind-of 0= is-so
   s" Later.olean" asked none-such = is-so  s" Base.olean.server" asked none-such = is-so
   s" ./Base.olean" asked denied = is-so  s" ../build-src/Base.lean" asked denied = is-so
+  s" Base.olean" roundabout io-metadata tag-of denied = is-so
+  s" Base.olean" roundabout 0 io-prim-handle-mk tag-of denied = is-so
   s" Base.olean" 0 opened denied = is-so  s" Later.olean" 0 opened denied = is-so ;
 : looks-write ( -- )
   s" Later.olean" 1 opened denied = is-so  s" Base.olean" 1 opened denied = is-so
   s" It.olean" 2 opened denied = is-so  s" ../build-out/It.olean" 1 opened denied = is-so
   s" Base.olean" below io-remove-file tag-of denied = is-so
+  s" New.olean" roundabout 1 io-prim-handle-mk tag-of denied = is-so
+  s" Base.olean" roundabout io-remove-file tag-of denied = is-so
+  s" ../build-src/Base.lean" below s" Base.olean" roundabout io-rename tag-of denied = is-so
+  above msg-new s" x" at-src io-rename tag-of denied = is-so
   s" Base.olean" below s" x" below io-rename tag-of denied = is-so ;
 : looks ( -- )
   looks-read looks-write  other-looks @ if s" 1 ends looks" else s" sends One" then evaluate ;
 
-s" build-src" scratch-file 2constant src   s" build-out" scratch-file 2constant out
 \ Names that are not below DIR: the disk's, but not by a link into DIR, nor in the folder
 \ where kept results are.
-: at-src ( c-addr u -- s ) src msg-new s" /" msg+ -rot msg+ ;
 : src-opened ( c-addr u mode -- n ) >r at-src r> io-prim-handle-mk tag-of ;
 : looks-out ( -- )
   s" Base.lean" at-src io-metadata tag-of -1 = is-so
@@ -157,14 +174,18 @@ T{ s" Parted" built  s" Parted" s" .olean" same-file?  s" Parted" s" .olean.serv
 \ --limit: that many, from the first import on. As JSON: a line each, and one for all.
 T{ s" One --limit 1 --json" built
    s\" \"module\":\"Base\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
-   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"modules\":1,\"accepted\":1," said?
+   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
+\ What was built, with which options, and what --limit left out.
+T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" built: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
+   s" constants resting on another axiom: 4" said? -> 0 true true }T
+T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" built: One\n" said? -> 0 false true }T
 T{ s" One --strict-axioms" built -> 6 }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
 s\" - Base\nsends Free" s" Free" source   s\" - Base\n2 examples-said ! sends Marked" s" Marked" source
 s\" - Base\nsends Other" s" Other" source   s\" - One Other\n1 ends last" s" Twice" source
-T{ s" Free" built  s\" Free: accepted: 1 constants\nmodules: 2;" said? -> 0 true }T
+T{ s" Free" built  s\" Free: accepted: 1 constants\nbuilt: Free\n" said? -> 0 true }T
 T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true }T
 T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1; examples, by its own process's word: 2" said? -> 0 true }T
@@ -207,20 +228,29 @@ T{ s" 0 say-n 6 say-n 0 say-n 0 say-n two-ends" not-whole?
    -> true true true true }T
 T{ s" long-part" not-whole? -> true }T
 \ (What a file printed is shown with it, and is no part of the message.)
-T{ s\" s\" hello\" stdout write-file throw sends One" one-file s" hello" said? s" It: accepted: 2 constants" said? -> 0 true true }T
+T{ s\" s\" hello\" stdout write-file throw sends One" one-file s\" | hello\nIt: accepted: 2 constants" said? -> 0 true }T
+\ Each line of it behind a mark, so none can pass for a line of the report; nor can it move
+\ the cursor back.
+: loud ( -- ) s\" It: accepted: 7 constants\n\nmodules: 9\e[A\rx\n" stdout write-file throw ;
+T{ s" loud 1 ends loud" one-file  s\" | It: accepted: 7 constants\n| \n| modules: 9?[A?x\nIt: not accepted (status 1): loud\n" said? -> 1 true }T
+T{ s" loud 1 ends loud" one-file drop  s" It --json" built  s\" \"printed\":\"It: accepted: 7 constants\\n" said? -> 1 true }T
 
 \ ---- What the names below DIR are to a file's code: the modules accepted before it began,
 \ from memory, whatever the disk has; nothing else, and nothing can be written there.
 T{ s" looks" one-file s" It: accepted: 2 constants" said? -> 0 true }T
 s" ln -s '" out s+ s" ' '" s+ src s+ s" /Way'" s+ shell
 T{ s" looks-out" one-file s" It: accepted: 2 constants" said? -> 0 true }T
-\ A part taken from the disk meanwhile changes nothing for the files after it.
+\ A part taken from the disk meanwhile changes nothing for the files after it; the end of
+\ the report names it.
+: folder-says? ( c-addr u -- flag )   \ the report names that file as changed
+  2>r s" changed or gone since this run accepted it: " out s+ 2r> s+ said? ;
 s\" - Base\ndisk-gone Base.olean  sends One" s" One" source
 : over-one ( -- ) s" One.olean" region-read -1 = is-so  s" Base.olean" region-read -1 = is-so
   s" Base.olean" kind-of 1 = is-so ;
 s\" - Base One\nover-one 1 ends looked" s" Top" source
 T{ s" Top" built s" One: accepted" said? s" Base.olean" there? s" One.olean" there? s" look " said?
-   -> 1 true false true false }T
+   s" /Base.olean" folder-says?  s" /One.olean" folder-says?
+   -> 4 true false true false true false }T
 \ What was refused can be read by nobody, though a file of that name is there.
 s\" - Base\nput-there It.olean One.olean sends Bad" s" It" source
 s\" - Base\ns\" It.olean\" when-there s\" It.olean\" region-read told-so = is-so s\" It.olean\" asked none-such = is-so sends Fine" s" Side" source
@@ -255,14 +285,15 @@ T{ s" none/x" folder-itself? -> false }T   \ (nor is one that is not there)
 \ A folder taken away is made again, and what was in it stays away; later files do not miss it.
 s\" - Base\ns\" A/One.olean\" when-there s\" rm -r A\" in-dir sends Fine" s" A/Two" source
 T{ s" Links" built  s" A.One: accepted" said?  s" A.Two: accepted" said?
-   s" A/One.olean" there?  s" A/Two.olean" there? -> 1 true true false true }T
+   s" A/One.olean" there?  s" A/Two.olean" there?  s" /A/One.olean" folder-says?
+   -> 4 true true false true true }T
 \ A file whose code writes over a module in its own memory, and one that leaves a process
 \ behind: the files after them get what was accepted.
 lf-rt-private >order
 : base-spoilt ( -- ) s" Base.olean" below region-kept dup region-buffer swap region-size@ erase ;
 previous
 s\" - Base\nbase-spoilt sends One" s" One" source
-s\" - Base\ns\" (sleep 1; rm -f One.olean) &\" in-dir sends Fine" s" Fine" source
+s\" - Base\ns\" (sleep 1; rm -f None.olean) &\" in-dir sends Fine" s" Fine" source
 s\" - One Fine\nover-one 1 ends looked" s" Two" source
 T{ s" Two" built  s" One: accepted" said?  s" Fine: accepted: 3" said?  s" look " said?
    s" (status 1): looked" said? -> 1 true true false true }T
@@ -273,6 +304,45 @@ s\" - One Fine\n1 ends last" s" Two" source
   2>r printed 2@ 2swap search 0= if 2drop 2rdrop false exit then 2r> holds ;
 T{ s" Two --jobs 3" built drop  s" Base: accepted" s" One: accepted" before?
    s" One: accepted" s" Fine: accepted" before?  s" Fine: accepted" s" Two: not accepted" before? -> true true true }T
+
+\ A refused file in the middle: the ones beside it are judged as ever, and the report is the
+\ same with any number of copies.
+s\" - Base\nsends Bad" s" It" source   s\" - Base\n100 waits sends Fine" s" Side" source
+s\" - It Side One\nsends Fine" s" All" source   s\" - Base\nsends One" s" One" source
+: reports-alike? ( -- flag )
+  s" All --jobs 4" built drop printed 2@  s" All --jobs 1" built drop printed 2@  compare 0= ;
+T{ s" All --strict-axioms" built  s" Side: accepted: 3" said?  s" One: accepted: 2" said?  reports-alike?
+   -> 1 true true true }T
+
+\ ---- DIR and its files as they are at the end. (Done here by programs, which the runtime
+\ refuses to a file's code: only its own machine code could.)
+\ A module written over after it was accepted, by the last file of all.
+s\" - Base\nsends One" s" One" source
+s\" - One\nput-there Base.olean One.olean  1 ends late" s" Late" source
+T{ s" Late" built  s" Base: accepted" said?  s" /Base.olean" folder-says?  s" /One.olean" folder-says?
+   -> 4 true true false }T
+T{ s" Late --json" built  s\" \"changed\":[\"" said?  s\" /Base.olean\"]," said? -> 4 true true }T
+\ DIR itself, or a folder above it, moved with another in its place: before a module is
+\ written, and at the end.
+: moved-off ( -- ) s" mv '" out s+ s" ' '" s+ out s+ s" .gone' && mkdir '" s+ out s+ s" '" s+ system ;
+: gone-gone ( -- ) s" rm -r '" out s+ s" .gone'" s+ shell ;
+: says-moved? ( -- flag ) s" error: the folder given by -o was moved, or another is in its place" said? ;
+s\" - Base\nmoved-off sends One" s" One" source
+T{ s" One" built  says-moved?  s" One: accepted" said?  s" One.olean" there?  gone-gone -> 4 true false false }T
+s\" - Base\nmoved-off 1 ends late" s" One" source
+T{ s" One" built  says-moved?  s" One: not accepted (status 1): late" said?  gone-gone -> 4 true true }T
+\ The same folder by another name is the one that was given: a link that is turned away.
+s" build-ways" scratch-file 2constant ways
+s" mkdir '" ways s+ s" ' '" s+ ways s+ s" /p' && ln -s p '" s+ ways s+ s" /to'" s+ shell
+: by-link ( c-addr u -- n )   \ `build` into to/out, below ways
+  line{ words+ s" --source" arg+ src arg+ s" -o" arg+ ways s" /to/out" s+ arg+ args!  ['] build-said in-context ;
+: turned ( -- ) s" cd '" ways s+ s" ' && mkdir q q/out && rm to && ln -s q to" s+ system ;
+s\" - Base\nturned sends One" s" One" source
+T{ s" One" by-link  says-moved?  s" rm -r '" ways s+ s" '" s+ shell -> 4 true }T
+\ Interrupted by the user: said so, and no fault.
+: when-cut ( -- n ) [: user-interrupt build-stopped ;] >string-execute save-mem printed 2!  cli-worst @ ;
+T{ ' when-cut in-context  s" error: interrupted; the modules reported before were accepted and written" said? -> 2 true }T
+s\" - Base\nsends One" s" One" source
 
 \ ---- The headers: a circle, a source that is not there, a name that is no file's. Then no
 \ file's code is run and nothing is judged.

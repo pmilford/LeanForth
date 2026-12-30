@@ -105,7 +105,7 @@ lf-bridge-private set-current
   in-this-run  0 item unanswered? if plain-instead exit then
   0 item one-told  kept-told  0 item one-ended ;
 : all-kept ( -- )
-  ?options list-begun ?kept-copies built-found ?outputs
+  ?options list-begun ?kept-copies built-found ?outputs ?folder-held
   in-this-run ?rest-alone  all-told  kept-told  all-ended ;
 : (elab-kept) ( -- ) ?kept-options  el el-all @ if all-kept else one-kept then ;
 ' (elab-kept) is elab-kept

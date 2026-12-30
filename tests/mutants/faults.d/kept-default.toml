@@ -71,7 +71,7 @@ reason = "a fault of LeanForth's own in the check of the imports is told as some
 [[fault]]
 id = "kept-closed-not-set"
 file = "src/cli/elab.fs"
-old = ''':noname ( -- ) ['] kept-closed? io-closed! ;'''
+old = ''':noname ( -- ) ['] writes-shut? io-closed! ;'''
 new = ''':noname ( -- ) ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the code of a file writes to the kept proofs, and a later run accepts a false theorem"

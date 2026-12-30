@@ -14,7 +14,7 @@
 \ poll-fd! poll-room! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
-\ name-stat same-file? plain-file?
+\ name-stat same-file? plain-file? file-slurped
 \ fid-stat name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-closed?
@@ -89,6 +89,8 @@
 \       second name, never over anything: errno-there when anything has that name. (22:
 \       this disk's kind of file system cannot do it so.) errno-none: there is no such
 \       file; errno-no-call: this host lets Forth make no system call (Gforth 0.7.3)
+\   file-slurped ( c-addr u -- c-addr2 u2 true | false )  the bytes of a plain file, in a
+\       block of the heap that the caller frees; false: it is none, or cannot be read
 \   plain-file? ( c-addr u -- flag )  a file of bytes, or a link to one: no folder, and no
 \       device or pipe, whose reading may never end; false where the system does not say
 \   same-file? ( c-addr u c-addr2 u2 -- flag )  the two names are of one file: the same
@@ -417,6 +419,9 @@ end-structure
 lf-lib set-current
 : plain-file? ( c-addr u -- flag )
   {: | st[ /stat ] :}  st[ true name-stat if false else st[ stat-mode stat-plain? then ;
+: file-slurped ( c-addr u -- c-addr' u' true | false )
+  2dup plain-file? 0= if 2drop false exit then
+  ['] slurp-file catch if 2drop false else true then ;
 \ (One buffer for both: Gforth 0.7.3 reads its size as names of locals and
 \ warns of a name given twice. It does no harm there: name-stat writes
 \ nothing where no call can be made.)
