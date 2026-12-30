@@ -49,6 +49,8 @@ ALLOWED = {
         "safe opaque constant may not use (ADR 0023); the input must be refused",
     ("tests/core/relaxed/cases.lean", "axiom", '"'):
         "the string \"axiom\", the export format's key of an axiom record; it declares nothing",
+    ("tests/kernel-calls/KernelCalls.lean", "axiom", '-eq",'):
+        "a part of a case's name, the string \"quot-axiom-eq\"; it declares nothing",
 }
 FLAG = "-DwarningAsError=true"
 # A call is the Lean executable followed directly by its first argument.

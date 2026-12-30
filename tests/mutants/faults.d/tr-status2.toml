@@ -53,7 +53,7 @@ id = "trs2-function-type-as-it-is"
 file = "src/bridge/fault.fs"
 old = '''e app-fn f ['] pi-guess type-read'''
 new = '''e app-fn f ['] guess type-read'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a function's type in an exception is not Lean's forall but the kernel's own, told or without names"
 
 [[fault]]
@@ -61,7 +61,7 @@ id = "trs2-pi-not-shown"
 file = "src/bridge/guess.fs"
 old = '''guess as-pi ;'''
 new = '''guess dup if dup pi? 0= if drop 0 then then ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "no type behind a definition is guessed: right files of Mathlib end with status 2"
 
 [[fault]]
@@ -69,7 +69,7 @@ id = "trs2-let-variable-lost"
 file = "src/bridge/guess.fs"
 old = '''  dup if free-of-last then'''
 new = ''''''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type that uses a let's variable is given with a free variable that nothing declares"
 
 [[fault]]
@@ -77,7 +77,7 @@ id = "trs2-beta-each-let"
 file = "src/bridge/guess.fs"
 old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
 new = '''  2drop dup if cheap-beta then ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "the type of nested lets is reduced once for each, unlike Lean's"
 
 [[fault]]
@@ -85,7 +85,7 @@ id = "trs2-beta-forgotten"
 file = "src/bridge/guess.fs"
 old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
 new = '''  2drop ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "the type of a fun's or a let's body keeps the redex that Lean reduces"
 
 [[fault]]
@@ -117,7 +117,7 @@ id = "trs2-lent-names-untold"
 file = "src/bridge/guess.fs"
 old = '''    true type-reduced !  ['] find+'''
 new = '''    ['] find+'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "names that Lean's cache can have taken from another constant's type are given as exact, untold"
 
 [[fault]]
@@ -125,7 +125,7 @@ id = "trs2-check-lent-names-untold"
 file = "src/bridge/ask.fs"
 old = '''  names-lent? if bare-noted then ;'''
 new = ''' ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "the same for an answer of Lean.Kernel.check"
 
 [[fault]]
@@ -173,7 +173,7 @@ id = "trs2-pi-steps-two"
 file = "src/bridge/guess.fs"
 old = '''1000 constant pi-steps'''
 new = '''2 constant pi-steps'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type behind three definitions is no longer Lean's own (review F4)"
 
 [[fault]]
@@ -189,7 +189,7 @@ id = "trs2-certain-mismatch-undecided"
 file = "src/bridge/ask.fs"
 old = '''  dup apart-for-sure? if over rejected-after-all then ;'''
 new = ''' ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a mismatch that has nothing to do with a stand-in is told as not checked"
 
 [[fault]]
@@ -197,7 +197,7 @@ id = "trs2-mismatch-of-a-variable-certain"
 file = "src/bridge/fault.fs"
 old = '''  e has-fvar? if false exit then'''
 new = ''''''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type with a variable, whose value can be a stand-in, counts as certain"
 
 [[fault]]
@@ -205,7 +205,7 @@ id = "trs2-mismatch-of-sorry-certain"
 file = "src/bridge/fault.fs"
 old = '''  name sorry-name? if false exit then'''
 new = ''''''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type that a stand-in over sorryAx brought in counts as certain"
 
 [[fault]]
@@ -213,5 +213,5 @@ id = "trs2-mismatch-of-the-file-certain"
 file = "src/bridge/fault.fs"
 old = '''  name file found-in dup 0<> swap name kenv found-in = and ;'''
 new = '''  true ;'''
-test = "$GFORTH -r 16M tests/bridge/ask.fs"
+test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type with a stand-in, or another constant of the file, counts as certain"
