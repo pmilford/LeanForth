@@ -406,8 +406,10 @@ s\" - Two\nran One 1 ends one" s" One" source
 T{ s" All" again  runs  s" All" again  runs -> 1 false true true 1 false true false }T
 s\" - Base\nran Two sends Fine" s" Two" source
 T{ s" All" again  runs -> 1 false true true }T
+\ (One's record of the time before it was refused is still there with its parts, and
+\ fits again.)
 as-first
-T{ s" All" again  runs  s" All" again  runs -> 1 true true false 1 false false false }T
+T{ s" All" again  runs  s" All" again  runs -> 1 true false false 1 false false false }T
 \ Another option; and --final, which believes no record.
 T{ s" All -Dx=1" again  runs  s" All" again  runs -> 1 true true true 1 true true true }T
 T{ s" All --final" again  runs  s" All" again  runs -> 1 true true true 1 false false false }T

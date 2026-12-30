@@ -45,7 +45,7 @@ begin-structure /mod
   field: mod-why               \ in a few words, a String, or 0
   field: mod-examples          \ how many examples were judged: by a copy of this process,
                                \ or in the earlier run that it was taken from
-  2 cells +field mod-units     \ what its file's process declared (units.fs), in its message
+  2 cells +field mod-units     \ what its file's process declared, in its message
   field: mod-taken             \ true: made by an earlier run, whose record fits
   /record +field mod-record    \ what is written beside its parts
 end-structure
@@ -334,9 +334,9 @@ defer walk ( name -- )
   copy copy-message if k ?got else copy loss k mod mod-lost then
   it-declared k item it-state !  copy copy-done ;
 
-\ ---- The order in which the modules are judged and told, made from the sources before any
-\ is begun: that in which so many copies would end if a file took time by its length, the
-\ longest chain of files first (ADR 0025, W5b). It is the same for every --jobs.
+\ ---- The order in which the modules are judged and told, made from the sources before
+\ any is begun: that in which so many copies would end if a file took time by its length,
+\ the longest chain of files first (ADR 0025, W5b). It is the same for every --jobs.
 4 constant order-copies
 : mod-number ( name -- k | -1 ) bd bd-met nmap-number 1- ;
 : import-waited ( k import -- k )
@@ -350,15 +350,19 @@ defer walk ( name -- )
 : turn ( n -- k ) bd bd-order work-turn ;
 : next# ( -- k ) bd bd-next @ turn ;
 
-\ ---- What an earlier run left (ADR 0025, W9): its records are read before any file's code
-\ runs; a module's parts when all that it imports is accepted. They come in the place of
-\ the message of its file's process, and go through every check that such a message does.
+\ ---- What an earlier run left (ADR 0025, W9): its records are read before any file's
+\ code runs; a module's parts when all that it imports is accepted. They come in the place
+\ of the message of its file's process, and go through every check that such a message
+\ does.
 : record-file ( mod -- s ) made-name @ folder s" .json" below-named ;
-: record-got ( k -- )
-  dup mod {: m :}  m mod-name @ swap item it-text @ m made-imports @ m mod-record record-begun
-  bd bd-final @ if exit then
-  m record-file string-text file-slurped if
+: older-record ( mod -- )   \ the text of the record that is there, if it fits so far
+  {: m :}  m record-file string-text file-slurped if
     2dup m mod-record record-found  drop free drop then ;
+: record-got ( k -- )
+  dup mod {: m :}  m mod-name @ swap item it-text @ m made-imports @
+  m mod-record record-begun
+  bd bd-final @ if exit then
+  m older-record ;
 : records-got ( -- ) items# 0 ?do i record-got loop ;
 : import-key ( keys import -- keys )
   import-of mod-number mod mod-record record-key counted array-push ;
@@ -384,20 +388,23 @@ defer walk ( name -- )
   true m mod-taken !  it-declared it it-state ! ;
 : taken-over? ( k -- flag )
   dup mod {: k m :}  m mod-record record-fits? 0= if false exit then
-  k item it-units m parts-fetched? dup if k taken-now else k item it-units slab-free then ;
+  k item it-units m parts-fetched?
+  dup if k taken-now else k item it-units slab-free then ;
 
-\ ---- Which file is begun: the first in that order whose imports are all there. No more of
-\ them wait to be judged than twice the copies that run at once. (The next to be judged is
-\ the first of all, so it never waits for room that later ones have.)
+\ ---- Which file is begun: the first in that order whose imports are all there. No more
+\ of them wait to be judged than twice the copies that run at once. (The next to be judged
+\ is the first of all, so it never waits for room that later ones have.)
 : import-there? ( import -- flag )
   import-of mod-number dup 0< if drop false else mod mod-done @ then ;
 : all-there? ( k -- flag ) mod made-imports @ [: import-there? 0= ;] array-first 0= ;
 : ready? ( x n -- x flag ) turn dup item to-begin? if all-there? else drop false then ;
 : ready-first ( -- k | -1 ) 0 items# ['] ready? find-index if turn else -1 then ;
 : mod-begun ( k -- ) dup ['] file-copy copy-made  it-runs swap item it-state ! ;
+: module-begun ( k -- )
+  dup item begun  dup mod imports-keyed  dup taken-over? if drop else mod-begun then ;
 : files-begun ( -- )
   begin copy-room? begin-more? and if ready-first else -1 then dup 0< 0= while
-    dup item begun  dup mod imports-keyed  dup taken-over? if drop else mod-begun then repeat drop ;
+    module-begun repeat drop ;
 
 \ ---- What the module judged last has: how many constants, and which axioms.
 : axiom+ ( name -- ) spelled msg-new bd bd-axioms held+ ;
@@ -440,8 +447,8 @@ defer walk ( name -- )
   a u folders-made ?dup if no-folder exit then  a u own-folders? 0= if elsewhere exit then
   m ['] parts-written or-dropped
   a u own-folders? if output-place else output-drop elsewhere then ;
-\ The record: gone before its parts are replaced, and written after them. When it cannot be
-\ written they go too: without it no later run would know them.
+\ The record: gone before its parts are replaced, and written after them. When it cannot
+\ be written they go too: without it no later run would know them.
 : record-gone ( mod -- 0 | s code )
   record-file {: s :}
   s string-text file-status nip if 0 else s string-text delete-file then  s dec
@@ -456,12 +463,14 @@ defer walk ( name -- )
   bd bd-constants @ s" constants" j-n  built-relaxed# s" relaxed" j-n
   built-seconds# s" secondProofs" j-n  bd bd-unlisted @ s" onOtherAxioms" j-n
   bd bd-axioms @ s" axioms" j-strings ;
+: unwritable ( ior -- s code )
+  ior-errno {: e :}  s" cannot write its record: " msg-new
+  e strerror msg+  e failure-code ;
 : record-put ( mod -- 0 | s code )
   {: m | pt[ /partial ] :}  pt[ partial-init
-  ['] j-what-it-has m mod-record record-whole  m record-file string-text  pt[ partial-filled
-  ?dup 0= if pt[ partial-place then
-  dup if m parts-deleted  s" cannot write its record: " msg-new
-    over ior-errno strerror msg+ swap ior-errno failure-code then ;
+  ['] j-what-it-has m mod-record record-whole
+  m record-file string-text  pt[ partial-filled  ?dup 0= if pt[ partial-place then
+  dup if m parts-deleted unwritable then ;
 \ (LeanForth's own files could not all be read, or changed: then no record can say what
 \ made the module.)
 : record-due ( mod -- 0 | s code ) keeping? if record-put else drop 0 then ;
@@ -484,8 +493,8 @@ defer walk ( name -- )
   built-broken? 0= if drop exit then
   s" the kernel's session stopped: no module can be judged any more; it was judging "
   msg-new swap mod made-name @ msg-name+ exit-fault status-fail ;
-\ A copy goes through the bytes first (ADR 0025, W2). When it does not come to its end, this
-\ process never looks at them. It decides nothing else.
+\ A copy goes through the bytes first (ADR 0025, W2). When it does not come to its end,
+\ this process never looks at them. It decides nothing else.
 : looked-at ( k slab -- ) swap mod built-looked  s" ok" rot slab-append ?room ;
 : look-lost ( copy -- s status )
   loss {: s st :}  s" in a first reading of its module file: " msg-new
@@ -499,15 +508,19 @@ defer walk ( name -- )
 \ checks a file's declarations in a second process, over the modules accepted so far (W6).
 \ Its message: a line `status examples`, and its report in a few words.
 : examples# ( -- n ) 0 [: ( n d cinfo -- n' ) nip info-name example? - ;] ks-each ;
+: beside-checked ( k -- )
+  own-tally  regions-only-kept  dup this-item drop
+  mod dup mod-name @ string-text el el-name 2!
+  mod-units 2@ ['] item-reported printed-text 2drop ;
 : examples-checked ( k slab -- )
-  {: k slab :}  regions-only-kept  k this-item drop  k mod mod-name @ string-text el el-name 2!
-  k mod mod-units 2@ ['] item-reported printed-text 2drop
-  bytes-new  cli-worst @ number.  kss-open? if examples# else 0 then number.  s\" \n" byte+
+  {: k slab :}  k beside-checked  bytes-new
+  cli-worst @ number.  kss-open? if examples# else 0 then number.  s\" \n" byte+
   ['] .in-short printed-text byte+  bytes$ slab slab-append ?room ;
 : verdict-got ( c-addr u k -- 0 | s status )
   {: k :}  rest!  line-next n-field >r n-field nip nip r> {: n st :}
   n k mod mod-examples !  st whole-status? if 0 exit then
-  s" what its file declared beside it, such as an example: " msg-new bd bd-rest 2@ msg+ st ;
+  s" what its file declared beside it, such as an example: " msg-new
+  bd bd-rest 2@ msg+ st ;
 : verdict-asked ( k -- 0 | s status )
   {: k :}  k ['] examples-checked bd bd-looks one-of-copies
   bd bd-looks copies-next {: copy :}
@@ -516,11 +529,12 @@ defer walk ( name -- )
 : ?examples ( k -- flag )   \ true: refused
   dup mod any-units? 0= if drop false exit then
   dup verdict-asked dup if rot mod-refused true else nip then ;
+: parts-summed ( mod -- sums lengths )
+  {: m :}  mk-empty-array mk-empty-array
+  m made-parts @ 0 ?do  i 2* cells m made-bytes + 2@ {: a u :}
+    u box array-push  swap a u sum-of-text array-push  swap loop ;
 : ?summed ( mod -- )   \ the sums of its parts, for its record and its importers'
-  {: m :}  m mod-taken @ if exit then  mk-empty-array mk-empty-array {: sums lengths :}
-  m made-parts @ 0 ?do  i 2* cells m made-bytes + 2@
-    dup box lengths swap array-push to lengths  sum-of-text sums swap array-push to sums loop
-  sums lengths m mod-record record-parts
+  {: m :}  m mod-taken @ if exit then  m parts-summed m mod-record record-parts
   m mod-status @ m mod-examples @ m mod-record record-ended
   m mod-units 2@ m mod-record record-opened ;
 : refused-why ( k -- s )
@@ -565,24 +579,25 @@ defer walk ( name -- )
 \ What a file printed stands behind a mark with which no line of the report begins, so
 \ that it cannot pass for one: a byte that could move the cursor is shown as ?.
 : .printed ( c-addr u -- ) [: ." | " type-plain cr ;] lines-each ;
-: t-module ( k -- )
-  dup item it-printed @ string-of .printed
-  dup done? if t-built exit then
+: t-not-accepted ( k -- )
   dup mod-name$ .text ." : not accepted (status " dup item it-status @ .decimal
   ." ): " dup mod-why$ .text
   older-there? if ."  (its files of an earlier run are still there)" then cr ;
+: t-module ( k -- )
+  dup item it-printed @ string-of .printed
+  dup done? if t-built else t-not-accepted then ;
 : j-flag ( flag key-addr key-u -- ) jw jw-key 0<> jw jw-bool ;
 : j-built ( k -- )
   not-proved+  j-what-it-has  mod dup mod-examples @ s" examples" j-n
   dup made-parts @ s" parts" j-n  mod-taken @ s" taken" j-flag ;
 : j-spent ( item -- )
   dup it-spent @ 1000 / s" cpuMs" j-n  it-own @ 20 rshift s" ownMB" j-n ;
-: j-refused ( k -- )
+: j-not-accepted ( k -- )
   dup mod-why$ s" reason" j-text  older-there? s" olderThere" j-flag ;
 : j-module ( k -- )
   j-open  dup mod-name$ s" module" j-text  dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
-  dup done? if j-built else j-refused then  j-close ;
+  dup done? if j-built else j-not-accepted then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
 : taken# ( -- n ) 0 items# 0 ?do i done? i mod mod-taken @ and 0<> - loop ;
 : unrecorded ( -- c-addr u )   \ why no records are written, or an empty text
@@ -593,7 +608,8 @@ defer walk ( name -- )
 : .where-from ( -- )
   taken# ?dup 0= if exit then
   ." elaborated in this run: " accepted# over - .decimal
-  ." ; taken from an earlier run: " .decimal  ." . Of these every constant was checked again;"
+  ." ; taken from an earlier run: " .decimal
+  ." . Of these every constant was checked again;"
   ."  their examples and messages are that run's" cr ;
 : .changed ( s -- )
   ." changed or gone since this run accepted it: " string-text .text cr ;
@@ -614,10 +630,12 @@ defer walk ( name -- )
   cli-not-proved-noted .way-line ;
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
+: j-ending ( -- )
+  cut-by-limit? s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
+  unrecorded dup if s" noRecords" j-text else 2drop then ;
 : j-end ( -- )
   j-build  bd bd-library 2@ s" library" j-text  el el-defines @ s" options" j-strings
-  cut-by-limit? s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
-  unrecorded dup if s" noRecords" j-text else 2drop then
+  j-ending
   items# s" modules" j-n  accepted# s" accepted" j-n  taken# s" taken" j-n
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 

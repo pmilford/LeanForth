@@ -46,8 +46,8 @@ s" mkdir " s" /list" in-top quoted s+ s"  && cd " s+ s" /list" in-top quoted s+ 
 : thrown ( c-addr u -- n ) 2drop 77 throw ;
 T{ s" /list" names-size -> 5 }T
 T{ ' is-y? s" /list" in-top folder-any?  ' is-y? s" /a" in-top folder-any? -> true false }T
-T{ ' thrown s" /list" in-top ' folder-any? catch >r 2drop drop r> -> 77 }T
-T{ ' is-y? s" /none" in-top ' folder-any? catch >r 2drop drop r> 0<> -> true }T
+: any-throws ( xt c-addr u -- n ) in-top ['] folder-any? catch >r 2drop drop r> ;
+T{ ' thrown s" /list" any-throws  ' is-y? s" /none" any-throws 0<> -> 77 true }T
 
 \ ---- A file's folder; one place under two names; a name that goes up from no folder.
 : folder= ( c-addr u c-addr2 u2 -- flag ) 2swap folder-of compare 0= ;

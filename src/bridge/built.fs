@@ -251,7 +251,8 @@ lf-bridge-private set-current
 \ ---- One module.
 : read-in ( -- )
   all-parts-read  fine? if header-kept then  fine? if indexed then ;
-: judge ( -- ) read-in  fine? if viewed then  fine? if all-checked then ;
+: judge ( -- )
+  read-in  fine? 0= if exit then  viewed  fine? if all-checked then ;
 : judge-begun ( made -- )
   mj mj-made !  -1 mj mj-number !  ks-slots# mj mj-from !
   mj mj-why held-go  outcome-ok mj mj-outcome ! ;

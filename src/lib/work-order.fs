@@ -127,7 +127,8 @@ lf-lib set-current
   order wo-edges slab-count users !  1 k order work wk-waits +! ;
 : work-ordered ( order -- outcome )
   {: order :}  order sound? if
-    order all-chained  order works# 0 ?do i order ?made-ready loop  order all-finished then
+    order all-chained  order works# 0 ?do i order ?made-ready loop
+    order all-finished then
   order wo-outcome @ ;
 : work-turn ( i order -- k ) wo-turns slab-at @ ;
 module-close

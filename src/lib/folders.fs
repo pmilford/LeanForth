@@ -41,12 +41,12 @@ lf-lib set-current
 : folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
 lf-lib-private set-current
 256 constant longest-name   \ of a name in a folder, and one more
-: itself? ( c-addr u -- flag ) 2dup s" ." compare 0= -rot s" .." compare 0= or ;
-: name-asked ( xt c-addr u -- flag )
-  2dup itself? if 2drop drop false else rot execute then ;
+: itself? ( c-addr u -- flag ) {: a u :}  a u s" ." compare 0=  a u s" .." compare 0= or ;
+: name-asked ( c-addr u xt -- flag )
+  {: a u xt :}  a u itself? if false else a u xt execute then ;
 : any-listed? ( xt dir buffer -- flag )
   {: xt dir b :}  begin b longest-name dir read-dir throw while
-    b swap xt -rot name-asked if true exit then repeat drop false ;
+    b swap xt name-asked if true exit then repeat drop false ;
 lf-lib set-current
 : folder-any? ( xt c-addr u -- flag )
   longest-name allocate throw {: b :}  open-dir ?dup if b free drop throw then

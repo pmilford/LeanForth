@@ -17,8 +17,8 @@
 \ name-stat name-mode same-file? plain-file? file-slurped
 \ fid-stat name-claimed name-placed file-locked lock-stands?
 \ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
-\ file-opens? process-user file-rights! process-dumpable! process-dumpable? process-closed?
-\ process-limit! process-limit@ limit-memory
+\ file-opens? process-user file-rights! process-dumpable! process-dumpable?
+\ process-closed? process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told

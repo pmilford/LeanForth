@@ -44,8 +44,8 @@
 \ json-string-limit json-digit-limit json-why; json-parse json-offset
 \ json-reason; reading the tape: json-kind@ json-text@ json-items@
 \ json-kind-at json-kind-at? json-string-at? json-string-of json-items-of json-next
-\ json-contents json-each json-find json-has? json-find-last json-bool json-natural json-u;
-\ digits: canonical-natural?
+\ json-contents json-each json-find json-has? json-find-last json-bool json-natural
+\ json-u; digits: canonical-natural?
 \ digits-end. Requires portability.fs, bounds.fs, outcome.fs, store.fs
 \ (store-zeroed,), blocks.fs (heap-claim, heap-release), bytes.fs (UTF-8),
 \ decimal.fs (decimal-digit?, digits>u: numbers read by hand, so BASE never
@@ -465,8 +465,8 @@ macro: json-kind-at ( index view -- kind )
 : json-contents ( index view -- end first ) over swap json-token token-after @ swap 1+ ;
 \ xt ( i*x value -- j*x ) on the index of each value of an array.
 : json-each ( i*x xt array view -- j*x )
-  {: xt array view :}  array view json-contents begin 2dup > while
-    2dup 2>r nip xt execute 2r> view json-next repeat 2drop ;
+  {: xt array view :}  array view json-contents {: end at :}
+  begin end at > while  at xt execute  end at view json-next to at drop repeat ;
 lf-lib-private set-current
 : json-key= ( c-addr key view -- flag ) json-text@ rot count compare 0= ;
 : json-member-next ( key view -- key' ) swap 1+ swap json-next ;
