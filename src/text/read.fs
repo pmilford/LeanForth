@@ -160,7 +160,6 @@ lf-text-private set-current
   repeat 2drop false ;
 : universes-open? ( c-addr u -- flag )
   s" .{" search if s" }" search nip nip 0= else 2drop false then ;
-: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 \ To the end of the token behind it that has c-addr2 u2 in it; false: there is none.
 : to-next ( c-addr u c-addr2 u2 -- c-addr u' flag )
   {: a u b v :}  rest b v search 0= if 2drop a u false exit then

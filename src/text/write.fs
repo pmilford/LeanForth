@@ -66,6 +66,7 @@ lf-text-private set-current
 : out-newline ( -- ) s\" \n" out+ ;
 : line-ready ( -- ) line-begun? 0= if out-newline then ;
 \ The rest of a comment behind its sign, which must stand as a word of its own.
+: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 : behind-sign ( c-addr u -- ) 2dup white-first? 0= if s"  " out+ then out+ ;
 : up-to ( c-addr u c-addr' -- c-addr u' ) nip over - ;
 : line-comment ( c-addr u -- c-addr' u' )   \ from its --

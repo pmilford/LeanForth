@@ -34,10 +34,10 @@ lf-text-private set-current
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup string-token? if text-value true exit then
   2dup as-data? if 2drop itself true else pipe-token then ; is term-token
-: blank-ahead? ( -- flag )   \ the tick just read begins ' '
-  rest s"  '" string-prefix? if rest 2 /string white-first? else false then ;
+: blank-ahead? ( -- flag )   \ the tick just read begins ' ': its end is read then
+  rest s"  '" string-prefix? if s" '" ahead? else false then ;
 : next-name ( "name" -- v )   \ '
-  blank-ahead? if the-token drop 3 token! else ?open next-token ?tickable then itself ;
+  blank-ahead? if the-token drop 2 - 3 token! else ?open next-token ?tickable then itself ;
 ' next-name spelled '
 
 \ (It binds as f 1 does: g ( nat_lit 1 ), but a ^ nat_lit 1.)
