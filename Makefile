@@ -418,7 +418,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/dates.fs
-	$(RUN) $(GFORTH) tests/lib/process.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
@@ -428,6 +428,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/file-sums.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
+	$(RUN) $(GFORTH) tests/lib/work-order.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
 	$(RUN) $(GFORTH) tests/lib/bits.fs

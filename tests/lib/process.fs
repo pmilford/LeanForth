@@ -1,6 +1,7 @@
 \ Unit tests of src/lib/process.fs: a copy and how it ends, pipes, the wait for several, the
 \ limits, the settings of a process. Every copy made here ends by itself within seconds: each
 \ ends when this process does. On a host without them: that every word refuses.
+include ../support/scratch.fs
 include ../support/tester.fs
 require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
@@ -255,8 +256,33 @@ T{ ' by-signal copied cut-off?  ' by-word copied status-code -> true 3 true }T
 T{ ' input-left copied status-code  ' list-left copied status-code  ' sixty copied status-code
    -> 0 true 0 true 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
+
+\ ---- A file locked: by one process at a time, until it ends or closes it.
+s" lock" scratch-own-file 2constant lock$
+s" lock-2" scratch-own-file 2constant lock2$
+variable lock-fd
+: locks ( -- n ) lock$ file-locked ?dup if exit then fd-close 0 ;
+: locked-here ( -- errno ) lock$ file-locked dup 0= if swap lock-fd ! then ;
+: errno-of ( c-addr u -- errno ) file-locked dup 0= if swap fd-close then ;
+T{ locked-here  ' locks copied status-code  lock$ lock-fd @ lock-stands? -> 0 errno-busy true true }T
+\ (The same process asks as any other does; a copy that closes what it has takes nothing away.)
+T{ locks  :noname lock-fd @ fd-close 0 ; copied drop ' locks copied status-code -> errno-busy errno-busy true }T
+\ A program started now has no part in it, so it cannot keep it either.
+T{ s" sleep 3 &" system  lock-fd @ fd-close  ' locks copied status-code -> 0 true }T
+\ It ends with a process that is killed.
+: holds-it ( -- n ) lock$ file-locked drop  s" x" to-us @ fd-write-all drop  20000 sleep-ms 0 ;
+T{ channel ' holds-it copy heard nip locks rot dup process-stop swap process-ended drop locks all-done
+   -> 1 errno-busy true 0 }T
+\ Another file under the name, a link, or none: then it does not stand.
+: moved ( -- ) lock$ lock2$ rename-file throw ;
+T{ locked-here moved lock$ lock-fd @ lock-stands?  lock2$ lock-fd @ lock-stands? -> 0 false true }T
+T{ s" ln -s '" lock2$ s+ s" ' '" s+ lock$ s+ s" '" s+ system  lock$ lock-fd @ lock-stands?
+   lock$ errno-of -> false 40 }T   \ (ELOOP: a link is not followed)
+T{ lock-fd @ fd-close  lock$ lock-fd @ lock-stands?  s" none/x" errno-of  s" tests" errno-of -> false 2 21 }T
+lock$ delete-file throw  lock2$ delete-file throw
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
+T{ s" none/x" file-locked  s" tests" 5 lock-stands? -> errno-no-call false }T
 T{ false process-dumpable! 1 2 limit-cpu process-limit! 1 process-alarm! -> false false false }T
 [then]
 cr .( src/lib/process.fs: all tests passed) cr bye
