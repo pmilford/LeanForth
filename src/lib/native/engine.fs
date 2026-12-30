@@ -1,12 +1,12 @@
 \ Machine code beside Gforth's engine: calls from one to the other. A general tool with
 \ no Lean knowledge; untrusted. Loaded only where native-host? is true (noted.fs).
 \
-\ What gforth-fast 1.0.0 keeps where, on x86-64 (translate.fs compares the engine's own
-\ code before anything of this runs): rbx the address of the next cell to execute, r8
-\ the top of the data stack, whose place in memory is [r13], r13 the data stack, r14 the
-\ return stack, rbp the locals, r12 the floating-point stack; [rsp+8], in the engine's
-\ frame, holds the user area. The other registers are free between two primitives. A
-\ primitive ends with mov rax,[rbx], jmp rax.
+\ What gforth-fast 1.0.0 and 1.0.2 keep where, on x86-64 (translate.fs compares the
+\ engine's own code before anything of this runs): rbx the address of the next cell to
+\ execute, r8 the top of the data stack, whose place in memory is [r13], r13 the data
+\ stack, r14 the return stack, rbp the locals, r12 the floating-point stack; [rsp+8], in
+\ the engine's frame, holds the user area. The other registers are free between two
+\ primitives. A primitive ends with mov rax,[rbx], jmp rax.
 \
 \ In our code rsp is Forth's return stack, and r14 keeps the engine's rsp: swap-stacks,
 \ goes from one state to the other. So call and ret use the return stack, and CATCH,

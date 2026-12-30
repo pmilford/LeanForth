@@ -78,8 +78,15 @@ create spent-by 3 cells allot
 : spent-next ( -- signal )
   cs copies-next {: c :}  c copy-spent  c copy-item cells spent-by + !
   c copy-status status-signal 0= if 0 then  c copy-done ;
-T{ 1 ' spins start 2 ' square start  spent-next spent-next max
-   spent-by cell+ @ 900000 >=  spent-by 2 cells + @ spent-by cell+ @ < -> signal-cpu true true }T
+: spins-told ( -- flag )   \ ended by the limit of 1 s, the time of each told as its own
+  spent-by 3 cells erase  1 ['] spins start 2 ['] square start
+  spent-next spent-next max signal-cpu =
+  spent-by cell+ @ 900000 >= and  spent-by 2 cells + @ spent-by cell+ @ < and ;
+\ (Three tries: with 47 processes for 10 processors it failed once, 2026-12-30, and then
+\ not in 100; a processor time that jumps past both limits ends the copy by signal 9.)
+: one-of-three? ( xt -- flag )
+  3 0 do dup execute if drop true unloop exit then loop drop false ;
+T{ ' spins-told one-of-three? -> true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
 \ A copy that is limited makes copies too: one that may take more than its maker may is

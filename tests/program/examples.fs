@@ -1,4 +1,4 @@
-\ Run from the repository root: .tools/gforth/bin/gforth tests/program/examples.fs
+\ Run from the repository root: .tools/gforth-1.0.2/bin/gforth tests/program/examples.fs
 \ Finite host-runtime tests only; these do not prove the words correct.
 include ../support/tester.fs
 require ../../src/lib/lib.fs
@@ -192,7 +192,7 @@ check-small-intervals
   loop ;
 check-range-frames
 
-\ Host observation, not a LeanForth guarantee: on Gforth 1.0.0 and the
+\ Host observation, not a LeanForth guarantee: on Gforth 1.0.0, 1.0.2 and the
 \ Ubuntu Gforth 0.7.3 package, each word run on an otherwise empty data stack
 \ with one input missing throws -4 (stack underflow), which CATCH reports.
 \ If the caller's own cells were present, a word would consume them silently

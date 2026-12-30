@@ -87,12 +87,13 @@ class Warm:
         return self.line(seconds) or {}
 
     def shut(self):
-        """The input ended; the exit status."""
+        """The input ended; the exit status. (WAIT too: one that was only just begun reads its imports first, 15 to 20 s,
+        and took more than 60 on a machine with 47 processes for 10 processors, 2026-12-30.)"""
         if hasattr(self, "here"):
             self.here.shutdown(socket.SHUT_WR)
         else:
             self.process.stdin.close()
-        return self.process.wait(60)
+        return self.process.wait(WAIT)
 
     def said(self):
         self.errors.seek(0)
