@@ -259,5 +259,10 @@ end chain
 
 \ still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
 lean[ macro "done_by " t:term : tactic => `(tactic| exact $t) ]lean
-mutual[[ theorem even_one : True := trivial theorem even_two : True := trivial end ]]
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 09f44db5cebf8cb473462d75456de418cb10670746f8b2183a5ac317a7adcd45
+lean[
+mutual
+theorem even_one : True := trivial
+theorem even_two : True := trivial
+end
+]lean
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 208c9e0b536ccc5e290efd4e49775fdacb78aedf0b4bbef06ab5186e84d6415d

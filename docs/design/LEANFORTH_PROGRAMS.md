@@ -748,7 +748,7 @@ The values are in `src/text/quoted.fs`, written by `term-words.fs`; the commands
 *Other than designed:*
 
 - *`$x` outside a quotation* is not refused by our reader: `congr(_)` and its like stand behind their value, so at `$x` it is not known what follows. Lean refuses it, at its place, and no text is accepted by it.
-- *`COMMAND[[ ... ]]` is any command*, not a list of ours. It is translated when only names, numbers, texts, comments and the command's signs stand in it. One term or step of one word (`register_hint[[ 200 abel ]]`) makes it mixed, by the rule for attributes; with a longer one `convert` does not write it, and the command stays Lean text. So branch A makes no pictures, and its fourth count is 0.
+- *`COMMAND[[ ... ]]` is any command*, not a list of ours. It is translated when only names, numbers, texts, comments and the command's signs stand in it. One term or step of one word (`register_hint[[ 200 abel ]]`) makes it mixed, by the rule for attributes; with a longer one, or with a value behind `:=` or `=>` (`mutual ... end` holds whole declarations), `convert` does not write it, and the command stays Lean text. So branch A makes no pictures, and its fourth count is 0.
 - *The names of `open A in`*: Lean is asked with A among the open namespaces. For `open A (b) in`, `open A hiding b in` and `open scoped A in` it is not: names of A take their values by `$` there.
 - *Not in the design:* `x@p` as `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, numbers as `0x1F`, and texts of several lines and names with blanks between `[[` and `]]`. They were the repairs with the most commands.
 

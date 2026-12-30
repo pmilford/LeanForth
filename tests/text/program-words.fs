@@ -58,5 +58,9 @@ T{ s" registerHint[ 'register_hint num[ '200 ] abel[ 'abel ] ]" s" register_hint
 \ What stands between the brackets: a string over lines is one token too, a name with blanks as well.
 T{ s\" \"a\nb\"" ' ?argument catch nip nip  s" x.y" ' ?argument catch nip nip
    s" «a b».c" ' ?argument catch nip nip  s" a b" ' ?argument catch nip nip -> 0 0 0 no-words }T
+\ Nor one with a value behind := or =>, at any depth; one in round brackets is an argument.
+T{ s" k[ 'mutual null[ declaration[ 'theorem a val[ ':= b ] ] ] 'end ]" wordless
+   s" k[ 'elab str[ '~foo ] tail[ '=> b ] ]" wordless
+   s" k[ null[ ] 'word null[ '( ~b ':= c '~) ] ]" s" word[[ (b := c) ]]" becomes -> true true true }T
 T{ s" registerHint[ 'register_hint num[ '200 ] linarith[ 'linarith ] x ]" wordless -> true }T
 .( tests/text/program-words.fs: all tests passed) cr bye

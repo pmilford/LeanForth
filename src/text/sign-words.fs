@@ -92,12 +92,23 @@ command-forms ' value-command has-words commandTo_dual_for_:=_
   dup 0 child-of leaf-text word-out
   1 child-of dup children# if stx-text raw-out else drop then ;
 command-forms ' note-out has-words adaptationNoteCmd
+\ What stands behind := or => is a value, whose words are Forth's: mutual ... end holds
+\ declarations. (Not in round brackets: (attr := simp) is an argument.)
+: this-sign? ( stx c-addr u -- flag )
+  {: stx a u :}  stx atom? if stx a u atom-is? else false then ;
+: value-sign? ( stx -- flag ) dup s" :=" this-sign? swap s" =>" this-sign? or ;
+: in-round? ( node -- flag )
+  dup children# if 0 child-of s" (" this-sign? else drop false then ;
+: holds-value? ( stx -- flag ) recursive
+  dup node? 0= if value-sign? exit then
+  dup in-round? if drop false else ['] holds-value? any-child? then ;
 \ COMMAND[[ a 1 "b" ]]: names, numbers, texts and the command's own words. One that holds
 \ a term or a step of more than one word stays Lean text.
 defer holds-lean? ( stx -- flag )   \ cli/text-out.fs
 :noname ( stx -- false ) drop false ; is holds-lean?
 :noname ( stx -- )
-  dup holds-lean? ?words  dup up-to-word-out 1+ behind-word ; is general-out
+  dup holds-lean? over holds-value? or ?words
+  dup up-to-word-out 1+ behind-word ; is general-out
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

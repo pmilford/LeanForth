@@ -152,8 +152,8 @@ reason = "a word like the end, inside parentheses, ends the pattern"
 [[fault]]
 id = "program-general-program"
 file = "src/text/sign-words.fs"
-old = '''dup holds-lean? ?words  dup up-to-word-out'''
-new = '''dup up-to-word-out'''
+old = '''dup holds-lean? over holds-value? or ?words'''
+new = '''dup holds-value? ?words'''
 test = "$GFORTH tests/text/program-words.fs"
 reason = "a command with a program in it is written as COMMAND[[ ]]"
 
@@ -212,3 +212,11 @@ old = '''16 in-base 0= ;'''
 new = '''16 in-base drop true ;'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "0x1G is a number"
+
+[[fault]]
+id = "program-general-value"
+file = "src/text/sign-words.fs"
+old = '''dup holds-lean? over holds-value? or ?words'''
+new = '''dup holds-lean? ?words'''
+test = "$GFORTH tests/text/program-words.fs"
+reason = "mutual ... end is written as mutual[[ ... ]], whole declarations in Lean's words that count as translated"

@@ -435,7 +435,7 @@ defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
 \ 2, 0x1F and 2.5
-: digits-end ( c-addr u -- u' ) 0 0 2swap >number nip nip nip ;   \ how many are none
+: digits-end ( c-addr u -- u' ) {: a u :}  0 0 a u >number nip nip nip ;   \ how many are none
 : hexadecimal? ( c-addr u -- flag )
   2dup s" 0x" string-prefix? 0= over 3 < or if 2drop false exit then
   2 /string ['] digits-end 16 in-base 0= ;
