@@ -14,6 +14,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./structure.fs
+require ./quoted.fs
 require ./notation.fs
 require ./signs.fs
 
@@ -157,8 +158,6 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' subtype-closed spelled {_//_}
 
 \ ---- Values.
-: next-name ( "name" -- v ) ?open next-token ?tickable here-token ;
-' next-name spelled '
 ' itself spelled _
 ' itself spelled ?_
 ' itself spelled ..
@@ -190,6 +189,8 @@ bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
 bracket: vector-signs ![ ]
 : vector-opened ( -- ) vector-signs bracket-opened ;
+bracket: array-signs #[ ]
+: array-opened ( -- ) array-signs bracket-opened ;
 \ K ⟮ x y ⟯ is K⟮x, y⟯: the field K with x and y in it.
 bracket: adjoined-signs ⟮ ⟯
 : adjoined-begun ( v -- v ) ?open 1 ?values adjoined-signs bracket-opened ;
@@ -201,6 +202,7 @@ bracket: tuple-signs ( )
 ' items-closed at-square list-signs closes
 ' items-closed at-square set-signs closes
 ' items-closed at-square vector-signs closes
+' items-closed at-square array-signs closes
 : tuple-ended ( v1 .. vn -- v ) tuple-signs tuple-closed ;
 ' tuple-ended at-square tuple-signs closes
 : list-closed ( v1 .. vn -- | v ) at-square closed-by ;
@@ -209,7 +211,7 @@ bracket: tuple-signs ( )
 ' list-opened spelled [
 ' list-closed spelled ]
 ' set-opened spelled set[
-' vector-opened spelled ![
+' vector-opened spelled ![   ' array-opened spelled #[
 ' adjoined-begun spelled ⟮
 ' adjoined spelled ⟯
 ' tuple-opened spelled tuple[
@@ -456,8 +458,7 @@ opener protected  opener private  opener public  opener noncomputable
   2dup s" /-" lfa-token= if 2drop comment-skipped true exit then
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
 
-\ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
-' ascribed spelled :   ' ascribed-to-none spelled :)
+' ascribed-to-none spelled :)
 
 text-close
 base !   \ the BASE this file was loaded with

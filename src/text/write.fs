@@ -60,7 +60,6 @@ lf-text set-current
 lf-text-private set-current
 
 \ ---- What stands between two words.
-: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 : line-begun? ( -- flag )   \ nothing but blanks stands in the last line
   text-made begin dup while 2dup + 1- c@ dup 10 = if drop 2drop true exit then
     lfa-blank? 0= if 2drop false exit then 1- repeat 2drop true ;

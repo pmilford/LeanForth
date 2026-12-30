@@ -37,16 +37,18 @@ lf-text-private set-current
 : opened+ ( piece names takes style -- )
   rd rd-opened slab-claim-one ?room >r  r@ /opened erase
   r@ op-style ! r@ op-takes ! locals# swap - r@ op-locals ! r@ op-piece !
-  rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
+  rd rd-hidden @ r@ op-hidden !  rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
-  newest op-floor @ rd rd-floor !
+  newest op-floor @ rd rd-floor !  newest op-hidden @ rd rd-hidden !
   newest op-locals @ rd rd-locals slab-cut
   rd rd-opened slab-drop ;
+\ What is opened now is a text of its own: the names before it are none in it.
+: names-hidden ( -- ) locals# rd rd-hidden ! ;
 
 \ ---- Signs around some values: Lean's, laid down one behind the other.
 \ Before the signs stands what each closing word of the text does ( i*v -- j*v ) where
-\ such a bracket is the newest open thing, 0 for nothing: the words ] and `end NAME`.
-0 constant at-square   1 constant at-end   2 constant closers
+\ such a bracket is the newest open thing, 0 for nothing: ] , `end NAME` and ) .
+0 constant at-square   1 constant at-end   2 constant at-round   3 constant closers
 : bracket: ( "name" "open" "close" -- )
   create closers 0 ?do 0 , loop  parse-name counted, parse-name counted, ;
 : closes ( xt closer bracket -- ) swap cells + ! ;

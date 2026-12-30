@@ -87,6 +87,7 @@ begin-structure /reading
   field: rd-record              \ not 0: a structure, or an inductive type (arms.fs)
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
+  field: rd-hidden              \ how many of them, the oldest, cannot be named here
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
@@ -106,6 +107,7 @@ begin-structure /opened
   field: op-piece      \ the variable, or some of one type; 0: a bracket
   field: op-floor      \ the stack's floor before it
   field: op-locals     \ how many names there were before its own
+  field: op-hidden     \ how many of them could not be named before
   field: op-takes      \ how many values it adds to those of a declaration
   field: op-style      \ the signs around it; 0 for none: var: x
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
@@ -156,6 +158,7 @@ lf-text-private set-current
   repeat 2drop false ;
 : universes-open? ( c-addr u -- flag )
   s" .{" search if s" }" search nip nip 0= else 2drop false then ;
+: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 \ To the end of the token behind it that has c-addr2 u2 in it; false: there is none.
 : to-next ( c-addr u c-addr2 u2 -- c-addr u' flag )
   {: a u b v :}  rest b v search 0= if 2drop a u false exit then
@@ -243,7 +246,6 @@ $ab constant quote-opens   $bb constant quote-closes
 \ ---- Names: which are the command's own, and how many values one takes.
 : named-at? ( c-addr u slab k -- c-addr u slab flag )
   {: a u slab k :}  a u slab  k slab slab-at 2@ a u lfa-token= ;
-: name-in? ( c-addr u slab -- flag ) dup slab-count ['] named-at? any? nip nip nip ;
 : ?one-count ( n -- n )
   dup takes-two <> if exit then
   s" two opened namespaces have this name, with other numbers of values:" why+
@@ -258,7 +260,10 @@ $ab constant quote-opens   $bb constant quote-closes
 : level+ ( n -- ) rd rd-levels slab-push ?room  s\" \z" sign+ ;
 : slot+ ( -- ) 0 rd rd-levels slab-push ?room  s\" \x01" sign+ ;
 : levels-none ( -- ) rd rd-levels rd rd-signs 2 slabs-clear ;
-: variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
+: visible-at? ( c-addr u slab k -- c-addr u slab flag )
+  dup rd rd-hidden @ < if drop false else named-at? then ;
+: variable? ( c-addr u -- flag )
+  dotted-first  rd rd-locals dup slab-count ['] visible-at? any? nip nip nip ;
 \ NAME.{u}: a name with its universes, one token. The name takes what it takes alone.
 : name-part ( c-addr u -- c-addr u' )   \ without the universes
   2dup s" .{" search if nip - else 2drop then ;
@@ -332,7 +337,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
   0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !
-  rd rd-locals slab-clear rd rd-opened slab-clear ;
+  0 rd rd-hidden !  rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
   between? if exit then

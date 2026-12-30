@@ -92,7 +92,7 @@ bracket: pipe-signs |>. ]
   level-pipe closed whole values 1- piped
   newest op-head @ newest-forgotten swap part+ ;
 ' pipe-ended at-square pipe-signs closes
-:noname ( i*v c-addr u -- j*v true | c-addr u false )
-  2dup s" |>." string-prefix? if pipe true else false then ; is term-token
+: pipe-token ( i*v c-addr u -- j*v true | c-addr u false )
+  2dup s" |>." string-prefix? if pipe true else false then ;
 text-close
 base !   \ the BASE this file was loaded with

@@ -57,19 +57,18 @@ name-table: programs
 
 \ ---- A string: one token, whatever stands in it.
 \ c-addr' is where the quote stands that closes the one at the beginning of c-addr u;
-\ false: none does in this line.
+\ false: none does. (A text can go on over lines, as Lean's.)
 : past-escape ( c-addr u -- c-addr' u' )   \ \" ends no string
   2dup s" \" string-prefix? if 2 else 1 then over min /string ;
 : string-ends? ( c-addr u -- flag )
-  dup 0= if 2drop true exit then
-  2dup s\" \"" string-prefix? if 2drop true else s\" \n" string-prefix? then ;
+  dup 0= if 2drop true else s\" \"" string-prefix? then ;
 : string-end ( c-addr u -- c-addr' flag )
   1 /string  begin 2dup string-ends? 0= while past-escape repeat
   2dup s\" \"" string-prefix? nip ;
 : string-token ( c-addr u -- c-addr u' )   \ all of a string that begins there
   drop dup rd rd-text 2@ + over - string-end
   0= s" no quote ends this text" ?refuse
-  1+ over -  2dup token! 2dup ?shown ;
+  1+ over -  2dup token!  2dup ['] ?shown lines-each ;
 : string-token? ( c-addr u -- flag ) s\" \"" string-prefix? ;
 
 \ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own

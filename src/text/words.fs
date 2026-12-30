@@ -304,15 +304,17 @@ term-forms ' number-out has-words scientific
   ['] angle-opened say  1 child-of ['] inner-out items-each
   ['] angle-closed closing-say ;
 term-forms ' angles-out has-words anonymousCtor
-name-table: item-openers   \ [a, b], {a, b} and ![a, b]
+name-table: item-openers   \ [a, b], {a, b}, #[a, b] and ![a, b]
 item-openers ' list-opened has-words term[_]
 item-openers ' set-opened has-words term{_}
 item-openers ' vector-opened has-words vecNotation
+item-openers ' array-opened has-words term#[_,]
 : items-out ( stx -- )
   dup item-openers kind-value say
   1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
 term-forms ' items-out has-words term[_]
 term-forms ' items-out has-words term{_}
+term-forms ' items-out has-words term#[_,]
 : vector-out ( stx -- )   \ (!₂[a, b], of a kind with that name too, has no word)
   dup 0 child-of leaf-text s" ![" compare ?words  items-out ;
 term-forms ' vector-out has-words vecNotation
@@ -347,7 +349,7 @@ term-forms ' adjoined-out has-words term_⟮_,,⟯
 term-forms ' dot-name-out has-words dotIdent
 : ascribed-out ( stx -- )
   dup 1 child-of operand-out  3 child-of
-  dup children# if 0 child-of operand-out ['] ascribed else drop ['] ascribed-to-none then
+  dup children# if 0 child-of operand-out ['] ascribed-here else drop ['] ascribed-to-none then
   sign-say ;
 term-forms ' ascribed-out has-words typeAscription
 \ (Behind Lean text the reader does put them, where a field follows.)
