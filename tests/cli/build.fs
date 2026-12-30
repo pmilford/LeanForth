@@ -266,13 +266,17 @@ s\" - Base\ns\" (sleep 1; rm -f One.olean) &\" in-dir sends Fine" s" Fine" sourc
 s\" - One Fine\nover-one 1 ends looked" s" Two" source
 T{ s" Two" built  s" One: accepted" said?  s" Fine: accepted: 3" said?  s" look " said?
    s" (status 1): looked" said? -> 1 true true false true }T
-\ They are judged and told in the order of the imports, whichever ends first.
-s\" - Base\n300 waits sends One" s" One" source   s\" - Base\nsends Fine" s" Fine" source
-s\" - One Fine\n1 ends last" s" Two" source
+\ They are judged and told in an order made from the texts, here the shorter first, whichever
+\ ends first; and that is the same with any number of copies.
+s\" - Base\n300 waits sends One" s" One" source
+s\" - Base\nsends Fine \\ which has the longer text" s" Fine" source
+s\" - Fine One\n1 ends last" s" Two" source
 : before? ( c-addr u c-addr2 u2 -- flag )   \ the first text stands before the second
   2>r printed 2@ 2swap search 0= if 2drop 2rdrop false exit then 2r> holds ;
-T{ s" Two --jobs 3" built drop  s" Base: accepted" s" One: accepted" before?
-   s" One: accepted" s" Fine: accepted" before?  s" Fine: accepted" s" Two: not accepted" before? -> true true true }T
+: in-order? ( c-addr u -- flag )
+  built drop  s" Base: accepted" s" One: accepted" before?
+  s" One: accepted" s" Fine: accepted" before? and  s" Fine: accepted" s" Two: not accepted" before? and ;
+T{ s" Two --jobs 3" in-order?  s" Two --jobs 1" in-order? -> true true }T
 
 \ ---- The headers: a circle, a source that is not there, a name that is no file's. Then no
 \ file's code is run and nothing is judged.

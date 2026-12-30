@@ -62,7 +62,7 @@ lf-lib-private set-current
 1 42 lshift constant chain-most     \ (all costs together are below it)
 
 : work ( k order -- a-addr ) wo-works slab-at ;
-: jobs# ( order -- n ) wo-works slab-count ;
+: works# ( order -- n ) wo-works slab-count ;
 : noted ( outcome order -- ) wo-outcome outcome-first! ;
 : keyed ( u k -- key ) swap number-bits lshift or ;
 : key-job ( key -- k ) number-most and ;
@@ -76,7 +76,7 @@ lf-lib-private set-current
 : chained ( order k -- )
   {: order k :}  order 0 ['] higher k order users-each nip
   k order work {: w :}  w wk-cost @ + w wk-chain ! ;
-: all-chained ( order -- ) dup jobs# begin dup while 1- 2dup chained repeat 2drop ;
+: all-chained ( order -- ) dup works# begin dup while 1- 2dup chained repeat 2drop ;
 
 \ ---- The jobs done, on paper.
 : made-ready ( k order -- )
@@ -104,7 +104,7 @@ lf-lib-private set-current
 : queue-new ( pq order -- ) swap ['] sort-signed swap pq-init swap noted ;
 : jobs-claimed ( n order -- )
   tuck wo-works slab-zeroed over noted
-  dup sound? if dup jobs# 0 ?do 1 over i swap work wk-cost ! loop then drop ;
+  dup sound? if dup works# 0 ?do 1 over i swap work wk-cost ! loop then drop ;
 : stores-opened ( order -- )
   {: order :}  /work order wo-works slab-open order noted
   2 cells order wo-edges slab-open order noted
@@ -121,13 +121,13 @@ lf-lib set-current
   order sound? if n order jobs-claimed then  order wo-outcome @ ;
 : work-cost! ( u k order -- ) work wk-cost swap 1 max cost-most min swap ! ;
 : work-needs ( j k order -- outcome )
-  {: j k order :}  j k u< k order jobs# u< and 0= if outcome-invalid exit then
+  {: j k order :}  j k u< k order works# u< and 0= if outcome-invalid exit then
   j order work wk-users {: users :}
   k users @ order wo-edges slab-2push dup ok? 0= if exit then
   order wo-edges slab-count users !  1 k order work wk-waits +! ;
 : work-ordered ( order -- outcome )
   {: order :}  order sound? if
-    order all-chained  order jobs# 0 ?do i order ?made-ready loop  order all-finished then
+    order all-chained  order works# 0 ?do i order ?made-ready loop  order all-finished then
   order wo-outcome @ ;
 : work-turn ( i order -- k ) wo-turns slab-at @ ;
 module-close

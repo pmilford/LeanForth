@@ -21,6 +21,7 @@ base @ decimal
 require ../lib/fields.fs
 require ../lib/ways.fs
 require ../lib/folders.fs
+require ../lib/work-order.fs
 require ../bridge/built.fs
 require ./tally.fs
 require ./elab-output.fs
@@ -46,7 +47,8 @@ begin-structure /bd
   /memo +field bd-met         \ by module: 1 + its number (headers' copy: 1 begun, 2 done)
   /memo +field bd-there       \ below DIR: 2 a file, 3 a folder, by path
   2 cells +field bd-rest       \ of a message being read
-  field: bd-next               \ the module to be judged next
+  field: bd-next               \ how many modules are settled: judged, or not tried
+  /work-order +field bd-order  \ which is judged when
   field: bd-unlisted           \ of the module judged last: how many constants rest on an
                                \ axiom that is not one of Lean's three,
   field: bd-axioms             \ and which such axioms it declares, an Array of Strings
@@ -60,6 +62,7 @@ end-structure
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd bd-folder held-go
   bd bd-axioms held-go
+  bd bd-order work-free
   bd bd-met nmap-free  bd bd-there nmap-free  bd /bd erase ;
 ' bd-free context-teardown
 
@@ -274,14 +277,30 @@ defer walk ( name -- )
   copy copy-message if k ?got else copy loss k mod mod-lost then
   it-declared k item it-state !  copy copy-done ;
 
-\ ---- Which file is begun: the first whose imports are all there. No more of them wait
-\ to be judged than twice the copies that run at once.
+\ ---- The order in which the modules are judged and told, made from the sources before any
+\ is begun: that in which so many copies would end if a file took time by its length, the
+\ longest chain of files first (ADR 0025, W5b). It is the same for every --jobs.
+4 constant order-copies
 : mod-number ( name -- k | -1 ) bd bd-met nmap-number 1- ;
+: import-waited ( k import -- k )
+  import-of mod-number dup 0< if drop else over bd bd-order work-needs ?room then ;
+: mod-reckoned ( k -- )
+  dup item it-text @ string-text nip  over bd bd-order work-cost!
+  dup mod made-imports @ ['] import-waited array-each drop ;
+: order-made ( -- )
+  items# order-copies bd bd-order work-begin ?room
+  items# 0 ?do i mod-reckoned loop  bd bd-order work-ordered ?room ;
+: turn ( n -- k ) bd bd-order work-turn ;
+: next# ( -- k ) bd bd-next @ turn ;
+
+\ ---- Which file is begun: the first in that order whose imports are all there. No more of
+\ them wait to be judged than twice the copies that run at once. (The next to be judged is
+\ the first of all, so it never waits for room that later ones have.)
 : import-there? ( import -- flag )
   import-of mod-number dup 0< if drop false else mod mod-done @ then ;
 : all-there? ( k -- flag ) mod made-imports @ [: import-there? 0= ;] array-first 0= ;
-: ready? ( x k -- x flag ) dup item to-begin? if all-there? else drop false then ;
-: ready-first ( -- k | -1 ) 0 items# ['] ready? find-index 0= if -1 then ;
+: ready? ( x n -- x flag ) turn dup item to-begin? if all-there? else drop false then ;
+: ready-first ( -- k | -1 ) 0 items# ['] ready? find-index if turn else -1 then ;
 : files-begun ( -- )
   begin copy-room? begin-more? and if ready-first else -1 then dup 0< 0= while
     dup item begun  dup ['] file-copy copy-made
@@ -388,18 +407,18 @@ defer walk ( name -- )
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
 \ ---- The command.
-: next-item ( -- item ) bd bd-next @ item ;
+: next-item ( -- item ) next# item ;
 : next-settled ( -- )   \ its message is no longer needed
-  bd bd-next @ ['] j-module ['] t-module reported
+  next# ['] j-module ['] t-module reported
   next-item dup it-units slab-free  dup it-text held-go  it-done swap it-state !
   1 bd bd-next +! ;
 : declared-next? ( -- flag ) next-item it-state @ it-declared = ;
 \ (One that waits with all its imports there only waits for room.)
 : hopeless-next? ( -- flag )
-  next-item to-begin? if bd bd-next @ all-there? 0= else false then ;
+  next-item to-begin? if next# all-there? 0= else false then ;
 : one-step ( -- )
-  declared-next? if bd bd-next @ file-judged next-settled exit then
-  hopeless-next? if bd bd-next @ not-tried next-settled exit then
+  declared-next? if next# file-judged next-settled exit then
+  hopeless-next? if next# not-tried next-settled exit then
   al al-copies copies-next file-heard ;
 : all-built ( -- )
   0 bd bd-next !  begin files-begun  bd bd-next @ items# < while one-step repeat ;
@@ -417,7 +436,7 @@ defer walk ( name -- )
 : build-lib ( -- )
   build-line  ?can-copy  dir-made  json-tools-made
   ['] seeds-loaded part-seeds during  search-path  headers-ready
-  made-ready all-built  ['] j-end ['] t-end reported ;
+  order-made made-ready all-built  ['] j-end ['] t-end reported ;
 : build-hooks ( -- )
   true el el-build !  [: dir-only search-path! ;] is search-path
   [: ['] build-closed? io-closed!  ['] dir-answer io-answers! ;] is names-closed ;
