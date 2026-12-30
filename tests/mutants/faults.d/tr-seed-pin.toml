@@ -12,7 +12,7 @@ reason = "each seed is compared with the first one's hash"
 [[fault]]
 id = "pin-unasked"
 file = "src/il/seed-pins.fs"
-old = '''seed-pin same-digest? ;'''
+old = '''seed-pin sha-digest= ;'''
 new = '''2drop true ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "any seed is a known one"

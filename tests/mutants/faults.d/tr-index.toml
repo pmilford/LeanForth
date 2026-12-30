@@ -354,7 +354,7 @@ reason = "a forged index is used"
 [[fault]]
 id = "index-pin-half"
 file = "src/il/seed-index.fs"
-old = '''  ix-digest same-digest? ;'''
+old = '''  ix-digest sha-digest= ;'''
 new = '''  ix-digest 8 tuck compare 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "an index is known by the first 8 bytes of its hash"
@@ -386,7 +386,7 @@ reason = "a file whose name has the hash of one of Lean's functions gets no verd
 [[fault]]
 id = "index-sum-half"
 file = "src/il/seed-index.fs"
-old = '''index-mark mark-sum same-digest? ;'''
+old = '''index-mark mark-sum sha-digest= ;'''
 new = '''index-mark mark-sum 16 tuck compare 0= ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "a seed is known by the first 16 bytes of its hash"

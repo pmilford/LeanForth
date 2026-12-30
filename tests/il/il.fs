@@ -638,7 +638,7 @@ T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
 create own-sum sha-digest-bytes allot
 : file-sum ( c-addr u -- digest ) slurp-file own-sum span-sha256 own-sum ;
 : swapped-between ( -- text same? records )
-  s" p" lost-seed 2dup file-sum drop  ll load-text  ll load-sum own-sum same-digest?
+  s" p" lost-seed 2dup file-sum drop  ll load-text  ll load-sum own-sum sha-digest=
   same-file s" q" lost-seed 2drop  ll load-records ;
 T{ swapped-between  s" Lost.p" lost  s" Lost.q" info-find
    -> outcome-ok true outcome-ok 0 info-function 0 }T

@@ -266,7 +266,7 @@ create sec-writing
 : sec-check-magic ( sf -- outcome )
   sec-hdr head-magic 8 chars sec-magic compare if outcome-invalid else outcome-ok then ;
 : sec-check-hash ( sf -- outcome )
-  dup sec-body-sum swap sec-hdr head-sum same-digest?
+  dup sec-body-sum swap sec-hdr head-sum sha-digest=
   if outcome-ok else outcome-rejected then ;
 : sec-check-version ( sf -- outcome )
   sec-hdr head-version u32-le@ sec-version = if outcome-ok else outcome-unsupported then ;
@@ -324,7 +324,7 @@ create sec-reading
 : sec-span ( addr e -- addr len offset ) dup sec-length @ swap sec-offset @ ;
 \ The bytes at addr have e's SHA-256.
 : sec-matches? ( addr e sf -- flag )
-  >r tuck sec-length @ r> sec-told-sum swap sec-sha same-digest? ;
+  >r tuck sec-length @ r> sec-told-sum swap sec-sha sha-digest= ;
 : sec-fetch ( addr e sf -- outcome )
   >r 2dup sec-span r@ sec-read-at ok-then2? 0= if r> drop exit then
   r> sec-matches? if outcome-ok else outcome-rejected then ;

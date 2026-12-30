@@ -305,7 +305,7 @@ fails: every byte string is a message. A message must be shorter than
 | `sha256-final` | `( c-addr sha -- )` | writes the 32-byte digest |
 | `sha256-hex` | `( c-addr1 c-addr2 -- )` | the digest as 64 lowercase hexadecimal digits |
 | `sha-digest-bytes` | `( -- 32 )` | the digest's size |
-| `same-digest?` | `( digest1 digest2 -- flag )` | whether two digests are the same 32 bytes (not in constant time: for hashes that are no secret) |
+| `sha-digest=` | `( digest1 digest2 -- flag )` | whether two digests are the same 32 bytes (not in constant time: for hashes that are no secret) |
 | `sha-w32`, `sha-shr`, `sha-rotr` | `( x -- u )`, `( u n -- u' )` | 3.2: modulo 2^32, SHR^n, ROTR^n |
 | `sha-ch`, `sha-maj` | `( x y z -- u )` | 4.1.2: Ch, Maj |
 | `sha-big-sigma0`, `sha-big-sigma1`, `sha-small-sigma0`, `sha-small-sigma1` | `( u -- u' )` | 4.1.2: Σ0, Σ1, σ0, σ1 |

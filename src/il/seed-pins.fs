@@ -41,6 +41,6 @@ texts-begin texts+ /init.seed /std.seed /lean.seed /seeds.index
 texts-end constant seed-texts
 : seed-pin ( k -- digest ) sha-digest-bytes * pins + ;
 : index-pinned ( -- digest ) seeds# seed-pin ;
-: seed-pinned? ( digest k -- flag ) seed-pin same-digest? ;
+: seed-pinned? ( digest k -- flag ) seed-pin sha-digest= ;
 module-close
 base !
