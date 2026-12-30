@@ -125,7 +125,7 @@ unchanged; an independent review of the exact change with no open finding.
 
 ## Amendment 1: unsafe inductive types, and imported `mutual` groups
 
-Approval status: proposed 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked); slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; the text had an independent AI trust review on 2026-12-30 (its findings M1 to M3, L2, L5 to L8 are worked in); the owner has not approved it yet
+Approval status: accepted 2026-12-30, gate: kernel (blocks in the relaxed mode) and import (which imported marked constants are checked), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Batch five: the index beside the seeds, two warm processes, `init_quot`, the new spellings (2026-12-30)": the merge once the tests of the batch are clean; slice 3a of [OWN_BUILD](../design/OWN_BUILD.md), plan rows 9.4.9e and 9.4.9zzb; the text had an independent AI trust review on 2026-12-30 (its findings M1 to M3, L2, L5 to L8 are worked in)
 
 It decides what this record left open ("Not decided here: unsafe inductive types"), and takes back two limits of [ADR 0027](0027-unsafe-imports.md): U7, and U2 "as built". Lines are of Lean 4.35.0's `inductive.cpp` unless another file is named. M = measured with pinned Lean on 2026-12-30
 (`.claude/work/own/lean-unsafe/`), R = read.
