@@ -1,6 +1,6 @@
 # Programs in LeanForth text: `do` blocks, quotations, commands that define grammar (design, 2026-12-30)
 
-Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A being built. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
+Status: designed, reviewed once ([answers](#9-answers-to-the-design-review)), spellings approved by the owner on 2026-12-30 ([his answers](#10-the-owners-answers-2026-12-30)), branch A built ([what it does](#11-what-branch-a-built-2026-12-30)), not yet reviewed. It details slice T7 of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md), whose rules all hold here:
 values stand before the word that takes them, a word may read the next name, structure words are closed, and a sign of Lean's or Mathlib's is its own word with `_` for each value.
 Numbers are marked M (measured, [section 7](#7-how-it-was-measured)), R (read in Lean's source), T (a text search, so only a size) or E (estimated).
 
@@ -734,3 +734,23 @@ which the coordinating agent, who asked, reads as a yes to all five as recommend
 5. The rest (section 9, "Left out for good" and "Until somebody asks") stays Lean text until something needs it.
 
 Open findings of the review when branch A began, all of them work and none a question: F8 (names of `open ... in`), F11 (the patterns, strings and characters), F12 (the shared pieces), all three in branch A; F13.5 and F13.6 in branch B; made-up constant names, before branch C.
+
+## 11. What branch A built (2026-12-30)
+
+**Measured** (`convert` over the same 465 files, code 20732a08b; numbers to the base 16 came after it): of 8,551 commands **5,978 (69.9 %) are translated**, 1,787 mixed, 786 still Lean; before 5,040 (58.9 %), 2,180 and 1,331. In words with a picture: 0. 54 files are translated in full, before 34. No file has fewer than before. Section 5 said at most 67.3 %, and 1.1 points more with the repairs.
+
+@@TEXTS@@
+
+*The pieces.* `bracket:` keeps three cells, what `]`, `end NAME` and `)` do where that bracket is the newest open thing; `closes` fills one, and `closed-by` runs it. The chains of `...-ended?` words are gone. The rows of a word stand in its module (`spelled`, now in `read.fs`); `rows.fs` keeps the table for the rest.
+The values are in `src/text/quoted.fs`, written by `term-words.fs`; the commands in `signs.fs`, written by `sign-words.fs`. The user's page is [LF_PROGRAMS.md](../user/LF_PROGRAMS.md).
+
+*Other than designed:*
+
+- *`$x` outside a quotation* is not refused by our reader: `congr(_)` and its like stand behind their value, so at `$x` it is not known what follows. Lean refuses it, at its place, and no text is accepted by it.
+- *`COMMAND[[ ... ]]` is any command*, not a list of ours. It is translated when only names, numbers, texts, comments and the command's signs stand in it. One term or step of one word (`register_hint[[ 200 abel ]]`) makes it mixed, by the rule for attributes; with a longer one `convert` does not write it, and the command stays Lean text. So branch A makes no pictures, and its fourth count is 0.
+- *The names of `open A in`*: Lean is asked with A among the open namespaces. For `open A (b) in`, `open A hiding b in` and `open scoped A in` it is not: names of A take their values by `$` there.
+- *Not in the design:* `x@p` as `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, numbers as `0x1F`, and texts of several lines and names with blanks between `[[` and `]]`. They were the repairs with the most commands.
+
+*Names that Lean makes up for constants* (section 8, asked before branch C) are met already: `register_option` and `register_simp_attr` define `initFn._@.M.N._hygCtx._hyg.K` with N made from the command's characters. The comparison calls them `only here` and `only in Lean's` (status 7), as it does for a text with `initialize`. Whether a class of its own may count them as Lean's is the owner's to say, with branch C; nothing was widened here.
+
+*Left as Lean text without a do block, a quotation or a match in it*, each seen in the texts: `termination_by structural x => x`, alternatives of an `inductive` with a comment of their own, `matches`, `include_str` with a joined name, `eval_prio default`, `#guard_msgs` in front of a command with a term, `simp? says`, `let f (x : T) := v`, patterns `{ a := b }` behind `let` and `fun`.
