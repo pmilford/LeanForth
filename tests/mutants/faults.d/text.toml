@@ -2422,8 +2422,8 @@ reason = "a .. b with a blank is a applied to left out arguments"
 [[fault]]
 id = "discharger-shortened"
 file = "src/text/blocks.fs"
-old = '''the-token 1- here-place token ;'''
-new = '''s" disch" here-place token ;'''
+old = '''the-token 1- stands-for ;'''
+new = '''s" disch" stands-for ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "discharger[ writes Lean's other word, another tree"
 
