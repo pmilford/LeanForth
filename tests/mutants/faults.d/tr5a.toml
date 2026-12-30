@@ -169,7 +169,7 @@ quick = true
 [[fault]]
 id = "tr5a-elements-wrap"
 file = "src/rt/region.fs"
-old = '''macro: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;macro'''
+old = '''macro: elements ( fixed n unit -- bytes ) over past-any-file u< 0= 0 ?refuse * + ;macro'''
 new = '''macro: elements ( fixed n unit -- bytes ) * + ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "review tr-5a M1: a capacity whose bytes wrap a cell reads as a small object with a huge capacity"

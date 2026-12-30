@@ -134,15 +134,17 @@ so that case has no Lean answer.
 
 Every object of a module file is looked at once, in the file's order: checked, its pointers changed
 to addresses in memory, and its start noted in the object map. Over all of Mathlib that is 54,880
-files of 7.7 GB: 210 million constructors, 7.0 million arrays, 6.3 million strings and 2,415 big
+files of 7.7 GB (five a module: `.olean`, its server and private parts, `.ir`, `.ir.sig`): 210 million constructors, 7.0 million arrays, 6.3 million strings and 2,415 big
 numbers, with 506 million fields (375 million pointers into the same file, 86 million into the parts
 read before it, 45 million scalars).
 
 There are two forms, both Forth, and no hand-written machine code:
 
 - **The definition** is `region-walk` with the actions `relocate` and `settle`: one table of the
-  kinds, one word for each check. This is what to read to learn what is refused. `olean` and the
-  writer use the same walk with other actions.
+  kinds, one word for each check. This is what to read to learn what is refused. A read runs one
+  step of it, `object-step`, for each object that the fast form leaves; the whole loop is run by the
+  tests alone. (The writer, `region-write.fs`, has a walk of its own over objects in memory, and
+  shares only `region-head` and `region-fields`.)
 - **`read-walk`** is what a read runs. It takes constructors, arrays and strings that are *plainly in
   order* itself. Anything else at all it hands, untouched, to the definition's `object-step`, to take
   or to refuse. It has one refusal of its own way, a pointer to no object, and that is the
@@ -160,6 +162,7 @@ There are two forms, both Forth, and no hand-written machine code:
 | a reference count other than 0 | refusal 10, after the fields | to the definition before a field is touched |
 | pointer outside every part, between two cells, into an object, to the header, forward, to itself (a cycle) | refusal 1 | the same: an object's start is noted only after its fields, so neither a cycle nor a forward pointer finds one |
 | root a scalar, at no object, or no object at all; parts that overlap | refusals 6, 1, 7, 8 | outside the walk, one code for both |
+| a base address that is not at a cell (with an odd one, a scalar would pass for an object) | refusal 11, before the walk | outside the walk, one code for both |
 
 **Why the two refuse the same files with the same text.** `read-walk` changes nothing before all its
 conditions on an object hold. They are the definition's conditions for that kind, so the definition
@@ -203,7 +206,10 @@ even address of a part; and every cell of the memory and the map the same after 
 parts. `tests/rt/region-both-ways.fs`: 30,000
 files with one to three alterations each, walked by both forms: the same memory and object map
 (5,019 of them are taken), or the same refusal at the same object (six kinds of refusal, each
-at least 90 times). Both run as Forth and as machine code. Planted faults: one or more for each condition of
+at least 90 times). The results would not show it if the fast form took nothing, so it counts too what
+that leaves to the definition: 0, 0 and 3 objects of the fixture's three parts. The object map, which both
+forms share, is asked by itself in `region.fs`: each cell of six sizes of part marked alone, up to 4,680
+bytes, and every offset around it. Both run as Forth and as machine code. Planted faults: one or more for each condition of
 `read-walk` (`tests/mutants/faults.d/tr-walk.toml`, `tr-speed-7.toml`). One of them no test can see, that an
 array or string with less than 32 bytes left goes to the definition: it would go there anyway, and
 the condition only keeps the walk from reading a cell behind the buffer.
@@ -221,6 +227,12 @@ the condition only keeps the walk from reading a cell behind the buffer.
 - An object with a reference count other than 0 is refused: Lean's compactor writes every
   object persistent, and a counted one, released, would be freed inside the file's buffer.
 - Version 3 (closures as code) is refused.
+- A base address that is not a multiple of 8 is refused; Lean takes it as it is. Lean writes multiples of
+  64 KiB, and so has each of the 57,979 module files of its library, Mathlib and our tests (29 December 2026).
+- A big number of the file may be negative (an `Int` may be); where a `Nat` is asked for, as in a literal, one
+  that is not above 0 is refused by the bridge (`nat-shaped?`): what uses that constant is "not checked". Not so
+  inside `mdata`, whose values the checker never sees: the bridge drops the node and takes the expression in it, so
+  the constant is accepted. There the number is asked for only when two modules hold one theorem (`field-sound?`).
 
 ## Measured (2026-12-19, WSL2, 10 cores, other work running)
 

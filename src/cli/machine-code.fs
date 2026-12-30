@@ -71,7 +71,8 @@ create source-files /source-files allot   1 1 source-files classes-kept memo-ini
   dup 0 max code-words !  without-room words-without-room !
   dup 0< if reason-of else drop machine-code then code-mode ! ;
 forth-wordlist set-current
-: checker-loaded ( -- ) files-loaded 1- source-files checkers-last# ! ;
+: checker-loaded ( -- )   \ a class kept before would be of the files loaded until then
+  source-files dup classes-kept memo-clear files-loaded 1- swap checkers-last# ! ;
 : machine-code-made ( -- ) ['] word-class-of words-translated code-mode-set ;
 module-close
 [else]
