@@ -116,6 +116,7 @@ name-table: programs
 : declaring ( c-addr u -- )
   own-name! rd rd-declares on  here-token command+  in-header rd rd-phase ! ;
 : declaration ( "name" -- ) heading declared-name declaring ;
+: opaque-named ( "name" -- ) declaration rd rd-valueless on ;
 : unnamed ( -- ) heading the-token own-name! in-header rd rd-phase ! ;
 : instance-name ( "name" -- )
   declared-name 2dup anonymous? if 2drop else declaring then ;
@@ -194,8 +195,9 @@ name-table: programs
   the-token 1- 2dup names-heading own-name!  in-header rd rd-phase !
   alias-names command+ ;
 
-\ (A structure can end without fields: its header is all.)
-: header-ends? ( -- flag ) rd rd-record @ in-header? and ;
+\ (A structure can end without fields, opaque without a value: the header is all.)
+: header-ends? ( -- flag )
+  rd rd-record @ 0<> rd rd-valueless @ or in-header? and ;
 : name-ended ( "name" -- ) name-token ?own-end command-done ;
 : all-taken ( | v -- )   \ the last value, or what else stands before `end`
   header-ends? if ?header statement-taken exit then  ?in-body

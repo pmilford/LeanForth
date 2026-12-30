@@ -85,6 +85,7 @@ begin-structure /reading
   2 cells +field rd-name        \ the name that its `end` repeats
   field: rd-declares            \ true: it declares a constant of that name
   field: rd-record              \ not 0: a structure, or an inductive type (arms.fs)
+  field: rd-valueless           \ true: it can end behind its type
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
@@ -336,7 +337,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
-  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !
+  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !  rd rd-valueless off
   0 rd rd-hidden !  rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
@@ -440,7 +441,10 @@ defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
   2dup sign-word? if 2drop true else odd-name? then ;
+\ COMMAND[[ .. ]], where no command is open.
+defer general-command? ( "tokens ]]" c-addr u -- flag )   \ signs.fs
 : other-value ( i*v c-addr u -- j*v )
+  between? if 2dup general-command? if 2drop exit then then
   step-token if exit then  term-token if exit then
   2dup stands-alone? if 2drop itself exit then
   2dup notation? if notation-value exit then  2dup name? if name-value exit then

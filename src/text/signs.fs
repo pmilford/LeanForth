@@ -14,6 +14,9 @@
 \       postfix; the value and `end` are those of a declaration
 \   scoped-in ( "name ]" -- )   scoped[ NAMESPACE ], before such a command
 \   tokens-given ( "tokens ]]" -- )   initialize_simps_projections[[ NAME ( ... ) ]]
+\   syntax-begun ( "pattern end syntax" -- )   syntax "foo " ident : tactic end syntax
+\   general-command? ( "tokens ]]" c-addr u -- flag )   register_simp_attr[[ foo ]]: true, a
+\       command that has no word of its own was read
 \   terms-given ( "tokens ]]" -- )   grind_pattern[[ f => p, q ]], whose terms are Lean's
 \   value-given ( "name := v" -- )   to_dual_for f := v end to_dual_for
 \   noted-text ( "comment" -- )   #adaptation_note /-- ... -/
@@ -45,16 +48,20 @@ lf-text-private set-current
   0 {: n :}  begin dup while 2dup depth-here n + to n  1 /string repeat 2drop n ;
 : plain-token ( n c-addr u -- n' )
   {: n a u :}  n 0= if a u ?operand then  a u depth-of n + ;
-: pattern-ends? ( n c-addr u -- n c-addr u flag )
-  dup 0= s" no ':=' ends this pattern" ?refuse
-  2dup s" :=" lfa-token=  3 pick 0= and ;
+\ A quote begins a token of its own, wherever it stands: (" at " x)? is ( " at " x)? .
+: up-to-quote ( c-addr u -- c-addr u' ) [char] " before-char 2dup token! ;
 : pattern-token ( n c-addr u -- n' )
-  2dup string-token? if string-token ?sign-noted else plain-token then ;
-: pattern-taken ( "pattern :=" -- p )
-  level-max closed whole 0 {: p n :}
-  begin n next-token pattern-ends? 0= while
-    pattern-token to n  p here-token part+ drop repeat
-  2drop drop p ;
+  2dup string-token? if string-token ?sign-noted else up-to-quote plain-token then ;
+\ The word that ends it stands outside of all its parentheses, n of which are open.
+: pattern-ends? ( n c-addr u end-addr end-u -- flag ) lfa-token= swap 0= and ;
+: ?pattern-goes-on ( u end-addr end-u -- )   \ u: the token's length, 0 behind the last
+  rot if 2drop exit then  s" no '" why+ why+ s" ' ends this pattern" refuse ;
+: pattern-to ( "pattern end" end-addr end-u -- p )
+  level-max closed whole 0 0 0 {: e v p n a u :}
+  begin next-token to u to a  u e v ?pattern-goes-on
+    n a u e v pattern-ends? 0= while
+    n a u pattern-token to n  p here-token part+ drop repeat  p ;
+: pattern-taken ( "pattern :=" -- p ) s" :=" pattern-to ;
 
 : sign-begun ( "pattern :=" -- )
   act+ heading the-token own-name!  pattern-taken
@@ -66,10 +73,18 @@ lf-text-private set-current
   next-token s" ]" lfa-token= 0= s" one name stands here, up to ']'" ?refuse
   here-token before+ ;
 
+\ syntax "foo " ident : tactic end syntax: the pattern is all of it.
+: syntax-begun ( "pattern end syntax" -- )
+  act+ heading the-token own-name!  s" end" pattern-to
+  dup first-part 0= s" a pattern stands before 'end'" ?refuse  command+ name-ended ;
+
 \ ---- Commands of Lean and of Mathlib whose words stand in Lean's order.
 : tokens-given ( "tokens ]]" -- )
   the-token 2 - names-heading  level-max closed whole arguments-to drop
   command+ command-done ;
+:noname ( c-addr u -- flag )   \ any other command: COMMAND[[ tokens ]]
+  dup 3 < if 2drop false exit then
+  s" [[" text-ends? dup if act+ tokens-given then ; is general-command?
 : terms-given ( "tokens ]]" -- ) lean-counted tokens-given ;
 : value-given ( "name := v" -- )
   heading the-token own-name!  name-token 2drop here-token command+

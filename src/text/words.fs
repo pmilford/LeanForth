@@ -651,6 +651,11 @@ name-table: declaration-forms
 declaration-forms ' definition-out has-words theorem
 declaration-forms ' definition-out has-words definition
 declaration-forms ' definition-out has-words abbrev
+: opaque-out ( stx -- )   \ its value can be missing
+  dup 0 child-of leaf-text word-out  dup 1 child-of named-out
+  dup 2 child-of signature-out  dup 3 child-of ['] value-out children-each
+  1 child-of 0 child-of leaf-text end-word-out ;
+declaration-forms ' opaque-out has-words opaque
 declaration-forms ' instance-command has-words instance
 declaration-forms ' example-command has-words example
 : declaration-out ( stx -- )
@@ -660,7 +665,10 @@ command-forms ' declaration-out has-words declaration
 command-forms ' lemma-out has-words lemma
 
 \ ---- A whole command.
-: command-form ( stx -- ) dup command-forms form-in execute ;
+defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here has
+: general? ( stx -- flag ) command-forms kind-value 0= ;
+: command-form ( stx -- )
+  dup command-forms kind-value ?dup if execute else general-out then ;
 : command-written ( stx -- )
   0 fresh-line  command-form  max-n comments-before ;
 : wording-ready ( c-addr u -- )

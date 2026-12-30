@@ -31,6 +31,8 @@ lf-text-private set-current
 ' declaration spelled lemma
 ' declaration spelled abbrev
 ' declaration spelled alias
+' opaque-named spelled opaque
+' declaration spelled register_option
 ' aliases spelled alias[
 ' instance-named spelled instance
 ' unnamed spelled example
@@ -84,6 +86,7 @@ lf-text-private set-current
 ' sign-begun spelled infixr
 ' sign-begun spelled prefix
 ' sign-begun spelled postfix
+' syntax-begun spelled syntax
 ' scoped-in spelled scoped[
 ' names-command spelled initialize_simps_projections
 ' tokens-given spelled initialize_simps_projections[[
@@ -111,7 +114,7 @@ quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ steps, as data, that Lean runs where a call leaves the argument out.)
 program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
 program autoParam _root_.autoParam eval% #eval
-program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimproc_decl
+program #eval! initialize builtin_initialize register_option simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+
@@ -441,6 +444,7 @@ opener add_decl_doc
 opener export[  opener universe  opener universe[  opener alias  opener alias[
 opener attribute[
 opener structure  opener class  opener inductive
+opener opaque  opener register_option  opener syntax
 opener @[  opener /--  opener /-!
 opener notation  opener notation3  opener infix  opener infixl  opener infixr
 opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections

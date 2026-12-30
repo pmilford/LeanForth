@@ -96,14 +96,20 @@ end-structure
 \ with a dot before it, .lemmasOnly, and _ for none.
 : no-more-than-name? ( node -- flag )
   dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
-: term-or-step? ( node terms steps -- flag )
-  {: node terms steps :}  node no-more-than-name? if false exit then
+: term-or-step? ( least node terms steps -- flag )   \ of so many words at least
+  {: least node terms steps :}  node no-more-than-name? if false exit then
+  node leaves# least < if false exit then
   node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
-: lean-inside? ( terms steps stx -- flag )
-  {: terms steps stx :}  stx node? 0= if false exit then
-  stx terms steps term-or-step? if true exit then
+: lean-inside? ( least terms steps stx -- flag )
+  {: least terms steps stx :}  stx node? 0= if false exit then
+  least stx terms steps term-or-step? if true exit then
   stx children# 0 ?do
-    terms steps stx i child-of recurse if true unloop exit then loop  false ;
+    least terms steps stx i child-of recurse if true unloop exit then loop  false ;
+\ xt ( i*x terms steps -- j*x ) with the kinds that Lean's grammar has as either now.
+: with-kinds ( i*x xt -- j*x )
+  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds {: xt t s :}
+  t s xt execute  t dec s dec ;
+:noname ( stx -- flag ) [: 2>r 2 swap 2r> rot lean-inside? ;] with-kinds ; is holds-lean?
 \ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
 : defines-sign? ( stx -- flag )
   dup s" notation" kind-is? over s" notation3" kind-is? or swap s" mixfix" kind-is? or ;
@@ -113,13 +119,13 @@ end-structure
   {: xt stx :}  stx children# 2 - 4 ?do stx i child-of xt execute loop ;
 : lean-ordered-each ( i*x xt stx -- j*x )
   {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
-  sign defines-sign? if xt sign pattern-each then ;
+  sign defines-sign? if xt sign pattern-each then
+  sign general? if sign xt execute then ;
 : lean-found ( terms steps flag stx -- terms steps flag' )
   {: terms steps met? stx :}  terms steps
-  met? if true else terms steps stx lean-inside? then ;
+  met? if true else 1 terms steps stx lean-inside? then ;
 : lean-argument? ( stx -- flag )
-  {: stx :}  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds
-  false ['] lean-found stx lean-ordered-each {: met? :}  dec dec met? ;
+  [: rot >r false ['] lean-found r> lean-ordered-each nip nip ;] with-kinds ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
