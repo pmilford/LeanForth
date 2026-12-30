@@ -56,8 +56,8 @@ lf-rt-private set-current
 2 constant young   \ seconds
 : old-enough? ( st -- flag ) stat-changed drop young + epoch-seconds < ;
 : right-file? ( u fid st -- flag )
-  {: u fid st :}  fid st fid-stat if false exit then
-  st stat-size u =  st old-enough? and ;
+  {: u fid st :}  fid st fid-stat 0=
+  st stat-size u = and  st old-enough? and ;
 : map-noted ( fname u base st -- )
   {: fname u base st :}
   base 0 maps maps-files memo-claim ok? 0= if out-of-memory then {: m :}
@@ -77,7 +77,7 @@ lf-rt set-current
 : regions-map ( flag -- )
   1 /mapped 1 cells / maps maps-files memo-once ok? 0= if out-of-memory then
   maps maps-wanted ! ;
-: maps? ( -- flag ) process-copies? if maps maps-wanted @ else false then ;
+: maps? ( -- flag ) maps maps-wanted @ process-copies? and ;
 : map-made ( fname fid u base -- flag )
   {: fname fid u base | st[ /stat ] :}
   base leans-base? 0= if false exit then

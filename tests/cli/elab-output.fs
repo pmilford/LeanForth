@@ -241,6 +241,8 @@ T{ ' good s" x" packed-with 2drop  output /output erase  adopted output-place th
 all-gone
 T{ ' good s" x" packed-with 2drop  adopted output-drop there# partials#  adopted -> 5 0 0 0 }T
 \ One that cannot be written: none is left, and why is printed.
+T{ files-move 1 asked-same !  ' good s" a module file changed while it was in use" packed-with there# partials#
+   files-stay -> 2 true 0 0 }T
 T{ 5 full-at !  ' good s" cannot write '" packed-with there# partials# -> 0 true 0 0 }T
 T{ 2 broken-at !  ' good s" x" packed-with drop 0<> there# partials# -> true 0 0 }T
 ' saved-again is writes

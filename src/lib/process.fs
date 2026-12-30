@@ -364,10 +364,15 @@ lf-lib-private set-current
 3 constant map-read-write   $100002 constant map-own-there
 lf-lib set-current
 : file-unmapped ( addr u -- ) nr-munmap call-2 drop ;
+lf-lib-private set-current
+\ Whether mmap's result is the address asked for; elsewhere (Linux before 4.17) it is undone.
+: landed? ( addr u addr' -- flag )
+  {: a u at :}  at a = if true exit then  at 0> if at u file-unmapped then false ;
+lf-lib set-current
 process-copies? [if]
 : file-mapped ( addr u fid -- flag )
-  {: a u fid :}  a u map-read-write map-own-there fid fileno 0 nr-mmap system-call
-  dup a = if drop true exit then  dup 0< if drop else u file-unmapped then false ;
+  {: a u fid :}  a u  2dup map-read-write map-own-there fid fileno 0 nr-mmap system-call
+  landed? ;
 [else]
 : file-mapped ( addr u fid -- false ) 2drop drop false ;
 [then]

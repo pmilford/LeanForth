@@ -83,6 +83,11 @@ T{ s" gone" drop self-start move  self-start s" gone" compare  far-off self-at
    self-start s" gone" compare -> 0 false 0 }T
 T{ far-off 8192 file-unmapped  far-off ' c@ catch nip 0<> -> true }T
 T{ far-off self-at self-start s" Unit" compare far-off 8192 file-unmapped -> true 0 }T
+\ An older Linux takes the address for a hint only: a file that lands elsewhere is let go.
+lf-lib order+ lf-lib-private order+
+T{ far-off self-at  far-off 65536 + 8192 far-off landed?  far-off ' c@ catch nip 0<> -> true false true }T
+T{ far-off 8192 -17 landed? -> false }T
+previous previous
 T{ far-off 1+ self-at -> false }T   \ (no multiple of 4,096)
 \ The same file is one whose place, size and both times are the same: the time of the last
 \ change too, which no program can set.

@@ -428,6 +428,18 @@ T{ sweep 3 > sweep-bad @ -> true 0 }T
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 T{ sweep 5 > sweep-bad @ -> true 0 }T
 kept-free
+\ The same of a file that is mapped, with no record of any yet. (Where the map's own record
+\ finds no room the file stays there, for a process that ends.)
+[defined] files-mapped [if]
+: main-read ( -- r )
+  main-part header-base main-part nip file-unmapped  maps-free true regions-map  main-path read-alone ;
+: sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
+  0 refuse-at ! ;
+: sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
+  rt-internal-panic <> 1 and sweep-bad +! repeat ;
+T{ false regions-keep left-gone sweep 5 > sweep-bad @ -> true 0 }T
+: main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
+[then]
 \ ---- What the reader tells of a file: its path and its bytes as they are on the disk,
 \ before a pointer in them is changed; nothing of one that is refused.
 create told-hash 32 allot  create disk-hash 32 allot  variable tellings

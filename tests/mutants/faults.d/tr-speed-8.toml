@@ -88,8 +88,8 @@ reason = "a file changed a moment ago can change again with the same time, unsee
 [[fault]]
 id = "map-any-size"
 file = "src/rt/region-map.fs"
-old = '''st stat-size u =  st old-enough? and ;'''
-new = '''st old-enough? ;'''
+old = '''st stat-size u = and  st old-enough? and ;'''
+new = '''st old-enough? and ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "a file that shrank since its size was asked is mapped past its end"
 
