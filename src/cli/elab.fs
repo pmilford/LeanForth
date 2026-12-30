@@ -1255,7 +1255,7 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
   s" a module file changed on the disk while it was in use: nothing counts, run again"
   exit-undecided fail ;
 \ Only a development run goes by the list of good module files, and never warm (ADR 0039).
-: may-believe? ( -- flag ) keeps? el el-warm @ 0= and ;
+: may-believe? ( -- flag ) el el-warm @ if false else keeps? then ;
 : ?all-looked-at ( -- )
   regions-believed# 0= may-believe? or ?exit
   s" internal fault: a module file was not looked at: nothing counts" exit-fault fail ;
@@ -1380,13 +1380,16 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   s" ; and the kernel's session stopped: nothing counts as accepted" msg+
   why! exit-fault ;
 : unlooked ( -- n )
-  s" a file read over a module file that was not looked at in this run (elab --final looks)"
+  s" a file read over a module file that was not looked at in this run (--final looks)"
   msg-new undecided ;
+: told-apart? ( code -- n true | code false )   \ what the run cannot do
+  dup deadlocked? if drop deadlock true exit then
+  dup crowded? if drop crowded true exit then
+  dup region-unlooked = if drop unlooked true exit then  false ;
 : status-of-throw ( code -- n )
-  dup region-unlooked = if drop unlooked exit then
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
-  dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
+  told-apart? if exit then
   seed-thrown if bad-seed exit then  dup rt-exception = if uncaught else drop fault then ;
 \ A disturbed check goes before all others: its records are not to be read.
 : status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;

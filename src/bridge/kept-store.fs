@@ -31,12 +31,13 @@
 \   kept-part ( key -- row | 0 ), kept-numbers ( row -- a-addr n )  between kept-fetch and
 \       kept-taken: what that file says of a part (good-parts.fs), while it can be used
 \   kept-write ( path-addr path-u digest good -- why-addr why-u )  the rows of this run's
-\       modules and its good parts, a table or 0, joined with those that the file has now, written beside it and put in its
+\       modules and its good parts, a table or 0, joined with those that the file has now,
+\       written beside it and put in its
 \       place at once; file and folder made for this user alone. Why it was not done, or
 \       an empty text. Nothing that the file has now is believed in this run: a Lean
 \       file's own code could have written it since kept-read. Rows of other modules stay
-\       until the file would pass kept-most bytes: of these those of proofs before those of
-\       parts. Of two runs that write at once the
+\       until the file would pass kept-most bytes: of these the proofs' before the parts'.
+\       Of two runs that write at once the
 \       later one's file stays: at worst rows of the other are lost
 \   kept-most! ( u -- )  that limit, 64 MB at first
 \ The texts returned stay as they are. Neither throws, but for the user's Ctrl-C: a lack
@@ -108,9 +109,8 @@ lf-bridge-private set-current
   0 stored# 0 ?do {: xt from :}  i from xt execute  xt  from i stored-rows# + loop 2drop ;
 
 \ ---- This run's modules by their keys.
-: key-cells ( c-addr -- x1 x2 ) ksf st-key 2 cells move  ksf st-key 2@ ;
 : key-known ( m -- )
-  dup kept-key ?dup if key-cells ksf st-known memo! ?room else drop then ;
+  dup kept-key ?dup if digest-cells ksf st-known memo! ?room else drop then ;
 : keys-known ( -- )
   ksf st-known memo-free  2 1 ksf st-known memo-init ?room
   mp-modules 0 ?do i key-known loop ;
@@ -118,7 +118,7 @@ lf-bridge-private set-current
   sha-digest-bytes tuck compare 0= ;
 \ The module of this run whose key the file's k-th has, or -1.
 : stored-module ( k -- m | -1 )
-  stored-key dup key-cells ksf st-known memo@ 0= if drop -1 exit then
+  stored-key dup digest-cells ksf st-known memo@ 0= if drop -1 exit then
   tuck kept-key same-key? 0= if drop -1 then ;
 
 \ ---- Sound: as many rows as the modules say, each a row or none, and for a module of
@@ -157,7 +157,7 @@ lf-bridge-private set-current
 : section-room ( n unit slab -- outcome )
   {: slab :} slab slab-free  slab slab-open ?dup if nip exit then
   slab slab-zeroed ;
-\ The bytes of the i-th section, which must be of that kind with units of that size; or -1.
+\ The bytes of the i-th section, which must be of that kind and unit size; or -1.
 : section-length ( i kind unit -- length | -1 )
   {: kind unit :}  ksf st-file sections-info {: k u n length :}
   k kind = u unit = and if length else -1 then ;
@@ -172,13 +172,15 @@ lf-bridge-private set-current
 : records-taken ( i kind unit slab -- flag )
   {: i kind unit slab :}  i kind unit section-length
   dup 0< if drop false exit then  i swap unit / unit slab section-got ;
+: proofs-taken ( -- flag )
+  0 owner-kind sha-digest-bytes ksf st-owner section-taken
+  1 modules-kind /stored ksf st-modules section-taken and
+  2 rows-kind /row ksf st-rows section-taken and ;
+: parts-taken ( -- flag )
+  3 parts-kind /good-row ksf st-good good-rows records-taken
+  4 numbers-kind 4 ksf st-good good-cells records-taken and ;
 : sections-taken ( -- flag )
-  ksf st-file sections-count 5 = if
-    0 owner-kind sha-digest-bytes ksf st-owner section-taken
-    1 modules-kind /stored ksf st-modules section-taken and
-    2 rows-kind /row ksf st-rows section-taken and
-    3 parts-kind /good-row ksf st-good good-rows records-taken and
-    4 numbers-kind 4 ksf st-good good-cells records-taken and else false then ;
+  ksf st-file sections-count 5 = if proofs-taken parts-taken and else false then ;
 : owned-by? ( digest -- flag )
   ksf st-owner slab-count sha-digest-bytes = if 0 ksf st-owner slab-at same-key?
   else drop false then ;
@@ -255,7 +257,7 @@ lf-bridge-private set-current
   m module-rows# 0 ?do i m joined-row ksf st-rows-out number-out loop ;
 \ One of the file's that this run has not, while there is room.
 : good-bytes ( good -- u )
-  dup good# /good-row *  swap good-cells dup slab-live? if slab-count 4 * else drop 0 then + ;
+  dup good# /good-row *  swap good-numbers# 4 * + ;
 : room-for? ( u -- flag )
   ksf st-modules-out slab-count + ksf st-rows-out slab-count +
   ksf st-good-out good-bytes + kept-most u> 0= ;
@@ -271,14 +273,16 @@ lf-bridge-private set-current
   {: row good :}  row good-key  row row-found  row good row-numbers
   ksf st-good-out good-put ;
 : my-part-out ( row -- ) ksf st-mine @ part-out ;
+: my-parts-out ( -- )
+  ksf st-good-out good-free  ksf st-good-out good-open
+  ksf st-mine @ ?dup if ['] my-part-out swap good-each then ;
 : other-part-out ( row -- )
   dup good-key ksf st-good-out good-row if drop exit then
   dup ksf st-good row-numbers nip 4 * /good-row + room-for?
   if ksf st-good part-out else drop then ;
 : all-out ( -- )
   1 ksf st-modules-out units-anew  1 ksf st-rows-out units-anew
-  ksf st-good-out good-free  ksf st-good-out good-open
-  ksf st-mine @ ?dup if ['] my-part-out swap good-each then
+  my-parts-out
   modules-found  mp-modules 0 ?do i module-out loop  ['] other-out stored-each
   ['] other-part-out ksf st-good good-each ;
 : section+ ( addr u unit kind -- outcome )

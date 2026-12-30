@@ -235,8 +235,8 @@ lf-bridge-private set-current
 : parts-once ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
   dup if dup module? if mod s rot private-part then then  mp mp-deps held-go ;
-\ The files from the k-th on, and the regions before the list old, let go: what is known of
-\ them is as it was before the module. (A list of files shorter than that is a fault.)
+\ The files from the k-th on, and the regions before the list old, let go: what is known
+\ of them is as it was before the module. (A list of files shorter than that is a fault.)
 : files-cut ( k -- )
   mp-files# over < if slab-bad-cut throw then
   mp-files# swap ?do mp mp-files held-pop  mp mp-folders held-pop loop ;

@@ -7,8 +7,8 @@
 \ A part is believed when the kept file (bridge/kept-store.fs) has a row for it, by the
 \ SHA-256 of its bytes and of those of the parts before it, all made in this run; when
 \ these are the very ones that it is read over; and when the row is of the last 30 days.
-\ One module in a hundred, by the clock, is walked all the same. Whenever a part with a row
-\ is walked, the walk must find what the row says: else the list is wrong, and with it
+\ One module in a hundred, by the clock, is walked all the same. Whenever a part with a
+\ row is walked, the walk must find what the row says: else the list is wrong, and with it
 \ perhaps every verdict that went by it.
 \
 \ Words (lf-bridge-private):
@@ -17,8 +17,8 @@
 \       only noted
 \   parts-off ( -- flag )  they are read. False: the list was wrong, and no verdict may
 \       follow; parts-doubted ( -- s )  the file of which it was, a String, borrowed
-\   parts-good ( -- good )  the parts found good in this run, and those believed with their
-\       old day: what is to be kept
+\   parts-good ( -- good )  the parts found good in this run, and those believed with
+\       their old day: what is to be kept
 \   modules-believed ( -- n ), believed-from ( -- day )  how many modules were not walked,
 \       and the oldest day on which one of their parts was
 \   one-in! ( n -- )  one module in n is walked all the same (tests)
@@ -95,18 +95,18 @@ end-structure
 : believed? ( row -- flag )
   row-found fresh?  pn pn-believes @ and  pn pn-walk @ 0= and ;
 \ A row that no walk has borne out by now: the walk refused what the list called good.
-: doubt ( -- )
-  0 pn pn-row !  parts-doubted ?exit
+: ?doubt ( -- )
+  pn pn-row @ 0= if exit then  0 pn pn-row !  parts-doubted ?exit
   pn pn-file @ pn pn-sums @ sum-file msg-new pn pn-doubted ! ;
-: ?doubt ( -- ) pn pn-row @ if doubt then ;
 : row-asked ( -- a-addr n true | false )
   pn pn-key kept-part dup pn pn-row !  dup if dup believed? else false then
   dup pn pn-old !  if kept-numbers true else drop false then ;
+: part-new ( -- )
+  ?doubt  false pn pn-old !  pn pn-sums @ sums# 1- pn pn-file ! ;
 \ region.fs's three. (No sum yet, or parts that are not this module's: the chain ends, and
 \ no part after it has a row, nor gets one.)
 : part-asked ( deps buffer -- a-addr n true | false )
-  {: deps buffer :}  ?doubt  false pn pn-old !  pn pn-sums @ sums# 1- pn pn-file !
-  deps array-size 0= if module-new then
+  {: deps buffer :}  part-new  deps array-size 0= if module-new then
   pn pn-sums @ sum-now dup 0<> deps parts-follow? and 0= if
     drop parts-none false exit then
   buffer swap part-hashed  key-made row-asked ;
@@ -122,7 +122,7 @@ end-structure
 : part-told ( deps buffer a-addr n -- )
   {: deps buffer a n :}
   pn pn-buffers slab-count deps array-size 1+ <> if exit then
-  pn pn-row @ if a n same-numbers? 0= if doubt exit then then  a n part-kept ;
+  pn pn-row @ if a n same-numbers? 0= if ?doubt exit then then  a n part-kept ;
 : parts-anew ( k -- )
   pn pn-sums @ sums-cut  0 pn pn-row !  true pn pn-again !
   pn pn-counted @ if -1 pn pn-modules +! then ;

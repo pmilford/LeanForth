@@ -771,7 +771,7 @@ end-structure
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
-  keeps? if el el-warm @ 0= modules-begun then
+  keeps? if may-believe? modules-begun then
   modules-kept
   keeps? if ?list-right then  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their

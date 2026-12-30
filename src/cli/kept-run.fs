@@ -111,12 +111,13 @@ end-structure
 \ The file with a wrong list is kept for whoever wants to look, under another name.
 : doubted-name ( -- c-addr u ) kept-path s" .doubted" s+ ;
 : put-aside ( -- ior ) kept-path doubted-name rename-file ;
+: where-now+ ( s -- s' )
+  put-aside if s" Delete " msg+ kept-path msg+ else
+  s" The list is now " msg+ doubted-name msg+ then ;
 : doubted-text ( -- s )
   s" the list of module files found good was wrong about " msg-new
   parts-doubted string-text msg+  s" : nothing counts. " msg+
-  put-aside if s" Delete " msg+ kept-path msg+ else
-    s" The list is now " msg+ doubted-name msg+ then
-  s" ; run again, and please report it" msg+ ;
+  where-now+  s" ; run again, and please report it" msg+ ;
 : modules-ended ( -- flag )
   parts-off  0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
   saved-now  kr kr-sums sums-end ?sums-whole ;

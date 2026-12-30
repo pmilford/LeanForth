@@ -15,9 +15,9 @@
 \ map-bits ( addr -- a-addr | 0 ): the object map of the file mapped at addr, 0 for any
 \ other address.
 \ map-end ( addr -- flag ): that file is let go, true; false for any other address.
-\ map-believed! ( addr -- ), map-believed? ( addr -- flag ): the objects of the file mapped
-\ at addr are taken for good by an earlier run's word (ADR 0039). Its object map was never
-\ made then: it is all 0, but for the big numbers, and nobody may ask it.
+\ map-believed! ( addr -- ), map-believed? ( addr -- flag ): the objects of the file
+\ mapped at addr are taken for good by an earlier run's word (ADR 0039). Its object
+\ map was never made then: it is all 0, but for the big numbers, and nobody may ask it.
 \ regions-same? ( -- flag ): every file mapped so far is the one it was, by its name.
 \ region-align, region-top: the addresses that Lean gives are multiples of the one, below
 \ the other.
@@ -99,7 +99,7 @@ lf-rt set-current
   u fid st[ right-file? 0= if false exit then
   base u fid file-mapped dup if fname u base st[ map-noted then ;
 : map-bits ( addr -- a-addr | 0 ) map-at dup if mapped-bits @ then ;
-: map-believed? ( addr -- flag ) map-at dup if mapped-believed @ then ;
+: map-believed? ( addr -- flag ) map-at ?dup if mapped-believed @ else false then ;
 : map-believed! ( addr -- ) map-at ?dup if true swap mapped-believed ! then ;
 : map-end ( addr -- flag )
   dup map-at dup 0= if nip exit then  {: addr m :}

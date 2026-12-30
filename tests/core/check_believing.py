@@ -36,7 +36,7 @@ def faults(folder):
             if word in allowed and name not in allowed[word]:
                 found.append(f"{name}: names {word}")
     text = (folder / "cli/elab-all.fs").read_text()
-    if "keeps? if el el-warm @ 0= modules-begun then" not in text:
+    if "keeps? if may-believe? modules-begun then" not in text:
         found.append("cli/elab-all.fs: `warm` must not believe: modules-begun is not told so")
     return found
 

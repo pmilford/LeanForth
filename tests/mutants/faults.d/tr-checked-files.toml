@@ -62,7 +62,7 @@ reason = "the key of a part does not hold the parts before it"
 [[fault]]
 id = "good-numbers-unseen"
 file = "src/cli/parts-known.fs"
-old = '''if a n same-numbers? 0= if doubt exit then then'''
+old = '''if a n same-numbers? 0= if ?doubt exit then then'''
 new = '''if a n same-numbers? drop then'''
 test = "$GFORTH tests/cli/parts-known.fs"
 reason = "a walk that finds other big numbers than the list is not heard"
@@ -118,7 +118,7 @@ reason = "a module read anew and walked is reported as believed"
 [[fault]]
 id = "map-of-believed-freed"
 file = "src/rt/region-map.fs"
-old = ''': map-believed? ( addr -- flag ) map-at dup if mapped-believed @ then ;'''
+old = ''': map-believed? ( addr -- flag ) map-at ?dup if mapped-believed @ else false then ;'''
 new = ''': map-believed? ( addr -- flag ) map-at drop false ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-mapped.fs"
 reason = "the object map of a believed file is taken for an answer"
@@ -286,7 +286,7 @@ reason = "--final goes on over a file that nobody looked at"
 [[fault]]
 id = "warm-may-believe"
 file = "src/cli/elab.fs"
-old = ''': may-believe? ( -- flag ) keeps? el el-warm @ 0= and ;'''
+old = ''': may-believe? ( -- flag ) el el-warm @ if false else keeps? then ;'''
 new = ''': may-believe? ( -- flag ) keeps? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "warm goes on over a file that nobody looked at"

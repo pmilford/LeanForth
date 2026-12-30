@@ -21,6 +21,6 @@ with tempfile.TemporaryDirectory() as name:
     assert faults(copy) == []
     file.write_text(was)
     whole = copy / "cli" / "elab-all.fs"
-    whole.write_text(whole.read_text().replace("el el-warm @ 0= modules-begun", "true modules-begun"))
+    whole.write_text(whole.read_text().replace("may-believe? modules-begun", "true modules-begun"))
     assert len(faults(copy)) == 1
 print("tests/core/check_believing.py: all tests passed")

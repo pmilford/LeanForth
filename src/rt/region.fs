@@ -273,7 +273,7 @@ macro: moved! ( x a -- ) 2dup @ = if 2drop else ! then ;macro
 begin-structure /knowing
   field: kn-ask   field: kn-told   field: kn-anew
   field: kn-believed        \ how many files were believed in this process
-  /slab +field kn-numbers   \ of the file being read: the cells where its big numbers begin
+  /slab +field kn-numbers   \ of the file being read: the cells where a big number begins
 end-structure
 /knowing context-record: kn
 : knowing-free ( -- ) kn kn-numbers slab-free ;
@@ -480,7 +480,8 @@ lf-rt-private set-current
 : walked-it ( rd -- rd )
   dup deps-walked? 0= if region-unlooked throw then  read-walk root-it ;
 : in-file? ( rd addr -- flag )
-  over rd-buffer @ dup objects-start + >r rot rd-size @ + r> swap within ;
+  {: rd addr :}  rd rd-buffer @ {: buffer :}
+  addr  buffer objects-start +  buffer rd rd-size @ +  within ;
 : number-step ( rd c-addr -- rd )
   u32-le@ cells over rd-buffer @ +  2dup in-file? 0= 0 ?refuse  over walk-next !
   at-obj ptr-tag tag-mpz <> 5 ?refuse  object-step ;
