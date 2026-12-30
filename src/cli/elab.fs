@@ -373,7 +373,8 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ A list whose files have a process each: a file's own says nothing, as that would stand
 \ among what the file printed, so the one that starts them says it, once.
 : index-told ( -- )
-  final-run? if exit then  elab-loader index-tried ?dup if whole-said then ;
+  final-run? el el-seeds 2@ nip 0= or if exit then
+  elab-loader index-tried ?dup if whole-said then ;
 : seeds-read ( rn -- )
   final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then ;
 : seeds-loaded ( -- )
