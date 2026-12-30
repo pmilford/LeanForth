@@ -16,6 +16,10 @@ test-unit and make test-e2e, scripts/test-tier.py for the suites of a change tie
 on Gforth 1.0 (instrumented), on gforth-fast and at the push on Gforth 0.7.3, end-to-end tests
 once.
 
+A unit or e2e row whose note begins with "once:" and a reason runs one way: as Forth, or as its recipe says. Every
+other target that runs Gforth runs both ways (owner, 2026-12-29): as Forth, and with LeanForth's words as machine
+code (make test-machine-code, the full tier's suite testcode).
+
 Without --list it checks the table against the Makefile and the tree, and exits 1 naming every
 problem: a malformed row, an unknown class, a name given twice; a leaf target of make check
 (scripts/changed-tests.py's) with no row, or a target row that names no leaf target of make
@@ -68,6 +72,33 @@ def parse(text):
         else:
             rows[words[0]] = words[1]
     return rows, problems
+
+
+def once_of(text):
+    """({name: "once"}, [problem]) of the rows of the table's TEXT that run one way only (owner, 2026-12-29: LeanForth's
+    tests run as Forth and as machine code): NAME CLASS once: REASON."""
+    rows, problems = {}, []
+    for number, line in enumerate(text.splitlines(), 1):
+        words = line.split()
+        if len(words) > 2 and not words[0].startswith("#") and words[2] == "once:":
+            rows[words[0]] = "once"
+            if len(words) == 3 or words[1] not in ("unit", "e2e"):
+                problems.append(f"{TABLE}:{number}: once: is for a unit or e2e target, and gives its reason")
+    return rows, problems
+
+
+def ways(path=TABLE):
+    """once_of the table in this tree; nothing when it is missing (read says that)."""
+    try:
+        with open(path, encoding="utf-8") as stream:
+            return once_of(stream.read())
+    except OSError:
+        return {}, []
+
+
+def once(path=TABLE):
+    """The targets, or patterns, of the table in this tree that run one way only."""
+    return ways(path)[0]
 
 
 def read(path=TABLE):
@@ -204,10 +235,14 @@ def tracked_programs():
 def check():
     """Every problem of this tree's table, Makefile and tests."""
     rows, found = read()
+    one_way, more = ways()
+    found += more
     test_tier = module("test_tier", "test-tier.py")
     reach = test_tier.Reach(test_tier.make_database()[0])
     reached = set().union(*reach.uses.values()) if reach.uses else set()
     daily = {goal for suite in test_tier.DAILY_SUITES for goal in suite["goals"]}
+    found += [f"row {t}: it runs no Gforth: its note begins with once: and says so"
+              for t in reach.every if class_of(one_way, t) is None and not reach.runs_gforth(t)]
     return (found + problems_of(rows, reach.every, reached, tracked_programs(), daily)
             + bye_problems(forth_runs(reach.text)))
 

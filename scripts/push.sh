@@ -68,7 +68,8 @@ echo "$line" | tee "$D/$H-result.txt"
 sort -k2 -n -r "$LF_TIMING_LOG" | head -8
 [ $p = 0 ] && [ $q = 0 ] && [ $v = 0 ] && [ $s = 0 ] || { echo "push.sh: not pushed"; exit 1; }
 # A tracked record of what was run (owner's rule: record commands, versions and CI status).
-gv=$(.tools/gforth/bin/gforth --version 2>&1 | head -1); lv=$(.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean --version 2>&1 | head -1)
+. scripts/start-limit.sh; lf_local_gforth .tools gforth || true
+gv=$("$lf_gforth" --version 2>&1 | head -1); lv=$(.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean --version 2>&1 | head -1)
 echo "$(date '+%Y-%m-%d %H:%M') $H $line; $gv; $lv" >> docs/development/ci-results.log
 git add docs/development/ci-results.log && git commit -q -m "Record the local CI of $H" || exit 1
 git push origin main

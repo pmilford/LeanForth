@@ -180,3 +180,15 @@ rewritten README), before the tag `svfig-prepre-alpha`:
 - The two targets that need files a clone does not have say so and go on, exit 0:
   `make reference-mathlib-slice` ("SKIPPED, NOT RUN: this machine has no Mathlib export") and
   `make reference-decide-init` ("SKIPPED, NOT RUN: no Init snapshot").
+
+## 2026-12-29: Gforth 1.0.2
+
+- Archive: `https://ftp.gnu.org/gnu/gforth/gforth-1.0.2.tar.xz`, SHA-256
+  `4e7573845cdf3af71df6103040ec9e54eddf71adbb744a51e75bc0d644ddbd7e`; the copies on net2o.de and
+  complang.tuwien.ac.at are the same file. `gpg --verify` with GNU's keyring: a good signature,
+  primary key `E50D62D449FD0E193706C2358B820BB767007C30`.
+- Built with the options of 1.0.0 into `.tools/gforth-1.0.2`, GCC 13.3, two processes: 157 s.
+  No package was added. `.tools/gforth` (1.0.0) was not touched and is no longer the default.
+- `scripts/install-gforth.sh` with the new version, into an empty folder on one processor: OK after 245 s, the SHA-256 and the signature checked; with another key in place of the author's it stops before the build
+- Which one runs: `.tools/gforth-1.0.2`, else `.tools/gforth`, else the PATH's; `GFORTH=` names
+  another. To go back: `GFORTH=.tools/gforth/bin/gforth-fast bin/leanforth ...`.

@@ -1,0 +1,19 @@
+# Planted faults of the rule that chooses the pinned Gforth (2026-12-29): 1.0.2's folder, else gforth.
+
+[[fault]]
+id = "gforth-pin-shell-order"
+file = "scripts/start-limit.sh"
+old = '''  for lf_gforth in "$1/gforth-1.0.2/bin/$2" "$1/gforth/bin/$2"; do'''
+new = '''  for lf_gforth in "$1/gforth/bin/$2" "$1/gforth-1.0.2/bin/$2"; do'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "a checkout that has both keeps running the older Gforth from the launchers"
+quick = true
+
+[[fault]]
+id = "gforth-pin-python-old-lost"
+file = "scripts/gforth_pin.py"
+old = '''FOLDERS = ("gforth-1.0.2", "gforth")'''
+new = '''FOLDERS = ("gforth-1.0.2",)'''
+test = "python3 tests/scripts/test_gforth_pin.py"
+reason = "whoever has only Gforth 1.0.0 is told that there is none"
+quick = true

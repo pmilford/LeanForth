@@ -193,10 +193,18 @@ reason = "a loop with a step ends at once: the small words that run at each star
 [[fault]]
 id = "native-any-engine"
 file = "src/lib/native/known-engine.fs"
-old = '''engine-sum engines-known engines# cells-has? ;'''
+old = '''version-string engine-sum known-build? ;'''
 new = '''true ;'''
 test = "$GFORTH tests/lib/native/rules.fs"
 reason = "machine code runs on an engine that it was not made for"
+
+[[fault]]
+id = "native-any-version"
+file = "src/lib/native/known-engine.fs"
+old = '''a u known-version?  sum'''
+new = '''true  sum'''
+test = "scripts/gforth-fast tests/lib/native/rules.fs"
+reason = "a Gforth whose compiler was never looked at counts as known when its primitives are the same"
 
 [[fault]]
 id = "native-both-ways-unasked"
@@ -267,12 +275,20 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the report does not say that machine code was not used"
 
 [[fault]]
-id = "launcher-final-machine-code"
+id = "launcher-final-as-forth"
 file = "scripts/leanforth-run.sh"
-old = '''case $lf_arg in --final | --no-machine-code) lf_code= ;; esac'''
-new = '''case $lf_arg in --no-machine-code) lf_code= ;; esac'''
+old = '''case $lf_arg in --no-machine-code) lf_code= ;; esac'''
+new = '''case $lf_arg in --final | --no-machine-code) lf_code= ;; esac'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_machine_code_entry"
-reason = "a final run loads the generator of machine code"
+reason = "a final run is as slow as Forth though nobody asked for that"
+
+[[fault]]
+id = "launcher-final-not-as-forth"
+file = "scripts/leanforth-run.sh"
+old = '''case $lf_arg in --no-machine-code) lf_code= ;; esac'''
+new = '''case $lf_arg in --no-machine-code) [[ " $* " == *" --final "* ]] || lf_code= ;; esac'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py Engines.test_machine_code_entry"
+reason = "--final --no-machine-code, the second answer that does not rest on the generator, runs machine code"
 
 [[fault]]
 id = "launcher-warm-machine-code"
@@ -356,18 +372,10 @@ test = "scripts/gforth-fast tests/lib/native/rules.fs"
 reason = "no short word is put in place while its caller holds a return cell, in silence"
 
 [[fault]]
-id = "elab-final-on-machine-code"
-file = "src/cli/elab.fs"
-old = '''final-one? 0= and if usage then  ?final-code'''
-new = '''final-one? 0= and if usage then'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "elab-native.fs loaded by hand gives a final run on machine code"
-
-[[fault]]
 id = "test-hosts-native-as-fast"
 file = "tests/support/gforth-native.sh"
-old = '''-m 256M "$here/tests/support/all-native.fs"'''
-new = '''"$@"; exit; : "$here/tests/support/all-native.fs"'''
+old = '''"${before[@]}" "$here/src/lib/native/noted.fs"'''
+new = '''"${before[@]}" "$file" "$@"; exit; : "$here/src/lib/native/noted.fs"'''
 test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
 reason = "the host machine code runs the threaded words"
 
@@ -412,10 +420,18 @@ test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "Gforth's own words run as machine code for Gforth too, its text interpreter among them"
 
 [[fault]]
+id = "machine-code-gforths-folder"
+file = "src/cli/machine-code.fs"
+old = '''s" /gforth/" version-string s+ s" /" s+ ] sliteral'''
+new = '''s" /gforth/1.0/" ] sliteral'''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the folder of no version: Gforth's own words count as LeanForth's"
+
+[[fault]]
 id = "machine-code-checker-way"
-file = "src/cli/code-mode.fs"
-old = '''checker-native? if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
-new = '''false if s" the checker ran as machine code (--no-machine-code: as Forth)"'''
+file = "src/cli/checker-way.fs"
+old = '''checker-native? 0= if'''
+new = '''true if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a report says that the checker ran as Forth when it ran as machine code"
 
@@ -423,9 +439,9 @@ reason = "a report says that the checker ran as Forth when it ran as machine cod
 id = "machine-code-checker-unasked"
 file = "src/cli/machine-code.fs"
 old = '''checker-translated? named-class ;'''
-new = '''true named-class ;'''
+new = '''false named-class ;'''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
-reason = "the checker runs as machine code although the one word that decides it says no"
+reason = "the checker runs as Forth although the one word that decides it says yes"
 
 [[fault]]
 id = "machine-code-kernels-late-file"
@@ -435,6 +451,7 @@ old = '''require ../kernel/env-told.fs
 new = ''''''
 test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
 reason = "a word of the checker that runs as Forth calls a library word that has machine code"
+equivalent = "while checker-translated? (src/cli/code-mode.fs) says yes, as it does since 2026-12-29: the checker's words and all others get machine code alike, so it does not matter which file counts as the checker's"
 
 [[fault]]
 id = "machine-code-json-checker"
@@ -457,7 +474,7 @@ reason = "check runs the checker as machine code although the one word that deci
 [[fault]]
 id = "machine-code-way-left-out"
 file = "src/cli/elab.fs"
-old = '''  .checker-way
+old = '''  .way-line
   true el el-ended ! ;'''
 new = '''  true el el-ended ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
@@ -491,7 +508,7 @@ reason = "one word of the checker translated wrongly, so that its no to two type
 [[fault]]
 id = "machine-code-snapshot-note"
 file = "src/cli/leanforth.fs"
-old = '''  cli-json? 0= if cli-way-note then cli-fed-run ;'''
+old = '''  cli-way-said cli-fed-run ;'''
 new = '''  cli-fed-run ;'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py CheckerAsForth"
 reason = "a check from a snapshot does not say how the checker ran"
@@ -673,3 +690,113 @@ old = '''  cli-record? cli-machine? and if s" --record runs without machine code
 new = '''  false if s" --record runs without machine code"'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_refused"
 reason = "the record of a check does not say that machine code ran"
+
+[[fault]]
+id = "machine-code-record-large"
+file = "scripts/leanforth-run.sh"
+old = '''--no-machine-code | --save-snapshot | --record | --checked'''
+new = '''--no-machine-code | --save-snapshot | --checked'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_what_others_rely_on"
+reason = "a run record of a large export is refused, as machine code was chosen for it unasked"
+
+[[fault]]
+id = "machine-code-snapshot-large"
+file = "scripts/leanforth-run.sh"
+old = '''--no-machine-code | --save-snapshot | --record | --checked'''
+new = '''--no-machine-code | --record | --checked'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_what_others_rely_on"
+reason = "a snapshot of a large export is refused, as machine code was chosen for it unasked"
+
+[[fault]]
+id = "native-region-refused"
+file = "src/lib/native/asm.fs"
+old = '''catch if 2drop 4096 8192 region-of then ;'''
+new = '''catch throw ;'''
+test = "$GFORTH tests/lib/native/asm.fs"
+reason = "where the system gives no addresses for the region, the run ends in place of going on as Forth"
+
+[[fault]]
+id = "machine-code-part-not-said"
+file = "src/cli/checker-way.fs"
+old = '''machine code" .without-room'''
+new = '''machine code"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the report says that the checker ran as machine code and not that some of its words did not"
+
+[[fault]]
+id = "machine-code-words-not-counted"
+file = "src/cli/machine-code.fs"
+old = '''  dup 0 max code-words !  without-room words-without-room !
+'''
+new = ''''''
+test = "scripts/gforth-fast -m 256M tests/cli/machine-code.fs"
+reason = "the JSON report gives 0 as the number of words that have machine code"
+
+[[fault]]
+id = "native-without-room-any"
+file = "src/lib/native/translate.fs"
+old = '''swap word-code @ native-full = and ;'''
+new = '''swap word-code @ 0< and ;'''
+test = "$GFORTH tests/lib/native/rules.fs"
+reason = "words that never have machine code count as those that found no room"
+
+[[fault]]
+id = "machine-code-olean-not-said"
+file = "src/cli/leanforth.fs"
+old = '''  cli-olean? if cli-way-said cli-olean-run exit then'''
+new = '''  cli-olean? if cli-olean-run exit then'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "check --olean does not say that the checker ran as machine code"
+
+[[fault]]
+id = "machine-code-checked-large"
+file = "scripts/leanforth-run.sh"
+old = '''--record | --checked | --env'''
+new = '''--record | --env'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_checker_launcher.py MachineCode.test_what_others_rely_on"
+reason = "--checked, the slow and careful engine, runs machine code when GFORTH names gforth-fast"
+
+[[fault]]
+id = "both-ways-full-tier-without"
+file = "scripts/test-tier.py"
+old = '''    {"label": "check-rest", "goals": ["check-rest"]},
+    CODE_SUITE,
+)'''
+new = '''    {"label": "check-rest", "goals": ["check-rest"]},
+)'''
+test = "python3 tests/scripts/test_test_tier.py Engines"
+reason = "the full tier runs no test on machine code"
+
+[[fault]]
+id = "both-ways-records-shared"
+file = "scripts/tested-tree.py"
+old = '''    if on_machine_code(variables):
+        found +='''
+new = '''    if False:
+        found +='''
+test = "python3 tests/scripts/test_tested_tree.py Tier.test_machine_code_has_records_of_its_own"
+reason = "a test that passed as Forth on gforth-fast counts as passed on machine code"
+
+[[fault]]
+id = "both-ways-generator-unseen"
+file = "scripts/tested-tree.py"
+old = '''        if on_machine_code(variables) and not make.same_machine_code(commit):'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_tested_tree.py Tier.test_machine_code_has_records_of_its_own"
+reason = "passes on machine code made by an older generator are used again"
+
+[[fault]]
+id = "both-ways-once-without-reason"
+file = "scripts/test-classes.py"
+old = '''            if len(words) == 3 or words[1]'''
+new = '''            if words[1]'''
+test = "python3 tests/scripts/test_test_classes.py Rows"
+reason = "a test is taken off machine code without a reason"
+
+[[fault]]
+id = "both-ways-elab-as-forth"
+file = "tests/support/gforth-native.sh"
+old = '''case " $* " in *" --no-machine-code "*)'''
+new = '''case " $* " in *" --"*)'''
+test = "GFORTH=$GFORTH python3 tests/scripts/test_test_hosts.py MachineCode"
+reason = "a run with any option runs as Forth in the run on machine code"

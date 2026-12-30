@@ -80,7 +80,7 @@ by every worktree of the clone like the Lean cache and never committed; LF_TESTE
 names another folder (the tests use a temporary one). LF_TESTED_NOW (YYYY-MM-DD
 HH:MM:SS) fixes the clock for tests; LF_GFORTH073 names Gforth 0.7.3 (default the main
 checkout's .claude/work/A/gforth073.sh), LF_GFORTH_FAST gforth-fast (default the main
-checkout's .tools/gforth/bin/gforth-fast). Exit status: the command's (record, once; 0 when
+checkout's pinned gforth-fast, scripts/gforth_pin.py). Exit status: the command's (record, once; 0 when
 reused), 0 or 1 (lookup, tier, daily, tag-check), 0 (daily-status), 2 usage error, 3 refused or not recordable.
 """
 import argparse
@@ -99,13 +99,13 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import gforth_pin  # noqa: E402
 from core_limit import no_core_dumps  # noqa: E402
 _spec = importlib.util.spec_from_file_location("test_tier", os.path.join(HERE, "test-tier.py"))
 test_tier = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(test_tier)
 
 VERSION = 1
-LOCAL_GFORTH = "gforth/bin/gforth"
 LOCAL_LEAN = "elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
 # The Gforth and Lean of the suites (--gforth, --lean; make tier passes its own, absolute):
 # every suite's command names them, so an inner make never falls back to a bare name.
@@ -157,13 +157,23 @@ def gforth_fast():
     if os.environ.get("LF_GFORTH_FAST"):
         return os.environ["LF_GFORTH_FAST"]
     beside = os.path.join(os.path.dirname(default_gforth()), "gforth-fast")
-    return beside if os.path.isabs(beside) and os.path.exists(beside) else local_tool(
-        "gforth/bin/gforth-fast", "gforth-fast")
+    return beside if os.path.isabs(beside) and os.path.exists(beside) else local_gforth("gforth-fast")
+
+
+def gforth_code():
+    """This tree's script that runs a test with LeanForth's words as machine code; it reads its gforth-fast from
+    LF_NATIVE_GFORTH, which the suite's make inherits."""
+    os.environ.setdefault("LF_NATIVE_GFORTH", gforth_fast())
+    return os.path.abspath(test_tier.MACHINE_CODE)
+
+
+def on_machine_code(variables):
+    return os.path.basename(variables.get("GFORTH") or "") == os.path.basename(test_tier.MACHINE_CODE)
 
 
 def engine_gforth(engine):
     """The GFORTH of a suite run on ENGINE (test-tier.py's ENGINES)."""
-    return {"fast": gforth_fast, "073": gforth073}[engine]()
+    return {"fast": gforth_fast, "073": gforth073, "code": gforth_code}[engine]()
 
 
 def now():
@@ -228,12 +238,21 @@ def local_tool(relative, bare):
     return shutil.which(bare) or bare
 
 
+def local_gforth(engine):
+    """local_tool for an engine of the pinned Gforth (scripts/gforth_pin.py)."""
+    for folder in (".tools", os.environ.get("LEANFORTH_TOOLS")):
+        found = gforth_pin.local(folder, engine) if folder else None
+        if found:
+            return os.path.abspath(found)
+    return shutil.which(engine) or engine
+
+
 def absolute(program):
     return os.path.abspath(program) if "/" in program else (shutil.which(program) or program)
 
 
 def default_gforth():
-    return TOOLS["gforth"] or local_tool(LOCAL_GFORTH, "gforth")
+    return TOOLS["gforth"] or local_gforth("gforth")
 
 
 def default_lean():
@@ -251,6 +270,8 @@ def toolchain(variables):
     # gforth-fast prints the version of Gforth's checking engine: the record names the engine.
     if os.path.basename(os.path.realpath(gforth)).startswith("gforth-fast"):
         found += " (gforth-fast)"
+    if on_machine_code(variables):
+        found += " (machine code)"
     return {"gforth": found, "lean": version(lean) or "none", "lean_cache": cache}
 
 
@@ -293,7 +314,9 @@ class Make:
                     self.baseline = None
             targets = self.built(variables.get("COVERAGE_TARGETS", "").split())
             return self.inputs.coverage(item[len("coverage:"):], targets, self.baseline) if targets else None
-        return self.inputs.target(item) if item in self.recipes else None
+        if item not in self.recipes:
+            return None
+        return self.inputs.on_machine_code(item) if on_machine_code(variables) else self.inputs.target(item)
 
     def digests(self, items, variables):
         return {item: self.digest(item, variables) for item in sorted(items)}
@@ -315,6 +338,11 @@ class Make:
                     reached |= {"coverage"} if test_tier.reaches_coverage(result) else set()
                 self.deltas[commit] = (reached, result["tier"])
         return self.deltas[commit]
+
+    def same_machine_code(self, commit):
+        """Whether nothing that makes the machine code changed from COMMIT to HEAD."""
+        self.inputs = self.inputs or test_tier.Inputs()
+        return self.ancestor(commit) and not self.inputs.code_files() & {p for _, p in test_tier.changed_since(commit)}
 
     def covers(self, goals, variables):
         """Everything a pass of make GOALS VARIABLES stands for."""
@@ -439,6 +467,8 @@ def lookup(argv, make=None, records=None):
             if hits and make.ancestor(record["commit"]):
                 take(record, hits, "inputs unchanged")
     for commit in list(dict.fromkeys(r["commit"] for r in earlier))[:MAX_EARLIER_COMMITS]:
+        if on_machine_code(variables) and not make.same_machine_code(commit):
+            continue   # what the generator reads changed: that reaches every target
         if not needs - gained(have, needs):
             break
         reached, tier = make.since(commit)
@@ -549,6 +579,7 @@ def daily_needs():
     return {
         "make coverage-check": lambda r: r["suite"] == "coverage-check" and r["gforth"] == chain["gforth"],
         "make test-unit on gforth-fast": lambda r: r["suite"] == "test-unit" and r["gforth"] == engines["fast"],
+        "make test-both-ways on machine code": lambda r: r["suite"] == "test-both-ways" and r["gforth"] == engines["code"],
         "make check-rest with LEAN_CACHE=0": lambda r: r["suite"] in ("check-rest", "check")
         and r["gforth"] == chain["gforth"] and r["lean_cache"] in ("0", "verify"),
         "make test-unit on Gforth 0.7.3": lambda r: r["suite"] in ("test-unit", "test")
@@ -628,6 +659,7 @@ def run_daily(args):
         return 0
     status, lines = 0, []
     need_of = {"coverage-check": "make coverage-check", "testfast": "make test-unit on gforth-fast",
+               "testcode": "make test-both-ways on machine code",
                "check-rest": "make check-rest with LEAN_CACHE=0", "test073": "make test-unit on Gforth 0.7.3",
                "parallel-init": "make parallel-init",
                "reference-decide-init": "make reference-decide-init",

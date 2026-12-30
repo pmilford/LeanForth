@@ -159,6 +159,6 @@ Three doors: a wait, which runs tasks on top of itself; the 16th look; and a `sy
 
 ## 9. Risks
 
-1. **Gforth's internals** are marked experimental. Gforth is pinned at 1.0.0; without one of the words the old way stays.
+1. **Gforth's internals** are marked experimental. Gforth is pinned (1.0.2; the words are the same in 1.0.0); without one of the words the old way stays.
 2. **State changed and put back in last-in-first-out order** breaks, because a lower waiter may go on before an upper one. Section 4's table lists every record of today; a new one must be added. The newest-first test looks for a missed one.
 3. **Measured on one large file** and small ones, with prototypes that lack the locks of section 7 or have one pin.

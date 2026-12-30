@@ -136,6 +136,12 @@ counted? [if] false to coverage? [then]
     drop threaded-word exit then
   ['] the-inner >body = if inner-word else translated-word then ;
 native-engine? constant here?
+\ Both a version that is known and the sum of its engine are asked for.
+lf-native order+
+T{ s" 1.0.0" engines-known @ known-build?  s" 1.0.2" engines-known @ known-build? -> true true }T
+T{ s" 1.0.1" engines-known @ known-build?  s" 1.0.20" engines-known @ known-build?
+   s" 1.0.2" engines-known @ 1+ known-build? -> false false false }T
+previous
 \ Short words are put in place of their calls, those with a jump or an EXIT, too.
 lf-native order+  ' class-given is class-of  notes-indexed
 : calls-left ( xt -- n )
@@ -153,6 +159,7 @@ T{ ' many-items ' attempt-in-little with-codes -> native-full }T
 \ then, nor one of Gforth's own, which has no notes.
 : asked ( code xt -- flag )
   dup word-wanted  tuck word-found word-code !  may-use-caller? ;
+T{ native-full ' many-items asked drop without-room  native-form ' many-items asked drop without-room -> 1 0 }T
 T{ native-full ' many-items asked  native-form ' many-items asked  native-caller ' many-items asked
    native-refused ' many-items asked  code-here ' many-items asked -> true true true false false }T
 \ (A small word that has no code ends the translation, with the reason.)

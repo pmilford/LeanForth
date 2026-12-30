@@ -88,6 +88,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 from schema_subset import Validator  # noqa: E402
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 TEST_LIMIT = int(os.environ.get("TEST_TIMEOUT", "1800"))  # seconds; make exports it
 TOOL = ROOT / "bin" / "leanforth"
 _gforth = os.environ.get("GFORTH", "gforth")
@@ -2144,11 +2146,10 @@ class Engines(unittest.TestCase):
         runner makes), a PATH of this test's own comes first, whose gforth and
         gforth-fast each start the GFORTH the tests use, so the test always
         runs."""
-        tools = ROOT / ".tools" / "gforth" / "bin"
         env = {key: value for key, value in os.environ.items() if key != "GFORTH"}
         engine_path = shutil.which(GFORTH) or GFORTH
         with tempfile.TemporaryDirectory() as folder:
-            if not all((tools / name).exists() for name in ("gforth", "gforth-fast")):
+            if not all(gforth_pin.local(ROOT / ".tools", name) for name in ("gforth", "gforth-fast")):
                 for name in ("gforth", "gforth-fast"):
                     stub = Path(folder) / name
                     stub.write_text(f'#!/bin/sh\nexec "{engine_path}" "$@"\n')
@@ -2190,7 +2191,7 @@ class Engines(unittest.TestCase):
 
     def test_machine_code_entry(self):
         """elab, convert and warm load LeanForth with the generator of machine code (elab-native.fs) on
-        gforth-fast and x86-64; not a final run, nor with --no-machine-code wherever it stands, nor
+        gforth-fast and x86-64; a final run too, but not with --no-machine-code wherever it stands, nor
         run or check. The arguments reach the command as they are."""
         with tempfile.TemporaryDirectory() as folder:
             for name in ("gforth-fast", "gforth-fast-1.0.0", "gforth"):
@@ -2201,8 +2202,9 @@ class Engines(unittest.TestCase):
                     ("gforth-fast", "x86_64", ["elab", "T.lean"], "elab-native"),
                     ("gforth-fast-1.0.0", "x86_64", ["convert", "T.lean"], "elab-native"),
                     ("gforth-fast", "x86_64", ["elab", "--kept", "--all", "T.lean"], "elab-native"),
-                    ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab"),
-                    ("gforth-fast", "x86_64", ["elab", "--json", "--final", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "T.lean"], "elab-native"),
+                    ("gforth-fast", "x86_64", ["elab", "--final", "--no-machine-code", "T.lean"], "elab"),
+                    ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "--final", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["elab", "--no-machine-code", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["convert", "--json", "--no-machine-code", "T.lean"], "elab"),
                     ("gforth-fast", "x86_64", ["warm", "T.lean"], "elab-native"),

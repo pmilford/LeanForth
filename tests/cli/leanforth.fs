@@ -390,17 +390,26 @@ cli-options
 T{ threaded-code ' cli-way-note printed-as nip -> 0 }T
 T{ machine-code ' cli-way-note printed-as s" note: the checker ran as " says? -> true }T
 T{ other-gforth ' cli-way-note printed-as s" note: machine code not used: this Gforth" says? -> true }T
+\ check --olean says it too, before its run (here the one that names the entry for it).
+: olean-asked ( -- )
+  cli-options s" Init" cli-state opt-olean 2!  s" d" cli-state opt-lean-path 2!
+  check-command drop ;
+T{ machine-code ' olean-asked printed-as s" note: the checker ran as " says? -> true }T
+cli-options
 T{ threaded-code ' cli-coded. printed-as nip  threaded-code ' way-json printed-as s" {}" compare -> 0 0 }T
 T{ machine-code ' cli-coded. printed-as s\"   checker: machine code\n" compare
-   machine-code ' way-json printed-as s\" {\"machineCode\":true}" compare -> 0 0 }T
+   machine-code ' way-json printed-as s\" {\"machineCode\":true,\"machineCodeWords\":0,\"machineCodeWordsNoRoom\":0}" compare -> 0 0 }T
 0 0 cli-machine-option
 T{ threaded-code ' cli-way-note printed-as s" note: machine code not used: " says? -> true }T
 T{ true why-forth s" machine code not used: it is for an export, on gforth-fast and x86-64" compare
    false why-forth s" machine code not used: the checker runs as Forth" compare -> 0 0 }T
-\ The mistakes: with --save-snapshot, and both switches.
+\ The mistakes: with --save-snapshot, with --record, and both switches.
 : snapped ( -- c-addr u ) s" out" cli-save!  [: cli-snap-misuse drop ;] >string-execute ;
 T{ snapped s" --save-snapshot runs without machine code" says? -> true }T
 0 0 cli-save!
+: recorded ( -- c-addr u ) s" out" cli-record!  [: cli-snap-misuse drop ;] >string-execute ;
+T{ recorded s" --record runs without machine code" says? -> true }T
+0 0 cli-record!
 : mistake? ( c-addr u -- flag )   \ found by cli-engines, and forgotten again
   0 cli-state arg-mistake !  cli-engines  cli-state arg-mistake @ count compare 0=
   0 cli-state arg-mistake ! ;
@@ -613,6 +622,10 @@ T{ hide-refused -> 4 true }T
 T{ hide-then-none -> 4 1 0 0 }T
 T{ checks-only elab-fuel-given steps-unwritable -> 0 0 5000 3 }T
 T{ snapshot-text -> 0 0 }T
+\ An export over that snapshot, and one that is not there.
+: over-snapshot ( c-addr u -- code )
+  cli-options text-snap cli-snapshot!  1 cli-files !  cli-check ;
+T{ s" tests/reference/inductive/axioms.ndjson" over-snapshot  s" no-such.ndjson" over-snapshot -> 0 4 }T
 [defined] >string-execute [if]
 : refused-said ( -- c-addr u ) s" the elaboration data was refused at line 1 (error 5)" ;
 T{ ' elab-refused >string-execute refused-said search nip nip -> 4 true true }T

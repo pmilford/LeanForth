@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Build and install the pinned Gforth 1.0.0 from source into PREFIX.
+# Build and install the pinned Gforth 1.0.2 from source into PREFIX.
 #
-# Usage: scripts/install-gforth.sh PREFIX
+# Usage: scripts/install-gforth.sh PREFIX      (README.md: .tools/gforth-1.0.2)
 #
 # Requires curl, a C compiler, make, m4, libtool-bin, libffi-dev, libltdl-dev
 # and pkg-config (Ubuntu package names). The download is rejected unless its
-# SHA-256 matches. That hash was observed on 2026-10-30 and recorded in
-# docs/development/INSTALLATION_LOG.md; upstream does not publish an authenticated one.
+# SHA-256 matches: that of the archive on ftp.gnu.org, whose signature was checked on
+# 2026-12-29 (docs/development/INSTALLATION_LOG.md). Where gpg is installed the signature
+# is checked again, with GNU's keyring in a temporary folder; only its author's key, named
+# below, counts. Nothing is deleted: a Gforth in another folder, such as .tools/gforth
+# (1.0.0, before 2026-12-29), stays and can still be used with GFORTH=.
 # Emacs integration is installed under PREFIX, never into system directories.
 set -euo pipefail
 
 prefix=${1:?usage: install-gforth.sh PREFIX}
-version=1.0.0
-url=https://net2o.de/gforth-dist/Snapshots/$version/gforth-$version.tar.xz
-sha256=79c880b68a4a9aa817b7067c21b79acd5b07149fad78f3f630320db410886fa6
+version=1.0.2
+site=https://ftp.gnu.org/gnu
+url=$site/gforth/gforth-$version.tar.xz
+sha256=4e7573845cdf3af71df6103040ec9e54eddf71adbb744a51e75bc0d644ddbd7e
+signer=E50D62D449FD0E193706C2358B820BB767007C30   # Bernd Paysan, the primary key
 
 case $prefix in /*) ;; *) prefix=$PWD/$prefix ;; esac
 work=$(mktemp -d)
@@ -34,6 +39,19 @@ failed() {
 step "downloading Gforth $version"
 curl -fsSL --retry 3 -o "$work/gforth.tar.xz" "$url" || failed "downloading $url"
 printf '%s  %s\n' "$sha256" "$work/gforth.tar.xz" | sha256sum -c --quiet - || failed "checking the download's SHA-256"
+signed_by_author() {
+  curl -fsSL --retry 3 -o "$work/sig" "$url.sig" &&
+    curl -fsSL --retry 3 -o "$work/keyring.gpg" "$site/gnu-keyring.gpg" && mkdir -m 700 "$work/gpg" &&
+    gpg --homedir "$work/gpg" --no-default-keyring --keyring "$work/keyring.gpg" --status-fd 3 \
+      --verify "$work/sig" "$work/gforth.tar.xz" 3> "$work/status" 2>> "$log" &&
+    grep -q "^\[GNUPG:\] VALIDSIG .* $signer\$" "$work/status"
+}
+if command -v gpg > /dev/null 2>&1; then
+  signed_by_author || failed "checking the download's signature"
+  step "the SHA-256 and the author's signature are right"
+else
+  step "the SHA-256 is right; the signature was not checked (no gpg)"
+fi
 tar -xJf "$work/gforth.tar.xz" -C "$work"
 cd "$work/gforth-$version"
 step "configuring (the full output is in $log)"

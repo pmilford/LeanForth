@@ -43,7 +43,7 @@ class Refused(Exception):
 
 def excluded(text, known):
     """{(file, host): reason} of the lines "FILE HOST REASON" of TEXT; KNOWN is the unit test
-    files. A row without a reason, for no host or for no unit test file is refused: a stale row
+    files. A row without a reason, for no host or for no unit test file (for native: no file at all) is refused: a stale row
     would hide nothing and say it hid something."""
     rows = {}
     for number, line in enumerate(text.splitlines(), 1):
@@ -56,7 +56,8 @@ def excluded(text, known):
         name, host, reason = fields
         if host not in [key for _, key in HOSTS]:
             raise Refused(f"{where}: no host {host}: one of {' '.join(key for _, key in HOSTS)}")
-        if name not in known:
+        # (A Forth file that a test program runs has a native row too: gforth-native.sh reads the table.)
+        if name not in known and not (host == "native" and (ROOT / name).is_file()):
             raise Refused(f"{where}: {name} is no unit test file of make test")
         rows[name, host] = reason.strip()
     return rows

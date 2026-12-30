@@ -740,7 +740,7 @@ Slice 1 of [ADR 0034](../adr/0034-machine-code.md): `elab` and `convert` transla
 One run each, other work on the machine (load 8 to 11), so the counts decide. All reports are equal byte for byte (of the list but for times and sizes).
 
 - **What it costs:** 0.45 s and 2.7 G at each start, for 9,200 words and 1.3 MB of code. So `run` does without: a small function there takes 0.4 s in all.
-- **Not in** `--final`, on plain `gforth`, on another build of Gforth or another processor: as before.
+- **Not on** plain `gforth`, on another build of Gforth or another processor: as before.
 - **What stays Forth outside the checker:** 100 words, nearly all with floating point.
 - **After the review** (words of `src/core` and `src/import` that the checker's entry does not load stay threaded too) `New5` takes 129.8 G instead of 128.4 G; the other rows were not measured again.
 - **Tests:** `make test-native`, `tests/cli/machine-code.fs`; 45 planted faults (`tests/mutants/faults.d/native.toml`); the unit tests that a change reaches (`make test-hosts`) and the corpus of `make test-elab` run on machine code too.
@@ -769,8 +769,8 @@ One run each, other work on the machine (load 5 to 7), so the counts decide. All
 
 ## 23. Machine code for the checker's words, and how far native Lean is (2026-12-29)
 
-Slice 3 of [ADR 0034](../adr/0034-machine-code.md): the checker's words get machine code as our other words do. It is built and switched off by one word, `checker-translated?`; the
-column *all three* is LeanForth with that word true. Slices 1 and 2 are what a user of this branch gets. All three columns contain the third batch (ADR 0033 and others), so their
+Slice 3 of [ADR 0034](../adr/0034-machine-code.md): the checker's words get machine code as our other words do. It is switched on since the owner's yes of 2026-12-29, for
+`--final` too; the column *all three* is what a user gets. All three columns contain the third batch (ADR 0033 and others), so their
 figures are lower than those of section 22.
 
 Whole runs of `bin/leanforth elab FILE` on gforth-fast as a user starts them, one thread, the middle of three rounds taken in turn, load 3.0 to 4.0 on 10 processors; Lean is

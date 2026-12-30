@@ -98,6 +98,7 @@ sys.excepthook = crashed
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests" / "support"))
+import gforth_pin  # noqa: E402
 import lean_pin  # noqa: E402
 import program_receipt as receipts  # noqa: E402
 import program_vc  # noqa: E402
@@ -272,8 +273,7 @@ def safe_name(word):
 
 def find_gforth():
     """$GFORTH, else the checkout's pinned Gforth, else gforth on the PATH."""
-    pinned = ROOT / ".tools" / "gforth" / "bin" / "gforth"
-    return os.environ.get("GFORTH") or (str(pinned) if pinned.is_file() else "gforth")
+    return os.environ.get("GFORTH") or str(gforth_pin.local(ROOT / ".tools") or "gforth")
 
 
 def test_tools():

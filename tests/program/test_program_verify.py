@@ -60,6 +60,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 import program_receipt  # noqa: E402
 import program_verify  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests" / "support"))
@@ -71,8 +72,7 @@ DRIVER = ROOT / "scripts" / "program_verify.py"
 FAKE = ROOT / "tests" / "program" / "verify" / "fake_lean.py"
 CONTRACTS = ROOT / "tests" / "program" / "contracts"
 GOLDEN = ROOT / "tests" / "program" / "verify" / "golden"
-PINNED_GFORTH = ROOT / ".tools" / "gforth" / "bin" / "gforth"
-GFORTH = os.environ.get("GFORTH") or (str(PINNED_GFORTH) if PINNED_GFORTH.is_file() else "gforth")
+GFORTH = os.environ.get("GFORTH") or str(gforth_pin.local(ROOT / ".tools") or "gforth")
 SOURCES = {"lf-clamp": "src/program/clamp.fs", "wrong-clamp-swapped": "src/program/clamp.fs"}
 DISCHARGED = ("lf-clamp", "lf-checked-add", "lf-checked-abs", "lf-in-range")
 REFUTED = ("wrong-clamp-swapped", "wrong-checked-add-total", "wrong-in-range-exclusive")

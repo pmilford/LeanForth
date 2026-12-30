@@ -18,7 +18,7 @@ could pass. A source check finds the rest: a file with any number other than 0, 
 sets `base @ decimal` before it (and the load check sees BASE restored at its end).
 
 Run from the repository root with GFORTH set (the Makefile does this):
-    GFORTH=.tools/gforth/bin/gforth python3 tests/lib/test_standalone.py
+    GFORTH=.tools/gforth-1.0.2/bin/gforth python3 tests/lib/test_standalone.py
 """
 import os
 from pathlib import Path

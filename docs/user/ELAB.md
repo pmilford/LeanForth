@@ -95,16 +95,17 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
-- `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words but the
-  checker's, in about half a second at the start, and of each of Lean's functions at its first call: 11 to 29 % less work for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
-  - **The checker** runs as Forth, and the report's last line says so. (It can be machine code too: that is built and switched off, by one word of the source. A fault in the
-    part of LeanForth that makes the machine code could then make an ordinary run accept a false proof; a run with `--final` or `--no-machine-code` would not. With
-    `--kept` such a fault would last: a proof that the checker accepted as machine code is kept, and later runs of the same kind believe it without checking it
-    again. `--kept --no-machine-code` has a file of its own and does not believe it, and `--final` believes nothing that was kept.)
-  - It needs `gforth-fast` 1.0.0 on x86-64. Where this Gforth is another build, or no room, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth.
-  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
+- `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
+  checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
+  - **The checker** runs as machine code too, with `--final` as well, and the report says so in its last lines: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
+    LeanForth is written in Forth, and that is the text to read. The machine code is made from it by another part of LeanForth, so a fault in that part could make a run accept a
+    false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
+    `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
+  - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
+  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
+  - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
-  - Give the switch to compare the two, or for a fault's full backtrace. Kept proofs of the two ways are kept apart.
+  - Give the switch to compare the two, or for a fault's full backtrace.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -140,7 +141,7 @@ em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported 
 accepted: 2 declarations; refused: 0
 imported constants: 157 reached and checked in this run
 rested on 2213 files, and 1306 more that were opened while the file's code ran; SHA-256 of their list: NUMBER (good.list)
-Gforth 1.0.0: program HASH, image HASH
+Gforth 1.0.2: program HASH, image HASH
 (The number says something only when a final run on another machine gives the same one over as many files. Which files were opened while the file's code ran is the word of the process that ran it, and they were read after it. What is said of Gforth is of this machine and not in it.)
 ```
 
@@ -217,6 +218,8 @@ imported constants: 49 reached; 48 checked in this run; of 1 theorems the statem
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
+
+**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is and is used again only by 1.0.0. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
 
@@ -434,8 +437,8 @@ The last line then says how many of the imported constants checked are hidden fr
   theorems are taken as one, as Lean does ([which proof counts](#two-proofs-of-one-theorem)). Two others give status 2 when a proof or definition of the file needs the
   import's, and also when nothing does (then not with `--trust-imports`, which does not look for it). Lean accepts both until something imports the two.
 - `it uses the imported 'v': two constants named 'A', in M and N`: two modules behind the file's imports have different constants of one
-  name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. (`in this file and in M`: the file has an `unsafe` one of its own.) Status 2, in every way to run `elab`, with
-  `--trust-imports` too (which can name `A` in place of `v`); a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
+  name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. (`in this file and in M`: the file has an `unsafe` one of its own.) Status 2, in every way to run `elab` that checks the imports. `--trust-imports`
+  meets it only in what it reads, statements and definitions (it can name `A` in place of `v`), and not in the hidden proof of an import, which it believes: then the status is 6, on trust; a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
   `False` ([BEYOND_LEAN.md](../project/BEYOND_LEAN.md), BI-28).
 - `it uses the imported 'v': ` and then why a module could not be read: LeanForth reads the modules that Lean left out too. Status 2 for each declaration that needs an import.
 - `it uses the imported 'x', which LeanForth's kernel rejected; it is of the module M, and Lean does not check imports`: the import is wrong, not the
@@ -579,7 +582,7 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 (`.olean`), the seeds, a report of an earlier run. Nothing undoes that. Only the [kept proofs](#kept-proofs) are closed to it. The run that it happens in is safe from it in this much: the
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
-through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
+through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). The text of the Lean file is read once, before any of its code runs. When a pipe's file would have to be run a second time by a process of its own (the run without kept proofs that follows one that could not answer), there is no verdict: status 2. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
 files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
 

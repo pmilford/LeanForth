@@ -14,7 +14,7 @@
 # when GFORTH is set (see below). count and reexport, which check no
 # proof, use gforth-fast (about 3.3 times faster on large exports,
 # docs/development/NDJSON_READER.md). With GFORTH unset the engine is the
-# pinned one in .tools/gforth of this checkout (scripts/install-gforth.sh),
+# pinned one in .tools of this checkout (gforth-1.0.2, else gforth: scripts/start-limit.sh),
 # else one on PATH. A set GFORTH names the engine and is used as it is (the
 # Makefile's tests set it to the checking engine); --fast then looks for
 # the gforth-fast in its folder. When no gforth-fast is found, the run

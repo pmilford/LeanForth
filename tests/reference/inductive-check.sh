@@ -21,10 +21,12 @@
 #
 # Usage, from the repository root:
 #   LEAN=.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean \
-#   GFORTH=.tools/gforth/bin/gforth bash tests/reference/inductive-check.sh
+#   GFORTH=.tools/gforth-1.0.2/bin/gforth bash tests/reference/inductive-check.sh
 set -eu
 . "$(dirname "${BASH_SOURCE[0]}")/../support/pinned-lean.sh"
-gforth=${GFORTH:-.tools/gforth/bin/gforth}
+. scripts/start-limit.sh
+lf_local_gforth .tools gforth || true
+gforth=${GFORTH:-$lf_gforth}
 version=$("$lean" --version)
 case "$version" in
   'Lean (version 4.35.0,'*) ;;

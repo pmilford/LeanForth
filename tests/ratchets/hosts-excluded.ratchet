@@ -1,6 +1,7 @@
 # The unit test files a Gforth host cannot run, read by scripts/test-hosts.py (make test-hosts):
 # FILE HOST REASON, HOST one of gforth, fast, native (words of src/ as machine code; a file for which none is made fails there), 073. A file listed is said on every run, with its
-# reason, and not run on that host. A row for no unit test file of make test is refused.
+# reason, and not run on that host. A row for no unit test file of make test is refused,
+# but for native: tests/support/gforth-native.sh reads its rows too, for a file that a test program runs.
 tests/cli/elab.fs 073 the test captures output with >string-execute, a word of Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/elab-all.fs 073 the reports of its files are captured, which needs Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
 tests/cli/final-run.fs 073 its report is captured, and there is no final run there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
@@ -13,7 +14,7 @@ tests/bridge/kept-store.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab.fs native replace-word, as for env-snapshot.fs; bin/leanforth elab itself runs on machine code
 tests/cli/elab-all.fs native replace-word, as for env-snapshot.fs
 tests/cli/elab-kept.fs native replace-word, as for env-snapshot.fs
-tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; a final run has no machine code
+tests/cli/final-run.fs native replace-word, as for env-snapshot.fs; test-elab-final runs bin/leanforth itself on machine code
 tests/il/run-cli.fs native --trace-stop names the Forth words on the return path, where machine code leaves none; bin/leanforth run has no machine code
 tests/bridge/kept.fs native replace-word, as for env-snapshot.fs
 tests/bridge/kept-doubles.fs native replace-word, as for env-snapshot.fs
@@ -35,3 +36,8 @@ tests/cli/machine-code.fs native loads elab-native.fs, which makes the machine c
 tests/cli/words-both-ways.fs native it makes the machine code itself, on gforth-fast, and changes the words back to compare
 tests/cli/kept-closed.fs 073 it sets HOME and the store's names, for which 0.7.3 has no word, and there are no kept proofs there, as no process is copied; src/load/elab.fs itself loads on 0.7.3
 tests/cli/warm-request.fs 073 the system tells nothing of a file there (no system call), so no file is taken for a plain one; and no process is copied, so warm is refused before it
+tests/elab/fork-server-double.fs native the double of elab-server.fs loads no file of src/, so there is no word to translate; the server itself runs as machine code in test-elab
+tests/support/scratch.fs native the test words' own file, run alone by tests/scripts/test_with_scratch.py: it loads no file of src/
+tests/program/memory-frame-differential.fs native Gforth's own words, whose answers memory-frame-differential.sh compares with Lean's: it loads no file of src/
+tests/program/memory-reference-table.fs native Gforth's own words, whose answers memory-reference-differential.sh compares with Lean's: it loads no file of src/
+tests/program/program-values-table.fs native Gforth's own words, whose answers program-values-differential.sh compares with Lean's: it loads no file of src/

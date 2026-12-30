@@ -27,9 +27,9 @@ if [ "${1:-}" = --reimport ]; then reimport=true; shift; fi
 [ $# -eq 2 ] || usage
 source_file=$1
 copy=$2
+. scripts/start-limit.sh   # lf_local_gforth, and lf_gforth_options: the stack sizes bin/leanforth passes
 if [ -z "${GFORTH:-}" ]; then
-  GFORTH=.tools/gforth/bin/gforth-fast
-  [ -x "$GFORTH" ] || GFORTH=gforth-fast
+  if lf_local_gforth .tools gforth-fast; then GFORTH=$lf_gforth; else GFORTH=gforth-fast; fi
 fi
 # No start-up file (Gforth 1.0's GFORTH_ENV or ~/.config/gforthrc0), as in
 # bin/leanforth: it could define a test hook and change the run.
@@ -49,7 +49,6 @@ temporary=$(mktemp -d)
 trap 'rm -f "$temporary/copy-fifo" "$temporary/cmp" "$temporary/sum"; rmdir "$temporary"' EXIT
 
 # Re-export into the file named $1; the tool prints one line.
-. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
 lf_gforth_options scripts
 reexport() {
   "$GFORTH" $lf_options src/import/ndjson-emit.fs -e "s\" $source_file\" s\" $1\" reexport bye" </dev/null

@@ -874,7 +874,9 @@ T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file
 \ The same constant over other imports than the module file's (which has none) is not Lean's.
 : importing-m ( xt -- )   \ xt while the header has `import M`
   mk-empty-array s" M" nm import-of array-push parsed-imports !  execute  parsed-imports @ dec  parsed-imports off ;
-T{ [: ['] plain s\" the file's constants are not all Lean's\n  the imports are not those of Lean's file: only here: 1 (import M); only in Lean's: 0\n  equal: 1; " compared-says ;]
+: other-imports-told ( -- n flag )
+  ['] plain s\" the file's constants are not all Lean's\n  the imports are not those of Lean's file: only here: 1 (import M); only in Lean's: 0\n  equal: 1; " compared-says ;
+T{ ' other-imports-told
    importing-m -> 7 true }T
 T{ ' plain-abbrev s" not all Lean's" compared-says
    ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
@@ -936,7 +938,9 @@ T{ ' good s" compared with" says -> 0 false }T
 T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]},\"renumbered\":{\"constants\":0,\"first\":[]},\"noted\":{\"constants\":0,\"first\":[]},\"quoted\":{\"constants\":0,\"first\":[]},\"placed\":{\"constants\":0,\"first\":[]}}}\n" json-beside
    ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
    -> 0 true 0 true 7 true }T
-T{ [: ['] plain s\" \"same\":false,\"imports\":{\"onlyHere\":[\"import M\"],\"onlyInLean\":[]},\"checked\":{\"equal\":{\"constants\":1," json-beside ;]
+: other-imports-json ( -- n flag )
+  ['] plain s\" \"same\":false,\"imports\":{\"onlyHere\":[\"import M\"],\"onlyInLean\":[]},\"checked\":{\"equal\":{\"constants\":1," json-beside ;
+T{ ' other-imports-json
    importing-m -> 7 true }T
 T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
 T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
@@ -1652,12 +1656,14 @@ T{ ' honest s\" not checked\nthe checker ran as Forth\n" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":false,\"machineCodeRefused\":0," trusted-json -> 6 true }T
 ' translated checker-by
 T{ ' honest s\" ---- LeanForth's report ----\nt: accepted; axioms: none;" as-module -> 0 true }T
-T{ ' honest s\" not checked\nthe checker ran as machine code (--no-machine-code: as Forth)\n" as-module -> 0 true }T
+T{ ' honest s\" not checked\nthe checker ran as machine code; to check all of it as Forth: --no-machine-code\n" as-module -> 0 true }T
 T{ ' honest s\" \"importsTrusted\":true,\"machineCode\":true,\"checkerMachineCode\":true,\"machineCodeRefused\":0," trusted-json -> 6 true }T
 7 bodies-refused !   \ (Lean's functions that the generator gave back)
-T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7," trusted-json -> 6 true }T
+5 words-without-room !   \ (words of ours that found no room, which the line tells)
+T{ ' honest s\" \nthe checker ran as machine code, but for 5 words that found no room; to check " as-module -> 0 true }T
+T{ ' honest s\" \"checkerMachineCode\":true,\"machineCodeRefused\":7,\"machineCodeWords\":0,\"machineCodeWordsNoRoom\":5," trusted-json -> 6 true }T
 T{ ' honest s\" \nmachine code refused, run as Forth: 7 of Lean's functions\naccepted: 1 " as-module -> 0 true }T
-0 bodies-refused !
+0 bodies-refused !  0 words-without-room !
 T{ ' honest s" machine code refused" as-module -> 0 false }T
 threaded-code code-mode !
 T{ ' honest s" machine code" as-module -> 0 false }T
@@ -2034,11 +2040,6 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
-\ Nor does it run machine code, whichever entry was loaded.
-: final-parsed ( mode -- code )
-  code-mode @ >r  code-mode !  arguments{ s" --final" arg+ s" a.lean" arg+ parsed-code
-  r> code-mode ! ;
-T{ machine-code final-parsed threaded-code final-parsed other-gforth final-parsed -> 4 0 0 }T
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T
@@ -2099,4 +2100,14 @@ include elab-warm-runs.fs   \ (the same)
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ ---- The file is read once, before its code can change it: a pipe has its bytes no second
+\ time. (Last: the words replaced here stay so.)
+variable readings
+: reading ( -- s ) 1 readings +!  readings @ 1 = if s" all" else s" " then mk-string ;
+: only-read ( -- )
+  ['] reading ['] text-from-file replace-word  [: drop ;] ['] header-read! replace-word
+  [: drop ;] ['] begin-pass replace-word  [: ;] ['] run-begun replace-word ;
+only-read  el /el erase
+T{ imports-begun  file-text string-text s" all" compare  file-text string-text nip
+   readings @ -> 0 3 1 }T
 ." elab: done" cr bye

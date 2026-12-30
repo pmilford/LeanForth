@@ -88,7 +88,7 @@ require ../rt/io.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
-require ./code-mode.fs
+require ./checker-way.fs
 require ../bridge/add-decl.fs
 require ../bridge/ask.fs
 require ../bridge/recheck.fs
@@ -224,7 +224,7 @@ end-structure
 : .code-mode ( -- )
   code-mode-note dup 0= json? or if 2drop else type cr then ;
 \ The last line of every report with verdicts: how the checker that gave them ran.
-: .checker-way ( -- ) checker-way type cr ;
+: .way-line ( -- ) .checker-way cr ;
 : .trust ( -- )
   .code-mode  el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
@@ -316,8 +316,6 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : ?to-lf-kept ( -- )
   to-lf? keeps? and el el-all @ 0= and
   s" -o FILE.lf is not given with --kept, but with a list: --all" ?malformed ;
-: ?final-code ( -- )
-  final-run? machine-code? and s" --final runs without machine code" ?malformed ;
 : ?to-lf ( -- )
   to-lf? final-run? and s" -o FILE.lf is not given with --final" ?malformed  ?to-lf-kept
   el el-convert @ to-lf? 0= and
@@ -334,7 +332,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
-  el el-rested 2@ nip 0<> final-one? 0= and if usage then  ?final-code
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then
   output? if ?-o then ;
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
@@ -378,10 +376,13 @@ texts-end constant seed-files
   swap 0 ctor-get counted error-text why! elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
-: file-text ( -- s )
-  el el-text @ ?dup if counted exit then
+: text-from-file ( -- s )
   file-name io-mk-world read-bytes exit-malformed io-value {: bytes :}
   el el-file 2@ bytes sarray-cptr bytes sarray-size bytes-used  bytes decode-lossy-utf8 ;
+: file-text ( -- s ) el el-text @ ?dup if counted else text-from-file then ;
+\ Read once for all that asks for it: a pipe, as of <( COMMAND ), gives its bytes to one
+\ reading alone, and the file's own code can change the file.
+: text-once ( -- ) el el-text @ 0= if text-from-file el el-text ! then ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
@@ -491,7 +492,7 @@ defer text-out ( -- )  ' noop is text-out
 \ What Lean needs before the file's text; done already in a process that goes on from the
 \ imports of this very header (cli/warm-attempt.fs).
 : imports-begun ( -- )
-  file-text header-read!  el el-module @ begin-pass ?main-name run-begun ;
+  text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun ;
 defer imports-made? ( -- flag )  ' false is imports-made?
 : (elaborated) ( -- )
   imports-made? 0= if imports-begun then
@@ -1114,11 +1115,14 @@ texts-end constant cmp-texts
   trusting? if j-trusted# else j-accepted# then
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
+: j-code# ( -- )
+  bodies-refused @ s" machineCodeRefused" j-n
+  code-words @ s" machineCodeWords" j-n
+  words-without-room @ s" machineCodeWordsNoRoom" j-n ;
 : j-code ( -- )
   s" machineCode" jw jw-key machine-code? jw jw-bool
   machine-code? 0= if exit then
-  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool
-  bodies-refused @ s" machineCodeRefused" j-n ;
+  s" checkerMachineCode" jw jw-key checker-native? jw jw-bool  j-code# ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" final" jw jw-key final-run? jw jw-bool
@@ -1179,7 +1183,7 @@ texts-end constant cmp-texts
 : t-summary ( -- )
   .text-notes  t-refused-code  t-declared
   trusting? if t-believed else t-counts cli-not-proved-noted then
-  .checker-way
+  .way-line
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -1366,7 +1370,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 : t-stopped ( partial? -- )
   0= if exit then  t-cut-short t-declared
   ." imported constants: " ['] any-slot library# .decimal
-  ."  reached and checked in this run" t-relaxed# cr .checker-way ;
+  ."  reached and checked in this run" t-relaxed# cr .way-line ;
 \ (Once the report has begun a new line is begun: a fault may have cut one off.)
 : .why ( -- )
   el el-begun @ if cr else .begin then  json? if exit then

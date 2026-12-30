@@ -16,7 +16,7 @@ each with one concrete example in three forms:
   independently.
 
 Every Forth example below was run on 2026-11-02 (commit `fc558cc`) with the
-pinned Gforth 1.0.0 and with Gforth 0.7.3, CI's portability host, and
+pinned Gforth 1.0.2 and with Gforth 0.7.3, CI's portability host, and
 printed exactly the output shown. Every Lean example was checked with the
 pinned Lean 4.35.0 binary and `-DwarningAsError=true`; the two examples that
 Lean must reject were run and rejected with the messages quoted. The
@@ -33,7 +33,7 @@ Start Gforth in the repository root with every module loaded, then paste
 the prelude below, then one example:
 
 ```sh
-.tools/gforth/bin/gforth src/main.fs
+.tools/gforth-1.0.2/bin/gforth src/main.fs
 ```
 
 Each example starts with `fresh`, which empties the stores, so earlier

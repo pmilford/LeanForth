@@ -2,7 +2,7 @@
 
 Usage (from the repository root):
   python3 tests/lib/bignum_bench.py [--gforth PATH ...] [--seed N]
-Default engines: .tools/gforth/bin/gforth and gforth-fast.
+Default engines: .tools/gforth-1.0.2/bin/gforth and gforth-fast.
 
 For numbers of 10, 100, 1,000 and 10,000 decimal digits (fixed seed) it
 times addition, multiplication, division and remainder of a 2n-digit
@@ -71,8 +71,8 @@ def main():
     parser.add_argument("--gforth", action="append")
     parser.add_argument("--seed", type=int, default=20261102)
     args = parser.parse_args()
-    engines = args.gforth or [str(ROOT / ".tools/gforth/bin/gforth"),
-                              str(ROOT / ".tools/gforth/bin/gforth-fast")]
+    engines = args.gforth or [str(ROOT / ".tools/gforth-1.0.2/bin/gforth"),
+                              str(ROOT / ".tools/gforth-1.0.2/bin/gforth-fast")]
     rng = random.Random(args.seed)
     cases = [(digits, case) for digits in SIZES for case in operands(rng, digits)]
     timings = {gforth: forth_ns(gforth, [c for _, c in cases]) for gforth in engines}

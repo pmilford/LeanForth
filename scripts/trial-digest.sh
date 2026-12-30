@@ -7,16 +7,15 @@
 #
 # Usage, from the repository root (any of the three numbers may be given):
 #   bash scripts/trial-digest.sh [FIRST [N [STEPS]]]
-# GFORTH_FAST names the engine (default .tools/gforth/bin/gforth-fast, else
+# GFORTH_FAST names the engine (default the pinned one in .tools, else
 # gforth-fast on the PATH).
 set -eu
 first=${1:-1} n=${2:-2000} steps=${3:-300}
 engine=${GFORTH_FAST:-}
+. scripts/start-limit.sh   # lf_local_gforth, and lf_gforth_options: the stack sizes bin/leanforth passes
 if [ -z "$engine" ]; then
-  if [ -x .tools/gforth/bin/gforth-fast ]; then engine=.tools/gforth/bin/gforth-fast
-  else engine=gforth-fast; fi
+  if lf_local_gforth .tools gforth-fast; then engine=$lf_gforth; else engine=gforth-fast; fi
 fi
-. scripts/start-limit.sh   # lf_gforth_options: scripts/gforth-options, the stack sizes bin/leanforth passes
 lf_gforth_options scripts
 "$engine" $lf_options tests/support/trial-digest.fs -e "$first $n $steps trials .tally bye" </dev/null \
   | md5sum | cut -c1-12

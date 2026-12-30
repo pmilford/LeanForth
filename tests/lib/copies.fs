@@ -305,6 +305,8 @@ cs copies-free
 \ A system that gives no way to the score makes no copies: it could stop this process first.
 : opens-again ( flag -- flag ) 1 and pr-set-dumpable swap nr-prctl call-2 0= ;
 true opens-again drop
+\ (Here the way to the score is opened, which a process closed before does not do: it is shut.)
+T{ next-fd init-and-free next-fd rot = -> 0 true }T   true opens-again drop
 : no-score ( -- 0 ) 0 ;
 ' no-score ' oom-score-open replace-word
 T{ next-fd 2 9 cs copies-init swap next-fd = -> outcome-unsupported true }T

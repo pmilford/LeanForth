@@ -841,9 +841,20 @@ end-structure
     begin oldest one-more? while repeat
     oldest item it-state @ it-runs = if oldest process-heard then
     oldest 1+ to oldest repeat ;
+\ A process of its own reads the file again. One that is no file on the disk, a pipe say,
+\ gave this run its text and has none left: nothing is said of that then.
+: no-plain-file? ( c-addr u -- flag ) {: a u :}  a u absent? a u plain-file? or 0= ;
+: read-out? ( item -- flag )
+  {: it :}  it it-text @ 0<>  it it-file @ string-text no-plain-file?  and ;
+: read-out-why ( -- c-addr u )
+  s" it is to be checked by a process of its own, and its text can be read only once" ;
+: ?read-out ( item -- )
+  {: it :}  it to-begin? it read-out? and if
+    read-out-why msg-new exit-undecided it lost then ;
 \ What a run whose library broke has not checked, and the files set apart.
 : ?rest-alone ( -- )
   library-broken? if ['] left-alone al al-items slab-each then
+  ['] ?read-out al al-items slab-each
   ['] to-begin? items-with if with-file then ;
 
 \ --kept: the files whose checks believed a proof that was checked before.
@@ -917,7 +928,7 @@ end-structure
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
-  .checked .texts .placed .library .stated .handed .over-kept .refused-code .checker-way ;
+  .checked .texts .placed .library .stated .handed .over-kept .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
   over-kept# ?dup if s" filesOverKept" j-n then ;

@@ -29,8 +29,11 @@ T{ s" /x/src/kernel/check.fs" checker-file?  s" /x/src/core/lf.fs" checker-file?
    s" ../src/import/a.fs" checker-file? -> true true true }T
 T{ s" /x/src/lib/slab.fs" checker-file?  s" src/bridge/add-decl.fs" checker-file?
    s" src/kernels/a.fs" checker-file? -> false false false }T
-T{ s" *terminal*" gforths-file?  s" /a/share/gforth/1.0.0/see.fs" gforths-file?
-   s" /a/src/lib/slab.fs" gforths-file? -> true true false }T
+\ A file of a folder below that of this Gforth's own files, whichever version runs.
+: in-gforths ( c-addr u -- c-addr2 u2 ) 2>r  s" /x/gforth/" version-string s+ 2r> s+ ;
+T{ s" *terminal*" gforths-file?  s" /see.fs" in-gforths gforths-file?
+   s" /a/src/lib/slab.fs" gforths-file?  s" /x/gforth/0.9.9/see.fs" gforths-file?
+   -> true true false false }T
 T{ ' lf-check-verdict. now-class  ' lf-term-capacity! now-class  ' slab-push now-class
    -> threaded-word checkers threaded-word checkers inner-word checkers }T
 : class-if ( xt translated? -- class )
@@ -41,12 +44,15 @@ T{ ' lf-check-verdict. true class-if  ' slab-push true class-if
    ' elab-run true class-if -> translated-word translated-word translated-word }T
 T{ ' elab-run now-class  ' convert-run now-class -> translated-word translated-word }T
 \ (LeanForth in a folder of the name that Gforth's own have: the checker's files first.)
-T{ 0 s" /x/gforth/1.0.0/lf/src/kernel/check.fs" false named-class
-   0 s" /x/gforth/1.0.0/lf/src/core/lf.fs" true named-class
-   0 s" /x/gforth/1.0.0/see.fs" false named-class  0 s" /x/gforth/1.0.0/see.fs" true named-class
+T{ 0 s" /lf/src/kernel/check.fs" in-gforths false named-class
+   0 s" /lf/src/core/lf.fs" in-gforths true named-class
+   0 s" /see.fs" in-gforths false named-class  0 s" /see.fs" in-gforths true named-class
    -> threaded-word translated-word inner-word inner-word }T
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T
+
+\ How many words that is, for the reports; and none found the region full.
+T{ code-words @ 5000 > words-without-room @ without-room -> native-engine? 0 0 }T
 
 \ ---- What the run says of itself when words were translated, and when none was.
 : mode-after ( n -- mode )
@@ -67,10 +73,12 @@ native-engine? 0= [if]
   .( cli/machine-code.fs: another engine, nothing changed; all tests passed) cr bye
 [then]
 T{ code-mode @ code-mode-note nip code-mode-name s" machine code" compare -> machine-code 0 0 }T
-: way-of ( mode -- c-addr u ) code-mode @ >r  code-mode ! checker-way  r> code-mode ! ;
+: way-of ( mode -- c-addr u )
+  code-mode @ >r  code-mode !  ['] .checker-way >string-execute  r> code-mode ! ;
 T{ machine-code way-of s" the checker ran as Forth" compare 0= -> checker-translated? 0= }T
-T{ machine-code way-of s" the checker ran as machine code (--no-machine-code: as Forth)" compare 0=
-   checker-native? -> checker-translated? dup }T
+T{ machine-code way-of
+   s" the checker ran as machine code; to check all of it as Forth: --no-machine-code"
+   compare 0= -> checker-native? }T
 T{ threaded-code way-of s" the checker ran as Forth" compare
    code-differs way-of s" the checker ran as Forth" compare -> 0 0 }T
 

@@ -30,7 +30,9 @@ def reaches_source(path, seen):
 
 
 def loads(path, line):
-    return [os.path.join(os.path.dirname(path), name) for name in LOAD.findall(line)]
+    """The files that LINE of PATH loads; ~+/ is the working directory, as in Gforth."""
+    return [name[3:] if name.startswith("~+/") else os.path.join(os.path.dirname(path), name)
+            for name in LOAD.findall(line)]
 
 
 def native_place(path):

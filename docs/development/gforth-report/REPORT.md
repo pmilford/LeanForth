@@ -1,4 +1,4 @@
-# Gforth 1.0.0: wrong encodings in the x86-64 assembler, and five other faults
+# Gforth 1.0.0 and 1.0.2: wrong encodings in the x86-64 assembler, and five other faults
 
 Hello,
 
@@ -9,18 +9,19 @@ thank you for Gforth. While using `arch/amd64/asm.fs` from a code generator writ
 
 ## Version and platform
 
-- Gforth 1.0.0 amd64, engines `gforth` and `gforth-fast` (the same results on both), built from `gforth-1.0.0.tar.xz` with `./configure --prefix=... --with-lispdir=...`, `make`, `make install`; GCC 13.3.0; no changes to the sources.
+- Gforth 1.0.0 and 1.0.2 amd64, engines `gforth` and `gforth-fast` (the same results on all four, unless said), built from `gforth-1.0.0.tar.xz` and `gforth-1.0.2.tar.xz` with `./configure --prefix=... --with-lispdir=...`, `make`, `make install`; GCC 13.3.0; no changes to the sources.
 - Ubuntu 24.04 (x86-64, glibc 2.39) under WSL2, Linux 6.18.
 - Reference: GNU `as` and `objdump`, Binutils 2.42.
-- `arch/amd64/asm.fs` of the development source is byte for byte the file of 1.0.0, so part one should hold there too. I compared the `master` branch of the GitHub mirror (commit 1d5eb4082462, 20 November 2026) and the snapshot 1.0.2 (12 November 2026), on 28 December 2026. I did not build these versions.
+- `arch/amd64/asm.fs` is byte for byte the same file in 1.0.0, in 1.0.2 and in the development source (the `master` branch of the GitHub mirror, commit 1d5eb4082462, 20 November 2026; that one I only compared, on 28 December 2026).
+- What was run on 1.0.2, on 29 December 2026: `repro.fs` without and with the patch, the example `low` below, and the programs of part two with their cures, on both engines. The other counts and runs are from 1.0.0.
 
 ## How to reproduce
 
     gforth repro.fs -e bye
 
-This prints, for 51 instructions, the bytes that Gforth makes beside the expected ones. It executes none of them. With 1.0.0 all 51 are wrong; with the patch none is.
+This prints, for 51 instructions, the bytes that Gforth makes beside the expected ones. It executes none of them. With 1.0.0 and with 1.0.2 all 51 are wrong; with the patch none is.
 
-For the comparison I assembled 69,956 instructions with Gforth and with GNU `as` (sizes b, w, d, q; all 16 registers as source, destination, base and index; displacements of 0, 8 and 32 bits; the integer, x87, MMX, 3DNow! and SSE instructions of the file, in 64-bit mode) and compared what `objdump` makes of the bytes. The modes `.86` and `.386` were not compared.
+For the comparison I assembled 69,956 instructions with Gforth 1.0.0 and with GNU `as` (sizes b, w, d, q; all 16 registers as source, destination, base and index; displacements of 0, 8 and 32 bits; the integer, x87, MMX, 3DNow! and SSE instructions of the file, in 64-bit mode) and compared what `objdump` makes of the bytes. The modes `.86` and `.386` were not compared.
 
 ---
 
@@ -64,7 +65,7 @@ For the comparison I assembled 69,956 instructions with Gforth and with GNU `as`
 | 21 | `mm1 bx ) movntq` | `0F E7 D9` | invalid (register as destination) | `0F E7 0B` |
 | 22 | `xmm1 xmm2 cvttpd2dq` | `66 0F 5B D1` | `cvtps2dq xmm2,xmm1` | `66 0F E6 D1` |
 
-I also ran a small `abi-code` word for each number except 14, each in its own process, on both engines. Each gave a wrong result or an exception with 1.0.0 and the right result with the patch. For example, this prints 0 and not 5:
+I also ran a small `abi-code` word for each number except 14, each in its own process, on both engines of 1.0.0. Each gave a wrong result or an exception with 1.0.0 and the right result with the patch. For example, this prints 0 and not 5, on 1.0.2 too:
 
     abi-code low ( x -- y )
       si push  di ) si mov  .d dx dx xor  sil dl mov  si pop
@@ -132,9 +133,9 @@ By reading only: `arch/386/asm.fs` has the same lines for 3 (`bp )`), 12, 16, 17
 
 ## The patch
 
-`asm.patch` (`patch -p1`) changes only `arch/amd64/asm.fs`, and applies to 1.0.0 and to the current source. Results of the comparison, on both engines:
+`asm.patch` (`patch -p1`) changes only `arch/amd64/asm.fs`, and applies to 1.0.0, to 1.0.2 and to the current source. Results of the comparison, on both engines:
 
-| | Instructions |
+| | Instructions (1.0.0) |
 |---|---|
 | compared | 69,956 |
 | right in 1.0.0 | 45,133 |
@@ -170,7 +171,7 @@ These places are the same in the manual of 1.0.2.
 
 # Part two: outside the assembler
 
-I saw all five on Gforth 1.0.0, with both `gforth` and `gforth-fast`. The source files concerned (`unix/pthread.fs`, `except.fs`, `kernel/int.fs`, `kernel/comp.fs`, `fold.fs`) differ in the snapshot 1.0.2 only in their copyright lines, but I did not run that version.
+I saw all five on Gforth 1.0.0 and on 1.0.2, with both `gforth` and `gforth-fast`. The source files concerned (`unix/pthread.fs`, `except.fs`, `kernel/int.fs`, `kernel/comp.fs`, `fold.fs`) differ between the two versions only in their copyright lines.
 
 ## A. A new task shares two heap strings with its creator, and THROW corrupts the heap
 
@@ -184,9 +185,9 @@ I saw all five on Gforth 1.0.0, with both `gforth` and `gforth-fast`. The source
     : finished ( -- ) begin ready @ 3 < while 1 ms repeat ;
     finished .( all done) cr bye
 
-Expected: "all done". Got, in each of eleven runs (six with `gforth`, five with `gforth-fast`): a crash with status 139, usually after the message "double free or corruption (!prev)".
+Expected: "all done". Got, in each of eleven runs of 1.0.0 (six with `gforth`, five with `gforth-fast`) and in each of six of 1.0.2 (three with each engine): a crash with status 139, usually after the message "double free or corruption (!prev)".
 
-*Cause:* `newtask4` copies the creator's user area, and with it the pointers in `stored-backtrace` and `error-stack`. `thread-init` does not reset them. Each THROW inside a CATCH then resizes the same heap block from several threads. *Change:* `stored-backtrace off  error-stack off` in `thread-init`. With this line before the program, eight runs of eight ended with "all done":
+*Cause:* `newtask4` copies the creator's user area, and with it the pointers in `stored-backtrace` and `error-stack`. `thread-init` does not reset them. Each THROW inside a CATCH then resizes the same heap block from several threads. *Change:* `stored-backtrace off  error-stack off` in `thread-init`. With this line before the program, eight runs of eight of 1.0.0, and one with each engine of 1.0.2, ended with "all done":
 
     :noname defers thread-init  stored-backtrace off  error-stack off ; is thread-init
 
@@ -198,20 +199,20 @@ Expected: "all done". Got, in each of eleven runs (six with `gforth`, five with 
     : scan ( -- ) 4200 3900 do cr i . i t . loop ;
     scan bye
 
-Expected: 0 for each depth that fits, then -5. Got: the program stops at some depth and does not go on. With the default stack size, single calls of `t` gave:
+Expected: 0 for each depth that fits, then -5. Got: the program stops at some depth and does not go on. With the default stack size, single calls of `t` gave, on 1.0.0 and 1.0.2 alike:
 
 | Engine | 0 | no return | -5 |
 |---|---|---|---|
 | `gforth` | up to 4069 | 4070 to 4075 | from 4076 |
 | `gforth-fast` | up to 3941 | 3942 to 3947 | from 3948 |
 
-*Cause:* `(try)` in `prim` pushes six cells, but sets `SPs->handler = rp-6` before the pushes are done. When the stack has room for fewer than six cells, a push faults in the guard page, and `handler` already points there. The signal handler enters `throw` with -5, `fast-throw` reads its frame at `handler`, this faults again, `throw` is entered again, and so on without end. I looked at `handler` in `store-backtrace`: at the six depths it points 1 to 6 cells below the last readable cell, and the same -5 comes again and again. From 4076 (3948) on, `down` itself faults first, and `handler` is still the outer frame. `included` and `evaluate` have such depths too (seen with `gforth`). `(try)` is the same in the snapshot 1.0.2.
+*Cause:* `(try)` in `prim` pushes six cells, but sets `SPs->handler = rp-6` before the pushes are done. When the stack has room for fewer than six cells, a push faults in the guard page, and `handler` already points there. The signal handler enters `throw` with -5, `fast-throw` reads its frame at `handler`, this faults again, `throw` is entered again, and so on without end. I looked at `handler` in `store-backtrace`: at the six depths it points 1 to 6 cells below the last readable cell, and the same -5 comes again and again. From 4076 (3948) on, `down` itself faults first, and `handler` is still the outer frame. `included` and `evaluate` have such depths too (seen with `gforth`). `(try)` is the same in both versions.
 
 *Change:* touch the last of the six cells before `handler` is set, for example with this line at the start of `(try)`:
 
     (void)*(volatile Cell *)(rp-6);
 
-I have not built Gforth with it. The same idea in Forth works: with a word before the CATCH that pushes twelve cells and drops them, no depth hangs on either engine (4040 to 4090 with `gforth`, 3920 to 3960 with `gforth-fast`).
+I have not built Gforth with it. The same idea in Forth works, on both versions: with a word before the CATCH that pushes eight cells and drops them, no depth hangs on either engine (4040 to 4090 with `gforth`, 3920 to 3960 with `gforth-fast`).
 
 ## C. `-$10` is not a number after `$-10`
 
@@ -223,7 +224,7 @@ Expected: `-16 -16`, since the manual says of base prefix and sign that "Gforth 
 
 ## D. Exit status 0 after an uncaught error, when BASE is 0
 
-A file with the line `0 base ! foo`, run as `gforth file.fs`, ends with "uncaught exception: Division by zero", because the error report divides by `BASE`. The exit status is 0; for `foo` alone it is 1. A test script therefore takes the failed run for a good one. Setting `BASE` to 0 is my mistake, of course, but the status should not be 0.
+A file with the line `0 base ! foo`, run as `gforth file.fs`, ends with "uncaught exception: Division by zero", because the error report divides by `BASE`. (On this system `gforth-fast` said "Cannot allocate memory" instead, on both versions.) The exit status is 0; for `foo` alone it is 1. A test script therefore takes the failed run for a good one. Setting `BASE` to 0 is my mistake, of course, but the status should not be 0.
 
 ## E. A word made with `;code` or `set-execute` cannot be compiled
 
@@ -234,13 +235,13 @@ A file with the line `0 base ! foo`, run as `gforth file.fs`, ends with "uncaugh
 
 Expected: `5 5`. Got: `5`, then "Return stack overflow" at `five` in the definition of `t`. A child of a defining word with `;code` fails in the same way, and so does any word after `' general-compile, set-optimizer`.
 
-*Cause:* these words get `general-compile,` as their `compile,` method, "a (slow) implementation of `compile,` that works for every word": `postpone literal postpone execute`. But `fold.fs` optimizes `execute` after a known literal into `lits> compile,`. That calls the word's `compile,` method, which is `general-compile,` again, and so on until the return stack is full. `kernel/comp.fs` and `fold.fs` have the same code in the snapshot 1.0.2.
+*Cause:* these words get `general-compile,` as their `compile,` method, "a (slow) implementation of `compile,` that works for every word": `postpone literal postpone execute`. But `fold.fs` optimizes `execute` after a known literal into `lits> compile,`. That calls the word's `compile,` method, which is `general-compile,` again, and so on until the return stack is full. `kernel/comp.fs` and `fold.fs` have the same code in both versions.
 
 *Change:* write the literal out before `execute`, so that it is not folded:
 
     : general-compile, ( xt -- )  postpone literal lits, postpone execute ;
 
-I did not rebuild the image with this. Given to a word by `set-optimizer` under another name, it works on both engines.
+I did not rebuild the image with this. Given to a word by `set-optimizer` under another name, it works on both engines of both versions.
 
 ---
 

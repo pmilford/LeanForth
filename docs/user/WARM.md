@@ -56,8 +56,8 @@ def attempt(proof):
     way.flush()
     return answer(number)              # before the next request is sent
 
-def judged(got, name):                 # what the kernel judged under that name
-    return next((line["checked"] for line in got.get("report", []) if line.get("declaration") == name), {})
+def judged(got, name):                 # what the kernel judged under that name; {} when it refused
+    return next((line.get("checked", {}) for line in got.get("report", []) if line.get("declaration") == name), {})
 
 assert answer()["status"] == "ready"
 # The statement that is wanted, asked for once with no proof: this text is yours, not an attempt's.
@@ -191,7 +191,7 @@ files that your user cannot write, or a copy of them.
 An attempt gets none of the ways between you and `warm`: only the clean process holds them, and the attempt is not told the request's `id`. But its code **runs as you**,
 with your files and rights, as with Lean itself. `warm`'s own processes are closed to it: `/proc/PID/fd`, `/proc/PID/mem` and `/proc/PID/environ` of each are refused to other
 processes of yours, on every Linux, whatever `ptrace_scope` says. (A run that cannot be closed so ends with status 2 before the first attempt.) Yours is not. If your side of the way is a pipe, code of the attempt can open that pipe again through *your* process
-(`/proc/PID/fd` on Linux) and write a line that looks like an answer, or a request in your name. This was tried, and it works. No program that writes into a pipe can prevent that. So:
+(`/proc/PID/fd` on Linux) and write a line that looks like an answer, or a request in your name. This was tried, and it works. The same holds for a script of yours that starts `warm` and stays beside it with the pipe open (let it end with `exec`). No program that writes into a pipe can prevent that. So:
 
 - give every request an `id` that cannot be guessed, take only a line with that `id`, and send the next request when the answer is there, as the Python example does; or
 - use a pair of sockets (`socket.socketpair()`), which cannot be opened that way. **Do this if you can;** the Python example does both.
@@ -235,7 +235,7 @@ tactics take Lean itself about 1.3 s.
   The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
 - `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.
 
-**With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth), against `--no-machine-code`, taken in turns on the same day
+**With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth then; it is machine code too since, and `--no-machine-code` runs all as Forth), against `--no-machine-code`, taken in turns on the same day
 with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 accepted and 4 wrong, seconds by the clock (processor time): small import 3.9 (3.4)
 against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) against 7.2 (6.3), ready after 31 against 37. So 19 to 23 % less processor time, and the same answers.
 `machineCodeRefused` in an answer's `report` counts the functions of Lean that ran as Forth for it: in the attempt and its check, while the header was made, and with

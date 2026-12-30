@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import resource
 import select
 import secrets
@@ -42,15 +43,19 @@ WAIT = 300   # seconds until an answer counts as missing
 class Warm:
     """A running bin/leanforth warm. Its streams are pipes, or one end of a socket."""
 
+    begun = []   # each one of the run
+    way = []     # the option for all of a part
+
     def __init__(self, tree, start, *options, through_socket=False):
         command = [tree.program / "bin" / "leanforth", "warm", "--seeds", str(tree.folder / "seeds"), "--lean-path",
-                   f"{tree.folder / 'lib'}:{tree.library}", *options, start]
+                   f"{tree.folder / 'lib'}:{tree.library}", *self.way, *options, start]
         if through_socket:
             self.here, there = socket.socketpair()
             streams = {"stdin": there, "stdout": there}
         else:
             streams = {"stdin": subprocess.PIPE, "stdout": subprocess.PIPE}
         self.errors = tempfile.TemporaryFile()
+        self.begun.append(self)
         self.process = subprocess.Popen(command, cwd=tree.folder, env=tree.settings(), stderr=self.errors, start_new_session=True, **streams)
         if through_socket:
             there.close()
@@ -272,7 +277,7 @@ def closed(expect, tree):
         expect("the command ends", warm.shut() == 0 and warm.gone() and not warm.wrong)
         expect("and what it kept is good for the next run of elab", tree.kept("Good.lean")[2].get("importedKept", 0) > 0)
     tree.write("Lean.lean", "import Lean\n")
-    warm = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "900")
     warm.line()
     for what, text in CHEATS.items():
         answer = warm.ask({"text": text})
@@ -287,7 +292,7 @@ def closed(expect, tree):
     expect("nothing stays", warm.gone() and not warm.wrong)
 
 
-RUN_BY = ("machineCode", "checkerMachineCode", "machineCodeRefused", "keptNotUsed", "keptFrom", "keptTo")
+RUN_BY = ("machineCode", "checkerMachineCode", "machineCodeRefused", "machineCodeWords", "machineCodeWordsNoRoom", "keptNotUsed", "keptFrom", "keptTo")
 
 
 def untimed(answer):
@@ -349,7 +354,7 @@ def checked(answer, name="t"):
 
 def stated(expect, tree):
     tree.write("Lean.lean", "import Lean\n")
-    warm = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "900")
     warm.line()
 
     def said(text, name="t"):
@@ -450,7 +455,7 @@ def after(expect, tree):
     for what, text in CHEATS.items():
         header, body = text.split("\n", 1) if text.startswith("import") else ("", text)
         tree.write("Lean.lean", header + "\n")
-        other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+        other = Warm(tree, "Lean.lean", "--max-seconds", "900")
         other.line()
         lines = body.splitlines(keepends=True)
         first = other.ask({"id": "c", "text": header + "\n" + "".join(lines[:-1]), "keep": True})
@@ -460,7 +465,7 @@ def after(expect, tree):
         expect(f"none stays {other.wrong[:2]}", other.shut() == 0 and other.gone() and not other.wrong)
     # What it left beside the environment is no part of the next text: the answer is that of the text alone.
     tree.write("Lean.lean", "import Lean\n")
-    other = Warm(tree, "Lean.lean", "--max-seconds", "200")
+    other = Warm(tree, "Lean.lean", "--max-seconds", "900")
     other.line()
     text, bent = "import Lean\n" + BENT + "theorem t : bent := trivial\n", 0
     alone = other.ask({"text": text})
@@ -574,6 +579,16 @@ def ends(expect, tree):
     expect("the input at its end from the first: ready, then status 0", (warm.line() or {}).get("status") == "ready" and warm.process.returncode == 0)
 
 
+def engine(gforth):
+    """The Gforth itself, as a user has it: the tests' own wrappers stay as a shell that takes the signals and holds the way to the asker
+    open, closed to nobody, as docs/user/WARM.md says of the asker's own process."""
+    if pathlib.Path(gforth).name == "gforth-strict.sh":
+        gforth = os.environ["LEANFORTH_GFORTH"]
+    if pathlib.Path(gforth).name == "gforth-native.sh":
+        gforth = os.environ["LF_NATIVE_GFORTH"]
+    return gforth
+
+
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
     os.umask(0o022)
@@ -584,6 +599,7 @@ def main():
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
+    wrapped = options.gforth
     failures = []
 
     def expect(what, passed):
@@ -593,7 +609,15 @@ def main():
     elab_kept.settled(ROOT)
     with tempfile.TemporaryDirectory() as name:
         for part in [options.part] if options.part else parts:
+            options.gforth = engine(wrapped) if part in ("closed", "ends", "after") else wrapped
+            fast = pathlib.Path(options.gforth).with_name("gforth-fast")
+            # (On plain gforth a command that an attempt makes for itself takes minutes: it rests on much of Lean.)
+            as_forth = part == "after" and pathlib.Path(options.gforth).name == "gforth" and fast.is_file()
+            options.gforth, Warm.way = (str(fast), ["--no-machine-code"]) if as_forth else (options.gforth, [])
             parts[part](expect, elab_kept.Kept(pathlib.Path(name) / part, options))
+        # The wrapper looks for this where it is; nothing does for the engine alone.
+        broken = [warm.said()[-600:] for warm in Warm.begun if re.search("Backtrace:|uncaught exception", warm.said())]
+        expect(f"no run ends with an error that Gforth reports itself {broken[:2]}", not broken)
     print(f"elab_warm: {len(failures)} failures")
     return 1 if failures else 0
 

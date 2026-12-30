@@ -20,6 +20,8 @@ sys.path.insert(0, str(HERE))
 import tier_fixture  # noqa: E402
 
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import gforth_pin  # noqa: E402
 spec = importlib.util.spec_from_file_location("test_hosts_tool", ROOT / "scripts/test-hosts.py")
 tool = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tool)
@@ -169,11 +171,21 @@ class Hosts(unittest.TestCase):
         self.change()
         for row, why in (("tests/lib/a.fs 073", "a row is FILE HOST REASON"),
                          ("tests/lib/a.fs 0.6 old", "no host 0.6"),
-                         ("tests/lib/gone.fs 073 old", "is no unit test file")):
+                         ("tests/lib/gone.fs 073 old", "is no unit test file"),
+                         ("tests/lib/gone.fs native old", "is no unit test file"),
+                         ("tests/lib/helper-file.fs 073 old", "is no unit test file")):
+            self.repo.write("tests/lib/helper-file.fs", "\\ run by a program\n")
             self.repo.write("tests/ratchets/hosts-excluded.ratchet", row + "\n")
             status, out = self.check()
             self.assertEqual((status, self.ran()), (2, []), out)
             self.assertIn(why, out)
+
+    def test_a_file_that_a_program_runs_may_have_a_native_row(self):
+        self.repo.write("tests/lib/helper-file.fs", "\\ run by a program\n")
+        self.repo.write("tests/ratchets/hosts-excluded.ratchet", "tests/lib/helper-file.fs native it loads no word\n")
+        self.change()
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
 
     def test_an_unknown_base_is_no_pass(self):
         status, out = self.check("--base", "nowhere")
@@ -190,18 +202,21 @@ class MachineCode(unittest.TestCase):
     """tests/support/gforth-native.sh, the host "machine code": the real one, on the real gforth-fast."""
 
     def setUp(self):
-        gforth = Path(os.environ.get("LEANFORTH_GFORTH") or ROOT / ".tools/gforth/bin/gforth")
-        self.fast = gforth.with_name("gforth-fast")
-        if not self.fast.is_file():
+        # A worktree has no .tools: there the run's own variables name the engine.
+        beside = [os.environ.get("LEANFORTH_GFORTH"), os.environ.get("GFORTH"), gforth_pin.local(ROOT / ".tools")]
+        named = [os.environ.get("LF_NATIVE_GFORTH"), os.environ.get("LF_GFORTH_FAST"),
+                 *(Path(gforth).with_name("gforth-fast") for gforth in beside if gforth)]
+        self.fast = next((Path(fast) for fast in named if fast and Path(fast).is_file()), None)
+        if not self.fast:
             self.skipTest("no gforth-fast")
         folder = tempfile.TemporaryDirectory(dir=ROOT / "tests/lib")
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
-    def run_test(self, text):
+    def run_test(self, text, before=()):
         test = self.folder / "t.fs"
         test.write_text(text)
-        return subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", str(test.relative_to(ROOT)), "x"],
+        return subprocess.run([ROOT / "tests/support/gforth-native.sh", "-r", "1M", *before, str(test.relative_to(ROOT)), "x"],
                               cwd=ROOT, env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast)), stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60)
 
@@ -215,6 +230,11 @@ class MachineCode(unittest.TestCase):
         late = "' slab-push >body @ before <> . [defined] cell-with . next-arg type bye\n"
         text = "require ../../../src/lib/slab.fs\n" + early + "require ../../../src/lib/bounds.fs\n" + late
         self.assertEqual(self.output(text), "-1 -1 x")
+
+    def test_forth_before_the_file_stays_before_it(self):
+        """-e before the test, a test's own switch: Gforth takes its own options, as -m, only ahead of that."""
+        run = self.run_test("require ../../../src/lib/slab.fs\nof-the-test . bye\n", ("-e", "7 constant of-the-test"))
+        self.assertEqual((run.returncode, run.stdout.strip()), (0, "7"), run.stderr)
 
     LATE = "' slab-push >body @ constant before\n"
     CHANGED = "' slab-push >body @ before <> . bye\n"
@@ -249,6 +269,39 @@ class MachineCode(unittest.TestCase):
                 run = self.run_test(text)
                 self.assertEqual(run.returncode, 3, run.stdout + run.stderr)
                 self.assertIn(why, run.stderr)
+
+    def way(self, *arguments):
+        """(exit status, the lines of $LF_WAY_LOG, output) of a run of LeanForth with these arguments."""
+        log = self.folder / "ways"
+        log.write_text("")
+        run = subprocess.run([ROOT / "tests/support/gforth-native.sh", *arguments], cwd=ROOT, stdin=subprocess.DEVNULL,
+                             env=dict(os.environ, LF_NATIVE_GFORTH=str(self.fast), LF_WAY_LOG=str(log)),
+                             capture_output=True, text=True, timeout=120)
+        return run.returncode, log.read_text().splitlines(), run.stdout + run.stderr
+
+    def test_an_entry_of_leanforth_runs_on_machine_code(self):
+        good = "tests/author/monoid-slice.ndjson"
+        for file in ("src/main.fs", str(ROOT / "src/main.fs")):
+            status, ways, out = self.way(file, "-e", "cli-main", "check", "--no-manifest", good)
+            self.assertEqual((status, ways), (100, [f"machine code: {file}"]), out)   # 100: the launcher's 0
+
+    def test_what_runs_as_forth_says_so(self):
+        plain = "src/main.fs"
+        self.assertEqual(self.way(plain, "-e", "cli-main", "--no-machine-code", "--help")[1], [f"forth: asked, {plain}"])
+        module = "src/lib/task.fs"
+        self.assertEqual(self.way(module, "-e", "bye")[:2], (0, [f"forth: a module, loaded alone, {module}"]))
+        self.assertEqual(self.way("-e", "bye")[1], ["forth: no file, none"])
+        with tempfile.TemporaryDirectory() as folder:
+            driver = Path(folder) / "driver.fs"
+            driver.write_text("1 . bye\n")
+            self.assertEqual(self.way(str(driver))[1], [f"forth: written by a test, loads src/ later or not at all, {driver}"])
+            driver.write_text("require ~+/src/lib/slab.fs\nbye\n")
+            self.assertEqual(self.way(str(driver))[1], [f"machine code: {driver}"])
+        native = "src/load/check-native.fs"
+        self.assertEqual(self.way(native, "--help")[1], [f"forth: its own way, {native}"])
+        listed = next(row.split()[0] for row in (ROOT / "tests/ratchets/hosts-excluded.ratchet").read_text().splitlines()
+                      if row.split()[1:2] == ["native"])
+        self.assertEqual(self.way("-e", "bye", listed)[1], [f"forth: listed, {listed}"])
 
     def test_the_tests_own_failure_is_kept(self):
         self.assertEqual(self.run_test("require ../../../src/lib/slab.fs\n5 (bye)\n").returncode, 5)

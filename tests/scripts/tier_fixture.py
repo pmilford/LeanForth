@@ -19,6 +19,7 @@ COVERAGE_ENGINE_DIFFERS := test-cli
 test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' tests/ratchets/test-classes.ratchet)
 test-unit: $(call test-class,unit)
 test-e2e: $(call test-class,e2e)
+test-both-ways: smoke test-lib test-front test-core test-cli
 test: check-docs check-portable-forth check-forth-quality smoke test-lib test-front test-core test-cli
 check: test check-rest
 check-rest: test-differential mutants-check $(COVERAGE_ENGINE_DIFFERS)
@@ -69,7 +70,7 @@ reference-omega-init:
 \t$(NOTE)
 reference-mathlib-imports:
 \t$(NOTE)
-.PHONY: test-unit test-e2e test check check-rest test-differential check-docs check-portable-forth check-forth-quality \\
+.PHONY: test-unit test-e2e test-both-ways test check check-rest test-differential check-docs check-portable-forth check-forth-quality \\
 \treference-core mutants-check smoke test-lib test-front test-core test-cli reference-front \\
 \tcoverage-check coverage-focus cover-changed mutants sneaky parallel-init reference-decide-init \\
 \treference-simp-init reference-eqn-moves reference-hand-init reference-parse-init reference-convert-init \\
@@ -117,17 +118,18 @@ reason = "stub"
 
 CLASSES = """\
 # The fixture's classes, as tests/ratchets/test-classes.ratchet
-check-docs unit
-check-portable-forth unit
-check-forth-quality unit
+check-docs unit once: no Forth
+check-portable-forth unit once: no Forth
+check-forth-quality unit once: no Forth
 smoke unit
 test-lib unit
 test-front unit
 test-core unit
-mutants-check unit
+mutants-check unit once: no Forth
+tests/support/gforth-native.sh manual a GFORTH, no test
 test-cli e2e
-reference-front e2e
-reference-core e2e
+reference-front e2e once: no Forth
+reference-core e2e once: no Forth
 """
 
 FILES = {
@@ -185,6 +187,7 @@ class Repo:
             self.write(name, text)
         self.stub(".tools/gforth/bin/gforth", GFORTH_STUB % ("gforth 1.0.0 stub", "gforth10"))
         self.stub(".tools/gforth/bin/gforth-fast", GFORTH_STUB % ("gforth 1.0.0 stub", "gforthfast"))
+        self.stub("tests/support/gforth-native.sh", GFORTH_STUB % ("gforth 1.0.0 stub", "machinecode"))
         self.stub(".tools/gforth073", GFORTH_STUB % ("gforth 0.7.3", "gforth073"))
         self.stub(".tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean", LEAN_STUB)
         self.git("init", "-q", "-b", "main")

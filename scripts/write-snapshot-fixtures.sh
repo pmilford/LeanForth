@@ -24,7 +24,9 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 rev=${1:?usage: scripts/write-snapshot-fixtures.sh REV [OUT]}
 commit=$(git -C "$root" rev-parse --verify "$rev^{commit}")
-gforth=${GFORTH:-$root/.tools/gforth/bin/gforth-fast}
+. "$root/scripts/start-limit.sh"
+lf_local_gforth "$root/.tools" gforth-fast || true
+gforth=${GFORTH:-$lf_gforth}
 version=$(git -C "$root" show "$commit:src/kernel/verdict-version.fs" |
   sed -n 's/^\([0-9][0-9]*\) constant lf-verdict-version$/\1/p')
 [ -n "$version" ] || { echo "error: no verdict version at $commit" >&2; exit 1; }
