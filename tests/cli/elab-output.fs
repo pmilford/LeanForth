@@ -287,6 +287,28 @@ T{ 4712 run-left  4711 run-adopted output-place  s" .olean" numbered there?  the
 T{ 4712 run-adopted output-drop  4711 run-adopted  there# -> 5 0 5 }T
 all-gone
 
+\ ---- Parts that another process sends (bin/leanforth build): their names, how many will
+\ come, then the bytes of each; into place only when all did.
+\ (out's text is in the buffer that out+ writes: a copy of it is the file.)
+out save-mem 2constant sent-file
+: name-of ( k -- c-addr u ) output-names swap array-uget-borrowed string-text ;
+: names-right? ( -- flag )
+  0 name-of s" .olean" out+ compare  1 name-of s" .olean.server" out+ compare or
+  2 name-of s" .olean.private" out+ compare or  3 name-of s" .ir.sig" out+ compare or
+  4 name-of s" .ir" out+ compare or  output-names array-size 5 <> or 0= ;
+: part-sent ( k -- ) output-names over array-uget-borrowed swap s" bytes " 2>r drop 2r> output-part ;
+: sent ( of n -- s code | 0 )   \ n parts come where so many were to be
+  output /output erase  sent-file output!  swap output-expect  0 ?do i part-sent loop  output-place ;
+T{ sent-file output! names-right? -> true }T
+T{ 5 5 sent there# partials#  s" .olean" size-of  s" .ir" size-of -> 0 5 0 6 6 }T  all-gone
+T{ 1 1 sent there# -> 0 1 }T  all-gone
+T{ 5 4 sent nip there# partials# -> 5 0 0 }T
+T{ 5 3 sent nip there# partials# -> 5 0 0 }T
+\ (One whose partial has no room: none is placed, and why is said.)
+T{ 2 full-at !  5 5 sent 0<> swap string-text s" cannot write '" holds  there# partials#
+   -> true true 0 0 }T
+all-gone
+
 \ ---- A function in an extension's state: Lean's error, status 1 as `lean` ends.
 : function-saved ( -- )
   olean-name 0 box ['] noop 1 0 alloc-closure mk-empty-array 0 box 0 compacted-region-save

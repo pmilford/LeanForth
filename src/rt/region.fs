@@ -415,13 +415,13 @@ end-structure
 : of-path? ( fname region -- flag )
   {: fname region :}
   region cr-path ctor-get string-text  fname string-text compare 0= ;
+: kept-ready ( -- ) 1 1 kept kept-regions memo-once ok? 0= if out-of-memory then ;
 lf-rt set-current
 : region-kept ( fname -- region | 0 )
   dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
   tuck of-path? 0= if drop 0 then ;
 : regions-only-kept ( -- ) true kept kept-only ! ;
-: regions-keep ( flag -- )
-  1 1 kept kept-regions memo-once ok? 0= if out-of-memory then  kept kept-more ! ;
+: regions-keep ( flag -- ) kept-ready  kept kept-more ! ;
 lf-rt-private set-current
 : kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
 : keep ( region -- )
@@ -451,7 +451,8 @@ lf-rt set-current
 : region-from ( fname deps c-addr u -- r )
   {: a u :}  new-reading  a over rd-from !  u over rd-size !  read-made ;
 : regions-kept-all ( regions -- flag )
-  dup ['] hash-taken array-first if drop false exit then  ['] keep array-each true ;
+  dup ['] hash-taken array-first if drop false exit then
+  kept-ready  ['] keep array-each true ;
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
 \ its buffer freed; IO Unit. Nothing of a region that is kept.
 : compacted-region-free ( region -- r )

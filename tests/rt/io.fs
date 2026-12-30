@@ -141,6 +141,27 @@ T{ name-a name-b io-rename dup io-result-is-ok swap io-result-get-error ptr-tag 
 T{ file-b io-closed? io-refused-mask@ io-refused-clear io-closed-tried? swap io-refused-mask! tried?
    -> true false true }T
 0 io-closed!
+\ What is there can be the program's to say (io-answers!): a name with an answer is never
+\ opened, nor asked of the disk, whatever is there; each of the four answers, and none.
+variable answer
+: only-b ( c-addr u -- n ) closed-b? if answer @ else 0 then ;
+: read-refused? ( -- flag ) name-b 0 io-prim-handle-mk denied? ;
+: b-asked ( -- r ) name-b dup io-metadata swap dec ;
+: b-type ( -- n )
+  b-asked dup io-result-is-ok if io-result-take-value 32 ctor-get-uint8
+  else io-result-get-error ptr-tag 100 + then ;
+' only-b io-answers!
+T{ s" x" io-answer  0 answer ! file-b io-answer -> 0 0 }T
+T{ name-b 0 io-prim-handle-mk ok-value dec  tried? -> false }T
+[defined] process-copies? [if] process-copies? [if]
+T{ 1 answer ! b-type  2 answer ! b-type  3 answer ! b-type  4 answer ! b-type -> 111 1 0 113 }T
+T{ name-b io-symlink-metadata io-result-get-error ptr-tag -> 13 }T
+T{ name-a dup 1 io-prim-handle-mk ok-value dec dup io-metadata io-result-is-ok swap dec -> true }T
+[then] [then]
+T{ io-refused-clear 2 answer ! read-refused? tried?  1 answer ! read-refused? tried?
+   -> true true true true }T
+0 io-answers!
+T{ file-b io-answer  name-b 0 io-prim-handle-mk ok-value dec  tried? -> 0 false }T
 T{ name-b io-remove-file ok-value tried? -> 0 box false }T
 \ A ~ at the beginning is a character of the name, as for Lean, and not the home folder.
 [defined] setenv [if]
