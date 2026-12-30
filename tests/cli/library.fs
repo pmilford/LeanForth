@@ -54,6 +54,10 @@ T{ s" SmallBack" small 1 0 1 seconds?
    s\" \nrefused: twice: its proof in the module SmallBack comes back to it\n" out? -> 1 true true }T
 T{ s" SmallRound" small 2 0 2 seconds? s" refused: t1: its proof in the module SmallRound comes back" out?
    s" refused: t2: its proof in the module SmallRound comes back" out? -> 1 true true true }T
+\ A ring of three: each way back is asked anew, whatever the one before went through.
+T{ s" SmallRing" small 3 0 3 seconds? s" refused: twice: its proof in the module SmallRing comes back" out?
+   s" refused: h1: its proof in the module SmallRing comes back" out?
+   s" refused: h2: its proof in the module SmallRing comes back" out? -> 1 true true true true }T
 \ By theorems that both modules have word for word: they mean this module's `twice` here. In
 \ one step, and over two new ones and two of those. No axioms are told of the refused proof.
 T{ s" SmallLoop" small 1 0 1 seconds? s" ; 3 theorems in two modules" out?

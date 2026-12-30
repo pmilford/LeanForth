@@ -24,7 +24,7 @@ with Lean's saveModuleData as DIR/NAME.olean.
   own t1 and t3 rightly, SmallOnBad t1 by a theorem that is refused, and t2 rightly.
   SmallChain, over SmallTwo, has h1 by twice and h2 by h1; over it SmallLoop, SmallLong and SmallThrough have
   those two word for word: SmallLoop proves twice by h1, SmallLong by a new theorem over another over h2 (each a
-  circle), SmallThrough by an axiom, and `after` by h2.
+  circle), SmallThrough by an axiom, and `after` by h2. SmallRing proves twice by h1, h1 by h2, h2 by twice.
 - UsesUnsafe: an unsafe axiom, and a theorem marked safe whose proof is that axiom.
 - Modules in three parts (public, server, private), whose private part is right: Claim := True and
   claim_holds : Claim. Honest: the other parts as Lean writes them. PublicOther: both say Claim := False.
@@ -129,6 +129,7 @@ def small (dir : System.FilePath) : IO Unit := do
   save `SmallOnBad #[ax `p2 (mkConst `P), thm `bad `P `q, thm `t1 `P `bad, thm `t2 `P `p2] twins
   let chain := #[thm `h1 `P `twice, thm `h2 `P `h1]
   save `SmallChain chain two
+  save `SmallRing #[thm `twice `P `h1, thm `h1 `P `h2, thm `h2 `P `twice] #[`SmallChain]
   save `SmallLoop (#[thm `twice `P `h1] ++ chain) #[`SmallChain]
   save `SmallLong (#[thm `twice `P `new1, thm `new1 `P `new2, thm `new2 `P `h2] ++ chain) #[`SmallChain]
   save `SmallThrough (#[ax `p2 (mkConst `P), thm `after `P `h2, thm `twice `P `p2] ++ chain) #[`SmallChain]

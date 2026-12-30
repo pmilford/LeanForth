@@ -25,6 +25,10 @@
 \ rest was checked in an order, and all its members are this module's. What is not asked
 \ here is whether a module imports what it names (plan 9.4.9zzzo).
 \
+\ The way is a recursion, a level for each use: a chain of 20,000 theorems in one module
+\ passes with the stacks of `check --olean` (2026-12-30); a longer one was not tried. With
+\ too small a return stack the run ends as a fault (status 5), and accepts nothing.
+\
 \ Words (lf-bridge):
 \   seconds-begin ( -- )  before a module's constants are checked: the slots made from now
 \       on are its own
@@ -46,6 +50,7 @@
 \ State: one context record, sp, over session.fs's session and module-parts.fs's index.
 
 base @ decimal
+require ../lib/duo.fs
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ./session.fs
@@ -65,13 +70,13 @@ begin-structure /sp
   field: sp-judged   field: sp-refused
   /memo +field sp-stands    \ a first one's slot -> 1 + the slot that has this module's
                             \ proof: the second's step, or the same slot
-  /memo +field sp-seen      \ 1 + a slot -> 1: the way back went through it
+  /duo +field sp-seen       \ the slots that the way back went through
   field: sp-goal    field: sp-back   \ the slot looked for, and whether it was met
 end-structure
 /sp context-record: sp
 lf-bridge set-current
 : seconds-free ( -- )
-  sp sp-all slab-free  sp sp-stands memo-free  sp sp-seen memo-free  sp /sp erase ;
+  sp sp-all slab-free  sp sp-stands memo-free  sp sp-seen duo-free  sp /sp erase ;
 ' seconds-free context-teardown
 : seconds-met# ( -- n ) sp sp-all slab-count ;
 : seconds-judged# ( -- n ) sp sp-judged @ ;
@@ -133,8 +138,7 @@ lf-bridge-private set-current
   dup 0 sp sp-stands memo-or-0 ?dup if nip 1- exit then
   dup sp sp-from @ < if drop -1 then ;
 : passed-by? ( d -- flag )   \ true from the second time on
-  1+ dup 0 sp sp-seen memo-or-0 if drop true exit then
-  1 swap 0 sp sp-seen memo! ?room  false ;
+  0 sp sp-seen duo-met? ?room ;
 defer way-on ( d -- )
 : way-to ( d -- )
   sp sp-back @ if drop exit then
@@ -146,7 +150,7 @@ defer way-on ( d -- )
 :noname ( d -- ) dup ['] way-to ks-deps  ['] way-to ks-looked ; is way-on
 : comes-back? ( second -- flag )
   dup sd-first @ sp sp-goal !  false sp sp-back !
-  sp sp-seen memo-free  1 1 sp sp-seen memo-init ?room
+  sp sp-seen duo-empty
   sd-own @ way-on  sp sp-back @ ;
 : ?comes-back ( second -- )
   dup sd-first @ 0< if drop exit then

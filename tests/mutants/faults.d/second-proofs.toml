@@ -88,3 +88,12 @@ old = '''1 sp sp-refused +!  -1 s sd-own ! then'''
 new = '''1 sp sp-refused +! then'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "the axioms of a second proof that was refused are told, as if it counted"
+
+[[fault]]
+id = "second-way-kept"
+file = "src/bridge/second-proofs.fs"
+old = '''  sp sp-seen duo-empty
+'''
+new = ''''''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "what one way back went through is passed over by the next, so of a ring of three proofs two are accepted"
