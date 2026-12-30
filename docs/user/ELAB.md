@@ -80,8 +80,12 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
   (`scripts/make-seeds.sh DIR` makes them, about 2 minutes with pinned Lean; [SEED.md](../development/SEED.md)); without it, the
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
-  quarter less time. Without it, or when it does not fit the seeds, the run says `the seeds are read whole, which takes longer`
-  and why, and has the same result; `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it.
+  quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
+  run says `the seeds are read whole, which takes longer` and why, and has the same result as with it;
+  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. **The seeds themselves are not protected so.** When the
+  run says that they are not the ones the index was made from, they are not those of pinned Lean, and a theorem's statement may then
+  not be what your file says: make them again. Without the index nothing says so; compare their SHA-256s with those in
+  [SEED.md](../development/SEED.md) ([what a file's code can write](#what-a-files-code-can-do)).
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code

@@ -1098,18 +1098,6 @@ T{ 0 4 ' test-one count-index 0 5 ' even-code count-index -> 4 3 }T
 T{ 0 3 ' below-3? count-index 0 6 ' below-3? count-index -> 3 3 }T
 T{ 7 7 ' odd-k ' count-index rs-checked -> 3 }T
 : odd? ( k -- flag ) 1 and ;
-\ find-sorted (ADR 0036, and mvars.fs's snapshots): the first k from which on the test holds,
-\ n when it holds nowhere, 0 for n <= 0; every place in tables of 0 to 9; few calls; any
-\ other test ends too, inside 0 .. n; the return stack balanced.
-: from-x? ( x k -- x flag ) 1 step-trail +!  over < 0= ;
-: sorted-in ( x n -- k ) ['] from-x? find-sorted ;
-: sorted-wrong ( -- n )   \ the answer is x itself, or n when x is past the end
-  0 10 0 do i 1+ 0 do i j sorted-in i <> - loop  i 5 + i sorted-in i <> - loop ;
-T{ sorted-wrong 3 0 sorted-in 3 -5 sorted-in 3 max-n invert sorted-in -> 0 0 0 0 }T
-T{ 0 step-trail ! 700000 1000000 sorted-in step-trail @ 21 < -> 700000 true }T
-T{ -1 max-n sorted-in max-n max-n sorted-in -> 0 max-n }T
-T{ 7 9 ' odd-k find-sorted 0 10 within -> true }T
-T{ 4 9 ' from-x? ' find-sorted rs-checked -> 4 }T
 : two-odd-below? ( k -- flag ) 0 swap ['] odd? count-index 2 = ;
 T{ 0 8 ' two-odd-below? count-index -> 2 }T
 T{ neg-example 3 ' cell-neg? count-index neg-cells 5 ' cell-neg? count-index -> 2 1 }T

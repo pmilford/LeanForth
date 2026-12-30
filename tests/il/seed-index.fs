@@ -43,8 +43,17 @@ T{ makes swap 20 > -> 0 true }T
 : folder ( -- c-addr u ) s" x" scratch-file 2 - ;
 : commanded ( c-addr u -- status c-addr' u' ) ['] index-command >string-execute ;
 seeds-in-folder
-T{ folder commanded s\" seeds.index: 15 functions and constants\n" compare
-   3 folder-seed slurped right-index compare -> 0 0 0 }T
+: made$ ( -- c-addr u ) s\" seeds.index: 15 functions and constants\n" ;
+\ (Of seeds that LeanForth does not know: said, with what it would have to know.)
+create right-digest sha-digest-bytes allot   right-index drop 4096 right-digest span-sha256
+create right-hex 64 allot   right-digest right-hex sha256-hex
+T{ folder commanded 2dup made$ string-prefix? -rot s" not the index that LeanForth knows" search nip nip
+   3 folder-seed slurped right-index compare -> 0 true true 0 }T
+T{ folder commanded right-hex 64 search nip nip -> 0 true }T
+create pinned-before sha-digest-bytes allot   index-pinned pinned-before sha-digest-bytes move
+pin
+T{ folder commanded made$ compare -> 0 0 }T
+pinned-before index-pinned sha-digest-bytes move
 s" lfseed" 0 folder-seed spit
 T{ folder commanded s" seeds.index not made: " string-prefix?
    3 folder-seed slurped right-index compare -> 1 true 0 }T
@@ -85,14 +94,23 @@ create nothing 200 allot  nothing 200 erase
   {: marks unit :}  nothing /seed-mark marks 1 sf sections-add drop
   nothing unit 1 2 sf sections-add drop  3 0 do nothing 1 5 3 i + sf sections-add drop loop ;
 : small-parts ( marks rows-unit -- ) small-sections }parts ;
-T{ 2 parts{ 3 /index-row small-parts refused -> why-other-form outcome-ok true }T
-T{ 1 parts{ 2 /index-row small-parts refused -> why-other-form outcome-ok true }T
-T{ 1 parts{ 3 8 small-parts refused -> why-other-form outcome-ok true }T
-T{ 1 parts{ }parts refused -> why-other-form outcome-ok true }T
+\ (Its header is asked for first: unknown, unless it were the known one.)
+T{ 2 parts{ 3 /index-row small-parts refused -> why-unknown outcome-ok true }T
+: if-known ( -- why outcome untouched? ) pin refused right-digest index-pinned sha-digest-bytes move ;
+T{ if-known -> why-other-form outcome-ok true }T
+T{ 1 parts{ 2 /index-row small-parts if-known -> why-other-form outcome-ok true }T
+T{ 1 parts{ 3 8 small-parts if-known -> why-other-form outcome-ok true }T
+T{ 1 parts{ }parts if-known -> why-other-form outcome-ok true }T
 : one-more ( -- ) nothing 1 1 9 sf sections-add drop ;
-T{ 1 parts{ 3 /index-row small-sections one-more }parts refused -> why-other-form outcome-ok true }T
+T{ 1 parts{ 3 /index-row small-sections one-more }parts if-known -> why-other-form outcome-ok true }T
 \ (Of the right form: a forged one, whose SHA-256s are right.)
 T{ 1 parts{ 3 /index-row small-parts refused -> why-unknown outcome-ok true }T
+\ A folder and a pipe of that name: refused at once (where the system can be asked).
+: sh ( c-addr u -- ) s"  '" s+ index-name s+ s" '" s+ system ;
+process-copies? [if]
+index-name delete-file throw
+T{ s" mkfifo" sh refused s" rm" sh -> why-no-file outcome-ok true }T
+[then]
 \ Of other seeds: another size; the same size, which a hash of the bytes tells, made by a
 \ listener or here.
 : digest-told ( name-addr name-u c-addr u -- ) pad span-sha256 pad bytes-sum! 2drop ;
@@ -115,7 +133,10 @@ T{ seed-gone -> why-other-seeds outcome-ok true }T
   0 0 begin over 1+ room-refused while
     0= swap why-no-room = and 0= if 1+ then swap 1+ swap repeat 2drop ;
 \ (Where the system makes the hashes: sha256.fs THROWs when it has no room for its record.)
-s" a" pad system-sha256 [if]  T{ rooms swap 12 > -> 0 true }T  [then]
+s" a" pad system-sha256 [if]
+\ (All but one: whether the name is a pipe cannot be asked then, and the file is opened.)
+T{ rooms swap 12 > -> 1 true }T
+[then]
 T{ opened-once untouched? -> 0 true }T
 \ Nor for the first block of all; nor for the start list of a loader (load.fs's start+).
 T{ :noname 1 heap-refusals ! refused 0 heap-refusals ! ; execute -> why-no-room outcome-ok true }T
@@ -126,19 +147,37 @@ T{ start-refused untouched? -> outcome-full true }T
 T{ outcome-full outcome-why outcome-unsupported outcome-why -> why-no-room why-other-form }T
 \ An index alone: a refused one holds nothing; a name behind the last row has none.
 create ix /seed-index allot
-: blocks-after ( -- why n ) live-blocks @ index-name ix index-open live-blocks @ rot - ;
+: ix-open ( -- why | 0 ) index-name index-pinned ix index-open ;
+: blocks-after ( -- why n ) live-blocks @ ix-open live-blocks @ rot - ;
 T{ 20480 changed blocks-after  right-index with-index -> why-damaged 0 }T
 : row-number ( row -- n ) 1 ix ix-part @ - /index-row / ;
-T{ index-name ix index-open  s" Ix.k" ix index-row dup 0<> swap row-number ix ix-rows# !
+T{ ix-open  s" Ix.k" ix index-row dup 0<> swap row-number ix ix-rows# !
    s" Ix.k" ix index-row  ix index-free -> 0 true 0 }T
+\ (A name that has no row, with rows after it: each of ten.)
+: strangers ( -- n ) 0 s" abcdefghij" bounds do i 1 ix index-row 0<> - loop ;
+T{ ix-open strangers ix index-free -> 0 0 }T
+\ A seed's sum: each of its 32 bytes counts.
+create a-sum sha-digest-bytes allot
+: sum-of-a ( -- digest ) name-a slurped a-sum span-sha256 a-sum ;
+: last-changed ( digest -- digest ) dup 31 + dup c@ 1 xor swap c! ;
+T{ ix-open  sum-of-a 0 ix index-sum?  sum-of-a last-changed 0 ix index-sum?  ix index-free
+   -> 0 true false }T
 \ ---- By the index.
 : open# ( -- n ) fds-open dup >r 0 ?do drop loop r> ;
 hasher-shut  open# constant open-before
-variable told-index  : index-seen ( name-addr name-u c-addr u -- )
-  2swap s" index" search nip nip if nip 4096 = told-index ! else 2drop then ;
-T{ ' index-seen bytes-used! indexed 0 bytes-used! told-index @ -> 0 outcome-ok true }T
+\ (A listener is told the three seeds and not the index: a run with it and one without keep
+\ their proofs in one file.)
+variable told-index  variable told#
+: index-seen ( name-addr name-u c-addr u -- )
+  2drop 1 told# +!  s" index" search nip nip if true told-index ! then ;
+T{ ' index-seen bytes-used! indexed 0 bytes-used! told# @ told-index @ -> 0 outcome-ok 3 0 }T
 T{ open# open-before = -> true }T                       \ no file, no socket is left open
 T{ s" Ix.sum" lean-decls search-wordlist -> 0 }T        \ not asked for yet
+\ A constant whose computing fails: its heartbeats are put back all the same.
+: failing ( -- code beats )
+  heartbeats@  77 work-fails !  [: s" Ix.worked" value-of drop ;] catch  0 work-fails !
+  swap heartbeats@ swap - ;
+T{ failing failing -> 77 0 77 0 }T
 cases
 T{ ld load-inits -> 3 0 }T
 T{ ld ' load-free catch nip 0<> -> true }T

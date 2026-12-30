@@ -597,8 +597,8 @@ end-structure
 \ Snapshots, kept in serial order (a scope's close drops the newest), so
 \ a serial is found by halving.
 : mvp ( i -- addr ) mv-snaps slab-at ;
-: mvp-from? ( key i -- key flag ) mvp mvp-serial @ over < 0= ;
-: mv-bisect ( key -- key i ) dup mv-snaps slab-count ['] mvp-from? find-sorted ;
+: mvp-below? ( key i -- key flag ) mvp mvp-serial @ over < ;
+: mv-bisect ( key -- key i ) 0 mv-snaps slab-count ['] mvp-below? lower-bound ;
 : mvp-hit? ( key i -- flag )
   dup mv-snaps slab-count < if mvp mvp-serial @ = else 2drop false then ;
 : mv-snap-index ( snap -- i true | false ) mv-bisect tuck mvp-hit? dup 0= if nip then ;

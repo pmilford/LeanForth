@@ -69,10 +69,12 @@ macro: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;macro
 \ table that goes by the low bits. A product carries a difference only upwards, so
 \ hash-folded brings the high half down, multiplies again, and takes the high half of
 \ that. Fold and factor were chosen by trial, all slots computed (30 December 2026):
-\ small numbers, pairs of them, addresses, round numbers, and i * 2^s for every s, 64 to
-\ 1,500,000 keys: at most 4.6 slots passed for a search, random keys up to 1.5. (With
-\ hash-golden again and a fold by 32 it is 79 for one family; a fold by 32 or 48 bits and
-\ no product, tens of thousands.)
+\ small numbers, addresses, round numbers, and i * 2^s for every s, 64 to 1,500,000 keys:
+\ at most 4.6 slots passed for a search, random keys up to 1.5. Pairs too, but for those
+\ of a few numbers or a constant first and a run of numbers second: 48 for (0..6, 0..999),
+\ 99 for 3,000 keys (1, i * 2^42), and no more in larger tables. (A second fold and
+\ product end that, for up to 0.1 % of a run's instructions: plan 9.4.9zzzj. A fold by 32
+\ or 48 bits and no product: tens of thousands.)
 \ 2^64 / 1.618; on a host of 32-bit cells its low half, odd too.
 $9E37 16 lshift $79B9 or 16 lshift 16 lshift
 $7F4A 16 lshift $7C15 or or constant hash-golden

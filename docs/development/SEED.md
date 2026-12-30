@@ -172,8 +172,8 @@ scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (
 
 For the seeds of the table above it has 10,743,808 bytes: a row for each of the 381,548 functions and constants (the hash of its
 name, the hash of its text, its place) and the seeds' other records; the form is at the head of `src/il/seed-index.fs`. The same
-seeds give the same bytes. LeanForth knows that one index by its SHA-256 (`index-pinned` in
-`src/il/load-indexed.fs`; to be changed with the seeds or the index's form). Without an index, or with any other, `elab`
+seeds give the same bytes. LeanForth knows that one index by the SHA-256 of its header (`index-pinned` in
+`src/il/seed-index.fs`; to be changed with the seeds or the index's form: the maker prints the new one when it is not the known one). Without an index, or with any other, `elab`
 reads the seeds whole as before and says so on standard error. `--final`, `leanforth run`, and a list of 12 files or more never use it. By the index a
 constant without an initialiser is computed at its first read, not at the start.
 

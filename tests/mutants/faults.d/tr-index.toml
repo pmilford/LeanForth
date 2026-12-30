@@ -44,8 +44,8 @@ reason = "a section with a changed byte is used"
 [[fault]]
 id = "index-other-name-given"
 file = "src/il/seed-index.fs"
-old = '''ix ix-key @ <> if drop 0 then ;'''
-new = '''ix ix-key @ <> if noop then ;'''
+old = '''row-name @ h <> if drop 0 then ;'''
+new = '''row-name @ h <> if noop then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "a name that is not in the index gets the row after it"
 
@@ -83,22 +83,6 @@ test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "an index of other seeds of the same size is used"
 
 [[fault]]
-id = "index-pin-unasked"
-file = "src/il/load-indexed.fs"
-old = '''r@ pinned? if 0 else'''
-new = '''r@ pinned? drop true if 0 else'''
-test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-record.fs"
-reason = "a forged index is used"
-
-[[fault]]
-id = "index-pin-half"
-file = "src/il/load-indexed.fs"
-old = '''sha-digest-bytes index-pinned over compare'''
-new = '''8 index-pinned over compare'''
-test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
-reason = "an index is known by the first 8 bytes of its hash"
-
-[[fault]]
 id = "seed-sum-left-out"
 file = "src/il/load-indexed.fs"
 old = '''bytes-sum@ ?dup if nip nip exit then  ld-sources'''
@@ -123,18 +107,10 @@ test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "Lean code runs with the system's hash socket open"
 
 [[fault]]
-id = "index-untold"
-file = "src/il/load-indexed.fs"
-old = '''  a u by index-told 0 ;'''
-new = '''  0 ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
-reason = "what a kept proof rests on does not name the index"
-
-[[fault]]
 id = "index-name-unasked"
 file = "src/il/load-indexed.fs"
-old = '''compare 0= then ;'''
-new = '''2drop 2drop true then ;'''
+old = '''dup a u named? 0= if drop 0 then ;'''
+new = '''a u 2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-forged.fs"
 reason = "a forged row gives a function the text of another one"
 
@@ -261,14 +237,6 @@ test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "a closed term is taken for a constant"
 
 [[fault]]
-id = "find-sorted-one-off"
-file = "src/lib/find.fs"
-old = '''if lo mid else mid 1+ hi then ;'''
-new = '''if lo mid else mid 1+ hi 1- then ;'''
-test = "$GFORTH tests/lib/lib.fs"
-reason = "the search by halves gives an index before the first that holds"
-
-[[fault]]
 id = "bytes-sum-kept"
 file = "src/lib/bytes-used.fs"
 old = '''  0 used-sum !  used-xt'''
@@ -339,3 +307,83 @@ old = '''outcome-text type cr 1 else'''
 new = '''outcome-text type cr 0 else'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
 reason = "make-seeds.sh ends with status 0 though no index was made"
+
+[[fault]]
+id = "index-pin-unasked"
+file = "src/il/seed-index.fs"
+old = '''d ix header-right? if 0 else'''
+new = '''d ix header-right? drop true if 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-record.fs"
+reason = "a forged index is used"
+
+[[fault]]
+id = "index-pin-half"
+file = "src/il/seed-index.fs"
+old = '''ix-digest sha-digest-bytes tuck compare 0= ;'''
+new = '''ix-digest sha-digest-bytes drop 8 tuck compare 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index is known by the first 8 bytes of its hash"
+
+[[fault]]
+id = "index-pipe-opened"
+file = "src/il/seed-index.fs"
+old = '''stream? if why-no-file exit then'''
+new = '''stream? if why-missing exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "what lies there as a pipe is said to be missing"
+
+[[fault]]
+id = "index-told"
+file = "src/il/load-indexed.fs"
+old = '''if ld sources-free exit then  0 ;'''
+new = '''if ld sources-free exit then  a u 2dup bytes-used 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a listener is told the index: runs with it and without keep their proofs in two files"
+
+[[fault]]
+id = "index-same-hash-ends-run"
+file = "src/il/load-indexed.fs"
+old = '''dup a u named? 0= if drop 0 then ;'''
+new = '''dup a u named? 0= if a u misplaced then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a file whose name has the hash of one of Lean's functions gets no verdict by the index, and one without it"
+
+[[fault]]
+id = "index-sum-half"
+file = "src/il/seed-index.fs"
+old = '''index-mark mark-sum sha-digest-bytes tuck compare'''
+new = '''index-mark mark-sum 16 tuck compare'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a seed is known by the first 16 bytes of its hash"
+
+[[fault]]
+id = "late-beats-lost-on-throw"
+file = "src/il/emit.fs"
+old = '''['] uncounted ['] beats-back finally ;'''
+new = '''>r uncounted r> beats-back ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a late constant that fails leaves its heartbeats counted"
+
+[[fault]]
+id = "native-late-unasked"
+file = "src/il/native/values.fs"
+old = '''if info-lazy @ lazy-read = else'''
+new = '''if info-lazy @ 0<> else'''
+test = "scripts/with-scratch.sh scripts/gforth-fast tests/il/native/late.fs"
+reason = "machine code reads the cell of a constant that is not computed yet"
+
+[[fault]]
+id = "maker-unknown-unsaid"
+file = "src/il/index-make.fs"
+old = '''known-made? 0= if unknown-text then ;'''
+new = '''known-made? drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the maker of an index that no run will use says nothing"
+
+[[fault]]
+id = "mvar-bisect-reversed"
+file = "src/front/mvars.fs"
+old = ''': mvp-below? ( key i -- key flag ) mvp mvp-serial @ over < ;'''
+new = ''': mvp-below? ( key i -- key flag ) mvp mvp-serial @ over <= ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "the snapshot of a mark is looked for behind it"

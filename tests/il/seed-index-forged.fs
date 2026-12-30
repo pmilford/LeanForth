@@ -1,6 +1,7 @@
 \ The index beside the seeds with forged rows and right SHA-256s (ADR 0036, "What a bad
 \ index can do"): refused, as it is not the one that LeanForth knows. And were it that one
-\ (pin): each such row's use THROWs, with a message; no function gets another's text.
+\ (pin): each such row's use THROWs, with a message, or finds nothing; no function gets
+\ another's text.
 include ./seed-index-cases.fs
 require ../../src/il/run.fs
 lf-lib order+  lf-il order+  lf-il-private order+
@@ -37,9 +38,11 @@ new-run constant rn  ld rn rn-ld !
 T{ run-indexed -> 4 0 }T
 : name-thrown ( c-addr u -- outcome ) ['] info-find catch dup if nip nip seed-caught then ;
 : read-thrown ( c-addr u -- flag ) info-find ['] constant-value catch nip 0<> ;
-T{ s" Ix.a b" name-thrown s" Ix.init1" name-thrown s" Ix.init2" name-thrown
-   -> outcome-invalid outcome-invalid outcome-invalid }T
-T{ s" Ix.a b" name-thrown -> outcome-invalid }T          \ and again
+T{ s" Ix.init1" name-thrown s" Ix.init2" name-thrown -> outcome-invalid outcome-invalid }T
+T{ s" Ix.init1" name-thrown -> outcome-invalid }T        \ and again
+\ (At its place is a record, of another name: then nothing is known of it, as of a name that
+\ a file declares and whose hash is that of one of Lean's.)
+T{ s" Ix.a b" info-find -> 0 }T
 T{ s" Ix.late" read-thrown s" Ix.late" read-thrown -> true true }T
 T{ s" Ix.k" value-of unbox 4 s" Ix.twice" call1 -> 7 8 }T
 cr .( tests/il/seed-index-forged.fs: all tests passed) cr

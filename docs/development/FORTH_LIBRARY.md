@@ -1512,12 +1512,6 @@ of an application the term printer shows (`present/print-analysis.fs`'s
 the last hit; sizes: an application's arguments, not measured). Tested in
 `tests/lib/lib.fs` (both engines); fault `lib-find-last-skips-last`.
 
-`find-sorted ( x n xt -- k )` (`find.fs`, 2026-12-29) is the search by halves among n
-sorted things: the first k for which xt ( x k -- x flag ) holds, n when none does; x is
-dropped, n <= 0 gives 0. *Cost*: at most log2 n + 1 tests, no memory. *Callers*:
-`il/seed-index.fs` (a name's row among 381,548) and `front/mvars.fs` (a snapshot's
-entries), whose own loop it replaced. Tests: `tests/lib/lib.fs`; fault `find-sorted-one-off`.
-
 `count-index ( x n xt -- m )` (`find.fs`, review tactic-move-c4 B4,
 2026-11-19; `find-index`'s convention since its re-check R1, plan 9.4.8l
 Z) counts the k < n whose test xt ( x k -- x flag ) holds, any nonzero
