@@ -142,9 +142,12 @@ T{ by-heap passed @ 0> wrong @ -> true 0 }T
 \ ---- No snapshot has a place for one.
 T{ s" tests/core/relaxed-bad/block.ndjson" not-saved -> outcome-unsupported }T
 
-\ ---- No room for a binder of a field, which the walk to the field's end opens (I3): the
-\ block is not checked, and nothing marked.
-: roomless ( binder -- outcome ) drop outcome-full ;
-S-open  ' roomless ' lf-blk-open replace-word
-T{ S0 checked members-marked closed -> outcome-full 0 0 }T
+\ ---- No room for a binder of a field, which the walk to the field's end opens (I3): said,
+\ not passed over. The walk alone, over S.mk's type, in a scope that is full.
+: crowded ( xt -- outcome )
+  lf-minfer-fvars slab-capacity lf-minfer-context-depth !  1 heap-refusals !
+  execute  0 heap-refusals !  0 lf-minfer-context-depth ! ;
+: walk-mk ( -- outcome ) S0 1+ lf-input-decl lf-idecl-type @ lf-blk-to-end ;
+T{ S-open S0 checked  walk-mk  ' walk-mk crowded closed
+   -> outcome-rejected lf-safety-unsafe outcome-ok outcome-full }T
 ." unsafe-block: done" cr bye
