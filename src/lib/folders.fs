@@ -4,6 +4,9 @@
 \
 \ Interface:
 \   folder? ( c-addr u -- flag )        whether a folder has that name (a link to one too)
+\   folder-any? ( xt c-addr u -- flag )  what xt ( name-addr name-u -- flag ) says of one
+\       of the names in it, but . and .., in the system's order until it says true; the
+\       name is borrowed. A folder that cannot be read: THROW, the system's answer
 \   folders-made ( c-addr u -- ior )    every folder on the way to the file c-addr u, from
 \       the first on; 0 when all are there now, else the system's answer for the first
 \       that cannot be, and nothing is made below it
@@ -34,6 +37,19 @@ require ./module.fs
 lf-lib-private module-open
 lf-lib set-current
 : folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
+lf-lib-private set-current
+256 constant longest-name   \ of a name in a folder, and one more
+: itself? ( c-addr u -- flag ) 2dup s" ." compare 0= -rot s" .." compare 0= or ;
+: name-asked ( xt c-addr u -- flag )
+  2dup itself? if 2drop drop false else rot execute then ;
+: any-listed? ( xt dir buffer -- flag )
+  {: xt dir b :}  begin b longest-name dir read-dir throw while
+    b swap xt -rot name-asked if true exit then repeat drop false ;
+lf-lib set-current
+: folder-any? ( xt c-addr u -- flag )
+  longest-name allocate throw {: b :}  open-dir ?dup if b free drop throw then
+  {: dir :}  dir b ['] any-listed? catch  dir close-dir drop  b free drop
+  dup if >r 2drop drop r> throw else drop then ;
 lf-lib-private set-current
 511 constant folder-rights   \ rwx for all, less the umask
 : folder-made ( c-addr u -- ior )

@@ -35,6 +35,17 @@ s" ln -s a " s" /link" in-top quoted s+ shell
 T{ s" /link/new/x" in-top folders-made  s" /a/new" there? -> 0 true }T
 T{ s" /none" there?  s" " folder?  s" /" folder? -> false false true }T
 
+\ ---- The names in a folder.
+s" mkdir " s" /list" in-top quoted s+ s"  && cd " s+ s" /list" in-top quoted s+ s"  && touch .x y zz" s+ shell
+: counted-name ( n c-addr u -- n' flag ) nip + false ;
+: names-size ( c-addr u -- n ) 0 -rot ['] counted-name -rot in-top folder-any? if -1 then ;
+: is-y? ( c-addr u -- flag ) s" y" compare 0= ;
+: thrown ( c-addr u -- n ) 2drop 77 throw ;
+T{ s" /list" names-size -> 5 }T
+T{ ' is-y? s" /list" in-top folder-any?  ' is-y? s" /a" in-top folder-any? -> true false }T
+T{ ' thrown s" /list" in-top ' folder-any? catch >r 2drop drop r> -> 77 }T
+T{ ' is-y? s" /none" in-top ' folder-any? catch >r 2drop drop r> 0<> -> true }T
+
 \ ---- A file's folder; one place under two names; a name that goes up from no folder.
 : folder= ( c-addr u c-addr2 u2 -- flag ) 2swap folder-of compare 0= ;
 T{ s" a/b.c" s" a/" folder=  s" b" s" ." folder=  s" /b" s" /" folder=  s" a/b/" s" a/b/" folder=
