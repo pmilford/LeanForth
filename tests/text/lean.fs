@@ -37,6 +37,7 @@ variable term-kinds'   variable step-kinds'   \ the kinds of two categories, Lis
 : tables-new ( -- ) 9 0 do i table! loop ;   tables-new
 : scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
 : attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
+variable spaces-open   \ how many namespaces were open for names when the last was asked for
 get-current lean-code set-current
 : Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
   drop drop dec nip unbox dup cells tables' + @ counted swap 7 < if in-stack then ;
@@ -68,6 +69,9 @@ get-current lean-code set-current
 : Lean.Syntax.getTailPos? ( stx canonical -- option )
   drop dup dup 2 ctor-get array-size 1- token-of nip swap dec box option-some ;
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
+: Lean.ResolveName.resolveNamespace ( env ns opens name -- list )   \ the name and N.name
+  >r 0 over [: drop 1+ ;] list-each spaces-open !  dec dec dec r>
+  dup counted s" N" name over name-last counted name-mk-str swap dec  2 list-of ;
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
@@ -163,6 +167,30 @@ T{ s" !" asked-sign s" ?" asked-sign s" ~" asked-sign s" %" asked-sign s" lost" 
 T{ s" →" asked-sign -> 25 0 25 true }T                \ one of the table's
 :noname s" |" asked-sign 2drop 2drop s" lost" asked-sign drop ; constant signs-once
 T{ signs-once leaked-by -> 0 }T
+
+\ ---- `open A in` and `open-scoped[ A ] in`: the signs of A, as each namespace that Lean
+\ finds for the name, are open for the command behind it. Its names are for the first alone.
+: open-for ( -- signs# names# ) context [: openings swap 2 0 do 0 over [: drop 1+ ;] list-each swap dec swap loop swap ;] asking ;
+: opened? ( c-addr u -- flag ) name dup context ['] opened-before? asking swap dec ;
+slabs-ready
+T{ open-for s" M" opened? -> 0 0 false }T
+T{ s" M" open-noted  open-for s" M" opened? s" S" opened?  s" |" asked-sign -> 2 2 true false 30 36 40 true }T
+slabs-ready
+T{ s" M" scoped-noted  open-for s" M" opened? s" S" opened?  s" |" asked-sign -> 2 0 true false 30 36 40 true }T
+\ The next namespace is looked for in those open for names, never in those open for signs.
+T{ s" S" open-noted  s" S" opened? spaces-open @ -> true 0 }T
+slabs-ready
+T{ s" M" open-noted s" S" scoped-noted  s" S" opened? spaces-open @  open-for -> true 2 4 2 }T
+:noname open-for 2drop s" M" opened? drop s" T" opened? drop ; constant opened-once
+T{ opened-once leaked-by -> 0 }T
+T{ s" M" name dup counted 1 ctor-1 opens-it? nip -> false }T
+\ Which commands open one, and that each is forgotten behind its command.
+: noted ( c-addr u -- signs# names# )
+  0 command-read drop  0 [: og-names @ if 1+ then ;] rd rd-openings slab-each  rd rd-openings slab-count swap ;
+T{ s" open M" noted  s" open[ M S ]" noted  s" open-scoped[ M S ]" noted  s" open[ M ] in open-scoped[ S ]" noted
+   -> 1 1 2 2 2 0 2 1 }T
+T{ s" open[ M ] only[ x ]" noted  s" open[ M ] hiding[ x ]" noted  s" namespace M" noted  s" def f := 1 end f" noted -> 0 0 0 0 0 0 0 0 }T
+slabs-ready
 
 \ ---- How another notation binds: its own level, and each operand's in order.
 slabs-ready

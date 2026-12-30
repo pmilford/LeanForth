@@ -524,6 +524,10 @@ An attribute with arguments has them in `[[ ... ]]`: `@[ simp[[ high ]] ]`, `to_
 text has, not a Forth order. Names, numbers and flags there are arguments of the word; a term or a step there is Lean text, and the command counts as mixed
 ([where the line is](#from-lean-to-leanforth)). A comment can stand there too: `to_additive[[ /-- the sum -/ ]]`.
 
+**The signs of a namespace that is open for one command.** Behind `open A in` and `open-scoped[ A ] in` a sign of A binds as A says: with `scoped infixl :70 " ⊹ "` in A and `infixl :50 " ⊹ "` outside,
+`1 2 + 3 ⊹` is (1 + 2) ⊹ 3 there too, and where both could be meant Lean says so. Behind `open[ A ] only[ b ] in` and `open[ A ] hiding[ b ] in` the signs of A are not open, as in Lean; and no other command
+that stands before an `in` (`namespace`, `variable`, `set_option`, `local infixl`, `attribute[ ]`, `export[ ]`, `universe`) changes how the words behind it are read.
+
 Two limits of names. How many values a name takes is known only once Lean has read the command that opens its namespace: behind `open Nat in` write `n Nat.succ`, or `' succ n $`.
 And a name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
 

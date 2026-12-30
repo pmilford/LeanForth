@@ -3129,7 +3129,7 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 7,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 14,

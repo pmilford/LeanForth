@@ -86,6 +86,7 @@ begin-structure /reading
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
+  /slab +field rd-openings      \ the namespaces that `open A in` before it opens
   field: rd-lean                \ how many Lean texts the command has
   field: rd-lean-header         \ true: one of them in its header
   /slab +field rd-acts          \ what in it can change what later words mean (act+)
@@ -99,6 +100,11 @@ begin-structure /reading
   field: rd-why-from
 end-structure
 /reading context-record: rd
+\ A namespace that `open A in` or `open-scoped[ A ] in` opens for this command.
+begin-structure /opening
+  2 cells +field og-name   \ as the text has it
+  field: og-names          \ true: its names are open too, and not its signs alone
+end-structure
 \ A variable or a bracket that is open: the values above it alone can be taken.
 begin-structure /opened
   field: op-piece      \ the variable, or some of one type; 0: a bracket
@@ -478,6 +484,12 @@ defer passed-over? ( "text" c-addr u -- flag )
 : act-sorter-ready ( -- )
   2 cells ['] sort-signed rd rd-act-sorter sorter-init ?room
   ['] act-from rd rd-act-sorter sorter-key! ;
+: openings-ready ( -- )
+  /opening rd rd-openings slab-ready  rd rd-openings slab-clear ;
+: opening-noted ( c-addr u names? -- )
+  rd rd-openings slab-claim-one ?room  tuck og-names !  og-name 2! ;
+: open-noted ( c-addr u -- ) true opening-noted ;
+: scoped-noted ( c-addr u -- ) false opening-noted ;
 : signs-ready ( -- )
   cell rd rd-levels slab-ready
   1 chars rd rd-signs slab-ready  1 chars rd rd-word slab-ready ;
@@ -485,7 +497,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   act-sorter-ready  cell rd rd-attributes slab-ready
   2 cells rd rd-locals slab-ready  2 cells rd rd-acts slab-ready
   2 cells rd rd-own-signs slab-ready  /opened rd rd-opened slab-ready  signs-ready
-  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  openings-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear dup signs-from read-to! 2dup rd rd-text 2! pieces-text!
   0 rd rd-lean !  false rd rd-lean-header !
