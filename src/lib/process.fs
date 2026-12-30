@@ -365,7 +365,8 @@ lf-lib-private set-current
 lf-lib set-current
 : file-unmapped ( addr u -- ) nr-munmap call-2 drop ;
 lf-lib-private set-current
-\ Whether mmap's result is the address asked for; elsewhere (Linux before 4.17) it is undone.
+\ Whether the result of mmap is the address asked for; elsewhere (Linux before 4.17) it is
+\ undone.
 : landed? ( addr u addr' -- flag )
   {: a u at :}  at a = if true exit then  at 0> if at u file-unmapped then false ;
 lf-lib set-current
