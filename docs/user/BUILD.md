@@ -21,7 +21,7 @@ bin/leanforth build Init --source "$T/src/lean" -o built --limit 50 --jobs 4 \
 cmp built/Init/Core.olean "$T/lib/lean/Init/Core.olean" && echo the same file
 ```
 
-It ends after about a minute (M 2026-12-30: 75 s with two jobs) with
+It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) with
 
 ```text
 Init.Prelude: accepted: 2287 constants; passed Lean's relaxed check: 53
