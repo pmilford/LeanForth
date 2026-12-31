@@ -958,25 +958,40 @@ otherwise wait for input while stdin stays open, until the target's timeout.
 
 Why: one changed test file voided the passes of 164 of 340 targets, because the digest above names every file that a
 target *might* read. So a recorded run is watched (`scripts/reads.py`, Linux's inotify, no cost to the run), and its
-record says under `opened` which tracked files it opened, which folders it listed, its recipe and its environment.
-When the digest has changed, a pass of an earlier commit of HEAD's history still counts for a target when **all** of
-this holds (`Make.stale`):
+record says under `opened` which tracked files it opened, which folders it listed and its recipe. For a watched run of one
+target this alone decides, not the digest and not the tier of the change: its pass of an earlier commit of HEAD's history
+counts when **all** of this holds (`Make.stale`):
 
 - no changed file was opened, or is named or loaded by the programs that the target runs (a page, `*.md`, counts only
   when it was opened);
 - no file was deleted (a page: none that an opened program names); no new file lies in a folder that was listed, or is
-  one that the target might look for by the digest's wide list;
-- the recipe, the variables that make exports and the telling variables of the environment (`LF_*`, `SEED`, ...) are the same;
+  one that the target might look for by the digest's wide list; and nothing is new at all (pages apart) when an opened
+  program or the recipe asks for files that may not be there (`ASKS`: `exists`, a caught `OSError`, `[ -e`, `open-file`, ...),
+  nor changed when one asks for sizes or times (`ASKS_SIZE`): the name asked for shows nowhere;
+- nothing became a link, was one, or changed its mode;
+- the recipe and the variables that make exports are the same;
 - no opened program and no recipe asks git, reads outside the checkout or takes an export from the environment, and the
   recipe names a file;
-- the Makefile changed only elsewhere, and no opened program reads it.
+- the Makefile changed only elsewhere, and neither the recipe nor an opened program reads it or runs `make`.
 
-Where the opened files are not surely known the record says why (`unknown`) and only the digest counts: events lost, a
-file there before that git does not track, a watched folder moved, a watch that does not answer at the end. What was
-seen also overrules the digest and the tier of a change: when a file that the one target of a record opened has
-changed, or a folder that it listed, its pass is not used. Not seen: a file outside the worktree (seeds, Mathlib, the
-stores of kept results and of Lean's answers), as before. A variable given the Makefile's own value (`SEED=` the
-default folder) counts as not given, so a focused run counts for the full one.
+Where the opened files are not surely known the record says why (`unknown`) and the target runs again: events lost, a
+file there before that git does not track, a watched folder moved, a watch that does not answer at the end. A watched run
+of several targets goes by the older rules, but not when a file that it opened changed and none of the targets names it.
+A variable given the Makefile's own value (`SEED=` the default folder) counts as not given, so a focused run counts for
+the full one.
+
+**Outside the tree.** Every record also says on what the run rested beside the tree (`Make.world`): under `outside` size
+and time of change of the seeds, of the programs and images of Gforth, of Lean and its libraries and of `Mathlib.olean`, the
+versions and places of Python, the shells, make; under `environment` a digest of the variables that can change a test, `LF_*`
+and its like and every other that a program of the tree reads by its name (`PLACES`: those that only place a tool, a log or a
+limit, and what every shell has). Both must be equal in each way of reuse, **on the same tree too**, and a record
+that does not say them counts for nothing: all passes from before 2026-12-31 are void once. Data that change during a run
+leave no pass. A copy with a new time voids passes although its content is the same: `cp -p` keeps them.
+
+Not seen, and accepted: a program that asks only whether a file exists that git does not track; the name of an existing
+file given a second name (hard link) and read under that; a file outside the tree that is not in the list above (the stores of
+kept results and of Lean's answers, which check their own keys); `PATH` beyond the programs above, `SHELL`. No test of the
+tree does one of the first two (searched by text, not by watching all).
 
 `python3 scripts/tested-tree.py why -- make GOALS` prints for each target without a pass what stands against its
 newest one; `python3 scripts/reads.py -- COMMAND` what a command opens (alone in its worktree, else more is listed).
@@ -985,9 +1000,11 @@ newest one; `python3 scripts/reads.py -- COMMAND` what a command opens (alone in
 does not follow; until 2026-12-31 no digest had them. A change of either voids every earlier pass (`EVERY_START`).
 
 `make test-hosts`, the last part of the pre-tier, keeps passes too: a line that passed on a host does not run there
-again, in any worktree, while its text, the host's version, the environment and every file that it might read are the
-same (`.claude/work/ci/hosts/`; only in a worktree without changes). What the lines of one run opened beside that, and the
-folders they listed, have to be the same for all of them. The summary says `N of M lines passed before`.
+again, in any worktree, while its text, the host's version, what lies outside the tree, the environment and every file that
+it might read are the same (`.claude/work/ci/hosts/`; only in a worktree without changes). Which line opened a file nobody
+knows: so every line keeps all files opened during the run that are not in its own list, and the folders listed; these have to be
+the same too. A line that asks for files that may not be there runs again when any file is new or gone. The summary says
+`N of M lines passed before`.
 
 ### The test runner (owner, 2026-12-31)
 
@@ -1000,31 +1017,38 @@ python3 scripts/test-run.py limit 8000 -- COMMAND        one trial with a memory
 
 It runs what `make tier` would, asks for the passes once instead of once a target (that cost 64 to 69 s a target in
 batches 6 and 7), and ends with `make tier`, which finds a pass for everything. The order: the cheap checks
-(`make pre-tier-cheap`, the pre-tier without its unit tests) and `make cover-changed` beside the unit tests; the long
+(`make pre-tier-cheap`, the pre-tier without its unit tests; asked for at every start until they have passed on this tree,
+and with `--no-gates` the last line says that they were not run) and `make cover-changed` beside the unit tests; the long
 targets and the planted faults only when these have passed (`--go-on`: all the same); a failed job once more at the
 end. A job that then passes is told as **unsteady** and the run is not clean.
 
 - **Worktrees.** Each slot has its own, `.claude/worktrees/test-slot-N` of the main checkout, made when missing and
-  used again. What a job leaves there is moved to `OUT/left`. The branch's own worktree is free once the run has begun.
+  used again. One that another runner holds, or in which any process still works, is left out. What a job leaves there is moved to `OUT/left`. The branch's own worktree is free once the run has begun.
 - **Memory.** A job starts when its need (the largest of its last five peaks and a quarter; 2 GB for an unmeasured unit
   test, 6 GB for another) is free beside `--spare` (3,000 MB). Over twice its need, at least 8 GB, it is ended and tried
   once more with twice the limit, then it has failed. When less than half of `--spare` is free, the youngest job is
   ended and goes back into the queue. So does one of which Linux ended a process, also when it says that it passed. The use is the
-  memory of all processes the job started, looked at every two seconds: `ulimit -v` does not fit (`tests/rt/waits.fs`
-  maps 529 GB).
+  memory of all processes the job started, looked at every two seconds, closer together at first: `ulimit -v` does not fit
+  (`tests/rt/waits.fs` maps 529 GB). `tests/support/bounded_run.py` does it, as for the Mathlib survey; the runner only says
+  which processes are a job's. No need counts as less than 500 MB. Before `make tier` at the end the plan is made again, and
+  the run ends as not clean when something would still have to run, because `make tier` has no limit of memory.
+- **Outside the tree.** The run says at the start which seeds and programs it rests on, and is not clean when they are others at the
+  end.
 - **Late.** SIGTERM can hang a Gforth that is just forking (2026-12-31: 7 of 25 tries), and `timeout` without `-k`
   then waits for ever. So each `timeout` of the Makefile has `-k 20` (no digest shows it, no pass is lost by it), and the
   runner ends a job in which a `timeout` is a minute over its time, or that takes over 8 times what it took last (at least
   1,800 s; 5 h when unknown, and for faults). All its processes get SIGKILL, those of its session without the run's mark
   too, until none is left. Its state is `late`, never passed; it is tried once more at the end like a failed one.
-- **Stop and go on.** `touch OUT/STOP`, Ctrl-C or `--hours` starts nothing more and waits for what runs. The same command goes on
-  with what has no pass. Peaks and seconds are kept in `.claude/work/ci/test-usage.json`.
+- **Stop and go on.** `touch OUT/STOP`, Ctrl-C, SIGTERM, a closed terminal or `--hours` starts nothing more and waits for what
+  runs; a second signal ends it. The same command goes on with what has no pass (and takes `OUT/STOP` away). A runner that is killed takes its jobs with it: a small process beside it
+  (`Guard`) sees its end and kills them; should that be gone too, the next runner does it, by the mark in the slot's lock file. `limit`
+  ends its command with it in the same way. Peaks and seconds are kept in `.claude/work/ci/test-usage.json`.
 - **What it says.** `OUT/status.json` (format `leanforth-test-run` 0.1: each job's state (waits, runs, passed, failed, late, unsteady), reason, seconds, tries, need and
   peak in MB, log and command), `OUT/results.tsv` a line for each try, `OUT/logs/`. Exit 0 all passed, 1 failed or
   unsteady, 75 stopped, 3 refused.
 
 `tests/scripts/test_reads.py` and `tests/scripts/test_test_run.py` (in `make test-tiers`) test both, a job over its
-limit, one ended from outside, short memory, a stop, and each kind of change that has to make a target run again;
+limit, one ended from outside, short memory, a stop, each signal, a worktree in use, other seeds, and each kind of change that has to make a target run again;
 `tests/mutants/faults.d/test-run.toml` has the planted faults.
 
 ### Both ways: as Forth and as machine code (owner, 2026-12-29)

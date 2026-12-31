@@ -140,7 +140,8 @@ def forth_loads(path, text):
     for name in FORTH_LOAD.findall(text):
         for base in (os.path.dirname(path), "."):
             candidate = os.path.normpath(os.path.join(base, name))
-            if os.path.isfile(candidate):
+            # (not ../..: out of a worktree inside the main checkout that would be the main checkout's file)
+            if os.path.isfile(candidate) and not candidate.startswith(".."):
                 found.add(candidate)
     return found
 
@@ -209,7 +210,10 @@ UNRESOLVED = (
     # A git command that reads more than HEAD's name (rev-parse) or whether the worktree is
     # clean (diff --quiet), which bin/leanforth and its tests print as information.
     (re.compile(r"""\bgit\b[^\n]*?[\s"'](?:log|show|ls-files|ls-tree|merge-base|rev-list|blame|status|"""
-                r"""cat-file|grep|init|clone|diff(?!["',\s]+--quiet))\b"""), "reads git's index or history"),
+                r"""cat-file|grep|init|clone|archive|worktree|checkout|diff(?!["',\s]+--quiet))\b"""), "reads git's index or history"),
+    # The same as a list of words that goes on in other lines (["git",<newline> "show", ...]).
+    (re.compile(r"""["']git["']\s*,(?:[^()\[\]]*?,)??\s*["'](?:log|show|ls-files|ls-tree|merge-base|rev-list|blame|status|"""
+                r"""cat-file|grep|init|clone|archive|worktree|checkout)["']"""), "reads git's index or history"),
     (re.compile(r"\.tools/(?!gforth\b|elan\b)|expanduser|\$\{?HOME\}?/|environ[^\n]*\bHOME\b|(?<![\w.])~/"),
      "reads files outside the checkout"),
     (re.compile(r"\b(?:INIT_EXPORT|MATHLIB|ENGINE_GATE_\w+)\b"), "reads an export the environment names"),
@@ -294,12 +298,13 @@ def enclosing_call(head):
 
 
 def tracked_files():
-    """{path: blob id} of every file of HEAD's tree."""
+    """{path: blob id} of every file of HEAD's tree; before it the mode of one that is no ordinary file."""
     listing = subprocess.run(["git", "ls-tree", "-r", "HEAD"], capture_output=True, text=True, check=True).stdout
     out = {}
     for line in listing.splitlines():
         meta, path = line.split("\t", 1)
-        out[path] = meta.split()[2]
+        mode, _, blob = meta.split()
+        out[path] = blob if mode == "100644" else f"{mode} {blob}"
     return out
 
 

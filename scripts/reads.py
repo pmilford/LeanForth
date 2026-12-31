@@ -15,7 +15,7 @@ What it cannot see makes the answer unknown (known is False, why says it), never
     list. Python's own compiled files are the exception: __pycache__/NAME.cpython-312.pyc stands for NAME.py;
   - the watch could not be set up, a watched folder with tracked files was taken away, or an opening made by the
     watch itself at the end was not told.
-It does not see that a program asked whether a file is there without opening it, nor what is read outside the
+It does not see that a program asked whether a file is there, or for its size, without opening it, nor a second name (hard link) made for it, nor what is read outside the
 worktree or through git: scripts/tested-tree.py has rules for these."""
 import argparse
 import ctypes
@@ -27,6 +27,7 @@ import subprocess
 import sys
 import threading
 
+IN_MOVED_FROM = 0x40   # a file's name taken away: as if opened, it may be read under the other
 IN_OPEN, IN_DELETE_SELF, IN_MOVE_SELF, IN_Q_OVERFLOW, IN_ISDIR = 0x20, 0x400, 0x800, 0x4000, 0x40000000
 IN_ONLYDIR, IN_CLOEXEC, IN_NONBLOCK = 0x01000000, 0o2000000, 0o4000
 EVENT = struct.Struct("iIII")
@@ -77,7 +78,7 @@ class Watch:
                 raise OSError(ctypes.get_errno(), "inotify_init1")
             for folder in folders:
                 watch = libc.inotify_add_watch(self.fd, os.fsencode(os.path.join(self.tree, folder)),
-                                               IN_OPEN | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR)
+                                               IN_OPEN | IN_MOVED_FROM | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR)
                 if watch < 0:
                     raise OSError(ctypes.get_errno(), f"inotify_add_watch {folder}")
                 self.at[watch] = folder
@@ -110,7 +111,9 @@ class Watch:
             elif mask & (IN_DELETE_SELF | IN_MOVE_SELF):
                 if any(n.startswith(self.at[watch] + "/") for n in self.names):
                     self.unknown(f"the folder {self.at[watch]} was taken away or moved")
-            elif mask & IN_OPEN and watch in self.at:
+            elif mask & IN_ISDIR and not mask & IN_OPEN:
+                pass   # a folder with tracked files that goes away tells it itself
+            elif mask & (IN_OPEN | IN_MOVED_FROM) and watch in self.at:
                 self.raw.add((self.at[watch], os.fsdecode(name), bool(mask & IN_ISDIR)))
         return bool(data)
 

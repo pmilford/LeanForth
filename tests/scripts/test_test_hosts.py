@@ -57,7 +57,7 @@ STUB = """\
 if [ "$1" = --version ]; then echo "%(name)s stub"; exit 0; fi
 echo "%(name)s $*" >> "$STUB_LOG"
 case "%(name)s $*" in *"${STUB_SLEEP_ON:-never}"*) sleep 30 ;; esac
-case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exit 1 ;; esac
+case "%(name)s $*" in *"${STUB_FAIL_ON:-$(cat .git/fail-on 2>/dev/null || echo never)}"*) echo "boom from %(name)s"; exit 1 ;; esac
 exit 0
 """
 PROGRAMS = {"gforth10": ".tools/gforth-1.0.2/bin/gforth", "gforthfast": ".tools/gforth-1.0.2/bin/gforth-fast",
@@ -175,7 +175,10 @@ class Hosts(unittest.TestCase):
     def test_a_failure_is_not_kept(self):
         self.change()
         self.repo.commit("a change")
-        self.assertEqual(self.check(STUB_FAIL_ON="gforth10 -r 1M tests/lib/a.fs")[0], 1)
+        sign = self.repo.path / ".git" / "fail-on"   # (a variable that the stub reads would make every line run again)
+        sign.write_text("gforth10 -r 1M tests/lib/a.fs", encoding="utf-8")
+        self.assertEqual(self.check()[0], 1)
+        sign.unlink()
         before = len(self.ran())
         self.assertEqual(self.check()[0], 0)
         self.assertEqual({f for h, f in self.ran()[before:] if h == "gforth10"}, {"tests/lib/a.fs"}, "the two others had passed")
@@ -394,7 +397,7 @@ class RealTree(unittest.TestCase):
         lines = tool.lines_of(tests.recipes, lambda line: tier.changed_tests.named_files(line) & set(tests.files))
         self.assertEqual(set().union(*lines.values()), set(tests.files))
         report = [line for line, names in lines.items() if names == {"tests/bridge/report.fs"}]
-        self.assertTrue(report and all("-l 1M" in line and "timeout 77" in line for line in report), report)
+        self.assertTrue(report and all("-l 1M" in line and "timeout -k 20 77" in line for line in report), report)
 
 
 if __name__ == "__main__":

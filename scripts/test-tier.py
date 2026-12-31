@@ -370,7 +370,7 @@ class Reach:
 DIGEST_VERSION = 1
 # Make lines that change how every recipe runs (the shell, exported variables come from make).
 MAKE_SPECIAL = re.compile(r"^\s*(?:SHELL|\.SHELLFLAGS|\.ONESHELL|\.POSIX|\.EXPORT_ALL_VARIABLES|unexport|"
-                          r"vpath|-?include|MAKEFLAGS)\b.*$", re.MULTILINE)
+                          r"vpath|-?include|MAKEFLAGS)\b.*$|^[^\s#:=][^:=]*:\s*export\b.*$", re.MULTILINE)
 # Toolchain placeholders: a record's Gforth, Lean and cache mode are keyed by their versions and
 # mode (scripts/tested-tree.py), so a digest names none of their paths.
 PLACEHOLDERS = ("GFORTH=@GFORTH@", "GFORTH_FAST=@GFORTH_FAST@", "LEAN=@LEAN@", "LEAN_CACHE=1")
@@ -521,11 +521,11 @@ class Inputs:
                 why += self.cache[path][2]
         return [w for w in why if not w.endswith(changed_tests.LISTED)]
 
-    def says(self, path, word):
-        """Whether the program PATH has WORD outside its comments."""
+    def matches(self, path, rule):
+        """Whether the regular expression RULE finds something outside the comments of the program PATH."""
         if changed_tests.kind(path) not in changed_tests.COMMENT:
             return False
-        return word in changed_tests.code_of(path, read_worktree(path) or "")
+        return bool(rule.search(changed_tests.code_of(path, read_worktree(path) or "")))
 
     def fault(self, entry):
         """The digest of a planted fault: its entry, its file and what its test command reads, and

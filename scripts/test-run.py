@@ -14,7 +14,7 @@ start runs only what is missing, and make tier at the end reuses all). The order
      passed (--go-on: although they have not);
   3. what failed, once more: it is told apart whether it fails always (failed, late) or not (unsteady, which is named in the
      summary and is no clean run: exit 1);
-  4. make tier, which has to find a pass for everything.
+  4. make tier, which has to find a pass for everything (else the run is not clean: it would run without a memory limit).
 --only takes the jobs alone whose name (test-rt@fast, ...) REGEX finds, without gates and make tier: a part of the run.
 A slot is a worktree of its own, <main checkout>/.claude/worktrees/test-slot-N, at HEAD: two targets never share a
 folder, and the watch of scripts/reads.py sees one target alone. What a target leaves behind there is moved to
@@ -32,7 +32,11 @@ minute over its time, hangs: all its processes get SIGKILL and its state is late
 or 137). It is never a pass. When a job ends in any way, no process that it started is left.
 
 OUT/status.json has the state of every job, written anew at each change; OUT/results.tsv a line for each ended try;
-OUT/logs/ the output. OUT/STOP (or Ctrl-C, SIGTERM) starts nothing more and waits for what runs; a second signal ends it.
+OUT/run.log what is printed, OUT/logs/ the output. OUT/STOP (taken away at the next start), Ctrl-C, SIGTERM or a closed
+terminal starts nothing more and waits for what runs; a second signal ends it. When the runner itself is killed, so are its jobs.
+Every pass rests on the seeds, Gforth, Lean, Mathlib.olean and the environment beside the tree: when one is another than at
+the pass, the target runs again, and when they change during the run its end is not clean. The cheap checks are asked for at every
+start until they have passed on this tree; --no-gates leaves them out and the last line says so.
 --slots counts unless .claude/work/CPU_MODE of the main checkout says day: then --day-slots.
 Exit status: 0 everything passed, 1 something failed or is unsteady, 75 stopped or out of time, 2 usage, 3 refused."""
 import argparse
@@ -42,6 +46,7 @@ import fcntl
 import importlib.util
 import itertools
 import json
+import math
 import os
 import re
 import resource
@@ -53,7 +58,8 @@ import time
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "tests", "support")]
+import bounded_run  # noqa: E402
 from core_limit import no_core_dumps  # noqa: E402
 
 
@@ -74,7 +80,7 @@ MARK = "LF_RUN_MARK"
 CUT = re.compile(r"temporarily unavailable|cannot fork|can.t start new thread|BlockingIOError|could not start Gforth|"
                  r"cannot read the version of the|EAGAIN", re.I)
 UNKNOWN = {"unit": 2000, "e2e": 6000}   # MB, of a target that no run has measured
-LEAST_LIMIT = 8000
+LEAST_LIMIT, LEAST_NEED = 8000, 500
 GRACE = 60          # seconds after which a `timeout` that should have ended counts as hanging
 LONGEST = 5 * 3600  # seconds that a job may take when no run has measured it, and a portion of faults
 PATIENCE = (1800, 8)   # else: at least so many seconds, and so many times what it took last
@@ -85,12 +91,6 @@ WATCH = 2.0   # seconds between two looks at the memory
 
 
 # --- the machine ---------------------------------------------------------------------
-
-def available():
-    """MB that can be given out without swapping."""
-    with open("/proc/meminfo", encoding="ascii") as stream:
-        return next(int(line.split()[1]) for line in stream if line.startswith("MemAvailable")) >> 10
-
 
 def most_for_one(spare):
     """MB that one job can ever be given: a larger need would wait for ever."""
@@ -144,82 +144,139 @@ def account_threads():
     return count
 
 
-def used_by(mark):
-    """MB in memory or swapped out of all processes that MARK's run started, shared pages counted once."""
+def used_by(pids):
+    """MB in memory or swapped out of the processes PIDS, shared pages counted once."""
     total = 0
-    for process in mutants.marked(mark):
+    for pid in pids:
         try:
-            text = (process / "smaps_rollup").read_text(errors="replace")
-            total += sum(int(n) for n in re.findall(r"^(?:Pss|SwapPss):\s+(\d+)", text, re.M))
+            with open(f"/proc/{pid}/smaps_rollup", encoding="ascii", errors="replace") as stream:
+                total += sum(int(n) for n in re.findall(r"^(?:Pss|SwapPss):\s+(\d+)", stream.read(), re.M))
         except OSError:
             pass   # it has ended
     return total >> 10
 
 
-class Limited:
-    """One command whose processes are watched: peak, the largest use seen in MB, and ended, why the watch ended it."""
+def processes_of(mark, sessions):
+    """The ids of the processes that run with MARK in their environment or in one of SESSIONS (zombies apart, and this
+    process): one without the mark, as `env -i` starts it, is found by its session."""
+    found = {int(p.name) for p in mutants.marked(mark)}
+    for entry in os.scandir("/proc"):
+        if entry.name.isdigit() and int(entry.name) not in found:
+            try:
+                with open(f"/proc/{entry.name}/stat", encoding="utf-8", errors="replace") as stream:
+                    state, _, _, session = stream.read().rpartition(")")[2].split()[:4]
+                if int(session) in sessions and state not in "ZX":
+                    found.add(int(entry.name))
+            except (OSError, ValueError):
+                pass   # it has ended
+    return found - {os.getpid()}
 
-    def __init__(self, limit, seconds=float("inf")):
-        self.limit, self.seconds, self.mark, self.session = limit, seconds, f"{os.getpid()}-{uuid.uuid4().hex}", None
+
+def sweep(mark, sessions):
+    """SIGKILL to all of them until a look finds none (one may just have been starting another); those that stay."""
+    for _ in range(100):
+        found = processes_of(mark, sessions)
+        if not found:
+            return found
+        for pid in found:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        time.sleep(0.05)
+    return processes_of(mark, sessions)
+
+
+class Guard:
+    """A process of its own that ends what the runner started when the runner itself is gone, however it ended: it reads
+    from a pipe that only the runner holds, and the end of the pipe is the sign."""
+
+    def __init__(self):
+        self.mark, self.lock = f"lf-run-{uuid.uuid4().hex}", threading.Lock()
+        env = {k: v for k, v in os.environ.items() if k != MARK}
+        self.process = subprocess.Popen([sys.executable, os.path.abspath(__file__), "guard", self.mark], env=env, text=True,
+                                        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True)
+
+    def tell(self, sign, session):
+        with self.lock, contextlib.suppress(OSError):
+            self.process.stdin.write(f"{sign}{session}\n")
+            self.process.stdin.flush()
+
+    @staticmethod
+    def watch(mark):
+        for name in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(name, signal.SIG_IGN)
+        sessions = set()
+        for line in sys.stdin:
+            (sessions.add if line[0] == "+" else sessions.discard)(int(line[1:]))
+        sweep(mark, sessions)
+        return 0
+
+
+class Limited(bounded_run.Group):
+    """The processes of one command, by its mark and its session, and their limits (tests/support/bounded_run.py runs it):
+    peak, the largest use seen in MB, and ended, why it was ended from outside."""
+
+    def __init__(self, guard, limit, seconds=math.inf):
+        self.guard, self.limit, self.seconds = guard, limit, seconds
+        self.mark, self.session = f"{guard.mark}.{uuid.uuid4().hex}", None
         self.used = self.peak = 0
-        self.ended, self.begun, self.oom = "", time.monotonic(), ended_by_linux()
+        self.ended, self.crowded, self.begun, self.oom = "", False, time.monotonic(), ended_by_linux()
 
-    def start(self, command, env=None, **options):
-        """Run COMMAND to its end; its exit status. Nothing that it started outlives it."""
+    def start(self, command, env=None, cwd=None, stdout=None, stderr=None, stdin=None):
+        """Run COMMAND to its end, without input; its exit status, 137 when it was ended. Nothing it started outlives it."""
         env = dict(os.environ if env is None else env, **{MARK: self.mark})
+        output = (stdout or sys.stdout, stdout if stderr == subprocess.STDOUT else stderr or sys.stderr)
         try:
-            process = subprocess.Popen(command, env=env, start_new_session=True, **options)
+            run = bounded_run.bounded(command, cwd=cwd, env=env, memory_mb=self.limit, wall_seconds=self.seconds, poll=WATCH,
+                                      processes=self, output=output)
         except BlockingIOError:
             self.ended = "no process could be started"
             return 254
-        self.session = process.pid
-        try:
-            status = process.wait()
-        finally:
-            self.sweep()
+        self.peak = max(self.peak, round(run.peak))
+        if bounded_run.STOP.is_set():
+            run.limit = run.limit or "stopped"
+        self.ended = self.ended or {"memory": f"over its limit of {self.limit} MB", "stopped": "stopped",
+                                    "wall": f"late: still running after {self.seconds:.0f} s"}.get(run.limit, run.limit or "")
         # A test that expects a failure would pass when its program was ended from outside: never a pass.
         if not self.ended and ended_by_linux() > self.oom:
             self.ended = "Linux ended a process for want of memory while it ran"
-        return 137 if self.ended else status
+        # The same when it could start no process; many tests print these words on purpose, so only when threads were short.
+        if not self.ended and self.crowded and stdout and says_cut(stdout.name):
+            self.ended = "the limit of threads"
+        return 137 if self.ended else run.returncode if run.returncode >= 0 else 128 - run.returncode
 
-    def look(self):
-        """Measure; end it when it is over its limit."""
-        self.used = used_by(self.mark)
+    def started(self, pid):
+        self.session = pid
+        self.guard.tell("+", pid)
+
+    def usage(self):
+        self.used = used_by(processes_of(self.mark, {self.session}))
         self.peak = max(self.peak, self.used)
-        if self.used > self.limit and not self.ended:
-            self.end(f"over its limit of {self.limit} MB")
-        elif not self.ended and time.monotonic() - self.begun > self.seconds:
-            self.end(f"late: still running after {self.seconds:.0f} s")
-        elif not self.ended and any(overdue(p) for p in mutants.marked(self.mark)):
-            self.end("late: its time limit was over and it did not end")
+        return self.used, 0.0
+
+    def over(self):
+        if not self.ended and any(overdue(p) for p in mutants.marked(self.mark)):
+            self.ended = "late: its time limit was over and it did not end"
+        return self.ended or None
+
+    def kill(self):
+        left = sweep(self.mark, {self.session})
+        if left:
+            print(f"test-run: still there after SIGKILL: {sorted(left)}", file=sys.stderr, flush=True)
+        self.guard.tell("-", self.session)
 
     def end(self, why):
-        self.ended = why
-        self.sweep()
+        self.ended = self.ended or why
+        if self.session:
+            sweep(self.mark, {self.session})
 
-    def left(self):
-        """The ids of the processes that it started: those with its mark, and those of its session without."""
-        found = {int(p.name) for p in mutants.marked(self.mark)}
-        for entry in os.scandir("/proc"):
-            if entry.name.isdigit():
-                try:
-                    if self.session and os.getsid(int(entry.name)) == self.session:
-                        found.add(int(entry.name))
-                except OSError:
-                    pass   # it has ended
-        return found
 
-    def sweep(self):
-        """SIGKILL to all of them, until a look finds none: one may just have been starting another."""
-        for _ in range(100):
-            found = self.left()
-            if not found:
-                return
-            for pid in found:
-                with contextlib.suppress(OSError):
-                    os.kill(pid, signal.SIGKILL)
-            time.sleep(0.05)
-        print(f"test-run: still there after SIGKILL: {sorted(self.left())}", file=sys.stderr, flush=True)
+def says_cut(log):
+    """Whether the log says that a process or thread could not be had."""
+    try:
+        with open(log, encoding="utf-8", errors="replace") as stream:
+            return bool(CUT.search(stream.read()))
+    except OSError:
+        return False
 
 
 # --- the jobs ----------------------------------------------------------------------------
@@ -231,7 +288,8 @@ class Job:
         self.name, self.way, self.argv, self.kind = f"{name}@{way}", way, argv, kind
         known = usage.get(self.name, {})
         self.seconds, self.failed_before = known.get("seconds"), known.get("failed", False)
-        self.need = round(1.25 * max(known.get("peaks") or [0])) or UNKNOWN["unit" if kind == "unit" else "e2e"]
+        peaks = known.get("peaks")
+        self.need = max(LEAST_NEED, round(1.25 * max(peaks))) if peaks else UNKNOWN["unit" if kind == "unit" else "e2e"]
         self.limit = max(2 * self.need, LEAST_LIMIT)
         self.state, self.why, self.log, self.backs, self.tries, self.took, self.run = "waits", "", "", 0, 0, 0, None
         self.failures, self.raised = 0, False
@@ -304,18 +362,38 @@ def plan(args, usage):
 class Slot:
     """A worktree of the runner's own at HEAD; a lock keeps another runner out."""
 
-    def __init__(self, number, folder, head):
+    def __init__(self, number, folder, head, guard):
         self.path = f"{folder}/test-slot-{number}"
-        self.lock = open(f"{self.path}.lock", "a", encoding="ascii")   # closed when the runner ends
+        self.lock = open(f"{self.path}.lock", "a+", encoding="ascii")   # closed when the runner ends
         try:
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise tested.Refused(f"{self.path} is in use by another run") from None
+        # The lock is free, so the runner whose mark stands here is gone; its guard should have ended what it started.
+        self.lock.seek(0)
+        old = self.lock.read().strip()
+        if old.startswith("lf-run-"):
+            sweep(old, set())
+        self.lock.truncate(0)
+        self.lock.write(guard.mark)
+        self.lock.flush()
+        if self.users():
+            raise tested.Refused(f"{self.path} is in use by the processes {self.users()[:5]}")
         if not os.path.isdir(self.path):
             tested.git("worktree", "add", "-q", "--detach", self.path, head)
         if tested.dirty(self.path):
             raise tested.Refused(f"{self.path} is not clean: " + "; ".join(tested.dirty(self.path)[:3]))
         tested.git("checkout", "-q", "--detach", head, where=self.path)
+
+    def users(self):
+        """The processes at work in the worktree: they have it, or a folder in it, as their own folder."""
+        found = []
+        for entry in os.scandir("/proc"):
+            if entry.name.isdigit() and int(entry.name) != os.getpid():
+                with contextlib.suppress(OSError):
+                    if (os.readlink(f"/proc/{entry.name}/cwd") + "/").startswith(os.path.realpath(self.path) + "/"):
+                        found.append(int(entry.name))
+        return found
 
     def command(self, argv):
         """ARGV with this slot's own test host in place of the branch's."""
@@ -342,9 +420,9 @@ class Slot:
 class Queue:
     """Starts the jobs in order as slots, memory, threads and load allow, and sorts how each ended."""
 
-    def __init__(self, jobs, args, make, head, usage, usage_file, folder):
+    def __init__(self, jobs, args, make, head, usage, usage_file, folder, guard):
         self.jobs, self.args, self.make, self.head = jobs, args, make, head
-        self.usage, self.usage_file, self.folder = usage, usage_file, folder
+        self.usage, self.usage_file, self.folder, self.guard = usage, usage_file, folder, guard
         self.turn, self.running, self.free_slots, self.slots = threading.Condition(), {}, [], 0
         self.end = time.time() + args.hours * 3600
         self.stopping, self.told_wait, self.say_lock = "", "", threading.Lock()
@@ -356,8 +434,14 @@ class Queue:
 
     # what is said and written
     def say(self, text):
+        line = f"{time.strftime('%H:%M:%S')} {text}"
         with self.say_lock:
-            print(time.strftime("%H:%M:%S"), text, flush=True)
+            with open(os.path.join(self.args.out, "run.log"), "a", encoding="utf-8") as stream:
+                stream.write(line + "\n")
+            try:
+                print(line, flush=True)
+            except OSError:   # the terminal is gone; run.log goes on
+                sys.stdout = open(os.devnull, "w", encoding="utf-8")
 
     def write(self):
         states = collections.Counter(j.state for j in self.jobs)
@@ -398,12 +482,12 @@ class Queue:
         if not waiting:
             return None
         owed = sum(max(0, j.need - j.run.used) for j in self.running.values())
-        room = available() - owed - self.args.spare
+        room = bounded_run.available() - owed - self.args.spare
         most = most_for_one(self.args.spare)
         fitting = next((j for j in waiting if min(j.need, most) <= room), None)
         why = ""
         if fitting is None:
-            why = f"memory: {waiting[0].name} needs {waiting[0].need} MB, {room} MB can be given"
+            why = f"memory: {waiting[0].name} needs {waiting[0].need} MB, {room:.0f} MB can be given"
         elif account_threads() > ROOM:
             why = "threads: the account is near its limit"
         elif self.running and os.getloadavg()[0] > 2 * (os.cpu_count() or 1):
@@ -447,11 +531,7 @@ class Queue:
         """Why a try that did not pass says nothing about the job, or ""."""
         if job.run.ended:
             return "" if job.run.ended.startswith(("over", "late")) else job.run.ended
-        try:
-            with open(job.log, encoding="utf-8", errors="replace") as stream:
-                return "the limit of threads" if CUT.search(stream.read()) else ""
-        except OSError:
-            return ""
+        return "the limit of threads" if says_cut(job.log) else ""
 
     def sort(self, job, status, why):
         if status == 0:
@@ -495,16 +575,16 @@ class Queue:
         return next((line for line in lines if marks.search(line) and not line.startswith("ok")), "")[:200]
 
     def watch(self, over):
-        """Measure the running jobs; when the memory gets low, end the youngest."""
+        """When the memory gets low, end the youngest job; note when the account's threads run short."""
         while not over.wait(WATCH):
             with self.turn:
-                now = list(self.running.values())
-            for job in now:
-                job.run.look()
-            now = [j for j in now if not j.run.ended]
-            if available() < self.args.spare // 2 and now:
+                now = [j for j in self.running.values() if not j.run.ended]
+            if now and account_threads() > ROOM:
+                for job in now:
+                    job.run.crowded = True
+            if bounded_run.available() < self.args.spare // 2 and now:
                 youngest = max(now, key=lambda j: j.run.begun)
-                youngest.run.end(f"only {available()} MB were free")
+                youngest.run.end(f"only {bounded_run.available():.0f} MB were free")
 
     def loop(self):
         while True:
@@ -517,7 +597,7 @@ class Queue:
                 if job:
                     slot = self.free_slots.pop() if self.free_slots else self.new_slot()
                     job.tries += 1
-                    job.state, job.run = "runs", Limited(job.limit, job.patience())
+                    job.state, job.run = "runs", Limited(self.guard, job.limit, job.patience())
                     self.running[job.name] = job
                     threading.Thread(target=self.work, args=(job, slot), daemon=True).start()
                     self.write()
@@ -530,7 +610,7 @@ class Queue:
         while True:
             self.slots += 1
             try:
-                return Slot(self.slots, self.folder, self.head)
+                return Slot(self.slots, self.folder, self.head, self.guard)
             except tested.Refused as why:
                 self.say(f"slot {self.slots} left out: {why}")
                 if self.slots >= 64:
@@ -555,14 +635,13 @@ class Queue:
             self.stopping = "a signal"
 
 
-def gate_jobs(args, usage):
+def gate_jobs(args, usage, make):
     """The cheap checks as a job, unless they passed on this tree."""
-    if args.no_gates:
-        return []
     argv = ["make", "pre-tier-cheap", f"BASE={args.base}", f"GFORTH={tested.default_gforth()}", f"LEAN={tested.default_lean()}"]
     here = tested.tree()
+    world = make.world({})
     if any(r["tree"] == here and r["suite"] == "pre-tier-cheap" and r["variables"].get("BASE") == args.base
-           for r in tested.load_records()):
+           and tested.differs(r, world) is None for r in tested.load_records()):
         return []
     return [Job("pre-tier-cheap", "gate", argv, "gate", usage)]
 
@@ -582,24 +661,31 @@ def run(args):
     head, begun = tested.git("rev-parse", "HEAD"), time.monotonic()
     folder = os.path.join(tested.checkout(), ".claude/worktrees")
     os.makedirs(folder, exist_ok=True)
-    planned = Slot("plan", folder, head)
+    guard = Guard()
+    planned = Slot("plan", folder, head, guard)
     os.chdir(planned.path)
     tested.HERE = os.path.join(planned.path, "scripts")   # what it starts later comes from this commit too
     jobs, lines, make = plan(args, usage)
     if args.only:
         jobs = [j for j in jobs if re.search(args.only, j.name)]
-    elif any(j.kind == "unit" or j.kind == "long" for j in jobs):
-        jobs = gate_jobs(args, usage) + jobs
-    queue = Queue(jobs, args, make, head, usage, usage_file, folder)
+    gates = [] if args.only else gate_jobs(args, usage, make)
+    if not args.no_gates:
+        jobs = gates + jobs
+    world = make.world({})
+    queue = Queue(jobs, args, make, head, usage, usage_file, folder, guard)
     for line in lines:
         queue.say(line)
     queue.say(f"{len(jobs)} jobs at {head[:10]}, planned in {time.monotonic() - begun:.0f} s, "
               f"{sum(j.seconds or 240 for j in jobs) / 3600:.1f} h of work (240 s where no run has measured)")
+    queue.say("outside the tree: " + ", ".join(f"{name} {entry[0] if isinstance(entry, list) else entry}"
+                                              for name, entry in world["outside"].items() if not name.endswith(".fi")))
     if args.list:
         for job in queue.jobs:
             print(f"{job.kind:5} {job.name} {job.need} MB {job.seconds or '?'} s: {tested.shown(job.argv)}"[:300])
         return 0
-    for name in (signal.SIGTERM, signal.SIGINT):
+    with contextlib.suppress(FileNotFoundError):
+        os.unlink(os.path.join(args.out, "STOP"))   # of an earlier start, which this one goes on with
+    for name in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(name, queue.signalled)
     over = threading.Event()
     watcher = threading.Thread(target=queue.watch, args=(over,), daemon=True)
@@ -611,14 +697,20 @@ def run(args):
     bad = [j for j in jobs if j.state in (*BAD, "unsteady")]
     for job in bad:
         queue.say(f"{job.state}: {job.name}: {job.why} | {job.log}")
-    queue.say(f"END {head[:10]}: " + ", ".join(f"{n} {s}" for s, n in sorted(states.items())) + f", {time.monotonic() - begun:.0f} s"
+    changed = tested.differs(world, make.world({}, fresh=True))
+    queue.say(f"END {head[:10]}: " + (f"NOT CLEAN, {changed} (during the run); " if changed else "") + ", ".join(f"{n} {s}" for s, n in sorted(states.items())) + f", {time.monotonic() - begun:.0f} s"
+              + ("; the cheap checks were NOT RUN (--no-gates)" if args.no_gates and gates else "")
               + (f"; stopped: {queue.stopping}" if queue.stopping else ""))
-    if bad:
+    if bad or changed:
         return 1
     if queue.stopping or states["waits"]:
         return 75
     if args.only:
         return 0
+    left = plan(args, usage)[0]   # make tier would run it without a memory limit
+    if left:
+        queue.say(f"NOT CLEAN: no pass counts for {', '.join(j.name for j in left[:8])}; start again")
+        return 1
     closing = tested.main(["tier", "--base", args.base, "--jobs", "2", "--gforth", tested.default_gforth(),
                            "--lean", tested.default_lean(), "--summary", os.path.join(args.out, "tier.txt")])
     queue.say(f"make tier on {head[:10]}: exit {closing}")
@@ -626,19 +718,19 @@ def run(args):
 
 
 def limit(args):
-    """One command under the watch: ended over MB, or when the machine has little left."""
-    job, over = Limited(args.megabytes), threading.Event()
+    """One command under the watch, without input: ended over MB, when the machine has little left, and with this process."""
+    job, over = Limited(Guard(), args.megabytes), threading.Event()
 
     def watch():
         while not over.wait(0.5):
-            job.look()
-            if available() < args.spare // 2 and not job.ended:
-                job.end(f"only {available()} MB were free")
+            if bounded_run.available() < args.spare // 2 and not job.ended:
+                job.end(f"only {bounded_run.available():.0f} MB were free")
     threading.Thread(target=watch, daemon=True).start()
-    status = job.start(args.command)
+    with bounded_run.ended_by_signals():
+        status = job.start(args.command)
     over.set()
     print(f"test-run: peak {job.peak} MB" + (f"; ENDED: {job.ended}" if job.ended else ""), file=sys.stderr)
-    return 137 if job.ended else status
+    return status
 
 
 def main():
@@ -661,6 +753,8 @@ def main():
     two.add_argument("megabytes", type=int)
     two.add_argument("--spare", type=int, default=3000)
     two.add_argument("command", nargs="+")
+    if sys.argv[1:2] == ["guard"]:
+        return Guard.watch(sys.argv[2])
     args = parser.parse_args()
     no_core_dumps()
     soft, hard = resource.getrlimit(resource.RLIMIT_NPROC)

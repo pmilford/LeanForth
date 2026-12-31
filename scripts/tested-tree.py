@@ -42,13 +42,17 @@ commit of HEAD's history counts for what the change since that commit cannot rea
 change gets scripts/test-tier.py's tier, and the record loses that tier's targets and
 faults (and all coverage, unless the change is documentation only); a full tier leaves it
 nothing.
+A record also says what its run rested on beside the tree: size and time of the seeds, of the
+installed Gforth and Lean and of Mathlib.olean, and a digest of the environment (Make.world). In
+every way of reuse, on HEAD's tree too, these must be as they are now, and a run during which they
+changed is not recorded.
 A record also keeps what its run opened (scripts/reads.py: the files and listed folders of the
-worktree, told by Linux), and its recipe and environment. A target of an earlier commit's record
-counts too when nothing of that changed: no file it opened, none that its programs name or load
-(pages apart), no file added that it might look for or to a folder it listed, none deleted, the
-same recipe, exported variables and environment, and no program among those it opened that reads
+worktree, told by Linux), and its recipe. For such a record of one target this decides instead of
+the tier: it counts when nothing of that changed: no file it opened, none that its programs name or
+load (pages apart), no file added that it might look for or to a folder it listed, none deleted,
+no link, the same recipe and exported variables, and no program among those it opened that reads
 git's history or files outside the checkout (Make.stale). A run whose watch was not complete
-keeps no such list. A variable given the Makefile's own value counts as not given.
+keeps no such list and counts for its own tree only. A variable given the Makefile's own value counts as not given.
 So a documentation commit after a tested merge needs only make check-docs and the targets
 that read its pages. once is lookup, then record of what is still missing (only the
 targets of make check or the faults that hold it; the whole command when coverage is
@@ -95,6 +99,7 @@ import argparse
 import contextlib
 import datetime
 import functools
+import glob
 import hashlib
 import importlib.util
 import json
@@ -131,14 +136,26 @@ STRONGER = {"1": {"1", "0", "verify"}, "0": {"0", "verify"}, "verify": {"verify"
 COVERAGE_ALL = "coverage:all"
 # Suites that copy the whole tree or ask git what changed: what they opened would say nothing.
 UNWATCHED = {"mutants", "cover-changed", "coverage-check", "coverage-focus", "coverage"}
-# Environment variables that can change what a test does, and those of them that only place a tool (its version is in
-# the record), a limit or a log. What a recipe takes from the environment shows in the recipe itself.
-TELLING = re.compile(r"^(?:LF_|LEAN|GFORTH|MUTANT|TEST_|REQUIRE_|SEED|PYTHON|LC_|LANG|MATHLIB|INIT_|HAND_|ENGINE_)")
+# Environment variables that can change what a test does: these, and every other one that a program of the tree reads by
+# its name (READ_BY_NAME, for git grep). PLACES: those of them that only place a tool (its version is in the record), a
+# limit or a log.
+READ_BY_NAME = (r"environ(\.[a-z]+)?[[(] *[\"'][A-Z][A-Z0-9_]+|getenv\( *[\"'][A-Z][A-Z0-9_]+|\$[({]?[A-Z][A-Z0-9_]+|"
+                r"s\" [A-Z][A-Z0-9_]+\" getenv|^[A-Z][A-Z0-9_]+ *\?=")
+TELLING = re.compile(r"^(?:LF_|LEAN|GFORTH|MUTANT|TEST_|REQUIRE_|SEED|PYTHON|LC_|LANG|MATHLIB|INIT_|HAND_|ENGINE_|SIMP_|XDG_CACHE_HOME$)")
 PLACES = {"LF_TIMING_LOG", "LF_TESTED_DIR", "LF_TESTED_NOW", "LF_GFORTH073", "LF_GFORTH_FAST", "LF_NATIVE_GFORTH",
           "LF_START_WAIT", "LF_HEAVY_COUNT", "LF_RUN_MARK", "LF_BATCH_RUN", "LEAN_CACHE", "LEANFORTH_TOOLS",
-          "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
+          "PATH", "HOME", "PWD", "OLDPWD", "TMPDIR", "SHELL", "USER", "TERM", "COLUMNS", "LINES", "MAKE", "MAKEFLAGS",
+          "MAKELEVEL", "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
 # What make itself opens for every target (the class table: its $(shell awk ...)).
 MAKE_OPENS = {"Makefile", "tests/ratchets/test-classes.ratchet"}
+# Programs that ask whether a file is there, or go on when it is not: a new file may change what they do, whatever its
+# name. (Those of ASKS_ELSEWHERE were read: they ask for programs, /proc and the file they are given.)
+ASKS = re.compile(r"\b(?:l?exists|is_?file|is_?dir|is_symlink|access|stat|glob|OSError|IOError|FileNotFoundError)\b|"
+                  r"(?:\[\[?|\btest)\s+(?:!\s+)?-[a-hkprsuwxGLNOS]\s|\b(?:file-status|open-file|open-path-file)\b")
+ASKS_ELSEWHERE = {"scripts/start-limit.sh", "scripts/gforth-strict.sh", "scripts/gforth-fast", "tests/support/gforth-native.sh"}
+# Programs that ask for the size or time of a file, which they need not open.
+ASKS_SIZE = re.compile(r"\b(?:getsize|getmtime|st_size|st_mtime(?:_ns)?|file-size)\b|(?:\[\[?|\btest)\s+(?:!\s+)?-s\s|\s-[no]t\s")
+RUNS_MAKE = re.compile(r"""["']make["']|(?:^|[;&|(]|\$\()\s*make\s""", re.M)
 TRIES = 4   # how many earlier records of a target are asked for what they opened, newest first
 # The branch coverage check (make cover-changed BASE=...; owner, 2026-11-19): one item per merge base.
 COVERAGE_CHANGED = "coverage-changed:"
@@ -308,23 +325,34 @@ class Make:
         self.units = test_tier.units(self.rules)[0]
         self.reach, self.deltas, self.inputs, self.ancestors = None, {}, None, {}
         self.faults, self.baseline = None, False
-        self.changes, self.said, self.own, self.refused, self.wild = {}, {}, {}, {}, None
+        self.changes, self.said, self.own, self.refused = {}, {}, {}, {}
+        self.worlds, self.asking = {}, {}
         self.lock = threading.RLock()   # scripts/test-run.py records from several threads
 
     def plain(self, variables):
         """VARIABLES without those that have the value the Makefile gives them anyway."""
-        out = {}
-        for name, value in variables.items():
-            if name not in NEUTRAL:
-                if name not in self.own:
-                    env = {k: v for k, v in test_tier.clean_env().items() if k != name}
-                    self.own[name] = subprocess.run(
-                        ["make", "-s", "--no-print-directory", "--eval", f"__lf_own: ; @printf %s '$({name})'",
-                         "__lf_own"], capture_output=True, text=True, env=env).stdout
-                if value and value == self.own[name]:
-                    continue
-            out[name] = value
-        return out
+        return {name: value for name, value in variables.items()
+                if name in NEUTRAL or not value or value != self.default(name)}
+
+    def default(self, name):
+        """The value that the Makefile gives the variable NAME by itself."""
+        if name not in self.own:
+            env = {k: v for k, v in test_tier.clean_env().items() if k != name}
+            self.own[name] = subprocess.run(
+                ["make", "-s", "--no-print-directory", "--eval", f"__lf_own: ; @printf %s '$({name})'", "__lf_own"],
+                capture_output=True, text=True, env=env).stdout
+        return self.own[name]
+
+    def world(self, variables, fresh=False):
+        """What a run of a command rests on beside the tree and the versions: {"environment": a digest, "outside": the
+        size and the time of each file of the seeds, the installed Gforth, Lean and Mathlib, and Python's version}.
+        A pass counts only while both are the same, on the same tree too. FRESH looks again."""
+        def of(name):
+            return variables.get(name) or os.environ.get(name) or self.default(name)
+        places = of("SEED"), of("MATHLIB"), variables.get("GFORTH") or default_gforth(), variables.get("LEAN") or default_lean()
+        if fresh or places not in self.worlds:
+            self.worlds[places] = {"environment": environment(), "outside": outside(*places)}
+        return self.worlds[places]
 
     def built(self, goals):
         return test_tier.reach(goals, self.rules) & self.recipes
@@ -365,20 +393,35 @@ class Make:
         """What a record keeps of a run that the watch SEEN followed, for its ITEMS."""
         if not seen.known:
             return {"unknown": seen.why}
-        return {"files": sorted(seen.files), "folders": sorted(seen.folders), "environment": environment(),
+        return {"files": sorted(seen.files), "folders": sorted(seen.folders),
                 "frames": {i: self.inputs.frame(i) for i in items if i in self.recipes}}
 
     def change(self, commit):
-        """([(status, path)] from COMMIT to HEAD, the folders of COMMIT's tree)."""
+        """([(status, path)] from COMMIT to HEAD, the folders of COMMIT's tree). Status X: another mode, or a link
+        before or after, which a program may have asked for without opening it."""
         if commit not in self.changes:
             folders = set(git("ls-tree", "-r", "-d", "--name-only", commit).splitlines()) | {""}
-            self.changes[commit] = test_tier.changed_since(commit), folders
+            words, changed = git("diff", "--raw", "-z", "--no-renames", commit, "HEAD").split("\0"), []
+            for meta, path in zip(words[::2], words[1::2]):
+                old, new, _, _, status = meta.lstrip(":").split()
+                kept = status in "AD" and "120000" not in (old, new)
+                changed.append((status if kept or old == new != "120000" else "X", path))
+            self.changes[commit] = sorted(changed), folders
         return self.changes[commit]
+
+    def asker(self, rule, item, opened):
+        """Which program of ITEM's run asks for files in the way of RULE (ASKS, ASKS_SIZE): the recipe, one of those
+        OPENED, or None."""
+        def asks(path):
+            if (rule, path) not in self.asking:
+                self.asking[rule, path] = path not in ASKS_ELSEWHERE and self.inputs.matches(path, rule)
+            return self.asking[rule, path]
+        return "its recipe" if rule.search(self.inputs.recipe(item)) else next(filter(asks, sorted(opened)), None)
 
     def says(self, path, word):
         key = (path, word)
         if key not in self.said:
-            self.said[key] = self.inputs.says(path, word)
+            self.said[key] = self.inputs.matches(path, re.compile(re.escape(word)))
         return self.said[key]
 
     @staticmethod
@@ -389,29 +432,23 @@ class Make:
             folder = os.path.dirname(folder)
         return folder if folder in folders else None
 
-    def own_folders(self):
-        """The folders that make lists itself for every target ($(wildcard ...) of the Makefile)."""
-        if self.wild is None:
-            with reads.Watch(".") as seen:
-                subprocess.run(["make", "-n", "list-nothing"], capture_output=True, env=test_tier.clean_env())
-            self.wild = seen.folders
-        return self.wild
-
     def denied(self, record):
-        """Whether what RECORD's run opened changed since, or a folder that it listed: the two older rules (a digest
-        of all that the text of the programs names; the tier of the change) go by names, and this is what was seen.
-        (Of a run of several targets nobody can say which of them opened a file: the older rules decide alone.)"""
-        if set(test_tier.EVERY_START) & {p for _, p in self.change(record["commit"])[0]}:
+        """Whether the two older rules (a digest of all that the text of the programs names; the tier of the change) may
+        not use RECORD. They go by names; what a run opened is what was seen, so a watched run of one target is judged by
+        stale() alone. Of a run of several nobody can say which of them opened a file: a changed one counts when the
+        programs of none name or load it (a page never: many targets run beside the check that reads all pages)."""
+        if any(s == "X" or p in test_tier.EVERY_START for s, p in self.change(record["commit"])[0]):
             return True
-        seen = record.get("opened") or {}
-        if "files" not in seen or len(record.get("covers", ())) > 1:
-            return False
+        seen, covers = record.get("opened"), record.get("covers", ())
+        if seen is None or len(covers) == 1 or "files" not in seen:
+            return seen is not None
         key = (record["commit"], record.get("command"), record.get("date"))
         if key not in self.refused:
-            changed, before = self.change(record["commit"])
-            opened, folders = set(seen["files"]) - MAKE_OPENS, set(seen["folders"])
-            self.refused[key] = any(p in opened for _, p in changed) or bool(folders) and any(
-                self.listed_anew(p, folders, before) not in (None, *self.own_folders()) for s, p in changed if s in "AD")
+            opened = (set(seen["files"]) - MAKE_OPENS) & {p for _, p in self.change(record["commit"])[0]}
+            opened = {p for p in opened if not p.endswith(".md")}
+            self.inputs = self.inputs or test_tier.Inputs()
+            named = (self.inputs.names(i) for i in covers if i in self.recipes) if opened else ()
+            self.refused[key] = bool(opened - set().union(*named))
         return self.refused[key]
 
     def stale(self, record, item, variables):
@@ -425,8 +462,6 @@ class Make:
         frame = inputs.frame(item)
         if frame is None or seen["frames"].get(item) != frame:
             return "its recipe or a variable that make exports changed"
-        if seen["environment"] != environment():
-            return "the environment is another"
         opened, folders = set(seen["files"]), set(seen["folders"])
         outside = inputs.outside(item, opened)
         if outside:
@@ -436,10 +471,14 @@ class Make:
         named = inputs.names(item, (test_tier.MACHINE_CODE,) if code else ())
         for status, path in changed:
             page = path.endswith(".md")
+            if status == "X":
+                return f"{path} is or was a link, or has another mode"
             if path in MAKE_OPENS and status == "M":   # for every target: the frame says what came of it
-                teller = next((p for p in sorted(opened) if self.says(p, os.path.basename(path))), None)
+                name = os.path.basename(path)
+                teller = "its recipe" if name in inputs.recipe(item) or RUNS_MAKE.search(inputs.recipe(item)) else next(
+                    (p for p in sorted(opened) if self.says(p, name) or inputs.matches(p, RUNS_MAKE)), None)
                 if teller:
-                    return f"{path} changed, which {teller} reads"
+                    return f"{path} changed, which {teller} may read"
                 continue
             if path in opened or path in test_tier.EVERY_START:
                 return f"{path} changed, which it opened"
@@ -453,6 +492,11 @@ class Make:
                 return f"{path} was deleted"
             if status == "A" and (path in inputs.might_read(item)[0] or code and path in inputs.code_files()):
                 return f"{path} is new, and it might look for it"
+            if status == "M" or not page:
+                teller = self.asker(ASKS if status == "A" else ASKS_SIZE, item, opened)
+                if teller:
+                    return f"{path} " + (f"is new, and {teller} asks for files that may not be there" if status == "A" else
+                                         f"changed, and {teller} asks for the size or time of files")
         return None
 
     def since(self, commit):
@@ -506,10 +550,60 @@ class Make:
 
 @functools.cache
 def environment():
-    """The digest of the variables of the environment that can change what a test does."""
+    """The digest of the variables of the environment that can change what a test does; one that an enclosing make
+    exports with the value that the Makefile gives it anyway is as good as none."""
     top = git("rev-parse", "--show-toplevel")
+    run = subprocess.run(["make", "-s", "--no-print-directory", "--eval", "__lf_env: ; @env -0", "__lf_env"],
+                         capture_output=True, text=True, env=test_tier.clean_env())
+    named = subprocess.run(["git", "grep", "-hoE", READ_BY_NAME, "--", "*.py", "*.sh", "*.fs", "scripts/*", "Makefile"],
+                           capture_output=True, text=True, cwd=top).stdout
+    named = set(re.findall(r"[A-Z][A-Z0-9_]+", named)) - set(NEUTRAL)
+    exported, given = dict(e.partition("=")[::2] for e in run.stdout.split("\0") if "=" in e), test_tier.clean_env()
     return test_tier.digest_of(sorted((k, v.replace(top, ".")) for k, v in make_env().items()
-                                      if TELLING.match(k) and k not in PLACES))
+                                      if (TELLING.match(k) or k in named) and k not in PLACES and (k in given or exported.get(k) != v)))
+
+
+def outside(seed, mathlib, gforth, lean):
+    """{name: [size, time of change in ns]} of the data and programs outside the tree that the tests use. A file put in
+    the place of another shows by its time; its content is not read (a pass is lost by a copy, never kept wrongly).
+    seeds.index is left out: LeanForth makes it from the seeds and checks it itself."""
+    found = {}
+    def note(kind, *paths):
+        for path in paths:
+            with contextlib.suppress(OSError):
+                state = os.stat(path)
+                found[f"{kind}/{os.path.basename(path)}"] = [state.st_size, state.st_mtime_ns]
+    if seed:
+        note("seeds", *glob.glob(os.path.join(glob.escape(seed), "*.seed")))
+    if mathlib:
+        note("Mathlib", os.path.join(mathlib, ".lake/build/lib/lean/Mathlib.olean"))
+    if gforth.endswith(test_tier.MACHINE_CODE):   # a script of the tree, which starts the pinned one
+        gforth = default_gforth()
+    home = os.path.dirname(os.path.dirname(os.path.realpath(shutil.which(gforth) or gforth)))
+    note("Gforth", shutil.which(gforth) or gforth, *glob.glob(glob.escape(home) + "/bin/gforth*"),
+         *glob.glob(glob.escape(home) + "/lib/gforth/*/**/*.fi", recursive=True))
+    for name in ("LF_NATIVE_GFORTH", "LF_GFORTH_FAST", "LF_GFORTH073"):
+        other = os.environ.get(name)
+        if other and not os.path.realpath(other).startswith(home + os.sep):
+            found[name] = other
+            note(name, other)
+    program = os.path.realpath(shutil.which(lean) or lean)
+    note("Lean", program, *glob.glob(glob.escape(os.path.dirname(os.path.dirname(program))) + "/lib/lean/*.so"))
+    found["Python"] = version("python3")
+    found["found on PATH"] = [os.path.realpath(shutil.which(p) or "none") for p in ("python3", "bash", "sh", "make", "awk", "timeout")]
+    return found
+
+
+def differs(record, chain):
+    """What RECORD's run rested on beside the tree that is another now, in words, or None."""
+    for key, name in (("gforth", "Gforth"), ("lean", "Lean"), ("environment", "the environment")):
+        if key in chain and record.get(key) != chain[key]:
+            return f"{name} is another" if key in record else f"it does not say {name}"
+    old, new = record.get("outside"), chain.get("outside")
+    if new is not None and old != new:
+        return "it does not say on which seeds and programs it rested" if old is None else \
+            "changed outside the tree: " + ", ".join(sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))[:4])
+    return None
 
 
 def all_faults():
@@ -545,7 +639,7 @@ def load_records():
 def write_record(record):
     folder = tested_dir()
     os.makedirs(folder, exist_ok=True)
-    key = json.dumps([record[k] for k in ("suite", "gforth", "lean", "lean_cache", "command")])
+    key = json.dumps([record[k] for k in ("suite", "gforth", "lean", "lean_cache", "command", "environment")])
     path = os.path.join(folder, f"{record['tree']}-{hashlib.sha256(key.encode()).hexdigest()[:16]}.json")
     handle, temporary = tempfile.mkstemp(dir=folder, prefix=".record-")
     with os.fdopen(handle, "w", encoding="utf-8") as stream:
@@ -559,7 +653,7 @@ MAX_EARLIER_COMMITS = 40   # earlier commits whose records lookup weighs, newest
 
 
 def matching(records, chain, lean_free):
-    return [r for r in records if r.get("gforth") == chain["gforth"] and r.get("lean") == chain["lean"]
+    return [r for r in records if differs(r, chain) is None
             and (lean_free or r.get("lean_cache") in STRONGER.get(chain["lean_cache"], {chain["lean_cache"]}))]
 
 
@@ -583,7 +677,7 @@ def lookup(argv, make=None, records=None):
     goals, variables = parse(argv)
     make = make or Make()
     variables = make.plain(variables)
-    chain = toolchain(variables)
+    chain = {**toolchain(variables), **make.world(variables)}
     needs = make.covers(goals, variables)
     pool = matching(load_records() if records is None else records, chain, make.lean_free(needs))
     here, have, used = tree(), set(), []
@@ -687,7 +781,7 @@ def record(argv, log=None, nice=None, make=None, where=".", start=started, tell=
         raise Refused(f"{where} is at another tree than this worktree")
     with make.lock:
         variables = make.plain(variables)
-        chain = toolchain(variables)
+        chain, world = toolchain(variables), make.world(variables, fresh=True)
         covers = sorted(make.covers(goals, variables))
         inputs = {item: d for item, d in make.digests(covers, variables).items() if d}
     branch = git("rev-parse", "--abbrev-ref", "HEAD", where=where)
@@ -708,10 +802,14 @@ def record(argv, log=None, nice=None, make=None, where=".", start=started, tell=
         return status
     if tree(where) != before or dirty(where):
         raise Refused("the tree changed during the run; nothing recorded")
+    with make.lock:
+        after = make.world(variables, fresh=True)
+    if after != world:
+        raise Refused(f"{differs(world, after)} (during the run); nothing recorded")
     entry = {"version": VERSION, "tree": before, "suite": " ".join(goals), "variables": variables,
              "gforth": chain["gforth"], "lean": chain["lean"], "lean_cache": chain["lean_cache"],
              "commit": commit, "branch": branch, "exit": 0, "date": date, "seconds": seconds,
-             "command": shown(argv), "covers": covers, "inputs": inputs}
+             "command": shown(argv), "covers": covers, "inputs": inputs, **world}
     if watch:
         with make.lock:
             make.inputs = make.inputs or test_tier.Inputs()
@@ -738,10 +836,12 @@ def why(argv):
     make = Make()
     missing, _, chain = lookup(argv, make)
     variables = make.plain(parse(argv)[1])
-    pool = sorted(matching(load_records(), chain, make.lean_free(missing)), key=lambda r: r.get("date", ""), reverse=True)
+    pool = sorted(load_records(), key=lambda r: r.get("date", ""), reverse=True)
+    pool = [r for r in pool if r.get("gforth") == chain["gforth"]]
     for item in sorted(missing):
         last = next((r for r in pool if item in r.get("covers", ()) and make.ancestor(r["commit"])), None)
-        print(f"{item}: " + (f"{last['commit'][:10]} {last['date']}: {make.stale(last, item, variables)}" if last
+        print(f"{item}: " + (f"{last['commit'][:10]} {last['date']}: "
+                             f"{differs(last, chain) or make.stale(last, item, variables)}" if last
                              else "no earlier pass"))
     if not missing:
         print("every target has a pass that counts")
@@ -798,7 +898,9 @@ def daily_runs(records):
 
 
 def daily_missing_here(records):
-    """The suites of a daily run HEAD's tree lacks ([] when it has a complete one)."""
+    """The suites of a daily run HEAD's tree lacks ([] when it has a complete one on today's seeds and programs)."""
+    make, here = Make(), tree()
+    records = [r for r in records if r.get("tree") == here and differs(r, make.world(r.get("variables") or {})) is None]
     found = daily_runs(records).get(tree())
     return list(daily_needs()[0]) if found is None else (found if isinstance(found, list) else [])
 

@@ -2,7 +2,8 @@
 """Tests of scripts/test-run.py and of the passes it shares with scripts/tested-tree.py by what a run opened, on
 throw-away repositories (tests/scripts/tier_fixture.py). Runner: a clean run and a second one that starts nothing; a
 target over its memory limit, once and always; one ended from outside; memory that gets short; a gate that fails; a
-stop and what a new start still runs; what a target leaves behind; the command `limit`. Opened: every change that has to make a target
+stop and what a new start still runs; what a target leaves behind; the command `limit`. Late, Signals: no process outlives
+its job or the runner, however that ended; a slot in use. Rests: data and programs outside the tree, the environment. Opened: every change that has to make a target
 run again (a false reuse is the worst fault of all this), and those that need not.
 
 # inputs: fixtures only
@@ -11,8 +12,10 @@ import json
 import os
 import pathlib
 import re
+import signal
 import subprocess
 import sys
+import time
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -99,12 +102,30 @@ class Base(unittest.TestCase):
         log = self.box / "started"
         return len(log.read_text().splitlines()) if log.exists() else 0
 
-    def run_all(self, *more, patch="", code=0):
+    def run_all(self, *more, patch="", code=0, **env):
         driver = pathlib.Path(self.repo.top, "driver.py")
         driver.write_text(DRIVER.format(scripts=str(ROOT / "scripts"), patch=patch))
-        run = self.repo.run(sys.executable, str(driver), "run", str(self.out), "--spare", "1", *more)
+        run = self.repo.run(sys.executable, str(driver), "run", str(self.out), "--spare", "1", *more, **env)
         self.assertEqual(run.returncode, code, run.stdout + run.stderr)
         return run.stdout
+
+    def left(self):
+        """The processes of the probe that still run: each has the box's name among its arguments."""
+        found = []
+        for command in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+            try:
+                if str(self.box).encode() in command.read_bytes().split(b"\0"):
+                    found.append(int(command.parent.name))
+            except OSError:
+                pass   # it has ended
+        return found
+
+    def until(self, what, seconds=30):
+        """Wait until WHAT() holds; whether it came to that."""
+        end = time.monotonic() + seconds
+        while not what() and time.monotonic() < end:
+            time.sleep(0.05)
+        return what()
 
     def job(self, name):
         [job] = [j for j in json.loads((self.out / "status.json").read_text())["jobs"] if j["job"] == name]
@@ -168,20 +189,20 @@ class Runner(Base):
     def test_memory_gets_short(self):
         self.say("slow")
         patch = """
-real = run.available
+real = run.bounded_run.available
 def short():
     if os.path.exists(os.environ["PROBE_DIR"] + "/started") and not os.path.exists(os.environ["PROBE_DIR"] + "/told"):
         if sys._getframe(1).f_code.co_name == "watch":
             open(os.environ["PROBE_DIR"] + "/told", "w").close()
             return -1
     return real()
-run.available = short"""
+run.bounded_run.available = short"""
         out = self.run_all("--slots", "1", patch=patch)
         self.assertRegex(out, r"waits +test-cli@\w+ .*put back: only \d+ MB were free")
         self.assertRegex(out, r"END \w+: \d+ passed, ")
 
     def test_a_job_waits_for_memory(self):
-        patch = "looks = iter([5] * 3); run.available = lambda: next(looks, 30000)"
+        patch = "looks = iter([5] * 3); run.bounded_run.available = lambda: next(looks, 30000)"
         self.assertIn("waits  memory: ", self.run_all(patch=patch))
 
     def test_a_failed_gate_keeps_the_long_ones_back(self):
@@ -192,13 +213,47 @@ run.available = short"""
         self.run_all("--go-on", code=1)
         self.assertGreater(self.starts(), 0)
 
+    def test_the_cheap_checks_left_out_are_told_and_asked_again(self):
+        self.say("gate")
+        self.assertIn("the cheap checks were NOT RUN", self.run_all("--no-gates"))
+        self.assertIn("failed: pre-tier-cheap@gate", self.run_all(code=1), "nothing else is left to run")
+        (self.box / "gate").unlink()
+        self.assertNotIn("NOT RUN", self.run_all())
+
+    def test_what_no_target_holds_stays_with_the_whole_command(self):
+        out = self.run_all("--list", patch="real = run.tested.Make.built\n"
+                           "run.tested.Make.built = lambda make, units: real(make, units) - ({'test-cli'} if units == ['test-cli'] else set())")
+        self.assertRegex(out, r"test@forth .*: make test ")
+        self.assertNotIn("test@forth", self.run_all("--list"))
+
+    def test_make_tier_at_the_end_fails(self):
+        self.assertIn(": exit 3", self.run_all(patch="run.tested.main = lambda argv: 3", code=1))
+
+    def test_nothing_is_left_to_make_tier(self):
+        patch = "real, calls = run.tested.lookup, []\ndef lookup(*a, **k):\n    calls.append(1)\n    return real(*a, **k)\n" \
+                "def end(self):\n    loop(self)\n    run.tested.load_records = lambda: []\nloop, run.Queue.loop = run.Queue.loop, end"
+        out = self.run_all(patch=patch, code=1)
+        self.assertIn("NOT CLEAN: no pass counts for ", out)
+        self.assertNotIn("make tier on", out)
+
+    def test_short_of_threads_while_the_test_ran(self):
+        self.change({"tests/cli/probe.py": PROBE + "print('fork: Resource temporarily unavailable, as expected')\n"})
+        out = self.run_all("--only", "test-cli@forth")
+        self.assertNotIn("put back", out, "some tests print these words on purpose")
+        self.say("slow")
+        self.change({"src/main.fs": "\\ changed\n", "tests/cli/probe.py": PROBE + "print('Resource temporarily unavailable')\n"})
+        out = self.run_all("--only", "test-cli@forth", patch="""
+def threads():
+    return 9999 if os.path.exists(os.environ["PROBE_DIR"] + "/started") and sys._getframe(1).f_code.co_name == "watch" else 1
+run.account_threads = threads""", code=1)
+        self.assertIn("put back: the limit of threads", out)
+
     def test_stopped_and_begun_again(self):
         self.say("stop", self.out / "STOP")
         self.assertIn("stopped: OUT/STOP", self.run_all("--slots", "1", code=75))
         ran = self.repo.logged()
-        (self.out / "STOP").unlink()
         (self.box / "stop").unlink()
-        self.run_all("--slots", "1")
+        self.run_all("--slots", "1")   # (it takes OUT/STOP away itself)
         self.assertTrue(ran and self.repo.logged()[len(ran):], "something ran before the stop, something after it")
         for line in ("check-docs", "mutants-check tests/mutants/faults.toml"):   # on Gforth and on gforth-fast
             self.assertEqual(self.repo.logged().count(line), 2, "nothing runs a second time")
@@ -217,12 +272,13 @@ run.available = short"""
         self.run_all(code=3)
 
     def test_limit(self):
-        def limited(megabytes, code):
-            run = self.repo.script("test-run.py", "limit", str(megabytes), "--spare", "1", "--", sys.executable, "-c",
+        def limited(megabytes, code, *before):
+            run = self.repo.script("test-run.py", "limit", str(megabytes), "--spare", "1", "--", *before, sys.executable, "-c",
                                    "import time; b = bytearray(150 << 20); time.sleep(3)")
             self.assertEqual(run.returncode, code, run.stderr)
             return run.stderr
         self.assertIn("ENDED: over its limit of 80 MB", limited(80, 137))
+        self.assertIn("ENDED: over its limit of 80 MB", limited(80, 137, "env", "-i"), "without the mark in its environment")
         self.assertRegex(limited(1000, 0), r"peak 1[5-9]\d MB")
 
 
@@ -232,17 +288,6 @@ class Late(Base):
     def setUp(self):
         super().setUp()
         self.branch()
-
-    def left(self):
-        """The processes of the probe that still run: each has the box's name among its arguments."""
-        found = []
-        for command in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
-            try:
-                if str(self.box).encode() in command.read_bytes().split(b"\0"):
-                    found.append(command.parent.name)
-            except OSError:
-                pass   # it has ended
-        return found
 
     def late(self, patch=""):
         out = self.run_all("--only", "test-cli@forth", patch=patch, code=1)
@@ -277,6 +322,179 @@ class Late(Base):
                           and re.search(r"(?<![-\w])timeout (?!-k \d)", line)], [])
 
 
+class Signals(Base):
+    """The runner and `limit` ended by a signal: nothing of theirs goes on, and no other run uses their worktree."""
+
+    def setUp(self):
+        super().setUp()
+        self.branch()
+        self.say("deaf", "env")
+
+    def begin(self, *argv):
+        """The command in the background, once the probe's three deaf processes run."""
+        self.log = open(pathlib.Path(self.repo.top, "run.out"), "w+")
+        self.addCleanup(self.log.close)
+        process = subprocess.Popen([sys.executable, *argv], cwd=self.repo.path, env=self.repo.env, stdout=self.log, stderr=self.log)
+        self.addCleanup(lambda: process.poll() is None and process.kill())
+        self.assertTrue(self.until(lambda: len(self.left()) >= 3), pathlib.Path(self.log.name).read_text())
+        return process
+
+    def runner(self):
+        driver = pathlib.Path(self.repo.top, "driver.py")
+        driver.write_text(DRIVER.format(scripts=str(ROOT / "scripts"), patch=""))
+        return self.begin(str(driver), "run", str(self.out), "--spare", "1", "--only", "test-cli@forth")
+
+    def test_the_runner_is_killed(self):
+        self.runner().kill()
+        self.assertTrue(self.until(lambda: not self.left(), 10), self.left())
+        (self.box / "deaf").unlink()
+        self.run_all("--only", "test-cli@forth")
+
+    def test_a_second_signal_ends_the_jobs(self):
+        for first in (signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(first=first.name):
+                process = self.runner()
+                process.send_signal(first)
+                time.sleep(1)
+                self.assertGreaterEqual(len(self.left()), 3, "the first signal waits for what runs")
+                process.send_signal(first)
+                self.assertEqual(process.wait(15), 75)
+                self.assertEqual((self.left(), self.recorded("test-cli")), ([], []))
+                self.assertEqual(self.job("test-cli@forth")["state"], "waits")
+
+    def test_the_terminal_is_gone(self):
+        (self.box / "deaf").unlink()
+        self.say("slow")
+        reading, writing = os.pipe()
+        driver = pathlib.Path(self.repo.top, "driver.py")
+        driver.write_text(DRIVER.format(scripts=str(ROOT / "scripts"), patch=""))
+        process = subprocess.Popen([sys.executable, str(driver), "run", str(self.out), "--spare", "1", "--only", "test-cli@forth"],
+                                   cwd=self.repo.path, env=self.repo.env, stdout=writing, stderr=writing)
+        os.close(writing)
+        os.close(reading)
+        self.assertEqual(process.wait(60), 0)
+        self.assertIn("END ", (self.out / "run.log").read_text())
+
+    def test_limit_takes_its_command_with_it(self):
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGKILL):
+            with self.subTest(number=number.name):
+                process = self.begin(str(ROOT / "scripts/test-run.py"), "limit", "500", "--spare", "1", "--",
+                                     sys.executable, str(self.repo.path / "tests/cli/probe.py"))
+                process.send_signal(number)
+                self.assertEqual(process.wait(15), -9 if number == signal.SIGKILL else 137)
+                self.assertTrue(self.until(lambda: not self.left(), 10), self.left())
+
+    def test_a_worktree_in_use(self):
+        (self.box / "deaf").unlink()
+        self.run_all("--only", "test-cli@forth")
+        self.change({"tests/cli/probe.py": PROBE + "# changed\n"})
+        folder = self.repo.path / ".claude/worktrees"
+        other = subprocess.Popen(["sleep", "60"], cwd=folder / "test-slot-1/tests")   # a process that no mark shows
+        try:
+            self.assertIn(f"test-slot-1 is in use by the processes [{other.pid}]", self.run_all("--only", "test-cli@forth"))
+        finally:
+            other.kill()
+            other.wait()
+        self.assertTrue((folder / "test-slot-2").is_dir())
+        self.change({"tests/cli/probe.py": PROBE + "# again\n"})
+        code = "import fcntl, sys, time; f = open(sys.argv[1]); fcntl.flock(f, fcntl.LOCK_EX); print(1, flush=True); time.sleep(60)"
+        other = subprocess.Popen([sys.executable, "-c", code, str(folder / "test-slot-1.lock")], stdout=subprocess.PIPE)
+        try:
+            other.stdout.readline()
+            self.assertIn("test-slot-1 is in use by another run", self.run_all("--only", "test-cli@forth"))
+        finally:
+            other.kill()
+            other.wait()
+            other.stdout.close()
+
+    def test_what_a_dead_runner_left_is_ended_first(self):
+        """Its guard has died with it: the mark in the lock file tells the next runner."""
+        (self.box / "deaf").unlink()
+        self.run_all("--only", "test-cli@forth")
+        self.change({"tests/cli/probe.py": PROBE + "# changed\n"})
+        folder = self.repo.path / ".claude/worktrees"
+        (folder / "test-slot-1.lock").write_text("lf-run-dead")
+        other = subprocess.Popen(["sleep", "60"], cwd=folder / "test-slot-1", env={**self.repo.env, "LF_RUN_MARK": "lf-run-dead.1"})
+        self.assertNotIn("in use", self.run_all("--only", "test-cli@forth"))
+        self.assertEqual(other.wait(5), -9)
+
+
+class Rests(Base):
+    """What a pass rests on beside the tree: the seeds, the installed programs, Mathlib, the environment."""
+
+    def setUp(self):
+        super().setUp()
+        seed = pathlib.Path(self.repo.top, "seed")
+        seed.mkdir()
+        (seed / "lean.seed").write_text("old")
+        self.seed = seed / "lean.seed"
+        makefile = self.repo.path.joinpath("Makefile").read_text()
+        self.change({"Makefile": f"SEED ?= {seed}\nMATHLIB ?= {self.repo.top}\n" + makefile})
+        self.branch()
+
+    def once(self, **env):
+        return self.repo.script("tested-tree.py", "once", "--", "make", "test-lib", **env).stdout
+
+    def assertAgain(self, said, **env):
+        """The next call runs the target and says why; the one after it does not."""
+        why = self.repo.script("tested-tree.py", "why", "--", "make", "test-lib", **env).stdout
+        self.assertIn(said, why)
+        self.assertNotIn("already passed", self.once(**env))
+        self.assertIn("already passed", self.once(**env))
+
+    def test_the_same_tree_on_other_data(self):
+        self.once()
+        self.assertIn("already passed", self.once())
+        self.seed.write_text("new")
+        self.assertAgain("changed outside the tree: seeds/lean.seed")
+        os.utime(self.seed, ns=(1, 1))   # the same size, another time
+        self.assertAgain("changed outside the tree: seeds/lean.seed")
+        self.seed.with_name("std.seed").write_text("one more")
+        self.assertAgain("changed outside the tree: seeds/std.seed")
+        olean = pathlib.Path(self.repo.top, ".lake/build/lib/lean/Mathlib.olean")
+        olean.parent.mkdir(parents=True)
+        olean.write_text("built")
+        self.assertAgain("changed outside the tree: Mathlib/Mathlib.olean")
+        gforth = self.repo.path / ".tools/gforth-1.0.2/bin/gforth"
+        os.utime(gforth, ns=(5, 5))
+        self.assertAgain("changed outside the tree: Gforth/gforth")
+
+    def test_the_same_tree_in_another_environment(self):
+        self.once()
+        self.assertAgain("the environment is another", LF_SKIP="1")
+        self.assertIn("already passed", self.once(), "the first pass still stands")
+        self.assertIn("already passed", self.once(UNREAD_BY_ALL="1"))
+        self.change({"scripts/other.py": 'import os\nos.environ.get("UNREAD_BY_ALL")\n'})
+        self.once()
+        self.assertAgain("the environment is another", UNREAD_BY_ALL="1")
+
+    def test_a_record_that_does_not_say_it(self):
+        self.once()
+        [path] = [p for p in self.repo.records.glob("*.json")]
+        for key in ("outside", "environment"):
+            entry = json.loads(path.read_text())
+            del entry[key]
+            path.write_text(json.dumps(entry))
+            self.assertNotIn("already passed", self.once())
+            [path] = [p for p in self.repo.records.glob("*.json") if {"outside", "environment"} <= json.loads(p.read_text()).keys()]
+
+    def test_data_that_change_while_the_test_runs(self):
+        self.change({"tests/cli/probe.py": f"open({str(self.seed)!r}, 'a').write('more')\n"})
+        out = self.repo.script("tested-tree.py", "record", "--", "make", "test-cli")
+        self.assertEqual(out.returncode, 3, out.stdout + out.stderr)
+        self.assertIn("changed outside the tree: seeds/lean.seed (during the run)", out.stderr)
+        self.assertEqual(self.recorded("test-cli"), [])
+
+    def test_the_runner(self):
+        self.assertRegex(self.run_all(), r"outside the tree: .*seeds/lean.seed 3")
+        self.seed.write_text("new one")
+        self.assertRegex(self.run_all(), r" [1-9]\d* jobs at")
+        self.assertRegex(self.run_all(), r" 0 jobs at")
+        ending = "def end(self):\n    loop(self)\n    open({!r}, 'a').write('x')\nloop, run.Queue.loop = run.Queue.loop, end"
+        self.assertIn("NOT CLEAN, changed outside the tree: seeds/lean.seed (during the run)",
+                      self.run_all(patch=ending.format(str(self.seed)), code=1))
+
+
 class EveryStart(Base):
     """What every start of Gforth reads and no digest names (test-tier.py's EVERY_START)."""
     files = {"scripts/gforth-options": "-r 1M\n"}
@@ -295,7 +513,6 @@ class Opened(Base):
     files = {"tests/front/check_front.py": 'import os\nopen("tests/front/data.txt").read()\nos.listdir("tests/listed")\n'
                                            'top = "te" + "sts"\nos.listdir(top + os.sep + "un" + "named")\n'
                                            'open(os.sep.join([top, "lib", "un" + "named.txt"])).read()\n'
-                                           'os.path.exists("tests/front/" + "la" + "te.txt")\n'
                                            'if os.path.exists("tests/front/switch.txt"):\n    print("switched")\n',
              "tests/listed/one.txt": "one\n", "tests/unnamed/one.txt": "one\n", "tests/lib/unnamed.txt": "one\n",
              "tests/front/unread.txt": "never opened\n"}
@@ -332,7 +549,7 @@ class Opened(Base):
         self.assertCounts(False)
 
     def test_a_new_file_that_it_asks_for(self):
-        for path in ("tests/front/switch.txt", "tests/front/late.txt"):
+        for path in ("tests/front/switch.txt",):
             with self.subTest(path=path):
                 self.change({path: "on\n"})
                 self.assertCounts(False)
@@ -344,6 +561,85 @@ class Opened(Base):
 
     def test_a_new_folder_in_a_folder_it_lists(self):
         self.change({"tests/listed/new/three.txt": "three\n"})
+        self.assertCounts(False)
+
+    def program(self, text, more=None, target=None):
+        """The test's program is TEXT and has passed."""
+        self.change({"tests/front/check_front.py": text, **(more or {})})
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.assertCounts(True)
+
+    HIDDEN = '"te" + "sts/li" + "b/hid" + "den.txt"'   # a name that no text shows
+
+    def test_a_link_and_a_mode(self):
+        self.program(f"open({self.HIDDEN}).read()\n", {"tests/lib/hidden.txt": "1\n", "tests/lib/other.txt": "1\n"})
+        (self.repo.path / "tests/front/unread.txt").chmod(0o755)
+        self.repo.commit("mode")
+        self.assertCounts(False)
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.repo.path.joinpath("tests/front/unread.txt").unlink()
+        os.symlink("data.txt", self.repo.path / "tests/front/unread.txt")
+        self.repo.commit("a link")
+        self.assertCounts(False)
+
+    def test_a_new_file_that_no_text_names(self):
+        for text in ("import os\nos.path.exists({})\n", "try:\n    open({})\nexcept OSError:\n    pass\n",
+                     "import subprocess\nsubprocess.run(['sh', '-c', '[ -e \"$0\" ]', {}])\n"):
+            with self.subTest(text=text):
+                self.program(text.format(self.HIDDEN), {"tests/lib/hidden.txt": None} if (self.repo.path / "tests/lib/hidden.txt").exists() else None)
+                self.change({"tests/lib/hidden.txt": "there\n"})
+                self.assertCounts(False)
+
+    def test_the_size_of_a_file_it_never_opens(self):
+        self.program(f"import os\nos.path.getsize({self.HIDDEN})\n", {"tests/lib/hidden.txt": "1\n"})
+        self.change({"tests/lib/hidden.txt": "more\n"})
+        self.assertCounts(False)
+
+    def test_a_file_moved_away_read_and_put_back(self):
+        self.program(f"import os\nn = {self.HIDDEN}\nos.rename(n, '../moved')\nopen('../moved').read()\nos.rename('../moved', n)\n",
+                     {"tests/lib/hidden.txt": "1\n"})
+        self.change({"tests/lib/hidden.txt": "2\n"})
+        self.assertCounts(False)
+
+    def makefile(self, old, new):
+        text = self.repo.path.joinpath("Makefile").read_text()
+        self.assertIn(old, text)
+        self.change({"Makefile": text.replace(old, new)})
+
+    def test_a_recipe_that_reads_the_makefile(self):
+        self.makefile("\tpython3 tests/front/check_front.py", "\tgrep -c . Makefile\n\tpython3 tests/front/check_front.py")
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.assertCounts(True)
+        self.makefile("tests/lib/a.fs", "tests/lib/a.fs --more")
+        self.assertCounts(False)
+
+    def test_a_program_that_runs_make(self):
+        self.program('import subprocess\nsubprocess.run(["make", "-n", "test-lib"], check=True)\n')
+        self.makefile("tests/lib/a.fs", "tests/lib/a.fs --more")
+        self.assertCounts(False)
+
+    def test_a_variable_that_one_target_exports(self):
+        self.change({"Makefile": self.repo.path.joinpath("Makefile").read_text() + "reference-front: export V := 1\n"})
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.makefile("export V := 1", "export V := 2")
+        self.assertCounts(False)
+
+    def test_a_program_that_asks_git_in_other_ways(self):
+        for text in ('["git",\n                "ls-files"]', '["git", "archive", "HEAD", "-o", "/dev/null"]'):
+            with self.subTest(text=text):
+                self.change({"tests/front/check_front.py": f"import subprocess\nsubprocess.run({text})\n"})
+                self.assertEqual(self.tool("record").returncode, 0)
+                self.change({"src/main.fs": f"\\ changed {len(text)}\n"})
+                self.assertCounts(False)
+
+    def test_a_run_of_two_targets(self):
+        both = ("tested-tree.py", "record", "--", "make", "reference-front", "test-lib")
+        self.change({"tests/front/check_front.py": f"open({self.HIDDEN}).read()\n", "tests/lib/hidden.txt": "1\n"})
+        for path in self.repo.records.glob("*.json"):
+            path.unlink()
+        self.assertEqual(self.repo.script(*both).returncode, 0)
+        self.assertCounts(True)
+        self.change({"tests/lib/hidden.txt": "2\n"})
         self.assertCounts(False)
 
     def test_a_deleted_file(self):
