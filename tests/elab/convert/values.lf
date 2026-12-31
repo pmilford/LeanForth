@@ -70,4 +70,32 @@ def outer
   Nat
 := x if:[ ' .some some $ ] some some then-else
 end outer
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 3e214475a1018e3e4259ad8e27081081c39b20d795094ac49545e745b259f0bc
+\ the parts of a structure by their names
+structure Pt
+where
+  field px Nat
+  field py Nat
+  field pz Nat := 0
+end Pt
+def sumOf
+  Pt explicit: p
+  Nat
+:= p let:= struct[ field px field py .. ] px py + in
+end sumOf
+def allOf
+  Pt Nat →
+:= var: struct[ field px := a field py := b field pz ] a b + pz + fun
+end allOf
+def partsOf
+  Pt explicit: p
+  Pt List explicit: ps
+  Nat MetaM
+:= do[
+  p do-let:= struct[ field px field py field pz ]
+  Core.State getThe do-let← struct[ field env .. ]
+  p do-mut:= struct[ field px := q .. ]
+  ps for: struct[ field px .. ] q px + env.constants.map₁.size + do-to:= q end for
+  px py + pz + q + do-return
+]do
+end partsOf
+\ Made by bin/leanforth convert; SHA-256 of all before this line: a237eed4d45ab8c8afaaf751122a17d8ea27f9c0761a6153ac64168b5e63b947

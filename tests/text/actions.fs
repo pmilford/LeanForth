@@ -82,10 +82,17 @@ T{ s" g do-let← x" s" ;1 let x ← g" lays
    s" g do-let← _" s" ;1 let _ ← g" lays
    s" g do-let← '_" s" a name must stand here" no-program
    s" g do-let← tuple[ x y ]" s" ;1 let ( x , y ) ← g" lays
+   s" g do-let← struct[ field x field y .. ]" s" ;1 let { x , y , .. } ← g" lays
+   s" g do-let← struct[ field x := << a _ >> field y ]" s" ;1 let { x := ⟨ a , _ ⟩ , y } ← g" lays
+   s" g do-let← struct[ x ]" s" 'field' and a name stand in the struct[ ] of a pattern" no-program
+   s" g do-let← struct[ field 1 ]" s" a name must stand here" no-program
    s" g do-let← << x _ >>" s" ;1 let ⟨ x , _ ⟩ ← g" lays
    s" a b do-let← x" s" this value is left over: an action takes one value" no-program
    s" do-let← x" s" a value is missing: 'do-let←' takes 1, and 0 stand before it" no-program
-   -> true true true 12 true true true 0 true 0 true }T
+   -> true true true 12 true true true true 20 true 26 true true 0 true 0 true }T
+\ field some binds some, which takes nothing then; field some := a binds a.
+T{ s" 1 do-let:= struct[ field some ] some do-run" s" ;1 let { some } := 1;1 some" lays
+   s" 1 do-let:= struct[ field some := a ] a some do-run" s" ;1 let { some := a } := 1;1 some a" lays -> true true }T
 T{ s" g do-let←" s" a name must stand here" no-program
    s" g do-let← 1" s" a name must stand here" no-program
    s" T g do-let←: x" s" ;1 let x : T ← g" lays

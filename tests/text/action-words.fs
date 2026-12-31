@@ -69,6 +69,25 @@ T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ x ] nu
    s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ tuple[ hygienicLParen[ '( hygieneInfo[ ~ ] ] null[ a ', null[ hole[ '_ ] ] ] ') ] null[ ] null[ ] ':= x ] ] ]"
    s"  x do-let:= tuple[ a _ ]" act
    -> true true true true true true }T
+\ The parts of a structure by their names; {x, y} is a set for Lean too.
+T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ '.. ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]"
+   s"  p do-let:= struct[ field x field y .. ]" act
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] hole[ '_ ] ] ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]"
+   s"  p do-let:= struct[ field x := _ field y ]" act
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ choice[ term{_}[ '{ null[ x ', y ] '} ] structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ', structInstField[ structInstLVal[ y null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] ] null[ ] null[ ] ':= p ] ] ]"
+   s"  p do-let:= struct[ field x field y ]" act -> true true true }T
+\ No words: sources, a type, variables, a type of a field, private, a field of a field, a value
+\ that is no pattern, and a set.
+: no-words ( doElem-addr doElem-u -- flag ) between s"  do-lean[ let " string-prefix? ;
+T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ null[ s ] 'with ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] optEllipsis[ null[ ] ] null[ ': T ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ b ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ typeSpec[ ': T ] ] structInstFieldDef[ ':= null[ ] a ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] a ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.y ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] a ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ structInst[ '{ null[ ] structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] app[ f null[ a ] ] ] ] ] ] ] optEllipsis[ null[ ] ] null[ ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letPatDecl[ term{_}[ '{ null[ x ', y ] '} ] null[ ] null[ ] ':= p ] ] ]" no-words
+   -> true true true true true true true true }T
 T{ s" doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ g ] null[ explicitBinder[ '( null[ x ] null[ ': T ] null[ ] ') ] ] null[ typeSpec[ ': T ] ] ':= x ] ] ]"
    s"  do-def g T explicit: x T := x end g" act
    s" doHave[ 'have letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ h ] null[ ] null[ typeSpec[ ': T ] ] ':= x ] ] ]"

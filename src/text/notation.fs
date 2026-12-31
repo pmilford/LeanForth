@@ -27,10 +27,11 @@ name-table: kinds
 : kind-row ( "word" "kind" -- ) parse-name kinds name-entry parse-name counted, ;
 : row-kind ( entry -- c-addr u ) name-entry-data count ;
 : here? ( kind-addr kind-u -- flag ) levels-of dup if nip then ;
+: kind-by-row ( c-addr u -- kind-addr kind-u )   \ the word itself where it has no row
+  2dup kinds name-table-find ?dup if nip nip row-kind then ;
 lf-text set-current
 : kind-of ( c-addr u -- kind-addr kind-u )
-  2dup kinds name-table-find ?dup 0= if exit then
-  row-kind 2dup here? if 2swap then 2drop ;
+  2dup kind-by-row 2dup here? if 2nip else 2drop then ;
 lf-text-private set-current
 :noname ( c-addr u -- flag )
   2dup token-now? if kind-of here? else 2drop false then ;

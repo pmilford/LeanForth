@@ -687,7 +687,7 @@ reason = "an import that only Lean's module has is not told"
 [[fault]]
 id = "imports-lengths-unasked"
 file = "src/bridge/compare.fs"
-old = '''['] array-size 2each <> if 2drop false exit then'''
+old = '''['] array-size 2each <> if false exit then'''
 new = '''['] array-size 2each 2drop'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a list that goes on behind the end of the other counts as the same"
@@ -727,9 +727,8 @@ reason = "the JSON report does not name the imports"
 [[fault]]
 id = "imports-freed-not"
 file = "src/bridge/compare.fs"
-old = '''  cp cp-imports 2 cells bounds held-all-go
-'''
-new = ''''''
+old = '''  cp cp-imports 2 cells bounds held-all-go  cp cp-alone'''
+new = '''  cp cp-alone'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "the lists of the imports are kept for good, once for each comparison"
 

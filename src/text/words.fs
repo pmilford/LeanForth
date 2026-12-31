@@ -256,8 +256,8 @@ defer term-out ( stx -- )
 : sign-first? ( c-addr u -- flag )
   2dup s" _" string-prefix? if 1 /string then  name? 0= ;
 : ?own-word ( stx c-addr u -- c-addr u )
-  2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
-  stx kind-text k n compare ?words
+  2dup kind-by-row {: stx a u k n :}  a u k n compare 0= if a u exit then
+  stx kind-text k n compare if k n here? ?words  a u exit then
   k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-form? 0= ?words then
   a u ;
 : notation-out ( stx -- )
@@ -551,6 +551,15 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 \ Variables without a type: names, and pairs of them, << a b >> or tuple[ a b ].
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
 : tuple-pair? ( stx -- flag ) s" tuple" kind-is? ;
+: record-pair? ( stx -- flag ) s" structInst" kind-is? ;
+\ {a, b} is a set for Lean too; where names stand it is a structure's.
+: record-reading ( stx -- stx' )
+  dup s" choice" kind-is? 0= if exit then
+  dup children# 0 ?do dup i child-of record-pair? if i child-of unloop exit then loop ;
+: record-taken ( stx -- stx' )   \ to be written, for all the readings
+  dup record-reading  2dup <> ww ww-again @ and if 2dup ?readings-alike then  nip ;
+: named-parts? ( stx -- flag )   \ what has names for its parts
+  dup ctor-pair? if drop true exit then  dup tuple-pair? swap record-pair? or ;
 defer untyped-part ( stx -- )
 : type-in-brackets ( T -- ) s" of[" word-out  above-out  s" ]" word-out ;
 : ascribed-part? ( stx -- flag )   \ (hx : T), a part of a pair
@@ -563,11 +572,26 @@ defer untyped-part ( stx -- )
   else drop then ;
 : tuple-names-out ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
-:noname ( stx -- )
-  dup tuple-pair? if tuple-names-out exit then
-  dup ascribed-part? if ascribed-part-out exit then
-  dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
+: angles-out ( stx -- )
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
+\ { a , b := p , .. } is struct[ field a field b := p .. ].
+: field-assigned ( structInstField -- null | 0 )   \ what stands behind its name
+  1 child-of dup children# 0= if drop 0 then ;
+: field-own-name ( structInstField -- leaf ) 0 child-of 0 child-of ;
+: assigned-part-out ( structInstField null -- )   \ a := p
+  swap field-own-name leaf-text ?one-name word-out  s" :=" word-out
+  2 child-of 2 child-of untyped-part ;
+: field-part-out ( structInstField -- )
+  s" field" word-out  dup field-assigned ?dup if assigned-part-out exit then
+  field-own-name variable-out ;
+: record-names-out ( stx -- )
+  s" struct[" word-out  dup 2 child-of 0 child-of ['] field-part-out items-each
+  3 child-of dup leaves# if stx-text word-out else drop then  ['] list-closed say ;
+:noname ( stx -- )
+  record-taken  dup tuple-pair? if tuple-names-out exit then
+  dup record-pair? if record-names-out exit then
+  dup ascribed-part? if ascribed-part-out exit then
+  dup ctor-pair? if angles-out else ['] variable-out swap leaves-each then ;
 is untyped-part
 : untyped-each ( names -- )
   dup list? if 2 ctor-get ['] untyped-part array-each else untyped-part then ;
@@ -576,17 +600,32 @@ is untyped-part
   dup untyped# 1 = if ['] untyped say untyped-each exit then
   ['] untyped-all say untyped-each ['] list-closed say ;
 defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its type
+: odd-angles? ( stx -- flag ) 1 child-of ['] odd-part? any-child? ;
 : odd-tuple? ( stx -- flag )
   1 child-of dup children# 0= if drop false exit then
   dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
+\ A field with variables, a type or alternatives of its own, and sources, are odd.
+: odd-field-name? ( structInstLVal -- flag )
+  dup 1 child-of leaves# 0<> swap 0 child-of ident? 0= or ;
+: odd-assigned? ( null -- flag )   \ of what stands behind the name
+  dup 0 child-of leaves# over 1 child-of leaves# or if drop true exit then
+  2 child-of dup s" structInstFieldDef" kind-is? 0= if drop true exit then
+  dup 1 child-of leaves# if drop true exit then  2 child-of odd-part? ;
+: odd-field? ( structInstField -- flag )
+  dup node? 0= if drop false exit then   \ a comma
+  dup 0 child-of odd-field-name? if drop true exit then
+  field-assigned dup if odd-assigned? then ;
+: odd-record? ( stx -- flag )
+  dup 1 child-of leaves# over 4 child-of leaves# or if drop true exit then
+  2 child-of 0 child-of ['] odd-field? any-child? ;
 :noname ( stx -- flag )
-  dup tuple-pair? if odd-tuple? exit then
-  dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
-  dup ascribed-part? if drop false exit then
+  record-reading  dup tuple-pair? if odd-tuple? exit then
+  dup record-pair? if odd-record? exit then
+  dup ctor-pair? if odd-angles? exit then  dup ascribed-part? if drop false exit then
   dup node? if s" hole" kind-is? 0= else drop false then ; is odd-part?
 : without-type? ( stx -- flag )
-  dup ident? if drop true exit then
-  dup ctor-pair? over tuple-pair? or if odd-part? 0= exit then
+  record-reading  dup ident? if drop true exit then
+  dup named-parts? if odd-part? 0= exit then
   dup s" hole" kind-is? swap s" binderIdent" kind-is? or ;
 : with-type? ( stx -- flag ) without-type? 0= ;
 : binder-out ( stx -- )

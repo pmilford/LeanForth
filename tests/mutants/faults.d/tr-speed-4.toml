@@ -260,7 +260,8 @@ reason = "the terms read back stay held after the read, until the next one"
 [[fault]]
 id = "rx-pairs-kept"
 file = "src/bridge/staged.fs"
-old = '''  sd sd-pairs duo-free ;'''
-new = '''  ;'''
+old = '''held-stage stage-rollback ?room
+  sd sd-pairs duo-free ;'''
+new = '''held-stage stage-rollback ?room ;'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "the numbers of an emptied stage are used again, and an older pair answers for the new terms"

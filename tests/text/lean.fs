@@ -519,6 +519,12 @@ s" Mine.termIfThenElse" nat constant-new constants' @ list-cons constants' !
   s" Mine.bigsum" s" _foo_" row-worded? ;
 : sign-worded ( -- flag ) s" Mine.bigsum" s" ∑" row-worded? ;
 T{ context ' rows-worded asking  context ' sign-worded asking -> true false true true }T
+\ A row holds for another kind with that word only where Lean has the row's: ω is one, ωω none.
+get-current lf-text-private set-current   kind-row _here_ ω   kind-row _absent_ ωω   set-current
+: elsewhere-worded ( -- flag flag )
+  s" Mine.bigsum" s" _here_" row-worded?  s" Mine.bigsum" s" _absent_" row-worded? ;
+999 symbol leading s" ω" known
+T{ context ' elsewhere-worded asking -> false true }T
 \ The sign of a variable with a bound, 0 <: x: a library's own form alone.
 0 s" Lean.binderPred<_" moduled  1 s" Mine.binderPred<_" moduled
 : bound-worded? ( kind-addr kind-u -- flag )   \ is anything written for it

@@ -305,6 +305,7 @@ end first_or
 | `fun[ \| p => v ... ]` | `( -- v )` | a function by cases |
 | `match[ x y \| p q => v ... ]` | `( -- v )` | x and y by cases; `x equation: h` in it keeps the equation, Lean's `match h : x with` |
 | `var: << a b >>`, `var: tuple[ a b ]` | `( -- )` | opens a and b, the two parts of what the function is given, Lean's `fun ⟨a, b⟩` and `fun (a, b)`; `var: tuple[ ]` is `fun ()`; closed by `fun` |
+| `var: struct[ field a field b := p .. ]` | `( -- )` | the parts of a structure by their names, Lean's `fun { a, b := p, .. }`: `field a` opens a, `field b := p` what the pattern p names, and `..` leaves the other fields unnamed. The same stands wherever a pattern does, behind `let:=`, `do-let:=`, `for:` and `\|` |
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `termination-by-structural n`, `termination-by-structural[ x ] x` | `( v -- )` | the same, where Lean is to see it by the structure of n: Lean's `termination_by structural n` |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |

@@ -117,18 +117,16 @@ reason = "behind | y T : .. => the functions in T take no values"
 [[fault]]
 id = "pattern-quote-binds"
 file = "src/text/open.fs"
-old = '''  dup pattern-quote? if dollar-names else'''
-new = '''  false if dollar-names else'''
+old = '''  dup pattern-quote? if dollar-names exit then'''
+new = '''  false if dollar-names exit then'''
 test = "$GFORTH tests/text/scopes.fs"
 reason = "behind | ~q( f .. ) => the library's f takes no value"
 
 [[fault]]
 id = "pattern-quote-dollar"
 file = "src/text/open.fs"
-old = '''if pattern-names+ else 2drop then ;
-: pattern-quote?'''
-new = '''if 2drop else 2drop then ;
-: pattern-quote?'''
+old = '''2dup name-size nip local+ else 2drop then ;'''
+new = '''2dup name-size nip 2drop else 2drop then ;'''
 test = "$GFORTH tests/text/scopes.fs"
 reason = "$x of ~q( ) with the name of a function reads as that function"
 
@@ -144,7 +142,7 @@ reason = "the writer takes the names of a pattern's type for variables, and the 
 [[fault]]
 id = "pattern-quote-writer"
 file = "src/text/words.fs"
-old = '''  dup s" matcher" kind-is? if dollar-names-known exit then
+old = '''  dup syntax-quote? if stx-text dollar-named exit then
 '''
 new = ''''''
 test = "$GFORTH tests/text/scopes.fs"
@@ -513,7 +511,67 @@ reason = "an entry of builtin_init is handed over as one of init"
 [[fault]]
 id = "row-elsewhere"
 file = "src/text/notation.fs"
-old = '''  row-kind 2dup here? if 2swap then 2drop ;'''
-new = '''  row-kind 2swap 2drop ;'''
+old = '''  2dup kind-by-row 2dup here? if 2nip else 2drop then ;'''
+new = '''  kind-by-row ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "K n _⟦_⟧ is asked for as the sign of Hahn series alone, and Mathlib's shift stays Lean text"
+
+[[fault]]
+id = "struct-pattern-unbound"
+file = "src/text/patterns.fs"
+old = ''': field-bound ( p c-addr u -- p ) local+ '''
+new = ''': field-bound ( p c-addr u -- p ) 2drop '''
+test = "$GFORTH tests/text/actions.fs"
+reason = "the name of a field in a pattern does not hide the library's: the value behind it is another one"
+
+[[fault]]
+id = "struct-pattern-field-bound"
+file = "src/text/patterns.fs"
+old = '''if p assigned-pattern exit then'''
+new = '''if a u local+ p assigned-pattern exit then'''
+test = "$GFORTH tests/text/actions.fs"
+reason = "field some := a binds the field's name too"
+
+[[fault]]
+id = "struct-pattern-sources"
+file = "src/text/words.fs"
+old = '''dup 1 child-of leaves# over 4 child-of leaves# or if drop true exit then
+  2 child-of 0'''
+new = '''dup 4 child-of leaves# if drop true exit then
+  2 child-of 0'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "{ s with x } in a pattern is written without s"
+
+[[fault]]
+id = "struct-pattern-private"
+file = "src/text/words.fs"
+old = '''  dup 1 child-of leaves# if drop true exit then  2 child-of odd-part? ;'''
+new = '''  2 child-of odd-part? ;'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "private in a field of a pattern is dropped by the words"
+
+[[fault]]
+id = "struct-pattern-set"
+file = "src/text/words.fs"
+old = '''if i child-of unloop exit then loop ;
+: record-taken'''
+new = '''drop i child-of unloop exit loop ;
+: record-taken'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "{x, y} where names stand is taken for a set, and stays Lean text"
+
+[[fault]]
+id = "row-elsewhere-unwritten"
+file = "src/text/words.fs"
+old = '''  stx kind-text k n compare if k n here? ?words  a u exit then'''
+new = '''  stx kind-text k n compare ?words'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Mathlib's K⟦n⟧ has no word, because the sign has a row for Hahn series, which are not there"
+
+[[fault]]
+id = "row-here-unasked"
+file = "src/text/words.fs"
+old = '''if k n here? ?words  a u exit then'''
+new = '''if a u exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a sign that the reader takes for Lean's own form is written for another library's"

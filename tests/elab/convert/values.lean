@@ -23,3 +23,19 @@ def depends (l : List Nat) : MetaM Nat := do
   | [] => return 0
   | a :: _ => return a
 def outer (some : Nat) (x : Option Nat) : Nat := if let .some some := x then some else some
+-- the parts of a structure by their names
+structure Pt where
+  px : Nat
+  py : Nat
+  pz : Nat := 0
+def sumOf (p : Pt) : Nat :=
+  let { px, py, .. } := p
+  px + py
+def allOf : Pt → Nat := fun { px := a, py := b, pz } => a + b + pz
+def partsOf (p : Pt) (ps : List Pt) : MetaM Nat := do
+  let { px, py, pz } := p
+  let { env, .. } ← getThe Core.State
+  let mut { px := q, .. } := p
+  for { px, .. } in ps do
+    q := q + px + env.constants.map₁.size
+  return px + py + pz + q

@@ -492,8 +492,8 @@ reason = "a command with Lean text in it counts as translated"
 [[fault]]
 id = "text-mixed-called-translated"
 file = "src/cli/text-out.fs"
-old = ''': in-full? ( -- flag ) with-lean# 0= ;'''
-new = ''': in-full? ( -- flag ) wt wt-lean @ 0= ;'''
+old = ''': in-full? ( -- flag ) with-lean# wt wt-pictured @ or 0= ;'''
+new = ''': in-full? ( -- flag ) wt wt-lean @ wt wt-pictured @ or 0= ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file with Lean parts inside its commands is called translated in full"
 
@@ -735,8 +735,8 @@ reason = "two variables of other names counted as one"
 id = "renumbered-staged-kind-lost"
 file = "src/bridge/staged.fs"
 old = '''  2dup ['] head-tag 2each <> if 2drop false exit then
-  ['] head-name'''
-new = '''  ['] head-name'''
+  by-names?'''
+new = '''  by-names?'''
 test = "$GFORTH tests/bridge/staged.fs"
 reason = "the same where the constants are lines of an export"
 
@@ -1180,8 +1180,8 @@ reason = "a string with a blank stands as two words"
 [[fault]]
 id = "words-names-of-first"
 file = "src/text/command-words.fs"
-old = '''s" in" word-out  none-taken'''
-new = '''s" in" word-out'''
+old = '''  none-taken  dup s" variable" kind-is?'''
+new = '''  dup s" variable" kind-is?'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a name of the first command loses its tick in the second"
 
@@ -1883,8 +1883,10 @@ reason = "the second alternative of a match has no place"
 [[fault]]
 id = "match-values-turned"
 file = "src/text/blocks.fs"
-old = '''values 0 closed whole listed {: discriminants :}'''
-new = '''values drop 1 0 closed whole listed {: discriminants :}'''
+old = '''  values 0 closed whole listed ;
+: match-head'''
+new = '''  values drop 1 0 closed whole listed ;
+: match-head'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a match of two values takes one of them"
 
@@ -2151,8 +2153,8 @@ reason = "a quote behind a backslash ends the text of a sign"
 [[fault]]
 id = "sign-operand-in-parentheses"
 file = "src/text/signs.fs"
-old = '''n 0= if a u ?operand then  a u depth-of'''
-new = '''a u ?operand  a u depth-of'''
+old = '''n 0= if a u xt execute then  a u depth-of'''
+new = '''a u xt execute  a u depth-of'''
 test = "$GFORTH tests/text/signs.fs"
 reason = "a name in the parentheses of a pattern hides a library name in the value"
 
@@ -2217,18 +2219,16 @@ reason = "∑ x ∈ s with p has the parentheses of a typed variable around it"
 [[fault]]
 id = "sign-strings-joined"
 file = "src/text/signs.fs"
-old = '''else up-to-quote plain-token'''
-new = '''else plain-token'''
+old = '''else up-to-quote depth-of'''
+new = '''else depth-of'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "(...)\" is one token, and the reader does not see the string"
 
 [[fault]]
 id = "measure-names-dropped"
 file = "src/text/arm-words.fs"
-old = '''  dup leaves# 0= if drop ['] measured say exit then
-  ['] measured-with say'''
-new = '''  dup leaves# 0< 0= if drop ['] measured say exit then
-  ['] measured-with say'''
+old = '''names leaves# 0= if alone say exit then'''
+new = '''names leaves# 0< 0= if alone say exit then'''
 test = "$GFORTH tests/text/sign-words.fs"
 reason = "termination_by x => x becomes termination_by x"
 

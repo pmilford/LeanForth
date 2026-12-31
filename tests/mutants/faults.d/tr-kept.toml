@@ -351,8 +351,8 @@ reason = "a declaration of the text with a helper's name is only counted in a fi
 [[fault]]
 id = "texts-told-dropped"
 file = "src/bridge/units.fs"
-old = '''  texts-lines  units-written'''
-new = '''  units-written'''
+old = '''  texts-lines  inits-lines  units-written'''
+new = '''  inits-lines  units-written'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "the statements of a LeanForth text do not reach a final run's report"
 

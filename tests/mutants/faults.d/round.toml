@@ -345,7 +345,7 @@ reason = "a notation ( a ) of the file is the parentheses of the words"
 [[fault]]
 id = "word-of-a-row"
 file = "src/text/words.fs"
-old = '''stx kind-text k n compare ?words'''
+old = '''stx kind-text k n compare if k n here? ?words  a u exit then'''
 new = '''stx drop'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a file's if ... then ... else is written if_then_else_, Lean's"
@@ -437,8 +437,10 @@ reason = "the file that defines the composition of linear maps has no words for 
 [[fault]]
 id = "own-form-last-name"
 file = "src/text/own-kinds.fs"
-old = '''dup in-table? over of-antiquote? or if'''
-new = '''true if'''
+old = '''  dup in-table? over of-antiquote? or over of-splice? or
+  if library-kind?'''
+new = '''  true
+  if library-kind?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a library's or a hand-made kind with a known last name is written by that row"
 

@@ -197,6 +197,9 @@ T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\"
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
    s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= one\nend t" becomes
    s\" \"a b\"" ' ?one-token catch nip nip  s\" \"ab\"" ' ?one-token catch nip nip -> true no-words 0 }T
+\ Those of another first command are its own: behind it, one is the library's.
+T{ s" in[ lemma[ declModifiers[ ] group[ 'lemma declId[ s null[ ] ] declSig[ null[ explicitBinder[ '( null[ one ] null[ ': B ] null[ ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
+   s\" lemma s\n  B explicit: one\n  B\n:= one\nend s in\nlemma t\n  B\n:= ' one\nend t" becomes -> true }T
 \ The arguments of one have blanks where the file has them.
 T{ s" attribute[ 'attribute '[ null[ simps[ 'simps choice[ cfg[ '+ ~r ] ] foo ] ] '] null[ a ] ]"
    s" attribute[ simps[[ +r foo ]] ] a end attribute" becomes -> true }T

@@ -484,8 +484,8 @@ reason = "instantiateMVars' record (caches, scope, mctx) kept when the recursion
 [[fault]]
 id = "bridge-eq-overflow-unfreed"
 file = "src/bridge/eq.fs"
-old = '''  ['] eq-root ['] eq-free finally 1 and ;'''
-new = '''  dup >r eq-root r> eq-free 1 and ;'''
+old = '''['] eq-root ['] eq-free finally 1 and ;'''
+new = '''dup >r eq-root r> eq-free 1 and ;'''
 test = "$GFORTH tests/bridge/deep.fs"
 reason = "the comparison's record (pair cache, binders) kept when the recursion overflows"
 
