@@ -103,7 +103,8 @@ NO_CORE_DUMPS := $(shell prlimit --core=1:1 --pid $$PPID 2>/dev/null)
 TEST_TIMEOUT ?= 1800
 # With LF_TIMING_LOG set (scripts/push.sh sets it), each command also appends
 # "target seconds exit" to that file, so a normal CI run shows the slow tests.
-RUN = $(if $(LF_TIMING_LOG),scripts/timed.sh $(or $@,unnamed) ,)timeout $(TEST_TIMEOUT)
+# timeout -k: a Gforth that was forking when SIGTERM came can hang for ever (2026-12-31), so SIGKILL follows 20 s later.
+RUN = $(if $(LF_TIMING_LOG),scripts/timed.sh $(or $@,unnamed) ,)timeout -k 20 $(TEST_TIMEOUT)
 # The tests' own subprocess limits (TEST_LIMIT in tests/*.py) follow it.
 export TEST_TIMEOUT
 # A Forth test that writes scratch files runs with a folder of its own
@@ -898,10 +899,10 @@ test-il-import:
 # reference-mathlib-imports (make daily), whose folders default to the main checkout's.
 MATHLIB_JOBS ?= 2
 MATHLIB_CASES = GFORTH=$(GFORTH) $(RUN) python3 tests/il/mathlib-cases.py $(LEAN) --jobs $(MATHLIB_JOBS)
-test-il-mathlib: RUN := timeout 3600
+test-il-mathlib: RUN := timeout -k 20 3600
 test-il-mathlib:
 	@$(needs-seed) $(needs-mathlib) $(MATHLIB_CASES) --seed-dir $(SEED) --mathlib $(MATHLIB)
-reference-mathlib-imports: RUN := timeout 7200
+reference-mathlib-imports: RUN := timeout -k 20 7200
 reference-mathlib-imports:
 	@$(needs-seed) $(needs-mathlib) $(MATHLIB_CASES) --daily --seed-dir $(SEED) --mathlib $(MATHLIB)
 test-mathlib-cases-unit:
@@ -1411,7 +1412,7 @@ test-cli-elab:
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
-$(ELAB_PARTS): RUN := timeout 3600
+$(ELAB_PARTS): RUN := timeout -k 20 3600
 # 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
@@ -1422,57 +1423,57 @@ test-fork-server:
 # Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
 # In parts that can run side by side; each compiles the modules for itself.
 MODULE_PARTS := test-elab-modules-1 test-elab-modules-2 test-elab-modules-3 test-elab-modules-4
-$(MODULE_PARTS): RUN := timeout 5400
+$(MODULE_PARTS): RUN := timeout -k 20 5400
 test-elab-modules: $(MODULE_PARTS) test-elab-compare
 $(MODULE_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-modules-%=%)/$(words $(MODULE_PARTS))
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones; and what happens at the end of an area.
-test-elab-compare: RUN := timeout 5400
+test-elab-compare: RUN := timeout -k 20 5400
 test-elab-compare:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab -o: the module files' bytes against those of pinned Lean's `lean -o`;
 # first five modules of Init's own read and written again.
-test-elab-output: RUN := timeout 3600
+test-elab-output: RUN := timeout -k 20 3600
 test-elab-output:
 	@$(needs-seed) LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -m 2G tests/rt/region-resave.fs && \
 	  $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The same for a list of files, elab --all LIST -o DIR: in one run with one and two jobs, and with --separate.
-test-elab-output-all: RUN := timeout 3600
+test-elab-output-all: RUN := timeout -k 20 3600
 test-elab-output-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_output_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # bin/leanforth build: the first 50 files of Init from their sources alone, against Lean's own module files.
-test-elab-build: RUN := timeout 3600
+test-elab-build: RUN := timeout -k 20 3600
 test-elab-build:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_build.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
-test-elab-assumed: RUN := timeout 7200
+test-elab-assumed: RUN := timeout -k 20 7200
 test-elab-assumed:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_assumed.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The index beside the seeds: the same report with it and without, and with each index that cannot be used (ADR 0036).
-test-elab-index: RUN := timeout 3600
+test-elab-index: RUN := timeout -k 20 3600
 test-elab-index:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The module files read by workers: the same report, status and kept proofs with 0, 1, 2 and 6 of them, damaged files too (ADR 0041).
-test-elab-loaders: RUN := timeout 7200
+test-elab-loaders: RUN := timeout -k 20 7200
 test-elab-loaders:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_loaders.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # Seeds that LeanForth does not know: said in every report, refused by --final (ADR 0040).
-test-elab-seeds: RUN := timeout 3600
+test-elab-seeds: RUN := timeout -k 20 3600
 test-elab-seeds:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # Files that use imported unsafe definitions and types: alone, in lists, with kept proofs, in a final run and by warm.
-test-elab-ways: RUN := timeout 3600
+test-elab-ways: RUN := timeout -k 20 3600
 test-elab-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
-test-elab-all: RUN := timeout 7200
+test-elab-all: RUN := timeout -k 20 7200
 test-elab-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The cases of modules.txt as lists of elab --all, in parts.
 LISTED_PARTS := test-elab-listed-1 test-elab-listed-2 test-elab-listed-3
-$(LISTED_PARTS): RUN := timeout 5400
+$(LISTED_PARTS): RUN := timeout -k 20 5400
 $(LISTED_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
 # LeanForth texts (docs/user/LF_TEXT.md): the words that make Lean's text, what joins them to Lean over
@@ -1498,13 +1499,13 @@ test-text:
 	$(RUN) python3 tests/text/kinds_known.py
 # In parts that can run side by side: on plain gforth beside other work a run takes 40 seconds, and there are about 140.
 TEXT_PARTS := test-elab-text-1 test-elab-text-2 test-elab-text-3 test-elab-text-4
-$(TEXT_PARTS): RUN := timeout 5400
+$(TEXT_PARTS): RUN := timeout -k 20 5400
 test-elab-text: $(TEXT_PARTS)
 $(TEXT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --mathlib "$(MATHLIB)" --part $(@:test-elab-text-%=%)/$(words $(TEXT_PARTS))
 # elab --final, the final run of a file, in three parts: about 5 minutes each.
 ELAB_FINAL_PARTS := test-elab-final-verdicts test-elab-final-number test-elab-final-lists
-$(ELAB_FINAL_PARTS): RUN := timeout 3600
+$(ELAB_FINAL_PARTS): RUN := timeout -k 20 3600
 test-elab-final: $(ELAB_FINAL_PARTS)
 $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
@@ -1519,14 +1520,14 @@ $(ELAB_PARALLEL_PARTS):
 
 ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-closed test-elab-kept-list \
   test-elab-kept-twins test-elab-kept-output
-$(ELAB_KEPT_PARTS): RUN := timeout 3600
+$(ELAB_KEPT_PARTS): RUN := timeout -k 20 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
 # bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
 ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-beside test-elab-warm-within test-elab-warm-ends
-$(ELAB_WARM_PARTS): RUN := timeout 3600
+$(ELAB_WARM_PARTS): RUN := timeout -k 20 3600
 test-elab-warm: $(ELAB_WARM_PARTS)
 $(ELAB_WARM_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_warm.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-warm-%=%)
@@ -1537,7 +1538,7 @@ $(ELAB_WARM_PARTS):
 ELAB_FAST_PARTS := test-elab-fast-words test-elab-fast-command
 ELAB_FAST_FILES := definition inductive-mutual sorry axiom false-import skip-check-wrong kernel-forms swapped-constants task-streams
 ELAB_FAST_MODULES := hidden-theorem false-hidden-proof smuggled other-value line-from-the-writer-json
-$(ELAB_FAST_PARTS): RUN := timeout 3600
+$(ELAB_FAST_PARTS): RUN := timeout -k 20 3600
 test-elab-fast: $(ELAB_FAST_PARTS)
 test-elab-fast-words:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST) $(ELAB_FAST_FILES:%=--only %) && \
@@ -1553,7 +1554,7 @@ test-elab-fast-command:
 # Every step of the kernel's session staged without text and as text, compared byte for byte
 # (ADR 0030); for Mathlib: make two-ways-mathlib SEED=DIR TWO_WAYS_PATH=FOLDERS TWO_WAYS_LIST=LIST
 .PHONY: test-two-ways two-ways-mathlib
-test-two-ways: RUN := timeout 3600
+test-two-ways: RUN := timeout -k 20 3600
 test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
@@ -1650,7 +1651,7 @@ test-elab-data-e2e:
 # With pinned Lean: scripts/export-elab.sh reproduces the init slice's data
 # byte for byte, and for all of Init its records equal pinned Lean's own
 # counts and LeanForth reads them against Init's export (about 60 s).
-reference-elab-data: RUN := timeout 1500
+reference-elab-data: RUN := timeout -k 20 1500
 reference-elab-data:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) bash tests/front/elab-init.sh
 # The front end on the Mathlib slice fixture (plan MF1; MATHLIB_FRONT.md section 6):
@@ -1683,7 +1684,7 @@ test-instances:
 	$(RUN) $(GFORTH) tests/front/instances-late.fs
 	$(RUN) $(GFORTH) tests/front/instances-odd.fs
 	$(RUN) $(GFORTH) tests/front/synth.fs
-reference-synth: RUN := timeout 3000
+reference-synth: RUN := timeout -k 20 3000
 reference-synth:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) bash tests/front/synth-init.sh
 .PHONY: test-instances reference-synth
@@ -1935,7 +1936,7 @@ reference-decide-init:
 # Each helper theorem a text hands to the kernel is compared with Lean's too (review B3).
 # SIMP_INIT_EQNS=1 (in the environment) runs it on Init with its equation layer, format-4.2
 # data and INIT_SNAPSHOT that export's snapshot (docs/programming/ELABORATION_DATA.md).
-reference-simp-init: RUN := timeout 3600
+reference-simp-init: RUN := timeout -k 20 3600
 reference-simp-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) GFORTH_FAST=$(GFORTH_FAST) $(RUN) \
 	bash tests/front/simp-init.sh $(INIT_SNAPSHOT)
@@ -1945,7 +1946,7 @@ reference-simp-init:
 # as reference-simp-init's SIMP_INIT_EQNS=1 run builds them (tests/front/init-data.sh), then
 # tests/front/check_eqn_moves.py, failing on any unmarked difference from eqns.fs's rule (about
 # 4 minutes). Part of make daily only, never of make check.
-reference-eqn-moves: RUN := timeout 3600
+reference-eqn-moves: RUN := timeout -k 20 3600
 # The parser of Lean source (converter slice 1a; docs/user/PARSE.md): the
 # syntax tree store's and the parser's unit tests on the small grammar
 # tests/syntax/mini.syntax.ndjson, with the launcher's stacks (512 nested
@@ -1959,7 +1960,7 @@ test-syntax:
 	$(RUN) $(SCRATCH) $(GFORTH) $(GFORTH_OPTIONS) tests/syntax/parse.fs
 reference-parse-hand:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) python3 tests/syntax/check_parse.py hand
-reference-parse-init: RUN := timeout 3600
+reference-parse-init: RUN := timeout -k 20 3600
 reference-parse-init:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) python3 tests/syntax/check_parse.py init
 .PHONY: test-syntax reference-parse-hand reference-parse-init
@@ -1986,7 +1987,7 @@ reference-eqn-moves:
 # without them a user's run says SKIPPED, NOT RUN and exits 0, a recorded run fails.
 HAND_SNAPSHOT ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.lfsn
 HAND_ELAB ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.elab.ndjson
-reference-hand-init: RUN := timeout 3600
+reference-hand-init: RUN := timeout -k 20 3600
 reference-hand-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/front/check_hand_init.py \
 	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/hand-init
@@ -1996,7 +1997,7 @@ reference-hand-init:
 # the converted texts (tests/convert/check_convert_hand.py): each converted proof K, each wrong
 # twin refused by both; the files not converted yet must stop for their stated reason. The same
 # snapshot as reference-hand-init (SKIPPED, NOT RUN without it); about 4 minutes.
-reference-convert-hand: RUN := timeout 3600
+reference-convert-hand: RUN := timeout -k 20 3600
 reference-convert-hand:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) $(RUN) python3 tests/convert/check_convert_hand.py \
 	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-hand
@@ -2012,7 +2013,7 @@ test-differential: reference-convert-hand
 # is WORK/convert-init.log; REPORT=FILE also writes the full tables.
 N ?= 300
 REPORT ?=
-reference-convert-init: RUN := timeout 7200
+reference-convert-init: RUN := timeout -k 20 7200
 reference-convert-init:
 	LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) CONVERT_JOBS=$(JOBS) $(RUN) python3 tests/convert/check_convert_init.py \
 	$(HAND_SNAPSHOT) $(HAND_ELAB) $(CURDIR)/.claude/work/convert-init -n $(N) $(if $(REPORT),--report $(REPORT))
@@ -2033,10 +2034,10 @@ OMEGA_ELAB ?= $(DECIDE_CHECKOUT)/.claude/work/simp-e/init-eqns.elab.ndjson
 OMEGA_JOBS ?= 2
 OMEGA_REPLAY = LEAN=$(LEAN) GFORTH=$(LEANFORTH_GFORTH) OMEGA_REPLAY_JOBS=$(OMEGA_JOBS) $(RUN) \
 	python3 tests/front/omega/replay.py $(OMEGA_EXPORT) $(OMEGA_ELAB)
-reference-omega-replay: RUN := timeout 39600
+reference-omega-replay: RUN := timeout -k 20 39600
 reference-omega-replay:
 	$(OMEGA_REPLAY) $(CURDIR)/.claude/work/omega-replay
-reference-omega-init: RUN := timeout 3600
+reference-omega-init: RUN := timeout -k 20 3600
 reference-omega-init:
 	OMEGA_REPLAY_EVERY=8 $(OMEGA_REPLAY) $(CURDIR)/.claude/work/omega-init
 .PHONY: reference-omega-replay reference-omega-init
@@ -2066,7 +2067,7 @@ MUTANT_TEST_TIMEOUT ?= 120
 # (the runs go under ulimit -u 1200); MUTANT_JOBS=N overrides.
 MUTANT_JOBS ?= $(shell python3 -c 'print(max(1, min(4, int("$(JOBS)" or 1))))')
 mutants:
-	LEAN=$(LEAN_BINARY) timeout $(MUTANTS_TIMEOUT) python3 scripts/mutants.py --gforth $(GFORTH) \
+	LEAN=$(LEAN_BINARY) timeout -k 20 $(MUTANTS_TIMEOUT) python3 scripts/mutants.py --gforth $(GFORTH) \
 	--timeout $(MUTANT_TEST_TIMEOUT) --jobs $(MUTANT_JOBS) $(if $(FAULTS),--only $(FAULTS))
 
 mutants-quick:
@@ -2178,7 +2179,7 @@ reference-reexport:
 # Uses the pinned gforth-fast; all of Mathlib takes several minutes.
 REEXPORT_TIMEOUT ?= 7200
 reexport:
-	timeout $(REEXPORT_TIMEOUT) bash scripts/ndjson-reexport.sh \
+	timeout -k 20 $(REEXPORT_TIMEOUT) bash scripts/ndjson-reexport.sh \
 	$(if $(filter -,$(COPY)),,--reimport) "$(EXPORT)" "$(COPY)"
 
 .PHONY: test-reexport reference-reexport reexport
@@ -2241,7 +2242,7 @@ test-compact-faults:
 # It exports and stages all of Init, about 1.5 minutes here but close to the
 # 600 s test limit on CI's smaller runners with 8 jobs at once (CI runs
 # 41900142434 and 41902902037 timed out), so it alone gets 1,500 s.
-reference-compact-init: RUN := timeout 1500
+reference-compact-init: RUN := timeout -k 20 1500
 reference-compact-init:
 	LEAN=$(LEAN) GFORTH=$(GFORTH) $(RUN) bash tests/core/compact-init.sh
 
@@ -2336,7 +2337,7 @@ reference-cli:
 # and exit codes compared; exit 0 only if identical. About 15 minutes; needs
 # the machine-local Init export and arena tests (scripts/engine-gate.sh). Not
 # part of make check.
-engine-gate: RUN := timeout 7200
+engine-gate: RUN := timeout -k 20 7200
 engine-gate:
 	$(RUN) bash scripts/engine-gate.sh $(ENGINE_GATE_INIT) $(ENGINE_GATE_ARENA)
 
@@ -2350,7 +2351,7 @@ engine-gate:
 # test-parallel-stress with 20 runs in place of 5. Needs
 # the machine-local Init export (as engine-gate); without it, exit 4 (skipped,
 # not a pass). About 50 minutes (four runs of Init, two serial). Part of make daily only, never of make check.
-parallel-init: RUN := timeout 14400
+parallel-init: RUN := timeout -k 20 14400
 parallel-init:
 	ulimit -u 1200; STRESS_REPEATS=20 GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_parallel_stress.py
 	ulimit -u 1200; GFORTH_FAST=$(GFORTH_FAST) $(RUN) python3 scripts/parallel-init.py \

@@ -103,7 +103,7 @@ def run_line(line, env, timeout):
         return "timeout", ""
     except OSError as why:
         return "not started", str(why)
-    status = "timeout" if run.returncode == 124 else run.returncode
+    status = "timeout" if run.returncode in (124, 137) else run.returncode
     return status, (run.stdout + run.stderr).decode("utf-8", "replace")
 
 

@@ -144,7 +144,39 @@ reason = "hours of long tests run although a cheap check has failed"
 [[fault]]
 id = "run-unsteady-told-as-passed"
 file = "scripts/test-run.py"
-old = '''    bad = [j for j in jobs if j.state in ("failed", "unsteady")]'''
-new = '''    bad = [j for j in jobs if j.state == "failed"]'''
+old = '''    bad = [j for j in jobs if j.state in (*BAD, "unsteady")]'''
+new = '''    bad = [j for j in jobs if j.state in BAD]'''
 test = "python3 tests/scripts/test_test_run.py Runner"
 reason = "a test that fails now and then is not told"
+
+[[fault]]
+id = "run-hang-not-seen"
+file = "scripts/test-run.py"
+old = "any(overdue(p) for p in"
+new = "any(False for p in"
+test = "timeout -k 5 100 python3 tests/scripts/test_test_run.py Late.test_a_deaf_child_under_a_timeout_without_kill"
+reason = "a program that SIGTERM does not end holds up the run for hours (2026-12-31: 55 minutes)"
+
+[[fault]]
+id = "run-leaves-processes"
+file = "scripts/test-run.py"
+old = "                    if self.session and os.getsid"
+new = "                    if False and os.getsid"
+test = "timeout -k 5 100 python3 tests/scripts/test_test_run.py Late"
+reason = "a process without the run's mark stays behind when its job is ended"
+
+[[fault]]
+id = "run-late-told-as-failed"
+file = "scripts/test-run.py"
+old = "Error (?:124|137)$"
+new = "Error (?:125)$"
+test = "timeout -k 5 100 python3 tests/scripts/test_test_run.py Late"
+reason = "a job that its time limit ended is told as a fault of the product"
+
+[[fault]]
+id = "make-timeout-without-kill"
+file = "Makefile"
+old = "timeout -k 20 $(TEST_TIMEOUT)"
+new = "timeout $(TEST_TIMEOUT)"
+test = "python3 tests/scripts/test_test_run.py Late.test_every_time_limit_of_the_makefile_ends_in_sigkill"
+reason = "a Gforth that hangs in SIGTERM's handler holds up make for ever"

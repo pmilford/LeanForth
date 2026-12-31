@@ -10,6 +10,7 @@ run again (a false reuse is the worst fault of all this), and those that need no
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import unittest
@@ -27,13 +28,14 @@ run = importlib.util.module_from_spec(spec)
 sys.modules["test_run"] = run
 spec.loader.exec_module(run)
 run.LEAST_LIMIT, run.WATCH, run.UNKNOWN = 100, 0.1, {{"unit": 20, "e2e": 20}}
+run.GRACE = 1
 run.account_threads, run.os.getloadavg = (lambda: 1), (lambda: (0, 0, 0))
 {patch}
 sys.exit(run.main())
 """
 # A test program: PROBE_DIR (outside the tree) says what it does; it logs each start.
 PROBE = """\
-import os, pathlib, signal, sys, time
+import os, pathlib, signal, subprocess, sys, time
 box = pathlib.Path(os.environ["PROBE_DIR"])
 with open(box / "started", "a") as log:
     log.write("probe\\n")
@@ -53,6 +55,11 @@ if (box / "fail").exists():
     sys.exit("FAILED: as the box says")
 if (box / "stop").exists():
     pathlib.Path((box / "stop").read_text()).touch()
+if (box / "deaf").exists():   # a program that ignores SIGTERM with children of its own, the last without the mark
+    code = "import signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); {}time.sleep(80)"
+    child = "import subprocess; [subprocess.Popen([sys.executable, '-c', {!r}, sys.argv[1]], {}) for _ in (1,)]; "
+    inner = child.format(code.format(""), "start_new_session=True") + child.format(code.format(""), "env={}")
+    subprocess.run([*(box / "deaf").read_text().split(), sys.executable, "-c", code.format(inner), str(box)], check=True)
 if (box / "leave").exists():
     pathlib.Path("left.txt").write_text("left")
     pathlib.Path("README.md").write_text("changed")
@@ -219,6 +226,57 @@ run.available = short"""
         self.assertRegex(limited(1000, 0), r"peak 1[5-9]\d MB")
 
 
+class Late(Base):
+    """A job that hangs: ended with all its processes, told as late, never a pass."""
+
+    def setUp(self):
+        super().setUp()
+        self.branch()
+
+    def left(self):
+        """The processes of the probe that still run: each has the box's name among its arguments."""
+        found = []
+        for command in pathlib.Path("/proc").glob("[0-9]*/cmdline"):
+            try:
+                if str(self.box).encode() in command.read_bytes().split(b"\0"):
+                    found.append(command.parent.name)
+            except OSError:
+                pass   # it has ended
+        return found
+
+    def late(self, patch=""):
+        out = self.run_all("--only", "test-cli@forth", patch=patch, code=1)
+        self.assertEqual((self.job("test-cli@forth")["state"], self.job("test-cli@forth")["tries"]), ("late", 2), out)
+        self.assertEqual((self.recorded("test-cli"), self.left(), self.starts()), ([], [], 2))
+        return out
+
+    def test_a_deaf_child_under_a_timeout_without_kill(self):
+        self.say("deaf", "timeout 1")
+        self.assertIn("late: its time limit was over and it did not end", self.late())
+
+    def test_a_deaf_child_under_a_timeout_that_kills(self):
+        self.change({"Makefile": self.repo.path.joinpath("Makefile").read_text().replace(
+            "\tpython3 tests/cli/probe.py", "\ttimeout -k 1 2 python3 tests/cli/probe.py")})
+        self.say("deaf", "env")
+        self.assertIn("test-cli@forth: exit 2", self.late())
+
+    def test_a_deaf_child_without_any_limit(self):
+        self.say("deaf", "env")
+        self.assertIn("late: still running after 2 s", self.late("run.LONGEST = 2; run.Job.patience = lambda job: 2"))
+
+    def test_how_long_a_job_may_take(self):
+        said = "import types; j = types.SimpleNamespace(way='forth', failures=0, seconds={}); print(run.Job.patience(j)); sys.exit(1)"
+        for seconds, most in ((None, 18000), (10, 1800), (1000, 8000), (9000, 18000)):
+            with self.subTest(seconds=seconds):
+                self.assertIn(f"{most}\n", self.run_all(patch=said.format(seconds), code=1))
+
+    def test_every_time_limit_of_the_makefile_ends_in_sigkill(self):
+        text = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertRegex(text, r"\btimeout -k 20 \$\(TEST_TIMEOUT\)")
+        self.assertEqual([line for line in text.splitlines() if not line.startswith("#")
+                          and re.search(r"(?<![-\w])timeout (?!-k \d)", line)], [])
+
+
 class EveryStart(Base):
     """What every start of Gforth reads and no digest names (test-tier.py's EVERY_START)."""
     files = {"scripts/gforth-options": "-r 1M\n"}
@@ -295,6 +353,16 @@ class Opened(Base):
     def test_its_recipe(self):
         text = self.repo.path.joinpath("Makefile").read_text()
         self.change({"Makefile": text.replace("python3 tests/front/check_front.py", "python3 -B tests/front/check_front.py")})
+        self.assertCounts(False)
+
+    def test_a_limit_that_ends_in_sigkill(self):
+        text = self.repo.path.joinpath("Makefile").read_text()
+        run = "\t{}python3 tests/front/check_front.py"
+        self.change({"Makefile": text.replace(run.format(""), run.format("timeout 60 "))})
+        self.assertEqual(self.tool("record").returncode, 0)
+        self.change({"Makefile": text.replace(run.format(""), run.format("timeout -k 20 60 "))})
+        self.assertCounts(True)
+        self.change({"Makefile": text.replace(run.format(""), run.format("timeout -k 20 61 "))})
         self.assertCounts(False)
 
     def test_another_recipe(self):

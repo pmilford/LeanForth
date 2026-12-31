@@ -12,7 +12,7 @@ start runs only what is missing, and make tier at the end reuses all). The order
      the unit tests, those that failed last time first;
   2. the end-to-end targets and the planted faults, the longest first, only when the gates and the unit tests have
      passed (--go-on: although they have not);
-  3. what failed, once more: it is told apart whether it fails always (failed) or not (unsteady, which is named in the
+  3. what failed, once more: it is told apart whether it fails always (failed, late) or not (unsteady, which is named in the
      summary and is no clean run: exit 1);
   4. make tier, which has to find a pass for everything.
 --only takes the jobs alone whose name (test-rt@fast, ...) REGEX finds, without gates and make tier: a part of the run.
@@ -27,12 +27,17 @@ Memory: a target starts when its need, the largest of its last peaks and a quart
 left, the youngest target is ended and goes back into the queue: no failure, as when Linux ends a process or the
 account's limit of 1200 threads (ulimit -u) stops one. While the load is over twice the processors nothing new starts.
 
+Time: a job that takes over 8 times what it took last (at least 1,800 s; unknown: 5 h), or in which a `timeout` is a
+minute over its time, hangs: all its processes get SIGKILL and its state is late, as when `timeout` ended it (status 124
+or 137). It is never a pass. When a job ends in any way, no process that it started is left.
+
 OUT/status.json has the state of every job, written anew at each change; OUT/results.tsv a line for each ended try;
 OUT/logs/ the output. OUT/STOP (or Ctrl-C, SIGTERM) starts nothing more and waits for what runs; a second signal ends it.
 --slots counts unless .claude/work/CPU_MODE of the main checkout says day: then --day-slots.
 Exit status: 0 everything passed, 1 something failed or is unsteady, 75 stopped or out of time, 2 usage, 3 refused."""
 import argparse
 import collections
+import contextlib
 import fcntl
 import importlib.util
 import itertools
@@ -70,7 +75,11 @@ CUT = re.compile(r"temporarily unavailable|cannot fork|can.t start new thread|Bl
                  r"cannot read the version of the|EAGAIN", re.I)
 UNKNOWN = {"unit": 2000, "e2e": 6000}   # MB, of a target that no run has measured
 LEAST_LIMIT = 8000
+GRACE = 60          # seconds after which a `timeout` that should have ended counts as hanging
+LONGEST = 5 * 3600  # seconds that a job may take when no run has measured it, and a portion of faults
+PATIENCE = (1800, 8)   # else: at least so many seconds, and so many times what it took last
 FAULTS_IN_ONE = 12
+BAD = ("failed", "late")   # late: ended because it took too long or hung
 BACK = 3      # so often a target goes back into the queue for want of memory or threads
 WATCH = 2.0   # seconds between two looks at the memory
 
@@ -93,6 +102,32 @@ def ended_by_linux():
     """How many processes Linux has ended for want of memory since it started."""
     with open("/proc/vmstat", encoding="ascii") as stream:
         return next((int(line.split()[1]) for line in stream if line.startswith("oom_kill ")), 0)
+
+
+def overdue(process):
+    """Whether PROCESS (its folder in /proc) is a `timeout` that should have ended GRACE seconds ago. SIGTERM can hang a
+    Gforth that is just forking (2026-12-31: 7 of 25), and `timeout` without -k then waits for ever."""
+    try:
+        words = (process / "cmdline").read_bytes().decode("utf-8", "replace").split("\0")
+        if os.path.basename(words[0]) != "timeout":
+            return False
+        given, after = [], 0.0
+        for at, word in enumerate(words[1:], 1):
+            if word in ("-k", "-s", "--kill-after", "--signal"):
+                after += seconds_of(words[at + 1]) if "k" in word else 0
+            elif not word.startswith("-") and words[at - 1] not in ("-k", "-s", "--kill-after", "--signal"):
+                given.append(word)
+                break
+        begun = int((process / "stat").read_text().rpartition(")")[2].split()[19]) / os.sysconf("SC_CLK_TCK")
+        return bool(given) and seconds_of(given[0]) > 0 and \
+            time.clock_gettime(time.CLOCK_BOOTTIME) - begun > seconds_of(given[0]) + after + GRACE
+    except (OSError, ValueError, IndexError):   # it has ended, or it is no use of timeout that we know
+        return False
+
+
+def seconds_of(text):
+    """The seconds of a duration as timeout(1) takes it: 90, 1.5, 2m, 1h."""
+    return float(text.rstrip("smhd")) * {"m": 60, "h": 3600, "d": 86400}.get(text[-1:], 1)
 
 
 def account_threads():
@@ -124,8 +159,8 @@ def used_by(mark):
 class Limited:
     """One command whose processes are watched: peak, the largest use seen in MB, and ended, why the watch ended it."""
 
-    def __init__(self, limit):
-        self.limit, self.mark = limit, f"{os.getpid()}-{uuid.uuid4().hex}"
+    def __init__(self, limit, seconds=float("inf")):
+        self.limit, self.seconds, self.mark, self.session = limit, seconds, f"{os.getpid()}-{uuid.uuid4().hex}", None
         self.used = self.peak = 0
         self.ended, self.begun, self.oom = "", time.monotonic(), ended_by_linux()
 
@@ -137,10 +172,11 @@ class Limited:
         except BlockingIOError:
             self.ended = "no process could be started"
             return 254
+        self.session = process.pid
         try:
             status = process.wait()
         finally:
-            mutants.end_left(self.mark)
+            self.sweep()
         # A test that expects a failure would pass when its program was ended from outside: never a pass.
         if not self.ended and ended_by_linux() > self.oom:
             self.ended = "Linux ended a process for want of memory while it ran"
@@ -152,12 +188,38 @@ class Limited:
         self.peak = max(self.peak, self.used)
         if self.used > self.limit and not self.ended:
             self.end(f"over its limit of {self.limit} MB")
+        elif not self.ended and time.monotonic() - self.begun > self.seconds:
+            self.end(f"late: still running after {self.seconds:.0f} s")
+        elif not self.ended and any(overdue(p) for p in mutants.marked(self.mark)):
+            self.end("late: its time limit was over and it did not end")
 
     def end(self, why):
         self.ended = why
-        for _ in range(3):          # what one look finds may just be starting another
-            mutants.end_left(self.mark)
+        self.sweep()
+
+    def left(self):
+        """The ids of the processes that it started: those with its mark, and those of its session without."""
+        found = {int(p.name) for p in mutants.marked(self.mark)}
+        for entry in os.scandir("/proc"):
+            if entry.name.isdigit():
+                try:
+                    if self.session and os.getsid(int(entry.name)) == self.session:
+                        found.add(int(entry.name))
+                except OSError:
+                    pass   # it has ended
+        return found
+
+    def sweep(self):
+        """SIGKILL to all of them, until a look finds none: one may just have been starting another."""
+        for _ in range(100):
+            found = self.left()
+            if not found:
+                return
+            for pid in found:
+                with contextlib.suppress(OSError):
+                    os.kill(pid, signal.SIGKILL)
             time.sleep(0.05)
+        print(f"test-run: still there after SIGKILL: {sorted(self.left())}", file=sys.stderr, flush=True)
 
 
 # --- the jobs ----------------------------------------------------------------------------
@@ -173,6 +235,12 @@ class Job:
         self.limit = max(2 * self.need, LEAST_LIMIT)
         self.state, self.why, self.log, self.backs, self.tries, self.took, self.run = "waits", "", "", 0, 0, 0, None
         self.failures, self.raised = 0, False
+
+    def patience(self):
+        """How many seconds it may take: a job that hangs shall not hold up the run."""
+        if self.way == "faults" or not self.seconds:
+            return LONGEST
+        return min(LONGEST, max(PATIENCE[0], PATIENCE[1] * self.seconds)) * (1 + self.failures)
 
     def told(self):
         return {"job": self.name, "state": self.state, "why": self.why, "seconds": round(self.took), "tries": self.tries,
@@ -325,7 +393,7 @@ class Queue:
         """The first waiting job that may run now, or None; long ones wait for the gates and the unit tests."""
         waiting = [j for j in self.jobs if j.state == "waits"]
         early = [j for j in self.jobs if j.kind != "long"]
-        if not self.args.go_on and any(j.state in ("waits", "runs", "failed") for j in early):
+        if not self.args.go_on and any(j.state in ("waits", "runs", *BAD) for j in early):
             waiting = [j for j in waiting if j.kind != "long"]
         if not waiting:
             return None
@@ -378,7 +446,7 @@ class Queue:
     def cut(self, job):
         """Why a try that did not pass says nothing about the job, or ""."""
         if job.run.ended:
-            return "" if job.run.ended.startswith("over") else job.run.ended
+            return "" if job.run.ended.startswith(("over", "late")) else job.run.ended
         try:
             with open(job.log, encoding="utf-8", errors="replace") as stream:
                 return "the limit of threads" if CUT.search(stream.read()) else ""
@@ -401,9 +469,19 @@ class Queue:
             self.keep_usage(job, False)
         else:
             job.failures += 2 if job.run.ended.startswith("over") else 1   # (it has had its second try)
-            job.state, job.why = "failed", "; ".join(w for w in (job.run.ended, why, self.telling(job)) if w)
+            job.state = "late" if job.run.ended.startswith("late") or self.timed_out(job) else "failed"
+            job.why = "; ".join(w for w in (job.run.ended, why, self.telling(job)) if w)
             self.keep_usage(job, False)
         self.say(f"{job.state:8} {job.name} {job.took:.0f} s, {job.run.peak} MB  {job.why}"[:400])
+
+    @staticmethod
+    def timed_out(job):
+        """Whether make says that timeout(1) ended it: status 124, or 137 when SIGTERM was not enough."""
+        try:
+            with open(job.log, encoding="utf-8", errors="replace") as stream:
+                return any(re.match(r"make.*\*\*\* \[.*\] Error (?:124|137)$", line.rstrip()) for line in stream)
+        except OSError:
+            return False
 
     @staticmethod
     def telling(job):
@@ -439,7 +517,7 @@ class Queue:
                 if job:
                     slot = self.free_slots.pop() if self.free_slots else self.new_slot()
                     job.tries += 1
-                    job.state, job.run = "runs", Limited(job.limit)
+                    job.state, job.run = "runs", Limited(job.limit, job.patience())
                     self.running[job.name] = job
                     threading.Thread(target=self.work, args=(job, slot), daemon=True).start()
                     self.write()
@@ -461,9 +539,9 @@ class Queue:
     def second_try(self):
         """Whether there is still something to start: when all else is done, what failed once is tried again."""
         if any(j.state == "waits" for j in self.jobs) and (self.args.go_on or not any(
-                j.state == "failed" for j in self.jobs if j.kind != "long")):
+                j.state in BAD for j in self.jobs if j.kind != "long")):
             return True
-        again = [j for j in self.jobs if j.state == "failed" and j.failures == 1]
+        again = [j for j in self.jobs if j.state in BAD and j.failures == 1]
         for job in again:
             job.state = "waits"
         return bool(again)
@@ -530,7 +608,7 @@ def run(args):
     queue.loop()
     over.set()
     states = collections.Counter(j.state for j in jobs)
-    bad = [j for j in jobs if j.state in ("failed", "unsteady")]
+    bad = [j for j in jobs if j.state in (*BAD, "unsteady")]
     for job in bad:
         queue.say(f"{job.state}: {job.name}: {job.why} | {job.log}")
     queue.say(f"END {head[:10]}: " + ", ".join(f"{n} {s}" for s, n in sorted(states.items())) + f", {time.monotonic() - begun:.0f} s"

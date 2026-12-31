@@ -417,6 +417,8 @@ class Inputs:
             changed_tests.named_files(exported), self.tracked, self.cache, self.index)
 
     def normal(self, text):
+        """TEXT without the checkout's path, and without timeout's -k, which changes nothing in a run that passes."""
+        text = re.sub(r"\btimeout -k \d+ ", "timeout ", text)
         return text.replace(self.top + "/", "").replace(self.top, ".")
 
     def environment(self):

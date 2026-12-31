@@ -1012,9 +1012,14 @@ end. A job that then passes is told as **unsteady** and the run is not clean.
   ended and goes back into the queue. So does one of which Linux ended a process, also when it says that it passed. The use is the
   memory of all processes the job started, looked at every two seconds: `ulimit -v` does not fit (`tests/rt/waits.fs`
   maps 529 GB).
+- **Late.** SIGTERM can hang a Gforth that is just forking (2026-12-31: 7 of 25 tries), and `timeout` without `-k`
+  then waits for ever. So each `timeout` of the Makefile has `-k 20` (no digest shows it, no pass is lost by it), and the
+  runner ends a job in which a `timeout` is a minute over its time, or that takes over 8 times what it took last (at least
+  1,800 s; 5 h when unknown, and for faults). All its processes get SIGKILL, those of its session without the run's mark
+  too, until none is left. Its state is `late`, never passed; it is tried once more at the end like a failed one.
 - **Stop and go on.** `touch OUT/STOP`, Ctrl-C or `--hours` starts nothing more and waits for what runs. The same command goes on
   with what has no pass. Peaks and seconds are kept in `.claude/work/ci/test-usage.json`.
-- **What it says.** `OUT/status.json` (format `leanforth-test-run` 0.1: each job's state, reason, seconds, tries, need and
+- **What it says.** `OUT/status.json` (format `leanforth-test-run` 0.1: each job's state (waits, runs, passed, failed, late, unsteady), reason, seconds, tries, need and
   peak in MB, log and command), `OUT/results.tsv` a line for each try, `OUT/logs/`. Exit 0 all passed, 1 failed or
   unsteady, 75 stopped, 3 refused.
 
