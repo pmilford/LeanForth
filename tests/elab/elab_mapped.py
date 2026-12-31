@@ -29,7 +29,7 @@ ENDS = {
     "an error, then its own exit": "theorem d : 1 = 2 := rfl\n#eval (IO.Process.exit 0 : IO Unit)\n",
 }
 WAYS = (("--no-kept",), ("--no-kept", "--json"), ("--no-kept", "-o", "out.olean"), ("--no-kept", "--compare", "A.olean"), ("--kept",),
-        ("--no-kept", "--all"), ("--final",))
+        ("--no-kept", "--json", "--all"), ("--final",))   # (a list tells its declarations in JSON alone)
 MOVE_EXTENTS = 0xC028660F   # ext4's EXT4_IOC_MOVE_EXT
 
 
