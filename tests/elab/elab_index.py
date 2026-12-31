@@ -15,6 +15,8 @@ import argparse, os, pathlib, subprocess, sys, tempfile
 from elab_corpus import ROOT, toolchain
 
 SEEDS = ("init.seed", "std.seed", "lean.seed")
+STRANGE = " with other seeds"   # after each "accepted" of such a run
+NOT_THE_FILES = ("time", "no checked proof is kept", "the list of good module files is kept")
 WHOLE = "leanforth: the seeds are read whole, which takes longer: "
 FILE = """theorem two (a b : Nat) (h : a = b) : b = a := by simp [h]
 theorem three (a b : Nat) : a + b = b + a := by omega
@@ -44,10 +46,10 @@ class Runs:
                               timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT).returncode
 
     def elab(self, folder, *arguments, file="file.lean"):
-        """(status, the report without its times and the line of --kept, what standard error says of the seeds)."""
+        """(status, the report without its times and the lines of --kept, what standard error says of the seeds)."""
         run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", folder, *arguments, file], text=True,
                              cwd=self.folder, env=self.environment, timeout=900, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        report = [line for line in run.stdout.splitlines() if not line.startswith(("time", "no checked proof is kept"))]
+        report = [line for line in run.stdout.splitlines() if not line.startswith(NOT_THE_FILES)]
         return run.returncode, report, [line for line in run.stderr.splitlines() if "seeds" in line]
 
     def want(self, what, holds):
@@ -100,7 +102,9 @@ def main():
             """The first run's report; with strange seeds after a line that says so (elab_seeds.py has the rest)."""
             code, lines, told = runs.elab(own, *arguments)
             others = [line for line in lines if line.startswith("OTHER SEEDS: ")]
-            runs.want(what, len(others) == strange and (code, [line for line in lines if line not in others], told)
+            rest = [line for line in lines if line not in others]
+            runs.want(what, len(others) == strange == any(STRANGE in line for line in rest)
+                      and (code, [line.replace(STRANGE, "") for line in rest], told)
                       == (status, report, [WHOLE + why] if why else []))
 
         alike("by the index", None, "--no-kept")
