@@ -208,6 +208,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s" this is not one name: put blanks between names and signs," why+
   s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token here-place token ;
+: here-sign ( -- p ) here-token as-sign ;   \ a word of the text that is a sign of Lean's
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
 
@@ -285,7 +286,7 @@ $ab constant quote-opens   $bb constant quote-closes
   takes-of dup takes-unknown = if drop 0 then ;
 : takes ( c-addr u -- n ) takes-here ?one-count ;
 : name-value ( v1 .. vn c-addr u -- v )
-  ?open takes >r r@ ?values here-token r> applied-to ;
+  ?open takes >r r@ ?values here-token as-name r> applied-to ;
 : refuse-sign ( c-addr u -- )
   2dup name? if 2dup ?all-name then  s" '" why+ why+
   s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse ;
@@ -325,7 +326,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   ?open {: a u :}  1 ?values  a u field-of
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
-: itself ( -- v ) ?open here-token ;
+: itself ( -- v ) ?open here-token as-name ;
 : ?name ( c-addr u -- )
   2dup name? 0= s" a name must stand here" ?refuse  ?all-name ;
 : name-token ( "name" -- c-addr u ) next-token 2dup ?name ;

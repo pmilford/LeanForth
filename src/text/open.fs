@@ -78,7 +78,8 @@ bracket: joined-signs ( )   \ of variables behind one sign, each in its own
 : untyped? ( T -- flag ) piece-text anonymous? ;
 : hole-type ( -- v ) ?open level-max closed whole s" _" stands-for part+ ;
 \ (Nothing stands for the colon: it has the place of the type.)
-: typed ( p T -- p ) >r s" :" r@ piece-place drop dup token part+ r> alone part+ ;
+: typed ( p T -- p )
+  >r s" :" r@ piece-place drop dup lean-sign part+  r> alone part+ ;
 \ The type behind n names: Lean writes no colon where there is no name.
 : type+ ( p T n -- p )
   over untyped? if 2drop exit then if typed else alone part+ then ;
@@ -122,7 +123,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   ?open locals# {: before :}  level-max closed whole swap execute
   locals# before -  dup 0 opened+ ;
 : sign-here ( -- p )   \ the word without its colon
-  the-token 1- here-place 1- token ;
+  the-token 1- here-place 1- lean-sign ;
 : bounded ( s "x" -- )
   ?type sign-here level-max closed whole one-name  swap part+ swap alone part+
   1 0 0 opened+  newest op-within on ;
@@ -158,7 +159,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : narrowed ( p -- )   \ with
   ?open ?variable-open ?one-value  variable-bare {: p x :}
   level-max closed whole x part+ s" with" stands-for part+ p alone part+
-  newest op-piece !  0 newest op-style !  newest op-within on ;
+  variable-marked newest op-piece !  0 newest op-style !  newest op-within on ;
 \ Lean's text of `∀ x, ∀ y, p` is `∀ x y, p`, unless `apart` keeps them.
 : begins-alike? ( v -- flag )
   first-part dup if piece-text the-token lfa-token= then ;
@@ -166,8 +167,11 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : longer ( v -- v )   \ the newest variable goes before those of v
   dup first-part next-part newest op-piece @ +part drop
   dup here-token widen ;
+: ?no-condition ( -- )   \ (Lean has none behind the variable of ∀, ∃ and fun)
+  newest op-piece @ piece piece-variable @
+  s" no condition stands behind this variable in Lean: put it into the value" ?refuse ;
 : around ( v sep-addr sep-u -- v )
-  2>r level-lead 0 whole here-token part+
+  2>r  ?no-condition  level-lead 0 whole here-sign part+
   level-max closed whole newest op-piece @ part+ part+
   2r> stands-for part+  swap alone part+
   newest op-within @ if apart then ;
@@ -189,7 +193,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 
 \ { x : T | p }: the variable without its parentheses, and the value.
 : in-braces ( v sep-addr sep-u -- v )
-  2>r  ?closing  s" {" stands-for wrapped
+  2>r  ?closing  ?no-condition  s" {" stands-for wrapped
   variable-bare part+
   2r> stands-for part+  swap alone part+  s" }" stands-for part+  newest-forgotten ;
 : set-closed ( v -- v ) s" |" in-braces ;

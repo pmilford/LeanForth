@@ -85,10 +85,10 @@ lf-text-private set-current
   the-token 2 - names-heading  level-max closed whole arguments-to drop
   command+ command-done ;
 \ theorem[[ .. ]] would be a second way to say what has words, and one that is asked less.
-: own-form? ( c-addr u -- flag )   \ of COMMAND[[ : a word of its own, or COMMAND[
+: with-own-words? ( c-addr u -- flag )   \ of COMMAND[[ : a word of its own, or COMMAND[
   2dup 1- openers name-table-find 0<>  if 2drop true else 2 - spelling 0<> then ;
 : ?no-own-form ( c-addr u -- )
-  own-form? s" this command has words of its own" ?refuse ;
+  with-own-words? s" this command has words of its own" ?refuse ;
 :noname ( "tokens ]]" c-addr u -- true | c-addr u false )   \ any other command
   dup 3 < if false exit then
   2dup s" [[" text-ends? dup if

@@ -218,6 +218,37 @@ lf-text-private order+
   body-of 0 command-read drop  command-text 2drop
   false [: place-owner @ dup if [: piece piece-variable @ ;] part-that then 0<> or ;] places-each ;
 T{ s" 3 ∈: i i ⨆" has-variable?  s" 3 ∈: i i 2 = with i ⨆" has-variable?  s" x x +" has-variable? -> true true false }T
+\ Each sign that a word writes knows where what is before it begins, back to the sign before.
+create befores$ 400 allot   variable befores#
+: befores+ ( c-addr u -- ) tuck befores$ befores# @ + swap move befores# +! ;
+: token-text ( place -- c-addr u ) dup place-made @ pc pc-made slab-data drop + swap place-size @ ;
+: before-text ( place -- c-addr u )   \ - for nothing, = for a word of the text itself
+  place-before @ dup none-before = if drop s" -" exit then  dup in-text = if drop s" =" else place-nth token-text then ;
+: sign-noted+ ( place -- )
+  dup place-sign @ if dup token-text befores+ s" <" befores+ before-text befores+ s"  " befores+ else drop then ;
+: befores ( c-addr u -- c-addr' u' )   \ of a whole command
+  0 befores# !  0 command-read drop command-text 2drop  ['] sign-noted+ places-each  befores$ befores# @ ;
+: value-befores ( c-addr u -- c-addr' u' ) body-of befores s" (<- :<x )<Nat :=<def " nip /string ;   \ without def f's own
+T{ s" 3 ∈: i i 2 = with i ⨆" value-befores s" ∈<i with<i " str= -> true }T
+T{ s" Nat explicit: y y x = ∃" value-befores s" ∃<- (<- :<y )<Nat ,<( " str= -> true }T
+T{ s" tuple[ x 2 ]" value-befores s" (<- ,<x )<2 " str=  s" x var: y y fun $" value-befores s" fun<- =><y " str= -> true true }T
+T{ s" x 1 = if: _ x 2 then-else" value-befores s" if<- :<_ then<x else<x " str= -> true }T
+T{ s" x 1 + 2 *" value-befores s" (<- )<x " str= -> true }T
+\ A word that stands in the text itself is none, unless it is a sign of Lean's: := => | by.
+T{ s" def f 1 := by by-simp[ a b ] at[ h ] by-rfl by-end end f" befores s" :<def :=<1 by<- [<- ,<a ]<b at<[ " str= -> true }T
+T{ s" def f 1 := by by-rfl <;> by-rfl by-end end f" befores s" :<def :=<1 by<- <;><rfl " str= -> true }T
+T{ s" def f 1 := by n by-cases-with | zero => by-rfl | succ m => by-rfl by-end end f" befores
+   s" :<def :=<1 by<- with<n |<- =><zero |<| =><succ " str= -> true }T
+T{ s" def f 1 := by by-first | by-rfl | by-rfl by-end end f" befores s" :<def :=<1 by<- first<- |<- |<| " str= -> true }T
+\ Lean has no condition behind the variable of ∀, ∃, fun and { x | p }: refused, for a notation may have a `with`.
+: unconditioned ( c-addr u -- flag ) body-of s" no condition stands behind this variable" refuses nip ;
+T{ s" 3 ∈: i i 2 = with i 1 = ∃" unconditioned  s" 3 ∈: i i 2 = with i 1 = ∀" unconditioned
+   s" var: i i 2 = with i fun" unconditioned  s" var: i i 2 = with i 1 = {_|_}" unconditioned -> true true true true }T
+\ The names that are values, and the words that stand for themselves; none that a variable or a step has.
+: name-noted+ ( place -- ) dup place-name @ if token-text befores+ s"  " befores+ else drop then ;
+: values-named ( c-addr u -- c-addr' u' )
+  0 befores# !  0 command-read drop command-text 2drop  ['] name-noted+ places-each  befores$ befores# @ ;
+T{ s" def f Prop explicit: x := ' double x $ _ + x double + end f" values-named s" Prop double x _ double x " str= -> true }T
 \ No sign: nothing stands glued to it, and it ends in no operand.
 T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
 levels-none T{ binds? -> false }T

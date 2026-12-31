@@ -538,13 +538,16 @@ give it, and parentheses do not decide it. Name the function or write the comman
 - with a sign that has another meaning in front of one value or as a value by itself, as `#` in `𝒜 r #` of Mathlib: Lean's `𝒜 # r` is the slice of 𝒜, or 𝒜 applied to the size `#r`. Lean
   keeps both readings and takes the one whose types fit, which need not be that of your words. Write `𝒜 r Finset.slice`. `convert` leaves such a command as Lean text; a text of before
   2026-12-31 that has the sign must be converted again;
+- with a notation of your own that has a sign or keyword of Lean's in it, as `a:70 " with " b` or `a " , " b`, or the name of something: behind it Lean would read `∑ x ∈ s with p, f x`
+  or `f foo x` in another way than your words say. The same holds for the signs that LeanForth writes by itself, as the `:` and the `,` of `∃ x : T, p`. Open the notation only where you use it;
 - with `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`. Write it with `var: x` and `fun`.
 
 **What this comparison does not reach.** Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.
-- Lean's own binders (`∀`, `∃`, `fun`), and `f x` where it is no value of a sign: they are not compared. How strongly they bind is fixed in Lean's grammar, and no notation changes it.
+- Lean's own binders (`∀`, `∃`, `fun`), and `f x` where it is no value of a sign: how much each takes is not compared. How strongly they bind is fixed in Lean's grammar. That it is Lean's own
+  binder, and that each name in `f x` is a name for Lean too, is compared.
 
 Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. (Until 2026-12-30 they took none there. Convert a file again whose text has `open A in` and was made before. Mostly a value is then missing and the word is named; but in a list the old text can be read otherwise without a message: with `f` of A, which takes one value, `[ ' h f ]` was the list of h and f and is now the list of `f h`.) Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
 A name of `variable` does not hide one of the library in the commands behind it: write `' NAME` when both exist.
