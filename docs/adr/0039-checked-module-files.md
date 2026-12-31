@@ -1,6 +1,6 @@
 # ADR 0039: module files that an earlier run found good are not looked at again
 
-Approval status: proposed 2026-12-30, built on branch `tr-checked-files`. The owner agreed on 2026-12-30 that it be built on a branch once its design had passed a trust review; it goes into `main` only with a yes of his own to the sentence in bold below, and after [ADR 0038](0038-mapped-module-files.md), which it needs. The review's findings are named F1 to F10 here, those of its second look S1 to S4. Remembered sums, the last section, are **not built and not approved**. Adds to [ADR 0029](0029-kept-results.md).
+Approval status: proposed 2026-12-30 (in batch 6, `tr-batch-6`: waits for the owner's approval), built on branch `tr-checked-files`. The owner agreed on 2026-12-30 that it be built on a branch once its design had passed a trust review; it goes into `main` only with a yes of his own to the sentence in bold below, and after [ADR 0038](0038-mapped-module-files.md), which it needs. The review's findings are named F1 to F10 here, those of its second look S1 to S4. Remembered sums, the last section, are **not built and not approved**. Adds to [ADR 0029](0029-kept-results.md).
 
 ## For the owner, in plain words
 Every run looks at each object of each module file, 7.7 GB for Mathlib, though the files did not change. This writes down "the file with exactly these bytes was looked at and found good", and a development run goes by it. The SHA-256 of each file is still made in every run. `--final`, `check` and `warm` never go by the list.

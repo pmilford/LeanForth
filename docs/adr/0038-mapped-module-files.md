@@ -1,6 +1,6 @@
 # ADR 0038: module files mapped, not copied, in runs that are not final
 
-Approval status: proposed 2026-12-30. It changes how the input of the checker is read, so it goes into `main` only with the owner's yes. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md): the sums of kept proofs are still made of the bytes in memory, but those are now the mapped ones, so point 3 below asks once more before a row is written.
+Approval status: proposed 2026-12-30 (in batch 6, `tr-batch-6`: waits for the owner's approval). It changes how the input of the checker is read, so it goes into `main` only with the owner's yes. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md): the sums of kept proofs are still made of the bytes in memory, but those are now the mapped ones, so point 3 below asks once more before a row is written.
 
 ## Context
 A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memory of its own. Copying them costs no instructions of ours but much time of the system: 8 to 9 of 30 s in a run of one `ring` proof (load 10), 2.1 million page faults, and 8.5 GB of memory. Lean maps the files instead: each was saved for an address of its own, and when it lies there, no pointer in it needs a change. A trial (`.claude/work/speed/REPORT-NEXT.md`, step 3) brought the system's time to 3 to 4 s.
