@@ -577,6 +577,19 @@ def lists(expect, tree, schemas):
     expect("and the next list believes the proofs", tree.store.read_bytes()[:8] == whole[:8]
            and files_of(tree, "--kept", "--all", "LIST")[1].get("libraryKept", 0) > 0)
     tree.store.write_bytes(whole)
+    # Over a damaged store a list says why nothing of it is believed, also when it goes on with proofs of its own; the next one has them.
+    middle = whole.find(b"\x80", 12000)
+    damaged = whole[:middle] + b"\x81" + whole[middle + 1:]
+    tree.store.write_bytes(damaged)
+    _, last, now, said = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"over a damaged store: status {status} ({now}), the same verdicts, and the list says why {last}", now == status and said == wanted
+           and "libraryKept" not in last and "damaged" in last.get("keptNotUsed", ""))
+    _, last, _, _ = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"and the next list believes proofs and says nothing of it {last}", last.get("libraryKept", 0) > 0 and "keptNotUsed" not in last)
+    tree.store.write_bytes(damaged)
+    text = tree.run("--kept", "--all", "LIST").stdout
+    expect("as text too", text.count("kept proofs of earlier runs not used: its file is damaged") == 1)
+    tree.store.write_bytes(whole)
     # Two lists at once, over an empty store: both right, the store sound and of use.
     tree.store.unlink()
     pair = [tree.begun("--json", "--kept", "--all", "LIST") for _ in range(2)]

@@ -957,8 +957,11 @@ end-structure
 : .report-begins ( -- )
   cr ." ---- LeanForth's report ----" cr  .seeds-said .code-mode
   final-run? if .final-run then ;
+\ Why no proof of an earlier run was used; those of this run may have been all the same.
+: .unread ( -- )
+  unread-why dup if ." kept proofs of earlier runs not used: " type cr else 2drop then ;
 : .all-checked ( -- )
-  .library .stated .handed  t-not-kept .over-kept .parts-believed ;
+  .library .stated .handed  .unread .over-kept .parts-believed ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   .report-begins  ['] t-file al al-items slab-each
@@ -966,7 +969,8 @@ end-structure
   .checked .texts .placed .all-checked .refused-code .way-line ;
 : j-believed ( -- )   \ --kept
   library-stated# ?dup if s" libraryKept" j-n then
-  over-kept# ?dup if s" filesOverKept" j-n then  j-not-kept  j-parts ;
+  over-kept# ?dup if s" filesOverKept" j-n then
+  unread-why dup if s" keptNotUsed" j-text else 2drop then  j-parts ;
 : j-library ( -- )
   al al-separate @ if exit then
   library-checked# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n

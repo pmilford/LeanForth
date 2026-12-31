@@ -25,6 +25,8 @@
 \   saving-due? ( -- flag )  the last time is a minute ago
 \   keeping? ( -- flag )  proofs can be kept in this run
 \   unwritten-why ( -- c-addr u )  why the rows were not written, or an empty text
+\   unread-why ( -- c-addr u )  why no proof of an earlier run is used, or an empty text:
+\       also when this run's own rows are (kept-why is empty then: a list of files)
 \   kept-path ( -- c-addr u )  the file
 \ State: one context record, kr, and those of rested-on.fs, kept.fs and kept-store.fs.
 
@@ -49,6 +51,7 @@ begin-structure /kr
   /sums +field kr-sums      \ of the module files
   field: kr-path            \ a String, or 0
   2 cells +field kr-not-kept
+  2 cells +field kr-unread  \ why no proof of an earlier run is used, or an empty text
   field: kr-saved           \ when they were written last, by steady-us
 end-structure
 /kr context-record: kr
@@ -56,9 +59,12 @@ end-structure
 ' kr-free context-teardown
 : keeping? ( -- flag ) kr kr-known @ ;
 : unwritten-why ( -- c-addr u ) kr kr-not-kept 2@ ;
+: unread-why ( -- c-addr u ) kr kr-unread 2@ ;
 : kept-path ( -- c-addr u ) kr kr-path @ ?dup if string-text else s" " then ;
+: rows-unread ( c-addr u -- ) 2dup kr kr-unread 2!  kept-off ;
 \ This run neither reads nor writes rows.
-: keeping-off ( c-addr u -- ) false kr kr-known !  2dup kr kr-not-kept 2!  kept-off ;
+: keeping-off ( c-addr u -- )
+  false kr kr-known !  2dup kr kr-not-kept 2!  rows-unread ;
 
 : saved-now ( -- ) steady-us kr kr-saved ! ;
 
@@ -122,7 +128,7 @@ end-structure
   parts-off  0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
   saved-now  kr kr-sums sums-end ?sums-whole ;
 : rows-taken-in ( -- )
-  today kept-day!  kept-taken dup if kept-off exit then 2drop
+  today kept-day!  kept-taken dup if rows-unread exit then 2drop
   kept-any? if kept-on then ;
 : rows-ready ( -- )
   keeping? if kr kr-sums kept-keys ?sums-whole then  kr kr-sums sums-free

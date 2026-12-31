@@ -114,3 +114,11 @@ old = '''  ?all-looked-at
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "build gives out a module over one that was not looked at"
+
+[[fault]]
+id = "list-unread-unsaid"
+file = "src/cli/kept-run.fs"
+old = '''kept-taken dup if rows-unread exit'''
+new = '''kept-taken dup if kept-off exit'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a list over a damaged file of kept proofs does not say that it was not used"

@@ -235,13 +235,22 @@ T{ 7 20814 gone-by ' .parts-believed shown
    s\" development run: 7 of 0 modules were found good by an earlier run (oldest: 2026-12-27) and not looked at again. For the final check: elab --final --all LIST\n" is-text
    pn-free ' .parts-believed shown nip -> true 0 }T
 : j-believed' ( -- ) json-tools-made j-open j-believed j-close ;
-T{ 7 20814 gone-by  s" a reason" kept-off ' j-believed' shown
+T{ 7 20814 gone-by  s" a reason" rows-unread ' j-believed' shown
    s\" \"keptNotUsed\":\"a reason\",\"modulesBelieved\":7,\"modulesFrom\":\"2026-12-27\"}\n" holds
-   ' t-all shown 2dup s" kept proofs not used: a reason" holds
+   ' t-all shown 2dup s" kept proofs of earlier runs not used: a reason" holds
    -rot s" and not looked at again. For the final check: elab --final --all LIST" holds -> true true true }T
 \ (With kept proofs too a line for each.)
 T{ s" a reason" kept-off ' t-kept shown 2dup s" kept proofs not used" holds
    -rot s" not looked at again" holds -> true true }T
+kept-gone pn-free
+\ Also when a list goes on with rows of its own, whose files then say nothing of it; and
+\ a run whose file was good says nothing.
+: own-rows ( -- )   \ one, as the check of the list's library makes them
+  1 /row kp kp-rows units-zeroed  1 kp kp-rows slab-data drop c!  ?kept-on ;
+T{ fresh s" its file is damaged" rows-unread own-rows  kept-on? kept-why nip
+   ' t-all shown s\" \nkept proofs of earlier runs not used: its file is damaged\n" holds
+   ' j-believed' shown s\" {\"keptNotUsed\":\"its file is damaged\"}\n" is-text -> true 0 true true }T
+T{ kept-gone kr-free own-rows ' .unread shown nip  ' j-believed' shown s\" {}\n" is-text -> 0 true }T
 kept-gone
 \ Parts alone are something to keep.
 T{ fresh kr-free 1 20814 gone-by ' t-keeping shown s" the list of good module files is kept for the next run in " holds -> true }T
@@ -268,6 +277,10 @@ T{ fresh ' read-over s" a file read over a module file that was not looked at" s
 : wrong-list ( -- )
   s" a seed" own  list-file msg-new kr kr-path held!  s" A.olean" msg-new pn pn-doubted ! ;
 : list-put ( -- ) s" x" list-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+\ (Why, is told by the file: here one that no LeanForth wrote.)
+: damaged-taken ( -- ) fresh list-put  list-file kr kr-own kept-fetch rows-taken-in ;
+T{ damaged-taken  unread-why nip 0>  kept-why unread-why compare -> true 0 }T
+kept-gone kr-free
 T{ fresh list-put wrong-list ' ?list-right s" wrong about A.olean: nothing counts. The list is now " says
    list-file file-status nip 0=  list-file s" .doubted" s+ delete-file -> exit-fault true false 0 }T
 T{ fresh wrong-list ' ?list-right s" nothing counts. Delete " says -> exit-fault true }T
