@@ -534,10 +534,10 @@ T{ 0 box constant$ nip -> 0 }T
 variable lines-met
 : line-met-too ( c-addr u -- ) nip lines-met +! ;
 : later ( -- us ) steady-us 60000000 + ;
-: lines-of ( kind until -- n )   \ the bytes of the names of that kind, met until then
+: lines-of ( kind kind# until -- n )   \ the bytes of the names of that kind, met until then
   wl wl-until !  0 lines-met !  ['] line-met-too kind-each  lines-met @ ;
 T{ s\" \nf A.b\nc C\nf D\nlearned 15" learned-cut 2drop
-   char f later lines-of  char c later lines-of  char x later lines-of  char f steady-us 1- lines-of -> 4 1 0 0 }T
+   s" f " later lines-of  s" c " later lines-of  s" x " later lines-of  s" f " steady-us 1- lines-of -> 4 1 0 0 }T
 told-slab slab-free
 \ No more than there may be.
 get-order lf-il order+

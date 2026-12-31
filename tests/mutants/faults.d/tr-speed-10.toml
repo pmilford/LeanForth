@@ -51,8 +51,8 @@ reason = "an attempt names a size longer than its message, and what lies before 
 [[fault]]
 id = "learned-without-end"
 file = "src/cli/warm-learn.fs"
-old = '''  late? over 3 < or if 2drop exit then'''
-new = '''  dup 3 < if 2drop exit then'''
+old = '''  late? if 2drop exit then  {: kind'''
+new = '''  {: kind'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "one attempt keeps the waiting process of warm at work for as long as it likes"
 

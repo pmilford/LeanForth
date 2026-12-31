@@ -71,14 +71,16 @@ order-
 : learning-begun ( -- )
   1 cells wl wl-bodies units-anew  ks-slots# wl wl-from !  true wl wl-noting ! ;
 : learned+ ( slab c-addr u -- slab ) 2 pick slab-append ?room ;
+: body-kind ( -- c-addr u ) s" f " ;
+: constant-kind ( -- c-addr u ) s" c " ;
 : told-line+ ( slab c-addr u kind-addr kind-u -- slab )
   2swap 2>r learned+ 2r> learned+ s\" \n" learned+ ;
 lf-il order+
-: learned-body+ ( slab info -- slab ) info-name@ s" f " told-line+ ;
+: learned-body+ ( slab info -- slab ) info-name@ body-kind told-line+ ;
 order-
 : constant+ ( slab name -- slab )
   s" " msg-new over msg-name+ {: name s :}
-  name s string-text name-is? if s string-text s" c " told-line+ then  s dec ;
+  name s string-text name-is? if s string-text constant-kind told-line+ then  s dec ;
 \ (The slots of an inductive block have no owner: what uses it brings it.)
 : slot+ ( slab d -- slab )
   dup ks-library? if ks-owner ?dup if info-name constant+ then else drop then ;
@@ -122,19 +124,20 @@ order-
 : more-slots? ( -- flag ) ks-slots# slots-most < ;
 : learn-constant ( c-addr u -- )
   dotted dup kenv-finds 0<> more-slots? and if brought else dec then ;
-\ xt ( c-addr u -- ) on the name of each line of that kind.
-: learned-line ( kind xt c-addr u -- kind xt )
-  late? over 3 < or if 2drop exit then
-  {: kind xt a u :}  a c@ kind = if a u 2 /string xt execute then  kind xt ;
-: kind-each ( kind xt -- ) wl wl-text slab-data ['] learned-line lines-each 2drop ;
-: names-asked ( -- ) [char] c ['] learn-constant kind-each ;
+\ xt ( c-addr u -- ) on the name of each line that begins with kind.
+: learned-line ( kind kind# xt c-addr u -- kind kind# xt )
+  late? if 2drop exit then  {: kind kind# xt a u :}
+  a u kind kind# string-prefix? u kind# > and if a u kind# /string xt execute then
+  kind kind# xt ;
+: kind-each ( kind kind# xt -- ) wl wl-text slab-data ['] learned-line lines-each 3drop ;
+: names-asked ( -- ) constant-kind ['] learn-constant kind-each ;
 : constants-learned ( -- )
   never-taught? if exit then
   file-kenv ?dup 0= if exit then  dup ks-enter ok? 0= if drop exit then
   ['] ?enough ks-after!  ['] names-asked ks-apart  0 ks-after!  ks-leave ;
 : learn ( -- )
   wl wl-text slab-count 0= if exit then  steady-us learn-us + wl wl-until !
-  [char] f ['] learn-body kind-each  constants-learned
+  body-kind ['] learn-body kind-each  constants-learned
   wl wl-text slab-clear  ks-broken? if exit-fault process-end then ;
 bridge-close
 base !
