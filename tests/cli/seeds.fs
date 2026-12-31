@@ -130,6 +130,10 @@ s" nameless" s" .olean" in-lib spit
 :noname ( -- flag ) s" .olean" opens right ; is dumps
 T{ s" of 3 modules; built here, as their records say: 2; not built here, the first: " told -> true }T
 ' right is dumps  s" .olean" in-lib delete-file throw
+\ So does a path that is no module's, with an empty part: it has no name, and is not built here.
+:noname ( -- flag ) s" A//One.olean" opens right ; is dumps
+T{ s" of 3 modules; built here, as their records say: 2; not built here, the first: " told -> true }T
+' right is dumps
 \ A part with a byte changed; the record as it was. It is told, and the seeds are made.
 s" its Second" s" Base.olean.server" in-lib spit
 T{ s" records say: 1; not built here, the first: Base" told  left? -> true true false }T

@@ -169,7 +169,7 @@ function when something first asks for it, and a file without imports takes abou
 once for each set of seeds, with them, by whoever makes them; a run never writes it:
 
 ```
-scripts/make-seeds.sh NEW-DIR        the three seeds and the index by LeanForth, on the seeds that LEANFORTH_SEEDS names (4 minutes, 5.6 GB)
+scripts/make-seeds.sh NEW-DIR        the three seeds and the index by LeanForth, on the seeds that LEANFORTH_SEEDS names (3 minutes, 5.6 GB)
 scripts/make-seeds.sh --lean DIR     the same by pinned Lean (2 minutes on a free PC, 5 on a busy one, up to 4 GB)
 scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (a few seconds; needs no Lean)
 ```

@@ -77,7 +77,7 @@ bin/leanforth seeds --from DIR --out NEW-DIR
 makes the three seeds, and the index beside them, from the module files of `Init`, `Std` and `Lean` below `DIR`: those that `build` wrote, or those that
 come with Lean (its `lib/lean`). No program of Lean's own runs. LeanForth elaborates the Lean program `scripts/dump_ir.lean`, which walks over the modules and writes
 their code down; it runs on the seeds that are there, so it does not help to get the first ones ([SEED.md](../development/SEED.md)). M 2026-12-31, from the files that come with
-Lean: 3 min 38 s and 5.6 GB, on a PC that did other work too; all four files are the known ones, byte for byte.
+Lean: 2 min 58 s and 5.6 GB, on a PC that did other work too; all four files are the known ones, byte for byte.
 
 | Option | |
 |---|---|
