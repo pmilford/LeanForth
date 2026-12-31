@@ -1,9 +1,9 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for six things that LeanForth's words do not tell apart, and Lean's elaborators
-\ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
-\ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
-\ between two steps, and `,` or one between two fields; parentheses in a pattern of
+\ for six things that LeanForth's words do not tell apart, and Lean's elaborators neither:
+\ the arrow of `fun` (=> or ↦); the parentheses of variables of one type that stand alone
+\ behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line between two
+\ steps, and `,` or one between two fields or behind the last; parentheses in a pattern of
 \ rcases; inferInstanceAs <| T or (T), whose last part alone Lean's elaborator takes; and
 \ show T by ... or show T from by ..., which Lean's macro makes of the first.
 \ None of the six is let pass in what Lean keeps as data, sign by sign: the steps that a
@@ -48,18 +48,20 @@ defer alike? ( stx1 stx2 -- flag )   \ same-tree?, any parentheses noted
   2dup one-leaf? if 2drop true exit then
   arrow? swap arrow? and  dup if signs-differ then ;
 : no-separator? ( stx -- flag ) dup s" null" kind-is? swap children# 0= and ;
-: separator? ( stx -- flag )
-  dup scalar? over node? or if drop false exit then
-  dup s" ;" atom-is? swap s" ," atom-is? or ;
+: sign? ( stx c-addr u -- flag )   \ whether it is that atom
+  {: stx a u :}  stx scalar? stx node? or if false else stx a u atom-is? then ;
+: comma? ( stx -- flag ) s" ," sign? ;
+: separator? ( stx -- flag ) dup s" ;" sign? swap comma? or ;
 : separates-alike? ( stx1 stx2 -- flag )   \ `;`, or `,` of fields, and a new line
   2dup separator? swap no-separator? and -rot no-separator? swap separator? and or
   dup if signs-differ then ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
-\ (Steps with a line behind them at their column, as `⟩` can stand: Lean's parser has
-\ read a separator behind the last one.)
+\ (Steps with a line behind them at their column, as `⟩` can stand, or fields with a `,`
+\ behind the last: Lean's parser has read a separator there.)
 : separator-behind? ( node n -- flag )
   dup 0= over 1 and or if 2drop false exit then
-  over s" null" kind-is? if 1- child-of no-separator? else 2drop false then ;
+  over s" null" kind-is? 0= if 2drop false exit then
+  1- child-of dup comma? swap no-separator? or ;
 : steps# ( node -- n ) dup children# tuck separator-behind? + ;
 : same-children? ( node1 node2 -- flag )
   over steps# over steps# <> if 2drop false exit then

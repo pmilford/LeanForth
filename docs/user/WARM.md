@@ -23,8 +23,8 @@ printf 'Try.lean\n' | bin/leanforth warm --lean-path "$LEAN_PATHS" Start.lean
 It writes two lines, the second when `Try.lean` is judged (shortened here; each is one line):
 
 ```text
-{"format":"leanforth-warm","version":"0.1","status":"ready","start":"Start.lean","attempts":0,...}
-{"format":"leanforth-warm","version":"0.1","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"ready","start":"Start.lean","attempts":0,...}
+{"format":"leanforth-warm","version":"0.1","seeds":"known","status":"accepted","code":0,"file":"Try.lean","textSha256":"...",
  "restsOn":{...},"report":[{"declaration":"t","verdict":"accepted","proved":true,"axioms":[...]},...],"messages":[],"ms":{...}}
 ```
 
@@ -33,7 +33,11 @@ By hand, start it without the `printf` and type a file's name whenever you have 
 ## Example in Python, as an AI tool would use it
 
 ```python
-import json, secrets, socket, subprocess
+import json, os, secrets, socket, subprocess
+
+LEAN_PATHS = os.environ["LEAN_PATHS"]   # as in the shell example, with its Start.lean
+proofs = ["theorem t (a b : Nat) (h : a < b) : a < b + 1 := by exact h",        # wrong
+          "theorem t (a b : Nat) (h : a < b) : a < b + 1 := by linarith"]
 
 ours, theirs = socket.socketpair()     # not a pipe: see "Is this line really the answer?"
 warm = subprocess.Popen(["bin/leanforth", "warm", "--lean-path", LEAN_PATHS, "Start.lean"], stdin=theirs, stdout=theirs)
@@ -88,12 +92,13 @@ It is written by the process that checked, from the kernel's own memory, and cos
 
 ## Usage
 
-`bin/leanforth warm [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
+`bin/leanforth warm [--lean-path DIR]... [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]... [--strict-axioms] [--package NAME] [--max-seconds N] [--max-memory MB] [--jobs N] [--no-machine-code] START.lean`
 
 - `--max-seconds N` (60 when not given) and `--max-memory MB` (4096): the most that one attempt may take. A request can ask for less. The
   time is that by the clock and that of the processor, whichever ends first; the check gets what the elaboration left, a second at least. The memory is what a
   process of the attempt takes beside what it shares with the waiting one.
-- `--jobs N`: the check of an attempt on N processors ([ELAB.md](ELAB.md#on-several-processors)).
+- `--jobs N` (1 when not given): the check of an attempt on N processors ([ELAB.md](ELAB.md#on-several-processors)). With 2 or more, the run of the text alone that an attempt with `after` needs begins
+  beside the quick one ([below](#going-on-from-an-earlier-attempt)). Give it when a processor is free most of the time.
 - `--no-machine-code`: everything runs as Forth, as with [`elab`](ELAB.md#usage): slower, the same answers. Without it `report` says `"machineCode":true`, on `gforth-fast` and x86-64.
 - The others are [`elab`'s](ELAB.md#usage). `--final`, `--trust-imports`, `--no-kept`, `--compare`, `-o`, `--times` and the options of a list are refused.
 
@@ -122,6 +127,10 @@ inside a `by` block Lean goes on after the last step that is unchanged. The text
 **It makes failures quick, not successes.** Most attempts at a proof fail, and an error is answered at once. When the quick run met no error, the same text is run
 again by itself, from the start file, and the answer is that of this second run. So `accepted` always means that the text alone was accepted.
 
+**With `--jobs 2` the second run does not wait for the first.** Both begin together; an error in the quick run is answered at once and ends the other. An accepted attempt then takes about as long as without `after`,
+and an error comes as early as before. It costs a second processor while both run, and the second run's memory. The answers are the same but for `ms`, also for a text that prints a lot. One thing to know: a text that writes a file
+on the disk and reads it can meet its other run there, as it could meet two `lean` processes.
+
 ```text
 > {"id":"1","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  linarith","keep":true}
 > {"id":"2","text":"import Mathlib\ntheorem t ... := by\n  have h : ... := by simp\n  nlinarith [h]","after":"1"}
@@ -133,7 +142,7 @@ again by itself, from the start file, and the answer is that of this second run.
   it means alone. (Lean's own server keeps such things from one edit to the next too: there you see it when you open the file anew.) If Lean finds an error only in the run alone, a `note` says so.
 - **An error that is `judged` `after` can come from such a leftover too.** It is rare: an attempt has to change such a thing first. If you do not believe an error, ask again without `after`.
 - With `"quick":true` you get the answer of the quick run also when it met no error, with the kernel's check. It is called `accepted-after`, never `accepted`, and its `code` is 2. Ask without `quick` before you rely on it.
-- The run alone has the attempt's whole time again. `ms` has both: `after` is the quick run. An attempt that hangs is given up some seconds after its time, 4 and 1.5 more for each step of the chain.
+- The run alone has the attempt's whole time again, or, begun beside the quick one, the same time. `ms` has both: `after` is the quick run; `cpu` is of both, but does not count a run that was ended because the other met an error. An attempt that hangs is given up some seconds after its time, 4 and 1.5 more for each step of the chain.
 - If the attempt named is gone or was not kept, this one begins at the start file, and its answer has no `after`. The chain that was there is given up then: name an attempt whose answer said `"kept":true`.
 - What is kept is one chain: attempt 2 goes on from 1, 3 from 2. An attempt that goes on from 1 *again* and is kept takes the place of 2, and 2 and 3 are gone; with `"keep":false` it takes
   nobody's place, so try many endings of one beginning that way. A chain has at most eight; the next begins at the start file.
@@ -148,6 +157,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 |---|---|---|
 | `ready` | | the first line, when attempts can begin; also the answer to `status` |
 | `accepted` | 0 | Lean reported no error, and every declaration is accepted and proved |
+| `accepted-own-seeds`, `accepted-other-seeds` | 0; 6 | the same, but Lean's own code, which reads the text, is not the one that this LeanForth was made for: from `--own-seeds DIR`, or from a folder that nobody called his own ([other seeds](ELAB.md#other-seeds)). What was accepted may be another statement than the one in the text. |
 | `accepted-after` | 2 | only with `quick`: accepted in a run that went on from an earlier attempt; whether the text alone is, is not known |
 | `not-proved` | 0, or 6 with `--strict-axioms`; 2 when `judged` `after` | accepted, but something rests on `sorry` or on an axiom that is not one of Lean's three |
 | `rejected` | 1 | Lean reported an error, or the kernel refused a declaration |
@@ -161,7 +171,7 @@ Every answer is one line; the [schema](../../schemas/warm-0.1.schema.json) descr
 | `stopped` | as `elab`'s | the command ends, for the `reason` given |
 | `ending` | | the answer to `end` |
 
-**Read `status`, and take only `accepted` for a success, with `declarations` not 0.** `declarations` is how many declarations and examples of the text the kernel accepted. A text that has none, such as an empty one, is `accepted`, as Lean accepts it: `declarations` is 0 then, and a `note` says that nothing is proved. `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
+**Read `status`, and take only `accepted` for a success, with `declarations` not 0.** No other word that begins with `accepted` is one: compare the whole word. Every answer has `seeds` too (`known`, `own`, `other`), and `accepted` comes with `known` alone. `declarations` is how many declarations and examples of the text the kernel accepted. A text that has none, such as an empty one, is `accepted`, as Lean accepts it: `declarations` is 0 then, and a `note` says that nothing is proved. `code` is what `elab --kept FILE` ends with, and 0 also for a proof with `sorry` in it.
 
 An answer to an attempt has, beside these, `file`, `textSha256` (of the text that was tried), `report` (the lines of [`elab --json`](ELAB.md)),
 `messages` (Lean's, with `severity`, `line` from 1, `column` from 0, `text`), `printed` (what else the attempt printed) and `ms` (milliseconds: by the clock for the
@@ -240,6 +250,21 @@ with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 acce
 against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) against 7.2 (6.3), ready after 31 against 37. So 19 to 23 % less processor time, and the same answers.
 `machineCodeRefused` in an answer's `report` counts the functions of Lean that ran as Forth for it: in the attempt and its check, while the header was made, and with
 `"judged":"after"` in the attempts that it went on from.
+
+**With Lean's functions and the checker as machine code, and `--jobs 2`** (2026-12-30, gforth-fast 1.0.2, load 5 to 7 on 10 processors, one attempt at a time, the
+proofs of the imports kept from an earlier attempt, none taken on trust). The two small proofs of the table above; medians of 8 attempts (4 for `--no-machine-code`), taken in turns; seconds by the clock. The runs:
+`.claude/work/speed/warm-table/k.sh`, its output `out-k-N.txt` (narrow) and `out-k-M.txt` (Mathlib) beside it. The gain
+over that table is that of the machine code, of Gforth 1.0.2 and of a less busy machine together; the last column tells the first of these.
+
+| | narrow, `--jobs 1` | narrow, `--jobs 2` | Mathlib, `--jobs 1` | Mathlib, `--jobs 2` | Mathlib, `--no-machine-code` |
+|---|---|---|---|---|---|
+| by itself, accepted | 2.0 | 2.0 | 2.7 | 2.8 | 5.2 |
+| ... wrong | 1.5 | 1.4 | 2.0 | 1.8 | 4.0 |
+| with `after`, accepted | 2.2 | 2.05 | 3.2 | 2.8 | 6.05 |
+| ... wrong | 0.4 | 0.45 | 0.7 | 0.7 | 1.1 |
+
+So with `--jobs 2` an accepted attempt with `after` takes as long as one by itself. `warm` was ready after 20 s with `import Mathlib` (26 s with `--no-machine-code`).
+At its highest, an accepted attempt with `after` left the machine 0.2 to 0.5 GB less memory with `--jobs 2` than with `--jobs 1`; that is read from the system's total while other programs ran, so it is rough.
 
 Memory: with `import Mathlib`, the machine had about 9 GB less to give while `warm` waited. Four attempts kept with
 `"keep":true` took 0.1 to 0.2 GB each more. This is read from the system's total while other programs ran, so it is rough.

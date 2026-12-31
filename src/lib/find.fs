@@ -34,11 +34,13 @@
 \   sample 3 ' cell-neg? find-last-index . .
 \   sample 3 ' cell-neg? count-index .   \ prints: -1 1 0 -1 2 2
 \
-\ Interface: find-index, find-last-index, count-index.
+\ Interface: find-index, find-last-index, count-index. (The search by halves is
+\ lower-bound, bits.fs.)
 \ State: none. Requires module.fs (ADR 0010). Loads in decimal whatever
 \ BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs
 require ./module.fs
 
 lf-lib-private module-open

@@ -43,6 +43,10 @@ T{ 1 box 1 arr leaf dup inc tuck 3 box swap array-set swap rc@ swap array-size -
 T{ 1 box 1 arr 0 box 4 box array-set 0 array-get-core 1 box 1 arr 0 box 4 box array-fset
    0 array-get-core -> 4 box 4 box }T
 \ ---- Pop, swap, mk-array.
+variable an-array   \ (the cell's Array is this one's alone, or shared: then the other stays)
+T{ leaf leaf 2 arr an-array !  an-array held-pop an-array @ array-size
+   an-array @ dup inc an-array held-pop dup array-size an-array @ array-size rot dec an-array @ dec
+   -> 1 1 0 }T
 T{ leaf dup inc dup 1 arr array-pop array-size swap rc@ mk-empty-array array-pop array-size -> 0 1 0 }T
 T{ 3 box 2 box 1 box 3 arr 0 2 array-uswap dup 0 array-get-core swap 2 array-get-core -> 3 box 1 box }T
 T{ 2 box 1 box 2 arr 0 box 1 box array-swap 0 array-get-core 2 box 1 box 2 arr 0 box 5 box

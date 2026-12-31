@@ -152,7 +152,7 @@ reason = "a statement that rests on an axiom outside the allowlist is called pro
 [[fault]]
 id = "text-proved-on-trust"
 file = "src/cli/statement.fs"
-old = '''proved? trusting? cut-short? or 0= and ;'''
+old = '''proved? vouched? cut-short? 0= and and ;'''
 new = '''proved? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement is called proved though the imports were believed, or the run stopped early"
@@ -1000,10 +1000,10 @@ reason = "] closes the equations of a declaration"
 [[fault]]
 id = "field-without-value"
 file = "src/text/arms.fs"
-old = '''newest op-noted @ 0= in-struct? and if field-named exit then'''
-new = '''newest op-noted @ 0= if field-named exit then'''
+old = '''  values 0<> s" ':=' and a value are missing before this word" ?refuse  field-closed ;'''
+new = '''  field-closed ;'''
 test = "$GFORTH tests/text/arms.fs"
-reason = "a field behind where without a value is let through"
+reason = "a field with its value and no := is taken for one whose value has its name"
 
 [[fault]]
 id = "field-commas-lost"
@@ -2382,8 +2382,8 @@ reason = "a chain loses the value that it begins with"
 [[fault]]
 id = "universe-any-value"
 file = "src/text/open.fs"
-old = '''dup recurse 0= if drop false exit then next-part'''
-new = '''next-part'''
+old = '''['] no-universe? part-that 0<> ;'''
+new = '''drop false ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "x + 1 before Type is taken for its universe, though x is a variable"
 
@@ -2422,8 +2422,8 @@ reason = "a .. b with a blank is a applied to left out arguments"
 [[fault]]
 id = "discharger-shortened"
 file = "src/text/blocks.fs"
-old = '''the-token 1- here-place token ;'''
-new = '''s" disch" here-place token ;'''
+old = '''the-token 1- stands-for ;'''
+new = '''s" disch" stands-for ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "discharger[ writes Lean's other word, another tree"
 
@@ -2570,8 +2570,8 @@ reason = "the second rule of add[ ] is read as names of the first"
 [[fault]]
 id = "rule-one-in-brackets"
 file = "src/text/step-words.fs"
-old = '''( null -- ) dup children# 1 = ?words'''
-new = '''( null -- )'''
+old = '''  s" [" word-out  ['] rule-name-out items-each  ['] list-closed say ;'''
+new = '''  ['] rule-name-out items-each ;'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "(add simp [a]) is written as (add simp a), another tree, and the whole command becomes Lean text"
 
@@ -2666,11 +2666,9 @@ reason = "the same for a variable"
 [[fault]]
 id = "text-sign-takes-below"
 file = "src/text/steps.fs"
-old = '''  {: a u :}  ?open 1 ?values
-  a u stands-for  0 closed'''
-new = '''  {: a u :}  ?open
-  a u stands-for  0 closed'''
-test = "$GFORTH tests/text/every-word.fs"
+old = '''?open 1 ?values  dup marked? ?second'''
+new = '''?open  dup marked? ?second'''
+test = "$GFORTH tests/text/steps.fs"
 reason = "<-, ↓ or ↑ with no value before it takes a cell of the caller and is skipped in silence"
 
 [[fault]]

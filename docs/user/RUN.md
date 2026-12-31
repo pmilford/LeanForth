@@ -88,7 +88,7 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   loaded without reading its functions' statements, which are read when they are first needed. Do not write over a seed file
   while a run uses it: a function whose text there is no longer the one that was loaded (a
   hash of it is kept) is reported, as changed or as malformed, and not run. A seed must be a file, not a pipe, since its
-  functions are read again.
+  functions are read again. `run` loads any seed and does not compare it with the known ones, as [`elab`](ELAB.md#other-seeds) does.
 - `--trace-stop` is a development aid: when NAME's run stops (a runtime word not written
   yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
   and then, innermost first, each compiled Lean function called directly on the way to

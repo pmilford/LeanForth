@@ -23,14 +23,14 @@ bin/leanforth build Init --source "$T/src/lean" -o built --limit 50 --jobs 4 \
 cmp built/Init/Core.olean "$T/lib/lean/Init/Core.olean" && echo the same file
 ```
 
-It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) with (only the first and last lines are shown)
+It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) with (only the first and last lines are shown, without those on machine code and on the way of the run)
 
 ```text
 Init.Prelude: accepted: 2287 constants; passed Lean's relaxed check: 53
   resting on an axiom that is not one of Lean's three: 1; such axioms declared here: sorryAx
 Init.Coe: accepted: 158 constants
 ...
-built: Init, with -D interpreter.prefer_native=false -D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true
+asked for: Init, with -D interpreter.prefer_native=false -D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true
 stopped by --limit: Init itself was not built
 constants resting on another axiom: 1
 modules: 50; accepted and written: 50; not accepted: 0
@@ -51,6 +51,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 |---|---|
 | `MODULE` | a module's name, as `Init` or `Init.Data.Nat.Basic`: it is built, and first all that it imports |
 | `--source DIR` | the folder of the sources: `Init.Core` is `DIR/Init/Core.lean`. Every import must be there |
+| `--seeds DIR`, `--own-seeds DIR` | the folder of the seeds, in place of `LEANFORTH_SEEDS`. LeanForth knows the right ones by their hashes: with others nothing is made (status 4), unless `--own-seeds` says that they are yours. The report then begins with `OWN SEEDS`, says `accepted with own seeds`, and the JSON has `"seeds":"own"` and counts under `acceptedWithSeeds` ([ELAB.md](ELAB.md)) |
 | `-o DIR` | the folder for the module files: a new one, an empty one, or one that an earlier `build` made, which is [gone on with](#going-on). It may not lie in the sources, nor hold them, LeanForth or its seeds |
 | `--final` | elaborate every file again, whatever records are there |
 | `--limit N` | only the first N modules, each after all that it imports; when `MODULE` itself is not among them the report says so, and the status can still be 0 |
@@ -62,7 +63,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `--no-machine-code` | the checker runs as Forth |
 
 **Status:** 0 when every module was accepted and written; else the worst that happened: 1 refused by Lean or by the kernel, 2 not supported or not tried,
-3 a limit reached or no room on the disk, 4 a wrong command line, a file that cannot be read or written, or one that at the end is not what was checked, 5 an internal fault, 6 only with `--strict-axioms`.
+3 a limit reached or no room on the disk, 4 a wrong command line, seeds that LeanForth does not know (`--own-seeds` goes on with them, and its status is 0 when all went well), a file that cannot be read or written, or one that at the end is not what was checked, 5 an internal fault, 6 only with `--strict-axioms`.
 Ctrl-C ends the build with status 2 and says so; the modules reported before stay, and the same command goes on from them. The end of the command's process (SIGTERM too) is the end of all its
 processes, and the shell then gives the signal's own status, 128 and more. Only a status that comes with the report's last line is this program's answer:
 when Gforth itself cannot start, for want of memory say, the status is 1 and there is no such line.

@@ -696,11 +696,11 @@ each other).
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
-  (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-ways`,
+  (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-index`, `test-elab-seeds`, `test-elab-ways`,
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,
-  `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
+  `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-beside`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says
@@ -991,9 +991,22 @@ clock at four jobs. The full tier before it was 11.3 hours of targets and 3 by t
 targets took, on a shared machine; the processor time of the three was 0.8 of theirs. If that is too much for each batch, the longest ones as machine code (`test-elab-modules-*`,
 `-listed-*`, `-all`, `-text`: 4.4 of the 7.6 hours as Forth) could run in `make daily` alone; that is not built.
 
-**What had run by then** as machine code, single targets by hand: the three above, `test-cli-1`, `test-relaxed`, `test-kernel-reduction`, `test-olean`, `test-core`,
-`test-core-whole`, `test-run-records`, `test-lib`, `test-il`, `test-il-run-e2e`, `test-program`, `test-program-ir`, `test-present`, `test-composition-fixture`, `check-doc-examples`: all pass. The other
-targets have not run that way yet; the first full tier does it.
+**Measured** in the full run of batch 4 (2026-12-29, 6 jobs, a shared machine): on Gforth 1.0.2 `testcode` took 5.1 hours of targets, the tests as Forth 13.6,
+the planted faults 2.1. Every target that runs both ways has passed both ways there.
+
+### Gforth 1.0.0 beside 1.0.2 (2026-12-30)
+
+Gforth 1.0.2 is the default since batch 4 (2026-12-29), and the full tier runs on it: as Forth, as machine code, planted faults and coverage. Gforth 1.0.0, which
+is used where only it is installed, gets a short list before a batch goes to `main`:
+
+- `make test` on its `gforth` and `make test-unit` on its `gforth-fast`;
+- as Forth on its `gforth`: `reference-cli`, `reference-front`, `test-elab-1` (a fifth of the corpus with its wrong twins), `test-elab-final-verdicts`,
+  `test-elab-kept-same`, `test-elab-warm-same`, `test-elab-fast-command` (the command as users have it).
+
+**Why no more:** in batch 4 all 191 groups of tests that ran as Forth on both versions passed on both. The other groups took 10 of 13.2 hours there, and what
+they test is LeanForth's own words, not the engine. **Not tested on 1.0.0:** the rest of the elab, `--final`, `--kept` and `warm` tests, planted faults, coverage,
+and the run on machine code. When a failure shows on 1.0.0 alone, the groups beside it
+join the list.
 
 ### Unit and end-to-end tests (owner, 2026-11-14)
 
@@ -1428,7 +1441,10 @@ elab --kept --all LIST --compare-all                                    (the tex
 ```
 
 The script works in blocks of about ten minutes, writes a line for each file into `OUT/lines.ndjson` and goes on from there when it is started again. `--again TEXT` runs those files once more
-whose line holds the text, after a repair say. `OUT/summary.txt` has the counts and the differences by cause. `--quiet FILE` makes it wait while that file exists, `--day FILE` makes it use fewer
+whose line holds the text, after a repair say. `OUT/summary.txt` has the counts and the differences by cause.
+A file whose check ended before it had a result (its run died, or its own process passed a limit or was ended, by the system for want of memory, say) is run once more, alone; if it has none then either, the summary counts it as `without a result`, never as done, and names it with the reason, and the exit status is 1.
+`--later FILE` leaves out the files that FILE names (the dear ones, say). Several sections can share one OUT and its store: the summary is that of the folders named.
+`--quiet FILE` makes it wait while that file exists, `--day FILE` makes it use fewer
 processes while the file says `day`. The proofs of imports are kept from block to block in a store of its own, so a status 0 there is that of `--kept`. Pinned Lean is not started, and Lean's messages
 are not compared: that is the survey's part. Its tests are in the same target, `test-mathlib-survey-unit`, and its planted faults in `tests/mutants/faults.d/tr-sections.toml`.
 

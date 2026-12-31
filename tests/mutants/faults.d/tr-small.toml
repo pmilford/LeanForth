@@ -22,16 +22,16 @@ reason = "an object's header cut by the file's end is read"
 [[fault]]
 id = "small-region-inside-object"
 file = "src/rt/region.fs"
-old = '''macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro'''
-new = '''macro: marked? ( view off -- flag ) 2drop true ;macro'''
+old = '''2dup mark-of -rot map-byte c@ and ;macro'''
+new = '''2drop true ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a pointer into the middle of an object is taken for one"
 
 [[fault]]
 id = "small-region-unaligned"
 file = "src/rt/region.fs"
-old = '''  2dup swap view-size @ u< over 7 and 0= and ;macro'''
-new = '''  2dup swap view-size @ u< ;macro'''
+old = '''64 0 do i cell-mark over view-marks i + c! cell +loop drop ;'''
+new = '''64 0 do i cell-mark over view-marks i + c! loop drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a pointer between two cells is rounded down to an object"
 

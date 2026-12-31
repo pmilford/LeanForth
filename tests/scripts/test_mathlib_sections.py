@@ -23,7 +23,8 @@ ms = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ms)
 
 # `elab --all`: $FAKE (JSON) has for a path what goes wrong with it: "status", the constants of --compare's "groups",
-# an "error" of Lean's, a "refused" reason, "bytes" of its module file, "noText" (why); "cut" (a number) ends the run
+# an "error" of Lean's, a "refused" reason, "bytes" of its module file, "noText" (why), "lost" (why its process gave no
+# report; "lostOnce" the first time), as elab-all.fs says it; "cut" (a number) ends the run
 # with status 5 before the file of that number, "none" at once, "dies" (a path) before that file, "diesOnce" the first time.
 FAKE = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
@@ -49,6 +50,15 @@ for number, path in enumerate(files):
         once.touch()
         sys.exit(5)
     how = wrong.get(path, {})
+    lost = how.get("lost") or not once.exists() and how.get("lostOnce")
+    if lost:
+        once.touch()
+        report = [{"format": "leanforth-elab-report", "version": "0.1", "stopped": lost, "leanErrorsShown": False, "status": 3}]
+        lines.append({"format": "leanforth-elab-file", "version": "0.1", "run": 7, "way": "in-this-run", "file": path, "status": 3,
+                      "wallMs": 4000, "cpuMs": 3000, "ownMB": 100, "report": report, "printed": "",
+                      **({"text": None} if texts else {})})
+        worst = max(worst, 3)
+        continue
     status, stem, report, printed = how.get("status", 0), path.rsplit(".", 1)[0], [], ""
     if "error" in how:
         printed = json.dumps({"severity": "error", "pos": {"line": 3, "column": 1}, "data": how["error"]}) + "\n"
@@ -219,6 +229,28 @@ class Sections(unittest.TestCase):
         self.assertEqual(self.listed(), [C, A, B, A, B])
         self.assertEqual(self.lines()[B]["module"]["other"], [])
 
+    def test_the_files_for_later_are_left_out_and_counted(self):
+        later = self.top / "later"
+        later.write_text(f"{B} 2792\n\nMathlib/Other.lean 3\n")
+        self.assertEqual(self.run_it("--later", str(later))[0], 0)
+        self.assertEqual(self.listed(), [C, A])
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("Mathlib/Order: 3 files, 1 left for later\nfiles done: 2 of 2;", said)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as refused:
+            self.run_it("--later", str(self.top / "none"))
+        self.assertEqual(refused.exception.code, 2)
+
+    def test_two_sections_share_a_store_and_each_has_its_summary(self):
+        other = self.mathlib / "Mathlib/Data/D.lean"
+        other.parent.mkdir(parents=True)
+        other.write_text("")
+        self.run_it()
+        self.run_it(folder="Mathlib/Data")
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("Mathlib/Data: 1 files, 0 left for later\nfiles done: 1 of 1;", said)
+        self.assertIn("time: 1 blocks", said)
+        self.assertEqual(len({c["kept"] for c in self.calls()}), 1)
+
     def test_a_run_that_is_cut_keeps_what_was_done(self):
         status, _ = self.run_it("--blocks", "1", cut=1)
         self.assertEqual(status, 1)
@@ -240,6 +272,25 @@ class Sections(unittest.TestCase):
     def test_a_text_whose_run_died_counts_as_without_a_result(self):
         self.assertEqual(self.run_it("--blocks", "1", dies=A[:-5] + ".lf")[0], 1)
         self.assertEqual((self.lines()[A]["lean"]["status"], self.lines()[A]["text"]["status"]), (0, None))
+
+    def test_a_file_whose_process_was_lost_has_no_result_and_is_named_with_the_reason(self):
+        why = "the process of this file passed its limit of time or memory"
+        self.assertEqual((self.run_it(**{A: {"lost": why}})[0], self.listed()), (1, [C, A, B, A]))
+        line = self.lines()[A]
+        self.assertEqual((line["lean"]["status"], line["lean"]["cause"], line["tries"]), (3, f"no result: {why}", 2))
+        self.assertEqual((line["text"]["status"], line["text"]["cause"]), (None, "no text: the Lean file gave none"))
+        self.assertFalse(line["module"]["written"])
+        said = (self.out / "summary.txt").read_text()
+        self.assertIn("files done: 2 of 3, 1 without a result; all three ways as Lean's: 2\n", said)
+        self.assertIn(f"without a result: {A}: lean: {why}\n", said)
+
+    def test_a_lost_file_or_text_that_has_a_result_the_second_time_counts_as_any_other(self):
+        for file in (A, A[:-5] + ".lf"):
+            with self.subTest(file):
+                for old in (self.out / "lines.ndjson", pathlib.Path(f"{self.log}.died")):
+                    old.unlink(missing_ok=True)
+                self.assertEqual((self.run_it(**{file: {"lostOnce": "x"}})[0], self.listed()), (0, [C, A, B, A]))
+                self.assertIn("files done: 3 of 3; all three ways as Lean's: 3", (self.out / "summary.txt").read_text())
 
     def test_a_file_that_changed_runs_again(self):
         self.run_it()

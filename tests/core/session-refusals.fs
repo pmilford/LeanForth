@@ -20,12 +20,16 @@ variable failures  0 failures !
 
 \ ---- Everything a step may change, as counts.
 : tview ( -- view ) lf-term-view ;
+\ The nodes that have a leaf entry, over all that the array of them reaches.
+: nodes-placed ( -- n )
+  0 tview lf-tview-nodes sparse-index-part nip 16 * 0 ?do
+    i tview lf-tview-nodes sparse@ if 1+ then loop ;
 : shape-cells ( -- x1 .. xn )
   lf-input-count lf-input-fingerprint lf-input-intact? lf-input-stepping?
   lf-env lf-env-length lf-levels store-count @ lf-crefs store-count @ lf-terms store-count @
   lf-term-live lf-lscope-context-count @ lf-more-count
   lf-lit-limbs slab-count lf-str-bytes slab-count
-  tview lf-tview-leaves slab-count tview lf-tview-nodes htab-count
+  tview lf-tview-leaves slab-count nodes-placed
   tview lf-tview-fields htab-count tview lf-tview-binders htab-count
   kss kss-feed feed-copies# @ kss kss-feed feed-exprs-done @
   kss kss-feed feed-levels-done @ kss kss-feed feed-decls-done @
@@ -96,6 +100,26 @@ T{ lf-input-open lf-input-open lf-input-intact? lf-input-stepping?
 T{ s" c1" open-set add 0 0 0 kss-set env-now?
    -> -1 0 outcome-invalid 0 outcome-invalid false }T
 T{ lf-input-unstep lf-input-unstep unchanged? -> outcome-ok outcome-invalid true }T
+
+\ ---- A context with a session borrows no view, another's of the same tier either: a step taken
+\ back would write into the lender's node array.
+: lender ( -- ctx )   \ a context that the session's input is fed to
+  context-new throw dup context-use two-stage plain-feed lf-feed ok? s" the lender is fed" must
+  context-main context-use ;
+lender value a-lender
+whole-shape
+T{ lf-term-session? a-lender lf-term-borrow unchanged? tview lf-tview-borrowed @
+   -> true outcome-invalid true 0 }T
+\ Nor does a context that borrowed take a session: the session's tier is over the one it
+\ reads, and without the borrowing it is taken.
+kss-session-stage stage-tier constant session-tier   \ (asked in this context)
+: session-asked ( borrow? -- borrowed outcome )
+  context-new throw dup context-use >r  two-stage stage-tier lf-term-attach throw
+  if a-lender lf-term-borrow else outcome-ok then
+  session-tier 8 lf-term-session  context-main context-use r> context-free throw ;
+T{ true session-asked  false session-asked
+   -> outcome-ok outcome-invalid outcome-ok outcome-ok }T
+a-lender context-free throw  plain-feed feed-free
 
 \ ---- A step staged, fed and given back, each layer in turn: rich has a
 \ universe parameter, a let, binders and an unused bound variable; lits

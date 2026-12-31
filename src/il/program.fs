@@ -78,7 +78,7 @@ require ./ir-object.fs
 lf-il set-current
 lf-il-private module-open
 rt-needs inc dec option-take ctor-get array-size string-text out-of-memory heartbeats@
-rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
+rt-needs ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for get-init-fn-name-for get-export-name-for raise
 rt-needs unknown-text
 rt-needs ?room init-read-text no-native-text no-ir-text owned2
@@ -171,7 +171,6 @@ defer name-record ( env n -- info )
 : compile-own ( info -- )
   ?exported dup info-decl @ extern-decl? if no-native then compile-one ;
 : compile-uncounted ( info beats -- ) drop compile-own ;
-: beats-back ( beats -- ) [rt] heartbeats! ;
 : compile-record ( info -- )
   usable [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
 

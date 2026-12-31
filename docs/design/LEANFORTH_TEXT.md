@@ -207,25 +207,30 @@ In the rows "built 2026-12-28" the owner's yes is to a page of pairs and the rul
 | `where constructor NAME field ...` | | Lean's `NAME ::` of a structure (built 2026-12-28; the owner's yes of that day: the word of inductive types, for the same thing) |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
-### Proposed after `Mathlib/Order`, not built (2026-12-29)
+### Asked for by `Mathlib/Order` (built 2026-12-29)
 
-What stayed Lean text there and needs a spelling (section 9). The first count is that of the Lean parts in the section's texts, the second a text search in all of Mathlib, by lines, so only a size.
-Recommendation: yes to all; the first four take most of it.
+What stayed Lean text there and needed a spelling (section 9). The first count is that of the Lean parts in the section's texts, the second a text search in all of Mathlib, by lines, so only a size.
+**What the owner decided** (2026-12-29): yes to the table of twelve rows. Two things are not as in that table. They were decided afterwards by the coordinating agent, are told to the owner,
+were not shown to the owner one by one, and can still be changed: the row marked (a), and the two rows marked (b), which were not in it.
 
-| Lean | Proposed | Order | Mathlib |
+| Lean | LeanForth | Order | Mathlib |
 | --- | --- | --- | --- |
-| `grind [= f, → h]` | `by-grind[ ' f [=] ' h [→] ]`: the mark behind its name, in the brackets that Lean's messages give it, since `=` alone would take two values | 42 | 43 and more over several lines |
-| a field in brackets, `(x : A)`, `{x : A}`, `[C x]` | the words of a header: `A explicit: x`, `A implicit: x`, `x C instance: _` | 25 | not counted |
+| `grind [= f, → h]` | `by-grind[ ' f [=] ' h [→] ]`: the mark behind its name, in the brackets that Lean's messages give it, since `=` alone would take two values. `[cases eager]` and `!f` have no word | 42 | 43 and more over several lines |
+| a field in brackets, `(x : A)`, `{x : A}`, `[h : C x]`, `(x : A := v)` | the words of a header: `A explicit: x`, `A implicit: x`, `C x $ instance: h`, `A v default: x`. (The table had `[C x]` without a name, `instance: _`; Lean's grammar has no such field, so that there is always a name.) | 25 | not counted |
 | `@fun a b => e` | `var:[ a b ] e @fun` | 21 | 166 |
 | `to_dual_insert_cast f := v`, `to_dual_for f := v` | `to_dual_insert_cast f := v end to_dual_insert_cast` | 30 | 70 |
 | `recommended_spelling "le" for "≤" in [LE.le]`, `to_dual_name_hint A B`, `extend_docs A before "..."` | the command's words in Lean's order, `recommended_spelling[[ ... ]]`, as `initialize_simps_projections[[ ]]` | 27 | 66 |
 | `grind_pattern h => p, q` | `grind_pattern[[ h => p, q ]]`, mixed, for its terms are Lean text | 13 | 74 |
 | `if h : c then s else t` as a step | `c by-if: h { s } else { t }` | 7 | not counted |
-| `aesop (add simp [a, b])` | `by-aesop[ add[ simp a simp b ] ]` is another tree; so `add[ simp [ a b ] ]` | 6 | 112 |
+| `aesop (add simp [a, b])` | `add[ simp [ a b ] ]`: `by-aesop[ add[ simp a simp b ] ]` is another tree | 6 | 112 |
 | the patterns `@⟨a, b⟩` | `@<< a b >>` | 6 | 39 |
-| `{(a, b) : T \| p}` | `T var: tuple[ a b ] p {_\|_}` | 10 | 21 |
-| a field alone behind `where`, `le_total`, which takes the value of that name | `field le_total`, as in `struct[ ]` already; today it is refused as a field without a value | 3 | not counted |
+| (a) `{(a, b) : T \| p}` | `T explicit: tuple[ a b ] p {_\|_}`, as `T explicit: x p {_\|_}`. The table that the owner approved had `T var: tuple[ a b ] p {_\|_}`: it could not be built, because `var:` takes no value, so a value to its left would belong to something else | 10 | 21 |
+| a field alone behind `where`, `le_total`, which takes the value of that name | `field le_total`, as in `struct[ ]` | 3 | not counted |
 | `{ x := a, .. }` | `struct[ field x := a .. ]` | 4 | 82 |
+| (b) `if c then s else t` as a step | `c by-if { s } else { t }`, without a name | | not counted |
+| (b) `deprecated_module (since := "2026-05-28")` | `deprecated_module[[ (since := "2026-05-28") ]]`, as `recommended_spelling[[ ]]`. In `Mathlib/Data` whole folders hold nothing else (`Data/Real`: 11 files) | | 166 files |
+
+A `,` behind the last field of `{ a := 1, }` means nothing in Lean; the comparison of the trees lets it differ (`src/text/same.fs`).
 
 ### Commands that define a sign
 
@@ -651,7 +656,8 @@ helpers now, and for nothing else; it counts as Lean's for a text since 2026-12-
 *Repaired*, each found because a whole theorem had stayed Lean text: a step with settings and a value (`push +distrib Not`); `(by simpa) b` behind a `let`; `(n + 1)!` before a step's dot; `⟩` at the column of the last
 step; `intro (x, y)`; default steps with `↦`, now a Lean part in a mixed command. Also in words now: the rules of `apply_rules` and `solve_by_elim`, the step `order`, `∃! x ∈ s, p`.
 
-*What stays Lean there* needs spellings: the table "Proposed after `Mathlib/Order`" in section 3.
+*What stays Lean there* was given spellings on 2026-12-29: the table "Asked for by `Mathlib/Order`" in section 3. Tried the same evening on the 110 files of `Mathlib/Order` that had a Lean part (all accepted, as Lean files and as texts, with Lean's constants): of their 10,216 commands
+10,097 are translated where it was 9,947, 94 mixed (149) and 25 still Lean (120); 56 of the files are translated in full now, none before.
 
 *From this, all of Mathlib.* File by file the Lean run took 0.52 of its time in December, 0.50 to 0.56 for cheap and dear files alike, and the text as long as the Lean file. December's 116.5 hours of the files become
 E 60 for the Lean files and E 60 for the texts, and with the library's part **E 130 processor hours (120 to 160) for all 8,625 files three ways**, in place of the 170 above: about 50 hours by the clock with four

@@ -72,7 +72,7 @@ Can change what the words after it mean: lean[ (1); the first at 1:0
 - What you still have to look at yourself:
   - What the file's own constants are. An instance to which the file gives a name is only named, not shown: with `def plus5 : HAdd Nat Nat Nat := ⟨fun _ _ => 5⟩` in a
     notation for `+`, the line is `proved: 2 + 2 = 5`, and the next one says `uses of this file: plus5`.
-  - A statement with `match[` in it: it is printed with the function that Lean makes of the cases, `f.match_1 (fun x => Nat) x (fun _ => 0) fun n => n`. That is true and hard
+  - A statement with `match[` or `tuple[ ]` in it (the set of pairs `p {_|_}` too): it is printed with the function that Lean makes of the cases, `f.match_1 (fun x => Nat) x (fun _ => 0) fun n => n`. That is true and hard
     to read; a definition by cases with a name of its own, and a statement about that, reads better.
   - What the imports' notations and definitions mean; and, where the imports declare two instances of one class for one type, which of them it is: both are taken
     as declared and neither is shown. `set_option pp.explicit true` in Lean, or `-D pp.explicit=true` here, shows everything of every statement.
@@ -131,7 +131,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 
 | Word | Stack | Meaning |
 | --- | --- | --- |
-| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count |
+| a library name, or one declared before | `( v1 ... vk -- v )` | applied to its k explicit arguments, as `#check` shows them; arguments with a default do not count. A name that Lean makes at its first use (`f.induct`, `f.eq_1`) takes 0 always, so that a text reads the same before and after that use: `f.eq_1 n $` |
 | a variable, `h.symm` of a variable, `_`, `?_`, `Prop`, `Type`, `Type*`, `nofun`, a number | `( -- v )` | itself |
 | `u Type`, `u Sort` | `( v -- v )` | Lean's `Type u`, and `_ Type` its `Type _`: only behind a name that is nothing else, neither a variable of the command nor a constant; `1 Type`, `u v max Type`, `u 1 + Type` are `Type 1`, `Type max u v`, `Type (u + 1)` |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
@@ -158,6 +158,8 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
 | `∈: x`, `<: x` and `∉:` `⊆:` `⊂:` `⊇:` `⊃:` `≤:` `>:` `≥:` `≠:` | `( s "x" -- )` | opens x in s, below s: Lean's `∀ x ∈ s, p` is `s ∈: x  p  ∀`; so with `∃`, `Π` and Mathlib's `∃!` |
 | `fun` `∀` `∃` `∃!` `Σ` `Σ'` `Π`, `{_\|_}` `{_//_}` | `( v -- v )` | closes the newest open variable, or `[ x y ]` of them, around the value behind it; the last two are Lean's `{x \| p}` and `{x // p}` |
+| `T explicit: tuple[ a b ] p {_\|_}` | `( T -- v )` | the set of the pairs of T for which p holds: Lean's `{(a, b) : T \| p}`. The names a and b are opened by `tuple[ ]` and closed by `{_\|_}`; `explicit: tuple[ ]` goes with that word alone |
+| `@fun` | `( v -- v )` | as `fun`, but Lean's `@fun`: a hidden argument of the expected type is not filled in, the variables take it. `var:[ a b ] e @fun` is `@fun a b => e` |
 | `→` `->` `×` `×'` behind an open variable and one value | `( v -- v )` | closes the variable: `A explicit: a  a B $  →` is Lean's `(a : A) → B a` |
 | `theorem` `lemma` `def` `abbrev` `instance`, each with NAME | `( "name" -- )` | begins a declaration; `instance _` has no name and ends with `end instance` |
 | `example`, `variable` | `( -- )` | the same without a name; their ends are `end example` and `end variable`, which has no `:=` |
@@ -204,17 +206,19 @@ end t2
 | --- | --- |
 | `by-NAME`, `e by-NAME` | Lean's tactic NAME, alone or with one value; a `-` stands for each `_` of Lean's: `by-rfl`, `e by-exact`, `by-norm-num` |
 | `by-NAME[ a b ]` | with a list: `by-simp[ h ' Nat.add_comm ]`, `by-simp-only[ ... ]`, `by-rw[ <- h ]` (`<-` is Lean's `←`; `'*` its `*`; `' a ↓` its `↓a`, which simp uses before it looks inside). Numbers stand before it: `2 by-nth-rw[ h ]`. With settings alone it takes a value: `' Not by-push[ +distrib ]` is `push +distrib Not` |
+| `' f [=]`, and `[→]` `[←]` `[←=]` `[=_]` `[_=_]` `[⇒]` `[⇐]` `[.]` `[·]` `[usr]` `[cases]` `[intro]` `[ext]` `[inj]` | in the list of `by-grind[ ]` and its like, behind a name: how `grind` uses it, Lean's `grind [= f, → h]` is `by-grind[ ' f [=] ' h [→] ]`. The mark stands in the brackets that Lean's messages give it, since `=` alone takes two values. `[cases eager]` and `!f` have no word. A mark of a rule anywhere else is refused, inside a value of the list too (`' ax n ↑ $`), and so is a second mark on one rule, but `↓` or `↑` behind `<-`; refused are also `↓`, `↑` and `-' f` outside the list of a step that takes simp's rules (`-' f` also in that of `by-grind`, `by-apply-rules`, `by-solve-by-elim`), `<-` and `'*` outside a list, and `add[ ]` and `erase[ ]` behind another step than `by-aesop` |
 | `e by-simpa-using!`, `e by-simpa-using![ a ]` | Mathlib's `simpa [a] using! e` |
 | `e n by-NAME-using` | a value, and one behind Lean's `using`: `h 2 by-convert-using` is `convert h using 2` |
 | `at[ h ]`, `using: r`, `generalizing[ x ]` | behind a step: where it works, and Lean's words of that name |
 | `with[ h << a b >> ]` | behind a step: the names it gives, or patterns: `by-split-ifs with[ h ]`, `1 by-congr! with[ x ]` |
 | `\| a x => ?_` | in `by-cases-with` and `by-induction-with`: a case left open; its goal waits behind `by-end` |
 | `e by-using` | behind `by-induction-with` or `by-cases-with`: the eliminator, where it is more than a name (`using:`): `U by-induction-with S cover $ by-using | ...`. Behind a step with `with[ ]`: Lean's `using e` that stands last and can name what `with` names: `by-filter-upwards[ h ] with[ x hx ]  hx by-using` |
-| `{ ... }` | steps for the next goal: Lean's `·` |
-| `<;>` | the step behind it for every goal that the one before it leaves |
+| `{ ... }` | steps for the next goal: Lean's `·`. No block of steps may be empty; `by-skip` does nothing |
+| `<;>` | the step behind it for every goal that the one before it leaves. A step that ends with steps of its own (`by-if`, `by-try ... by-end`, `{ ... }`, a value `by ... by-end`) needs `by-parens ... by-end` around it, since Lean would give `<;>` to the last of them; so it does before `at[ ]`, `with[ ]` and the other words that stand behind a step |
 | `<;>[ by-left by-right ]` | a step for each of these goals, in their order: Mathlib's `<;> [left; right]`; `by-skip` leaves one as it is, and `by-parens` ... `by-end` holds several |
 | `by-intro: x`, `by-intro[ x y ]`, `by-introv: h`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]`, `by-ext1[ x ]` | names or patterns for what comes in; `tuple[ x y ]` is `(x, y)`, for `intro` (`introv` names the hypotheses only) |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or", `( p \| q )` for an "or" inside another; `T h by-obtain[ p ]` says first that h is a T; `a b by-rcases[ << p q >> ]` takes several apart, and `a b by-induction using: P` or `a b by-cases-with` too |
+| `@<< a b >>` in a pattern | Lean's `@⟨a, b⟩`: a name for every part, the hidden ones too |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
 | `p of[ T ]` in a pattern | its part p is a T, also behind `var:` and `let:`: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
 | `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with`, `by-match-with`; `a b =  equation: h  by-generalize` | in each case h says that e is that case: Lean's `cases h : e with` |
@@ -226,6 +230,7 @@ end t2
 | `by-fact NAME T := e end NAME` | a fact over several lines, written as a theorem is; it can have variables, and e can be `by` and steps |
 | `by-def NAME T := e end NAME` | the same for a value, which steps can unfold: `by-def next  Nat explicit: n  Nat  := n 1 +  end next` is Lean's `let next (n : Nat) : Nat := n + 1` |
 | `P by-cases: h`, `P by-cases!: h` | P or not P, called h |
+| `c by-if: h { s } else { t }`, `c by-if { s } else { t }` | steps for c, and steps for not c: Lean's `if h : c then s else t` as a step, h being the proof of c, or of not c; without a name when no step needs it. Lean's `else ?_` has no words |
 | `P by-by-contra: h`, `by-by-contra: h`, the same with `by-by-contra!:` | Mathlib's `by_contra h : P`, and without the P: the goal is false, called h |
 | `P by-wlog: h`, `P by-wlog!: h` | P can be assumed, called h; `generalizing[ x ]` and `with[ H ]` can stand behind it |
 | `x h by-match-with` | then `\| p q => steps` for each case with its patterns, and `by-end`; `x equation: h` keeps the equation, as below |
@@ -234,7 +239,7 @@ end t2
 | `2 by-on-goal ... by-end`, `2 4 by-slice-lhs ... by-end`, `by-slice-rhs` | steps for the second goal alone, as by `on_goal 2 =>`; steps on the second to the fourth arrow of a composition, as by `slice_lhs 2 4 =>` |
 | `1 by-ext: x`, `1 by-ext[ x y ]`, `1 by-ext` | the number says how deep: Lean's `ext x : 1` |
 | `by-conv`, `by-conv-lhs`, `by-conv-rhs`, each with `-at: h` too; `p by-conv-in` | with steps up to `by-end` that change a part of the goal, of h, or what looks like p. Some of these steps: `1 by-arg`, `by-enter[ 1 x 2 ]`, `by-lhs`, `by-rw[ h ]` |
-| `add[ simp a b ]`, `erase[ simp a ]` | behind `by-aesop`: rules for this step, Lean's `(add simp [a, b])`. Words say what a rule is (`safe`, `norm`, `unsafe`, `simp`, `apply`, `unfold`, `forward`, `cases`, `50%` and the others of aesop), its names follow; where such a word stands behind a name, the next rule begins: `add[ 50% apply h safe And.intro ]` |
+| `add[ simp a b ]`, `erase[ simp a ]` | behind `by-aesop`: rules for this step, Lean's `(add simp [a, b])`. Words say what a rule is (`safe`, `norm`, `unsafe`, `simp`, `apply`, `unfold`, `forward`, `cases`, `50%` and the others of aesop), its names follow; where such a word stands behind a name, the next rule begins: `add[ 50% apply h safe And.intro ]`. Names in brackets of their own are Lean's `simp [a, b]`: `add[ simp [ a b ] ]`; without the brackets they are read the same, and `convert` writes the brackets where Lean's text has them |
 | `100 setting: maxSteps`, `disch[ by-positivity ]` | inside the list of a step: Lean's `simp (maxSteps := 100)` and `simp (disch := positivity)`; `disch[ ]` takes steps, and `discharger[ ]` is the same with Lean's longer word |
 | `by-clear-except[ h ]` | Lean's `clear * - h`; the brackets can be empty |
 | `by-exacts[ a b ]`, `by-use[ a b ]`, `by-exists[ a b ]` | a list of values |
@@ -335,7 +340,8 @@ end later
 | --- | --- | --- |
 | `where` | `( T -- )` | in the place of `:=`: fields follow, up to `end NAME` |
 | `field NAME x y T := v` | | a field, with the variables of its value as in a header (`var: n`, `Nat explicit: n`) and its type, if they are there; alternatives can stand in the place of `:= v`; `:= private v` is Lean's, for a value whose names no other file sees |
-| `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s every field is given, but one that has a default may be left out and has it, which nothing tells; `field b` alone takes the value of the variable b |
+| `field NAME` | | alone, behind `where` as in `struct[ ]`: it takes the value of what has that name |
+| `struct[ s field a := 1 field b ]` | `( -- v )` | Lean's `{ s with a := 1, b }`; without s every field is given, but one that has a default may be left out and has it, which nothing tells; `field b` alone takes the value of the variable b. `..` as the last, `struct[ field a := 1 .. ]`, is Lean's `{ a := 1, .. }`: what is not given is left open, for Lean to find |
 
 ### Structures and classes
 
@@ -371,10 +377,11 @@ end Even
 | `extends[ P Q ]` | `( T -- )` or `( -- )` | behind the variables and the type: it has the fields of P and Q too |
 | `where` | `( T -- )` or `( -- )` | the fields follow; one without fields may leave it out |
 | `field NAME x y T`, `field NAME x y T := v` | | a field with its variables and its type, and the value it has where none is given; a proof by steps can be that value. A `/-- -/` before it documents it; `@[ simp ]`, `protected` and `private` can stand there too |
+| `T explicit: x`, `T explicit:[ x y ]`, `T v default: x`; `T implicit: x`; `C instance: h` | | behind `where`, in the place of `field`: a field in Lean's `( )`, `{ }`, `[ ]`, which says how the constructor takes it. `Nat 3 default:[ a b ]` is `(a b : Nat := 3)`; a field in `[ ]` has a name in Lean too |
 | `constructor NAME` | | behind `where`, before the fields: the name of what makes one, Lean's `NAME ::` |
 
 The fields behind it can name a field, which takes nothing there: `f 0 $`. Those of P and Q are for the reader names that it does not know, and take nothing either; if the
-library has a function of that name, write `' NAME`. Fields in parentheses or brackets have no words yet: such a structure stands in `lean[ ]lean`.
+library has a function of that name, write `' NAME`.
 
 ### Inductive types
 
@@ -503,6 +510,9 @@ end _
 | `open[ A ] only[ b c ]`, `open[ A ] hiding[ b c ]`, `open-scoped[ A B ]` | Lean's `open A (b c)`, `open A hiding b c` and `open scoped A B` |
 | `export[ A ] only[ b c ]` | Lean's `export A (b c)` |
 | `initialize_simps_projections A`, `initialize_simps_projections[[ A (toFun → apply, -inv) ]]` | Mathlib's; between `[[` and `]]` in Lean's order |
+| `recommended_spelling[[ "le" for "≤" in [LE.le] ]]`, `to_dual_name_hint[[ Top Bot ]]`, `extend_docs[[ A before "text" ]]`, `deprecated_module[[ (since := "2026-05-28") ]]` | Lean's and Mathlib's, between `[[` and `]]` in Lean's order: names and texts only |
+| `grind_pattern[[ h => p, q ]]` | Lean's; p and q are terms in Lean text, so the command counts as mixed |
+| `to_dual_insert_cast f := v end to_dual_insert_cast`, `to_dual_for f := v end to_dual_for` | Mathlib's `to_dual_insert_cast f := v` and `to_dual_for f := v`; v in Forth words |
 | `#adaptation_note /-- text -/` | Mathlib's |
 | `omit  α Foo instance: _  end omit`, `omit[ h k ]` | Lean's `omit [Foo α]` and `omit h k`; with `in` behind it for one command |
 | `priority: 100 instance NAME ...` | Lean's `instance (priority := 100) NAME`; also `low`, `high` |
@@ -586,7 +596,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 - **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
   `Syntax.structEq` for the tokens and names, and the same kinds of parts), with every pair of parentheses: the text has `parens` where the Lean file has a pair that Lean
   does not need. Six differences that mean the same are let through, and the report counts the commands that have one (`otherSigns`): the arrow of `fun`
-  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `show T from by ...` for `show T by ...`, `;` or a new line between steps (`,` or a new line between fields), and parentheses in the patterns of `by-rcases[` and its like.
+  (`=>` or `↦`), the parentheses of variables of one type that stand alone behind `fun`, `∀` or `∃`, or of the only variable of a sign as `⨆`, a `<|` behind `inferInstanceAs`, `show T from by ...` for `show T by ...`, `;` or a new line between steps (`,` or a new line between fields, and a `,` behind the last), and parentheses in the patterns of `by-rcases[` and its like.
   None of them is let through where Lean keeps the text as data: in the default steps of a field or a variable, and in a `notation` or its like. Words that do not come back so are replaced by Lean's text of the whole
   command; where that fails too there is no text at all, and the line names the place. This says that the text holds the same commands, not
   that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
@@ -601,7 +611,7 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
 - A file that the Lean file reads itself by a relative name (`include_str "x.txt"`) is looked for beside the text: put the text beside the Lean file, or the other file beside the text.
 - Lean code that asks for its own place gets the place in the LeanForth text: `assert!` and `panic!` hold another line number, and with a macro that makes a number of its line
   a theorem can say another thing. The comparison above does not see that; `--compare` does.
-- The message of `assert!` holds its condition without the blanks of the Lean file (`n>0` for `n > 0`), so a running program prints another text; `--compare` says `different` of such a constant.
+- The message of `assert!` holds the text of its condition with the blanks of the file. A Lean part keeps those behind each token; a condition written otherwise than in the Lean file gives another message, and `--compare` says `different` of such a constant.
 - The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
 - **Your own texts are kept.** The last line of a text that `convert` wrote is a comment with the SHA-256 of all before it. An existing `FILE.lf` is written over only when that line
   is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To

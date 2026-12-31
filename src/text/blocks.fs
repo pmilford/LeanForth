@@ -10,7 +10,7 @@
 \   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
 \   cleared-except ( "names ]" -- )   by-clear-except[ x y ]: clear * - x y
 \   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
-\   rules-given ( "rules ]" -- )   add[ safe a simp b c ], behind by-aesop; erase[
+\   rules-given ( "rules ]" -- )   add[ safe a simp [ b c ] ], behind by-aesop; erase[
 \   discharger-begun ( -- )       disch[ steps ], there too, up to its ]; or discharger[
 \
 \ Example (rows.fs has the spellings):
@@ -66,8 +66,8 @@ bracket: discharger-signs disch[ ]
   1 and 2 + >r  s" what is lifted, its new type and a proof stand before this word"
   r@ ?at-most  r> ?values ;
 : lift-head ( n T -- p )   \ lift n to T
-  >r  s" lift" stands-for wrapped swap alone part+  s" to" stands-for part+
-  r> alone part+ ;
+  >r  s" lift" stands-for wrapped swap with-more part+  s" to" stands-for part+
+  r> with-more part+ ;
 : lifted ( n T | n T h "name" -- )
   ?steps  step-name s" -using" text-ends? {: using? :}  using? ?lifted
   using? if -rot lift-head swap 5 using+ else lift-head then  step+ ;
@@ -89,9 +89,10 @@ bracket: discharger-signs disch[ ]
 \ ---- Settings of a step with a value: (maxSteps := 100), (disch := simp).
 : ?in-list ( -- )
   ?open in-rules? 0= s" a setting stands in the list of a step, by-simp[ ... ]" ?refuse ;
-: setting-given ( v "name" -- ) ?in-list named-argument head-longer ;
+: setting-given ( v "name" -- )
+  ?in-list 1 ?values  dup has-mark? ?unmarked  named-argument head-longer ;
 : word-without-bracket ( -- p )   \ disch of disch[
-  the-token 1- here-place token ;
+  the-token 1- stands-for ;
 : discharger-begun ( -- )
   ?in-list  s" (" stands-for wrapped  word-without-bracket part+  s" :=" stands-for part+
   0 discharger-signs block-opened ;
@@ -99,8 +100,8 @@ bracket: discharger-signs disch[ ]
   discharger-signs newest-is? 0= if false exit then
   steps-done s" )" stands-for part+ head-longer  true ; is discharger-ended?
 
-\ by-aesop add[ safe a simp b c ] is aesop (add safe a, simp [b, c]): each rule has words
-\ that say what it is, and behind them its names.
+\ by-aesop add[ safe a simp [ b c ] ] is aesop (add safe a, simp [b, c]): each rule has
+\ words that say what it is, and behind them its names; some need no brackets.
 name-table: rule-words
 rule-words these-names safe norm unsafe apply simp unfold constructors forward destruct
 rule-words these-names cases
@@ -113,13 +114,27 @@ rule-words these-names cases
   {: n p :}  n 1 > if n rule-signs enclosed then  p swap part+ ;
 : rule-word+ ( v1 .. vn n p -- p )   \ behind names it begins another rule
   over if rule-names+ comma part+ else nip then  here-token part+ ;
+: names-taken ( "names ]" -- v1 .. vn n )
+  0 begin next-token 2dup list-end? 0= while ?name here-token swap 1+ repeat
+  2drop  dup 0= s" a name must stand between the brackets" ?refuse ;
+: rule-value ( c-addr u -- v )   \ a name, or some: [ a b ]
+  2dup s" [" lfa-token= if 2drop names-taken rule-signs enclosed exit then
+  ?name here-token ;
 : rule-token ( .. n p c-addr u -- .. n' p' )
-  {: n p a u :}  a u rule-word? if n p rule-word+ 0 swap else
-    a u ?name here-token  n 1+ p then ;
+  {: n p a u :}
+  a u rule-word? if n p rule-word+ 0 swap else a u rule-value  n 1+ p then ;
 : rules-to ( p "rules ]" -- p )
   0 swap begin next-token 2dup list-end? 0= while rule-token repeat 2drop rule-names+ ;
+\ In t <;> u the words behind it go to u: what stands behind the last <;>.
+: begins-step ( p part -- p' )
+  dup piece-text s" <;>" lfa-token= if nip next-part else drop then ;
+: step-at-end ( p -- p' )
+  dup first-part begin dup while tuck begins-step swap next-part repeat drop ;
+: ?aesop ( p -- p )
+  dup step-at-end ['] first-part outermost piece-text s" aesop" search nip nip 0=
+  s" rules like these stand behind by-aesop" ?refuse ;
 : rules-given ( "rules ]" -- )   \ add[ and erase[
-  to-last  word-without-bracket s" (" stands-for wrapped swap part+ rules-to
+  to-last ?aesop  word-without-bracket s" (" stands-for wrapped swap part+ rules-to
   s" )" stands-for part+  part+ drop ;
 text-close
 base !   \ the BASE this file was loaded with

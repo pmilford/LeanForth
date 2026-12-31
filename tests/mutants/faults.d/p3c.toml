@@ -24,7 +24,7 @@ quick = true
 [[fault]]
 id = "p3c-init-of-closed-term"
 file = "src/il/load.fs"
-old = ''': initialised ( c-addr u -- info ) declared dup info-lazy @ ?bad ;'''
+old = ''': initialised ( c-addr u -- info ) declared dup late-unmark dup info-lazy @ ?bad ;'''
 new = ''': initialised ( c-addr u -- info ) declared ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3c (review tr-p3b H1): an N record of a closed term is accepted; its init function never runs and its opaque body panics at the first read"
@@ -78,9 +78,9 @@ quick = true
 [[fault]]
 id = "p3c-closed-term-not-persistent"
 file = "src/il/emit.fs"
-old = '''dup info-thunk @ execute over swap persistent
+old = '''dup computed over swap persistent
   over info-cell @ !'''
-new = '''dup info-thunk @ execute
+new = '''dup computed
   over info-cell @ !'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3c (review tr-p3b L6): a closed term's value is kept without being marked persistent, so a later dec frees what the cell still holds"

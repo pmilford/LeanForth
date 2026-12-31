@@ -227,5 +227,22 @@ T{ ' never-lets path2 sg sections-write-if  path2 delete-file drop  ' never-lets
 T{ path2 sg sections-write -> outcome-ok }T
 T{ longname 501 sg sections-write -> outcome-full }T
 T{ s" lf-sections-no-dir/x.bin" scratch-file sg sections-write -> outcome-invalid }T
+\ Another word that makes the sections' SHA-256s: asked for each section written and read, and
+\ its answer is what counts; the header's own is made here, so any reader opens the file.
+variable asked  variable wrong-by  create own-hash /sha256 allot
+: own-sum ( c-addr u digest -- )
+  {: a u d :}  1 asked +!  own-hash sha256-init  a u own-hash sha256-update
+  d own-hash sha256-final  wrong-by @ d c@ + d c! ;
+create back 8 allot
+: by-own ( -- ) sg sections-init ['] own-sum sg sections-hasher! ;
+: read-by-own ( -- outcome outcome' )
+  by-own path2 sg sections-open  back 8 1 sg sections-read  sg sections-close drop ;
+T{ 0 wrong-by ! 0 asked !  by-own  tiny 1 1 1 sg sections-add drop  tiny 1 1 2 sg sections-add drop
+   path2 sg sections-write asked @  read-by-own asked @ -> outcome-ok 2 outcome-ok outcome-ok 3 }T
+T{ 1 wrong-by ! read-by-own  back c@ -> outcome-ok outcome-rejected 0 }T
+T{ sg sections-init path2 sg sections-open back 8 0 sg sections-read sg sections-close
+   -> outcome-ok outcome-ok outcome-ok }T
+\ The header as the file has it.
+T{ sg sections-header path2 slurp drop 4096 compare  sg sections-header nip -> 0 4096 }T
 
 bye

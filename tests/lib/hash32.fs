@@ -73,4 +73,21 @@ T{ fnv64-codes bytes256 256 fnv64-text -> 8204363236661433396 477462080094910621
 T{ fnv64-start 7 ' fnv64-step rs-checked -> fnv64-start 7 fnv64-step }T
 [then]
 T{ s" fnv64-prime" lf-lib search-wordlist s" fnv64-step" lf-lib search-wordlist nip -> 0 -1 }T
+\ ---- hash-cell and hash-folded, for tables in memory: a step is a product by an odd
+\ factor and a sum, so one to one in each cell; keys that differ in one bit alone, whichever
+\ it is, differ in the folded hash; its low 10 bits spread 512 such neighbours.
+T{ hash-golden 1 and  0 0 hash-cell  0 1 hash-cell  1 1 hash-cell
+   -> 1 0 1 hash-golden 1+ }T
+: one-hash ( k -- h ) 0 hash-cell hash-folded ;   \ of a key of one cell, as memo.fs
+: bit-kept? ( k -- flag ) 1 swap lshift one-hash 0<> ;
+T{ :noname true cell-bits 0 do i bit-kept? and loop ; execute -> true }T
+create hit 1024 allot
+: spread-over ( shift -- n )   \ of 512 keys i * 2^shift: the low 10 bits that occur
+  hit 1024 erase  512 0 do i over lshift one-hash 1023 and hit + 1 swap c!
+  loop drop  0 1024 0 do hit i + c@ + loop ;
+\ (Random keys would hit 403 of them; here 175, for 2^49, to 512. What that costs a table,
+\ and larger families: htab-counted.fs.)
+: spreads? ( -- flag ) true cell-bits 9 - 0 do i spread-over 150 > and loop ;
+T{ spreads? -> true }T
+
 bye

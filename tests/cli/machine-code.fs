@@ -51,6 +51,21 @@ T{ 0 s" /lf/src/kernel/check.fs" in-gforths false named-class
 T{ 0 word-class-of  ' type now-class  ' see now-class
    -> threaded-word inner-word inner-word }T
 
+\ A file's class is found once and kept: each word has the class of its own file.
+: of-its-file? ( word -- flag )
+  word-xt @ dup now-class swap file-of file-class = ;
+: classes-found ( -- n ) source-files classes-kept memo-count ;
+: not-of-its-file? ( word -- flag ) of-its-file? 0= ;
+: ones-not-so ( -- n )
+  0 words-found slab-count 0 ?do i found not-of-its-file? - loop ;
+T{ words-found slab-count 10000 > native-engine? =  ones-not-so
+   classes-found dup 100 > native-engine? = swap files-loaded <= -> true 0 true true }T
+
+\ checker-loaded forgets the classes found before it: they are of the files loaded until then.
+: last-again ( n -- ) source-files checkers-last# ! ;
+T{ source-files checkers-last# @  ' see now-class drop
+   classes-found 0> checker-loaded classes-found  rot last-again -> true 0 }T
+
 \ How many words that is, for the reports; and none found the region full.
 T{ code-words @ 5000 > words-without-room @ without-room -> native-engine? 0 0 }T
 
@@ -103,7 +118,7 @@ T{ threaded-word ' coded? classed  threaded-word ' has-way? classed -> 0 0 }T
 T{ inner-word ' coded? classed 0 500 either >  inner-word ' has-way? classed -> true 0 }T
 T{ translated-word ' coded? classed  translated-word ' has-way? classed = -> true }T
 T{ translated-word ' coded? classed 14000 8000 either > -> true }T
-T{ translated-word ' uncoded? classed 160 < -> true }T   \ (153 on 2026-12-30: floating point, processes, a file lock)
+T{ translated-word ' uncoded? classed 175 < -> true }T   \ (166 on 2026-12-31: floating point, processes, a file lock, files mapped)
 T{ code-used code-size 2/ < -> true }T   \ all found room
 
 \ ---- The checker translated: 11 words of its folders have no code: three, of the staged

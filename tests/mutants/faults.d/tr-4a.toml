@@ -518,8 +518,8 @@ reason = "every visible ConstantInfo written as an axiom"
 [[fault]]
 id = "tr4a-verdict-culprit-unnamed"
 file = "src/bridge/add-decl.fs"
-old = '''cl-culprit ?dup 0= if 0 box then msg-name+'''
-new = '''0 box msg-name+'''
+old = '''if s" it uses the imported '" msg-new swap msg-name+'''
+new = '''if s" it uses the imported '" msg-new nip 0 box msg-name+'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the imported constant that failed not named"
 

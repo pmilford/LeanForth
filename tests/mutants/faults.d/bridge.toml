@@ -78,8 +78,8 @@ reason = "liftLooseBVars lowers instead of lifting"
 [[fault]]
 id = "bridge-lower-guard"
 file = "src/bridge/bvars.fs"
-old = '''  2dup swap unbox swap unbox u< if 2drop dup inc exit then u32s lower ;'''
-new = '''  u32s lower ;'''
+old = '''  2dup swap unbox swap unbox u< if 2drop dup inc exit then both-u32 lower ;'''
+new = '''  both-u32 lower ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "lowerLooseBVars: s < d not given back unchanged"
 

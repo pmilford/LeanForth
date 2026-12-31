@@ -2681,6 +2681,10 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 
 - 1 is a yes to the merge and the push under the condition that was asked: the full test run is clean.
 - 3 holds for a text (`.lf`) only, and the report goes on naming both classes. 4 comes with the next batch.
+- 4 as built, on branch `tr-spell`: ten rows of the table as they stood. No. 10 stood there as `T var: tuple[ a b ] p {_|_}`; it could not be built, since `var:` takes no value and one to its left would be ambiguous.
+  It is `T explicit: tuple[ a b ] p {_|_}`. In the row of the fields, `[C x]` without a name does not exist in Lean's grammar: such a field always has a name, `C x $ instance: h`.
+  Two spellings came after the answer: `c by-if { s } else { t }` (an `if` without a name as a step) and `deprecated_module[[ (since := "...") ]]`. **These three choices are the coordinating agent's, not the owner's:** chosen after the
+  owner's yes of 2026-12-29, not approved one by one; the owner was told of them the same day. They were open to change ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), "Asked for by `Mathlib/Order`") until the owner approved them with batch five on 2026-12-30 (below).
 - Not covered: kept proofs as the default (ADR 0029, slice 4), and slices 2 and 4 of ADR 0035.
 
 **Added in the same message:**
@@ -2696,3 +2700,67 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 - Decided so: `--final` uses it like every other run ([ADR 0034](../adr/0034-machine-code.md), amendment). `--no-machine-code`, with `--final` too, is the all-Forth answer. The kernel reviewer had advised to leave `--final` as Forth.
 - Every test that runs LeanForth runs both ways in the full tier ([TESTING_STRATEGY.md](../development/TESTING_STRATEGY.md), "Both ways").
 - Unchanged, and to be asked again if it is to change: saved snapshots and run records are made as Forth.
+
+## The class `quoted` of the comparison for every sign (2026-12-29)
+
+**Asked:** may the class `quoted` of `--compare` hold every sign's helper of type `Lean.Macro`, not only that of a `local` sign? For LeanForth texts only, still named in the report. Recommended: yes. Two of the 1,793 files of Mathlib run so
+far need it (`Mathlib/Data/Bundle`, `Mathlib/Data/Set/Card`), one constant each, where only the made-up number of a `variable` command differs.
+The risk, as told: a file built to deceive could hide a misleading notation that it never uses itself. It does not affect which proofs are accepted.
+
+**Answered** (2026-12-29, about 21:25): "yes to the index file and the compare change". Only the second concerns this. The condition: its test and an independent review are clean.
+
+- Built on branch `tr-spell`. The test is `tests/elab/convert/open-signs.lean`: a public sign that means the other of two variables is `different` where a statement uses it. [ELAB.md](../user/ELAB.md) says what the class does not show.
+
+## Batch five: the index beside the seeds, two warm processes, `init_quot`, the new spellings (2026-12-30)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-30, in the summary of the morning at 07:28 and a message at 07:35, each question with a recommendation):
+
+1. *May batch five (branch `tr-batch-5`) be merged into `main` and pushed once its tests are clean?* It has:
+   - the new spellings of LeanForth text, among them the three that the coordinating agent had chosen (`T explicit: tuple[ a b ] p {_|_}`, `c by-if { s } else { t }`, `deprecated_module[[ ... ]]`), and the class `quoted` of
+     `--compare` for every sign's helper (the section above);
+   - a faster walk over the terms of imported files, with two new refusals of malformed ones, and cheaper look-ups in the checker's tables;
+   - the index beside the seeds ([ADR 0036](../adr/0036-seed-index.md)), and `leanforth warm --jobs 2` ([ADR 0035](../adr/0035-warm.md));
+   - `init_quot` in a file, and an unsafe `inductive` ([ADR 0037](../adr/0037-quotient-in-the-session.md); [ADR 0023](../adr/0023-relaxed-mode.md), Amendment 1);
+   - the repairs of branch `tr-repairs`: a second proof of a theorem of two modules is checked as its own by `check --olean --session`, and an unsafe mutual group taken from an import is audited whole.
+2. *May LeanForth know the SHA-256 of the three seeds of pinned Lean* (`--final` refuses others, other runs say so, one's own seeds by an option)? To be built on a branch.
+3. *May the words for programs be built as the page for the owner proposes?* Its five questions, each with yes recommended: `do[ ... ]do`; pictures that stay in Lean's order and are counted by themselves; `do-` before the words
+   for actions; three pieces of work one after the other; the rare rest stays Lean text (the design is on branch `tr-programs`).
+4. *May the report on BI-37 ([BEYOND_LEAN.md](BEYOND_LEAN.md)) be written for Lean's authors?* The owner sends it.
+5. *May a list of checked module files be built on a branch?* After an independent review of its design.
+
+**Answered** (2026-12-30, about 10:00): "yes to your open questions and merge".
+
+- Read by the coordinating agent as a yes to all five, as recommended. 1 is a yes to the merge and the push under the condition that was asked: the tests are clean.
+- 2 and 5 are approved for branches only; whether they go into `main` is asked again.
+- Not covered: kept proofs as the default (ADR 0029, slice 4), and the amendment of ADR 0035 on a clean checker that waits.
+
+## Batch six: the protection of the start files, `leanforth build`, the repair of the kept proofs, the faster code generator (2026-12-30)
+
+Written down by the agent that joins the branches; the coordinating agent asked the owner and passed on the owner's words.
+
+**What was asked** (2026-12-30): "May I merge this batch (the protection of the start files, `leanforth build`, the repair of the kept proofs and the faster code generator) into `main` and push it to GitHub once its full tests are clean?"
+
+What the owner had been told of it:
+
+- The start files are the three seeds ([ADR 0040](../adr/0040-pinned-seeds.md)): `--final` refuses seeds that LeanForth does not know, and every other run with them ends with status 6 at best.
+- `leanforth build` makes the first 50 files of `Init` ([BUILD.md](../user/BUILD.md)).
+- The list of checked module files is dropped.
+- The words for programs and the repair of the grouping are not in the batch.
+
+**Answered** (2026-12-30, about 21:55): "Yes to the merge."
+
+- A yes to the merge and the push under the condition that was asked: the full tests are clean.
+- Not covered: the mapping of module files and the list of the good ones ([ADR 0038](../adr/0038-mapped-module-files.md), [ADR 0039](../adr/0039-checked-module-files.md)). Their code is in the batch, switched off; the coordinating agent
+  has it deleted in the next batch. Nor anything else that was not named in the question.
+
+## Gforth 1.0.0 is dropped, 1.0.2 is the one (2026-12-30)
+
+Written down by the agent that joins the branches; the coordinating agent passed on the owner's words.
+
+**The owner's words** (2026-12-30, between 22:00 and 22:20): "I think we can drop gforth1.0 support and switch completely to 1.0.2".
+
+- Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
+- Gforth 0.7.3 stays as it is.
+- Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.

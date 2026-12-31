@@ -1,4 +1,4 @@
-\ Run: .tools/gforth/bin/gforth tests/program/program-depth.fs
+\ Run: .tools/gforth-1.0.2/bin/gforth tests/program/program-depth.fs
 include ../support/tester.fs
 require ../../src/program/program-depth.fs
 

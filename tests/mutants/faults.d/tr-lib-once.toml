@@ -141,7 +141,7 @@ reason = "a constant that the caller has does not count as written"
 [[fault]]
 id = "libonce-doubt-stands"
 file = "src/cli/elab-all.fs"
-old = '''pk part-status @ whole-status? or'''
+old = '''pk part-status @ at-best? or'''
 new = '''drop true'''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "a report over the library that refuses something is given, not checked again without it"

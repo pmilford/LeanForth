@@ -82,6 +82,16 @@
   "reason": "false positive: an outcome chain of different steps on outcome.fs's ok-with/ok-and/ok-then?, already the shared words",
   "tokens": 14
  },
+ "09150979d2b8": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/rt/region.fs:fields-moved",
+   "src/rt/region.fs:fields-there"
+  ],
+  "reason": "accepted: the loop over an object's fields, for a file that was moved and for one that lies at its address (ADR 0038); one word would take the step as an execution token, an EXECUTE for each of Mathlib's 506 million fields",
+  "tokens": 10
+ },
  "092c34d6aa4d": {
   "copies": 2,
   "kind": "shape",
@@ -216,6 +226,16 @@
   ],
   "reason": "false positive: a two-way choice on a flag or a field between two different words",
   "tokens": 8
+ },
+ "1a5d5cf48f0c": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/tactic-syntax.fs:lft-flags-of",
+   "src/rt/region-map.fs:map-bits"
+  ],
+  "reason": "false positive: the idiom `find dup if field @ then` over a syntax node's flags and a mapped file's object map",
+  "tokens": 6
  },
  "1c5d13253218": {
   "copies": 2,
@@ -512,6 +532,16 @@
   ],
   "reason": "false positive: the guarded test `x-tag if zero = else false then` of a view and of a level, different readers",
   "tokens": 7
+ },
+ "40761370ea49": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/cli/leanforth.fs:cli-elab-layered?",
+   "src/cli/warm.fs:quick-yes?"
+  ],
+  "reason": "false positive: `x? field @ 0<> and`, two flags of two commands",
+  "tokens": 6
  },
  "463da21283da": {
   "copies": 2,
@@ -1692,15 +1722,17 @@
   "tokens": 7
  },
  "ca3a2c479aab": {
-  "copies": 4,
+  "copies": 6,
   "kind": "shape",
   "members": [
+   "src/cli/elab-all.fs:.all-checked",
    "src/cli/elab-all.fs:list-begun",
    "src/front/tactic-syntax.fs:lft-bare-alt",
    "src/kernel/env-schedule.fs:lf-sch-builtins-make",
-   "src/program/verify-runner.fs:pv-work"
+   "src/program/verify-runner.fs:pv-work",
+   "src/rt/region.fs:file-it"
   ],
-  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front but lft-bare-alt (TB2 blocks 3), which shares only lft-arrow! lft-opened with lft-headed: a shape, no copy to extract (review tb2-blocks3 finding 4); list-begun is six steps of a run, one after another",
+  "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front but lft-bare-alt (TB2 blocks 3), which shares only lft-arrow! lft-opened with lft-headed: a shape, no copy to extract (review tb2-blocks3 finding 4); list-begun is six steps of a run, one after another, .all-checked six lines of a report",
   "tokens": 6
  },
  "cb3247c9476a": {
@@ -1796,16 +1828,6 @@
   "reason": "planned: 9.4.8k front batch (reuse-front, after s2-unfold merge A): every copy in src/front",
   "tokens": 7
  },
- "d5f11349513c": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/text/open.fs:explicit",
-   "src/text/open.fs:explicit-all"
-  ],
-  "reason": "accepted: the words of the text's binders, one line each, by the signs, how names are read and what the declaration takes; a table would be no shorter and hide their stack comments",
-  "tokens": 6
- },
  "d78a5d876abb": {
   "copies": 3,
   "kind": "shape",
@@ -1816,16 +1838,6 @@
   ],
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 11
- },
- "d7e182cef6de": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/core/generation-handles.fs:lf-stamp-same",
-   "src/core/terms.fs:lf-tnode-same"
-  ],
-  "reason": "false positive: two htab same-hooks of different records (a stamp unit's term, a leaf's node)",
-  "tokens": 6
  },
  "dd3adb4fa8c6": {
   "copies": 2,

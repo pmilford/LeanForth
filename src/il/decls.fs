@@ -97,7 +97,7 @@ begin-structure /lean-info
   field: info-io       \ an IO Unit init declaration (N fact without a function)
   field: info-sig      \ the signature for run (cell-counted text), or 0
   field: info-obj      \ its result is an object (a constant's value is marked persistent)
-  field: info-lazy     \ constant: 0, or a closed term (L record) unread 1, read 2
+  field: info-lazy     \ constant: 0, or how its first read computes it (emit.fs's lazy-)
   field: info-skip     \ extern: bit i set when parameter i is erased or void (not in C)
   field: info-voids    \ function: its trailing void parameters (not in its C call),
                        \ -1 when a void one comes before another (never bound)
@@ -123,26 +123,33 @@ lf-il-private set-current
 : rt-search ( c-addr u -- xt n | 0 )
   2dup lf-rt search-wordlist ?dup if 2swap 2drop exit then lf-rt-hooks search-wordlist ;
 lf-il set-current
-\ The record of a declaration's name; found or made. info-lay: a new empty record in no
-\ table, for a run's program.
-: info-find ( c-addr u -- info | 0 ) lean-decls search-wordlist if info-body else 0 then ;
-: info-lay ( c-addr u -- info ) align here /lean-info allot dup /lean-info erase
-  here over info-name ! -rot cell-counted, ;
-: info-make ( c-addr u -- info )
-  2dup info-find ?dup if nip nip exit then
-  2dup lean-decls ['] create named-in info-lay ;
-\ A record's name.
-: info-name@ ( info -- c-addr u ) info-name @ cell-count ;
 \ The compiled program is the process's image, as Lean's native code is
 \ (docs/design/TRANSLATION_ROUTE.md, amendment of 2026-12-19): loaded before
 \ any run, then sealed: no declaration is added afterwards (emit.fs refuses it).
 \ What is still written then, by the one task that runs compiled code: a body compiled
-\ at its first use (stubs.fs) and a closed term's value (emit.fs).
+\ at its first use (stubs.fs), a closed term's value (emit.fs), and the record of a name
+\ that the seeds' index has (ADR 0036), made when it is first asked for.
 lf-il-private set-current
-variable sealed
+begin-structure /image
+  field: image-sealed
+  field: image-index   \ the seeds' index (seed-index.fs) that info-find asks, or 0
+end-structure
+create image /image allot  image /image erase
 lf-il set-current
-: lean-code-seal ( -- ) true sealed ! ;
-: lean-code-sealed? ( -- flag ) sealed @ ;
+: lean-code-seal ( -- ) true image image-sealed ! ;
+: lean-code-sealed? ( -- flag ) image image-sealed @ ;
+\ The record of a declaration's name; found or made, or made from the seeds' index
+\ (load-indexed.fs's word). info-lay: a new empty record in no table, for a run's program.
+defer index-asked ( c-addr u index -- info | 0 )
+: info-find ( c-addr u -- info | 0 )
+  2dup lean-decls search-wordlist if info-body nip nip exit then
+  image image-index @ ?dup if index-asked else 2drop 0 then ;
+: info-lay ( c-addr u -- info ) align here /lean-info allot dup /lean-info erase
+  here over info-name ! -rot cell-counted, ;
+: info-new ( c-addr u -- info ) 2dup lean-decls ['] create named-in info-lay ;
+: info-make ( c-addr u -- info ) 2dup info-find ?dup if nip nip exit then info-new ;
+\ A record's name.
+: info-name@ ( info -- c-addr u ) info-name @ cell-count ;
 1 constant init-held  -1 constant init-cut
 : init-symbol? ( c-addr u -- n ) lean-inits search-wordlist if execute else 0 then ;
 : init-symbol-add ( c-addr u n -- flag ) {: c u n :} c u init-symbol? lean-code-sealed? or

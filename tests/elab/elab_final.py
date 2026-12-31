@@ -286,7 +286,6 @@ def number(expect, tree, options, away):
     changes = {   # each undone before the next
         "the file": (other.folder / "Good.lean", b"theorem good", b"theorem gooD"),
         "a module file": (other.folder / "lib/M.olean", b"nothing rests", b"nothing_rests"),
-        "a seed": (other.folder / "seeds/init.seed", b"2937522d8d804f58f02bafc Init", b"2937522d8d804f58f02bafc init"),
         "LeanForth's source": (program / "src/kernel/whnf.fs", b"\\ ", b"\\\t"),
         "a start script": (program / "scripts/leanforth-run.sh", b"# ", b"#\t"),
     }

@@ -98,4 +98,4 @@ K4 and K5 are tr-batch-5's. The rest, beside the trust review's A1 ([2026-12-30-
 - **K3:** `sp-seen` is a `/duo`, asked by `duo-met?`.
 - **K6:** the header says it. The same chain with a return stack of 128 KB: status 5, "internal fault: a Forth exception (THROW -5)".
 - Of the reviewer's own faults that no test sees, `sd-own` kept after a refusal is planted now (`second-refused-slot-kept`), and `sp-stands`
-  kept over modules is a question of names out of a module's reach: plan row 9.4.9zzzo.
+  kept over modules is a question of names out of a module's reach: plan row 9.4.9zzzq.

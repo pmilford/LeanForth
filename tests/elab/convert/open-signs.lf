@@ -1,0 +1,44 @@
+/-! Signs for all files whose helpers hold the made-up name of a variable. There are two variables r:
+the sign means the second. -/
+variable
+  Type implicit: α
+  α α Prop → → implicit: r
+end variable
+variable
+  α α Prop → → implicit: r
+end variable
+
+set_option quotPrecheck false in
+infixl :50 " ≼ " := r end infixl
+
+theorem all_of
+  α explicit: x x x ≼ ∀ explicit: h
+  α explicit: x x x ≼ ∀
+:= h
+end all_of
+
+theorem both_ways
+  α explicit:[ x y ] x y ≼ r y $ x $ → ∀ explicit: h
+  α explicit:[ x y ] x y ≼ r y $ x $ → ∀
+:= h
+end both_ways
+
+/-! The name of an argument that is a variable's too, in a namespace. -/
+def twice
+  Type explicit: α
+  α explicit: x
+  α α ×
+:= tuple[ x x ]
+end twice
+
+namespace Pairs
+
+scoped notation "⟪" x "⟫" := ' twice Nat named: α $ x $ end notation
+
+theorem of_two
+  2 ⟪_⟫ tuple[ 2 2 ] =
+:= rfl
+end of_two
+
+end Pairs
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 418fc6249fe365026f32ccf8051b462083830c1a6dbd49d6564bfab1f0a9db9f

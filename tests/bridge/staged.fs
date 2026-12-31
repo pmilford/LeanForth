@@ -65,7 +65,7 @@ T{ 1 2 made 0 lam-n let-of under 3 4 made 0 lam-n let-of under both -> cmp-renum
 T{ 1 2 made prop A 0 bv 0 expr-mk-let under 3 4 made prop A 0 bv 0 expr-mk-let under both
    1 2 made prop A 0 bv 0 expr-mk-let under s" y" nm prop A 0 bv 0 expr-mk-let under both
    -> cmp-renumbered true cmp-near true }T
-\ A made-up number in a name that Lean's helper of a file's own sign holds as data (quoted.fs):
+\ A made-up number in a name that Lean's helper of a sign holds as data (quoted.fs):
 \ a class of its own both ways, and a difference in any other constant.
 include quoted-names.fs
 T{ 1 2 q around in-sign 1 3 q around in-sign both  1 2 q in-sign 4 2 q in-sign both -> cmp-quoted true cmp-quoted true }T
@@ -76,7 +76,9 @@ T{ 1 2 q s" p" cst t-of 1 3 q s" p" cst t-of both -> cmp-different true }T
 : no-sign-both ( i -- how same? ) no-signs-with both ;
 T{ 0 no-sign-both 1 no-sign-both 2 no-sign-both 3 no-sign-both
    -> cmp-different true cmp-different true cmp-different true cmp-different true }T
-T{ 4 no-sign-both 5 no-sign-both 6 no-sign-both -> cmp-different true cmp-different true cmp-proof true }T
+T{ 4 no-sign-both 5 no-sign-both -> cmp-different true cmp-proof true }T
+T{ 1 2 q in-open-sign 1 3 q in-open-sign both  1 2 q in-scoped-sign 1 3 q in-scoped-sign both
+   -> cmp-quoted true cmp-quoted true }T
 T{ s" d" A 1 2 q 1 def ci s" d" type0 1 3 q 1 def ci both -> cmp-different true }T
 \ (A pair alike with such names is none without: asked twice, and the other way round.)
 T{ staged-new 1 2 q around in-sign put' 1 3 q around in-sign put' 2dup staged-how -rot 2dup staged-how -rot near?

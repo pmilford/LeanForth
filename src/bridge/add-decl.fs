@@ -326,7 +326,8 @@ lf-bridge-private set-current
 \ ---- What the declaration needs: every constant its type and value use, checked before
 \ it (bridge/session.fs's ks-need); the first that failed, in this call or an earlier one.
 \ How a constant failed, and the exit code.
-\ (Without a reason of the closure's; by the outcome.)
+\ (Without a reason of the closure's; by the outcome. With no name to close, how+ drops
+\ the quote.)
 texts-begin
   s" ', which was not refused" text,
   s" ', which LeanForth's kernel refused as malformed" text,
@@ -337,19 +338,21 @@ texts-begin
   s" ', whose check ran out of memory" text,
 texts-end constant failures-how
 : failed-how ( outcome -- c-addr u ) failures-how texts-at ;
-: uses-import ( -- s )
-  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
+: uses-import ( -- s )   \ no culprit: a term of the declaration itself was refused
+  cl-culprit ?dup if s" it uses the imported '" msg-new swap msg-name+
+  else s" it holds a term of its own" msg-new then ;
+: how+ ( s c-addr u -- s' ) cl-culprit 0= if 1 /string then msg+ ;
 \ (Lean checks no imported constant over the view of a `module` file: a refusal by a check
 \ there is a limit of LeanForth's, not the import's fault, but for `told?`. Where the
 \ imports are assumed only their form is looked at, which is theirs, unless what is
 \ wanting is a constant that the file does not see: a block's recursor can be one.)
 : exported-text ( -- s )
   uses-import
-  s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
+  s" ', which LeanForth cannot check without the hidden parts of the imports" how+ ;
 : need-text ( -- s )
   uses-import
-  cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
-  cl-outcome failed-how msg+ ;
+  cl-reason ?dup if swap s" ': " how+ swap string-text msg+ exit then
+  cl-outcome failed-how how+ ;
 \ (That another constant of the name was checked is a reason of its own. So is an unsafe
 \ or partial constant under a safe one: Lean's kernel lets no module have that, and the
 \ module itself says which constant is one, so the import is at fault here too; and so is

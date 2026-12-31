@@ -809,16 +809,17 @@ variable run-clock  0 run-clock !
   2dup 1 facts-of 2drop drop >r 3 facts-of 2drop drop r> = ;
 : nested ( -- c-addr u ) s" tests/cli/nested.ndjson" ;
 \ The parts of the driving context's input a worker reads in place
-\ (check-run.fs's ck-parts): the view's node, field and binder tables and
-\ its leaves, the declarations, their name index and inductive data, the
-\ references, their level pairs and their table; per part its header
+\ (check-run.fs's ck-parts): the view's node array (two blocks), field and
+\ binder tables and leaves, the declarations, their name index and
+\ inductive data, the references, their level pairs and their table; per part its header
 \ cells, the block's and the count's.
 lf-lib-private order+
 : htab-cells ( htab -- a c ) dup htab-block swap htab-entries ;
 : slab-cells ( slab -- a c ) dup slab-block swap slab-used ;
 : store-cells ( store -- a c ) dup store-block swap store-count ;
+: nodes-cells ( -- a c ) lf-term-view lf-tview-nodes sparse-index slab-cells ;
+: pages-cells ( -- a c ) lf-term-view lf-tview-nodes sparse-pages slab-cells ;
 order-
-: nodes-cells ( -- a c ) lf-term-view lf-tview-nodes htab-cells ;
 : fields-cells ( -- a c ) lf-term-view lf-tview-fields htab-cells ;
 : binders-cells ( -- a c ) lf-term-view lf-tview-binders htab-cells ;
 : leaves-cells ( -- a c ) lf-term-view lf-tview-leaves slab-cells ;
@@ -828,8 +829,9 @@ order-
 : refs-cells ( -- a c ) lf-crefs store-cells ;
 : pairs-cells ( -- a c ) lf-cref-pool slab-cells ;
 : table-cells ( -- a c ) lf-cref-table htab-cells ;
-create part-cells ' nodes-cells , ' fields-cells , ' binders-cells , ' leaves-cells ,
-  ' decls-cells , ' names-cells , ' more-cells , ' refs-cells , ' pairs-cells , ' table-cells ,
+create part-cells ' nodes-cells , ' pages-cells , ' fields-cells , ' binders-cells ,
+  ' leaves-cells , ' decls-cells , ' names-cells , ' more-cells , ' refs-cells ,
+  ' pairs-cells , ' table-cells ,
 \ Freeing a worker frees none of those blocks (shared input, ADR 0016
 \ S8): while a worker is made and freed no FREE meets one of them
 \ (tests/support/heap-watch.fs). This runs before any run with workers,
@@ -839,7 +841,7 @@ create part-cells ' nodes-cells , ' fields-cells , ' binders-cells , ' leaves-ce
 \ double-free abort inside a worker task, after which the process only
 \ waits, with no CPU used, until the fault runner's 120 s timeout.
 : part-block ( k -- addr ) cells part-cells + @ execute drop @ ;
-: lent-watched ( -- ) heap-unwatch 10 0 do i part-block heap-watch-block loop ;
+: lent-watched ( -- ) heap-unwatch 11 0 do i part-block heap-watch-block loop ;
 variable lent-home
 : lent-freed ( -- n )
   fresh lent-home ! 20000000 ck-start nested false ck-load drop lent-watched
@@ -963,8 +965,10 @@ get-order lf-lib-private swap 1+ set-order
 : htab-mix ( h htab -- h' ) dup htab-block @ swap htab-slots u32s bytes-mix ;
 previous
 : slab-mix ( h slab -- h' ) 0 over slab-at swap slab-bytes bytes-mix ;
+: units-mix ( h addr n -- h' ) 4 * bytes-mix ;
 : view-mix ( h -- h' )
-  lf-term-view >r r@ lf-tview-nodes htab-mix r@ lf-tview-fields htab-mix
+  lf-term-view >r r@ lf-tview-nodes sparse-index-part units-mix
+  r@ lf-tview-nodes sparse-pages-part units-mix r@ lf-tview-fields htab-mix
   r@ lf-tview-binders htab-mix r> lf-tview-leaves slab-mix ;
 : stores-mix ( h -- h' )
   lf-input-stores# 0 ?do i lf-input-marked lf-fp-store loop lf-fp-pool lf-fp-more ;
@@ -1090,11 +1094,11 @@ T{ moved-reports -> true true outcome-invalid true }T
 \ not (no worker reads the driving context's headers: they hold copies).
 : bumped? ( addr -- seen? ) 1 cells over +! ck-moved? swap -1 cells swap +! ck-moved? 0= and ;
 : part-seen? ( k -- flag ) cells part-cells + @ execute bumped? swap bumped? and ;
-: parts-seen ( -- n ) 0 10 0 do i part-seen? - loop ;
+: parts-seen ( -- n ) 0 11 0 do i part-seen? - loop ;
 : watched ( -- parts unmoved? seen )
   fresh >r 20000000 ck-start 3 ck-jobs! nested false ck-load drop
   ck-parts# ck-moved? 0= parts-seen ck-release r> back ;
-T{ watched -> 10 true 10 }T
+T{ watched -> 11 true 11 }T
 \ ck-final: n unless the input moved, then at most the slots final at the
 \ last comparison that found no change.
 : final-unit ( -- n1 n2 n3 )

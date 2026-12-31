@@ -1,0 +1,65 @@
+# Planted faults of branch tr-sections-2 (Mathlib by sections, the second batch).
+
+[[fault]]
+id = "sections-later-run-anyway"
+file = "scripts/mathlib-sections.py"
+old = '''if f not in later]'''
+new = ''']'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file left for later is run"
+
+[[fault]]
+id = "sections-blocks-of-all"
+file = "scripts/mathlib-sections.py"
+old = '''if b and set(b.get("folders", self.args.folder)) <= set(self.args.folder)]'''
+new = '''if b]'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a folder's time counts the blocks of the others"
+
+[[fault]]
+id = "sections-lost-file-is-a-result"
+file = "scripts/mathlib-sections.py"
+old = '''if stopped and told["status"] in ENDED:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file whose process was lost counts as done, not as without a result"
+
+[[fault]]
+id = "sections-null-text-stops-the-script"
+file = "scripts/mathlib-sections.py"
+old = '''(told or {}).get("text") or {}'''
+new = '''(told or {}).get("text", {})'''
+test = "python3 tests/scripts/test_mathlib_sections.py"
+reason = "a file whose process was lost ends the script"
+
+[[fault]]
+id = "blanks-lost"
+file = "src/text/tree.fs"
+old = '''string-prefix? if to u + else to then ;'''
+new = '''string-prefix? drop to ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a macro that reads the blanks behind a sign finds none in a Lean part"
+
+[[fault]]
+id = "blanks-unlike"
+file = "src/text/tree.fs"
+old = '''string-prefix? if to u + else to then ;'''
+new = '''string-prefix? drop to u + ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "blanks that the file does not have there"
+
+[[fault]]
+id = "blanks-behind-words"
+file = "src/text/tree.fs"
+old = '''w if to else info to blanks-end then'''
+new = '''info to blanks-end'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a word of the text gets blanks that Lean's parser had in the made text"
+
+[[fault]]
+id = "asked-unmade"
+file = "src/text/ask.fs"
+old = '''  dup 0= if exit then  dup cinfo-val'''
+new = '''  dup cinfo-val'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file that uses f.induct before anything else did ends in an internal fault"

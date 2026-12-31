@@ -891,7 +891,7 @@ class ValidatorFailsClosed(unittest.TestCase):
 
     def test_a_summary_of_the_elab_report_ended_or_stopped(self):
         validator = Validator(json.loads(Path("schemas/elab-report-0.1.schema.json").read_text()))
-        counts = {"format": "leanforth-elab-report", "version": "0.1", "final": False, "accepted": 1,
+        counts = {"format": "leanforth-elab-report", "version": "0.1", "seeds": "known", "final": False, "accepted": 1,
                   "acceptedAuxiliary": 0, "notProved": 0, "relaxed": 0, "refused": 0,
                   "wrongAttempts": 0, "status": 2}
         ended, stopped, shown = {"leanErrors": False}, {"stopped": "why"}, {"leanErrorsShown": False}
@@ -901,6 +901,10 @@ class ValidatorFailsClosed(unittest.TestCase):
             self.assertTrue(validator.errors({**counts, **more}), more)
         del counts["final"]
         self.assertTrue(validator.errors({**counts, **ended}), "a summary says whether the run was a final one")
+        counts = {**counts, "final": False}
+        self.assertEqual(validator.errors({**counts, **ended}), [])
+        del counts["seeds"]
+        self.assertTrue(validator.errors({**counts, **ended}), "a summary says whose seeds it went by")
 
     def test_the_elab_report_of_a_run_that_trusted_its_imports(self):
         """It never calls a declaration accepted or proved, and never has status 0."""
@@ -910,7 +914,7 @@ class ValidatorFailsClosed(unittest.TestCase):
         self.assertEqual(validator.errors(line), [])
         for other in ({"proved": True}, {"verdict": "accepted"}, {"axioms": []}):
             self.assertTrue(validator.errors({**line, **other}), other)
-        full = {"format": "leanforth-elab-report", "version": "0.1", "final": False, "leanErrors": False, "accepted": 0,
+        full = {"format": "leanforth-elab-report", "version": "0.1", "seeds": "known", "final": False, "leanErrors": False, "accepted": 0,
                 "acceptedAuxiliary": 0, "notProved": 0, "relaxed": 0, "refused": 0, "wrongAttempts": 0,
                 "status": 6}
         trusted = {**full, "importsTrusted": True, "acceptedOnTrust": 2, "acceptedOnTrustAuxiliary": 0}

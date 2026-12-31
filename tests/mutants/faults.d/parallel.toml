@@ -39,10 +39,10 @@ reason = "a move made at the last tick, with no hand-out after it, is never foun
 [[fault]]
 id = "parallel-view-part-unwatched"
 file = "src/cli/check-run.fs"
-old = ''': ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes ck-htab@ ;'''
-new = ''': ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes ck-htab@ 2drop 0 0 ;'''
+old = ''': ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-index-part ;'''
+new = ''': ck-nodes@ ( -- addr n ) lf-term-view lf-tview-nodes sparse-index-part 2drop 0 0 ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
-reason = "the view's node table, read in place by every worker, is not watched: a change there goes unseen"
+reason = "the index of the view's node array, read in place by every worker, is not watched: a change there goes unseen"
 
 [[fault]]
 id = "parallel-decls-part-unwatched"

@@ -17,7 +17,8 @@
 \   machine-code-made ( -- )  translates, when all is loaded. Where this Gforth is not
 \       the one it was made for, or its test words answer differently, or there is no
 \       room, nothing is changed, and code-mode-note (code-mode.fs) says which
-\ State: the number of the checker's last file, written while loading.
+\ State: the number of the checker's last file, written while loading; the class of each
+\ file, written while machine-code-made runs.
 
 require ../lib/module.fs
 require ../lib/native/translate.fs
@@ -25,7 +26,12 @@ require ./code-mode.fs
 
 native-host? [if]
 wordlist constant lf-machine-code   lf-machine-code module-open
-variable checkers-last   \ files are numbered in the order they were loaded
+\ What is known of the source files, which are numbered in the order they were loaded.
+begin-structure /source-files
+  field: checkers-last#          \ the number of the checker's last file
+  /memo +field classes-kept      \ 1 + a file's class, by its number
+end-structure
+create source-files /source-files allot   1 1 source-files classes-kept memo-init drop
 : files-loaded ( -- n ) included-files $[]# ;
 : holds? ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : checker-file? ( c-addr u -- flag )
@@ -39,7 +45,7 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ The checker's files are asked for first, wherever LeanForth lies. Gforth's own words
 \ get code for the calls from ours alone, and stay threaded for the rest.
 : beside-checker ( n -- class )
-  checkers-last @ > if translated-word else inner-word then ;
+  source-files checkers-last# @ > if translated-word else inner-word then ;
 : named-class ( n c-addr u translated? -- class )
   {: n a u ours? :}
   a u checker-file? if ours? if translated-word else threaded-word then exit then
@@ -48,8 +54,15 @@ variable checkers-last   \ files are numbered in the order they were loaded
 \ A word whose place in the source is not known stays threaded.
 : file-class ( n -- class )
   dup loadfilename#>str checker-translated? named-class ;
+\ A file's class is found by searches in its path, for its first word, and kept. (All
+\ files are loaded, and the checker's last one is known. What finds no room in memory is
+\ searched for again.)
+: class-found ( n -- class )
+  dup file-class tuck 1+ swap 0 source-files classes-kept memo! drop ;
+: class-of-file ( n -- class )
+  dup 0 source-files classes-kept memo-or-0 dup if nip 1- else drop class-found then ;
 : word-class-of ( addr -- class )
-  addr>view dup if view>filename# file-class else drop threaded-word then ;
+  addr>view dup if view>filename# class-of-file else drop threaded-word then ;
 : reason-of ( code -- mode )
   dup native-other = if drop other-gforth exit then
   dup native-none = if drop no-words exit then
@@ -58,7 +71,8 @@ variable checkers-last   \ files are numbered in the order they were loaded
   dup 0 max code-words !  without-room words-without-room !
   dup 0< if reason-of else drop machine-code then code-mode ! ;
 forth-wordlist set-current
-: checker-loaded ( -- ) files-loaded 1- checkers-last ! ;
+: checker-loaded ( -- )   \ a class kept before would be of the files loaded until then
+  source-files dup classes-kept memo-clear files-loaded 1- swap checkers-last# ! ;
 : machine-code-made ( -- ) ['] word-class-of words-translated code-mode-set ;
 module-close
 [else]

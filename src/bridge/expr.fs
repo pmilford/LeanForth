@@ -165,8 +165,12 @@ macro: hd ( list -- x ) 0 ctor-get ;macro
 : shaped? ( x t n u -- flag ) {: x t n u :}
   x scalar? if false exit then
   x ptr-tag t = x ctor-num-objs n = and x object-byte-size n cells /ctor + u + < 0= and ;
-\ A Nat (a scalar or a big number), a String, an object at all (no scalar).
-: nat-shaped? ( x -- flag ) dup scalar? if drop true else ptr-tag tag-mpz = then ;
+\ An Int (a scalar or a big number), a Nat (the same, a big number above 0: a module file
+\ can hold another, damaged), a String, an object at all (no scalar).
+: int-shaped? ( x -- flag ) dup scalar? if drop true else ptr-tag tag-mpz = then ;
+: nat-shaped? ( x -- flag )
+  dup int-shaped? 0= if drop false exit then
+  dup scalar? if drop true else mpz-sign @ 0> then ;
 macro: string-shaped? ( x -- flag )
   dup scalar? if drop false else ptr-tag tag-string = then ;macro
 macro: object? ( x -- flag ) scalar? 0= ;macro

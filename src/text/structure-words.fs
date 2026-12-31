@@ -1,6 +1,5 @@
 \ Structures and classes of a Lean file in the words of structure.fs (docs/user/
-\ LF_TEXT.md, "Structures"). Untrusted, as words.fs, whose forms these are. Fields in
-\ parentheses or brackets have no words yet: such a command is Lean text.
+\ LF_TEXT.md, "Structures"). Untrusted, as words.fs, whose forms these are.
 \
 \ State: the record of words.fs.
 
@@ -36,10 +35,29 @@ lf-text-private set-current
   dup 0 child-of fact-binders  1 child-of field-type
   3 child-of dup children# if 0 child-of default-out else drop then ;
 : simple-field-out ( field -- )
-  dup s" structSimpleBinder" kind-is? 0= ?words
-  dup 2 line-for  dup 0 child-of field-modifiers-out
   locals# swap  ['] field-begun say  dup field-words
   swap names-back  1 child-text local+ ;
+\ (x : A), {x : A} and [h : C x], in the words of a header; variables of the field's own,
+\ x (y : B), have none.
+: bracketed-type-out ( signature -- )
+  dup 0 child-of leaves# ?words  signature-type dup scalar? ?words type-above-out ;
+: bracketed-as ( field one all -- )
+  2>r dup 3 child-of bracketed-type-out  2 child-of 2r> names-out ;
+: explicit-field-out ( field -- )
+  dup 4 child-of children# 0= if ['] explicit ['] explicit-all bracketed-as exit then
+  dup 3 child-of bracketed-type-out  dup 4 child-of 0 child-of default-value-out
+  2 child-of ['] defaulted ['] defaulted-all names-out ;
+: implicit-field-out ( field -- ) ['] implicit ['] implicit-all bracketed-as ;
+: instance-field-out ( field -- )
+  dup 3 child-of bracketed-type-out  ['] instance say
+  2 child-of sole-child variable-out ;
+\ (Lean calls a field a binder, so its forms stand with those of the others.)
+binder-forms ' simple-field-out has-words structSimpleBinder
+binder-forms ' explicit-field-out has-words structExplicitBinder
+binder-forms ' implicit-field-out has-words structImplicitBinder
+binder-forms ' instance-field-out has-words structInstBinder
+: record-field-out ( field -- )
+  dup 2 line-for  dup 0 child-of field-modifiers-out  dup binder-forms form-in execute ;
 : where-word-out ( null -- )   \ `where`, where Lean has it
   dup leaves# 0= if drop exit then
   dup 0 s" where" atom-child? 0= ?words  0 line-for  ['] fields-begun say ;
@@ -51,7 +69,7 @@ lf-text-private set-current
 : record-fields-out ( null -- )   \ where and the fields
   dup children# 0= if drop exit then
   dup where-word-out  dup 1 child-of own-constructor-out
-  2 child-of 0 child-of ['] simple-field-out children-each ;
+  2 child-of 0 child-of ['] record-field-out children-each ;
 : derived-name-out ( derivingClass -- )
   dup 0 child-of leaves# ?words  1 child-of known-name-out ;
 : derived-classes ( stx -- stx' )   \ of deriving A, B; Lean has a node around it or not

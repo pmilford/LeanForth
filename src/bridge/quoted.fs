@@ -7,7 +7,9 @@
 \ expr-renumbered has for the names of bound variables. Untrusted.
 \ The numbers say which variable of that name is meant. So --compare asks expr-quoted of
 \ such helpers only (sign-name?, of type Lean.Macro): no statement and no value that a
-\ file gives rests on one, and what a sign stands for is compared where it is used.
+\ file gives rests on one, and what a sign stands for is compared where it is used. A
+\ program of another file could read the number of a sign that is not local; what comes of
+\ it is then different in that file (owner, 2026-12-29).
 \
 \ Words (lf-bridge), all arguments borrowed:
 \   const-of? ( e c-addr u -- flag )  e is the constant of that name, whatever its levels
@@ -19,8 +21,9 @@
 \       like-name? holds of the two
 \   of-both ( x1 x2 xt -- flag )  xt ( x1 x2 -- flag ) on two new objects, false when one
 \       is 0; both are let go
-\   sign-name? ( name -- flag )  of the helper that Lean makes for a file's own sign:
-\       _private.M.0._aux_M___macroRules__private_M_0_term_≼__1
+\   sign-name? ( name -- flag )  of the helper that Lean makes for what a sign means,
+\       local or not: _private.M.0._aux_M___macroRules__private_M_0_term_≼__1, and
+\       A._aux_M___macroRules_A_term_≼__1
 \   expr-quoted ( a b -- u8 )  as eq.fs's expr-renumbered, but also for such names
 \
 \ State: none.
@@ -65,10 +68,10 @@ lf-bridge set-current
   ['] quoted-name 2each ['] like-name? of-both ;
 lf-bridge-private set-current
 : sign-text? ( c-addr u -- flag )
-  2dup s" _aux_" string-prefix? >r s" ___macroRules__private_" search nip nip r> and ;
+  2dup s" _aux_" string-prefix? >r s" ___macroRules_" search nip nip r> and ;
 lf-bridge set-current
 : sign-name? ( name -- flag )
-  dup numbered? over private? 0= or if drop false exit then
+  dup scalar? over numbered? or if drop false exit then
   name-last string-text sign-text? ;
 lf-bridge-private set-current
 : quoted-decide ( a b eq -- true true | false ) drop quoted-alike? dup if true then ;

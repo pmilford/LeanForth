@@ -31,8 +31,8 @@
 \ the same on every machine that has the same files, wherever they are.
 \ The bytes of the first part are those that the readers used (lib/bytes-used.fs), but for
 \ LeanForth's own source and start scripts, which are read again before any code of the
-\ file runs; of a seed its second reading is hashed (il/load.fs reads it twice, the
-\ records and the bodies). Gforth's program and image are not in it,
+\ file runs. Of a seed too: it is read once, and its records and bodies come from the
+\ bytes that were hashed (il/load.fs). Gforth's program and image are not in it,
 \ which differ from machine to machine as they were built there: of them the list has the
 \ version alone, and the report names their hashes apart.
 \
@@ -112,7 +112,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   short-name  2dup odd-name? if outcome-invalid rested-fault then
   hash+ s\" \n" hash+ ;
 : rested+ ( name-addr name-u c-addr u -- )
-  digest$ hash+ s"   " hash+  list-name+  1 rs rs-files +! ;
+  digest$ hash+  rs rs-digest bytes-sum!  s"   " hash+  list-name+  1 rs rs-files +! ;
 : rested-begin ( -- )
   1 rs rs-hashes units-anew  0 rs rs-files !  0 rs rs-opened !
   0 rs rs-fault !  ['] rested+ bytes-used! ;

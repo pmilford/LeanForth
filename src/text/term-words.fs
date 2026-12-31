@@ -48,17 +48,20 @@ term-forms ' dsimped-out has-words dsimpPercent
   1 child-of operand-out  ['] taken-in sign-say ;
 term-forms ' taken-in-out has-words antiquot
 
-\ ---- { s with a := 1, b }
+\ ---- { s with a := 1, b, .. }
+: line-of-struct ( stx -- ) lines? if indent 2 + line-for else drop then ;
 : struct-field-out ( stx -- )
-  indent locals# {: f n names :}  lines? if f n 2 + line-for then
-  ['] field-begun say  f 0 child-of stx-text ?one-name word-out
-  f 1 child-of dup children# if n 2 + field-parts else drop then
-  n wr wr-indent !  names names-back ;
+  indent {: f n :}  f line-of-struct  f n 2 + named-field-out  n wr wr-indent ! ;
+: rest-out ( optEllipsis -- )   \ ..
+  dup leaves# 0= if drop exit then
+  indent swap dup line-of-struct  ['] leaf-out swap leaves-each  wr wr-indent ! ;
+: sources-out ( null -- )   \ of s with
+  dup children# if 0 child-of ['] inner-out items-each else drop then ;
 : struct-out ( stx -- )
-  dup 3 child-of leaves# over 4 child-of leaves# or ?words
-  ['] struct-begun say
-  dup 1 child-of dup children# if 0 child-of ['] inner-out items-each else drop then
-  2 child-of 0 child-of ['] struct-field-out items-each  ['] list-closed closing-say ;
+  dup 4 child-of leaves# ?words
+  ['] struct-begun say  dup 1 child-of sources-out
+  dup 2 child-of 0 child-of ['] struct-field-out items-each  3 child-of rest-out
+  ['] list-closed closing-say ;
 term-forms ' struct-out has-words structInst
 
 \ ---- e |>.f, and e |>.f[ a b ]

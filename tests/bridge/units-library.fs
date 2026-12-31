@@ -104,6 +104,18 @@ T{ world{ P-hidT+ Q-cheating+ P-or-Q X's-hidT @ = taken# same-alone?   \ (A and 
   stood? drop  s" t" by-okT adds  ends s" t" verdict  s" okT" stated? kept-on? ;
 ' noop ' rows-kept run-of
 T{ world{ P okT-in  kept-file stood? s" " why-not? -> outcome-ok 0 true true true true }T
+\ A file that names an unsafe import too, in a run with a theorem of two proofs: okT's proof
+\ is used, and that import is no kept proof, though it has a theorem's type: it is checked,
+\ and what rests on it is relaxed.
+: okU ( e -- cinfo ) s" okU" rot PP swap thm ci ;
+: okU-other ( -- cinfo ) prop 0 bv 1 bv 0 bv lam 0 bv app lam lam okU ;
+: wild-in ( -- )   \ P: okT, okU, and wild : PP := wild, unsafe; Q: the other okU
+  okT  prop 0 bv 0 bv lam lam okU  s" wild" PP s" wild" cst 0 def ci {: c u w :}
+  world{ P c ref u ref w ref 3 md-part  c u w 3 md-part module+
+  okU-other {: o :}  Q o ref 1 md-part  o 1 md-part module+ ;
+T{ wild-in  s" u" PP s" wild" cst 0 def adds  kept-file s" " why-not?  kept-doubles?
+   s" wild" stated?  s" u" class
+   -> outcome-ok 0 true true true false false lf-safety-unsafe }T
 \ Not in a file that has a theorem of a hidden import's name, nor when two imports have two
 \ constants of one name: then every proof is checked. (Nor when its code changed one: units.fs.)
 T{ world{ P okT-in  s" okT2" by-okT adds  kept-file s" " why-not? -> outcome-ok 0 true true true }T

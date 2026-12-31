@@ -180,11 +180,11 @@ end-structure
 \ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
 : opened-summed ( name-addr name-u -- ) ['] hashed-file file-noted ;
 : line+ ( s -- ) string-text byte+ s\" \n" byte+ ;
-: key-made ( r -- s )
+: key-summed ( r -- s )
   bytes-new  dup rc-name @ line+  dup rc-sums @ ['] line+ array-each
   rc-keys @ ['] line+ array-each  bytes$ sum-of-text ;
 : record-key ( r -- s )
-  dup rc-key @ 0= if dup key-made over rc-key ! then  rc-key @ ;
+  dup rc-key @ 0= if dup key-summed over rc-key ! then  rc-key @ ;
 : file-said ( r k -- )
   {: r k :}  jw jw-open-object
   r rc-lengths @ k array-uget-borrowed unbox s" bytes" j-n

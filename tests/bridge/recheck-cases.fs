@@ -226,6 +226,13 @@ T{ s" t" verdict ends s" t" verdict
   cl-again  blame  outcome-rejected cl cl-status !
   import-text string-text need-text string-text compare 0=  cl-again ;
 T{ s" gone" nm rejected-text  s" p" nm rejected-text -> true false }T
+\ With no import to blame, a term of the declaration itself was refused: no name is made up.
+: own-says? ( s c-addr u -- flag ) rot dup >r string-text compare 0= r> dec ;
+: own-refused ( outcome -- s ) cl-again  cl cl-status !  need-text  cl-again ;
+T{ outcome-invalid own-refused
+   s" it holds a term of its own, which LeanForth's kernel refused as malformed" own-says?
+   outcome-invalid own-refused drop  s" a reason" msg-new outcome-invalid cl-refuse  need-text
+   s" it holds a term of its own: a reason" own-says?  cl-again -> true true }T
 \ Without a second check it is refused, though this is said after pass 1 began.
 s" hidA" cst  s" p" T 3 roll thm ci with-pT  unfollowed
 T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T

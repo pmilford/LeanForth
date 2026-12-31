@@ -70,8 +70,8 @@ The audit itself does not ask add_mutual's rules (`lf-mut-ruled`), but the kerne
   (`lf-span-fill`), so a circle through an inductive type is seen from any of them. Fixtures `SmallLoop` (one step),
   `SmallLong` (two new theorems, then two that both modules have) and `SmallThrough` (the same, but right: accepted);
   planted fault `second-same-elsewhere`. *Circles over several modules:* they need a module that uses a name which it does
-  not import; that is A3. Tried: four forged modules, still accepted; plan row 9.4.9zzzo has them.
+  not import; that is A3. Tried: four forged modules, still accepted; plan row 9.4.9zzzq has them.
 - **A2:** the sentence is in COMMAND_LINE.md.
-- **A3:** plan row 9.4.9zzzo.
+- **A3:** plan row 9.4.9zzzq.
 - **A4:** `second-refused-slot-kept` is a planted fault now, seen by the tests of `SmallLoop` and `SmallLong`; that either of the
   two lists is enough for the tests is said at `way-on`.

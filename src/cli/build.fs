@@ -92,7 +92,7 @@ end-structure
 \ ---- The command line.
 : build-path ( c-addr u -- true | c-addr u false )
   s" --source" option-is if value-arg bd bd-source 2! true exit then
-  s" --seeds" option-is if value-arg el el-seeds 2! true exit then
+  seeds-option if true exit then
   s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
 : build-flag ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
@@ -495,7 +495,9 @@ defer walk ( name -- )
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
+\ (Nor one while a module file was believed by an earlier run's word: ADR 0039, C2.)
 : ?given ( -- )
+  ?all-looked-at
   built-given 0= if
     s" a module file was read before it was accepted" exit-fault fail then ;
 \ (What an earlier run left is there already.)
@@ -604,8 +606,9 @@ defer walk ( name -- )
   mod-on-others @ .on-others# ;
 : .taken ( k -- ) mod mod-taken @ if ." ; its parts are of an earlier run" then ;
 : t-built ( k -- )
-  dup not-proved+  dup mod-name$ .text ." : accepted: " bd bd-constants @ .decimal
-  ."  constants"  dup .other-counts .taken cr .rests-on ;
+  dup not-proved+  dup mod-name$ .text ." : " accepted-text type
+  ." : " bd bd-constants @ .decimal ."  constants"
+  dup .other-counts .taken cr .rests-on ;
 : older-there? ( k -- flag )   \ files of an earlier run, which this one did not take over
   mod main-file file-status nip 0= ;
 \ What a file printed stands behind a mark with which no line of the report begins, so
@@ -628,7 +631,8 @@ defer walk ( name -- )
 : j-not-accepted ( k -- )
   dup mod-why$ s" reason" j-text  older-there? s" olderThere" j-flag ;
 : j-module ( k -- )
-  j-open  dup mod-name$ s" module" j-text  dup item it-status @ s" status" j-n
+  j-open  dup mod-name$ s" module" j-text  seeds-word s" seeds" j-text
+  dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
   dup done? if j-built else j-not-accepted then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
@@ -649,7 +653,7 @@ defer walk ( name -- )
 : cut-by-limit? ( -- flag ) bd bd-library 2@ dotted dup met-mark swap dec 0= ;
 : .option ( s -- ) ."  -D " string-text .text ;
 : .what ( -- )
-  ." built: " bd bd-library 2@ .text
+  ." asked for: " bd bd-library 2@ .text
   el el-defines @ ?dup if ." , with" ['] .option array-each then cr
   cut-by-limit? if
     ." stopped by --limit: " bd bd-library 2@ .text ."  itself was not built" cr then ;
@@ -657,18 +661,24 @@ defer walk ( name -- )
   cli-not-proved @ ?dup if ." constants resting on another axiom: " .decimal cr then ;
 : t-end ( -- )
   bd bd-changed @ ['] .changed array-each  .unrecorded  .what  .on-others
-  ." modules: " items# .decimal ." ; accepted and written: " accepted# .decimal
+  ." modules: " items# .decimal ." ; " accepted-text type
+  ."  and written: " accepted# .decimal
   ." ; not accepted: " items# accepted# - .decimal cr  .where-from
   cli-not-proved-noted .way-line ;
 : j-build ( -- )
-  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
+  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
+  seeds-word s" seeds" j-text ;
 : j-ending ( -- )
   cut-by-limit? s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
   unrecorded dup if s" noRecords" j-text else 2drop then ;
+\ (With own seeds under a name of its own, as in a file's report: elab.fs's j-taken#.)
+: j-modules# ( -- )
+  items# s" modules" j-n  accepted# seeds-strange? if
+    0 s" accepted" j-n  s" acceptedWithSeeds" else s" accepted" then j-n
+  taken# s" taken" j-n ;
 : j-end ( -- )
   j-build  bd bd-library 2@ s" library" j-text  el el-defines @ s" options" j-strings
-  j-ending
-  items# s" modules" j-n  accepted# s" accepted" j-n  taken# s" taken" j-n
+  j-ending  j-modules#
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
 \ ---- At the end the parts are read again (W8). A file that is not what this run accepted
@@ -676,12 +686,12 @@ defer walk ( name -- )
 : part-same? ( mod k -- flag )
   {: m k :}  m made-files @ k array-uget-borrowed string-text file-slurped
   0= if false exit then  over >r  k m mod-record record-part?  r> free drop ;
-: part-asked ( mod k -- )
+: part-compared ( mod k -- )
   2dup part-same? if 2drop exit then
   swap made-files @ swap array-uget-borrowed counted bd bd-changed held+
   exit-malformed cli-code! ;
 : mod-asked ( mod -- )
-  dup mod-done @ if dup made-parts @ 0 ?do dup i part-asked loop then drop ;
+  dup mod-done @ if dup made-parts @ 0 ?do dup i part-compared loop then drop ;
 : disk-asked ( -- )
   ?place-held  mk-empty-array bd bd-changed held!  ['] mod-asked bd bd-mods slab-each ;
 
@@ -716,14 +726,23 @@ defer walk ( name -- )
 : headers-ready ( -- )
   ['] set-up-apart al al-copies copies-setup!  headers-heard  ?bodies-made
   answer-folder folder there! ;
+\ A module file does not say which seeds made it: with seeds that nobody named none is
+\ written, so no file is run at all (ADR 0040).
+: unnamed-refused ( -- )
+  s" the seeds are not those that this LeanForth was made for: no module file is made "
+  msg-new  s" with them (--own-seeds DIR says that they are your own)" msg+ why!
+  exit-malformed elab-stop ;
+: ?build-seeds ( -- )
+  ?seeds-compared  seeds-unnamed? if unnamed-refused then
+  json? 0= if .seeds-said then ;
 : run-ready ( -- )
-  build-line  ?can-copy  dir-made  run-numbered al al-run @ output-run!  json-tools-made ;
+  build-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made ;
 \ (Before the first module as well as at the end: a library can take hours.)
 : ?unrecorded-told ( -- ) json? 0= if .unrecorded then ;
 : build-lib ( -- )
-  run-ready  keeping-begun  ['] seeds-loaded part-seeds during  keeping-ready  search-path
-  headers-ready  records-got  order-made  ?unrecorded-told  made-ready all-built
-  disk-asked  ['] j-end ['] t-end reported ;
+  run-ready  keeping-begun  ['] seeds-loaded part-seeds during  ?build-seeds
+  keeping-ready  dir-made  search-path  headers-ready  records-got  order-made
+  ?unrecorded-told  made-ready all-built  disk-asked  ['] j-end ['] t-end reported ;
 : build-shut ( -- ) names-shut  ['] dir-answer io-answers! ;
 : build-ways ( -- )
   true el el-build !  ['] dir-only el el-paths !  ['] build-shut el el-closer ! ;

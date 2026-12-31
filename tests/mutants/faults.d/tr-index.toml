@@ -1,0 +1,424 @@
+# Planted faults of branch tr-index (2026-12-29): the index beside the seeds (ADR 0036; src/il/{seed-index,index-make,
+# load-indexed}.fs) and what it needs of the loader, the reader and the libraries; read with faults.toml as one list.
+
+[[fault]]
+id = "index-form-unasked"
+file = "src/il/seed-index.fs"
+old = '''index-version <> if drop false exit then'''
+new = '''index-version <> if noop then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index of another version is read as this one"
+
+[[fault]]
+id = "index-units-unasked"
+file = "src/il/seed-index.fs"
+old = '''index-parts ['] part-right? count-index index-parts = ;'''
+new = '''index-parts ['] part-right? count-index 0<> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a section with records of another size is taken for rows"
+
+[[fault]]
+id = "index-parts-uncounted"
+file = "src/il/seed-index.fs"
+old = '''sections-count index-parts <> if drop false exit then'''
+new = '''sections-count 0= if drop false exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index with fewer sections is read"
+
+[[fault]]
+id = "index-marks-unasked"
+file = "src/il/seed-index.fs"
+old = '''0 swap part-size /seed-mark seeds# * = ;'''
+new = '''0 swap part-size 0> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index of fewer seeds has marks behind its first section"
+
+[[fault]]
+id = "index-damage-passed"
+file = "src/il/seed-index.fs"
+old = '''  u i ix ix-file sections-read outcome-why ;'''
+new = '''  u i ix ix-file sections-read drop 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a section with a changed byte is used"
+
+[[fault]]
+id = "index-other-name-given"
+file = "src/il/seed-index.fs"
+old = '''row-name @ h <> if drop 0 then ;'''
+new = '''row-name @ h <> if noop then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a name that is not in the index gets the row after it"
+
+[[fault]]
+id = "index-end-read"
+file = "src/il/seed-index.fs"
+old = '''  n ix index-rows# = if 0 exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a name after the last row is looked for behind the rows"
+
+[[fault]]
+id = "index-parts-leaked"
+file = "src/il/seed-index.fs"
+old = '''  dup if r@ index-free then r> drop ;'''
+new = '''  r> drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index that cannot be used stays in memory"
+
+[[fault]]
+id = "index-size-unasked"
+file = "src/il/load-indexed.fs"
+old = '''by by-file index-size? 0= if'''
+new = '''by by-file index-size? drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index of seeds of another size is used"
+
+[[fault]]
+id = "index-sum-unasked"
+file = "src/il/load-indexed.fs"
+old = '''by seed-right? 0= if why-other-seeds'''
+new = '''by seed-right? drop false if why-other-seeds'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index of other seeds of the same size is used"
+
+[[fault]]
+id = "seed-sum-left-out"
+file = "src/il/load.fs"
+old = '''src src-sum span-sha256  src src-sum ;'''
+new = '''2drop  src src-sum ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the seeds are compared with the known ones only where somebody else hashed them"
+
+[[fault]]
+id = "index-sources-kept-open"
+file = "src/il/load-indexed.fs"
+old = '''sources-read ?dup if ld sources-free exit then'''
+new = '''sources-read ?dup if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the loader keeps the seeds of an index that cannot be used, and reads them twice"
+
+[[fault]]
+id = "index-socket-left"
+file = "src/il/load-indexed.fs"
+old = '''opened  hasher-shut  ?dup'''
+new = '''opened  ?dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "Lean code runs with the system's hash socket open"
+
+[[fault]]
+id = "index-name-unasked"
+file = "src/il/load-indexed.fs"
+old = '''dup a u named? 0= if drop 0 then ;'''
+new = '''a u 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-forged.fs"
+reason = "a forged row gives a function the text of another one"
+
+[[fault]]
+id = "index-seed-number-unasked"
+file = "src/il/load-indexed.fs"
+old = '''dup seeds# u< 0= if 2drop 0 exit then'''
+new = '''dup seeds# u< drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-forged.fs"
+reason = "a row of a fourth seed reads behind the table of seeds"
+
+[[fault]]
+id = "index-constant-not-late"
+file = "src/il/load-indexed.fs"
+old = '''if lazy-mark else late-mark then ;'''
+new = '''if lazy-mark else drop then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a constant without an initialiser is never computed"
+
+[[fault]]
+id = "index-sealed-unasked"
+file = "src/il/load-indexed.fs"
+old = '''lean-code-sealed? if 0 outcome-invalid exit then'''
+new = '''lean-code-sealed? drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "seeds are loaded into a program that is sealed"
+
+[[fault]]
+id = "late-start-refused"
+file = "src/il/load.fs"
+old = '''declared dup late-unmark dup info-lazy'''
+new = '''declared dup info-lazy'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a constant with an initialiser is refused as a closed term"
+
+[[fault]]
+id = "late-constant-inlined"
+file = "src/il/emit.fs"
+old = '''  dup info-lazy @ lazy-late = if literal, postpone constant-value exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-early.fs"
+reason = "a constant is read by its cell before its initialiser is known"
+
+[[fault]]
+id = "late-beats-counted"
+file = "src/il/emit.fs"
+old = '''dup info-lazy @ lazy-late <> if info-thunk'''
+new = '''dup info-lazy @ 0<> if info-thunk'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the work of a constant that Lean computes at its start counts as heartbeats"
+
+[[fault]]
+id = "index-starts-lost"
+file = "src/il/load.fs"
+old = '''ld-starts slab-push ok? 0= if outcome-full seed-fail then ;'''
+new = '''2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "no initialiser of an indexed seed is run"
+
+[[fault]]
+id = "index-free-allowed"
+file = "src/il/load.fs"
+old = '''  dup ld-indexed @ abort" seeds read by their index stay for the life of the process"
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the texts that info-find reads are freed under it"
+
+[[fault]]
+id = "index-function-record-taken"
+file = "src/il/load.fs"
+old = '''dup ld-indexed @ ?bad  decl-of'''
+new = '''decl-of'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-record.fs"
+reason = "the index's other records may declare a function"
+
+[[fault]]
+id = "maker-twice-taken"
+file = "src/il/index-make.fs"
+old = '''n is-at @ ?bad  record-at'''
+new = '''record-at'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "two functions of one name are in the index"
+
+[[fault]]
+id = "maker-start-before"
+file = "src/il/index-make.fs"
+old = '''n is-at @ 0= n is-begun @ or ?bad'''
+new = '''n is-begun @ ?bad'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an initialiser of a name without a body is in the index"
+
+[[fault]]
+id = "maker-start-twice"
+file = "src/il/index-make.fs"
+old = '''n is-at @ 0= n is-begun @ or ?bad'''
+new = '''n is-at @ 0= ?bad'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "two initialisers of one constant are in the index"
+
+[[fault]]
+id = "maker-starts-unsorted"
+file = "src/il/index-make.fs"
+old = '''  starts-sorted  [:'''
+new = '''  [:'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the initialisers run in the order of their records, not in Lean's"
+
+[[fault]]
+id = "maker-rows-unsorted"
+file = "src/il/index-make.fs"
+old = '''  rows-sorted a u written ;'''
+new = '''  a u written ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the rows are not in the order that the search needs"
+
+[[fault]]
+id = "maker-closed-unmarked"
+file = "src/il/index-make.fs"
+old = '''n is-closed @ mk mk-k @ >place'''
+new = '''false mk mk-k @ >place'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a closed term is taken for a constant"
+
+[[fault]]
+id = "bytes-sum-kept"
+file = "src/lib/bytes-used.fs"
+old = '''  0 used-sum !  used-xt'''
+new = '''  used-xt'''
+test = "$GFORTH tests/lib/bytes-used.fs"
+reason = "a teller is given the hash of what was told before"
+
+[[fault]]
+id = "sections-own-hash-passed"
+file = "src/lib/sections.fs"
+old = '''  >r tuck sec-length @ r> sec-told-sum'''
+new = '''  >r tuck sec-length @ r> sec-sum-of'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/sections.fs"
+reason = "a section is read by another hasher than the caller's"
+
+[[fault]]
+id = "seed-head-in-place"
+file = "src/il/seed-read.fs"
+old = '''  read-line line-copied  need'''
+new = '''  read-line  need'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "the escapes of a name are undone in a text that is read again"
+
+[[fault]]
+id = "seed-head-arena-kept"
+file = "src/il/seed-read.fs"
+old = '''  seed head-caught  own seed seed-arena ! ;'''
+new = '''  seed head-caught  own drop ;'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "the seed goes on in the arena of the first line"
+
+[[fault]]
+id = "seeds-index-in-final"
+file = "src/cli/elab.fs"
+old = '''  final-run? el el-seeds-whole @ or if'''
+new = '''  el el-seeds-whole @ if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run reads by the index"
+
+[[fault]]
+id = "seeds-index-in-a-list"
+file = "src/cli/elab.fs"
+old = '''  final-run? el el-seeds-whole @ or if'''
+new = '''  final-run? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a long list compiles every body of an index that has none"
+
+[[fault]]
+id = "seeds-whole-unsaid"
+file = "src/cli/elab.fs"
+old = '''?dup if whole-said rn seeds-whole then ;'''
+new = '''?dup if drop rn seeds-whole then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "nothing says that the index is not used"
+
+[[fault]]
+id = "seeds-whole-in-a-list"
+file = "src/cli/elab.fs"
+old = '''  packed? if drop exit then
+  index-why'''
+new = '''  index-why'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the notice about the index stands in the text of each file of a list with --separate"
+
+[[fault]]
+id = "seeds-untold-of-a-list"
+file = "src/cli/elab.fs"
+old = '''elab-loader index-tried ?dup if whole-said then ;'''
+new = '''elab-loader index-tried drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "with --separate nothing says that the seeds are not those of pinned Lean"
+
+[[fault]]
+id = "seeds-told-in-final"
+file = "src/cli/elab.fs"
+old = '''  final-run? el el-seeds 2@ nip 0= or if exit then
+  elab-loader'''
+new = '''  el el-seeds 2@ nip 0= if exit then
+  elab-loader'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a final run, which reads the seeds whole anyway, says that there is no index"
+
+[[fault]]
+id = "seeds-told-of-none"
+file = "src/cli/elab.fs"
+old = '''  final-run? el el-seeds 2@ nip 0= or if exit then'''
+new = '''  final-run? if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a list with --separate and no seeds first says that the seeds have no index beside them"
+
+[[fault]]
+id = "maker-room-thrown"
+file = "src/il/index-make.fs"
+old = '''  dup -59 = if drop outcome-full else seed-caught then ;'''
+new = '''  seed-caught ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the maker without room ends with a THROW, not the outcome full"
+
+[[fault]]
+id = "index-command-says-made"
+file = "src/il/index-make.fs"
+old = '''outcome-text type cr 1 else'''
+new = '''outcome-text type cr 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "make-seeds.sh ends with status 0 though no index was made"
+
+[[fault]]
+id = "index-pin-unasked"
+file = "src/il/seed-index.fs"
+old = '''d ix header-right? if 0 else'''
+new = '''d ix header-right? drop true if 0 else'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index-record.fs"
+reason = "a forged index is used"
+
+[[fault]]
+id = "index-pin-half"
+file = "src/il/seed-index.fs"
+old = '''  ix-digest sha-digest= ;'''
+new = '''  ix-digest 8 tuck compare 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "an index is known by the first 8 bytes of its hash"
+
+[[fault]]
+id = "index-pipe-opened"
+file = "src/il/seed-index.fs"
+old = '''stream? if why-no-file exit then'''
+new = '''stream? if why-missing exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "what lies there as a pipe is said to be missing"
+
+[[fault]]
+id = "index-told"
+file = "src/il/load-indexed.fs"
+old = '''if ld sources-free exit then  0 ;'''
+new = '''if ld sources-free exit then  a u 2dup bytes-used 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a listener is told the index: runs with it and without keep their proofs in two files"
+
+[[fault]]
+id = "index-same-hash-ends-run"
+file = "src/il/load-indexed.fs"
+old = '''dup a u named? 0= if drop 0 then ;'''
+new = '''dup a u named? 0= if a u misplaced then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a file whose name has the hash of one of Lean's functions gets no verdict by the index, and one without it"
+
+[[fault]]
+id = "index-sum-half"
+file = "src/il/seed-index.fs"
+old = '''index-mark mark-sum sha-digest= ;'''
+new = '''index-mark mark-sum 16 tuck compare 0= ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a seed is known by the first 16 bytes of its hash"
+
+[[fault]]
+id = "late-beats-lost-on-throw"
+file = "src/il/emit.fs"
+old = '''['] uncounted ['] beats-back finally ;'''
+new = '''>r uncounted r> beats-back ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "a late constant that fails leaves its heartbeats counted"
+
+[[fault]]
+id = "native-late-unasked"
+file = "src/il/native/values.fs"
+old = '''if info-lazy @ lazy-read = else'''
+new = '''if info-lazy @ 0<> else'''
+test = "scripts/with-scratch.sh scripts/gforth-fast tests/il/native/late.fs"
+reason = "machine code reads the cell of a constant that is not computed yet"
+
+[[fault]]
+id = "maker-unknown-unsaid"
+file = "src/il/index-make.fs"
+old = '''known-made? 0= if unknown-text then  seeds#'''
+new = '''known-made? drop  seeds#'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/seed-index.fs"
+reason = "the maker of an index that no run will use says nothing"
+
+[[fault]]
+id = "mvar-bisect-reversed"
+file = "src/front/mvars.fs"
+old = ''': mvp-below? ( key i -- key flag ) mvp mvp-serial @ over < ;'''
+new = ''': mvp-below? ( key i -- key flag ) mvp mvp-serial @ over <= ;'''
+test = "$GFORTH tests/front/front.fs"
+reason = "the snapshot of a mark is looked for behind it"

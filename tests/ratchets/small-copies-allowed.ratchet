@@ -153,6 +153,8 @@ src/text/tree.fs:input-file  a field of Lean's InputContext, the same cell as fi
 src/text/tree.fs:input-map  a field of Lean's InputContext, the same cell as fields of other Lean structures
 src/cli/text.fs:record-name  a field of what is kept of a declaration of a LeanForth text, not another object's first field
 src/cli/text.fs:record-bound  a field of what is kept of a declaration of a LeanForth text, not another object's third field
+src/core/diagnostics.fs:diag-table  an aligned table of coded entries with an end entry, not texts.fs's numbered texts; the checker's core does not load texts.fs
 src/kernel/whnf.fs:lf-whnf-asked@  the k-th name that the kernel noted, beside its own address word; check-run.fs's ck-top@ reads another table by the same shape
 src/text/patterns.fs:list-end?  the ] of a LeanForth text's lists; src/front is the parser of the other form of LeanForth text, which elab does not load
-src/core/diagnostics.fs:diag-table  an aligned table of coded entries with an end entry, not texts.fs's numbered texts; the checker's core does not load texts.fs
+src/lib/sparse.fs:sparse-page-of  the page of an index, 16 to a page, of a library file; so-key is a field of a simp set's word in src/front
+src/lib/sparse.fs:sparse-in-page  the place of an index in its page; lf-look-low is the kernel's low bits of another table's number

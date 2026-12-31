@@ -40,6 +40,7 @@ Usage (from the repository root): python3 tests/scripts/test_parallel_runs.py
 """
 import concurrent.futures
 import os
+import re
 import subprocess
 import time
 
@@ -95,3 +96,15 @@ def _ordered(commands, jobs, run):
             yield future.result()
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+
+
+# A Forth test's own report of a failure (stdout), which a tail of stdout and stderr together loses
+# behind the messages of the runs it made (2026-12-30: a test that fails at times, three times unseen).
+TELLING = re.compile(r"INCORRECT RESULT|WRONG NUMBER OF RESULTS|: error: |^Traceback |^(?:FAIL|ERROR): ")
+
+
+def last_lines(text, count, telling=3):
+    """The last COUNT lines of TEXT, after the first TELLING lines before them that say what failed."""
+    lines = text.rstrip().splitlines()
+    before = [line for line in lines[:-count] if TELLING.search(line)][:telling]
+    return before + lines[-count:]

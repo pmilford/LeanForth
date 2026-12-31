@@ -13,7 +13,9 @@
 \   sign-begun ( "pattern :=" -- )   notation, notation3, infix, infixl, infixr, prefix,
 \       postfix; the value and `end` are those of a declaration
 \   scoped-in ( "name ]" -- )   scoped[ NAMESPACE ], before such a command
-\   projections-with ( "tokens ]]" -- )   initialize_simps_projections[[ NAME ( ... ) ]]
+\   tokens-given ( "tokens ]]" -- )   initialize_simps_projections[[ NAME ( ... ) ]]
+\   terms-given ( "tokens ]]" -- )   grind_pattern[[ f => p, q ]], whose terms are Lean's
+\   value-given ( "name := v" -- )   to_dual_for f := v end to_dual_for
 \   noted-text ( "comment" -- )   #adaptation_note /-- ... -/
 \
 \ Example (rows.fs has the spellings):
@@ -64,10 +66,15 @@ lf-text-private set-current
   next-token s" ]" lfa-token= 0= s" one name stands here, up to ']'" ?refuse
   here-token before+ ;
 
-\ ---- Commands of Mathlib with an order of their own.
-: projections-with ( "tokens ]]" -- )
+\ ---- Commands of Lean and of Mathlib whose words stand in Lean's order.
+: tokens-given ( "tokens ]]" -- )
   the-token 2 - names-heading  level-max closed whole arguments-to drop
   command+ command-done ;
+: terms-given ( "tokens ]]" -- ) lean-counted tokens-given ;
+: value-given ( "name := v" -- )
+  heading the-token own-name!  name-token 2drop here-token command+
+  s" :=" ahead? 0= s" ':=' and a value stand behind this name" ?refuse
+  here-token command+  in-body rd rd-phase ! ;
 : noted-text ( "comment" -- )   \ #adaptation_note
   heading  s" /--" ahead? if comment-piece command+ then  command-done ;
 text-close

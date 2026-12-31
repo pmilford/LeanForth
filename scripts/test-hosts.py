@@ -118,7 +118,7 @@ def report_failures(failed):
     for name, status, output in failed:
         why = {"timeout": "time limit", "not started": "not started"}.get(status, f"exit {status}")
         print(f"  FAIL {name} ({why})")
-        for line in output.strip().splitlines()[-TAIL:]:
+        for line in parallel_runs.last_lines(output, TAIL):
             print(f"       {line[:200]}")
 
 

@@ -1828,9 +1828,10 @@ defer cli-convert-run ( -- code )
   ."       write each theorem as LeanForth text; a theorem it cannot convert is a" cr
   ."       comment line saying why (and a line on stderr), and the exit status 2" cr ;
 : cli-elab-form. ( -- )
-  ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
-  ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         [-o FILE.olean] [--package NAME] [-o FILE.lf [--write-over]]" cr ;
+  ."   elab [--seeds DIR | --own-seeds DIR] [--lean-path DIR] [-D NAME=VALUE]" cr
+  ."         [--strict-axioms] [--trust-imports] [--json] [--times]" cr
+  ."         [--compare FILE.olean] [-o FILE.olean] [--package NAME]" cr
+  ."         [-o FILE.lf [--write-over]]" cr ;
 : cli-elab-ways. ( -- )
   ."         [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" cr
   ."         [--no-machine-code] FILE.lean" cr ;
@@ -1857,9 +1858,11 @@ defer cli-convert-run ( -- code )
   ."       the imports of START.lean loaded once; then each line that comes in, a" cr
   ."       file's name or a request in JSON, is an attempt, judged as by elab --kept" cr
   ."       and answered by a line of JSON (docs/user/WARM.md)" cr ;
-: cli-build-usage. ( -- )
-  ."   build [--limit N] [--jobs N] [-D NAME=VALUE] [--strict-axioms] [--json]" cr
-  ."         [--max-memory MB] [--free MB] --source DIR -o NEW-DIR MODULE" cr
+: cli-build-form. ( -- )
+  ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
+  ."         [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms]" cr
+  ."         [--json] [--no-machine-code] --source DIR -o NEW-DIR MODULE" cr ;
+: cli-build-usage. ( -- ) cli-build-form.
   ."       the module files of MODULE and of all that it imports, elaborated from" cr
   ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;
 : cli-elab-usage. ( -- ) cli-elab-form. cli-elab-ways.

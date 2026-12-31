@@ -13,6 +13,10 @@
 \ String.Internal.containsImpl, is called 180,000 lines before it is
 \ read in Init's seed). Untrusted.
 \
+\ Read by the index beside the seeds (load-indexed.fs, ADR 0036), the loader sees no F
+\ record: info-find declares a function when it is asked for, only what has an N record is
+\ initialised (ld-starts), and any other constant is computed at its first read.
+\
 \ Bodies are compiled at their first use (stubs.fs): a run reaches some 70,000 of the
 \ 381,000 of Init, Std and Lean, nearly all of them to initialise the modules. When a seed
 \ is loaded, an F record's first line is checked and its body passed over by its shape
@@ -22,12 +26,12 @@
 \ file's text, which the loader keeps in memory (a /source). A malformed line in it, found
 \ then, is said on standard error, and that use and every later one THROWs as the reader
 \ does (il.fs's seed-fail): an X record so refuses the seed, and a program that runs ends.
-\ No file stays open: the
+\ The file is read once, whole, and closed: the
 \ programs that run could write to it, and what becomes of the file later changes nothing.
-\ A body whose record is not the same text again (its hash is kept; the file was written
-\ over between the two readings) is said on standard error, as is any body that does not
-\ compile when a run needs it, and a call of it THROWs. A pipe cannot be read again:
-\ refused, unsupported.
+\ Its records are read from a copy of that text, as reading one changes the text.
+\ A body whose record is not the same text again (its hash is kept, or the index has it)
+\ is said on standard error, as is any body that does not
+\ compile when a run needs it, and a call of it THROWs. A pipe is refused, unsupported.
 \ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on
 \ all of them (run.fs's --stats, --missing, --trace-stop and --no-init); load-verbose
 \ compiles each as it is read; load-free compiles what is left first, since a stub could
@@ -62,6 +66,11 @@
 \ constant whose initialisation THROWs, which ends that initialisation: the declarations
 \ after it are not initialised, as EmitC's emitDeclInit returns at the first error. Both
 \ refuse a sealed program (decls.fs's lean-code-seal): invalid, nothing read or run.
+\ Its two halves, for who asks what the text is before a record is read (cli/elab.fs):
+\ load-text ( c-addr u loader -- outcome ) the file's bytes in memory; load-records (
+\ loader -- outcome ) the records of the text that load-text read last. Between them
+\ load-sum ( loader -- digest ) the SHA-256 of these bytes: a listener's
+\ (lib/bytes-used.fs), else made here; valid while no other file is told of.
 \ load-emitter ( loader -- em
 \ ) for emit-stats and emit-count; load-inits ( loader -- ok failed ) the
 \ initialisations; load-failed ( loader -- info | 0 ) the first declaration
@@ -91,8 +100,10 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/module.fs
 require ../lib/bounds.fs
 require ../lib/outcome.fs
+require ../lib/bytes-used.fs
 require ../lib/fields.fs
 require ../lib/slab.fs
+require ../lib/span-sha256.fs
 require ../lib/xt-table.fs
 require ./il.fs
 require ./seed-read.fs
@@ -105,6 +116,7 @@ lf-il-private module-open
 \ arena and emitter.
 begin-structure /source
   /seed +field src-seed
+  sha-digest-bytes +field src-sum   \ load-sum's, when it made one
   field: src-next
   field: src-em
 end-structure
@@ -126,6 +138,8 @@ begin-structure /loader
   field: ld-shadowed         \ the exports whose runtime name lf-rt's own word holds
   field: ld-twice            \ the info of a name declared a second time, or 0
   field: ld-lazy-open        \ the module's L records whose F record has not come yet
+  field: ld-indexed          \ the seeds are read by their index (load-indexed.fs)
+  /slab +field ld-starts     \ then: the infos of the N records, in order
   255 +field ld-name        \ a runtime word's name being made (rt-name)
 end-structure
 16777216 constant ld-pending-limit
@@ -187,8 +201,10 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   dup ['] init-one catch ?dup if nip init-failed false exit then
   nip if 1 over ld-init-ok +! then true ;
 : go-on? ( ld go? -- ld flag ) over ld-keep-going @ or ;
+\ Read by an index, only what has an initialiser is initialised (ADR 0036).
+: to-init ( ld -- slab ) dup ld-indexed @ if ld-starts exit then ld-decls ;
 \ The infos not initialised yet, as an address range, and then none.
-: uninited ( ld -- end start ) dup ld-decls slab-data {: ld a n :}
+: uninited ( ld -- end start ) dup to-init slab-data {: ld a n :}
   a n cells + a ld ld-inited @ cells +  n ld ld-inited ! ;
 : inits ( ld -- ) dup uninited
   ?do i @ init-try go-on? 0= if leave then cell +loop drop ;
@@ -243,19 +259,22 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   info src body-record? 0= if false exit then
   info src same-text? if src src-seed seed-decl @ true exit then false ;
 : body-lost ( info -- ) info-failed over info-kind !
-  s" its text in the seed file is not the one that was loaded" .not-compiled ;
+  s" its text in the seed file is not the one that was loaded, or that the index has"
+  .not-compiled ;
 \ The maker of a seed's body: compiled into info, or info made info-failed.
 : body-compile ( info -- ) dup info-source @ {: info src :}
   info src body-read 0= if info body-lost exit then
   src src-em @ swap info emit-code ok? 0= if
     info src src-em @ emit-why why-text .not-compiled then ;
-: decl-later ( ld -- ld )
-  decl-of emit-later ?dup 0= if dup twice then {: info :}
-  dup ld-sources @ info info-source !  dup ld-seed seed-offset info info-at 2!
-  dup ld-seed seed-hash@ info info-hash !
+\ Where info's body is: in src, its record at offset ud, its lines of hash h.
+: body-at ( ud h src info -- ) {: info :}
+  info info-source !  info info-hash !  info info-at 2!
   ['] body-compile info info-maker ! ;
+: decl-later ( ld -- ld )
+  decl-of emit-later ?dup 0= if dup twice then over {: info ld :}
+  ld ld-seed seed-offset ld ld-seed seed-hash@ ld ld-sources @ info body-at ;
 : r-extern ( ld -- ld ) decl-of lazy-decl? ?bad decl-now dup note-decl ;
-: r-decl ( ld -- ld ) decl-of lazy-decl? ?bad
+: r-decl ( ld -- ld ) dup ld-indexed @ ?bad  decl-of lazy-decl? ?bad
   dup ld-verbose @ if decl-now else decl-later then dup note-decl ;
 : r-forward ( ld -- ld )
   dup ld-em @ over ld-seed seed-rest rest-field 2swap rest-number nip nip emit-forward ;
@@ -270,13 +289,16 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 \ refused, the seed malformed, when no F, E or Q record declared it.
 : declared ( c-addr u -- info ) info-find dup 0= ?bad ;
 \ The declaration of an N record: never a closed term, which nothing initialises.
-: initialised ( c-addr u -- info ) declared dup info-lazy @ ?bad ;
+: initialised ( c-addr u -- info ) declared dup late-unmark dup info-lazy @ ?bad ;
+: start+ ( info ld -- ) dup ld-indexed @ 0= if 2drop exit then
+  ld-starts slab-push ok? 0= if outcome-full seed-fail then ;
 : sig-keep ( info c-addr u -- ) here -rot cell-counted, swap info-sig ! ;
 : r-sig ( ld -- ld ) dup ld-seed seed-rest rest-field declared -rot sig-keep ;
 \ N KIND DECL FN: FN's info as DECL's init function, or DECL an IO Unit initialiser.
 : r-init ( ld -- ld )
-  dup ld-seed seed-rest rest-field 2drop rest-field initialised >r rest-field
-  dup 0= if 2drop 2drop true r> info-io ! exit then declared r> info-initfn ! 2drop ;
+  dup {: ld :}  ld ld-seed seed-rest rest-field 2drop rest-field initialised {: info :}
+  info ld start+  rest-field
+  dup 0= if 2drop 2drop true info info-io ! exit then declared info info-initfn ! 2drop ;
 \ X NAME CNAME: the function NAME as the runtime word of CNAME (an xt that
 \ gives its trailing void parameters box 0 first, when it has any).
 : voids, ( n -- ) 0 ?do 1 postpone literal loop ;
@@ -340,8 +362,9 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   il-arena-new ok-then? if over ld-arena ! outcome-ok then ;
 : loader-emitter ( ld -- ld outcome )
   dup ld-arena @ emit-new ok-then? if over ld-em ! outcome-ok then ;
+: pending-init ( slab -- outcome ) >r cell ld-pending-limit r> slab-init ;
 : loader-pending ( ld -- ld outcome )
-  dup ld-decls >r cell ld-pending-limit r> slab-init ;
+  dup ld-decls pending-init ok-then? if dup ld-starts pending-init then ;
 \ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
@@ -358,9 +381,10 @@ lf-il set-current
 : made-or-failed ( info -- ) dup ['] made catch if
     drop info-failed over info-kind ! 0 swap info-maker ! else 2drop then ;
 : load-free ( loader -- )
+  dup ld-indexed @ abort" seeds read by their index stay for the life of the process"
   dup ld-decls slab-data cells bounds ?do i @ made-or-failed cell +loop
-  dup sources-free
-  dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-decls slab-free free drop ;
+  dup sources-free  dup ld-em @ emit-free  dup ld-arena @ il-arena-free
+  dup ld-starts slab-free dup ld-decls slab-free free drop ;
 \ Run before the seeds compiled so far are initialised: another layer binds its
 \ imports of them there (src/load/run.fs, the kernel bridge's bridge-bind); set
 \ at load time only.
@@ -371,22 +395,25 @@ lf-il-private set-current
 \ The records of the seed open in ld read, a THROW of the reader caught; the seed closed.
 : read-records ( ld -- outcome )
   dup ['] records catch ?dup if nip seed-caught then swap ld-seed seed-close ;
-\ Whether the file c-addr u can be read at any place, as its bodies need: a pipe cannot. A
-\ file that does not open is left to seed-open to refuse.
-: placeable? ( c-addr u -- flag ) r/o open-file if drop true exit then
-  >r 0 0 r@ reposition-file 0= r> close-file drop ;
-\ The seed file c-addr u read twice: for its records, and as the source of its bodies;
-\ unsupported, nothing read, when it is a pipe.
-: seed-files ( c-addr u ld -- outcome ) {: ld :}
-  2dup placeable? 0= if 2drop outcome-unsupported exit then
-  2dup ld ld-arena @ ld ld-seed seed-open dup ok? 0= if nip nip exit then drop
-  ld ld-verbose @ 0= ld ld-seed seed-skim!
-  ld source-open dup ok? 0= if ld ld-seed seed-close then ;
+\ Whether the file c-addr u is one that a seed can be: it opens, and it is no pipe.
+: file-outcome ( c-addr u -- outcome )
+  r/o open-file if drop outcome-invalid exit then
+  >r 0 0 r@ reposition-file if outcome-unsupported else outcome-ok then
+  r> close-file drop ;
 lf-il set-current
+: load-text ( c-addr u loader -- outcome )
+  {: ld :}  lean-code-sealed? if 2drop outcome-invalid exit then
+  2dup file-outcome dup ok? if drop ld source-open else nip nip then ;
+: load-sum ( loader -- digest )
+  bytes-sum@ ?dup if nip exit then
+  ld-sources @ {: src :}  src src-seed seed-text@ src src-sum span-sha256  src src-sum ;
+: load-records ( loader -- outcome )
+  {: ld :}  0 ld ld-lazy-open !
+  ld ld-sources @ src-seed seed-text@ ld ld-arena @ ld ld-seed seed-open-copy
+  dup ok? if drop  ld ld-verbose @ 0= ld ld-seed seed-skim!  ld read-records then ;
 : load-seed ( c-addr u init? loader -- outcome )
-  lean-code-sealed? if 2drop 2drop outcome-invalid exit then
-  tuck ld-init? ! 0 over ld-lazy-open ! >r r@ seed-files
-  dup ok? if drop r@ read-records then
+  tuck ld-init? !  >r r@ load-text
+  dup ok? if drop r@ load-records then
   dup ok? r@ ld-init? @ and if drop r@ load-init then r> drop ;
 : load-line ( loader -- n ) ld-seed seed-line# ;
 : load-emitter ( loader -- em ) ld-em @ ;

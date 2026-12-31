@@ -702,3 +702,11 @@ new = '''  unit-marked? if'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "the quotient's constants are written to a copy's chunk"
 equivalent = "unreachable: a step of a copy is taken only when step-accepted? finds every slot without a warning, which is all that this guard saves; it is there so that a warning is asked where it was made (trust review of tr-own-1, L4)"
+
+[[fault]]
+id = "quot-step-slot-any"
+file = "src/bridge/session.fs"
+old = '''  k if ks-slot 1+ else -1 then {: next :}'''
+new = '''  -1 {: next :}'''
+test = "$GFORTH tests/bridge/quot-decl.fs"
+reason = "no step of the quotient says which slot it must have"

@@ -30,6 +30,14 @@
 \ lines counted and hashed but not read (decl-body is then 0). A body whose lines do not
 \ make up one is still refused at its line; what is wrong inside a line, or nested too
 \ deep, only a reading without it finds.
+\ seed-open-text ( a-addr u arena seed -- outcome ) reads a seed of u bytes from memory:
+\ the caller's ALLOCATEd block, which is the seed's from now on, also when it is refused.
+\ seed-open-copy ( c-addr u arena seed -- outcome ) the same from a copy of these bytes,
+\ which stay the caller's: reading a record undoes the escapes of its fields in place.
+\ seed-head ( ud arena seed -- decl true | outcome false ) the F record at offset ud, its
+\ first line alone, into another arena, emptied: what the seed's own arena holds stays;
+\ only a seed-seek says where the next seed-record reads. (Not of a record that
+\ seed-record has read: a field's escapes are undone where they lie.)
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
 \ of 2^24 or more, an unknown format version, another Lean version or
@@ -71,6 +79,7 @@ begin-structure /seed
   2 cells +field seed-at      \ the file offset of the current record, a double
   field: seed-hash            \ of the current record's lines, as the file has them
   field: seed-modules  field: seed-fdecls  field: seed-externs
+  2 cells +field seed-whole   \ all its bytes, when they are in memory (seed-text@)
   field: seed-skims           \ true: F's bodies are passed over (seed-skim!)
 end-structure
 lf-il-private set-current
@@ -356,11 +365,21 @@ lf-il set-current
   dup ok? 0= if r> seed-reader reader-free exit then drop r> header-read ;
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
+: text-read ( a-addr u seed -- )
+  {: a u seed :}  a u seed seed-whole 2!  reader-strict seed seed-reader reader-rules!
+  a u seed seed-reader reader-whole ;
 : seed-open-whole ( c-addr u arena seed -- outcome )
   {: a u arena seed :}  arena seed seed-init dup ok? 0= if exit then drop
   a u ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
-  {: b n :}  a u b n bytes-used  b n
-  reader-strict seed seed-reader reader-rules!  seed seed-reader reader-whole outcome-ok ;
+  {: b n :}  a u b n bytes-used  b n seed text-read outcome-ok ;
+\ The bytes of a seed read whole; as the file has them until a record of it is read.
+: seed-text@ ( seed -- c-addr u ) seed-whole 2@ ;
+: seed-open-text ( a-addr u arena seed -- outcome )
+  {: b n arena seed :}  arena seed seed-init dup ok? 0= if b free throw exit then drop
+  b n seed text-read  seed header-read ;
+: seed-open-copy ( c-addr u arena seed -- outcome )
+  {: a u arena seed :}  u 1 max heap-claim 0= if outcome-full exit then {: b :}
+  a b u move  b u arena seed seed-open-text ;
 \ Whether seed-record passes over the bodies of F records (see the header).
 : seed-skim! ( flag seed -- ) seed-skims ! ;
 \ The next record's letter, 0 at the end line.
@@ -372,6 +391,21 @@ lf-il set-current
 \ The file offset of the record read last, and the next one read from such an offset.
 : seed-offset ( seed -- ud ) seed-at 2@ ;
 : seed-seek ( ud seed -- outcome ) seed-reader reader-seek ;
+lf-il-private set-current
+\ (From a copy of the line: a field is decoded where it stands, and the whole record is
+\ read from this place later.)
+: line-copied ( sr -- sr )
+  dup seed-line 2@ {: sr a u :}  sr a u sr seed-arena @ il-text cell-count line! ;
+: head-read ( sr -- decl )
+  read-line line-copied  need letter [char] F <> ?bad
+  il-fdecl decl swap line-done drop ;
+: head-caught ( seed -- decl true | outcome false )
+  ['] head-read catch dup if nip seed-caught false else drop true then ;
+lf-il set-current
+: seed-head ( ud arena seed -- decl true | outcome false )
+  {: arena seed :}  seed seed-seek dup ok? 0= if false exit then drop
+  arena il-empty  seed seed-arena @ {: own :}  arena seed seed-arena !
+  seed head-caught  own seed seed-arena ! ;
 : seed-rest ( seed -- c-addr u ) seed-fields 2@ ;
 : seed-line# ( seed -- n ) seed-lines @ ;
 : seed-totals ( seed -- modules fdecls externs )

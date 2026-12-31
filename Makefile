@@ -411,6 +411,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/duo.fs
+	$(RUN) $(GFORTH) tests/lib/sparse.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/area.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
@@ -419,6 +420,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/dates.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process-lease.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
@@ -468,6 +470,7 @@ test-native:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/native.fs
 	$(RUN) $(GFORTH) tests/il/native/random.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/forms.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/native/late.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/native/test_il_native.py
 # The tests that need the machine code to run, on gforth-fast in every run of the suite: which words have it, the
 # generators' rules, random programs, and each word of the checker both ways, wrong proofs among its exports: its
@@ -477,6 +480,7 @@ test-native-fast:
 	GFORTH=scripts/gforth-fast $(RUN) python3 tests/lib/native/test_native.py
 	GFORTH=scripts/gforth-fast $(RUN) python3 tests/il/native/test_il_native.py
 	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/native.fs
+	$(RUN) $(SCRATCH) scripts/gforth-fast tests/il/native/late.fs
 	$(RUN) scripts/gforth-fast tests/il/native/random.fs
 	$(RUN) scripts/gforth-fast -m 256M tests/cli/machine-code.fs
 	$(RUN) $(SCRATCH) scripts/gforth-fast -m 1G tests/cli/words-both-ways.fs
@@ -834,6 +838,11 @@ test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/ir-object.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/program.fs
 	$(RUN) $(GFORTH) tests/il/seed-open.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-whole.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-forged.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-record.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/seed-index-early.fs
 	$(RUN) python3 tests/il/emit-words.py
 
 test-il-run-e2e:
@@ -1289,6 +1298,9 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-all-mapped.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-mapped.fs
+	$(RUN) $(GFORTH) tests/rt/region-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/share.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
@@ -1350,7 +1362,9 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/kept.fs
 	$(RUN) $(GFORTH) tests/bridge/kept-doubles.fs
+	$(RUN) $(GFORTH) tests/bridge/good-parts.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/kept-store.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/parts-anew.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
@@ -1392,6 +1406,7 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/build.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
+	$(RUN) $(GFORTH) tests/cli/parts-known.fs
 	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
 	$(RUN) $(SCRATCH) $(GFORTH) -m 1G tests/cli/words-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
@@ -1438,6 +1453,22 @@ test-elab-build:
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_assumed.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The index beside the seeds: the same report with it and without, and with each index that cannot be used (ADR 0036).
+test-elab-index: RUN := timeout 3600
+test-elab-index:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# Seeds that LeanForth does not know: said in every report, refused by --final (ADR 0040).
+test-elab-seeds: RUN := timeout 3600
+test-elab-seeds:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# A module file changed on the disk during a run changes nothing: it was read (ADR 0038, mapping switched off).
+test-elab-mapped: RUN := timeout 3600
+test-elab-mapped:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_mapped.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab --kept looks at every module file in every run (ADR 0039, the list switched off).
+test-elab-checked: RUN := timeout 3600
+test-elab-checked:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_checked.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # Files that use imported unsafe definitions and types: alone, in lists, with kept proofs, in a final run and by warm.
 test-elab-ways: RUN := timeout 3600
 test-elab-ways:
@@ -1494,7 +1525,7 @@ $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
 # bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
-ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-within test-elab-warm-ends
+ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-beside test-elab-warm-within test-elab-warm-ends
 $(ELAB_WARM_PARTS): RUN := timeout 3600
 test-elab-warm: $(ELAB_WARM_PARTS)
 $(ELAB_WARM_PARTS):
@@ -1527,9 +1558,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-seeds test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-ways test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-seeds test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -2232,6 +2263,8 @@ test-log:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/check_log_catalogue.py
 	$(RUN) python3 tests/core/check_log_isolation.py
 	$(RUN) python3 tests/core/test_check_log_isolation.py
+	$(RUN) python3 tests/core/check_believing.py
+	$(RUN) python3 tests/core/test_check_believing.py
 
 # The proof outline of every declaration of a Lean export (or of the one
 # named NAME), or with DETAIL=1 every step of its derivation log: bin/leanforth

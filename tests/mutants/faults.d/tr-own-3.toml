@@ -89,7 +89,7 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "an example that the kernel refuses is told as right, by the word of the file's process"
 
 [[fault]]
-id = "build-unlooked"
+id = "build-bytes-unlooked"
 file = "src/cli/build.fs"
 old = '''  {: k :}  k ?looked if exit then  k ?examples'''
 new = '''  {: k :}  k ?examples'''

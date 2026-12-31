@@ -255,7 +255,7 @@ variable test-nested-result
   loop ;
 check-clamp-nested-domain
 
-\ Host observation, not a LeanForth guarantee: on Gforth 1.0.0 and the
+\ Host observation, not a LeanForth guarantee: on Gforth 1.0.0, 1.0.2 and the
 \ Ubuntu Gforth 0.7.3 package, lf-clamp with one of three inputs missing on
 \ an otherwise empty data stack throws -4 (stack underflow). With caller
 \ cells present it would consume them silently, which no host can detect;

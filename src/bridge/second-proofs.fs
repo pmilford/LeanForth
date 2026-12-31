@@ -23,7 +23,7 @@
 \ module, of whose constants none can use one of this module. Every circle in a module is
 \ found so, however long: it goes through a theorem with a proof of its own here, as the
 \ rest was checked in an order, and all its members are this module's. What is not asked
-\ here is whether a module imports what it names (plan 9.4.9zzzo).
+\ here is whether a module imports what it names (plan 9.4.9zzzq).
 \
 \ The way is a recursion, a level for each use: a chain of 20,000 theorems in one module
 \ passes with the stacks of `check --olean` (2026-12-30); a longer one was not tried. With

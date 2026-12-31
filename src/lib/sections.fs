@@ -51,7 +51,7 @@
 \ Public words (word list lf-lib), each documented where it is defined:
 \   /sections sections: sections-init sections-field! sections-field@
 \   sections-add sections-write sections-write-if sections-open
-\   sections-count sections-info
+\   sections-count sections-info sections-hasher! sections-header
 \   sections-read sections-close sections-align sections-max
 \   sections-suffix
 \ Everything else is private (lf-lib-private).
@@ -121,6 +121,7 @@ begin-structure /sec-record
   /partial +field sec-partial  field: sec-asked   \ sections-write-if's xt, or 0
   sec-fields u32s +field sec-user
   sections-max /sec-entry * +field sec-entries
+  field: sec-hasher              \ sections-hasher!'s xt, or 0
   /sha256 +field sec-hash
   32 chars +field sec-digest
   sections-align chars +field sec-hdr
@@ -182,6 +183,10 @@ end-structure
 : sec-digest-of ( sf -- digest ) dup sec-digest tuck swap sec-hash sha256-final ;
 : sec-sum-of ( c-addr u sf -- digest )
   dup >r sec-hash dup sha256-init sha256-update r> sec-digest-of ;
+\ The same by the caller's hasher, when there is one.
+: sec-told-sum ( c-addr u sf -- digest )
+  dup sec-hasher @ ?dup 0= if sec-sum-of exit then
+  swap sec-digest dup >r swap execute r> ;
 \ The bytes the header's SHA-256 covers.
 : sec-body ( sf -- c-addr u ) sec-hdr 0 head-sum ;
 : sec-body-sum ( sf -- digest ) dup sec-body rot sec-sum-of ;
@@ -219,7 +224,7 @@ end-structure
   r> partial-made sec-ior ;
 : sec-more ( addr len sf -- outcome ) sec-partial partial-write sec-ior ;
 : sec-data ( e -- addr len ) dup sec-addr @ swap sec-length @ ;
-: sec-hash-entry ( e sf -- ) over sec-data rot sec-sum-of swap sec-sha 32 chars move ;
+: sec-hash-entry ( e sf -- ) over sec-data rot sec-told-sum swap sec-sha 32 chars move ;
 : sec-hash-one ( i sf -- ) tuck sec-entry swap sec-hash-entry ;
 \ Hash every section, then build the header.
 : sec-prepare ( sf -- outcome ) ['] sec-hash-one over sec-each sec-pack outcome-ok ;
@@ -261,8 +266,8 @@ create sec-writing
 : sec-check-magic ( sf -- outcome )
   sec-hdr head-magic 8 chars sec-magic compare if outcome-invalid else outcome-ok then ;
 : sec-check-hash ( sf -- outcome )
-  dup sec-body-sum 32 chars rot sec-hdr head-sum 32 chars compare
-  if outcome-rejected else outcome-ok then ;
+  dup sec-body-sum swap sec-hdr head-sum sha-digest=
+  if outcome-ok else outcome-rejected then ;
 : sec-check-version ( sf -- outcome )
   sec-hdr head-version u32-le@ sec-version = if outcome-ok else outcome-unsupported then ;
 : sec-check-order ( sf -- outcome )
@@ -319,7 +324,7 @@ create sec-reading
 : sec-span ( addr e -- addr len offset ) dup sec-length @ swap sec-offset @ ;
 \ The bytes at addr have e's SHA-256.
 : sec-matches? ( addr e sf -- flag )
-  >r tuck sec-length @ r> sec-sum-of 32 chars rot sec-sha 32 chars compare 0= ;
+  >r tuck sec-length @ r> sec-told-sum swap sec-sha sha-digest= ;
 : sec-fetch ( addr e sf -- outcome )
   >r 2dup sec-span r@ sec-read-at ok-then2? 0= if r> drop exit then
   r> sec-matches? if outcome-ok else outcome-rejected then ;
@@ -348,6 +353,12 @@ lf-lib set-current
 /sec-record constant /sections
 : sections: ( "name" -- ) align create here /sections allot /sections erase ;
 : sections-init ( sf -- ) /sections erase ;
+\ Who makes and checks the sections' SHA-256s from now on (the header's is made here): xt
+\ ( c-addr u digest -- ), for a caller that knows a faster way, such as span-sha256.fs's.
+: sections-hasher! ( xt sf -- ) sec-hasher ! ;
+\ The header of the open file: 4096 bytes that hold every section's SHA-256, so a hash of
+\ them is one of all that sections-read lets through.
+: sections-header ( sf -- c-addr u ) sec-header ;
 \ Caller's header field i (0 .. 15), a 32-bit value; invalid outside that.
 : sections-field! ( u i sf -- outcome )
   over sec-fields u< 0= if drop 2drop outcome-invalid exit then

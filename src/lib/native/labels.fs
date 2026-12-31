@@ -15,6 +15,7 @@ lf-native module-open
 begin-structure /label
   field: label-code         \ 0: not reached yet
   field: label-items        \ -1: no state yet
+  field: label-memory       \ w-memory there: r13 moves only when a later jump has another
   field: label-returns
   label-most cells +field label-regs
 end-structure
@@ -40,9 +41,10 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
   reg disp new plain-move  reg let-go  new 0 i item! ;
 : normal ( -- )
   begin nw w-items @ label-most > while spill repeat
-  nw w-items @ 0 ?do i made-plain loop  nw w-items @ stack-settled  locals-settled ;
+  nw w-items @ 0 ?do i made-plain loop  locals-settled ;
 : state-noted ( label -- )
-  nw w-items @ over label-items !  nw w-returns @ over label-returns !
+  nw w-items @ over label-items !  nw w-memory @ over label-memory !
+  nw w-returns @ over label-returns !
   nw w-items @ 0 ?do i item@ drop over label-regs i cells + ! loop drop ;
 
 \ ---- A later one moves its items to the registers the label has. An item can go
@@ -73,8 +75,8 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
   begin nw w-items @ over > while spill repeat  ?dup if 1- th-item 2drop then ;
 : fit-label ( label -- )
   nw w-returns @ over label-returns @ <> if native-caller throw then
-  forget-all  dup label-items @ same-depth  fit-items
-  recounted  nw w-items @ stack-settled  locals-settled ;
+  forget-all  dup label-items @ same-depth  dup fit-items
+  recounted  label-memory @ stack-settled  locals-settled ;
 : settled ( label -- ) dup label-items @ 0< if normal state-noted else fit-label then ;
 
 \ ---- Jumps and labels.
@@ -83,7 +85,7 @@ create jumps-open /slab allot   2 cells steps-most jumps-open slab-init ok-or-fu
 : goes-if ( cc i -- ) dup label settled  swap jump-if-later, open-jump ;
 : items-revived ( label -- )
   dup label-items @ dup 0< if unknown then
-  dup nw w-items !  nw w-memory !  0 nw w-low !
+  nw w-items !  dup label-memory @ nw w-memory !  0 nw w-low !
   nw w-items @ 0 ?do dup i its-reg 0 i item! loop drop ;
 : revived ( label -- )
   dup items-revived  label-returns @ nw w-returns !  0 nw w-locals !

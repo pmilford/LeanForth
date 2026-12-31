@@ -112,7 +112,7 @@
   "words": 52
  },
  "src/bridge/add-decl.fs": {
-  "globals": 8,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
@@ -3129,7 +3129,7 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 6,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
   "rstack": 14,

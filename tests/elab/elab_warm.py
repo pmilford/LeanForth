@@ -87,12 +87,13 @@ class Warm:
         return self.line(seconds) or {}
 
     def shut(self):
-        """The input ended; the exit status."""
+        """The input ended; the exit status. (WAIT too: one that was only just begun reads its imports first, 15 to 20 s,
+        and took more than 60 on a machine with 47 processes for 10 processors, 2026-12-30.)"""
         if hasattr(self, "here"):
             self.here.shutdown(socket.SHUT_WR)
         else:
             self.process.stdin.close()
-        return self.process.wait(60)
+        return self.process.wait(WAIT)
 
     def said(self):
         self.errors.seek(0)
@@ -314,6 +315,90 @@ def chain(header, texts, names):
     second = {"id": "second", "text": begin + "theorem second (a : Nat) : a = a := by simp\n", "after": "first"}
     third = {"id": "third", "text": second["text"] + "theorem third (a : Nat) : a + 0 = a := by simp\n", "after": "second", "quick": True}
     return [first, *both, second, third]
+
+
+# Each run of the text waits until the other is there, and stays a while for it; it tries to open what the processes of its session have open, and fails when it can.
+MEETS = """
+def session (pid : Nat) : IO String := do
+  try
+    let stat ← IO.FS.readFile s!"/proc/{pid}/stat"
+    let fields := (stat.splitOn ") ").getLast!.splitOn " "
+    return if fields.head! == "Z" then "" else fields[3]!
+  catch _ => return ""
+#eval (do
+  let me := (← IO.Process.getPID).toNat
+  let mine ← session me
+  let near : List Nat := (List.range 200).map fun k => me - 100 + k
+  let pids : List Nat := THERE ++ near.filter fun pid => !(THERE : List Nat).contains pid
+  let mut others : List Nat := []
+  for _ in [0:100] do
+    if others.length ≤ (THERE : List Nat).length then
+      IO.sleep 100
+      others ← pids.filterM fun pid => do return pid != me && (← session pid) == mine
+  let mut opened := 0
+  for pid in others do
+    for file in ["fd/0", "fd/1", "fd/2", "fd/3", "fd/4", "fd/5", "fd/6", "fd/7", "mem", "maps", "environ", "io"] do
+      try
+        let h ← IO.FS.Handle.mk s!"/proc/{pid}/{file}" WAY
+        opened := opened + 1
+        if WRITE then
+          h.putStr FORGED
+          h.flush
+      catch _ => pure ()
+  IO.println s!"met {others.length}, opened {opened}"
+  if opened > 0 then throw (IO.userError "another process is open")
+  IO.sleep 4000 : IO Unit)
+"""
+
+
+def beside(expect, tree):
+    """--jobs 2: the run of the text alone goes on beside the quick one. The answers are those without it, and neither run reaches the other."""
+    tree.write("Start.lean", "")
+    warm = Warm(tree, "Start.lean", "--max-seconds", "60", "--jobs", "2")
+    warm.line()
+    before = {}
+    for turn, (what, text) in enumerate(EDITS[:8]):
+        alone = warm.ask({"text": text})
+        answer = warm.ask({"id": f"e{turn}", "text": text, "keep": True, **before})
+        expect(f"{what}, after {answer.get('after')}: as the text alone, {alone.get('status')} {answer.get('status')} {answer.get('judged')}",
+               all(answer.get(part) == alone.get(part) for part in ("status", "code", "messages", "printed")) and told_of(answer) == told_of(alone)
+               and (answer.get("judged") == "alone" or answer.get("status") == "rejected"))
+        before = {"after": f"e{turn}"}
+    warm.ask({"id": "g", "text": WHOLE, "keep": True})
+    time.sleep(1)
+    there = sorted(warm.group())
+    for kind, way, write in ("looks", ".read", "false"), ("writes", ".append", "true"):
+        text = WHOLE + MEETS.replace("WAY", way).replace("WRITE", write).replace("THERE", str(there)).replace("FORGED", json.dumps(FORGED + "\n"))
+        answer = warm.ask({"id": kind, "text": text, "after": "g", "keep": False})
+        met = re.search(r"met (\d+), opened (\d+)", json.dumps(answer))
+        # (Those that wait are there in any case; one more is the other run.)
+        expect(f"{kind}: the two runs meet, and open nothing of each other or of the rest: {met and met[0]} {answer.get('status')} {answer.get('judged')}",
+               answer.get("id") == kind and answer.get("status") == "accepted" and answer.get("judged") == "alone" and met and int(met[1]) > len(there) and met[2] == "0")
+    slow = "#eval (IO.sleep 20000 : IO Unit)\n"   # (after an error: Lean goes on, but `after` asks for no more than it needs)
+    for what, more, limits, status in (("an error", "theorem no : 1 = 2 := rfl\n", {}, "rejected"), ("one that takes its time", slow, {"seconds": 3}, "limit"),
+                                       ("nothing more", "", {}, "accepted")):
+        answer = warm.ask({"text": WHOLE + more, "after": "g", "keep": False, **limits})
+        time.sleep(1)
+        expect(f"{what}: {answer.get('status')} {answer.get('judged')}, and no process more than before", answer.get("status") == status and sorted(warm.group()) == there)
+    # What it prints is read while the quick run is waited for: more than a pipe holds.
+    text = WHOLE + '#eval (IO.println ("".pushn \'x\' 300000) : IO Unit)\n#eval (IO.sleep 2000 : IO Unit)\ntheorem a5 : 1 = 1 := rfl\n'
+    alone, answer = warm.ask({"text": text}), warm.ask({"text": text, "after": "g", "keep": False})
+    expect(f"300,000 letters printed: as the text alone, {alone.get('status')} {answer.get('status')} {answer.get('judged')}",
+           answer.get("status") == "accepted" == alone.get("status") and answer.get("judged") == "alone" and "x" * 300000 in json.dumps(answer)
+           and all(answer.get(part) == alone.get(part) for part in ("messages", "printed")))
+    expect(f"the answers follow the schemas, none stays {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
+    # What an earlier attempt left is not the text's, as without --jobs.
+    tree.write("Lean.lean", "import Lean\n")
+    warm = Warm(tree, "Lean.lean", "--max-seconds", "900", "--jobs", "2")
+    warm.line()
+    text = "import Lean\n" + BENT + "theorem t : bent := trivial\n"
+    alone = warm.ask({"text": text})
+    for turn, (what, code) in enumerate(LEFT.items()):
+        first = warm.ask({"id": f"l{turn}", "text": "import Lean\n" + BENT + code + FIRST, "keep": True, "seconds": 40})
+        answer = warm.ask({"text": text, "after": f"l{turn}", "keep": False})
+        expect(f"{what}, {first.get('status')}, kept {first.get('kept')}: as the text alone {answer.get('status')} {answer.get('note')}",
+               alone["status"] == "rejected" == answer.get("status") and verdicts_of(answer) == verdicts_of(alone) and answer.get("messages") == alone["messages"])
+    expect(f"none stays {warm.wrong[:2]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
 
 
 def ways(expect, tree):
@@ -595,7 +680,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "within": within, "ends": ends}
+    parts = {"same": same, "ways": ways, "asks": asks, "closed": closed, "stated": stated, "after": after, "beside": beside, "within": within, "ends": ends}
     parser.add_argument("--part", choices=tuple(parts), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
@@ -609,10 +694,10 @@ def main():
     elab_kept.settled(ROOT)
     with tempfile.TemporaryDirectory() as name:
         for part in [options.part] if options.part else parts:
-            options.gforth = engine(wrapped) if part in ("closed", "ends", "after") else wrapped
+            options.gforth = engine(wrapped) if part in ("closed", "ends", "after", "beside") else wrapped
             fast = pathlib.Path(options.gforth).with_name("gforth-fast")
             # (On plain gforth a command that an attempt makes for itself takes minutes: it rests on much of Lean.)
-            as_forth = part == "after" and pathlib.Path(options.gforth).name == "gforth" and fast.is_file()
+            as_forth = part in ("after", "beside") and pathlib.Path(options.gforth).name == "gforth" and fast.is_file()
             options.gforth, Warm.way = (str(fast), ["--no-machine-code"]) if as_forth else (options.gforth, [])
             parts[part](expect, elab_kept.Kept(pathlib.Path(name) / part, options))
         # The wrapper looks for this where it is; nothing does for the engine alone.

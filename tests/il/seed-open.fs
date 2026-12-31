@@ -57,5 +57,41 @@ T{ s" J 1 0" skims s" V 1 u8 num 1" skims s" O" skims -> 1 1 outcome-ok 0 1 outc
 T{ s" C Bool 1 u8 3" skims -> 2 1 outcome-ok }T
 T{ s" RR 1" skims s" R 1 " skims s" " skims -> 0 1 outcome-invalid 0 1 outcome-invalid 0 1 outcome-invalid }T
 T{ s" K 1" skims s" r 1" skims -> 0 1 outcome-invalid 0 1 outcome-invalid }T
+\ seed-open-text: the caller's block is the seed's, freed with it, also when it is refused.
+: a-text ( c-addr u -- a-addr u ) dup allocate throw swap 2dup 2>r move 2r> ;
+: texted ( c-addr u k -- outcome ) >r a-text r> heap-refusals ! ar sd seed-open-text ;
+: run-text ( -- c-addr u ) s" tests/il/fixtures/run.seed" slurp-file ;
+T{ live-blocks @  run-text 0 texted dup ok? sd seed-close  s" no seed" 0 texted
+   run-text 1 texted  live-blocks @ 4 pick = -> live-blocks @ outcome-ok true outcome-invalid outcome-full true }T
+T{ run-text 0 texted throw true digested true run-digest = -> true }T
+\ seed-head: a record's first line, read into another arena from any place; the seed's own
+\ record, its arena and its text stay, also the escapes of a name (fields are decoded in place).
+: two-seeds ( -- c-addr u ) s\" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u\nF a%20b tobj 1 1 1 tobj\nR 1\nQ c 0\nF d%25 obj 0\nV 1 obj str x\nR 1\nend 0 2 0\n" ;
+10000 il-arena-new drop constant ar2
+: head-at ( offset -- decl true | outcome false ) 0 ar2 sd seed-head ;
+: name= ( decl c-addr u -- flag ) rot decl-name @ cell-count compare 0= ;
+\ (Before the record itself is read, which undoes the escapes where they lie.)
+two-seeds s" F a" search 2drop two-seeds drop - constant at-a
+two-seeds s" Q c" search 2drop two-seeds drop - constant at-c
+two-seeds s" F d" search 2drop two-seeds drop - constant at-d
+T{ two-seeds 0 texted -> outcome-ok }T
+T{ at-a head-at swap s" a b" name=  at-a head-at drop decl-xs @ items -> true true 1 }T   \ twice
+T{ at-a 0 sd seed-seek sd seed-record sd seed-decl @ constant a-decl -> outcome-ok char F outcome-ok }T
+T{ at-d head-at swap s" d%" name=  a-decl s" a b" name=  sd seed-arena @ ar = -> true true true true }T
+T{ at-d head-at drop dup decl-body @ swap decl-xs @ items -> 0 0 }T
+T{ at-d 0 sd seed-seek sd seed-record  sd seed-decl @ s" d%" name= -> outcome-ok char F outcome-ok true }T
+\ Not at an F record, in the middle of a line, behind the end; no room for it.
+T{ at-c head-at at-d 2 + head-at 100000 head-at
+   -> outcome-invalid false outcome-invalid false outcome-invalid false }T
+\ seed-open-copy: the same from a copy: reading its records leaves the caller's bytes.
+two-seeds a-text 2constant own-text
+: copied ( k -- outcome ) heap-refusals ! own-text ar sd seed-open-copy ;
+T{ sd seed-close  live-blocks @  0 copied  sd seed-record sd seed-decl @ s" a b" name=
+   own-text two-seeds compare  sd seed-close  live-blocks @ 6 pick =
+   -> live-blocks @ outcome-ok char F outcome-ok true 0 true }T
+T{ live-blocks @  1 copied  0 heap-refusals !  live-blocks @ 2 pick = -> live-blocks @ outcome-full true }T
+two-seeds 0 texted throw
+8 il-arena-new drop constant ar-small
+T{ at-d 0 ar-small sd seed-head  sd seed-arena @ ar =  sd seed-close -> outcome-full false true }T
 cr .( tests/il/seed-open.fs: all tests passed) cr
 bye

@@ -232,7 +232,7 @@ end-structure
 
 \ ---- The report.
 : theorem? ( d -- flag ) ks-owner cinfo-kind kind-thm = ;
-: called-proved? ( d -- flag ) proved? trusting? cut-short? or 0= and ;
+: called-proved? ( d -- flag ) proved? vouched? cut-short? 0= and and ;
 : said-as ( d -- c-addr u )
   dup theorem? 0= if drop s" type" exit then
   called-proved? if s" proved" else s" states" then ;

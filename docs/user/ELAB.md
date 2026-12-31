@@ -77,8 +77,13 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  ([SEED.md](../development/SEED.md), step 3 of "A new Lean version", has the command that makes them, about 5 minutes
-  with pinned Lean); without it, the environment variable `LEANFORTH_SEEDS`.
+  (`scripts/make-seeds.sh DIR` makes them, 2 minutes with pinned Lean on a free PC, 5 on a busy one; [SEED.md](../development/SEED.md)); without it, the
+  environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
+  quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
+  run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
+  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. Each run compares the seeds with the ones that LeanForth was made for:
+  [below](#other-seeds).
+- `--own-seeds DIR`: the same for seeds that you made or changed yourself; of several of the two options the last one counts. Not with `--final`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
@@ -172,7 +177,7 @@ Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth 
 
 A final run computes the SHA-256 of two groups of files:
 
-1. what the check rested on: LeanForth's own source and start scripts, the three seeds, the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds (read whole, never by their index), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
 2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
    decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
 
@@ -193,13 +198,43 @@ $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing
 
 - *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
 - *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
-- *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
+- *Of a module file and the Lean file the hash is of the very bytes that the run used.* Of a seed too. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
 - *The list has no hash of what the theorems say.* Under a declaration of a [LeanForth text](LF_TEXT.md) the report prints it, in the words of the process that ran the file's code. `--compare` with a module file from Lean compares that.
 
 Gforth's program and its image are named beside the number and are not in it, since they differ from
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
 
 `make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
+
+## Other seeds
+
+The seeds are Lean's own code. It reads your file and tells the kernel what each theorem says; the kernel checks the proof of what it is told. One word changed in `init.seed` was enough for `(1 : Nat) ≠ 1` to reach the kernel as `1 = 1`, with a right proof.
+So LeanForth's source has the SHA-256 of the three seeds that it was made for, and every run of `elab`, `convert` and `warm` compares the bytes that it uses (2026-12-30, [ADR 0040](../adr/0040-pinned-seeds.md)). With the right seeds nothing is said. With others:
+
+- **`--final` refuses them**: status 4, `error: --final: a final run takes only the seeds that this LeanForth was made for, and DIR/init.seed is another file`.
+- **Every other run goes on and says so.** Its report begins with `OTHER SEEDS`, and no line says a bare `accepted`:
+
+```
+---- LeanForth's report ----
+OTHER SEEDS: the files with Lean's code, which reads the file, are not those that this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says that they are your own): what is accepted below may be another statement than the one in the file
+t: accepted with other seeds; axioms: none; uses 13 imported constants, all checked in this run
+accepted with other seeds: 1 declarations; refused: 0
+```
+
+- **With `--own-seeds DIR`** it says `OWN SEEDS` and `accepted with own seeds`. That is for whoever works on another version of Lean or on the script that makes the seeds. `--final` is refused with this option, whatever the seeds are.
+- **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false; in the last object `"accepted"` is 0 and `"acceptedWithSeeds"` has the count. `warm` answers `accepted-own-seeds` or `accepted-other-seeds`, never `accepted`.
+
+**The exit status** is 6 at best with other seeds, as with `--trust-imports`, and `-o FILE.olean` then writes nothing and says why (a `.lf` file is written). With `--own-seeds` it is that of the same run with the right seeds, 0 when all is accepted, and `-o` writes.
+If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh`, in a new folder.
+
+The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. What it does not protect against:
+
+- a LeanForth that was changed itself: whoever can write its source can write other hashes into it;
+- changed module files (`.olean`): the kernel checks what they declare, but their notations and macros can change what a text means (`--rested-on` lists their hashes);
+- [the file's own code](#what-a-files-code-can-do), which can change what its own text means;
+- a `.lf` or `.olean` file written in a run with other seeds: the file itself does not say so, only the run's report does.
+
+`make test-elab-seeds SEED=DIR` runs all of this (`tests/elab/elab_seeds.py`).
 
 ## Kept proofs
 
@@ -280,7 +315,7 @@ a change to the kept proofs: refused: no code of a file may write, rename or rem
 **What that does not stop:** any program that runs with your rights, and anybody who can write your files. A file's code cannot start a program in LeanForth, but it can write your other files: your shell's start file, a script of yours, LeanForth's own source. What you start later from there can write the kept proofs too.
 Nor does it stop the same Lean file when Lean itself, an editor or `lake` runs it: there its code can start programs and write everything. After you ran a file that you do not trust in any of these ways, believe `--final` only, and delete the file with the kept proofs.
 
-**When kept proofs are not used.** Then the run checks everything, as one with `--no-kept`, and says why in one line, `kept proofs not used: ...`:
+**When kept proofs are not used.** Then the run checks everything, as one with `--no-kept`, and says why in one line, `kept proofs not used: ...` (for a list `kept proofs of earlier runs not used: ...`, as its files can use what the same run checked before them; `keptNotUsed` with `--json`):
 
 - there is a file, but it is damaged, or another version of LeanForth or other seeds wrote it (each change of LeanForth's source or of the seeds forgets all kept proofs);
 - LeanForth's own source was changed while the run was starting;
@@ -451,6 +486,7 @@ The last line then says how many of the imported constants checked are hidden fr
   import that needs what is hidden gets it (17 files of Mathlib about Witt vectors and perfectoid rings).
 - `it uses the imported 'x', which LeanForth's kernel refused as malformed`, or `it uses the imported 'x': malformed ...`: the import is not well formed (a variable without a binder, a type without its
   own list of types). No Lean makes such a module; Lean code can. Status 4. (With `--trust-imports` status 2 where the check meets it, as above, and 6, accepted on trust, where it is in a hidden proof, which that switch does not look at.)
+- `it holds a term of its own, which LeanForth's kernel refused as malformed`: the same, met in the declaration itself, as when Lean code put a piece of a malformed import into it. Status 4.
 - `it uses the imported 'x': the constant 'y' is unsafe or partial, and a safe constant uses it`: the import is wrong. Lean's
   kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too. (Lean code of the file that puts
   an unsafe constant of that name into its environment behind the kernel's back can get a right import blamed so. The file is then refused, never accepted.)
@@ -585,7 +621,7 @@ seeds are read into memory before the file's code starts, and with `--all` so ar
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
 through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). The text of the Lean file is read once, before any of its code runs. When a pipe's file would have to be run a second time by a process of its own (the run without kept proofs that follows one that could not answer), there is no verdict: status 2. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
 a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
-files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
+files of others may not write. A later run with changed seeds says so, and `--final` refuses them ([other seeds](#other-seeds)).
 
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
@@ -743,14 +779,15 @@ macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of 
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
 the line says `all Lean's, but for numbers in names that Lean makes up`, and names the other classes of this section behind it when there are any: `and for position notes`); for a Lean file they do not (status 7), since the same text must give the same numbers.
 The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
-Such a name can also stand *in* a constant, written out as data: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`, makes a helper, `..._macroRules_...term_≺__1`, that holds the name of `r`. When such a helper differs in nothing but `N` and `K` of such names, written out in it by `Lean.Name.mkStr` and `Lean.Name.mkNum`, it counts as `equal but for a made-up number in a name that is quoted in it`. This is a class of its own, with the key `quoted`. For a
-LeanForth text it counts as Lean's (status 0, `all Lean's, but for such numbers in quoted names`), and the constants are named all the same (Mathlib/Order/Zorn, written as LeanForth text); for a Lean file it does not (status 7). Only Lean's helper of a sign of this file is in it (a private definition of type `Lean.Macro` with Lean's name for it): in a theorem's
+Such a name can also stand *in* a constant, written out as data: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`, or a sign for all files that has a variable's name in an argument, `(F := F')`, makes a helper, `..._macroRules_...term_≺__1`, that holds the name of `r`. When such a helper differs in nothing but `N` and `K` of such names, written out in it by `Lean.Name.mkStr` and `Lean.Name.mkNum`, it counts as `equal but for a made-up number in a name that is quoted in it`. This is a class of its own, with the key `quoted`. For a
+LeanForth text it counts as Lean's (status 0, `all Lean's, but for such numbers in quoted names`), and the constants are named all the same (Mathlib/Order/Zorn, written as LeanForth text); for a Lean file it does not (status 7). Only Lean's helper of a sign is in it, `local` or not (a definition of type `Lean.Macro` with Lean's name for it; until 29 December 2026 only that of a `local` sign): in a theorem's
 statement or proof, or in a definition of yours, another number is a difference like any other.
 The numbers say *which* variable of that name the sign means. If the file has two variables `r`, the class therefore does not show that `≺` means the same one. That shows where the sign is used: the sign is gone at the end of the file, and each constant that uses it holds what it stood for, and is
 compared by itself. So a theorem that comes to say something else is `different`; but a sign that is defined with another `r` and used nowhere is counted in this class, not as `different`.
-`panic!` and `unreachable!` write their own line and column into the term (`panicWithPosWithDecl MODULE DECLARATION LINE COLUMN TEXT`, or `panicWithPos` without the declaration), and in a LeanForth text they stand on another line. A constant that differs in nothing but these two numbers, in made-up numbers in the names of bound variables, and in position notes of a proof, counts as
+Lean lets a sign that is not `local` stand for a variable only with `set_option quotPrecheck false`. Other files get such a sign, and with it the number. No variable there has that name; only a program that reads the name as data could make something else of it, and that is `different` when that other file is compared. The class says nothing of proofs: what the checker accepts does not depend on it.
+`panic!`, `unreachable!` and `assert!` write their own line and column into the term (`panicWithPosWithDecl MODULE DECLARATION LINE COLUMN TEXT`, or `panicWithPos` without the declaration), and in a LeanForth text they stand on another line. A constant that differs in nothing but these two numbers, in made-up numbers in the names of bound variables, and in position notes of a proof, counts as
 `equal but for the place of a panic`, with the key `placed`. By definition both functions give `default`, whatever the numbers are, so two such terms are equal in Lean; the numbers show only in what a running program prints. The text, the module, the declaration, and the same numbers anywhere else count as they are. For a LeanForth text this class counts as Lean's too (status 0, `all Lean's, but for the places of panics`), with the constants named; for a Lean file it does not (status 7).
-`assert!` writes such a place too, but is not in the class: its message holds the text of the condition as it stands in the file, `n > 0` in the Lean file and `n>0` in the LeanForth text, so the constant is `different`, and rightly.
+The message of `assert!` holds the text of its condition as it stands in the file, with its blanks. A Lean part of a LeanForth text keeps the blanks behind each token, so there the message is the same one; where it is another, the constant is `different`, and rightly.
 Both classes rest on functions and types of Lean's own (`panicWithPosWithDecl`, `panicWithPos`, `Lean.Macro`). They are used only when the file and Lean's module both import `Init`, as every file does that does not begin with `prelude`: a `prelude` file can define the same names itself or import others of the name, and there every such difference is `different`.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
@@ -1043,7 +1080,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a seed with a malformed line (of a function's body: found when it is first needed), a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
+| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust; with [other seeds](#other-seeds) that `--own-seeds` did not name: accepted, but perhaps another statement |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.
