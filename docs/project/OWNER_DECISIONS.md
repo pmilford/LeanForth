@@ -2780,4 +2780,5 @@ What the owner had been told of it:
 **Answered** (2026-12-31, between 12:29 and 12:40): "yes to all 4."
 
 - A yes to the three as they were described, with the conditions of the trust review of the same day. They are written down in [ADR 0035](../adr/0035-warm.md) (Amendment 1a), [ADR 0036](../adr/0036-seed-index.md) (amendment) and [ADR 0029](../adr/0029-kept-results.md) (amendment of 2026-12-31).
+- (1) was then measured and is not built: it saves at most 0.28 s an attempt with `ring` over Mathlib and 0.05 s with a small import (busy machine), under the 0.3 s of the answer.
 - Not covered: anything beyond that, such as writing what the waiting process checked into the file of kept proofs, or several processors by default for one file.

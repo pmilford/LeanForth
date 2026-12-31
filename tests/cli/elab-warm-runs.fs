@@ -121,7 +121,9 @@ set-order
 : kept-slot? ( -- flag )
   kss-open? 0= if false exit then
   env-first @ ks-enter drop  s" kept" nm dup ks-library-of 0<> swap dec  ks-leave ;
+variable closure-steps   closure-steps off   \ made of a closure, by the process that waits
 : state-told ( -- )
+  ." steps: " closure-steps ?
   ." kept there: " kept-slot? . ." slots: " ks-slots# .
   ." strangers: " ks ks-bare memo-count . ." noted: " meant memo-count . cr ;
 \ The text's code makes an Environment without the imports, and in it a `kept` of its own.
@@ -457,15 +459,17 @@ T{ warm{ real-module s\" {\"text\":\"STATE KEPT\"}\n{\"text\":\"STATE KEPT\"}\n{
 \ Names that are not among the imports leave nothing, whoever says them.
 T{ warm{ real-module s\" {\"text\":\"FORGES\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
    s" kept there: -1 slots: 2 strangers: 0 noted: 0 " told# -> 0 1 }T
-\ The time is over after the first step of the kernel's session: that constant stays, and
+\ The time is over in the middle of a closure, after two of its steps: it is left there, and
 \ the process goes on. No room for more: none is taken.
-variable asked-late
-: late-after-one ( -- flag ) 1 asked-late +!  asked-late @ 1 > ;
-: hurried ( -- ) over-real  asked-late off  ['] late-after-one ['] late? replace-word ;
+: long-closure ( names -- ) drop  5 0 do 1 closure-steps +!  ?enough loop ;
+: two-made? ( -- flag ) closure-steps @ 1 > ;
+: hurried ( -- )
+  over-real  ['] two-made? ['] late? replace-word
+  ['] long-closure ['] ks-need-names replace-word ;
 : never-more ( -- false ) false ;
 : roomless ( -- ) over-real  ['] never-more ['] more-slots? replace-word ;
-T{ warm{ real-module ' hurried is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"KEPT\"}\n" asked$
-   s\" \"status\":\"accepted\"" told# -> 0 2 }T
+T{ warm{ real-module ' hurried is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" steps: 2 " told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
 T{ warm{ real-module ' roomless is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
    s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
 \ A text that makes an Environment of its own, with another `kept`: the same answer alone

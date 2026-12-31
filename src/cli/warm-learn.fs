@@ -23,7 +23,8 @@
 \       what is made for the first time
 \   learned-told ( slab -- )  after it: the names at the end of a slab of bytes, or, when
 \       misled? ( -- flag ), misled-text ( -- c-addr u ) in the place of all that it has
-\   learned-none ( -- )  in the waiting process, before each question: nothing to learn
+\   learned-none ( -- )  in the waiting process, before each question: nothing to learn,
+\       and nothing met yet that would make misled? true
 \   learned-cut ( c-addr u -- c-addr u' )  a message without the names, which are kept
 \   learn ( -- )  what they name made ready: this process answers nobody meanwhile. It
 \       stops after a second, asked before each function and after each constant that the
@@ -50,7 +51,7 @@ begin-structure /wl
   /slab +field wl-bodies        \ the functions compiled since: their records
   /slab +field wl-text          \ the lines cut off
   field: wl-until               \ when to stop, by steady-us
-  field: wl-others              \ ks-others-met# before it
+  field: wl-others              \ ks-others-met# before the question
   field: wl-taught              \ true: this process, or one before it, learned a constant
 end-structure
 /wl context-record: wl
@@ -64,8 +65,7 @@ lf-il order+
 ' body-noted is body-met
 order-
 : learning-begun ( -- )
-  1 cells wl wl-bodies units-anew  ks-slots# wl wl-from !  ks-others-met# wl wl-others !
-  true wl wl-noting ! ;
+  1 cells wl wl-bodies units-anew  ks-slots# wl wl-from !  true wl wl-noting ! ;
 : learned+ ( slab c-addr u -- slab ) 2 pick slab-append ?room ;
 : told-line+ ( slab c-addr u kind-addr kind-u -- slab )
   2swap 2>r learned+ 2r> learned+ s\" \n" learned+ ;
@@ -96,7 +96,7 @@ order-
 : bytes-said ( c-addr u -- n | -1 )   \ in the last line
   2dup learned-word string-prefix? 0= if 2drop -1 exit then
   learned-word nip /string field-number 0= if -1 then ;
-: learned-none ( -- ) 1 wl wl-text units-anew ;
+: learned-none ( -- ) 1 wl wl-text units-anew  ks-others-met# wl wl-others ! ;
 : learned-cut ( c-addr u -- c-addr u' )
   learned-none  2dup 10 after-last-char {: a u last last# :}
   last last# bytes-said {: n :}  u last# - n - {: rest# :}

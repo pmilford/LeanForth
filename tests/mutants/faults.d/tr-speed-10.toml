@@ -135,3 +135,11 @@ old = ''': ks-other-met ( -- ) 1 others-met +! ;'''
 new = ''': ks-other-met ( -- ) ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "nobody learns that a constant of another environment was the reason"
+
+[[fault]]
+id = "misled-by-the-last-one"
+file = "src/cli/warm-learn.fs"
+old = '''units-anew  ks-others-met# wl wl-others ! ;'''
+new = '''units-anew ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "what was met before counts against each later attempt, which is then run twice"
