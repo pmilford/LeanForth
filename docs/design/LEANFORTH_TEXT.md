@@ -452,6 +452,21 @@ places, forms, names, fields). So now everything is compared at once, with code 
 Why this is enough: what a text says is what the reader makes of its words, and the second text says what Lean read. A row of the writer that left a part of Lean's tree out would lose tokens, and the shapes
 would differ; what it has no words for comes back as Lean text, which has another shape than any word. What must hold besides is that **the writer uses a word only for what the reader takes the word
 for**. That is asked where a file can break it: a kind of node with a known name, a notation with the text of a field (`.inv`) or of a word that stands for itself (`Prop`), or with the signs of a word of `rows.fs` (`if_then_else_`).
+
+**What it proves:** for each command written in words, that Lean's parser read the tokens the words stand for, in the groups the words make, and each with the kind of meaning that the reader gave it (a name, a sign of Lean's own
+that a word stands for, the sign of a notation, Lean text). It is a check of the reading, no part of the kernel's check: a fault in it can let a text say something else than the theorem that was proved, never prove a false one.
+
+**What it cannot see:**
+
+- Lean text: a whole command in it, what stands between `lean[` and `]lean`, and the arguments between `[[` and `]]`, which are Lean's own order of tokens.
+- **Which notation or constant a sign or a name means.** `+` is what is open under `+`, as in Lean's own text: a file that gives `=` another meaning changes `a b =`. A name alone for which a notation without values is open (`π`, or a file's
+  `notation "foo" => 2` beside its constant `foo`) means that notation. The report's line `proved:` shows Lean's term.
+- What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`.
+- Which of two readings Lean takes, when both have the same tokens in the same groups and none is a form of the file beside one of Lean's own.
+
+**When it cannot decide** it refuses: a part that the writer has no words for, words that cannot be read again, two readings with other groups, a kind of node whose origin is not known. `convert` asks the same of each text that it
+writes (`tree-kept?` in `src/cli/text-out.fs`) and leaves the command as Lean text if the answer is no, so it writes nothing that `elab` would refuse for this.
+
 What had to be settled:
 
 - **One reading, several spellings.** Blanks, comments, layout, `explicit: a` beside `explicit:[ a ]`, `f x $ y $` beside a name that takes both: the reader makes the same tokens of them, and only these are
@@ -463,7 +478,7 @@ What had to be settled:
 - **What the writer cannot write.** For words that can be read, the writer must have a row, or a right text would be refused. One was missing (`sorry`). `make test-text` reads and writes every word
   (`tests/text/every-word.fs`), and the written examples in `tests/elab/text/` go through it.
 - **A kind of node with a known name that is another one.** The writer's rows go by the last part of a kind, `fun` for `Lean.Parser.Term.fun`. A file can call a notation `Mine.fun`. `own-kind?` asks where a kind was made: Lean
-  and the libraries, or this file; for the file's own there is no row. This guards `convert` too.
+  and the libraries, or this file; for the file's own there is no row. `convert` leaves such a term as Lean text.
 - **Several readings.** Where Lean keeps two readings of a text until it has the types, one of them is written, and each of the others must have its tokens in its groups; beside a form of Lean's own no form of
   the file is let through (`?readings-alike`).
 - **Cost.** One writing and two readings of the command, and a copy of the text before it (a notation there can have made a name a sign). COST

@@ -9,11 +9,12 @@
 \       has not there, by its number in the table of places; -1 when the two are the same
 \   shape-free ( shape -- )
 \
-\ A shape is a row of marks: one for each token, with its sort and its text, and one where
-\ what the words put together begins and ends. The sorts tell the sign of a notation
-\ from a name and from a sign of Lean's own that a word stands for, the → behind a variable
-\ from Lean's plain one, and a Lean text from words with its tokens. A variable keeps its
-\ parentheses, and a function applied twice is applied once to all.
+\ A shape is a row of marks: one for each token, with its sort and its text, and one
+\ where what the words put together begins and ends. The sorts tell the sign of a
+\ notation from a name and from a sign of Lean's own that a word stands for, the →
+\ behind a variable from Lean's plain one, and a Lean text from words with its tokens. A
+\ variable keeps its parentheses. Names in a row, x y, are no group: they may be one
+\ variable or two. And a function applied twice is applied once to all.
 \
 \ Example:  s" def f 1 2 + 3 * end f" 0 command-read  command-text 2drop  sh shape-of
 \
@@ -36,7 +37,7 @@ begin-structure /mark
 end-structure
 0 constant ends
 : sort-of ( p -- sort )   \ of a token or a piece
-  piece dup piece-sign @ dup 0< if drop 1 then  1+ swap piece-raw @ 8 and or ;
+  piece dup piece-sign @ 0 max 1+  swap piece-raw @ 8 and or ;
 
 \ ---- What a piece comes to without what says nothing.
 : empty? ( p -- flag ) dup first-part if drop false else piece-text nip 0= then ;
@@ -52,6 +53,13 @@ end-structure
 : plain ( p -- p' )
   begin dup piece piece-variable @ if exit then
     dup in-pair ?dup while nip repeat ;
+
+: bare-name? ( p -- flag )
+  dup first-part if drop false exit then
+  dup piece piece-sign @ if drop false else made-token name? then ;
+: only-names? ( p -- flag )   \ x y, no f x
+  dup piece piece-applied @ if drop false exit then
+  first-part begin dup while dup bare-name? while next-part repeat then 0= ;
 
 \ ---- Its marks. The shape stays on the stack.
 : mark+ ( place from size sort shape -- )
@@ -73,6 +81,7 @@ defer shape+ ( shape p -- shape )
   dup application? if applied+ else first-part parts-from+ then ;
 :noname ( shape p -- shape )
   plain dup empty? if drop exit then  dup first-part 0= if token-mark+ exit then
+  dup only-names? if first-part parts-from+ exit then
   tuck sort-of edge-mark+  swap parts-shape+  ends edge-mark+ ;
 is shape+
 lf-text set-current

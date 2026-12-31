@@ -30,6 +30,8 @@ T{ s" [ x ]" s" x" alike  s" [ x ]" s" [ x parens ]" alike  s" [ ]" s" [ x ]" al
 T{ s" Nat explicit: a a →" s" a Nat : a →" alike  s" Nat explicit: a a →" s" Nat explicit: a a →" alike -> false true }T
 \ A Lean text is none of its own words.
 T{ s" lean[ x ]lean" s" x" alike  s" lean[ x ]lean" s" lean[ x ]lean" alike  s" lean[ x ]lean" s" lean[ y ]lean" alike -> false true false }T
+\ Names in a row are no group, for `var:[ x y ]` is `var: x var: y`; a function and its argument are.
+T{ s" var:[ x y ] x fun" s" var: x var: y x fun fun" alike  s" ' two f x $ $" s" ' two f $ x $" alike -> true false }T
 \ A sign of a text is no name with its letters: x foo_ beside x foo.
 : says-sign? ( v-addr v-u c-addr u -- flag )   \ of the token c-addr u of the value
   {: a u :} first-shape shaped  first-shape marks# 0 ?do
@@ -80,6 +82,8 @@ T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" r
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
+\ A node of Lean's around one part says nothing, a notation that a file gave a name its signs.
+T{ s" x y +" s" term_+_[ doExpr[ x none[ ] ] '+ y ]" round  s" x ⁻¹" s" ⁻¹[ x '⁻¹ ]" round -> -1 -1 }T
 \ Where Lean kept two readings of a value, each must be the words' one: the same groups, and
 \ no form of a file beside one of Lean's own. (Both trees are made over the same text.)
 : with-child ( stx i new -- stx' )   \ stx with new for its child i

@@ -193,29 +193,55 @@ defer term-out ( stx -- )
   kind-of levels-of if drop levels# r> = else rdrop false then ;
 \ termConst_1 is the second notation with the sign of termConst: one word for both.
 : kind-word ( kind-addr kind-u -- c-addr u ) word-of without-number ;
+\ A kind that a file gave a name of its own, notation (name := k) .., has the word of its
+\ signs. (`convert` leaves it in Lean's words: it may be a form that has none here yet.)
+: signs-fit? ( stx -- flag )
+  dup kind-text levels-of if drop else drop false exit then
+  operand-count levels# =  binding-word other-word? 0= and ;
 : notation-form? ( stx -- flag )
-  dup kind-text kind-word dup 0= if 2drop drop false exit then
-  rot operand-count known-notation? ;
+  dup kind-text kind-word dup if rot operand-count known-notation? exit then
+  2drop  ww ww-again @ if signs-fit? else drop false then ;
 : ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
 \ The word that the reader takes for a kind: _mod_ for term_Mod_, as its signs are.
-: notation-word ( kind-addr kind-u -- c-addr u )
-  kind-word {: a u :}  a u kind-of levels-of if drop else a u exit then
+: in-its-signs ( c-addr u -- c-addr' u' )
+  {: a u :}  a u kind-of levels-of if drop else a u exit then
   binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
-\ Words such as if_then_else_ stand for one form of Lean's or a library (rows.fs).
+: signs-of ( kind-addr kind-u -- c-addr u ) levels-of if drop then binding-word ;
+: notation-word ( kind-addr kind-u -- c-addr u )
+  2dup kind-word dup if 2nip in-its-signs else 2drop signs-of then ;
+\ A word of rows.fs stands for one kind of node. If Lean named the kind by its signs, as
+\ term_On_, the word is these signs, whoever made them; else, as for if_then_else_, it is
+\ a form of Lean's or a library.
+: named-by-signs? ( kind-addr kind-u -- flag )
+  2dup s" term" string-prefix? if [char] _ byte-scan nip 0<> else 2drop false then ;
 : ?own-word ( stx c-addr u -- c-addr u )
   2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
-  stx kind-text k n compare 0= stx 1 ctor-get own-kind? and 0= ?words  a u ;
+  stx kind-text k n compare ?words
+  k n named-by-signs? 0= if stx 1 ctor-get own-kind? 0= ?words then  a u ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each
   dup kind-text notation-word ?own-word sign-word-out ;
 term-forms ' itself-out has-words sorry
+\ A node of Lean's around one part, as the steps of a `do` with one term alone.
+: full-child ( stx i -- i' )   \ the next child with a token, else children#
+  begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
+: sole-part ( stx -- stx' | 0 )   \ the only child with a token
+  dup 0 full-child 2dup 1+ full-child {: s i j :}
+  i s children# <  j s children# = and if s i child-of else 0 then ;
+: wraps-one? ( stx -- flag )
+  ww ww-again @ 0= if drop false exit then
+  dup 1 ctor-get own-kind? if sole-part 0<> else drop false then ;
+: wrapped-out ( stx -- ) sole-part term-out ;
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )
+: signs-form ( stx -- xt | 0 )
+  dup notation-form? if drop ['] notation-out exit then
+  wraps-one? if ['] wrapped-out else 0 then ;
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
   dup itself? if drop ['] itself-out exit then
   dup sign-form? if drop ['] sign-out exit then
   dup binding-form? if drop ['] bound-out exit then
-  notation-form? if ['] notation-out else 0 then ;
+  signs-form ;
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup term-forms kind-value ?dup if nip else shaped-form then ;
@@ -353,11 +379,6 @@ term-forms ' vector-out has-words vecNotation
 \ Which of them Lean takes is known only when it has the types. So where the words of a
 \ text are written again, all must have the same tokens in the same groups; and where the
 \ words tell of a form of Lean's own, none may be a form that a file made.
-: full-child ( stx i -- i' )   \ the next child with a token, else children#
-  begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
-: sole-part ( stx -- stx' | 0 )   \ the only child with a token
-  dup 0 full-child 2dup 1+ full-child {: s i j :}
-  i s children# <  j s children# = and if s i child-of else 0 then ;
 : ungrouped ( stx -- stx' ) ['] sole-part outermost ;
 defer grouped-alike? ( stx1 stx2 -- flag )
 : alike-from? ( stx1 i stx2 j -- flag )   \ their children from i and j on

@@ -56,7 +56,7 @@ defer gap+ ( -- )   \ what stands before a leaf
 : levels-double ( c-addr u -- level true | false ) {: a u :}
   levels-none
   a u s" ‖_‖" is= a u s" term¬_" is= or if 0 level+ 99 true exit then
-  a u s" ⁻¹" is= if 0 level+ s" ⁻¹" sign+ 99 true exit then
+  a u s" ⁻¹" is= a u s" _⁻¹" is= or if 0 level+ s" ⁻¹" sign+ 99 true exit then
   a u s" ∅" is= a u s" one" is= or if 99 true exit then
   a u s" term⨆_,_" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" bigsum" is= if s" ∑" sign+ slot+ s" ," sign+ 67 level+ 67 true exit then

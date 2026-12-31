@@ -134,9 +134,9 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
 \ is not so is told. (known?: its words and Lean's reading have been compared.)
 : whole? ( stx known? -- flag )
   over ends-reading? if 2drop last-told false exit then
+  over strange-attribute if strange-told 2drop false exit then
   0= if dup all-met? 0= if drop false exit then
-        dup same-said? 0= if drop false exit then then
-  dup programs-noted  strange-attribute if strange-told false else true then ;
+        dup same-said? 0= if drop false exit then then  programs-noted true ;
 \ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
 \ read it with other values, or not at all, it reads the text with parentheses around
 \ them; if that is no help, the first reading is the answer, which is told or refused.

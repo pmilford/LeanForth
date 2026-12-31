@@ -1,0 +1,25 @@
+\ Notations of a file that take the signs of Lean's forms, or the text of a name, a field or a
+\ word: each statement here would be proved as another one than its words say. All refused.
+lean[ postfix:max ".inv" => Nat.succ ]lean
+def Nat.inv  Nat explicit: n Nat  :=  0  end Nat.inv
+theorem field_or_sign  Nat explicit: n  n .inv  n 1 +  =  :=  rfl  end field_or_sign
+def foo  Nat explicit: n Nat  :=  n  end foo
+lean[ notation "foo" x:max => Nat.succ x ]lean
+theorem name_or_sign  3 foo 4 =  :=  rfl  end name_or_sign
+def two_one  Nat List  :=  [ 2 1 ]  end two_one
+namespace A
+lean[ scoped notation (priority := 2000) "if " c " then " a " else " b => ite c b a ]lean
+lean[ scoped macro (priority := 2000) "Type" : term => `(Prop) ]lean
+lean[ scoped macro (priority := 2000) "(" a:term ")" : term => `(Nat.succ $a) ]lean
+lean[ scoped notation (priority := 2000) "[" a ", " b "]" => List.cons b (List.cons a List.nil) ]lean
+end A
+open A in
+theorem other_if  1 1 =  1 2 if_then_else_  2 =  :=  rfl  end other_if
+open A in
+theorem other_type  Type Prop =  :=  rfl  end other_type
+open A in
+theorem other_parentheses  1 2 + 3 *  12 =  :=  rfl  end other_parentheses
+open A in
+theorem other_list  [ 1 2 ] two_one =  :=  rfl  end other_list
+\ No variable for Lean: (a) → a and (p n) → p n.
+theorem no_variable  Prop explicit:[ a b ]  b explicit: hb  _ explicit: a  b →  :=  lean[ fun _ => hb ]lean  end no_variable

@@ -431,6 +431,19 @@ T{ context ' three-beside asking -> true false true }T
   s" _" wording-ready  name 0 box swap mk-empty-array hole-atom array-push 1 ctor-3  dup itself? swap dec ;
 : two-itself ( -- flag flag ) s" null" own-itself? s" Mine.fun" own-itself? ;
 T{ context ' two-itself asking -> true false }T
+: own-wraps? ( kind-addr kind-u -- flag )
+  ww ww-again on  name 0 box swap mk-empty-array hole-atom array-push 1 ctor-3  dup wraps-one? swap dec
+  ww ww-again off ;
+: two-wraps ( -- flag flag ) s" null" own-wraps? s" Mine.fun" own-wraps? ;
+T{ context ' two-wraps asking -> true false }T   \ (a file's `syntax ident : term` can make x mean another thing)
+\ A word of rows.fs: for a kind named by its signs whoever made it, else only for Lean's.
+: row-worded? ( kind-addr kind-u c-addr u -- flag )
+  2>r bare-node 2r> ['] ?own-word catch dup if nip then 0= >r 2drop r> ;
+s" Mine.term_On_" nat constant-new constants' @ list-cons constants' !
+s" Mine.bigsum" nat constant-new constants' @ list-cons constants' !
+: rows-worded ( -- flag flag flag )
+  s" Mine.term_On_" s" _on_" row-worded?  s" Mine.bigsum" s" ∑" row-worded?  s" Mine.bigsum" s" _foo_" row-worded? ;
+T{ context ' rows-worded asking -> true false true }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has

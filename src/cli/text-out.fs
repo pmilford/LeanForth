@@ -68,7 +68,7 @@ end-structure
   dup ends-reading? if drop false exit then  all-read? ;
 \ (Lean's tree of the text goes into words again: what `elab` asks of a text, round.fs.)
 : tree-kept? ( stx stx' -- flag )
-  tuck same-tree? if comes-round 0< else drop false then ;
+  tuck same-tree? if held-against 0< else drop false then ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
   r hd each-met? if stx r hd tree-kept? else false then ;

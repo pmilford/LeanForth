@@ -125,8 +125,8 @@ reason = "of a command without words what was begun is told as Lean's reading"
 [[fault]]
 id = "shape-variable-arrow"
 file = "src/text/shape.fs"
-old = '''1+ swap piece-raw @'''
-new = '''1 min 1+ swap piece-raw @'''
+old = '''piece-sign @ 0 max 1+'''
+new = '''piece-sign @ dup 2 = if 1+ then 0 max 1+'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the arrow behind a variable is Lean's plain one: _ explicit: a a → is read as for every a"
 
@@ -320,7 +320,7 @@ reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"
 [[fault]]
 id = "round-sign-is-name"
 file = "src/text/shape.fs"
-old = '''  piece dup piece-sign @ dup 0< if drop 1 then  1+'''
+old = '''  piece dup piece-sign @ 0 max 1+'''
 new = '''  piece dup piece-sign @ closes-variable = 2 and'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a notation foo_ that Lean read counts as the function foo of the words"
@@ -369,7 +369,65 @@ reason = "a notation ( a ) of the file is the parentheses of the words"
 [[fault]]
 id = "word-of-a-row"
 file = "src/text/words.fs"
-old = '''stx 1 ctor-get own-kind? and 0= ?words  a u ;'''
-new = '''stx 1 ctor-get own-kind? and drop  a u ;'''
+old = '''stx kind-text k n compare ?words'''
+new = '''stx drop'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a file's if ... then ... else is written if_then_else_, Lean's"
+
+[[fault]]
+id = "word-of-a-row-any"
+file = "src/text/words.fs"
+old = '''if stx 1 ctor-get own-kind? 0= ?words then  a u ;'''
+new = '''drop  a u ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file's own bigsum is written as Mathlib's"
+
+[[fault]]
+id = "word-of-a-row-signs"
+file = "src/text/words.fs"
+old = '''if [char] _ byte-scan nip 0<> else 2drop false then ;'''
+new = '''if 2drop false else 2drop false then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the file that makes f on g has no words for it"
+
+[[fault]]
+id = "shape-names-group"
+file = "src/text/shape.fs"
+old = '''  dup only-names? if first-part parts-from+ exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/round.fs"
+reason = "theorem t x y : p is refused when it is written with var:[ x y ]"
+
+[[fault]]
+id = "shape-names-applied"
+file = "src/text/shape.fs"
+old = '''  dup piece piece-applied @ if drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/text/round.fs"
+reason = "a function and its argument are two values"
+
+[[fault]]
+id = "round-wrapper-any"
+file = "src/text/words.fs"
+old = '''if sole-part 0<> else drop false then ;'''
+new = '''drop sole-part 0<> ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file's syntax around a name, which gives it another meaning, is not seen"
+
+[[fault]]
+id = "round-wrapper-lost"
+file = "src/text/words.fs"
+old = '''if sole-part 0<> else drop false then ;'''
+new = '''2drop false ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a term in Lean's steps of a program is refused"
+
+[[fault]]
+id = "round-named-notation"
+file = "src/text/words.fs"
+old = '''2drop  ww ww-again @ if signs-fit? else drop false then ;'''
+new = '''2drop drop false ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a notation (name := k) is refused wherever it is used"

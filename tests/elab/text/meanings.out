@@ -1,0 +1,78 @@
+meanings.lf:4:27: warning: Variable name `n` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _n
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+meanings.lf:5:40: error: Lean does not read this command as its words say it. The text:
+theorem field_or_sign  Nat explicit: n  n .inv  n 1 +  =  :=  rfl  end field_or_sign
+  Lean's reading, in words:
+theorem field_or_sign
+  Nat explicit: n
+  lean[ ( n ).inv ]lean n 1 + =
+:= rfl
+end field_or_sign
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:8:24: error: Lean does not read this command as its words say it. The text:
+theorem name_or_sign  3 foo 4 =  :=  rfl  end name_or_sign
+  Lean's reading, in words:
+theorem name_or_sign
+  3 foo_ 4 =
+:= rfl
+end name_or_sign
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:17:29: error: Lean does not read this command as its words say it. The text:
+open A in
+theorem other_if  1 1 =  1 2 if_then_else_  2 =  :=  rfl  end other_if
+  Lean's reading, in words:
+open A in
+theorem other_if
+  lean[ if 1 = 1 then 1 else 2 ]lean (_) 2 =
+:= rfl
+end other_if
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:19:20: error: Lean does not read this command as its words say it. The text:
+open A in
+theorem other_type  Type Prop =  :=  rfl  end other_type
+  Lean's reading, in words:
+open A in
+theorem other_type
+  lean[ Type ]lean Prop =
+:= rfl
+end other_type
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:21:27: error: Lean does not read this command as its words say it. The text:
+open A in
+theorem other_parentheses  1 2 + 3 *  12 =  :=  rfl  end other_parentheses
+  Lean's reading, in words:
+open A in
+theorem other_parentheses
+  1 2 + (_) 3 * 12 =
+:= rfl
+end other_parentheses
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:23:26: error: Lean does not read this command as its words say it. The text:
+open A in
+theorem other_list  [ 1 2 ] two_one =  :=  rfl  end other_list
+  Lean's reading, in words:
+open A in
+theorem other_list
+  1 2 [_,_] two_one =
+:= rfl
+end other_list
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:25:77: error: Lean does not read this command as its words say it. The text:
+\ No variable for Lean: (a) → a and (p n) → p n.
+theorem no_variable  Prop explicit:[ a b ]  b explicit: hb  _ explicit: a  b →  :=  lean[ fun _ => hb ]lean  end no_variable
+  Lean's reading, in words:
+theorem no_variable
+  Prop explicit:[ a b ]
+  b explicit: hb
+  a b →
+:= lean[ fun _ => hb ]lean
+end no_variable
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

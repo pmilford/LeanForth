@@ -550,9 +550,10 @@ You can meet that
 - with `→` or `×` behind a variable, when Lean reads no variable there: `_ explicit: a  p →` would be `(a) → p`, and `(a)` is a value for Lean. Give the variable its type;
 - with `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`. Write it with `var: x` and `fun`.
 
-Two things are not compared. Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
+Three things are not compared. Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
+- What a sign means: `+` is what is open under `+`, as in Lean. If the file gives `=` a meaning of its own, `a b =` has that one; and a name for which a notation is open (`notation "foo" => 2`) is that notation.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.
 
 Behind `open Nat in` the names of `Nat` take their values as elsewhere: `n succ`. (Until 2026-12-30 they took none there. Convert a file again whose text has `open A in` and was made before. Mostly a value is then missing and the word is named; but in a list the old text can be read otherwise without a message: with `f` of A, which takes one value, `[ ' h f ]` was the list of h and f and is now the list of `f h`.) Behind `open[ Nat ] only[ succ ] in` and `open[ Nat ] hiding[ add ] in` they do not, since Lean reads that command only when it runs it: write `n Nat.succ`, or `' succ n $`.
