@@ -125,12 +125,18 @@ s" marked" scratch-file 2constant marked
   30 [ also forth ] ms [ previous ]  marked w/o create-file throw >r r@ write-file throw r> close-file throw ;
 : mark-now ( -- mark ) marked file-mark ;
 T{ mark-now -> 0 }T   s" one" written-now
+\ (Gforth 0.7.3 lets Forth ask the system nothing: each mark is 0 there, and nothing is built.)
+create asked /stat allot   marked asked true name-stat errno-no-call <> constant marks?
+marks? [if]
 T{ mark-now 0=  mark-now mark-now = -> false true }T
 T{ mark-now s" two" written-now mark-now =  mark-now s" three" written-now mark-now = -> false false }T
+[then]
 variable sum#
 : mark-told ( name-addr name-u mark sum-addr sum-u -- ) sum# ! drop files ! 2drop ;
 : told ( -- ) fine-world written  out$ copied ['] mark-told units-files ;
+marks? [if]
 T{ marked file-opened  mark-now  s" four" written-now  told  files @ =  files @ mark-now =  sum# @ -> true false 1 }T
+[else]  marked file-opened  [then]
 \ With its sum, or what else the caller says of it, asked once for a name.
 variable asks   : said-of ( name-addr name-u -- c-addr u ) 2drop 1 asks +!  s" abc" ;
 s" marked.2" scratch-file 2constant marked2

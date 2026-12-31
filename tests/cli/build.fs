@@ -504,6 +504,9 @@ T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
    s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
    -> true true true false false }T
 T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
+: opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
+T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
+   -> 0 0 }T
 two /record erase
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
 \ and nothing is written through the link.
@@ -738,6 +741,8 @@ T{ s" It" built on-another?  s" It" rebuilt on-another?  s" It: accepted: 2 cons
 
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
 : code-of ( xt -- n ) catch status-of-throw ;
+\ (An order that the plan and the table of modules do not agree on: the plan itself refuses a circle.)
+T{ :noname outcome-invalid ?ordered ; code-of -> 5 }T
 : not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;
 : not-counted ( -- code ) ['] constants-counted catch ;
 T{ ' not-opened in-context  ' not-counted in-context -> 5 axioms-unread }T

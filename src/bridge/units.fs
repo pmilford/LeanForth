@@ -181,7 +181,8 @@ lf-bridge-private set-current
   true h 0 fn fn-once memo! ?room  true ;
 : fn-put ( c-addr u -- ) fn fn-lines slab-append ?room ;
 lf-bridge set-current
-\ (No program can set the time of the last change; a file moved to that name has another.)
+\ (No program can set the time of the last change; a file moved to that name has another.
+\ 0 for no file, and on Gforth 0.7.3, which cannot ask.)
 : file-mark ( name-addr name-u -- mark )
   {: | st[ /stat ] :}  st[ true name-stat if 0 exit then
   st[ stat-size  st[ stat-changed mix-hash mix-hash
