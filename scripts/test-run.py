@@ -580,7 +580,7 @@ def main():
         os.environ.setdefault(name, seconds)
     tools = os.path.join(tested.checkout(), ".tools")   # a worktree has none: the main checkout's
     gforth, lean = tested.gforth_pin.local(tools, "gforth"), os.path.join(tools, tested.LOCAL_LEAN)
-    tested.TOOLS.update(gforth=tested.absolute(args.gforth or gforth or "gforth"),
+    tested.TOOLS.update(gforth=tested.absolute(args.gforth or str(gforth or "gforth")),
                         lean=tested.absolute(args.lean or (lean if os.path.exists(lean) else "lean")))
     try:
         return run(args)
