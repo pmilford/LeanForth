@@ -1,0 +1,161 @@
+\ Unit tests of src/bridge/load-ahead.fs and src/rt/region-ahead.fs (ADR 0041): which module
+\ files are read ahead, by how many workers, and when what lies ready is handed over; every
+\ file damaged, no thread, no memory, a job that throws. That a worker writes nothing that
+\ another one can see: load-closed.fs. Whole runs: tests/elab/elab_loaders.py. Run through
+\ scripts/with-scratch.sh.
+require ../support/heap-watch.fs
+include load-files.fs
+
+\ ---- What Lean needs of an import (importModulesCore), as bits: 1 all, 2 exported, 4 data,
+\ 8 .ir, 16 met from a file without a header.
+: needs ( need c-addr u -- need' ) s" X" nm -rot flagged swap need-of ;
+T{ true file-need  false file-need -> 7 21 }T
+\ From a file without a header everything is needed whole, whatever the import says.
+T{ 21 s" " needs  21 s" e" needs  21 s" m" needs -> 21 21 29 }T
+\ From one with a header (7): its imports' data; more by `import all`, `public`, `meta`.
+T{ 7 s" " needs  7 s" e" needs  7 s" a" needs  7 s" m" needs  7 s" aem" needs -> 4 6 5 12 15 }T
+\ Of a module that is not needed whole (6, 4) only what it imports as public counts.
+T{ 6 s" " needs  6 s" e" needs  6 s" a" needs  6 s" em" needs -> 0 6 0 14 }T
+T{ 4 s" e" needs  4 s" " needs  4 s" ae" needs -> 4 0 4 }T
+\ What needs its .ir needs that of all it imports.
+T{ 12 s" " needs  14 s" e" needs  8 s" " needs  8 s" e" needs -> 8 14 8 8 }T
+\ What is no import needs nothing.
+T{ 0 box 7 need-of  s" X" nm 0 ctor-1 7 need-of -> 0 0 }T
+T{ s" X" nm s" m" flagged dup true need-mark swap false need-mark -> char , char = }T
+T{ s" ,A.B" line-name s" A.B" compare -> 0 }T
+
+\ ---- Loaded: how many files lie ready then, and what Lean gets.
+: tree ( -- imports ) s" A" plainly 1 exprs ;
+: loaded-by ( imports module? n -- ready )
+  loaded# >r load-ahead loaded# r> - ;
+: got ( deps c-addr u -- region | 0 )   \ as Lean reads a file; 0: an error
+  path swap compacted-region-read
+  dup io-result-is-ok if io-result-get-value 1 ctor-get else drop 0 then ;
+: used ( xt -- n ) loaded-used# >r execute r> loaded-used# swap - ;
+: whole ( c-addr u -- ior )   \ its three first files read as Lean does
+  {: a u :}  mk-empty-array dup a u s" .olean" s+ got dup 0= if exit then
+  array-push dup a u s" .olean.server" s+ got dup 0= if exit then
+  array-push a u s" .olean.private" s+ got 0<> ;
+: none ( -- a ) mk-empty-array ;
+T{ tree false 0 loaded-by  pool-running? -> 0 false }T
+\ Five files for each module but Lean's three parts of a module without a header are one.
+T{ tree false 1 loaded-by  pool-running? -> 12 false }T
+T{ none s" A.olean" got 0<>  loaded-used# -> true 1 }T
+\ Once only: the second time the file itself is read.
+T{ none s" A.olean" got 0<>  loaded-used# -> true 1 }T
+T{ ahead-left none s" B.olean" got 0<>  loaded-used# -> true 1 }T
+T{ tree false 2 loaded-by  tree false 6 loaded-by  tree false 100 loaded-by -> 12 12 12 }T
+ahead-left
+
+\ With a header the parts are three, and .ir only of what is imported whole or by `meta`.
+: public ( c-addr u c-addr2 u2 -- imports ) 2>r nm 2r> flagged 1 exprs ;
+: all-three ( -- flag ) s" P" whole s" Q" whole s" R" whole and and ;
+T{ s" Q" s" " public true 1 loaded-by  ' all-three used -> 6 true 6 }T   \ Q, and P by its `public`
+T{ s" R" s" " public true 1 loaded-by  s" R" s" a" public true 1 loaded-by
+   s" R" s" m" public true 1 loaded-by -> 3 11 9 }T
+ahead-left
+\ A name that Lean finds no file for, one with no file, what is no import: passed over.
+T{ s" Unknown" plainly s" Missing" plainly 0 box s" D" plainly 4 exprs false 2 loaded-by -> 3 }T
+T{ s" x" mk-string false 2 loaded-by -> 0 }T
+\ From lines, as a list's files give them.
+: lines-by ( c-addr u n -- ready ) loaded# >r lines-ahead loaded# r> - ;
+T{ s\" 5A\n,P\n5D\n" 3 lines-by  s\" 5A\n" 0 lines-by -> 17 0 }T
+ahead-left
+
+\ ---- Handed over only with the parts that it was walked with, only once hashed when a hash
+\ is wanted, and with the bytes that were read, whatever became of the file since.
+s" P" s" " public constant just-P
+T{ just-P true 1 loaded-by  [: none s" P.olean.server" got drop ;] used -> 3 0 }T
+: other-first ( -- )   \ its first part read again: another region in memory
+  ahead-left  none s" P.olean" got  just-P true 1 loaded-by drop
+  none swap array-push s" P.olean.server" got drop ;
+T{ ' other-first used -> 0 }T
+ahead-left
+\ Who is told what: the names in the order in which they are asked for, and the hashes.
+2variable told   variable wrong
+create sum' sha-digest-bytes allot
+: right-sum? ( c-addr u digest -- flag )   \ that of the file now
+  {: digest :}  slurp-file sum' span-sha256  sum' digest sha-digest= ;
+: listen ( name-addr name-u c-addr u -- )
+  drop {: n u a :}  told 2@ n u [char] / after-last-char s+ s"  " s+ told 2!
+  bytes-known@ dup 0= a 0= = if 1 wrong +! then
+  ?dup if n u rot right-sum? 0= if 1 wrong +! then then ;
+: listening ( -- ) s" " told 2!  0 wrong !  ['] listen bytes-used! ;
+: heard ( -- c-addr u n ) told 2@ wrong @ ;
+: all-told ( -- )
+  listening just-P true 2 loaded-by drop  s" P" whole drop  none s" D.olean" got drop ;
+T{ ' all-told used  heard -rot s" P.olean P.olean.server P.olean.private D.olean " compare
+   -> 3 0 0 }T
+\ One who asks only when all is read gets the bytes: the files are read again.
+0 bytes-used!  ahead-left
+T{ just-P true 1 loaded-by  listening  ' all-told drop  [: s" P" whole drop ;] used  heard nip nip
+   -> 3 0 0 }T
+0 bytes-used!  ahead-left
+: file-copied ( from-addr from-u to-addr to-u -- )
+  2swap slurp-file 2swap w/o create-file throw >r  r@ write-file throw  r> close-file throw ;
+: there ( c-addr u -- c-addr' u' ) scratch-folder s" /" s+ 2swap s+ ;
+: root-imports# ( region -- n ) dup if region-root@ md-imports array-size then ;
+\ B, which imports D, is another file by the time it is asked for: what was read counts.
+: overwritten ( -- n n' )
+  s" B" plainly 1 exprs false 1 loaded-by drop  s" D.olean" there s" B.olean" there file-copied
+  none s" B.olean" got root-imports#  none s" B.olean" got root-imports# ;
+T{ overwritten -> 1 0 }T
+s" D" plainly 1 exprs s" B" plain-saved
+ahead-left
+
+\ ---- What the file's own code could reach is let go when the imports are made.
+T{ tree false 1 loaded-by  runtime-first-marked 0=
+   mk-empty-array runtime-mark-persistent drop  [: none s" A.olean" got drop ;] used -> 12 true 0 }T
+\ Nothing stays behind: blocks, contexts, threads, files.
+: loaded-and-left ( -- )   \ (Lean itself lets go of the one that it got)
+  tree false 1 loaded-by drop  none s" A.olean" got ref compacted-region-free drop  ahead-left ;
+: more-blocks ( xt -- n ) dup execute  live-blocks @ >r execute  live-blocks @ r> - ;
+T{ ' loaded-and-left more-blocks -> 0 }T
+
+\ ---- Damaged files: none is taken, the module's other ones are, and Lean's loop says of it
+\ what it says without workers.
+: put-file ( c-addr u name-addr name-u -- )
+  there w/o create-file throw >r  r@ write-file throw  r> close-file throw ;
+: says ( deps c-addr u -- c-addr' u' )
+  path swap compacted-region-read dup io-result-is-ok if drop s" ok" exit then
+  io-result-get-error 0 ctor-get string-text ;
+create image 100000 allot   variable image#
+: image-of ( c-addr u -- ) there slurp-file dup image# ! image swap move ;
+: damaged ( n -- ready same? )   \ P's server part, its first n bytes alone
+  s" P.olean.server" image-of  image swap s" P.olean.server" put-file
+  just-P true 0 loaded-by drop  none s" P.olean" got none swap array-push s" P.olean.server" says
+  just-P true 2 loaded-by -rot
+  none s" P.olean" got none swap array-push s" P.olean.server" says compare 0=
+  image image# @ s" P.olean.server" put-file  ahead-left ;
+T{ 0 damaged  40 damaged  image# @ 8 - damaged  image# @ damaged
+   -> 1 true 1 true 1 true 3 true }T
+\ A header of another build; a pointer into nowhere: refused by the header, by the walk.
+: spoiled ( x offset -- ready same? )
+  s" P.olean" image-of  image + dup @ >r dup >r !  image image# @ s" P.olean" put-file
+  none s" P.olean" says just-P true 2 loaded-by -rot  none s" P.olean" says compare 0=
+  r> r> swap ! image image# @ s" P.olean" put-file  ahead-left ;
+T{ 0 40 spoiled  12345 olean-header spoiled  -> 0 true 0 true }T
+s" P.olean" image-of
+T{ just-P true 2 loaded-by -> 3 }T   ahead-left
+
+\ ---- Threads and memory at their end.
+T{ 0 spawn-limit!  tree false 2 loaded-by  pool-running?  1 spawn-limit!  tree false 6 loaded-by
+   true spawn-limit! -> 0 false 12 }T
+ahead-left
+\ An allocation refused, in a job or in this process: the files that could be read lie
+\ ready, or the run ends as it does wherever memory ends; no worker is left.
+: short-of ( k -- ior )
+  heap-refusals !  tree false 1 ['] load-ahead catch  0 heap-refusals !  ahead-left
+  dup if >r 2drop drop r> then ;
+: memory-swept ( -- ends bad )
+  0 0 200 1 do i short-of ?dup if rt-internal-panic <> 1 and +  swap 1+ swap then
+    pool-running? if 100 + then loop ;
+T{ memory-swept swap 0> -> 0 true }T
+T{ tree false 1 loaded-by -> 12 }T   ahead-left
+
+\ A job that throws, whatever it had read: none of its files is taken. (The last test: the
+\ word stays replaced.)
+: throws ( -- ) -77 throw ;
+' throws ' ir-read replace-word
+T{ tree false 2 loaded-by  pool-running? -> 0 false }T
+.( tests/bridge/load-ahead.fs: all tests passed) cr

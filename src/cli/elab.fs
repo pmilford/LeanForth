@@ -108,6 +108,7 @@ require ../bridge/believed.fs
 require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
+require ../bridge/load-ahead.fs
 require ./elab-output.fs
 require ./folder-closed.fs
 require ../il/run.fs
@@ -141,6 +142,7 @@ import: input-context Lean.Parser.mkInputContext._redArg
 import: header-read Lean.Parser.parseHeader
 import: module-syntax? Lean.Elab.HeaderSyntax.isModule
 import: syntax-imports Lean.Elab.HeaderSyntax.imports
+import: messages-error? Lean.MessageLog.hasErrors
 import: option-set _private.Lean.Shell.0.Lean.setConfigOption
 import: path-from-env Lean.addSearchPathFromEnv
 import: initializers-on Lean.enableInitializersExecution
@@ -184,8 +186,10 @@ begin-structure /el
   field: el-env             \ its kernel environment, or 0
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
+  field: el-header-wrong    \ true: with an error, which the front end reports
   field: el-header          \ its header, a Syntax, read before any code of the file runs
   field: el-trust           \ true: --trust-imports
+  field: el-loaders         \ --loaders N: 1 more than N, or 0
   field: el-threaded        \ true: --no-machine-code
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
@@ -294,10 +298,11 @@ texts-end constant seeds-words
 : warm-usage ( -- s )
   s" usage: warm [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
   s"  [-D NAME=VALUE] [--strict-axioms] [--package NAME] [--max-seconds N]" msg+
-  s"  [--max-memory MB] [--jobs N] [--no-machine-code] START.lean" msg+ ;
+  s"  [--max-memory MB] [--jobs N] [--loaders N] [--no-machine-code] START.lean" msg+ ;
 : usage-options ( -- )
   s"  [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--loaders N]" msg+
+  s"  [--no-machine-code]" msg+ ;
 : elab-usage ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
   usage-options  s"  [-o FILE.lf [--write-over]]" msg+
@@ -307,7 +312,7 @@ texts-end constant seeds-words
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--limit N] [--jobs N]" msg+
   s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
-  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
+  s"  [--loaders N] [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
 : usage ( -- )
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
   string-text exit-malformed fail ;
@@ -345,8 +350,18 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" -o" option-is if value-arg out-option true else false then ;
 : closed-arg ( c-addr u -- )
   folder-held 0= if s" --closed: this folder cannot be used" exit-malformed fail then ;
+\ How many workers read the module files (bridge/load-ahead.fs): --loaders, else
+\ LEANFORTH_LOADERS, else four, at which most of the gain is made; 0: none.
+4 constant loaders-usual
+: loaders-number ( c-addr u -- n )
+  field-number 0= if s" the number of loaders is no number" exit-malformed fail then ;
+: loaders ( -- n )
+  el el-loaders @ ?dup if 1- exit then
+  s" LEANFORTH_LOADERS" getenv dup if loaders-number else 2drop loaders-usual then ;
+: loaders-arg ( -- ) value-arg loaders-number 1+ el el-loaders ! ;
 : value-option ( c-addr u -- true | c-addr u false )
   path-option if true exit then
+  s" --loaders" option-is if loaders-arg true exit then
   s" --closed" option-is if value-arg closed-arg true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
@@ -470,11 +485,14 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 : text-once ( -- ) el el-text @ 0= if text-from-file el el-text ! then ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
-: header-syntax ( s -- stx ) {: s :}
+: header-parsed ( s -- r ) {: s :}   \ the syntax, and the parser's state and messages
   s counted file-name 1 s string-text nip box input-context
-  io-mk-world header-read exit-fault io-value 0 ctor-get ;
+  io-mk-world header-read exit-fault io-value ;
+: header-syntax ( s -- stx ) header-parsed 0 ctor-get ;
+: header-wrong? ( r -- flag ) 1 ctor-get 1 ctor-get counted messages-error? 0<> ;
 : header-read! ( s -- )
-  header-syntax dup counted module-syntax? 0<> el el-module !  el el-header held! ;
+  header-parsed dup header-wrong? el el-header-wrong !
+  0 ctor-get dup counted module-syntax? 0<> el el-module !  el el-header held! ;
 \ As Lean reads them, Init among them but for a `prelude`. (Only of a header without an
 \ error: Lean's code panics at a broken import.)
 : imports-of-header ( -- imports ) el el-header @ counted 1 syntax-imports ;
@@ -579,10 +597,14 @@ defer statements-handed ( -- )  ' noop is statements-handed
 defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
-\ What Lean needs before the file's text; done already in a process that goes on from the
+\ What Lean needs before the file's text, the module files of its imports among it; done already in a process that goes on from the
 \ imports of this very header (cli/warm-attempt.fs).
+\ (In a list's copy they lie there already, cli/elab-all.fs's modules-kept.)
+: imports-loaded ( -- )
+  regions-kept# 0= if imports-of-header el el-module @ loaders load-ahead then ;
 : imports-begun ( -- )
-  text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun ;
+  text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun
+  el el-header-wrong @ 0= if ['] imports-loaded part-imports during then ;
 defer imports-made? ( -- flag )  ' false is imports-made?
 : (elaborated) ( -- )
   imports-made? 0= if imports-begun then
@@ -1377,9 +1399,16 @@ texts-end constant times-texts
   swap times-keys texts-at s" part" j-text
   dup times-part swap ms s" cpuMs" j-n ms s" wallMs" j-n
   part-checked# dup 0< if drop else s" constants" j-n then  jw jw-close-object ;
+\ The module files that workers read ahead, and how many of them Lean asked for.
+: j-ahead ( -- )
+  s" filesAhead" jw jw-key jw jw-open-object
+  loaded# s" ready" j-n  loaded-used# s" taken" j-n  jw jw-close-object ;
+: t-ahead ( -- )
+  loaded# ?dup 0= if exit then
+  ."   module files read by workers: " .decimal ." , used: " loaded-used# .decimal cr ;
 : j-times ( -- )
   j-open s" times" jw jw-key jw jw-open-array
-  #times-parts 0 do i line? if i j-line then loop  jw jw-close-array j-close ;
+  #times-parts 0 do i line? if i j-line then loop  jw jw-close-array  j-ahead j-close ;
 : .pair ( cpu wall -- ) swap 0 us>seconds type ."  s, " 0 us>seconds type ."  s" ;
 : t-line ( k -- )
   ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
@@ -1388,7 +1417,7 @@ texts-end constant times-texts
 : total ( -- cpu wall ) 0 0 #times-parts 0 do i times-part both+ loop ;
 : t-times ( -- )
   ." times, processor and wall:" cr
-  #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
+  #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr  t-ahead ;
 : ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
 
 \ A file that ends the process itself: what it did after is Lean's to say.

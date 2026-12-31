@@ -47,7 +47,7 @@
 \ on is kept for its path, until the context ends. A later read of a path that has one
 \ gives that region, its objects at the same addresses, and does not look at the file; and
 \ freeing it frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one
-\ of a path.
+\ of a path; regions-kept# ( -- n ) how many.
 \ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
 \ region-from ( fname deps c-addr u -- r ): compacted-region-read of u bytes in memory
 \ (not changed: a copy is read) in the place of the file fname, which is not looked at.
@@ -56,6 +56,10 @@
 \ them is, when one of their paths has a region already.
 \ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
 \ that the process has read is the same object in all of them.
+\
+\ Regions made elsewhere: regions-asked! ( xt | 0 -- ), xt ( fname deps -- r | 0 ) (all
+\ borrowed but the result) is asked before a file is read; 0: this one is read as ever
+\ (rt/region-ahead.fs, whose words read by those of this file).
 \
 \ State: one context record, kept; else none (a record per read, freed at its end).
 \ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs, u32.fs and
@@ -340,6 +344,8 @@ begin-structure /reading
   field: rd-name  field: rd-deps  field: rd-fid  field: rd-ior  field: rd-size
   field: rd-got  field: rd-buffer  field: rd-root
   field: rd-from             \ the bytes in memory to read instead of the file, or 0
+  field: rd-before           \ without rd-deps: the cells of the readings before it
+  field: rd-#before          \ and how many
 end-structure
 \ Failures of the file's reading: THROW io-throw - k, for the message word k of
 \ io-failures.
@@ -383,15 +389,18 @@ lf-rt-private set-current
 \ The views: the file's own, then each dependency's.
 : region-view ( r view -- )
   >r dup region-buffer over region-size@ rot region-base@ r> view! ;
-: #deps ( rd -- n ) rd-deps @ array-size ;
+: #deps ( rd -- n ) dup rd-deps @ ?dup if nip array-size else rd-#before @ then ;
 : views-zeroed ( n -- addr ) /view * zeroed ;
 \ One view more than there are parts: its size 0 ends the search (relocated-far).
 : views-alloc ( rd -- rd )
   dup #deps 1+ 2dup swap walk-#views !  1+ views-zeroed over walk-views ! ;
 : own-view ( rd -- rd )
   dup >r rd-buffer @ dup r@ rd-size @ rot hdr-base @ r@ own view! r> ;
-: dep-views ( rd -- rd )
-  dup #deps 0 ?do dup rd-deps @ i array-get-core over i 1+ view-at region-view loop ;
+: before-view ( rd i view -- ) >r cells swap rd-before @ + @ own r> /view move ;
+: dep-view ( rd i view -- )
+  2 pick rd-deps @ 0= if before-view exit then
+  >r swap rd-deps @ swap array-get-core r> region-view ;
+: dep-views ( rd -- rd ) dup #deps 0 ?do dup i over i 1+ view-at dep-view loop ;
 \ Lean's checks of the ranges (sort_and_validate_dep_regions).
 : dep-clash? ( rd i -- flag ) 2dup view-at span 2swap swap 1 view-at swap 1- overlaps? ;
 : deps-clash? ( rd -- flag )
@@ -460,6 +469,7 @@ begin-structure /kept
   /memo +field kept-regions
   field: kept-more          \ true: a region read is kept
   field: kept-only          \ true: no other is read
+  field: kept-asked         \ who else may have one, or 0
 end-structure
 /kept context-record: kept
 : kept-free ( -- ) kept kept-regions memo-free ;
@@ -472,7 +482,9 @@ lf-rt set-current
 : region-kept ( fname -- region | 0 )
   dup string-hash 0 kept kept-regions memo-or-0 dup 0= if nip exit then
   tuck of-path? 0= if drop 0 then ;
+: regions-kept# ( -- n ) kept kept-regions memo-count ;
 : regions-only-kept ( -- ) true kept kept-only ! ;
+: regions-asked! ( xt | 0 -- ) kept kept-asked ! ;
 : regions-keep ( flag -- ) kept-ready  kept kept-more ! ;
 lf-rt-private set-current
 : kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
@@ -495,11 +507,14 @@ lf-rt-private set-current
   s" failed to read file '" mk-string swap string-append
   s" ': it was not there when this run began to read" push-chars
   mk-io-user-error io-result-mk-error ;
+: made-elsewhere ( fname deps -- r | 0 )
+  kept kept-asked @ ?dup if execute else 2drop 0 then ;
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r )
   over region-kept ?dup if nip nip read-kept exit then
-  kept kept-only @ if drop not-kept else read-new ?keep then ;
+  kept kept-only @ if drop not-kept exit then
+  2dup made-elsewhere ?dup if nip nip else read-new then ?keep ;
 : region-from ( fname deps c-addr u -- r )
   {: a u :}  new-reading {: rd :}  a rd rd-from !  u rd rd-size !  rd read-made ;
 : regions-kept-all ( regions -- flag )

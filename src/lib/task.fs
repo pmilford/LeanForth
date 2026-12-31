@@ -66,7 +66,10 @@
 \ Stacks: each worker's data and return stacks hold task-data-cells and
 \ task-return-cells cells (at least the main task's, portability.fs's
 \ env-cells), less task-slack-cells for the worker's own
-\ words; job-stacks-cover? tells whether that covers a requirement, and
+\ words; with task-stacks-least (a VALUE, false at first; read when the pool starts, on
+\ Gforth 1.0) they and the locals' stack hold only least-cells, or the largest need stated,
+\ for a program with huge stacks of its own whose jobs need little;
+\ job-stacks-cover? tells whether that covers a requirement, and
 \ pool-start refuses settings that do not cover the needs modules stated
 \ with context-need (lib/context.fs) while they loaded. On
 \ Gforth 1.0 an overflow is a THROW (-3 or -5) behind a guard page. Gforth
@@ -90,7 +93,7 @@
 \ pool-start pool-stop pool-workers! pool-size pool-running?
 \ workers-running job-stacks-cover? spawn-limit! task-yield task+!;
 \ the settings
-\ task-data-cells task-return-cells task-slack-cells task-guard-cells
+\ task-data-cells task-return-cells task-stacks-least task-slack-cells task-guard-cells
 \ task-queue-jobs task-cores task-workers; the host, task-host, one of
 \ task-serial task-cooperative task-threads; and the THROW codes
 \ task-unbalanced task-overflow task-refused task-queue-full
@@ -136,6 +139,8 @@ lf-lib set-current
 \ (mixed-infer.fs); pool-start refuses settings that do not cover it.
 8192 s" STACK-CELLS" env-cells max value task-data-cells
 8192 s" RETURN-STACK-CELLS" env-cells max value task-return-cells
+false value task-stacks-least
+8192 constant least-cells
 64 constant task-slack-cells      \ cells the worker's own words use
 1024 constant task-guard-cells    \ canary cells beyond each stack (0.7.3)
 lf-lib-private set-current
@@ -367,7 +372,11 @@ task-host task-threads = [if]
 : strings-free ( -- ) stored-backtrace $free error-stack $free ;
 : worker-life ( -- ) strings-own worker-run strings-free ;
 : worker-start ( task -- errno ) (spawn) up! thread-init worker-life ;
+: least-stack ( cells -- u ) task-slack-cells + least-cells max cells ;
+: least-stacks ( -- u-data u-return u-fp u-locals )
+  context-needs least-stack swap least-stack swap  stacksize4 drop nip nip over ;
 : worker-stacks ( -- u-data u-return u-fp u-locals )
+  task-stacks-least if least-stacks exit then
   stacksize4 2>r task-return-cells cells max swap task-data-cells cells max swap 2r> ;
 : task-make ( -- task ) worker-stacks newtask4 ;
 \ Worker threads are joinable (a set pthread-joinwait keeps Gforth's

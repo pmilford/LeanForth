@@ -44,6 +44,7 @@ require ./shell-word.fs
 require ./fields.fs
 require ./sha256.fs
 require ./span-sha256.fs
+require ./bytes-used.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -90,10 +91,12 @@ end-structure
 : name-kept ( c-addr u sum sums -- outcome )
   {: a u it sums :}  sums sums-names slab-count it sum-name-at !  u it sum-name-u !
   a u sums sums-names slab-append ;
+: by-program? ( sums -- flag )
+  dup sums-program 2@ nip 0<> bytes-known@ 0= and if settled? else drop false then ;
 : sum-of ( c-addr u sum sums -- )
-  {: a u it sums :}  sums sums-program 2@ nip if sums settled? else false then
+  {: a u it sums :}  sums by-program?
   if sums sums-stat it sum-stat /stat move  sum-asked
-  else a u it sum-digest span-sha256  sum-known then  it sum-state ! ;
+  else a u it sum-digest told-sha256  sum-known then  it sum-state ! ;
 : way-chosen ( sums -- )
   dup system-sums? if s" " else sum-program then rot sums-program 2! ;
 lf-lib set-current

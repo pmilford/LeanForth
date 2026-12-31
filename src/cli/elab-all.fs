@@ -508,20 +508,24 @@ end-structure
   2dup lines-whole? if m string-text parts-read else 2drop false then  m dec ;
 
 \ ---- This way: the modules read, then two copies for each file.
-\ The names of the modules that the list's files import, a line each, by Lean's parser. It
-\ is Lean's own code, but reads what the files say, so a copy does it.
-: import-name+ ( slab import -- slab )
-  import-of ?dup if spelled 2 pick slab-append ?room
-    s\" \n" 2 pick slab-append ?room then ;
+\ The modules that the list's files import, a line each for lines-ahead, by Lean's parser.
+\ It is Lean's own code, but reads what the files say, so a copy does it.
+: import-name+ ( slab module? import -- slab module? )
+  {: slab module? import :}
+  import import-of ?dup if
+    s" " mk-string import module? need-mark string-push  swap msg-name+ s\" \n" msg+
+    dup string-text slab slab-append ?room  dec then
+  slab module? ;
 : header-names ( slab text -- slab )
-  header-syntax 1 syntax-imports ['] import-name+ array-each ;
+  header-syntax dup counted module-syntax? 0<> swap
+  1 syntax-imports ['] import-name+ array-each drop ;
 \ (A header that is wrong is its own file's to report.)
 : one-planned ( slab k -- )
   item dup it-file @ string-text el el-file 2!  it-text @ ?dup 0= if drop exit then
   ['] header-names catch if 2drop else drop then ;
 : planned ( item slab -- ) nip items# 0 ?do dup i one-planned loop drop ;
 : module-kept ( c-addr u -- )
-  mp-closure  dotted dup mp-read dec ;
+  mp-closure  line-name dotted dup mp-read dec ;
 \ Every module file the list's files need, kept for the whole run: after this nothing that
 \ a file's code does to them on the disk is seen. (One that cannot be read is reported by
 \ each file that needs it.)
@@ -784,7 +788,7 @@ end-structure
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep  keeps? if kept-placed then  keeping? if ?kept-place then
   keeps? if modules-begun then
-  modules-kept
+  2dup loaders lines-ahead  modules-kept
   keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ All that a run reads of the disk before the code of its files is in memory now: their
 \ texts, the modules, and the file of kept proofs (ADR 0029 K8). So the first files are

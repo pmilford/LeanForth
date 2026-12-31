@@ -70,8 +70,8 @@ reason = "a call out of reach is refused only when its bytes are laid down"
 [[fault]]
 id = "first-marked-not-held"
 file = "src/rt/externs.fs"
-old = '''if dup inc dup first-marked ! then ;'''
-new = '''if dup first-marked ! then ;'''
+old = ''': first-marked! ( o -- o ) dup inc dup'''
+new = ''': first-marked! ( o -- o ) dup'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "the Environment that the file imported can be freed or changed in place, and bridge/replaced.fs compares with it"
 
