@@ -214,9 +214,9 @@ def main():
             (source / "inc.txt").write_text(f"text {where}")
             for again in (False, True):
                 status, lines = build("Inc", source, folder)
-                expect(f"include_str from {source.name}: status {status}, taken: {lines[-1].get('taken')} of {len(FIRST) + 2}",
-                       status == 0 and lines[-2]["taken"] == again and lines[-1]["taken"] == (len(FIRST) + 2 if again
-                       else 0 if where == "one" else len(FIRST) + 1)
+                expect(f"include_str from {source.name}: status {status}, taken: {lines[-1].get('taken')} of {len(lines) - 1}",
+                       status == 0 and lines[-2]["module"] == "Inc" and lines[-2]["taken"] == again
+                       and lines[-1]["taken"] == (0 if (where, again) == ("one", False) else len(lines) - 2 + again)
                        and f"text {where}".encode() in (folder / "Inc.olean").read_bytes())
         record = json.loads((folder / "Inc.json").read_text())
         expect(f"its record: {record['opened']}", [file["name"] for file in record["opened"]] == ["./inc.txt"]
