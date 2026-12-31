@@ -262,8 +262,9 @@ T{ asking main-in server-in  regions-believed# right private-in  regions-believe
   one-server slurp-file {: x a u :}
   x a olean-header + !  a u one-server put-file  a free throw ;
 one-server slurp-file 2constant server-part
-T{ main-root server-rooted  asking 0 known main-in server-in  regions-believed#
-   server region-root@ main region-root@ =  server gone main gone -> 2 true }T
+T{ main-root server-rooted  regions-believed# asking 0 known main-in server-in
+   regions-believed# swap -  server region-root@ main region-root@ =  server gone main gone
+   -> 2 true }T
 server-part one-server put-file
 
 \ ---- Let go though it is kept: the next read of its path reads the file.

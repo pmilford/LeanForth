@@ -2667,9 +2667,9 @@ reason = "hexadecimal digits a to f written one letter late"
 [[fault]]
 id = "sha-helpers-public"
 file = "src/lib/sha256.fs"
-old = '''32 constant sha-digest-bytes
+old = ''': digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck compare 0= ;
 lf-lib-private set-current'''
-new = '''32 constant sha-digest-bytes
+new = ''': digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck compare 0= ;
 lf-lib set-current'''
 test = "python3 tests/lib/test_sha256.py"
 reason = "the constant tables and the round table's layout become public words (ADR 0010)"

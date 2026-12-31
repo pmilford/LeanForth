@@ -153,7 +153,7 @@ T{ XY-rows write 2drop  later-head  XY read s" its file is of another format" sa
 \ give them out as this LeanForth's: the next run finds a sound file, with this run's alone.
 : mine-over ( -- )  XY idT# 0 40 a-row row-put drop  write 2drop ;
 : next-run ( -- flag idT-row useT-row ) XY read silent? idT-row useT-row ;
-: of-another ( -- ) gone  XY-rows path other kept-write 2drop ;
+: of-another ( -- ) gone  XY-rows path other 0 kept-write 2drop ;
 : byte-turned ( offset -- )   \ one byte of a sound file with both rows
   gone  XY-rows write 2drop
   path slurp-file {: at a u :}  a at + dup c@ 1 xor swap c!  a u put  a free throw ;
