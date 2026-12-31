@@ -424,7 +424,8 @@ signed-again T{ sum-tree met -> -1 }T
 0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
 s" Mine.fun" nat constant-new constants' @ list-cons constants' !
 :noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
-  over s" antiquotNestedExpr" last-part? or  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
+  over s" antiquotNestedExpr" last-part? or  over s" interpolatedStrLitKind" last-part? or
+  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
 T{ s" ident" own-here?  s" null" own-here?  s" Mine.group" own-here? -> true true false }T
 \ (A name that Lean's parser has too, but the file declares.)
