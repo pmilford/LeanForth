@@ -244,7 +244,7 @@ No way found.
 Good enough. Planted `true` in `elab.fs` and in `warm.fs`: `check_believing.py` and `tests/cli/elab.fs` (`with-maps`, `no-file`) each catch both. `maps?` made to ignore the flag in `region-map.fs`: the guard does not see it (that file is left out, as its text says), `tests/cli/elab.fs` fails. The guard's own test passes. It runs in the Makefile and in `pre-tier.sh`.
 
 ## 3. The documents
-ELAB, WARM, MODULE_FILES, PROJECT_PROGRESS, PLAN_DRAFT, the schemas, ADR 0039 and docs/README are right and promise no gain; the measured gains in the ADRs are marked as not had. ADR 0038 but for finding 13.
+ELAB, WARM, MODULE_FILES, PROJECT_PROGRESS, PLAN_DRAFT, the schemas, ADR 0039 and docs/README.md are right and promise no gain; the measured gains in the ADRs are marked as not had. ADR 0038 but for finding 13.
 
 ## 4. What is left of it in a run
 An older list in a kept file is not used, not said and not harmful: the second run believed its 42 kept proofs, the report had no word of modules, and the file stayed the same byte for byte. (It stays in the file; a real older file has another digest and is refused whole.) Cost, by reading: two fetches for each part, and with `--kept` a list of the big numbers' places; not measured.

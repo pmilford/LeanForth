@@ -8,9 +8,9 @@
 \      reads each file a second time, so the system is asked about the file before the
 \      caller opens it and again when that program is done: the same file, of the same
 \      size, written and changed at the same times, and that time some seconds before the
-\      sums were begun, as two changes in one tick of the system's clock look like one. (No
-\      program can set the time of the last change, but on ext4 one can exchange blocks
-\      without it: plan 9.4.9zzzu.) A file that does not pass before goes way 3; one that
+\      sums were begun, as two changes in one tick of the system's clock look like one.
+\      (No program can set the time of the last change, but on ext4 one can exchange
+\      blocks without it: plan 9.4.9zzzu.) A file that does not pass before goes way 3; one that
 \      does not pass after has no sum;
 \   3. of the bytes in memory, by sha256.fs: 65 to 75 MB a second.
 \
