@@ -109,7 +109,8 @@ def unlike(folder, lean, run, expect, stem, old, new, name):
 
 def exchanged(folder, lean, run, expect):
     """The attack on the class of the made-up numbers in names: initialize.lf with the programs of `small` and `large` exchanged. Each
-    program is still one of Lean's but for its number; which one fills which constant is not. So neither is Lean's; the other four are."""
+    program is still one of Lean's but for its number; which one fills which constant is not. Then what `initialize` leaves is not Lean's
+    list, and no constant of the file is in the class: the two are only here, and the other four, each with its one partner, different."""
     subprocess.run([lean, "-R", ".", "-o", "built.olean", "initialize.lean"], check=True, cwd=folder, stdout=subprocess.DEVNULL)
     text = (folder / "initialize.lf").read_text()
     first, second = "  0 parens IO.mkRef do-run\nend small", "  9 IO.mkRef do-run\nend large"
@@ -123,7 +124,7 @@ def exchanged(folder, lean, run, expect):
         counts = [{key: group["constants"] for key, group in line["checked"].items() if key in ("different", "onlyHere", "onlyInLean", "renamed")}
                   for line in told]
         expect(f"two programs of `initialize` exchanged are not Lean's{' '.join(['', *how])}", status == 7 and not told[0]["same"]
-               and counts == [{"different": 0, "onlyHere": 2, "onlyInLean": 2, "renamed": 4}], f"{status} {counts}")
+               and counts == [{"different": 4, "onlyHere": 2, "onlyInLean": 6, "renamed": 0}], f"{status} {counts}")
         expect(f"the report of it follows the schema{' '.join(['', *how])}", not [line for line in lines if validator.errors(line)], output)
 
 
