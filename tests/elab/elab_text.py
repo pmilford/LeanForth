@@ -62,7 +62,7 @@ COMPARED = {"signs.lf": (0, "; equal but for a position note: 2 (ack._unary.eq_d
             # (the programs of register_option are constants whose names hold a number made from the command's characters)
             "options.lf": (7, "; different: 0; only here: 6 ("),
             "actions.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (told)"),
-            "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 6 ("),
+            "places.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 7 ("),
             "blanks.lf": (0, "; different: 0; only here: 0; only in Lean's: 0; equal but for the place of a panic: 1 (half)")}
 
 
