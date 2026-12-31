@@ -2764,3 +2764,16 @@ Written down by the agent that joins the branches; the coordinating agent passed
 - Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
 - Gforth 0.7.3 stays as it is.
 - Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
+
+## ProofWidgets' ready-made JavaScript stays (2026-12-31)
+
+Written down by the agent that builds LeanForth's own compile; the coordinating agent passed on the question and the owner's words.
+
+**Background.** Mathlib uses a small package, ProofWidgets, that draws pictures and buttons in an editor. Twenty of its files take in JavaScript that its makers produced from another language with the tool `npm`.
+LeanForth's own build makes all module files from Lean source; to make this JavaScript too, a user would need `npm`.
+
+**What was asked** (2026-12-31, the fourth of four questions): "May I (4) keep ProofWidgets' ready-made JavaScript when building Mathlib?" The owner was told that it only serves displays in the editor and that no proof depends on it.
+
+**Answered** (2026-12-31, about 12:31): "yes to all 4."
+
+**What follows.** `leanforth build` reads these files as they are. Its report names each one as read besides the sources, used as it is and not made here. This closes question 4 of [OWN_BUILD.md](../design/OWN_BUILD.md#questions-for-the-owner).

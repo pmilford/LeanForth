@@ -73,3 +73,182 @@ old = '''json-kind@ json-true <> ?bad true else'''
 new = '''json-kind@ drop true else'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a record with asStage0 false, which no build writes, counts as one"
+
+[[fault]]
+id = "packages-root-by-prefix"
+file = "src/cli/packages.fs"
+old = '''2dup r> string-text compare 0= ;'''
+new = '''2dup r> string-text string-prefix? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a module of one package is built from another's folder"
+
+[[fault]]
+id = "packages-root-twice"
+file = "src/cli/packages.fs"
+old = '''  2dup pack-with if s"'''
+new = '''  2dup pack-with drop false if s"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a root in two packages: whichever comes first, unsaid"
+
+[[fault]]
+id = "packages-member-unknown"
+file = "src/cli/packages.fs"
+old = '''texts-find ?dup 0= ?bad
+'''
+new = '''texts-find ?dup 0= if exit then
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a misspelt member of the list is passed over"
+
+[[fault]]
+id = "packages-member-twice"
+file = "src/cli/packages.fs"
+old = '''json-find-last 0= ?bad  key 1+ <> ?bad ;'''
+new = '''json-find-last 0= ?bad  drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "of two folders of one package one is taken, unsaid"
+
+[[fault]]
+id = "packages-folder-from-here"
+file = "src/cli/packages.fs"
+old = '''packs packs-place @ string-text msg-new'''
+new = '''s" ." msg-new'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a relative folder is meant from where the build was started"
+
+[[fault]]
+id = "packages-folder-gone"
+file = "src/cli/packages.fs"
+old = '''  0= if s string-text a u exit-malformed cannot then ;'''
+new = '''  drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "a package's folder that is not there is found only at its first module"
+
+[[fault]]
+id = "packages-long-list"
+file = "src/cli/packages.fs"
+old = '''dup list-longest > if'''
+new = '''dup drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "any file is read as a list, however long"
+
+[[fault]]
+id = "real-folder-logical"
+file = "src/cli/elab-all.fs"
+old = '''CDPATH= cd -P -- '''
+new = '''CDPATH= cd -- '''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/packages.fs"
+reason = "the real path of LINK/.. is that of the folder the link lies in, not of where it leads"
+
+[[fault]]
+id = "build-workspace-unset"
+file = "src/cli/build.fs"
+old = '''['] run-there ended-how'''
+new = '''['] file-run ended-how'''
+test = "python3 tests/elab/elab_build.py --packages-only --seeds $LEANFORTH_SEEDS --lean $LEAN --gforth $GFORTH"
+reason = "a file's code runs where the build was started: Mathlib's header linter is silent or fails"
+
+[[fault]]
+id = "build-workspace-passed"
+file = "src/cli/build.fs"
+old = '''  packages-space ?dup if string-text set-dir if'''
+new = '''  packages-space ?dup if string-text 2drop false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code runs where the build was started"
+
+[[fault]]
+id = "build-opened-relative"
+file = "src/cli/build.fs"
+old = '''if drop 2dup s" /" string-prefix? 0= then'''
+new = '''if drop false then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file named relatively has no sum: Mathlib's modules are made again each time"
+
+[[fault]]
+id = "record-space-as-sources"
+file = "src/cli/build-record.fs"
+old = '''rc-space @ s" @" below-folder$'''
+new = '''rc-space @ s" ." below-folder$'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of the workspace is looked for among the sources by the next run"
+
+[[fault]]
+id = "record-package-unsaid"
+file = "src/cli/build-record.fs"
+old = '''rc-package @ ?dup if string-text s" package" j-text then ;'''
+new = '''drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "another name for the package takes over the modules of the old one"
+
+[[fault]]
+id = "build-pack-options-unset"
+file = "src/cli/build.fs"
+old = '''  dup pk-options @ dup if counted then el el-defines held!
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a package's options are recorded and not given to Lean"
+
+[[fault]]
+id = "build-pack-name-unset"
+file = "src/cli/build.fs"
+old = '''  pk-name @ ?dup if string-text package! then ;'''
+new = '''  drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "private constants get names that Lake's build does not give them"
+
+[[fault]]
+id = "build-options-beside-list"
+file = "src/cli/build.fs"
+old = '''  swap 0= el el-defines @ 0<> and or nip ;'''
+new = '''  nip nip ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "-D beside a list is taken and does nothing"
+
+[[fault]]
+id = "build-in-second-package"
+file = "src/cli/build.fs"
+old = '''s string-text d in-that?  d string-text s in-that? or  flag or ;'''
+new = '''flag drop s string-text d in-that?  d string-text s in-that? or ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "only the last package's folder is kept free of the build"
+
+[[fault]]
+id = "build-made-in-package"
+file = "src/cli/build.fs"
+old = '''d  d string-text s in-that? flag or ;'''
+new = '''d  d string-text s in-that? flag drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the new folder is made among a package's sources before it is refused"
+
+[[fault]]
+id = "build-besides-unsaid"
+file = "src/cli/build.fs"
+old = '''.with-options  .packages  .besides'''
+new = '''.with-options  .packages'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "ProofWidgets' ready-made JavaScript is used and the report does not say so"
+
+[[fault]]
+id = "build-besides-taken-unsaid"
+file = "src/cli/build.fs"
+old = '''  dup mod-done @ if ['] beside+'''
+new = '''  dup mod-taken @ 0= if ['] beside+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a run that goes on says nothing of what an earlier one had read"
+
+[[fault]]
+id = "build-besides-each-time"
+file = "src/cli/build.fs"
+old = '''over string-eq ;] array-first if dec'''
+new = '''over string-eq ;] array-first drop false if dec'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that nearly each module reads is named thousands of times"
+
+[[fault]]
+id = "unit-zeroed-not"
+file = "src/bridge/words.fs"
+old = '''tuck swap slab-unit erase ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/imports.fs"
+reason = "a record begins with what an old one left there"

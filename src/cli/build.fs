@@ -1,4 +1,4 @@
-\ bin/leanforth build LIB.. --source S -o DIR [--limit N] [--jobs N] ...
+\ bin/leanforth build LIB.. (--source S | --packages FILE) -o DIR [--limit N] ...
 \ (docs/user/BUILD.md; ADR 0025, amendment of 2026-12-30; docs/design/OWN_BUILD.md, 3b-1):
 \ module files of each LIB and of all that it imports, made from the sources below S
 \ alone, in an order that respects the imports (lib/work-order.fs), and written to the
@@ -35,6 +35,7 @@ require ./elab-all.fs
 require ./folder-closed.fs
 require ./build-lock.fs
 require ./build-record.fs
+require ./packages.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -53,13 +54,12 @@ begin-structure /mod
 end-structure
 begin-structure /bd
   field: bd-asked              \ each LIB, an Array of Strings, or 0
-  2 cells +field bd-source     \ S
+  2 cells +field bd-source     \ S, or
+  2 cells +field bd-packages   \ the file with the list of packages
   2 cells +field bd-dir        \ -o DIR
   field: bd-limit              \ --limit, or 0
   field: bd-final              \ --final: no record of an earlier run is believed
   field: bd-folder             \ DIR's real path, a String
-  field: bd-given              \ S as it was given, and
-  field: bd-real               \ its real path, Strings
   /memo +field bd-met         \ by module: 1 + its number (headers' copy: 1 begun, 2 done)
   /memo +field bd-there       \ below DIR: 2 a file, 3 a folder, by path
   2 cells +field bd-rest       \ of a message being read
@@ -82,7 +82,7 @@ end-structure
   dup mod-name held-go dup mod-why held-go dup made-name held-go
   dup made-imports held-go dup made-files held-go  mod-record record-free ;
 : bd-strings-go ( -- )
-  bd bd-folder held-go  bd bd-given held-go  bd bd-real held-go
+  bd bd-folder held-go
   bd bd-axioms held-go  bd bd-changed held-go  bd bd-asked held-go ;
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd-strings-go  bd bd-units slab-free
@@ -93,6 +93,7 @@ end-structure
 \ ---- The command line.
 : build-path ( c-addr u -- true | c-addr u false )
   s" --source" option-is if value-arg bd bd-source 2! true exit then
+  s" --packages" option-is if value-arg bd bd-packages 2! true exit then
   seeds-option if true exit then
   s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
 : run-kind ( c-addr u -- true | c-addr u false )
@@ -112,9 +113,12 @@ end-structure
 : library-arg ( c-addr u -- )
   2dup dotted-gap? if usage then  msg-new bd bd-asked held-more ;
 : absent-arg? ( a-addr -- flag ) 2@ nip 0= ;
+\ (The options of a list are in the list: -D would change those of every package.)
+: sources-wrong? ( -- flag )
+  bd bd-source absent-arg?  bd bd-packages absent-arg?  2dup =
+  swap 0= el el-defines @ 0<> and or nip ;
 : ?line-whole ( -- )
-  bd bd-asked @ 0=  bd bd-source absent-arg? or  bd bd-dir absent-arg? or
-  if usage then ;
+  bd bd-asked @ 0=  sources-wrong? or  bd bd-dir absent-arg? or  if usage then ;
 : build-line ( -- )
   begin next-arg dup while
     2dup minus? if build-option else library-arg then repeat 2drop
@@ -123,16 +127,18 @@ end-structure
 \ ---- DIR: a new folder, or one that a build made (build-lock.fs); not in S, nor S in it,
 \ nor LeanForth or its seeds.
 : folder-fail ( c-addr u -- ) bd bd-dir cannot-use ;
-: source-folder ( -- s )   \ its real path
-  bd bd-source 2@ real-folder 0= if
-    drop s" --source: there is no folder '" bd bd-source cannot-use then ;
+: sources-known ( -- )
+  bd bd-packages 2@ dup if packages-read
+  else 2drop bd bd-source 2@ el el-defines @ package-alone then ;
 : dir-parent ( -- s )
   bd bd-dir 2@ folder-of real-folder 0= if
     drop s" -o: its folder does not exist, of '" folder-fail then ;
 \ (S is not among them: that is the caller's question.)
+: or-among ( s flag pack -- s flag' )   \ one of the two lies in the other
+  pk-real @ {: d flag s :}  d
+  s string-text d in-that?  d string-text s in-that? or  flag or ;
 : ?no-sources ( s -- )
-  source-folder {: d s :}  s string-text d in-that?
-  d string-text s in-that? or  s dec
+  false ['] or-among packages-each nip
   if s" -o: it would be among the sources, or hold them, '" folder-fail then ;
 : holds-folder? ( s c-addr u -- s flag )
   dup 0= if 2drop false exit then
@@ -140,8 +146,10 @@ end-structure
 : ?no-toolchain ( s -- )
   own-folder holds-folder?  swap el el-seeds 2@ holds-folder? nip or
   if s" -o: it holds LeanForth itself or its seeds, '" folder-fail then ;
+: or-inside ( s flag pack -- s flag' )
+  pk-real @ {: d flag s :}  d  d string-text s in-that? flag or ;
 : ?not-source ( -- )
-  source-folder dir-parent string-text rot in-that?
+  dir-parent false ['] or-inside packages-each swap dec
   if s" -o: it would be among the sources, '" folder-fail then ;
 : dir-there? ( -- flag ) bd bd-dir 2@ file-status nip 0= ;
 \ (One that another build has just made is as good as an old one: the lock decides.)
@@ -217,7 +225,8 @@ end-structure
   dup spelled stage0-built? if drop exit then
   s" --as-stage0 is for Init, Std and Lean alone, and not for " msg-new swap msg-name+
   exit-malformed status-fail ;
-: source-of ( name -- s ) bd bd-source 2@ s" .lean" below-named ;
+: source-of ( name -- s )
+  dup spelled package-of pk-folder @ string-text s" .lean" below-named ;
 : met-mark ( name -- n ) bd bd-met nmap-number ;
 : mark-met! ( n name -- ) bd bd-met nmap-number! ;
 : enough? ( -- flag ) bd bd-limit @ dup if bd bd-next @ > 0= then ;
@@ -279,7 +288,7 @@ defer walk ( name -- )
   {: m :}  m made-name @ folder in-folder {: s :}
   s string-text parts-of-module m made-files !  s dec ;
 : main-file ( mod -- c-addr u ) made-files @ 0 array-uget-borrowed string-text ;
-: mod-new ( -- mod ) bd bd-mods slab-claim-one ?room dup /mod erase ;
+: mod-new ( -- mod ) bd bd-mods unit-zeroed ;
 : item-got ( u mod -- )   \ the text of so many bytes
   made-name @ dup source-of string-text item+  items# swap mark-met!
   bytes-taken msg-new  items# 1- item it-text ! ;
@@ -326,13 +335,28 @@ defer walk ( name -- )
   {: slab :}  message-head bytes$ slab slab-append ?room
   parts-told# 0= if exit then  slab ['] part-sent saves-held-each drop
   bd bd-units slab-data slab slab-append ?room ;
+: mod-pack ( mod -- pack ) mod-name @ string-text package-of ;
+: this-package ( pack -- )
+  dup pk-options @ dup if counted then el el-defines held!
+  pk-name @ ?dup if string-text package! then ;
 : this-module ( k -- )   \ what the elaborator is to know of it
-  dup this-item drop  mod dup mod-name @ string-text el el-name 2!  main-file output! ;
+  dup this-item drop  mod dup mod-pack this-package
+  dup mod-name @ string-text el el-name 2!  main-file output! ;
+\ With a list, a file's code runs in its workspace: a relative name is meant from there,
+\ and noted as a whole one, for the process that writes the record is elsewhere.
+: run-there ( -- )
+  packages-space ?dup if string-text set-dir if
+    s" cannot go to the workspace of the list of packages" exit-fault fail then then
+  file-run ;
+: opened-here ( name-addr name-u -- )
+  packages-space dup if drop 2dup s" /" string-prefix? 0= then
+  if packages-space string-text msg-new s" /" msg+ -rot msg+ string-text then
+  opened-summed ;
 \ (What came of the files before is no business of this one.)
 : own-tally ( -- ) cli-worst off  0 cli-not-proved ! ;
 : file-copy ( k slab -- )
-  own-tally  library-left  ['] opened-summed bytes-wanted!  regions-only-kept
-  swap this-module  ['] file-run ended-how
+  own-tally  library-left  ['] opened-here bytes-wanted!  regions-only-kept
+  swap this-module  ['] run-there ended-how
   own-saves? if own-saves-told cli-code! el el-short held! then
   message-made  io-flush-all ;
 
@@ -390,14 +414,17 @@ defer walk ( name -- )
 : older-record ( mod -- )   \ the text of the record that is there, if it fits so far
   {: m :}  m record-file {: s :}  s string-text file-slurped if
     2dup m mod-record record-found  drop free drop then  s dec ;
+: record-placed ( mod -- )
+  dup mod-record swap mod-pack {: r pack :}
+  pack pk-folder @ pack pk-real @ r record-sources
+  pack pk-options @ pack pk-name @ r record-package
+  packages-space r record-space ;
 : record-got ( k -- )
   dup mod {: m :}  m mod-name @ swap item it-text @ m made-imports @
-  m mod-record record-begun  bd bd-given @ bd bd-real @ m mod-record record-sources
+  m mod-record record-begun  m record-placed
   bd bd-final @ if exit then
   m older-record ;
-: records-got ( -- )
-  bd bd-source 2@ msg-new bd bd-given held!  source-folder bd bd-real held!
-  items# 0 ?do i record-got loop ;
+: records-got ( -- ) items# 0 ?do i record-got loop ;
 : import-key ( keys import -- keys )
   import-of mod-number mod mod-record record-key counted array-push ;
 : imports-keyed ( mod -- )
@@ -675,9 +702,34 @@ defer walk ( name -- )
 : asked-for ( xt -- )   \ xt ( c-addr u -- ) on these names, with a blank between
   asked$ {: xt s :}  s string-text 1 /string xt execute  s dec ;
 : .option ( s -- ) ."  -D " string-text .text ;
+\ What the files' code read besides the sources (ProofWidgets' ready-made JavaScript):
+\ used as it is; nobody made or checked it here. Each once, of the modules accepted.
+: beside+ ( array s -- array' )
+  over [: over string-eq ;] array-first if dec else array-push then ;
+: mod-besides ( array mod -- array' )
+  dup mod-done @ if ['] beside+ swap mod-record opened-each else drop then ;
+: besides ( -- array ) mk-empty-array ['] mod-besides bd bd-mods slab-each ;
+: .besides ( -- )
+  besides dup array-size if
+    ." read besides the sources, used as they are, not made here:" cr
+    dup [: ."   " string-text .text cr ;] array-each then dec ;
+: j-besides ( -- ) besides dup s" readBesides" j-strings dec ;
+: .with-options ( options|0 -- ) ?dup if ." , with" ['] .option array-each then cr ;
+: pack-used? ( pack -- flag )
+  bd bd-mods slab-count 0 ?do dup i mod mod-pack = if drop true unloop exit then loop
+  drop false ;
+: if-used ( pack xt -- ) over pack-used? if execute else 2drop then ;
+: .package ( pack -- )
+  ."  " dup pk-roots @ [: ."  " string-text .text ;] array-each
+  dup pk-name @ ?dup if ." , package " string-text .text then
+  ." : " dup pk-folder @ string-text .text  pk-options @ .with-options ;
+: .packages ( -- )
+  packages-sum ?dup 0= if exit then
+  ." packages: the list with the SHA-256 " string-text type
+  ." , workspace " packages-space string-text .text cr
+  [: ['] .package if-used ;] packages-each ;
 : .what ( -- )
-  ." asked for: " ['] .text asked-for
-  el el-defines @ ?dup if ." , with" ['] .option array-each then cr
+  ." asked for: " ['] .text asked-for  el el-defines @ .with-options  .packages  .besides
   left-out ?dup if
     ." stopped by --limit: " string-text .text ."  itself was not built" cr then ;
 : .on-others ( -- )
@@ -692,6 +744,16 @@ defer walk ( name -- )
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
   seeds-word s" seeds" j-text  j-stage0 ;
+: j-package ( pack -- )
+  jw jw-open-object  dup pk-roots @ s" roots" j-strings
+  dup pk-name @ ?dup if string-text s" name" j-text then
+  dup pk-folder @ string-text s" folder" j-text  pk-options @ s" options" j-strings
+  jw jw-close-object ;
+: j-packages ( -- )
+  packages-sum ?dup 0= if exit then
+  string-text s" packagesList" j-text  packages-space string-text s" workspace" j-text
+  s" packages" jw jw-key jw jw-open-array
+  [: ['] j-package if-used ;] packages-each  jw jw-close-array ;
 : j-ending ( -- )
   left-out s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
   unrecorded dup if s" noRecords" j-text else 2drop then ;
@@ -702,7 +764,7 @@ defer walk ( name -- )
   taken# s" taken" j-n ;
 : j-end ( -- )
   j-build  [: s" library" j-text ;] asked-for  el el-defines @ s" options" j-strings
-  j-ending  j-modules#
+  j-packages  j-besides  j-ending  j-modules#
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
 \ ---- At the end the parts are read again (W8). A file that is not what this run accepted
@@ -772,7 +834,8 @@ defer walk ( name -- )
 : ?unrecorded-told ( -- ) json? 0= if .unrecorded then ;
 : build-lib ( -- )
   run-ready  keeping-begun  ['] seeds-loaded part-seeds during  ?build-seeds
-  keeping-ready  dir-made  search-path  headers-ready  records-got  order-made
+  keeping-ready  sources-known  dir-made  search-path
+  headers-ready  records-got  order-made
   ?unrecorded-told  made-ready all-built  disk-asked  ['] j-end ['] t-end reported ;
 : build-shut ( -- ) names-shut  ['] dir-answer io-answers! ;
 : build-ways ( -- )

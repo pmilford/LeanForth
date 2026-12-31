@@ -1,0 +1,37 @@
+{
+ "format": "leanforth-packages",
+ "version": "0.1",
+ "workspace": ".",
+ "packages": [
+  {
+   "roots": ["Init", "Std", "Lean"],
+   "folder": "lean-4.35.0/src/lean",
+   "options": ["interpreter.prefer_native=false", "pp.rawOnError=true", "internal.parseQuotWithCurrentStage=true", "linter.coreInternal=true"]
+  },
+  {
+   "roots": ["Lake"],
+   "folder": "lean-4.35.0/src/lean/lake",
+   "options": ["interpreter.prefer_native=false", "pp.rawOnError=true", "internal.parseQuotWithCurrentStage=true", "linter.coreInternal=true"]
+  },
+  {
+   "name": "batteries",
+   "roots": ["Batteries"],
+   "folder": ".lake/packages/batteries",
+   "options": ["linter.missingDocs=true"]
+  },
+  {"name": "Qq", "roots": ["Qq"], "folder": ".lake/packages/Qq"},
+  {"name": "aesop", "roots": ["Aesop"], "folder": ".lake/packages/aesop"},
+  {"name": "plausible", "roots": ["Plausible"], "folder": ".lake/packages/plausible"},
+  {"name": "LeanSearchClient", "roots": ["LeanSearchClient"], "folder": ".lake/packages/LeanSearchClient"},
+  {"name": "importGraph", "roots": ["ImportGraph"], "folder": ".lake/packages/importGraph"},
+  {"name": "proofwidgets", "roots": ["ProofWidgets"], "folder": ".lake/packages/proofwidgets"},
+  {
+   "name": "mathlib",
+   "roots": ["Mathlib"],
+   "folder": ".",
+   "options": ["pp.unicode.fun=true", "autoImplicit=false", "maxSynthPendingDepth=3", "weak.linter.unreachableTactic=false",
+    "weak.linter.unnecessarySeqFocus=false", "weak.linter.mathlibStandardSet=true", "weak.linter.style.header=true",
+    "weak.linter.checkInitImports=true", "weak.linter.allScriptsDocumented=true", "weak.linter.style.longFile=1500"]
+  }
+ ]
+}

@@ -144,7 +144,7 @@ In every case the finished library gets one `check --olean Mathlib --lean-path D
 
 ### The trial
 
-`Mathlib.Order.Lattice` with all that it imports: 146 files of Mathlib, 228 of its packages, 5 of Lake. It reaches no file of ProofWidgets, Plausible or LeanSearchClient, so one module of each is asked for beside it, E 30 files more, the ready-made JavaScript among them. (Whether that JavaScript may stay is question 4 of OWN_BUILD.md; no answer of the owner is on file, and the trial only reads it.)
+`Mathlib.Order.Lattice` with all that it imports: 146 files of Mathlib, 228 of its packages, 5 of Lake. It reaches no file of ProofWidgets, Plausible or LeanSearchClient, so one module of each is asked for beside it, E 30 files more, the ready-made JavaScript among them. (That JavaScript may stay: the owner's yes of 2026-12-31. The report names every file that was read besides the sources, as used as it is and not made here; the JSON has them as `readBesides`.)
 
 - **Into a folder of its own, over a library built without `--as-stage0`.** A record of b1 begins with that word and fits no build of Mathlib, so in b1's folder its files would be made again, *over* the evidence for S1 = S0. The library modules it needs, 1,332, are made by the same LeanForth in the trial's own run: E 1 to 1.5 processor hours. The four options stand in the list in the order of section 1, as a record compares them as text.
 - **Wanted:** every part Mathlib's own, by the shipped files; and *a difference is ours until pinned Lean, here, writes our bytes* (ten files of the published build differ from a fresh run of pinned Lean, PROJECT_PROGRESS.md, 2026-12-26).

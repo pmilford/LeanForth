@@ -194,7 +194,7 @@ end-structure
 
 \ ---- The files.
 : item+ ( c-addr u -- )
-  al al-items slab-claim-one ?room {: it :}  it /item erase
+  al al-items unit-zeroed {: it :}
   msg-new it it-file ! ;
 : listed-line ( c-addr u -- )
   13 before-char  dup 0= if 2drop exit then
@@ -341,7 +341,7 @@ end-structure
   fid slurp-fid 2dup lossy -rot drop free throw  fid close-pipe drop 0= ;
 \ The path of a folder without links and dots; false for one that is not there.
 : real-folder ( c-addr u -- s flag )
-  bytes-new s" CDPATH= cd -- " byte+ word+
+  bytes-new s" CDPATH= cd -P -- " byte+ word+
   s\" 2>/dev/null && p=$(pwd -P; echo /) && printf %s \"${p%??}\"" byte+ shell-said ;
 : import+ ( c-addr u -- )
   real-folder if al al-imports held+ else dec then ;

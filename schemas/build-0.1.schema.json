@@ -169,6 +169,7 @@
     "seeds",
     "library",
     "options",
+    "readBesides",
     "stoppedByLimit",
     "changed",
     "modules",
@@ -205,6 +206,55 @@
       "type": "string"
      },
      "description": "the -D options, NAME=VALUE, in their order"
+    },
+    "packagesList": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "only with --packages, as the two members after it: the SHA-256 of the list's bytes"
+    },
+    "workspace": {
+     "type": "string",
+     "description": "the real path of the folder in which each file's code ran"
+    },
+    "packages": {
+     "type": "array",
+     "description": "the packages that a module of this build is of, in the list's order",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "roots",
+       "folder",
+       "options"
+      ],
+      "properties": {
+       "roots": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "name": {
+        "type": "string"
+       },
+       "folder": {
+        "type": "string"
+       },
+       "options": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "readBesides": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "the files besides the sources that the code of the accepted modules opened (include_str, a package's ready-made JavaScript): used as they are, not made here"
     },
     "stoppedByLimit": {
      "type": "boolean",

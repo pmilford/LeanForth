@@ -333,7 +333,7 @@ lf-bridge-private set-current
   0 box {: l :} begin dup while
     number dup handed# 1- u< 0= ?bad box l list-cons to l repeat 2drop l ;
 : unit-read ( c-addr u -- )
-  un un-units slab-claim-one ?room {: h :}  h /handed erase
+  un un-units unit-zeroed {: h :}
   flag h handed-mutual !  flag h handed-final !
   number dup state-dropped u> ?bad h handed-state !  uses-read h handed-uses ! ;
 \ The lines of a unit lie one after another, each beginning where the last ended.

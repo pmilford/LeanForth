@@ -24,6 +24,11 @@ T{ s" get-mvar-assignment" il-find
    s" get-mvar-assignment" lf-rt-missing search-wordlist drop = -> true }T
 T{ s" BridgeTest.isConstApp._boxed" il-find 0<> -> true }T
 T{ s" No.Such.function" il-find -> 0 }T
+\ unit-zeroed: one unit behind those that are there, all 0, though the memory was used before.
+/slab buffer: some  some /slab erase   2 cells some units-anew
+T{ some unit-zeroed dup 2@ rot 7 9 rot 2!  some unit-zeroed 2@  0 some slab-at 2@  some slab-count -> 0 0 0 0 7 9 2 }T
+T{ 0 some slab-at 5 6 rot 2!  some slab-drop  8 8 1 some slab-at 2!  some unit-zeroed 2@  some slab-count -> 0 0 2 }T
+some slab-free
 \ Sealed: nothing written.
 lean-code-seal
 T{ bridge-sealed? -> true }T

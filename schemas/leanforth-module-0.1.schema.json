@@ -65,7 +65,11 @@
    "items": {
     "type": "string"
    },
-   "description": "the -D options, NAME=VALUE, in their order"
+   "description": "the options of -D or of the module's package, NAME=VALUE, in their order"
+  },
+  "package": {
+   "type": "string",
+   "description": "what a list of packages calls the module's package; absent when it says nothing"
   },
   "imports": {
    "type": "array",

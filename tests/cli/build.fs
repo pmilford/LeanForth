@@ -55,8 +55,9 @@ variable stage0-then   \ what Lean's code would have been told as the seeds were
 variable to-slab
 : say ( c-addr u -- ) to-slab @ slab-append throw ;
 : say-n ( n -- ) 0 <# bl hold #s #> say ;
+here 1000 allot 1000 get-dir s" /tests/bridge/fixtures/built/" s+ 2constant fixtures   \ (a file may run elsewhere)
 : fixture-part ( name-addr name-u ending-addr ending-u -- c-addr u )
-  2>r s" tests/bridge/fixtures/built/" 2swap s+ 2r> s+ slurp-file ;
+  2>r fixtures 2swap s+ 2r> s+ slurp-file ;
 : ending ( k -- c-addr u )
   case 0 of s" .olean" endof 1 of s" .olean.server" endof 2 of s" .olean.private" endof
     3 of s" .ir.sig" endof 4 of s" .ir" endof 0 0 rot endcase ;
@@ -88,8 +89,10 @@ T{ 0 run-with  1 run-with -> 0 1 1 0 }T
 :noname ( xt -- ) drop ; ' ended-how replace-word
 :noname ( slab -- ) drop ; ' message-made replace-word
 T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @ -> 0 0 }T
+2variable it-does   :noname ( -- ) it-does 2@ evaluate ; ' file-run replace-word
 :noname ( k slab -- )
-  to-slab !  names-closed  dup mod main-file output!  item it-text @ second-line evaluate ;
+  to-slab !  names-closed  dup mod main-file output!  dup mod mod-pack this-package
+  item it-text @ second-line it-does 2!  run-there ;
 ' file-copy replace-word
 
 : two-ends ( -- ) s\" \n\n" say ;
@@ -193,7 +196,7 @@ T{ s" Parted" built  s" Parted" s" .olean" same-file?  s" Parted" s" .olean.serv
 \ --limit: that many, from the first import on. As JSON: a line each, and one for all.
 T{ s" One --limit 1 --json" built
    s\" \"module\":\"Base\",\"seeds\":\"known\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
-   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
+   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
 T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
@@ -206,7 +209,7 @@ T{ s" One Parted One" built  s" modules: 3; accepted and written: 3;" said?  s\"
    s" One.olean" there?  s" Parted.olean" there? -> 0 true true true true }T
 T{ s" One Parted --limit 2" built  s\" stopped by --limit: Parted itself was not built\n" said?
    s" One.olean" there?  s" Parted.olean" there? -> 0 true true false }T
-T{ s" Parted One --json" built  s\" \"library\":\"Parted One\",\"options\":[],\"stoppedByLimit\":false" said?
+T{ s" Parted One --json" built  s\" \"library\":\"Parted One\",\"options\":[],\"readBesides\":[],\"stoppedByLimit\":false" said?
    s" asStage0" said? -> 0 true false }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
@@ -566,11 +569,64 @@ T{ s" in/a/x" s" ./a/x" given-as?  s" /real/in/x" s" ./x" given-as?
    s" /real/inner" s" /real/inner" given-as?  s" x" given-in nip nip  s" inner/x" given-in nip nip
    -> true true true false false }T
 T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
+\ With a workspace its place there; without one such a name has no file.
+T{ s" /work/a/x" s" /work/a/x" given-as?  s" @/a/x" goes-to nip  s" /work" msg-new two rc-space !
+   s" /work/a/x" s" @/a/x" given-as?  s" @/a/x" goes-to s" /work/a/x" compare  s" /works/x" s" /works/x" given-as?
+   s" in/a/x" s" ./a/x" given-as? -> true 0 true 0 true true }T
 : opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
 T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
    -> 0 0 }T
 T{ 7 3 2 two record-ended  two rc-status @ two rc-examples @ two rc-on-others @ -> 7 3 2 }T
 two /record erase
+\ ---- A list of packages: each module's folder, options and package, and the workspace in which
+\ its file's code runs, wherever the build was started.
+s" build-packs" scratch-file 2constant packs-in
+: in-packs ( c-addr u -- c-addr' u' ) packs-in s" /" s+ 2swap s+ ;
+: pack-source ( text-addr text-u name-addr name-u -- )
+  in-packs w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: needs ( flag -- ) 0= if s" 1 ends no" evaluate -4 throw then ;
+s" mkdir -p '" packs-in s+ s" /a' '" s+ packs-in s+ s" /b' '" s+ packs-in s+ s" /w'" s+ shell
+: list-with ( workspace-addr workspace-u options-addr options-u -- )   \ of the package b
+  2>r s\" {\"format\":\"leanforth-packages\",\"version\":\"0.1\",\"workspace\":\"" 2swap s+
+  s\" \",\"packages\":[{\"roots\":[\"Base\",\"One\"],\"folder\":\"a\"},{\"name\":\"bb\",\"roots\":[\"Two\"],\"folder\":\"b\",\"options\":[" s+
+  2r> s+ s" ]}]}" s+  s" list.json" pack-source ;
+: packed ( c-addr u -- n )
+  line{ words+ s" --packages" arg+ s" list.json" in-packs arg+ s" -o" arg+ out arg+ args!  ['] build-said in-context ;
+: own-pack? ( options# c-addr u -- flag )   \ what this file's process has: its package and options
+  output-package compare 0=  el el-defines @ ?dup if array-size else 0 then rot = and ;
+s\" -\n0 s\" \" own-pack? needs ran Base sends Base" s" a/Base.lean" pack-source
+s\" - Base\nran One s\" rel\" says-here sends One" s" a/One.lean" pack-source
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+: says-here ( c-addr u -- ) opened-here  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: rel-is ( c-addr u -- ) s" w/rel" pack-source ;
+: three ( -- n base? one? two? ) s" One Two" packed runs ;
+out-gone  s" 1" rel-is  s" w" s\" \"o.p=1\",\"q=2\"" list-with
+T{ three  s" Two: accepted: 3 constants" said?  s\"   Base One: " packs-in s+ s\" /a\n" s+ said?
+   s\"   Two, package bb: " packs-in s+ s\" /b, with -D o.p=1 -D q=2\n" s+ said? -> 0 true true true true true true }T
+T{ s" One.json" out-file slurp-file 2dup s\" \"name\":\"@/rel\"" holds -rot s\" \"options\":[],\"imports\"" holds
+   s" Two.json" out-file slurp-file s\" \"options\":[\"o.p=1\",\"q=2\"],\"package\":\"bb\",\"imports\"" holds -> true true true }T
+\ Taken over; not when the file named relatively has changed.
+T{ three -> 0 false false false }T
+T{ s" 2" rel-is three -> 0 false true false }T
+\ What was read besides the sources is named, once, also by a run that took it over.
+s\" - Base\nran Two s\" rel\" says-here sends Fine" s" b/Two.lean" pack-source
+: named-once? ( -- flag )
+  s\" not made here:\n  " packs-in s+ s\" /w/rel\nconstants resting" s+ said? ;
+T{ three named-once?  three named-once? -> 0 false false true true 0 false false false true }T
+T{ s" Base" packed  s" not made here" said? -> 0 false }T
+s\" - Base\n2 s\" bb\" own-pack? needs ran Two sends Fine" s" b/Two.lean" pack-source
+\ Another option of one package makes its modules again and no other's.
+T{ s" w" s\" \"o.p=1\",\"q=3\"" list-with three -> 0 false false true }T
+\ With JSON the packages that a module of this run is of.
+T{ s" One --json" packed  s\" \"options\":[],\"packagesList\":\"" said?
+   s\" \"packages\":[{\"roots\":[\"Base\",\"One\"],\"folder\":\"" packs-in s+ s\" /a\",\"options\":[]}],\"readBesides\":[\"" s+ packs-in s+ s\" /w/rel\"],\"stoppedByLimit\"" s+ said? -> 0 true true }T
+\ A module without a package; a folder of the build among a package's sources, or around them.
+T{ s" Four" packed  s" no package of the list has the module 'Four'" said? -> 4 true }T
+: placed-at ( c-addr u -- n )
+  2>r line{ s" One --packages" words+ s" list.json" in-packs arg+ s" -o" arg+ 2r> in-packs arg+ args!  ['] build-said in-context ;
+T{ s" b/out" placed-at  s" -o: it would be among the sources" said?  s" a/out" placed-at  s" -o: it would be among the sources" said?
+   s" b/out" in-packs file-status nip 0<> -> 4 true 4 true true }T
+as-first  s\" - Base\nran One 0 drop sends One" s" One" source  T{ s" All" built  runs -> 1 true true true }T
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
 \ and nothing is written through the link.
 as-first
@@ -757,7 +813,7 @@ T{ s" Dead" s" error: " stops? -> 5 true }T
 \ What that process sends is read as strictly: every count, length and end.
 : headers-say ( c-addr u -- n flag )   \ the status, and that something was said
   2>r context-new throw {: own :} own context-use  line{ s" X --source . -o x" words+ args!
-  cli-start build-line  0 0 msg-new bd bd-folder held!  2r> ['] list-got catch
+  cli-start build-line sources-known  0 0 msg-new bd bd-folder held!  2r> ['] list-got catch
   dup if nip nip status-of-throw then  el el-why @ 0<>  context-main context-use own context-free throw ;
 T{ s\" ok 1\nBase 0 3 0 \nabc" headers-say -> 0 false }T
 T{ s\" ok 2\nBase 0 3 0 \nabc" headers-say  s\" ok 1\nBase 0 4 0 \nabc" headers-say -> 5 true 5 true }T
@@ -771,7 +827,7 @@ T{ s\" no\n" headers-say  s\" ok x\n" headers-say -> 5 true 5 true }T
 T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4 true 2 true 1 true }T
 \ An import that is not in the list is never there: its file is not begun.
 : begun? ( c-addr u -- flag )
-  line{ s" X --source . -o x" words+ args!  cli-start build-line
+  line{ s" X --source . -o x" words+ args!  cli-start build-line sources-known
   0 0 msg-new bd bd-folder held!  list-got  0 all-there? ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' begun? in-context  s\" ok 1\nBase 0 3 0 \nabc" ' begun? in-context
    -> false true }T
@@ -785,6 +841,8 @@ T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
   2>r out-gone line{ words+ args!  ['] build-said in-context  2r> said? ;
 T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " line-says
    s" --source x -o y" s" usage: build " line-says -> 4 true 4 true 4 true }T
+T{ s" Base --source x --packages z -o y" s" usage: build " line-says  s" Base --packages z -o y -D a=b" s" usage: build " line-says
+   s" Base --packages none -o y" s" --packages: cannot read 'none'" line-says -> 4 true 4 true 4 true }T
 T{ s" Base. --source x -o y" s" usage: build " line-says  s" Base A..B --source x -o y" s" usage: build " line-says
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says

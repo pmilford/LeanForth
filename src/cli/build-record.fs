@@ -13,7 +13,8 @@
 \ anything below it. The files that the file's process says it opened besides
 \ (include_str) stand in the rest, with the sums that it took as it opened them. A name
 \ below the folder of the sources stands as its place there, ./ first, and is asked below
-\ the folder of the run that reads the record. A relative one, whose file hangs on where
+\ the folder of the run that reads the record; one below the workspace of a list of
+\ packages stands so with @/ first. A relative one, whose file hangs on where
 \ the build was started, and a file changed since it was opened have no sum: such a
 \ module is made again.
 \
@@ -22,6 +23,8 @@
 \       Strings, and its Array of Imports, all borrowed until record-free
 \   record-sources ( s real r -- )  then: the folder of the sources, as it was given and
 \       by its real path, Strings, borrowed as well
+\   record-package ( options|0 name|0 r -- )  record-space ( space|0 r -- )  then: its
+\       options, its package's name, and the folder in which its code runs, borrowed too
 \   record-found ( c-addr u r -- )  the text of the record that is there: kept
 \       if it is of the same LeanForth, source and options, else let go
 \   record-keys ( keys r -- )  the imports' keys, an Array of Strings (taken)
@@ -37,6 +40,8 @@
 \   record-sum? ( c-addr u k r -- flag )  this is its k-th part's sum
 \   record-parts ( sums lengths r -- )  or: the parts made in this run (taken)
 \   record-opened ( c-addr u r -- )  and the files opened, from lines as units.fs has them
+\   opened-each ( i*x xt r -- j*x )  xt ( s -- ) on where each other file lies that the
+\       file's process opened, a String that xt takes
 \   opened-summed ( name-addr name-u -- )  makes these lines, in the file's process
 \   record-ended ( status examples others r -- )  and how its process ended; so many of
 \       its examples rest on an axiom that is not one of Lean's three
@@ -66,6 +71,9 @@ begin-structure /record
   field: rc-imports         \ and its Array of Imports, borrowed
   field: rc-folder          \ of the sources, as it was given, and
   field: rc-real            \ its real path, borrowed
+  field: rc-options         \ what `-D` says for it, an Array of Strings, or 0,
+  field: rc-package         \ what Lake calls its package, a String, or 0, and
+  field: rc-space           \ the folder in which its code runs, or 0; all borrowed
   field: rc-source          \ the sum of its text. All below are owned
   field: rc-keys            \ an Array of Strings
   field: rc-found           \ a String, or 0
@@ -101,11 +109,13 @@ end-structure
   s" leanforth-module" s" format" j-text  s" 0.1" s" version" j-text
   s" 4.35.0" s" lean" j-text  own-sum s" leanforth" j-text
   seeds-word s" seeds" j-text  j-stage0 ;
+: pack-said ( r -- )
+  dup rc-options @ s" options" j-strings
+  rc-package @ ?dup if string-text s" package" j-text then ;
 : head-said ( r -- )
   bytes-new  ['] byte+ jw jw-start  jw jw-open-object  ours-said
   dup rc-name @ string-text s" module" j-text
-  rc-source @ string-text s" source" j-text
-  el el-defines @ s" options" j-strings ;
+  dup rc-source @ string-text s" source" j-text  pack-said ;
 : import-said ( r k -- )
   {: r k :}  jw jw-open-object
   r rc-imports @ k array-uget-borrowed dup import-of spelled s" module" j-text
@@ -119,6 +129,8 @@ end-structure
   {: r :}  r record-free  r rc-imports !
   string-text sum-of-text r rc-source !  r rc-name ! ;
 : record-sources ( s real r -- ) tuck rc-real !  rc-folder ! ;
+: record-package ( options|0 name|0 r -- ) tuck rc-package !  rc-options ! ;
+: record-space ( space|0 r -- ) rc-space ! ;
 : record-found ( c-addr u r -- )
   {: r :}  msg-new r rc-found held!
   r head-said  r begins-so? 0= if r rc-found held-go then ;
@@ -166,13 +178,20 @@ end-structure
   sum-of-file dup 0= if nip exit then
   tuck string-text rot string-text compare 0=  swap dec ;
 \ Where a name of a record is in this run.
+: found-below ( c-addr u s|0 -- s' )   \ (no folder: a name that no file has)
+  ?dup 0= if 2drop s" " msg-new exit then  string-text msg-new -rot 1 /string msg+ ;
 : file-found ( c-addr u r -- s )
-  >r  2dup s" ./" string-prefix? 0= if r> drop msg-new exit then
-  r> rc-folder @ string-text msg-new -rot 1 /string msg+ ;
+  >r  2dup s" ./" string-prefix? if r> rc-folder @ found-below exit then
+  2dup s" @/" string-prefix? if r> rc-space @ found-below exit then  rdrop msg-new ;
+: opened-place ( r k -- s )
+  over rc-opened @ swap array-uget-borrowed string-text rot file-found ;
 : opened-one-same? ( r k -- flag )
-  {: r k :}  r rc-opened @ {: a :}
-  a k array-uget-borrowed string-text r file-found {: at :}
-  a k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
+  {: r k :}  r k opened-place {: at :}
+  r rc-opened @ k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
+\ xt ( s -- ) on the place of each file that the record names, taken by xt.
+: opened-each ( i*x xt r -- j*x )
+  {: xt r :}  r rc-opened @ dup if array-size then
+  0 ?do r i opened-place xt execute 2 +loop ;
 : opened-same? ( r -- flag )
   true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
 : record-told? ( r -- flag )
@@ -193,12 +212,13 @@ end-structure
   dup lists-new  tuck rc-lengths held!  rc-sums held! ;
 : record-ended ( status examples others r -- )
   {: r :}  r rc-on-others !  r rc-examples !  r rc-status ! ;
-: below-folder$ ( c-addr u s -- s' true | false )   \ its place there
-  >r  2dup r@ in-that? 0= if r> drop 2drop false exit then
-  r> string-text nip /string  s" ." msg-new -rot msg+ true ;
+: below-folder$ ( c-addr u s|0 mark-addr mark-u -- s' true | false )   \ its place there
+  {: a u s m n :}  s if a u s in-that? else false then 0= if false exit then
+  m n msg-new  a u s string-text nip /string msg+  true ;
 : lasting-name ( c-addr u r -- s true | false )   \ how any later run finds that file
-  {: a u r :}  a u r rc-folder @ below-folder$ dup if exit then drop
-  a u r rc-real @ below-folder$ dup if exit then drop
+  {: a u r :}  a u r rc-folder @ s" ." below-folder$ dup if exit then drop
+  a u r rc-real @ s" ." below-folder$ dup if exit then drop
+  a u r rc-space @ s" @" below-folder$ dup if exit then drop
   a u s" /" string-prefix? dup if a u msg-new swap then ;
 : opened-one ( r c-addr u mark sum-addr sum-u -- r )   \ (gone: no text has that sum)
   {: r n u mark b v :}

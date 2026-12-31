@@ -941,6 +941,7 @@ test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_sections.py
 	$(RUN) python3 tests/scripts/test_olean_diff.py
 	$(RUN) python3 tests/scripts/test_own_circle.py
+	MATHLIB=$(MATHLIB) $(RUN) python3 tests/scripts/test_mathlib_packages.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
@@ -1402,6 +1403,7 @@ test-olean:
 test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/packages.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/build.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/seeds.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs

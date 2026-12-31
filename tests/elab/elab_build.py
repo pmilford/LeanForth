@@ -46,6 +46,16 @@ import Init.Prelude
 theorem notASyntax : True := True.intro
 @[macro notASyntax] def unchanged : Lean.Macro := fun stx => pure stx
 """
+# A file whose code opens rel.txt: its theorem is true only when that went well.
+OPENS = """prelude
+import Io
+syntax "opens!" : term
+macro_rules
+  | `(opens!) => match String.decEq (opened "rel.txt") "opened\\n" with
+    | .isTrue _ => `(True)
+    | .isFalse _ => `(False)
+theorem itOpens : opens! := True.intro
+"""
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 
 
@@ -68,6 +78,7 @@ def main():
     parser.add_argument("--limit", type=int, default=50)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--more-jobs", type=int, default=4, help="for the build whose report must be that of one job")
+    parser.add_argument("--packages-only", action="store_true", help="end after the builds by a list of packages")
     options = parser.parse_args()
     lean = str(pathlib.Path(options.lean).resolve())
     prefix = pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True).stdout.strip())
@@ -91,11 +102,13 @@ def main():
         environment = dict(os.environ, GFORTH=options.gforth, LEAN_PATH=str(other.parent),
                            LEANFORTH_SEEDS=str(pathlib.Path(options.seeds).resolve()))
 
-        def build(target, source, folder, *more, meanwhile=None):
-            command = [ROOT / "bin" / "leanforth", "build", target, "--source", source, "-o", folder, "--json",
-                       "--jobs", str(options.jobs), *OPTIONS, *more]
+        def build(target, source, folder, *more, meanwhile=None, cwd=None):
+            """SOURCE: the folder, or a file with a list of packages."""
+            given = ["--packages", source] if str(source).endswith(".json") else ["--source", source, *OPTIONS]
+            command = [ROOT / "bin" / "leanforth", "build", target, *given, "-o", folder, "--json",
+                       "--jobs", str(options.jobs), *more]
             with open(top / "output", "w") as output:
-                run = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL, stdout=output,
+                run = subprocess.Popen(command, env=environment, cwd=cwd, stdin=subprocess.DEVNULL, stdout=output,
                                        stderr=subprocess.STDOUT)
                 if meanwhile:
                     meanwhile(run, folder)
@@ -115,6 +128,47 @@ def main():
             files = [f"{module.replace('.', '/')}.{part}" for module in names for part in PARTS]
             return [file for file in files if not (folder / file).exists()
                     or (folder / file).read_bytes() != (library / file).read_bytes()]
+
+        # Private copies of the first five sources.
+        def copied(where):
+            (top / where / "Init").mkdir(parents=True)
+            for module in FIRST:
+                shutil.copy(sources / "Init" / f"{module}.lean", top / where / "Init")
+            return top / where
+
+        # Two packages by a list. The code of a file of the second opens a file by a relative name, which is meant from the
+        # workspace wherever the build is started, also with the list, the folder and the seeds named relatively.
+        # (Io is of no package with a name: Lean looks for the C names of its words, and those have the package's name in them.)
+        source, mine = copied("packages/core"), top / "packages" / "mine"
+        for where in (mine, top / "packages" / "work", top / "elsewhere"):
+            where.mkdir(parents=True)
+        shutil.copy(ROOT / "tests" / "elab" / "build" / "Io.lean", source)
+        (mine / "My.lean").write_text(OPENS)
+        (top / "packages" / "work" / "rel.txt").write_text("one")
+        listed = {"format": "leanforth-packages", "version": "0.1", "workspace": "work", "packages": [
+            {"roots": ["Init", "Io"], "folder": "core", "options": OPTIONS[1::2]},
+            {"name": "my", "roots": ["My"], "folder": str(mine), "options": ["relaxedAutoImplicit=false"]}]}
+        (top / "packages" / "list.json").write_text(json.dumps(listed))
+        environment["LEANFORTH_SEEDS"] = os.path.relpath(environment["LEANFORTH_SEEDS"], top)
+        for cwd, seeds, folder, changed, taken in ((top, True, "packages-out", None, 0), (top, True, "packages-out", None, 1),
+                                                   (top / "elsewhere", False, "../packages-out", None, 1), (top, True, "packages-out", "two", 0)):
+            if changed:
+                (top / "packages" / "work" / "rel.txt").write_text(changed)
+            environment["LEANFORTH_SEEDS"] = os.path.relpath(pathlib.Path(options.seeds).resolve(), cwd)
+            status, lines = build("My", os.path.relpath(top / "packages" / "list.json", cwd), folder, cwd=cwd)
+            told, last = {line["module"]: line for line in lines[:-1]}, lines[-1]
+            expect(f"two packages, started in {cwd.name}: status {status}, {told.get('My')}, {last}", status == 0
+                   and told["My"]["taken"] == bool(taken)
+                   and last["taken"] == (len(lines) - 1 if taken else len(lines) - 2 if changed else 0)
+                   and [package.get("name") for package in last["packages"]] == [None, "my"]
+                   and last["workspace"] == str((top / "packages" / "work").resolve()))
+        environment["LEANFORTH_SEEDS"] = str(pathlib.Path(options.seeds).resolve())
+        record = json.loads((top / "packages-out" / "My.json").read_text())
+        expect(f"its record: {record['opened']}, {record.get('package')}, {record['options']}", not module_validator.errors(record)
+               and [file["name"] for file in record["opened"]] == ["@/rel.txt"] and record["package"] == "my"
+               and record["options"] == ["relaxedAutoImplicit=false"])
+        if options.packages_only:
+            return 1 if failures else 0
 
         # The first files of Init.
         time.sleep(3)   # (A build writes no records when LeanForth's source is younger than that: a fresh checkout.)
@@ -176,13 +230,6 @@ def main():
             expect(f"going on after it: status {status}, taken: {lines[-1].get('taken')}", status == 0
                    and told["Init.Prelude"]["taken"] == (ending is None)
                    and not compared(folder, list(told)))
-
-        # Private copies of the first five sources.
-        def copied(where):
-            (top / where / "Init").mkdir(parents=True)
-            for module in FIRST:
-                shutil.copy(sources / "Init" / f"{module}.lean", top / where / "Init")
-            return top / where
 
         def meddle(run, folder):
             last_part = folder / "Init" / "Prelude.ir"

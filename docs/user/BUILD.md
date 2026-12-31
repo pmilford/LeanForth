@@ -46,7 +46,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 
 ## The command
 
-`build [options] --source DIR -o DIR MODULE..`
+`build [options] (--source DIR | --packages FILE) -o DIR MODULE..`
 
 | | |
 |---|---|
@@ -59,6 +59,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `--jobs N` | N files are elaborated side by side (1). The checks are made one after another, in one order that is made from the sources and is the same whatever N is |
 | `-D NAME=VALUE` | an option of Lean's, for every file; the report names them. None changes what the kernel checks, but they can change what a module *says*, and which of Lean's own checks run |
 | `--max-seconds N`, `--max-memory MB`, `--free MB` | limits for each file's process, as in [`elab --all`](ELAB.md#many-files-in-one-run). There is none by itself: without `--max-seconds` a file that never ends holds the build for ever |
+| `--packages FILE` | in place of `--source`: a list of packages, each with its folder and options ([below](#several-packages)) |
 | `--as-stage0` | for `Init`, `Std` and `Lean` alone: as the Lean that made the release ([below](#as-the-lean-that-made-the-release)) |
 | `--strict-axioms` | status 6 when an accepted constant, or an `example` that was checked, rests on an axiom other than `propext`, `Classical.choice` and `Quot.sound` (`Init.Prelude` declares `sorryAx`, so any build of `Init` does) |
 | `--json` | one line of JSON for each module and one at the end ([schema](../../schemas/build-0.1.schema.json)) |
@@ -69,6 +70,38 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 Ctrl-C ends the build with status 2 and says so; the modules reported before stay, and the same command goes on from them. The end of the command's process (SIGTERM too) is the end of all its
 processes, and the shell then gives the signal's own status, 128 and more. Only a status that comes with the report's last line is this program's answer:
 when Gforth itself cannot start, for want of memory say, the status is 1 and there is no such line.
+
+### Several packages
+
+Mathlib is built from eight packages besides Lean's own libraries, each with a folder and options of its own. A list says which:
+
+```sh
+bin/leanforth build Mathlib.Order.Lattice --packages packages.json -o DIR --jobs 4 --max-seconds 3600 --max-memory 8000 --free 4000
+```
+
+```json
+{"format": "leanforth-packages", "version": "0.1", "workspace": ".", "packages": [
+  {"roots": ["Init", "Std", "Lean"], "folder": "lean-4.35.0/src/lean", "options": ["linter.coreInternal=true"]},
+  {"name": "mathlib", "roots": ["Mathlib"], "folder": ".", "options": ["autoImplicit=false"]}]}
+```
+
+| Member | Meaning |
+|---|---|
+| `roots` | the first parts of the names of the package's modules. One root stands in one package; a module whose root stands in none ends the build before any file's code runs (status 4) |
+| `folder` | the folder of its sources. This and `workspace` are meant from the folder of the list when they are relative, wherever you start the build |
+| `options` | as after `-D`, for this package's files. `-D` itself is refused beside a list: it would change every package |
+| `name` | what Lake calls the package. Lean writes it into the names of private constants, so it must be right for the bytes to be right. Leave it out for Lean's own libraries |
+| `workspace` | the folder in which each file's code runs, as Lake does it; the list's own folder when it is left out. Mathlib's style checks open files there by relative names |
+
+The whole list for Mathlib is [mathlib-packages.json](mathlib-packages.json) (schema: `schemas/packages-0.1.schema.json`). Copy it into Mathlib's folder, and make a link `lean-4.35.0` there to the toolchain, or write its path instead. It is written by hand, because a Lake file is a program; a test compares it with the pinned Mathlib's Lake files.
+
+- The report names the list by its SHA-256, the workspace, and each package that was used with its folder and options.
+- `DIR` may not lie in the folder of any package, so not in Mathlib's own.
+- **A file that Mathlib's checks read is part of what made each module.** They open `Mathlib.lean`: whoever adds a file to Mathlib and to that list has nearly all of it made again. That a file was *looked for* and was not there is in no record.
+- The environment is in no record either. Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
+- All of Mathlib has not been built this way yet.
+
+**Files that are used ready-made.** Some sources take in other files, as ProofWidgets does with JavaScript that draws pictures in an editor. They are not made here and no proof rests on them. The report names each one, once: `read besides the sources, used as they are, not made here:`, and the JSON has them as `readBesides`.
 
 ### As the Lean that made the release
 
