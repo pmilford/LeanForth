@@ -7,7 +7,16 @@ Every run looks at each object of each module file, 7.7 GB for Mathlib, though t
 
 **What can go wrong at worst: a program of yours that writes one false number into the list can make an ordinary run accept a proof of `False`, status 0, although no module file was changed.** The reviewer did it: `theorem boom : False`, "accepted; axioms: none", with an honest library and an honest kept proof. (The library must hold a number of a fitting shape; his was made for it, by Lean, unaltered.) `elab --final` refused the same file. Whoever can do this can do the same today with a forged kept proof, or by changing LeanForth's source. New is that the checking process itself then works on memory that nobody looked at.
 
-What it gives, counted (instructions, a second run with `--kept` of one `ring` proof after `import Mathlib`, the same day and seeds): 92.6 G without the list, 63.9 G with it; after `import Lean` 38.6 and 31.4 G. The report is the same but for the line of C13.
+What it gives, a second run with `--kept`, the same day and seeds, without the list and with it (user instructions; the processor's seconds, mean of three, on a busy PC):
+
+| File | `--kept`, no list | `--kept`, list | `--no-kept` |
+|---|---|---|---|
+| one `ring` proof after `import Mathlib` | 92.5 G, 23.4 s | 63.7 G, 20.9 s | 68.5 G, 14.2 s |
+| one `omega` proof after `import Mathlib` | 92.2 G | 63.4 G | 70.3 G |
+| Mathlib's `CategoryTheory/Core.lean` | 63.4 G | 56.5 G | 59.6 G |
+| one `omega` proof after `import Lean` | 38.2 G | 31.3 G | 35.0 G |
+
+So the list saves 31 % of the instructions after `import Mathlib`, but only 11 % of the time: what stays is mostly the hashing of 7.7 GB, few instructions and slow ones. For a file with few imported proofs to check `--no-kept`, which hashes nothing, is still the quickest. The reports are the same but for the line of C13.
 
 ## Rules
 - **C1 When.** Only in `elab --kept` and its lists, on a host that maps files, and only in the clean process while it reads the modules (`modules-begun` to `modules-ended`). Only when the sum of a file is there at once, by the system or our own words; where `sha256sum` is asked at the end, nothing is believed (F4). The `.ir` files, and whatever a file's code reads, are always walked.
