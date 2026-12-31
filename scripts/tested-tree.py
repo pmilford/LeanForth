@@ -144,7 +144,8 @@ READ_BY_NAME = (r"environ(\.[a-z]+)?[[(] *[\"'][A-Z][A-Z0-9_]+|getenv\( *[\"'][A
 TELLING = re.compile(r"^(?:LF_|LEAN|GFORTH|MUTANT|TEST_|REQUIRE_|SEED|PYTHON|LC_|LANG|MATHLIB|INIT_|HAND_|ENGINE_|SIMP_|XDG_CACHE_HOME$)")
 PLACES = {"LF_TIMING_LOG", "LF_TESTED_DIR", "LF_TESTED_NOW", "LF_GFORTH073", "LF_GFORTH_FAST", "LF_NATIVE_GFORTH",
           "LF_START_WAIT", "LF_HEAVY_COUNT", "LF_RUN_MARK", "LF_BATCH_RUN", "LEAN_CACHE", "LEANFORTH_TOOLS",
-          "PATH", "HOME", "PWD", "OLDPWD", "TMPDIR", "SHELL", "USER", "TERM", "COLUMNS", "LINES", "MAKE", "MAKEFLAGS",
+          "PATH", "HOME", "PWD", "OLDPWD", "TMPDIR", "SHELL", "USER", "TERM", "COLUMNS", "LINES", "NAME", "HOSTTYPE", "MAKE",
+          "MAKEFLAGS", "ELAN_HOME",
           "MAKELEVEL", "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
 # What make itself opens for every target (the class table: its $(shell awk ...)).
 MAKE_OPENS = {"Makefile", "tests/ratchets/test-classes.ratchet"}
