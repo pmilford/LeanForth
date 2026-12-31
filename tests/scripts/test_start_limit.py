@@ -156,6 +156,26 @@ class MakeSeeds(unittest.TestCase):
                 run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
                 self.assertEqual((run.returncode, run.stdout, run.stderr), (0, version + "\n", ""))
 
+    def test_the_seeds_are_made_by_leanforth(self):
+        """scripts/make-seeds.sh NEW-DIR runs bin/leanforth seeds on the module files beside LEAN; without seeds to run on it says what to do."""
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            for folder in ("scripts", "bin", "lean/bin"):
+                (root / folder).mkdir(parents=True)
+            shutil.copy(ROOT / "scripts" / "make-seeds.sh", root / "scripts")
+            for program, text in (("bin/leanforth", 'printf "%s\\n" "$@"; exit 6'), ("lean/bin/lean", "echo Lean ran")):
+                (root / program).write_text(f"#!/bin/sh\n{text}\n")
+                (root / program).chmod(0o755)
+            env = {**os.environ, "LEAN": str(root / "lean/bin/lean"), "LEANFORTH_SEEDS": "/seeds"}
+            command = [root / "scripts" / "make-seeds.sh", "new dir"]
+            run = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertEqual((run.returncode, run.stdout, run.stderr),
+                             (6, f"seeds\n--from\n{root}/lean/bin/../lib/lean\n--out\nnew dir\n", ""))
+            del env["LEANFORTH_SEEDS"]
+            run = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertEqual((run.returncode, run.stdout), (2, ""))
+            self.assertIn("--lean makes the first ones with Lean", run.stderr)
+
 
 class RefusedFork(unittest.TestCase):
     def test_leanforth_says_gforth_could_not_start(self):

@@ -1,7 +1,8 @@
 \ The maker of the index beside the seeds (docs/adr/0036-seed-index.md; the file's form:
 \ seed-index.fs). A tool of whoever makes the seeds, run once for each set of them by
 \ scripts/make-seeds.sh or by bin/leanforth seeds (cli/seeds.fs). It reads the seeds with
-\ the reader of every run (seed-read.fs), so a row's hash and place are what that run will ask for.
+\ the reader of every run (seed-read.fs), so a row's hash and place are what that run will
+\ ask for.
 \
 \ index-make ( xt c-addr u -- outcome ) reads the seeds whose names xt ( k -- c-addr u )
 \ gives and writes the file c-addr u, whole or not at all: ok; invalid for a seed that the
@@ -9,7 +10,7 @@
 \ constant or function with a body before it in its seed, or of one that has an N record;
 \ full without room. The seeds are only read.
 \ index-folder ( c-addr u -- outcome ) does it for the three seeds in that folder, and
-\ index-made ( -- digest ) is the SHA-256 of the header of the index just written.
+\ made-digest ( -- digest ) is the SHA-256 of the header of the index just written.
 \ Example: scripts/make-seeds.sh --index DIR, which runs
 \   gforth -m 64M src/il/index-make.fs -e 'next-arg index-command (bye)' DIR
 \ State: the context's one record, mk, for the one index that a process makes.
@@ -140,9 +141,9 @@ lf-il-private set-current
 lf-il set-current
 : index-folder ( c-addr u -- outcome )
   mk mk-folder 2!  ['] seed-in seeds# seed-in index-make ;
-: index-made ( -- digest ) mk mk-file mk mk-digest header-digest  mk mk-digest ;
+: made-digest ( -- digest ) mk mk-file mk mk-digest header-digest  mk mk-digest ;
 lf-il-private set-current
-: known-made? ( -- flag ) index-made index-pinned sha-digest= ;
+: known-made? ( -- flag ) made-digest index-pinned sha-digest= ;
 : .digest ( digest -- ) pad sha256-hex  pad sha-digest-bytes 2* type ;
 : unknown-text ( -- )
   ." this is not the index that LeanForth knows, so no run uses it: other seeds than" cr

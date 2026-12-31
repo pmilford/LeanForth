@@ -12,14 +12,14 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **development input and a test oracle**: the bodies LeanForth compiles to
   Forth words (`src/il/`) and the reference that LeanForth's own translation must
   reproduce later.
-- It is **never shipped**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
+- It is **not in the repository**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
   not yet the present: `elab` needs these seeds and the module files of a Lean toolchain;
   the seed files of Std and Lean are large (15 MB and 192 MB) and are not committed.
   Only the dumper (`scripts/dump_ir.lean`), a small fixture made by it
   (`tests/il/fixtures/`) and this page are in the repository.
-- It is **discarded** when LeanForth's translated compiler produces the same IR from
-  Lean's source (plan of the translation route, stage 8): from then on the seed is
-  only a regression oracle, and then not even that.
+- It is **made by LeanForth too**: `bin/leanforth seeds` ([BUILD.md](../user/BUILD.md#the-seeds-made-anew)) runs the dumper
+  itself on the module files of Init, Std and Lean. It is not discarded when those files are LeanForth's own: LeanForth
+  starts from seeds then as now, and the question is only who made them ([OWN_SEEDS.md](../design/OWN_SEEDS.md)).
 - It is **no evidence for a proof**: the kernel checks every one. But Lean's code says *what* a theorem
   states, so a changed seed can make the kernel check another statement than the one in the file.
   Hence LeanForth knows the SHA-256 of the three seeds, compares them in each run of `elab`, and
@@ -169,7 +169,8 @@ function when something first asks for it, and a file without imports takes abou
 once for each set of seeds, with them, by whoever makes them; a run never writes it:
 
 ```
-scripts/make-seeds.sh DIR            the three seeds and the index (2 minutes on a free PC, 5 on a busy one, up to 4 GB; needs Lean)
+scripts/make-seeds.sh NEW-DIR        the three seeds and the index by LeanForth, on the seeds that LEANFORTH_SEEDS names
+scripts/make-seeds.sh --lean DIR     the same by pinned Lean (2 minutes on a free PC, 5 on a busy one, up to 4 GB)
 scripts/make-seeds.sh --index DIR    the index alone, for seeds that are there (a few seconds; needs no Lean)
 ```
 
@@ -219,12 +220,13 @@ room for about 170 (`src/il/frame.fs`).
    interpreter is Lean's own reading of the same forms.) A name that stayed can change
    what it does (`lean_is_exclusive` against `lean_is_shared` is such a pair): re-read
    each word of `src/il/RUNTIME_WORDS.md` against the new `lean.h`, not only its name.
-3. **Dump the seeds** with the new Lean (2 to 5 minutes, at most 4 GB), into a folder
+3. **Dump the seeds** with the new Lean (2 to 5 minutes, at most 4 GB; LeanForth, on the old
+   seeds, cannot read the new version's source), into a folder
    of the version, so the old seeds stay for step 4's comparison:
 
    ```
    mkdir -p .claude/work/seed/NEW
-   LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh .claude/work/seed/NEW
+   LEAN=.tools/elan/toolchains/leanprover--lean4---vNEW/bin/lean scripts/make-seeds.sh --lean .claude/work/seed/NEW
    ```
 
    Put the four hashes into `src/il/seed-pins.fs`, in the commit that moves LeanForth to the new version: the script

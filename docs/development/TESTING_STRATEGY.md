@@ -696,7 +696,7 @@ each other).
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
-  (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-index`, `test-elab-seeds`, `test-elab-ways`,
+  (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-index`, `test-elab-seeds`, `test-elab-make-seeds`, `test-elab-ways`,
   `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,

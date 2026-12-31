@@ -196,7 +196,13 @@ texts-end constant seed-roots
   ss ss-new @ string-text index-folder dup ok? if drop else
     s" the index was not made: " msg-new over outcome-text msg+
     swap outcome>code status-fail then
-  index-made hex$ msg-new ss ss-made held+ ;
+  made-digest hex$ msg-new ss ss-made held+ ;
+292 constant read-only   \ r--r--r--, as nothing has to write a seed again
+: seed-closed ( k -- )
+  ss ss-new @ seed-file {: s :}
+  s string-text read-only name-mode! ?dup if
+    s" cannot make a seed read-only: " msg-new swap errno+ exit-malformed status-fail then
+  s dec ;
 : put-in-place ( -- )
   ss ss-new @ string-text ss ss-place @ string-text rename-new ?dup if
     s" cannot give the new folder its name: " msg-new swap errno+
@@ -204,7 +210,7 @@ texts-end constant seed-roots
 : seeds-made ( -- )
   search-path  ['] set-up al al-copies copies-setup!  dumped
   mk-empty-array ss ss-made held!  seeds# 0 do i made-summed loop
-  index-added put-in-place ;
+  index-added  seeds# 0 do i seed-closed loop  put-in-place ;
 
 \ ---- The report.
 : sums# ( -- n ) ss ss-made @ array-size ;
@@ -213,7 +219,7 @@ texts-end constant seed-roots
 : .made ( k -- )
   dup seed-file-name type ." : " dup known-word type ." , SHA-256 " made-sum type cr ;
 : .modules ( -- )
-  ." module files read: of " ss ss-modules @ .decimal ." modules; built here, as their "
+  ." module files read: of " ss ss-modules @ .decimal ."  modules; built here, as their "
   ." records say: " ss ss-ours @ .decimal
   ss ss-own @ ?dup if ."  (with own seeds: " .decimal ." )" then
   ss ss-other @ ?dup if ." ; not built here, the first: " string-text .text then cr ;

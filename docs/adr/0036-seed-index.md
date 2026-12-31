@@ -8,7 +8,7 @@ Lean's own functions reach LeanForth as three seed files, 231 MB of text ([SEED.
 ## Decision
 One file more in the seeds' folder, `seeds.index`. With it a run learns of a function when something first asks for it.
 
-1. **Who makes it.** `scripts/make-seeds.sh DIR` makes the three seeds with pinned Lean and then the index; `scripts/make-seeds.sh --index DIR` makes only the index, for seeds that are there. The maker is Forth (`src/il/index-make.fs`) and reads the seeds with the reader of every run, so both have one idea of what a record is. It writes the file whole or not at all. **A user's run never writes it.**
+1. **Who makes it.** `scripts/make-seeds.sh` makes the three seeds, by LeanForth (`bin/leanforth seeds`, since 2026-12-31) or with `--lean` by pinned Lean, and then the index; `scripts/make-seeds.sh --index DIR` makes only the index, for seeds that are there. The maker is Forth (`src/il/index-make.fs`) and reads the seeds with the reader of every run, so both have one idea of what a record is. It writes the file whole or not at all. **A user's run never writes it.**
 2. **What it holds.** A sectioned file ([SECTIONED_FILES.md](../programming/SECTIONED_FILES.md)), each section under its SHA-256:
    - the size and the SHA-256 of each seed;
    - a row for each function and constant with a body: the hash of its name, the hash of its text, its place (seed, offset) and whether it is a closed term. The rows are in the order of the names' hashes;

@@ -1,7 +1,7 @@
 # Our own seeds, made from the library that we built
 
-Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review and an experiment that explains the one difference found. The second look says GO for slice 4b-1; what it asks for before 4b-2 is in the text. One question at the end is the owner's.
-**M** = measured by a run, **R** = read in the source, **E** = estimated. ADR 0036 (the index) and ADR 0040 (the seeds that LeanForth knows) are in `tr-batch-6`, not yet on this branch; they are named here without a link.
+Design for slice 4b of [OWN_BUILD.md](OWN_BUILD.md#6-slices), 2026-12-30, changed 2026-12-31 after an independent review and an experiment that explains the one difference found. The second look says GO for slice 4b-1; what it asks for before 4b-2 is in the text. 4b-1 is built on branch `tr-own-seeds` ([BUILD.md](../user/BUILD.md#the-seeds-made-anew)). One question at the end is the owner's.
+**M** = measured by a run, **R** = read in the source, **E** = estimated. ADR 0036 (the index) and ADR 0040 (the seeds that LeanForth knows) are the ground that it stands on ([0036](../adr/0036-seed-index.md), [0040](../adr/0040-pinned-seeds.md)).
 
 ## For the owner, in plain words
 
@@ -91,7 +91,7 @@ Slice 0 of OWN_BUILD.md, pinned Lean over all 2,374 files (1,103 done; E 0.6 pro
 
 **`bin/leanforth seeds --from DIR --out SEEDS`.** `DIR` holds module files of Init, Std and Lean; `SEEDS` must not exist.
 
-1. **What is in `DIR`?** From the three roots by their imports: how many modules have a record of ours whose SHA-256 fit their five parts. The report says "module files: 2,374 built here" or how many were "not built here", and the first of them by name. It is no reason to refuse: the seeds are untrusted and their hashes are compared. A module that is missing is one (status 1).
+1. **What is in `DIR`?** Of the module files that the run opened: how many modules have a record of ours whose SHA-256 fit their five parts. The report says "module files: 2,374 built here" or how many were "not built here", and the first of them by name. It is no reason to refuse: the seeds are untrusted and their hashes are compared. A module that is missing is one (status 1).
    This needs a word that reads a record *alone* (`record-found` keeps one only for the same source and LeanForth, and `record-fits?` asks the imports' keys), used by `build` too; and a field `seeds` in the record, as today one number stands for LeanForth, seeds and Gforth together.
 2. **The dumper runs as a file of its own,** through `elab`'s ordinary way, with `DIR` as the only folder for imports: the text of `scripts/dump_ir.lean` as it lies there, and one command after it for each root, that ends in an error unless the dump returned 0. The path is written as a Lean string literal, its special characters escaped. The report gives the SHA-256 of `dump_ir.lean`, which decides the bytes as much as the sources do.
    So the dumper's own IR is made in this very run by our compile of its text. The command sets `interpreter.prefer_native=false` itself: the running code (the seeds) and the module files of `DIR` may be of different rounds, and code found by name in a seed must not stand for a module's. (Section 2 was measured without it: time and memory are measured again in 4b-1.)

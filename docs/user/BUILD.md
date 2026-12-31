@@ -68,6 +68,33 @@ Ctrl-C ends the build with status 2 and says so; the modules reported before sta
 processes, and the shell then gives the signal's own status, 128 and more. Only a status that comes with the report's last line is this program's answer:
 when Gforth itself cannot start, for want of memory say, the status is 1 and there is no such line.
 
+## The seeds made anew
+
+```
+bin/leanforth seeds --from DIR --out NEW-DIR
+```
+
+makes the three seeds, and the index beside them, from the module files of `Init`, `Std` and `Lean` below `DIR`: those that `build` wrote, or those that
+come with Lean (its `lib/lean`). No program of Lean's own runs. LeanForth elaborates the Lean program `scripts/dump_ir.lean`, which walks over the modules and writes
+their code down; it runs on the seeds that are there, so it does not help to get the first ones ([SEED.md](../development/SEED.md)).
+
+| Option | |
+|---|---|
+| `--from DIR` | the folder with `Init.olean`, `Std.olean`, `Lean.olean` and all that they import; the only one that is asked |
+| `--out NEW-DIR` | a folder that does not exist yet; the one that it goes into does. It is filled as `NEW-DIR.new` and then gets its name, so it is there whole or not at all |
+| `--seeds DIR`, `--own-seeds DIR` | the seeds to run on, as for `build` |
+| `--json` | one line of JSON ([schema](../../schemas/seeds-0.1.schema.json)) |
+| `--no-machine-code` | the command runs as Forth |
+
+**What it says:** the SHA-256 of `dump_ir.lean`; how many modules were read and of how many the records (`NAME.json`, [below](#going-on)) say that LeanForth built
+these very files, with the first of the others by name; and each file written with its SHA-256 and `known` or `other`. `known`: it is, byte for byte, the one that this
+LeanForth is made for. An `other` seed is no error, the status is 0; but a run takes such seeds only by `--own-seeds`, and they get no index.
+
+**Status:** 0 when the files are written; 1 when Lean's code reported an error: a module that is missing, a disk that is full; else as for `build`. Then nothing is left,
+but for something that another program put into `NEW-DIR.new`. A run that was killed leaves `NEW-DIR.new`; the next one names it, and you can delete it.
+
+Nobody has to believe a word of this: the seeds are compared by their hashes in each run that uses them.
+
 ## What "accepted" means
 
 *A module is accepted when the kernel, in this run, took every constant in it:* safe ones by the full check, over the constants that its imports give;

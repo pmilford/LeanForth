@@ -77,7 +77,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  (`scripts/make-seeds.sh DIR` makes them, 2 minutes with pinned Lean on a free PC, 5 on a busy one; [SEED.md](../development/SEED.md)); without it, the
+  (`scripts/make-seeds.sh --lean DIR` makes the first ones with pinned Lean, 2 minutes on a free PC, 5 on a busy one; without `--lean`
+  LeanForth makes them itself, on those that `LEANFORTH_SEEDS` names; [SEED.md](../development/SEED.md)); without it, the
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
   run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
@@ -216,7 +217,7 @@ So LeanForth's source has the SHA-256 of the three seeds that it was made for, a
 
 ```
 ---- LeanForth's report ----
-OTHER SEEDS: the files with Lean's code, which reads the file, are not those that this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says that they are your own): what is accepted below may be another statement than the one in the file
+OTHER SEEDS: the files with Lean's code, which reads the file, are not those that this LeanForth was made for (scripts/make-seeds.sh --lean makes them; --own-seeds DIR says that they are your own): what is accepted below may be another statement than the one in the file
 t: accepted with other seeds; axioms: none; uses 13 imported constants, all checked in this run
 accepted with other seeds: 1 declarations; refused: 0
 ```
@@ -225,7 +226,7 @@ accepted with other seeds: 1 declarations; refused: 0
 - **With `--json`** each report has `"seeds"`: `"known"`, `"own"`, `"other"`, or `"not read"` when the run stopped before all were compared. With own or other seeds a declaration's `"verdict"` has the words above and its `"proved"` is false; in the last object `"accepted"` is 0 and `"acceptedWithSeeds"` has the count. `warm` answers `accepted-own-seeds` or `accepted-other-seeds`, never `accepted`.
 
 **The exit status** is 6 at best with other seeds, as with `--trust-imports`, and `-o FILE.olean` then writes nothing and says why (a `.lf` file is written). With `--own-seeds` it is that of the same run with the right seeds, 0 when all is accepted, and `-o` writes.
-If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh`, in a new folder.
+If you see `OTHER SEEDS` and did not change them, make them again with `scripts/make-seeds.sh --lean`, in a new folder. (Without `--lean` LeanForth would make them, and it refuses to on seeds that it does not know.)
 
 The comparison takes about 0.2 s, 3 s where Linux's own hash is missing. What it does not protect against:
 

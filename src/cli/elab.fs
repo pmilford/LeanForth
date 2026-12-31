@@ -249,8 +249,8 @@ texts-end constant seeds-words
   ." seeds that this LeanForth was made for" ;
 : .other-seeds ( -- )
   ." OTHER SEEDS: the files with Lean's code, which reads the file, are not those that "
-  ." this LeanForth was made for (scripts/make-seeds.sh makes them; --own-seeds DIR says "
-  ." that they are your own)" ;
+  ." this LeanForth was made for (scripts/make-seeds.sh --lean makes them; --own-seeds "
+  ." DIR says that they are your own)" ;
 : .seeds-said ( -- )
   seeds-strange? 0= if exit then
   el el-seeds-are @ seeds-own = if .own-seeds else .other-seeds then
