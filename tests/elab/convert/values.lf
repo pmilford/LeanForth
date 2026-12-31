@@ -1,0 +1,73 @@
+import Lean
+open[ Lean Meta Elab ]
+
+/-! Values that choose, and how a function is seen to end (docs/user/LF_PROGRAMS.md). -/
+
+def nameOf
+  Expr explicit: e
+  Name
+:=
+  e.getAppFn if:[ ' .const n $ _ $ ]
+    n
+    e.find? · .isConst parens $ if:[ k some ] k.constName! `none then-else
+  then-else
+end nameOf
+def careful
+  Nat MetaM explicit: x
+  Nat MetaM
+:=
+  try[ x do-run catch: e
+    do-block
+      e.toMessageData logInfo do-run
+      0 do-return
+    end do-block
+  ]try
+end careful
+def careful'
+  Nat MetaM explicit: x
+  Nat MetaM
+:= try[ x do-run catch: _ 1 pure do-run ]try var: n n 1 + pure fun >>=
+end careful'
+unsafe def fastImpl
+  Nat explicit: n
+  Nat
+:= n
+end fastImpl
+def fast
+  Nat explicit: n
+  Nat
+:= n fastImpl unsafe_
+end fast
+def len
+  Nat List Nat →
+  | [ ] => 0
+  | _ l :: => len l $ 1 +
+termination-by-structural[ l ] l
+end len
+def len'
+  Nat List explicit: l
+  Nat
+:=
+  match[ l
+    | [ ] => 0
+    | _ l :: => l len' 1 +
+  ]
+termination-by-structural l
+end len'
+def depends
+  Nat List explicit: l
+  Nat MetaM
+:= do[
+  l match-dependent
+    | [ ] => 0 do-return
+    | a _ :: => a do-return
+  end match
+]do
+end depends
+def outer
+  Nat explicit: some
+  Nat Option explicit: x
+  Nat
+:= x if:[ ' .some some $ ] some some then-else
+end outer
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 3e214475a1018e3e4259ad8e27081081c39b20d795094ac49545e745b259f0bc

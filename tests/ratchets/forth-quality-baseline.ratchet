@@ -3113,6 +3113,7 @@
   "words": 32
  },
  "src/text/action-words.fs": {"globals": 2, "rstack": 6, "shuffles": 3, "words": 78},
+ "src/text/action-values.fs": {"globals": 2, "words": 7},
  "src/text/actions.fs": {"globals": 14, "rstack": 36, "shuffles": 10, "words": 84},
  "src/text/arm-words.fs": {
   "globals": 0,
@@ -3123,7 +3124,7 @@
   "words": 15
  },
  "src/text/arms.fs": {
-  "globals": 5,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,

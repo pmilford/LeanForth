@@ -15,6 +15,14 @@ include ./trees.fs
   b+ s"  null[ ] ] ]" b+  buffer buffer# @ wordless ;
 ' takes-double is takes-of
 
+\ ---- Functions behind the value: Lean's `where` holds them all, with what documents each.
+T{ s" declValSimple[ ': g suffix[ null[ ] null[ ] ] null[ whereDecls[ 'where null[ letRecDecl[ null[ ] null[ ] letDecl[ letIdDecl[ letId[ g ] null[ ] null[ ] ': x ] ] suffix[ null[ ] null[ ] ] ] ] null[ ] ] ] ]"
+   s\" def t\n  B\n:= g\nwhere-def g := x end g\nend t" valued -> true }T
+T{ s" declValSimple[ ': x suffix[ null[ ] null[ ] ] null[ whereDecls[ 'where null[ letRecDecl[ null[ docComment[ '/-- 'd-/ ] ] null[ attributes[ '@[ null[ simp ] '] ] ] letDecl[ letIdDecl[ letId[ g ] null[ explicitBinder[ '( null[ double ] null[ ': B ] null[ ] ') ] ] null[ typeSpec[ ': B ] ] ': double ] ] suffix[ null[ terminationBy[ 'termination_by null[ ] null[ ] double ] ] null[ ] ] ] null[ ] letRecDecl[ null[ ] null[ ] letDecl[ letIdDecl[ letId[ h ] null[ ] null[ ] ': x ] ] suffix[ null[ ] null[ ] ] ] ] null[ ] ] ] ]"
+   s\" def t\n  B\n:= x\n/-- d-/\n@[ simp ]\nwhere-def g B explicit: double B := double\n    termination-by double\n  end g\nwhere-def h := x end h\nend t" valued -> true }T
+\ `where .. finally` has no words.
+T{ s" declValSimple[ ': x suffix[ null[ ] null[ ] ] null[ whereDecls[ 'where null[ ] null[ whereFinally[ 'finally y ] ] ] ] ]" valueless -> true }T
+
 \ ---- By cases. A name of a pattern hides none of the library's: it has a tick then.
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ num[ '0 ] ', two ] '| null[ two ', hole[ '_ ] ] ] '=> two ] matchAlt[ '| null[ null[ y ] ] '=> two ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | 0 ' two | ' two _ => ' two\n  | y => ' two\nend t" valued -> true }T
@@ -27,7 +35,7 @@ T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] ] ] ] suffix[ ] null[ ] ] ]"
    s\" def t\n  B\n  | x => by\n    by-a\n    by-b\n  by-end\nend t" valued -> true }T
 T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ y ] null[ ] ] ]" valueless
-   s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ ] null[ whereDecls[ y ] ] ] ]" valueless -> true true }T
+   s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ ] null[ whereDecls[ 'where null[ ] null[ y ] ] ] ] ]" valueless -> true true }T
 
 \ ---- fun[ and match[: one alternative can stay in the line, two never do.
 T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]" s" fun[ | x => x ]" term -> true }T

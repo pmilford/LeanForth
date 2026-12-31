@@ -523,9 +523,9 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
   over s" matchAlts" kind-is? if tuck 2 + cases-below fresh-line exit then
   over s" byTactic" kind-is? if swap 1 child-of seq-items swap assigned-steps exit then
   drop ['] any-assigned say value-behind ;
-: fact-header-out ( letDecl -- )
-  dup let-name word-out  dup 1 let-part fact-binders
-  let-type dup scalar? if drop else above-out then ;
+: fact-type-out ( letDecl -- )   \ its variables and its type
+  dup 1 let-part fact-binders  let-type dup scalar? if drop else above-out then ;
+: fact-header-out ( letDecl -- ) dup let-name word-out fact-type-out ;
 : fact-out ( letDecl xt -- )
   indent locals# {: d xt n names :}
   xt say  d fact-header-out  d let-value n fact-value  names names-back

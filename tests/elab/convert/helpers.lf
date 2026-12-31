@@ -1,0 +1,71 @@
+import Lean
+open[ Lean Meta ]
+
+/-- A sum. -/
+def total
+  Nat List explicit: l
+  Nat
+:= go l $ 0 $
+/-- With what was summed. -/
+where-def go Nat List Nat Nat → →
+    | [ ] n => n
+    | x xs :: n => go xs $ n x + $
+  end go
+end total
+
+def countdown
+  Nat explicit: n
+  Nat List
+:= go n $
+where-def go Nat explicit: n Nat List := n 0 = [ ] n go n 1 - $ :: if_then_else_
+    termination-by n
+    decreasing-by
+      by-omega
+  end go
+end countdown
+
+def two
+  Nat Nat →
+  | 0 => first 1 $
+  | n => second n $
+where-def first Nat explicit: n Nat := n 1 + end first
+@[ inline ]
+where-def second var: k := first k $ 1 + end second
+end two
+
+def program
+  Nat explicit: n
+  Nat MetaM
+:= do[
+  0 do-mut:= s
+  0 n [_:_] for: i s step i $ ←_ + do-to:= s end for
+  s do-return
+]do
+where-def step Nat explicit: i Nat MetaM :=
+  do[
+    i 3 == if 0 do-return then
+    i 1 + do-let:= j
+    j do-return
+  ]do end step
+where-def unused Unit MetaM := do[ step 2 $ do-let← _ ]do end unused
+end program
+
+theorem byHelper
+  Nat explicit: n
+  n 0 + n = True ∧
+:= << helper n $ trivial >>
+where-def helper Nat explicit: m m 0 + m =
+  := by
+    m m = rfl by-have: h
+    h by-exact
+  end helper
+end byHelper
+
+def three
+  Nat Nat →
+  | 0 => first 1 $
+  | n => first n $
+@[ inline ]
+where-def first Nat explicit: n Nat := n 1 + end first
+end three
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 16e2e7277ef281ba2b8945979dabc41580a6d090d1f7fa718fb3962fee9f508e

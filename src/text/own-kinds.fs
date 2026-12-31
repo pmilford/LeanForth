@@ -41,7 +41,8 @@ forms: - MulActionHomLocal≺ MulDistribMulActionHomIdLocal≺ MulDistribMulActi
 forms: - MulSemiringActionHomIdLocal≺ MulSemiringActionHomLocal≺ adaptationNoteCmd
 forms: - boolIfThenElse char choice coeFunNotation coeNotation coeSortNotation group
 forms: - hygieneInfo interpolatedStrKind lemma null num rawNatLit scientific str
-forms: - tacticBy_cases_:_ tacticFunext___ term#[_,] termDepIfThenElse termIfThenElse
+forms: - tacticBy_cases_:_ tacticFunext___ term#[_,] termDepIfThenElse termIfLet
+forms: - termIfThenElse
 forms: - termS!_ term[_] term__[_] term__[_]_! term__[_]_? term{_:_//_} term{_}
 forms: - term|___| term¬_ termΣ'_,_ termΣ_,_ term∃_,_
 forms: AddMonoidAlgebra term__[_]
@@ -63,10 +64,15 @@ forms: Lean.Elab.Tactic clearExceptTactic
 forms: Lean.Elab.Tactic.Ext ext tacticExt1___
 forms: Lean.Elab.Term termSort* termType*
 forms: Lean.Option registerOption
+forms: Lean.Parser command_Dsimproc_decl_(_):=_ command_Simproc_decl_(_):=_
+forms: Lean.Parser command__Dsimproc__[_]_(_):=_ command__Simproc__[_]_(_):=_
 forms: Lean.Parser.Command abbrev addDocString assertNotExists assertNotImported
 forms: Lean.Parser.Command attribute declModifiers declValEqns declValSimple declaration
 forms: Lean.Parser.Command definition deprecated_module docComment end eoi eraseAttr
+forms: Lean.Parser.Command elab elab_rules elabTail macro macroArg
+forms: Lean.Parser.Command macroRhs macroTail macro_rules quot
 forms: Lean.Parser.Command example exit export grindPattern in include inductive
+forms: Lean.Parser.Command initialize initializeKeyword
 forms: Lean.Parser.Command initialize_simps_projections instance mixfix moduleDoc
 forms: Lean.Parser.Command namespace notation omit opaque open openHiding openOnly
 forms: Lean.Parser.Command openScoped openSimple optDeriving recommended_spelling
@@ -75,7 +81,6 @@ forms: Lean.Parser.Command structImplicitBinder structInstBinder structSimpleBin
 forms: Lean.Parser.Command structure syntax syntaxAbbrev theorem universe variable
 forms: Lean.Parser.Command whereStructInst
 forms: Lean.Parser.Level addLit hole max paren
-forms: Lean.Parser.Command quot
 forms: Lean.Parser.Tactic allGoals anyGoals case cases classical clear configItem delta
 forms: Lean.Parser.Tactic discharger failIfSuccess first focus generalize grindErase
 forms: Lean.Parser.Tactic grindLemma grindParam induction intro intros location
@@ -114,7 +119,7 @@ forms: Lean.Parser.Term panic paren pipeProj posConfigItem proj prop quotedName
 forms: Lean.Parser.Term set_option show sorry sort stateRefT strictImplicitBinder
 forms: Lean.Parser.Term structInst structInstFieldDef structInstFieldEqns subst
 forms: Lean.Parser.Term syntheticHole termReturn tuple type typeAscription valConfigItem
-forms: Lean.Parser.Term unreachable
+forms: Lean.Parser.Term termTry unreachable unsafe
 forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation

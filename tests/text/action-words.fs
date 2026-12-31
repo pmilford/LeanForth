@@ -229,10 +229,14 @@ T{ s" doTry[ 'try doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] null[ 
    s" ;2 x equation: h match-with;4 | a => a do-run;2 end match;0 " act
    -> true true true true true true }T
 T{ s" doMatch[ 'match null[ dependentParam[ '( 'dependent ':= trueVal[ 'true ] ') ] ] null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ a ] ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ] ] ] ]"
-   s" ;2 do-lean[ match ( dependent := true ) x with | a => a ]lean;0 " act
+   s" ;2 x match-dependent;4 | a => a do-run;2 end match;0 " act
    s" doMatch[ 'match null[ ] null[ ] null[ motive[ '( 'motive ':= T ') ] ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ a ] ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ] ] ] ]"
    s" ;2 do-lean[ match ( motive := T ) x with | a => a ]lean;0 " act
    -> true true }T
+
+\ (false is Lean's default, for which there is no word.)
+T{ s" doMatch[ 'match null[ dependentParam[ '( 'dependent ':= falseVal[ 'false ] ') ] ] null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ a ] ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ] ] ] ]"
+   s" ;2 do-lean[ match ( dependent := false ) x with | a => a ]lean;0 " act -> true }T
 
 \ ---- Texts with values, and messages.
 T{ s\" doExpr[ termThrowError__[ 'throwError interpolatedStrKind[ interpolatedStrLitKind[ '\"a{ ] x interpolatedStrLitKind[ '}b\" ] ] ] ]"
@@ -316,4 +320,13 @@ T{ s" doReassignArrow[ doPatDecl[ tuple[ hygienicLParen[ '( hygieneInfo[ ~ ] ] n
 
 \ A block in braces has no words, and is Lean text with all that holds it.
 T{ s" do[ 'do doSeqBracketed[ '{ null[ doSeqItem[ doExpr[ a ] null[ '; ] ] doSeqItem[ doExpr[ b ] null[ ] ] ] '} ] ]" wordless-value -> true }T
+
+\ ---- Values that choose. The names of the pattern are known up to then-else, those of catch: up to ]try.
+T{ s" termIfLet[ 'if 'let app[ f null[ double ] ] ': x 'then double 'else y ]" s" x if:[ f double $ ] double y then-else" term
+   s" termTry[ 'try doSeqIndent[ null[ doSeqItem[ doExpr[ x ] null[ ] ] ] ] null[ doCatch[ 'catch double null[ ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ double ] null[ ] ] ] ] ] ] null[ ] ]"
+   s" try[ x do-run catch: double double do-run ]try" term
+   s" unsafe[ 'unsafe app[ f null[ x ] ] ]" s" f x $ unsafe_" term -> true true true }T
+\ finally, two catches, and a type behind the name have no words.
+T{ s" termTry[ 'try doSeqIndent[ null[ doSeqItem[ doExpr[ x ] null[ ] ] ] ] null[ ] null[ doFinally[ 'finally doSeqIndent[ null[ doSeqItem[ doExpr[ y ] null[ ] ] ] ] ] ] ]" wordless-value
+   s" termTry[ 'try doSeqIndent[ null[ doSeqItem[ doExpr[ x ] null[ ] ] ] ] null[ doCatch[ 'catch e null[ ': y ] '=> doSeqIndent[ null[ doSeqItem[ doExpr[ x ] null[ ] ] ] ] ] ] null[ ] ]" wordless-value -> true true }T
 .( tests/text/action-words.fs: all tests passed) cr bye

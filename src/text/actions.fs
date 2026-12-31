@@ -246,19 +246,22 @@ bracket: fits-signs matches[ ]
   ?open begin-signs ?its-own  newest op-head @ s" repeat" +sign drop compound-done ;
 
 \ ---- try s catch: e t finally u end try
+: caught ( "e" -- p names )   \ catch e =>
+  locals#  s" catch" stands-for wrapped target s" =>" +sign  locals# rot - ;
 : try-begun ( -- ) ?bare-act s" try" stands-for wrapped 0 try-signs compound-begun ;
 : trying? ( -- flag ) try-signs newest-is? catch-signs newest-is? or ;
 : catching ( "e" -- )   \ catch:
-  ?open trying? ?closes  part-done {: first :}  locals#
-  s" catch" stands-for wrapped target s" =>" +sign
-  locals# rot - catch-signs first part-of ;
+  ?open trying? ?closes  part-done {: first :}  caught catch-signs first part-of ;
 : at-last ( -- )   \ finally
   ?open trying? ?closes  part-done {: first :}
   s" finally" stands-for wrapped 0 finally-signs first part-of ;
 
 \ ---- match x with | p => s end match
-: match-acts-begun ( v1 .. vn -- )   \ match-with
-  ?acts match-head 0 match-acts-signs compound-begun  newest op-only on ;
+: match-acts-opened ( p -- ) 0 match-acts-signs compound-begun  newest op-only on ;
+: match-acts-begun ( v1 .. vn -- ) ?acts match-head match-acts-opened ;   \ match-with
+: match-dependent ( v1 .. vn -- )   \ Lean's setting for a type that depends on x
+  ?acts discriminants  s" match" stands-for wrapped s" (" +sign s" dependent" +sign
+  s" :=" +sign s" true" +sign s" )" +sign  swap matched-with match-acts-opened ;
 : match-acts-ended ( "word" -- )
   match-acts-signs among? ?closes  ?no-values ?alternative-done named-end ;
 ' match-acts-ended at-end case-signs closes
@@ -311,8 +314,9 @@ step-row fitting-further ← else-if-let<-[
 ' member-named spelled membership:
 ' loop-begun spelled begin             ' again-ended spelled again
 ' while-begun spelled while        ' while-ended spelled repeat
-' try-begun spelled try            ' catching spelled catch:
+' try-begun spelled try
 ' at-last spelled finally
 ' match-acts-begun spelled match-with
+' match-dependent spelled match-dependent
 text-close
 base !   \ the BASE this file was loaded with

@@ -283,3 +283,109 @@ old = '''dup picture-place? if picture-again exit then drop then'''
 new = '''drop then'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a picture that has words is written back as words, and elab refuses a right text"
+
+[[fault]]
+id = "grammar-name-any"
+file = "src/text/signs.fs"
+old = '''0 before-colon name-local ;'''
+new = '''dup before-colon name-local ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "a word of a macro without a category takes the place of a name of the library in its value"
+
+[[fault]]
+id = "grammar-act"
+file = "src/text/signs.fs"
+old = '''{: xt :}  act+ heading'''
+new = '''{: xt :}  heading'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "the report does not say that a macro of the file can change the words behind it"
+
+[[fault]]
+id = "start-form"
+file = "src/text/grammar.fs"
+old = '''act+ unnamed of-actions rd rd-form !'''
+new = '''act+ unnamed'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "initialize f T := v is read as if Lean had it"
+
+[[fault]]
+id = "start-type"
+file = "src/text/grammar.fs"
+old = '''  1 ?values ?header statement-taken here-token command+ start-acts ;'''
+new = '''  ?header statement-taken here-token command+ start-acts ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "initialize without a type is Lean's error, at no word of the text"
+
+[[fault]]
+id = "simproc-plain"
+file = "src/text/command.fs"
+old = '''rd rd-form @ of-pattern = if bracketed+ else typed then drop ;'''
+new = '''typed drop ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "the pattern of a simproc is read as a type"
+
+[[fault]]
+id = "where-name"
+file = "src/text/arms.fs"
+old = '''fact-signs list-open  a u local+  a u newest op-word 2! ;'''
+new = '''fact-signs list-open  a u newest op-word 2! ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "a local function takes what stands before its name, as the library's of that name does"
+
+[[fault]]
+id = "where-measure"
+file = "src/text/arms.fs"
+old = ''': behind-value+ ( p -- ) in-where? if head+ else command+ then ;'''
+new = ''': behind-value+ ( p -- ) command+ ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "the measure of a local function stands behind the declaration"
+
+[[fault]]
+id = "where-doc-any"
+file = "src/text/arms.fs"
+old = '''  from rd rd-from ! ?closed ;'''
+new = '''  from drop ;'''
+test = "$GFORTH tests/text/grammar.fs"
+reason = "an `end` that is missing before a comment is taken for the begin of local functions"
+
+[[fault]]
+id = "if-fit-names"
+file = "src/text/action-values.fs"
+old = '''locals# {: before :} pattern-bound  before'''
+new = '''pattern-bound locals#'''
+test = "$GFORTH tests/text/action-values.fs"
+reason = "the names of the pattern are known behind then-else"
+
+[[fault]]
+id = "dependent-true"
+file = "src/text/action-words.fs"
+old = '''stx-text s" true" compare ?words'''
+new = '''stx-text 2drop'''
+test = "$GFORTH tests/text/action-words.fs"
+reason = "(dependent := false) is written as match-dependent"
+
+[[fault]]
+id = "structural-lost"
+file = "src/text/arm-words.fs"
+old = '''  leaves# if ['] measured-by-structure'''
+new = '''  leaves# 0 and if ['] measured-by-structure'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "termination_by structural is written without its structural"
+
+[[fault]]
+id = "where-suffix"
+file = "src/text/words.fs"
+old = '''1 child-of given-out  0 suffix-out helpers-out ;'''
+new = '''1 child-of given-out  0 suffix-out drop ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the functions behind where are left out of the text"
+
+[[fault]]
+id = "macro-tail"
+file = "src/text/grammar-words.fs"
+old = '''tail expected-known
+'''
+new = '''
+'''
+test = "$GFORTH tests/text/grammar-words.fs"
+reason = "the name behind <= is written as one of the library's"

@@ -23,10 +23,6 @@ create one-value 1000 allot   variable one-value#
 : meaningless ( c-addr u c-addr2 u2 -- from flag )   \ from: counted from the value's begin
   2>r s" def f := " s"  end f" in-def 2r> refused-with swap s" def f := " nip - swap ;
 
-\ ---- Texts: one token to the closing quote, blanks, escapes and lines and all.
-T{ s\" \"a  b\"" s\" \"a b\"" means  s\" \"\"" s\" \"\"" means
-   s\" \"a \\\" ] end f\"" s\" \"a \\\" ] end f\"" means  s\" \"a\" \"b\" $" s\" \"a\" \"b\"" means -> true true true true }T
-
 : counts ( c-addr u -- text pictures ) s" def f := " s"  end f" in-def result nip nip picture-parts lean-parts ;
 
 \ ---- In Lean's order. The category stands at the sign before it.

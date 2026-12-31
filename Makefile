@@ -1498,6 +1498,9 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/arm-words.fs
 	$(RUN) $(GFORTH) tests/text/quotations.fs
 	$(RUN) $(GFORTH) tests/text/quotation-words.fs
+	$(RUN) $(GFORTH) tests/text/grammar.fs
+	$(RUN) $(GFORTH) tests/text/grammar-words.fs
+	$(RUN) $(GFORTH) tests/text/action-values.fs
 	$(RUN) $(GFORTH) tests/text/signs.fs
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
 	$(RUN) $(GFORTH) tests/text/programs.fs

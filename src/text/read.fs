@@ -78,6 +78,7 @@ lf-text-private set-current
 -4461 constant refused-throw
 0 constant between   1 constant in-header   2 constant in-body   3 constant in-variables
 4 constant in-end   \ only `end NAME` is missing
+1 constant of-pattern   2 constant of-actions   \ simproc_decl, initialize
 begin-structure /reading
   2 cells +field rd-text
   field: rd-begun               \ where the reading of the command began
@@ -94,6 +95,7 @@ begin-structure /reading
   field: rd-declares            \ true: it declares a constant of that name
   field: rd-record              \ not 0: a structure, or an inductive type (arms.fs)
   field: rd-valueless           \ true: it can end behind its type
+  field: rd-form                \ what its header has: a type, of-pattern, of-actions
   field: rd-explicit            \ how many explicit variables its header has
   field: rd-optional            \ true: another one has a value of its own
   /slab +field rd-locals        \ the variables that can be named here in order, texts
@@ -416,7 +418,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
   0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  rd rd-optional off
-  false rd rd-record !  rd rd-valueless off
+  false rd rd-record !  rd rd-valueless off  rd rd-form off
   0 rd rd-hidden !  rd rd-patterned off
   rd rd-outer @ rd rd-locals slab-cut  rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)

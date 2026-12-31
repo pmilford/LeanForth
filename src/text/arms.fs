@@ -29,6 +29,8 @@ bracket: match-signs [ ]
 bracket: arm-signs => |               \ one of them
 bracket: fields-signs where end
 bracket: struct-signs { }
+bracket: where-signs where-def end      \ the functions behind a declaration
+bracket: start-signs ← end             \ the actions of initialize
 
 \ ---- One alternative: op-head is what it has so far, op-noted that its => was read.
 : head+ ( p -- ) newest op-head @ swap part+ drop ;
@@ -218,21 +220,49 @@ bracket: struct-signs { }
 : parts-ended ( | v -- | v )   \ the last steps, equation or field, and all fields
   steps-ended-here ?equations-done
   field-signs newest-is? record? or if ?field-done then
-  fields-signs newest-is? if ?no-values steps-done then ;
-\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
-: ?suffix-here ( -- )
+  fields-signs newest-is? where-signs newest-is? or start-signs newest-is? or
+  if ?no-values steps-done then ;
+\ What stands behind the value of a declaration, or of a function behind where-def.
+: ?value-over ( -- )
   between? ended-already? or in-header? or
   s" this stands behind the value of a declaration" ?refuse ;
-: measured ( | v -- )   \ termination-by
-  ?suffix-here parts-ended all-taken  s" termination_by" stands-for command+ ;
+\ def f := v where-def g x := w end g  end f: a function that v can name. Lean has one
+\ `where` for all of them, with what documents each.
+: where-opened ( | v -- )
+  where-signs newest-is? if ?no-values exit then
+  ?value-over parts-ended all-taken
+  0 closed whole s" where" stands-for part+ 0 where-signs block-opened ;
+\ What documents a function stands before its where-def; behind it a command would begin.
+: ?where-def-ahead ( from -- )   \ from: where what stands before it begins
+  rest lfa-token-of {: from a u :}
+  a u s" where-def" lfa-token=  a u s" @[" lfa-token= or if exit then
+  from rd rd-from ! ?closed ;
+: before-where-def ( | v p from -- ) ?where-def-ahead {: p :} where-opened p line+ ;
+: where-doc ( | v -- ) rd rd-from @ comment-piece swap before-where-def ;
+: where-attributes ( | v "attributes ]" -- )
+  rd rd-from @  s" @[" stands-for wrapped attributes-to  swap before-where-def ;
+: where-def ( | v "name" -- )
+  where-opened  0 closed whole  name-token {: p a u :}
+  p here-token part+ fact-signs list-open  a u local+  a u newest op-word 2! ;
+: in-where? ( -- flag ) fact-signs newest-is? where-signs outside? and ;
+\ How Lean sees that a function ends: the value is over, and a measure or steps follow.
+: value-over ( | v -- )   \ the declaration's, or that of the function behind where-def
+  ?value-over  steps-ended-here ?equations-done
+  in-where? 0= if parts-ended all-taken exit then
+  newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
+  s" one value stands before this word" 1 ?at-most 1 ?values alone head+ ;
+: behind-value+ ( p -- ) in-where? if head+ else command+ then ;
+: measure-head ( | v -- p )
+  value-over level-max closed whole s" termination_by" stands-for part+ ;
+: by-structure+ ( p -- p ) s" structural" stands-for part+ ;
+: measured ( | v -- ) measure-head behind-value+ ;   \ termination-by
+: measured-by-structure ( | v -- ) measure-head by-structure+ behind-value+ ;
 \ termination-by[ x y ]: the measure is of these, which stand for the function's own.
-: measured-with ( | v "names ]" -- )
-  ?suffix-here parts-ended all-taken
-  level-max closed whole s" termination_by" stands-for part+ names-to
-  s" =>" stands-for part+ command+ ;
+: measured-of ( p "names ]" -- ) names-to s" =>" stands-for part+ behind-value+ ;
+: measured-with ( | v "names ]" -- ) measure-head measured-of ;
+: measured-with-structure ( | v "names ]" -- ) measure-head by-structure+ measured-of ;
 : decreasing ( | v -- )   \ decreasing-by
-  ?suffix-here parts-ended all-taken
-  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
+  value-over  0 closed whole s" decreasing_by" stands-for part+  0 by-signs block-opened ;
 : any-ended ( | v "name" -- )
   between? if block-named exit then  parts-ended
   at-end closer-here ?dup if execute else declaration-ended then ;

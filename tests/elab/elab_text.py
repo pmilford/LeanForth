@@ -41,7 +41,7 @@ ALTERED = [
 ]
 
 
-CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "names.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean", "section-names.lean", "quotations.lean"]
+CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "names.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean", "section-names.lean", "quotations.lean", "grammar.lean", "helpers.lean", "values.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 0 with a picture, 3 mixed, 2 still Lean; and 1 comments",
            "programs.lean": "programs.lf: 39 commands: 36 translated, 0 with a picture, 1 mixed, 2 still Lean; and 1 comments",

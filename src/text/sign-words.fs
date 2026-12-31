@@ -24,7 +24,7 @@ lf-text-private set-current
   dup dup children# 2 - 4 parts-out
   dup children# 3 - child-of ['] operand-named children-each ;
 : value+end-out ( stx c-addr u -- )   \ := v end NAME
-  {: a u :}  ['] any-assigned say  2 wr wr-indent !  term-out  a u ended-in-line ;
+  {: a u :}  ['] any-assigned say  2 wr wr-indent !  given-out  a u ended-in-line ;
 : sign-command ( stx -- )
   3 0 do dup i child-of i modifier-out loop
   dup 3 child-of ['] any-leaf first-leaf leaf-text 2dup word-out 2>r

@@ -136,11 +136,17 @@ name-table: programs
 \ One value or none is on the stack, else the first is one too many: its place is told.
 : ?one-statement ( | T -- | T )
   s" one statement at most stands before this word" 1 ?at-most ;
+: bracketed+ ( p v -- p )   \ ( v )
+  swap s" (" stands-for part+ swap alone part+ s" )" stands-for part+ ;
+: statement+ ( p T -- )
+  rd rd-form @ of-pattern = if bracketed+ else typed then drop ;
 : statement-taken ( | T -- )
-  variables-taken ?one-statement  values if rd rd-command @ swap typed drop then ;
-: assigned ( | T -- )   \ :=
+  variables-taken ?one-statement  values if rd rd-command @ swap statement+ then ;
+: ?value-here ( -- )
   rd rd-record @ s" the fields of a structure stand behind where" ?refuse
-  ?header statement-taken here-token command+ in-body rd rd-phase ! ;
+  rd rd-form @ of-actions = s" '←' and actions stand behind this type" ?refuse ;
+: assigned ( | T -- )   \ :=
+  ?value-here ?header statement-taken here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
 : ?own-end ( c-addr u -- )

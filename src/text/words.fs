@@ -755,15 +755,16 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
   0 child-of explicit-in rd rd-explicit ! ;
 \ `:= value`, and how Lean sees that it ends. A proof by steps ends with the declaration.
 defer proof-out ( stx -- )   \ step-words.fs
-defer suffix-out ( stx -- )   \ arm-words.fs
+defer suffix-out ( stx n -- )   \ arm-words.fs; n: where its lines begin
+defer helpers-out ( null -- )   \ there: the functions behind the value
 : given-out ( value -- )   \ behind := ; a program begins its lines in the first column
   dup lean-opener lean-again if drop exit then
   dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean exit then
   dup s" do" kind-is? if 0 wr wr-indent !  false term-as else term-out then ;
 : simple-value-out ( stx -- )
-  dup 3 child-of leaves# ?words  dup 2 child-of swap
+  dup 3 child-of swap  dup 2 child-of swap
   dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
-  1 child-of given-out  suffix-out ;
+  1 child-of given-out  0 suffix-out helpers-out ;
 name-table: value-forms   \ xt ( stx -- )
 value-forms ' simple-value-out has-words declValSimple
 : value-out ( stx -- ) dup value-forms form-in execute ;
