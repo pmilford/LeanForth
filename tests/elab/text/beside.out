@@ -25,3 +25,4 @@ alone: accepted; axioms: none; uses 26 imported constants, all checked in this r
 Can change what the words after it mean: namespace (2), lean[ (7), open (5); the first at 2:0
 accepted: 11 declarations and 11 more the elaborator made for them; refused: 0
 imported constants: 823 reached and checked in this run; the other 65149 were not reached and not checked
+status 0
