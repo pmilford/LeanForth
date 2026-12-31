@@ -57,7 +57,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `--jobs N` | N files are elaborated side by side (1). The checks are made one after another, in one order that is made from the sources and is the same whatever N is |
 | `-D NAME=VALUE` | an option of Lean's, for every file; the report names them. None changes what the kernel checks, but they can change what a module *says*, and which of Lean's own checks run |
 | `--max-seconds N`, `--max-memory MB`, `--free MB` | limits for each file's process, as in [`elab --all`](ELAB.md#many-files-in-one-run). There is none by itself: without `--max-seconds` a file that never ends holds the build for ever |
-| `--strict-axioms` | status 6 when an accepted constant rests on an axiom other than `propext`, `Classical.choice` and `Quot.sound` (`Init.Prelude` declares `sorryAx`, so any build of `Init` does) |
+| `--strict-axioms` | status 6 when an accepted constant, or an `example` that was checked, rests on an axiom other than `propext`, `Classical.choice` and `Quot.sound` (`Init.Prelude` declares `sorryAx`, so any build of `Init` does) |
 | `--json` | one line of JSON for each module and one at the end ([schema](../../schemas/build-0.1.schema.json)) |
 | `--no-machine-code` | the checker runs as Forth |
 

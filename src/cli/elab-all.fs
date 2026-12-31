@@ -57,6 +57,7 @@ require ../lib/shell-word.fs
 require ../lib/folders.fs
 require ../rt/region.fs
 require ./elab.fs
+require ./elab-output.fs   \ errno+
 require ./kept-run.fs
 require ../bridge/kept.fs
 require ./text-out.fs

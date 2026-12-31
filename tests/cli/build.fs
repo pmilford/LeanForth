@@ -507,6 +507,7 @@ T{ s" ./a/x" goes-to s" in/a/x" compare  s" /b" goes-to s" /b" compare -> 0 0 }T
 : opened-of ( k -- c-addr u ) two rc-opened @ swap array-uget-borrowed string-text ;
 T{ two lists-new  s\" w inner/x 0 1\n" two record-opened  0 opened-of s" inner/x" compare  1 opened-of s" gone" compare
    -> 0 0 }T
+T{ 7 3 2 two record-ended  two rc-status @ two rc-examples @ two rc-on-others @ -> 7 3 2 }T
 two /record erase
 \ A part or a folder that a link has replaced is not the build's own: its module is not taken over,
 \ and nothing is written through the link.
@@ -726,18 +727,29 @@ look-dies off
 :noname ( i*x xt -- j*x )   \ two declarations
   {: xt :}  0 s" a._example" named xt execute  1 s" a.example" named xt execute ;
 ' ks-each replace-word
-T{ examples# -> 1 }T
+\ Of these the ones on another axiom: not one that only the relaxed check took, and none of the
+\ file's other declarations, whatever they rest on.
+variable class-now   class-now off
+:noname ( d -- class ) drop class-now @ ; ' lf-env-relaxed replace-word
+variable proved-one   1 proved-one !
+:noname ( d -- flag ) proved-one @ = ; ' proved? replace-word
+T{ examples# on-others#  1 class-now ! on-others#  class-now off  0 proved-one ! on-others# -> 1 1 0 0 }T
 \ One that the kernel took is told with its module.
 :noname ( c-addr u -- ) 2drop ; ' item-reported replace-word
 s\" - Base\nhas-beside sends One" s" It" source
 T{ s" It" built  s\" It: accepted: 2 constants; examples: 1\n" said? -> 0 true }T
 \ And one that rests on another axiom, now and when a later run takes the module over.
-:noname ( c-addr u -- ) 2drop 1 cli-not-proved +! ; ' item-reported replace-word
+1 proved-one !
 : on-another? ( -- flag )
   s" ; examples: 1 (on an axiom that is not one of Lean's three: 1)" said? ;
 T{ s" It" built on-another?  s" It" rebuilt on-another?  s" It: accepted: 2 constants" said?
    s" It --json" rebuilt  s\" \"examples\":1,\"examplesOnOtherAxioms\":1," said?
    -> 0 true 0 true true 0 true }T
+\ That is no reason to refuse the module. With --strict-axioms the build's status tells it, of a
+\ new module (whose copy finds what the option would have as a status) as of one taken over.
+:noname ( c-addr u -- ) 2drop cli-not-proved-code ; ' item-reported replace-word
+T{ s" It --strict-axioms" built on-another?  s" It --strict-axioms" rebuilt on-another?
+   s" It --strict-axioms --json" rebuilt  -> 6 true 6 true 6 }T
 
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
 : code-of ( xt -- n ) catch status-of-throw ;
@@ -746,6 +758,10 @@ T{ :noname outcome-invalid ?ordered ; code-of -> 5 }T
 : not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;
 : not-counted ( -- code ) ['] constants-counted catch ;
 T{ ' not-opened in-context  ' not-counted in-context -> 5 axioms-unread }T
+\ (No constant on another axiom from here on.) An example on one is enough for --strict-axioms.
+:noname ( -- ) 0 bd bd-unlisted !  0 bd bd-on-sorry !  mk-empty-array bd bd-axioms held! ;
+' constants-counted replace-word
+T{ s" It --strict-axioms" built  s" It" built  0 proved-one !  s" It --strict-axioms" built -> 6 0 0 }T
 s\" - Base\nsends Bad" s" It" source   s\" - It Base\nran Above" s" Above" source
 :noname ( -- flag ) mod# 0> ; ' built-broken? replace-word   \ (from the second module on)
 T{ s" Above" built  s" error: the kernel's session stopped: no module can be judged any more; it was judging It" said?

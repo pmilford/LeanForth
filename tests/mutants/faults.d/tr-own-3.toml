@@ -287,3 +287,51 @@ old = '''n-field m mod-on-others !'''
 new = '''n-field drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "an example that rests on somebody's own axiom is told as any other"
+
+[[fault]]
+id = "example-others-all"
+file = "src/cli/build.fs"
+old = '''info-name example? 0= over lf-env-relaxed or if'''
+new = '''drop dup lf-env-relaxed if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "every declaration on another axiom is told as an example on one"
+
+[[fault]]
+id = "example-others-proved"
+file = "src/cli/build.fs"
+old = '''if drop false else proved? 0= then'''
+new = '''0= nip'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "each example is told as one on another axiom"
+
+[[fault]]
+id = "opened-mark-no-change-time"
+file = "src/bridge/units.fs"
+old = '''st[ stat-changed mix-hash mix-hash'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "a text written over with its old time set again is taken for the one that was read"
+
+[[fault]]
+id = "examples-strict-in-copy"
+file = "src/cli/build.fs"
+old = '''own-tally  false cli-strict-axioms!  regions-only-kept'''
+new = '''own-tally  regions-only-kept'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --strict-axioms a module with such an example is refused when new and accepted when taken over"
+
+[[fault]]
+id = "examples-not-strict"
+file = "src/cli/build.fs"
+old = '''mod mod-on-others @ if cli-not-proved-code then'''
+new = '''drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--strict-axioms says nothing of an example on another axiom"
+
+[[fault]]
+id = "record-counts-exchanged"
+file = "src/cli/build-record.fs"
+old = '''r rc-on-others !  r rc-examples !'''
+new = '''r rc-examples !  r rc-on-others !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a later run tells the two numbers of examples the wrong way round"
