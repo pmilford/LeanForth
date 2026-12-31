@@ -222,6 +222,19 @@ def main():
         expect(f"its record: {record['opened']}", [file["name"] for file in record["opened"]] == ["./inc.txt"]
                and not module_validator.errors(record))
 
+        # Examples on another axiom are counted, not what else of the file rests on one.
+        source, axiom = copied("cheated"), "prelude\nimport Init.Prelude\naxiom {0} : False\ntheorem by_{0} : False := {0}\n"
+        (source / "None.lean").write_text(axiom.format("a") + "example : True := True.intro\n")
+        (source / "Some.lean").write_text(axiom.format("b") + "example : True := True.intro\nexample : False := by_b\n"
+                                          "unsafe example : False := b\n")
+        (source / "Both.lean").write_text("prelude\nimport None\nimport Some\n")
+        for again in (False, True):   # (6 with that option, new or taken; nothing is refused for it)
+            status, lines = build("Both", source, top / "cheated-out", "--strict-axioms")
+            told = {line["module"]: (line["examples"], line["examplesOnOtherAxioms"], line["taken"]) for line in lines[:-1]}
+            expect(f"examples, and those on another axiom: status {status}, {told}", status == 6
+                   and lines[-1]["accepted"] == len(lines) - 1
+                   and told["None"] == (1, 0, again) and told["Some"] == (3, 1, again))
+
         # A hostile file, a wrong one, and good ones that import neither.
         source, above = copied("hostile"), top / "above"
         above.mkdir()

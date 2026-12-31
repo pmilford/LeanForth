@@ -130,6 +130,12 @@ create asked /stat allot   marked asked true name-stat errno-no-call <> constant
 marks? [if]
 T{ mark-now 0=  mark-now mark-now = -> false true }T
 T{ mark-now s" two" written-now mark-now =  mark-now s" three" written-now mark-now = -> false false }T
+\ Other bytes, as many, and the old time of the writing set again: the last change tells.
+: with-marked ( c-addr u -- )   \ a shell line, $f that file
+  s" f='" marked s+ s" '; " s+ 2swap s+ [ also forth ] system [ previous ] ;
+: written-at ( -- sec nsec ) marked asked true name-stat throw  asked stat-modified ;
+T{ mark-now written-at  s\" cp -p \"$f\" \"$f.t\"" with-marked  s" eerht" written-now
+   s\" touch -r \"$f.t\" \"$f\"; rm \"$f.t\"" with-marked  written-at d=  swap mark-now = -> true false }T
 [then]
 variable sum#
 : mark-told ( name-addr name-u mark sum-addr sum-u -- ) sum# ! drop files ! 2drop ;

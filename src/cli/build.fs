@@ -521,18 +521,25 @@ defer walk ( name -- )
   dup first-look dup if rot mod-refused true else nip then ;
 \ What the module does not hold, examples above all, is checked by another copy, as `elab`
 \ checks a file's declarations in a second process, over the modules accepted so far (W6).
-\ Its message: a line `status examples others`, others those that rest on an axiom that is
-\ not one of Lean's three, and its report in a few words.
+\ Its message: a line `status examples others`, others those of them that rest on an
+\ axiom that is not one of Lean's three, and its report in a few words.
 \ (A module that imports nothing is checked from nothing: the session has it already.)
 : ?library-left ( k -- ) mod made-imports @ array-size 0= if library-left then ;
+\ (What rests on another axiom is no reason here, whatever the options: the report asks
+\ that, of a module taken over as of a new one.)
 : beside-checked ( k -- )
-  own-tally  regions-only-kept  dup this-item drop  dup ?library-left
+  own-tally  false cli-strict-axioms!  regions-only-kept
+  dup this-item drop  dup ?library-left
   mod dup mod-name @ string-text el el-name 2!
   mod-units 2@ ['] item-reported printed-text 2drop ;
+\ (One that passed Lean's relaxed check only proves nothing by any axiom.)
+: on-other? ( d cinfo -- flag )
+  info-name example? 0= over lf-env-relaxed or if drop false else proved? 0= then ;
+: on-others# ( -- n ) 0 [: ( n d cinfo -- n' ) on-other? - ;] ks-each ;
+: example-counts ( -- examples others ) kss-open? if examples# on-others# else 0 0 then ;
 : examples-checked ( k slab -- )
   {: k slab :}  k beside-checked  bytes-new
-  cli-worst @ number.  kss-open? if examples# else 0 then number.
-  cli-not-proved @ number.  s\" \n" byte+
+  cli-worst @ number.  example-counts swap number. number.  s\" \n" byte+
   ['] .in-short printed-text byte+  bytes$ slab slab-append ?room ;
 : verdict-noted ( c-addr u k -- status )
   mod {: m :}  rest!  line-next n-field -rot  n-field m mod-examples !
@@ -575,7 +582,8 @@ defer walk ( name -- )
 : not-tried ( k -- ) dup missing-import swap exit-undecided swap mod-refused ;
 
 \ ---- The report: a line for each module, in their order; then how many.
-: not-proved+ ( -- )
+: not-proved+ ( k -- )   \ among its constants, or its examples
+  mod mod-on-others @ if cli-not-proved-code then
   bd bd-unlisted @ ?dup if cli-not-proved +!  cli-not-proved-code then ;
 : done? ( k -- flag ) mod mod-done @ ;
 : mod-why$ ( k -- c-addr u ) mod mod-why @ string-of ;
@@ -596,7 +604,7 @@ defer walk ( name -- )
   mod-on-others @ .on-others# ;
 : .taken ( k -- ) mod mod-taken @ if ." ; its parts are of an earlier run" then ;
 : t-built ( k -- )
-  not-proved+  dup mod-name$ .text ." : accepted: " bd bd-constants @ .decimal
+  dup not-proved+  dup mod-name$ .text ." : accepted: " bd bd-constants @ .decimal
   ."  constants"  dup .other-counts .taken cr .rests-on ;
 : older-there? ( k -- flag )   \ files of an earlier run, which this one did not take over
   mod main-file file-status nip 0= ;
@@ -612,7 +620,7 @@ defer walk ( name -- )
   dup done? if t-built else t-not-accepted then ;
 : j-flag ( flag key-addr key-u -- ) jw jw-key 0<> jw jw-bool ;
 : j-built ( k -- )
-  not-proved+  j-what-it-has  mod dup mod-examples @ s" examples" j-n
+  dup not-proved+  j-what-it-has  mod dup mod-examples @ s" examples" j-n
   dup mod-on-others @ s" examplesOnOtherAxioms" j-n
   dup made-parts @ s" parts" j-n  mod-taken @ s" taken" j-flag ;
 : j-spent ( item -- )

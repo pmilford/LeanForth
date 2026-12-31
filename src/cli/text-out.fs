@@ -25,6 +25,7 @@
 
 base @ decimal
 require ./statement.fs
+require ./elab-output.fs   \ errno+
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
