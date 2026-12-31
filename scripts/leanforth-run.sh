@@ -169,7 +169,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # 5a; docs/user/RUN.md) is the launcher's own: DIR (or DIR:DIR..., or the
 # option again, searched in that order) goes first in LEAN_PATH, where Lean's
 # importModules, run as Forth words, finds module files (.olean); there is no default
-# folder. A --lean-path without DIR is a malformed command line (status 4).
+# folder. A --lean-path without DIR, or with build or seeds, is a malformed command line (status 4).
 # elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
 # its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
 # own entry, src/load/elab.fs. Status 0 to 6 as check's, and 7 (--compare).
@@ -213,6 +213,9 @@ if [ -n "$lf_route" ]; then
     case $1 in
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
+        case $lf_command in build | seeds)   # (their imports come from -o and from --from alone)
+          printf 'leanforth %s: it takes no --lean-path\n' "$lf_command" >&2; exit 4 ;;
+        esac
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
       --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders | --from | --out)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;

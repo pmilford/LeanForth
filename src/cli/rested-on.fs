@@ -45,7 +45,7 @@
 \   rested-list ( report-addr report-u status -- c-addr u )  the whole list
 \   rested# ( -- n )  how many files its first part has
 \   digest$ ( c-addr u -- c-addr' u' )  the SHA-256 of a text in hexadecimal digits, valid
-\       until the next
+\       until the next; hex$ ( digest -- c-addr u ) those digits of a sum that is there
 \   gforth-file ( program? -- c-addr u )  the same of Gforth's program, or of its image;
 \       `unknown` where it cannot be read
 \ State: one context record, rs.
@@ -75,8 +75,8 @@ end-structure
 ' rested-free context-teardown
 : rested# ( -- n ) rs rs-files @ ;
 : rested-opened# ( -- n ) rs rs-opened @ ;
-: digest$ ( c-addr u -- c-addr' u' )
-  rs rs-digest told-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+: hex$ ( digest -- c-addr u ) rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+: digest$ ( c-addr u -- c-addr' u' ) rs rs-digest told-sha256  rs rs-digest hex$ ;
 
 \ ---- Names.
 \ LeanForth's folder: this file's own path without its place there.

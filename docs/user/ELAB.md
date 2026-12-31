@@ -307,7 +307,7 @@ although not everything was checked *in this run*: such a status can rest on pro
 The reason: the file with the kept proofs is an ordinary file of yours, and a run believes what stands in it. **One forged entry there is enough for a run with `--kept` to call a false theorem accepted, with status 0**, in every later such run, until you delete that file or until LeanForth or the modules change.
 No check inside the file could tell, since whoever can write it can make the check fit.
 
-The code of the Lean files that you run cannot write it: `IO.FS.writeFile`, `Handle.mk`, `rename`, `removeFile` and the writer of module files refuse the file, an unfinished one beside it, everything in the folder `leanforth` of your cache, and the folders and links that lead there, by whatever path or link they are named.
+The code of the Lean files that you run cannot write it: `IO.FS.writeFile`, `Handle.mk`, `rename`, `removeFile`, `setAccessRights` and the writer of module files refuse the file, an unfinished one beside it, everything in the folder `leanforth` of your cache, and the folders and links that lead there, by whatever path or link they are named.
 The code then gets Lean's own error for a file that one may not write (`permission denied (error code: 13)`), the report has the line below (`a change to the kept proofs or in the folder that this run writes to` in a run over a list with `-o`), and the status is 2. So it is in every way of `elab`, with `--kept`, `--no-kept` and `--final`.
 
 ```
@@ -612,7 +612,7 @@ temporary files and folders; on a machine that is not x86-64 Linux also `metadat
 error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma', which is not written yet
 ```
 
-These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`;
+These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`;
 `ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; loading a native library;
 the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
@@ -622,8 +622,9 @@ the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std
 seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
 those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
 through `/proc/self/fd`; nor is one that the program which started LeanForth had open, but for the standard ones and one that you name on the command line (`/dev/fd/N`, as the shell does for `<( COMMAND )`). The text of the Lean file is read once, before any of its code runs. When a pipe's file would have to be run a second time by a process of its own (the run without kept proofs that follows one that could not answer), there is no verdict: status 2. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
-a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
-files of others may not write. A later run with changed seeds says so, and `--final` refuses them ([other seeds](#other-seeds)).
+a write by mistake, not a program that removes the file and puts another one there. Taking away the right to write, of a file or of its folder, does not help either
+when they are yours: the file's code can give it back (`IO.setAccessRights`), as in Lean. So for files of others the seeds, and LeanForth's own `src/`, have to belong to another
+user than the one that runs them, or lie on a mount that is read-only. A later run with changed seeds says so, and `--final` refuses them ([other seeds](#other-seeds)).
 
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and

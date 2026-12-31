@@ -81,7 +81,7 @@ Lean: 2 min 58 s and 5.6 GB, on a PC that did other work too; all four files are
 
 | Option | |
 |---|---|
-| `--from DIR` | the folder with `Init.olean`, `Std.olean`, `Lean.olean` and all that they import; the only one that is asked |
+| `--from DIR` | the folder with `Init.olean`, `Std.olean`, `Lean.olean` and all that they import; the only one that is asked (neither `LEAN_PATH` nor, status 4, `--lean-path`) |
 | `--out NEW-DIR` | a folder that does not exist yet; the one that it goes into does. It is filled as `NEW-DIR.new` and then gets its name, so it is there whole or not at all |
 | `--seeds DIR`, `--own-seeds DIR` | the seeds to run on, as for `build` |
 | `--json` | one line of JSON ([schema](../../schemas/seeds-0.1.schema.json)) |
@@ -92,9 +92,13 @@ these very files, with the first of the others by name; and each file written wi
 LeanForth is made for. An `other` seed is no error, the status is 0; but a run takes such seeds only by `--own-seeds`, and they get no index.
 
 **Status:** 0 when the files are written; 1 when Lean's code reported an error: a module that is missing, a disk that is full; else as for `build`. Then nothing is left,
-but for something that another program put into `NEW-DIR.new`. A run that was killed leaves `NEW-DIR.new`; the next one names it, and you can delete it.
+but for something that another program put into `NEW-DIR.new`. (Ctrl-C at the very end can come after the last step: `NEW-DIR` is there then, and whole.) A run that was killed leaves `NEW-DIR.new`; the next one names it, and you can delete it.
 
-Nobody has to believe a word of this: the seeds are compared by their hashes in each run that uses them.
+**What `known` shows, and what not.** Nobody has to believe the word `known`: each run compares the seeds that it uses by their hashes. `other` seeds under `--own-seeds` nobody compares.
+`known`, from the files that come with Lean, shows that LeanForth runs the dumper as Lean does. The code in those files was compiled by Lean's makers; it does not show that Lean's compiler is right.
+"Built here" is only what the records say. They are ordinary files: whoever can write in `DIR` can write them.
+
+**Take no `DIR` from somebody whom you do not trust.** The initialisers of the modules in it run with your rights, as when Lean imports them.
 
 ## What "accepted" means
 
@@ -148,6 +152,7 @@ end each file is compared, by SHA-256, with what was checked: one that differs i
 **Outside `DIR` a file's code has your rights, as with Lean.** It can write to the sources, to LeanForth's own `src/` and to the seeds. The build that runs is not
 changed by that, as it has them in memory; but the *next* run would load them into the process that checks. (Only the folder of
 [kept proofs](ELAB.md) is closed to it.) Build sources that you do not trust as another user or in a container, with LeanForth and the seeds not writable there.
+Taking away the right to write does not help when the files are yours: a file's code can give it back (`IO.setAccessRights`). They have to belong to another user, or lie on a read-only mount.
 
 The code in a module that was accepted runs, unchecked, when a later file imports it, as with Lean. It can spoil what a later module *says*, never what the kernel accepts.
 The design and what is trusted: [ADR 0025, amendment of 2026-12-30](../adr/0025-library-checked-once.md).

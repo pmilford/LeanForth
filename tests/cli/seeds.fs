@@ -182,6 +182,17 @@ T{ s" --out none/x --from" with lib arg+ s" --out: its folder does not exist, of
 T{ s" " made drop  s" " with usual s" --out: something has that name already" line-says -> 4 true }T
 both-gone  s" mkdir " out s" .new" s+ quoted s+ s"  && echo mine > " s+ s" mine" in-new quoted s+ shell
 T{ s" " with usual s" can be deleted" line-says  s" mine" in-new there? -> 4 true true }T
+\ The seeds that another run is making in SEEDS.new are its own.
+s" theirs" s" init.seed" in-new spit
+T{ s" " with usual s" can be deleted" line-says  s" init.seed" in-new there? -> 4 true true }T
+\ A link that leads nowhere has the name too: said at once, not when the seeds are made.
+both-gone  s" ln -s nowhere " out quoted s+ shell
+T{ s" " with usual s" --out: something has that name already" line-says -> 4 true }T
+both-gone
+\ Where SEEDS.new cannot be made for another reason, no word of one that is left.
+: too-long ( -- c-addr u ) pad 253 [char] x fill  s" " scratch-file pad 253 s+ ;
+T{ s" --from" with lib arg+ s" --out" arg+ too-long arg+ s" cannot make the folder '" line-says
+   s" can be deleted" said? -> 4 true false }T
 \ A slash at the end of SEEDS is no part of its name.
 T{ both-gone s" --from" with lib arg+ s" --out" arg+ out s" /" s+ arg+ ran  left? -> 0 true false }T
 : cut-is? ( c-addr u c-addr2 u2 -- flag ) 2>r no-last-slash 2r> compare 0= ;
@@ -215,6 +226,14 @@ both-gone
 :noname ( -- flag ) right drop  s" mkdir " out quoted s+ shell  true ; constant with-out
 T{ with-out s" cannot give the new folder its name: " stops  s" init.seed" in-out there?
    -> 4 true true false false }T
+\ Ctrl-C while the copy is at work: the copy is ended before the folder goes.
+: parent-cut ( -- flag )   \ the copy sends the signal to its parent, and would go on
+  0 seed-put  s" kill -INT $(sed -n 's/^PPid:[^0-9]*//p' /proc/$PPID/status)" shell  20000 ms  true ;
+: ran-and-left ( -- n copies ) args! [: seeds-said al al-copies copies-running ;] in-context ;
+' parent-cut is dumps
+T{ both-gone s" " with usual ran-and-left  left?  s" interrupted" said?
+   -> exit-undecided 0 false false true }T
+' right is dumps
 \ What it printed is told, line by line.
 : prints ( -- ) s" from Lean" stdout write-line throw ;
 :noname ( -- flag ) prints right ; is dumps

@@ -100,8 +100,8 @@ reason = "a file outside DIR is taken for a module of it"
 [[fault]]
 id = "seeds-strange-run"
 file = "src/cli/seeds.fs"
-old = '''s" no seeds are made" ?seeds-named'''
-new = '''?seeds-compared'''
+old = '''s" no seeds are made" ['] .which-seeds seeds-asked ;'''
+new = '''?seeds-compared  .which-seeds ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "seeds that LeanForth does not know make others without --own-seeds"
 
@@ -145,6 +145,40 @@ old = '''copies-stop new-dropped throw'''
 new = '''copies-stop throw'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "a run that stopped leaves its half-made folder, and the next one is refused"
+
+[[fault]]
+id = "seeds-copy-goes-on"
+file = "src/cli/seeds.fs"
+old = '''al al-copies copies-stop new-dropped'''
+new = '''new-dropped'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "after Ctrl-C a process of 5 GB goes on writing into a folder that is being deleted"
+
+[[fault]]
+id = "seeds-of-another-dropped"
+file = "src/cli/seeds.fs"
+old = '''  ss ss-begun @ 0= if exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "a run that is refused, as SEEDS.new is there, deletes the seeds that another run is making in it"
+
+[[fault]]
+id = "seeds-link-taken-late"
+file = "src/cli/seeds.fs"
+old = '''false name-mode if'''
+new = '''true name-mode if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "--out names a link that leads nowhere, and that is said only after minutes of work"
+
+[[fault]]
+id = "launcher-lean-path-unused"
+file = "scripts/leanforth-run.sh"
+old = '''in build | seeds)   #'''
+new = '''in none)   #'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "seeds --lean-path DIR goes on without a word, and never looks into DIR"
+quick = true
 
 [[fault]]
 id = "seeds-new-kept"

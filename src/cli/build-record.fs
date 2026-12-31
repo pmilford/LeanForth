@@ -87,7 +87,7 @@ end-structure
   hashed-file 2dup s" unknown" compare if msg-new else 2drop 0 then ;
 
 \ ---- The text's beginning: what went in.
-: own-sum ( -- c-addr u ) kr kr-own rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+: own-sum ( -- c-addr u ) kr kr-own hex$ ;
 : j-array ( xt array key-addr key-u -- )   \ xt ( x -- ) writes one
   jw jw-key jw jw-open-array  ?dup if swap array-each else drop then  jw jw-close-array ;
 : j-held ( s -- ) string-text jw jw-string ;

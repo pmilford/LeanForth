@@ -736,8 +736,9 @@ defer walk ( name -- )
   exit-malformed status-fail ;
 : ?seeds-named ( c-addr u -- )
   ?seeds-compared  seeds-unnamed? if unnamed-refused else 2drop then ;
-: ?build-seeds ( -- )
-  s" no module file is made" ?seeds-named  json? 0= if .seeds-said then ;
+: seeds-asked ( c-addr u xt -- )   \ xt ( -- ) says which they are, in the report as text
+  >r ?seeds-named  r> json? if drop else execute then ;
+: ?build-seeds ( -- ) s" no module file is made" ['] .seeds-said seeds-asked ;
 : run-ready ( -- )
   build-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made ;
 \ (Before the first module as well as at the end: a library can take hours.)

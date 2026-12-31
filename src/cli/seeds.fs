@@ -31,6 +31,7 @@ begin-structure /ss
   field: ss-folder             \ DIR's real path, a String. All Strings are owned
   field: ss-place              \ SEEDS, by the real path of the folder that it is in
   field: ss-new                \ the same with .new
+  field: ss-begun              \ whether this run made that folder
   field: ss-dumper             \ the SHA-256 of dump_ir.lean, a String
   field: ss-printed            \ what the copy printed, a String
   field: ss-why                \ how it ended, in a few words, a String
@@ -83,13 +84,15 @@ end-structure
   dup 2@ utf8-valid? if drop exit then
   s" a folder's name has to be UTF-8, not '" rot cannot-use ;
 : ?out-free ( -- )
-  ss ss-place @ string-text file-status nip 0= if
+  ss ss-place @ string-text false name-mode if   \ (a link that leads nowhere is one too)
     s" --out: something has that name already: '" ss ss-out cannot-use then ;
-: new-made ( -- )
-  ss ss-new @ string-text folder-new ?dup 0= if exit then
+: new-refused ( ior -- )
   s" cannot make the folder '" msg-new ss ss-new @ string-text msg+ s" ': " msg+
-  swap errno+  s"  (one that an ended run left can be deleted)" msg+
+  over errno+  swap ior-errno errno-there = if
+    s"  (one that an ended run left can be deleted)" msg+ then
   exit-malformed status-fail ;
+: new-made ( -- )
+  ss ss-new @ string-text folder-new ?dup if new-refused then  true ss ss-begun ! ;
 : seed-file ( k s -- s' )   \ that seed's name in a folder, a new String
   string-text msg-new swap seed-texts texts-at msg+ ;
 : file-dropped ( s -- ) dup string-text delete-file drop  dec ;
@@ -98,6 +101,7 @@ end-structure
   ss ss-new @ seed-file s" .new" msg+ file-dropped ;
 \ Only what this run wrote there: with anything else in it the folder stays.
 : new-dropped ( -- )
+  ss ss-begun @ 0= if exit then
   seeds# 1+ 0 do i seed-dropped loop  ss ss-new @ string-text folder-gone drop ;
 
 \ ---- The text: the dumper's, and a command for each seed.
@@ -191,7 +195,6 @@ texts-end constant seed-roots
     s" the dump did not write '" s string-text exit-fault cannot then
   2dup sum-of-text ss ss-made held+  drop free drop  s dec ;
 : made-sum ( k -- c-addr u ) ss ss-made @ swap array-uget-borrowed string-text ;
-: hex$ ( digest -- c-addr u ) rs rs-hex sha256-hex  rs rs-hex hex-digits ;
 : made-known? ( k -- flag ) dup made-sum rot seed-pin hex$ compare 0= ;
 : all-known? ( -- flag ) true seeds# 0 do i made-known? and loop ;
 : ?indexed ( outcome -- )
@@ -264,15 +267,16 @@ texts-end constant seed-roots
 
 \ ---- The command.
 : from-only ( -- list ) ss ss-folder @ string-text mk-string 0 box list-cons ;
-: .which-seeds ( -- ) json? 0= seeds-strange? and if .own-seeds cr then ;
+: .which-seeds ( -- ) seeds-strange? if .own-seeds cr then ;
 : seeds-begun ( -- )
   ?can-copy  run-numbered al al-run @ output-run!  json-tools-made
   ss ss-from ?nameable  ss ss-out ?nameable
   from-found out-named ?out-free  ['] seeds-loaded part-seeds during
-  s" no seeds are made" ?seeds-named  .which-seeds ;
+  s" no seeds are made" ['] .which-seeds seeds-asked ;
 \ (Whatever ends the work, a copy that is still at it is ended first.)
 : made-or-gone ( -- )
-  new-made  ['] seeds-made catch ?dup if al al-copies copies-stop new-dropped throw then ;
+  [: new-made seeds-made ;] catch
+  ?dup if al al-copies copies-stop new-dropped throw then ;
 : seeds-command ( -- )
   seeds-line seeds-begun  made-or-gone  ['] j-seeds ['] t-seeds reported ;
 lf-bridge set-current

@@ -139,6 +139,13 @@ class Options(unittest.TestCase):
                                      capture_output=True, text=True, timeout=60)
                 self.assertEqual((run.returncode, run.stdout), (0, f"/built:/before: {option} 7 --json f\n"), option)
 
+    def test_a_command_that_never_asks_lean_path_refuses_it(self):
+        """build and seeds take their imports from one folder: --lean-path is refused before Gforth starts."""
+        for command in ("build", "seeds"):
+            run = subprocess.run([str(ROOT / "bin/leanforth"), command, "--json", "--lean-path", "/built", "--out", "x"],
+                                 env={**os.environ, "GFORTH": "/bin/false"}, capture_output=True, text=True, timeout=60)
+            self.assertEqual((run.returncode, run.stdout, run.stderr), (4, "", f"leanforth {command}: it takes no --lean-path\n"))
+
 
 class MakeSeeds(unittest.TestCase):
     def test_the_pinned_gforth_is_found(self):

@@ -91,7 +91,7 @@
   },
   "stopped": {
    "type": "string",
-   "description": "why the run stopped; nothing was written"
+   "description": "why the run stopped; nothing was written, unless the folder asked for is there: then it was stopped after its last step, and the folder is whole"
   },
   "status": {
    "type": "integer",
