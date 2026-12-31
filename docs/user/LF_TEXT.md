@@ -552,7 +552,7 @@ You can meet that
 - with `→` or `×` behind a variable, when Lean reads no variable there: `_ explicit: a  p →` would be `(a) → p`, and `(a)` is a value for Lean. Give the variable its type;
 - with `· 2 + 3 ⊹ parens`, when the guess was wrong: a pair of parentheses would end the function of `·`. Write it with `var: x` and `fun`.
 
-Three things are not compared. Where one of these stands in a statement, read the line `proved:` of the report: it shows what was accepted.
+Among what is not compared ([the whole list](../design/LEANFORTH_TEXT.md)) are these three. Where one of them stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - What a sign means: `+` is what is open under `+`, as in Lean. If the file gives `=` a meaning of its own, `a b =` has that one; and a name for which a notation is open (`notation "foo" => 2`) is that notation.
