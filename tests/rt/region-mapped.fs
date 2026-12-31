@@ -285,6 +285,8 @@ T{ 7 regions-anew anew-from  nobody 9 regions-anew anew-from -> 7 7 }T
 T{ maps-new 24 bits-new 24 + 8 bits-new = -> true }T
 T{ maps maps-room @ 8 + bits-new drop  maps maps-room @ maps-piece 8 - < -> true }T
 T{ maps-piece 64 + bits-new maps-piece + 56 + @ maps maps-room @ -> 0 0 }T
+\ More than the system has: Lean's panic, and nothing noted.
+T{ maps-new 1 50 lshift ' bits-new catch nip  maps maps-pieces @ -> rt-internal-panic 0 }T
 \ What was taken for a file that could not be mapped is taken again.
 T{ maps-new 24 bits-new drop  64 bits-new dup bits-back  64 bits-new = -> true }T
 \ (The address is taken by a file that no table knows of. Memory from zero-pages would not

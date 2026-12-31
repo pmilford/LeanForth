@@ -52,7 +52,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `MODULE` | a module's name, as `Init` or `Init.Data.Nat.Basic`: it is built, and first all that it imports |
 | `--source DIR` | the folder of the sources: `Init.Core` is `DIR/Init/Core.lean`. Every import must be there |
 | `--seeds DIR`, `--own-seeds DIR` | the folder of the seeds, in place of `LEANFORTH_SEEDS`. LeanForth knows the right ones by their hashes: with others nothing is made (status 4), unless `--own-seeds` says that they are yours. The report then begins with `OWN SEEDS`, says `accepted with own seeds`, and the JSON has `"seeds":"own"` and counts under `acceptedWithSeeds` ([ELAB.md](ELAB.md)) |
-| `-o NEW-DIR` | the folder for the module files. It must not be there yet, and not lie in the sources |
+| `-o NEW-DIR` | the folder for the module files. It must not be there yet, and not lie in the sources. A build that stops later, for a source that is missing, say, leaves it, empty or with what was accepted: delete it before you try again |
 | `--limit N` | only the first N modules, in the order of the imports; when `MODULE` itself is not among them the report says so, and the status can still be 0 |
 | `--jobs N` | N files are elaborated side by side (1). The checks are made one after another, in the same order whatever N is |
 | `-D NAME=VALUE` | an option of Lean's, for every file; the report names them. None changes what the kernel checks, but they can change what a module *says*, and which of Lean's own checks run |

@@ -294,13 +294,13 @@ lf-rt set-current
 : known-good! ( ask told anew -- )
   kn kn-anew !  kn kn-told !  kn kn-ask !
   kn kn-numbers slab-live? ?exit
-  1 u32s kn kn-numbers slab-open ok? 0= if out-of-memory then ;
+  1 u32s kn kn-numbers slab-open ?room ;
 : regions-believed# ( -- n ) kn kn-believed @ ;
 : regions-anew ( k -- ) kn kn-anew @ ?dup if execute else drop then ;
 lf-rt-private set-current
 : number-noted ( w o -- w o )
   kn kn-told @ 0= if exit then  2dup swap own view-begin @ - 3 rshift
-  kn kn-numbers slab-claim-one ok? 0= if out-of-memory then u32-le! ;
+  kn kn-numbers slab-claim-one ?room u32-le! ;
 \ GMP's limbs pointer of o (a saved address) is its own limbs', and the top limb is not 0.
 : limbs-here? ( w o -- w o flag ) 2dup gmp-limbs @ swap own-address over /mpz + = ;
 : gmp? ( w o -- w o flag ) limbs-here? over top-limb 0<> and ;

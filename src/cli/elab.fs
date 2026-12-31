@@ -1206,7 +1206,7 @@ texts-end constant cmp-texts
   kept-days swap day>text s" keptFrom" j-text  day>text s" keptTo" j-text ;
 \ The modules that were not looked at in this run, as an earlier one found them good, and
 \ the oldest day of that (ADR 0039); cli/elab-all.fs's.
-defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
+defer not-walked ( -- n day )
 : j-parts ( -- )
   not-walked over 0= if 2drop exit then
   swap s" modulesBelieved" j-n  day>text s" modulesFrom" j-text ;
