@@ -19,6 +19,9 @@ create text$ 1000 allot   variable text#
 T{ s" x" s" x" alike  s" x" s" y" alike -> true false }T
 \ Parentheses say nothing, nor does a piece around one other.
 T{ s" x y + parens z =" s" x y + z =" alike  s" x parens parens" s" x" alike  s" x y + z = parens" s" x y + z =" alike -> true true true }T
+\ Nor does `apart`, with which the second writer says what parentheses had said: ∀ x, (∀ y, p).
+T{ s" Nat explicit: x  Nat explicit: y  x y = ∀ parens ∀" s" Nat explicit: x  Nat explicit: y  x y = ∀ apart ∀" alike
+   s" Nat explicit: x  Nat explicit: y  x y = ∀ parens ∀" s" Nat explicit: x  Nat explicit: y  x y = ∀ ∀" alike -> true false }T
 \ What the signs put together does: x + (y = z) and (x + y) = z.
 T{ s" x y z = +" s" x y + z =" alike  s" x y z = +" s" x y z = parens +" alike -> false true }T
 \ An application has one function, however often it is applied; its arguments stay in order.
@@ -47,6 +50,7 @@ T{ s" x y +" s" x z +" apart  s" x y +" s" z y +" apart  s" x y + parens z =" s"
 T{ s" x" s" x y $" apart  s" f x $" s" f" apart -> 3 3 }T
 \ One without a token, of a text that could not be read.
 T{ second-shape shape-none  s" x" first-shape shaped  first-shape second-shape first-apart  second-shape first-shape first-apart -> 0 0 }T
+: shape-free ( shape -- ) dup sh-marks slab-free  sh-texts slab-free ;
 first-shape shape-free  second-shape shape-free
 T{ s" x" s" x" alike -> true }T   \ and made anew
 
@@ -75,6 +79,11 @@ T{ s" x y + z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round  words-again s" x y
 \ (a) → a and (E : Prop) → E without a variable.
 T{ s" _ explicit: a a →" s" term_→_[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] a ') ] '→ a ]" round -1 = -> false }T
 T{ s" Nat explicit: a a →" s" term_→_[ typeAscription[ '( a ': null[ Nat ] ') ] '→ a ]" round -1 = -> false }T
+\ The words agree, and the count of the file's own forms does not: what a word that tells
+\ of too few of them (strange.fs) would do. The other fence, asked behind the comparison.
+: miscounted-out ( stx -- ) 0 child-of term-out  1 strange-counted ;
+term-forms ' miscounted-out has-words miscounted
+T{ s" x" s" x" round  s" x" s" miscounted[ x ]" round -> -1 0 }T
 \ A notation of the file that is written as Lean's parentheses are.
 T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" round
    s" x y + (_) z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" round

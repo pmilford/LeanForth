@@ -150,6 +150,11 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   dup scalar? if 2drop exit then  dup node? 0= if swap execute exit then
   2 ctor-get {: xt children :}
   children array-size 0 ?do xt children i array-get-core recurse loop ;
+: nodes-each ( i*x xt stx -- j*x )   \ xt ( i*x node -- j*x deeper? ), and then its parts
+  dup node? 0= if 2drop exit then
+  {: xt node :}  node xt execute 0= if exit then
+  node 2 ctor-get {: children :}
+  children array-size 0 ?do xt children i array-get-core recurse loop ;
 : children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
 : ident? ( stx -- flag ) stx-ident tagged? ;
 : leaf-text ( leaf -- c-addr u )

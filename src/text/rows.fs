@@ -4,7 +4,8 @@
 \
 \ Each row is `spelled` of read.fs; a module that has few words, all its own, brings its
 \ rows itself (quoted.fs). A sign that Lean's own source parses has no entry in the
-\ grammar's data, so how it binds stands here: sign-row ( level left right "sign" -- );
+\ grammar's data, so how it binds stands here: sign-row ( level left right "sign" "form"
+\ -- ), the last name of its form behind it;
 \ sign-row? ( c-addr u -- level left right true | false ). The owner chose `$`,
 \ `lean[ ... ]lean` and `var:` on 2026-12-27.
 \
@@ -384,11 +385,9 @@ spelled do-lean[
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.
 name-table: sign-rows
-: sign-row ( level left right "sign" -- )
-  parse-name sign-rows name-entry rot , swap , , ;
-25 0 25 sign-row →
-25 0 25 sign-row ->
-75 0 75 sign-row ▸
+: sign-row ( level left right "sign" "form" -- )
+  parse-name sign-rows name-entry rot , swap , ,  parse-name counted, ;
+25 0 25 sign-row → arrow   25 0 25 sign-row -> arrow   75 0 75 sign-row ▸ subst
 
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
 kind-row ¬ term¬_

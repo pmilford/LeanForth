@@ -424,7 +424,7 @@ signed-again T{ sum-tree met -> -1 }T
 0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
 s" Mine.fun" nat constant-new constants' @ list-cons constants' !
 :noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
-  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
+  over s" antiquotNestedExpr" last-part? or  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
 T{ s" ident" own-here?  s" null" own-here?  s" Mine.group" own-here? -> true true false }T
 \ (A name that Lean's parser has too, but the file declares.)
@@ -432,7 +432,7 @@ s" declaredHere" nat constant-new constants' @ list-cons constants' !
 T{ s" declaredHere" own-here? -> false }T
 \ $x is as what it stands for, or any term.
 T{ s" ident.antiquot" own-here?  s" term.pseudo.antiquot" own-here?  s" Mine.group.antiquot" own-here?
-   s" Mine.x.antiquotNestedExpr" own-here? -> true true false false }T
+   s" antiquotNestedExpr" own-here? -> true true false false }T
 0 s" Mine.vecNotation" moduled  0 s" vecNotation" moduled  1 s" Function.term_On_" moduled
 T{ s" Matrix.vecNotation" form-here?  s" Mine.vecNotation" form-here?  s" vecNotation" form-here? -> true false false }T
 T{ s" null" form-here?  s" Mine.null" form-here?  s" Function.term_On_" form-here? -> true false false }T
@@ -507,6 +507,10 @@ T{ context ' one-reading asking -> 1 }T
 : untold ( -- flag flag )   \ a tree with 2: none told of, both
   strange-tree  0 strange-told!  dup all-told?  2 strange-told!  over all-told?  rot dec ;
 T{ context ' untold asking -> false true }T
+\ The ( e ) of $(e), which nobody declares, is told of by the word $(_).
+: in-antiquote-told ( -- n )
+  0 strange-told!  hole-atom s" antiquotNestedExpr" wrapping ?in-antiquote dec  strange-told# ;
+T{ context ' in-antiquote-told asking -> 1 }T
 \ Signs that Lean's parser keeps by a name of its own are none; a value by such a name is one.
 : signs-alone ( -- flag flag flag )
   hole-atom s" token.disch" wrapping s" patternIgnore" wrapping dup strange? swap dec
@@ -527,6 +531,80 @@ T{ context ' signs-alone asking -> false true true }T
   9 10 2swap sign-at -rot s" Lean.Parser.Command.declaration" form-in s" def f := ' E end f" noted-in ;
 : signs-noted ( -- n n n ) s" Mine.fun" s" E" sign-noted  s" null" s" E" sign-noted  s" Mine.fun" s" +" sign-noted ;
 T{ context ' signs-noted asking -> 1 0 0 }T
+\ A step of the file's own is noted but in the proof of a theorem: in its statement, and in a def.
+: own-step ( from to -- stx ) s" rfl" sign-at s" Mine.fun" wrapping ;
+: two-steps ( -- stx )   \ KEYWORD t : by rfl := by rfl, whose steps are at these places
+  hole-atom  hole-atom  16 19 own-step  27 30 own-step  4 node ;
+: declared-as ( c-addr u command-addr command-u -- stx )   \ of that kind, in a command of that one
+  2>r two-steps -rot kind-set  s" Lean.Parser.Command.declModifiers" bare-node swap 2 node  2r> kind-set ;
+: step-text ( -- c-addr u ) s" theorem t by by-rfl by-end := by by-rfl end t" ;
+0 s" Lean.Parser.Command.theorem" moduled  0 s" lemma" moduled  0 s" Lean.Parser.Command.in" moduled
+: a-theorem ( -- stx ) s" Lean.Parser.Command.theorem" s" Lean.Parser.Command.declaration" declared-as ;
+: steps-noted ( -- n n n n )
+  a-theorem step-text noted-in   s" group" s" lemma" declared-as step-text noted-in
+  hole-atom hole-atom a-theorem 3 node s" Lean.Parser.Command.in" kind-set step-text noted-in
+  s" Lean.Parser.Command.definition" s" Lean.Parser.Command.declaration" declared-as step-text noted-in ;
+T{ context ' steps-noted asking -> 1 1 1 2 }T
+: noted-once ( -- n )   \ the same place, noted by the reader or by another node
+  a-theorem step-text 0 command-read drop command-text 2drop  rd rd-acts slab-count >r
+  dup forms-noted dup forms-noted dec  rd rd-acts slab-count r> - ;
+T{ context ' noted-once asking -> 1 }T
+
+\ ---- The signs of a form are those that its descriptor has; a parser made by hand can give its
+\ node to another. One without a descriptor is of Lean's own source, and has its name as its sign.
+: described ( descr c-addr u type-addr type-u -- )   \ a constant of that type with that value
+  name 0 box expr-mk-const >r 2dup r> constant-new constants' @ list-cons constants' !
+  name swap 0 ctor-2 descriptors @ list-cons descriptors ! ;
+: form ( -- c-addr u ) s" Lean.TrailingParserDescr" ;
+5 5 symbol 6 cat both infix-descr s" S.term_+_" form described
+: soft ( c-addr u -- descr ) mk-string 6 1 8 ctor-n ;   \ nonReservedSymbol
+: twofold ( -- descr ) s"  → " mk-string s" ->" mk-string 12 ctor-2 ;   \ unicodeSymbol
+: rowed ( descr -- descr' ) s" ," mk-string s" , " symbol-of 10 ctor-3 ;   \ sepBy
+: in-node ( descr -- descr' ) s" n" mk-string swap s" n" name swap 9 ctor-3 ;   \ nodeWithAntiquot
+0 s" foo " soft twofold in-node rowed both leading s" S.foo" s" Lean.ParserDescr" described
+0 s" exact " soft leading s" S.notOne" s" Nat" described
+: sign-in? ( c-addr u kind-addr kind-u -- flag ) name >r r@ form-sign? r> dec ;
+: plus-signs ( -- flag flag ) s" +" s" S.term_+_" sign-in?  s" -" s" S.term_+_" sign-in? ;
+T{ context ' plus-signs asking -> true false }T
+: foo-signs ( -- flag flag flag flag flag )
+  s" foo" s" S.foo" sign-in?  s" →" s" S.foo" sign-in?  s" ->" s" S.foo" sign-in?
+  s" ," s" S.foo" sign-in?  s" n" s" S.foo" sign-in? ;
+T{ context ' foo-signs asking -> true true true false false }T
+: by-names ( -- flag flag flag flag flag )
+  s" intro" s" S.Tactic.intro" sign-in?  s" exact" s" S.Tactic.intro" sign-in?
+  s" ->" s" S.arrow" sign-in?  s" +" s" S.arrow" sign-in?  s" exact" s" S.notOne" sign-in? ;
+T{ context ' by-names asking -> true false true false false }T
+\ All such forms of Lean, tests/text/undescribed.txt: CATEGORY FORM SIGN .. ; - for one that is
+\ not written by its sign: it stands between no two terms, or the form is no step.
+variable signs-seen   variable signs-wrong
+: form-signs ( "category form signs" -- )
+  parse-name 2drop parse-name begin parse-name dup while   ( form-addr form-u sign-addr sign-u )
+    2dup s" -" str= if 2drop else
+      1 signs-seen +!  2over sign-in? 0= if 1 signs-wrong +! then  s" %" 2over sign-in? if 1 signs-wrong +! then then
+  repeat 2drop 2drop ;
+: all-form-signs ( -- seen wrong )
+  0 signs-seen !  0 signs-wrong !
+  s" tests/text/undescribed.txt" slurp-file [: ['] form-signs execute-parsing ;] lines-each
+  signs-seen @ signs-wrong @ ;
+T{ context ' all-form-signs asking -> 7 0 }T
+: substituted ( -- flag flag ) s" ▸" s" S.subst" sign-in?  s" subst" s" S.subst" sign-in? ;
+T{ context ' substituted asking -> true false }T
+\ So a sign between two terms, and a step, have no words when the form has another sign.
+: worded-as? ( stx xt -- flag )   \ written without `no-words`
+  s" _ _ _" wording-ready  text-new  over >r catch dup 0= swap if nip then  r> dec ;
+: joined-by ( c-addr u -- stx ) 2>r hole-atom 2 3 2r> sign-at hole-atom 3 node s" S.term_+_" kind-set ;
+: both-joined ( -- flag flag )
+  s" +" joined-by ['] sign-out worded-as?  s" -" joined-by ['] sign-out worded-as? ;
+T{ context ' both-joined asking -> true false }T
+: step-by ( c-addr u -- stx ) 2>r 0 1 2r> sign-at 1 node s" S.foo" kind-set ;
+: both-steps ( -- flag flag )
+  s" foo" step-by ['] tactic-out worded-as?  s" exact" step-by ['] tactic-out worded-as? ;
+T{ context ' both-steps asking -> true false }T
+\ An attribute of the project's own is told of by its word, and as Lean text again.
+: own-attribute ( -- stx ) 0 1 s" my_tag" sign-at s" Mine.fun" wrapping 1 node s" Lean.Parser.Term.attrInstance" kind-set ;
+: attribute-told ( -- n )
+  s" my_tag" wording-ready text-new  0 strange-told!  own-attribute dup attribute-out dec  strange-told# ;
+T{ context ' attribute-told asking -> 1 }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has
@@ -783,6 +861,7 @@ T{ no-info s" run_tac" mk-string 2 ctor-2 own-place -> false }T
 : other-reading ( stx -- place | -1 )
   drop  command-text s" (" found-at dup if nip then
   command-text s" NEVER" found-at dup if nip then if drop 2 exit then
+  command-text s" UNNAMED" found-at dup if nip then if drop 0 exit then
   if -1 exit then  command-text s" CROSSED" found-at if drop 2 else -1 then ;
 ' other-reading is held-against
 : said-of ( c-addr u -- n )   \ how many errors; made-text is what was read last
@@ -802,6 +881,9 @@ T{ s" def f := A b BAD → → end f" said-of  s" def f := A → b → BAD" made
 \ Both forms are in the message, a long one up to a whole character of its 400 bytes.
 : refusal-of ( c-addr u -- c-addr' u' ) s" d.lf" 2swap 0 command 0 r-says ;
 T{ s"  \ note" 2drop s" def f := A b NEVER → → end f" refusal-of s\" \ndef f := A b NEVER → → end f\n  Lean's reading, in words:" search nip nip -> true }T
+\ At place 0 no word need be wrong: a form of the file that none names is said to be there.
+: unnamed-said? ( c-addr u -- flag ) refusal-of s" that no word names" search nip nip ;
+T{ s" def f := A b UNNAMED → → end f" unnamed-said?  s" def f := A b NEVER → → end f" unnamed-said? -> true false }T
 \ A command that is refused, one that Lean's parser refuses, two in one: told, and the next
 \ command is the answer.
 T{ s" d.lf" s" def f := + end f def g := 2 end g" 0 command dup outcome 3 roll r-first -> false 1 33 9 }T

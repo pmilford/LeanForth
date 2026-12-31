@@ -75,8 +75,9 @@ T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
    s" inferInstanceAs[ 'inferInstanceAs x ]" s" x inferInstanceAs" term
    s" antiquot[ '$h ]" s" $h" term  s" antiquot[ '$ '( x ') ]" s" lean[ $ ( x ) ]lean" term
-   s" antiquot[ '$ null[ ] nested[ '( app[ one null[ x ] ] ') ] null[ ] ]" s" x one $(_)" term
-   -> true true true true true true }T
+   s" antiquot[ '$ null[ ] other[ '( x ') ] null[ ] ]" s" lean[ $ ( x ) ]lean" term
+   s" antiquot[ '$ null[ ] antiquotNestedExpr[ '( app[ one null[ x ] ] ') ] null[ ] ]" s" x one $(_)" term
+   -> true true true true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
    s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T

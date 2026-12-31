@@ -301,6 +301,11 @@ term-forms ' pair-out has-words paren
 : items-each ( stx xt -- )   \ xt ( item -- )
   {: items xt :} items children# 0 ?do items i child-of xt execute 2 +loop ;
 
+\ The word is the sign that Lean read: it must be one of that form's, not of a parser made
+\ by hand that gives this form's node to another sign.
+: ?form-sign ( stx c-addr u -- c-addr u )
+  {: stx a u :}  nothing-to-ask? 0= if a u stx 1 ctor-get form-sign? 0= ?words then  a u ;
+
 \ ---- Signs between two terms.
 : between-operands ( stx -- sign | missing )
   dup children# 3 = over 0 child-of operand? and over 2 child-of operand? and
@@ -315,7 +320,7 @@ defer binding-out ( stx -- )
 :noname ( stx -- )
   dup node-said  dup 0 child-of variable-before? if binding-out exit then
   dup 0 child-of operand-out  dup 2 child-of operand-out
-  1 child-of leaf-text sign-word-out ; is sign-out
+  dup 1 child-of leaf-text ?form-sign sign-word-out ; is sign-out
 
 \ ---- Names, and what they are applied to.
 : ?one-name ( c-addr u -- c-addr u )
@@ -686,8 +691,9 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
   dup ['] any-leaf first-leaf leaf-text 2dup tactic-name? 0= ?words
   word-out s" [[" out+  argument-words s" ]]" word-out ;
 : attribute-out ( stx -- )
-  dup stx-text 2dup one-name? >r  s" -" string-prefix? r> or if stx-text word-out exit
-  then
+  dup lean-opener lean-again if drop exit then
+  dup stx-text 2dup one-name? >r  s" -" string-prefix? r> or if
+    dup all-said stx-text word-out exit then
   ['] with-arguments-out ['] lean-out in-words-or ;
 : leaf-out ( leaf -- ) leaf-text word-out ;
 : attributes-out ( stx -- )

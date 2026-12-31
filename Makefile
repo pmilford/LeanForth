@@ -1484,7 +1484,7 @@ TEXT_PARTS := test-elab-text-1 test-elab-text-2 test-elab-text-3 test-elab-text-
 $(TEXT_PARTS): RUN := timeout 5400
 test-elab-text: $(TEXT_PARTS)
 $(TEXT_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-text-%=%)/$(words $(TEXT_PARTS))
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --mathlib "$(MATHLIB)" --part $(@:test-elab-text-%=%)/$(words $(TEXT_PARTS))
 # elab --final, the final run of a file, in three parts: about 5 minutes each.
 ELAB_FINAL_PARTS := test-elab-final-verdicts test-elab-final-number test-elab-final-lists
 $(ELAB_FINAL_PARTS): RUN := timeout 3600

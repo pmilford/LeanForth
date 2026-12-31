@@ -26,6 +26,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 TEXTS = ROOT / "tests" / "elab" / "text"
 LEAN_FILES = ROOT / "tests" / "elab" / "convert"
 sys.path.insert(0, str(ROOT / "tests" / "support"))
+sys.path.insert(0, str(ROOT / "tests" / "text"))
+import kinds_known  # noqa: E402
 import schema_subset  # noqa: E402
 from elab_corpus import part  # noqa: E402
 
@@ -42,10 +44,11 @@ ALTERED = [
 CONVERTED = ["blocks.lean", "spellings.lean", "kinds.lean", "words.lean", "pairs.lean", "steps.lean", "arms.lean", "terms.lean", "programs.lean", "options.lean", "signs.lean", "attributes.lean", "quoted.lean", "actions.lean", "open-signs.lean", "places.lean", "blanks.lean", "ownpanic.lean", "Pack/Named.lean", "exit.lean"]
 # How the commands of a file count: a term or a step in the [[ ]] of an attribute is Lean text.
 COUNTED = {"attributes.lean": "attributes.lf: 8 commands: 3 translated, 3 mixed, 2 still Lean; and 1 comments",
-           "programs.lean": "programs.lf: 39 commands: 36 translated, 0 mixed, 3 still Lean; and 1 comments",
+           "programs.lean": "programs.lf: 39 commands: 36 translated, 1 mixed, 2 still Lean; and 1 comments",
            "actions.lean": "actions.lf: 15 commands: 12 translated, 2 mixed, 1 still Lean; and 1 comments",
            "options.lean": "options.lf: 5 commands: 5 translated, 0 mixed, 0 still Lean; and 1 comments"}
 NO_TEXT = [("broken.lean", 1, "no LeanForth file was written: at 1:29: Lean's parser reports an error behind this place"),
+           ("too-deep.lean", 5, "no LeanForth file was written: the run ended before it"),
            ("turned.lean", 2, "no LeanForth file was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
              (["-o", "b.lf", "exit.lf"], "this is a LeanForth text"), (["-o", "none/such.lf", "exit.lean"], "cannot be written"),
@@ -183,7 +186,7 @@ def converted_list(folder, run, expect):
     lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
     validator = schema_subset.Validator(json.loads((ROOT / "schemas" / "elab-all-0.1.schema.json").read_text()))
     wrong = [validator.errors(line) for line in lines if validator.errors(line)]
-    expect("the lines of a list with texts follow the schema", status == 1 and len(lines) == len(CONVERTED) + len(NO_TEXT) + 2 and not wrong, wrong or output)
+    expect("the lines of a list with texts follow the schema", status == max(wanted for _, wanted, _ in NO_TEXT) and len(lines) == len(CONVERTED) + len(NO_TEXT) + 2 and not wrong, wrong or output)
     written = [line["text"] and line["text"]["written"] for line in lines[:-1]]
     expect("they say which texts were written", written == [True] * len(CONVERTED) + [False] * len(NO_TEXT) + [None]
            and lines[-1]["textsWritten"] == len(CONVERTED), written)
@@ -192,11 +195,35 @@ def converted_list(folder, run, expect):
            all(path.exists() and path.read_text() == (LEAN_FILES / name).with_suffix(".lf").read_text() for path, name in zip(made, CONVERTED)))
 
 
+def with_error(folder, run, expect):
+    """A file in which Lean finds an error keeps Lean's status, and its text is written."""
+    status, output = run("convert", folder, "--no-kept", "-o", "mistaken.lf", "mistaken.lean")
+    expect("a Lean file with an error is converted, with status 1", status == 1 and "internal fault" not in output
+           and "not accepted: Lean reported errors" in output and (folder / "mistaken.lf").exists(), output)
+
+
+def known_forms(_folder, lean, mathlib, expect):
+    """Each whole name of src/text/own-kinds.fs is a form of pinned Lean's, or of Mathlib's where that is there (kinds_known.py)."""
+    found = kinds_known.strangers(lean, mathlib)
+    expect("the forms of own-kinds.fs are Lean's or a library's", found == [], "\n".join(found))
+    if not mathlib:
+        print("not run: Mathlib's names in own-kinds.fs (--mathlib DIR, a built Mathlib checkout)")
+
+
+def undescribed(folder, lean, expect):
+    """Lean's forms without a descriptor are those whose signs src/text/ask.fs knows by name (tests/text/lean.fs asks each)."""
+    printed = subprocess.run([lean, ROOT / "tests" / "text" / "undescribed.lean"], capture_output=True, text=True).stdout
+    listed = [line.split()[:2] for line in (ROOT / "tests" / "text" / "undescribed.txt").read_text().splitlines()]
+    expect("the forms of Lean without a descriptor are those of undescribed.txt",
+           [line.split() for line in printed.splitlines()] == listed, printed)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
     parser.add_argument("--part", type=part, default=slice(None), metavar="I/N", help="every N-th piece of work from the I-th on")
+    parser.add_argument("--mathlib", default="", help="a built Mathlib checkout, only read")
     parser.add_argument("--write", action="store_true")
     options = parser.parse_args()
     lean = str(pathlib.Path(options.lean).resolve())
@@ -278,6 +305,8 @@ def main():
     work += [(LEAN_FILES, conversion, lean, run, expect, options.write, name) for name in CONVERTED]
     work += [(LEAN_FILES, unlike, lean, run, expect, *row) for row in UNLIKE]
     work += [(LEAN_FILES, not_written, run, expect), (LEAN_FILES, converted_list, run, expect)]
+    work += [(LEAN_FILES, with_error, run, expect), (LEAN_FILES, undescribed, lean, expect),
+             (None, known_forms, lean, options.mathlib, expect)]
     work += [(None, heads, lean, f"{prefix}/lib/lean", run, expect)]
     for source, piece, *given in work[options.part]:
         with tempfile.TemporaryDirectory() as name:

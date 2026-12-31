@@ -57,7 +57,16 @@ tacticExact_: accepted; axioms: none; uses 371 imported constants, all checked i
   type: Lean.ParserDescr
 own_step: accepted; axioms: none; uses 9 imported constants, all checked in this run
   type: Nat
-Can change what the words after it mean: lean[ (6), postfix (1), infixl (1), notation (3), x_1 (1), xx (1), XX (1), by-exact (1); the first at 7:21
-accepted: 27 declarations and 8 more the elaborator made for them; refused: 0
+own_step_said: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: Nat.succ 5 = 6
+quoted_dot: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ («a.1» : Nat), «a.1» = «a.1»
+halves: accepted; axioms: none; uses 188 imported constants, all checked in this run
+  type: Nat → optParam Nat 5 → Nat
+in_a_list: accepted; axioms: none; uses 191 imported constants, all checked in this run
+  proved: (3, 1, halves 2) = (3, 1, 0)
+    uses of this file: halves
+Can change what the words after it mean: lean[ (6), postfix (1), infixl (1), notation (3), x_1 (1), xx (1), XX (1), by-exact (2); the first at 7:21
+accepted: 31 declarations and 8 more the elaborator made for them; refused: 0
 imported constants: 820 reached and checked in this run; the other 65152 were not reached and not checked
 status 0

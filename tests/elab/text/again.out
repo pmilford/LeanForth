@@ -1,0 +1,16 @@
+
+---- LeanForth's report ----
+term_Foo_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+attrMine_: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+opened: accepted; axioms: none; uses 26 imported constants, all checked in this run
+  proved: (Nat.add 3 4).succ = 8
+unindexed: accepted; axioms: none; uses 26 imported constants, all checked in this run
+  proved: (Nat.add 3 4).succ = 8
+marked: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 2 = 2
+Can change what the words after it mean: lean[ (5); the first at 3:0
+accepted: 5 declarations and 3 more the elaborator made for them; refused: 0
+imported constants: 809 reached and checked in this run; the other 65163 were not reached and not checked
+status 0

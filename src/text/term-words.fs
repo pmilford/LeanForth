@@ -42,9 +42,13 @@ term-forms ' inferred-out has-words inferInstanceAs
   dup last-part-of 2dup leaves# 1+ swap leaves# <> ?words
   nip operand-out  ['] dsimped sign-say ;
 term-forms ' dsimped-out has-words dsimpPercent
+\ (The ( e ) of $(e) has a name that nobody declares, and is known by standing here.)
+: ?in-antiquote ( stx -- stx )
+  dup node? 0= ?words  dup 1 ctor-get s" antiquotNestedExpr" name-is? 0= ?words
+  dup node-said ;
 : taken-in-out ( stx -- )   \ $h or $(e)
   dup stx-text 2dup taken-in? if word-out drop exit then  2drop
-  dup children# 4 <> ?words  2 child-of dup children# 3 <> ?words
+  dup children# 4 <> ?words  2 child-of ?in-antiquote
   1 child-of operand-out  ['] taken-in sign-say ;
 term-forms ' taken-in-out has-words antiquot
 

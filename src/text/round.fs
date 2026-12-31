@@ -21,7 +21,8 @@
 \ Example:  of  x 2 + 3 *  Lean's tree of x + 2 * 3 gives  x 2 3 * +, and the place of x
 \
 \ State: one record in the task's context, rn: a second writer beside that of `convert`,
-\ which can be at work on its own text, and the two shapes. Cost: the command is written
+\ which can be at work on its own text, and the two shapes, whose slabs live as long as
+\ the context does. Cost: the command is written
 \ once and read twice; the text before it is copied, for a notation in it can have made a
 \ name a sign.
 
@@ -42,8 +43,6 @@ end-structure
 /round context-record: rn
 
 \ ---- The second writer.
-: cells-exchanged ( a-addr1 a-addr2 u -- )   \ u bytes, whole cells
-  1 cells / 0 ?do 2dup cell-exchange  cell+ swap cell+ swap loop 2drop ;
 : writers-exchanged ( -- )
   wr rn rn-writing /writing cells-exchanged  ww rn rn-wording /wording cells-exchanged ;
 : first-writer-back ( from -- ) drop writers-exchanged ;

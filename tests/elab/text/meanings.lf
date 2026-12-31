@@ -31,3 +31,6 @@ notation "E" := False end notation
 theorem other_variable  Prop explicit: «E»  E ¬  :=  lean[ fun _ h => h ]lean  end other_variable
 lean[ binder_predicate (priority := high) x " < " y:term => `($y < $x) ]lean
 theorem other_bound  3 <: n  3 n <  ∀  :=  lean[ fun _ h => h ]lean  end other_bound
+\ A parser made by hand that gives the node of Lean's - to the sign +.
+lean[ @[term_parser 2000] meta def minus : Lean.TrailingParserDescr := .trailingNode `«term_-_» 65 65 (.binary `andthen (.symbol " + ") (.cat `term 66)) ]lean
+theorem other_sign  5 3 + 2 =  :=  rfl  end other_sign

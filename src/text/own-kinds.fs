@@ -189,9 +189,8 @@ name-table: libraries
 : declared? ( name -- flag )
   counted asked-env counted swap 0 constant-found option-take dup if dec true then ;
 defer built-in-kind? ( kind -- flag )   \ cli/text.fs: Lean's parser has it from the start
-\ $x and the ( ) of $(v) have the name of what they stand for before their own.
-: of-antiquote? ( kind -- flag )
-  dup s" antiquot" last-part? swap s" antiquotNestedExpr" last-part? or ;
+\ $x has the name of what it stands for before its own.
+: of-antiquote? ( kind -- flag ) s" antiquot" last-part? ;
 : of-term? ( kind -- flag ) s" term.pseudo" name-is? ;   \ $h, as any term
 : undeclared-own? ( kind -- flag )
   {: kind :}  kind built-in-kind? if kind declared? 0= else false then ;

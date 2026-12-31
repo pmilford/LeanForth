@@ -200,8 +200,11 @@ syntax "extend_docs" ident (colGt &"before " str)? (colGt &"after " str)? : comm
 lean[
 macro_rules | `(extend_docs $_ $[before $_]? $[after $_]?) => `(example : True := trivial)
 ]lean
-to_dual_insert_cast cast_one := 1 Eq.refl end to_dual_insert_cast
-to_dual_for for_two := Nat explicit: n n Eq.refl fun 2 $ end to_dual_for
+lean[ to_dual_insert_cast cast_one := Eq.refl 1 ]lean
+lean[
+to_dual_for for_two :=
+  (fun (n : Nat) => Eq.refl n) 2
+]lean
 to_dual_name_hint[[ Top Bot, Max Min ]]
 to_dual_name_hint[[ Le Ge ]]
 extend_docs[[ Two before "Two numbers." ]]
@@ -218,10 +221,13 @@ macro (name := macroPattSetBuilder) (priority := low - 1)
   "{" pat:term " : " t:term " | " p:term "}" : term =>
   `((fun x : $t => match x with | $pat => $p : Within $t))
 ]lean
-lean[ def below : Within (Nat × Nat) := {(a, b) : Nat × Nat | a < b} ]lean
+def below
+  Nat Nat × Within
+:= lean[ {(a, b) : Nat × Nat | a < b} ]lean
+end below
 theorem below_one
   below tuple[ 0 1 ] $
 := Nat.zero_lt_one
 end below_one
 end Spellings
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 3bd07c18d265f099de8683215f5f42e81918d74e403ad1dc0bb73354d0da07f9
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 7de01b9f2daeac1f18d0a257d98ae6d7be22e9abb76b99dcfe3f0a926cebfed8
