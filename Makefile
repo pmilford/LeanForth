@@ -11,9 +11,8 @@ TOOLS_DIRS := $(CURDIR)/.tools $(LEANFORTH_TOOLS)
 find_tool = $(firstword $(wildcard $(addsuffix /$(1),$(TOOLS_DIRS))))
 # A program's absolute path: a path made absolute, a bare name looked up on PATH.
 tool_path = $(if $(findstring /,$(1)),$(abspath $(1)),$(or $(shell command -v $(1) 2>/dev/null),$(1)))
-# The pinned Gforth's engine $(1): 1.0.2's folder, else gforth, from before it (1.0.0);
-# the rule of scripts/gforth_pin.py and scripts/start-limit.sh.
-find_gforth = $(firstword $(wildcard $(foreach dir,$(TOOLS_DIRS),$(dir)/gforth-1.0.2/bin/$(1) $(dir)/gforth/bin/$(1))))
+# The pinned Gforth's engine $(1); the rule of scripts/gforth_pin.py and scripts/start-limit.sh.
+find_gforth = $(call find_tool,gforth-1.0.2/bin/$(1))
 LOCAL_GFORTH := $(call find_gforth,gforth)
 LOCAL_LEAN := $(call find_tool,elan/toolchains/leanprover--lean4---v4.35.0/bin/lean)
 GFORTH ?= $(or $(LOCAL_GFORTH),gforth)
@@ -420,7 +419,6 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/dates.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/process-lease.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/helper.fs
@@ -1103,6 +1101,7 @@ test-environment:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/env-told.fs
+	$(RUN) $(GFORTH) tests/core/schedule-interrupt.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
 	$(RUN) $(GFORTH) tests/core/session-room.fs
@@ -1298,8 +1297,6 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-all-mapped.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-mapped.fs
 	$(RUN) $(GFORTH) tests/rt/region-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/share.fs
@@ -1362,9 +1359,9 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/kept.fs
 	$(RUN) $(GFORTH) tests/bridge/kept-doubles.fs
-	$(RUN) $(GFORTH) tests/bridge/good-parts.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/kept-store.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/parts-anew.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/load-ahead.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/load-closed.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
@@ -1407,7 +1404,6 @@ test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/seeds.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/final-run.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-kept.fs
-	$(RUN) $(GFORTH) tests/cli/parts-known.fs
 	$(RUN) $(GFORTH) -m 256M tests/cli/machine-code.fs
 	$(RUN) $(SCRATCH) $(GFORTH) -m 1G tests/cli/words-both-ways.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/kept-closed.fs
@@ -1462,18 +1458,14 @@ test-elab-assumed:
 test-elab-index: RUN := timeout 3600
 test-elab-index:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The module files read by workers: the same report, status and kept proofs with 0, 1, 2 and 6 of them, damaged files too (ADR 0041).
+test-elab-loaders: RUN := timeout 7200
+test-elab-loaders:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_loaders.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH_FAST)
 # Seeds that LeanForth does not know: said in every report, refused by --final (ADR 0040).
 test-elab-seeds: RUN := timeout 3600
 test-elab-seeds:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# A module file changed on the disk during a run changes nothing: it was read (ADR 0038, mapping switched off).
-test-elab-mapped: RUN := timeout 3600
-test-elab-mapped:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_mapped.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# elab --kept looks at every module file in every run (ADR 0039, the list switched off).
-test-elab-checked: RUN := timeout 3600
-test-elab-checked:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_checked.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # Files that use imported unsafe definitions and types: alone, in lists, with kept proofs, in a final run and by warm.
 test-elab-ways: RUN := timeout 3600
 test-elab-ways:
@@ -1490,9 +1482,10 @@ $(LISTED_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
 # LeanForth texts (docs/user/LF_TEXT.md): the words that make Lean's text, what joins them to Lean over
 # doubles of its functions, and .lf files through the command, beside pinned Lean.
+# -d 1M -r 1M -l 1M: 300 values in each other are too deep for Gforth 0.7.3's default stacks.
 test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
-	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) -d 1M -r 1M -l 1M tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/every-word.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
@@ -1503,10 +1496,17 @@ test-text:
 	$(RUN) $(GFORTH) tests/text/arm-words.fs
 	$(RUN) $(GFORTH) tests/text/signs.fs
 	$(RUN) $(GFORTH) tests/text/sign-words.fs
+	$(RUN) $(GFORTH) tests/text/programs.fs
+	$(RUN) $(GFORTH) tests/text/program-words.fs
+	$(RUN) $(GFORTH) tests/text/round.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
-test-elab-text: RUN := timeout 3600
-test-elab-text:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	$(RUN) python3 tests/text/kinds_known.py
+# In parts that can run side by side: on plain gforth beside other work a run takes 40 seconds, and there are about 140.
+TEXT_PARTS := test-elab-text-1 test-elab-text-2 test-elab-text-3 test-elab-text-4
+$(TEXT_PARTS): RUN := timeout 5400
+test-elab-text: $(TEXT_PARTS)
+$(TEXT_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --mathlib "$(MATHLIB)" --part $(@:test-elab-text-%=%)/$(words $(TEXT_PARTS))
 # elab --final, the final run of a file, in three parts: about 5 minutes each.
 ELAB_FINAL_PARTS := test-elab-final-verdicts test-elab-final-number test-elab-final-lists
 $(ELAB_FINAL_PARTS): RUN := timeout 3600
@@ -1563,9 +1563,9 @@ test-two-ways:
 	@$(needs-seed) $(RUN) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 two-ways-mathlib:
 	@$(needs-seed) python3 tests/elab/two_ways.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --lean-path $(TWO_WAYS_PATH) $(TWO_WAYS_LIST)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-seeds test-elab-make-seeds test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-make-seeds test-elab-ways test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text $(TEXT_PARTS)
 test: test-cli-elab test-fork-server test-text
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-seeds test-elab-make-seeds test-elab-mapped test-elab-checked test-elab-ways test-elab-all $(LISTED_PARTS) test-elab-text $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-output test-elab-output-all test-elab-build test-elab-assumed test-elab-index test-elab-loaders test-elab-seeds test-elab-make-seeds test-elab-ways test-elab-all $(LISTED_PARTS) $(TEXT_PARTS) $(ELAB_FINAL_PARTS) $(ELAB_KEPT_PARTS) $(ELAB_PARALLEL_PARTS) $(ELAB_WARM_PARTS) $(ELAB_FAST_PARTS) test-two-ways
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -2268,8 +2268,6 @@ test-log:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/check_log_catalogue.py
 	$(RUN) python3 tests/core/check_log_isolation.py
 	$(RUN) python3 tests/core/test_check_log_isolation.py
-	$(RUN) python3 tests/core/check_believing.py
-	$(RUN) python3 tests/core/test_check_believing.py
 
 # The proof outline of every declaration of a Lean export (or of the one
 # named NAME), or with DETAIL=1 every step of its derivation log: bin/leanforth

@@ -42,9 +42,13 @@ term-forms ' inferred-out has-words inferInstanceAs
   dup last-part-of 2dup leaves# 1+ swap leaves# <> ?words
   nip operand-out  ['] dsimped sign-say ;
 term-forms ' dsimped-out has-words dsimpPercent
+\ (The ( e ) of $(e) has a name that nobody declares, and is known by standing here.)
+: ?in-antiquote ( stx -- stx )
+  dup node? 0= ?words  dup 1 ctor-get s" antiquotNestedExpr" name-is? 0= ?words
+  dup node-said ;
 : taken-in-out ( stx -- )   \ $h or $(e)
   dup stx-text 2dup taken-in? if word-out drop exit then  2drop
-  dup children# 4 <> ?words  2 child-of dup children# 3 <> ?words
+  dup children# 4 <> ?words  2 child-of ?in-antiquote
   1 child-of operand-out  ['] taken-in sign-say ;
 term-forms ' taken-in-out has-words antiquot
 
@@ -71,6 +75,35 @@ term-forms ' struct-out has-words structInst
   4 child-of dup children# 0= if drop exit then
   s" [" out+  ['] inner-out children-each  ['] list-closed closing-say ;
 term-forms ' pipe-out has-words pipeProj
+
+: named-pattern-out ( stx -- )   \ x@p; one with a name for its proof has no word
+  dup 2 child-of leaves# ?words  dup 0 child-of operand-out  3 child-of operand-out
+  ['] named-pattern sign-say ;
+term-forms ' named-pattern-out has-words namedPattern
+
+\ ---- Data for a program: "a b", 'c', `a.b, nat_lit 1, Q(T), q(t : T).
+: string-out ( stx -- )   \ (r"a" is no token of the text)
+  stx-text 2dup string-token? 0= ?words  word-out ;
+term-forms ' string-out has-words str
+: data-out ( stx -- ) stx-text 2dup as-data? 0= ?words  word-out ;
+term-forms ' data-out has-words char
+term-forms ' data-out has-words quotedName
+term-forms ' data-out has-words doubleQuotedName
+: state-out ( stx -- )   \ StateRefT S M; one with `$` before M has no word
+  dup 2 child-of s" macroDollarArg" kind-is? ?words
+  dup 1 child-of operand-out  2 child-of operand-out  ['] state-held sign-say ;
+term-forms ' state-out has-words stateRefT
+: natural-out ( stx -- ) 1 child-of operand-out  ['] natural sign-say ;
+term-forms ' natural-out has-words rawNatLit
+: quote-type-out ( null -- )   \ of `: T`
+  dup children# if 0 child-of 1 child-of inner-out ['] ascribed-here say else drop then ;
+: quote-parts ( stx -- )
+  dup 1 child-of dup inner-out s" typeAscription" kind-is? if ['] kept-apart say then
+  2 child-of quote-type-out  ['] round-closed closing-say ;
+: quote-out ( stx -- )   \ the variables outside are no names in it
+  dup 0 child-of leaf-out  ['] quote-parts locals# rd rd-hidden cell-with ;
+term-forms ' quote-out has-words termQ(__)
+term-forms ' quote-out has-words termQ(__)_1
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

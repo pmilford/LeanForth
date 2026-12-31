@@ -2,10 +2,12 @@
 \ one line (docs/design/LEANFORTH_TEXT.md, sections 3, 4 and 11; docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
-\ spelled ( xt "spelling" -- ) makes a word of the text. A sign that Lean's own source
-\ parses has no entry in the grammar's data, so how it binds stands here: sign-row
-\ ( level left right "sign" -- ); sign-row? ( c-addr u -- level left right true | false ).
-\ The owner chose `$`, `lean[ ... ]lean` and `var:` on 2026-12-27.
+\ Each row is `spelled` of read.fs; a module that has few words, all its own, brings its
+\ rows itself (quoted.fs). A sign that Lean's own source parses has no entry in the
+\ grammar's data, so how it binds stands here: sign-row ( level left right "sign" "form"
+\ -- ), the last name of its form behind it;
+\ sign-row? ( c-addr u -- level left right true | false ). The owner chose `$`,
+\ `lean[ ... ]lean` and `var:` on 2026-12-27.
 \
 \ Example:  s" ->" sign-row? . . . .     \ prints -1 25 0 25
 \
@@ -13,12 +15,12 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./structure.fs
+require ./quoted.fs
 require ./notation.fs
 require ./signs.fs
 
 text-open
 lf-text-private set-current
-: spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
 \ A word ( .. c-addr u "x" -- ), given Lean's word: step-row typed-step have by-have:
 : step-row ( "word" "lean" "spelling" -- )
   ' parse-name {: xt a u :}  :noname a u postpone sliteral xt compile, postpone ;
@@ -30,6 +32,8 @@ lf-text-private set-current
 ' declaration spelled lemma
 ' declaration spelled abbrev
 ' declaration spelled alias
+' opaque-named spelled opaque
+' declaration spelled register_option
 ' aliases spelled alias[
 ' instance-named spelled instance
 ' unnamed spelled example
@@ -83,6 +87,7 @@ lf-text-private set-current
 ' sign-begun spelled infixr
 ' sign-begun spelled prefix
 ' sign-begun spelled postfix
+' syntax-begun spelled syntax
 ' scoped-in spelled scoped[
 ' names-command spelled initialize_simps_projections
 ' tokens-given spelled initialize_simps_projections[[
@@ -110,7 +115,8 @@ quiet-option := = ← ↓ → self none safe unsafe norm low high
 \ steps, as data, that Lean runs where a call leaves the argument out.)
 program run_tac run_tacq run_conv run_io run_cmd run_elab run_meta by_elab by_elabq
 program autoParam _root_.autoParam eval% #eval
-program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimproc_decl
+program #eval! initialize builtin_initialize register_option
+program simproc dsimproc simproc_decl dsimproc_decl
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
   s" imports stand before all else, and only /- -/ comments before them:" why+
@@ -157,8 +163,6 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' subtype-closed spelled {_//_}
 
 \ ---- Values.
-: next-name ( "name" -- v ) ?open next-token ?tickable here-token ;
-' next-name spelled '
 ' itself spelled _
 ' itself spelled ?_
 ' itself spelled ..
@@ -168,6 +172,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' hole-type spelled '_
 ' itself spelled Prop
 ' itself spelled nofun
+' itself spelled decl_name%
 ' itself spelled Type*
 ' itself spelled Sort*
 ' sort-word spelled Type
@@ -179,6 +184,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' kept-apart spelled apart
 ' in-parentheses spelled parens
 ' indexed spelled _[_]
+' named-pattern spelled _@_
 
 \ ---- Brackets.
 bracket: angle-signs ⟨ ⟩
@@ -190,6 +196,8 @@ bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
 bracket: vector-signs ![ ]
 : vector-opened ( -- ) vector-signs bracket-opened ;
+bracket: array-signs #[ ]
+: array-opened ( -- ) array-signs bracket-opened ;
 \ K ⟮ x y ⟯ is K⟮x, y⟯: the field K with x and y in it.
 bracket: adjoined-signs ⟮ ⟯
 : adjoined-begun ( v -- v ) ?open 1 ?values adjoined-signs bracket-opened ;
@@ -197,20 +205,20 @@ bracket: adjoined-signs ⟮ ⟯
   adjoined-signs bracket-closed swap at-the-left swap part+ ;
 bracket: tuple-signs ( )
 : tuple-opened ( -- ) tuple-signs bracket-opened ;
-: opened-square ( -- bracket )   \ which of those that ] closes is open
-  set-signs opened-by? if set-signs exit then
-  vector-signs opened-by? if vector-signs exit then
-  tuple-signs opened-by? if tuple-signs else list-signs then ;
-: list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then  each-ended? if exit then  arms-ended? if exit then
-  struct-ended? if exit then  parents-ended? if exit then  pipe-ended? if exit then
-  opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
+: items-closed ( v1 .. vn -- v ) newest-style bracket-closed ;
+' items-closed at-square list-signs closes
+' items-closed at-square set-signs closes
+' items-closed at-square vector-signs closes
+' items-closed at-square array-signs closes
+: tuple-ended ( v1 .. vn -- v ) tuple-signs tuple-closed ;
+' tuple-ended at-square tuple-signs closes
+: list-closed ( v1 .. vn -- | v ) at-square closed-by ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
 ' list-closed spelled ]
 ' set-opened spelled set[
-' vector-opened spelled ![
+' vector-opened spelled ![   ' array-opened spelled #[
 ' adjoined-begun spelled ⟮
 ' adjoined spelled ⟯
 ' tuple-opened spelled tuple[
@@ -376,11 +384,9 @@ spelled by-lean[
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.
 name-table: sign-rows
-: sign-row ( level left right "sign" -- )
-  parse-name sign-rows name-entry rot , swap , , ;
-25 0 25 sign-row →
-25 0 25 sign-row ->
-75 0 75 sign-row ▸
+: sign-row ( level left right "sign" "form" -- )
+  parse-name sign-rows name-entry rot , swap , ,  parse-name counted, ;
+25 0 25 sign-row → arrow   25 0 25 sign-row -> arrow   75 0 75 sign-row ▸ subst
 
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
 kind-row ¬ term¬_
@@ -416,6 +422,8 @@ kind-row IsClosed[_] IsClosed_of
 kind-row IsClopen[_] IsClopen_of
 kind-row closure[_] closure_of
 kind-row Continuous[_,_] Continuous_of
+kind-row delta%_ deltaStx
+kind-row beta%_ betaStx
 kind-row |_| term|___|
 kind-row _[_]! term__[_]_!
 kind-row _[_]? term__[_]_?
@@ -433,8 +441,6 @@ lf-text set-current
 lf-text-private set-current
 
 \ ---- Where reading goes on after a refusal: at the words that begin a command.
-name-table: openers
-: opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
 opener omit  opener omit[
@@ -442,6 +448,7 @@ opener add_decl_doc
 opener export[  opener universe  opener universe[  opener alias  opener alias[
 opener attribute[
 opener structure  opener class  opener inductive
+opener opaque  opener register_option  opener syntax
 opener @[  opener /--  opener /-!
 opener notation  opener notation3  opener infix  opener infixl  opener infixr
 opener prefix  opener postfix  opener scoped[  opener initialize_simps_projections
@@ -459,8 +466,7 @@ opener protected  opener private  opener public  opener noncomputable
   2dup s" /-" lfa-token= if 2drop comment-skipped true exit then
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
 
-\ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
-' ascribed spelled :   ' ascribed-to-none spelled :)
+' ascribed-to-none spelled :)
 
 text-close
 base !   \ the BASE this file was loaded with

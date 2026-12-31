@@ -15,15 +15,15 @@
 \ file-stat stat-links stat-mode stat-owner stat-size stat-accessed stat-modified
 \ stat-folder? stat-plain? stat-link? stat-stream? stat-same? stat-unchanged?
 \ name-stat name-mode same-file? plain-file? file-slurped
-\ fid-stat fd-stat fid-system ext4-system nobody-writes? name-claimed name-placed
-\ name-mode! folder-gone
-\ file-locked lock-stands? file-mapped file-unmapped zero-pages
+\ fid-stat fd-stat name-claimed name-placed name-mode! folder-gone
+\ file-locked lock-stands?
 \ errno-none errno-busy errno-there errno-invalid errno-denied errno-no-call errno>ior
 \ file-opens? process-user file-rights! process-dumpable! process-dumpable?
 \ process-closed? process-limit! process-limit@ limit-memory
 \ limit-cpu limit-files process-alarm! process-stop process-number? link-text
 \ oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain pipe-ends-told
+\ interrupts-held interrupts-back uninterrupted
 \ signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, outcome.fs, decimal.fs, macro.fs, texts.fs,
 \ module.fs and Gforth's unix/libc.fs.
@@ -78,19 +78,6 @@
 \       and it was not changed in between
 \   fid-stat ( fid a-addr -- errno | 0 )  the same of a file that is open, as a name can
 \       lead elsewhere by then
-\   fid-system ( fid -- n )  the kind of file system that the open file is on, by the
-\       system's own number for it (fstatfs, f_type; ext4-system: ext2, ext3 and ext4); 0:
-\       not told
-\   nobody-writes? ( fid -- flag )  at this moment no process has the file, which is open
-\       here to be read, open for writing or mapped so: no write to it is under way, and
-\       none can come but by opening it anew. False also when the system does not tell, as
-\       of another user's file
-\   file-mapped ( addr u fid -- flag )  the first u bytes of the open file are at addr, a
-\       multiple of 4,096, without a copy: a page written to is this process's own from
-\       then on, any other follows the file. False: something is there already (it stays),
-\       or the system does not do it. file-unmapped ( addr u -- )  ends that
-\   zero-pages ( u -- addr | 0 )  u bytes of 0 from the system, which take no memory until
-\       they are written to; file-unmapped gives them back. 0: there are none
 \   errno>ior ( errno -- ior )  the system's number of an error as Gforth's File words
 \       give it; errno-none ... errno-invalid: some of those numbers
 \   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
@@ -152,6 +139,15 @@
 \   pipe-ends-told ( -- )  from now on a write into a pipe that nobody reads any more
 \       fails, here and in the copies made later; before, the system ends the process, or
 \       Gforth 1.0 THROWs
+\   uninterrupted ( i*x xt -- j*x )  xt executed whole: the user's Ctrl-C waits until it
+\       is over and THROWs then, in place of what xt gave or THROWs. For the calling
+\       thread, around calls that a THROW must not leave half done: one out of
+\       pthread_cond_wait leaves the condition unusable. (Threads that Gforth makes
+\       never get it.) May be nested: it comes after the outermost. Requests to end
+\       (SIGTERM, SIGHUP, SIGQUIT by Ctrl-\) are not held: at them Gforth ends the
+\       program at once. Without system calls nothing is held
+\   interrupts-held ( -- old )  its two halves: from now on it waits;
+\       interrupts-back ( old -- )  it is as it was before
 \
 \ Example (a copy that adds, its result read from a pipe):
 \   create sum 0 ,   pipe-open drop constant to-us constant from-it
@@ -161,9 +157,10 @@
 \   \ prints: 8 -1 0 7
 \
 \ State: scratch, some cells that a call and its reply pass through; one thread uses these
-\ words. Helpers are private in lf-lib-private. Before process-fork the
-\ caller must see to it that no other thread runs and no output waits in a buffer: a copy
-\ has neither the thread nor a way to know that the output is not its own.
+\ words (uninterrupted and its halves use none). Helpers are private in lf-lib-private.
+\ Before process-fork the caller must see to it that no other thread runs and no output
+\ waits in a buffer: a copy has neither the thread nor a way to know that the output is
+\ not its own.
 
 base @ decimal
 require ./portability.fs
@@ -194,34 +191,33 @@ lf-lib-private set-current
 
 process-copies? [if]
 [undefined] (fork) [if] require unix/libc.fs [then]
-\ The system call nr with its arguments a1 to a6: its result, an error as its number
-\ negated. (The data stack's address is kept on the C stack; the call itself destroys only
-\ rcx and r11.)
-abi-code system-call ( a1 a2 a3 a4 a5 a6 nr -- r )
-  di push
-  di ) ax mov  8 di d) r9 mov  16 di d) r8 mov  24 di d) r10 mov  32 di d) dx mov
-  40 di d) si mov  48 di d) di mov
+\ The system call nr with its arguments a1 to a5: its result, an error as its number
+\ negated. (r9, which no call of five arguments uses, holds the data stack's address; the
+\ call itself destroys only rcx and r11.)
+abi-code system-call ( a1 a2 a3 a4 a5 nr -- r )
+  di r9 mov
+  r9 ) ax mov  8 r9 d) r8 mov  16 r9 d) r10 mov  24 r9 d) dx mov
+  32 r9 d) si mov  40 r9 d) di mov
   15 c, 5 c,                              \ syscall
-  di pop  ax 48 di d) mov  48 di d) ax lea  ret
+  ax 40 r9 d) mov  40 r9 d) ax lea  ret
 end-code
 [else]
 -38 constant no-such-call                 \ ENOSYS
-: system-call ( a1 a2 a3 a4 a5 a6 nr -- r ) 2drop 2drop 2drop drop no-such-call ;
+: system-call ( a1 a2 a3 a4 a5 nr -- r ) 2drop 2drop 2drop no-such-call ;
 : fork() ( -- pid ) no-such-call ;
 [then]
-: call-1 ( a nr -- r ) >r 0 0 0 0 0 r> system-call ;
-: call-2 ( a1 a2 nr -- r ) >r 0 0 0 0 r> system-call ;
-: call-3 ( a1 a2 a3 nr -- r ) >r 0 0 0 r> system-call ;
-: call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 0 r> system-call ;
+: call-1 ( a nr -- r ) >r 0 0 0 0 r> system-call ;
+: call-2 ( a1 a2 nr -- r ) >r 0 0 0 r> system-call ;
+: call-3 ( a1 a2 a3 nr -- r ) >r 0 0 r> system-call ;
+: call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
-9 constant nr-mmap  11 constant nr-munmap
-138 constant nr-fstatfs  72 constant nr-fcntl
 4 constant nr-stat  5 constant nr-fstat  6 constant nr-lstat
 89 constant nr-readlink
 2 constant nr-open  316 constant nr-renameat2
 84 constant nr-rmdir  90 constant nr-chmod
-13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
+13 constant nr-sigaction  14 constant nr-sigprocmask
+33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  62 constant nr-kill
 157 constant nr-prctl  231 constant nr-exit-group
@@ -380,61 +376,15 @@ lf-lib set-current
   if nr-stat else nr-lstat then call-2 negate ;
 2 constant errno-none  11 constant errno-busy  17 constant errno-there
 38 constant errno-no-call  22 constant errno-invalid  13 constant errno-denied
-$ef53 constant ext4-system
-lf-lib-private set-current
-120 constant /statfs   \ its first cell is the kind
-\ fcntl's: a lease (the system refuses one for reading while anybody can write; whoever
-\ then opens the file for writing waits until it is given back, and its owner is told by a
-\ signal: here one that nobody hears, as SIGIO could end the process).
-1024 constant lease-set  10 constant signal-set
-0 constant lease-read  2 constant lease-none
-process-copies? [if]
-: fid-control ( fid cmd arg -- n )
-  {: fid cmd arg :}  fid fileno cmd arg nr-fcntl call-3 ;
-\ (The signal each time: giving a lease back takes it away. When it is refused the answer
-\ is no; a lease given all the same ends when the file is closed.)
-: leased? ( fid -- flag )
-  dup signal-set signal-child fid-control 0=
-  swap lease-set lease-read fid-control 0= and ;
-[then]
-lf-lib set-current
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
 : fd-stat ( fd a-addr -- errno | 0 ) nr-fstat call-2 negate ;
 : fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap fd-stat ;
-: fid-system ( fid -- n )
-  {: fid | b[ /statfs ] :}  0 b[ !  fid fileno b[ nr-fstatfs call-2 drop  b[ @ ;
-: nobody-writes? ( fid -- flag )
-  dup leased? if lease-set lease-none fid-control 0= else drop false then ;
 [else]
 : fd-stat ( fd a-addr -- errno ) 2drop errno-no-call ;
 : fid-stat ( fid a-addr -- errno ) fd-stat ;
-: fid-system ( fid -- 0 ) drop 0 ;
-: nobody-writes? ( fid -- false ) drop false ;
 [then]
 : errno>ior ( errno -- ior ) -512 swap - ;
-lf-lib-private set-current
-\ mmap's words: to be read and written; this process's own copy of what it writes; at the
-\ address asked for, and nothing that lies there replaced (Linux 4.17 and later).
-3 constant map-read-write   $100002 constant map-own-there
-$22 constant map-own-zeros     \ of no file, anywhere
-lf-lib set-current
-: file-unmapped ( addr u -- ) nr-munmap call-2 drop ;
-lf-lib-private set-current
-\ Whether the result of mmap is the address asked for; elsewhere (Linux before 4.17) it is
-\ undone.
-: landed? ( addr u addr' -- flag )
-  {: a u at :}  at a = if true exit then  at 0> if at u file-unmapped then false ;
-lf-lib set-current
-process-copies? [if]
-: file-mapped ( addr u fid -- flag )
-  {: a u fid :}  a u  2dup map-read-write map-own-there fid fileno 0 nr-mmap
-  system-call landed? ;
-[else]
-: file-mapped ( addr u fid -- false ) 2drop drop false ;
-[then]
-: zero-pages ( u -- addr | 0 )
-  0 swap map-read-write map-own-zeros -1 0 nr-mmap system-call 0 max ;
 lf-lib-private set-current
 12 constant errno-no-room
 \ The characters and a 0 after them, in memory of its own (0: there is none).
@@ -457,7 +407,7 @@ lf-lib-private set-current
 -100 constant working-folder    \ AT_FDCWD
 1 constant replace-nothing      \ RENAME_NOREPLACE
 : file-placed ( z-addr z-addr2 -- errno | 0 )
-  {: z z2 :}  working-folder z working-folder z2 replace-nothing 0 nr-renameat2
+  {: z z2 :}  working-folder z working-folder z2 replace-nothing nr-renameat2
   system-call negate ;
 : both-there? ( z-addr|0 z-addr2|0 -- flag ) 0<> swap 0<> and ;
 : z-asked ( c-addr u x xt -- errno | 0 )   \ xt ( z-addr x -- errno | 0 )
@@ -571,6 +521,24 @@ lf-lib set-current
   signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
 : pipe-ends-told ( -- )   \ SIGPIPE, passed over
   13 scratch-new 1 over ! 0 1 cells nr-sigaction call-4 drop ;
+\ SIGINT, as a set of signals as the system writes it: one bit each, the first for 1.
+lf-lib-private set-current
+2 constant signal-user
+1 signal-user 1- lshift constant interrupts
+0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
+\ The two sets are cells of the call's own: jobs of the pool come here at the same time.
+process-copies? [if]
+: signals-mask ( set how -- old )
+  {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
+  how new[ dup cell+ 1 cells nr-sigprocmask call-4 drop  new[ cell+ @ ;
+[else]   \ no such call, and Gforth 0.7.3 has no such cells either
+: signals-mask ( set how -- 0 ) 2drop 0 ;
+[then]
+lf-lib set-current
+: interrupts-held ( -- old ) interrupts mask-more signals-mask ;
+: interrupts-back ( old -- ) mask-this signals-mask drop ;
+: uninterrupted ( i*x xt -- j*x )
+  interrupts-held {: old :}  catch  old interrupts-back  throw ;
 : process-alarm! ( seconds -- flag )
   signal-alarm signal-plain  scratch-new 2 cells + !
   itimer-real scratch 0 nr-setitimer call-3 0= ;

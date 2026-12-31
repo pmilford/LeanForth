@@ -43,7 +43,10 @@ set-current
 bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
 variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
-:noname seeds-kind @ seeds-noted ; ' seeds-loaded replace-word
+\ (It tells their bytes too, which are others when the seeds are.)
+:noname ( -- ) seeds-kind @ seeds-noted
+  s" init.seed" seeds-kind @ seeds-own = if s" own" else s" known" then bytes-used ;
+' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
 :noname ; ' ?bodies-made replace-word
 
@@ -209,13 +212,6 @@ T{ s" Sorry --json" built  s\" \"onOtherAxioms\":3,\"onSorry\":2,\"axioms\":[\"s
 T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
-
-\ No module is given out in a run that did not look at each part (ADR 0039; none does so).
-lf-rt-private order+
-: believing ( -- n ) 1 kn kn-believed ! build-said ;
-previous
-T{ out-gone s" Free" line-for ' believing in-context
-   s" internal fault: a module file was not looked at: nothing counts" said?  s" accepted: " said? -> 5 true false }T
 
 \ Which seeds: the known ones are named in the JSON alone; own ones are said first, and no
 \ `accepted` stands without them; with others no file is run and nothing written.
@@ -481,6 +477,11 @@ T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true false false 1 false fa
 \ Another option; and --final, which believes no record.
 T{ s" All -Dx=1" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 true true true }T
 T{ s" All --final" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+\ What was made with other seeds is not taken over, whichever came first (ADR 0040).
+seeds-own seeds-kind !
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
+seeds-known seeds-kind !
+T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 true true true 1 false false false }T
 \ A part that is not what the record says, or is gone, and a record that is gone or cut short:
 \ the module is made again, and is the same.
 : one-again? ( c-addr u -- n base? one? two? same? )   \ after that was done in DIR
@@ -761,6 +762,9 @@ T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o 
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T
+\ (It reads no module file that it did not make, so nothing ahead.)
+T{ s" Base --source x -o y --loaders 2" s" usage: build " line-says  build-usage string-text s" --loaders" holds
+   -> 4 true false }T
 T{ s" Base --source /none/such -o y" s" --source: there is no folder '/none/such'" line-says -> 4 true }T
 T{ src s" -o: it would be among the sources" dir-says  src s" /in" s+ s" -o: it would be among the sources" dir-says
    src s" /in" s+ file-status nip 0<> -> 4 true 4 true true }T

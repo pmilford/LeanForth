@@ -76,6 +76,7 @@ BYTE_MODULES = {
     "src/cli/build.fs": "the characters of a module's name that make it another file's",
     "src/cli/text-out.fs": "the slashes of a file's name, folder by folder",
     "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
+    "src/bridge/load-ahead.fs": "a line's first character says what is needed of its module",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
     "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
     "src/il/decls.fs": "a runtime word's name is made from C's a byte at a time (_ to -); the "
@@ -205,6 +206,9 @@ INTERPRETED_PARSING = {"char", "'"}
 COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
              "macro:": True, "rt-macro:": True, ";macro": False, "prim:": True, "prim1:": True, "prim2:": True}
 NAMED = {":", "macro:", "rt-macro:", "prim:", "prim1:", "prim2:"}   # outside a definition, those that read the name they define
+# Words of src/text and src/lib that read names outside a definition, IF and REPEAT among
+# them, and how many; 0: all to the end of the line.
+NAMES_READ = {"spelled": 1, "bracket:": 3, "these-names": 0, "forms:": 0}
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)
@@ -281,19 +285,23 @@ def interpreted(text):
     """(line, word) for compile-only words outside colon definitions. The word
     after a parsing word (POSTPONE ;, [CHAR] [) is its argument: it neither
     starts nor ends compiling, and so is the name a definition gives."""
-    found, compiling, parsed = [], False, False
+    found, compiling, parsed = [], False, 0   # parsed: how many words are names now
     for lineno, line in enumerate(text.splitlines(), 1):
         for tok in line.split():
             low = tok.lower()
             if parsed:
-                parsed = False
+                parsed -= 1
                 continue
             named = low in NAMED and not compiling
             if low in COMPILING:
                 compiling = COMPILING[low]
             elif not compiling and low in COMPILE_ONLY:
                 found.append((lineno, tok))
-            parsed = named or low in PARSING
+            parsed = int(named or low in PARSING)
+            if low in NAMES_READ and not compiling:
+                if NAMES_READ[low] == 0:
+                    break
+                parsed = NAMES_READ[low]
     return found
 
 

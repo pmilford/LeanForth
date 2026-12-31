@@ -57,7 +57,6 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : last-step+ ( p -- ) newest op-steps @ over widen  last-step swap part+ drop ;
 \ A finished step; the one behind <;> joins the one before it. Those of <;>[ have a ;
 \ between them in Lean.
-: newest-is? ( style -- flag ) opened# if newest op-style @ = else drop false then ;
 : ?parted ( -- )
   each-signs newest-is? last-step 0<> and if s" ;" stands-for last-step+ then ;
 : step+ ( p -- )
@@ -164,15 +163,14 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   dup 2 < s" a chain has a relation and its proof for each step" ?refuse ;
 : chain-ended ( v1 .. vn -- p )
   values ?pairs pairs  newest op-head @ swap part+ newest-forgotten ;
-: list-style? ( style -- flag )
-  dup rule-signs = over using-of or 0<> swap comma-signs = or ;
-defer discharger-ended? ( -- flag )   \ blocks.fs
-: newest-style ( -- style | 0 ) opened# if newest op-style @ else 0 then ;
-: step-list-ended? ( i*v -- j*v flag )   \ true: the word ] closed something of a step
-  discharger-ended? if true exit then  newest-style {: style :}
-  style chain-signs = if chain-ended true exit then
-  style by-chain-signs = if chain-ended step+ true exit then
-  style list-style? dup if drop style list-ended true then ;
+: step-list-ended ( i*v -- ) newest-style list-ended ;
+' step-list-ended at-square rule-signs closes
+' step-list-ended at-square using-signs closes
+' step-list-ended at-square using!-signs closes
+' step-list-ended at-square comma-signs closes
+' chain-ended at-square chain-signs closes
+: by-chain-ended ( v1 .. vn -- ) chain-ended step+ ;
+' by-chain-ended at-square by-chain-signs closes
 : chain-begun ( -- )
   ?open s" calc" stands-for level-lead 0 whole swap part+ chain-signs list-open ;
 : by-chain-begun ( -- )
@@ -290,9 +288,8 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   s" <;>" stands-for last-step+  newest op-noted on ;
 : each-begun ( -- )   \ <;>[ a step for each goal ]
   then-step  s" [" stands-for wrapped 0 each-signs block-opened ;
-: each-ended? ( -- flag )   \ true: the word ] ended it
-  each-signs newest-is? 0= if false exit then
-  steps-done s" ]" stands-for part+ step+ true ;
+: each-ended ( -- ) steps-done s" ]" stands-for part+ step+ ;
+' each-ended at-square each-signs closes
 
 \ ---- Steps with steps in them.
 : steps-begun ( -- )   \ by
@@ -447,6 +444,7 @@ defer discharger-ended? ( -- flag )   \ blocks.fs
   s" one value stands before 'end'" 1 ?at-most 1 ?values
   newest op-head @ swap alone part+  name-token ?fact-name
   newest op-word 2@  newest-forgotten  2dup anonymous? if 2drop else local+ then step+ ;
+' fact-ended at-end fact-signs closes
 
 \ ---- A step of Lean's: by-lean[ ... ]lean, and a hole with a name.
 : lean-step ( p -- ) ?steps wrapped step+ ;

@@ -201,8 +201,8 @@ reason = "machine code runs on an engine that it was not made for"
 [[fault]]
 id = "native-any-version"
 file = "src/lib/native/known-engine.fs"
-old = '''a u known-version?  sum'''
-new = '''true  sum'''
+old = '''s" 1.0.2" str=  sum'''
+new = '''2drop true  sum'''
 test = "scripts/gforth-fast tests/lib/native/rules.fs"
 reason = "a Gforth whose compiler was never looked at counts as known when its primitives are the same"
 

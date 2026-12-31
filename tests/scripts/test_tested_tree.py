@@ -89,7 +89,7 @@ class Records(Base):
         self.assertEqual(record["tree"], self.repo.git("rev-parse", "HEAD^{tree}"))
         self.assertEqual(record["commit"], self.repo.git("rev-parse", "HEAD"))
         self.assertEqual((record["suite"], record["exit"], record["gforth"], record["lean_cache"]),
-                         ("test-lib", 0, "gforth 1.0.0 stub", "1"))
+                         ("test-lib", 0, "gforth 1.0.2 stub", "1"))
         self.assertEqual(record["lean"], "Lean (version 4.35.0, stub)")
         self.assertEqual(record["date"], f"{TODAY} 12:00:00")
         self.assertEqual(record["command"], "make test-lib JOBS=2")
@@ -272,15 +272,15 @@ class Tier(Base):
         self.repo.commit("Makefile")
         out = self.assertRan(self.tier("--dry-run", LEANFORTH_TOOLS=str(elsewhere), LF_GFORTH_FAST=""))
         lean = f"LEAN={elsewhere}/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
-        self.assertIn(f"test would run: make test JOBS=2 LEAN_CACHE=1 GFORTH={elsewhere}/gforth/bin/gforth {lean}",
+        self.assertIn(f"test would run: make test JOBS=2 LEAN_CACHE=1 GFORTH={elsewhere}/gforth-1.0.2/bin/gforth {lean}",
                       out)
         self.assertIn(f"testfast would run: make test-unit JOBS=2 LEAN_CACHE=1 "
-                      f"GFORTH={elsewhere}/gforth/bin/gforth-fast {lean}", out)
-        given = elsewhere / "gforth/bin/gforth"
+                      f"GFORTH={elsewhere}/gforth-1.0.2/bin/gforth-fast {lean}", out)
+        given = elsewhere / "gforth-1.0.2/bin/gforth"
         out = self.assertRan(self.tier("--dry-run", "--gforth", str(given), "--lean", "lean-stub-on-path",
                                        LF_GFORTH_FAST=""))
         self.assertIn(f"make test JOBS=2 LEAN_CACHE=1 GFORTH={given} LEAN=lean-stub-on-path", out)
-        self.assertIn(f"GFORTH={elsewhere}/gforth/bin/gforth-fast", out)
+        self.assertIn(f"GFORTH={elsewhere}/gforth-1.0.2/bin/gforth-fast", out)
 
     def test_library_tier_runs_each_suite(self):
         self.repo.write("src/lib/free.fs", ": free-word 1 ;\n")
@@ -414,7 +414,7 @@ class Tier(Base):
             self.assertRan(self.records_tool("lookup", "--", *lib))
 
     def fast(self):
-        return str(self.repo.path / ".tools/gforth/bin/gforth-fast")
+        return str(self.repo.path / ".tools/gforth-1.0.2/bin/gforth-fast")
 
     def test_daily_command_runs_the_full_tier_without_the_cache(self):
         """Owner, 2026-11-17: the daily full run is its own command, never forced by a tier."""
@@ -534,7 +534,7 @@ class Tier(Base):
         """gforth-fast prints Gforth 1.0's version; its records name the engine."""
         self.assertRan(self.records_tool("record", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
         [record] = self.records()
-        self.assertEqual(record["gforth"], "gforth 1.0.0 stub (gforth-fast)")
+        self.assertEqual(record["gforth"], "gforth 1.0.2 stub (gforth-fast)")
         self.assertEqual(self.repo.logged(), ["gforthfast tests/lib/a.fs"])
         self.assertRan(self.records_tool("lookup", "--", "make", "test-lib"), 1)
         self.assertRan(self.records_tool("lookup", "--", "make", "test-lib", f"GFORTH={self.fast()}"))
@@ -645,10 +645,11 @@ class DataOutsideGit(unittest.TestCase):
             **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
             "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-index": "SEED", "test-elab-seeds": "SEED",
             "test-elab-make-seeds": "SEED",
-            "test-elab-build": "SEED", "test-elab-mapped": "SEED", "test-elab-checked": "SEED",
+            "test-elab-build": "SEED", "test-elab-loaders": "SEED",
             "test-elab-ways": "SEED",
             "test-elab-all": "SEED",
-            "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
+            **{f"test-elab-text-{part}": "SEED" for part in range(1, 5)},
+            "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
             **{f"test-elab-parallel-{part}": "SEED" for part in ("right", "refused", "lost", "kept")},
             "test-elab-fast-words": "SEED", "test-elab-fast-command": "SEED", "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",
             "test-elab-output": "SEED", "test-elab-output-all": "SEED",
@@ -688,11 +689,11 @@ class DataOutsideGit(unittest.TestCase):
 
     def test_the_parts_of_the_elab_corpus_are_all_of_it(self):
         sys.path.insert(0, str(ROOT / "tests/elab"))
-        import elab_corpus, elab_modules
+        import elab_corpus, elab_modules, elab_text
         corpus = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
         modules = [case[1] for case in elab_modules.sections(ROOT / "tests/elab/modules.txt") if case[0] == "case"]
         for name, stem, cases in (("ELAB_PARTS", "test-elab", corpus), ("MODULE_PARTS", "test-elab-modules", modules),
-                                  ("LISTED_PARTS", "test-elab-listed", modules)):
+                                  ("LISTED_PARTS", "test-elab-listed", modules), ("TEXT_PARTS", "test-elab-text", elab_text.CONVERTED)):
             with self.subTest(name=name):
                 made = re.search(rf"^{name} := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
                 self.assertEqual(made, [f"{stem}-{i + 1}" for i in range(len(made))])
@@ -823,7 +824,7 @@ class Push(Base):
         self.assertIn("--base origin/main\n", out)
         for text in ("progress 0; forth-quality 0; verdict-version 0; suites exit 0", "tier docs", "targets ran: exit 0",
                      "not run (tier docs does not reach them): test, testfast, check-rest",
-                     "daily run: none recorded", "gforth 1.0.0 stub"):
+                     "daily run: none recorded", "gforth 1.0.2 stub"):
             self.assertIn(text, line)
         self.assertEqual([r["suite"] for r in self.records()], ["check-docs"])
         # A code change: its full tier, once, with the cache; the daily run stays its own command.

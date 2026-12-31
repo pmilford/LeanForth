@@ -57,19 +57,18 @@ name-table: programs
 
 \ ---- A string: one token, whatever stands in it.
 \ c-addr' is where the quote stands that closes the one at the beginning of c-addr u;
-\ false: none does in this line.
+\ false: none does. (A text can go on over lines, as Lean's.)
 : past-escape ( c-addr u -- c-addr' u' )   \ \" ends no string
   2dup s" \" string-prefix? if 2 else 1 then over min /string ;
 : string-ends? ( c-addr u -- flag )
-  dup 0= if 2drop true exit then
-  2dup s\" \"" string-prefix? if 2drop true else s\" \n" string-prefix? then ;
+  dup 0= if 2drop true else s\" \"" string-prefix? then ;
 : string-end ( c-addr u -- c-addr' flag )
   1 /string  begin 2dup string-ends? 0= while past-escape repeat
   2dup s\" \"" string-prefix? nip ;
 : string-token ( c-addr u -- c-addr u' )   \ all of a string that begins there
   drop dup rd rd-text 2@ + over - string-end
   0= s" no quote ends this text" ?refuse
-  1+ over -  2dup token! 2dup ?shown ;
+  1+ over -  2dup token!  2dup ['] ?shown lines-each ;
 : string-token? ( c-addr u -- flag ) s\" \"" string-prefix? ;
 
 \ simp[[ high ]], to_additive[[ ( attr := simp ) ]]: each token that the attribute's own
@@ -117,6 +116,7 @@ name-table: programs
 : declaring ( c-addr u -- )
   own-name! rd rd-declares on  here-token command+  in-header rd rd-phase ! ;
 : declaration ( "name" -- ) heading declared-name declaring ;
+: opaque-named ( "name" -- ) declaration rd rd-valueless on ;
 : unnamed ( -- ) heading the-token own-name! in-header rd rd-phase ! ;
 : instance-name ( "name" -- )
   declared-name 2dup anonymous? if 2drop else declaring then ;
@@ -155,24 +155,30 @@ name-table: programs
   name-token anonymous? 0= if here-token command+ then ;
 : block-named ( "name" -- ) heading name-or-none+ command-done ;
 : namespace-named ( "name" -- ) act+ block-named ;
-: names-heading ( c-addr u -- ) ?closed none-taken command-new stands-for command+ ;
+: names-heading ( c-addr u -- )
+  ?closed none-taken command-new stands-for command+ ;
 : names-command ( "name" -- ) heading name-token 2drop here-token command+ command-done ;
-: opened-one ( "name" -- ) act+ names-command ;
+: opened-one ( "name" -- ) act+ names-command  the-token open-noted ;
 \ open[ A ] only[ b c ]: these names of A.
 : some-of ( "names ]" -- )
   s" (" stands-for wrapped names-to s" )" stands-for part+ command+ ;
 \ open[ A ] hiding[ b c ]: all but these.
 : all-but ( "names ]" -- )
   s" hiding" stands-for command+ level-max closed whole names-to command+ ;
-: names-all ( "names ]" -- )   \ the word is Lean's with a bracket behind it
-  the-token 1- names-heading  level-max closed whole names-to command+
-  s" only[" ahead? if some-of else s" hiding[" ahead? if all-but then then
+: bracketed-heading ( "names ]" -- )   \ the word is Lean's with a bracket behind it
+  the-token 1- names-heading  level-max closed whole names-to command+ ;
+: names-all ( "names ]" -- ) bracketed-heading command-done ;
+\ (What open[ ] and open-scoped[ ] have between their brackets was read as names. Behind
+\ only[ ] and hiding[ ] Lean opens no signs for the command behind `in`.)
+: opened-all ( "names ]" -- )   \ open[ and export[
+  act+ bracketed-heading
+  s" only[" ahead? if some-of else
+  s" hiding[" ahead? if all-but else [: 2@ open-noted ;] variables-each then then
   command-done ;
-: opened-all ( "names ]" -- ) act+ names-all ;
 : scoped-all ( "names ]" -- )   \ open-scoped[
   act+
   s" open" names-heading  s" scoped" stands-for level-max closed whole swap part+
-  names-to command+ command-done ;
+  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;
 : option-set ( "name" "value" -- )   \ set_option
   heading here-place drop named-only act-at  name-token 2drop here-token command+
   next-token nip 0= s" a value stands behind the option's name" ?refuse
@@ -195,8 +201,9 @@ name-table: programs
   the-token 1- 2dup names-heading own-name!  in-header rd rd-phase !
   alias-names command+ ;
 
-\ (A structure can end without fields: its header is all.)
-: header-ends? ( -- flag ) rd rd-record @ in-header? and ;
+\ (A structure can end without fields, opaque without a value: the header is all.)
+: header-ends? ( -- flag )
+  rd rd-record @ 0<> rd rd-valueless @ or in-header? and ;
 : name-ended ( "name" -- ) name-token ?own-end command-done ;
 : all-taken ( | v -- )   \ the last value, or what else stands before `end`
   header-ends? if ?header statement-taken exit then  ?in-body

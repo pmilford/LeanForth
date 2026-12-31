@@ -55,26 +55,16 @@ T{ fs sums-begin names-taken 3 all-read fs sums-end  outcome-invalid fs sum-faul
 : line-for? ( k -- flag ) line-of 0 fs sums-files slab-at fs sum-line? ;
 T{ fs sums-begin 1 all-read  0 line-for? 1 line-for? -> 0 true false }T
 
-\ A sum at once, where this host makes it so; the files from one on taken back and read again.
-: now-sum? ( k -- flag )   \ the last file's sum, there by now, is file k's
-  content$ bytes forth-sha256  fs sum-now dup if 32 bytes 32 compare 0= then ;
-T{ fs sums-begin throw fs sum-now  fs sums# fs sums-cut  fs sums# -> 0 0 }T
-: cut-again ( -- n )   \ files 0, 1, 2; then 2 again in the place of 1
-  fs sums-begin throw 3 all-read  1 fs sums-cut fs sums#  2 reads ;
-T{ cut-again  fs sums-end  fs sums#  0 right?  1 fs sum-file s" empty.txt" compare
-   1 sum$ s" e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" compare
-   -> 1 true 2 true 0 0 }T
-T{ fs sums-begin throw 1 reads fs sums-end drop 1 now-sum? 0 now-sum? -> true false }T
+
 
 [defined] replace-word sum-program nip 0<> and process-copies? and [if]
-: none ( sums -- false ) drop false ;
-' none ' system-sums? replace-word
+: none ( -- false ) false ;
+' none ' system-sha256? replace-word
 \ The second way. (The files are some seconds old for it: the clock's doubt is taken off.)
 : later ( -- ) clock-doubt 1+ 1000 * sleep-ms ;
 later
 T{ fs sums-begin 3 all-read states -> 0 222 }T
 T{ fs sums-end 3 all-right? states -> true true 111 }T
-T{ fs sums-begin 1 all-read fs sum-now fs sums-end 0 now-sum? -> 0 0 true true }T
 \ (A name that the program writes otherwise has no line, so no sum, and the others have.)
 T{ fs sums-begin 4 all-read fs sums-end states -> 0 false 1110 }T
 \ Many commands: more names than one takes.

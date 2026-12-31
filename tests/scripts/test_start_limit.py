@@ -125,9 +125,10 @@ class Options(unittest.TestCase):
         """The launcher takes --lean-path itself, among the leading options: it must know which of
         elab's take a value. Those are read here from the words that take one."""
         source = "".join((ROOT / "src/cli" / name).read_text(encoding="utf-8") for name in ("elab.fs", "elab-all.fs"))
-        named = r'^  s" (--[a-z-]+)" option-is if (?:.*\bvalue-arg\b|al al-\w+ true)'
+        taking = "|".join(map(re.escape, ["value-arg", *re.findall(r"^: (\S+) .*\bvalue-arg\b", source, re.M)]))
+        named = rf'^  s" (--[a-z-]+)" option-is (?:dup )?if (?:.*(?<!\S)(?:{taking})(?!\S)|al al-\w+ true)'
         valued = sorted({*re.findall(named, source, re.M), "--seeds"})
-        self.assertLessEqual({"--all", "--jobs", "--free", "--results", "--compare", "--packed"}, set(valued))
+        self.assertLessEqual({"--all", "--jobs", "--free", "--results", "--compare", "--packed", "--loaders"}, set(valued))
         with tempfile.TemporaryDirectory() as folder:
             fake = Path(folder) / "gforth"
             fake.write_text('#!/bin/sh\nshift 11\necho "$LEAN_PATH: $*"\nexit 100\n', encoding="utf-8")
@@ -141,20 +142,20 @@ class Options(unittest.TestCase):
 
 class MakeSeeds(unittest.TestCase):
     def test_the_pinned_gforth_is_found(self):
-        """scripts/make-seeds.sh without GFORTH: 1.0.2 of .tools, else 1.0.0, as bin/leanforth takes them (made-up engines)."""
+        """scripts/make-seeds.sh without GFORTH: 1.0.2 of .tools, also beside 1.0.0 (made-up engines)."""
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)
             (root / "scripts").mkdir()
             for script in ("make-seeds.sh", "start-limit.sh"):
                 shutil.copy(ROOT / "scripts" / script, root / "scripts")
             env = {k: v for k, v in os.environ.items() if k != "GFORTH"}
-            for version in ("gforth", "gforth-1.0.2"):   # the older one alone, then both
+            for version in ("gforth", "gforth-1.0.2"):
                 engine = root / ".tools" / version / "bin" / "gforth"
                 engine.parent.mkdir(parents=True)
                 engine.write_text(f"#!/bin/sh\necho {version}\n")
                 engine.chmod(0o755)
-                run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
-                self.assertEqual((run.returncode, run.stdout, run.stderr), (0, version + "\n", ""))
+            run = subprocess.run([root / "scripts" / "make-seeds.sh", "--index", root], env=env, text=True, capture_output=True)
+            self.assertEqual((run.returncode, run.stdout, run.stderr), (0, "gforth-1.0.2\n", ""))
 
     def test_the_seeds_are_made_by_leanforth(self):
         """scripts/make-seeds.sh NEW-DIR runs bin/leanforth seeds on the module files beside LEAN; without seeds to run on it says what to do."""

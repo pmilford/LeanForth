@@ -25,13 +25,11 @@ end both_ways
 /-! Names like that in a value and in a statement: there each number counts. -/
 def which
   Lean.Name
-:= Lean.Name.anonymous lean[ "_hyg" ]lean Lean.Name.mkStr 1 Lean.Name.mkNum
+:= Lean.Name.anonymous "_hyg" Lean.Name.mkStr 1 Lean.Name.mkNum
 end which
 
 theorem named
-  Lean.Name explicit: n
-    n Lean.Name.anonymous lean[ "_hyg" ]lean Lean.Name.mkStr 1 Lean.Name.mkNum =
-  ∃
+  Lean.Name explicit: n n Lean.Name.anonymous "_hyg" Lean.Name.mkStr 1 Lean.Name.mkNum = ∃
 := << _ rfl >>
 end named
-\ Made by bin/leanforth convert; SHA-256 of all before this line: de58c0b12d7b79f1a99e8ac6ac0320468caffab60fd0aaa840b727a610b2e879
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 282c7f4c24bc21c08cb9d673d29f75d36beaf26c34caaef023b0541f590a50eb

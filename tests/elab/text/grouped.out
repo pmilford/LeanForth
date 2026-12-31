@@ -1,0 +1,98 @@
+
+---- LeanForth's report ----
+A.term_′: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.term_⟪_⟫: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.term_⊹_: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.term_⊕⊕_: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.term♯_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.ParserDescr
+A.one: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+term_′: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+term_⟪_⟫: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+term_⊹_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+term_⊕⊕_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+postfix_sign: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: ∀ (n : Nat), (n + 2).pred.succ = n + 2
+mixed_sign: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: (1 + 2) * 3 = 9
+left_side: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: (1 + 2) * 3 = 9
+right_side: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: (2 + 1) * 3 = 9
+opened_by_lean: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: (1 + 2) * 3 = 9
+opened_with_another: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: (1 + 2) * 3 = 9
+before_a_field: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: (Nat.succ 3).succ = 5
+term_⊗⊗_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+strong: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+of_own_name: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: (1 + 2).mul 3 = 9
+in_a_row: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: ∀ {a b c : Nat}, a = b → b = c → a = c
+side_by_side: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  proved: ∀ {a b c : Prop}, ((a → b) → c) → (a → b) → c
+behind_a_name: accepted; axioms: propext, Quot.sound; uses 1510 imported constants, all checked in this run
+  proved: ∀ (n : Nat), n + 1 > 0
+C.term♭_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.ParserDescr
+C.term_♮: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+C.term_⟦⟦_⟧⟧: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+C.term_⊙_: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+C.one: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+tight_prefix: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+tight_postfix: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+tight_mixed: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+strict: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+prefix_alone: accepted; axioms: none; uses 4 imported constants, all checked in this run
+  type: (Nat → Nat) → Nat → Nat
+prefix_alone_is: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: prefix_alone Nat.succ 1 = 3
+    uses of this file: prefix_alone
+postfix_alone: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  type: (Nat → Nat) → Nat → Nat
+postfix_alone_is: accepted; axioms: none; uses 21 imported constants, all checked in this run
+  proved: postfix_alone Nat.succ 0 = 0
+    uses of this file: postfix_alone
+mixed_alone: accepted; axioms: none; uses 36 imported constants, all checked in this run
+  type: (Nat → Nat) → Nat → Nat
+mixed_alone_is: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: mixed_alone Nat.succ 1 = 6
+    uses of this file: mixed_alone
+read_again: accepted; axioms: none; uses 25 imported constants, all checked in this run
+  type: Nat
+read_again_is: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  proved: read_again = 24
+    uses of this file: read_again
+term⟐__: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+D.term⟐__: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.ParserDescr
+D.one: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+side_by_side_values: accepted; axioms: none; uses 17 imported constants, all checked in this run
+  proved: ∀ (f : Nat → Nat) (x : Nat), (f x, 1).snd = 1
+Can change what the words after it mean: namespace (3), postfix (4), notation (8), prefix (3), infixl (5), open-scoped[ (5), lean[ (2), open (1), infix (1); the first at 4:0
+accepted: 44 declarations and 39 more the elaborator made for them; refused: 0
+imported constants: 1849 reached and checked in this run; the other 64123 were not reached and not checked
+status 0

@@ -164,15 +164,15 @@ texts-end constant seed-roots
 : built-here? ( c-addr u -- flag )
   2dup module-named {: a u name :}
   ss ss-record record-free  name ss ss-record rc-name !
-  a u record-stands? if a u parts-named dup parts-ours? swap dec else false then
+  a u record-stands? if a u parts-of-module dup parts-ours? swap dec else false then
   name dec ;
 : ours+ ( -- ) 1 ss ss-ours +!  ss ss-record rc-own-seeds @ if 1 ss ss-own +! then ;
-: module-met ( c-addr u -- )
+: module-counted ( c-addr u -- )
   1 ss ss-modules +!  2dup built-here? if 2drop ours+ exit then
   ss ss-other @ if 2drop else module-named ss ss-other ! then ;
 : opened-file ( name-addr name-u mark sum-addr sum-u -- )
   2drop drop  2dup ss ss-folder @ in-that? >r  2dup s" .olean" text-ends? r> and
-  if module-met else 2drop then ;
+  if module-counted else 2drop then ;
 : modules-asked ( -- )
   mk-empty-array ss ss-sums held!  bd bd-rest 2@ ['] opened-sum+ units-files
   bd bd-rest 2@ ['] opened-file units-files ;

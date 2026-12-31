@@ -57,6 +57,23 @@ T{ a b arrow 26 nothing placed s" ( a -> b )" made= -> true }T
 T{ a level-max level-max placed s" a" made= -> true }T
 T{ a b plus 65 nothing placed piece-end 66 = -> true }T
 T{ a b plus 66 nothing placed piece-end closed = -> true }T
+\ How tightly a sign binds is a guess, and with a wrong one the text says something else; then
+\ parentheses are asked for around each value of a sign, for that text alone.
+: grouping ( level left right -- p )   \ a + b * c, + made first; the strengths are a guess
+  {: level left right :}  pieces-clear s" a b + c *" pieces-text!
+  s" a" 0 1 token  b nothing nothing placed {: a' b' :}  level right whole
+  a' left level placed part+  s" +" 4 5 token part+  b' part+ operands-marked {: ab :}
+  70 71 whole  ab 70 70 placed part+  s" *" 8 9 token part+  s" c" 6 7 token part+  operands-marked ;
+T{ 80 80 81 grouping s" a + b * c" made= -> true }T     \ a wrong guess: no parentheses
+T{ 80 80 81 grouping true operands-closed s" ( ( a + b ) * c )" made=  operands-closed?  false operands-closed -> true true }T
+\ They stand in the text alone: each token is the same piece, with the text that it has there.
+T{ 80 80 81 grouping dup made-text 2drop  first-part last-part made-token s" b" str=  2 place-nth place-text s" b" str= -> true true }T
+T{ 80 80 81 grouping false operands-closed s" a + b * c" made= -> true }T
+\ No blank goes before a parenthesis where none stood before the value.
+: tight-value ( -- p )   \ f with a + b behind it, no blank between
+  pieces-clear s" f a b +" pieces-text!  0 closed whole s" f" 0 1 token part+
+  0 closed whole s" a" 2 3 token glued part+ s" +" 6 7 token part+ s" b" 4 5 token part+ operands-marked  part+ ;
+T{ tight-value s" fa + b" made=  true operands-closed  tight-value s" f(a + b )" made=  false operands-closed -> true true }T
 \ The parentheses stand at the ends of what they hold.
 T{ 0 closed whole s" a" 7 8 token part+ level-max nothing placed made-text 2drop
    0 text-place 2 text-place 4 text-place -> 7 7 8 }T
@@ -166,6 +183,15 @@ T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-
 \ ---- A sign of Lean's is met by a token that is no name; a block of steps is known by its end.
 : sign-placed ( -- ) pieces-clear  s" usr" 0 3 lean-sign made-text 2drop ;
 T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met unmet -> true 0 }T
+\ Nor may a sign be read for the name of a variable; and parentheses that make a function of a
+\ `·` must be a word's (by-parens), not the reader's own.
+: variable-placed ( -- ) pieces-clear  s" usr" 0 3 token  dup piece piece-local on  made-text 2drop ;
+T{ variable-placed 0 3 true token-met unmet  variable-placed 0 3 false token-met unmet 0<> -> 0 true }T
+: all-tokens-met ( -- ) 0 1 false token-met  2 3 true token-met  4 5 false token-met ;
+: closed-by ( xt -- flag )   \ ( b ) by that word: is something unmet, once Lean closes a · there
+  pieces-clear  s" b" 0 1 token swap execute made-text 2drop
+  all-tokens-met unmet throw  0 dot-closed  unmet 0<> ;
+T{ ' parenthesized closed-by  ' by-parens closed-by -> true false }T
 : block-in ( -- p ) 0 closed whole s" b" 0 1 token part+ steps-on ;
 \ A rule with a mark: seen from what holds it; its own marks are taken off, and one inside is told.
 : ruled ( p -- p' ) 0 closed whole s" ↑" 0 3 lean-sign part+ swap part+ rule-on ;

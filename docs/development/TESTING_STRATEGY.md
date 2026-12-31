@@ -18,7 +18,7 @@ copyright notice to remain if redistributed.
 Printing an error alone is insufficient for CI. The test adapter assigns the
 tester's `ERROR-XT` to print the assertion and throw, so the process fails on
 the first error. `make test-harness` checks a passing test and two deliberate
-failures. This adapter and the core tests pass locally with Gforth 1.0.0 and
+failures. This adapter and the core tests pass locally with Gforth 1.0.2 and
 the Ubuntu 24.04 Gforth 0.7.3 package extracted into a temporary directory.
 CI runs `make test` on Ubuntu's Gforth package and `make check`, which adds
 every pinned-Lean comparison, on pinned Gforth 1.0.2 and Lean 4.35.0. Both are
@@ -697,7 +697,7 @@ each other).
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
   (`test-elab-1` to `-5`, `test-elab-modules-1` to `-4`, `test-elab-compare`, `test-elab-assumed`, `test-elab-index`, `test-elab-seeds`, `test-elab-make-seeds`, `test-elab-ways`,
-  `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text`,
+  `test-elab-all`, `test-elab-listed-1` to `-3`, `test-elab-text-1` to `-4`,
   `test-two-ways`, `test-elab-final-verdicts`, `-number`, `-lists`, `test-elab-kept-same`,
   `-default`, `-modules`, `-store`, `-closed`, `-list`, `-twins`, `-output`, `test-elab-parallel-right`,
   `-refused`, `-lost`, `-kept`, `test-elab-warm-same`, `-asks`, `-closed`, `-stated`, `-after`, `-beside`, `-ends`, `test-elab-fast-words`, `-command`, `test-il-init`, `-lean`,
@@ -973,7 +973,7 @@ the suite `testcode` (`make test-both-ways` with that `GFORTH`), the targets sid
 | Unit tests of the kernel, the core, the import, the libraries, the runtime, the front end, tactics | `test-core`, `test-kernel-*`, `test-lib`, `test-olean`, `test-rt`, `test-front`, `test-tactic-*` and the like | plain gforth; gforth-fast as well (`testfast`) | `testcode`; the files with a `native` row in `hosts-excluded.ratchet` as Forth (they put another word in place of one of ours, or compare compiled cells) |
 | The command line; hostile and damaged proofs; limits; several workers | `test-cli-1` to `-4`, `test-cli-checker`, `test-parallel-stress`, `test-relaxed`, `test-run-records`, `test-depth-*` | plain gforth | `testcode` |
 | Comparisons with pinned Lean | `test-*-differential`, `reference-inductive`, `reference-compact-init`, `reference-front` and the like | plain gforth | `testcode`; those that run Lean alone once |
-| Files elaborated and checked | `test-elab-modules-*`, `-listed-*`, `-all`, `-text`, `-output*`, `-compare`, `-assumed`, `test-two-ways`, `test-il-*` | plain gforth | `testcode` |
+| Files elaborated and checked | `test-elab-modules-*`, `-listed-*`, `-all`, `-text-*`, `-output*`, `-compare`, `-assumed`, `test-two-ways`, `test-il-*` | plain gforth | `testcode` |
 | `--final`, `--jobs`, kept results | `test-elab-final-*`, `test-elab-parallel-*`, `test-elab-kept-*` | plain gforth | `testcode` |
 | The corpus and its wrong twins | `test-elab-1` to `-5` | in the target itself | in the target itself, and both reports compared: once in the tier |
 | Programs and their proofs | `test-program*`, `reference-program-*`, `program-clamp-record` | plain gforth | `testcode` |
@@ -994,19 +994,12 @@ targets took, on a shared machine; the processor time of the three was 0.8 of th
 **Measured** in the full run of batch 4 (2026-12-29, 6 jobs, a shared machine): on Gforth 1.0.2 `testcode` took 5.1 hours of targets, the tests as Forth 13.6,
 the planted faults 2.1. Every target that runs both ways has passed both ways there.
 
-### Gforth 1.0.0 beside 1.0.2 (2026-12-30)
+### Gforth versions (2026-12-31)
 
-Gforth 1.0.2 is the default since batch 4 (2026-12-29), and the full tier runs on it: as Forth, as machine code, planted faults and coverage. Gforth 1.0.0, which
-is used where only it is installed, gets a short list before a batch goes to `main`:
-
-- `make test` on its `gforth` and `make test-unit` on its `gforth-fast`;
-- as Forth on its `gforth`: `reference-cli`, `reference-front`, `test-elab-1` (a fifth of the corpus with its wrong twins), `test-elab-final-verdicts`,
-  `test-elab-kept-same`, `test-elab-warm-same`, `test-elab-fast-command` (the command as users have it).
-
-**Why no more:** in batch 4 all 191 groups of tests that ran as Forth on both versions passed on both. The other groups took 10 of 13.2 hours there, and what
-they test is LeanForth's own words, not the engine. **Not tested on 1.0.0:** the rest of the elab, `--final`, `--kept` and `warm` tests, planted faults, coverage,
-and the run on machine code. When a failure shows on 1.0.0 alone, the groups beside it
-join the list.
+The tests run on Gforth 1.0.2: as Forth, as machine code, planted faults and coverage. Gforth 0.7.3 stays as the host that shows that the
+sources are portable (`make test-hosts`, `make daily`). Gforth 1.0.0 is not tested any more, as the owner dropped it on 2026-12-30
+([decision](../project/OWNER_DECISIONS.md)): `bin/leanforth` refuses it and says how to install 1.0.2
+(`tests/scripts/test_gforth_pin.py`, faults `gforth-pin-*`), and no script takes one from `.tools/gforth`.
 
 ### Unit and end-to-end tests (owner, 2026-11-14)
 

@@ -22,9 +22,10 @@
 \
 \ ?execute ( i*x xt|0 -- j*x ) runs an optional hook: the xt, or
 \ nothing for 0 (a cell that holds a caller's word or none).
+\ asked-or-0 ( x1 x2 xt|0 -- n|0 ) asks one, xt ( x1 x2 -- n ): 0 when there is none.
 \
 \ Interface: /xt-table xt-table: xt-table! xt-table@ xt-table-size
-\ xt-table-default ?execute; every other word is private (lf-lib-private;
+\ xt-table-default ?execute asked-or-0; every other word is private (lf-lib-private;
 \ ADR 0010).
 \ State: none of its own; each table is a dictionary record made by
 \ xt-table:, written only while loading.
@@ -58,5 +59,6 @@ macro: xt-table@ ( i table -- xt )
 \ Run the xt, or nothing for 0: an optional hook (snapshot renumbering, a
 \ scheduler tick, a caller's note).
 : ?execute ( i*x xt|0 -- j*x ) ?dup if execute then ;
+: asked-or-0 ( x1 x2 xt|0 -- n|0 ) ?dup if execute else 2drop 0 then ;
 
 module-close

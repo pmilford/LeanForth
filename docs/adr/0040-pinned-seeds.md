@@ -17,7 +17,7 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
    - *own seeds*: the user named the folder with `--own-seeds DIR` (in place of `--seeds DIR`);
    - *other seeds*: nobody said so.
 5. **What such a run says.** It goes on, with the same checks. The text report begins with `OWN SEEDS` or `OTHER SEEDS` and what that means. No line says a bare `accepted`: it is `accepted with own seeds` or `accepted with other seeds`. In the JSON each report has `"seeds"`: `known`, `own`, `other`, or `not read` (the run stopped before); the verdict of a declaration has the same words as the text, and its `proved` is false, as with `--trust-imports`; the count `accepted` is 0 and `acceptedWithSeeds` has the number. `known` is said only when all three were compared. So a tool that counts `"accepted"` or `"proved": true` counts nothing. A verdict in a run that compared nothing is refused as an internal fault.
-6. **`--final` takes the known seeds only.** Others are refused before a record of them is read, status 4, with the name of the seed. **`--final` with `--own-seeds` is refused too**, whatever the seeds are. *Recommendation, built so:* a final run is what one shows to others, and its report must not depend on a folder that only its author knows. Who has made seeds for another Lean puts their hashes into the source; then they are the known ones, and the list of `--rested-on` shows the changed source.
+6. **`--final` takes the known seeds only.** Others are refused before a record of them is read, status 4, with the name of the seed. **`--final` with `--own-seeds` is refused too**, whatever the seeds are. *Recommendation, built so:* a final run is what one shows to others, and its report must not depend on a folder that only its author knows. Who has made seeds for another Lean puts their hashes into the source; then they are the known ones, and the list of `--rested-on` shows the changed source. *(Said more clearly on 2026-12-31: this is the `--final` of `elab`. That of `build` means another thing: no record of an earlier run is believed. It takes `--own-seeds`, says so in its report, and reads by the index; [BUILD](../user/BUILD.md).)*
 
 | Run | What it does |
 |---|---|
@@ -50,7 +50,8 @@ New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-op
 New, in `src/cli`: `seed-compared`, `seed-not-final`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `?seeds-compared`, `j-apart#` (elab.fs), `seeds-heard` (elab-all.fs), `seeds-yes?`, `strange-word` (warm.fs) and the option.
 State: one field in the command's record, `el-seeds-are`. No module-level state.
 
-## The exit status: recommended, the owner decides before main
+## The exit status: 6 at best with other seeds
+The owner had been told of this when he said yes to the merge of batch six (2026-12-30).
 With **other** seeds the best status is 6, as with `--trust-imports`; with **own** seeds it is that of the same run with the right seeds. It is the branch's last commit, so that it can be left out alone. *Why:* a script sees the status first, and other seeds are the case in which nobody knows that something is wrong. Who writes `--own-seeds` knows, and needs `-o FILE.olean`, which writes only with status 0 or 7. *The stricter choice*, equally consistent: 6 for own seeds too, as the user of `--trust-imports` has asked for it as well and still gets 6.
 
 What follows from it: `-o FILE.olean` writes nothing with other seeds and says why, a `.lf` file is written; `warm` answers `accepted-other-seeds` with code 6; a file of a list is not checked a second time for this status (`at-best?`, elab-all.fs).

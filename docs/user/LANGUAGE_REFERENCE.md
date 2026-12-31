@@ -29,6 +29,9 @@ The newest words of that second form (2026-12-29), each explained on its page: i
 [Other commands](LF_TEXT.md#other-commands) `recommended_spelling[[ ]]`, `to_dual_name_hint[[ ]]`, `extend_docs[[ ]]`, `deprecated_module[[ ]]`, `grind_pattern[[ ]]`,
 `to_dual_insert_cast` and `to_dual_for`.
 
+The words of 2026-12-30, for the data of programs and for commands that define grammar, are on a page of their own, [Words for programs](LF_PROGRAMS.md): `"a b"`, `'c'`, `` `a.b ``,
+`#[ ]`, `nat_lit`, `_@_`, `StateRefT`, `delta%_`, `beta%_`, `decl_name%`, `Q( )`, `q( )`; `syntax ... end syntax`, `opaque`, `register_option` and `COMMAND[[ ... ]]`.
+
 **What LeanForth is.** LeanForth lets you write a theorem and its proof as
 ordinary Forth text, and then has a small checking program (the *kernel*)
 confirm that the proof is correct. The theorem prover and its language come
@@ -777,7 +780,7 @@ Errors named in the "Function" cells are codes of `src/author/errors.fs`.
 | NAME of a constant or variable (a word you never define; the interpreter finds it) | `( v1 ... vk -- v )`: its k explicit arguments | none | takes its arguments, leaves one value | Applies the constant or variable to as many values as its type shows explicit arguments (k; a conclusion headed by a definition such as `≤ < ≠ ¬` is not unfolded, further arguments are given with `$`); errors 1 unknown, 27 ambiguous, 55 a short name of a library constant, 73 the count is not known (see "How many arguments a name takes"). |
 | a numeral `0`, `2` | `( -- v )` | none (read by Forth, not a LeanForth word) | pushes a number and remembers where it was written | In natural form Lean's numeral, a plain decimal of at most nine digits; other number forms are error 35. |
 | `' NAME` | `( -- v )` | reads the next token without consuming it; natural form only | the next name takes no arguments from the stack | The function or theorem NAME itself, applied to nothing ("tick NAME"); error 59 when no name follows on the line. |
-| `$` | `( func value -- func(value) )` | none | the value is on top of the stack, the function second; both are taken and the function applied to the value is left | One more argument: `f a $` is Lean's `f a`, never `a` applied to `f`; `f a $ b $` is Lean's `f a b`. |
+| `$` | `( func value -- func(value) )` | none | the value is on top of the stack, the function second; both are taken and the function applied to the value is left | One more argument: `f a $` is Lean's `f a`, never `a` applied to `f`; `f a $ b $` is Lean's `f a b`. In an `elab` text a name behind its values is whole, also when it left an argument with a default out: `1 f 2 $` is `(f 1) 2` ([LF_TEXT.md](LF_TEXT.md#the-words)). |
 | `+` `*` | `( a b -- v )` | none; natural form only (error 58 in kernel form) | takes two values, leaves the sum or product | Lean's `a + b` and `a * b`, as `binop%` of `HAdd.hAdd` and `HMul.hMul`. |
 | `-` `/` `%` | `( a b -- v )` | none; natural form only (58 in kernel form) | takes two values, leaves the difference, quotient or remainder | Lean's `a - b`, `a / b`, `a % b`, as `binop%` of `HSub.hSub`, `HDiv.hDiv`, `HMod.hMod` (on `Nat`: `10 20 -` is 0, `17 5 /` is 3). Binary minus only; unary minus is not a word yet. |
 | `^` | `( a n -- v )` | none; in natural form "to the power", in kernel form still the universe word | takes the base and the exponent, leaves the power | Lean's `a ^ n`, as `rightact%` of `HPow.hPow`: the exponent is elaborated on its own and does not help choose the number type (owner, 2026-11-20). `2 3 2 ^ ^` is `2 ^ 3 ^ 2`, that is 2⁹. |

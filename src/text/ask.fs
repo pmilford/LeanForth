@@ -33,6 +33,7 @@ require ../bridge/closure.fs
 bridge-open
 import: name-of-text String.toName ( s -- name )
 import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
+import: namespaces-meant Lean.ResolveName.resolveNamespace ( env ns opens name -- list )
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
 import: reserved-name? Lean.isReservedName ( env name -- u8 )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
@@ -55,6 +56,22 @@ end-structure
 : asked-env ( -- env ) 0 asked ;
 : asked-options ( -- opts ) 1 asked ;
 
+\ ---- The namespaces that `open A in` and `open-scoped[ A ] in` open for this command.
+\ Lean opens them as it reads on, before it runs any of it, so its tables do not have them
+\ yet. The signs of both are open behind it, the names of the first alone: only these help
+\ to find the next namespace (Lean.Parser.Extension, withNamespaces).
+: also-open ( opens namespace -- opens' ) counted 0 box 0 ctor-2 swap list-cons ;
+: all-open ( opens namespaces -- opens' ) ['] also-open list-each ;
+: named-spaces ( opens c-addr u -- list )   \ opens borrowed, the list owned
+  mk-string name-of-text {: opens name :}
+  asked-env counted 2 asked counted opens counted name namespaces-meant ;
+: opening+ ( signs names a-addr -- signs' names' )
+  {: signs names o :}  names o og-name 2@ named-spaces {: found :}
+  signs found all-open  names o og-names @ if found all-open then  found dec ;
+: openings ( -- signs names )   \ owned: those open for signs, and for names
+  0 box 3 asked counted  ['] opening+ rd rd-openings slab-each ;
+: opens-now ( -- names ) openings swap dec ;   \ owned
+
 \ ---- A name's explicit arguments.
 \ (T := v and T := by t are written by Lean when they are left out.)
 : left-out-mark? ( name -- flag )
@@ -62,11 +79,12 @@ end-structure
 : left-out? ( domain -- flag )
   peeled-spine drop
   dup expr-kind k-const = if const-name left-out-mark? else drop false then ;
-: explicit? ( forall -- flag )
-  dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
+\ (They end at the first one that is left out: a value in its place would be given to it.)
+: argument-counted ( n open? forall -- n' open?' )
+  dup binding-info if drop exit then
+  binding-domain left-out? if drop false else tuck 1 and + swap then ;
 lf-text set-current
-: explicit-arguments ( type -- n )
-  0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
+: explicit-arguments ( type -- n ) ['] argument-counted foralls-counted ;
 lf-text-private set-current
 \ Lean finds half.induct and half.eq_1 by name before it makes them, at their first use.
 \ A text must read the same before and after it: such a name takes 0 values always.
@@ -80,13 +98,28 @@ lf-text-private set-current
   dup tl scalar? if hd count-of joined else drop then ;
 : meanings ( c-addr u -- list )
   mk-string name-of-text {: name :}
-  asked-env counted asked-options 2 asked counted 3 asked counted name names-meant ;
+  asked-env counted asked-options 2 asked counted opens-now name names-meant ;
 :noname ( c-addr u -- n )
   meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
+\ Whether an explicit argument of a name has a value of its own, (k : Nat := 5).
+: optional-one? ( forall -- flag )
+  dup binding-info 0= if binding-domain left-out? else drop false then ;
+: any-optional? ( name -- flag )
+  counted asked-env counted swap 0 constant-found option-take
+  dup 0= if exit then
+  dup cinfo-val val-type false swap [: optional-one? or ;] foralls-each  swap dec ;
+: optional-meaning ( flag pair -- flag' )
+  dup tl scalar? if hd any-optional? or else drop then ;
+:noname ( c-addr u -- flag )
+  name-part  2dup variable? if 2drop false exit then
+  meanings false over ['] optional-meaning list-each swap dec ; is leaves-out?
 
 \ ---- How a sign binds.
 \ The parts of a ParserDescr: how Lean's constructors number them.
 2 constant descr-binary   4 constant descr-trailing   7 constant descr-cat
+0 constant descr-const   1 constant descr-unary
+8 constant descr-parser  9 constant descr-named
+3 constant descr-node    5 constant descr-symbol
 : descr-value ( name -- descr | 0 )   \ evaluated by Lean, owned; 0 when it cannot be
   asked-env asked-options rot eval-const
   dup obj-tag if 0 take-field else dec 0 then ;
@@ -122,10 +155,16 @@ lf-text-private set-current
 \ goes before the others: X ≫ Y of an unopened one binds otherwise.
 defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
 ' 0<> is scope-open?
+: opens-it? ( name decl -- name flag )
+  dup obj-tag if drop false else 0 ctor-get over name= then ;
+: opened-before? ( name -- flag )   \ for this command, by an `in` before it
+  rd rd-openings slab-count 0= if drop false exit then
+  openings dec {: signs :}  signs ['] opens-it? list-first nip 0<>  signs dec ;
 : counts? ( name -- flag )
   ak ak-all @ if drop true exit then
   name-pre dup scalar? if drop true exit then
-  dup private? if drop true else scope-open? then ;
+  dup private? if drop true exit then
+  dup scope-open? if drop true else opened-before? then ;
 \ xt ( i*x kinds -- j*x true | i*x false ) with the open ones, and then with all.
 : open-first ( i*x xt -- j*x true | i*x false )
   asked-env counted syntax-kinds {: xt kinds :}
@@ -143,10 +182,49 @@ defer scope-open? ( name -- flag )   \ cli/lean-tables.fs
   notations-asked  ak ak-level @ dup max-n = if drop false exit then
   ak ak-left @ ak ak-right @ true ; is sign-of
 
+\ The signs that Lean's own form of a kind has: a parser made by hand can give its node to
+\ another sign, 5 + 3 to term_-_.
+6 constant descr-soft         12 constant descr-unicode
+10 constant descr-separated   11 constant descr-separated1
+: descr-parts ( tag -- from to )   \ the fields of a descriptor that are descriptors
+  case descr-unary of 1 2 endof  descr-binary of 1 3 endof  descr-trailing of 3 4 endof
+    descr-node of 2 3 endof  descr-named of 2 3 endof
+    descr-separated of 0 1 endof  descr-separated1 of 0 1 endof  0 0 rot endcase ;
+: descr-signs# ( descr -- n )   \ how many texts it is itself
+  obj-tag dup descr-unicode = if drop 2 exit then
+  dup descr-symbol = swap descr-soft = or 1 and ;
+: itself-sign? ( c-addr u descr -- flag )
+  {: a u d :}  d descr-signs# 0 ?do
+    d i ctor-get string-text lfa-trim a u compare 0= if true unloop exit then loop false ;
+: says-sign? ( c-addr u descr -- flag ) recursive
+  dup scalar? if drop 2drop false exit then
+  3dup itself-sign? if drop 2drop true exit then
+  {: a u d :}  d obj-tag descr-parts swap ?do
+    a u d i ctor-get says-sign? if true unloop exit then loop false ;
+\ Lean evaluates any constant: only one of that type is a descriptor.
+: descriptor? ( name -- flag )
+  counted asked-env counted swap 0 constant-found option-take  dup 0= if exit then
+  dup cinfo-val val-type dup expr-kind k-const = if
+    const-name dup s" ParserDescr" last-part? swap s" TrailingParserDescr" last-part? or
+  else drop false then  swap dec ;
+\ A form without a descriptor is of Lean's own source. Its sign has a row in rows.fs, or
+\ is its name, `open`; `intro | p => ..` alone has neither. All of them stand in
+\ tests/text/undescribed.txt.
+: row-of-form? ( kind entry -- kind flag )
+  over swap name-entry-data 3 cells + count last-part? ;
+: named-as-sign? ( c-addr u kind -- flag )
+  sign-rows ['] row-of-form? name-table-seek 0<> {: a u kind row? :}
+  a u sign-rows name-table-find ?dup if kind swap row-of-form? nip exit then
+  kind s" introMatch" last-part? if a u s" intro" lfa-token= exit then
+  kind a u last-part?  row? 0= and ;
+lf-text set-current
+: form-sign? ( c-addr u kind -- flag )   \ is it a sign of that form (in `asking`)
+  dup descriptor? 0= if named-as-sign? exit then
+  descr-value dup 0= if nip nip exit then
+  {: descr :}  descr says-sign?  descr dec ;
+lf-text-private set-current
+
 \ ---- How another notation binds: ‖_‖, -_, ⁻¹.
-0 constant descr-const   1 constant descr-unary
-8 constant descr-parser  9 constant descr-named
-3 constant descr-node    5 constant descr-symbol
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another
 \ parser) makes the notation none of these.
 \ The parsers of Lean's libraries for the variable of ⨆ i ∈ s, f i.

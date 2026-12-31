@@ -11,6 +11,7 @@
 \   span-sha256 ( c-addr u digest -- )  the 32 bytes at digest
 \   system-sha256 ( c-addr u digest -- flag )  by the system; false: it cannot, or not
 \       all of it in one go (2 GB), and what is at digest means nothing
+\   system-sha256? ( -- flag )  the system makes such hashes: asked by making one
 \   forth-sha256 ( c-addr u digest -- )  by sha256.fs
 \   hasher-shut ( -- )  the system's socket closed, if there is one; the next hash opens
 \       it again
@@ -76,6 +77,8 @@ lf-lib set-current
 : system-sha256 ( c-addr u digest -- flag )
   message-open dup 0< if 2drop 2drop false else message-hashed then
   dup 0= if hasher-shut then ;
+: system-sha256? ( -- flag )
+  {: | sum[ sha-digest-bytes ] :}  s" abc" sum[ system-sha256 ;
 : forth-sha256 ( c-addr u digest -- )
   {: digest | sha :}  /sha256 allocate throw to sha
   sha sha256-init  sha sha256-update  digest sha sha256-final  sha free throw ;

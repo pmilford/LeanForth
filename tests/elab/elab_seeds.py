@@ -149,6 +149,17 @@ def attack(runs, folder, own):
     runs.want("attack, the known index beside them: read whole, said", told(run)[0].startswith(OTHER) and not bare(run) and len(run[2]) == 1)
 
 
+def built_over(runs, folder, own, leanforth):
+    """A folder that a build with own seeds made: a module of it is taken over with the same seeds, never with others."""
+    for option, seeds, word, taken in (("--own-seeds", folder / "attack", "own", True), ("--seeds", own, "known", False),
+                                       ("--seeds", own, "known", True), ("--own-seeds", folder / "attack", "own", False)):
+        run = leanforth("build", own, option, seeds, "--source", folder / "sources", "-o", folder / "built-own", "--json", "Alone")
+        lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+        runs.want(f"build over a folder made before, {word} seeds: {'taken over' if taken else 'elaborated again'}",
+                  run.returncode == 0 and all(line["seeds"] == word for line in lines)
+                  and [line["taken"] for line in lines if "module" in line] == [taken])
+
+
 def commands(runs, folder, own):
     """convert, warm and build, which take the same options."""
     def leanforth(command, seeds, *more, text=""):
@@ -174,6 +185,7 @@ def commands(runs, folder, own):
                   (folder / f"built-{word}" / "Alone.olean").exists() == (status == 0))
         runs.want(f"build, {word}: counted by its own name", lines[-1].get({"known": "accepted", "other": "stopped", "own": "acceptedWithSeeds"}[word])
                   not in (None, 0) and lines[-1].get("accepted", 0) == (1 if word == "known" else 0))
+    built_over(runs, folder, own, leanforth)
 
 
 def main():

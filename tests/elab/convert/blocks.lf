@@ -19,7 +19,7 @@ end Named
 
 priority: low instance _
   Nat Named
-:= struct[ field default := 0 field name := var: _ lean[ "n" ]lean fun ]
+:= struct[ field default := 0 field name := var: _ "n" fun ]
 end instance
 
 /-- A tree. -/
@@ -161,4 +161,4 @@ theorem depth
   1 by-ext: x
   by-with-reducible h x $ by-exact by-end
 end depth
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 1612c5e32f5be9e977b02ed7293fd9cf1b67345ea444cd39f617d9cda73cfbec
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 25b0223f0078218d950d400c39922e14b9f3dad4fe19cdd4b6dee1fb8d2670d5

@@ -1,0 +1,26 @@
+# Planted faults of what batch 7 repaired where its parts meet (2026-12-31).
+
+[[fault]]
+id = "launcher-loaders-unlisted"
+file = "scripts/leanforth-run.sh"
+old = '''--source | --limit | --loaders | --from | --out)'''
+new = '''--source | --limit | --from | --out)'''
+test = "python3 tests/scripts/test_start_limit.py"
+reason = "elab --loaders 2 --lean-path DIR FILE stops at the 2, and DIR is never searched"
+quick = true
+
+[[fault]]
+id = "build-kept-before-seeds"
+file = "src/cli/build.fs"
+old = '''  run-ready  keeping-begun  ['] seeds-loaded part-seeds during  ?build-seeds'''
+new = '''  run-ready  ['] seeds-loaded part-seeds during  ?build-seeds  keeping-begun'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module made with somebody's own seeds is taken over by a build with the known ones, and called accepted"
+
+[[fault]]
+id = "build-final-unsaid"
+file = "src/cli/leanforth.fs"
+old = '''[--free MB] [--final]" cr'''
+new = '''[--free MB]" cr'''
+test = "python3 tests/cli/test_leanforth.py -k test_elab_listed"
+reason = "the help does not name an option of build that its own messages advise"

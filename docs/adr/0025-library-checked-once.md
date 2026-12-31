@@ -521,7 +521,7 @@ both before its work and ends without a message if either is not so. *What remai
 
 ## Amendment (2026-12-30): a module file written in the run is the message
 
-Approval status: proposed 2026-12-30; an independent AI trust review the same day (`.claude/work/own/REVIEW-build-trust.md`: slice 3b-1 may be built with H1, H2 and M1 to M4 in the text; all its findings are worked in below); the owner has not approved it yet; slice 3b-1 is built (2026-12-30), *As built* at the end says where; gate: import (from which bytes a module's constants are checked, and which module later files import); slices 3b-1 to 3b-4 of [OWN_BUILD](../design/OWN_BUILD.md#6-slices), plan row 9.4.9e
+Approval status: proposed 2026-12-30; an independent AI trust review the same day (`.claude/work/own/REVIEW-build-trust.md`: slice 3b-1 may be built with H1, H2 and M1 to M4 in the text; all its findings are worked in below); the owner has not been asked about this amendment by itself: his yes of 2026-12-30 is to the merge of batch six with `leanforth build` in it ([OWNER_DECISIONS](../project/OWNER_DECISIONS.md), "Batch six"); slice 3b-1 is built (2026-12-30), *As built* at the end says where; gate: import (from which bytes a module's constants are checked, and which module later files import); slices 3b-1 to 3b-4 of [OWN_BUILD](../design/OWN_BUILD.md#6-slices), plan row 9.4.9e
 
 It is for `bin/leanforth build` alone, which builds a library from its sources. `elab --all` stays as it is. In a build there is no module of Lean's to plan by (D7), to compare with (D15) or to import: what later files import was made by a process in which a file's own code ran.
 

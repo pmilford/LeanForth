@@ -70,7 +70,7 @@ reason = "a run stopped in the first check calls what rests on hidden theorems a
 [[fault]]
 id = "gaps-fault-reports-accepted"
 file = "src/cli/elab.fs"
-old = '''still-counts? kss-open? and  el el-module'''
+old = '''exit-undecided = kss-open? and  el el-module'''
 new = '''drop kss-open?  el el-module'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after an internal fault the kernel's slots are read as verdicts"
@@ -235,7 +235,7 @@ reason = "M2: after a fault inside a line the summary object stands on that brok
 [[fault]]
 id = "gaps-counts-kept"
 file = "src/cli/elab.fs"
-old = '''  dup ?uncounted  dup cli-code!'''
+old = '''  dup exit-undecided <> if uncounted then  dup cli-code!'''
 new = '''  dup cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the summary counts declarations beside `nothing of the file counts`"

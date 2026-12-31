@@ -96,9 +96,8 @@ bracket: discharger-signs disch[ ]
 : discharger-begun ( -- )
   ?in-list  s" (" stands-for wrapped  word-without-bracket part+  s" :=" stands-for part+
   0 discharger-signs block-opened ;
-:noname ( -- flag )
-  discharger-signs newest-is? 0= if false exit then
-  steps-done s" )" stands-for part+ head-longer  true ; is discharger-ended?
+: discharger-ended ( -- ) steps-done s" )" stands-for part+ head-longer ;
+' discharger-ended at-square discharger-signs closes
 
 \ by-aesop add[ safe a simp [ b c ] ] is aesop (add safe a, simp [b, c]): each rule has
 \ words that say what it is, and behind them its names; some need no brackets.

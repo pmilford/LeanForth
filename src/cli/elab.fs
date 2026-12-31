@@ -92,7 +92,6 @@ require ../lib/process.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
-require ../rt/region-map.fs
 require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
@@ -109,6 +108,7 @@ require ../bridge/believed.fs
 require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
+require ../bridge/load-ahead.fs
 require ./elab-output.fs
 require ./folder-closed.fs
 require ../il/run.fs
@@ -142,6 +142,7 @@ import: input-context Lean.Parser.mkInputContext._redArg
 import: header-read Lean.Parser.parseHeader
 import: module-syntax? Lean.Elab.HeaderSyntax.isModule
 import: syntax-imports Lean.Elab.HeaderSyntax.imports
+import: messages-error? Lean.MessageLog.hasErrors
 import: option-set _private.Lean.Shell.0.Lean.setConfigOption
 import: path-from-env Lean.addSearchPathFromEnv
 import: initializers-on Lean.enableInitializersExecution
@@ -186,8 +187,10 @@ begin-structure /el
   field: el-env             \ its kernel environment, or 0
   field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
+  field: el-header-wrong    \ true: with an error, which the front end reports
   field: el-header          \ its header, a Syntax, read before any code of the file runs
   field: el-trust           \ true: --trust-imports
+  field: el-loaders         \ --loaders N: 1 more than N, or 0
   field: el-threaded        \ true: --no-machine-code
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
@@ -206,7 +209,6 @@ begin-structure /el
   field: el-bare            \ answers told as lacking binder names
   field: el-why             \ why the run stopped early, a String, or 0
   field: el-ended           \ true: the summary was given
-  field: el-moved           \ true, for good: a mapped module file changed (files-moved?)
   /marks +field el-marks    \ the slots reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
   2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
@@ -297,10 +299,11 @@ texts-end constant seeds-words
 : warm-usage ( -- s )
   s" usage: warm [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
   s"  [-D NAME=VALUE] [--strict-axioms] [--package NAME] [--max-seconds N]" msg+
-  s"  [--max-memory MB] [--jobs N] [--no-machine-code] START.lean" msg+ ;
+  s"  [--max-memory MB] [--jobs N] [--loaders N] [--no-machine-code] START.lean" msg+ ;
 : usage-options ( -- )
   s"  [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--no-machine-code]" msg+ ;
+  s"  [--compare FILE.olean] [-o FILE.olean] [--package NAME] [--loaders N]" msg+
+  s"  [--no-machine-code]" msg+ ;
 : elab-usage ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR | --own-seeds DIR]" msg-new
   usage-options  s"  [-o FILE.lf [--write-over]]" msg+
@@ -309,8 +312,8 @@ texts-end constant seeds-words
 : build-usage ( -- s )
   s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--limit N] [--jobs N]" msg+
-  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
-  s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
+  s"  [--max-seconds N] [--max-memory MB] [--free MB] [--final]" msg+
+  s"  [--strict-axioms] [--json] [--no-machine-code] --source DIR -o DIR MODULE" msg+ ;
 : own-usage ( -- s )
   el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then ;
 : usage ( -- )
@@ -349,8 +352,19 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" -o" option-is if value-arg out-option true else false then ;
 : closed-arg ( c-addr u -- )
   folder-held 0= if s" --closed: this folder cannot be used" exit-malformed fail then ;
+\ How many workers read the module files (bridge/load-ahead.fs): --loaders, else
+\ LEANFORTH_LOADERS, else four, at which most of the gain is made; 0: none.
+4 constant loaders-usual
+: loaders-number ( c-addr u -- n )
+  field-number 0= if s" the number of loaders is no number" exit-malformed fail then ;
+: loaders ( -- n )
+  el el-loaders @ ?dup if 1- exit then
+  s" LEANFORTH_LOADERS" getenv dup if loaders-number else 2drop loaders-usual then ;
+: loaders-arg ( -- ) value-arg loaders-number 1+ el el-loaders ! ;
+: loaders-option ( c-addr u -- true | c-addr u false )
+  s" --loaders" option-is dup if loaders-arg then ;
 : value-option ( c-addr u -- true | c-addr u false )
-  path-option if true exit then
+  path-option if true exit then  loaders-option if true exit then
   s" --closed" option-is if value-arg closed-arg true exit then
   s" --packed" option-is if value-arg el el-mark 2! true exit then
   s" --package" option-is if value-arg package! true else false then ;
@@ -393,7 +407,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted  ?to-lf
   el el-rested 2@ nip 0<> final-one? 0= and if usage then
-  output? if ?-o then ;
+  output? if ?-o then  loaders drop ;   \ (LEANFORTH_LOADERS is a number)
 defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
@@ -474,11 +488,14 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 : text-once ( -- ) el el-text @ 0= if text-from-file el el-text ! then ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
-: header-syntax ( s -- stx ) {: s :}
+: header-parsed ( s -- r ) {: s :}   \ the syntax, and the parser's state and messages
   s counted file-name 1 s string-text nip box input-context
-  io-mk-world header-read exit-fault io-value 0 ctor-get ;
+  io-mk-world header-read exit-fault io-value ;
+: header-syntax ( s -- stx ) header-parsed 0 ctor-get ;
+: header-wrong? ( r -- flag ) 1 ctor-get 1 ctor-get counted messages-error? 0<> ;
 : header-read! ( s -- )
-  header-syntax dup counted module-syntax? 0<> el el-module !  el el-header held! ;
+  header-parsed dup header-wrong? el el-header-wrong !
+  0 ctor-get dup counted module-syntax? 0<> el el-module !  el el-header held! ;
 \ As Lean reads them, Init among them but for a `prelude`. (Only of a header without an
 \ error: Lean's code panics at a broken import.)
 : imports-of-header ( -- imports ) el el-header @ counted 1 syntax-imports ;
@@ -583,10 +600,17 @@ defer statements-handed ( -- )  ' noop is statements-handed
 defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
 : ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
-\ What Lean needs before the file's text; done already in a process that goes on from the
-\ imports of this very header (cli/warm-attempt.fs).
+\ What Lean needs before the file's text, the module files of its imports among it; done
+\ already in a process that goes on from the imports of this very header
+\ (cli/warm-attempt.fs).
+\ (In a list's copy they lie there already, cli/elab-all.fs's modules-kept, and in one of
+\ `build`, which reads no other.)
+: imports-loaded ( -- )
+  regions-kept# el el-build @ or if exit then
+  imports-of-header el el-module @ loaders load-ahead ;
 : imports-begun ( -- )
-  text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun ;
+  text-once  file-text header-read!  el el-module @ begin-pass ?main-name run-begun
+  el el-header-wrong @ 0= if ['] imports-loaded part-imports during then ;
 defer imports-made? ( -- flag )  ' false is imports-made?
 : (elaborated) ( -- )
   imports-made? 0= if imports-begun then
@@ -1208,14 +1232,8 @@ texts-end constant cmp-texts
   kept-whole# ?dup if s" proofsAskedFor" j-n then
   kept# ?dup 0= if exit then  s" importedKept" j-n
   kept-days swap day>text s" keptFrom" j-text  day>text s" keptTo" j-text ;
-\ The modules that were not looked at in this run, as an earlier one found them good, and
-\ the oldest day of that (ADR 0039); cli/elab-all.fs's.
-defer not-walked ( -- n day )
-: j-parts ( -- )
-  not-walked over 0= if 2drop exit then
-  swap s" modulesBelieved" j-n  day>text s" modulesFrom" j-text ;
 : j-counts ( -- )   \ (how many there are is not handed over)
-  el el-handed @ if reached# kept# - j-reached# j-kept j-parts .before# exit then
+  el el-handed @ if reached# kept# - j-reached# j-kept .before# exit then
   unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
@@ -1290,15 +1308,9 @@ defer not-walked ( -- n day )
     ." kept proofs that the kernel asked for, checked again: " .decimal cr then ;
 : t-development ( -- ) ." development run: " ;
 : t-to-final ( -- ) ." . For the final check: elab --final FILE" cr ;
-: .modules-good ( n day -- )
-  swap .decimal ."  of " mp-modules .decimal
-  ."  modules were found good by an earlier run (oldest: " day>text type
-  ." ) and not looked at again" ;
-: t-parts ( -- )
-  not-walked over 0= if 2drop exit then  t-development .modules-good t-to-final ;
 : t-kept ( -- )   \ after the counts
   t-not-kept  t-asked-for  kept# ?dup if
-    t-development .decimal ."  kept proofs were believed" t-to-final then  t-parts ;
+    t-development .decimal ."  kept proofs were believed" t-to-final then ;
 : t-handed ( -- )
   kept# if t-some-kept else reached# t-reached t-relaxed# cr then t-kept ;
 \ (How many the file did not reach is not handed over.)
@@ -1324,20 +1336,8 @@ defer not-walked ( -- n day )
   cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then  true el el-ended ! ;
-\ Module files are mapped, not copied, but by --final (ADR 0038): a page of one can change
-\ with the file. So before a verdict, and again after the last use of one, the files are
-\ asked for: one that changed since it was opened, and nothing counts.
-\ Once it was so it stays so, and it is so when the question cannot be asked any more.
-: files-moved? ( -- flag )
-  el el-moved @ if true exit then
-  ['] regions-same? catch if false then 0= dup el el-moved ! ;
-: ?files-unchanged ( -- )
-  files-moved? 0= ?exit
-  s" a module file changed on the disk while it was in use: nothing counts, run again"
-  exit-undecided fail ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
-  ?files-unchanged
   el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
   ?no-comparison  s" Lean reported errors" ?no-output
   ['] j-errors ['] t-errors reported ;
@@ -1357,18 +1357,13 @@ defer not-walked ( -- n day )
 : all-settled ( -- )
   el el-handed @ if units-settle exit then
   ?paired  el el-env @ import-rule el el-public @ settle 0= if unreadable then ;
-\ Only a development run goes by the list of good module files, and never warm (ADR 0039).
-: may-believe? ( -- flag ) el el-warm @ if false else keeps? then ;
-: ?all-looked-at ( -- )
-  regions-believed# 0= may-believe? or ?exit
-  s" internal fault: a module file was not looked at: nothing counts" exit-fault fail ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.
 \ Without a session no declaration was checked, but the public part can have constants.)
 : accepted-all ( -- )
   kss-open? if lf-env-view drop then  all-settled
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all
-  ?compared ?written ?files-unchanged summary ;
+  ?compared ?written summary ;
 \ (A second lock: no verdict in a run that did not compare the seeds.)
 : ?seeds-compared ( -- )
   el el-seeds-are @ ?exit
@@ -1377,8 +1372,7 @@ defer not-walked ( -- n day )
 \ file: 6 at best, whatever it holds.)
 : in-doubt? ( -- flag ) trusting? seeds-unnamed? or ;
 : report ( -- )
-  ?seeds-compared ?all-looked-at ?files-unchanged  .begin
-  in-doubt? if exit-not-proved cli-code! then
+  ?seeds-compared  .begin  in-doubt? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)
@@ -1412,9 +1406,16 @@ texts-end constant times-texts
   swap times-keys texts-at s" part" j-text
   dup times-part swap ms s" cpuMs" j-n ms s" wallMs" j-n
   part-checked# dup 0< if drop else s" constants" j-n then  jw jw-close-object ;
+\ The module files that workers read ahead, and how many of them Lean asked for.
+: j-ahead ( -- )
+  s" filesAhead" jw jw-key jw jw-open-object
+  loaded# s" ready" j-n  loaded-used# s" taken" j-n  jw jw-close-object ;
+: t-ahead ( -- )
+  loaded# ?dup 0= if exit then
+  ."   module files read by workers: " .decimal ." , used: " loaded-used# .decimal cr ;
 : j-times ( -- )
   j-open s" times" jw jw-key jw jw-open-array
-  #times-parts 0 do i line? if i j-line then loop  jw jw-close-array j-close ;
+  #times-parts 0 do i line? if i j-line then loop  jw jw-close-array  j-ahead j-close ;
 : .pair ( cpu wall -- ) swap 0 us>seconds type ."  s, " 0 us>seconds type ."  s" ;
 : t-line ( k -- )
   ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
@@ -1423,7 +1424,7 @@ texts-end constant times-texts
 : total ( -- cpu wall ) 0 0 #times-parts 0 do i times-part both+ loop ;
 : t-times ( -- )
   ." times, processor and wall:" cr
-  #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
+  #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr  t-ahead ;
 : ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
 
 \ A file that ends the process itself: what it did after is Lean's to say.
@@ -1445,7 +1446,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  false regions-map  kept-default   \ (switched off in every run: ADR 0038)
+  kept-default
   keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
@@ -1489,13 +1490,10 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   drop el el-why @ counted
   s" ; and the kernel's session stopped: nothing counts as accepted" msg+
   why! exit-fault ;
-: unlooked ( -- n )
-  s" a file read over a module file that was not looked at in this run (--final looks)"
-  msg-new undecided ;
 : told-apart? ( code -- n true | code false )   \ what the run cannot do
   dup deadlocked? if drop deadlock true exit then
   dup crowded? if drop crowded true exit then
-  dup region-unlooked = if drop unlooked true exit then  false ;
+  false ;
 : status-of-throw ( code -- n )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
@@ -1507,9 +1505,8 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
 \ first check then, which gives no verdict; one stopped when it was done (?own-header,
 \ ?text-imports) counts for nothing. (Nor is a slot of a stopped session read:
 \ ?session-stopped.)
-: still-counts? ( n -- flag ) exit-undecided = el el-moved @ 0= and ;
 : partial? ( n -- flag )
-  still-counts? kss-open? and  el el-module @ no-errors? or 0= and ;
+  exit-undecided = kss-open? and  el el-module @ no-errors? or 0= and ;
 \ A name that was refused and then added otherwise (not an example's: they share one):
 \ in a run cut short only the refusal is told, as the file's last word on the name is not
 \ known.
@@ -1538,27 +1535,16 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   el el-why @ ?dup if ." error: " string-text type cr then ;
 \ (Of a file that trusts its imports: what rests on them has no verdict before its end.)
 : ?trust-stopped ( n -- )
-  still-counts? 0= trusting? 0= or json? or if exit then
+  exit-undecided <> trusting? 0= or json? or if exit then
   ." stopped early: only what was refused until then is told" cr  t-untold t-declared ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
 : stopped-ones ( -- ) lf-env-view drop ['] stopped-one ks-each ;
 : stop-unwritten ( -- ) s" the run stopped early" ?no-output ;
-\ However a run ends early, it comes through .stop (run-ended), and nothing of it counts
-\ when a mapped module file changed (ADR 0038): asked before a word is said of what the
-\ kernel took, and again after it.
-: ?files-said ( -- )   \ the change is a reason too, beside the one that there is
-  el el-moved @ files-moved? 0= or ?exit
-  stop-text msg-new
-  s" ; and a module file changed on the disk while it was in use: nothing counts" msg+
-  why! ;
-: told-until-then ( -- flag )   \ false: a file changed while it was told
-  stopped-ones ?files-said  el el-moved @ 0= dup ?exit  uncounted .why ;
-: ?uncounted ( n -- ) still-counts? 0= if uncounted then ;
 : stop-refused ( n -- )
-  dup still-counts? if all-refused then  exit-undecided = if stop-uncompared then ;
+  exit-undecided = if all-refused stop-uncompared then ;
 : .stop ( n -- )
-  ?files-said  dup ?uncounted  dup cli-code!  .why  dup stop-refused  stop-unwritten
-  dup ?trust-stopped  partial? if told-until-then else false then
+  dup exit-undecided <> if uncounted then  dup cli-code!  .why
+  dup stop-refused  stop-unwritten  dup ?trust-stopped  partial? dup if stopped-ones then
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )

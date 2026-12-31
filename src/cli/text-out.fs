@@ -29,7 +29,7 @@ require ./elab-output.fs   \ errno+
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
-require ../text/sign-words.fs
+require ../text/round.fs
 require ../text/met.fs
 
 bridge-open
@@ -65,12 +65,14 @@ end-structure
 : read-back ( k -- r | 0 )
   text-made rot command-read text-command <> if 0 exit then
   input-of-made dup parsed swap dec ;
-: silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
 : each-met? ( stx -- flag )
   dup ends-reading? if drop false exit then  all-read? ;
+\ (Lean's tree of the text goes into words again: what `elab` asks of a text, round.fs.)
+: tree-kept? ( stx stx' -- flag )
+  tuck same-tree? if held-against 0< else drop false then ;
 : as-read? ( stx r -- flag )
-  {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
-  r hd each-met? if stx r hd same-tree? else false then ;
+  {: stx r :}  r read-whole? 0= if false exit then
+  r hd each-met? if stx r hd tree-kept? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
 \ In words, if it has some and they come back; and once more with the parentheses that the
@@ -97,14 +99,29 @@ end-structure
 \ with a dot before it, .lemmasOnly, and _ for none.
 : no-more-than-name? ( node -- flag )
   dup s" dotIdent" kind-is? swap s" hole" kind-is? or ;
-: term-or-step? ( node terms steps -- flag )
-  {: node terms steps :}  node no-more-than-name? if false exit then
-  node 1 ctor-get {: kind :}  kind terms kind-among? kind steps kind-among? or ;
-: lean-inside? ( terms steps stx -- flag )
-  {: terms steps stx :}  stx node? 0= if false exit then
-  stx terms steps term-or-step? if true exit then
-  stx children# 0 ?do
-    terms steps stx i child-of recurse if true unloop exit then loop  false ;
+\ What Lean's grammar has now, asked of a node.
+: in-category? ( node c-addr u -- flag )
+  {: node a u :}  asked-env a u category-kinds {: kinds :}
+  node 1 ctor-get kinds kind-among?  kinds dec ;
+: term-or-step? ( node -- flag )
+  {: node :}  node no-more-than-name? node leaves# 0= or if false exit then
+  node s" term" in-category? if true else node s" tactic" in-category? then ;
+: node-found ( flag xt node -- flag' xt deeper? )   \ no further once one is found
+  {: found xt node :}  found if true else node xt execute then
+  xt over 0= ;
+: node-inside? ( stx xt -- flag )   \ xt ( node -- flag ) is true of it or of a part
+  {: stx xt :}  false xt ['] node-found stx nodes-each drop ;
+\ In a command that has no words of its own: another command, an action of `do` or a step
+\ of conv is a program however short, a term or a step of tactics if it is no mere name.
+: short-program? ( node -- flag )
+  dup s" command" in-category? if drop true exit then
+  dup s" doElem" in-category? if drop true else s" conv" in-category? then ;
+: program-node? ( node -- flag )
+  dup short-program? if drop true exit then
+  dup leaves# 2 < if drop false else term-or-step? then ;
+: program-inside? ( stx -- flag )   \ below the command itself
+  [: ['] program-node? node-inside? ;] any-child? ;
+' program-inside? is holds-lean?
 \ xt ( i*x stx -- j*x ) on each part that is in Lean's order.
 : defines-sign? ( stx -- flag )
   dup s" notation" kind-is? over s" notation3" kind-is? or swap s" mixfix" kind-is? or ;
@@ -114,13 +131,11 @@ end-structure
   {: xt stx :}  stx children# 2 - 4 ?do stx i child-of xt execute loop ;
 : lean-ordered-each ( i*x xt stx -- j*x )
   {: xt stx :}  xt stx attributes-each  stx sign-command-of {: sign :}
-  sign defines-sign? if xt sign pattern-each then ;
-: lean-found ( terms steps flag stx -- terms steps flag' )
-  {: terms steps met? stx :}  terms steps
-  met? if true else terms steps stx lean-inside? then ;
-: lean-argument? ( stx -- flag )
-  {: stx :}  asked-env s" term" category-kinds  asked-env s" tactic" category-kinds
-  false ['] lean-found stx lean-ordered-each {: met? :}  dec dec met? ;
+  sign defines-sign? if xt sign pattern-each then
+  sign general? if sign xt execute then ;
+: lean-found ( flag stx -- flag' )
+  over if drop else ['] term-or-step? node-inside? or then ;
+: lean-argument? ( stx -- flag ) false swap ['] lean-found swap lean-ordered-each ;
 \ (The reader has just read the command back: it knows how many Lean texts are in it.)
 : worded-count ( stx -- addr )
   dup comment? if drop wt wt-comments exit then
@@ -147,7 +162,7 @@ end-structure
   dup command-from dup gap-out over command-to command-out ;
 : writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
 : ?shown-all ( -- )   \ before the first command
-  wt wt-at @ if exit then
+  wt wt-at @ if exit then  imports-noted
   input-text bad-place dup 0< if drop exit then
   s" a character that does not show, turns the text or is no UTF-8" rot unwritten-at ;
 : command-noted ( r -- )
@@ -244,7 +259,9 @@ end-structure
   text-file .text ." : " .counts
   in-full? of-a-list? or 0= if .names-said then  t-text-notes ;
 : why-unwritten ( -- c-addr u )
-  wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
+  wt wt-why @ ?dup if string-text exit then
+  wt wt-ended @ if s" the run ended before it" exit then
+  s" the file was not read to its end" ;
 : t-text-unwritten ( -- )
   ." no LeanForth file was written: " why-unwritten .text cr ;
 \ Its fields, but for the first two.

@@ -1,0 +1,28 @@
+\ The same notations, where they take nothing: Lean's own signs stand in Lean's own forms, and the text is accepted.
+namespace A
+lean[ scoped notation:70 a:71 " : " b:71 => Function.const Type a b ]lean
+lean[ scoped notation:70 a:71 " , " b:71 => Function.const Nat a b ]lean
+lean[ scoped notation:70 a:71 " at " b:71 => Function.const Nat a b ]lean
+lean[ scoped notation:70 a:71 " from " b:71 => Function.const Nat a b ]lean
+lean[ scoped notation:70 a:71 " | " b:71 " => " c:71 => Function.const Nat (Function.const Nat a b) c ]lean
+end A
+open A in
+theorem variables Nat explicit: n Nat implicit: m  n m = explicit: h  m n = := h Eq.symm end variables
+open A in
+theorem typed Nat explicit: x x 3 = ∃ := lean[ Exists.intro 3 rfl ]lean end typed
+open A in
+theorem cases Nat explicit: n n n = := by n by-cases-with | zero => by-rfl | succ m => by-rfl by-end end cases
+open A in
+theorem located Nat explicit: n Nat explicit: m  n 0 + m = explicit: h  n m = := by  by-simp at[ h ]  h by-exact by-end end located
+namespace B
+lean[ scoped notation:max "seven" => (7 : Nat) ]lean
+end B
+open B in
+theorem alone seven 1 Nat.add 8 = := rfl end alone
+\ → and × behind a variable, beside a notation that is one letter; and the names that words bind.
+local notation "N" := Nat end notation
+theorem arrow N explicit: x  x x = → := lean[ fun _ => rfl ]lean end arrow
+def paired N explicit: n  n Fin × := lean[ ⟨1, 0⟩ ]lean end paired
+theorem all_of N explicit:[ x y ]  x y + y x + = ∀ := ' Nat.add_comm end all_of
+theorem pattern var: << a b >> a b + fun 1 2 Prod.mk $ 3 = := rfl end pattern
+theorem has_field [ 1 2 ] .length 2 = := rfl end has_field

@@ -14,6 +14,13 @@ T{ s" x+" s" lean[ x+ ]lean" term -> true }T
 T{ s" app[ one null[ x ] ]" s" x one" term  s" app[ two null[ x y z ] ]" s" x y two z $" term
    s" app[ two null[ x ] ]" s" ' two x $" term  s" app[ f null[ x y ] ]" s" f x $ y $" term
    s" app[ both null[ x ] ]" s" ' both x $" term -> true true true true true }T
+\ A kind with a number: Lean's own, for a second notation, or a part of the sign.
+T{ s" term_⁻¹_1[ x '⁻¹ ]" s" x _⁻¹" term -> true }T
+T{ s" termx_1[ 'x_1 ]" s" x_1" term  s" termX_1[ 'x ]" s" x" term -> true true }T
+\ Where the name would leave an argument out, and more is given, it has a tick.
+T{ s" app[ part null[ x ] ]" s" x part" term  s" app[ part null[ x y ] ]" s" ' part x $ y $" term
+   s" app[ whole null[ y ] ]" s" ' whole y $" term
+   s" app[ part null[ x namedArgument[ '( n ': y ') ] ] ]" s" x part y named: n $" term -> true true true true }T
 T{ s" app[ two null[ x namedArgument[ '( n ': y ') ] ] ]" s" ' two x $ y named: n $" term -> true }T
 \ Parentheses go, but around a function that has arguments.
 T{ s" app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] app[ f null[ x ] ] ') ] ] ]" s" f x $ one" term
@@ -30,7 +37,7 @@ T{ s" term_+_[ x '+ term_=_[ y '= z ] ]" s" x y z = +" term  s" term_?_[ x '? y 
    -> true true true true true true true }T
 T{ s" term‖_‖[ '‖ null[ x ] '‖ ]" s" lean[ ‖ x ‖ ]lean" term  s" term‖_‖[ '‖ x y '‖ ]" s" lean[ ‖ x y ‖ ]lean" term
    -> true true }T
-T{ s" num[ '12 ]" s" 12" term  s" num[ '0x1 ]" s" lean[ 0x1 ]lean" term  s" hole[ '_ ]" s" _" term
+T{ s" num[ '12 ]" s" 12" term  s" num[ '1_0 ]" s" lean[ 1_0 ]lean" term  s" hole[ '_ ]" s" _" term
    s" type[ 'Type null[ ] ]" s" Type" term  s" type[ 'Type null[ u ] ]" s" u Type" term
    s" sort[ 'Sort null[ num[ '1 ] ] ]" s" 1 Sort" term  s" termType*[ 'Type* ]" s" Type*" term
    -> true true true true true true true }T
@@ -68,8 +75,9 @@ T{ s" term|___|[ group[ '| ] x group[ ] '| ]" s" x |_|" term
    s" inferInstanceAs[ 'inferInstanceAs '<| x ]" s" x inferInstanceAs" term
    s" inferInstanceAs[ 'inferInstanceAs x ]" s" x inferInstanceAs" term
    s" antiquot[ '$h ]" s" $h" term  s" antiquot[ '$ '( x ') ]" s" lean[ $ ( x ) ]lean" term
-   s" antiquot[ '$ null[ ] nested[ '( app[ one null[ x ] ] ') ] null[ ] ]" s" x one $(_)" term
-   -> true true true true true true }T
+   s" antiquot[ '$ null[ ] other[ '( x ') ] null[ ] ]" s" lean[ $ ( x ) ]lean" term
+   s" antiquot[ '$ null[ ] antiquotNestedExpr[ '( app[ one null[ x ] ] ') ] null[ ] ]" s" x one $(_)" term
+   -> true true true true true true true }T
 \ A sign's word stands between two terms, else it is another form's.
 T{ s" k[ 'inferInstanceAs '+ x ]" s" lean[ inferInstanceAs + x ]lean" term  s" termℕ[ 'ℕ ]" s" ℕ" term
    s" Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] typeAscription[ '( cdot[ '· ] ': null[ x ] ') ] ') ]" s" · x :" term -> true true true }T
@@ -176,9 +184,15 @@ T{ s" alias[ declModifiers[ ] 'alias a.c ': two ]" s" alias a.c := ' two end a.c
    s" attribute[ local[[ simp ]] -foo ] a b end attribute" becomes -> true true true }T
 \ A command before another; one without words is Lean's text there. An attribute with a string of
 \ two words is Lean's too, and one whose name is none.
+\ Behind each `in` the writer knows what the reader will: which signs are open, which names.
+: noted-for ( c-addr u -- signs# names# )
+  written drop 2drop  0 [: og-names @ if 1+ then ;] rd rd-openings slab-each  rd rd-openings slab-count swap ;
+T{ s" open[ 'open openSimple[ null[ A B ] ] ]" noted-for  s" open[ 'open openScoped[ 'scoped null[ A ] ] ]" noted-for
+   s" open[ 'open openHiding[ A 'hiding null[ b ] ] ]" noted-for  s" end[ 'end null[ A ] ]" noted-for -> 2 2 1 0 0 0 0 0 }T
 T{ s" in[ open[ 'open openSimple[ null[ A ] ] ] 'in end[ 'end null[ A ] ] ]" s\" open A in\nend A" becomes
+   rd rd-openings slab-count
    s" in[ k[ 'omit A ] 'in end[ 'end null[ A ] ] ]" s\" lean[ omit A ]lean in\nend A" becomes
-   s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true true true }T
+   s" in[ k[ 'omit A ] 'in k[ 'end A ] ]" wordless -> true 1 true true }T
 \ The names of the first are not the second's; a string of two words is no word.
 T{ s" in[ variable[ 'variable null[ explicitBinder[ '( null[ one ] null[ ] null[ ] ') ] ] ] 'in lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': one suffix[ ] null[ ] ] ] ] ]"
    s\" variable\n  _ explicit: one\nend variable in\nlemma t\n  B\n:= ' one\nend t" becomes
@@ -197,6 +211,13 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] #a dec
    s\" theorem t\n  \\ a\n  var: y\n  \\ b\n  B\n\\ c\n:= x y +\n\\ d\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': k[ x #d y ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  B\n:= lean[\n                 x\n--d\n y\n  ]lean\nend t" becomes -> true }T
+\ A notation that would be read as a field, .inv.
+\ A word of rows.fs is that form of Lean's, not a file's with the same signs.
+: own-word? ( tree-addr tree-u c-addr u -- flag )
+  2>r tree-of 2r> ['] ?own-word catch dup if nip then 0= >r 2drop r> ;
+T{ s" termIfThenElse[ x ]" s" if_then_else_" own-word?  s" termIf_Then_Else_[ x ]" s" if_then_else_" own-word?
+   s" k[ x ]" s" _foo_" own-word? -> true false true }T
+T{ text-new  s" ⁻¹" 1 known-notation?  s" .inv" 1 known-notation? -> true false }T
 \ Two readings of one text, whose tokens come twice: its comment is written once.
 : twice-read ( -- stx )   \ choice[ k[ x #a y ] k[ x y ] ], both at one place
   s" k[ x #a y ]" tree-of dup counted {: k k' :}

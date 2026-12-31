@@ -35,18 +35,27 @@ lf-text-private set-current
 : locals# ( -- n ) rd rd-locals slab-count ;
 \ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
-  rd rd-opened slab-claim-one ?room >r  r@ /opened erase
-  r@ op-style ! r@ op-takes ! locals# swap - r@ op-locals ! r@ op-piece !
-  rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
+  rd rd-opened slab-claim-one ?room {: piece names takes style o :}  o /opened erase
+  style o op-style !  takes rd rd-optional @ 0= and o op-takes !  piece o op-piece !
+  locals# names - o op-locals !
+  rd rd-hidden @ o op-hidden !  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
-  newest op-floor @ rd rd-floor !
+  newest op-floor @ rd rd-floor !  newest op-hidden @ rd rd-hidden !
   newest op-locals @ rd rd-locals slab-cut
   rd rd-opened slab-drop ;
+\ What is opened now is a text of its own: the names before it are none in it.
+: names-hidden ( -- ) locals# rd rd-hidden ! ;
 
 \ ---- Signs around some values: Lean's, laid down one behind the other.
-: bracket: ( "name" "open" "close" -- ) create parse-name counted, parse-name counted, ;
-: bracket-open ( bracket -- c-addr u ) count ;
-: bracket-close ( bracket -- c-addr u ) counted-next count ;
+\ Before the signs stands what each closing word of the text does ( i*v -- j*v ) where
+\ such a bracket is the newest open thing, 0 for nothing: ] , `end NAME` and ) .
+0 constant at-square   1 constant at-end   2 constant at-round   3 constant closers
+: bracket: ( "name" "open" "close" -- )
+  create closers 0 ?do 0 , loop  parse-name counted, parse-name counted, ;
+: closes ( xt closer bracket -- )
+  context-sealed? abort" open.fs: closes after context-new"  swap cells + ! ;
+: bracket-open ( bracket -- c-addr u ) closers cells + count ;
+: bracket-close ( bracket -- c-addr u ) closers cells + counted-next count ;
 bracket: round-signs ( )
 bracket: curly-signs { }
 bracket: double-signs ⦃ ⦄
@@ -100,6 +109,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : instance ( T "x" -- ) ?type square-signs ['] name-or-none 0 variable-opened ;
 \ T v default: x is (x : T := v), which a call leaves out: it counts for none.
 : default-opened ( T v xt -- )
+  rd rd-optional on
   locals# {: v xt before :}  round-signs xt group-open
   s" :=" stands-for part+  v alone part+  round-signs bracket-close stands-for part+
   locals# before - 0 round-signs opened+ ;
@@ -148,7 +158,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : narrowed ( p -- )   \ with
   ?open ?variable-open ?one-value  variable-bare {: p x :}
   level-max closed whole x part+ s" with" stands-for part+ p alone part+
-  newest op-piece !  0 newest op-style !  newest op-within on ;
+  variable-marked newest op-piece !  0 newest op-style !  newest op-within on ;
 \ Lean's text of `∀ x, ∀ y, p` is `∀ x y, p`, unless `apart` keeps them.
 : begins-alike? ( v -- flag )
   first-part dup if piece-text the-token lfa-token= then ;
@@ -156,8 +166,11 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : longer ( v -- v )   \ the newest variable goes before those of v
   dup first-part next-part newest op-piece @ +part drop
   dup here-token widen ;
+: ?no-condition ( -- )   \ (Lean has none behind the variable of ∀, ∃ and fun)
+  newest op-piece @ piece piece-variable @
+  s" no condition stands behind this variable in Lean: put it into the value" ?refuse ;
 : around ( v sep-addr sep-u -- v )
-  2>r level-lead 0 whole here-token part+
+  2>r  ?no-condition  level-lead 0 whole here-token part+
   level-max closed whole newest op-piece @ part+ part+
   2r> stands-for part+  swap alone part+
   newest op-within @ if apart then ;
@@ -179,7 +192,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 
 \ { x : T | p }: the variable without its parentheses, and the value.
 : in-braces ( v sep-addr sep-u -- v )
-  2>r  ?closing  s" {" stands-for wrapped
+  2>r  ?closing  ?no-condition  s" {" stands-for wrapped
   variable-bare part+
   2r> stands-for part+  swap alone part+  s" }" stands-for part+  newest-forgotten ;
 : set-closed ( v -- v ) s" |" in-braces ;
@@ -204,9 +217,13 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 
 \ ---- Brackets.
 : bracket-opened ( bracket -- ) ?open >r 0 0 0 r> opened+ ;
-: opened-by? ( bracket -- flag ) opened# if newest op-style @ = else drop false then ;
-: ?its-own ( bracket -- )
-  opened-by? 0= s" what is open here is not closed by this word" ?refuse ;
+: newest-style ( -- bracket | 0 ) opened# if newest op-style @ else 0 then ;
+: newest-is? ( bracket -- flag ) newest-style = ;
+: ?closes ( flag -- ) 0= s" what is open here is not closed by this word" ?refuse ;
+: ?its-own ( bracket -- ) newest-is? ?closes ;
+: closer-here ( closer -- xt | 0 )
+  newest-style dup if swap cells + @ else nip then ;
+: closed-by ( i*v closer -- j*v ) ?open closer-here dup ?closes execute ;
 : comma ( -- p ) s" ," stands-for ;
 \ v1 .. vn before what p has, and commas between them: from the last to the first.
 : listed ( v1 .. vn n p -- p )
@@ -234,8 +251,12 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : indexed ( v i -- v )   \ v[i], where no blank may stand
   ?open 2 ?values >r at-the-left
   s" [" stands-for glued part+ r> alone part+  s" ]" stands-for part+ ;
+: named-pattern ( x p -- v )   \ x@p, a pattern and a name for all of it
+  ?open 2 ?values  over piece-text one-name? 0=
+  s" the name of a pattern stands before the pattern" ?refuse
+  >r at-the-left  s" @" stands-for glued part+  r> argument part+ ;
 : kept-apart ( v -- v ) ?type apart ;
-: in-parentheses ( v -- v ) ?type parenthesized ;
+: in-parentheses ( v -- v ) ?type by-parens ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
 \ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
 : universe-name? ( p -- flag )

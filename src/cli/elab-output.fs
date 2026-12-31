@@ -65,7 +65,6 @@ require ../lib/exit-code.fs
 require ../lib/find.fs
 require ../lib/process.fs
 require ../rt/array.fs
-require ../rt/region-map.fs
 require ../rt/io.fs
 require ../rt/region.fs
 require ../rt/region-write.fs
@@ -293,17 +292,12 @@ lf-bridge set-current
   failed? if ?failure exit then  whole-set? 0= if not-whole exit then
   ['] parts-placed or-dropped  failed? if ?placed-gone then  ?failure ;
 : output-drop ( -- ) partials-dropped ;
-\ (What was written may come from pages of a module file that changed: ADR 0038.)
-: files-moved ( -- s code )
-  partials-dropped s" a module file changed while it was in use" msg-new exit-undecided ;
-: parts-right? ( -- flag ) ['] parts-filled or-dropped  regions-same? ;
 : output-placed ( -- 0 | s code )
-  own-saves? if own-saves-told exit then
-  parts-right? if output-place else files-moved then ;
+  own-saves? if own-saves-told exit then  ['] parts-filled or-dropped output-place ;
 \ (What this prints is all that the process that adopts the parts can tell of it.)
 : output-left ( -- )
   output-adopt output-drop  parts-new
-  own-saves? if own-saves-told else parts-right? if ?failure else files-moved then then
+  own-saves? if own-saves-told else ['] parts-filled or-dropped ?failure then
   if dup string-text type cr dec then
   [: part-partial partial-leave ;] output out-parts slab-each ;
 lf-bridge-private set-current

@@ -48,7 +48,8 @@ T{ s\" scoped[ A.b ] infixl :50 \" ~ \" := ' one end infixl" s\" scoped [ A.b ] 
    s\" notation \"a\" := 1 end notation theorem t := 1 end t" s\" notation \"a\" => 1" reads -> true true true }T
 \ Every refusal, with its place.
 T{ s\" notation \"a" s" no quote ends this text" refused-with -> 9 true }T
-T{ s\" notation \"a\n\" := 1 end notation" s" no quote ends this text" refused-with -> 9 true }T
+\ (A text can go on over lines: what is missing here is the quote behind the next one.)
+T{ s\" notation \"a\n\" := 1 \" end notation" s" no quote ends this text" refused-with -> 19 true }T
 T{ s\" notation \"a\\\"" s" no quote ends this text" refused-with -> 9 true }T
 T{ s\" notation \"" s" no quote ends this text" refused-with -> 9 true }T
 T{ s\" notation \"a\" x" s" no ':=' ends this pattern" refused-with nip -> true }T

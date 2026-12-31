@@ -51,6 +51,17 @@ find_engine() {
     return 1
   fi
 }
+# LeanForth needs Gforth 1.0.2: the reason why there is none, and how to get it.
+no_engine() {
+  printf 'leanforth: %s; LeanForth needs Gforth 1.0.2. To install it beside any other:\n  cd %s && scripts/install-gforth.sh .tools/gforth-1.0.2\n' \
+    "$1" "$root" >&2
+  exit 5
+}
+# Whether a checkout from before 2026-12-29 still has Gforth 1.0.0 in .tools/gforth.
+old_told='the Gforth in .tools/gforth is 1.0.0, which is no longer supported'
+old_one() {
+  case $("$root/.tools/gforth/bin/gforth" --version 2>&1 </dev/null) in 'gforth 1.0.0'*) ;; *) return 1 ;; esac
+}
 no_fast() {
   printf 'leanforth: note: no %s found; checking with %s\n' "$1" "$2" >&2
 }
@@ -66,7 +77,9 @@ beside_fast() {
        esac ;;
   esac
 }
+named=false
 if [ -n "${GFORTH:-}" ]; then
+  named=true
   if $fast; then
     candidate=$(beside_fast)
     if command -v "$candidate" >/dev/null 2>&1; then
@@ -79,11 +92,27 @@ elif GFORTH=$(find_engine "$engine"); then
   :
 elif GFORTH=$(find_engine gforth); then
   if [ "$engine" = gforth-fast ]; then no_fast gforth-fast "$GFORTH"; fi
+elif old_one; then
+  no_engine "$old_told"
 else
-  printf 'leanforth: internal fault: no Gforth found; %s\n' \
-    'run scripts/install-gforth.sh or set GFORTH' >&2
-  exit 5
+  no_engine 'no Gforth found'
 fi
+# Gforth 1.0.0, which LeanForth ran on until 2026-12-31, is refused. Only an engine that GFORTH
+# names or the PATH gives is asked for its version: not the pinned one, nor the wrappers of the
+# tests. Any other version runs as it can (Gforth 0.7.3: the parts that need no more); but
+# whoever still has 1.0.0 in .tools/gforth is told so, and not given what the PATH happens to have.
+version=
+case $GFORTH in
+  "$root"/.tools/gforth-1.0.2/* | "$root"/scripts/* | "$root"/tests/*) ;;
+  *)
+    version=$("$GFORTH" --version 2>&1 </dev/null)
+    case $version in
+      'gforth 1.0.0'*) no_engine "$GFORTH is Gforth 1.0.0, which is no longer supported" ;;
+      'gforth 1.0.2'*) ;;
+      'gforth '*)
+        if ! $named && old_one; then no_engine "$old_told"; fi ;;
+    esac ;;
+esac
 LEANFORTH_ENGINE=${GFORTH##*/}
 export LEANFORTH_ENGINE
 
@@ -161,6 +190,9 @@ case ${1:-} in
       case $lf_arg in --syntax | --env | --snapshot | --elab-data | --decl) lf_route= ;; esac
     done ;;
 esac
+case $lf_route:$version in
+  elab:'gforth 0.'*) no_engine "$GFORTH is ${version%%$'\n'*}, which cannot run $1" ;;
+esac
 if [ -n "$lf_route" ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
   case $lf_command in elab | convert | warm | build | seeds) lf_entry_word="caller-shut $lf_command-run" ;; esac
@@ -182,7 +214,7 @@ if [ -n "$lf_route" ]; then
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --from | --out)
+      --seed | --seeds | --own-seeds | --compare | -o | --package | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed | --closed | --rested-on | --source | --limit | --loaders | --from | --out)
         lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;

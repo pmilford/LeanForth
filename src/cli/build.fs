@@ -256,11 +256,11 @@ defer walk ( name -- )
 : imports-got ( c-addr u n -- imports )
   mk-empty-array {: imports :}
   0 ?do import-got imports swap array-push to imports loop  2drop imports ;
-: parts-named ( c-addr u -- names )   \ those of a module, by its first one's name
+: parts-of-module ( c-addr u -- names )   \ those of a module, by its first one's name
   output! output-names counted  0 0 output! ;
 : files-named ( mod -- )
   {: m :}  m made-name @ folder in-folder {: s :}
-  s string-text parts-named m made-files !  s dec ;
+  s string-text parts-of-module m made-files !  s dec ;
 : main-file ( mod -- c-addr u ) made-files @ 0 array-uget-borrowed string-text ;
 : mod-new ( -- mod ) bd bd-mods slab-claim-one ?room dup /mod erase ;
 : item-got ( u mod -- )   \ the text of so many bytes
@@ -498,9 +498,7 @@ defer walk ( name -- )
 : given-out ( k -- )
   mod {: m :}  m made-parts @ 0 ?do m made-files @ i array-uget-borrowed file-there loop
   true m mod-done ! ;
-\ (Nor one while a module file was believed by an earlier run's word: ADR 0039, C2.)
 : ?given ( -- )
-  ?all-looked-at
   built-given 0= if
     s" a module file was read before it was accepted" exit-fault fail then ;
 \ (What an earlier run left is there already.)
@@ -662,13 +660,13 @@ defer walk ( name -- )
     ." stopped by --limit: " bd bd-library 2@ .text ."  itself was not built" cr then ;
 : .on-others ( -- )
   cli-not-proved @ ?dup if ." constants resting on another axiom: " .decimal cr then ;
-: .module-counts ( -- )
+: .modules# ( -- )
   ." modules: " items# .decimal ." ; " accepted-text type
   ."  and written: " accepted# .decimal
   ." ; not accepted: " items# accepted# - .decimal cr ;
 : t-end ( -- )
   bd bd-changed @ ['] .changed array-each  .unrecorded  .what  .on-others
-  .module-counts .where-from  cli-not-proved-noted .way-line ;
+  .modules#  .where-from  cli-not-proved-noted .way-line ;
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
   seeds-word s" seeds" j-text ;

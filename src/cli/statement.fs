@@ -23,6 +23,8 @@
 \       declares the constant itself
 \   said-each ( i*x texts kind-addr kind-u xt -- j*x )  xt ( i*x c-addr u -- j*x ) on
 \       each of such a letter, given as a text
+\       (For convert, which prints none, they are only made: one that elab could not
+\       show ends the run as it would end elab's.)
 \   t-said, j-said ( d -- )  the lines, the JSON fields
 \   t-noted, j-noted ( -- )  what the whole file says
 \
@@ -71,7 +73,8 @@ end-structure
 : printing-options ( -- opts )
   options  s" pp.deepTerms=true" msg-new defined  s" pp.proofs=true" msg-new defined
   s" pp.maxSteps=1000000000" msg-new defined  s" pp.funBinderTypes=true" msg-new defined
-  s" pp.coercions.types=true" msg-new defined ;
+  s" pp.coercions.types=true" msg-new defined
+  s" maxRecDepth=100000" msg-new defined ;   \ of a statement 1,500 additions deep
 : printer-ready ( -- )
   1 1 sy sy-said memo-init ?room
   printing-env sy sy-env !  printing-options sy sy-options !
@@ -98,9 +101,19 @@ end-structure
 : plain-text ( s -- s' )
   dup string-text lines-plain? if exit then
   dup string-text nt-text 0= outcome-full and ?room  msg-new swap dec ;
+\ (The statement in the report is what a reader goes by: without it nothing counts.)
+: unshown ( cinfo -- )
+  s" Lean's printer gives an error for the statement of " msg-new
+  swap info-name counted user-name spelled msg+
+  s" ; nothing of the file counts" msg+  string-text exit-fault fail ;
+\ (A type can be too deep for the printer; any other THROW is no error of the printer's.)
+: shown-if-able ( cinfo -- r )
+  {: cinfo :}  cinfo ['] shown-type catch dup 0= if drop exit then
+  dup deep? 0= if throw then  2drop cinfo unshown ;
 : statement-of ( cinfo -- s )
-  shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text
-  else dec s" (Lean's printer gives an error)" msg-new then ;
+  dup shown-if-able
+  dup io-result-is-ok 0= if dec unshown then
+  nip io-result-take-value flat-text plain-text ;
 \ The constants of the file itself that the type uses, hidden arguments too.
 : own-name+ ( names name -- names' ) dup imported? if drop else counted array-push then ;
 : own-used ( cinfo -- names )
@@ -164,7 +177,7 @@ end-structure
   dup binding-name unnamed? swap binding-info instance-binder <> and ;
 : lead+ ( n on? forall -- n' on?' )
   over 0= if drop exit then  arrow-binder? if drop false else swap 1+ swap then ;
-: lead# ( type -- n ) 0 true rot ['] lead+ foralls-each drop ;
+: lead# ( type -- n ) ['] lead+ foralls-counted ;
 : added# ( names type record -- n )
   dup record-bound array-size 0= if drop nip lead# exit then
   rot swap dup record-bound swap record-words? place-in
@@ -198,12 +211,18 @@ end-structure
   tx tx-acts @ ?dup if ['] act+ array-each then  told+ ;
 \ (The task manager runs again meanwhile: Lean's check of a type may make a promise, for
 \ an equation of the imports that nothing used before.)
-: tasks-ended ( n -- ) drop [rt] finalize-task-manager ;
-: each-said ( n -- ) drop  [rt] init-task-manager  printer-ready  ['] said! own-each ;
-: all-said ( -- )
-  lf-file? 0= if exit then  ?all-there  mk-empty-array sy sy-told !
-  0 ['] each-said ['] tasks-ended finally  sy sy-told @ ['] said-kept array-each
+: tasks-ended ( xt -- ) drop [rt] finalize-task-manager ;
+: each-printed ( xt -- )   \ xt ( cinfo -- ) on each constant of the file
+  [rt] init-task-manager  printer-ready  own-each ;
+: shown-only ( cinfo -- )
+  dup info-name made? if drop else statement-of dec then ;
+: ?all-shown ( -- ) ['] shown-only ['] each-printed ['] tasks-ended finally ;
+: text-said ( -- )
+  ?all-there  mk-empty-array sy sy-told !
+  ['] said! ['] each-printed ['] tasks-ended finally
+  sy sy-told @ ['] said-kept array-each
   acts+  sy sy-told cell-take texts-told ;
+: all-said ( -- ) lf-file? if text-said else to-lf? if ?all-shown then then ;
 \ What another process hands over is only its word: no character of it may hide the rest.
 : plain-texts ( texts -- texts' )
   mk-empty-array swap [: ( a s -- a' ) counted plain-text array-push ;] array-each ;

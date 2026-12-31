@@ -13,7 +13,7 @@
 \   structure-named ( "name" -- )   structure, class
 \   inductive-named ( "name" -- )   inductive; its constructors are those of arms.fs
 \   derived ( | v "names ]" -- )   deriving[ ... ], behind all but `end`
-\   parents-begun ( | T -- )   parents-ended? ( i*v -- true | i*v false )   extends[ and ]
+\   parents-begun ( | T -- )   parents-ended ( v1 .. vn -- )   extends[ and ]
 \
 \ Example (rows.fs has the spellings):
 \   s" class C Type explicit: a where field one a end C" 0 command-read drop
@@ -32,11 +32,11 @@ bracket: extends-signs extends ]
 : parents-begun ( | T -- )
   record? inductive? 0= and 0= s" only a structure or a class extends others" ?refuse
   ?header statement-taken  extends-signs bracket-opened ;
-: parents-ended? ( i*v -- true | i*v false )
-  extends-signs opened-by? 0= if false exit then
+: parents-ended ( v1 .. vn -- )
   values 0= s" what is extended is missing before this word" ?refuse
   values 0 closed whole listed  newest-forgotten
-  s" extends" stands-for command+ command+  true ;
+  s" extends" stands-for command+ command+ ;
+' parents-ended at-square extends-signs closes
 \ deriving[ Repr DecidableEq ], the last before `end`.
 : names-with-commas ( "names ]" -- p )
   names-taken 0 closed whole listed ;
