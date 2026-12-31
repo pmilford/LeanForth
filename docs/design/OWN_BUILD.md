@@ -117,7 +117,7 @@ These three changes go through the review gates (Lean's rule read, comparison wi
 
 ## 3. Rounds, and what "equal" means
 
-**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 is to build all 2,374 files of Init, Std and Lean again, with the options of Lean's own build (last section). **Done so far: 1103, and all six files of each equal the shipped ones; none differs.**
+**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 is to build all 2,374 files of Init, Std and Lean again, with the options of Lean's own build (last section). **Done so far: 1103, and all six files of each equal the shipped ones; none differs.** *(2026-12-31: one of the others does, `Lean.Elab.App`: the shipped files were compiled by a stage-0 Lean, which takes any constant for the name of a syntax. The cause is shown and both forms are reproduced: [OWN_SEEDS.md](OWN_SEEDS.md), section 3.)*
 They are 1090 in a random order and the 20 files that store their options (table below; one is in both). The 47 built before without those options were equal too. At 1.6 s of processor time a file the whole takes about an hour of it; it is slice 0 until it is finished.
 The 11 files of Mathlib tried are equal too, and Init's 3,265 files read and saved again.
 
@@ -139,7 +139,7 @@ What did change the bytes, or could:
 
 **So "equal" is:** the same bytes, for `.olean`, `.olean.server`, `.olean.private`, `.ir.sig`, `.ir`, and for the seeds. When bytes differ, a second tool says *what* differs (which extension, which constant, only sharing or contents). A difference is a defect until it is explained; an explained one goes on a list with its reason, and then "equal in content" is asked of that file. C files are not made: `EmitC` is for a machine without Forth.
 
-**File by file is already round 1.** If a file, elaborated by us over *Lean's* files, gives Lean's bytes, then over our own files it gives them too, as those are the same bytes. By induction along the imports, a build from our own files gives Lean's files, once each file alone does. So the files
+**File by file is already round 1.** If a file, elaborated by us over *Lean's* files, gives Lean's bytes, then over our own files it gives them too, as those are the same bytes. By induction along the imports, a build from our own files gives Lean's files, once each file alone does (for the modules of the list in OWN_SEEDS.md, section 3: once each gives what pinned Lean writes *here*, and the files that import it still give Lean's bytes over that). So the files
 can be tested in any order, side by side, before any build driver exists, and the Mathlib survey tests them at no cost. It holds because `elab` gives the same output for the same input, options and paths; slice 2 tests that by running files twice, in one process and in two.
 
 **The rounds.** B(n) = the module files of round n, S(n) = the seeds; S0 = today's seeds.
@@ -231,7 +231,7 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 | **2 The same bytes** | `bin/leanforth elab FILE.lean -o OUT.olean --compare LEAN.olean` | 200 (300); came out as none in Forth, and 300 of Python for the tool and the survey | the survey's 10 files of Mathlib and 15 of Init: equal, or the first difference named by part, extension and entry. `-o` and the comparison then go into the survey script: each Mathlib trial tests the bytes |
 | **3a What the kernel side refuses** | `bin/leanforth elab Init/Prelude.lean -o DIR/Init/Prelude.olean` | 390 (600) | the quotient, `unsafe` over imports, `unsafe inductive`; one review round and one summary for the owner; status 0 for the files of section 2's table. **Built 2026-12-30, in review** |
 | **3b The build driver, and Init** (9.4.9e) | `bin/leanforth build Init -o DIR --jobs 4` | 910 (1,500) in four slices, below | 653 files accepted, nothing imported from outside `DIR`, bytes equal. **Designed 2026-12-30, reviewed for trust; 3b-1 built the same day** (50 files, 250 parts Lean's bytes, M), its Forth and trust reviews open |
-| **4 Std, Lean, 6 files of Lake; our seeds** | `bin/leanforth build Std Lean Lake.Util.Casing ... -o DIR`; `bin/leanforth seeds --from DIR --out SEEDS` | 250 (300) | S1 = S0 by SHA-256; `elab --seeds SEEDS` works. The seeds' half is designed in [OWN_SEEDS.md](OWN_SEEDS.md), 2026-12-30 |
+| **4 Std, Lean, 6 files of Lake; our seeds** | `bin/leanforth build Std Lean Lake.Util.Casing ... -o DIR`; `bin/leanforth seeds --from DIR --out SEEDS` | 250 (300) | S1 = S0 by SHA-256 when built as stage 0; without that, each difference named and made by pinned Lean too. The seeds' half is designed in [OWN_SEEDS.md](OWN_SEEDS.md), in three slices |
 | **5 The rounds** | `scripts/own-build.sh 2`, `3`, `origin` | 150 script | the table of section 3 filled in |
 | **6 Mathlib and its packages** | `bin/leanforth build Mathlib -o DIR` | 100 (150) | the packages' settings; every file accepted, imports from our files only |
 
