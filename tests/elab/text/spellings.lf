@@ -45,3 +45,10 @@ theorem other_case  xx XX 1 + =  :=  rfl  end other_case
 \ A step of the file's own makes the value of a def: the report names it.
 lean[ macro (priority := high) "exact " t:term : tactic => `(tactic| apply Nat.succ $t) ]lean
 def own_step  Nat  := by  5 by-exact  end own_step
+\ So does one in the statement of a theorem, which is then another one.
+theorem own_step_said  by 5 by-exact by-end Nat :  6 =  :=  rfl  end own_step_said
+\ A name whose dot and digit are between « and » is one name.
+theorem quoted_dot  Nat explicit: «a.1»  «a.1» «a.1» =  :=  rfl  end quoted_dot
+\ A name behind all the values that it must have is a whole value, also in a list: ( 3 , 1 , h 2 ).
+def halves  Nat explicit: x  Nat 5 default: k  Nat  :=  x k /  end halves
+theorem in_a_list  tuple[ 3 1 2 halves ]  tuple[ 3 1 0 ] =  :=  rfl  end in_a_list

@@ -117,11 +117,15 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : both-forms ( -- msg )
   s" Lean does not read this command as its words say it. The text:" msg-new
   command-said form+  s\" \n  Lean's reading, in words:" msg+  words-again form+ ;
+\ (Place 0 is also that of a form that no word told of, while all words agree.)
+: unnamed-form+ ( place msg -- place msg' )
+  over if exit then
+  s\" .\n  Or a form of the file or of an import is in it that no word names" msg+ ;
 : misread-told ( place -- )
   both-forms  s\" \n  A notation that is open here can have taken a sign or a name, " msg+
   s" or a variable has no type. The name of a function is always read as it " msg+
   s" stands; so is a command between lean[ and ]lean" msg+
-  swap place-nth place-from @ error-at told ;
+  unnamed-form+  swap place-nth place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
@@ -160,11 +164,11 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   ictx r good? if r hd known? whole? else false then
   if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
+: imports-noted ( -- ) asked-env counted tx tx-imports ! ;   \ before the first command
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
   mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
-  1 1 tx tx-by-name memo-init ?room
-  asked-env counted tx tx-imports ! ;
+  1 1 tx tx-by-name memo-init ?room  imports-noted ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
   input-text bad-place dup 0< if drop exit then

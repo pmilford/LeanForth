@@ -161,7 +161,7 @@ end-structure
   dup command-from dup gap-out over command-to command-out ;
 : writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
 : ?shown-all ( -- )   \ before the first command
-  wt wt-at @ if exit then
+  wt wt-at @ if exit then  imports-noted
   input-text bad-place dup 0< if drop exit then
   s" a character that does not show, turns the text or is no UTF-8" rot unwritten-at ;
 : command-noted ( r -- )
@@ -229,6 +229,7 @@ end-structure
 : text-put ( -- )
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
   text-file may-replace? 0= if text-file kept-text wt wt-why ! exit then
+  wt wt-at @ if ?all-shown then
   mark-out  text-made into-file ?dup if unput wt wt-why ! else true wt wt-put ! then ;
 : with-lean# ( -- n ) wt wt-mixed @ wt wt-lean @ + ;
 : commands# ( -- n ) wt wt-translated @ with-lean# + ;

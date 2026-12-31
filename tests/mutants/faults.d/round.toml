@@ -590,8 +590,8 @@ reason = "a file's own `exact` makes the value of a def, and the report does not
 [[fault]]
 id = "statement-unshown"
 file = "src/cli/statement.fs"
-old = '''else dec unshown then ;'''
-new = '''else dec s" ?" msg-new then ;'''
+old = '''dup io-result-is-ok 0= if dec unshown then'''
+new = '''dup io-result-is-ok 0= if dec dec s" ?" msg-new exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a theorem counts though its statement could not be printed"
 
@@ -661,3 +661,91 @@ new = '''?words ;
 : taken-in-out'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "congr( ) with $( ) is refused: its parentheses have a name that nobody declares"
+
+[[fault]]
+id = "convert-unshown"
+file = "src/cli/text-out.fs"
+old = '''wt wt-at @ if ?all-shown then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
+reason = "convert writes a text with status 0 that elab ends with status 5"
+
+[[fault]]
+id = "step-in-statement"
+file = "src/text/met.fs"
+old = '''tuck leaf-place drop > swap'''
+new = '''nip true swap'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a theorem's statement is made by the file's own `exact`, and the report does not say so"
+
+[[fault]]
+id = "step-in-proof"
+file = "src/text/met.fs"
+old = '''dup s" lemma" kind-is? swap 1 child-of'''
+new = '''false swap 1 child-of'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "each step of the file's own in the proof of a lemma is named, and hides the notices that count"
+
+[[fault]]
+id = "step-behind-in"
+file = "src/text/met.fs"
+old = '''dup s" in" kind-is? if 2 child-of proof-of exit then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the steps of a proof behind `open A in` are named"
+
+[[fault]]
+id = "noted-twice"
+file = "src/text/met.fs"
+old = '''dup act-noted? if drop else named-only act-at then ;'''
+new = '''named-only act-at ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "one word stands twice in the report"
+
+[[fault]]
+id = "sign-of-another-form"
+file = "src/text/words.fs"
+old = '''dup 1 child-of leaf-text ?form-sign sign-word-out'''
+new = '''dup 1 child-of leaf-text sign-word-out'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an import's parser gives Lean's - to the sign +: 5 3 + 2 = proves 5 - 3 = 2"
+
+[[fault]]
+id = "step-of-another-form"
+file = "src/text/step-words.fs"
+old = '''dup leading-text ?form-sign by-name-out'''
+new = '''leading-text by-name-out'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an import's parser gives one of Lean's steps to another word"
+
+[[fault]]
+id = "any-constant-descriptor"
+file = "src/text/ask.fs"
+old = '''dup descriptor? 0= if named-as-sign? exit then'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Lean runs a constant that is no descriptor, and its memory is read as one"
+
+[[fault]]
+id = "unicode-one-sign"
+file = "src/text/ask.fs"
+old = '''dup descr-unicode = if drop 2 exit then'''
+new = '''dup descr-unicode = if drop 1 exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a -> b is refused where a form has both signs"
+
+[[fault]]
+id = "attribute-untold"
+file = "src/text/words.fs"
+old = '''dup all-said stx-text word-out exit then'''
+new = '''stx-text word-out exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command with an attribute of the project's own is refused"
+
+[[fault]]
+id = "field-in-quotes"
+file = "src/text/read.fs"
+old = '''a u i in-quotes? 0= if a u i field-begins? if i unloop exit then then'''
+new = '''a u i field-begins? if i unloop exit then'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the name «a.1» is read as two words"

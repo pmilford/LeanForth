@@ -122,3 +122,71 @@ take them out (the design says of the second "those of a variable stay").
 
 Mathlib itself (its `Σ`, `∃!`, set-builders, big operators, `ℚ( )`), `Q( )`, conv steps, `termination-by`, structures with own field forms, `open-scoped[ ]` beyond the author's cases, memory that ends in the middle
 of the comparison, plain gforth and `--no-machine-code`, `convert` on a corpus, levels with own forms (the category cannot be extended without `import Lean`), the full suites.
+
+## Second look (0eb17f5d3, then 1830ae7df)
+
+**FIX FIRST: 2 holes (1 medium, 1 low), 2 false refusals (1 medium, 1 low), 1 change of meaning to announce. All small.**
+The cases of the first look, r01-r06, s01-s04 and u01 ran on 0eb17f5d3; r04 and s04 again, and all else, on 1830ae7df.
+Cases are in `review-round-trip/cases/`; modules are in `cases/mods/`, run with `runm.sh`.
+
+### My earlier cases
+- F1 (f03, f04, f06), F2 (g06), F3 (d03, q_Below), F5 (q_Mathlib_Evil), F7 (k01, k02): refused.
+- h01 (F4) is accepted with the notice `by-exact (1)`. l02, n03, g05, g07: accepted now. h03 was not run again; it stays a documented limit.
+
+### S1. MEDIUM. The rest of F4: foreign steps inside the *statement* of a theorem give no notice
+`mods/Steps.lf`, an import: `macro (priority := high) "exact " t:term : tactic => ... apply Nat.succ $t`. The text, r04:
+
+    import Steps
+    theorem r04  by 5 by-exact by-end Nat :  6 = := rfl end r04
+
+- Reads as: 5 = 6. Proved: `Nat.succ 5 = 6`. Status 0 and no "Can change" line; `changesMeaning` is `[]` in `--json` (run on r11).
+- r11 is the same inside a hypothesis. The same steps in a `def` (r05) are named.
+- Why: `forms-noted` in `met.fs` leaves out every step of a command for which `proves?` is true. That is right for the proof, not for the statement.
+- Repair: leave out only the steps in the proof, that is, in the value of the declaration. Ask it of the part of the tree, not of the kind of command.
+- Tests: with `proves?` made always false, and with its `lemma` line removed, the five unit tests that I ran stay green. The first of these also leaves the notices of taken, beside, meanings and spellings as they were.
+- **Repaired**: `proves?` is gone; `proof-of` (`met.fs`) finds the value of a theorem or lemma, also behind `in`, and only a step at or behind its first token is left out. r04, r11, r05 are named. Tests: `steps-noted` in tests/text/lean.fs, `own_step_said` in spellings.lf; faults step-in-statement, step-in-proof (the lemma), step-behind-in.
+
+### S2. LOW. A parser made by hand can give Lean's own form to another sign
+`mods/Plus.lean`, an import: `@[term_parser 2000] def Mine.plus : TrailingParserDescr := .trailingNode «term_-_» 65 65 (" + " term)`.
+r13, `5 3 + 2 =`, proves `5 - 3 = 2`; status 0, no notice. 30ca8fa0f accepts it too. In the file itself (r14) the `lean[` notice comes.
+- "Whose form is this" is asked by the name of the kind and the module of that name. The parser that made the node is not asked.
+- An importer can do as much with `macro_rules`, a documented limit (r09: `3 Nat.zero =` proves `Nat.zero = Nat.zero`), so this is low. But it happens in the parser, and the design excludes only what Lean does *after* parsing.
+- Repair: compare the sign in the node with the sign in the kind's own name (`term_-_` has `-`), or name an import that adds a parser under a kind it did not declare; else add a line to "What it cannot see". r08 (own parser under `doExpr`, with a macro) is of the same kind.
+- **Repaired**: `form-sign?` (`ask.fs`) asks the form's own descriptor for its signs, not its name; a sign between two terms and the name of a step must be among them. r13, r14 are refused. r08 stays: it needs the import's macro, and is now named in "What it cannot see". Faults sign-of-another-form, step-of-another-form, any-constant-descriptor, unicode-one-sign.
+
+### Honest texts that are refused
+- **S3. MEDIUM, new since 30ca8fa0f. A project's own attributes.** After `register_simp_attr my_rules` in an import, `@[ my_rules ] theorem ..` is refused (x01), also `@[ simp my_rules ]` (x02), `@[ my_tag ]` (x04) and `@[ lean[ my_tag 3 ]lean ]` (x05).
+  - The two texts in the message are the same words: no word tells of the attribute's node, so `all-told?` fails.
+  - `convert` leaves such commands as Lean text: att.lean had 3 of 3 translated at 30ca8fa0f, now 1 of 3. `my_tag[[ 3 ]]` passes.
+  - Repair: the writer of attributes calls `node-said`, as `argument-part` does. Test: an own attribute without and with arguments. When only the count differs, the message should name the form.
+  - **Repaired**: the writer tells of an attribute's node, and writes one that stood as Lean text so again. x01, x02, x04, x05 pass, att.lean is 3 of 3; the report names each such attribute once. The message says that a form of the file or of an import is in it that no word names; it does not say which, for only the number is known. Fault attribute-untold.
+- **S4. LOW, new since 30ca8fa0f.** A quoted name with a dot and a digit: `Nat explicit: «a.1»  «a.1» «a.1» =` is refused, "'.1»' is no word" (s01a). The new split of `a.1` must leave names in « » alone.
+  **Repaired** (`in-quotes?` in read.fs): s01a passes. Fault field-in-quotes.
+
+### S5. A decision: an older text can now mean something else, silently
+Yes, it can. With `g (x) (k := 5) (y)`, `tuple[ 3 1 2 g ] size 7 =` (s04) is accepted by both versions:
+30ca8fa0f proved `size (3, g 1 2) = 7`, now it is `size (3, 1, g 2) = 7`. `1 f 2 $` through a `CoeFun` changes likewise (s04b).
+The new rule is documented and `proved:` shows the result. Outside lists a value is usually left over and refused (s02).
+Recommendation: keep the rule and say in the release notes that texts with such names inside `[ ]`, `tuple[ ]` or `<< >>` must be checked again.
+**Done**: the rule stays; a text has no version, and there was no list of changes, so LF_TEXT.md has a section "Changes that an older text must be checked for" with this example.
+
+### The four questions
+1. **F1 is closed as far as I could reach.** Refused as well: a raw `·` in a step, in a list and under a type note (r06). `tuple[ ]` and `:` end the function as documented (c01-c04). `convert` of seven shapes came back right (c06).
+2. **One answer, by whole name and module: yes**, but for S2. With the real Mathlib first on the path, a `Mathlib.Evil` elsewhere is not found by Lean at all.
+3. **F6:** r01, r02 and s05 (seven calls, through `convert` and back) agree with Lean. See S5.
+4. **Status 5: yes** in `elab`, `--json`, `--kept`, `--final`, `--all`, `--all --final`, `--all --json` and `warm` (u01, with the printer's depth lowered to 60 in a private copy). In `--all` and `warm` the text beside it is judged as usual.
+   `convert` prints no statement: it wrote u01c with status 0, and I did not run `elab` on that output. A real one: 30,000 `Nat.succ` deep (t01) gives status 5, but only "internal fault", without the name.
+   **Repaired**: `convert` asks Lean's printer for each statement (`?all-shown`) before it writes; t01 ends with status 5 and the name in both, and no text is written. Tests: too-deep.lean in tests/elab/convert, tests/cli/elab.fs, elab-all.fs; faults convert-unshown, statement-unshown.
+
+### Forms that the list lacks
+- I compared the list with all 4,975 syntax kinds that pinned Lean has after `import Mathlib` (`kinds.lean`, `missing.py`). No listed name is wrong.
+  Of the last names that the tables ask for, those not listed belong to `grind`'s own step language, `token.` signs, antiquotations and a few others (`Mathlib.Tactic.Group.group`, `PiLp.vecNotation`, `Finsupp.fun₀.matchAlts`); I ran no text with these.
+- `convert`, then `elab` of the result, all accepted: hon1 (20 commands: `calc`, `conv`, `do`, `rcases`, `induction`, attributes), mat (10) and tac (29: Mathlib's tactics, `to_additive`, `simps`, `ext`, `gcongr`).
+- The same for seven files of Mathlib (DoubleFactorial, MinimalAxioms, Semiconj/Units, ScottContinuity/Prod, WithOne/Map, Finset/Floor, Factorization/Divisors): 103 commands, 100 translated, 3 mixed, none refused.
+- own3 (a project's own binder signs, `conv` step, notations): accepted, with as many commands translated as at 30ca8fa0f.
+
+### Faults that I planted (1830ae7df; unit tests round, lean, read, words, piece)
+6 of 8 noticed: `all-told?` always true, the folder not asked, the count behind a default, `whole-value?`, `by-name?`, `only-signs?`. Not noticed: the two at `proves?` (S1).
+
+### Not tried
+A form told of twice that hides an untold one; `mutual`, `where` and structures with own forms; two opened namespaces with default arguments; own `do` items in words; the author's suites and `kinds_known.py` as a make target; a whole folder of Mathlib.

@@ -132,6 +132,7 @@ T{ s" def f Nat explicit: abc := abc abc = end f" locals-in  s" def f Nat explic
    -> true true false false }T
 T{ s" def f Nat explicit: «abc» := abc 1 = end f" result drop  27 local-at? -> true }T   \ one name, with « » or not
 T{ s" x «odd name»" s" «odd name» x" valued -> true }T
+T{ s" «a.1»" s" «a.1»" valued  s" p.«a.1».2" s" p.«a.1».2" valued -> true true }T   \ no field in « »
 T{ s" «a b.c»" s" «a b.c»" valued s" p.«a b».q" s" p.«a b».q" valued -> true true }T
 T{ s" x 1 + 2 *" s" ( x + 1 ) * 2" valued s" 1 2 * x +" s" 1 * 2 + x" valued -> true true }T
 T{ s" x 1 -> 2 ->" s" ( x -> 1 ) -> 2" valued s" x 1 2 → →" s" x → 1 → 2" valued -> true true }T

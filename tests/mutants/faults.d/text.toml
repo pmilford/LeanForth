@@ -388,8 +388,8 @@ reason = "the type of a variable under an exists sign is left out of the stateme
 [[fault]]
 id = "text-printed-without-tasks"
 file = "src/cli/statement.fs"
-old = '''drop  [rt] init-task-manager  printer-ready'''
-new = '''drop  printer-ready'''
+old = '''[rt] init-task-manager  printer-ready'''
+new = '''printer-ready'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement whose check needs an equation of the imports for the first time ends the run: three of six texts of Mathlib/Logic, status 5"
 
@@ -775,8 +775,8 @@ reason = "a text that lacks one of Lean's constants counts as Lean's"
 [[fault]]
 id = "text-tasks-left-running"
 file = "src/cli/statement.fs"
-old = '''['] each-said ['] tasks-ended finally'''
-new = '''['] each-said ['] drop finally'''
+old = '''['] said! ['] each-printed ['] tasks-ended finally'''
+new = '''['] said! ['] each-printed ['] drop finally'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's task manager is left running after the statements are printed"
 

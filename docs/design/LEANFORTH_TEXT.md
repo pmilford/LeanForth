@@ -454,6 +454,8 @@ would differ; what it has no words for comes back as Lean text, which has anothe
 for**. That is asked where a file can break it, by one word for all tables, `own-form?` (`src/text/own-kinds.fs`): the whole name of the kind must stand in a table of the forms that the writer knows, and the module that declares it
 must be Lean's or a library's. A library is known by the folder that Lean reads it from (Mathlib's has `Mathlib/Init.olean`), so a module `Mathlib.Mine` of your own is none of Mathlib's. As a second fence every node of any other form is counted
 (`src/text/strange.fs`): each word that writes one says so, and if Lean's tree has one that no word told of, the text is refused.
+The sign belongs to the form too: a parser made by hand can give the node of Lean's `-` to the sign `+`. So a sign between two terms, and the name of a step, must be one that the form's own descriptor has (`form-sign?` in
+`src/text/ask.fs`); a form of Lean's own source without a descriptor has its name as its sign (`intro`), or is the arrow.
 
 Asked besides, of Lean's tree itself: parentheses that make a function of a `·` must have been written by a word of the text (`parens`, `:`), never put in by the reader; and a sign may not stand where the text has the name of a variable in scope.
 
@@ -466,7 +468,7 @@ that a word stands for, the sign of a notation, Lean text). It is a check of the
 - Lean text: a whole command in it, what stands between `lean[` and `]lean`, and the arguments between `[[` and `]]`, which are Lean's own order of tokens.
 - **Which notation or constant a sign or a name means.** `+` is what is open under `+`, as in Lean's own text: a file that gives `=` another meaning changes `a b =`. A name alone for which a notation without values is open (`π`, or a file's
   `notation "foo" => 2` beside its constant `foo`) means that notation; the report names such a word (`Can change what the words after it mean: E (1)`) if the notation is the file's or an import's of yours. The report's line `proved:` shows Lean's term.
-- What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`.
+- What Lean does after parsing: `macro_rules`, `elab_rules`, implicit arguments, coercions, `open`. (With them an import can also give a number a node of Lean's around it, `doExpr`, which says nothing by itself, and a macro for that node.)
 - Which of two readings Lean takes, when both have the same tokens in the same groups and none is a form of the file beside one of Lean's own.
 
 **When it cannot decide** it refuses: a part that the writer has no words for, words that cannot be read again, two readings with other groups, a kind of node whose origin is not known. `convert` asks the same of each text that it

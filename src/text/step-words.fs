@@ -123,7 +123,7 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
   ?tactic s" by-" word-out  tuck out+
   >r text-made + r@ - r> [char] _ [char] - byte-changed ;
 : leading-text ( stx -- c-addr u ) ['] any-leaf first-leaf leaf-text ;
-: tactic-out ( stx -- ) leading-text by-name-out ;
+: tactic-out ( stx -- ) dup leading-text ?form-sign by-name-out ;
 : names-begun ( stx -- ) tactic-out s" [" out+ ;
 
 \ ---- Lists of rules. A name alone has a tick, unless it is one of the proof's own.

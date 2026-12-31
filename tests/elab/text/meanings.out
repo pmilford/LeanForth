@@ -82,6 +82,14 @@ theorem other_bound
 := lean[ fun _ h => h ]lean
 end other_bound
   A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:36:20: error: Lean does not read this command as its words say it. The text:
+theorem other_sign  5 3 + 2 =  :=  rfl  end other_sign
+  Lean's reading, in words:
+theorem other_sign
+  lean[ 5 + 3 ]lean 2 =
+:= rfl
+end other_sign
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted

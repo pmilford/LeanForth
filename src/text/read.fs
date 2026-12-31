@@ -147,6 +147,10 @@ lf-text set-current
 0 constant by-word   -1 constant by-attribute   1 constant named-only
 lf-text-private set-current
 : act-at ( from how -- ) rd rd-acts slab-2push ?room ;
+: noted-there ( flag from a-addr -- flag' from )
+  {: flag from a :}  a 2@ drop from = flag or  from ;
+: act-noted? ( from -- flag )   \ the word at that place is named already
+  false swap ['] noted-there rd rd-acts slab-each drop ;
 : act+ ( -- ) rd rd-from @ by-word act-at ;     \ the last token can
 : attribute-read ( -- ) rd rd-from @ rd rd-attributes slab-push ?room ;
 : lean-counted ( -- ) 1 rd rd-lean +! ;
@@ -494,8 +498,10 @@ defer general-command ( "tokens ]]" c-addr u -- true | c-addr u false )   \ sign
 : field-begins? ( c-addr u i -- flag )   \ there, or .symm behind .1
   {: a u i :}  a u i /string numbered-field?
   a u i /string s" ." string-prefix? a u numbered-field? and or ;
+: in-quotes? ( c-addr u i -- flag ) nip quote-open? ;   \ in «a.1»
 : first-word# ( c-addr u -- u' )   \ how long it is up to such a field
-  {: a u :}  u 1 ?do a u i field-begins? if i unloop exit then loop  u ;
+  {: a u :}  u 1 ?do
+    a u i in-quotes? 0= if a u i field-begins? if i unloop exit then then loop  u ;
 : takes-some? ( c-addr u -- flag ) 2dup name? if takes-here 0<> else 2drop false then ;
 : apart-from-field ( c-addr u -- c-addr u' )
   2dup first-word# {: a u n :}

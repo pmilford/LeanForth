@@ -90,7 +90,7 @@ typo: accepted; axioms: none; uses 52 imported constants, all checked in this ru
   `set_option`; and an attribute, unless it is one of the few that change no word (`simp`, `ext`, `to_additive` and such), also one that another attribute gives,
   `to_additive[[ ( attr := macro ) ]]`; and a word that runs a program of the file, such as `act by-run_tac`, or `autoParam`, whose steps run where a call leaves the argument out.
   Two forms that the file or an import of your own made are named too, for they look like Lean's: a notation that is a name alone, as `E` once `notation "E" => False` is open (where a variable of that name is in
-  scope the text is refused), and a step `by-NAME` in a command that is no theorem, for the value of a `def` is then what that step makes.
+  scope the text is refused), and a step `by-NAME` anywhere but in the proof of a theorem, for the value of a `def`, or the statement itself (`5 by-exact` in it), is then what that step makes.
   Such an attribute or program can make `+` a product, in words alone:
 
 ```text
@@ -654,11 +654,20 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   refused, also with `--write-over`: `convert` never writes through a link, which can lead to the Lean file itself, and never replaces one. Only what is no file but a
   stream is written to as it is, whatever its name: `convert FILE.lean -o /dev/stdout`, `/dev/null`, a pipe, or a link that leads to one.
 - `-o FILE.lf` does not go with `--final`, and with `--kept` only for a list: `convert --kept --all LIST -o FOLDER` keeps the proofs of the imports for the next run.
+- Lean's printer must be able to show every statement of the file, as `elab` prints them. If it cannot (a number written as 30,000 nested `Nat.succ`), `convert` says for which one and ends with status 5, as `elab` would, and writes no text.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there, once every name of the list was found good; the report ends with these lines for each file, how many files are translated in full, and the sums. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
 
 With `--json` a line has the field `text`: `file`, `written`, and `translatedInFull` (true or false), `commands`, `translated`, `mixed`, `stillLean`, `comments`, `otherSigns` and, where `#exit` ends the file, `cutAtExit`; or the `reason`. The last line of a list has the sums and `filesTranslatedInFull`.
+
+## Changes that an older text must be checked for
+
+A text carries no version. What a word means has changed once in a way that can give an older text another meaning without an error; the report's line `proved:` shows the new one.
+
+- 2026-12-31: a name whose argument with a default is left out, `def g (x : Nat) (k : Nat := 5) (y : Nat)`, takes only the values before that argument by itself; what stands behind it is given with `$`. In a list both readings are whole:
+  `tuple[ 3 1 2 g ]` was Lean's `(3, g 1 2)`, where g took all that it must have, and is `(3, 1, g 2)` now. The same holds between `[ ]`, `![ ]` and `<< >>`, and for a value that Lean uses as a function by a coercion, `1 f 2 $`.
+  Elsewhere a value is left over, and the text is refused. Write such calls with `$`, or convert the Lean file again.
 
 ## Not yet
 

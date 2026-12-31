@@ -1626,7 +1626,12 @@ T{ ' proves-t s\" \n  states: a " lf-says ' proves-t s" proved: " lf-says -> 0 t
 printer-fails on
 T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
    ' proves-t s" proved: " lf-says -> 5 true 5 false }T
+\ convert asks for them too, and prints none.
+' ?all-shown is statements-made
+T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
+   -> 5 true }T
 printer-fails off
+' all-said is statements-made
 
 \ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's
 \ own declarations are checked as in the first check, and no word, count or status is a full
