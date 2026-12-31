@@ -1,6 +1,6 @@
 # ADR 0038: module files mapped, not copied, in runs that are not final
 
-Approval status: **built, switched off** (2026-12-30, batch 6). No command maps a module file; every run reads each one once into its own memory, as before. Not offered for approval now. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md), once it is switched on.
+Approval status: proposed 2026-12-30: **built, switched off** (batch 6), not offered for approval. No command maps a module file; every run reads each one once into its own memory, as before. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md), once it is switched on.
 
 ## Why it is switched off
 Point 3 below, that a change on the disk is found before a verdict, does not hold. The review of the joins of batch 6 found it (the independent reviewer's run, Linux 6.18 on WSL2, ext4, no administrator's right; [review](../development/forth-reviews/2026-12-30-batch-6-joins.md), finding 10):
