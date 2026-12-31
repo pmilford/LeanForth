@@ -30,6 +30,7 @@
 \ borrowed: in a run of Lean's front end the Environment that the file imported,
 \ Environment.lean 2403, given before any code of the file runs. It has a count of its
 \ own, never given back: so it stays, and nothing that it reaches is changed in place),
+\ runtime-when-marked! ( xt | 0 -- ) (xt ( -- ) runs at that moment, once),
 \ runtime-forget ( o -- box0 ) (o kept, never freed),
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
 \ the UInt64 after its object fields; e borrowed), state-sharecommon ( tc s a -- p )
@@ -113,8 +114,12 @@ lf-rt set-current
 : is-exclusive-obj ( o -- u8 ) is-exclusive ;
 : ptr-addr ( o -- usize ) ;
 : void-mk ( x -- box0 ) dec 0 box ;
-: runtime-mark-persistent ( o -- o )
-  first-marked @ 0= if dup inc dup first-marked ! then ;
+lf-rt-private set-current
+1 cells context-record: marked-xt
+: first-marked! ( o -- o ) dup inc dup first-marked !  marked-xt cell-take ?execute ;
+lf-rt set-current
+: runtime-when-marked! ( xt | 0 -- ) marked-xt ! ;
+: runtime-mark-persistent ( o -- o ) first-marked @ 0= if first-marked! then ;
 : runtime-first-marked ( -- o | 0 ) first-marked @ ;
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;

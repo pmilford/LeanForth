@@ -7,7 +7,7 @@ lf_local_gforth .tools gforth || true
 gforth=${GFORTH:-$lf_gforth}
 case "$("$lean" --version)" in 'Lean (version 4.35.0,'*) ;; *) echo 'Expected Lean 4.35.0' >&2; exit 1;; esac
 [ "$("$lean" --githash)" = eb6cafb7290e8bd5f2937522d8d804f58f02bafc ] || { echo 'Unexpected Lean commit' >&2; exit 1; }
-case "$("$gforth" --version 2>&1)" in 'gforth 1.0.0 '* | 'gforth 1.0.2 '*) ;; *) echo 'Expected Gforth 1.0.0 or 1.0.2' >&2; exit 1;; esac
+case "$("$gforth" --version 2>&1)" in 'gforth 1.0.2 '*) ;; *) echo 'Expected Gforth 1.0.2' >&2; exit 1;; esac
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT
 "$lean" -DwarningAsError=true -o "$temporary/program-contracts.olean" tests/reference/program-contracts.lean

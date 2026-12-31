@@ -1,0 +1,86 @@
+\ Signs of one look and several strengths. How tightly each binds is a guess of the reader's;
+\ which values a sign has is what its words say, and Lean's tree of the command is asked for it.
+\ Each theorem holds only as its words group it. Outside, the signs are of Bool.
+namespace A
+scoped postfix :100 " ′ " := ' Nat.pred end postfix
+scoped notation :100 a " ⟪ " b " ⟫ " := a b * end notation
+scoped notation :70 a " ⊹ " b:71 := a b * end notation
+scoped notation :70 a:70 " ⊕⊕ " b:60 := a b + end notation
+scoped prefix :max " ♯ " := ' Nat.succ end prefix
+theorem one  1 1 =  :=  rfl  end one
+end A
+postfix :20 " ′ " := ' not end postfix
+notation :50 a:50 " ⟪ " b " ⟫ " := ' or a $ b $ end notation
+infixl :50 " ⊹ " := ' or end infixl
+infixl :70 " ⊕⊕ " := ' or end infixl
+
+open-scoped[ A ] in
+theorem postfix_sign  Nat explicit: n  n 2 + ′ Nat.succ n 2 + =  :=  rfl  end postfix_sign
+open-scoped[ A ] in
+theorem mixed_sign  1 2 + 3 _⟪_⟫ 9 =  :=  rfl  end mixed_sign
+open-scoped[ A ] in
+theorem left_side  1 2 + 3 ⊹ 9 =  :=  rfl  end left_side
+open-scoped[ A ] in
+theorem right_side  2 1 ⊕⊕ 3 * 9 =  :=  rfl  end right_side
+lean[ open scoped A ]lean in
+theorem opened_by_lean  1 2 + 3 ⊹ 9 =  :=  rfl  end opened_by_lean
+lean[ open Nat A ]lean in
+theorem opened_with_another  1 2 + 3 ⊹ 9 =  :=  rfl  end opened_with_another
+open A in
+theorem before_a_field  3 ♯_ .succ 5 =  :=  rfl  end before_a_field
+
+\ A sign whose notation has a name of its own.
+infixl :50 " ⊗⊗ " := ' or end infixl
+infixl :70 (name := strong) " ⊗⊗ " := ' Nat.mul end infixl
+theorem of_own_name  1 2 + 3 ⊗⊗ 9 =  :=  rfl  end of_own_name
+
+\ Lean's own signs, ▸ in a row too: one node of Lean's.
+theorem in_a_row
+  Nat implicit:[ a b c ]
+  a b = explicit: h
+  b c = explicit: k
+  a c =
+:= h k rfl ▸ ▸ end in_a_row
+theorem side_by_side
+  Prop implicit:[ a b c ]
+  a b → c → explicit: h
+  a b → c →
+:= h end side_by_side
+\ The = behind a name of generalize is in one node with the name.
+theorem behind_a_name  Nat explicit: n  n 1 + 0 >
+:= by
+  n 1 + m = equation: h by-generalize
+  by-omega
+end behind_a_name
+
+\ Each sort of sign alone in a command, with no other sign that would notice. The guess is
+\ taken from C, which is not open, for the signs in force have names of their own.
+namespace C
+scoped prefix :20 " ♭ " := ' not end prefix
+scoped postfix :20 " ♮ " := ' not end postfix
+scoped notation :20 a:20 " ⟦⟦ " b " ⟧⟧ " := ' or a $ b $ end notation
+scoped infixl :50 " ⊙ " := ' or end infixl
+theorem one  1 1 =  :=  rfl  end one
+end C
+prefix :max (name := tight_prefix) " ♭ " := ' Nat.succ end prefix
+postfix :max (name := tight_postfix) " ♮ " := ' Nat.pred end postfix
+notation :max (name := tight_mixed) a:max " ⟦⟦ " b " ⟧⟧ " := a b * end notation
+infix :50 (name := strict) " ⊙ " := ' Nat.mul end infix
+def prefix_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ ♭_  end prefix_alone
+theorem prefix_alone_is  ' Nat.succ 1 prefix_alone 3 =  :=  rfl  end prefix_alone_is
+def postfix_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ ♮  end postfix_alone
+theorem postfix_alone_is  ' Nat.succ 0 postfix_alone 0 =  :=  rfl  end postfix_alone_is
+def mixed_alone  Nat Nat → explicit: f Nat explicit: n Nat  :=  f n $ 3 _⟦⟦_⟧⟧  end mixed_alone
+theorem mixed_alone_is  ' Nat.succ 1 mixed_alone 6 =  :=  rfl  end mixed_alone_is
+\ Without parentheses Lean cannot read this at all: ⊙ takes no other ⊙ beside it.
+def read_again  Nat  :=  2 3 ⊙ 4 ⊙  end read_again
+theorem read_again_is  read_again 24 =  :=  rfl  end read_again_is
+
+\ Two values side by side: the pair of  f x  and 1, not of f and  x 1.
+notation :max " ⟐ " a:51 b:max := ' Prod.mk a $ b $ end notation
+namespace D
+scoped notation :max " ⟐ " a:max b:51 := ' Prod.mk a $ b $ end notation
+theorem one  1 1 =  :=  rfl  end one
+end D
+open-scoped[ D ] in
+theorem side_by_side_values  Nat Nat → explicit: f Nat explicit: x  f x $ 1 ⟐__ .snd 1 =  :=  rfl  end side_by_side_values

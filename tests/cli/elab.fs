@@ -17,10 +17,15 @@ full-at off  broken-at off  stuck-at off  cut-at off
 : rename-file ( c-addr u c-addr2 u2 -- ior )
   stuck-at due? if 2drop 2drop -513 exit then  cut-at due? -28 and throw  rename-file ;
 include ../bridge/support.fs
-\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
+\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size. Its seeds are not asked for: with
+\ an index beside them Lean's own constants would stand for the doubles.
 2variable shell-size   0 0 shell-size 2!
+\ And its LEANFORTH_LOADERS: shell-loaders.
+2variable shell-loaders   0 0 shell-loaders 2!
 : getenv ( c-addr u -- c-addr' u' )
-  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
+  2dup s" LEANFORTH_SEEDS" compare 0= if 2drop 0 0 exit then
+  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ exit then
+  2dup s" LEANFORTH_LOADERS" compare 0= if 2drop shell-loaders 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 require ../support/pin-seeds.fs
 require ../support/store-faults.fs
@@ -37,6 +42,7 @@ wordlist dup order+ set-current
 \ ---- The double of the front end.
 variable final   defer file ( -- )   \ env is module-double.fs's
 variable header   variable strict?
+variable header-bad   \ true: the parser reports an error in the header
 variable parsed-to   variable parsed-crlf   \ how the header was to be read
 variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
@@ -44,7 +50,7 @@ defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
 defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
-variable printer-fails   \ Lean's printer gives an error
+variable printer-fails   \ Lean's printer gives an error, and below 0 this THROW
 variable printed-text    \ what it gives else, a String
 variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
 variable printing-options'   \ its options
@@ -92,6 +98,7 @@ get-current lean-code set-current
 : Lean.Parser.parseHeader ( ctx w -- r )
   drop header-length {: n :}  n 2* header @ 0<> 1 and + box
   n box 0 ctor-1 0 box 0 ctor-2  0 ctor-2 0 ctor-1 ;
+: Lean.MessageLog.hasErrors ( log -- u8 ) drop header-bad @ 1 and ;
 : Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox 1 and ;
 : Lean.Language.Lean.waitForFinalCmdState? ( snap -- option ) drop final-command ;
 : Lean.Syntax.unsetTrailing ( stx -- stx ) ;
@@ -140,6 +147,7 @@ get-current lean-code set-current
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
   drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @
+  printer-fails @ true < if printer-fails @ throw then
   if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
@@ -924,12 +932,16 @@ T{ cmp-placed s" a.lf" s\" ; only in Lean's: 0; equal but for the place of a pan
   dup >r ['] .names >string-execute r> dec ;
 T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
-\ The imports are asked for only to compare them: Lean's code panics at a header with an error.
+\ The imports are asked for to read their files ahead, and to compare them; never of a header
+\ with an error: Lean's code panics at it.
 variable imports-asked
 : asked-with ( xt -- n )   \ how often, in a run of xt beside a module file
   imports-asked off  [: 1 imports-asked +! ;] is header-read'
   beside 2drop drop  ['] noop is header-read'  imports-asked @ ;
-T{ ' plain asked-with  ' errors-only asked-with -> 1 0 }T
+T{ ' plain asked-with  ' errors-only asked-with -> 2 1 }T
+header-bad on
+T{ ' errors-only asked-with -> 0 }T
+header-bad off
 \ The same imports, listed otherwise: a remark in both forms, and no other status.
 : relisted ( xt -- n c-addr u ) plain-olean el el-olean 2!  tallies-new  cp cp-relisted on  >string-execute 0 -rot ;
 T{ ' t-compared relisted s\" all Lean's\n  the imports are those of Lean's file, listed otherwise (order, or one twice): a file that imports this one can find other instances first\n  equal: 0" holds -> 0 true }T
@@ -963,7 +975,9 @@ T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 \ verdict or status changes; the second check's parts only for a file with one.
 : with-times ( -- n ) times-on ['] elab-file catch ?dup if stopped else 0 then ?times ;
 : timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
+s" 0" shell-loaders 2!   \ (starting them takes time)
 T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
+0 0 shell-loaders 2!
 T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
 T{ ' good timed s"   the file's own: " holds -> 0 true }T
 T{ ' good timed s"  s (3 constants)" holds -> 0 true }T
@@ -978,7 +992,7 @@ T{ ' good s" times" says -> 0 false }T
   r> tm tm-watch [ lf-lib-private >order ] sw-charge [ previous ] cell-pair! ;
 : counts! ( -- ) 4 0 do i 5 + i cells el el-checked + ! loop ;
 : hand-times ( module? -- c-addr u )
-  el el-module !  counts!  tm /tm erase  #times-parts 0 do i part! loop
+  el el-module !  counts!  0 la la-files !  tm /tm erase  #times-parts 0 do i part! loop
   ['] t-times >string-execute  tm /tm erase  el /el erase ;
 : first-lines ( -- )
   ." times, processor and wall:" cr
@@ -1080,59 +1094,6 @@ T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file counts\"" by-j
   truth add  s" q" type0 prop 1 def add  env @ hd spoil  no-word execute ;
 T{ ' spoils-second s\" p: accepted" says mended -> 5 true }T
 T{ ' spoils-second s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json mended -> 5 true }T
-
-\ ---- A module file that changed on the disk while it was mapped (ADR 0038): no verdict. It is
-\ asked before the first line of the report, and once more after the last one.
-variable asked-same   variable same-till   \ how often asked; the answers that are true
-: same-for-now ( -- flag ) 1 asked-same +!  asked-same @ same-till @ > 0= ;
-lf-rt order+ lf-lib order+
-: files-same-for ( n -- ) same-till !  0 asked-same !  ['] same-for-now ['] regions-same? replace-word ;
-previous previous
-: changed-at-n ( n -- c-addr u ) files-same-for
-  s\" a module file changed on the disk while it was in use: nothing counts, run again" ;
-: pqr ( -- ) p-q-r 0 ends ;
-T{ 0 changed-at-n ' pqr -rot says -> 2 true }T
-T{ 0 changed-at-n 2drop ' pqr s" p: accepted" says -> 2 false }T
-T{ 0 changed-at-n 2drop ' wrong-only s" wrong attempts" says -> 2 false }T
-T{ 1 changed-at-n ' pqr -rot says  asked-same @ -> 2 true 2 }T
-T{ 2 changed-at-n ' pqr -rot says  asked-same @ -> 0 false 2 }T
-\ (So it is when Lean reported errors: asked twice, and before that is said.)
-T{ 1 changed-at-n ' errors-only -rot says  asked-same @ -> 2 true 2 }T
-T{ 1 changed-at-n 2drop ' errors-only s" Lean reported errors" says -> 2 false }T
-\ However the file ends: no declaration is told or counted, and the change is, beside the
-\ reason that there is. (needs-word has one of each kind, and refusals.)
-: moved-text ( -- c-addr u )
-  s" ; and a module file changed on the disk while it was in use: nothing counts" ;
-: none-counted ( -- c-addr u )
-  s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":" ;
-: silent? ( xt -- flag )   \ a file that ends early, over a file that changed before that
-  {: xt :}  0 changed-at-n 2drop  xt s" p: " says nip 0=
-  0 changed-at-n 2drop  xt moved-text says nip and
-  0 changed-at-n 2drop  xt moved-text by-json nip and
-  0 changed-at-n 2drop  xt none-counted by-json nip and ;
-T{ ' needs-word silent?  ' ends-late silent?  ' deadlocks-late silent?  ' interprets-late silent?
-   -> true true true true }T
-T{ ' faults-late silent?  ' raises-late silent? -> true true }T
-: crowds-late ( -- ) ['] crowds truth-then ;
-: refuses-late ( -- ) ['] refuses-ir truth-then ;
-: deeper ( -- ) recurse 1 drop ;
-: overflows ( -- ) truth add deeper ;
-: hits-bad-memory ( -- ) truth add 0 @ drop ;
-T{ ' crowds-late silent?  ' refuses-late silent?  ' spoiled-late silent? -> true true true }T
-T{ ' overflows silent?  ' hits-bad-memory silent? -> true true }T
-\ What was told before the change is taken back: said, and counted 0; asked twice.
-T{ 1 changed-at-n 2drop ' ends-late moved-text says  asked-same @ -> 2 true 2 }T
-T{ 1 changed-at-n 2drop ' ends-late none-counted by-json -> 2 true }T
-T{ 2 changed-at-n 2drop ' ends-late moved-text says  asked-same @ -> 2 false 2 }T
-\ A question that cannot be asked is answered by no.
-: cannot-ask ( -- flag ) -9 throw ;
-lf-rt order+ lf-lib order+
-: none-asked ( -- ) ['] cannot-ask ['] regions-same? replace-word ;
-T{ none-asked ' ends-late s" p: " says -> 2 false }T
-T{ none-asked ' pqr s" p: " says -> 2 false }T
-previous previous
-: always-same ( -- flag ) true ;
-lf-rt order+ lf-lib order+  ' always-same ' regions-same? replace-word  previous previous
 
 \ ---- A task that was to run while the kernel was at work (rt/tasks.fs's unswitched): no verdict
 \ at all, also when Lean's code went on, the THROW caught, and whatever ended the run then.
@@ -1542,10 +1503,11 @@ T{ ' proves-t s" t: accepted" lf-says  printing' @ 0 ctor-get el el-env @ 0 ctor
 T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el-env @ = -> true false }T
 \ (And what the imports' Environment realized.)
 T{ printing-env' @ 5 ctor-get unbox  printing-env' @ base-of printing' @ = -> 77 true }T
-T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare swap tl dup
+T{ printing-options' @ dup hd string-text s" maxRecDepth=100000" compare swap tl dup
+   hd string-text s" pp.coercions.types=true" compare swap tl dup
    hd string-text s" pp.funBinderTypes=true" compare swap tl dup
    hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
-   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 0 }T
 
 \ The task manager runs while the statements are printed and is ended after them.
 get-order lf-rt-private order+ : tm ( -- n ) task-manager @ ; set-order
@@ -1619,20 +1581,20 @@ mk-empty-array used-names' !
 : numbers ( -- e ) s" OfNat" cst prop app ;
 \ Nothing: no constant, one that gives no class, a declared instance (after arguments and
 \ behind mdata too), the number of Nat.
-T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
-T{ prop s" p" true printed-one option# -> 5 }T
-T{ C-of s" ok" true printed-one option# -> 5 }T
-T{ s" D" cst s" c" true printed-one option# -> 5 }T   \ (D is a constant and no class)
-T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
+T{ ' proves-t s" accepted" lf-says last-option s" maxRecDepth=100000" compare option# -> 0 true 0 6 }T
+T{ prop s" p" true printed-one option# -> 6 }T
+T{ C-of s" ok" true printed-one option# -> 6 }T
+T{ s" D" cst s" c" true printed-one option# -> 6 }T   \ (D is a constant and no class)
+T{ numbers s" instOfNatNat" true printed-one option# -> 6 }T
 \ An instance of the imports that nobody declared: every argument is shown.
-T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
+T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 7 }T
 T{ prop C-of all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 T{ prop C-of 0 box swap expr-mk-mdata all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 \ One of the file's own is named in the report; but not when a number stands for it.
-T{ C-of s" c" false printed-one option# -> 5 }T
+T{ C-of s" c" false printed-one option# -> 6 }T
 T{ numbers s" five" false printed-one s" pp.explicit=true" last-is? -> true }T
 \ A number of another type shows its type.
-T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 6 }T
+T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 7 }T
 \ Types that agree only when a definition is unfolded.
 mistyped' on
 T{ prop s" p" true printed-one s" pp.explicit=true" last-is? -> true }T
@@ -1676,9 +1638,26 @@ T{ ' proves-t s\" \n  states: a " lf-trusts ' proves-t s" proved: " lf-trusts ->
 : stops-late ( -- ) s" the time was up" mk-string el el-why ! ;   ' stops-late is lf-records
 T{ ' proves-t s\" \n  states: a " lf-says ' proves-t s" proved: " lf-says -> 0 true 0 false }T
 ' noop is lf-records
-\ Lean's printer can fail: the verdict stays.
+\ Lean's printer can fail: a statement that cannot be shown is not told as proved.
 printer-fails on
-T{ ' proves-t s\" \n  proved: (Lean's printer gives an error)\n" lf-says -> 0 true }T
+T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
+   ' proves-t s" proved: " lf-says -> 5 true 5 false }T
+\ convert asks for them too, and prints none; without -o a Lean file has none made.
+: made-t ( -- )   \ the same, by a name that Lean makes up
+  s" match_1"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
+defer in-lean   ' proves-t is in-lean
+: lean-told ( out-addr out-u c-addr u -- n flag )   \ of a.lean, written to that text
+  2>r action-of in-lean file' ! 1 header ! ['] lf-file fresh s" a.lean" el el-file 2! el el-out 2!
+  ['] ran >string-execute 0 header ! 0 0 el el-out 2! 2r> holds ;
+T{ s" a.lf" s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lean-told
+   0 0 s" Lean's printer" lean-told -> 5 true 0 false }T
+\ (One that Lean made for another is not shown, so nobody asks the printer for it.)
+' made-t is in-lean
+T{ s" a.lf" s" Lean's printer" lean-told -> 0 false }T
+' proves-t is in-lean
+\ Nor one too deep for it; but any other THROW is a fault of ours and is told as one.
+: thrown-by-printer ( code -- n flag ) printer-fails !  ['] proves-t s" Lean's printer" lf-says ;
+T{ -5 thrown-by-printer  -9 thrown-by-printer nip -> 5 true false }T
 printer-fails off
 
 \ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's
@@ -2103,17 +2082,6 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
-\ No run maps a module file, whatever it is asked (ADR 0038, switched off; the command line
-\ is read, here of a file that is not there, and mapping was on before).
-lf-rt order+
-\ (A final run asks for jobs, and hashes each file that is read from then on.)
-: maps-by ( xt -- flag ) >string-execute 2drop drop  0 al al-jobs !  0 bytes-used!  maps? ;
-: with-maps ( -- ) true regions-map  arguments{ ;
-: no-file ( xt -- flag ) s" no-such.lean" arg+ maps-by  false regions-map ;
-T{ with-maps s" --final" arg+ ' elab-run no-file  with-maps s" --no-kept" arg+ ' elab-run no-file
-   with-maps ' elab-run no-file  with-maps false el el-no-kept ! s" --kept" arg+ ' elab-run no-file
-   with-maps s" -o" arg+ s" out.lf" arg+ ' convert-run no-file  -> false false false false false }T
-previous
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
    arguments{ s" -o" arg+ s" M.lf" arg+ s" a.lean" arg+ el el-convert on parsed-code -> 104 true 0 }T
@@ -2132,6 +2100,27 @@ T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.
    -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
 T{ arguments{ s" --no-machine-code" arg+ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 true }T
+\ How many workers read the module files: the option, else the environment, else four.
+: loaders-of ( c-addr u -- status n )
+  2>r arguments{ s" --loaders" arg+ 2r> arg+ s" a.lean" arg+ parsed-code
+  dup if 0 else loaders then ;
+T{ arguments{ s" a.lean" arg+ parsed-code loaders  s" 0" loaders-of  s" 7" loaders-of -> 0 4 0 0 0 7 }T
+T{ s" x" loaders-of  s" -1" loaders-of  s" " loaders-of -> 4 0 4 0 4 0 }T
+T{ arguments{ s" a.lean" arg+ s" --loaders" arg+ parsed-code -> 4 }T
+s" 2" shell-loaders 2!
+T{ arguments{ loaders  s" 7" loaders-of -> 2 0 7 }T
+s" many" shell-loaders 2!
+: loaders-code ( -- status )
+  [: ['] loaders catch ?dup if stopped else drop 0 then ;] >string-execute 2drop ;
+T{ s" 1" loaders-of  arguments{ loaders-code  arguments{ s" a.lean" arg+ parsed-code -> 0 1 4 4 }T
+0 0 shell-loaders 2!
+\ The same line, and nothing of it in the report, whether files lay ready or not.
+: ahead-said ( n -- text? json? )   \ after n files were read ahead
+  loaded# {: n was :}  n la la-files !
+  ['] t-ahead >string-execute s"   module files read by workers: 3, used: " holds
+  [: j-open j-ahead j-close ;] >string-execute s\" \"filesAhead\":{\"ready\":3,\"taken\":" holds
+  was la la-files ! ;
+T{ 3 ahead-said  0 ahead-said -> true true false false }T
 T{ arguments{ s" a.lean" arg+ parsed-code el el-threaded @ -> 0 false }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
@@ -2173,14 +2162,13 @@ include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 include elab-warm-runs.fs   \ (the same)
 include elab-seed-runs.fs   \ (the same)
-\ (Last, as it leaves warm's own settings behind.)
-lf-rt order+
-T{ with-maps false el el-no-kept !  ' warm-run no-file -> false }T
-previous
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ What a file of a build declared cannot be written down for the other process: it is refused.
+:noname ( env kenv public|0 slab -- flag ) 2drop 2drop false ; ' units-write replace-word
+T{ ' good copy-says mod-says -> 5 0 false true }T
 \ ---- By the index beside the seeds, or whole (ADR 0036): whole for --final and a long list,
 \ and with a word on it when the index cannot be used.
 \ (The words themselves are on standard error: tests/elab/elab_index.py.)
@@ -2283,7 +2271,7 @@ arguments{
 variable readings
 : reading ( -- s ) 1 readings +!  readings @ 1 = if s" all" else s" " then mk-string ;
 : only-read ( -- )
-  ['] reading ['] text-from-file replace-word  [: drop ;] ['] header-read! replace-word
+  ['] reading ['] text-from-file replace-word  [: drop true el el-header-wrong ! ;] ['] header-read! replace-word
   [: drop ;] ['] begin-pass replace-word  [: ;] ['] run-begun replace-word ;
 only-read  el /el erase
 T{ imports-begun  file-text string-text s" all" compare  file-text string-text nip

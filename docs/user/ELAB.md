@@ -99,6 +99,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--kept`: with [the proofs of the imports that are kept between runs](#kept-proofs), for the time in which a proof is written.
 - `--no-kept`: without them: everything is checked in this run, and nothing is stored. Which of the two a run without a switch is stands under [Kept proofs](#kept-proofs).
 - `--jobs N`, only with `--final`, `--kept` or a [list](#many-files-in-one-run): [the imports are checked on N processors](#on-several-processors). Without it: on one.
+- `--loaders N`: N threads read the module files behind the file's imports at once ([below](#reading-the-module-files)); `--loaders 0`: one after the other. Without it: four, or as many as `LEANFORTH_LOADERS` says; never more than the machine has processors.
 - `--no-machine-code`: everything runs as Forth. Without it `elab`, `convert` and `warm` make [machine code](../design/MACHINE_CODE.md) of LeanForth's own words, the
   checker's among them, in about half a second at the start, and of each of Lean's functions at its first call: 37 to 50 % fewer instructions for five files that import Mathlib ([KERNEL_SPEED.md](../development/KERNEL_SPEED.md), section 23), the same answers.
   - **The checker** runs as machine code too, with `--final` as well, and the report says so in its last lines: `the checker ran as machine code; to check all of it as Forth: --no-machine-code`.
@@ -106,7 +107,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
     false proof. The tests of the checker run both ways, whole. For an answer that does not rest on that part at all, run the file again with `--no-machine-code`,
     `elab --final --no-machine-code FILE` for the strictest check there is: slower, and the same report but for the last line and, with `--final`, the number and the SHA-256 of the files it rested on (the generator's own files are among them when it runs).
   - Kept proofs of the two ways are kept apart: a run with `--kept --no-machine-code` does not believe what a run with machine code kept. `--final` believes nothing that was kept.
-  - It needs `gforth-fast` 1.0.0 or 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
+  - It needs `gforth-fast` 1.0.2 on x86-64. Where this `gforth-fast` is another build, or the system has no room for it, or no word was translated, the report begins with `machine code not used: ...` and all runs as Forth. With another engine named by `GFORTH`, as plain `gforth`, or on another processor nothing is tried: the report only ends with `the checker ran as Forth`.
   - With `--json` the report always says `"machineCode":true` or `false`, and with `true` in `"checkerMachineCode"` whether the checker ran so too, in `"machineCodeWords"` how many of LeanForth's own words have machine code, in `"machineCodeRefused"` how many of Lean's functions could not be made so and ran
     as Forth (as text a line, when there are any; for a list their sum; where one process ran the file's code and another checked it, the count of both); that costs time, not trust.
   - Give the switch to compare the two, or for a fault's full backtrace.
@@ -253,7 +254,7 @@ development run: 1 kept proofs were believed. For the final check: elab --final 
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```
 
-**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is and is used again only by 1.0.0. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
+**After a new Gforth** the kept proofs start again: a run of Gforth 1.0.2 does not believe what one of 1.0.0 kept. It has a file of its own, checks all proofs once more and keeps them; so the first `--kept` run for a file takes as long as its very first one did, and the next is quick again. The older file stays where it is; nothing uses it any more, as Gforth 1.0.0 is no longer supported. (A file that you named yourself, with `LEANFORTH_KEPT`, is said not to be used and then written anew.) In a final run the number of the list differs too, as the list has Gforth's version.
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
 
@@ -749,6 +750,27 @@ counts every constant the kernel took, so also each `example` and what an attemp
 includes reading modules that Lean left out (the first check takes its imports without a verdict; its number says how many). "The rest" is the report and the comparison. The clock starts once
 LeanForth's own source is loaded. No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
 milliseconds.
+
+When threads read the module files ahead, a last line says how many files they made ready and how many of these Lean
+asked for (`module files read by workers: 8993, used: 8993`); with `--json` the object has `filesAhead` with `ready` and
+`taken`, both 0 without them. The processor seconds of "the imports" are those of all threads together, the wall seconds
+what you waited.
+
+### Reading the module files
+
+Before anything is proved, a run reads the module files behind the file's imports: 54,880 of them, 7.7 GB, for
+`import Mathlib`. Each is read whole into memory, hashed when the run needs its SHA-256 (`--kept`, `--final`), and every
+object in it is looked at. Several threads do that together, before any code of the file or of an import runs, and
+they are gone when it does. Lean's own loop then asks for the files one by one and gets those that lie ready. A file
+that could not be read ahead for whatever reason is read then, as without threads, so a damaged or missing file is
+reported in the same words and the same order.
+
+The report, the status, the kept proofs and the list of a final run are the same for every number of threads. `convert`
+and `warm` take the option too; `build` has none, as its files import only what it made itself. No thread is used with one
+processor, on Gforth 0.7.3, on a processor other than x86-64 (there LeanForth cannot make Ctrl-C wait for a moment, which
+the threads need), and, where hashes are needed, on a system that makes no SHA-256 itself. With little memory give
+`--loaders 0`: each thread holds the files that it is reading. `LEANFORTH_LOADERS=N` in the environment is the same for
+every run without the option; with `--all LIST --separate` each file's process gets the same number. Design: [ADR 0041](../adr/0041-loading-with-workers.md).
 
 ### The same constants as Lean's
 

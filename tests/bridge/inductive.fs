@@ -110,6 +110,8 @@ env-l ref W lst w-of add took constant env-w
 T{ env-w list-length env-l list-length - -> 4 }T        \ W, W.mk, W.rec, W.rec_1
 T{ env-w 0 val val-name s" W" nm s" rec_1" nm. name-eq env-w 1 val recv-motives# unbox
    env-w 3 val ind-nested# unbox -> 1 2 1 }T
+\ Each of a nested block's own is known to the session as inserted.
+T{ env-w hd ks-inserted? env-w tl tl tl hd ks-inserted? -> true true }T
 T{ env-w 0 val dup recv-all list-length swap recv-rules list-length -> 1 2 }T
 \ T.rec_1 over a name that Lean's map has and the kernel does not see: alreadyDeclared, for an
 \ unsafe block too.
@@ -311,6 +313,22 @@ T{ e0 s" W" nm s" rec" nm. prop-axiom swap list-cons s" Zz" cst w-of add exc# ->
   s" M2" nm Y1h s" M2" nm s" mk" nm. 0 bv M2b Yt ctor-decl list1 type-decl list2 0 block-of ;
 T{ e0 pair-block add took W M2b w-of add took dup 0 val val-name s" W" nm s" rec_2" nm. name-eq
    swap 0 val dup recv-motives# unbox swap recv-minors# unbox -> 1 3 3 }T
+\ In what order Lean's map gets a block (the double has the last one first): all types, then
+\ all constructors, then all recursors; with a nested occurrence type by type, and last the
+\ nested types' recursors.
+: names+ ( s env -- s' )
+  dup scalar? if drop exit then  dup tl rot swap recurse  swap hd cinfo-val val-name msg-name+ s"  " msg+ ;
+: block-of-two ( a u b v xt -- decl )   \ mutual, a | mk (x : xt b) | no  and  b | one (x : a) | two
+  {: a u b v xt :}  none 0
+  a u nm type0 a u nm s" mk" nm. s" x" b v cst xt execute a u cst 0 bind ctor-decl
+    a u nm s" no" nm. a u cst ctor-decl list2 type-decl
+  b v nm type0 b v nm s" one" nm. s" x" a u cst b v cst 0 bind ctor-decl
+    b v nm s" two" nm. b v cst ctor-decl list2 type-decl  list2 0 block-of ;
+T{ s" " msg-new e0 s" A1" s" B1" ' noop block-of-two add took names+ string-text
+   s" A1 B1 A1.mk A1.no B1.one B1.two A1.rec B1.rec " compare -> 0 }T
+T{ s" " msg-new env-l ref s" A2" s" B2" ' lst block-of-two add took names+ string-text
+   s" L L.nil L.cons L.rec A2 A2.mk A2.no A2.rec B2 B2.one B2.two B2.rec A2.rec_1 " compare -> 0 }T
+
 : vs ( -- e ) s" v" param succ sort ;
 : ULb ( l e -- e' ) >r >r s" UL" r> cst-u r> app ;
 : UL-block ( -- decl )

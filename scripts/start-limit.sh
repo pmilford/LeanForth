@@ -8,9 +8,10 @@
 # itself (review lib-tidy, note 9: an exit 5 seen once under coverage).
 # Status 0 when it reported, 1 for any other status (nothing printed).
 # lf_local_gforth TOOLS NAME sets lf_gforth to that engine of the pinned Gforth in the folder
-# TOOLS (a checkout's .tools): Gforth 1.0.2's, else that of a folder gforth from before
-# 2026-12-29 (1.0.0); status 1, and the path of 1.0.2, when neither is there. The rule of
-# scripts/gforth_pin.py and the Makefile too.
+# TOOLS (a checkout's .tools), which holds Gforth 1.0.2 in gforth-1.0.2; status 1, and the
+# path where it would be, when it is not there. A folder gforth is from before 2026-12-29
+# (Gforth 1.0.0, no longer supported) and is passed over. The rule of scripts/gforth_pin.py
+# and the Makefile too.
 # lf_gforth_options DIR sets lf_options to the Gforth start-up options every
 # run of LeanForth's source passes (DIR/gforth-options, DIR the scripts
 # folder), read with the shell's own READ by the rule tests/support/
@@ -44,11 +45,8 @@ lf_user_threads() {
 }
 
 lf_local_gforth() {
-  for lf_gforth in "$1/gforth-1.0.2/bin/$2" "$1/gforth/bin/$2"; do
-    if [ -x "$lf_gforth" ]; then return 0; fi
-  done
   lf_gforth=$1/gforth-1.0.2/bin/$2
-  return 1
+  [ -x "$lf_gforth" ]
 }
 
 lf_gforth_options() {

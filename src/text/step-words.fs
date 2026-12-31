@@ -31,7 +31,8 @@ name-table: step-forms
 : lean-step-out ( stx -- ) step-opener lean-behind ;
 : step-out ( stx xt -- ) ['] lean-step-out in-words-or ;
 defer step-form ( stx -- xt )
-: one-step ( stx -- ) dup step-form step-out ;
+: one-step ( stx -- )
+  dup step-opener lean-again if drop exit then  dup step-form step-out ;
 : steps-lines ( items n -- )
   {: items n :} items children# 0 ?do
     items i child-of dup n line-for one-step 2 +loop ;
@@ -122,7 +123,7 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest orderArgs
   ?tactic s" by-" word-out  tuck out+
   >r text-made + r@ - r> [char] _ [char] - byte-changed ;
 : leading-text ( stx -- c-addr u ) ['] any-leaf first-leaf leaf-text ;
-: tactic-out ( stx -- ) leading-text by-name-out ;
+: tactic-out ( stx -- ) dup leading-text ?form-sign by-name-out ;
 : names-begun ( stx -- ) tactic-out s" [" out+ ;
 
 \ ---- Lists of rules. A name alone has a tick, unless it is one of the proof's own.
@@ -226,7 +227,7 @@ defer pattern-out ( stx -- )
   dup ['] location? part-seek located-out  dup ['] with? part-seek with-out
   using-last ?dup if 1 child-of above-out  ['] using-given say then ;
 : generic-out ( stx -- )
-  dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
+  dup node-said  dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx behind-out ;
 \ congr 1 with x hx, without settings and a second number; apply h x at k.
@@ -446,7 +447,6 @@ step-forms ' each-out has-words seq_focus
 \ (All steps behind `classical` are its own, in Lean's tree.)
 : classical-out ( stx -- )
   dup tactic-out  1 child-of seq-items indent steps-lines ;
-step-forms ' classical-out has-words tacticClassical_
 step-forms ' classical-out has-words classical
 : rwa-at-out ( stx -- )
   dup tactic-out s" [" out+  dup 1 child-of rules-out ['] list-closed say

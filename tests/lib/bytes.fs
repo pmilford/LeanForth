@@ -430,6 +430,9 @@ T{ 2 1 fnv-step 3 16777619 * = -> true }T
 T{ 5 s" ab" bytes-mix 5 char a fnv-step char b fnv-step = -> true }T
 T{ 5 s" ab" bytes-mix 5 s" ba" bytes-mix = 7 pad 0 bytes-mix -> false 7 }T
 
+\ utf8-cut: at most so many bytes, and only whole characters.
+T{ s" abc" 2 utf8-cut nip s" abc" 3 utf8-cut nip s" abc" 9 utf8-cut nip s" abc" 0 utf8-cut nip -> 2 3 3 0 }T
+T{ s\" a\xe2\x86\x92b" 3 utf8-cut nip s\" a\xe2\x86\x92b" 4 utf8-cut nip s\" \xe2\x86\x92" 2 utf8-cut nip -> 1 4 0 }T
 \ utf8-count: the characters of a valid UTF-8 text (its non-continuation
 \ bytes), as Lean counts columns.
 T{ s" " utf8-count s" abc" utf8-count s\" a\xce\xb1\xe2\x86\x92\xf0\x9d\x94\xb8" utf8-count -> 0 3 4 }T

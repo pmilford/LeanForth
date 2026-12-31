@@ -63,7 +63,8 @@ texts-begin
 texts+ zer o tw add_comm.{u} h.symm .1 .symm 0 17 + × = f x := end by by-rfl by-exact by-simp
 texts+ by-simp[ by-simp-only[ by-simp-only-using[ by-nth-rw[ by-convert-using by-rfl? by- by-:
 texts+ by-specialize: +contextual -zeta f} «odd } , ( ) | => ← ]] lean[ ]lean -/ simp[[
-s\" \"a\"" text, s\" \"" text, s\" \\" text, s\" \n" text,
+s\" \"a\"" text, texts+ `a ``a 'c' ' foo[[ ( )? 
+s\" \"" text, s\" \\" text, s\" \n" text,
 texts-end constant other-words
 : other-word ( k -- c-addr u ) other-words texts-at ;
 : others# ( -- n ) other-words texts# ;

@@ -23,10 +23,6 @@
 \   sums-end ( sums -- flag )  true: every file has its sum
 \   sums# ( sums -- n ), sum@ ( k sums -- digest ), sum-file ( k sums -- c-addr u )  the
 \       files, in the order of sums+: the sum and the name of the k-th
-\   sum-now ( sums -- digest | 0 )  after sums+: the sum of that file, 0 when it is not
-\       made yet (way 2) or cannot be
-\   sums-cut ( k sums -- )  the files from the k-th on are not counted: they will be read
-\       again. Fewer than k is a fault (a THROW, slab.fs's)
 \   sums-free ( sums -- )
 \
 \ Example:
@@ -48,6 +44,7 @@ require ./shell-word.fs
 require ./fields.fs
 require ./sha256.fs
 require ./span-sha256.fs
+require ./bytes-used.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -86,7 +83,6 @@ end-structure
 : sum-program ( -- c-addr u )   \ never by PATH
   s" /usr/bin/sha256sum" 2dup file-opens? ?exit  2drop
   s" /bin/sha256sum" 2dup file-opens? ?exit  drop 0 ;
-: system-sums? ( sums -- flag ) s" abc" rot sums-path system-sha256 ;
 
 \ ---- A file more.
 : sum-fault ( outcome sums -- )
@@ -94,12 +90,14 @@ end-structure
 : name-kept ( c-addr u sum sums -- outcome )
   {: a u it sums :}  sums sums-names slab-count it sum-name-at !  u it sum-name-u !
   a u sums sums-names slab-append ;
+: by-program? ( sums -- flag )
+  dup sums-program 2@ nip 0<> bytes-known@ 0= and if settled? else drop false then ;
 : sum-of ( c-addr u sum sums -- )
-  {: a u it sums :}  sums sums-program 2@ nip if sums settled? else false then
+  {: a u it sums :}  sums by-program?
   if sums sums-stat it sum-stat /stat move  sum-asked
-  else a u it sum-digest span-sha256  sum-known then  it sum-state ! ;
+  else a u it sum-digest told-sha256  sum-known then  it sum-state ! ;
 : way-chosen ( sums -- )
-  dup system-sums? if s" " else sum-program then rot sums-program 2! ;
+  system-sha256? if s" " else sum-program then rot sums-program 2! ;
 lf-lib set-current
 : sums-free ( sums -- )
   dup sums-files slab-free  dup sums-names slab-free  dup sums-command slab-free
@@ -123,15 +121,6 @@ lf-lib-private set-current
   over sum-name-at @ swap sums-names slab-at swap sum-name-u @ ;
 lf-lib set-current
 : sum-file ( k sums -- c-addr u ) {: sums :} sums sums-files slab-at sums sum-name ;
-lf-lib-private set-current
-
-\ ---- The last file; fewer files.
-: last-sum ( sums -- sum ) sums-files slab-last ;
-lf-lib set-current
-: sum-now ( sums -- digest | 0 )
-  dup sums-fault @ 0<> over sums# 0= or if drop 0 exit then
-  last-sum dup sum-state @ sum-known = if sum-digest else drop 0 then ;
-: sums-cut ( k sums -- ) sums-files slab-cut ;
 lf-lib-private set-current
 
 \ ---- The program asked: one command for many files.

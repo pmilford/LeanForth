@@ -19,7 +19,7 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
   a u s" Nat" is= a u s" rfl'" is= or if 0 exit then
   a u s" double" is= a u s" «odd name»" is= or if 1 exit then
   a u s" add_comm" is= a u s" max" is= or if 2 exit then
-  a u s" two" is= if takes-two exit then  takes-unknown ;
+  a u s" leaves" is= if 1 exit then  a u s" two" is= if takes-two exit then  takes-unknown ;
 ' takes-double is takes-of
 : sign-double ( c-addr u -- level left right true | false ) {: a u :}
   a u sign-row? if true exit then
@@ -50,6 +50,7 @@ lf-text-private order+
   a u s" #_" is= if s" #" sign+ 1023 level+ 1023 true exit then
   a u s" ⟪_,_⟫__" is= if s" ⟪" sign+ 0 level+ s" ," sign+ 0 level+ s" ⟫_" sign+ 1024 level+ 1024 true exit then  false ;
 ' levels-double is levels-of
+:noname ( c-addr u -- flag ) s" leaves" is= ; is leaves-out?   \ (k : Nat := 5) behind its one value
 order-
 T{ s" ->" sign-row? s" →" sign-row? -> 25 0 25 true 25 0 25 true }T
 T{ s" ▸" sign-row? s" +" sign-row? -> 75 0 75 true false }T
@@ -112,7 +113,27 @@ T{ s" x 1 $ 2 named: n $ .g" s" x 1 ( n := 2 ).g" valued  s" x 1 $ .g" s" ( x 1 
 T{ s" x f" s" f x" valued -> true }T   \ in its own body f takes its header's variable
 T{ s" x 1 $ 2 $" s" x 1 2" valued s" x x 1 $ $" s" x ( x 1 )" valued -> true true }T
 T{ s" x x + 1 $" s" ( x + x ) 1" valued -> true }T
+\ A name behind its values is a whole value; if it left one out, the next is not for that one.
+T{ s" x leaves" s" leaves x" valued  s" x leaves 2 $" s" ( leaves x ) 2" valued
+   s" x leaves 2 $ 3 $" s" ( leaves x ) 2 3" valued  s" x leaves .g 2 $" s" ( leaves x ).g 2" valued -> true true true true }T
+T{ s" ' leaves x $ 2 $" s" leaves x 2" valued  s" x leaves 2 named: k $" s" leaves x ( k := 2 )" valued
+   s" x double 2 $" s" double x 2" valued -> true true true }T
+\ A field with a number, in one word with its value or behind another field.
+T{ s" x.1 double" s" double x.1" valued  s" x.1.2" s" x.1.2" valued  s" x.1.symm" s" x.1.symm" valued
+   s" x double .1.symm" s" ( double x ).1.symm" valued -> true true true true }T
+\ (.g.h would be one name to Lean.)
+T{ s" lean[ a ]lean .1" body-of result  made made# @ s" ).1" text-ends? -> text-command true }T
+T{ s" x y z + $ .g" s" ( x ( y + z ) ).g" valued -> true }T   \ (the last value has parts of its own)
+T{ s" x .g .h" s" ( ( x ).g ).h" valued  s" x .1 .h" s" x.1.h" valued -> true true }T
+T{ s" x double.1" body-of result text-command <> -> true }T   \ (x double).1 or a field of the name: not one word
+\ Which tokens are names of variables, for Lean may not take one for a sign.
+: local-at? ( from -- flag ) command-text 2drop place-at place-local @ 0<> ;
+: locals-in ( c-addr u -- flag flag ) result drop 25 local-at? 34 local-at? ;
+T{ s" def f Nat explicit: abc := abc abc = end f" locals-in  s" def f Nat explicit: abd := abc abc = end f" locals-in
+   -> true true false false }T
+T{ s" def f Nat explicit: «abc» := abc 1 = end f" result drop  27 local-at? -> true }T   \ one name, with « » or not
 T{ s" x «odd name»" s" «odd name» x" valued -> true }T
+T{ s" «a.1»" s" «a.1»" valued  s" p.«a.1».2" s" p.«a.1».2" valued -> true true }T   \ no field in « »
 T{ s" «a b.c»" s" «a b.c»" valued s" p.«a b».q" s" p.«a b».q" valued -> true true }T
 T{ s" x 1 + 2 *" s" ( x + 1 ) * 2" valued s" 1 2 * x +" s" 1 * 2 + x" valued -> true true }T
 T{ s" x 1 -> 2 ->" s" ( x -> 1 ) -> 2" valued s" x 1 2 → →" s" x → 1 → 2" valued -> true true }T
@@ -163,6 +184,13 @@ T{ s" var: y y fun x $" s" ( fun y => y ) x" valued  s" var: y y fun double" s" 
 T{ s" Nat explicit: y y x = ->" s" ( y : Nat ) -> y = x" valued  s" Nat implicit: y x x -> -> double" s" double ( { y : Nat } -> x -> x )" valued
    s" x Nat explicit: x x double -> ->" s" x -> ( x : Nat ) -> double x" valued  s" Nat explicit: y y 1 -> fun" s" fun ( y : Nat ) => y -> 1" valued
    -> true true true true }T
+\ With each value of a sign in parentheses: the variable (y : Nat) is none, a sign's operand is
+\ (one that had them already too).
+: closed-as ( c-addr u c-addr2 u2 -- flag )
+  2swap body-of 0 command-read drop  true operands-closed command-text  false operands-closed
+  s" def f ( x : Nat ) := " nip /string 2over 2over str= dup 0= if >r 2dup type cr r> then >r 2drop 2drop r> ;
+T{ s" Nat explicit: y y x = ->" s" ( ( y : Nat ) -> ( y = x ) )" closed-as  s" x x + ‖_‖" s" ( ‖ ( x + x )‖ )" closed-as
+   s" x x + -_ double" s" double ( ( - ( ( ( x + x ) ) ) ) )" closed-as  s" x double x =" s" ( ( double x ) = x )" closed-as -> true true true true }T
 T{ s" def f := << 1 + >> end f" s" a value is missing: '+' takes 2" refuses -> 14 true }T
 \ In a statement: those that no word has closed are the declaration's.
 T{ s" def f Nat explicit: a var: b a b = ∀ := x f end f" s" def f ( a : Nat ) : ∀ b , a = b := f x" gives -> true }T
@@ -201,6 +229,10 @@ T{ s" def f := 1 ⨆ end f" s" no variable is open here" refuses  s" def f := va
    s" def f := 1 var: i i ∫in_∂_ end f" s" a value is missing: '∫in_∂_' takes 2, and 1" refuses
    s" def f := var: i i i ⨆ end f" s" this value is left over: one value stands behind a variable" refuses -> 11 true 16 true 20 true 16 true }T
 lf-text-private order+
+\ Lean has no condition behind the variable of ∀, ∃, fun and { x | p }: refused, for a notation may have a `with`.
+: unconditioned ( c-addr u -- flag ) body-of s" no condition stands behind this variable" refuses nip ;
+T{ s" 3 ∈: i i 2 = with i 1 = ∃" unconditioned  s" 3 ∈: i i 2 = with i 1 = ∀" unconditioned
+   s" var: i i 2 = with i fun" unconditioned  s" var: i i 2 = with i 1 = {_|_}" unconditioned -> true true true true }T
 \ No sign: nothing stands glued to it, and it ends in no operand.
 T{ 0 s" " tight-behind nip  s" " ends-in-operand? -> 0 0 0 }T
 levels-none T{ binds? -> false }T

@@ -15,11 +15,8 @@
 \ Words (lf-bridge-private, for cli/elab-all.fs and elab-kept.fs), in this order:
 \   keeping-begun ( -- )  before the seeds are loaded
 \   keeping-ready ( -- )  after; kept-placed ( -- )  then kept-path is known
-\   modules-begun ( believe? -- )  reads the file, before any code of a Lean file runs;
-\       then the modules of the run are read. True: what it calls good is not looked at
-\       (parts-known.fs)
-\   modules-ended ( -- flag )  they are read. False: that list was wrong. The file is out
-\       of its place then, and no verdict may follow; doubted-text ( -- s )  says so
+\   modules-begun ( -- )  then the modules of the run are read, and modules-ended ( -- )
+\       reads the file, also before any code of a Lean file runs
 \   rows-ready ( -- )  the rows of what it read put, when the modules are in their index
 \   keeping-ended ( -- )  the rows of this run written; a run that goes on does it when
 \   saving-due? ( -- flag )  the last time is a minute ago
@@ -37,9 +34,7 @@ require ../lib/file-sums.fs
 require ../lib/proc-status.fs
 require ../lib/process.fs
 require ../bridge/kept-store.fs
-require ../rt/region-map.fs
 require ./kept-closed.fs
-require ./parts-known.fs
 require ./rested-on.fs
 
 bridge-open
@@ -107,37 +102,25 @@ end-structure
 : module-about ( name-addr name-u -- ) kr kr-sums sums-about ;
 : module-read ( name-addr name-u c-addr u -- ) kr kr-sums sums+ ;
 : kept-placed ( -- ) keeping? if path-found then ;
-: modules-begun ( believe? -- )
-  keeping? 0= if drop exit then  kept-path kr kr-own kept-fetch
-  kr kr-sums sums-begin ok? 0= if drop s" no memory" keeping-off exit then
-  kr kr-sums parts-on  ['] module-about bytes-wanted!  ['] module-read bytes-used! ;
+: modules-begun ( -- )
+  keeping? 0= if exit then
+  kr kr-sums sums-begin ok? 0= if s" no memory" keeping-off exit then
+  ['] module-about bytes-wanted!  ['] module-read bytes-used! ;
 : ?sums-whole ( flag -- )
   0= if s" a module file was refused, or changed while it was read" keeping-off then ;
-\ The file with a wrong list is kept for whoever wants to look, under another name.
-: doubted-name ( -- c-addr u ) kept-path s" .doubted" s+ ;
-: put-aside ( -- ior ) kept-path doubted-name rename-file ;
-: where-now+ ( s -- s' )
-  put-aside if s" Delete " msg+ kept-path msg+ else
-  s" The list is now " msg+ doubted-name msg+ then ;
-: doubted-text ( -- s )
-  s" the list of module files found good was wrong about " msg-new
-  parts-doubted string-text msg+  s" : nothing counts. " msg+
-  where-now+  s" ; run again, and please report it" msg+ ;
-: modules-ended ( -- flag )
-  parts-off  0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
-  saved-now  kr kr-sums sums-end ?sums-whole ;
+: modules-ended ( -- )
+  0 bytes-used!  0 bytes-wanted!  keeping? 0= if exit then
+  saved-now  kr kr-sums sums-end ?sums-whole
+  keeping? if kept-path kr kr-own kept-fetch then ;
 : rows-taken-in ( -- )
   today kept-day!  kept-taken dup if rows-unread exit then 2drop
   kept-any? if kept-on then ;
 : rows-ready ( -- )
   keeping? if kr kr-sums kept-keys ?sums-whole then  kr kr-sums sums-free
   keeping? if rows-taken-in else kept-dropped then ;
-\ (No row may rest on a module file that changed while it was mapped: ADR 0038.)
-: ?files-as-read ( -- )
-  regions-same? 0= if s" a module file changed while it was in use" keeping-off then ;
 : keeping-ended ( -- )
-  keeping? if ?files-as-read then  keeping? 0= if exit then
-  kept-path kr kr-own parts-good kept-write kr kr-not-kept 2!  saved-now ;
+  keeping? 0= if exit then
+  kept-path kr kr-own kept-write kr kr-not-kept 2!  saved-now ;
 60000000 constant save-every  \ microseconds
 : saving-due? ( -- flag )
   keeping? if steady-us kr kr-saved @ - save-every < 0= else false then ;

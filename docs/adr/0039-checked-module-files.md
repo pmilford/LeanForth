@@ -1,6 +1,22 @@
 # ADR 0039: module files that an earlier run found good are not looked at again
 
-Approval status: proposed 2026-12-30: **built, switched off** (batch 6), not approved: the owner's yes to batch six does not cover it, and the code is to be deleted in the next batch. The list holds for mapped files alone, and [ADR 0038](0038-mapped-module-files.md) is switched off, so no module file goes without a look, no list is kept, and nothing below is gained. Before it is offered, the owner says yes to the sentence in bold below. He agreed on 2026-12-30 that it be built on a branch once its design had passed a trust review. The review's findings are named F1 to F10 here, those of its second look S1 to S4. Remembered sums, the last section, are **not built and not approved**. Adds to [ADR 0029](0029-kept-results.md).
+Approval status: proposed 2026-12-30, **tried and rejected** the same day; never approved. *Why, in short:* it needs the mapped files, which are rejected ([ADR 0038](0038-mapped-module-files.md)); without them it saves a third of the instructions but at most 2 seconds. Every run looks at each object of each module file. The code was built on `tr-checked-files`, switched off in batch 6, with which it came to `main` unused (2026-12-31), and taken out on `tr-load`, for batch 7; the last commit in which it is at work is a38d1c7e1.
+
+## Why it was rejected
+- It held for mapped files alone, and those are rejected ([ADR 0038](0038-mapped-module-files.md), with the two holes).
+- It would work without mapping, over files read in place into private memory. That was tried on 2026-12-30 (gforth-fast 1.0.2, load 10 to 19, two runs each, second run with `--kept`; billions of user instructions, then user and system seconds together):
+
+| File | without the list | read in place, with the list |
+|---|---|---|
+| one `ring` proof after `import Mathlib` | 93.4 G, 27.0 s | 63.6 G, 25.3 s |
+| one theorem after `import Mathlib` | 93.2 G, 23.9 s | 63.4 G, 24.1 s |
+| Mathlib's `CategoryTheory/Core.lean` | 63.8 G, 12.4 s | 56.6 G, 11.8 s |
+| a small theorem | 25.8 G, 4.7 s | 24.2 G, 4.6 s |
+
+  A third of the instructions, but 0 to 2 s: the time goes into reading and hashing, which the list needs too.
+- For that it is one more file to trust: a false number in it can make an ordinary run accept a proof of `False` (next section).
+
+What follows is the design as it was built.
 
 ## For the owner, in plain words
 Every run looks at each object of each module file, 7.7 GB for Mathlib, though the files did not change. This writes down "the file with exactly these bytes was looked at and found good", and a development run goes by it. The SHA-256 of each file is still made in every run. `--final`, `check` and `warm` never go by the list.

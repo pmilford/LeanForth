@@ -222,6 +222,10 @@ T{ 5 2 3 least-of  2 5 3 least-of  3 3 3 least-of  1 -9 -5 least-of -> 2 2 3 -9 
 \ cell-exchange (the runtime review H1): two cells exchanged; one cell with itself unchanged.
 T{ two-cells dup cell+ cell-exchange two-cells cell-pair@ -> 0 -1 }T
 T{ two-cells dup cell-exchange two-cells cell-pair@ -> 0 -1 }T
+\ cells-exchanged: two records, to their last cell; none for 0 bytes.
+create three-a 1 , 2 , 3 ,   create three-b 4 , 5 , 6 ,
+T{ three-a three-b 3 cells cells-exchanged  three-a cell-triple@ three-b cell-triple@ -> 4 5 6 1 2 3 }T
+T{ three-a three-b 0 cells-exchanged  three-a cell-triple@ -> 4 5 6 }T
 T{ two-cells dup cell+ ' cell-exchange rs-checked two-cells cell-pair@ -> -1 0 }T
 \ cell-triple@, cell-triple! (cleanup-families-2): three adjacent cells in
 \ memory order, x1 at addr.
@@ -1590,6 +1594,8 @@ T{ ' xt-one max-n xt-by-tag xt-set-fails -> -2 }T
 T{ 4 xt-by-tag xt-table@ 0 xt-by-tag xt-table@ 2 xt-run -> ' xt-other ' xt-other -1 }T
 \ ?execute (ROUT3): the xt run, nothing for 0.
 T{ 5 ' 1+ ?execute 5 0 ?execute 5 ' 1+ ' ?execute rs-checked -> 6 5 6 }T
+\ asked-or-0: the xt's answer about two cells, 0 for nothing.
+T{ 7 5 ' - asked-or-0  7 5 0 asked-or-0 -> 2 0 }T
 : xt-made-fails ( c-addr u -- ior ) ['] evaluate catch dup if nip nip then ;
 T{ s" 0 ' xt-one xt-table: xt-none" xt-made-fails [undefined] xt-none -> -2 true }T
 T{ s" -1 ' xt-one xt-table: xt-neg" xt-made-fails [undefined] xt-neg -> -2 true }T

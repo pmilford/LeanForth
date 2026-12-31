@@ -46,6 +46,14 @@ T{ runtime-first-marked rc@ leaf runtime-mark-persistent dup rc@ swap runtime-fi
    -> 1 1 false }T
 \ Refused until part P6 (externs.fs): no such runtime word, so a seed's call of it is
 \ the loader's not-yet word, which names it (review tr-s1 L3).
+\ A word that runs once, when the first object is marked; not when another has been.
+variable marks   : one-mark ( -- ) 1 marks +! ;
+: marked-twice ( -- n ) runtime-when-marked!
+  2 0 do leaf runtime-mark-persistent drop loop marks @ ;
+context-new throw context-use   T{ ' one-mark marked-twice -> 1 }T
+context-new throw context-use   T{ ' one-mark runtime-when-marked! 0 marked-twice -> 1 }T
+context-main context-use
+T{ ' one-mark marked-twice -> 1 }T
 T{ s" runtime-mark-multi-threaded" lf-rt search-wordlist -> 0 }T
 T{ leaf dup inc dup runtime-forget swap rc@ -> 0 box 2 }T
 T{ leaf dup runtime-hold swap rc@ -> 0 box 1 }T

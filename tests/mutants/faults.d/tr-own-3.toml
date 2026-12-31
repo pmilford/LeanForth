@@ -1,0 +1,337 @@
+# Planted faults of branch tr-own-3: going on from an earlier build (ADR 0025, W2, W5b, W6, W9, W10).
+
+[[fault]]
+id = "record-in-place-of-check"
+file = "src/cli/build.fs"
+old = '''k mod dup ?summed built-judged'''
+new = '''k mod dup ?summed dup mod-taken @ if drop outcome-ok else built-judged then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is accepted because a record says that it was"
+
+[[fault]]
+id = "record-before-parts"
+file = "src/cli/build.fs"
+old = '''  m parts-put ?dup if exit then  ?place-held  m record-due ;'''
+new = '''  m record-due if drop then  m parts-put ?place-held ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record stands beside files that were never written whole"
+
+[[fault]]
+id = "record-key-shallow"
+file = "src/cli/build-record.fs"
+old = '''  rc-keys @ ['] line+ array-each  bytes$ sum-of-text ;'''
+new = '''  drop  bytes$ sum-of-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a change further down than a module's own imports is not seen"
+
+[[fault]]
+id = "record-source-unasked"
+file = "src/cli/build-record.fs"
+old = '''  rc-source @ string-text s" source" j-text
+'''
+new = '''  drop
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over though its source changed"
+
+[[fault]]
+id = "record-opened-unasked"
+file = "src/cli/build-record.fs"
+old = '''if 2drop false exit then  opened-same? ;'''
+new = '''if 2drop false exit then  drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that the source includes changed, and the module is taken over"
+
+[[fault]]
+id = "record-final-believed"
+file = "src/cli/build.fs"
+old = '''  bd bd-final @ if exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--final takes modules over"
+
+[[fault]]
+id = "lock-kept-by-copy"
+file = "src/cli/build.fs"
+old = ''': set-up-apart ( -- ) set-up lock-shut ;'''
+new = ''': set-up-apart ( -- ) set-up ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a copy goes on with the number of a descriptor that lib/copies.fs has closed: another file of its own could stand for the lock"
+
+[[fault]]
+id = "lock-replaced-unseen"
+file = "src/cli/build.fs"
+old = '''  lock-held? 0= if
+'''
+new = '''  false if
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "two builds write into one folder after .lock was replaced"
+
+[[fault]]
+id = "lock-foreign-taken"
+file = "src/cli/build-lock.fs"
+old = '''  lock-marked? 0= if dup others-in? if drop foreign exit then then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a folder with other things in it gets a file .lock"
+
+[[fault]]
+id = "build-examples-unasked"
+file = "src/cli/build.fs"
+old = '''  dup mod any-units? 0= if drop false exit then
+'''
+new = '''  drop false exit
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "an example that the kernel refuses is told as right, by the word of the file's process"
+
+[[fault]]
+id = "build-bytes-unlooked"
+file = "src/cli/build.fs"
+old = '''  {: k :}  k ?looked if exit then  k ?examples'''
+new = '''  {: k :}  k ?examples'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "bytes that end the process that reads them end the whole build"
+
+[[fault]]
+id = "record-import-unasked"
+file = "src/cli/build-record.fs"
+old = '''  dup head-said dup imports-said  dup begins-so?'''
+new = '''  dup head-said  dup begins-so?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over though what it imports came out different"
+
+[[fault]]
+id = "example-unsent"
+file = "src/cli/build.fs"
+old = '''nip info-name example? - ;] ks-each ;'''
+new = '''2drop ;] ks-each ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a wrong example in a file is not checked, and the file is accepted"
+
+[[fault]]
+id = "own-base-refused"
+file = "src/bridge/taken.fs"
+old = '''ks-own-base? if true else 0 step-may? then ;'''
+new = '''0 step-may? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/taken.fs"
+reason = "a file of a build that has an example is refused, as its session began without Eq"
+
+[[fault]]
+id = "sorry-not-apart"
+file = "src/cli/build.fs"
+old = '''[: ( f d' -- f' ) sorry-slot? or ;] axioms-each'''
+new = '''[: ( f d' -- f' ) 0<> or ;] axioms-each'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a theorem on any other axiom is told as one by sorry"
+
+[[fault]]
+id = "no-records-told-late"
+file = "src/cli/build.fs"
+old = '''json? 0= if .unrecorded then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "that a long build cannot be gone on with is said only at its end"
+
+[[fault]]
+id = "record-self-unasked"
+file = "src/cli/build-record.fs"
+old = '''own-sum s" leanforth" j-text ;'''
+new = '''s" same" s" leanforth" j-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record of another LeanForth, other seeds or another Gforth fits"
+
+[[fault]]
+id = "record-opened-one"
+file = "src/cli/build-record.fs"
+old = '''over i opened-one-same? and 2 +loop'''
+new = '''over i opened-one-same? nip 2 +loop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "of the files that a module's code read only the last is asked"
+
+[[fault]]
+id = "record-status-any"
+file = "src/cli/build-record.fs"
+old = '''at-least-u dup whole-status? 0= ?bad over rc-status !'''
+new = '''at-least-u over rc-status !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module that was refused is taken over"
+
+[[fault]]
+id = "record-files-any"
+file = "src/cli/build-record.fs"
+old = '''  r rc-sums @ array-size whole-number? 0= ?bad ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record with more files than a module has fits, and they are written past the end of its table"
+
+[[fault]]
+id = "record-interrupt-lost"
+file = "src/cli/build-record.fs"
+old = '''['] record-read catches? if'''
+new = '''['] record-read catch if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Ctrl-C while a record is read makes the module again, and the build goes on"
+
+[[fault]]
+id = "lock-interrupt-lost"
+file = "src/cli/build-lock.fs"
+old = '''['] folder-any? catches? if'''
+new = '''['] folder-any? catch if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Ctrl-C while the folder is listed is told as a foreign folder"
+
+[[fault]]
+id = "opened-whole-name"
+file = "src/cli/build-record.fs"
+old = '''a u r rc-folder @ below-folder$ dup if exit then drop'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build from another folder of sources takes over what the files of the old one gave"
+
+[[fault]]
+id = "opened-by-folder"
+file = "src/cli/build-record.fs"
+old = '''n u r lasting-name dup 0= if'''
+new = '''n u msg-new true dup 0= if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that is named from where the build was started is asked for in another place"
+
+[[fault]]
+id = "opened-changed-unseen"
+file = "src/cli/build-record.fs"
+old = '''n u file-mark mark = and  v hex-digits = and'''
+new = '''v hex-digits = and'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file that was changed while the module's code ran is recorded as if it were the one that was read"
+
+[[fault]]
+id = "taken-through-link"
+file = "src/cli/build.fs"
+old = '''2dup own-file? if file-slurped'''
+new = '''true if file-slurped'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is taken over from behind a link, where another program's file lies"
+
+[[fault]]
+id = "taken-not-read-again"
+file = "src/cli/build.fs"
+old = '''dup mod-done @ if dup made-parts'''
+new = '''dup mod-done @ over mod-taken @ 0= and if dup made-parts'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file of a module taken over that was changed during the build is not named"
+
+[[fault]]
+id = "lock-unasked-at-end"
+file = "src/cli/build.fs"
+old = '''  ?place-held  mk-empty-array bd bd-changed held!'''
+new = '''  ?dir-stands  mk-empty-array bd bd-changed held!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "two builds wrote into one folder after the last module, and nothing says so"
+
+[[fault]]
+id = "lock-unasked-after-parts"
+file = "src/cli/build.fs"
+old = '''if exit then  ?place-held  m record-due ;'''
+new = '''if exit then  m record-due ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module is told as accepted though another build has the folder"
+
+[[fault]]
+id = "order-shortest-first"
+file = "src/lib/work-order.fs"
+old = '''chain-most k order work wk-chain @ -'''
+new = '''k order work wk-chain @'''
+test = "$GFORTH tests/lib/work-order.fs"
+reason = "the longest chain is begun last, and a build waits for it alone"
+
+[[fault]]
+id = "order-need-forgotten"
+file = "src/lib/work-order.fs"
+old = '''2dup work wk-waits @ if 2drop else made-ready then'''
+new = '''made-ready'''
+test = "$GFORTH tests/lib/work-order.fs"
+reason = "a job comes before one that it needs"
+
+[[fault]]
+id = "json-each-stays"
+file = "src/lib/json.fs"
+old = '''at xt execute  end at view json-next to at drop repeat'''
+new = '''at xt execute  end at 1+ to at drop repeat'''
+test = "$GFORTH tests/lib/json.fs"
+reason = "what a value of an array holds is taken for values of the array"
+
+[[fault]]
+id = "folder-left-open"
+file = "src/lib/folders.fs"
+old = '''['] any-listed? catch  dir close-dir drop  b free drop'''
+new = '''['] any-listed? catch  b free drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/folders.fs"
+reason = "each search in a folder leaves a descriptor open"
+
+[[fault]]
+id = "lock-through-link"
+file = "src/lib/process.fs"
+old = '''2 64 or open-no-link or open-own or'''
+new = '''2 64 or open-own or'''
+test = "scripts/with-scratch.sh $GFORTH tests/lib/process.fs"
+reason = "a lock is taken on the file behind a link that somebody put in its place"
+
+[[fault]]
+id = "example-axiom-untold"
+file = "src/cli/build.fs"
+old = '''n-field m mod-on-others !'''
+new = '''n-field drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "an example that rests on somebody's own axiom is told as any other"
+
+[[fault]]
+id = "example-others-all"
+file = "src/cli/build.fs"
+old = '''info-name example? 0= over lf-env-relaxed or if'''
+new = '''drop dup lf-env-relaxed if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "every declaration on another axiom is told as an example on one"
+
+[[fault]]
+id = "example-others-proved"
+file = "src/cli/build.fs"
+old = '''if drop false else proved? 0= then'''
+new = '''0= nip'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "each example is told as one on another axiom"
+
+[[fault]]
+id = "opened-mark-no-change-time"
+file = "src/bridge/units.fs"
+old = '''st[ stat-changed mix-hash mix-hash'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "a text written over with its old time set again is taken for the one that was read"
+
+[[fault]]
+id = "examples-strict-in-copy"
+file = "src/cli/build.fs"
+old = '''own-tally  false cli-strict-axioms!  regions-only-kept'''
+new = '''own-tally  regions-only-kept'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --strict-axioms a module with such an example is refused when new and accepted when taken over"
+
+[[fault]]
+id = "examples-not-strict"
+file = "src/cli/build.fs"
+old = '''mod mod-on-others @ if cli-not-proved-code then'''
+new = '''drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--strict-axioms says nothing of an example on another axiom"
+
+[[fault]]
+id = "record-counts-exchanged"
+file = "src/cli/build-record.fs"
+old = '''r rc-on-others !  r rc-examples !'''
+new = '''r rc-examples !  r rc-on-others !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a later run tells the two numbers of examples the wrong way round"

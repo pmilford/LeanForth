@@ -439,7 +439,7 @@ class World:
         self.lean = script(self.folder / "toolchains/pinned/bin/lean", FAKE_LEAN)
         (self.folder / "toolchains/pinned/lib/lean").mkdir(parents=True)
         self.elab = script(self.folder / "fake/bin/leanforth", FAKE_ELAB)
-        self.gforth = script(self.folder / "gforth-fast", "print('gforth 1.0.0')\n")
+        self.gforth = script(self.folder / "gforth-fast", "print('gforth 1.0.2')\n")
         (self.folder / "seeds").mkdir()
         (self.folder / "seeds/init.seed").write_bytes(b"seed")
         self.sample = self.folder / "sample.txt"

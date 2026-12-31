@@ -251,7 +251,12 @@ lf-lib-private set-current
 : two-pipes ( -- r1 w1 r2 w2 true | false )
   pipe-open 0= if false exit then
   pipe-open if true exit then fd-close fd-close false ;
-: one-thread? ( -- flag ) s" Threads:" proc-status if 1 = else false then ;
+: threads-now ( -- n ) s" Threads:" proc-status 0= if 0 then ;   \ 0: not told
+\ (The system counts a thread for a moment more when it has ended and was waited for.)
+1000 constant thread-ends-ms
+: one-thread? ( -- flag )
+  thread-ends-ms begin threads-now 1 > over 0> and while 1- 1 sleep-ms repeat
+  drop threads-now 1 = ;
 \ The record of the copy to be made, for that item; r1 and r2 stay here, w1 and w2 are
 \ its.
 : copy-given ( r1 w1 r2 w2 item copies -- w1 w2 copy )

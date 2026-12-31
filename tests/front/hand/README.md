@@ -136,7 +136,7 @@ snapshot. On the development machine the files of 2026-12-12 are under
 `.claude/work/simp-e/`:
 
 ```sh
-GFORTH=.tools/gforth/bin/gforth bin/leanforth check --jobs 2 \
+GFORTH=.tools/gforth-1.0.2/bin/gforth bin/leanforth check --jobs 2 \
   --snapshot .claude/work/simp-e/init-eqns.lfsn \
   --elab-data .claude/work/simp-e/init-eqns.elab.ndjson \
   tests/front/hand/zipidx_eq_append_iff.lf

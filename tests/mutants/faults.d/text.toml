@@ -94,8 +94,8 @@ reason = "an error of an application is told at its first token in Lean's order"
 [[fault]]
 id = "text-optional-counted"
 file = "src/text/ask.fs"
-old = '''binding-domain left-out? 0= else'''
-new = '''binding-domain drop true else'''
+old = '''left-out? if drop false else tuck'''
+new = '''drop false if drop false else tuck'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name asks for the values that Lean's text leaves out"
 
@@ -176,8 +176,8 @@ reason = "a comment or bracket of one Lean text goes on into the next, and hides
 [[fault]]
 id = "text-ends-early"
 file = "src/cli/text.fs"
-old = '''dup ends-reading? if drop last-told'''
-new = '''dup ends-reading? drop false if drop last-told'''
+old = '''over ends-reading? if 2drop last-told'''
+new = '''over ends-reading? drop false if 2drop last-told'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "#exit ends the reading, and what follows is never read"
 
@@ -388,15 +388,15 @@ reason = "the type of a variable under an exists sign is left out of the stateme
 [[fault]]
 id = "text-printed-without-tasks"
 file = "src/cli/statement.fs"
-old = '''drop  [rt] init-task-manager  printer-ready'''
-new = '''drop  printer-ready'''
+old = '''[rt] init-task-manager  printer-ready'''
+new = '''printer-ready'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement whose check needs an equation of the imports for the first time ends the run: three of six texts of Mathlib/Logic, status 5"
 
 [[fault]]
 id = "convert-uncompared"
 file = "src/cli/text-out.fs"
-old = '''if stx r hd same-tree? else false then'''
+old = '''if stx r hd tree-kept? else false then'''
 new = '''if true else false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a text is written though Lean reads another command from it than from the Lean file"
@@ -532,8 +532,8 @@ reason = "a variable still hides the library's name behind the fun that closed i
 [[fault]]
 id = "words-local-after-refusal"
 file = "src/text/words.fs"
-old = '''  names names-back  at text-back  stx lean-xt execute ;'''
-new = '''  at text-back  stx lean-xt execute ;'''
+old = '''  names names-back  at text-back  lean-xt execute ;'''
+new = '''  at text-back  lean-xt execute ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "variables of a term that went back to Lean text still hide the library's names"
 
@@ -620,17 +620,16 @@ reason = "∃ gets one variable with parentheses and one without, which Lean doe
 [[fault]]
 id = "open-floor-kept"
 file = "src/text/open.fs"
-old = '''  newest op-floor @ rd rd-floor !
-  newest op-locals @'''
-new = '''  newest op-locals @'''
+old = '''newest op-floor @ rd rd-floor !  newest op-hidden'''
+new = '''newest op-hidden'''
 test = "$GFORTH tests/text/read.fs"
 reason = "values below a variable stay out of reach after it is closed"
 
 [[fault]]
 id = "open-bracket-any"
 file = "src/text/open.fs"
-old = '''  opened-by? 0= s"'''
-new = '''  opened-by? 0= 0 and s"'''
+old = ''': ?closes ( flag -- ) 0= s"'''
+new = ''': ?closes ( flag -- ) 0= 0 and s"'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a bracket is closed by the word of another"
 
@@ -776,8 +775,8 @@ reason = "a text that lacks one of Lean's constants counts as Lean's"
 [[fault]]
 id = "text-tasks-left-running"
 file = "src/cli/statement.fs"
-old = '''['] each-said ['] tasks-ended finally'''
-new = '''['] each-said ['] drop finally'''
+old = '''['] said! ['] each-printed ['] tasks-ended finally'''
+new = '''['] said! ['] each-printed ['] drop finally'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's task manager is left running after the statements are printed"
 
@@ -990,10 +989,8 @@ reason = "a definition by cases never reaches its end"
 [[fault]]
 id = "arms-bracket-any"
 file = "src/text/arms.fs"
-old = '''equation-signs outside? 0= else false then
-  dup if'''
-new = '''equation-signs outside? drop true else false then
-  dup if'''
+old = '''equation-signs outside? 0= ?closes'''
+new = '''equation-signs outside? drop'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "] closes the equations of a declaration"
 
@@ -1112,8 +1109,8 @@ reason = "-instance is not told"
 [[fault]]
 id = "meaning-open-unsaid"
 file = "src/text/command.fs"
-old = ''': opened-one ( "name" -- ) act+ names-command ;'''
-new = ''': opened-one ( "name" -- ) names-command ;'''
+old = ''': opened-one ( "name" -- ) act+ names-command '''
+new = ''': opened-one ( "name" -- ) names-command '''
 test = "$GFORTH tests/text/command.fs"
 reason = "open A, which can bring notations, is not told"
 
@@ -1147,8 +1144,8 @@ reason = "set_option is not told"
 [[fault]]
 id = "meaning-kept-over"
 file = "src/text/read.fs"
-old = '''none-taken  rd rd-acts slab-clear  rd'''
-new = '''none-taken  rd'''
+old = '''none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;'''
+new = '''none-taken  rd rd-attributes slab-clear ;'''
 test = "$GFORTH tests/text/command.fs"
 reason = "what one command changes is told again for each that follows"
 
@@ -1229,8 +1226,8 @@ reason = "a comma in simp[[ , macro x ]] begins an attribute that nobody is told
 [[fault]]
 id = "met-attribute-inside"
 file = "src/text/met.fs"
-old = '''dup attribute-node? if swap execute exit then'''
-new = '''dup attribute-node? if 2dup swap execute then'''
+old = '''if node xt execute  xt false else xt true then ;'''
+new = '''if node xt execute then  xt true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "to_additive[[ ( attr := simp ) ]] is refused: the attribute inside counts as one more"
 
@@ -1261,16 +1258,17 @@ reason = "the place told is that of a later attribute"
 [[fault]]
 id = "met-program-unsaid"
 file = "src/cli/text.fs"
-old = '''dup programs-noted  strange-attribute'''
-new = '''strange-attribute'''
+old = '''  dup programs-noted forms-noted true ;'''
+new = '''  forms-noted true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "by-run_tac runs a program of the file, and the report has no line for it"
 
 [[fault]]
 id = "met-strange-unasked"
 file = "src/cli/text.fs"
-old = '''strange-attribute if strange-told false else true then'''
-new = '''drop true'''
+old = '''  over strange-attribute if strange-told 2drop false exit then
+'''
+new = ''''''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the check of the attributes is not made when a text is read"
 
@@ -1285,8 +1283,8 @@ reason = "the first place told is not the first in the text"
 [[fault]]
 id = "met-order-kept"
 file = "src/text/read.fs"
-old = '''rd rd-acts slab-clear  rd rd-attributes slab-clear ;'''
-new = '''rd rd-acts slab-clear ;'''
+old = '''none-taken  rd rd-acts rd rd-attributes 2 slabs-clear ;'''
+new = '''none-taken  rd rd-acts slab-clear ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the attributes of the command before count as this one's"
 
@@ -1472,8 +1470,9 @@ reason = "a field is no name for the fields behind it: another meaning, or a ref
 [[fault]]
 id = "structure-flag-stays"
 file = "src/text/read.fs"
-old = '''0 rd rd-explicit !  false rd rd-record !'''
-new = '''0 rd rd-explicit !'''
+old = '''0 rd rd-explicit !  rd rd-optional off
+  false rd rd-record !'''
+new = '''0 rd rd-explicit !  rd rd-optional off'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "the definition behind a structure is read as a structure too"
 
@@ -1705,8 +1704,8 @@ reason = "the value of the variable is dropped: every call has to give it"
 [[fault]]
 id = "default-words-counted"
 file = "src/text/words.fs"
-old = '''if drop 0 else 1 child-of leaves# then ;'''
-new = '''if 1 child-of leaves# else 1 child-of leaves# then ;'''
+old = '''dup with-value? if drop leave then'''
+new = ''''''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "a call of the theorem in its own proof is written with too few values"
 
@@ -1857,8 +1856,9 @@ reason = "a notation that Lean has for everyone but declared in a namespace is u
 [[fault]]
 id = "scope-private"
 file = "src/text/ask.fs"
-old = '''dup private? if drop true else scope-open? then'''
-new = '''scope-open?'''
+old = '''dup private? if drop true exit then
+  dup scope-open?'''
+new = '''dup scope-open?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file's own local notation gives way to one that is not open"
 
@@ -2214,10 +2214,10 @@ reason = "∑ x ∈ s with p has the parentheses of a typed variable around it"
 
 [[fault]]
 id = "sign-strings-joined"
-file = "src/text/sign-words.fs"
-old = '''dup string-leaf? if 2drop false else leaf-place drop = then ;'''
-new = '''leaf-place drop = ;'''
-test = "$GFORTH tests/text/sign-words.fs"
+file = "src/text/signs.fs"
+old = '''else up-to-quote plain-token'''
+new = '''else plain-token'''
+test = "$GFORTH tests/text/programs.fs"
 reason = "(...)\" is one token, and the reader does not see the string"
 
 [[fault]]
@@ -2348,9 +2348,9 @@ reason = "$ (e), with a blank, applies what stands before it to e"
 [[fault]]
 id = "words-notation-numbered"
 file = "src/text/words.fs"
-old = '''word-of without-number ;'''
-new = '''word-of ;'''
-test = "$GFORTH tests/text/lean.fs"
+old = '''if word-of without-number then ;'''
+new = '''if word-of then ;'''
+test = "$GFORTH tests/text/words.fs"
 reason = "the second notation with one sign is written with Lean's number, Const_1, which is no word"
 
 [[fault]]
@@ -2722,24 +2722,24 @@ reason = "a command with a term of Lean in the [[ ]] of an attribute is called t
 [[fault]]
 id = "text-argument-step-translated"
 file = "src/cli/text-out.fs"
-old = '''kind terms kind-among? kind steps kind-among? or'''
-new = '''kind terms kind-among?'''
+old = '''if true else node s" tactic" in-category? then'''
+new = '''if true else false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the same with a step"
 
 [[fault]]
 id = "text-argument-name-mixed"
 file = "src/cli/text-out.fs"
-old = '''node no-more-than-name? if false exit then'''
-new = ''''''
+old = '''node no-more-than-name? node leaves# 0= or if'''
+new = '''node leaves# 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a name with a dot before it is counted as a term"
 
 [[fault]]
 id = "text-argument-last-counts"
 file = "src/cli/text-out.fs"
-old = '''met? if true else terms steps stx lean-inside? then'''
-new = '''terms steps stx lean-inside?'''
+old = '''over if drop else ['] term-or-step? node-inside? or then'''
+new = '''nip ['] term-or-step? node-inside?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "only the last attribute of a command is asked"
 
@@ -2814,3 +2814,67 @@ old = '''stx children# 2 - 4 ?do'''
 new = '''stx children# 4 ?do'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the value of a notation, which is in words, counts as Lean text"
+
+[[fault]]
+id = "text-scoped-unnoted"
+file = "src/text/command.fs"
+old = '''  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;'''
+new = '''  names-to command+ command-done ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind open-scoped[ A ] in a sign of A groups the words otherwise than they are written"
+
+[[fault]]
+id = "text-open-unnoted"
+file = "src/text/command.fs"
+old = '''names-command  the-token open-noted ;'''
+new = '''names-command ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind open A in a sign of A groups the words otherwise than they are written"
+
+[[fault]]
+id = "text-open-all-unnoted"
+file = "src/text/command.fs"
+old = '''if all-but else [: 2@ open-noted ;] variables-each then then'''
+new = '''if all-but then then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the same behind open[ A B ] in"
+
+[[fault]]
+id = "text-openings-kept"
+file = "src/text/read.fs"
+old = '''  /opening rd rd-openings slab-ready  rd rd-openings slab-clear ;'''
+new = '''  /opening rd rd-openings slab-ready ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "what open A in opens for one command stays open for all that follow"
+
+[[fault]]
+id = "text-scoped-names-open"
+file = "src/text/ask.fs"
+old = '''names o og-names @ if found all-open then'''
+new = '''names found all-open'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "open-scoped[ A ] in opens the names of A, and with them namespaces that Lean does not find"
+
+[[fault]]
+id = "text-openings-unasked"
+file = "src/text/ask.fs"
+old = '''if drop true else opened-before? then ;'''
+new = '''if drop true else drop false then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "only the signs that Lean's tables have open are asked, though Lean opens more behind an in"
+
+[[fault]]
+id = "text-scoped-unwritten"
+file = "src/text/command-words.fs"
+old = '''  [: leaf-text scoped-noted ;] over 1 child-of leaves-each'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "the converter does not know of the signs that the reader knows behind open scoped A in"
+
+[[fault]]
+id = "text-open-unwritten"
+file = "src/text/command-words.fs"
+old = '''  [: leaf-text open-noted ;] over leaves-each  s" open"'''
+new = '''  s" open"'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the same behind open A in"

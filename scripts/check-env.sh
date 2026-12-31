@@ -34,11 +34,8 @@ local_gforth=$lf_gforth
 local_lean=.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean
 if [ -x "$local_gforth" ]; then
     printf '%-9s %s (%s)\n' gforth "$("$local_gforth" --version 2>&1 | head -n 1)" "$local_gforth"
-    case $local_gforth in
-      .tools/gforth/*) printf '          the older folder: it works; for 1.0.2: scripts/install-gforth.sh .tools/gforth-1.0.2\n' ;;
-    esac
 else
-    printf '%-9s MISSING (%s)\n' gforth "$local_gforth"
+    printf '%-9s MISSING (%s); to install it: scripts/install-gforth.sh .tools/gforth-1.0.2\n' gforth "$local_gforth"
 fi
 if [ -x "$local_lean" ]; then
     printf '%-9s %s\n' lean "$("$local_lean" --version 2>&1 | head -n 1)"

@@ -94,9 +94,7 @@ end-structure
 : report-of ( -- index true | false )   \ of the array in the record
   this it-record @ string-of seen-json json-parse ok?
   if c" report" 0 seen-json json-find else false then ;
-: last-line ( index -- index' )   \ (there is one)
-  seen-json json-contents swap {: end :} begin
-    dup seen-json json-next dup end < while nip repeat drop ;
+: last-line ( index -- index' ) 0 ['] nip rot seen-json json-each ;   \ (there is one)
 : said-u ( key line -- u )
   seen-json json-find if seen-json json-u 0= if 0 then else 0 then ;
 : said-text ( key line a-addr -- )
@@ -356,7 +354,7 @@ texts-end constant warm-words
 : warm-options ( -- )
   true el el-warm !  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
   cli-start command-line  whole-snapshots  packed? if usage then  ?warm-options
-  false regions-map  true dup el el-json ! el el-kept !  most-given
+  true dup el el-json ! el el-kept !  most-given
   al al-seconds @ al al-megabytes @ requests-begin ;
 \ The start file is item 0, the attempts are item 1, one after the other.
 : start-listed ( -- )

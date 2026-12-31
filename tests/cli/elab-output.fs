@@ -100,19 +100,6 @@ T{ s" .olean.private" size-of s" .ir" size-of > -> true }T
 T{ s" .olean.server" base-of-file s" .olean" base-of-file - region-align
    s" .ir.sig" base-of-file s" .olean" base-of-file = -> region-align dup true }T
 
-\ A module file changed while the parts were written, which came from its pages perhaps (ADR
-\ 0038): none is placed. (Asked before the report and by the writer.)
-variable asked-same
-: same-once ( -- flag ) 1 asked-same +!  asked-same @ 1 = ;
-: same-again ( -- flag ) true ;
-lf-rt order+ lf-lib order+
-: files-move ( -- ) 0 asked-same !  ['] same-once ['] regions-same? replace-word ;
-: files-stay ( -- ) ['] same-again ['] regions-same? replace-word ;
-previous previous
-all-gone
-T{ files-move ' good s" a module file changed while it was in use" said there# partials# files-stay
-   -> 2 true 0 0 }T
-
 \ Three, as with compiler.postponeCompile; a set that Lean never writes is no module file.
 : three-parts ( -- )
   olean @ scalar? ?exit  headed
@@ -241,8 +228,6 @@ T{ ' good s" x" packed-with 2drop  output /output erase  adopted output-place th
 all-gone
 T{ ' good s" x" packed-with 2drop  adopted output-drop there# partials#  adopted -> 5 0 0 0 }T
 \ One that cannot be written: none is left, and why is printed.
-T{ files-move 1 asked-same !  ' good s" a module file changed while it was in use" packed-with there# partials#
-   files-stay -> 2 true 0 0 }T
 T{ 5 full-at !  ' good s" cannot write '" packed-with there# partials# -> 0 true 0 0 }T
 T{ 2 broken-at !  ' good s" x" packed-with drop 0<> there# partials# -> true 0 0 }T
 ' saved-again is writes
@@ -400,8 +385,8 @@ T{ 0 0 numbered-as io-process-get-pid =  s" leanforth-report 1766 3 " numbered-a
 : against ( c-addr u -- u ) output /output erase output! output-refused nip ;
 : empty-file ( -- ) out w/o create-file throw close-file throw ;
 T{ empty-file out against plain-olean against s" new.olean" against s" /" against 0> -> 0 0 0 true }T
-\ ---- The process of a file of `build` (cli/build.fs): how it ended, how many parts and
-\ examples, and the parts, in one message, which build.fs's own words read again.
+\ ---- The process of a file of `build` (cli/build.fs): how it ended, how many parts, whether
+\ what it declared is there too (it has an example), and the parts, in one message, which build.fs's own words read again.
 ' five-parts is writes
 all-gone
 variable to-slab
@@ -413,15 +398,17 @@ variable to-slab
   1 to-slab @ slab-open throw  0 to-slab @ ['] file-copy >string-execute 2drop
   to-slab @ slab-data 0 mod dup >r file-got r> ;
 : told-part ( k mod -- c-addr u ) made-bytes swap 2* cells + 2@ ;
-: mod-says ( mod -- status parts examples why? )
-  {: m :}  m mod-status @ m made-parts @ m mod-examples @ m mod-why @ string-text nip 0<> ;
-T{ ' good copy-says mod-says -> 0 5 1 true }T
+: mod-says ( mod -- status parts sent? why? )
+  {: m :}  m mod-status @ m made-parts @ m any-units? m mod-why @ string-text nip 0<> ;
+T{ ' good copy-says mod-says -> 0 5 true true }T
+: no-example ( -- ) truth add 0 ends ;
+T{ ' no-example copy-says mod-says -> 0 5 false true }T
 T{ ' good copy-says 4 over told-part nip 0<> swap 0 swap told-part nip 0<> there# -> true true 0 }T
 \ With an error nothing is sent but that and why; so with a module file of the file's own.
-T{ ' errors-only copy-says mod-says -> 1 0 0 true }T
+T{ ' errors-only copy-says mod-says -> 1 0 false true }T
 \ One that stops says with what status, and why.
 : runs-out ( -- ) s" the time was up" exit-undecided fail ;
-T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 0 true true }T
+T{ ' runs-out copy-says dup mod-says  s" the time was up" 6 roll mod-why @ string-text 2swap holds -> 2 0 false true true }T
 ' saved-again is writes
 T{ ' good copy-says mod-says drop 2drop 0<> -> true }T
 ' five-parts is writes

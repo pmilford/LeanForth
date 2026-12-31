@@ -133,7 +133,7 @@ T{ s" tactic_<;>_[ a[ 'a ] '<;> tactic_<;>_[ b[ 'b ] '<;> c[ 'c ] ] ]" s"   by-l
 T{ s" case[ 'case null[ caseArg[ binderIdent[ a ] null[ binderIdent[ one ] ] ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact one ] ] ] ] ] 'nl exact[ 'exact one ]"
    s"   by-case: a one => one by-exact by-end~  ' one by-exact" steps -> true }T
 T{ s" tacticNext_=>_[ 'next null[ binderIdent[ x ] ] '=> tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact x ] ] ] ] ]" s"   by-next x => x by-exact by-end" steps -> true }T
-T{ s" tacticClassical_[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
+T{ s" classical[ 'classical tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] 'nl b[ 'b ] ] ] ] ]" s"   by-classical~  by-a~  by-b" steps -> true }T
 \ A proof inside a term.
 T{ s" exact[ 'exact app[ one null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ') ] ] ] ]" s"   by by-a by-end one by-exact" steps -> true }T
 
@@ -299,13 +299,13 @@ T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( patternIgnore[ 'disc
    s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( patternIgnore[ 'discharger ] ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp[ discharger[ by-rfl ] ' x ]" steps -> true true }T
 \ ---- Variables with a value; its own theorem takes none for them.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderDefault[ ':= y ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
-   s\" theorem t\n  A y default: x\n  B\n:= t y $\nend t" becomes -> true }T
+   s\" theorem t\n  A y default: x\n  B\n:= ' t y $\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x z ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
-   s\" theorem t\n  A by by-rfl by-end default:[ x z ]\n  B\n:= t y $\nend t" becomes -> true }T
+   s\" theorem t\n  A by by-rfl by-end default:[ x z ]\n  B\n:= ' t y $\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] '; tacticRfl[ 'rfl ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
-   s\" theorem t\n  A by by-lean[ rfl ; rfl ]lean by-end default: x\n  B\n:= t y $\nend t" becomes -> true }T
+   s\" theorem t\n  A by by-lean[ rfl ; rfl ]lean by-end default: x\n  B\n:= ' t y $\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderTactic[ ':= 'by tacticSeq[ tacticSeq1Indented[ null[ exact[ 'exact fun[ 'fun basicFun[ null[ y ] null[ ] '↦ y ] ] ] ] ] ] ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
-   s\" theorem t\n  A by by-lean[ exact fun y ↦ y ]lean by-end default: x\n  B\n:= t y $\nend t" becomes -> true }T
+   s\" theorem t\n  A by by-lean[ exact fun y ↦ y ]lean by-end default: x\n  B\n:= ' t y $\nend t" becomes -> true }T
 \ ---- exacts, and a fact by cases.
 T{ s" exacts[ 'exacts '[ null[ x ', two ', app[ one null[ x ] ] ] '] ]" s"   by-exacts[ ' x ' two x one ]" steps -> true }T
 T{ s" tacticHave__[ 'have letConfig[ null[ ] ] letDecl[ letEqnsDecl[ letId[ h ] null[ ] null[ typeSpec[ ': A ] ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ]"

@@ -21,8 +21,10 @@ variable left   variable left#
   left @ left# @ lfa-token-of 2dup + left @ - dup negate left# +! left +! ;
 : substring ( from to -- x ) {: from to :} file$ mk-string from box to box 0 ctor-3 ;
 : info-of ( from to -- info ) {: from to :} from from substring from box to to substring to box 0 4 0 ctor-n ;
+defer gap+ ( -- )   \ what stands before a leaf
+:noname ( -- ) s"  " file+ ; is gap+
 : placed-text ( c-addr u -- from to )   \ into the file
-  2dup s" ~" string-prefix? if 1 /string else s"  " file+ then
+  2dup s" ~" string-prefix? if 1 /string else gap+ then
   file# @ >r file+ r> file# @ ;
 : atom-of ( c-addr u -- stx )
   2dup placed-text info-of -rot 2dup s" ~" string-prefix? 1 and /string mk-string 2 ctor-2 ;
@@ -45,15 +47,20 @@ variable left   variable left#
 \ ---- The doubles.
 : takes-double ( c-addr u -- n ) {: a u :}
   a u s" one" is= if 1 exit then  a u s" two" is= if 2 exit then  a u s" none" is= if 0 exit then
-  a u s" both" is= if takes-two exit then  takes-unknown ;
+  a u s" both" is= if takes-two exit then
+  a u s" part" is= if 1 exit then  a u s" whole" is= if 0 exit then  takes-unknown ;
 ' takes-double is takes-of
+\ part takes one value and leaves another one out, (k : Nat := 5); whole has only such a one.
+: leaves-double ( c-addr u -- flag ) 2dup s" part" is= -rot s" whole" is= or ;
+' leaves-double is leaves-out?
 : sign-double ( c-addr u -- level left right true | false ) {: a u :}
   a u s" +" is= if 65 65 66 true exit then  a u s" =" is= if 50 51 51 true exit then
   a u s" →" is= if 25 0 25 true exit then  a u s" ×" is= if 35 36 35 true exit then  false ;
 ' sign-double is sign-of
 : levels-double ( c-addr u -- level true | false ) {: a u :}
   levels-none
-  a u s" ‖_‖" is= a u s" term¬_" is= or a u s" ⁻¹" is= or if 0 level+ 99 true exit then
+  a u s" ‖_‖" is= a u s" term¬_" is= or if 0 level+ 99 true exit then
+  a u s" ⁻¹" is= a u s" _⁻¹" is= or if 0 level+ s" ⁻¹" sign+ 99 true exit then
   a u s" ∅" is= a u s" one" is= or if 99 true exit then
   a u s" term⨆_,_" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" bigsum" is= if s" ∑" sign+ slot+ s" ," sign+ 67 level+ 67 true exit then
@@ -62,8 +69,13 @@ variable left   variable left#
   a u s" Θin_" is= if s" Θ" sign+ slot+ s" ," sign+ 60 level+ binding-word 2drop 60 true exit then   \ as ask.fs, which tries others
   a u s" termℕ_,_" is= if s" ℕ" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" term|___|" is= if 0 level+ 1024 true exit then
+  a u s" (_)" is= if s" (" sign+ 0 level+ s" )" sign+ 1024 true exit then
+  a u s" termx_1" is= if s" x_1" sign+ 1024 true exit then
+  a u s" termX_1" is= if s" x" sign+ 1024 true exit then
+  a u s" .inv" is= if 1024 level+ s" .inv" sign+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
+' 0<> is holds-lean?   \ a command without a row stays Lean text (program-words.fs has some)
 
 \ ---- What a command becomes.
 : written ( c-addr u -- c-addr' u' flag )

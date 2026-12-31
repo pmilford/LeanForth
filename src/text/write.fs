@@ -60,13 +60,13 @@ lf-text set-current
 lf-text-private set-current
 
 \ ---- What stands between two words.
-: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 : line-begun? ( -- flag )   \ nothing but blanks stands in the last line
   text-made begin dup while 2dup + 1- c@ dup 10 = if drop 2drop true exit then
     lfa-blank? 0= if 2drop false exit then 1- repeat 2drop true ;
 : out-newline ( -- ) s\" \n" out+ ;
 : line-ready ( -- ) line-begun? 0= if out-newline then ;
 \ The rest of a comment behind its sign, which must stand as a word of its own.
+: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 : behind-sign ( c-addr u -- ) 2dup white-first? 0= if s"  " out+ then out+ ;
 : up-to ( c-addr u c-addr' -- c-addr u' ) nip over - ;
 : line-comment ( c-addr u -- c-addr' u' )   \ from its --

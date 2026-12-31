@@ -1,0 +1,178 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "leanforth-module 0.1: NAME.json, what bin/leanforth build writes beside a module's files (docs/user/BUILD.md, docs/adr/0025-library-checked-once.md, W9)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "version",
+  "lean",
+  "leanforth",
+  "module",
+  "source",
+  "options",
+  "imports",
+  "status",
+  "examples",
+  "examplesOnOtherAxioms",
+  "files",
+  "opened",
+  "constants",
+  "relaxed",
+  "secondProofs",
+  "onOtherAxioms",
+  "onSorry",
+  "axioms"
+ ],
+ "properties": {
+  "format": {
+   "const": "leanforth-module"
+  },
+  "version": {
+   "const": "0.1"
+  },
+  "lean": {
+   "const": "4.35.0"
+  },
+  "leanforth": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "a sum over LeanForth's own files, its seeds and Gforth"
+  },
+  "module": {
+   "type": "string",
+   "description": "its name"
+  },
+  "source": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "SHA-256 of its text"
+  },
+  "options": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "the -D options, NAME=VALUE, in their order"
+  },
+  "imports": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "module",
+     "marks",
+     "key"
+    ],
+    "properties": {
+     "module": {
+      "type": "string"
+     },
+     "marks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7,
+      "description": "4 all, 2 public, 1 meta"
+     },
+     "key": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "a sum over that module's files and its imports' keys"
+     }
+    }
+   },
+   "description": "the header's, in its order, Init when it is implied"
+  },
+  "status": {
+   "enum": [
+    0,
+    7
+   ],
+   "description": "how the process of the file ended"
+  },
+  "examples": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "examples of the file, checked by a second process"
+  },
+  "examplesOnOtherAxioms": {
+   "type": "integer",
+   "minimum": 0,
+   "description": "how many of them rest on an axiom that is not one of Lean's three"
+  },
+  "files": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "bytes",
+     "sha256"
+    ],
+    "properties": {
+     "bytes": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     }
+    }
+   },
+   "description": "the module's one or five files: .olean, .olean.server, .olean.private, .ir.sig, .ir",
+   "minItems": 1,
+   "maxItems": 5
+  },
+  "opened": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "sha256"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "its name; one that begins with ./ is its place below the folder of the sources"
+     },
+     "sha256": {
+      "type": "string",
+      "description": "the sum, taken by the file's process as it opened the file; the word gone when it says nothing for a later run: there was no such file, it was changed since, or its name is relative to the folder in which the build was started"
+     }
+    }
+   },
+   "description": "the files that the file's process says it opened besides"
+  },
+  "constants": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "relaxed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "secondProofs": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "onOtherAxioms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "onSorry": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "axioms": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "as in build --json"
+  }
+ }
+}

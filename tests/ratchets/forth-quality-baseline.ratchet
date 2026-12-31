@@ -408,7 +408,7 @@
   "words": 216
  },
  "src/cli/elab.fs": {
-  "globals": 13,
+  "globals": 14,
   "long lines": 0,
   "long words": 0,
   "rstack": 6,
@@ -3129,7 +3129,7 @@
   "words": 34
  },
  "src/text/ask.fs": {
-  "globals": 7,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 14,
@@ -3170,6 +3170,7 @@
   "shuffles": 0,
   "words": 72
  },
+ "src/text/own-kinds.fs": {"globals": 4, "words": 9},
  "src/text/patterns.fs": {
   "globals": 1,
   "long lines": 0,
@@ -3186,8 +3187,9 @@
   "shuffles": 8,
   "words": 78
  },
+ "src/text/quoted.fs": {"globals": 2, "rstack": 2, "shuffles": 1, "words": 19},
  "src/text/read.fs": {
-  "globals": 1,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 18,

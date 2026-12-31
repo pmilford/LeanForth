@@ -137,8 +137,8 @@ reason = "the type inserted into Lean's map before the kernel's verdict"
 [[fault]]
 id = "tr4b1-warning-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''if ks-warned? if drop warned-exc failed exit then then judged ;'''
-new = '''if then judged ;'''
+old = '''if ks-warned? if drop warned-exc failed exit then then block-judged ;'''
+new = '''if then block-judged ;'''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "a block whose flags the kernel only warns of added"
 

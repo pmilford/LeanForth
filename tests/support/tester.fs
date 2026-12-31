@@ -1,5 +1,5 @@
 \ Adapt Gforth's bundled tester to fail the process on the first assertion.
-\ Both Gforth 0.7.3 and 1.0.0 expose ERROR-XT; their error counters differ.
+\ Both Gforth 0.7.3 and 1.0.2 expose ERROR-XT; their error counters differ.
 \ A failure prints the tester message and source line, then throws to the host.
 require test/ttester.fs
 
