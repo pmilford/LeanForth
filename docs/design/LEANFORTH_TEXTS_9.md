@@ -207,7 +207,7 @@ The old reader is `src/front` (41,168 lines), `src/syntax` (1,718) and the old `
 
 | Condition | State |
 | --- | --- |
-| (a) `elab` accepts the 2,049 theorems of the old `convert` | to be run in this package |
+| (a) `elab` accepts the 2,049 theorems of the old `convert` | open; to be run before anything is deleted |
 | (b) seeds and module files can be had without Lean | **not met**: the seeds are made without a program of Lean's, but from Lean's module files; of those LeanForth itself has made the first 50 of Init |
 | (c) the explained steps come from the new way | **not met**: section 4 is a design |
 | (d) safe on a stranger's file | met by the final run |
@@ -215,6 +215,20 @@ The old reader is `src/front` (41,168 lines), `src/syntax` (1,718) and the old `
 What a user would lose with them: a check of a LeanForth text with nothing but Gforth and this repository, in seconds. The new way needs the seeds (208 MB), Lean's module files and about 1 GB of memory.
 
 **So this package builds the new way and does not delete the old one.** The texts under `tests/front` and `tests/author` are run the new way, and each that gives another verdict is listed. The old way stays reachable under the options that only it has (`--env`, `--elab-data`), until (b) and (c) are met.
+
+**The old texts read the new way** (M, 2026-12-31, code 55c8287c7, `elab --all` over the 702 texts below `tests/front`): 210 accepted, 492 not. By what the texts are for, as their names say (`w-`, `wrong`: must be refused; `u-`: the old way does not support it):
+
+| Text | Accepted | Refused |
+| --- | --- | --- |
+| must be refused | 2 | 357 |
+| not supported the old way | 20 | 31 |
+| the others | 188 | 106 |
+
+- **No wrong text is accepted for what it does not say.** The two: `06-sorry`, which rests on `sorryAx` and is reported so, and `universes/w-numeral-type`, where `2 Type` is Lean's `Type 2`, which the old way does not have.
+- *86 right texts are refused for their words*: the old language has no `end NAME`, takes two statements in a row, or has steps of other names. They are not translated; their theorems are Lean's, and the converter writes those anew: `hand/add_lt_of_lt_sub`, `hand/countp_replicate`, `hand/filter_cons`, `hand/findidx_lt_length`, `hand/getelem_take`, `hand/insert_succ`, `hand/insert_zero`, `hand/le_iff_toBitVec32_le`, `hand/le_sub_of_add_le`, `hand/length_cons`, `hand/length_set`, `hand/sub_one_mul`, `hand/zipidx_eq_append_iff`, `s1-check`, `s1-now`, `s2-lambda-impl`, `s2-lambda-strict`, `simp-init-cases/coe_flatmap_nil`, `simp-init-cases/coe_outparam`, `simp-init-cases/dep_local`, `simp-init-cases/lam_foldl`, `simp-init-cases/lam_head`, `ascription/as-strings`, `batch-a/close`, `batch-a/goals`, `batch-b/have`, `batch-c/cases-classical`, `batch-c/cases`, `batch-c/contra`, `batch-c/exacts`, `batch-d/change-at`, `batch-d/rw-at`, `batch-d/rwa-at`, `batch-e/names`, `batch-e/x-intro-rfl`, `batch-f/anon`, `batch-f/exists`, `batch-f/lines`, `batch-g/rcases`, `batch-h/rintro`, `batch-h2/by-contra`, `batch-small-1/funext`, `batch-small-1/generalize`, `batch-small-1/infer`, `batch-small-1/rename`, `batch-small-1b/iterate`, `batch-small-2/calc`, `batch-small-2/getelem-exact`, `batch-small-2/with-reducible`, `binders/bd-default-instance`, `binders/bd-fn`, `binders/bd-forall`, `binders/bd-fun`, `blocks-1/brace-errors`, `blocks-1/have-by`, `blocks-1/x-have-by-name`, `blocks-2/and-then`, `blocks-2/then-errors`, `blocks-3/recover`, `decide/c-sy-check`, `decide/dc-ascii-init`, `decide/dc-ascii`, `decide/sy-vars-init`, `decide/sy-vars`, `decide/x-dc-value`, `dsimp/dsimp`, `local-instances/li-tactics`, `name-args/names`, `omega/cases`, `prover-a/more`, `prover-vec/vec`, `simp-2/simp-at`, `simp-4/brackets`, `simp-5/simp-5`, `simp-rw/simp-rw`, `simpa/hint`, `unfold/unfold`, `unfold/x-not-const`, `unfold/x-symm`, `universes/un-instantiated`, `universes/un-level-operands`, `universes/un-levels`, `universes/un-names`, `universes/un-prod-args`, `universes/un-sorts`, `three`.
+- *20 more are refused by Lean itself*, with its own message: most are there to be refused, though their names do not say so; `07-intro-exact`, `08-rfl`, `mf-real-rfl`, `refl-data/r_le`, `refl-data/r_lt`, `batch-b/x-hv-mvar`, `batch-c/x-bc-type`, `batch-c/x-sy-le`, `batch-d/x-at-const`, `batch-d/x-rfl-le`, `batch-e/x-arg-hole`, `batch-f/x-anon-arg`, `batch-f/x-anon-leaf`, `batch-f/x-anon-pi`, `batch-g/x-indexed`, `batch-g/x-not-inductive`, `batch-g/x-rfl`, `batch-h/subst-errors`, `batch-h2/x-indexed`, `omega/x-cex`.
+
+The 2,049 theorems of condition (a) are still to be run; that belongs to the day when (b) and (c) are met, since nothing is deleted before.
 
 It costs upkeep and test time; deleting it now would take away the only check of a LeanForth text that needs nothing of Lean's.
 

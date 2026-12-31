@@ -105,6 +105,12 @@ theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by
     _ = b := h
     _ = c := k
 
+-- a sign directly behind a value, by its pattern
+def shifted (X : Nat) (n : Int) : Nat := X + n.natAbs
+notation X "⟦" n "⟧" => shifted X n
+notation f "⟦" n "⟧'" => shifted f (n + 1)
+theorem shifts (K : Nat) (n : Int) : (K + 1)⟦n⟧ + K⟦(1 : Int)⟧' = (K + 1)⟦n⟧ + K⟦(1 : Int)⟧' := rfl
+
 -- still Lean: an own word for steps, two theorems at once (and `open … renaming` above)
 macro "done_by " t:term : tactic => `(tactic| exact $t)
 mutual

@@ -509,3 +509,11 @@ old = '''  s" t" put  builtin? flag+  n number+  p number+'''
 new = '''  s" t" put  false flag+  n number+  p number+'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
 reason = "an entry of builtin_init is handed over as one of init"
+
+[[fault]]
+id = "row-elsewhere"
+file = "src/text/notation.fs"
+old = '''  row-kind 2dup here? if 2swap then 2drop ;'''
+new = '''  row-kind 2swap 2drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "K n _⟦_⟧ is asked for as the sign of Hahn series alone, and Mathlib's shift stays Lean text"

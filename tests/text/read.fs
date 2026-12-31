@@ -28,6 +28,7 @@ T{ s" +" sign-of  s" ‖_‖" levels-of -> false false }T
 ' sign-double is sign-of
 \ The double of levels-of: what it is asked is in the table's own words.
 lf-text-private order+
+variable rows-kind   true rows-kind !   \ Lean has the kind that rows.fs has for _⟦_⟧
 : levels-double ( c-addr u -- level true | false ) {: a u :}
   levels-none
   a u s" term¬_" is= if s" ¬" sign+ 40 level+ 1024 true exit then
@@ -44,7 +45,8 @@ lf-text-private order+
   a u s" ∫in_.._" is= if s" ∫" sign+ slot+ s" in" sign+ 0 level+ s" .." sign+ 0 level+ s" ," sign+ 60 level+ 60 true exit then
   a u s" MDiff_" is= if s" MDiff" sign+ 1023 level+ 1024 true exit then
   a u s" ∮in_" is= if s" ∮" sign+ slot+ s" inC(" sign+ 0 level+ s" ," sign+ 0 level+ s" )," sign+ 60 level+ 60 true exit then
-  a u s" term__⟦_⟧" is= if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
+  a u s" _⟦_⟧" is= if 1000 level+ s" ⟦" sign+ 0 level+ s" ⟧" sign+ 1000 true exit then
+  a u s" term__⟦_⟧" is= rows-kind @ and if 0 level+ s\" \x02⟦" sign+ 0 level+ s" ⟧" sign+ 1024 true exit then
   a u s" term|___|" is= if s\" |\x02" sign+ 0 level+ s\" \x02|" sign+ 1024 true exit then
   a u s" [X]" is= if 0 level+ s" [X]" sign+ 9000 true exit then
   a u s" #_" is= if s" #" sign+ 1023 level+ 1023 true exit then
@@ -250,6 +252,10 @@ T{ s" x x #_ $ x $" s" x # x x" valued  s" x x $ #_" s" # ( x x )" valued  s" x 
 T{ s" 1 2 x ⟪_,_⟫__ x add_comm" s" add_comm ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 2 x ⟪_,_⟫__ $ x $" s" x ⟪ 1 , 2 ⟫_ x x" valued -> true }T
 T{ s" x 1 _⟦_⟧" s" x⟦ 1⟧" valued  s" x x + 1 2 + _⟦_⟧ x _⟦_⟧" s" ( x + x )⟦ 1 + 2⟧⟦ x⟧" valued -> true true }T
+\ Where Lean has not the kind of a row, the word is a notation by its pattern.
+false rows-kind !
+T{ s" x 1 _⟦_⟧" s" x ⟦ 1⟧" valued  s" x x + 1 _⟦_⟧" s" ( x + x ) ⟦ 1⟧" valued -> true true }T
+true rows-kind !
 \ Several notations in one text, each with its own signs.
 \ ! stands close behind a parenthesis, where it would begin an argument, and apart from a name.
 T{ s" x 1 + !" s" ( x + 1 )!" valued  s" x !" s" x !" valued  s" x ⁻¹ !" s" x⁻¹ !" valued -> true true true }T

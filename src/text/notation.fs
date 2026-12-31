@@ -6,7 +6,8 @@
 \ operand needs none: x ⁻¹; nor does one without operands: ∅. Its signs and how it binds
 \ are Lean's (`levels-of`), so an _ in a sign is no operand: p ℤ_[_] is ℤ_[p].
 \ Where Lean's kind has another name than the word, a row says so:
-\ kind-row ( "word" "kind" -- ).
+\ kind-row ( "word" "kind" -- ). It holds where Lean has that kind; elsewhere the word is
+\ a notation of the file or of a library by its pattern: K n _⟦_⟧ is Mathlib's K⟦n⟧.
 \
 \   notation-value ( v1 .. vn c-addr u -- v )   for a token that read.fs does not know
 \   kind-of ( c-addr u -- kind-addr kind-u )  the kind that a word is looked for by
@@ -25,18 +26,20 @@ lf-text-private set-current
 name-table: kinds
 : kind-row ( "word" "kind" -- ) parse-name kinds name-entry parse-name counted, ;
 : row-kind ( entry -- c-addr u ) name-entry-data count ;
+: here? ( kind-addr kind-u -- flag ) levels-of dup if nip then ;
 lf-text set-current
 : kind-of ( c-addr u -- kind-addr kind-u )
-  2dup kinds name-table-find ?dup if nip nip row-kind then ;
+  2dup kinds name-table-find ?dup 0= if exit then
+  row-kind 2dup here? if 2swap then 2drop ;
 lf-text-private set-current
 :noname ( c-addr u -- flag )
-  2dup token-now? if kind-of levels-of dup if nip then else 2drop false then ;
+  2dup token-now? if kind-of here? else 2drop false then ;
 is sign-name?
 :noname ( c-addr u -- flag )
   2dup name? 0= if 2drop false exit then
   2dup s" _" text-ends? 0= if 2drop false exit then
   {: a u :}  a u variable?  a u takes-of takes-unknown <>  or if false exit then
-  a u kind-of levels-of dup if nip then ;
+  a u kind-of here? ;
 is holed-sign?
 \ A name that is a sign now: a notation of the file made it one, and is still open.
 : own-sign? ( c-addr u -- flag )
