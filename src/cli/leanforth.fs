@@ -1899,7 +1899,8 @@ defer cli-convert-run ( -- code )
   ."   help           this text" cr ;
 : cli-usage. ( -- )
   ." usage: leanforth COMMAND [OPTION]... [FILE]..." cr
-  cli-text-usage. cli-check-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.
+  cli-text-usage. cli-check-usage. cli-elab-usage. cli-other-usage.
+  cli-verify-usage. cli-verify-meaning.
   cli-info-usage. cli-engine-usage. ;
 : cli-codes. ( -- )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
