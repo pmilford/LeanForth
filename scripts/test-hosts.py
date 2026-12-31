@@ -141,7 +141,7 @@ class Passes:
         return files | (set(self.tier.EVERY_START) & set(self.inputs.tracked)) | (self.inputs.code_files() if key == "native" else set())
 
     def path(self, line, key, files):
-        return self.folder / (self.tier.digest_of("host line 1", self.inputs.normal(line), key, self.versions[key],
+        return self.folder / (self.tier.digest_of("host line 2", self.inputs.normal(line), key, self.versions[key],
                                                   self.tested.environment(), self.inputs.global_text,
                                                   self.inputs.blobs(files)) + ".json")
 
@@ -157,10 +157,10 @@ class Passes:
             return False
         try:
             kept = json.loads(self.path(line, key, files).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            return all(self.entries(folder) == names for folder, names in kept["listed"].items()) and \
+                all(self.inputs.tracked.get(path) == blob for path, blob in kept["also"].items())
+        except (OSError, ValueError, KeyError, AttributeError):   # none, or one that says too little
             return False
-        return all(self.entries(folder) == names for folder, names in kept["listed"].items()) and \
-            all(self.inputs.tracked.get(path) == blob for path, blob in kept["also"].items())
 
     def keep(self, lines, key, seen):
         """Record LINES, which passed on host KEY while the watch SEEN (scripts/reads.py) looked on."""

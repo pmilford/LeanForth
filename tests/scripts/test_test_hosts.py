@@ -144,6 +144,11 @@ class Hosts(unittest.TestCase):
                 self.assertEqual({f for _, f in self.ran()[before:]}, again)
                 self.assertEqual({h for h, _ in self.ran()[before:]}, set(NAMES))
         before = len(self.ran())
+        for kept in (self.repo.records.parent / "hosts").iterdir():
+            kept.write_text('{"listed": {}}')
+        self.assertEqual(self.check()[0], 0)
+        self.assertEqual(len(self.ran()) - before, 12, "a record that says too little is none")
+        before = len(self.ran())
         self.repo.write("src/lib/used.fs", ": used 3 ;\n")   # not committed: nothing is taken from before
         self.check()
         self.assertEqual(len(self.ran()) - before, 12)
