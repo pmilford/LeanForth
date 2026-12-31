@@ -31,6 +31,14 @@ instance : Inhabited (EOut α) := ⟨.error ⟨⟩⟩
 /-- The name is asked about and not opened. -/
 @[noinline] def there (a : String) : String :=
   match System.FilePath.metadata a True.intro with | .ok _ => "there\n" | _ => "not there\n"
+@[extern "lean_compacted_region_read"] opaque Lean.CompactedRegion.read {α : Type} (a : @& String) (d : @& Array Nat)
+  (w : True) : EOut EHandle
+@[extern "lean_io_read_dir"] opaque System.FilePath.readDir (a : @& String) (w : True) : EOut EHandle
+/-- A module file read by its path, as `Lean.readModuleData` does it. -/
+@[noinline] def region (a : String) : String :=
+  match Lean.CompactedRegion.read (α := Nat) a (Array.mkEmpty 0) True.intro with | .ok _ => "read\n" | _ => "not read\n"
+@[noinline] def listed (a : String) : String :=
+  match System.FilePath.readDir a True.intro with | .ok _ => "listed\n" | _ => "not listed\n"
 /-- Told on the output. -/
 @[noinline] def told (text : String) : String := written "/dev/stdout" text .write
 @[noinline] def then' (a b : String) : String :=

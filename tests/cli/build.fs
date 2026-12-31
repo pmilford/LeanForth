@@ -527,6 +527,7 @@ T{ s" All --final" rebuilt  s" One: accepted: 2" said? -> 1 true }T  runs 2drop 
 s" data" at-src string-text 2constant data
 : says-of ( name-addr name-u -- )   \ as the file's process does when it opens it
   opened-summed  s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
+: noted-units ( -- ) s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
 : reads-data ( -- ) data says-of ;
 : data-is ( c-addr u -- ) s" printf " 2swap s+ s"  > '" s+ data s+ s" '" s+ shell ;
 s\" - Base\nran One reads-data sends One" s" One" source   s" 1" data-is
@@ -544,6 +545,13 @@ T{ s" All" rebuilt  runs  s\" \"sha256\":\"gone\"" s" One.json" out-file slurp-f
    s" All" rebuilt  runs -> 1 false true false true 1 false true false }T
 s\" - Base\nran One reads-data sends One" s" One" source
 T{ s" All" rebuilt  runs  s" All" rebuilt  runs -> 1 false true false 1 false false false }T
+\ A question about a relative name has no place here, without a list: its answer says nothing.
+: asks-rel ( -- ) files-noted s" rel" msg-new dup io-metadata drop dec  noted-units ;
+s\" - Base\nran One asks-rel sends One" s" One" source
+T{ s" All" rebuilt  runs  s\" \"asked\":[{\"name\":\"rel\",\"answer\":\"gone\"}]" s" One.json" out-file slurp-file 2swap holds
+   s" All" rebuilt  runs -> 1 false true false true 1 false true false }T
+s\" - Base\nran One reads-data sends One" s" One" source
+T{ s" All" rebuilt  runs -> 1 false true false }T
 \ In another folder of sources the name leads to that folder's own file. The same text: taken over;
 \ another one: that module is made again, though the old folder still has its file.
 s" build-src2" scratch-file 2constant src2   s" cp -r '" src s+ s" ' '" s+ src2 s+ s" '" s+ shell
@@ -634,7 +642,6 @@ T{ s" One" packed runs -> 0 false true false }T
 T{ by-source runs -> 5 false true false }T
 \ What the code only asks about: is it there? In One, a name that is there in one workspace alone;
 \ in Two, one that is there in the other alone. The code runs again exactly when the answer is another.
-: noted-units ( -- ) s\" e \n" fn fn-lines slab-data s+ units-said 2! ;
 : there-says ( c-addr u -- flag ) msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
 s\" - Base\nran One s\" here\" there-says needs sends One" s" a/One.lean" pack-source
 s\" - Base\nran Two s\" ./not\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
@@ -668,6 +675,12 @@ T{ three -> 0 false true true }T
 T{ s" One.json" out-file slurp-file s\" \"name\":\"/proc/self/cwd/here\",\"answer\":\"gone\"" holds
    s" Two.json" out-file slurp-file s\" \"opened\":[{\"name\":\"@/way/here\",\"sha256\":\"gone\"}],\"asked\":[{\"name\":\"@/way/here\",\"answer\":\"gone\"}]" holds
    three -> true true 0 false true true }T
+\ A module that imports nothing sees that DIR is there, and nothing in it.
+s\" -\nran Base s\" \" kind-of 0= needs s\" One.olean\" asked none-such = needs sends Base" s" a/Base.lean" pack-source
+T{ three 2drop drop  s" Base: accepted" said? -> 0 true }T
+\ The empty name: none to the system, and it says nothing for a later run.
+s\" - Base\nran One s\" \" there-says 0= needs sends One" s" a/One.lean" pack-source
+T{ three 2drop drop  s" One.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/\",\"answer\":\"gone\"}]" holds -> 0 true }T
 \ Below DIR only what the file rests on is there for its code, whatever else the run has made; and it
 \ is in no record.
 : in-out-there? ( c-addr u -- flag ) out-file msg-new files-noted dup io-metadata io-result-is-ok swap dec  noted-units ;
@@ -678,14 +691,30 @@ T{ s" Two" packed drop runs 2drop drop  three  s" One.json" out-file slurp-file 
 \ begins while the last one is judged, so there is one between them.)
 : longer ( c-addr u n -- c-addr u' ) >r s"  \ " s+ here r> 2dup blank dup allot s+ ;
 s" mkdir -p '" packs-in s+ s" /a/One'" s+ shell
+s" ln -sfn '" out s+ s" ' '" s+ packs-in s+ s" /w/into'" s+ shell
+s\" m Base\nran Two sends-five Parted" s" b/Two.lean" pack-source
+\ By no way that code has to a file: the name asked about; the module read by its path; the file opened; each
+\ by its place, from the workspace, by /proc, by a link. (The folder's list the runtime does not give at all.)
+: no-region? ( s -- flag ) mk-empty-array compacted-region-read tag-of told-so = ;
+: shut-by? ( name-addr name-u folder-addr folder-u -- flag )
+  msg-new -rot msg+ {: s :}  s no-region?  s 0 io-prim-handle-mk tag-of denied = and ;
+: ways-shut? ( c-addr u -- flag )
+  2dup out s" /" s+ shut-by? >r  2dup s" ../../build-out/" shut-by? r> and >r
+  2dup s" /proc/self/cwd/../../build-out/" shut-by? r> and >r  s" into/" shut-by? r> and ;
+: unseen? ( c-addr u -- flag ) 2dup asked none-such = >r ways-shut? r> and ;
+: two-unseen? ( -- flag )
+  s" Two.olean" unseen?  s" Two.olean.server" unseen? and  s" Two.olean.private" unseen? and
+  s" Two.ir.sig" unseen? and  s" Two.ir" unseen? and  s" Two.ilean" unseen? and
+  s" Two.json" unseen? and ;
+: import-read? ( -- flag )   \ by its path alone, and opened by none
+  s" Base.olean" region-read -1 =  s" Base.olean" 0 opened denied = and ;
 s\" - Base\nsends Free" 1500 longer s" a/One/Mid.lean" pack-source
-s\" - Base\nran One s\" Two.olean\" in-out-there? 0= needs sends One" 3000 longer s" a/One.lean" pack-source  out-gone
+s\" - Base\nran One two-unseen? needs import-read? needs sends One" 3000 longer s" a/One.lean" pack-source  out-gone
 T{ s" One.Mid One Two --jobs 1" packed  runs 2drop drop  s" Two: accepted" s" One.Mid: accepted" before?
    s" One.Mid: accepted" s" One: accepted" before?  s" One: accepted" said? -> 0 true true true }T
 \ What its imports import is there too. DIR by a link from elsewhere: refused, and that fits no later run.
 s\" - One\nran Two s\" Base.olean\" in-out-there? needs 1 ends saw-base" s" b/Two.lean" pack-source
 T{ s" Two" packed runs  s" saw-base" said? -> 1 false false true true }T
-s" ln -sfn '" out s+ s" ' '" s+ packs-in s+ s" /w/into'" s+ shell
 s\" - Base\nran Two s\" into/One.olean\" there-says 0= needs sends Fine" s" b/Two.lean" pack-source
 T{ s" Two" packed runs  s" Two.json" out-file slurp-file s\" \"asked\":[{\"name\":\"@/into/One.olean\",\"answer\":\"gone\"}]" holds
    -> 0 false false true true }T

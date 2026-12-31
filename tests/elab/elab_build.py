@@ -57,8 +57,8 @@ macro_rules
 theorem itOpens : opens! := True.intro
 """
 # The same for a name that the code only asks about: is it there?
-def asks(module, name, answer):
-    return (OPENS.replace('opened "rel.txt"', f'there "{name}"').replace('"opened\\n"', f'"{answer}\\n"')
+def asks(module, name, answer, word="there"):
+    return (OPENS.replace('opened "rel.txt"', f'{word} "{name}"').replace('"opened\\n"', f'"{answer}\\n"')
             .replace("opens!", f"asks{module}!").replace("itOpens", f"it{module}"))
 
 
@@ -206,6 +206,30 @@ def main():
         asked("the refused ones when the files are right", "hall", before, True, False)
         (top / "packages" / "work" / "rel.txt").rename(top / "packages" / "work" / "absent.txt")
         asked("the files changed", "work", there, False, False)
+        # A module file read by its path: one that the file imports is read, another one is not, whether it was made
+        # before in this run or an earlier one, or never; and the folder's list the runtime does not give:
+        # a file whose code asks for it is undecided, whatever it does with the refusal.
+        out = top / "read-out"
+        for module, text in (("A", SIMPLE.format("itA").replace("Init.Prelude", "Io")),
+                             ("Mid", SIMPLE.format("itMid").replace("Init.Prelude", "Io") + "-- longer\n" * 200),
+                             ("ReadMid", asks("ReadMid", out / "My" / "Mid.olean", "read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("ReadA", asks("ReadA", out / "My" / "A.olean", "read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("NotA", asks("NotA", out / "My" / "A.olean", "not read", "region").replace("import Io", "import Io\nimport My.Mid")),
+                             ("List", asks("List", out / "My", "not listed", "listed"))):
+            (mine / "My" / f"{module}.lean").write_text(text)
+
+        def read(what, wanted, *more):
+            first, *others = wanted
+            status, lines = build(f"My.{first}", lists["work"], out, *[f"My.{module}" for module in others], *more)
+            told = {line["module"]: (line["status"], bool(line.get("taken"))) for line in lines[:-1]}
+            expect(f"{what}: status {status}, {told}", all(told[f"My.{module}"] == answer for module, answer in wanted.items()))
+
+        read("modules read by their path, another one made before", {"A": (0, False), "ReadMid": (0, False), "ReadA": (1, False),
+                                                                    "NotA": (0, False), "List": (2, False)}, "--jobs", "1")
+        expect("both modules are there", (out / "My" / "A.olean").exists() and (out / "My" / "Mid.olean").exists())
+        read("the other one not asked for", {"ReadMid": (0, True), "ReadA": (1, False), "NotA": (0, True)})
+        shutil.rmtree(out)
+        read("the other one not there", {"ReadMid": (0, False), "ReadA": (1, False), "NotA": (0, False)})
         if options.packages_only:
             return 1 if failures else 0
 

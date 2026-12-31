@@ -100,7 +100,7 @@ The whole list for Mathlib is [mathlib-packages.json](mathlib-packages.json) (sc
 - **A file that Mathlib's checks read is part of what made each module.** They open `Mathlib.lean`: whoever adds a file to Mathlib and to that list has nearly all of it made again.
 - **Another `workspace`, another file.** A name that a file's code gives relatively is recorded as one of the workspace. A later run asks for it in *its* workspace, and makes the module again when the file there is another one, or when the run has none (`--source`).
 - **A file that the code only asks about** is in the record too, with the answer: whether it is there, whether it is a file, a folder or a link, and a file's length (`asked` in `NAME.json`). A later run asks again, in its own workspace, and one other answer has the module made again. So a check that says nothing because a file is not there is made anew when the file comes.
-- In no record is a file's *time*, when code asks for it without opening the file: every copy of a folder has others. The environment is in none either. Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
+- What is in no record stands under [Going on](#going-on). The environment is the one that matters here: Mathlib's code asks for `CI` and `TRY_AT_EACH_STEP_TACTIC`: leave both unset.
 - All of Mathlib has not been built this way yet.
 
 **Files that are used ready-made.** Some sources take in other files, as ProofWidgets does with JavaScript that draws pictures in an editor. They are not made here and no proof rests on them. The report names each one, once: `read besides the sources, used as they are, not made here:`, and the JSON has them as `readBesides`.
@@ -180,9 +180,10 @@ as if they were new**. The line of the module then ends with `; its parts are of
 - A module of an earlier run that the kernel refuses stays refused, with that said, until `--final` makes it again.
 - Files that Lean code reads while it runs (`include_str`) are in the record too, by the word of the file's own process: their place below the folder of the sources, and the
   SHA-256 taken as they were opened. With another `--source` it is that folder's file which is asked. A file that was changed after it was opened, was not there, was named relatively without a list of
-  packages, or whose name leads through `/proc` has no sum, and its module is made again each time. What Lean code asks about a file *without opening it* is recorded and asked again. No record knows the environment and the time; after a change
-  of that kind use `--final`.
-- Below `DIR` a file's code sees the modules that it imports, and what these import, and no other: whether another one is there already hangs on `--jobs`.
+  packages, or whose name leads through `/proc` has no sum, and its module is made again each time. What Lean code asks about a file *without opening it* is recorded and asked again; a question about a name that is relative without a list of packages,
+  or that leads through `/proc`, has no usable answer in the record, and its module is made again each time too.
+- No record knows the environment, the clock, random numbers, the process's number, a file's times or number of links, the length of a folder, nor what another program changes while the file is being compiled; after a change of that kind use `--final`.
+- **While a file is compiled its code sees only the modules that it imports, directly or not; Lean would also show it others that happen to be built already.** That is so for the question whether a module file is there and for reading one by its path.
 - Everything is made again, without a word why, when LeanForth, its seeds or Gforth are others than those of the record, and with `--no-machine-code` after a build without it (or the other way round).
 - The counts and axioms in `NAME.json` are for the reader: a later build does not ask them, and tells its own.
 - A folder or a file of a module in `DIR` that somebody has replaced by a link is not taken over, nor written through: the module is refused, status 4.

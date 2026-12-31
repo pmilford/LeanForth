@@ -372,10 +372,13 @@ defer walk ( name -- )
 \ Below /proc a name means another thing to each process, /proc/self/cwd to begin with,
 \ and links lead there: /dev/stdin. What is said of it says nothing to a later run.
 : in-proc? ( c-addr u -- flag ) s" /proc" same-file? ;
+\ (A name of no bytes is no name to the system, and the workspace to a record.)
+: says-nothing? ( c-addr u -- flag )
+  dup 0= if 2drop true else ['] in-proc? way-any? then ;
 : gone-answer ( name-addr name-u -- c-addr u ) 2drop s" gone" ;
 : noted-here ( name-addr name-u xt mark-addr mark-u -- )
   {: a u xt b v :}  b v a u noted-name {: as :}
-  a u  2dup ['] in-proc? way-any? if ['] gone-answer else xt then
+  a u  2dup says-nothing? if ['] gone-answer else xt then
   as string-text file-noted-as  as dec ;
 : opened-here ( name-addr name-u -- ) ['] hashed-file s" " noted-here ;
 \ (The Strings stay until the process ends, one for each name.)

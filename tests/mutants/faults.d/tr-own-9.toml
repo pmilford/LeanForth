@@ -592,3 +592,52 @@ old = '''  {: a u mode :}  a u true io-asked'''
 new = '''  {: a u mode :}'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "by changing a file's rights code learns whether it is there, and no record knows"
+
+[[fault]]
+id = "region-read-unasked"
+file = "src/rt/region.fs"
+old = '''  over code-has? 0= if drop not-kept exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a file's code reads by its path a module that it does not import, and its record does not say so (T1)"
+
+[[fault]]
+id = "region-read-refused-too"
+file = "src/rt/region.fs"
+old = '''dup answer-disk = swap answer-file = or'''
+new = '''answer-none <>'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a name that is refused gives its region"
+
+[[fault]]
+id = "opened-below-dir"
+file = "src/rt/io.fs"
+old = '''if io-closed? else answered? then ;'''
+new = '''if io-closed? else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module file is opened to read by its place, a link or /proc"
+
+[[fault]]
+id = "asked-relative-answered"
+file = "src/cli/build-record.fs"
+old = '''r n u r rc-asked name-held  if b v'''
+new = '''r n u r rc-asked name-held drop true  if b v'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a relative question without a list is believed in another folder"
+
+[[fault]]
+id = "asked-empty-name"
+file = "src/cli/build.fs"
+old = '''  dup 0= if 2drop true else ['] in-proc? way-any? then ;'''
+new = '''  ['] in-proc? way-any? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the empty name is asked again as the workspace"
+
+[[fault]]
+id = "dir-itself-unseen"
+file = "src/cli/build.fs"
+old = '''  1 folder bd bd-near path!  mod'''
+new = '''  mod'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module without imports finds no DIR"
