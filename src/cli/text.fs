@@ -100,7 +100,7 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
 : misgrouped-told ( place -- )
-  s" Lean gives this sign other values than the words do, with parentheses too" msg-new
+  s" Lean can give this sign other values than the words do, with parentheses too" msg-new
   swap place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new

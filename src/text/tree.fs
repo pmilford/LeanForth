@@ -126,8 +126,10 @@ defer signs-told ( from to xt stx -- from to xt )
   dup nameless? over one-token? or if signs-told else drop then ;
 :noname ( from to xt stx -- from to xt )
   2 ctor-get ['] child-signs array-each ; is signs-told
-: sign-teller ( stx -- xt )   \ a ▸ b ▸ c is one node of Lean's
-  1 ctor-get s" subst" last-part? if ['] sign-in-row else ['] sign-owned then ;
+\ a ▸ b ▸ c is one node of Lean's, and so is h : a = b behind generalize.
+: sign-teller ( stx -- xt )
+  1 ctor-get dup s" subst" last-part? if drop ['] sign-in-row exit then
+  s" generalizeArg" last-part? if ['] sign-behind-name else ['] sign-owned then ;
 : node-told ( stx -- from to )
   {: stx :}  max-n 0 stx 2 ctor-get ['] child-told array-each
   stx nameless? if exit then  stx sign-teller stx signs-told drop ;

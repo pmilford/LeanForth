@@ -17,3 +17,7 @@ end B
 infixl :50 " ⊹⊹ " := ' Nat.add end infixl
 lean[ open B ]lean in
 theorem both  1 2 + 3 ⊹⊹ 7 =  :=  rfl  end both
+\ A sign that has a meaning in front of one value too: f # 1 is f of # 1 for Lean as well.
+infixl :90 " ## " := ' Nat.add end infixl
+prefix :arg "## " := ' Nat.succ end prefix
+def two_ways  Nat Nat → explicit: f Nat explicit: n Nat  :=  n 1 ##  f $  end two_ways
