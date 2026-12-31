@@ -424,7 +424,7 @@ signed-again T{ sum-tree met -> -1 }T
 0 s" Matrix.vecNotation" moduled  1 s" Mine.setBuilder" moduled
 s" Mine.fun" nat constant-new constants' @ list-cons constants' !
 :noname ( kind -- flag ) name-root dup s" Mine" last-part? over s" token" last-part? or
-  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
+  over s" antiquotNestedExpr" last-part? or  swap s" patternIgnore" last-part? or 0= ; is built-in-kind?
 T{ s" Matrix.vecNotation" own-here?  s" Mine.setBuilder" own-here?  s" Mine.fun" own-here? -> true false false }T
 T{ s" ident" own-here?  s" null" own-here?  s" Mine.group" own-here? -> true true false }T
 \ (A name that Lean's parser has too, but the file declares.)
@@ -432,7 +432,7 @@ s" declaredHere" nat constant-new constants' @ list-cons constants' !
 T{ s" declaredHere" own-here? -> false }T
 \ $x is as what it stands for, or any term.
 T{ s" ident.antiquot" own-here?  s" term.pseudo.antiquot" own-here?  s" Mine.group.antiquot" own-here?
-   s" Mine.x.antiquotNestedExpr" own-here? -> true true false false }T
+   s" antiquotNestedExpr" own-here? -> true true false false }T
 0 s" Mine.vecNotation" moduled  0 s" vecNotation" moduled  1 s" Function.term_On_" moduled
 T{ s" Matrix.vecNotation" form-here?  s" Mine.vecNotation" form-here?  s" vecNotation" form-here? -> true false false }T
 T{ s" null" form-here?  s" Mine.null" form-here?  s" Function.term_On_" form-here? -> true false false }T
@@ -507,6 +507,10 @@ T{ context ' one-reading asking -> 1 }T
 : untold ( -- flag flag )   \ a tree with 2: none told of, both
   strange-tree  0 strange-told!  dup all-told?  2 strange-told!  over all-told?  rot dec ;
 T{ context ' untold asking -> false true }T
+\ The ( e ) of $(e), which nobody declares, is told of by the word $(_).
+: in-antiquote-told ( -- n )
+  0 strange-told!  hole-atom s" antiquotNestedExpr" wrapping ?in-antiquote dec  strange-told# ;
+T{ context ' in-antiquote-told asking -> 1 }T
 \ Signs that Lean's parser keeps by a name of its own are none; a value by such a name is one.
 : signs-alone ( -- flag flag flag )
   hole-atom s" token.disch" wrapping s" patternIgnore" wrapping dup strange? swap dec

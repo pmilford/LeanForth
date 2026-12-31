@@ -642,3 +642,22 @@ old = '''if only-signs? 0= else ident? then ;] any-child? 0= ;'''
 new = '''if only-signs? 0= else ident? then ;] drop drop true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a parser by hand that calls its node patternIgnore hides a value in it"
+
+[[fault]]
+id = "antiquote-any-node"
+file = "src/text/term-words.fs"
+old = '''dup 1 ctor-get s" antiquotNestedExpr" name-is? 0= ?words'''
+new = ''''''
+test = "$GFORTH tests/text/words.fs"
+reason = "any node behind a dollar sign is written as $(_)"
+
+[[fault]]
+id = "antiquote-untold"
+file = "src/text/term-words.fs"
+old = '''?words
+  dup node-said ;
+: taken-in-out'''
+new = '''?words ;
+: taken-in-out'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "congr( ) with $( ) is refused: its parentheses have a name that nobody declares"

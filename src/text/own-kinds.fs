@@ -88,7 +88,8 @@ forms: Lean.Parser.Tactic tacticNext_=>_ tacticRepeat_ tacticSeq tacticSeq1Inden
 forms: Lean.Parser.Tactic tacticSuffices_ tacticTry_ tactic_<;>_ unfold valConfigItem
 forms: Lean.Parser.Tactic withReducible withReducibleAndInstances withUnfoldingAll
 forms: Lean.Parser.Tactic.Conv allGoals anyGoals arg argArg case clear conv
-forms: Lean.Parser.Tactic.Conv convSeq convSeq1Indented delta enter ext failIfSuccess first
+forms: Lean.Parser.Tactic.Conv convSeq convSeq1Indented delta enter ext failIfSuccess
+forms: Lean.Parser.Tactic.Conv first
 forms: Lean.Parser.Tactic.Conv focus fun paren unfold
 forms: Lean.Parser.Tactic.SolveByElim arg erase star
 forms: Lean.Parser.Tactic.rcasesPat clear explicit one paren tuple
@@ -112,6 +113,7 @@ forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation
 forms: Mathlib.Elab.FastInstance fastInstance
+forms: Mathlib.Linter.HaveILetI tacticHaveI__ tacticLetI__
 forms: Mathlib.Meta macroPattSetBuilder setBuilder
 forms: Mathlib.Meta.SetNotationForOrder binderPred⊂_ binderPred⊃_ binderPred⊆_
 forms: Mathlib.Meta.SetNotationForOrder binderPred⊇_
@@ -185,9 +187,8 @@ name-table: libraries
 : declared? ( name -- flag )
   counted asked-env counted swap 0 constant-found option-take dup if dec true then ;
 defer built-in-kind? ( kind -- flag )   \ cli/text.fs: Lean's parser has it from the start
-\ $x and the ( ) of $(v) have the name of what they stand for before their own.
-: of-antiquote? ( kind -- flag )
-  dup s" antiquot" last-part? swap s" antiquotNestedExpr" last-part? or ;
+\ $x has the name of what it stands for before its own.
+: of-antiquote? ( kind -- flag ) s" antiquot" last-part? ;
 : of-term? ( kind -- flag ) s" term.pseudo" name-is? ;   \ $h, as any term
 : undeclared-own? ( kind -- flag )
   {: kind :}  kind built-in-kind? if kind declared? 0= else false then ;
