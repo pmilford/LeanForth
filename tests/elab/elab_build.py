@@ -211,7 +211,8 @@ def main():
         with open(source / "Good.lean", "a") as file:
             file.write("example : True := True.intro\n")
         (source / "Bad.lean").write_text("prelude\nimport Init.Prelude" + WRONG)
-        (source / "All.lean").write_text("prelude\nimport Hostile\nimport Bad\nimport Good\nimport Better\n")
+        (source / "Shown.lean").write_text("prelude\nimport Init.Prelude\n" + WRONG.replace("theorem wrong", "example"))
+        (source / "All.lean").write_text("prelude\nimport Hostile\nimport Bad\nimport Shown\nimport Good\nimport Better\n")
         reports = []
         for jobs in ("1", str(options.more_jobs)):
             status, lines = build("All", source, above / "built", "--jobs", jobs, "--strict-axioms")
@@ -220,9 +221,9 @@ def main():
             expect(f"--jobs {jobs}: the worst status is the wrong file's: {status}", status == 1)
             expect(f"Hostile: nothing it tried in the build's folder was done: {told['Hostile']}",
                    told["Hostile"]["status"] == 2 and told["Hostile"]["printed"].startswith(TRIED))
-            states = {module: told[module]["status"] for module in ("Base", "Good", "Better", "Bad", "All")}
+            states = {module: told[module]["status"] for module in ("Base", "Good", "Better", "Bad", "Shown", "All")}
             expect(f"the good files are accepted beside them: {states}",
-                   states == {"Base": 0, "Good": 0, "Better": 0, "Bad": 1, "All": 2})
+                   states == {"Base": 0, "Good": 0, "Better": 0, "Bad": 1, "Shown": 1, "All": 2})
             expect("an example is checked and counted", told["Good"]["examples"] == 1 and told["Base"]["examples"] == 0)
             there = sorted(file.name for file in (above / "built").glob("*.olean"))
             expect(f"in the folder: {there}, changed: {lines[-1]['changed']}", lines[-1]["changed"] == []

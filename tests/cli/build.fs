@@ -388,6 +388,10 @@ s\" - Base\nsends One" s" One" source
 s\" - Base\nhas-beside sends One" s" It" source
 T{ s" It" built  s" It: not accepted (status 1): what its file declared beside it, such as an example: " said?
    s" It.olean" there? -> 1 true false }T
+\ (So for one that imports nothing, over none of the modules accepted before.)
+s\" -\nhas-beside sends Base" s" Base" source
+T{ s" Base" built  s" Base: not accepted (status 1): what its file declared beside it" said? -> 1 true }T
+s\" -\nsends Base" s" Base" source
 
 \ ---- Going on from an earlier build: a module whose record says the same sources, options,
 \ LeanForth and imports is not elaborated again, and is judged again all the same.
@@ -599,6 +603,12 @@ T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2
 T{ s" One" built  s" error: -o: cannot use the folder '" said? -> 4 true }T
 :noname ( -- flag ) false ; ' copies? replace-word
 T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
+\ ---- The examples among a file's declarations are counted: if there is one, all are sent.
+:noname ( i*x xt -- j*x )   \ two declarations; the name stands for its constant
+  {: xt :}  0 s" a._example" dotted xt execute  1 s" a.example" dotted xt execute ;
+' ks-each replace-word
+:noname ; ' info-name replace-word
+T{ examples# -> 1 }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye

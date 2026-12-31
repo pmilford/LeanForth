@@ -270,12 +270,11 @@ defer walk ( name -- )
 
 \ ---- A file, in its copy. Its message: a line `status parts whybytes`, one with the
 \ length of each part, why, the parts, and the text of bridge/units.fs. That one has the
-\ files that it opened and, when it declared something that the finished module does not
-\ hold (an example, a constant dropped again), all that it declared.
-: beside? ( d cinfo -- flag ) nip in-final? 0= ;
-: beside-any? ( -- flag ) false [: ( f d cinfo -- f' ) beside? or ;] ks-each ;
+\ files that it opened and, when it declared an example, which no module holds, all that
+\ it declared. (What it made and dropped again no report names, as `elab`'s does not.)
+: examples# ( -- n ) 0 [: ( n d cinfo -- n' ) nip info-name example? - ;] ks-each ;
 : units-made-text ( -- )
-  1 bd bd-units units-anew  beside-any? {: any? :}  any? if ?paired ?readable then
+  1 bd bd-units units-anew  examples# 0<> {: any? :}  any? if ?paired ?readable then
   el el-final @  any? if el el-env @ else 0 then  el el-public @
   bd bd-units units-write 0= if unwritten then ;
 : file-run ( -- )
@@ -507,9 +506,10 @@ defer walk ( name -- )
 \ What the module does not hold, examples above all, is checked by another copy, as `elab`
 \ checks a file's declarations in a second process, over the modules accepted so far (W6).
 \ Its message: a line `status examples`, and its report in a few words.
-: examples# ( -- n ) 0 [: ( n d cinfo -- n' ) nip info-name example? - ;] ks-each ;
+\ (A module that imports nothing is checked from nothing: the session has it already.)
+: ?library-left ( k -- ) mod made-imports @ array-size 0= if library-left then ;
 : beside-checked ( k -- )
-  own-tally  regions-only-kept  dup this-item drop
+  own-tally  regions-only-kept  dup this-item drop  dup ?library-left
   mod dup mod-name @ string-text el el-name 2!
   mod-units 2@ ['] item-reported printed-text 2drop ;
 : examples-checked ( k slab -- )

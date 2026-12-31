@@ -103,3 +103,19 @@ old = '''  dup head-said dup imports-said  dup begins-so?'''
 new = '''  dup head-said  dup begins-so?'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a module is taken over though what it imports came out different"
+
+[[fault]]
+id = "example-unsent"
+file = "src/cli/build.fs"
+old = '''nip info-name example? - ;] ks-each ;'''
+new = '''2drop ;] ks-each ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a wrong example in a file is not checked, and the file is accepted"
+
+[[fault]]
+id = "own-base-refused"
+file = "src/bridge/taken.fs"
+old = '''ks-own-base? if true else 0 step-may? then ;'''
+new = '''0 step-may? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/taken.fs"
+reason = "a file of a build that has an example is refused, as its session began without Eq"

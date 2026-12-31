@@ -120,6 +120,15 @@ T{ ofNat-slot named-in-same? ofNat-slot looked-in-same? -> false true }T
 T{ -1 over-texts same# usable? ofNat-slot usable? lf-input-count same# - -> outcome-ok true true 1 }T
 texts-library
 T{ ofNat-slot over-texts same# usable? ofNat-slot usable? lf-input-count same# - -> outcome-ok false false 3 }T
+\ A session begun without Eq and the quotient, as a build's is: its base, one definition whose name
+\ no file can write, may be used whatever the file says of its slots, and what was taken is used.
+none s" a" prop 0 ax ci with  s" p" a. 0 ax ci with  constant bare'
+: bare-file ( d -- outcome )
+  no-slot !  ks-close bare' ks-enter throw s" p" needs ks-leave
+  ks-go-on bare' ks-enter throw  ['] may? taking  false ['] take? ks-closure  s" p" needs
+  taken-listed ks-set-ready  true ['] take? ks-closure  s" p" needs cl-outcome outcome-and ;
+T{ -1 bare-file ks-own-base? base-may? lf-input-count s" p" taken? -> outcome-ok true true 3 true }T
+T{ 0 bare-file base-may? lf-input-count -> outcome-ok true 3 }T
 \ Let go twice: no harm.
 T{ taking-free taking-free ks-close kss-open? -> false }T
 ." taken: done" cr bye
