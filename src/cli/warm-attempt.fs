@@ -48,6 +48,8 @@
 \   no-base ( -- c-addr u )  and for one whose process to go on from is gone
 \   attempts-end ( -- )  the chain ended; attempts-ended ( ms -- copy | 0 )  the first of
 \       it, when it ended by itself (helper-ended)
+\ The first of the waiting processes learns from each attempt that it made a copy for
+\ (cli/warm-learn.fs).
 \ State: two context records, wa and ap.
 
 base @ decimal
@@ -55,6 +57,7 @@ require ../lib/blocks.fs
 require ../lib/helper.fs
 require ./elab-all.fs
 require ./text.fs
+require ./warm-learn.fs
 require ./warm-marks.fs
 
 bridge-open
@@ -71,6 +74,7 @@ begin-structure /wa
   field: wa-keeps           \ true: the hook keeps what the text came to, and waits
   field: wa-same            \ true: what it kept is of this very text
   field: wa-snap            \ what the last text kept came to, or 0
+  field: wa-learns          \ true: this process has run the start file's header alone
   field: wa-start           \ the start file's header, a String
   /copies +field wa-copies  \ of a waiting process: an attempt's
   /slab +field wa-text      \ a question or an answer being made
@@ -126,7 +130,8 @@ end-structure
 : text-run ( slab -- )
   {: slab :}  wa wa-file 2@ el el-file 2!  wa wa-body 2@ lossy el el-text !
   goes-on? if slab elab-first-goes-on else other-header slab slab-append ?room then ;
-: attempt ( item slab -- ) nip  false wa wa-keeps !  text-run ;
+: attempt ( item slab -- )
+  nip  false wa wa-keeps !  learning-begun  dup text-run learned-told ;
 \ ... and in a copy of the process that ran the text and keeps it: only what comes after.
 : attempt-ended ( item slab -- )
   nip  false wa wa-keeps !  true wa wa-same !  elab-first-goes-on ;
@@ -138,7 +143,7 @@ end-structure
 : lesser ( -- n ) kernel-told@ + io-refused-mask@ + ;
 : attempt-kept ( item slab -- )
   nip  helper-now  steady-us wa wa-since !  refusals wa wa-refusals !
-  lesser wa wa-lesser !  text-run ;
+  lesser wa wa-lesser !  false wa wa-learns !  text-run ;
 
 \ ---- An answer, taken apart.
 begin-structure /ap
@@ -192,7 +197,7 @@ end-structure
   {: n s o k p :}
   n text-n+ s text-n+ o text-n+ k 1 and text-n+ p text-n+ s" " text-line+ ;
 : became ( copy -- c-addr u n )
-  {: c :}  c copy-message if 0 exit then
+  {: c :}  c copy-message if learned-cut 0 exit then
   c loss 1+ {: s n :}  s string-text n ;
 : copy-told ( spent goable? copy -- )   \ spent: by others for the same attempt
   {: s k c :}  c became {: a u n :}
@@ -276,10 +281,13 @@ end-structure
   wa wa-alone cell-take {: beside :}
   chain-made ?room  way-ms wa wa-steps @ 1- chain-asked drop
   beside if alone-begun then  way-answered 0= if alone-stopped then ;
+\ What the attempts need for the first time is made here for the next ones, when the answer
+\ is told: in the first of the waiting processes alone, whose session has nothing of a text.
+: ?learn ( -- ) wa wa-learns @ if learn then ;
 : question-answered ( c-addr u -- )
-  question-read  wa wa-alone @ alone-asked = if alone-told exit then
+  question-read  wa wa-alone @ alone-asked = if alone-told ?learn exit then
   alone-stopped  wa wa-steps @ if handed-down exit then
-  wa wa-keep @ if base-made else attempt-made then ;
+  wa wa-keep @ if base-made else attempt-made ?learn then ;
 
 \ Does not come back. The first question has no bytes; xt ( -- ) answers it.
 : waits-told ( -- ) s" waiting" asker-told ;
@@ -325,7 +333,7 @@ order-
 : module-start ( -- c-addr u ) s" the start file has a `module` header" ;
 : module-text? ( s -- flag ) header-syntax module-syntax? ;
 : start-first ( k slab -- )   \ of the start file its header alone
-  {: k slab :}  helper-now  true wa wa-keeps !
+  {: k slab :}  helper-now  true wa wa-keeps !  true wa wa-learns !
   k item {: it :}  it it-file @ string-text el el-file 2!
   it it-text @ module-text? if module-start slab slab-append ?room exit then
   it it-text @ header-of dup counted wa wa-start !  it it-text !  k slab first-copy ;

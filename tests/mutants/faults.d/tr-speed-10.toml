@@ -23,3 +23,43 @@ old = '''false rs rs-whole !  ['] rested+ bytes-used! ;'''
 new = '''['] rested+ bytes-used! ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a second list of one process lacks the files that the file's code opened"
+
+[[fault]]
+id = "learned-nothing"
+file = "src/cli/warm-learn.fs"
+old = '''  if wl wl-bodies slab-push then drop ;'''
+new = '''  drop drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "each attempt of warm compiles again what the one before it compiled"
+
+[[fault]]
+id = "learned-by-kept"
+file = "src/cli/warm-attempt.fs"
+old = '''false wa wa-learns !'''
+new = '''true wa wa-learns !'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a process that others go on from is changed by what the attempts after it say"
+
+[[fault]]
+id = "learned-size-believed"
+file = "src/cli/warm-learn.fs"
+old = '''n 0< rest# 0< or if exit then'''
+new = '''n 0< if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt names a size longer than its message, and what lies before it is read as its text"
+
+[[fault]]
+id = "learned-without-end"
+file = "src/cli/warm-learn.fs"
+old = '''begin dup late? 0= and while'''
+new = '''begin dup while'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one attempt keeps the waiting process of warm at work for as long as it likes"
+
+[[fault]]
+id = "learned-with-broken-session"
+file = "src/cli/warm-learn.fs"
+old = '''ks-broken? if exit-fault process-end then ;'''
+new = '''ks-broken? drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process of warm goes on with a kernel's session that is half done"

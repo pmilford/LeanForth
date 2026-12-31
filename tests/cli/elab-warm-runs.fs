@@ -98,6 +98,20 @@ variable left-behind   left-behind off
   alone? 0= if good exit then
   ran-before? if errors-only else s" x" true mark$ written good then ;
 : hangs-on-it ( -- ) left-behind @ if good else errors-only then ;
+\ A function that is compiled at its first use; and one that only an attempt can compile.
+get-order lf-il order+
+s" Test.slow" info-make constant slow-info
+s" Test.unfit" info-make constant unfit-info
+: slow-made ( info -- ) body-met ;
+: unfit-made ( info -- ) wl wl-noting @ 0= if -1 throw then  body-met ;
+: uses-info ( info -- ) dup info-maker @ if ." made now" else ." made before" then cr  made drop ;
+: compiles-late ( -- )
+  ['] slow-made slow-info info-maker !  ['] unfit-made unfit-info info-maker ! ;
+set-order
+: uses ( -- ) s" UNFIT" in-text? if unfit-info else slow-info then uses-info ;
+: names-forged ( slab -- )   \ in place of an attempt's own lines
+  s\" \nf Test.gone\nf \nx\n\nc No.such.name\nc .\nf Test.slow\nlearned 50" rot slab-append drop ;
+: names-forging ( -- ) ['] names-forged ['] learned-told replace-word ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
   s" REFUSED" in-text? if refused-one exit then
@@ -118,6 +132,9 @@ variable left-behind   left-behind off
   s" AXIOM" in-text? if by-axiom exit then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
+  s" USES" in-text? if uses then
+  s" SLOTS" in-text? if ." slots: " ks-slots# 0<> . cr  s" t" PP s" kept" cst thm add  1 ends-with exit then
+  s" FORGES" in-text? if names-forging then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then  s" WAITS-ON" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if marks then
@@ -408,6 +425,60 @@ T{ warm{ over-module s\" {\"id\":\"a\",\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\
    s\" \"importedChecked\":1,\"importedKept\":0,\"importedTrusted\":0," told#
    s\" \"importedChecked\":0,\"importedKept\":1,\"importedTrusted\":0,\"keptFrom\":\"" told#
    s\" \"status\":\"accepted\"" told#  stored? -> 0 1 1 2 true }T
+\ ---- What an attempt needs for the first time is made for the next ones
+\ (cli/warm-learn.fs): a function compiled, a constant of the imports in the kernel's session.
+: late-bodies ( -- ) ['] compiles-late is import-world ;
+: made# ( -- now before ) s" made now" told#  s" made before" told# ;
+T{ warm{ late-bodies s\" {\"text\":\"USES\"}\n{\"text\":\"USES\"}\n{\"text\":\"GOOD\"}\n" asked$  made#
+   s\" \"status\":\"accepted\"" told# -> 0 1 1 3 }T
+T{ warm{ over-module s\" {\"text\":\"SLOTS\"}\n{\"text\":\"SLOTS\"}\n" asked$  s" slots: 0 " told#  s" slots: -1 " told#
+   s\" \"status\":\"accepted\"" told# -> 0 1 1 2 }T
+\ One that others go on from teaches nobody, and neither does one that goes on from it;
+T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"USES\",\"keep\":true}\n{\"text\":\"USES\"}\n{\"text\":\"USES\"}\n" asked$  made# -> 0 2 1 }T
+T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$
+   made# -> 0 2 0 }T
+\ the run alone beside it does.
+T{ two{ late-bodies s\" USES\"" after-g  made#  two{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"id\":\"h\",\"text\":\"USES\",\"after\":\"g\"}\n{\"text\":\"USES\"}\n" asked$
+   made# -> 0 1 0 0 1 1 }T
+\ An attempt can say what it likes: names that are none do nothing, the others what a text
+\ that uses them does; the answers are the same.
+T{ warm{ late-bodies s\" {\"text\":\"FORGES\"}\n{\"text\":\"USES\"}\n" asked$  made#  s\" \"status\":\"accepted\"" told# -> 0 0 1 2 }T
+\ What cannot be made ready ends the process that waits: the next attempt has a limit as
+\ its answer, told as such, and the one after it a new process.
+T{ warm{ late-bodies s\" {\"text\":\"USES UNFIT\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n{\"text\":\"GOOD\"}\n" asked$  s\" \"status\":\"accepted\"" told#
+   s" was lost: it is made again" told#  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told? -> 0 2 1 true }T
+\ So does one that leaves the kernel's session half done.
+: session-broken ( c-addr u -- ) 2drop  true kss kss-broken ! ;
+: breaks-session ( -- ) over-kept  ['] session-broken ['] learn-constant replace-word ;
+T{ warm{ over-module ' breaks-session is import-world  s\" {\"text\":\"SLOTS\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
+   s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"status\":\"accepted\"" told# -> 0 true 1 }T
+\ The lines on their way: cut off when the last one says how long they are, else not.
+: cut-as? ( c-addr u c-addr' u' -- flag n )   \ the rest is that text; bytes kept
+  2>r learned-cut 2r> compare 0=  wl wl-text slab-count ;
+T{ s\" u 1\n\nf A.b\nc C\nlearned 11" s\" u 1\n" cut-as? -> true 11 }T
+T{ s\" \nlearned 1" s" " cut-as?  s" " s" " cut-as?  s\" u 1\n" s\" u 1\n" cut-as? -> true 1 true 0 true 0 }T
+T{ s\" u\nlearned 3" 2dup cut-as?  s\" u\nlearned -1" 2dup cut-as?  s\" u\nlearned 99999999999999999999" 2dup cut-as?
+   s\" u\nlearned" 2dup cut-as?  s\" u\nlearned 2\n" 2dup cut-as? -> true 0 true 0 true 0 true 0 true 0 }T
+T{ s\" u\nlearned 2" s" " cut-as? -> true 2 }T
+\ Each name once, in its kind; one that its dotted text does not give again is left out.
+create told-slab /slab allot
+: constant$ ( name -- c-addr u ) 1 told-slab units-anew  told-slab swap constant+ drop  told-slab slab-data ;
+T{ s" A" nm s" b" mk-string name-mk-str constant$ s\" c A.b\n" compare  s" A.b" nm constant$ nip -> 0 0 }T
+T{ s" A" nm 3 box name-mk-num constant$ nip -> 0 }T
+T{ 0 box constant$ nip -> 0 }T
+variable lines-met
+: line-met-too ( c-addr u -- ) nip lines-met +! ;
+: later ( -- us ) steady-us 60000000 + ;
+: lines-of ( kind until -- n )   \ the bytes of the names of that kind, met until then
+  wl wl-until !  0 lines-met !  ['] line-met-too kind-each  lines-met @ ;
+T{ s\" \nf A.b\nc C\nf D\nlearned 15" learned-cut 2drop
+   char f later lines-of  char c later lines-of  char x later lines-of  char f steady-us 1- lines-of -> 4 1 0 0 }T
+told-slab slab-free
+\ No more than there may be.
+get-order lf-il order+
+: noted# ( n -- n' ) learning-begun  0 ?do slow-info body-met loop  wl wl-bodies slab-count  false wl wl-noting ! ;
+set-order
+T{ learn-most 2 + noted#  3 noted# -> learn-most 3 }T
 \ Two proofs of one theorem over different axioms: elab asks another process, warm says so.
 : two-seen ( -- ) settled two-proofs-seen ;
 ' two-seen is before-run
