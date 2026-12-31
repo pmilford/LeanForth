@@ -176,8 +176,8 @@ reason = "a comment or bracket of one Lean text goes on into the next, and hides
 [[fault]]
 id = "text-ends-early"
 file = "src/cli/text.fs"
-old = '''dup ends-reading? if drop last-told'''
-new = '''dup ends-reading? drop false if drop last-told'''
+old = '''over ends-reading? if 2drop last-told'''
+new = '''over ends-reading? drop false if 2drop last-told'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "#exit ends the reading, and what follows is never read"
 
@@ -396,7 +396,7 @@ reason = "a statement whose check needs an equation of the imports for the first
 [[fault]]
 id = "convert-uncompared"
 file = "src/cli/text-out.fs"
-old = '''if stx r hd same-tree? else false then'''
+old = '''if stx r hd tree-kept? else false then'''
 new = '''if true else false then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a text is written though Lean reads another command from it than from the Lean file"
@@ -973,8 +973,8 @@ reason = "the value of an alternative is dropped"
 [[fault]]
 id = "arms-second-pattern-new"
 file = "src/text/arms.fs"
-old = '''if arm-valued? 0= if patterns-taken here-sign head+ exit then then'''
-new = '''if false if patterns-taken here-sign head+ exit then then'''
+old = '''if arm-valued? 0= if patterns-taken here-token head+ exit then then'''
+new = '''if false if patterns-taken here-token head+ exit then then'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "| p | q => v is refused or read as two alternatives"
 
@@ -1258,16 +1258,17 @@ reason = "the place told is that of a later attribute"
 [[fault]]
 id = "met-program-unsaid"
 file = "src/cli/text.fs"
-old = '''dup programs-noted  strange-attribute'''
-new = '''strange-attribute'''
+old = '''if drop false exit then then  programs-noted true ;'''
+new = '''if drop false exit then then  drop true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "by-run_tac runs a program of the file, and the report has no line for it"
 
 [[fault]]
 id = "met-strange-unasked"
 file = "src/cli/text.fs"
-old = '''strange-attribute if strange-told false else true then'''
-new = '''drop true'''
+old = '''  over strange-attribute if strange-told 2drop false exit then
+'''
+new = ''''''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the check of the attributes is not made when a text is read"
 

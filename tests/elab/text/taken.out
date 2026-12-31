@@ -1,9 +1,46 @@
 taken.lf:6:84: error: no condition stands behind this variable in Lean: put it into the value
 taken.lf:8:81: error: no condition stands behind this variable in Lean: put it into the value
-taken.lf:14:16: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:16:25: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:18:21: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:20:55: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:14:20: error: Lean does not read this command as its words say it. The text:
+open B in
+theorem colon 1 Nat : 1 = := rfl end colon
+  Lean's reading, in words:
+open B in
+theorem colon
+  1 Nat _:_ 1 =
+:= rfl
+end colon
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:16:25: error: Lean does not read this command as its words say it. The text:
+open B in
+theorem comma tuple[ 1 2 ] 1 = := rfl end comma
+  Lean's reading, in words:
+open B in
+theorem comma
+  1 2 , 1 =
+:= rfl
+end comma
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:18:17: error: Lean does not read this command as its words say it. The text:
+open B in
+theorem commas [ 1 2 ] List.length 1 = := rfl end commas
+  Lean's reading, in words:
+open B in
+theorem commas
+  [ 1 2 , ] List.length 1 =
+:= rfl
+end commas
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:20:51: error: Lean does not read this command as its words say it. The text:
+open B in
+theorem comma_angle Nat Nat Prod explicit: p  p << 1 2 >> = p << 1 2 >> = → := lean[ fun h => h ]lean end comma_angle
+  Lean's reading, in words:
+open B in
+theorem comma_angle
+  Nat Nat Prod explicit: p
+  p << 1 2 , >> = p << 1 2 , >> = →
+:= lean[ fun h => h ]lean
+end comma_angle
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 taken.lf:28:45: warning: Variable name `x` is not explicitly referenced.
 
 Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
@@ -16,16 +53,171 @@ Hint: The binding can be removed (if unused) or named `_` (if used implicitly). 
   [apply] _p
 
 Note: This linter can be disabled with `set_option linter.unusedVariables false`
-taken.lf:31:20: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:33:21: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:35:23: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:37:15: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:39:26: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:41:25: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:43:24: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:50:79: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:52:35: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-taken.lf:58:13: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:31:20: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem parentheses 1 2 + 3 * 9 = := lean[ by decide ]lean end parentheses
+  Lean's reading, in words:
+open C in
+theorem parentheses
+  1 2 + (_) 3 * 9 =
+:= lean[ by decide ]lean
+end parentheses
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:33:21: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem angle << 1 2 >> 1 2 Prod.mk = := rfl end angle
+  Lean's reading, in words:
+open C in
+theorem angle
+  1 2 ⟨_,_⟩ 1 2 Prod.mk =
+:= rfl
+end angle
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:35:23: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem brackets [ 1 2 ] [ 1 2 ] = := rfl end brackets
+  Lean's reading, in words:
+open C in
+theorem brackets
+  1 2 [_,_] 1 2 [_,_] =
+:= rfl
+end brackets
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:37:21: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem choice 1 1 = if: _ 1 2 then-else 1 = := rfl end choice
+  Lean's reading, in words:
+open C in
+theorem choice
+  1 1 = if: _ 1 2 then-else (_) 1 =
+:= rfl
+end choice
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:39:26: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem some var: x x x = ∃ := lean[ fun _ => rfl ]lean end some
+  Lean's reading, in words:
+open C in
+theorem some
+  lean[ ∃ x , x = x ]lean
+:= lean[ fun _ => rfl ]lean
+end some
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:41:25: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem all var: x x 3 = ∀ := lean[ Exists.intro 3 rfl ]lean end all
+  Lean's reading, in words:
+open C in
+theorem all
+  lean[ ∀ x , x = 3 ]lean
+:= lean[ Exists.intro 3 rfl ]lean
+end all
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:43:28: error: Lean does not read this command as its words say it. The text:
+open C in
+theorem function 0 var: x x fun $ 0 = := rfl end function
+  Lean's reading, in words:
+open C in
+theorem function
+  0 lean[ fun x => x ]lean (_) $ 0 =
+:= rfl
+end function
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:50:70: error: Lean does not read this command as its words say it. The text:
+open D in
+theorem bar Nat explicit: n n n = := by n by-cases-with | zero => rfl by-exact | succ m => rfl by-exact by-end end bar
+  Lean's reading, in words:
+open D in
+theorem bar
+  Nat explicit: n
+  n n =
+:= by
+  n by-cases-with
+  | zero => rfl succ m $ exact rfl $ _|_=>_ by-exact
+  by-end
+end bar
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:52:24: error: Lean does not read this command as its words say it. The text:
+open D in
+theorem both True := by by-trivial <;> by-trivial by-end end both
+  Lean's reading, in words:
+open D in
+theorem both
+  True
+:= by
+  by-lean[ trivial <;> trivial ]lean
+end both
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:58:13: error: Lean does not read this command as its words say it. The text:
+open E in
+theorem name foo 2 Nat.add 4 = := rfl end name
+  Lean's reading, in words:
+open E in
+theorem name
+  ' Nat.add 2 _foo_ 4 =
+:= rfl
+end name
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:60:49: error: Lean does not read this command as its words say it. The text:
+\ The word says that → stands behind a variable, and for Lean ( a ) is a value.
+theorem twice Prop explicit: a  _ explicit: a  a → := lean[ fun h => h ]lean end twice
+  Lean's reading, in words:
+theorem twice
+  Prop explicit: a
+  a a →
+:= lean[ fun h => h ]lean
+end twice
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:61:113: error: Lean does not read this command as its words say it. The text:
+theorem both_of Nat Prop → explicit: p  Nat explicit: n  Nat Prop → explicit: p  Nat explicit: n together  p n $ → := lean[ fun h => h ]lean end both_of
+  Lean's reading, in words:
+theorem both_of
+  Nat Prop → explicit: p
+  Nat explicit: n
+  p Nat Prop → : n Nat : $ p n $ →
+:= lean[ fun h => h ]lean
+end both_of
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:69:34: error: Lean does not read this command as its words say it. The text:
+open F in
+theorem bound Prop explicit: E  E → := lean[ fun h => h ]lean end bound
+  Lean's reading, in words:
+open F in
+theorem bound
+  E Prop : E →
+:= lean[ fun h => h ]lean
+end bound
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:71:51: error: Lean does not read this command as its words say it. The text:
+open F in
+theorem two Prop explicit:[ a b ]  Prop explicit:[ a foo b ]  a → := lean[ fun h => h.1 ]lean end two
+  Lean's reading, in words:
+open F in
+theorem two
+  Prop explicit:[ a b ]
+  a b _foo_ Prop : a →
+:= lean[ fun h => h.1 ]lean
+end two
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:74:25: error: unexpected token '='; expected ':=', 'where' or '|'
+in the Lean text made from this place: open F in theorem field_of : g ( g 3 ).inv = 13 := rfl
+taken.lf:78:17: error: Lean does not read this command as its words say it. The text:
+theorem commas [ 1 2 ] List.length 1 = := rfl end commas
+  Lean's reading, in words:
+theorem commas
+  [ 1 2 , ] List.length 1 =
+:= rfl
+end commas
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+taken.lf:80:32: error: Lean does not read this command as its words say it. The text:
+\ Two values in one Lean text, all that a function has.
+theorem several ' Nat.add lean[ 1 2 ]lean $ 3 = := rfl end several
+  Lean's reading, in words:
+theorem several
+  1 2 Nat.add 3 =
+:= rfl
+end several
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted

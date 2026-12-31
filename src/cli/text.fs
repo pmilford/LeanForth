@@ -12,9 +12,9 @@
 \ command that has an error is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
-\ words, and each of its Lean texts whole (tree-told, unmet), and give each sign the
-\ values that the words gave it (misgrouped): if not, the command is read once more with
-\ parentheses around these values, and refused if that does not help; one that ends Lean's
+\ words, and each of its Lean texts whole (tree-told, unmet), and written in words again
+\ it must be the command that was read (comes-round): if not, it is read once more with
+\ parentheses around its values, and refused if that does not help; one that ends Lean's
 \ reading (#exit) is refused; and at the end each theorem and def that was read
 \ must be there, else its place is told: a macro of the file can make another command
 \ of it.
@@ -32,6 +32,7 @@ require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
 require ../text/met.fs
+require ../text/round.fs
 
 bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
@@ -99,39 +100,58 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   if s" this Lean text is not whole by itself: more than one term, or it goes on"
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
-: misgrouped-told ( place -- )
-  s" this sign has a second meaning here, in which it takes other values than " msg-new
-  s" your words give it, and parentheses do not decide it. Name the function or " msg+
-  s" write the command between lean[ and ]lean" msg+
-  swap place-from @ error-at told ;
+\ (A kind without a declaration can be the work of a parser that the file has by hand.)
+:noname ( kind -- flag )
+  s" Lean.Parser.builtinSyntaxNodeKindSetRef" elab-constant st-ref-get {: kinds :}
+  kinds kind-among?  kinds dec ; is built-in-kind?
+\ A command that Lean reads otherwise than its words say: both, in words.
+400 constant said-at-most   \ bytes of each
+: form+ ( s c-addr u -- s' )
+  lfa-trim 2dup said-at-most utf8-cut nip {: a u n :}
+  s\" \n" msg+  a n msg+  n u < if s"  ..." msg+ then ;
+: both-forms ( -- msg )
+  s" Lean does not read this command as its words say it. The text:" msg-new
+  command-said form+  s\" \n  Lean's reading, in words:" msg+  words-again form+ ;
+: misread-told ( place -- )
+  both-forms  s\" \n  A notation that is open here can have taken a sign or a name, " msg+
+  s" or a variable has no type. The name of a function is always read as it " msg+
+  s" stands; so is a command between lean[ and ]lean" msg+
+  swap place-nth place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
 : strange-told ( from -- )
   s" this begins another attribute: write each one by itself, not in the [[ ]] of one"
   msg-new swap error-at told ;
-\ Every word of the text is in the tree, each attribute is one that the reader read, and
-\ Lean goes on behind the command; else that is told.
-: whole? ( stx -- flag )
-  dup ends-reading? if drop last-told false exit then
-  dup tree-told unmet ?dup if unmet-told drop false exit then
-  misgrouped ?dup if misgrouped-told drop false exit then
-  dup programs-noted  strange-attribute if strange-told false else true then ;
+defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
+' comes-round is held-against
+\ Every word of the text is in the tree, and Lean's reading in words is the text again.
+: all-met? ( stx -- flag )
+  tree-told unmet ?dup if unmet-told false else true then ;
+: same-said? ( stx -- flag )
+  held-against dup 0< if drop true else misread-told false then ;
+\ Each attribute is one that the reader read, and Lean goes on behind the command. What
+\ is not so is told. (known?: its words and Lean's reading have been compared.)
+: whole? ( stx known? -- flag )
+  over ends-reading? if 2drop last-told false exit then
+  over strange-attribute if strange-told 2drop false exit then
+  0= if dup all-met? 0= if drop false exit then
+        dup same-said? 0= if drop false exit then then  programs-noted true ;
 \ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
 \ read it with other values, or not at all, it reads the text with parentheses around
 \ them; if that is no help, the first reading is the answer, which is told or refused.
 : made-read ( -- ictx r ) input-of-made dup parsed ;
 : silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
-: as-worded? ( r -- flag )   \ all of it, each sign with the values of the words
-  dup silent? over more-text? 0= and if hd tree-told unmet misgrouped or 0=
-  else drop false then ;
-: read-as-grouped ( -- ictx r )
-  made-read dup as-worded? if exit then  dec dec
-  true operands-closed made-read dup as-worded? if exit then  dec dec
-  false operands-closed made-read ;
+: as-worded? ( r -- flag )
+  dup silent? over more-text? 0= and 0= if drop false exit then
+  hd dup tree-told unmet if drop false else held-against 0< then ;
+: read-as-grouped ( -- ictx r known? )
+  false operands-closed made-read dup as-worded? if true exit then  dec dec
+  true operands-closed made-read dup as-worded? if true exit then  dec dec
+  false operands-closed made-read false ;
 : command-tree ( -- stx | 0 )
-  read-as-grouped {: ictx r :}
-  ictx r good? if r hd whole? else false then
+  read-as-grouped {: ictx r known? :}
+  ictx r good? if r hd known? whole? else false then
   if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
 \ The first command: what is kept of the text begins, and its bytes are looked at.

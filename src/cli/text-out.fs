@@ -28,7 +28,7 @@ require ./statement.fs
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
-require ../text/sign-words.fs
+require ../text/round.fs
 require ../text/met.fs
 
 bridge-open
@@ -66,9 +66,12 @@ end-structure
   input-of-made dup parsed swap dec ;
 : each-met? ( stx -- flag )
   dup ends-reading? if drop false exit then  all-read? ;
+\ (Lean's tree of the text goes into words again: what `elab` asks of a text, round.fs.)
+: tree-kept? ( stx stx' -- flag )
+  tuck same-tree? if held-against 0< else drop false then ;
 : as-read? ( stx r -- flag )
   {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
-  r hd each-met? if stx r hd same-tree? else false then ;
+  r hd each-met? if stx r hd tree-kept? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
 \ In words, if it has some and they come back; and once more with the parentheses that the

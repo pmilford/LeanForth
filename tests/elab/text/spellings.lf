@@ -1,0 +1,22 @@
+\ One reading, several spellings: what Lean read is written back in other words than these, and
+\ is the same. All accepted.
+theorem names_together  var:[ x y ]  x y +  x y Nat.add  =  :=  rfl  end names_together
+theorem names_alone  var: x var: y  x y +  x y Nat.add  =  :=  rfl  end names_alone
+theorem parentheses_more  Nat explicit:[ a b ]  a b + parens  b a + parens parens  =  :=  a b Nat.add_comm  end parentheses_more
+theorem applied_twice  ' Nat.add 1 $ 2 $  3 =  :=  rfl  end applied_twice
+theorem lean_inside  lean[ (1 + 2) ]lean 3 *  9 =  :=  rfl  end lean_inside
+theorem fact_behind  Nat explicit: n  n n =
+:= by
+  n n = by by-rfl by-end by-have: h
+  h by-exact
+end fact_behind
+theorem fact_before  Nat explicit: n  n n =
+:= by
+  by-fact h  n n =  :=  rfl  end h
+  h by-exact
+end fact_before
+\ The file's own signs, by themselves and with a _ for each value.
+postfix :max " ♮ " := ' Nat.succ end postfix
+infixl :65 " ⊹ " := ' Nat.add end infixl
+theorem own_signs  1 ♮ 2 ⊹  4 =  :=  rfl  end own_signs
+theorem own_pattern  1 ♮ 2 _⊹_  4 =  :=  rfl  end own_pattern

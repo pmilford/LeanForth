@@ -203,6 +203,13 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] #a dec
    s\" theorem t\n  \\ a\n  var: y\n  \\ b\n  B\n\\ c\n:= x y +\n\\ d\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': k[ x #d y ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  B\n:= lean[\n                 x\n--d\n y\n  ]lean\nend t" becomes -> true }T
+\ A notation that would be read as a field, .inv.
+\ A word of rows.fs is that form of Lean's, not a file's with the same signs.
+: own-word? ( tree-addr tree-u c-addr u -- flag )
+  2>r tree-of 2r> ['] ?own-word catch dup if nip then 0= >r 2drop r> ;
+T{ s" termIfThenElse[ x ]" s" if_then_else_" own-word?  s" termIf_Then_Else_[ x ]" s" if_then_else_" own-word?
+   s" k[ x ]" s" _foo_" own-word? -> true false true }T
+T{ text-new  s" ⁻¹" 1 known-notation?  s" .inv" 1 known-notation? -> true false }T
 \ Two readings of one text, whose tokens come twice: its comment is written once.
 : twice-read ( -- stx )   \ choice[ k[ x #a y ] k[ x y ] ], both at one place
   s" k[ x #a y ]" tree-of dup counted {: k k' :}

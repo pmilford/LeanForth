@@ -401,7 +401,7 @@ reason = "return with a Lean part has it in the next line, where Lean takes it f
 [[fault]]
 id = "program-break-asked"
 file = "src/text/actions.fs"
-old = '''?bare-act here-sign step+ ;'''
+old = '''?bare-act the-token stands-for step+ ;'''
 new = '''?bare-act here-token step+ ;'''
 test = "$GFORTH tests/text/actions.fs"
 reason = "a notation of the file called break is taken for the end of the loop"

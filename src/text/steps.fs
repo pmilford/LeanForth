@@ -88,7 +88,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   s" -using!" ending-cut if 6 exit then  s" -using" ending-cut 5 and ;
 : name-cut ( c-addr u -- p only? using? )
   using-cut {: using? :}  s" -only" ending-cut {: only? :}
-  ?tactic-name here-place token with-under as-head wrapped  only? using? ;
+  ?tactic-name here-place token with-under wrapped  only? using? ;
 : only+ ( p only? -- p ) if s" only" stands-for part+ then ;
 : named-step ( c-addr u -- p using? ) name-cut >r only+ r> ;
 : step-name ( -- c-addr u ) the-token 3 /string ;   \ behind by-
@@ -297,7 +297,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 
 \ ---- Steps with steps in them.
 : steps-begun ( -- )   \ by
-  ?open level-lead 0 whole here-sign part+  0 by-signs block-opened ;
+  ?open level-lead 0 whole here-token part+  0 by-signs block-opened ;
 : block-begun ( | v -- )   \ by-try, n by-iterate
   ?steps ?one-taken  step-name head-of values 1 > if swap alone part+ then
   0 block-signs block-opened ;
@@ -323,14 +323,14 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   ?open goal-signs ?its-own  newest op-word @ if else-begun else steps-done step+ then ;
 \ The names of a case, up to =>; the first is its tag.
 : case-token ( p n c-addr u -- p n' )
-  2dup s" |" lfa-token= if 2drop here-sign rot swap part+ swap exit then
+  2dup s" |" lfa-token= if 2drop here-token rot swap part+ swap exit then
   2dup all-explicit? 0= if 2dup ?name then
   2dup anonymous? if 2drop else local+ 1+ then  here-token rot swap part+ swap ;
 : arrow-read? ( -- flag ) the-token s" =>" lfa-token= ;
 : names-end? ( c-addr u -- flag ) s" by-end" lfa-token= arrow-read? or ;
 : names-to-end ( p "names .. word" -- p n )   \ up to => or by-end; n can be named
   0 begin next-token 2dup names-end? 0= while case-token repeat 2drop ;
-: arrow+ ( p n -- p' n ) swap here-sign part+ swap ;
+: arrow+ ( p n -- p' n ) swap here-token part+ swap ;
 : names-to-arrow ( p "names =>" -- p n )
   names-to-end  arrow-read? 0= s" '=>' stands behind these names" ?refuse  arrow+ ;
 : tag+ ( p "tag" -- p )
@@ -370,7 +370,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   drop line+  locals# newest op-locals !  cases-ended ;
 : alternative ( "tag names =>" -- )   \ |
   ?open ?no-values  ?alternative-done  cases-signs ?its-own  ?first-alternative
-  here-sign wrapped tag+ names-to-end
+  here-token wrapped tag+ names-to-end
   arrow-read? if arrow+ case-signs block-opened ?hole-case else cases-ended-early then ;
 : cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
 : alternatives-open? ( -- flag )
@@ -440,7 +440,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   1+ ['] into-fact variables-from  ?one-statement
   newest op-head @ values 1 > if swap typed then drop  newest op-noted on ;
 : fact-assigned ( | T k -- )
-  fact-stated  newest op-head @ here-sign part+ drop ;
+  fact-stated  newest op-head @ here-token part+ drop ;
 : ?fact-name ( c-addr u -- )
   newest op-word 2@ lfa-token= if exit then  s" this must be '" why+
   newest op-word 2@ why+ s" ', the name of the fact that is open" refuse ;

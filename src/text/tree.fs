@@ -21,7 +21,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
-require ./own-forms.fs
+require ./own-kinds.fs
 require ../lib/name-table.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
@@ -94,9 +94,7 @@ defer placed-with-span ( stx -- stx' from to words? )
 lf-text set-current
 : tree-placed ( stx -- stx' ) placed-with-span drop 2drop ;
 
-\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed), and
-\ of each sign which node has it as its own: a list that has no kind (null, group) is a
-\ part of the node around it, and so is a node of one token (the → of tfae_have 1 → 2).
+\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
 : leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
@@ -106,50 +104,9 @@ defer told-span ( stx -- from to )   \ max-n 0 of nothing
 : leaf-told ( stx -- from to )
   dup obj-tag stx-ident = swap leaf-place {: name? from to :}
   to if from to name? token-met then  from to ;
-\ (The whole name: a notation of the file can be called A.subst. The last part is asked
-\ first, for the names are made anew.)
-: named-so? ( name c-addr u -- flag )
-  3dup dotted-last last-part? if name-is? else 2drop drop false then ;
-: nameless? ( stx -- flag )
-  dup node? 0= if drop false exit then
-  1 ctor-get dup s" null" named-so? swap s" group" named-so? or ;
-: child-told ( from to stx -- from' to' )
-  dup nameless? swap told-span {: listed? from to :}
-  listed? 0= from to < and if from to unit-told then  to max swap from min swap ;
-: children-told ( stx -- from to )
-  max-n 0 rot 2 ctor-get ['] child-told array-each ;
-: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
-: sole-leaf ( stx -- stx' )   \ what is in nodes of one part
-  begin dup children# 1 = while 2 ctor-get 0 array-get-core repeat ;
-: one-token? ( stx -- flag ) sole-leaf dup scalar? swap node? or 0= ;
-\ Each sign of the node over from .. to, told with xt ( from to p -- flag ), piece.fs.
-\ (Lean has leaves of no length too, its hygieneInfo, where the next token begins.)
-: leaf-sign ( from to xt leaf teller -- from to xt )
-  >r leaf-place over <= if drop rdrop exit then
-  {: from to xt at :}  at from to xt r> execute  from to xt ;
-defer signs-told ( from to xt stx -- from to xt )
-: child-signs ( from to xt stx -- from to xt )
-  dup scalar? if drop exit then
-  dup node? 0= if ['] sign-told leaf-sign exit then
-  dup nameless? if signs-told exit then
-  dup one-token? if sole-leaf ['] lone-sign-told leaf-sign else drop then ;
-:noname ( from to xt stx -- from to xt )
-  2 ctor-get ['] child-signs array-each ; is signs-told
-\ What says whether a sign of that node is right. f + 1 with + a value too is also an
-\ application, where + has no values; a ▸ b ▸ c is one node of Lean's, and so is h : a = b
-\ behind generalize.
-: sign-check ( stx -- xt )
-  1 ctor-get dup s" Lean.Parser.Term.app" named-so? if drop ['] argument? exit then
-  dup s" Lean.Parser.Term.subst" named-so? if drop ['] spans-rest? exit then
-  s" Lean.Parser.Tactic.generalizeArg" named-so? if ['] spans-end? else ['] spans? then ;
-: signs-asked ( from to stx -- from to )
-  dup sign-check swap signs-told drop ;
-: kind-told ( from to stx -- )
-  1 ctor-get dup takes-on? swap own-form? form-told ;
+: child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
 : node-told ( stx -- from to )
-  dup nameless? if children-told exit then
-  node-opened {: stx outer :}  stx children-told
-  2dup stx kind-told  stx signs-asked  outer node-closed ;
+  max-n 0 rot 2 ctor-get ['] child-told array-each ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then
@@ -162,8 +119,9 @@ lf-text-private set-current
 : child-of ( stx i -- stx' )   \ a missing one (no object) when there is none
   over node? 0= if 2drop 0 box exit then
   swap 2 ctor-get 2dup array-size < if swap array-get-core else 2drop 0 box then ;
-: kind-is? ( stx c-addr u -- flag )
-  {: stx a u :}  stx node? if stx 1 ctor-get a u last-part? else false then ;
+: kind-is? ( stx c-addr u -- flag )   \ Lean's or a library's kind of that last name
+  {: stx a u :}  stx node? 0= if false exit then
+  stx 1 ctor-get a u last-part? if stx 1 ctor-get own-kind? else false then ;
 : kind-under? ( stx prefix-addr prefix-u c-addr u -- flag )   \ Term and paren
   {: stx b v a u :}
   stx a u kind-is? if stx 1 ctor-get 0 ctor-get b v last-part? else false then ;
@@ -172,7 +130,9 @@ lf-text-private set-current
   1 ctor-get dup ends-in-text? if name-last string-text else drop s" " then ;
 : has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
 : kind-value ( stx table -- x | 0 )
-  over node? if >r kind-text r> name-table-value else 2drop 0 then ;
+  over node? 0= if 2drop 0 exit then
+  over kind-text rot name-table-value dup 0= if nip exit then
+  swap 1 ctor-get own-kind? if else drop 0 then ;
 \ The first leaf that xt ( leaf -- flag ) accepts.
 defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 :noname ( xt leaf|0 stx -- xt leaf'|0 )
@@ -189,6 +149,7 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   dup scalar? if 2drop exit then  dup node? 0= if swap execute exit then
   2 ctor-get {: xt children :}
   children array-size 0 ?do xt children i array-get-core recurse loop ;
+: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
 : ident? ( stx -- flag ) stx-ident tagged? ;
 : leaf-text ( leaf -- c-addr u )
   dup 1 ctor-get swap ident? if substring-text else string-text then ;

@@ -40,6 +40,7 @@ text-open
 begin-structure /wording
   2 cells +field ww-text     \ the Lean file
   /slab +field ww-comments   \ the comments in the command: from, to; 0 0: written
+  field: ww-again            \ true: the words of a text are written again
   field: ww-lines            \ true: parts have lines of their own, where they do not fit
   field: ww-split            \ true: the last operand written took several lines
   field: ww-row              \ how many closing words stand behind each other,
@@ -55,6 +56,8 @@ end-structure
 \ ---- Places in the Lean file.
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
+: count-leaf ( n leaf -- n' ) drop 1+ ;
+: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
 \ (A part that stands nowhere in the file has no text.)
 : lean-between ( from to -- c-addr u )
   2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
@@ -139,6 +142,17 @@ lf-text-private set-current
   2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
   2dup r> -rot column-of 2r> lean-words-out ;
 : lean-out ( stx -- ) lean-opener lean-behind ;
+\ Where the words of a text are written again from Lean's tree (round.fs), what stood in
+\ them as Lean text stands so again, if it is one node of the tree. The file is then
+\ the text that the reader made, and the places of its tokens are piece.fs's.
+: lean-place ( stx -- place | 0 )
+  span-of {: from to :}  from to > if 0 exit then  from place-at {: place :}
+  from place place-first @ =  to place place-last @ = and  place place-raw @ and
+  if place else 0 then ;
+: lean-again ( stx opener-addr opener-u -- flag )
+  ww ww-again @ 0= if 2drop drop false exit then
+  2>r lean-place dup 0= if 2rdrop exit then
+  2r> word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
 
 \ ---- A term: its words, or Lean's.
 name-table: term-forms
@@ -150,8 +164,8 @@ defer sign-out ( stx -- )
 defer ident-out ( stx -- )
 defer term-out ( stx -- )
 : itself? ( stx -- flag )   \ Prop, _, ?_, Type*
-  dup children# 1 3 within if stx-text ['] itself words-for?
-  else drop false then ;
+  dup children# 1 3 within 0= if drop false exit then
+  dup 1 ctor-get own-kind? if stx-text ['] itself words-for? else drop false then ;
 : itself-out ( stx -- ) stx-text word-out ;
 \ A part of a term: from the column where the term begins, or two further in; and one that
 \ a word stands behind, in its line or, if it took several, below it.
@@ -171,29 +185,63 @@ defer term-out ( stx -- )
 : operand-count ( stx -- n | -1 )   \ -1: a part is a list
   {: stx :}  0 stx children# 0 ?do stx i child-of
     dup list? if 2drop -1 unloop exit then  operand? if 1+ then loop ;
+: other-word? ( c-addr u -- flag )   \ a word that the reader takes for something else
+  2dup spelling 0<> -rot field? or ;
 : known-notation? ( c-addr u n -- flag )
-  >r 2dup spelling if rdrop 2drop false exit then
+  >r 2dup other-word? if rdrop 2drop false exit then
   2dup name-like? if r> if 2drop false else takes-here 0= then exit then
   kind-of levels-of if drop levels# r> = else rdrop false then ;
 \ termConst_1 is the second notation with the sign of termConst: one word for both.
 : kind-word ( kind-addr kind-u -- c-addr u ) word-of without-number ;
+\ A kind that a file gave a name of its own, notation (name := k) .., has the word of its
+\ signs. (`convert` leaves it in Lean's words: it may be a form that has none here yet.)
+: signs-fit? ( stx -- flag )
+  dup kind-text levels-of if drop else drop false exit then
+  operand-count levels# =  binding-word other-word? 0= and ;
 : notation-form? ( stx -- flag )
-  dup kind-text kind-word dup 0= if 2drop drop false exit then
-  rot operand-count known-notation? ;
+  dup kind-text kind-word dup if rot operand-count known-notation? exit then
+  2drop  ww ww-again @ if signs-fit? else drop false then ;
 : ?term-out ( stx -- ) dup operand? if operand-out else drop then ;
 \ The word that the reader takes for a kind: _mod_ for term_Mod_, as its signs are.
-: notation-word ( kind-addr kind-u -- c-addr u )
-  kind-word {: a u :}  a u kind-of levels-of if drop else a u exit then
+: in-its-signs ( c-addr u -- c-addr' u' )
+  {: a u :}  a u kind-of levels-of if drop else a u exit then
   binding-word 2dup a u kinds-alike? 0= if 2drop a u then ;
+: signs-of ( kind-addr kind-u -- c-addr u ) levels-of if drop then binding-word ;
+: notation-word ( kind-addr kind-u -- c-addr u )
+  2dup kind-word dup if 2nip in-its-signs else 2drop signs-of then ;
+\ A word of rows.fs stands for one kind of node. If Lean named the kind by its signs, as
+\ term_On_, the word is these signs, whoever made them; else, as for if_then_else_, it is
+\ a form of Lean's or a library.
+: named-by-signs? ( kind-addr kind-u -- flag )
+  2dup s" term" string-prefix? if [char] _ byte-scan nip 0<> else 2drop false then ;
+: ?own-word ( stx c-addr u -- c-addr u )
+  2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
+  stx kind-text k n compare ?words
+  k n named-by-signs? 0= if stx 1 ctor-get own-kind? 0= ?words then  a u ;
 : notation-out ( stx -- )
-  dup 2 ctor-get ['] ?term-out array-each  kind-text notation-word sign-word-out ;
+  dup 2 ctor-get ['] ?term-out array-each
+  dup kind-text notation-word ?own-word sign-word-out ;
+term-forms ' itself-out has-words sorry
+\ A node of Lean's around one part, as the steps of a `do` with one term alone.
+: full-child ( stx i -- i' )   \ the next child with a token, else children#
+  begin 2dup swap children# < while 2dup child-of leaves# 0= while 1+ repeat then nip ;
+: sole-part ( stx -- stx' | 0 )   \ the only child with a token
+  dup 0 full-child 2dup 1+ full-child {: s i j :}
+  i s children# <  j s children# = and if s i child-of else 0 then ;
+: wraps-one? ( stx -- flag )
+  ww ww-again @ 0= if drop false exit then
+  dup 1 ctor-get own-kind? if sole-part 0<> else drop false then ;
+: wrapped-out ( stx -- ) sole-part term-out ;
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )
+: signs-form ( stx -- xt | 0 )
+  dup notation-form? if drop ['] notation-out exit then
+  wraps-one? if ['] wrapped-out else 0 then ;
 : shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
   dup itself? if drop ['] itself-out exit then
   dup sign-form? if drop ['] sign-out exit then
   dup binding-form? if drop ['] bound-out exit then
-  notation-form? if ['] notation-out else 0 then ;
+  signs-form ;
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup term-forms kind-value ?dup if nip else shaped-form then ;
@@ -219,6 +267,7 @@ defer bound-out ( stx -- )
   ww ww-longest-row off  locals# >r  ['] tried-alone line-alone nip
   r> names-back  ww ww-lines on ;
 :noname ( stx -- )
+  dup lean-opener lean-again if drop exit then
   dup lines? if in-one-line? else drop true then
   if false term-as exit then  dup bare term-form if line-again then  true term-as ;
 is term-out
@@ -327,7 +376,28 @@ term-forms ' vector-out has-words vecNotation
 : chosen-reading ( stx -- stx' )
   dup children# 0 ?do dup i child-of worded? if i child-of unloop exit then loop
   0 child-of ;
-: choice-out ( stx -- ) chosen-reading form-out ;
+\ Which of them Lean takes is known only when it has the types. So where the words of a
+\ text are written again, all must have the same tokens in the same groups; and where the
+\ words tell of a form of Lean's own, none may be a form that a file made.
+: ungrouped ( stx -- stx' ) ['] sole-part outermost ;
+defer grouped-alike? ( stx1 stx2 -- flag )
+: alike-from? ( stx1 i stx2 j -- flag )   \ their children from i and j on
+  recursive  {: s i t j :}  s i full-child t j full-child {: k m :}
+  k s children# = m t children# = 2dup or if and exit then  2drop
+  s k child-of t m child-of grouped-alike? 0= if false exit then
+  s k 1+ t m 1+ alike-from? ;
+:noname ( stx1 stx2 -- flag )
+  ungrouped swap ungrouped {: s t :}
+  s span-of t span-of d= if s 0 t 0 alike-from? else false then ; is grouped-alike?
+: fits-reading? ( chosen stx -- flag )
+  2dup grouped-alike? 0= if 2drop false exit then
+  swap dup itself? swap term-forms kind-value or
+  if 1 ctor-get own-kind? else drop true then ;
+: ?readings-alike ( stx chosen -- )
+  {: stx chosen :}  stx children# 0 ?do
+    chosen stx i child-of fits-reading? 0= ?words loop ;
+: choice-out ( stx -- )
+  dup chosen-reading  ww ww-again @ if 2dup ?readings-alike then  nip form-out ;
 term-forms ' choice-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
@@ -376,8 +446,6 @@ term-forms ' sort-out has-words type
 term-forms ' sort-out has-words sort
 
 \ ---- Variables. one, all: the words for a variable and for some of one type.
-: count-leaf ( n leaf -- n' ) drop 1+ ;
-: leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
 : variable-out ( leaf -- ) leaf-text ?one-name 2dup local+ word-out ;
 : names-out ( names one all -- )
   {: names one all :}
@@ -619,6 +687,7 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
 defer proof-out ( stx -- )   \ step-words.fs
 defer suffix-out ( stx -- )   \ arm-words.fs
 : given-out ( value -- )   \ behind := ; a program begins its lines in the first column
+  dup lean-opener lean-again if drop exit then
   dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean exit then
   dup s" do" kind-is? if 0 wr wr-indent !  false term-as else term-out then ;
 : simple-value-out ( stx -- )
@@ -672,11 +741,12 @@ command-forms ' lemma-out has-words lemma
 defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here has
 : general? ( stx -- flag ) command-forms kind-value 0= ;
 : command-form ( stx -- )
+  dup lean-opener lean-again if drop exit then
   dup command-forms kind-value ?dup if execute else general-out then ;
 : command-written ( stx -- )
   0 fresh-line  command-form  max-n comments-before ;
 : wording-ready ( c-addr u -- )
-  ww ww-text 2!  ww ww-lines on  -1 ww ww-closed !  slabs-ready none-taken
+  ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
   2 cells ww ww-comments slab-ready ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )

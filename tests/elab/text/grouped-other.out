@@ -1,12 +1,38 @@
-grouped-other.lf:11:31: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+grouped-other.lf:11:27: error: Lean does not read this command as its words say it. The text:
+\ With a · in it no parentheses can be put around 1 + 2: another function. Refused.
+open-scoped[ A ] in
+def of_dot  Nat Nat →  :=  · 2 + 3 ⊹ parens  end of_dot
+  Lean's reading, in words:
+open-scoped[ A ] in
+def of_dot
+  Nat Nat →
+:= · 2 3 ⊹ + parens
+end of_dot
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 grouped-other.lf:19:14: error: Ambiguous term
   (1 + 2) ⊹⊹ 3
 Possible interpretations:
   (1 + 2) ⊹⊹ 3 : Nat
   
   1 + 2 ⊹⊹ 3 : Nat
-grouped-other.lf:23:65: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
-grouped-other.lf:28:32: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+grouped-other.lf:23:61: error: Lean does not read this command as its words say it. The text:
+def two_ways  Nat Nat → explicit: f Nat explicit: n Nat  :=  n 1 ##  f $  end two_ways
+  Lean's reading, in words:
+def two_ways
+  Nat Nat → explicit: f
+  Nat explicit: n
+  Nat
+:= lean[ ( n ## 1 ) ]lean f $
+end two_ways
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+grouped-other.lf:28:23: error: Lean does not read this command as its words say it. The text:
+theorem as_argument  ' of_two 1 ⊚ 2 =  :=  rfl  end as_argument
+  Lean's reading, in words:
+theorem as_argument
+  lean[ of_two ⊚ 1 ]lean 2 =
+:= rfl
+end as_argument
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 grouped-other.lf:32:35: error: Function expected at
   f
 but this term has type

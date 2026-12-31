@@ -74,6 +74,7 @@ lf-text-private set-current
 4 constant in-end   \ only `end NAME` is missing
 begin-structure /reading
   2 cells +field rd-text
+  field: rd-begun               \ where the reading of the command began
   field: rd-at                  \ the text is read up to here
   field: rd-from  field: rd-to  \ the last token
   field: rd-floor               \ the stack's depth without values
@@ -211,7 +212,6 @@ $ab constant quote-opens   $bb constant quote-closes
   s" this is not one name: put blanks between names and signs," why+
   s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token here-place token ;
-: here-sign ( -- p ) here-token as-sign ;   \ a word of the text that is a sign of Lean's
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) here-place lean-sign ;
 
@@ -251,7 +251,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : signed ( a b level left right -- p )
   {: a b level left right :}  b right nothing placed {: b' :}
   level right whole
-  a left level placed part+ here-token made-by part+ b' part+ operands-marked ;
+  a left level placed part+ here-token as-notation part+ b' part+ operands-marked ;
 
 \ ---- Names: which are the command's own, and how many values one takes.
 : named-at? ( c-addr u slab k -- c-addr u slab flag )
@@ -289,7 +289,7 @@ $ab constant quote-opens   $bb constant quote-closes
   takes-of dup takes-unknown = if drop 0 then ;
 : takes ( c-addr u -- n ) takes-here ?one-count ;
 : name-value ( v1 .. vn c-addr u -- v )
-  ?open takes >r r@ ?values here-token as-name r> applied-to ;
+  ?open takes >r r@ ?values here-token r> applied-to ;
 : refuse-sign ( c-addr u -- )
   2dup name? if 2dup ?all-name then  s" '" why+ why+
   s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse ;
@@ -303,7 +303,7 @@ defer binding-sign? ( c-addr u -- flag )   \ rows.fs
 defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : binding ( b level right -- p )
   {: b level right :}  variable-taken  b right nothing placed {: v b' :}
-  level right whole  v part+ here-token made-by part+ b' part+
+  level right whole  v part+ here-token as-binding part+ b' part+
   dup operand-marked  b' operand-marked ;   \ (a : A) is no value
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if notation-value exit then
@@ -334,7 +334,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   ?open {: a u :}  1 ?values  a u field-of
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
-: itself ( -- v ) ?open here-token as-name ;
+: itself ( -- v ) ?open here-token ;
 : ?name ( c-addr u -- )
   2dup name? 0= s" a name must stand here" ?refuse  ?all-name ;
 : name-token ( "name" -- c-addr u ) next-token 2dup ?name ;
@@ -547,7 +547,7 @@ lf-text set-current
 : bad-place ( c-addr u -- from | -1 )
   over >r 0 -rot ['] line-bad lines-each  dup if r> - else r> 2drop -1 then ;
 : command-read ( c-addr u from -- n )
-  reading-new depth rd rd-floor !
+  dup rd rd-begun !  reading-new depth rd rd-floor !
   ['] command-made catch ?dup if refused text-refused exit then
   if text-command else text-ended then ;
 : command-text ( -- c-addr u ) rd rd-command @ made-text ;

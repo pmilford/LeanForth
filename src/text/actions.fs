@@ -84,7 +84,7 @@ act-words these-names while repeat dbg_trace assert! debug_assert! break continu
   if parenthesized else alone then ;
 : run ( v -- ) ?act-value act-value step+ ;   \ do-run
 : lean-act ( p -- ) >r ?bare-act r> wrapped step+ ;   \ do-lean[ ... ]lean
-: plain-act ( -- ) ?bare-act here-sign step+ ;   \ break, continue
+: plain-act ( -- ) ?bare-act the-token stands-for step+ ;   \ break, continue
 \ Lean's return wants its value in its own line, a Lean text too.
 : beside ( v -- v ) dup leftmost piece piece-inline on ;
 : returned ( | v -- )   \ do-return

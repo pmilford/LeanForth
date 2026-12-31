@@ -423,6 +423,10 @@ lf-lib set-current
 \ The characters (code points) of valid UTF-8 addr u: its bytes that do
 \ not continue a sequence (10xxxxxx), as Lean counts a column.
 : utf8-count ( addr u -- n ) 0 -rot bounds ?do i c@ $c0 and $80 <> - loop ;
+\ At most the first n bytes of valid UTF-8 addr u, and no part of a character.
+: utf8-cut ( addr u n -- addr n' )
+  2dup > 0= if drop exit then
+  nip begin 2dup + c@ continuation? over 0<> and while 1- repeat ;
 lf-lib-private set-current
 
 \ Decoding the valid sequence of n bytes at addr (n as utf8-length gave

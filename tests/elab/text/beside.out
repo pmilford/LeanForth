@@ -22,7 +22,20 @@ B.termSeven: accepted; axioms: none; uses 371 imported constants, all checked in
   type: Lean.ParserDescr
 alone: accepted; axioms: none; uses 26 imported constants, all checked in this run
   proved: Nat.add 7 1 = 8
-Can change what the words after it mean: namespace (2), lean[ (7), open (5); the first at 2:0
-accepted: 11 declarations and 11 more the elaborator made for them; refused: 0
-imported constants: 823 reached and checked in this run; the other 65149 were not reached and not checked
+termN: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.ParserDescr
+arrow: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ (x : Nat), x = x
+paired: accepted; axioms: propext; uses 265 imported constants, all checked in this run
+  type: (n : Nat) × Fin n
+all_of: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ (x y : Nat), x + y = y + x
+pattern: accepted; axioms: none; uses 41 imported constants, all checked in this run
+  proved: (fun (x : Nat × Nat) => pattern.match_1 (fun (x : Nat × Nat) => Nat) x fun (a b : Nat) => a + b) (1, 2) = 3
+    uses of this file: pattern.match_1
+has_field: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: [1, 2].length = 2
+Can change what the words after it mean: namespace (2), lean[ (9), open (5), notation (1); the first at 2:0
+accepted: 17 declarations and 15 more the elaborator made for them; refused: 0
+imported constants: 871 reached and checked in this run; the other 65101 were not reached and not checked
 status 0
