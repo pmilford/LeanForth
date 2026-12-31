@@ -39,6 +39,13 @@ paragraph you need. A rule change goes into both.
   final head: `make tier` (it picks the suite by what the branch touches and reuses recorded passes). `make daily` runs
   by itself, once a night and before a tag. Every run is under `ulimit -u 1200`. A worktree has no `.tools`: pass
   absolute `GFORTH=` and `LEAN=`, never create or link one. Details: `docs/development/TESTING_STRATEGY.md`.
+- **Large work packages** (owner, 2026-12-31, asked four times): an agent gets a whole result (design, code, tests,
+  pages, answers to the review), not a step; a batch holds several finished parts or one large one, with one review of
+  the joins, one done check and one full run.
+- **Order before the one full run:** reviews answered, planted faults, `scripts/pre-tier.sh`, `make cover-changed` and
+  the done check clean; after it only documents change. Nothing starts without a memory limit; when memory is short,
+  wait, do not restart. **After every batch** list what failed or ran twice by cause (memory, time limit, stale test
+  data, unchanged code tested again) in `.claude/work/RETRO.md` and repair the method, not only the test.
 - **"110% coverage":** every new or changed word has tests in each class that applies (pass and fail with every outcome,
   malformed input, interfaces, workflows, resources, state and rollback, regressions) and a planted fault in
   `tests/mutants/` for each risky word. **No coverage debt:** a never-run branch is tested in the branch that adds it, or
@@ -66,6 +73,8 @@ paragraph you need. A rule change goes into both.
   high effort, both stated at the start. Opus for Forth code, reviews, designs, kernel work and the language reference;
   Sonnet for done checks, scripts, test vectors and routine documentation.
 - **Commit as you go; push `main` only with `scripts/push.sh`**, at checkpoints every two to three hours, without asking.
+- **Merge without asking** (owner, 2026-12-31) when reviews, full run and done check are clean, then report. What the
+  review gates below give to the owner is asked early, with the design, so that a finished batch does not wait.
   Never force-push or rewrite pushed history. GitHub CI is off; the script runs its jobs locally.
 - **The owner must approve:** GitHub authentication, remotes, tags, external services, destructive actions, privileged
   installs, new runtime or network dependencies.

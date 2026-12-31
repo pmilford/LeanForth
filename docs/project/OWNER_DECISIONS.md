@@ -2778,3 +2778,9 @@ Written down by the agent that joins the branches; the coordinating agent asked 
 - Known limits, which stay and are named in the pages: a variable that a pattern binds, with the name of a function, reads as that function (plan 9.4.10m), and the four things that the check of the texts does not compare
   ([LF_TEXT.md](../user/LF_TEXT.md): which variable or constant a name is; the grouping inside `lean[ ... ]lean`; what a sign means; `macro_rules` and `elab_rules`).
 - Not covered: anything that the question does not name. The module files of `Std`, `Lean` and Mathlib by `build`, seeds of our own and the next words for programs are not in the batch.
+
+## Merging, larger work packages, the test method; two studies (2026-12-31)
+
+The owner, about 11:37: "add to your instructions you can merge yourself more frequently. also add to the instructions to work on larger work packages. also add to the instructions to review the failed test methodologies and improve the testing - for example, repeatedly running out of memory and restarting, and there were other similar issues - retesting unchanged code for example." Written into `AGENTS.md` and `WORKING_RULES.md` ("Large work packages", "Review the test method after every batch", "Merge without asking"). How the first is read: the merge and the push of a clean batch need no question any more; what the review gates give to the owner is still asked, early, with the design. The owner was told so the same day.
+
+About 12:25 and 12:43, for the plan: other Forth systems as hosts, apart from the current work (row 9.4.1), and a review of what has changed in Lean, Mathlib, Physlib and the base libraries since our pinned versions (row 9.4.11).
