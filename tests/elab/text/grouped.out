@@ -44,7 +44,9 @@ in_a_row: accepted; axioms: none; uses 9 imported constants, all checked in this
   proved: ∀ {a b c : Nat}, a = b → b = c → a = c
 side_by_side: accepted; axioms: none; uses 0 imported constants, all checked in this run
   proved: ∀ {a b c : Prop}, ((a → b) → c) → (a → b) → c
+behind_a_name: accepted; axioms: propext, Quot.sound; uses 1510 imported constants, all checked in this run
+  proved: ∀ (n : Nat), n + 1 > 0
 Can change what the words after it mean: namespace (1), postfix (2), notation (4), prefix (1), infixl (4), open-scoped[ (4), lean[ (2), open (1); the first at 4:0
-accepted: 22 declarations and 19 more the elaborator made for them; refused: 0
-imported constants: 810 reached and checked in this run; the other 65162 were not reached and not checked
+accepted: 23 declarations and 20 more the elaborator made for them; refused: 0
+imported constants: 1849 reached and checked in this run; the other 64123 were not reached and not checked
 status 0

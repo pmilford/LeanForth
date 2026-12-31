@@ -403,7 +403,8 @@ lf-text set-current
 \ name or not, or a node over those bytes (a node after its tokens); a name does not meet
 \ a sign. unmet ( -- place | 0 ) the first place that is not met as it should be.
 \ sign-owned ( at from to -- ): the token at `at` is a sign of the tree's node over
-\ from .. to, or one of a row of them, sign-in-row. misgrouped ( -- place | 0 ) the
+\ from .. to, or one of a row of them, sign-in-row, or one with `h :` before its values,
+\ sign-behind-name. misgrouped ( -- place | 0 ) the
 \ first sign with values that does not make, in each reading that the tree has, the
 \ value which the words made of it.
 : token-met ( from to name? -- )
@@ -437,6 +438,7 @@ lf-text-private set-current
   over if drop exit then  dup misfits? if nip else drop then ;
 lf-text set-current
 : unmet ( -- place | 0 ) 0 ['] unmet-one places-each ;
+: spans-end? ( from to p -- flag ) ends? nip ;
 : within-token? ( from to -- flag ) 1- place# swap place# = ;
 \ (One reading of several that gives it another value counts.)
 : fits! ( flag place -- )
@@ -446,6 +448,7 @@ lf-text set-current
   p from to within-token? 0= and if from to p xt execute place fits! then ;
 : sign-owned ( at from to -- ) ['] spans? sign-told ;
 : sign-in-row ( at from to -- ) ['] spans-rest? sign-told ;
+: sign-behind-name ( at from to -- ) ['] spans-end? sign-told ;
 : misgrouped ( -- place | 0 ) 0 ['] misfit-one places-each ;
 
 text-close

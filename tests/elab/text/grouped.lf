@@ -46,3 +46,9 @@ theorem side_by_side
   a b → c → explicit: h
   a b → c →
 := h end side_by_side
+\ The = behind a name of generalize is in one node with the name.
+theorem behind_a_name  Nat explicit: n  n 1 + 0 >
+:= by
+  n 1 + m = equation: h by-generalize
+  by-omega
+end behind_a_name
