@@ -81,6 +81,8 @@
 \   ks-insert ( kenv -- kenv' )  the very ConstantInfos of the last run, ok or relaxed,
 \       added to kenv (consumed) in their order by Lean's own lean_environment_add, each
 \       kept as its slot's owner
+\   ks-put ( kenv i -- kenv' )  the i-th of them alone (from 0), when Lean's map gets them
+\       in another order than the step's: ks-keep first, then each of them once
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
@@ -844,7 +846,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 : ks-keep ( -- )
   cinfos# 0 ?do i own@ ks-slot i + inserted! loop ;
-: ks-insert ( kenv -- kenv' ) ks-keep cinfos# 0 ?do i own@ counted environment-add loop ;
+: ks-put ( kenv i -- kenv' ) own@ counted environment-add ;
+: ks-insert ( kenv -- kenv' ) ks-keep  cinfos# 0 ?do i ks-put loop ;
 : ks-deps ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}
   s lf-slot-count @ 0 ?do i s lf-dep-at xt execute loop ;

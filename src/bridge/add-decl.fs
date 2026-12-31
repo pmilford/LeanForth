@@ -744,13 +744,14 @@ texts-end constant exc-reasons
 \ Whom the ConstantInfos of a step that was not refused are shown to (an Array, borrowed),
 \ in the task that adds them: cli/warm-marks.fs.
 defer step-shown ( infos -- )  ' drop is step-shown
-\ Each of them into Lean's map, in the step's order.
-: accepted ( -- kenv' true )
-  kd kd-run @ step-shown  kd kd-kenv @ 0 kd kd-kenv ! ks-insert give-back true ;
+\ Each of them into Lean's map, by put ( kenv -- kenv' ).
+: accepted ( put -- kenv' true )
+  kd kd-run @ step-shown  kd kd-kenv @ 0 kd kd-kenv !  swap execute  give-back true ;
 \ (Lean's map takes what passed the relaxed check too.)
 : stood? ( outcome -- flag ) ok? ks-relaxed? or ;
-: judged ( outcome -- r flag )
-  dup stood? if drop accepted else outcome-exc failed then ;
+: judged-by ( outcome put -- r flag )
+  over stood? if nip accepted else drop outcome-exc failed then ;
+: judged ( outcome -- r flag ) ['] ks-insert judged-by ;
 : decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
 \ Lean's checks, then what it needs, then the kernel's.
 : simple ( decl -- r flag )
@@ -796,11 +797,27 @@ defer step-shown ( infos -- )  ' drop is step-shown
 \ accepts, or finds a name declared: it sees only the visible constants.
 : recs-taken ( -- exc | 0 ) ib-recs [: ( val -- exc | 0 ) val-name taken ;] array-first ;
 : names-last? ( outcome -- flag ) stood? ks-code lf-diag-already-declared = or ;
+\ The order in which Lean's kernel adds a block: all types, all constructors, all
+\ recursors; but with nested types (inductive.cpp:1290-1314) each type with its
+\ constructors and its recursor, then the nested types'. It shows in a module file, where
+\ two names of the block share a node of Lean's map (as in Grind/Arith/Cutsat/Types).
+: recs-from ( -- i ) own-types# ib-ctors array-size + ;
+: ctors-of# ( k -- n ) ib-types swap array-uget-borrowed ind-ctors list-length ;
+: puts ( kenv i n -- kenv' ) bounds ?do i ks-put loop ;
+: type-put ( kenv c k -- kenv' c' )   \ c: the constructors before it
+  {: c k :}  k ks-put  own-types# c + k ctors-of# puts  recs-from k + ks-put
+  c k ctors-of# + ;
+: nested-put ( kenv -- kenv' )
+  ks-keep  0 own-types# 0 ?do i type-put loop drop
+  recs-from own-types# +  ib-recs array-size own-types# - puts ;
+: block-put ( kenv -- kenv' )
+  ib-recs array-size own-types# > if nested-put else ks-insert then ;
+: block-judged ( outcome -- r flag ) ['] block-put judged-by ;
 : built ( built? -- r flag )
   0= if without-recs unbuilt exit then
   true block-run
   dup names-last? if recs-taken ?dup if nip failed exit then then
-  dup stood? if ks-warned? if drop warned-exc failed exit then then judged ;
+  dup stood? if ks-warned? if drop warned-exc failed exit then then block-judged ;
 : block-refusal ( decl -- exc | 0 )   \ before the kernel is asked
   block-audit ?dup if exit then  first-type named! block-needs ;
 : block ( decl -- r flag )
