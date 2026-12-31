@@ -674,6 +674,10 @@ T{ s" One.json" out-file slurp-file s\" \"name\":\"/proc/self/cwd/here\",\"answe
 s\" - Base\nran One s\" Base.olean\" in-out-there? s\" Two.olean\" in-out-there? 0= and needs sends One" s" a/One.lean" pack-source
 s\" - Base\nran Two sends Fine" s" b/Two.lean" pack-source
 T{ s" Two" packed drop runs 2drop drop  three  s" One.json" out-file slurp-file s\" \"asked\":[]" holds -> 0 false true false true }T
+\ (The same with the other module made first: that file is the shorter one, and one is made at a time.)
+: longer ( c-addr u -- c-addr u' ) s"  \ " s+ here 3000 2dup blank dup allot s+ ;
+s\" - Base\nran One s\" Two.olean\" in-out-there? 0= needs sends One" longer s" a/One.lean" pack-source  out-gone
+T{ s" One Two --jobs 1" packed  runs 2drop drop  s" Two: accepted" s" One: accepted" before?  s" One: accepted" said? -> 0 true true }T
 \ What its imports import is there too. DIR by a link from elsewhere: refused, and that fits no later run.
 s\" - One\nran Two s\" Base.olean\" in-out-there? needs 1 ends saw-base" s" b/Two.lean" pack-source
 T{ s" Two" packed runs  s" saw-base" said? -> 1 false false true true }T
