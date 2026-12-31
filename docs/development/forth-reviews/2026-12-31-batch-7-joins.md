@@ -108,3 +108,5 @@ src/bridge/expr.fs, src/cli/{statement,text-out}.fs, src/lib/bytes.fs. **Verdict
 - **Reuse and style:** duplicates (192 groups, none new), library callers, the index of words and the style ratchet hold; the text side's 33 files: 2,179 words, none over 5 lines.
 Run at nice 15, at most two at a time, on a private copy (`review-joins/t2`): the tests named, `tests/lib/bytes.fs`, two faults, ten small runs. Not run: `test-text` and `elab_text.py`, coverage,
 the tier, pinned Lean, Mathlib. The recorded runs at this head (`focus-27a2e8388`) were not through when I finished. The owner's yes for ADR 0041 is still needed, and this review does not replace it.
+
+**`27a2e8388..d2f6a7937`, src/text/words.fs (2026-12-31, by reading alone, nothing run): GO.** `lean-again` (`2r> 2drop` for `2rdrop`) and `notation-word` (the kind in locals, no `2nip`) leave the same results on both branches, call the same words with the same arguments in the same order, and so THROW the same; CATCH puts the new locals frame back.

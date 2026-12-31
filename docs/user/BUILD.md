@@ -27,7 +27,7 @@ It ends after about a minute (M 2026-12-30: 68 s with four jobs, 75 s with two) 
 
 ```text
 Init.Prelude: accepted: 2287 constants; passed Lean's relaxed check: 53
-  resting on an axiom that is not one of Lean's three: 1; such axioms declared here: sorryAx
+  resting on an axiom that is not one of Lean's three: 1 (on sorryAx: 1); such axioms declared here: sorryAx
 Init.Coe: accepted: 158 constants
 ...
 asked for: Init, with -D interpreter.prefer_native=false -D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true
