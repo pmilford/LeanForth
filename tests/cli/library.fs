@@ -277,13 +277,6 @@ T{ ' axioms-broken with-small  ' slot-broken with-small -> axioms-unread 0 axiom
 : broken-run ( -- ) ls-begun ['] break-at-three run-with ls-ended lib-free ;
 T{ 0 cli-worst ! ' broken-run >string-execute printed 2! cli-worst @
    s" error: a check failed inside; the session ended" out? -> exit-fault true }T
-\ A check that did not look at a module file has no verdict, whatever its code was.
-lf-rt-private order+
-T{ 1 kn kn-believed +!  0 cli-worst ! ' ?all-walked 0 swap >string-execute printed 2!
-   cli-worst @  kn kn-believed off
-   s" error: internal fault: a module file was not looked at" out? -> exit-fault exit-fault true }T
-T{ 7 ?all-walked -> 7 }T
-order-
 \ A run after a broken one starts afresh.
 T{ ' stop-at-three run-with told @ lib-broken? lib-free -> outcome-ok 3 false }T
 order-

@@ -17,6 +17,11 @@
 \   keeping-ready ( -- )  after; kept-placed ( -- )  then kept-path is known
 \   modules-begun ( -- )  then the modules of the run are read, and modules-ended ( -- )
 \       reads the file, also before any code of a Lean file runs
+\   rows-ready ( -- )  the rows of what it read put, when the modules are in their index
+\   keeping-ended ( -- )  the rows of this run written; a run that goes on does it when
+\   saving-due? ( -- flag )  the last time is a minute ago
+\   keeping? ( -- flag )  proofs can be kept in this run
+\   unwritten-why ( -- c-addr u )  why the rows were not written, or an empty text
 \   unread-why ( -- c-addr u )  why no proof of an earlier run is used, or an empty text:
 \       also when this run's own rows are (kept-why is empty then: a list of files)
 \   kept-path ( -- c-addr u )  the file
