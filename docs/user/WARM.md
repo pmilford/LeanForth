@@ -246,6 +246,10 @@ tactics take Lean itself about 1.3 s.
   The first attempt when no proof of the imports is kept yet took 10, 16 and 42 s.
 - `leanforth elab --kept`, a later run, measured earlier the same day: 13 s and 33 s.
 
+**Later attempts are quicker than the first** (since 2026-12-31). What an attempt needed for the first time, Lean's functions compiled and constants of the imports looked at,
+the waiting process has ready for the next ones; `ms.elaborate` shows it. It makes them ready after the answer, for a second at most. With `import Lean` and `omega` the elaboration took 0.24 s in place of 0.66 to 0.9,
+with `import Mathlib` and `ring` 0.6 to 0.9 s in place of 1.1 to 1.2 (a busy machine). An attempt that others go on from (`keep`) does not teach. Nothing of a verdict rests on it: the check is made by another process.
+
 **With [machine code](../design/MACHINE_CODE.md)**, which came after that table (the checker still ran as Forth then; it is machine code too since, and `--no-machine-code` runs all as Forth), against `--no-machine-code`, taken in turns on the same day
 with all 10 processors busy (load 11 to 13), medians of 10 attempts each, 6 accepted and 4 wrong, seconds by the clock (processor time): small import 3.9 (3.4)
 against 5.0 (4.4), ready after 10.5 against 12.8; `import Mathlib` 6.0 (5.1) against 7.2 (6.3), ready after 31 against 37. So 19 to 23 % less processor time, and the same answers.
