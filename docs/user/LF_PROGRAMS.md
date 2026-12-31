@@ -241,8 +241,8 @@ simproc_decl twoIsOne                                      simproc_decl twoIsOne
   counts as *mixed*. With a term or a step of more than one word it stays Lean text, *still Lean*, between `lean[` and `]lean`, and so does one with a value behind `:=` or `=>` outside of round brackets: `mutual ... end`, `elab ... => f`. You can write a command this way that has no words of its own; what it does is Lean's. `theorem[[ ... ]]`, `open[[ ... ]]` or `attribute[[ ... ]]` are refused: these have words. An action, a command or a step of `conv` inside a command is a program, however short: `run_cmd do return` stays Lean text.
 - **What such a command changes.** `syntax`, `COMMAND[[ ]]` and `open` can change how the lines behind them are read. The reader asks Lean's grammar as it is at each command, so a sign that the line before has defined is known in the next one. The report names each word that can do this
   ([Can change what the words after it mean](LF_TEXT.md#what-the-report-says)).
-- **Names that Lean makes up.** `register_option`, `register_simp_attr` and their like define a program that runs when the file is imported, a constant named `initFn._@.MODULE.N._hygCtx._hyg.K`, where N is made from the characters of the command. The LeanForth text has other characters, so `--compare` finds these constants under other names:
-  `only here` and `only in Lean's`, status 7. All else is equal (`options.lf`).
+- **Names that Lean makes up.** `register_option`, `register_simp_attr` and their like define a program that runs when the file is imported, a constant named `initFn._@.MODULE.N._hygCtx._hyg.K`, where N is made from the characters of the command. The LeanForth text has other characters, so `--compare` finds these constants under other names.
+  It counts them as Lean's when nothing else differs, and names them apart: [`equal but for a made-up number in its own name`](ELAB.md#programs-of-a-command) (`options.lf`, `initialize.lf`).
 
 ## What does not go
 

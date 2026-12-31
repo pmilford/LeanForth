@@ -2,7 +2,7 @@ import Lean
 open[ Lean Meta ]
 
 /-! Commands that run a program when the file is imported. Lean gives that program, a constant, a name with a number
-made from the command's characters: in the text another one (docs/user/LF_TEXT.md). -/
+made from the command's characters: in the text another one (docs/user/ELAB.md, `--compare`). -/
 
 register_option options.loud
   Bool := struct[ field defValue := true field descr := "how loud" ] end options.loud
@@ -16,4 +16,4 @@ def loudness
   Bool
 := options.loud.defValue
 end loudness
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 8b8d88254bd4ba88b419e408860ec6534b91f78b79c2fcfaf386756f0571704f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 2ef86006422a8e0cb86059281c6408dd73e85e9fa43c2932e48cfe76a34f9a21

@@ -14,7 +14,7 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered", "noted", "quoted", "placed"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean", "renumbered", "noted", "quoted", "placed", "renamed"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
         "otherBinders": {"$ref": "#/$defs/group"},
@@ -25,7 +25,8 @@
         "renumbered": {"$ref": "#/$defs/group", "description": "equal but for the numbers in names that Lean makes up while it elaborates, as for the variable of fun _; for a .lf file they count as the same"},
         "noted": {"$ref": "#/$defs/group", "description": "theorems equal but for a position note, the number by which Lean notes in a proof by termination_by where a recursive call stands in the file (and for such numbers in names); for a .lf file they count as the same"},
         "quoted": {"$ref": "#/$defs/group", "description": "Lean's helpers of a sign, local or not (definitions of type Lean.Macro with Lean's name for them), equal but for the numbers in names that Lean makes up, at least one of these names written out in the helper as data (Lean.Name.mkStr, Lean.Name.mkNum); they count as the same for a .lf file, not for a Lean file"},
-        "placed": {"$ref": "#/$defs/group", "description": "equal but for the line and the column that Lean writes into the term of panic!, unreachable! and assert! (panicWithPosWithDecl, panicWithPos), and for made-up numbers in the names of bound variables; they count as the same for a .lf file, not for a Lean file"}
+        "placed": {"$ref": "#/$defs/group", "description": "equal but for the line and the column that Lean writes into the term of panic!, unreachable! and assert! (panicWithPosWithDecl, panicWithPos), and for made-up numbers in the names of bound variables; they count as the same for a .lf file, not for a Lean file"},
+        "renamed": {"$ref": "#/$defs/group", "description": "for a .lf file: constants that Lean named, equal but for the number in that name that is made from the characters of the command (initFn._@.MODULE.N._hygCtx._hyg.K, the program of initialize or register_option); the names are the file's own. Each number goes with one of Lean's in the whole file, and what `initialize` fills with which program is the same in the same order"}
       }
     }
   },

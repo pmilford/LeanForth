@@ -150,7 +150,7 @@ lf-bridge-private set-current
 : block-params# ( -- n )
   ib ib-decl @ 1 ctor-get dup scalar? 0= if why-hidden stop then unbox ;
 : ind-types ( -- list ) ib ib-decl @ 2 ctor-get ;
-: name-type ( x -- name type ) dup 0 ctor-get swap 1 ctor-get ;
+: name-type ( x -- name type ) pair-parts ;
 : own? ( name -- flag ) ib ib-names @ member? ;
 : unsafe-block? ( -- flag ) ib ib-decl @ 3 cells ctor-get-uint8 0<> ;
 

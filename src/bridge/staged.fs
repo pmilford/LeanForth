@@ -32,6 +32,9 @@
 \   staged-same-name? ( d1 d2 -- flag )
 \   staged-sorry? ( d -- flag )  its type is `sorryAx P true`, for some P
 \   staged-how ( d1 d2 -- how )  how two constants of one name compare
+\   staged-renamed? ( d1 d2 -- flag )  an axiom, a definition, a theorem or an opaque
+\       constant and another are one but for names that renamed.fs's name-renamed? takes
+\       for one: of constants, of variables, and written out as data
 \   staged-theorem? ( d1 d2 -- flag )  module-parts.fs's same-theorem? of the two
 \   staged-free ( -- )
 \
@@ -48,6 +51,7 @@ require ../lib/slab.fs
 require ../import/stage.fs
 require ./export.fs
 require ./compare.fs
+require ./renamed.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -63,6 +67,7 @@ begin-structure /sd
   field: sd-cinfos             \ the ConstantInfos being written (borrowed)
   field: sd-named              \ true: alike? asks of the binders too (renumbered?)
   field: sd-also               \ 0, or xt ( e1 e2 -- flag ): alike too (with-also?)
+  field: sd-renames            \ true: names compare by name-renamed? (by-name)
 end-structure
 /sd context-record: sd
 10 constant sd-log2            \ the stage's first table: 2^10 expressions
@@ -161,10 +166,12 @@ lf-bridge-private set-current
 : pair! ( e1 e2 -- ) sd sd-pairs duo-claim ?room drop ;
 \ Their binders' kinds are one, and their names but for numbers (level.fs's like-name?).
 : head-name ( head -- name ) head-payload held-tier tier-name ;
+: by-names? ( -- flag ) sd sd-renames @ ;
 : heads-alike? ( head1 head2 -- flag )
-  2dup = if 2drop true exit then
+  2dup = by-names? 0= and if 2drop true exit then
   2dup ['] head-tag 2each <> if 2drop false exit then
-  ['] head-name 2each 2dup like-name? >r dec dec r> ;
+  by-names? if ['] name-renamed? else ['] like-name? then
+  >r ['] head-name 2each r> of-both ;
 : names-fit? ( e1 e2 -- flag )
   dup shape@ dup lam-node < swap let-node > or if 2drop true exit then
   [: held-tier expr-head@ ;] 2each heads-alike? ;
@@ -210,6 +217,25 @@ defer alike? ( e1 e2 -- flag )
   ['] a@ 2each numbers-off >r numbers-off r> and if alike? else 2drop false then ;
 : same-or-also? ( e1 e2 -- flag )
   2dup = if 2drop true exit then  sd sd-also @ ?dup if execute else 2drop false then ;
+\ Under a renaming two nodes of one number are not therefore alike: a name in both can
+\ hold a number that goes with another. Names decide; other leaves are alike by number.
+: names-one? ( id1 id2 -- flag )
+  [: held-tier tier-name ;] 2each ['] name-renamed? of-both ;
+: constants-one? ( e1 e2 -- flag )
+  2dup ['] b@ 2each = >r  ['] a@ 2each names-one? r> and ;
+: const? ( e -- flag ) tag@ tag-const = ;
+: name-written ( e -- name | 0 )
+  dup numbered-name? over 2 s" Lean.Name.mkStr" calls? or 0= if drop 0 exit then
+  quoted-most swap plain-expr nip dup if dup quoted-name swap dec then ;
+: by-name-written ( e1 e2 -- flag true | e1 e2 false )
+  2dup ['] name-written 2each  2dup 0<> swap 0<> and {: both? :}
+  ['] name-renamed? of-both both? if nip nip true else drop false then ;
+: by-name ( e1 e2 -- flag true | e1 e2 false )
+  2dup ['] const? 2each and if constants-one? true exit then
+  over shape@ 0= if = true exit then  by-name-written ;
+: decided? ( e1 e2 -- flag true | e1 e2 false )
+  by-names? if by-name exit then
+  2dup same-or-also? if 2drop true true else false then ;
 : bodies-alike? ( e1 e2 -- flag ) [: held-tier expr-body@ ;] 2each alike? ;
 : parts-alike? ( e1 e2 -- flag )
   2dup ['] a@ 2each alike? 0= if 2drop false exit then
@@ -221,14 +247,13 @@ defer alike? ( e1 e2 -- flag )
   2dup same-shape? 0= if 2drop false exit then
   sd sd-named @ if names-fit? else 2drop true then ;
 :noname ( e1 e2 -- flag )
-  2dup same-or-also? if 2drop true exit then
+  decided? if exit then
   2dup heads-fit? 0= if 2drop false exit then
   2dup pair-known? if 2drop true exit then
   2dup parts-alike? dup if -rot pair! else nip nip then ;
 is alike?
 : field-alike? ( e1 e2 -- flag )   \ a field may have no expression
-  2dup = if 2drop true exit then
-  2dup none? swap none? or if 2drop false else alike? then ;
+  2dup none? swap none? or if = else alike? then ;
 \ The flags that say what a constant is: not its group mark, nor the stage's own mark.
 staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 3 hints-shift lshift invert constant hints-dropped
@@ -287,7 +312,27 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 : quoted? ( d1 d2 -- flag )
   2dup ['] staged-sign? 2each and leans-own? and
   if ['] names-in-both? with-also? else 2drop false then ;
+\ The other data of these kinds is one list of names (its "all") or, of an axiom, none.
+: name-at? ( t1 t2 i -- t1 t2 flag )
+  >r 2dup r@ swap tuple@ swap r> swap tuple@ swap names-one? ;
+: lists-one? ( t1 t2 -- flag )
+  2dup none? swap none? or if = exit then
+  2dup ['] long 2each <> if 2drop false exit then
+  dup long ['] name-at? all? nip nip ;
+: renamed-parts? ( d1 d2 -- flag )
+  2dup ['] staged-params@ both@ <> if 2drop false exit then
+  2dup ['] staged-more@ both@ lists-one? 0= if 2drop false exit then
+  2dup ['] staged-type@ both@ alike? 0= if 2drop false exit then
+  ['] staged-value@ both@ field-alike? ;
+: with-names? ( d1 d2 -- flag )
+  true sd sd-renames !  ['] renamed-parts? true sd sd-named cell-with
+  false sd sd-renames ! ;
+: simple? ( d -- flag ) staged-kind kind-opaque 1+ u< ;
 lf-bridge set-current
+: staged-renamed? ( d1 d2 -- flag )
+  2dup ['] simple? 2each and 0= if 2drop false exit then
+  2dup same-marks? 0= if 2drop false exit then
+  sd sd-pairs duo-free  with-names?  sd sd-pairs duo-free ;
 : staged-theorem? ( d1 d2 -- flag )
   2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
 lf-bridge-private set-current

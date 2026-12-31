@@ -107,6 +107,7 @@ require ../bridge/units-compare.fs
 require ../bridge/believed.fs
 require ../bridge/text-imports.fs
 require ../bridge/compare.fs
+require ../bridge/paired.fs
 require ../bridge/times.fs
 require ../bridge/load-ahead.fs
 require ./elab-output.fs
@@ -387,6 +388,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   value-option ?exit  seeds-option ?exit  usage ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
+: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 \ "All constants are Lean's" beside unchecked imports would read as a full check.
 : ?untrusted ( compared? -- )
   el el-trust @ and 0= if exit then
@@ -570,6 +572,15 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   el el-module @ 0= if exit then
   el el-final @ counted exported-level no-entries io-mk-world make-module-data
   exit-fault io-value el el-public ! ;
+\ What `initialize` leaves in the module file that Lean's writer would make of a LeanForth
+\ text, for --compare: made here for the same reason. Where the writer fails, nothing.
+2 constant whole-level   \ OLeanLevel.private
+: written-data ( -- r )
+  el el-final @ counted whole-level 0 box io-mk-world make-module-data ;
+: inits! ( -- )
+  compare? lf-file? and 0= if exit then
+  written-data dup io-result-is-ok 0= if dec exit then
+  io-result-take-value dup init-entries inits-told dec ;
 \ Whether the file is a module its text says, read before any code of it runs. Lean's
 \ writer and setExporting ask a copy of that in the final Environment, the bridge the one
 \ in the kernel's Environment: Lean code can change either.
@@ -608,7 +619,7 @@ defer statements-handed ( -- )  ' noop is statements-handed
 \ -o: the LeanForth text made of the file is written (cli/text-out.fs).
 defer writing-begun ( -- )  ' noop is writing-begun
 defer text-out ( -- )  ' noop is text-out
-: ?final-told ( -- ) el el-final @ if ?own-header public! statements-made then ;
+: ?final-told ( -- ) el el-final @ if ?own-header public! inits! statements-made then ;
 \ What Lean needs before the file's text, the module files of its imports among it; done
 \ already in a process that goes on from the imports of this very header
 \ (cli/warm-attempt.fs).
@@ -1076,7 +1087,7 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
 texts+ equal otherBinders otherProof different onlyHere onlyInLean renumbered noted
-texts+ quoted placed
+texts+ quoted placed renamed
 texts-end constant cmp-keys
 texts-begin
 s" equal" text, s" equal but for binders or hints" text,
@@ -1086,6 +1097,7 @@ s" equal but for numbers in names that Lean makes up" text,
 s" equal but for a position note" text,
 s" equal but for a made-up number in a name that is quoted in it" text,
 s" equal but for the place of a panic" text,
+s" equal but for a made-up number in its own name" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
 : j-how ( how loose? -- )
@@ -1097,7 +1109,6 @@ texts-end constant cmp-texts
 \ A LeanForth text is another text than the Lean file: other parentheses, for one, and
 \ Lean counts those in the names it makes up; and other places of what it notes the place
 \ of. For a Lean file such a difference is a fault.
-: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
 : leans? ( -- flag ) lf-file? if compared-alike? else compared-same? then ;
 \ (A final run's report goes into a list that is the same on every machine: no path.)
 : compared-file ( -- c-addr u ) el el-olean 2@ final-run? if file-part then ;
@@ -1141,11 +1152,13 @@ texts-end constant cmp-texts
 : but-for+ ( n how c-addr u -- n' )   \ n: how many were told before
   {: n how a u :}  how compared# 0= if n exit then
   n if ."  and" else ." , but" then  a u type  n 1+ ;
-: .but-for ( -- )   \ what a text's constants differ in
-  0 cmp-renumbered s"  for numbers in names that Lean makes up" but-for+
+: for-names+ ( n -- n' )
+  cmp-renumbered s"  for numbers in names that Lean makes up" but-for+
   cmp-noted s"  for position notes" but-for+
-  cmp-quoted s"  for such numbers in quoted names" but-for+
-  cmp-placed s"  for the places of panics" but-for+ drop ;
+  cmp-quoted s"  for such numbers in quoted names" but-for+ ;
+: .but-for ( -- )   \ what a text's constants differ in
+  0 for-names+  cmp-placed s"  for the places of panics" but-for+
+  cmp-renamed s"  for made-up numbers in their own names" but-for+ drop ;
 : t-compared ( -- )
   .comparison ." : the file's constants are " leans? 0= if ." not " then  ." all Lean's"
   leans? compared-same? 0= and if .but-for then
@@ -1157,10 +1170,12 @@ texts-end constant cmp-texts
   mk-empty-array el el-own !  [: ( cinfo -- ) counted el el-own held+ ;] own-each
   el el-own @ ;
 \ (Handed over, the file's constants are lines and no objects.)
+: ?renamed ( flag -- flag )   \ flag: they were compared
+  dup if el el-handed @ if handed-inits else told-inits then compare-renamed then ;
 : compared-now ( -- flag )
   imports-of-header {: imports :}  el el-handed @ 0= if own-list then
   imports main-module el el-olean 2@ msg-new
-  el el-handed @ if units-compare-with else compare-with then  imports dec ;
+  el el-handed @ if units-compare-with else compare-with then  ?renamed  imports dec ;
 : compared-all ( -- )
   compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then

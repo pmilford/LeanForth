@@ -11,6 +11,9 @@
 \       true: compared, with the results in compare.fs's words. False: compare-why
 \   units-compare-with ( imports mod s -- flag )  the same beside a module's file, as
 \       compare.fs's compare-with, its other parts asked too
+\   lined-renamed? ( place cinfo -- flag )  after them, until units-let-go: whether the
+\       constant at that place of the lines is the module's cinfo but for names that
+\       go together (staged.fs's staged-renamed?). staged-free after the last
 \ A constant of a name that Lean code put into the file (handed-unowned) has only its name
 \ here: different from Lean's of that name.
 \
@@ -39,20 +42,34 @@ lf-bridge-private set-current
 : how-of ( d own# read? -- how ) {: d own# read? :}
   d leans-of 0= if cmp-here exit then
   read? if d own# how-beside else cmp-different then ;
-: constants-compared ( own# read? -- ) {: own# read? :}
+\ (compare.fs's lone-new: the place of declaration d of unit k, or 0 for none.)
+20 constant place-bits
+: line-place ( k d -- u ) swap 1+ place-bits lshift or ;
+: placed-at ( u -- k d ) dup place-bits rshift 1- swap 1 place-bits lshift 1- and ;
+: line-lone+ ( u d -- )
+  swap box swap dup staged-name swap staged-safe? 0= lone-new false lone+ ;
+: line-tallied ( d how -- )
+  over staged-name {: name :}  name dup number-kept  rot loose-beside? rot tally-name+
+  name dec ;
+: constants-compared ( k own# read? -- ) {: k own# read? :}
   own# 0 ?do i staged-block? 0= if
-    i staged-name dup i loose-beside? i own# read? how-of tally-name+ dec then loop ;
+    i own# read? how-of dup cmp-here = if drop
+      read? if k i line-place else 0 then i line-lone+ else i swap line-tallied then
+    then loop ;
 : unit-restaged ( k -- ) staged-new unit-staged ?room ;
 \ (Lines that the stage refuses leave it empty: then nothing of the unit equals Lean's.)
+: beside-staged? ( cinfos -- flag )   \ taken; the stage takes no text without a line
+  {: a :}  a array-size if a staged-cinfos ok? else true then  a dec ;
 : unit-compared ( k -- )
   dup unit-restaged staged# {: k own# :}
-  own# leans-beside dup staged-cinfos swap dec ok? dup 0= if k unit-restaged then
-  k handed@ handed-state @ state-same = and own# swap constants-compared ;
+  own# leans-beside beside-staged? dup 0= if k unit-restaged then
+  k handed@ handed-state @ state-same = and k swap own# swap constants-compared ;
 : unowned-compared ( name -- )
-  dup leans if cmp-different else cmp-here then false swap tally-name+ ;
+  dup leans if false cmp-different tally-name+ exit then
+  counted 0 box swap false lone-new false lone+ ;
 : only-lean ( cinfo -- )
   dup info-name dup uc uc-final number-in 0< swap unowned? 0= and
-  if cmp-lean tally+ else drop then ;
+  if true cinfo-lone+ else drop then ;
 lf-bridge set-current
 : units-compare ( imports md -- flag )
   {: imports md :} tallies-new  imports md module-taken? 0= if false exit then
@@ -63,5 +80,9 @@ lf-bridge set-current
   {: mod md :} md units-compare  mod md outers-like? and ;
 : units-compare-with ( imports mod s -- flag )
   cl-again  over swap mp-file dup if units-agree else nip nip then ;
+: lined-renamed? ( place cinfo -- flag )
+  {: c :}  dup 0= if exit then  placed-at {: k d :}
+  k unit-restaged  staged#  mk-empty-array c counted array-push {: own# a :}
+  a staged-cinfos a dec  ok? if d own# staged-renamed? else false then ;
 bridge-close
 base !

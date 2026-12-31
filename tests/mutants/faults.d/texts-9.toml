@@ -389,3 +389,123 @@ new = '''
 '''
 test = "$GFORTH tests/text/grammar-words.fs"
 reason = "the name behind <= is written as one of the library's"
+
+[[fault]]
+id = "paired-entries"
+file = "src/bridge/paired.fs"
+old = '''  {: n m :}  n m members-paired? if n m entries-paired? else false then ;'''
+new = '''  members-paired? ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "two programs of `initialize` exchanged go each with Lean's program of the other"
+
+[[fault]]
+id = "paired-order"
+file = "src/bridge/paired.fs"
+old = '''  pg pg-inits @ cp cp-inits @ ['] one-list? arrays-alike? 0= if bad-pairing then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "two anonymous `initialize` run in another order and count as Lean's"
+
+[[fault]]
+id = "paired-rival"
+file = "src/bridge/paired.fs"
+old = ''': only-maybe? ( k -- flag ) pg pg-maybe slab-count ['] rival? any? nip 0= ;'''
+new = ''': only-maybe? ( k -- flag ) drop true ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "of two commands that could both be the one, one is taken"
+
+[[fault]]
+id = "paired-strict"
+file = "src/bridge/paired.fs"
+old = '''  true pg pg-good !  ['] pair-goes each-only  ['] ?pair-holds each-only'''
+new = '''  true pg pg-good !  ['] pair-goes each-only'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a number that goes with no other stands for any in a variable's name"
+
+[[fault]]
+id = "paired-prelude"
+file = "src/bridge/paired.fs"
+old = '''cp cp-inits @ 0<> and leans-own? and 0='''
+new = '''cp cp-inits @ 0<> and 0='''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a file without Init has the class, where Lean.Name.mkNum can be its own"
+
+[[fault]]
+id = "paired-kept"
+file = "src/bridge/compare.fs"
+old = '''command-number ?dup if dup goes+ drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "a number that both files have in a name goes with another one too"
+
+[[fault]]
+id = "paired-kinds"
+file = "src/bridge/paired.fs"
+old = '''['] name-renamed? cp cp-names !  ['] expr-renamed same?'''
+new = '''['] name-renamed? cp cp-names !  ['] expr-renumbered same?'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "the K of a variable's name is not asked, nor a constant's number in a value"
+
+[[fault]]
+id = "renamed-one-way"
+file = "src/bridge/renamed.fs"
+old = '''  2dup pair-of ?dup if this-pair? exit then  renames'''
+new = '''  renames'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "one number of the text goes with two of Lean's"
+
+[[fault]]
+id = "renamed-count"
+file = "src/bridge/renamed.fs"
+old = '''  r> if string-eq 0<> exit then  hash? if goes-with? else same-number? then ;'''
+new = '''  r> if string-eq 0<> exit then  goes-with? ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "the count K behind a name can be any while a pair is looked for"
+
+[[fault]]
+id = "renamed-lines-names"
+file = "src/bridge/staged.fs"
+old = '''  2dup = by-names? 0= and if 2drop true exit then'''
+new = '''  2dup = if 2drop true exit then'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "in lines a variable's name with the same number on both sides passes, though the number goes with another"
+
+[[fault]]
+id = "renamed-lines-written"
+file = "src/bridge/staged.fs"
+old = '''  over shape@ 0= if = true exit then  by-name-written ;'''
+new = '''  over shape@ 0= if = true exit then  false ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "in lines a name written out as data is compared by its literals and not by what its number goes with"
+
+[[fault]]
+id = "renamed-lines-all"
+file = "src/bridge/staged.fs"
+old = '''swap r> swap tuple@ swap names-one? ;'''
+new = '''swap r> swap tuple@ names-one? ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "in lines the names of the `all` list are held against the renaming the wrong way round"
+
+[[fault]]
+id = "renamed-objects-const"
+file = "src/bridge/eq.fs"
+old = '''  names over eq-binders !  names over eq-constants !'''
+new = '''  names over eq-binders !'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "as objects a program that names its command's own other constant is not found"
+
+[[fault]]
+id = "inits-shape"
+file = "src/bridge/inits.fs"
+old = '''  dup two-fields? if pair-parts ['] name-shaped? 2each and 0= else drop true then ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/bridge/paired.fs"
+reason = "an entry of `init` that is no pair of names is read as one"
+
+[[fault]]
+id = "inits-lost"
+file = "src/bridge/units.fs"
+old = '''  s" t" put  builtin? flag+  n number+  p number+'''
+new = '''  s" t" put  false flag+  n number+  p number+'''
+test = "scripts/with-scratch.sh $GFORTH tests/bridge/units.fs"
+reason = "an entry of builtin_init is handed over as one of init"

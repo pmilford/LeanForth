@@ -1352,6 +1352,7 @@ test-bridge:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
+	$(RUN) $(GFORTH) tests/bridge/paired.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/two-ways.fs
 	$(RUN) $(GFORTH) tests/bridge/term-sum.fs
