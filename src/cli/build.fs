@@ -691,9 +691,11 @@ defer walk ( name -- )
   answer-folder folder there! ;
 : run-ready ( -- )
   build-line  ?can-copy  dir-made  run-numbered al al-run @ output-run!  json-tools-made ;
+\ (Before the first module as well as at the end: a library can take hours.)
+: ?unrecorded-told ( -- ) json? 0= if .unrecorded then ;
 : build-lib ( -- )
   run-ready  keeping-begun  ['] seeds-loaded part-seeds during  keeping-ready  search-path
-  headers-ready  records-got  order-made  made-ready all-built
+  headers-ready  records-got  order-made  ?unrecorded-told  made-ready all-built
   disk-asked  ['] j-end ['] t-end reported ;
 : build-shut ( -- ) names-shut  ['] dir-answer io-answers! ;
 : build-ways ( -- )

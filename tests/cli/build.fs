@@ -164,7 +164,8 @@ s\" m Base\nsends-five Parted" s" Parted" source
 \ ---- Right files.
 \ (Records are written also when a source file of LeanForth was changed a moment ago, as by
 \ a planted fault; the rule for that is kept-run.fs's and has its tests.)
-:noname ( sec true | false -- flag ) if drop then false ; ' source-unsure? replace-word
+false value source-new?
+:noname ( sec true | false -- flag ) if drop then source-new? ; ' source-unsure? replace-word
 T{ s" One" built  s" Base: accepted: 4 constants" said?
    s" One: accepted: 2 constants" said?  s" modules: 2; accepted and written: 2; not accepted: 0" said?
    s" Base.olean" there? s" One.olean" there? -> 0 true true true true true }T
@@ -409,6 +410,11 @@ s\" -\nsends Base" s" Base" source
 : as-first ( -- )   \ the sources
   s\" -\nran Base sends Base" s" Base" source  s\" - Base\nran One sends One" s" One" source
   s\" - Base\nran Two sends Fine" s" Two" source  s\" - One Two\n1 ends last" s" All" source ;
+\ When LeanForth's source is not known to be the one that runs, no record is written, and that is
+\ said before the first module too.
+: before-first ( -- c-addr u ) printed 2@ 2dup s" Base: " search drop nip - ;
+T{ true to source-new?  s" One" built  before-first s" no records are written, so no later run" holds
+   s" One.json" there?  false to source-new? -> 0 true false }T
 as-first
 T{ s" All" built  runs  s" taken from an earlier run" said?  s" no records are written" said?
    -> 1 true true true false false }T

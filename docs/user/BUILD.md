@@ -4,8 +4,8 @@
 elaborator, translated to Forth, reads the sources; LeanForth's kernel checks every constant; then the files are written. No module file made
 by Lean is read. The files are meant to be Lean's own, byte for byte, and for the part tried so far they are (below).
 
-**What it does today:** the first files of Lean's `Init`, as many as you say with `--limit`. Tried are the first 50 of 653. Nothing else is
-promised yet: a whole library, going on after a stop, and Mathlib are the [next slices](../design/OWN_BUILD.md#6-slices).
+**What it does today:** all of Lean's `Init`, 653 files: each of the 3,265 module files is Lean's own, byte for byte (run on 2026-12-30; 17 minutes with
+two jobs, at most 1.9 GB in one process). `Std`, `Lean` and Mathlib have not been tried: they are the [next slices](../design/OWN_BUILD.md#6-slices).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there
 later, in another process and from nothing: `bin/leanforth check --olean MODULE --lean-path DIR --session`.
 
@@ -35,6 +35,8 @@ stopped by --limit: Init itself was not built
 constants resting on another axiom: 1
 modules: 50; accepted and written: 50; not accepted: 0
 ```
+
+Without `--limit` the same command, into the same folder, [goes on](#going-on) with the rest of `Init`.
 
 What a file prints, Lean's messages above all, stands before its line, each line of it behind `| `; no line of the report begins so. A script
 goes by the status or by `--json`, never by the text.

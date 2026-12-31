@@ -127,3 +127,11 @@ old = '''[: ( f d' -- f' ) sorry-slot? or ;] axioms-each'''
 new = '''[: ( f d' -- f' ) 0<> or ;] axioms-each'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a theorem on any other axiom is told as one by sorry"
+
+[[fault]]
+id = "no-records-told-late"
+file = "src/cli/build.fs"
+old = '''json? 0= if .unrecorded then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "that a long build cannot be gone on with is said only at its end"
