@@ -424,6 +424,13 @@ T{ ' own-asked-once leaked-by -> 0 }T
   s" Matrix.vecNotation" s" null" beside-fits?  s" Matrix.vecNotation" s" Mine.fun" beside-fits?
   s" Mine.fun" s" Matrix.vecNotation" beside-fits? ;
 T{ context ' three-beside asking -> true false true }T
+\ A node with the text of a word that stands for itself is that only if its kind is Lean's.
+: blank-text ( -- substring ) s" _" mk-string 0 box 1 box 0 ctor-3 ;
+: hole-atom ( -- stx ) blank-text 0 box blank-text 1 box 0 4 0 ctor-n  s" _" mk-string 2 ctor-2 ;
+: own-itself? ( kind-addr kind-u -- flag )
+  s" _" wording-ready  name 0 box swap mk-empty-array hole-atom array-push 1 ctor-3  dup itself? swap dec ;
+: two-itself ( -- flag flag ) s" null" own-itself? s" Mine.fun" own-itself? ;
+T{ context ' two-itself asking -> true false }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has

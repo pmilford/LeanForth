@@ -125,8 +125,8 @@ reason = "of a command without words what was begun is told as Lean's reading"
 [[fault]]
 id = "shape-variable-arrow"
 file = "src/text/shape.fs"
-old = '''a piece-sign @ closes-variable = 16 and or'''
-new = ''''''
+old = '''dup closes-variable = 16 and'''
+new = '''0'''
 test = "$GFORTH tests/text/round.fs"
 reason = "the arrow behind a variable is Lean's plain one: _ explicit: a a → is read as for every a"
 
@@ -318,3 +318,43 @@ old = '''if 1 ctor-get own-kind? else drop true then ;'''
 new = '''2drop true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"
+
+[[fault]]
+id = "round-sign-is-name"
+file = "src/text/shape.fs"
+old = '''  swap 0<> 4 and or or'''
+new = ''' nip or'''
+test = "$GFORTH tests/text/round.fs"
+reason = "a notation foo_ that Lean read counts as the function foo of the words"
+
+[[fault]]
+id = "round-pattern-unsigned"
+file = "src/text/notation.fs"
+old = '''kept-token as-sign'''
+new = '''kept-token'''
+test = "$GFORTH tests/text/round.fs"
+reason = "the signs of a notation are names"
+
+[[fault]]
+id = "round-infix-unsigned"
+file = "src/text/read.fs"
+old = '''placed part+ here-sign part+'''
+new = '''placed part+ here-token part+'''
+test = "$GFORTH tests/text/round.fs"
+reason = "the sign of a value is a name"
+
+[[fault]]
+id = "word-is-a-field"
+file = "src/text/words.fs"
+old = '''2dup spelling 0<> -rot field? or ;'''
+new = '''spelling 0<> ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "a notation .inv is written as the field .inv"
+
+[[fault]]
+id = "itself-of-the-file"
+file = "src/text/words.fs"
+old = '''dup 1 ctor-get own-kind? if stx-text'''
+new = '''true if stx-text'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a notation of the file with the text Prop is Lean's Prop"

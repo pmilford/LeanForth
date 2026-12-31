@@ -203,6 +203,8 @@ T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] #a dec
    s\" theorem t\n  \\ a\n  var: y\n  \\ b\n  B\n\\ c\n:= x y +\n\\ d\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': k[ x #d y ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  B\n:= lean[\n                 x\n--d\n y\n  ]lean\nend t" becomes -> true }T
+\ A notation that would be read as a field, .inv.
+T{ text-new  s" ⁻¹" 1 known-notation?  s" .inv" 1 known-notation? -> true false }T
 \ Two readings of one text, whose tokens come twice: its comment is written once.
 : twice-read ( -- stx )   \ choice[ k[ x #a y ] k[ x y ] ], both at one place
   s" k[ x #a y ]" tree-of dup counted {: k k' :}

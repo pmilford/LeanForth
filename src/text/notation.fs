@@ -90,7 +90,7 @@ lf-text-private set-current
 : sign-in ( p c-addr u more? -- p' )
   {: more? :}  untight {: joined? :}  tight-behind
   2dup ends-name? 0= {: apart? :}
-  here-place kept-token  over first-part 0= more? and apart? and joined? or
+  here-place kept-token as-sign  over first-part 0= more? and apart? and joined? or
   if glued then +part ;
 : ends-in-operand? ( c-addr u -- flag ) dup if + 1- c@ mark? else nip then ;
 : after-last-mark ( c-addr u -- c-addr' u' )

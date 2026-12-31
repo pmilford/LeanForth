@@ -168,7 +168,8 @@ lf-text set-current
   max-n swap piece-from !  r> ;
 : token ( c-addr u from to -- p )
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
-: lean-sign ( c-addr u from to -- p ) token  dup piece piece-sign on ;
+: as-sign ( p -- p ) dup piece piece-sign on ;
+: lean-sign ( c-addr u from to -- p ) token as-sign ;
 : as-binding ( p -- p ) closes-variable over piece piece-sign ! ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;

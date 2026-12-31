@@ -30,6 +30,12 @@ T{ s" [ x ]" s" x" alike  s" [ x ]" s" [ x parens ]" alike  s" [ ]" s" [ x ]" al
 T{ s" Nat explicit: a a →" s" a Nat : a →" alike  s" Nat explicit: a a →" s" Nat explicit: a a →" alike -> false true }T
 \ A Lean text is none of its own words.
 T{ s" lean[ x ]lean" s" x" alike  s" lean[ x ]lean" s" lean[ x ]lean" alike  s" lean[ x ]lean" s" lean[ y ]lean" alike -> false true false }T
+\ A sign of a text is no name with its letters: x foo_ beside x foo.
+: says-sign? ( v-addr v-u c-addr u -- flag )   \ of the token c-addr u of the value
+  {: a u :} first-shape shaped  first-shape marks# 0 ?do
+    first-shape i nth-mark {: m :}  first-shape m mark-text a u is=
+    if m mk-sort @ plain-sort <> unloop exit then loop  7 throw ;
+T{ s" x y +" s" +" says-sign?  s" x ⁻¹" s" ⁻¹" says-sign?  s" x ⁻¹" s" x" says-sign?  s" x one" s" one" says-sign? -> true true false false }T
 \ Tokens side by side are not one token: `x y` as Lean text, and f x beside «f x».
 T{ s" f x $" s" «f x»" alike -> false }T
 \ The first token that differs, by its number in the text: def f := x + y ..; at its end the last.

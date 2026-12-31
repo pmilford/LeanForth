@@ -55,7 +55,8 @@ defer gap+ ( -- )   \ what stands before a leaf
 ' sign-double is sign-of
 : levels-double ( c-addr u -- level true | false ) {: a u :}
   levels-none
-  a u s" ‖_‖" is= a u s" term¬_" is= or a u s" ⁻¹" is= or if 0 level+ 99 true exit then
+  a u s" ‖_‖" is= a u s" term¬_" is= or if 0 level+ 99 true exit then
+  a u s" ⁻¹" is= if 0 level+ s" ⁻¹" sign+ 99 true exit then
   a u s" ∅" is= a u s" one" is= or if 99 true exit then
   a u s" term⨆_,_" is= if s" ⨆" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" bigsum" is= if s" ∑" sign+ slot+ s" ," sign+ 67 level+ 67 true exit then
@@ -64,6 +65,7 @@ defer gap+ ( -- )   \ what stands before a leaf
   a u s" Θin_" is= if s" Θ" sign+ slot+ s" ," sign+ 60 level+ binding-word 2drop 60 true exit then   \ as ask.fs, which tries others
   a u s" termℕ_,_" is= if s" ℕ" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" term|___|" is= if 0 level+ 1024 true exit then
+  a u s" .inv" is= if 1024 level+ s" .inv" sign+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of
 ' 0<> is holds-lean?   \ a command without a row stays Lean text (program-words.fs has some)

@@ -164,8 +164,8 @@ defer sign-out ( stx -- )
 defer ident-out ( stx -- )
 defer term-out ( stx -- )
 : itself? ( stx -- flag )   \ Prop, _, ?_, Type*
-  dup children# 1 3 within if stx-text ['] itself words-for?
-  else drop false then ;
+  dup children# 1 3 within 0= if drop false exit then
+  dup 1 ctor-get own-kind? if stx-text ['] itself words-for? else drop false then ;
 : itself-out ( stx -- ) stx-text word-out ;
 \ A part of a term: from the column where the term begins, or two further in; and one that
 \ a word stands behind, in its line or, if it took several, below it.
@@ -185,8 +185,10 @@ defer term-out ( stx -- )
 : operand-count ( stx -- n | -1 )   \ -1: a part is a list
   {: stx :}  0 stx children# 0 ?do stx i child-of
     dup list? if 2drop -1 unloop exit then  operand? if 1+ then loop ;
+: other-word? ( c-addr u -- flag )   \ a word that the reader takes for something else
+  2dup spelling 0<> -rot field? or ;
 : known-notation? ( c-addr u n -- flag )
-  >r 2dup spelling if rdrop 2drop false exit then
+  >r 2dup other-word? if rdrop 2drop false exit then
   2dup name-like? if r> if 2drop false else takes-here 0= then exit then
   kind-of levels-of if drop levels# r> = else rdrop false then ;
 \ termConst_1 is the second notation with the sign of termConst: one word for both.
@@ -363,7 +365,8 @@ defer grouped-alike? ( stx1 stx2 -- flag )
   s span-of t span-of d= if s 0 t 0 alike-from? else false then ; is grouped-alike?
 : fits-reading? ( chosen stx -- flag )
   2dup grouped-alike? 0= if 2drop false exit then
-  swap term-forms kind-value if 1 ctor-get own-kind? else drop true then ;
+  swap dup itself? swap term-forms kind-value or
+  if 1 ctor-get own-kind? else drop true then ;
 : ?readings-alike ( stx chosen -- )
   {: stx chosen :}  stx children# 0 ?do
     chosen stx i child-of fits-reading? 0= ?words loop ;

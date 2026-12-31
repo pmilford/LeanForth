@@ -1891,6 +1891,8 @@ library's tests on both engines (faults in
   L1 of converter batch 1i, in place of two `counted-index dup if nip then`;
   callers the converter's file-declaration tables and its plain-attribute
   names, a few a declaration; fault `lib-counted-has-inverted`).
+- `bytes.fs`: `utf8-cut ( addr u n -- addr n' )`, a text cut to at most n bytes without half
+  a character; up to three steps back. Caller: `form+` of `src/cli/text.fs`, for messages.
 - `slab.fs`: `counted-slab+ ( c-addr u slab -- outcome )` (re-check 2 M2 of
   converter batch 1i, 2026-12-18), a text appended to such a table that a
   slab of chars holds, as `counted,` lays them down (a count byte, the
