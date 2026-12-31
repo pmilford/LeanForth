@@ -50,7 +50,8 @@ New, in `src/il`: `digest,`, `seed-pin`, `seed-pinned?` (seed-pins.fs); `seed-op
 New, in `src/cli`: `seed-compared`, `seed-not-final`, `seeds-strange?`, `vouched?`, `.seeds-said` (elab.fs), `?seeds-compared`, `j-apart#` (elab.fs), `seeds-heard` (elab-all.fs), `seeds-yes?`, `strange-word` (warm.fs) and the option.
 State: one field in the command's record, `el-seeds-are`. No module-level state.
 
-## The exit status: recommended, the owner decides before main
+## The exit status: 6 at best with other seeds
+The owner had been told of this when he said yes to the merge of batch six (2026-12-30).
 With **other** seeds the best status is 6, as with `--trust-imports`; with **own** seeds it is that of the same run with the right seeds. It is the branch's last commit, so that it can be left out alone. *Why:* a script sees the status first, and other seeds are the case in which nobody knows that something is wrong. Who writes `--own-seeds` knows, and needs `-o FILE.olean`, which writes only with status 0 or 7. *The stricter choice*, equally consistent: 6 for own seeds too, as the user of `--trust-imports` has asked for it as well and still gets 6.
 
 What follows from it: `-o FILE.olean` writes nothing with other seeds and says why, a `.lf` file is written; `warm` answers `accepted-other-seeds` with code 6; a file of a list is not checked a second time for this status (`at-best?`, elab-all.fs).
