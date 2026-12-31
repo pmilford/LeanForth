@@ -224,4 +224,4 @@ theorem below_one
 := Nat.zero_lt_one
 end below_one
 end Spellings
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 24f7ad77f45d967b0921266dc01b012dbc2d52046fb4d0aae7f86a24e207f613
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 3bd07c18d265f099de8683215f5f42e81918d74e403ad1dc0bb73354d0da07f9
