@@ -3,7 +3,7 @@
 target at a time in each of several worktrees, with a memory limit for each, begun again where it stopped.
 
   python3 scripts/test-run.py run OUT [--base main] [--slots 4] [--day-slots 2] [--hours 20] [--spare 3000]
-          [--go-on] [--full] [--no-gates] [--list] [--gforth G] [--lean L]
+          [--only REGEX] [--go-on] [--full] [--no-gates] [--list] [--gforth G] [--lean L]
   python3 scripts/test-run.py limit MB [--spare 3000] -- COMMAND ARG...      one command, a trial, with a memory limit
 
 run asks once, for all targets, which passes count (scripts/tested-tree.py: every pass is recorded there, so a second
@@ -15,6 +15,7 @@ start runs only what is missing, and make tier at the end reuses all). The order
   3. what failed, once more: it is told apart whether it fails always (failed) or not (unsteady, which is named in the
      summary and is no clean run: exit 1);
   4. make tier, which has to find a pass for everything.
+--only takes the jobs alone whose name (test-rt@fast, ...) REGEX finds, without gates and make tier: a part of the run.
 A slot is a worktree of its own, <main checkout>/.claude/worktrees/test-slot-N, at HEAD: two targets never share a
 folder, and the watch of scripts/reads.py sees one target alone. What a target leaves behind there is moved to
 OUT/left. The plan is made in one too (test-slot-plan), so the branch's own worktree is free once the run has begun:
@@ -507,7 +508,9 @@ def run(args):
     os.chdir(planned.path)
     tested.HERE = os.path.join(planned.path, "scripts")   # what it starts later comes from this commit too
     jobs, lines, make = plan(args, usage)
-    if any(j.kind == "unit" or j.kind == "long" for j in jobs):
+    if args.only:
+        jobs = [j for j in jobs if re.search(args.only, j.name)]
+    elif any(j.kind == "unit" or j.kind == "long" for j in jobs):
         jobs = gate_jobs(args, usage) + jobs
     queue = Queue(jobs, args, make, head, usage, usage_file, folder)
     for line in lines:
@@ -536,6 +539,8 @@ def run(args):
         return 1
     if queue.stopping or states["waits"]:
         return 75
+    if args.only:
+        return 0
     closing = tested.main(["tier", "--base", args.base, "--jobs", "2", "--gforth", tested.default_gforth(),
                            "--lean", tested.default_lean(), "--summary", os.path.join(args.out, "tier.txt")])
     queue.say(f"make tier on {head[:10]}: exit {closing}")
@@ -571,6 +576,7 @@ def main():
     one.add_argument("--nice", type=int, default=10)
     for flag in ("--go-on", "--full", "--no-gates", "--list"):
         one.add_argument(flag, action="store_true")
+    one.add_argument("--only")
     one.add_argument("--gforth")
     one.add_argument("--lean")
     two = actions.add_parser("limit")
