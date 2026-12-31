@@ -275,6 +275,8 @@ lf-bridge-private set-current
   0 box = ;
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
+\ Its marks: all, public, meta. (Of an object that has the three bytes.)
+: import-mark? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;
 : datum+ ( mod md -- ) counted mp mp-datas held+ counted mp mp-mods held+ ;
 lf-bridge set-current
 defer mp-read ( mod -- )

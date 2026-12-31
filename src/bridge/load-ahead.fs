@@ -44,12 +44,11 @@ lf-bridge-private set-current
 1 constant need-all  2 constant need-exported  4 constant need-data  8 constant need-ir
 16 constant private-level
 : of-need? ( need bits -- flag ) and 0<> ;
-: import-byte? ( import k -- flag ) 1 cells + ctor-get-uint8 0<> ;
 : needs-all? ( import need -- flag )
   dup private-level of-need? if 2drop true exit then
-  need-all of-need? swap 0 import-byte? and ;
-: exported? ( import -- flag ) 1 import-byte? ;
-: meta? ( import -- flag ) 2 import-byte? ;
+  need-all of-need? swap 0 import-mark? and ;
+: exported? ( import -- flag ) 1 import-mark? ;
+: meta? ( import -- flag ) 2 import-mark? ;
 : needs-data? ( import need -- flag )
   dup need-data of-need? 0= if 2drop false exit then
   need-all of-need? swap exported? or ;
