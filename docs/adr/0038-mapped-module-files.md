@@ -1,6 +1,17 @@
 # ADR 0038: module files mapped, not copied, in runs that are not final
 
-Approval status: proposed 2026-12-30 (in batch 6, `tr-batch-6`: waits for the owner's approval). It changes how the input of the checker is read, so it goes into `main` only with the owner's yes. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md): the sums of kept proofs are still made of the bytes in memory, but those are now the mapped ones, so point 3 below asks once more before a row is written.
+Approval status: **built, switched off** (2026-12-30, batch 6). No command maps a module file; every run reads each one once into its own memory, as before. Not offered for approval now. It amends rule A4 of the draft ADR 0032 (branch `tr-start`, never merged), "a file is never mapped", for runs without `--final`, and K14 of [ADR 0029](0029-kept-results.md), once it is switched on.
+
+## Why it is switched off
+Point 3 below, that a change on the disk is found before a verdict, does not hold. The review of the joins of batch 6 found it (the independent reviewer's run, Linux 6.18 on WSL2, ext4, no administrator's right; [review](../development/forth-reviews/2026-12-30-batch-6-joins.md), finding 10):
+
+- ext4 lets any user who may write two files exchange their blocks (the ioctl `EXT4_IOC_MOVE_EXT`, made for defragmenting). The file given as donor then has other bytes, and the same number, size, time of writing **and time of change**. So `regions-same?` says that nothing changed.
+- Pages of the mapped file that are not in memory at that moment are read from the new blocks. `elab --no-kept` then said `accepted`, `"proved":true`, status 0, of a theorem that is false of the module that was opened, and that pinned Lean refuses. `False` itself was not reached; that it cannot be is not shown.
+- It takes intent, no accident does it; but a file's own code can start such a program where it can start any. `--final`, which never mapped, refused the theorem.
+
+No question about the times of a file can find this, so asking more often is no repair. What would hold: bytes that are read once into memory of our own, as now; or a hash of the pages after the last use, which costs what the mapping saves (Alternatives). **How it stays off:** `elab`, `convert` and `warm` say `false regions-map`, and nothing else names the word; no option, environment variable or file is asked. `tests/core/check_believing.py` refuses a source in which that is otherwise, `tests/cli/elab.fs` asks each command, and `make test-elab-mapped` exchanges the blocks in whole runs.
+
+What follows is the design as it was built.
 
 ## Context
 A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memory of its own. Copying them costs no instructions of ours but much time of the system: 8 to 9 of 30 s in a run of one `ring` proof (load 10), 2.1 million page faults, and 8.5 GB of memory. Lean maps the files instead: each was saved for an address of its own, and when it lies there, no pointer in it needs a change. A trial (`.claude/work/speed/REPORT-NEXT.md`, step 3) brought the system's time to 3 to 4 s.
@@ -24,10 +35,10 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 |---|---|
 | The address is taken, by another file or by our own memory | `MAP_FIXED_NOREPLACE` refuses and replaces nothing: the file is read as today. A kernel before 4.17 does not know the flag and gives another address: that mapping is given back, and the file is read |
 | The base address in the file was altered | Outside Lean's range: read as today. Inside: it is mapped there if the place is free, and every pointer must then name an object of the file or of a part read before, as today; one that does not is refused. A base chosen to be in our way can take no memory that we have, only an address that we would have got later; the system then gives another |
-| The file is written over while it is mapped | Pages not yet looked at, and those not written by us, show the new bytes. The change has set the file's time of change, which no program can set back, so the question before the report finds it. No verdict |
+| The file is written over while it is mapped | Pages not yet looked at, and those not written by us, show the new bytes. A write sets the file's time of change, so the question before the report finds it: no verdict. (Not so an exchange of blocks, above) |
 | The file is replaced by another of its name (what Lake and Lean do: they write beside it and rename) | The mapped file stays whole, but the question finds another file: no verdict, run again. Today such a run went on, with the old bytes. That is stricter, not wrong |
 | The file is cut short | Touching a page past its end is a signal (SIGBUS), which Gforth makes a THROW: the run ends as an internal fault, without a verdict. If no such page is touched, the question finds the change |
-| The file is changed and put back before the question, bytes and times | Found. A program can set the time of writing back, not the time of change, which the system sets at each write and at each setting of times, and which is compared too. (`tests/elab/elab_mapped.py`, `put_back`.) Only who can set the PC's clock back, or writes to the disk behind the file system, both the administrator's right, can hide it. `--final` is not touched by this: it reads each file once into its own memory and uses those bytes |
+| The file is changed and put back before the question, bytes and times | Found when it is written in the ordinary ways: a program can set the time of writing back, not the time of change (ten ways tried, the review of the joins). **Not found when its blocks are exchanged with another file's** (above) |
 | The THROW falls where a THROW is caught | The question before the report is asked in any case, and finds the change: that is the guard. (The checker's own catches also make an internal fault of a code that they do not know, but nothing rests on that) |
 | A program of the same user has had the file open for writing, or mapped so, since before the run, and writes to it during the run | The lease is refused, and the file is read into memory of our own. (The trust review had `False` accepted with `--kept` through such a mapping, M1; the Forth review's second look saw one slow `write` unseen, N1: ext4 gives the new time when a write begins, and its bytes can come seconds later) |
 | A program changes the file after the last question | Not found; no verdict rests on what is read after it |
@@ -54,6 +65,8 @@ A run of `elab` over all of Mathlib reads 54,880 module files, 7.7 GB, into memo
 | `Mathlib/Data/Nat/Digits/Defs.lean` | 681,000 -> 224,000 | 2.6 -> 1.3 s |
 | one `omega` proof | 205,000 -> 120,000 | 0.9 -> 0.7 s |
 
+(Measured with the mapping on; none of it is gained while it is off.)
+
 The lease costs 0.05 s for the 7,632 files of Lean's library (the Forth review's run).
 
 Memory that is mapped belongs to the system's file cache, so runs beside each other share it.
@@ -62,6 +75,8 @@ Memory that is mapped belongs to the system's file cache, so runs beside each ot
 Which files are refused, and the texts; what a final run does; Gforth 0.7.3, other processors and systems, where all is read as before. `CompactedRegion.isMemoryMapped` is now true for a mapped file, as in Lean.
 
 ## How it is tested
+The tests of whole runs below are those of 73be63ee1; since it is switched off `tests/elab/elab_mapped.py` shows that a change on the disk does nothing.
+
 `tests/rt/region-all-mapped.fs`: all of the reader's tests on mapped files, over 200 of them, each malformed one refused with the same text. `tests/rt/region-mapped.fs`: the address taken; a base outside the range or not a multiple; a young file; one of another size; a file written over, replaced, deleted and cut short after it was mapped; open for writing or mapped so by another; one on a file system in memory. `tests/elab/elab_mapped.py` (`make test-elab-mapped`): whole runs whose own code writes over, replaces, cuts short or deletes an import, or beside which another program spoils it, by `--no-kept -o`, `--kept` and `--all`: no verdict, no module file, nothing kept; `--final` is not disturbed. Planted faults: `tests/mutants/faults.d/tr-speed-8.toml`.
 
 ## Alternatives

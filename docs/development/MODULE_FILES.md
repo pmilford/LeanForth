@@ -255,14 +255,15 @@ comparison: it elaborates the file first (about 1.3 s and 2 GB more).
 
 ## Files mapped at their address
 
-`src/rt/region-map.fs`, [ADR 0038](../adr/0038-mapped-module-files.md). After `true regions-map`, which `elab`, `convert` and `warm` say but never
-with `--final`, a file is mapped (`MAP_PRIVATE`, `MAP_FIXED_NOREPLACE`) when its header is Lean's, its base address is one that Lean gives, it is on ext4
+**Built, switched off:** no command says `true regions-map` (ADR 0038 has the reason), so every file is read, and none goes [without a walk](#files-that-are-not-walked-again).
+
+`src/rt/region-map.fs`, [ADR 0038](../adr/0038-mapped-module-files.md). After `true regions-map` a file is mapped (`MAP_PRIVATE`, `MAP_FIXED_NOREPLACE`) when its header is Lean's, its base address is one that Lean gives, it is on ext4
 (`fid-system`), nobody has it open for writing (`nobody-writes?`, asked after its record is taken), its last change is more than two seconds past, and the address is free; else it is read as ever. The walk is the same. `fields-there` takes the place of
 `fields-moved` in a file that lies at its address: a pointer into the file itself is asked for its object and not written, so only the pages with big numbers
 become the process's own. Whoever tells or keeps a verdict asks `regions-same?` first: the system's record of each file, noted at the opening, asked for again by its name.
 
 `tests/rt/region-all-mapped.fs` runs `region.fs`'s tests on mapped files; `tests/rt/region-mapped.fs` has the address taken, odd bases, young files, a file on another file system, and files written over,
-replaced, deleted, cut short, open for writing and mapped for writing by another; `tests/elab/elab_mapped.py` whole runs in which that happens.
+replaced, deleted, cut short, open for writing and mapped for writing by another; `tests/elab/elab_mapped.py` shows in whole runs that a change on the disk does nothing.
 
 ## Files that are not walked again
 

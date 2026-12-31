@@ -2103,13 +2103,16 @@ T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --write-over" arg+ s" a.lean" arg+ pa
 \ A final run writes nothing beside its report.
 T{ arguments{ s" -o" arg+ s" M.lf" arg+ s" --final" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" -o FILE.lf is not given with --final" holds -> 104 true }T
-\ A final run reads its module files, any other may map them (ADR 0038; that is known once
-\ the command line is read, here of a file that is not there).
+\ No run maps a module file, whatever it is asked (ADR 0038, switched off; the command line
+\ is read, here of a file that is not there, and mapping was on before).
 lf-rt order+
 \ (A final run asks for jobs, and hashes each file that is read from then on.)
 : maps-by ( xt -- flag ) >string-execute 2drop drop  0 al al-jobs !  0 bytes-used!  maps? ;
-T{ true regions-map  arguments{ s" --final" arg+ s" no-such.lean" arg+ ' elab-run maps-by -> false }T
-T{ arguments{ s" --no-kept" arg+ s" no-such.lean" arg+ ' elab-run maps-by  false regions-map -> process-copies? }T
+: with-maps ( -- ) true regions-map  arguments{ ;
+: no-file ( xt -- flag ) s" no-such.lean" arg+ maps-by  false regions-map ;
+T{ with-maps s" --final" arg+ ' elab-run no-file  with-maps s" --no-kept" arg+ ' elab-run no-file
+   with-maps ' elab-run no-file  with-maps false el el-no-kept ! s" --kept" arg+ ' elab-run no-file
+   with-maps s" -o" arg+ s" out.lf" arg+ ' convert-run no-file  -> false false false false false }T
 previous
 \ convert is elab with -o, which it needs.
 T{ arguments{ s" a.lean" arg+ ' convert-run >string-execute s" convert needs -o FILE.lf, or -o FOLDER with --all" holds
@@ -2172,8 +2175,7 @@ include elab-warm-runs.fs   \ (the same)
 include elab-seed-runs.fs   \ (the same)
 \ (Last, as it leaves warm's own settings behind.)
 lf-rt order+
-T{ false regions-map  arguments{ false el el-no-kept !  s" no-such.lean" arg+ ' warm-run maps-by  false regions-map
-   -> process-copies? }T
+T{ with-maps false el el-no-kept !  ' warm-run no-file -> false }T
 previous
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file

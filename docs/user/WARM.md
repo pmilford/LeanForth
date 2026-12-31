@@ -192,8 +192,8 @@ numbers; the verdict on an attempt is in its answer only.
   checked earlier (`keptFrom` and `keptTo` are the oldest and the newest day). `importedTrusted` is always 0.
 - `messages` and `printed` are the attempt's own word. Its code can write there what it likes; the verdict does not depend on them.
 
-An attempt that crashes, loops or writes over its own memory costs only its own answer. One that writes over a *module file* on the disk ends the command: earlier answers are right, and that attempt gets no verdict
-([why](ELAB.md#when-a-module-file-changes-during-the-run)), but the next request finds the file changed (`imports-changed`). And a later run of `elab` or Lean reads the changed file. If you run attempts that you do not trust, use module
+An attempt that crashes, loops or writes over its own memory costs only its own answer. One that writes over a *module file* on the disk ends the command: that and earlier answers are right, since the files were
+read before any attempt, but the next request finds the file changed (`imports-changed`). And a later run of `elab` or Lean reads the changed file. If you run attempts that you do not trust, use module
 files that your user cannot write, or a copy of them.
 
 ### Is this line really the answer?

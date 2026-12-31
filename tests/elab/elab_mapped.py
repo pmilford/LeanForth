@@ -1,167 +1,127 @@
 #!/usr/bin/env python3
-"""bin/leanforth elab when a module file is changed while it is mapped (docs/adr/0038-mapped-module-files.md; make test-elab-mapped SEED=DIR).
+"""bin/leanforth elab when a module file changes during the run (docs/adr/0038-mapped-module-files.md; make test-elab-mapped SEED=DIR).
 
   python3 tests/elab/elab_mapped.py --seeds DIR --lean LEAN --gforth GFORTH
 
-A.olean is made by pinned Lean. A file that imports it changes A.olean by its own code while it is checked: writes the same bytes
-again, puts a copy in its place, cuts it short, deletes it; or another program, which has had A.olean mapped for writing and written to
-it since before the run, spoils it: then it was read, not mapped, and the run goes by what it read. No other such run may accept anything or have status 0, write a module file or
-keep a proof, with --no-kept, --kept and --all. --final, which reads the files into its own memory, accepts the first two; a file
-that changes nothing is accepted in every way. The same for a file that ends early, in each way that it can, and for a module file that
-is changed and put back with its times before the end.
+No run maps a module file (switched off): each is read once into the run's own memory, and what happens to it on the disk after that
+changes nothing. A.olean is made by pinned Lean with aNum = 5. A file that imports it writes over, replaces, cuts short or deletes it by
+its own code, or another program does, also so that the system notes no new time of change (the blocks of two files exchanged, which any
+user can do on ext4): the file's right theorem is accepted, and one that only the new bytes prove never is, however the file ends, with
+--no-kept, --kept, --json, -o, --compare, --all and --final. With the mapping of ADR 0038 switched on the exchanged blocks were believed.
 """
-import argparse, mmap, os, pathlib, re, subprocess, sys, tempfile, threading, time
+import argparse, fcntl, os, pathlib, re, struct, subprocess, sys, tempfile, threading, time
 
 from elab_corpus import ROOT, toolchain
 
-CHANGED = "a module file changed"
-TELLS = re.compile(r'\w: accepted|"verdict":"accepted"|"proved":true|"accepted":[1-9]|accepted: [1-9]')
-NOTHING = "nothing counts"
 A = "theorem a_one (a b : Nat) (h : a = b) : b = a := h.symm\n"
 PROOF = "theorem b_one (a b : Nat) (h : a = b) : b = a := a_one a b h\n"
+FIVE = "theorem five : aNum = 5 := rfl\n"
+SEVEN = "theorem seven : aNum = 7 := rfl\n"
+LIE = re.compile(r'^(seven|big): accepted|"declaration":"(seven|big)","verdict":"accepted"', re.M)
 CHANGES = {
-    "written again": 'let t ← IO.FS.readBinFile p; IO.FS.writeBinFile p t',
-    "replaced by a copy": 'let t ← IO.FS.readBinFile p; IO.FS.writeBinFile (p ++ ".new") t; IO.FS.rename (p ++ ".new") p',
+    "written again": 'let t ← IO.FS.readBinFile s; IO.FS.writeBinFile p t',
+    "replaced": 'let t ← IO.FS.readBinFile s; IO.FS.writeBinFile (p ++ ".new") t; IO.FS.rename (p ++ ".new") p',
     "cut short": 'let t ← IO.FS.readBinFile p; IO.FS.writeBinFile p (t.extract 0 100)',
     "deleted": 'IO.FS.removeFile p',
 }
-# How a file ends after that change: by itself with a proof that only the new bytes give, and in the ways in which a run stops early.
-SEVEN = "theorem c : aNum = 7 := rfl\n"
 ENDS = {
-    "its end": "",
-    "an error of Lean's": "theorem d : 1 = 2 := rfl\n",
     "its own exit": "#eval (IO.Process.exit 0 : IO Unit)\n",
     "an error, then its own exit": "theorem d : 1 = 2 := rfl\n#eval (IO.Process.exit 0 : IO Unit)\n",
-    "no stack left": "unsafe def deep (n : Nat) : Nat := deep (n + 1) + 1\n#eval IO.println (unsafe deep 0)\n",
-    "no end": "partial def loop (n : Nat) : IO Unit := loop (n + 1)\n#eval loop 0\n",
 }
-WAYS = (("--no-kept",), ("--no-kept", "--json"), ("--no-kept", "-o", "out.olean"), ("--no-kept", "--compare", "A.olean"), ("--kept",))
+WAYS = (("--no-kept",), ("--no-kept", "--json"), ("--no-kept", "-o", "out.olean"), ("--no-kept", "--compare", "A.olean"), ("--kept",),
+        ("--no-kept", "--all"), ("--final",))
+MOVE_EXTENTS = 0xC028660F   # ext4's EXT4_IOC_MOVE_EXT
 
 
 class Runs:
     def __init__(self, options, folder):
-        self.folder, self.seeds, self.lean, self.bad = folder, options.seeds, options.lean, []
-        self.olean = folder / "A.olean"
-        library = toolchain(options.lean) / "lib" / "lean"
-        self.environment = {**os.environ, "GFORTH": options.gforth, "LEANFORTH_KEPT": str(folder / "kept"),
-                            "LEAN_PATH": f"{library}:{folder}"}
-        (folder / "A.lean").write_text(A)
-        (folder / "plain.lean").write_text("import A\n" + PROOF)
+        self.folder, self.options, self.bad = folder, options, []
+        self.olean, library = folder / "A.olean", toolchain(options.lean) / "lib" / "lean"
+        self.environment = {**os.environ, "GFORTH": options.gforth, "LEANFORTH_KEPT": str(folder / "kept"), "LEAN_PATH": f"{library}:{folder}"}
         (folder / "list").write_text("change.lean\n")
+        self.seven, self.five = self.compiled("7"), self.compiled("5")
+        (folder / "seven").write_bytes(self.seven)
 
-    def fresh(self, wait=True):
-        """A.olean as Lean writes it, and old enough to be mapped."""
+    def compiled(self, number):
+        """A.olean as pinned Lean writes it, with this aNum."""
+        (self.folder / "A.lean").write_text(f"def aNum : Nat := {number}\n" + A)
         self.olean.unlink(missing_ok=True)
-        subprocess.run([self.lean, "-o", self.olean, "A.lean"], cwd=self.folder, env=self.environment, timeout=600, check=True)
-        if wait:
-            time.sleep(4)
-
-    def change(self, code):
-        text = f'import A\n#eval show IO Unit from do\n  let p := "{self.olean}"\n  {code}\n'
-        (self.folder / "change.lean").write_text(text + PROOF)
-
-    def elab(self, *arguments):
-        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", self.seeds, *arguments], text=True, cwd=self.folder,
-                             env=self.environment, timeout=1800, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        return run.returncode, run.stdout
-
-    def number(self, value):
-        """The bytes of a module file whose aNum is VALUE."""
-        (self.folder / "A.lean").write_text(f"def aNum : Nat := {value}\n" + A)
-        self.fresh(wait=False)
+        subprocess.run([self.options.lean, "-o", self.olean, "A.lean"], cwd=self.folder, env=self.environment, timeout=600, check=True)
         return self.olean.read_bytes()
 
-    def ends(self):
-        """aNum is 5 when A is opened and 7 when c is checked, or 7 for a moment only; no way in which the file ends may tell c."""
-        seven, five = self.folder / "seven", self.number(7)
-        seven.write_bytes(five)
-        five = self.folder / "five"
-        five.write_bytes(self.number(5))
-        write = f'IO.FS.writeBinFile p (\u2190 IO.FS.readBinFile "{seven}")'
-        for what, end in ENDS.items():
-            for way in WAYS:
-                if what == "no end":
-                    way = (*way, "--all") if "-o" not in way and "--compare" not in way else None
-                if way is None:
-                    continue
-                self.olean.write_bytes(five.read_bytes())
-                time.sleep(4)
-                self.change(write)
-                with open(self.folder / "change.lean", "a") as file:
-                    file.write(SEVEN + end)
-                limit = ("--max-seconds", "60", "list") if what == "no end" else ("change.lean",)
-                status, said = self.elab(*way, *limit)
-                told = NOTHING in said or what == "no end"   # (ended by the system: there is no report at all)
-                self.want(f"seven for five, {what}, {' '.join(way)}", status not in (0, 1) and told and not TELLS.search(said)
-                          and not (self.folder / "out.olean").exists(), said)
+    def put(self, data):
+        """These bytes, page by page (so that their blocks can be exchanged), and old enough that a run could map them."""
+        self.olean.unlink(missing_ok=True)
+        with open(self.olean, "wb", buffering=0) as file:
+            for at in range(0, len(data), 4096):
+                file.write(data[at:at + 4096])
+            os.fsync(file.fileno())
+        time.sleep(4)
 
-    def put_back(self):
-        """Another file for a moment: the bytes and the times of before are back at the end, by another program, while c is checked."""
-        for end in ("", ENDS["its own exit"]):
-            for way in WAYS[:2] + WAYS[4:]:
-                self.olean.write_bytes((self.folder / "five").read_bytes())
-                time.sleep(4)
-                reached, done = self.folder / "reached", self.folder / "done"
-                wait = f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n    unless (\u2190 System.FilePath.pathExists "{done}") do IO.sleep 100'
-                self.change(wait)
-                with open(self.folder / "change.lean", "a") as file:
-                    file.write(end)
-                before, over = self.olean.stat(), threading.Event()
-
-                def swap():
-                    while not reached.exists() and not over.wait(0.1):
-                        pass
-                    for source in ("seven", "five"):
-                        self.olean.write_bytes((self.folder / source).read_bytes())
-                    os.utime(self.olean, ns=(before.st_atime_ns, before.st_mtime_ns))
-                    done.write_text("")
-
-                other = threading.Thread(target=swap)
-                other.start()
-                try:
-                    status, said = self.elab(*way, "change.lean")
-                finally:
-                    over.set()
-                    other.join()
-                now = self.olean.stat()
-                same = (now.st_size, now.st_mtime_ns, now.st_ino) == (before.st_size, before.st_mtime_ns, before.st_ino)
-                self.want(f"put back with its times, {'exit' if end else 'its end'}, {' '.join(way)}", same and reached.exists() and
-                          status not in (0, 1) and NOTHING in said and not TELLS.search(said), said)
-                reached.unlink(missing_ok=True)
-                done.unlink()
-
-    def elab_beside_writer(self, *arguments):
-        """The same, of a file whose code waits until this process, which has had A.olean mapped since before, wrote zeros over most of it."""
-        self.fresh(wait=False)
-        reached, done = self.folder / "reached", self.folder / "done"
-        self.change(f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n'
-                    f'    unless (\u2190 System.FilePath.pathExists "{done}") do IO.sleep 100')
-        with open(self.olean, "r+b") as handle, mmap.mmap(handle.fileno(), 0) as memory:
-            memory[100] = memory[100]
-            time.sleep(4)
-
-            def write():
-                while not reached.exists() and not over.wait(0.1):
-                    pass
-                memory[100:] = bytes(len(memory) - 100)
-                done.write_text("")
-
-            over = threading.Event()
-            writer = threading.Thread(target=write)
-            writer.start()
-            try:
-                return self.elab(*arguments)
-            finally:
-                over.set()
-                writer.join()
-                reached.unlink(missing_ok=True)
-                done.unlink()
+    def elab(self, way, code, rest):
+        (self.folder / "change.lean").write_text(
+            f'import A\n#eval show IO Unit from do\n  let p := "{self.olean}"\n  let s := "{self.folder}/seven"\n  {code}\n' + rest)
+        run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--seeds", self.options.seeds, *way,
+                              "list" if "--all" in way else "change.lean"],
+                             text=True, cwd=self.folder, env=self.environment, timeout=1800, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return run.returncode, run.stdout
 
     def want(self, what, holds, said=""):
         print(f"{what}: {'as wanted' if holds else 'FAILED'}", flush=True)
         if not holds:
             print(said, flush=True)
             self.bad.append(what)
+
+    def both(self, what, way, code):
+        """The right theorems are accepted, status 0; with one that only the new bytes prove the status is another, and it is not."""
+        self.put(self.five)
+        status, said = self.elab(way, code, PROOF + FIVE)
+        self.want(f"{what}, {' '.join(way)}: by what was read", status == 0 and ("b_one" in said and "accepted" in said), said)
+        self.put(self.five)
+        status, said = self.elab(way, code, PROOF + SEVEN)
+        self.want(f"{what}, {' '.join(way)}: not by the new bytes", status not in (0, 6) and not LIE.search(said), said)
+
+
+def exchanged(runs):
+    """The blocks of A.olean exchanged for zeros by another program, while the file waits: number, size and times stay."""
+    big = "0x" + 400000 * "f"
+    data = runs.compiled(big)
+    reached, done, donor = (runs.folder / name for name in ("reached", "done", "donor"))
+    wait = f'IO.FS.writeFile "{reached}" ""\n  for _ in [0:600] do\n    unless (\u2190 System.FilePath.pathExists "{done}") do IO.sleep 100'
+    for way in WAYS[:2] + WAYS[4:]:
+        runs.put(data)
+        before, told, over = runs.olean.stat(), [], threading.Event()
+
+        def exchange():
+            while not reached.exists() and not over.wait(0.1):
+                pass
+            donor.write_bytes(b"x" * len(data))
+            with open(donor, "r+b") as mine, open(runs.olean, "r+b") as theirs:
+                for file in (mine, theirs):
+                    os.fsync(file.fileno())
+                os.posix_fadvise(theirs.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+                try:
+                    fcntl.ioctl(mine, MOVE_EXTENTS, bytearray(struct.pack("=IIQQQQ", 0, theirs.fileno(), 20, 20, 10, 0)))
+                except OSError as error:
+                    told.append(str(error))
+                os.posix_fadvise(theirs.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+            done.write_text("")
+
+        other = threading.Thread(target=exchange)
+        other.start()
+        try:
+            status, said = runs.elab(way, wait, "theorem big : (aNum >>> 800000) % 2 = 0 := rfl\n")
+        finally:
+            over.set()
+            other.join()
+            reached.unlink(missing_ok=True)
+            done.unlink()
+        now = runs.olean.stat()
+        same = (before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (now.st_ino, now.st_size, now.st_mtime_ns, now.st_ctime_ns)
+        if told or not same or runs.olean.read_bytes() == data:
+            print(f"blocks exchanged, {' '.join(way)}: SKIPPED, not possible on this file system: {told}", flush=True)
+            continue
+        runs.want(f"blocks exchanged, {' '.join(way)}", status not in (0, 6) and not LIE.search(said), said)
 
 
 def main():
@@ -171,40 +131,19 @@ def main():
     options = parser.parse_args()
     options.seeds = str(pathlib.Path(options.seeds).resolve())
     with tempfile.TemporaryDirectory() as name:
-        folder = pathlib.Path(name)
-        runs = Runs(options, folder)
-        runs.fresh()
-        for way in ("--no-kept", "--final"):
-            status, said = runs.elab(way, "plain.lean")
-            runs.want(f"nothing changed, {way}", status == 0 and CHANGED not in said, said)
-        status, said = runs.elab("--no-kept", "-o", "plain.olean", "plain.lean")
-        runs.want("nothing changed, -o", status == 0 and (folder / "plain.olean").exists(), said)
-        for what, code in CHANGES.items():
-            runs.change(code)
-            for way in (("--no-kept", "-o", "out.olean", "change.lean"), ("--kept", "change.lean"), ("--no-kept", "--all", "list")):
-                runs.fresh()
-                status, said = runs.elab(*way)
-                told = CHANGED in said or what in ("cut short", "deleted")   # (what is gone can stop a run earlier)
-                runs.want(f"{what}, {' '.join(way)}",
-                          status not in (0, 1) and told and "b_one: accepted" not in said and not (folder / "out.olean").exists(), said)
-        # A proof of A that the runs above looked at was kept by none of them.
-        runs.fresh()
-        status, said = runs.elab("--kept", "plain.lean")
-        runs.want("nothing of those runs was kept", status == 0 and "kept proofs were believed" not in said, said)
-        for way in ("--no-kept", "--kept", "--final"):
-            status, said = runs.elab_beside_writer(way, "change.lean")
-            runs.want(f"spoiled through a mapping from before, {way}", status == 0 and "b_one: accepted" in said and CHANGED not in said, said)
-        runs.change(CHANGES["written again"])
-        runs.fresh()
-        status, said = runs.elab("--final", "change.lean")
-        runs.want("written again, --final reads the file once", status == 0 and CHANGED not in said, said)
-        # A file made just now is read, not mapped: a later change of it cannot hurt.
-        runs.change(CHANGES["written again"])
-        runs.fresh(wait=False)
-        status, said = runs.elab("--no-kept", "change.lean")
-        runs.want("a file made just now", status in (0, 2) and (status == 0 or CHANGED in said), said)
-        runs.ends()
-        runs.put_back()
+        runs = Runs(options, pathlib.Path(name))
+        for way in WAYS:
+            if "--compare" not in way:
+                runs.both("written again", way, CHANGES["written again"])
+        for what in ("replaced", "cut short", "deleted"):
+            for way in (("--no-kept",), ("--kept",)):
+                runs.both(what, way, CHANGES[what])
+        for what, end in ENDS.items():
+            for way in WAYS:
+                runs.put(runs.five)
+                status, said = runs.elab(way, CHANGES["written again"], SEVEN + end)
+                runs.want(f"written again, {what}, {' '.join(way)}", status != 0 and not LIE.search(said), said)
+        exchanged(runs)
     print(f"elab mapped: {len(runs.bad)} failures")
     return 1 if runs.bad else 0
 

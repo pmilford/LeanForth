@@ -1441,7 +1441,7 @@ defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no us
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  final-run? 0= regions-map  kept-default
+  false regions-map  kept-default   \ (switched off in every run: ADR 0038)
   keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.

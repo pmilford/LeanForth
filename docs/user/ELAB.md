@@ -431,7 +431,7 @@ file imports: nothing of it counts`, with or without the word `module`, and tell
 the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
 Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`). Two more ways need no
 such means, and `elab` gives status 0 for both: code that acts otherwise in LeanForth than in Lean (it can ask which program runs it) and changes the list only when Lean
-builds the file; and code that replaces an import's file on disk during the run, after it was read (with `--final`: [any other run](#when-a-module-file-changes-during-the-run) sees it). Use
+builds the file; and code that replaces an import's file on disk during the run, after it was read. Use
 [`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust: it runs none of the file's code.
 
 When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
@@ -453,45 +453,6 @@ name, so these are not supported, status 2; the messages say nothing against the
 
 In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
 file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.
-
-### Module files that were found good before
-
-*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
-
-A run looks at every object of every module file it reads, 7.7 GB for all of Mathlib, before it uses one. `elab --kept` also remembers, in the file with the kept proofs, which module files it
-found good, by the SHA-256 of their bytes; the next `--kept` run still hashes each file, but does not look at the objects of the ones it knows again. That saves about a third of the instructions and a tenth of the time
-of a small file over Mathlib (one `ring` proof, 2026-12-30: 92.5 to 63.7 thousand million instructions, 23 to 21 seconds of the processor). The report says so:
-
-```
-development run: 10873 of 10976 modules were found good by an earlier run (oldest: 2026-12-30) and not looked at again. For the final check: elab --final FILE
-```
-
-With `--json` these are `modulesBelieved` and `modulesFrom`. A file that changed by one byte is looked at, and so is what the list says for longer than 30 days, and one module in a hundred of the
-others, picked by the clock. `--final`, `--no-kept`, `check` and `warm` look at everything in every run.
-
-**What it means for trust.** The list is as easy to forge as a kept proof, for any program that runs with your rights, and with the same result: **one false number in it can make a run with `--kept`
-accept a false theorem, with status 0, although no module file was changed.** It can also make a run end with an internal fault, or never end. `--final` does not read it.
-
-Two rare messages belong to it. Both give no verdict:
-
-- `the list of module files found good was wrong about FILE: nothing counts. The list is now ….doubted` (status 5): a file was looked at again and is not what the list says. Something is
-  wrong with LeanForth, the disk or the list; the list is out of use, so run again, take no verdict of an earlier `--kept` run for granted, and please report it.
-- `a file read over a module file that was not looked at in this run` (status 2): your file's own code reads a module file's later part by itself (`CompactedRegion.read`). Use `--no-kept` or `--final`.
-
-### When a module file changes during the run
-
-*In batch 6, 2026-12-30; it waits for the owner's approval before it goes into `main`.*
-
-Without `--final`, LeanForth does as Lean does and lets the system lay the module files into memory instead of copying them. That saves time and memory, but what
-changes in such a file on the disk can then change in memory too. So a run asks, before it says a word of a verdict and again at the end, whether each module file is still
-the one it opened. If one was written, replaced or deleted, also with the same content, nothing counts: status 2, `a module file changed on the disk while it was in use: nothing
-counts, run again`, and no proof is kept. It is the same when the run stops early, and when the file was put back, bytes and times, before the end: the system's
-own time of the change stays. This happens when `lake build` runs beside it. A file cut short can also stop the run with an internal fault; that is no verdict either.
-
-The question rests on the times that the file system keeps, so this is done only for module files on ext4 (and ext2, ext3), the usual file system of Linux and WSL, that belong to you and that no
-program has open for writing at that moment. Any other module file, on a network or Windows drive or installed by another user, is read as a whole, which takes longer and gives the same
-answers. `--final` always reads each file once into its own memory. So do Gforth 0.7.3 and other
-systems than Linux on x86-64.
 
 ### Files with a module header
 

@@ -1460,11 +1460,11 @@ test-elab-index:
 test-elab-seeds: RUN := timeout 3600
 test-elab-seeds:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_seeds.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# A module file changed on the disk while a run has it mapped: no verdict (ADR 0038).
+# A module file changed on the disk during a run changes nothing: it was read (ADR 0038, mapping switched off).
 test-elab-mapped: RUN := timeout 3600
 test-elab-mapped:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_mapped.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# elab --kept goes by the list of module files found good before; --final, --no-kept never; a forged list (ADR 0039).
+# elab --kept looks at every module file in every run (ADR 0039, the list switched off).
 test-elab-checked: RUN := timeout 3600
 test-elab-checked:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_checked.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)

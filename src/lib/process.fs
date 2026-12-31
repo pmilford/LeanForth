@@ -68,7 +68,8 @@
 \       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
 \       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed,
 \       stat-modified and stat-changed ( a-addr -- .. ), the last three as seconds and
-\       nanoseconds (changed: its bytes, name, mode or times, which no program can set);
+\       nanoseconds (changed: its bytes, name, mode or times; no program can set it, but on ext4
+\       blocks can be exchanged without it, ADR 0038);
 \       of the mode stat-folder?, stat-plain?, stat-link? and stat-stream? (a device of
 \       characters or a pipe: what is written there is kept by nobody) ( mode -- flag )
 \       say what the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of

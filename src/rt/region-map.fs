@@ -10,6 +10,10 @@
 \ time when it begins, and its last bytes can come seconds later; and a page that a
 \ program has mapped and written to is written to again without a new time.
 \
+\ SWITCHED OFF: no command says `true regions-map` (tests/core/check_believing.py), as that
+\ promise does not hold on ext4: a user's program can exchange the blocks of two files
+\ (EXT4_IOC_MOVE_EXT), and the system notes no new time of change for one of them.
+\
 \ regions-map ( flag -- ): from now on files may be mapped, or not any more (as at first).
 \ maps? ( -- flag ): files may be mapped now, and this host can. Asked before map-made.
 \ map-made ( fname fid u base -- flag ): the open file fname (a String, borrowed) of u

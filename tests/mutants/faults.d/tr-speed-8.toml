@@ -160,10 +160,10 @@ reason = "what a run writes in its memory goes into the module file (here: it is
 [[fault]]
 id = "final-maps"
 file = "src/cli/elab.fs"
-old = '''final-run? 0= regions-map'''
-new = '''true regions-map'''
+old = '''  false regions-map  kept-default'''
+new = '''  true regions-map  kept-default'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "a final run rests on files that can change"
+reason = "runs rest on files that can change without a trace"
 
 [[fault]]
 id = "mapped-unasked-first"
@@ -265,10 +265,10 @@ reason = "the same, the end of the context asking nothing"
 [[fault]]
 id = "warm-reads"
 file = "src/cli/warm.fs"
-old = '''  true regions-map  true dup'''
-new = '''  false regions-map  true dup'''
+old = '''  false regions-map  true dup'''
+new = '''  true regions-map  true dup'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "warm copies its module files, unseen"
+reason = "warm rests on files that can change without a trace"
 
 [[fault]]
 id = "errors-over-changed-files"

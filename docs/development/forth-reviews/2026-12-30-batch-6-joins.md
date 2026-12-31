@@ -1,0 +1,222 @@
+# Review of the joins of batch 6 (tr-batch-6 at 1a1c20a78)
+
+Range: `482be63d0..1a1c20a78`, of it the seven merge commits 43f938cb3, 7bef8d783, 8223b6f46, 783751bdf, 0797ebf24, c374346da, 1a1c20a78
+(remerge diffs) and the commits 5bd5d236e, f61c63f77, e4b4b2251, 46f81f4d5, 140b9d4b1, ce674fb26, 5d107cd2e, 4b417b599, d65ffafc3, cc6667a23
+(the last asked for during the review). Reviewer: independent Forth reviewer (AI, Opus 5.6), 2026-12-30. The code of the five branches was not reviewed again.
+
+**Verdict: NO-GO until 1, 2 and 3 are repaired** (each a few lines; for 1 a repair was tried). Findings: 1 high, 2 medium, 6 low.
+No false theorem with status 0 was found. The ten commits themselves are right: findings 1, 2 and 5 lie in branches that they join, 3 and 9 in 0797ebf24, 4 and 6 in 5bd5d236e.
+
+Verdict for the log: 5bd5d236e GO with findings 4 and 6 (low) open; f61c63f77, 4b417b599, 5d107cd2e and cc6667a23 GO, 0 open.
+
+## Findings
+
+### 1. HIGH. A run that stops early calls declarations accepted over a module file that changed
+`src/cli/elab.fs:1498` (`partial?`), `:1533` (`.stop`). `report`, `errors` and `accepted-all` ask `?files-unchanged`; `.stop` does not. A stopped run with
+status 2 tells what the kernel took until then (`stopped-ones`), so
+- a file that ends its own process after a mapped module file changed gets `accepted`, and **no word about the change**;
+- a file with an error of Lean's gets "nothing counts, run again" and right below it `accepted`.
+
+Reproduction (gforth-fast, `elab --no-kept`): `N.olean` by pinned Lean from `def aNum : Nat := 5`; `seven/N.olean` the same with 7; wait 4 s; then
+
+    import N
+    #eval show IO Unit from do
+      let t ← IO.FS.readBinFile ".../seven/N.olean"; IO.FS.writeBinFile ".../N.olean" t
+    theorem c : aNum = 7 := rfl
+    #eval (IO.Process.exit 0 : IO Unit)
+
+    {"declaration":"c","verdict":"accepted","proved":true,"axioms":[],"importedConstants":14}
+    {..."stopped":"the file ended the process itself",..."accepted":1,..."status":2}
+
+The N that the run opened says 5. The status is 2, not 0, but a tool that counts `"proved":true` or `accepted` counts it. It breaks ADR 0038, point 3
+("Each process that is about to report asks again ... nothing counts") and ELAB.md:479. `main` maps nothing, so the batch brings it. Not so with `--kept`, `--all`
+and `--final` (ran: no such line).
+A third form (ran, with a `touch` planted between the two questions): a change after the first question leaves `"accepted":1` in the record that says `stopped ... nothing counts`.
+
+Repair, tried in a private copy (both files above then have no such line and count 0; a file that only ends its process is as before):
+
+    : partial? ( n -- flag )
+      exit-undecided = kss-open? and  el el-module @ no-errors? or 0= and
+      regions-same? and ;
+    \ in .stop:
+      dup exit-undecided <> regions-same? 0= or if uncounted then  dup cli-code!  .why
+
+Also say it when the run stopped for another reason: in `stopped`, before `.stop`, add "; and a module file changed on the disk while it was in use: nothing counts" to
+`el-why` (as `?session-stopped` does). `tests/cli/elab.fs:1097` counts how often the question is asked and needs its new number. Add the file above to `tests/elab/elab_mapped.py`
+(all its files end without an error) and a planted fault for each of the two lines.
+
+### 2. MEDIUM. The text report of a list does not say that module files were believed, nor that the kept file was not used
+`src/cli/elab-all.fs`, `t-all` / `.over-kept` / `j-believed`. `elab --kept --all LIST` over a kept file with the list of good module files, one file `theorem g3 : (1:Nat) = 1 := rfl` (ran):
+644 modules were not looked at, and the text report has no `development run` line at all, status 0. ADR 0039 C13: "Whenever a part was believed ... the report says". The JSON has it
+in each file's record (`modulesBelieved`), not in the list's own.
+Likewise ELAB.md:318 promises one line `kept proofs not used: ...`; for a list the text is silent, and in JSON only files checked before the first rows came have `keptNotUsed` (ran: g1 yes, g2 no).
+Repair, in the list's own process, which knows both:
+
+    : .parts-believed ( -- )
+      not-walked over 0= if 2drop exit then
+      ." development run: " swap .decimal ."  of " mp-modules .decimal
+      ."  modules were found good by an earlier run (oldest: " day>text type
+      ." ) and not looked at again. For the final check: elab --final --all LIST" cr ;
+
+after `.over-kept` in `t-all`, `j-parts` in `j-believed` (and the list's schema), and the reason of `kept-taken` kept in `kr` for one line of the list's report.
+
+### 3. MEDIUM. `docs/development/LIBRARY_WORDS.md` is stale through a join
+0797ebf24 took the second `sha-digest=` out of `src/lib/sha256.fs` but left it in the index. `python3 scripts/lib-index.py --check`: "is stale"; current on `main` and on the four branch
+heads tried. `make test` runs it (Makefile:202) and will fail. Repair: `python3 scripts/lib-index.py --write` (one line goes).
+
+### 4. LOW. `build` refused for other seeds leaves NEW-DIR behind
+`src/cli/build.fs:491`: `dir-made` comes before `?build-seeds`. Ran: status 4, the empty folder stays, and the same command with the right seeds is then refused, "there is something already". The
+same holds for seeds that cannot be read. BUILD.md says "nothing is made". Repair: take the empty folder away in `build-stopped` when no module was judged, or say it in BUILD.md. BUILD.md's
+paragraph "Status" should also name other seeds under 4, and that with own seeds the status is 0.
+
+### 5. LOW. A test of the join is empty: whether `warm` maps
+`tests/cli/elab.fs:2142`. The runs included above it leave `regions-map` true, so with `true regions-map` taken out of `src/cli/warm.fs:359` all of the file passes (ran). The planted
+fault `warm-reads` writes `false regions-map` and is caught; a missing line is not. Repair (ran: then caught, and passes without the fault): begin the test with `false regions-map`.
+
+### 6. LOW. `schemas/build-0.1.schema.json` does not hold the rule for own seeds
+A last line with `"seeds":"own"` and `"accepted":2`, or without `acceptedWithSeeds`, is valid (ran). `elab-report-0.1.schema.json:134` has the condition; copy it.
+
+### 7. LOW. `build` does not ask for the lock of ADR 0039
+C2 names `--final`, `check` and `warm`; `build` came later. Today nothing can be believed there (answer b), and `check_believing.py` guards the source. Still `?all-looked-at` costs nothing: put
+it into `?given` (`src/cli/build.fs`), before a module is given out, and `build` into C2, with a planted fault.
+
+### 8. LOW. A private word hides a public one
+`refusal-text` is public in `src/bridge/add-decl.fs:125` and private, with another meaning, in `src/bridge/built.fs:195`. Harmless now, as built.fs is loaded last; recheck.fs, units.fs or
+elab.fs loaded after it would take the wrong one. Same kind as `part-asked`, which the join renamed. Rename built.fs's: `first-refusal`.
+
+### 9. LOW. Comment
+`src/rt/region.fs:151-160`: say at `placed?` that a part from memory has no object map and so is always walked. Two joined branches meet there and only NOTES.md says it.
+(With `placed?` taken out of `known?`, `tests/rt/region-mapped.fs` fails: covered.)
+
+## Answers
+**a. A kept file of another LeanForth.** Nothing of it is believed, proofs or list. Lines: `sections-used`, `kept-part` (0 while there is a reason), `rows-joined`; `joined-out` lets its rows go
+before writing. Ran, one file named by LEANFORTH_KEPT, sums compared: another source (one comment changed) and own seeds: checked from nothing, JSON says "another LeanForth, or other seeds, wrote
+its file", then the file is **replaced** by this run's. Without LEANFORTH_KEPT each LeanForth has a name of its own. `--separate`: no kept file is read or written (sum and time unchanged), and
+`--separate --kept` is refused, status 4. In the text report of a list nothing says it: finding 2.
+
+**b. `build`.** Uses neither: `known-good!` is set by `modules-begun` alone, `regions-map` by `elab-cli` and `warm-options` alone, and `build-run` calls none. Ran: `--kept`, `--final`, `--closed`: status 4;
+the file named by LEANFORTH_KEPT unchanged; 0 files mapped (counted by a planted line). A file inside runs in a copy where only kept regions are read (`regions-only-kept`). It should ask the lock:
+finding 7. A module file made a moment ago is known only by the SHA-256 of its bytes and those before it. Ran: `Two` built, used twice, then built again with another proof of the same theorem: the new one was walked
+(1 of 2 believed), its axiom told; the old folder was right again after it.
+
+**c. Ways round.** None found. Mapped files counted: `--no-kept`, `--kept`, `convert` 3265; `warm` 1960; `--final`, `--final --all`, `--final --jobs 2`, `build` 0. `check --session`: 0 seen in its
+memory map (I ended it after two minutes). `--final` with `--kept` is refused; `--separate` starts files without `--kept`. Environment: LEANFORTH_KEPT only names the file, LEANFORTH_LAUNCHER is set
+anew by the launcher (read). `warm` with a list there: no `modulesBelieved`. *The premise needs a word:* by ADR 0038 plain runs, `convert` and `warm` map too; only the list is for `--kept` alone.
+
+**d. Seeds.** `build` with other seeds: status 4, `"seeds":"other"`, no `accepted`. With own seeds: `OWN SEEDS`, `accepted with own seeds`, `"accepted":0,"acceptedWithSeeds":2`, status 0. `elab --all --kept` with
+other seeds: `accepted with other seeds`, 6; with own seeds `accepted` 0, status 0 (`status0` counts these files, as ADR 0040 has it for own seeds). No bare "accepted" found. The rule of 5bd5d236e is sound: the comparison
+is before any file runs, an uncompared run ends with 5. Told right in BUILD.md and ADR 0040 but for findings 4 and 6.
+
+**e. The digest.** All in it. `--rested-on` has the same list of LeanForth's own files (`rested-own`): each of parts-known, region-map, folder-closed, build, seed-pins, good-parts, built, ways, second-proofs, kept-run,
+asm and region is there. Of the batch's files under `src/` not there: README.md, cli/leanforth.fs, cli/library.fs, il/index-make.fs, which `elab` does not load. The seeds are in the digest itself, not only in the rows' keys as NOTES.md says.
+
+**f. Order.** `report`: seeds, list, files, then the first line: right. `errors` asks again: right. `accepted-all`: the writer asks by itself before it places a file (ran: "not written: a module file changed"), so `?written`
+before the last question is no fault. What is missing is `.stop`: finding 1. `read-parts`: a part from memory has the header check, the views and the whole walk; `placed?` is false for it, so it is neither asked for nor noted.
+
+**g. Names and doubles.** 26 names are defined in more places than on `main` (counted from the source). In the same search order and with another meaning only `refusal-text` matters (finding 8).
+Doubles: `regions-same?` stays "always true" after `tests/cli/elab.fs:1102`; no later test there needs the real one. `start-ended` stays replaced, with a comment that says so. State left behind makes one test empty: finding 5.
+
+## Reuse
+Searched: `check-duplicates.py` (194 groups, none new), `check-lib-callers.py` (none without a caller), `check-layers.py`, LIBRARY_WORDS.md, `grep` over `src/` for each name defined twice. The joins and the ten commits
+write no general helper of their own: 5bd5d236e uses `seeds-option`, `?seeds-compared`, `.seeds-said`, `accepted-text`; 5d107cd2e uses slab.fs and `any?`. The double `sha-digest=` is gone. Nothing blocking.
+
+## Forth style
+`forth-metrics.py` on build, elab, elab-all, folder-closed, region, process: 1233 words, 59 % of one or two lines, 39 % of three to five, 1 longer (`planning-ended`, 7 lines, not of these commits), none over ten. Re-entrancy: no new
+module-level state; `sf-shuts` is in the context record `sf`, written by `folder-held` before any file runs. No style finding.
+
+## What was run
+Gforth 1.0.2 (gforth-fast), private clones at 1a1c20a78, seeds of `.claude/work/seed-format2` and a copy with one word of init.seed changed. About 60 whole runs of elab, build, warm and convert. All 8924 planted faults:
+each text is found exactly once. My own faults, with a control that passes. On `tests/cli/elab.fs` caught: --final maps; the writer does not ask; own seeds called accepted; the last question gone. Passed there, caught by
+`tests/cli/elab-kept.fs` (tried together, so only the first is shown): rows kept over changed files; warm believes the list. Passed: warm without its line (5); the report begun before the three questions, which changes no verdict.
+**Not run:** plain gforth and 0.7.3 for these probes, the tier, the focused suites, Mathlib, a comparison with pinned Lean beyond the module files made for the probes, the repairs of 2 to 9 but for 5. My repair of 1 needs the tests named there.
+
+# Second look (tr-batch-6, 1a1c20a78..73be63ee1; read also: 73be63ee1..a38d1c7e1, src only)
+
+**There is a second hole of the same kind. Verdict: NO-GO for mapped module files; switch the mapping off in this batch.** The list of ADR 0039 needs it and goes with it. The rest of the batch: GO once finding 10 is dealt with so; 11 and 12 are low. Findings open: 1 high, 0 medium, 2 low.
+
+### 10. HIGH. A mapped module file can change without a new time of change, by an ordinary user, and the run ends with status 0
+`src/rt/region-map.fs:145` (`regions-same?`) and `src/lib/process.fs:465` (`stat-unchanged?`) rest on ctime. ext4's ioctl `EXT4_IOC_MOVE_EXT` (0xC028660F, what e4defrag uses) swaps the blocks of two files. It needs only the right to write both files. The file given as *donor* gets other blocks; its number, size, mtime **and ctime stay**. Pages that are not in the cache at that moment are then read from the new blocks.
+
+Reproduction (Linux 6.18 WSL2, ext4, no root; gforth-fast):
+- `A.lean`: `def aNum : Nat := 0x` and 400000 times `f`. `A.olean` made by pinned Lean, written page by page, 4 s old.
+- `wait.lean`: `import A`; an `#eval` that writes the file `reached` and waits for `done`; `theorem c2 : (aNum >>> 800000) % 2 = 0 := rfl`. This is false of the module that was opened: pinned Lean and an undisturbed `elab` refuse it.
+- At `reached` another program calls `posix_fadvise(DONTNEED)`, then the ioctl with a file of its own as original and `A.olean` as donor, blocks 20 to 29, then makes `done`.
+
+| Way | Result |
+|---|---|
+| `--no-kept` (2 of 2), `--no-kept --json`, `--no-kept --all` | **`c2: accepted`, `"proved":true,"accepted":1`, status 0**. The file's number, size, mtime and ctime are as before, 40960 bytes are other |
+| `--final` | right: refused, status 1, though the file on the disk had changed |
+| `--kept` | refused, status 1, and the file read as unchanged (3 tries): a mapped page in the cache is not replaced, and the hashing had fetched them all |
+
+When the file had been written in one piece, or when a theorem before the change had used the number, nothing changed either: the pages were in the cache.
+Not shown: `False` accepted. It needs a page that is read, thrown out of memory and read again (a clean mapped page can be, when memory is short); I had no way to force that here (no user session of systemd for a memory group). For the same reason `--kept` is not shown to be safe.
+
+It takes intent, no accident: e4defrag itself gives the file as original, and the bytes stay. But ADR 0038 says "Found" and "only ... the administrator's right can hide it". Both are false, and code in a checked file can start such a program.
+Repair: `false regions-map` for `elab`, `convert` and `warm` (files are read into own memory as before; each byte is then read once, as with `--final`), the tests and pages accordingly. Correct ADR 0038, lines 27 and 30, `docs/user/ELAB.md` ("the system's own time of the change stays"), `src/lib/process.fs:71` and ADR 0039, line 82 ("True"). ctime alone cannot carry this; remembered sums (ADR 0039, last section) would rest on it too.
+
+### 11. LOW. Lines that were told are not taken back one by one
+A change between the first question and the last leaves `g1: accepted` or `{"declaration":"g1","verdict":"accepted","proved":true}` out, then "nothing counts", `"accepted":0`, status 2 (form 3 below). A program that reads line by line and stops there is misled, also when the process is killed in between. Say in `docs/user/ELAB.md` and the schema that a declaration's line counts only with the summary's status, or tell all after the last question.
+
+### 12. LOW. `convert` writes its text over a changed import
+With the change in the file and its own end: status 2, "nothing counts", yet `out/c.lf` is written with no word of it in the text; `-o` for a module file refuses. No verdict lies in it. Say it in the manual, or refuse as `-o` does.
+
+## 1. Every way a run ends
+No way found that skips the question. Finding 1 is repaired: forms 1 and 2 end with "nothing counts", nothing accepted, counts 0, status 2. Form 3 (change planted in `accepted-all`): counts 0, status 2, no module file, but the line of finding 11.
+Ran, each over an import changed by the file itself, none telling `accepted`, `proved` or a count: `--no-kept` with exit (text, `--json`, `--times`), with an error, `--trust-imports`, `--packed` (file's own end), `--all` with `--jobs 2` (text, JSON, `--kept`), `--separate`, `convert` (own end, exit), `warm` (attempt, and the next answers: `imports-changed`), and SIGTERM, SIGINT, SIGXCPU, SIGSEGV, SIGBUS to all its Gforth processes (status 5). In the list with `--separate` a second file that does not import N was accepted, rightly.
+The table of ADR 0038 is right for these. Missing in it: `convert`, `warm`, `--separate`, `--packed`, `--trust-imports`, and the lines already told (finding 11). Not run by me: memory limit, a broken lease in a run, `--compare`, a dying helper alone, `--packed` with an early exit (read: `.own-short` tells its count after `.stop`).
+
+## 2. Changed and put back
+Not always noticed: finding 10. Found by ctime, ten ways tried on a file of mine: renamed away and back (with and without another file between), a hard link made after or before, a mapping written after ours (synced or not), `cp -p` onto it, a copy with its times renamed over it, `touch -d`, a direct write. A second write through an *old* mapping gives no new ctime (seen); the lease refuses such a file. Not tried: a bind mount or overlay, a write racing with the lease, a step of the clock.
+
+## Other answers
+- 2 (list report), 4 (build folder), 5 (warm test), 6 (schemas), 8 (`first-refusal`), 9: read, right. 3: `lib-index.py --check` is current.
+- 7: `?given` now asks `?all-looked-at`: right.
+- My faults on `tests/cli/elab.fs` (control passes): `el-moved` not kept, caught; `uncounted` left out of `told-until-then`, caught; `?files-said` after `?uncounted` in `.stop`, **not caught**. I found no case in which that order changes an answer.
+- The planted faults of `tr-batch-6.toml` for the new lines were read, not run.
+
+## Reuse
+Searched: check-duplicates (194 groups, none new), check-lib-callers, check-layers: pass. The new words are of `elab`'s report only; none repeats a library word. No new module-level state: `el-moved` is a field of the context record.
+
+## Forth style
+forth-metrics on elab.fs, elab-all.fs, build.fs, built.fs: 995 words, 1 longer than five lines (`planning-ended`, 7, not of this commit), 1 without a stack comment. No finding.
+
+**Run on:** gforth-fast 1.0.2 alone, for the probes and for `tests/cli/elab.fs` four times. **Not run:** 0.7.3, the tier, `elab_mapped.py`, Mathlib, the other changed test files.
+
+## Script of finding 10
+Run as `X=FOLDER python3 hole.py "" --no-kept`, with a clone in `$X/c`, `A.good` (the module file of `A.lean`) in `$X/p`, and LEAN_PATH with `$X/p`.
+```python
+import os,sys,fcntl,struct,time,subprocess
+sys.path.insert(0,'..')
+X=os.environ['X']; P=X+'/p/'
+def zero_blocks(victim,start,n):
+    orig=P+'donor'; open(orig,'wb').write(b'x'*os.stat(victim).st_size)
+    a=os.open(orig,os.O_RDWR); b=os.open(victim,os.O_RDWR); os.fsync(a); os.fsync(b)
+    os.posix_fadvise(b,0,0,os.POSIX_FADV_DONTNEED)
+    arg=bytearray(struct.pack('=IIQQQQ',0,b,start,start,n,0)); fcntl.ioctl(a,0xC028660F,arg)
+    os.close(a); os.posix_fadvise(b,0,0,os.POSIX_FADV_DONTNEED); os.close(b); return struct.unpack('=IIQQQQ',arg)[5]
+def st(f): s=os.stat(f); return (s.st_ino,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+v=P+'A.olean'
+for f in ('reached','done'):
+    if os.path.exists(P+f): os.unlink(P+f)
+g0=open(P+'A.good','rb').read()
+if os.path.exists(v): os.unlink(v)
+f=os.open(v,os.O_CREAT|os.O_RDWR,0o644)
+for i in range(0,len(g0),4096): os.pwrite(f,g0[i:i+4096],i)
+os.fsync(f); os.close(f); time.sleep(4)
+s=st(v)
+end=sys.argv[1] if len(sys.argv)>1 else ''
+open(P+'wait.lean','w').write(f'''import A
+#eval show IO Unit from do
+  IO.FS.writeFile "{P}reached" ""
+  for _ in [0:600] do
+    unless (← System.FilePath.pathExists "{P}done") do IO.sleep 100
+theorem c2 : (aNum >>> 800000) % 2 = 0 := rfl
+{end}
+''')
+run=subprocess.Popen([X+'/c/bin/leanforth','elab',*sys.argv[2:],'wait.lean'],cwd=P,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+while not os.path.exists(P+'reached') and run.poll() is None: time.sleep(.05)
+print('swapped',zero_blocks(v,20,10)); open(P+'done','w').close()
+out=run.communicate()[0]; print(out[-1500:]); print('status',run.returncode)
+d=open(v,'rb').read(); g=open(P+'A.good','rb').read()
+print('record same',st(v)==s,'| bytes changed',sum(x!=y for x,y in zip(d,g)))
+```

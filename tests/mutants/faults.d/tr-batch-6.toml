@@ -83,14 +83,6 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a question that could not be asked passes for a good answer"
 
 [[fault]]
-id = "warm-unmapped"
-file = "src/cli/warm.fs"
-old = '''  true regions-map  true dup'''
-new = '''  true dup'''
-test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
-reason = "warm copies its module files, unseen"
-
-[[fault]]
 id = "list-parts-unsaid"
 file = "src/cli/elab-all.fs"
 old = '''t-not-kept .over-kept .parts-believed'''
