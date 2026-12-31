@@ -125,8 +125,10 @@ reason = "a constant asked for by name alone may be unsafe after one that was st
 [[fault]]
 id = "ui-names-of-safe"
 file = "src/bridge/session.fs"
-old = ''': ks-need-names ( names -- ) true cl-asking!'''
-new = ''': ks-need-names ( names -- ) false cl-asking!'''
+old = ''': ks-need-names ( names -- )
+  true cl-asking!'''
+new = ''': ks-need-names ( names -- )
+  false cl-asking!'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "the unsafe imports that a handed-over unsafe declaration names are refused"
 
