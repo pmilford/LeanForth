@@ -57,6 +57,10 @@ ahead-left
 \ A name that Lean finds no file for, one with no file, what is no import: passed over.
 T{ s" Unknown" plainly s" Missing" plainly 0 box s" D" plainly 4 exprs false 2 loaded-by -> 3 }T
 T{ s" x" mk-string false 2 loaded-by -> 0 }T
+\ A file whose root is no module: it lies ready, and names no imports and no other part.
+s" text" mk-string 0 box s" S" s" .olean" saved drop
+T{ s" S" plainly 1 exprs false 2 loaded-by  s" S" s" " public true 2 loaded-by -> 1 1 }T
+T{ none s" S.olean" got 0<> -> true }T   ahead-left
 \ From lines, as a list's files give them.
 : lines-by ( c-addr u n -- ready ) loaded# >r lines-ahead loaded# r> - ;
 T{ s\" 5A\n,P\n5D\n" 3 lines-by  s\" 5A\n" 0 lines-by -> 17 0 }T
@@ -236,4 +240,7 @@ variable begins
 : begun ( -- ior ) 1 begins +! task-no-worker ;
 ' begun ' pool-start replace-word
 T{ none true 2 loaded-by begins @  tree false 2 loaded-by begins @ -> 0 0 0 1 }T
+\ Where threads or their waits are not safe, or on one processor, no worker is proposed.
+' none-made ' threads-safe? replace-word
+T{ loaders-most -> 0 }T
 cr .( tests/bridge/load-ahead.fs: all tests passed) cr bye

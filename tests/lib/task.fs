@@ -361,6 +361,10 @@ a1 ' noop job-submit throw 1 any-cell !
 T{ any-wait any-jobs 3 job-wait-any -> 1 -1 }T
 a1 ' noop job-submit throw 0 any-cell !  a2 ' noop job-submit throw 2 any-cell !
 T{ any-wait any-wait + any-jobs 3 job-wait-any -> 2 -1 }T
+\ Inside a job it waits for nothing, whatever the cells hold: here a job that has ended.
+variable any-seen   : any-asked ( -- ) any-jobs 3 job-wait-any any-seen ! ;
+a2 ' noop job-submit throw 1 any-cell !
+T{ a1 ' any-asked job-submit throw job-wait  any-seen @  any-wait -> 0 -1 1 }T
 T{ 2 pool-workers! task-workers pool-running? -> 2 task-cores min false }T
 T{ a1 ' noop job-submit throw job-wait pool-size -> 0 pooled? 2 task-cores min and }T
 task-cores pool-workers!
