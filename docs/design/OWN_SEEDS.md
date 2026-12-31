@@ -149,7 +149,7 @@ Under that sentence nothing that is accepted changes, and none of the kernel's r
 
 | Slice | The user runs | Done when |
 |---|---|---|
-| **4b-1** | `bin/leanforth seeds --from T/lib/lean --out S` | S0's three hashes and the known index come out: seeds without running official Lean. Has `chmod` and the command. **Done 2026-12-31** (`make test-elab-make-seeds`, under `bwrap`), not reviewed |
+| **4b-1** | `bin/leanforth seeds --from T/lib/lean --out S` | S0's three hashes and the known index come out: seeds without running official Lean. Has `chmod` and the command. **Built 2026-12-31** (`make test-elab-make-seeds`, under `bwrap`), [reviewed](../development/forth-reviews/2026-12-31-own-seeds.md) (AI, GO), not approved by the owner, not on `main` |
 | **4b-2** | `bin/leanforth build Lean --as-stage0 ... -o DIR`, then `seeds --from DIR --out S1` | round 1; slice 0's list is there. Has the option |
 | **4b-3** | `scripts/own-seeds.sh` | rounds 2 and 3, the sample, the other engine; the source texts compared with the archive |
 

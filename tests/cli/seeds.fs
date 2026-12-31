@@ -167,7 +167,7 @@ seeds-other seeds-kind !
 T{ s" " made  left?  s" no seeds are made with them" said? -> 4 false false true }T
 seeds-own seeds-kind !
 T{ s" " made  s" --own-seeds" said? -> 0 true }T
-T{ s" --json" made  s\" \"seeds\":\"own\"" said? -> 0 true }T
+T{ s" --json" made  s\" \"seeds\":\"own\"" said?  s" OWN SEEDS" said? -> 0 true false }T
 seeds-known seeds-kind !
 
 \ ---- The command line and the folders.

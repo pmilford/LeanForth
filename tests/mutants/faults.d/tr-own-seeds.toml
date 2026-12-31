@@ -147,6 +147,14 @@ test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
 reason = "a run that stopped leaves its half-made folder, and the next one is refused"
 
 [[fault]]
+id = "seeds-own-said-in-json"
+file = "src/cli/build.fs"
+old = '''r> json? if drop else execute then ;'''
+new = '''r> execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds --json on own seeds prints a line of text before the JSON"
+
+[[fault]]
 id = "seeds-copy-goes-on"
 file = "src/cli/seeds.fs"
 old = '''al al-copies copies-stop new-dropped'''
