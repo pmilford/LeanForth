@@ -82,6 +82,8 @@ T{ s" x y + parens z =" s" term_=_[ term(_)[ '( term_+_[ x '+ y ] ') ] '= z ]" r
 T{ s" lean[ x + y ]lean z =" s" term_=_[ term_+_[ x '+ y ] '= z ]" round
    s" lean[ x + y ]lean z =" s" term_+_[ x '+ term_=_[ y '= z ] ]" round -1 =
    s" lean[ x + y ]lean z =" s" term_=_[ k[ term_+_[ x '+ ~ ] y ] '= z ]" round -> -1 false -1 }T
+\ In parentheses, too.
+T{ s" ' two lean[ x + y ]lean parens $ z $" s" app[ two null[ Term.paren[ hygienicLParen[ '( hygieneInfo[ ~ ] ] term_+_[ x '+ y ] ') ] z ] ]" round -> -1 }T
 \ A node of Lean's around one part says nothing, a notation that a file gave a name its signs.
 T{ s" x y +" s" term_+_[ doExpr[ x none[ ] ] '+ y ]" round  s" x ⁻¹" s" ⁻¹[ x '⁻¹ ]" round -> -1 -1 }T
 \ Where Lean kept two readings of a value, each must be the words' one: the same groups, and

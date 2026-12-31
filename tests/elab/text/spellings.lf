@@ -5,6 +5,12 @@ theorem names_alone  var: x var: y  x y +  x y Nat.add  =  :=  rfl  end names_al
 theorem parentheses_more  Nat explicit:[ a b ]  a b + parens  b a + parens parens  =  :=  a b Nat.add_comm  end parentheses_more
 theorem applied_twice  ' Nat.add 1 $ 2 $  3 =  :=  rfl  end applied_twice
 theorem lean_inside  lean[ (1 + 2) ]lean 3 *  9 =  :=  rfl  end lean_inside
+theorem lean_parentheses  3 3 ≤
+:= by
+  ' Nat.le 3 $ lean[ 1 + 2 ]lean parens $ by-change
+  ' Nat.le 3 $ lean[ (1 + 2) ]lean parens $ by-change
+  ' Nat.le.refl by-exact
+end lean_parentheses
 theorem fact_behind  Nat explicit: n  n n =
 := by
   n n = by by-rfl by-end by-have: h

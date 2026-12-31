@@ -144,11 +144,15 @@ lf-text-private set-current
 : lean-out ( stx -- ) lean-opener lean-behind ;
 \ Where the words of a text are written again from Lean's tree (round.fs), what stood in
 \ them as Lean text stands so again, if it is one node of the tree. The file is then
-\ the text that the reader made, and the places of its tokens are piece.fs's.
-: lean-place ( stx -- place | 0 )
+\ the text that the reader made, and the places of its tokens are piece.fs's. (Lean's
+\ parentheses around the text do not matter: `parens`, or those that the reader put in.)
+: whole-place ( stx -- place | 0 )
   span-of {: from to :}  from to > if 0 exit then  from place-at {: place :}
   from place place-first @ =  to place place-last @ = and  place place-raw @ and
   if place else 0 then ;
+: lean-place ( stx -- place | 0 )
+  begin dup whole-place ?dup if nip exit then
+    dup pair? while 1 child-of repeat  drop 0 ;
 : lean-again ( stx opener-addr opener-u -- flag )
   ww ww-again @ 0= if 2drop drop false exit then
   2>r lean-place dup 0= if 2rdrop exit then
@@ -209,15 +213,18 @@ defer term-out ( stx -- )
 : signs-of ( kind-addr kind-u -- c-addr u ) levels-of if drop then binding-word ;
 : notation-word ( kind-addr kind-u -- c-addr u )
   2dup kind-word dup if 2nip in-its-signs else 2drop signs-of then ;
-\ A word of rows.fs stands for one kind of node. If Lean named the kind by its signs, as
-\ term_On_, the word is these signs, whoever made them; else, as for if_then_else_, it is
+\ A word of rows.fs stands for one kind of node. If it is a sign, ∘ₗ, or Lean named the
+\ kind by its signs, term_On_, it is these signs, whoever made them; else if_then_else_ is
 \ a form of Lean's or a library.
 : named-by-signs? ( kind-addr kind-u -- flag )
   2dup s" term" string-prefix? if [char] _ byte-scan nip 0<> else 2drop false then ;
+: sign-first? ( c-addr u -- flag )
+  2dup s" _" string-prefix? if 1 /string then  name? 0= ;
 : ?own-word ( stx c-addr u -- c-addr u )
   2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
   stx kind-text k n compare ?words
-  k n named-by-signs? 0= if stx 1 ctor-get own-kind? 0= ?words then  a u ;
+  k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-kind? 0= ?words then
+  a u ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each
   dup kind-text notation-word ?own-word sign-word-out ;

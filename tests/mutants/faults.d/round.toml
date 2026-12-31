@@ -377,10 +377,12 @@ reason = "a file's if ... then ... else is written if_then_else_, Lean's"
 [[fault]]
 id = "word-of-a-row-any"
 file = "src/text/words.fs"
-old = '''if stx 1 ctor-get own-kind? 0= ?words then  a u ;'''
-new = '''drop  a u ;'''
+old = '''if stx 1 ctor-get own-kind? 0= ?words then
+'''
+new = '''drop
+'''
 test = "$GFORTH tests/text/lean.fs"
-reason = "a file's own bigsum is written as Mathlib's"
+reason = "a file's own termIfThenElse is written as Lean's"
 
 [[fault]]
 id = "word-of-a-row-signs"
@@ -439,3 +441,19 @@ old = '''tuck same-tree? if held-against 0< else drop false then ;'''
 new = '''tuck same-tree? nip ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "convert writes a text that elab refuses"
+
+[[fault]]
+id = "round-lean-in-parentheses"
+file = "src/text/words.fs"
+old = '''dup pair? while 1 child-of repeat  drop 0 ;'''
+new = '''false while repeat  drop 0 ;'''
+test = "$GFORTH tests/text/round.fs"
+reason = "Lean text in parentheses is written in words, and the text refused"
+
+[[fault]]
+id = "word-of-a-row-sign"
+file = "src/text/words.fs"
+old = '''k n named-by-signs? a u sign-first? or 0= if'''
+new = '''k n named-by-signs? 0= if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "the file that defines the composition of linear maps has no words for it"

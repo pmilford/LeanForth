@@ -441,9 +441,12 @@ T{ context ' two-wraps asking -> true false }T   \ (a file's `syntax ident : ter
   2>r bare-node 2r> ['] ?own-word catch dup if nip then 0= >r 2drop r> ;
 s" Mine.term_On_" nat constant-new constants' @ list-cons constants' !
 s" Mine.bigsum" nat constant-new constants' @ list-cons constants' !
+s" Mine.termIfThenElse" nat constant-new constants' @ list-cons constants' !
 : rows-worded ( -- flag flag flag )
-  s" Mine.term_On_" s" _on_" row-worded?  s" Mine.bigsum" s" ∑" row-worded?  s" Mine.bigsum" s" _foo_" row-worded? ;
-T{ context ' rows-worded asking -> true false true }T
+  s" Mine.term_On_" s" _on_" row-worded?  s" Mine.termIfThenElse" s" if_then_else_" row-worded?
+  s" Mine.bigsum" s" _foo_" row-worded? ;
+: sign-worded ( -- flag ) s" Mine.bigsum" s" ∑" row-worded? ;
+T{ context ' rows-worded asking  context ' sign-worded asking -> true false true true }T
 \ A kind that a file made is none of the tables', whatever its last name.
 name-table: some-kinds   some-kinds these-names fun setBuilder
 : kinds-of ( c-addr u -- flag x )   \ as `fun`, and what the table has

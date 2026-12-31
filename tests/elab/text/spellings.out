@@ -10,6 +10,8 @@ applied_twice: accepted; axioms: none; uses 26 imported constants, all checked i
   proved: Nat.add 1 2 = 3
 lean_inside: accepted; axioms: none; uses 50 imported constants, all checked in this run
   proved: (1 + 2) * 3 = 9
+lean_parentheses: accepted; axioms: none; uses 19 imported constants, all checked in this run
+  proved: 3 ≤ 3
 fact_behind: accepted; axioms: none; uses 7 imported constants, all checked in this run
   proved: ∀ (n : Nat), n = n
 fact_before: accepted; axioms: none; uses 8 imported constants, all checked in this run
@@ -22,7 +24,7 @@ own_signs: accepted; axioms: none; uses 26 imported constants, all checked in th
   proved: (Nat.succ 1).add 2 = 4
 own_pattern: accepted; axioms: none; uses 26 imported constants, all checked in this run
   proved: (Nat.succ 1).add 2 = 4
-Can change what the words after it mean: lean[ (1), postfix (1), infixl (1); the first at 7:21
-accepted: 11 declarations and 4 more the elaborator made for them; refused: 0
+Can change what the words after it mean: lean[ (3), postfix (1), infixl (1); the first at 7:21
+accepted: 12 declarations and 4 more the elaborator made for them; refused: 0
 imported constants: 818 reached and checked in this run; the other 65154 were not reached and not checked
 status 0
