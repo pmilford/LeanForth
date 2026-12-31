@@ -99,10 +99,22 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
   if s" this Lean text is not whole by itself: more than one term, or it goes on"
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
-: misgrouped-told ( place -- )
+\ (A kind without a declaration can be the work of a parser that the file has by hand.)
+:noname ( kind -- flag )
+  s" Lean.Parser.builtinSyntaxNodeKindSetRef" elab-constant st-ref-get {: kinds :}
+  kinds kind-among?  kinds dec ; is built-in-kind?
+: taken-text ( place -- msg )
+  s" a notation of this file or of an import takes the '" msg-new
+  swap place-token msg+  s" ' that belongs here: open that notation only where you " msg+
+  s" use it, or give it another sign" msg+ ;
+: second-meaning ( -- msg )
   s" this sign has a second meaning here, in which it takes other values than " msg-new
   s" your words give it, and parentheses do not decide it. Name the function or " msg+
-  s" write the command between lean[ and ]lean" msg+
+  s" write the command between lean[ and ]lean" msg+ ;
+: misgrouped-told ( place -- )
+  dup sign-taken? if dup taken-text else dup open-variable? if
+    s" Lean reads no variable before this sign: give it a type, or another name" msg-new
+  else second-meaning then then
   swap place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new

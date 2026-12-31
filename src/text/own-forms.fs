@@ -36,7 +36,7 @@ name-table: own-forms
   parse-name begin parse-name dup while own-forms name-entry 2dup counted, repeat
   2drop 2drop ;
 forms: - term__[_] term[_] term{_} term{_:_//_} termDepIfThenElse termIfThenElse
-forms: - termExists_,_ termΣ'_,_ termΣ_,_ term∃_,_
+forms: - termExists_,_ termΣ'_,_ termΣ_,_ term_×'__1 term_×__1 term∃_,_
 forms: AddMonoidAlgebra term__[_]
 forms: Lean term∀__,_ term∃__,_
 forms: Lean.Parser.Termination terminationBy
@@ -62,21 +62,29 @@ forms: ProbabilityTheory term__[_]
 \ ---- Where a kind was declared.
 name-table: libraries
 libraries these-names Init Std Lean Mathlib Batteries Aesop Qq ProofWidgets Plausible
-: root-text ( name -- c-addr u )
-  begin dup name-pre dup scalar? 0= while nip repeat drop name-last string-text ;
+: root-text ( name -- c-addr u ) name-root name-last string-text ;
+defer built-in-kind? ( kind -- flag )   \ cli/text.fs: Lean's parser has it from the start
 : library-module? ( n -- flag )
   asked-env form-header {: header :}
   header header-modules swap array-get-core 0 ctor-get 0 ctor-get root-text
   libraries name-table-find 0<>  header dec ;
 : declared? ( name -- flag )
   counted asked-env counted swap 0 constant-found option-take dup if dec true then ;
-: of-library? ( kind -- flag )   \ or of no declaration at all
+: of-library? ( kind -- flag )   \ or of no declaration, and built in
   dup asked-env swap form-module option-take ?dup if
-    nip unbox library-module? else declared? 0= then ;
+    nip unbox library-module? else
+    dup declared? if drop false else built-in-kind? then then ;
 lf-text set-current
 : own-form? ( kind -- flag )
   dup of-notation? if dup in-table? 0= if drop false exit then then
   ak ak-context @ dup if object? then if of-library? else drop true then ;
+\ (a : A) → B a and Mathlib's (a : A) × B a; Lean's plain A → B is no such.
+: dependent-text? ( c-addr u -- flag )
+  2dup s" depArrow" lfa-token= if 2drop true exit then
+  2dup s" __1" text-ends? if s" term_×" string-prefix? else 2drop false then ;
+: dependent-form? ( kind -- flag )
+  dup ends-in-text? 0= if drop false exit then
+  dup name-last string-text dependent-text? if own-form? else drop false then ;
 : takes-on? ( kind -- flag )
   dup s" Lean.Parser.Term.app" name-is? swap s" Lean.Parser.Term.pipeProj" name-is? or ;
 text-close

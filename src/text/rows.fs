@@ -157,7 +157,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' subtype-closed spelled {_//_}
 
 \ ---- Values.
-: next-name ( "name" -- v ) ?open next-token ?tickable here-token as-name ;
+: next-name ( "name" -- v ) ?open next-token ?tickable here-name ;
 ' next-name spelled '
 ' itself spelled _
 ' itself spelled ?_

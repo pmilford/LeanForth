@@ -333,8 +333,8 @@ reason = "a list of rules in a value of another list is refused"
 [[fault]]
 id = "spelling-erased-unmarked"
 file = "src/text/steps.fs"
-old = '''here-token part+  rule-on ;'''
-new = '''here-token part+ ;'''
+old = '''here-name part+  rule-on ;'''
+new = '''here-name part+ ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "by-simp[ ' ax -' n $ ] is read as ax (-n), the negation"
 

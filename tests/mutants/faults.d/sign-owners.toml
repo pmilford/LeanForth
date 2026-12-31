@@ -125,8 +125,8 @@ reason = "infix signs are not compared"
 [[fault]]
 id = "sign-owner-of-binder"
 file = "src/text/read.fs"
-old = '''v part+ here-token made-by part+'''
-new = '''v part+ here-token part+'''
+old = '''v part+ here-token as-binding made-by part+'''
+new = '''v part+ here-token as-binding part+'''
 test = "$GFORTH tests/text/read.fs"
 reason = "the arrow behind (a : A) is not compared"
 
@@ -232,8 +232,8 @@ reason = "a notation that begins with ( or ∃ takes the place of Lean's own"
 [[fault]]
 id = "sign-place-form-loose"
 file = "src/text/piece.fs"
-old = '''  dup place-sign @ if pc pc-form @ swap'''
-new = '''  dup place-sign @ if true swap'''
+old = '''if pc pc-binds else pc pc-form then @ swap place-form noted ;'''
+new = '''if pc pc-binds @ else true then swap place-form noted ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "each node counts as a form of Lean's own"
 
@@ -368,8 +368,8 @@ reason = "a notation without values in the place of `using` is one more argument
 [[fault]]
 id = "sign-form-one-reading"
 file = "src/text/piece.fs"
-old = '''@ swap place-form noted else'''
-new = '''@ swap place-form dup @ if 2drop else noted then else'''
+old = '''then @ swap place-form noted ;'''
+new = '''then @ swap place-form dup @ if 2drop else noted then ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "one reading of several with Lean's form is enough"
 
@@ -384,7 +384,7 @@ reason = "a notation that has a name of the words as its sign reads f foo x as a
 [[fault]]
 id = "sign-name-value"
 file = "src/text/read.fs"
-old = '''here-token as-name r> applied-to ;'''
+old = '''here-name r> applied-to ;'''
 new = '''here-token r> applied-to ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "a name with arguments is not asked whether Lean read it as a name"
@@ -392,7 +392,7 @@ reason = "a name with arguments is not asked whether Lean read it as a name"
 [[fault]]
 id = "sign-name-itself"
 file = "src/text/read.fs"
-old = ''': itself ( -- v ) ?open here-token as-name ;'''
+old = ''': itself ( -- v ) ?open here-name ;'''
 new = ''': itself ( -- v ) ?open here-token ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "_ or Prop can be a sign of a notation that takes values"
@@ -400,7 +400,7 @@ reason = "_ or Prop can be a sign of a notation that takes values"
 [[fault]]
 id = "sign-name-ticked"
 file = "src/text/rows.fs"
-old = '''?tickable here-token as-name ;'''
+old = '''?tickable here-name ;'''
 new = '''?tickable here-token ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "' foo can be a sign of a notation"
@@ -412,3 +412,87 @@ old = '''  >r within-token? pc pc-form @ or r> place-form noted ;'''
 new = '''  >r 2drop pc pc-form @ r> place-form noted ;'''
 test = "$GFORTH tests/text/piece.fs"
 reason = "a notation without values, such as ⊤, is refused"
+
+[[fault]]
+id = "sign-variable-any"
+file = "src/text/piece.fs"
+old = '''  closes-variable = if pc pc-binds else'''
+new = '''  closes-variable = if pc pc-form else'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the arrow behind (a) passes as Lean's plain arrow, and the text proves a statement about another a"
+
+[[fault]]
+id = "sign-variable-loose"
+file = "src/text/piece.fs"
+old = '''dup place-name @ swap place-sign @ closes-variable = or ;'''
+new = '''place-name @ ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the arrow behind (a) counts where no user's form goes over it: a plain arrow is taken for one that binds"
+
+[[fault]]
+id = "sign-variable-unmarked"
+file = "src/text/piece.fs"
+old = ''': as-binding ( p -- p ) closes-variable over piece piece-sign ! ;'''
+new = ''': as-binding ( p -- p ) ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the arrow behind a variable is not compared"
+
+[[fault]]
+id = "sign-dependent-last-part"
+file = "src/text/own-forms.fs"
+old = '''if own-form? else drop false then ;'''
+new = '''if drop true else drop false then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a form of the file with the last name of Lean's dependent arrow counts as Lean's"
+
+[[fault]]
+id = "sign-field-unasked"
+file = "src/text/read.fs"
+old = '''level-max closed whole swap part+ here-name glued part+ ;'''
+new = '''level-max closed whole swap part+ here-token glued part+ ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a postfix sign .inv takes the place of the field .inv"
+
+[[fault]]
+id = "sign-bound-unasked"
+file = "src/text/open.fs"
+old = '''local+ here-name part+ ;
+: one-name'''
+new = '''local+ here-token part+ ;
+: one-name'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a notation E takes the place of the variable E, and (E : Prop) → E is False → False"
+
+[[fault]]
+id = "sign-form-by-hand"
+file = "src/text/own-forms.fs"
+old = '''if drop false else built-in-kind? then then ;'''
+new = '''if drop false else drop true then then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a parser written by hand in the file passes as one of Lean's"
+
+[[fault]]
+id = "sign-text-nameless"
+file = "src/text/tree.fs"
+old = '''if dup nameless? 0= swap node-told rot else'''
+new = '''if true swap node-told rot else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a Lean text of two arguments passes as one value"
+
+[[fault]]
+id = "sign-message-other"
+file = "src/text/piece.fs"
+old = '''dup place-sign @ true = if misplaced? else drop false then ;'''
+new = '''drop true ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the message says of a user's own sign that a notation took ours"
+
+[[fault]]
+id = "sign-place-arm-value"
+file = "src/text/arms.fs"
+old = '''  patterns-taken here-sign head+
+  match-steps-signs'''
+new = '''  patterns-taken here-token head+
+  match-steps-signs'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the => of an alternative is not compared"

@@ -86,6 +86,7 @@ lf-text set-current
 -4460 constant text-full       \ THROW: no memory for a command's pieces
 -1 constant none-before        \ place-before of a sign that begins its piece
 -2 constant in-text            \ and of a word that the LeanForth text itself has
+2 constant closes-variable     \ piece-sign of the → behind a variable
 max-n constant closed          \ piece-right of a piece whose right end is not open
 -1 constant nothing            \ the level of the sign that follows, when none does
 1024 constant level-max        \ Lean's `max`: what binds as a name does
@@ -131,7 +132,7 @@ begin-structure /piece
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
   field: piece-raw
-  field: piece-sign           \ true: a sign or keyword of Lean's, no name
+  field: piece-sign           \ true: a sign or keyword of Lean's; or closes-variable
   field: piece-name           \ true: a name that is a value, or a word such as Prop
   field: piece-head           \ true: the first word of a step or a command
   field: piece-steps          \ true: a block of steps
@@ -161,6 +162,7 @@ begin-structure /pieces
   field: pc-nodes             \ and how many were
   field: pc-before            \ the place-before of the next token
   field: pc-form              \ true: the node that is walked now is a form of Lean's own
+  field: pc-binds             \ true: and one that binds a variable, as (x : T) → p does
   field: pc-closed            \ true: each piece-operand is written in parentheses
 end-structure
 /pieces context-record: pc
@@ -192,6 +194,7 @@ lf-text set-current
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
 : as-sign ( p -- p ) dup piece piece-sign on ;
 : as-name ( p -- p ) dup piece piece-name on ;
+: as-binding ( p -- p ) closes-variable over piece piece-sign ! ;
 : as-head ( p -- p ) dup piece piece-head on ;
 : lean-sign ( c-addr u from to -- p ) token as-sign ;
 : lean-token ( c-addr u from to -- p )
@@ -510,12 +513,19 @@ lf-text-private set-current
 \ A notation can have a name as its sign, too, behind which f foo x is one of two values.
 \ So a name of the words that is none in Lean's tree must be a node by itself (Prop, or a
 \ notation without values), or stand in a form of Lean's own.
+: strict? ( place -- flag )   \ only a form of Lean's own will do
+  dup place-name @ swap place-sign @ closes-variable = or ;
 : misplaced? ( place -- flag )
-  dup place-form @ over place-name @ if nip 0< exit then
+  dup place-form @ over strict? if nip 0< exit then
   1 = if drop false exit then
   dup place-before @ none-before = if place-sign else place-over then @ 0<> ;
 : misfits? ( place -- flag )
   dup misplaced? swap dup place-owner @ 0<> swap place-fits @ 1 <> and or ;
+: sign-taken? ( place -- flag )   \ a sign of our words, which a notation has
+  dup place-sign @ true = if misplaced? else drop false then ;
+: open-variable? ( place -- flag ) place-sign @ closes-variable = ;
+: place-token ( place -- c-addr u )
+  pc pc-made slab-data drop over place-made @ + swap place-size @ ;
 : misfit-one ( place|0 place -- place'|0 )
   over if drop exit then  dup misfits? if nip else drop then ;
 lf-text set-current
@@ -537,10 +547,12 @@ lf-text set-current
 : signs-over ( from to -- )
   2dup < 0= if 2drop exit then   \ a node of nothing
   1- place# 1+ swap place# tuck 1+ ?do i place-nth over-one loop drop ;
+: binds-told ( flag -- ) pc pc-binds ! ;
 : form-told ( from to on? form? -- )   \ on?: it takes on whatever follows, as f x y
   dup pc pc-form !  0= or if signs-over else 2drop then ;
 : form-noted ( place -- )
-  dup place-sign @ if pc pc-form @ swap place-form noted else drop then ;
+  dup place-sign @ dup 0= if 2drop exit then
+  closes-variable = if pc pc-binds else pc pc-form then @ swap place-form noted ;
 : name-noted ( from to place -- )
   dup place-name @ over place-named @ 0= and 0= if 2drop drop exit then
   >r within-token? pc pc-form @ or r> place-form noted ;

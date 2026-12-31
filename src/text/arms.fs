@@ -168,7 +168,7 @@ bracket: struct-signs { }
   struct-signs newest-is? 0= if false exit then
   sources-taken  rest if rest field+ then  steps-done s" }" stands-for part+ true ;
 : headed-open ( p "name" -- )   \ a field or constructor: what stands before its name
-  name-token {: p a u :}  p here-token part+ field-signs list-open
+  name-token {: p a u :}  p here-name part+ field-signs list-open
   a u newest op-word 2! ;
 : ?field-here ( -- )
   inductive? s" an inductive type has constructors, and no fields" ?refuse
@@ -186,7 +186,7 @@ bracket: struct-signs { }
     0 closed whole fields-signs arms-opened then ;
 : constructor-named ( "name" -- )   \ NAME :: of a structure, before its fields
   ?field-done ?fields-open
-  name-token 2drop here-token wrapped  s" ::" stands-for part+ line+ ;
+  name-token 2drop here-name wrapped  s" ::" stands-for part+ line+ ;
 : constructor-begun ( | T "name" -- )   \ constructor
   record? 0= s" a constructor stands in an inductive type or a structure" ?refuse
   inductive? 0= if constructor-named exit then

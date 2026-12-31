@@ -56,3 +56,25 @@ lean[ scoped notation:70 a:70 " foo " b:71 => a b b ]lean
 end E
 open E in
 theorem name foo 2 Nat.add 4 = := rfl end name
+\ The word says that → stands behind a variable, and for Lean ( a ) is a value.
+theorem twice Prop explicit: a  _ explicit: a  a → := lean[ fun h => h ]lean end twice
+theorem both_of Nat Prop → explicit: p  Nat explicit: n  Nat Prop → explicit: p  Nat explicit: n together  p n $ → := lean[ fun h => h ]lean end both_of
+\ A name that a word binds, and a field, have to be names for Lean too.
+namespace F
+scoped notation "E" := False end notation
+lean[ scoped notation:70 a:70 " foo " b:71 => And a b ]lean
+lean[ scoped postfix:50 ".inv" => Nat.succ ]lean
+end F
+open F in
+theorem bound Prop explicit: E  E → := lean[ fun h => h ]lean end bound
+open F in
+theorem two Prop explicit:[ a b ]  Prop explicit:[ a foo b ]  a → := lean[ fun h => h.1 ]lean end two
+def g Nat explicit: n Nat := n 2 * end g
+open F in
+theorem field_of 3 g .inv g 13 = := rfl end field_of
+\ A parser that is written by hand can name its node as it likes.
+lean[ @[term_parser] meta def commaP : Lean.TrailingParserDescr := .trailingNode `Lean.Parser.Foo.bar 1024 1024 (.binary `andthen (.symbol " , ") (.cat `term 0)) ]lean
+lean[ @[macro Lean.Parser.Foo.bar] meta def commaM : Lean.Macro := fun s => `(Function.const Nat $(⟨s[0]⟩) $(⟨s[2]⟩)) ]lean
+theorem commas [ 1 2 ] List.length 1 = := rfl end commas
+\ Two values in one Lean text, all that a function has.
+theorem several ' Nat.add lean[ 1 2 ]lean $ 3 = := rfl end several

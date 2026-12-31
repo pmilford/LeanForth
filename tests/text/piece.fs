@@ -158,6 +158,18 @@ T{ named-n false false 0 5 in-node  wrong-sign -> 2 }T
 T{ named-n false false 2 3 in-node 0 5 another  wrong-sign -> -1 }T
 T{ named-n true false 0 5 in-node  wrong-sign -> -1 }T
 T{ named-n false true 0 5 in-node false false 0 5 in-node  wrong-sign -> 2 }T
+\ The → behind a variable: only in a form of Lean's that binds one, in each reading, whatever is before it.
+: closing-sign ( binds? form? -- )   \ v → b
+  pieces-clear s" v b →" pieces-text!  0 closed whole s" v" 0 1 token part+
+  s" →" 4 7 token as-binding part+ s" b" 2 3 token part+  made-text 2drop
+  0 7 false 3 roll form-told  binds-told  2 0 7 ['] argument? sign-told ;
+T{ false true closing-sign  wrong-sign -> 4 }T
+T{ true true closing-sign  wrong-sign -> -1 }T
+T{ true true closing-sign  false binds-told 2 0 7 ' argument? sign-told  wrong-sign -> 4 }T
+T{ true true closing-sign  0 place-at sign-taken?  2 place-at sign-taken?  2 place-at open-variable? -> false false true }T
+\ Which sign it is, and whether our words wrote it, for the message.
+T{ conditioned 0 5 another  2 place-at dup sign-taken? swap place-token s" w" str=  0 place-at sign-taken? -> true true false }T
+T{ named-n false false 0 5 in-node  2 place-at sign-taken? -> false }T
 \ A line knows where its block begins; a part without a text is none.
 : two-lines ( -- )
   pieces-clear s" a b" pieces-text!  lines-new s" " 0 0 token as-line part+
