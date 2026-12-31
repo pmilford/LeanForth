@@ -504,7 +504,7 @@ T{ s" (flock 9; sleep 2) 9<>.lock & sleep 0.3" spoilt  s" another build is at wo
 s" sleep 2" shell
 \ What else can be in the way of the lock, by the words themselves: a folder that cannot be read may
 \ hold anything; .lock has another text, or something came beside it; it cannot be written, or not
-\ be locked; it is replaced as soon as it is there. Nothing is held then.
+\ be locked. Nothing is held then.
 : at-lock ( -- s ) lock-free  out msg-new  out msg-new s" /.lock" msg+ lk lk-name ! ;
 : is-text ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 T{ lock-free lock-held?  s" none/x" msg-new dup others-in? swap dec -> false true }T
@@ -663,6 +663,10 @@ T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2
 T{ s" One" built  s" error: -o: cannot use the folder '" said? -> 4 true }T
 :noname ( -- flag ) false ; ' copies? replace-word
 T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
+\ .lock is another file as soon as it is locked: the folder is not taken.
+:noname ( -- flag ) false ; ' lock-held? replace-word
+out-gone s" mkdir '" out s+ s" '" s+ shell
+T{ out msg-new dup lock-taken s" its file .lock was replaced" is-text  swap dec  lk lk-fd @ -> true 0 }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye
