@@ -1455,9 +1455,11 @@ test-elab-make-seeds:
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_assumed.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# The index beside the seeds: the same report with it and without, and with each index that cannot be used (ADR 0036).
+# The index beside the seeds: it says what the seeds hold, by a reader of its own (SEED has to have it: scripts/make-seeds.sh --index);
+# the same report with it and without, and with each index that cannot be used (ADR 0036).
 test-elab-index: RUN := timeout 3600
 test-elab-index:
+	@$(needs-seed) $(RUN) python3 tests/elab/seed_index_rows.py $(SEED)
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_index.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The module files read by workers: the same report, status and kept proofs with 0, 1, 2 and 6 of them, damaged files too (ADR 0041).
 test-elab-loaders: RUN := timeout 7200
@@ -1533,7 +1535,7 @@ $(ELAB_KEPT_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_kept.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-kept-%=%)
 .PHONY: test-elab-kept $(ELAB_KEPT_PARTS)
 # bin/leanforth warm, one attempt after the other over imports loaded once (docs/user/WARM.md): 2 to 5 minutes each.
-ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-beside test-elab-warm-within test-elab-warm-ends
+ELAB_WARM_PARTS := test-elab-warm-same test-elab-warm-asks test-elab-warm-closed test-elab-warm-stated test-elab-warm-after test-elab-warm-learned test-elab-warm-beside test-elab-warm-within test-elab-warm-ends
 $(ELAB_WARM_PARTS): RUN := timeout 3600
 test-elab-warm: $(ELAB_WARM_PARTS)
 $(ELAB_WARM_PARTS):

@@ -442,8 +442,9 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   final-run? if seed-not-final else drop then
   el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;
 : seed-compared ( k digest -- ) over seed-pinned? if drop else seed-strange then ;
-\ By the index beside them (ADR 0036), or whole: a final run, and one that would compile
-\ every body anyway (elab-all.fs), take no notice of the index; another says why not.
+\ By the index beside them (ADR 0036), or whole: a run that would compile every body anyway
+\ (elab-all.fs) takes no notice of the index; another says why not. (A final run too: the
+\ one index is known by its SHA-256, and all three seeds are hashed and compared.)
 : whole-said ( why -- )
   packed? if drop exit then
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;
@@ -457,11 +458,11 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
 \ A list whose files have a process each: a file's own says nothing, as that would stand
 \ among what the file printed, so the one that starts them says it, once.
 : index-told ( -- )
-  final-run? el el-seeds 2@ nip 0= or if exit then
+  el el-seeds 2@ nip 0= if exit then
   elab-loader index-tried ?dup if whole-said then ;
 \ (Known only when all three were compared, and none was strange.)
 : seeds-read ( rn -- )
-  final-run? el el-seeds-whole @ or if seeds-whole else seeds-by-index then
+  el el-seeds-whole @ if seeds-whole else seeds-by-index then
   seeds-known seeds-noted ;
 : seeds-loaded ( -- )
   el el-seeds 2@ nip 0= if

@@ -363,13 +363,14 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 \ (Seen in the index of the run alone: a copy that lets it go knows nothing of it.)
 : two-proofs-seen ( -- ) [: mp-many? ;] ['] mp-two-proofs? replace-word ;
 \ Where that cannot be found out, as when a module can be in no view, it is not answered
-\ here either, nor by a file checked again from nothing: that says so of itself.
+\ here either, nor by a file checked again from nothing: that says so of itself. (A final
+\ run asks the index that it goes on with, once: a fault in that is one of the run.)
 variable asked#
 : question-stops ( -- flag ) 1 asked# +!  asked# @ 1 = if -9 throw then false ;
 : question-refused ( -- ) ['] question-stops ['] mp-two-proofs? replace-word ;
 ' question-refused is before-run
-T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 2 }T
-T{ s\" \nerror: whether two of its modules prove one theorem over different axioms is not known\n" told?
+T{ s" good.lean" begun{ s" --final" arg+ arg+ ran$ -> 5 }T
+T{ s\" \nerror: internal fault; nothing of the file counts\n" told?
    s" accepted" told? -> true false }T
 \ (The first check of a list ends here, so that the file is checked again; then its own
 \ process is asked, which the double of it here does not know: 5.)

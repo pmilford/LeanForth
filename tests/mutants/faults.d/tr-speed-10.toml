@@ -63,3 +63,11 @@ old = '''ks-broken? if exit-fault process-end then ;'''
 new = '''ks-broken? drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "the waiting process of warm goes on with a kernel's session that is half done"
+
+[[fault]]
+id = "final-index-anew"
+file = "src/cli/elab-all.fs"
+old = '''keeps? final-one? or ;'''
+new = '''keeps? ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the judge of a final run asks the disk where each module lies, after the file's code has run"

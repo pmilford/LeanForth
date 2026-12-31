@@ -82,7 +82,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   environment variable `LEANFORTH_SEEDS`. The same command puts `seeds.index` beside them, with which a small file takes about a
   quarter less time. LeanForth knows the one right index by its SHA-256 and takes no other: without it, or with another one, the
   run says `the seeds are read whole, which takes longer` and why (with `--all --separate` once, not in each file's text), and has the same result as with it;
-  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` never uses it. Each run compares the seeds with the ones that LeanForth was made for:
+  `scripts/make-seeds.sh --index DIR` makes it anew. `--final` uses it too since 2026-12-31. Each run compares the seeds with the ones that LeanForth was made for:
   [below](#other-seeds).
 - `--own-seeds DIR`: the same for seeds that you made or changed yourself; of several of the two options the last one counts. Not with `--final`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
@@ -179,7 +179,7 @@ Seen on 2026-12-28 with a small file of each kind: the constants that LeanForth 
 
 A final run computes the SHA-256 of two groups of files:
 
-1. what the check rested on: LeanForth's own source and start scripts, the three seeds (read whole, never by their index), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds (each hashed whole; `seeds.index` is not named, as the number is the same without it, and LeanForth's source has its hash), the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
 2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
    decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
 

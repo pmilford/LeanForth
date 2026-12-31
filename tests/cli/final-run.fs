@@ -233,6 +233,9 @@ T{ s" none/such" hashed-file s" unknown" is-text  true gforth-file nip  false gf
 \ place, and what a list's process of its own is started with.
 : one ( final? -- item ) fresh el el-final-run !  /item 10 al al-items slab-init drop  s" f.lean" item+  0 item ;
 T{ true one from-nothing?  false one from-nothing? -> true false }T
+\ Its judge goes on with the index of the modules, that of a list's file with none.
+: in-a-list ( final? -- ) one drop true el el-all ! ;
+T{ true one drop index-stays?  false one drop index-stays?  true in-a-list index-stays? -> true false false }T
 : stands? ( final? -- flag ) one 1 pk part-status ! may-stand? ;
 T{ true stands? false stands? -> true false }T
 : apart ( why final? -- state status ) one tuck set-apart dup it-state @ swap it-status @ ;

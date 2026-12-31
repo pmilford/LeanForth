@@ -2764,3 +2764,20 @@ Written down by the agent that joins the branches; the coordinating agent passed
 - Read by the coordinating agent so: batch six needs a clean full run on Gforth 1.0.2 only. The half of its run on 1.0.0 was stopped at 22:07; until then 36 groups had passed there and one had failed, by a fault of the test itself that failed on 1.0.2 too. **There is no full run of batch six on Gforth 1.0.0.**
 - Gforth 0.7.3 stays as it is.
 - Taking 1.0.0 out of the Makefile, the scripts and the documents is a branch of its own, for batch seven: here it would change what is being tested. The program itself in `.tools/` is not deleted.
+
+## Three steps to a faster final run and a faster `warm` (2026-12-31)
+
+Written down by the agent of branch `tr-speed-10`; the coordinating agent asked the questions and passed on the owner's words.
+
+**What was asked** (2026-12-31), as the coordinating agent worded it: "May I (1) let `warm` reuse library facts checked by a waiting clean process, (2) let `--final` use the start files' index when its SHA-256 matches, (3) let `--final` share the first process's list of module files". (A fourth question of the same message was not about this branch.)
+
+What the owner had been told of it:
+
+- For (1): the answer lists these facts separately; anything but a full yes is checked again without them; it is built only if the first part saves at least 0.3 s an attempt.
+- For (2): the match is with the value in our source.
+- For (3): the file's own code cannot change the list.
+
+**Answered** (2026-12-31, between 12:29 and 12:40): "yes to all 4."
+
+- A yes to the three as they were described, with the conditions of the trust review of the same day. They are written down in [ADR 0035](../adr/0035-warm.md) (Amendment 1a), [ADR 0036](../adr/0036-seed-index.md) (amendment) and [ADR 0029](../adr/0029-kept-results.md) (amendment of 2026-12-31).
+- Not covered: anything beyond that, such as writing what the waiting process checked into the file of kept proofs, or several processors by default for one file.

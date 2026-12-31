@@ -1,11 +1,12 @@
 \ bin/leanforth elab --final [--rested-on LIST] [the options of elab] FILE.lean: the final
 \ run of one file (ADR 0029 K17; docs/user/ELAB.md, "The final run"), for when its author
 \ thinks that it is proved. It is the run of a list of one file (cli/elab-all.fs):
-\   - this process, started for the file alone, reads the seeds, the file and every module
-\     that it imports, and runs no code of the file;
+\   - this process, started for the file alone, reads the seeds (by their index, which
+\     LeanForth knows), the file and every module that it imports, and runs no code of the
+\     file; beside the next one it makes the index of the modules, of what it has read;
 \   - a copy of it runs Lean's code on the file and hands over what that declares;
 \   - another copy, which ran none of it, checks all of that and every constant of the
-\     imports that it uses, from nothing, and gives the report.
+\     imports that it uses, taking no check from elsewhere, and gives the report.
 \ Nothing is taken on trust, a proof with `sorry` or an axiom of its own gives status 6
 \ (--strict-axioms), and no result of an earlier run is used. The report ends with what
 \ the run rested on (cli/rested-on.fs), written to LIST when that is asked for.

@@ -2169,8 +2169,8 @@ include elab-halves.fs
 \ What a file of a build declared cannot be written down for the other process: it is refused.
 :noname ( env kenv public|0 slab -- flag ) 2drop 2drop false ; ' units-write replace-word
 T{ ' good copy-says mod-says -> 5 0 false true }T
-\ ---- By the index beside the seeds, or whole (ADR 0036): whole for --final and a long list,
-\ and with a word on it when the index cannot be used.
+\ ---- By the index beside the seeds, or whole (ADR 0036): whole for a long list, and with a
+\ word on it when the index cannot be used; of a final run as of others.
 \ (The words themselves are on standard error: tests/elab/elab_index.py.)
 \ A file's own process in a list says nothing: it would stand in the file's text.
 variable labelled#
@@ -2189,14 +2189,15 @@ variable index-says  variable by-index#  variable whole#  variable said-why
   arguments{  el el-seeds-whole !  el el-final-run !  index-says !
   0 by-index# !  0 whole# !  0 said-why !  0 seeds-read  said-why @ by-index# @ whole# @ ;
 T{ 0 false false read-as  why-missing false false read-as -> 0 1 0 why-missing 1 3 }T
-T{ why-missing true false read-as  why-missing false true read-as -> 0 0 3 0 0 3 }T
-\ The process that starts one for each file says it for them, but not of a final run, nor
-\ when no seeds were given, which each file's process says.
+T{ 0 true false read-as  why-missing true false read-as  why-missing false true read-as
+   -> 0 1 0 why-missing 1 3 0 0 3 }T
+\ The process that starts one for each file says it for them, but not when no seeds were
+\ given, which each file's process says.
 : told-as ( why final seeds-addr seeds-u -- said by-index whole )
   arguments{  el el-seeds 2!  el el-final-run !  index-says !
   0 by-index# !  0 whole# !  0 said-why !  index-told  said-why @ by-index# @ whole# @ ;
 T{ why-other-seeds false s" x" told-as  0 false s" x" told-as  why-missing true s" x" told-as
-   why-missing false s" " told-as -> why-other-seeds 1 0  0 1 0  0 0 0  0 0 0 }T
+   why-missing false s" " told-as -> why-other-seeds 1 0  0 1 0  why-missing 1 0  0 0 0 }T
 \ ---- The seeds compared with the ones that LeanForth knows (ADR 0040).
 \ The option names their folder as --seeds does; of several the last one counts.
 T{ arguments{ s" --own-seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code

@@ -361,6 +361,17 @@ Approval status: accepted 2026-12-29, gate: none of its own, [OWNER_DECISIONS.md
 4. **One hash socket for a run** (`src/lib/span-sha256.fs`). Linux lets a process wait about half a millisecond when it *binds* a hash socket, and a run hashed some 10,000 texts, each with a socket of its own. The bound socket is now kept in the context; each text gets a descriptor of its own from it (`accept`), so a half-read text cannot reach another one, in a copy of the process neither. A copy gives the socket up before it runs a file's code; a failure gives it up too, and the hash is then made in Forth.
    *Planted faults:* `tests/mutants/faults.d/tr-wait.toml`: the store read when a file's code has run, a key without a hash, the module of a file read after its code began, the socket kept after a failure or in a copy, and others.
 
+## Amendment (2026-12-31): the judge of a final run goes on with the first process's index of the modules
+Approval status: accepted 2026-12-31, gate: what a final result rests on, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "Three steps to a faster final run and a faster `warm` (2026-12-31)". Trust review the same day: yes with three conditions, all below. It saves up to 1.3 s over Mathlib.
+
+- **What changes in K17.** The checking copy used to throw the index of the module files away and make one of its own. It goes on with the one that the first process made, as `--kept` and lists do (`index-stays?` in `src/cli/elab-all.fs`). The kernel's session still begins empty, and every constant that the file uses is still checked by this copy, taking no check from elsewhere.
+- **Who made the index, and when.** The clean first process, which runs no code of the file or of an import, from the bytes that it had read before that code began. It makes it *beside* the file's code, not before it. That code cannot change it: the index is in the first process's own memory, which is closed to other processes, and is never sent; the copy is made after the file's process has ended.
+- **What a wrong index could do.** It only says which constant of the modules a name means. The kernel checks each, so it cannot make a false theorem true.
+- **It also ends a question to the disk.** To make its own index the checking copy asked where each module lies, after the file's code had run. A module file put into an earlier folder by that code made it refuse a good file (status 4). Now nothing is asked and the file gets its answer (`Shadows.lean` in `tests/elab/elab_final.py`).
+- **Two proofs over different axioms** end a final run with status 2 as before; the question is asked of the index that stays. A module that no view can have, as its parts differ, is now refused as a whole, where before perhaps only what used the differing constant was: the safe side.
+
+**And the files that the file's code opened** (K17a, second part) are read beside the checking copy, not after it. The file's process has ended in both cases, and the lines say no more than before: opened, as that process says, and read after it.
+
 ## Rejected alternatives
 
 - **Definitions kept too (A, B).** 4 s less for `New2`. The process that gives the verdict would then hold slots that no kernel judged in this run, with shapes of inductive types and flags taken from the file and without their uses. If lists show that definitions are a large part, this can be asked again.

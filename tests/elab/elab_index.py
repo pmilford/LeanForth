@@ -8,7 +8,7 @@ there, twice the same bytes, those that LeanForth knows. A file with proofs and 
 status by the index as with the seeds read whole: with no index, one cut short, one with a changed byte, one of a seed of another
 size or of the same size, and one that is right for other seeds but not the one that LeanForth knows; each time standard error
 says why. So has a file with a name of the same hash as one of Lean's functions; runs with and without the index share one file of
-kept proofs. --final says nothing of it and its list does not name it. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
+kept proofs. --final reads by it as well, and its list is the same with it and without. The maker refuses a folder without seeds and leaves an index alone when a seed is wrong.
 """
 import argparse, os, pathlib, subprocess, sys, tempfile
 
@@ -147,9 +147,15 @@ def main():
               "the index beside them is not the one that this LeanForth knows", "--no-kept", strange=True)
         changed(index, right)
         changed(own / "std.seed", text)
-        rested = folder / "rested"
+        rested, whole = folder / "rested", folder / "rested-whole"
         final = runs.elab(own, "--final", "--rested-on", rested)
-        runs.want("--final does not use it", final[0] == status and not final[2] and "seeds.index" not in rested.read_text())
+        runs.want("--final by it: the status, and no word on it", final[0] == status and not final[2])
+        changed(index, right[:9000000] + bytes([right[9000000] ^ 1]) + right[9000001:])
+        final = runs.elab(own, "--final", "--rested-on", whole)
+        runs.want("--final with a changed one: the same status, and why it is not used", final[0] == status and final[2] == [WHOLE + damaged])
+        changed(index, right)
+        runs.want("its list is the same with it and without, and does not name it",
+                  rested.read_text() == whole.read_text() and "seeds.index" not in rested.read_text())
         runs.want("a wrong seed: the maker leaves the index", (changed(own / "std.seed", b"no seed\n"), runs.make(own))[1] != 0
                   and index.read_bytes() == right)
         (folder / "empty").mkdir()
