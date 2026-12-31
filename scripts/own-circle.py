@@ -17,11 +17,12 @@ own folder below OUT, and no other file of the toolchain:
 --leans: the parts that pinned Lean itself writes other than the shipped ones, as MODULE.PART (Lean.Elab.App.olean); a module
 with one file there has all its parts there. Lean's shipped files are read by this script alone, before the first step.
 
-A run goes on where one was stopped. OUT/steps.jsonl has a line a step; a step is passed over only when its line, made again from
-the disk (LeanForth's files, the engine, seeds, options, every file that the step wrote), is the same. Exit status: 0 all as
-wanted, 1 not, 2 something is missing. Run it from a checkout that nobody edits.
+A run goes on where one was stopped. OUT/steps.jsonl has a line a step. A step is not run again when its line, made again from
+the disk (LeanForth's files, Gforth's program, images and library, the source texts, seeds, options, --leans, every file that the
+step wrote), is the same; but what must come out is asked again each time. Exit status: 0 all as wanted, 1 not, 2 something is
+missing. Run it from a checkout that nobody edits, and that holds no .tools: the steps see all of it, and Lean's files are there.
 """
-import argparse, hashlib, json, os, pathlib, resource, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -51,6 +52,10 @@ def one_sum(sums):
     return hashlib.sha256(json.dumps(sums, sort_keys=True).encode()).hexdigest()
 
 
+def files_below(folder, tops):
+    return sorted(path.relative_to(folder) for top in tops for path in (folder / top).rglob("*") if path.is_file())
+
+
 def module_files(folder):
     """The parts of the three libraries below that folder, by their names there."""
     tops = [folder / f"{top}.{part}" for top in LIBRARIES for part in PARTS]
@@ -72,9 +77,6 @@ class Circle:
         for name in ("cache", "home"):
             (self.out / name).mkdir(parents=True, exist_ok=True)
         self.lines = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
-        self.program = one_sum(digests(ROOT, sorted(path.relative_to(ROOT) for top in ("src", "bin") for path in (ROOT / top).rglob("*")
-                                                    if path.is_file()) + [pathlib.Path("scripts/dump_ir.lean")])
-                               | {"engine": digest(self.gforth)})
         self.leans = {}
         for path in sorted(pathlib.Path(options.leans).iterdir()) if options.leans else ():
             module, part = next((path.name[:-len(end) - 1], end) for end in sorted(PARTS + ("ilean",), key=len, reverse=True)
@@ -113,9 +115,19 @@ class Circle:
     def key(self, name):
         """What the step rests on, as it is on the disk now."""
         words, seeds, _ = self.step(name)
-        start = "" if name[0] == "b" else one_sum(self.written(f"b{name[1]}"))
-        return {"step": name, "program": self.program, "words": words, "shutIn": not self.options.open,
-                "seeds": digests(seeds, SEEDS), "from": start}
+        gforth = self.gforth.parent.parent
+        start = digests(self.sources, self.texts()) if name[0] == "b" else self.written(f"b{name[1]}")
+        engine = [path.relative_to(gforth) for path in (self.gforth, *sorted((gforth / "lib").glob("libgforth*.so*")))]
+        return {"step": name, "words": words, "shutIn": not self.options.open,
+                "leanforth": one_sum(digests(ROOT, [*files_below(ROOT, ("src", "bin")), pathlib.Path("scripts/dump_ir.lean")])),
+                "gforth": one_sum(digests(gforth, [*engine, *files_below(gforth, ("lib/gforth", "share/gforth"))])),
+                "seeds": digests(seeds, SEEDS), "from": one_sum(start),
+                "leans": one_sum(self.leans) if name in ("b2", "s2") else ""}
+
+    def texts(self):
+        """All files among the sources of the three libraries, by their names below that folder."""
+        return [pathlib.Path(f"{top}.lean") for top in LIBRARIES if (self.sources / f"{top}.lean").is_file()] \
+            + files_below(self.sources, LIBRARIES)
 
     def written(self, name):
         """What the step left on the disk, by its sums."""
@@ -142,17 +154,17 @@ class Circle:
         environment = {"PATH": "/usr/bin:/bin", "HOME": str(self.out / "home"), "LANG": "C.UTF-8", "GFORTH": str(self.gforth),
                        "LEANFORTH_SEEDS": str(self.known if name[1] == "3" else seeds), "XDG_CACHE_HOME": str(self.out / "cache")}
         shown = [seeds, *shows, *([self.known] if name[1] == "3" else [])]
-        before, start = resource.getrusage(resource.RUSAGE_CHILDREN), time.monotonic()
+        start = time.monotonic()
         with open(self.out / f"{name}.txt", "w") as said:
-            status = subprocess.run([*self.shut_in([folder] if name[0] == "b" else [place] if name[0] == "s" else [], shown),
-                                     str(self.options.leanforth), *words], env=environment, cwd=self.out / "home",
-                                    stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT).returncode
-        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+            run = subprocess.Popen([*self.shut_in([folder] if name[0] == "b" else [place] if name[0] == "s" else [], shown),
+                                    str(self.options.leanforth), *words], env=environment, cwd=self.out / "home",
+                                   stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT)
+            _, ended, used = os.wait4(run.pid, 0)   # (its own processes with it, and no other step's)
+        status = run.returncode = os.waitstatus_to_exitcode(ended)
         if name[0] == "s" and status == 0:
             (place / name).rename(folder)
         return {"status": status, "seconds": round(time.monotonic() - start),
-                "cpuSeconds": round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime),
-                "largestProcessMB": after.ru_maxrss // 1024}
+                "cpuSeconds": round(used.ru_utime + used.ru_stime), "largestProcessMB": used.ru_maxrss // 1024}
 
     # ---- What must come out: a list of what did not.
     def shipped(self):
@@ -191,11 +203,17 @@ class Circle:
     # ---- One step after the other.
     def fits(self, name):
         line = next((line for line in reversed(self.lines) if line["key"]["step"] == name), None)
-        return line is not None and line["asWanted"] and line["key"] == self.key(name) and line["wrote"] == one_sum(self.written(name))
+        if line is None or line["status"] or line["key"] != self.key(name):
+            return False
+        sums = self.written(name)
+        return line["wrote"] == one_sum(sums) and not self.wrong(name, sums)
 
     def go(self):
         if not self.options.open and not shutil.which("bwrap"):
             print("NOT RUN: there is no bwrap here, which shuts a step in; --open runs the steps without it", file=sys.stderr)
+            return 2
+        if not self.options.open and (ROOT / ".tools").exists():
+            print(f"NOT RUN: {ROOT} holds .tools, and so Lean's own files, which the steps must not see; use a checkout without it", file=sys.stderr)
             return 2
         self.shipped()
         for name in STEPS:

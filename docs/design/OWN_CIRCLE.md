@@ -1,7 +1,7 @@
 # The circle closed, and what Mathlib needs from `build`
 
 Design of 2026-12-31 for branch `tr-own-9` (plan 9.4.9e): slices 4b-2 and 4b-3 of [OWN_SEEDS.md](OWN_SEEDS.md) and slice 3b-4 of [OWN_BUILD.md](OWN_BUILD.md#6-slices) as one package.
-What those two pages settle is not repeated here; this one says what is built, in which order, and what is measured. Reviewed on 2026-12-31 (change first, by slice: 3 high, 8 medium, 6 low); this is the text after the answers, sections 2 and 3 not looked at again yet.
+What those two pages settle is not repeated here; this one says what is built, in which order, and what is measured. Reviewed on 2026-12-31 (change first, by slice: 3 high, 8 medium, 6 low); this is the text after the answers and a second look: B and C may be built, D not yet.
 **M** = measured by a run, **R** = read in the source, **E** = estimated.
 
 ## For the owner, in plain words
@@ -14,7 +14,7 @@ A Forth that compiles itself closes a circle: the source goes in, the old image 
 
 If the new seeds are the old ones to the byte, no program made by Lean is needed for any step *after the first set of seeds*. That first set stays Lean's: somebody has to begin.
 
-**One thing to know about "to the byte".** Lean's makers compile a release with an *older* Lean, which is a little more lenient. One known file (`Lean/Elab/App`), and with it one record in the seeds, comes out differently from the finished Lean than from the older one.
+**One thing to know about "to the byte".** Lean's makers compile a release with an *older* Lean, which is a little more lenient. One known file (`Lean/Elab/App`), and with it a few records in the seeds, comes out differently from the finished Lean than from the older one.
 So the new image is the old one only when LeanForth is *told to play the older Lean* (`--as-stage0`). Without that it writes what the finished Lean writes from the same text. That is Lean's own doing, and both ways are built and compared.
 
 | What it shows | What it does not show |
@@ -52,7 +52,9 @@ So the list of such modules is made by *pinned Lean alone*: 1,090 of 2,374 files
 
 One script, `scripts/own-circle.py OUT`, whose steps are the rounds of OWN_SEEDS.md, section 5. It goes on where it was stopped, and writes one line of JSON a step. It is run from a detached checkout, as an edit in a worktree makes every record invalid.
 
-**Its own lines are not believed.** Each holds LeanForth's sum as the records have it (not the commit: a file can be edited), the seeds' sums, the options, and one sum over all files that the step wrote. Before a step is passed over, all of these are made again from the disk; when one differs, the step is run.
+**Its own lines are not believed.** Each holds one sum over LeanForth's files (not the commit: a file can be edited), one over Gforth's program, images and library, one over the source texts, the seeds' sums, the options, for b2 and s2 one over pinned Lean's list, and one over all files that the step wrote. Before a step is passed over, all of these are made again from the disk; when one differs, the step is run. And what must come out is judged again in every case.
+
+The steps see the whole checkout. So the script runs nothing (NOT RUN) from one that holds `.tools`, where Lean's own files lie.
 
 | Step | Command (under `bwrap`: Gforth, LeanForth, the source texts, the seeds of the round, `OUT`; nothing else of the toolchain) | Wanted |
 |---|---|---|
@@ -98,7 +100,7 @@ One script, `scripts/own-circle.py OUT`, whose steps are the rounds of OWN_SEEDS
 - A module belongs to the package that has the first part of its name among its `roots`; a root stands in one package only, and a module without one is an error before any code runs (status 4).
 - `folder` is meant from the place of the file, not from where the build was started. `options` are texts as after `-D`; `-D` beside `--packages` is a usage error: it would change Init, Std and Lean too, and so make 1,945 modules again.
 - **`workspace`** is the folder in which Lake would be started (default: the list's own). *Each file's copy makes it its current folder.* Mathlib's options switch on a linter that opens `Mathlib.lean`, `scripts/forbiddenDirs.json` and `Mathlib/Init.lean` by relative names (R, `Mathlib/Tactic/Linter/Header.lean:187`, `DirectoryDependency.lean:290`).
-  Started elsewhere it is silent or fails (M, the review, pinned Lean); and our record cannot follow a relative name, calls the file `gone`, and fits no later run. So a relative name is meant from the workspace, and the record keeps it as its place there, a third folder beside the two of the sources (`lasting-name`, `file-found`). Folders of packages are made absolute first. An *existence test* is not in a record, for this folder as for the others: the manual says so.
+  Started elsewhere it is silent or fails (M, the review, pinned Lean); and our record cannot follow a relative name, calls the file `gone`, and fits no later run. So a relative name is meant from the workspace, and the record keeps it as its place there, with a mark of its own, `@/`, as `./` means the folder of the sources (`lasting-name`, `file-found`). `Mathlib.lean` is then an input of nearly every module of Mathlib: whoever adds a file to a library and to that list has all of it made again, which the manual says. Folders of packages are made absolute first. An *existence test* is not in a record, for this folder as for the others: the manual says so.
 - `name` is what Lake calls the package. It goes into the names of private constants, so into the bytes. The word that hands it to Lean is there (`elab --package`).
 - Written by hand, as Lake files are programs. A test holds the one for Mathlib against the pinned Lake files, with the readers that `scripts/mathlib-survey.py` has (`table_options`, `mathlib_options`). JSON Schema, strict reading, at most 1 MB.
 - *In the code:* a package becomes a record `/pack` (name, folder, its real path, options); `--source` and `-D` make one package that takes every root, so there is one way through the build and not two. `source-of`, `this-module`, `record-sources` and `head-said` ask the module's package. The record gets `package`, only when there is a name. Reader and `/pack` are a file of their own, `src/cli/packages.fs`, so that `elab --all` can take the same list later.
@@ -123,10 +125,19 @@ The headers' message holds all sources: E 130 MB of the 256 MB allowed. Mathlib 
 Today a second run believes no check, and that stays. For Init it costs 5 processor minutes; for Mathlib E 10 hours, one after another, before the first new file. **No stored verdict is the answer, but helpers:**
 
 - A build that goes on *begins* with the modules whose records fit. They are only read and checked; no code of any file runs.
-- So that part can use the helpers of [ADR 0031](../adr/0031-import-checks-in-parallel.md) (`src/bridge/ahead.fs`): the library process writes the constants ahead, copies of it check them, and it publishes what they found, in order. Its rules D9 and D10 are kept by the order of work: **all modules whose records fit are judged first, the last helper has ended, and only then is the first copy with a file's code begun.**
-- A module that does not fit, and all that rests on it, waits for the second part. Which these are is known from the headers and records, before any check. A module that fits but is refused in the first part is told and treated as today.
-- Every constant is checked in every run, as today. *What is trusted* is what ADR 0031 already trusts for one file: that a copy's word counts as this process's own check. New is that `build` rests on it. E 10 hours to 4 with four helpers (M there, the imports of one file: 125 s to 48 s).
-- It is an amendment of ADR 0031 (today: one file with `--final`), with its trust review, and slice D below.
+- So that part can use the helpers of [ADR 0031](../adr/0031-import-checks-in-parallel.md) (`src/bridge/ahead.fs`): the library process writes the constants ahead, copies of it check them, and it publishes what they found, in order. Its rules D9 and D10 are kept by the order of work: **the old modules are judged first, the last helper has ended, and only then is the first copy with a file's code begun.**
+- *A helper that is lost, late or broken* means that this process checks those steps itself, and the build goes on, with status 0 when all is well; a refusal means the walk again without helpers. Neither can become "accepted".
+- *What is trusted* is what ADR 0031 already trusts for one file: that a copy's word counts as this process's own check. Every constant is checked in every run, as today.
+
+**Slice D is not ready to be built.** Its amendment of ADR 0031 (and of ADR 0025, W5b) is written *after the trial*, from the trial's numbers, and gets a trust review before any code. It has to settle (second look of the review, S3 to S5):
+
+| Point | What the amendment says |
+|---|---|
+| Gain | Called for each module, helpers win almost nothing: 95 constants a module on average, 400 steps a helper, and unsafe or partial constants (in 561 of 1,045 modules of `Lean`) wait for all helpers. So constants are written ahead *across* modules. First measured: the checking time of the old modules |
+| When a module counts | A module is *settled* (verdict of each constant, its names by its own view (W4), second proofs, counts, given out) only after its last slot is published, in order, and no later module before it: an open slot cannot tell what its step used. At the first thing that is not plain, all after the last settled module is closed and forgotten, and the build goes on without helpers |
+| The order | Old modules first, in their order, then the rest: the same for every number of helpers. After a changed source it is not the order of a build in one go, so which of two twin theorems is the first can differ, and BUILD.md says which lines of the report |
+| What fits | That a part on the disk is still the recorded one is known only when it is read. A module whose part does not fit goes, with all that rests on it, to the second part; so does one whose import was made again to the same bytes |
+| Copies | The copy that reads a module's bytes first is of another `/copies` record and runs beside helpers. It runs no file's code, which D9 allows; `ahead.fs` asks for one record in its header. And which option gives the number of helpers |
 
 If the measurement then asks for more: judge the old modules *beside* the new files, as a third state "taken, not judged yet", with changes to rules W1 and W7 of ADR 0025. `build --kept`, which would believe a file on the disk, comes last, and is no question to the owner now.
 In every case the finished library gets one `check --olean Mathlib --lean-path DIR --session` from nothing (M 2026-12-24: 383,293 constants in 5.1 hours).
@@ -148,10 +159,10 @@ New lines of source, and of tests in brackets, are E.
 |---|---|---|---|---|
 | **A** | several modules; `--as-stage0`; `seeds` tells of it | 60 (130) | `held-more`, `walk`, `dotted-gap?`, `j-flag` | a private `Init` whose `@[macro NAME]` names a constant that is no syntax: accepted with the option, refused without; a record of the other kind is not taken over; the option after the modules; another library's module, asked for or imported: status 4. Faults: set after the seeds are loaded; missing in the record; the second module not walked; not counted by `seeds` |
 | **B** | `scripts/own-circle.py`, `scripts/seed_compare.py`; first run of b1 and s1, *told to the owner then* | Python 200 and 60 (150) | `scripts/olean-diff.py` | small doubles: a part that differs on the list, one off the list, one on it that does not differ; a step that failed; going on after a kill; a line of another LeanForth; a part changed after its step |
-| **C** | `--packages` with `workspace`, its schema, Mathlib's list; the trial | 190 (300) | `elab --package`, `json.fs`, the strict reader of `build-record.fs`, the readers of `mathlib-survey.py` | malformed lists (a root twice, no folder, an unknown member, a number for a name); a file of one package importing another's; options of one not in the other; a changed option remakes that package and what rests on it, nothing else; DIR in the folder of the second package. A file whose code opens a relative name is taken over, and made again when that file changes; two starting folders give the same records. Fault: the current folder not set |
-| **D** | helpers in the first part of a build that goes on; the amendment of ADR 0031 first | 60 (120) | `ahead-for`, `ahead-over`, `al-helpers` | the same report and records with 1, 2 and 4 helpers, a refused old module among them; a file's copy holds no helper's pipe. Faults: a file begun before the last helper has ended; an old module judged after a file's code ran and still by helpers |
+| **C** | `--packages` with `workspace`, its schema, Mathlib's list; the trial | 190 (300) | `elab --package`, `json.fs`, the strict reader of `build-record.fs`, the readers of `mathlib-survey.py` | malformed lists (a root twice, no folder, an unknown member, a number for a name); a file of one package importing another's; options of one not in the other; a changed option remakes that package and what rests on it, nothing else; DIR in the folder of the second package. A file whose code opens a relative name is taken over, and made again when that file changes; two starting folders give the same records, with DIR, the list and the seeds all named relatively. Fault: the current folder not set |
+| **D** | helpers in the first part of a build that goes on; *after C's trial: the amendment, its trust review, then the code* | 200 (300) | `ahead-for`, `ahead-over`, `al-helpers` | the same report and records with 1, 2 and 4 helpers, a refused old module and a lost helper among them; a file's copy holds no helper's pipe. Faults: a file begun before the last helper has ended; W4 asked while a slot is open; W4 asked with the next module's view; a module settled before one that it imports |
 
-After D: Forth review and trust review of A to D together, answers, then all steps of section 2 on that head.
+After C: Forth review and trust review of A to C together, answers, then all steps of section 2 on that head. They do not wait for D, which matters for Mathlib alone.
 
 **Trust.** Nothing changes in what the kernel accepts. `--as-stage0` and an option of a package change what a text *means* to Lean's elaborator, never a check; both are told and recorded. Slice D lets `build` rest on ADR 0031's helpers, by the rules that stand there; no verdict is stored. A list of packages comes from the user, like a command line; it is read before any file's code runs, and never again.
 

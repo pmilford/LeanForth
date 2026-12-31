@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """scripts/own-circle.py and scripts/seed_compare.py, with a small double of bin/leanforth in place of the builds."""
-import importlib.util, json, pathlib, subprocess, sys, tempfile, unittest
+import importlib.util, json, pathlib, subprocess, sys, tempfile, unittest, unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -125,13 +125,38 @@ class Circle(unittest.TestCase):
         # A line of another LeanForth.
         lines = self.lines()
         for line in lines:
-            line["key"]["program"] = "0" * 64
+            line["key"]["leanforth"] = "0" * 64
         (self.out / "steps.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
         self.go("--until", "s1")
         self.assertEqual(self.ran(), 2)
         # Other options.
         self.go("--until", "b1", "--jobs", "3")
         self.assertEqual(self.ran(), 1)
+
+    def test_what_must_come_out_is_asked_again(self):
+        """A list that changed after b2, and a source that changed after b1."""
+        self.go("--until", "b2")
+        self.ran()
+        (self.top / "leans/Lean.B.olean").write_text("Lean/B as pinned Lean has it")
+        self.assertIn("b2: NOT AS WANTED: Lean/B.olean", self.go("--until", "b2", status=1))
+        self.assertEqual(self.ran(), 1)
+        (self.top / "leans/Lean.B.olean").unlink()
+        (self.top / "tool/src/lean/Init.lean").write_text("prelude")
+        self.go("--until", "s1")
+        self.assertEqual(self.ran(), 1)
+        # The line and all files as they were, but the shipped ones are others now.
+        shipped = json.loads((self.out / "shipped.json").read_text())
+        (self.out / "shipped.json").write_text(json.dumps(shipped | {"Init.olean": "other"}))
+        self.assertIn("b1: NOT AS WANTED: Init.olean", self.go("--until", "b1", status=1))
+
+    def test_a_checkout_with_leans_files_is_refused(self):
+        class Options:
+            out, seeds, lean, gforth = self.out, self.top / "known", self.top / "tool/bin/lean", sys.executable
+            leans, jobs, open, until, leanforth = None, 2, False, "b1", self.program
+        (self.top / ".tools").mkdir()
+        with unittest.mock.patch.object(oc, "ROOT", self.top), unittest.mock.patch.object(oc.shutil, "which", lambda name: name):
+            self.assertEqual(oc.Circle(Options).go(), 2)
+        self.assertEqual(self.ran(), 0)
 
     def test_a_step_sees_no_file_of_lean_but_the_sources(self):
         class Options:
