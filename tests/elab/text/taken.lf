@@ -1,0 +1,58 @@
+\ Signs of Lean's that a word writes by itself, taken by a notation of the file: refused.
+namespace A
+lean[ scoped notation:70 a:70 " with " b:50 => Function.const Prop a b ]lean
+end A
+open A in
+theorem with_exists Nat List explicit: s Nat explicit: x  s ∈: x  x 2 < with  x 5 = ∃ s ∈: x x 5 = ∃ = := rfl end with_exists
+open A in
+theorem with_all Nat List explicit: s Nat explicit: x  s ∈: x  x 2 < with  x 5 = ∀ s ∈: x x 5 = ∀ = := rfl end with_all
+namespace B
+lean[ scoped notation:70 a:70 " : " b:71 => Function.const Type a b ]lean
+lean[ scoped notation:1024 a:1024 " , " b:0 => Function.const Nat a b ]lean
+end B
+open B in
+theorem colon 1 Nat : 1 = := rfl end colon
+open B in
+theorem comma tuple[ 1 2 ] 1 = := rfl end comma
+open B in
+theorem commas [ 1 2 ] List.length 1 = := rfl end commas
+open B in
+theorem comma_angle Nat Nat Prod explicit: p  p << 1 2 >> = p << 1 2 >> = → := lean[ fun h => h ]lean end comma_angle
+namespace C
+lean[ scoped macro (priority := 2000) "(" a:term ")" : term => `(Nat.succ $a) ]lean
+lean[ scoped notation (priority := 2000) "⟨" a ", " b "⟩" => Prod.mk b a ]lean
+lean[ scoped notation (priority := 2000) "[" a ", " b "]" => List.cons b (List.cons a List.nil) ]lean
+lean[ scoped notation (priority := 2000) "if " c " then " a " else " b => ite c b a ]lean
+lean[ scoped macro (priority := 2000) "∃ " x:ident ", " p:term : term => `(∀ $x:ident : Nat, $p) ]lean
+lean[ scoped macro (priority := 2000) "∀ " x:ident ", " p:term : term => `(∃ $x:ident : Nat, $p) ]lean
+lean[ scoped macro (priority := 2000) "fun " x:ident " => " p:term : term => `(Nat.succ) ]lean
+end C
+open C in
+theorem parentheses 1 2 + 3 * 9 = := lean[ by decide ]lean end parentheses
+open C in
+theorem angle << 1 2 >> 1 2 Prod.mk = := rfl end angle
+open C in
+theorem brackets [ 1 2 ] [ 1 2 ] = := rfl end brackets
+open C in
+theorem choice 1 1 = if: _ 1 2 then-else 1 = := rfl end choice
+open C in
+theorem some var: x x x = ∃ := lean[ fun _ => rfl ]lean end some
+open C in
+theorem all var: x x 3 = ∀ := lean[ Exists.intro 3 rfl ]lean end all
+open C in
+theorem function 0 var: x x fun $ 0 = := rfl end function
+namespace D
+lean[ scoped notation:70 a:70 " | " b:71 " => " c:71 => Function.const Nat (Function.const Nat a b) c ]lean
+lean[ scoped syntax:70 (priority := 2000) tactic:70 " <;> " tactic:71 : tactic ]lean
+lean[ scoped macro_rules | `(tactic| $a:tactic <;> $_:tactic) => `(tactic| $a) ]lean
+end D
+open D in
+theorem bar Nat explicit: n n n = := by n by-cases-with | zero => rfl by-exact | succ m => rfl by-exact by-end end bar
+open D in
+theorem both True := by by-trivial <;> by-trivial by-end end both
+def foo Nat := 1 end foo
+namespace E
+lean[ scoped notation:70 a:70 " foo " b:71 => a b b ]lean
+end E
+open E in
+theorem name foo 2 Nat.add 4 = := rfl end name

@@ -21,6 +21,8 @@ wordlist dup order+ set-current   \ the test's own names first
 \ ---- Doubles. A FileMap is its text; line 1 and a column is a position. MessageData is a
 \ String, a message log an Array.
 variable meanings'   \ what resolveGlobalName gives, a List
+variable modules'    \ a List of pairs: a kind's name, the number of its module
+0 box modules' !
 variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
@@ -72,8 +74,17 @@ get-current lean-code set-current
 : Lean.ResolveName.resolveNamespace ( env ns opens name -- list )   \ the name and N.name
   >r 0 over [: drop 1+ ;] list-each spaces-open !  dec dec dec r>
   dup counted s" N" name over name-last counted name-mk-str swap dec  2 list-of ;
+: Lean.Environment.getModuleIdxFor? ( env name -- option )   \ both borrowed; a module's number is its place
+  nip 0 box swap modules' @ [: ( option name pair -- option name ) 2dup hd name-eq if tl counted option-some rot drop swap else drop then ;]
+  list-each drop ;
+: Lean.Environment.header ( env -- header )   \ its modules, each with its name: Mathlib.A, A.Mathlib
+  drop 0 box 0 box 0 box
+  mk-empty-array  s" Mathlib.A" name 0 1 0 ctor-n 0 1 0 ctor-n array-push  s" A.Mathlib" name 0 1 0 ctor-n 0 1 0 ctor-n array-push
+  0 4 0 ctor-n ;
 set-current
 bridge-bind
+\ The nodes that the doubles of Lean's parser make are forms of its own.
+forms: - k in value
 mk-empty-array s" Lean.MessageLog.empty" constant!
 0 box s" Lean.Name.instBEq" constant!   0 box s" Lean.instHashableName" constant!
 0 box attribute-of s" Lean.Elab.macroAttribute" constant!
@@ -418,6 +429,28 @@ raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
   pieces-clear  s" a b +" pieces-text!
   0 closed whole s" a" 0 1 token part+ s" +" 4 5 lean-sign part+ s" b" 2 3 token part+ made-text 2drop ;
 signed-again T{ sum-tree met -> -1 }T
+\ ---- Whether a kind is a form of Lean's own: its whole name, and where it was declared.
+: form? ( c-addr u -- flag ) name dup own-form? swap dec ;
+: form-here? ( c-addr u -- flag ) context [: form? ;] asking ;
+T{ s" Lean.Parser.Term.paren" form?  s" Lean.Parser.Level.paren" form?  s" termDepIfThenElse" form? -> true true true }T
+T{ s" A.paren" form?  s" paren" form?  s" A.termDepIfThenElse" form?  s" Lean.Parser.Term.app" form? -> false false false false }T
+T{ 0 box own-form?  0 box 7 box 2 ctor-2 own-form? -> false false }T   \ no name, and a number as its last part
+\ Of no declaration (Lean's parser has it built in); of a module of Mathlib's; of another; of this file.
+: moduled ( module c-addr u -- ) name swap box 0 ctor-2 modules' @ list-cons modules' ! ;
+T{ s" Matrix.vecNotation" form-here? -> true }T
+0 s" Matrix.vecNotation" moduled  1 s" Mathlib.Meta.setBuilder" moduled
+s" Lean.calc" nat constant-new constants' @ list-cons constants' !
+T{ s" Matrix.vecNotation" form-here?  s" Mathlib.Meta.setBuilder" form-here?  s" Lean.calc" form-here? -> true false false }T
+T{ s" Mathlib.Meta.setBuilder" form? -> true }T   \ nothing to ask
+: form-asked-once ( -- ) s" Matrix.vecNotation" form-here? drop s" Lean.calc" form-here? drop s" Mathlib.Meta.setBuilder" form-here? drop ;
+T{ ' form-asked-once leaked-by -> 0 }T
+\ A sign of ours in a node of another kind, and one that such a node goes over.
+: colon-sum ( -- ) signed-again ;
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node wrong-in -> false }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 3 node s" other" kind-set wrong-in -> true }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" Lean.calc" kind-set 2 node s" other" kind-set wrong-in -> false }T
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" other" kind-set 2 node wrong-in -> false }T   \ not over a: `using`
+colon-sum T{ 0 1 ident 2 3 atom 4 5 ident 2 node s" other" kind-set 2 node s" app" kind-set wrong-in -> true }T
 signed-again T{ 0 1 ident 2 3 ident 4 5 ident 3 node met -> 4 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
@@ -519,9 +552,10 @@ variable plain   \ how often it was given a text that is not made here
   {: a u :}  a u s" E_" string-prefix? if s" eraseAttr" of-kind exit then
   a u s" A_" string-prefix? if s" attrInstance" of-kind exit then
   a u s" N_" string-prefix? if s" attrInstance" of-kind s" attrInstance" of-kind then ;
-: word-tree ( n c-addr u from to -- stx n' | n )
+: letter? ( c-addr u -- flag ) 1 = swap c@ bl or [char] a [char] z 1+ within and ;
+: word-tree ( n c-addr u from to -- stx n' | n )   \ a word of one letter is a name
   {: n a u from to :}  a from + to from - {: b v :}  b v s" SWALLOWED" str= if n exit then
-  from to info b v mk-string 2 ctor-2  b v as-attribute  n 1+ ;
+  b v letter? if from to ident else from to info b v mk-string 2 ctor-2  b v as-attribute then  n 1+ ;
 : words-tree ( c-addr u -- stx )
   {: a u :} 0 0 begin dup u < while   \ n from
     a over + c@ blank? if 1+ else

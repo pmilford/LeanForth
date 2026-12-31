@@ -1,0 +1,31 @@
+taken.lf:6:84: error: no condition stands behind this variable in Lean: put it into the value
+taken.lf:8:81: error: no condition stands behind this variable in Lean: put it into the value
+taken.lf:14:16: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:16:25: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:18:21: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:20:55: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:28:45: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+taken.lf:28:60: warning: Variable name `p` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _p
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+taken.lf:31:20: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:33:21: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:35:23: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:37:15: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:39:26: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:41:25: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:43:24: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:50:79: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:52:35: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+taken.lf:58:13: error: this sign has a second meaning here, in which it takes other values than your words give it, and parentheses do not decide it. Name the function or write the command between lean[ and ]lean
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted

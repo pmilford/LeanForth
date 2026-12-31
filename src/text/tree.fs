@@ -21,7 +21,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
-require ./ask.fs
+require ./own-forms.fs
 require ../lib/name-table.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
@@ -146,7 +146,8 @@ defer signs-told ( from to xt stx -- from to xt )
   dup sign-check swap signs-told drop ;
 : node-told ( stx -- from to )
   dup nameless? if children-told exit then
-  node-opened {: stx outer :}  stx children-told stx signs-asked  outer node-closed ;
+  node-opened {: stx outer :}  stx children-told
+  2dup stx 1 ctor-get own-form? form-told  stx signs-asked  outer node-closed ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then

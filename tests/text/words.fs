@@ -365,6 +365,8 @@ defer value-of-made ( made-addr made-u -- value-addr value-u )
 : parser-double ( ictx context mps log -- r )
   {: ictx context mps log :}  ictx input-string string-text 2dup value-of-made example-tree
   -rot nip state-at log 0 ctor-2 0 ctor-2  context dec mps dec ;
+forms: - typeSpec declValSimple hygienicLParen fun basicFun forall explicitBinder implicitBinder instBinder strictImplicitBinder typeAscription tuple anonymousCtor match matchAlt show
+forms: Term paren   \ (its trees have the last parts of Lean's names)
 ' parser-double is lean-parse   0 box tx tx-context !
 : there-and-back ( value-addr value-u -- words-addr words-u flag )
   example-tree  file$ mk-string dup string-text nip box

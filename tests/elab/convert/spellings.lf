@@ -220,13 +220,10 @@ macro (name := macroPattSetBuilder) (priority := low - 1)
   "{" pat:term " : " t:term " | " p:term "}" : term =>
   `((fun x : $t => match x with | $pat => $p : Within $t))
 ]lean
-def below
-  Nat Nat × Within
-:= Nat Nat × explicit: tuple[ a b ] a b < {_|_}
-end below
+lean[ def below : Within (Nat × Nat) := {(a, b) : Nat × Nat | a < b} ]lean
 theorem below_one
   below tuple[ 0 1 ] $
 := Nat.zero_lt_one
 end below_one
 end Spellings
-\ Made by bin/leanforth convert; SHA-256 of all before this line: d0a7ba0da2619e109fcc6201fe475e733259254863d0d05f4c9bf4b4a132410f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: d1305f3cfb5f6a8527b2513c3903feeb84e93d0a3f6091e88b37c91a471b0237
