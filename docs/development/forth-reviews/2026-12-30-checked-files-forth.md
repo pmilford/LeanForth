@@ -118,3 +118,48 @@ Not run: 0.7.3, any whole run of `elab` (so H1 is shown with the words that `kep
 | L3 | The four comments corrected. |
 | L4 | The two slabs are opened once in `parts-on` and only cleared for each module. |
 | L5 | `u32s` of `lib/u32.fs`, which was there already, for all of them; no new constant. |
+
+# Second look (2026-12-30, evening)
+
+Reviewer: Opus 5.6, high effort, the same one. Ranges: `9001a0ae8..169f7e33e` (tr-checked-files, with tr-kept-digest `213eddfbf` and tr-speed-8b `8f8b9ee81` in it) and `cc6667a23..8f8b9ee81` (tr-speed-8b).
+
+**tr-checked-files 169f7e33e: GO** (Forth review only; the whole runs named below and the owner's yes are still due).
+**tr-speed-8b 8f8b9ee81: GO**, with 1 low (S1, a comment).
+
+## 1. tr-checked-files: all nine findings are closed
+
+| Finding | Seen |
+|---|---|
+| H1, H2 | `joined-out` lets the refused rows go before anything is joined. Better placed than my proposal: it is the one word that writes. In the first step of a run they stay in memory until `kept-taken`, but `kept-part` and `held-sound` give nothing while there is a reason. `st-short` is untouched. Tests: another LeanForth's file, and one byte turned in each of the five sections. The fault `kept-refused-rows-joined` fails at the test of the other LeanForth's file |
+| M1 | `sha-digest=` in five places, `good-each` is `slab-each`, `live#` is gone. `check-duplicates.py`: none new |
+| M2 | the four faults: below |
+| L1 | the fault now fails at `files-cut`'s own `T{` |
+| L2 | `row-indexed`; `good-key-twice` fails at its `T{` |
+| L3, L4, L5 | done; `u32s` was there already, a better answer than my constant |
+
+**The four faults that no unit test found are caught now, each at the test made for it:** `warm-list-believed` (`believes?`), `list-never-written` and `list-never-read` (`next-list`), `region-root-own-only` (the server part rooted in the main part: the refusal comes from `root-seen`, as it should; the test then ends in a memory fault, exit 139, because it takes the refusal for a region).
+
+Also read: `?counted`, which now counts a module of which only a later part was believed, once, and takes it back when it is read anew (`good-later-part-unsaid` is caught); the new name `both-u32` in `bvars.fs`. No new finding. No new global.
+
+`tr-kept-digest` alone (`main...213eddfbf`): the same line on `main`'s shape of the file, with tests, a whole run and a fault. Its source change is right and can go to `main` by itself. I ran it only as merged here.
+
+## 2. tr-speed-8b: the removed branches
+
+The three in this diff are the failures of `F_SETSIG`, `fstatfs` and `fstat`. (Not a short map, a shrinking file or a failing munmap: that code is not touched. The fourth, `map-made` false because the address is taken, now has a test.) **None of them is impossible, but none turns a failure into a success: every one still ends in "not mapped", and the file is read into memory as before.**
+
+| Call fails | Before | Now | Tried |
+|---|---|---|---|
+| `fstatfs` in `fid-system` | 0 | 0: the cell is set to 0 before the call, and the system writes the buffer only when it succeeds; 0 is not ext4 | on a closed descriptor: 0 |
+| `fstat` in `file-noted` | false, no lease asked | the lease is asked too, then false by `and` | on a closed descriptor: false |
+| `F_SETSIG` in `leased?` | false, no lease asked | the lease is asked too, then false by `and` | closed descriptor: false; `F_SETSIG` alone made to fail: `nobody-writes?` and `file-noted` false |
+
+**S1 (low). The comment at `leased?` says more than is so,** and in that case a lease stays behind. "It is refused only for what is no open file, and then the lease is too": from memory, not looked up, Linux since 6.12 takes memory for the owner's record at `F_SETSIG`, so it can also fail for want of memory (this machine has 6.18). When it alone fails, the lease is given and `nobody-writes?` does not give it back. Tried: it is held until the file is closed (`close-it`, right after), and then a writer opens at once. Until then a writer waits, and its signal is the default one, SIGIO, which would end this process: no verdict, never a wrong one. Proposed words: "(... When it is refused the answer is no; a lease given all the same ends when the file is closed.)"
+
+The three moved faults are caught: `map-while-written` and `lease-of-no-meaning` at their `T{`, `lease-kills` by the signal itself (exit 157, "I/O possible").
+`elab_mapped.py`: the question "nothing of those runs was kept" now comes before the runs that may keep something. Right, by reading.
+
+## Run, and not run
+Private copies, gforth 1.0.2, `ulimit -u 1200`, nice 10. 16 planted faults (13 on tr-checked-files, 3 on tr-speed-8b). On gforth and gforth-fast: nine changed test files on 169f7e33e (good-parts, kept-store, parts-anew, parts-known, elab-kept, region-mapped, seed-index, sha256, process-lease) and three on 8f8b9ee81 (process, process-lease, region-mapped): all pass. A probe of the failing calls, on gforth.
+Not run by me: 0.7.3, whole runs, tier, coverage. I saw no record that `elab_checked`, `elab_kept`, `elab_warm`, `elab_mapped` and `cover-changed` ran on these heads; they are due before `main`.
+
+S1 is answered in tr-batch-6: the comment is the one proposed.

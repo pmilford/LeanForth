@@ -1365,7 +1365,8 @@ defer not-walked ( -- n day )  :noname 0 0 ; is not-walked
 \ file: 6 at best, whatever it holds.)
 : in-doubt? ( -- flag ) trusting? seeds-unnamed? or ;
 : report ( -- )
-  ?seeds-compared ?all-looked-at ?files-unchanged  .begin  in-doubt? if exit-not-proved cli-code! then
+  ?seeds-compared ?all-looked-at ?files-unchanged  .begin
+  in-doubt? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ (Asked last, so that what the checks rejected is told and gives the status.)

@@ -25,6 +25,7 @@ PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 # As Lean's own build gives them for its library (src/lakefile.toml).
 OPTIONS = ["-D", "interpreter.prefer_native=false", "-D", "pp.rawOnError=true",
            "-D", "internal.parseQuotWithCurrentStage=true", "-D", "linter.coreInternal=true"]
+NOTES = ("the checker ran as", "leanforth: the seeds are read whole")   # on standard error
 FIRST = ("Prelude", "Coe", "Notation", "Tactics", "SizeOf")
 TRIED = ("Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n"
          "written\nmove refused\nmove refused\nopen refused\nread refused\nremove refused\nopen refused\nmove refused\n")
@@ -86,7 +87,7 @@ def main():
                 try:
                     lines.append(json.loads(line))
                 except ValueError:
-                    expect(f"a line that is no JSON: {line[:200]}", line.startswith("the checker ran as"))
+                    expect(f"a line that is no JSON: {line[:200]}", line.startswith(NOTES))
             wrong = [line for line in lines if validator.errors(line)]
             expect(f"{target}: {len(lines)} JSON lines by their schema: {str(wrong[:2])[:300]}", lines and not wrong)
             return status, lines

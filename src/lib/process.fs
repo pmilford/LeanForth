@@ -379,8 +379,8 @@ lf-lib-private set-current
 process-copies? [if]
 : fid-control ( fid cmd arg -- n )
   {: fid cmd arg :}  fid fileno cmd arg nr-fcntl call-3 ;
-\ (The signal each time: giving a lease back takes it away. When it is refused the answer is
-\ no; a lease given all the same ends when the file is closed.)
+\ (The signal each time: giving a lease back takes it away. When it is refused the answer
+\ is no; a lease given all the same ends when the file is closed.)
 : leased? ( fid -- flag )
   dup signal-set signal-child fid-control 0=
   swap lease-set lease-read fid-control 0= and ;

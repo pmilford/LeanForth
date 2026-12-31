@@ -379,8 +379,10 @@ reason = "a believed part whose root lies in a part before it is refused"
 [[fault]]
 id = "digest-first-half"
 file = "src/lib/sha256.fs"
-old = ''': sha-digest= ( digest1 digest2 -- flag ) sha-digest-bytes tuck'''
-new = ''': sha-digest= ( digest1 digest2 -- flag ) 16 tuck'''
+old = ''': sha-digest= ( digest1 digest2 -- flag )
+  sha-digest-bytes chars tuck'''
+new = ''': sha-digest= ( digest1 digest2 -- flag )
+  16 chars tuck'''
 test = "$GFORTH tests/lib/sha256.fs"
 reason = "two SHA-256 count as the same when only their first halves are"
 

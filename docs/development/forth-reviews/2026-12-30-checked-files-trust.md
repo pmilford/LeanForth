@@ -101,3 +101,48 @@ A malformed file that gives False by itself, without a kept proof: not tried. My
 | 4 | Said in ADR 0039, C10; not changed in the code. |
 | 5 | Said in the ADR's table and in `docs/user/ELAB.md`. |
 | 6 | The reason is now "a module file was refused, or changed while it was read". |
+
+# Second look, 2026-12-30: tr-kept-digest 213eddfbf and tr-checked-files 169f7e33e
+
+Private copies of both heads, small files over Init and one over `import Lean`, two processes, nice 10. "Older copy" is a copy of the same head whose kernel accepts a value of any type.
+
+## tr-kept-digest 213eddfbf: GO
+From the trust side it can go into `main` by itself, and should not wait for the list of module files. (The full tier and the Forth review are not mine and I did not look whether they are done.) The change in `src/` is one line; `main` holds its base 13d78e9e6.
+
+Finding 1 is closed for every way I know by which rows reach the written file. In each case the old file has the older copy's false proof, and the last run is `U.lean` (`boom : False`): **rejected, status 1**, and none of the older rows is in a file that this version wrote (**ran**, on both heads).
+
+| The file in the place | The file afterwards |
+|---|---|
+| the older copy's; this version runs a file that writes, and one that has nothing to write | this version's rows alone; the old file left as it was, and refused again next time |
+| rows made with machine code, then `--no-machine-code` (the same line let these through) | not used, then this way's rows alone |
+| others may write it (mode 622), the older copy's or our own | not used, this run's rows alone |
+| a byte turned in each section | "damaged", this run's rows alone; no more "could not be written" for good |
+| `kill -9` when the unfinished file appears, 3 times on each head | the old file whole, refused by the next run |
+| the older copy's file put there while this version runs | not joined |
+
+- *"Lock lost":* there is no lock. A run reads the file once more just before it writes and renames; of two runs the later stays (K15). So the row "put there while it runs" is that case.
+- *A file of another user* I could not make; I tried only the other half of the same question (others may write it). Its sections are never read then (`may-read`, **read**).
+- *Files that the fault has mixed already* carry the number of the version that wrote them. The repair changes the source, so each is refused at its first use (**read**; it is the first row above). Nobody has to delete one. Verdicts that were *given* with such a file stay doubtful until a run with `--final`.
+
+## tr-checked-files 169f7e33e: GO
+For the trust side; into `main` still only with the owner's own yes to the bold sentence of ADR 0039.
+
+| Finding | Now |
+|---|---|
+| 0 | Closed. `bvars.fs`'s word has another name; `--kept` runs |
+| 1, 2 | Closed, table above, also for the rows of module files |
+| 3 | Closed. My malformed `.private` with ages 31, 0, 0: "1 of 654 modules were found good by an earlier run", and `modulesBelieved` 1, `modulesFrom` in `--json`. Ages 31/5/5, 31/31/5, 3/4/5: told, with the oldest day used. 0/0/none, 0/none/0, 31/5/none, where the module is read anew and walked: rightly not told (**ran**, text and JSON) |
+| 4, 5 | Said in the ADR; 5 also in `ELAB.md`. Enough for LOW |
+| 6 | The reason now names both possibilities |
+
+**Who asks the list.** With a malformed `S.olean` and a forged row for it: `--kept` believes it (the known limit); `--final`, `--no-kept`, `--trust-imports` and `check` refuse the file; `warm` walks it and stops with the alarm, status 5. `warm` over honest rows: ready, accepted, no module believed (**ran**).
+
+## What else changed since 9001a0ae8, and whether it opens anything
+Nothing found that does.
+- `good-parts.fs`: a key that is there twice makes the file damaged. Stricter: the kept proofs in it are lost too (**ran**). Our writer cannot make one (**read**).
+- `sha-digest=`: one word for five equal comparisons, the seeds' index among them; the same test of 32 bytes (**read**).
+- `files-cut`, `parts-none`, `u32s`, `slab-each`: the same meaning (**read**).
+- `process.fs`, `region-map.fs` (from tr-speed-8b): the questions about a file no longer stop at the first no, and the answers are joined by `and`. Should setting the signal fail and the lease be given, the answer is no and the lease ends when the file is closed (**read**). A file open for writing by another, and one mapped for writing and closed: not mapped, so walked and refused in spite of the forged row (**ran**).
+
+## Not looked at
+What the first look left out, and: tr-speed-8b by itself, the author's test runs, `taken_over` as a run, `--all` lists over a file of another LeanForth.
