@@ -704,3 +704,12 @@ old = '''dup if place-raw @ = else 2drop false then ;'''
 new = '''nip 0<> ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a program with lean[ `(x) ]lean do-run is refused, for it is written again as do-lean[ ]lean"
+
+[[fault]]
+id = "pattern-sign"
+file = "src/text/ask.fs"
+old = '''  2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
+'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "behind a pattern with a type ( x : ℕ ) the sign ℕ is read as a variable"

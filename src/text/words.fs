@@ -167,8 +167,7 @@ lf-text-private set-current
   swap dup if place-raw @ = else 2drop false then ;
 : lean-again ( stx opener-addr opener-u -- flag )
   ww ww-again @ 0= if 2drop drop false exit then
-  {: stx a u :}  stx lean-place {: place :}
-  place a u opened-as? 0= if false exit then
+  {: a u :}  dup lean-place {: stx place :}  place a u opened-as? 0= if false exit then
   place stx all-said
   a u word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
 

@@ -124,6 +124,7 @@ lf-text-private set-current
   asked-env counted swap counted pattern-function? 0<> ;
 : pattern-meaning ( flag pair -- flag' ) ['] in-patterns? or-meaning ;
 :noname ( c-addr u -- flag )
+  2dup token-now? if 2drop false exit then   \ ℕ is a sign of Lean's, no name
   2dup variable? if 2drop true exit then
   meanings false over ['] pattern-meaning list-each swap dec 0= ; is pattern-variable?
 

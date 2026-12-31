@@ -343,6 +343,8 @@ T{ s" const" sign-now s" cons" sign-now s" cons" token-now? -> true false true }
 T{ s" cons" sign-name-now  s" v_" variable-holed -> false false }T
 \ A variable of the text hides a constructor in a pattern too.
 : own-varies ( c-addr u -- flag ) 2dup local+ pattern-variable? ;
+0 box meanings' !
+T{ s" const" context ' pattern-variable? asking  s" cons" context ' pattern-variable? asking -> false true }T   \ a sign is no name
 T{ s" some" meant 1 list-of meanings' !  s" n" context ' own-varies asking  0 box meanings' ! -> true }T
 :noname s" const" sign-now s" cons" sign-now 2drop ; constant asks-signs
 T{ asks-signs leaked-by -> 0 }T
