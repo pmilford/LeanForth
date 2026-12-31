@@ -393,7 +393,12 @@ s\" - Base\nsends One" s" One" source
 s\" - Base\nhas-beside sends One" s" It" source
 T{ s" It" built  s" It: not accepted (status 1): what its file declared beside it, such as an example: " said?
    s" It.olean" there? -> 1 true false }T
+\ That copy ends without a word: the file is refused too.
+:noname ( c-addr u -- ) dies ; ' item-reported replace-word
+T{ s" It" built  s" It: not accepted (status 5): the process of this file ended without its whole message" said? -> 5 true }T
+:noname ( c-addr u -- ) 2drop exit-rejected cli-code! ; ' item-reported replace-word
 \ (So for one that imports nothing, over none of the modules accepted before.)
+' ks-close ' library-left replace-word
 s\" -\nhas-beside sends Base" s" Base" source
 T{ s" Base" built  s" Base: not accepted (status 1): what its file declared beside it" said? -> 1 true }T
 s\" -\nsends Base" s" Base" source
@@ -414,7 +419,8 @@ s\" -\nsends Base" s" Base" source
 \ said before the first module too.
 : before-first ( -- c-addr u ) printed 2@ 2dup s" Base: " search drop nip - ;
 T{ true to source-new?  s" One" built  before-first s" no records are written, so no later run" holds
-   s" One.json" there?  false to source-new? -> 0 true false }T
+   s" One.json" there?  s" One --json" built  s\" \"noRecords\":\"LeanForth's own source" said?  false to source-new?
+   -> 0 true false 0 true }T
 as-first
 T{ s" All" built  runs  s" taken from an earlier run" said?  s" no records are written" said?
    -> 1 true true true false false }T
@@ -496,6 +502,19 @@ s" rm '" out s+ s" /mine'" s+ shell
 T{ s" One" rebuilt  s" .lock" there? -> 0 true }T
 T{ s" (flock 9; sleep 2) 9<>.lock & sleep 0.3" spoilt  s" another build is at work there" refused-now? -> 4 true }T
 s" sleep 2" shell
+\ What else can be in the way of the lock, by the words themselves: a folder that cannot be read may
+\ hold anything; .lock has another text, or something came beside it; it cannot be written, or not
+\ be locked; it is replaced as soon as it is there. Nothing is held then.
+: at-lock ( -- s ) lock-free  out msg-new  out msg-new s" /.lock" msg+ lk lk-name ! ;
+: is-text ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+T{ lock-free lock-held?  s" none/x" msg-new dup others-in? swap dec -> false true }T
+out-gone s" mkdir '" out s+ s" ' && echo mine > '" s+ out s+ s" /.lock'" s+ shell
+T{ out msg-new dup lock-taken foreign is-text  swap dec  lock-held? -> true false }T
+s" touch '" out s+ s" /mine'" s+ shell
+T{ at-lock dup ?ours foreign is-text  swap dec -> true }T
+out-gone s" mkdir '" out s+ s" ' && touch '" s+ out s+ s" /.lock'" s+ shell
+T{ at-lock  1000 lk lk-fd !  dup ?ours s" its file .lock cannot be written" is-text  swap dec  0 lk lk-fd ! -> true }T
+T{ 13 unlocked-why s" its file .lock cannot be locked" is-text -> true }T
 \ No copy has the lock, so it ends with the build, whoever lives on.
 : lockless ( -- ) lk lk-fd @ if s" 1 ends locked" else s" sends One" then evaluate ;
 T{ s" lockless" one-file -> 0 }T
@@ -508,6 +527,11 @@ T{ s" One" rebuilt  s" the file .lock of its folder was replaced" said?  s" One:
 s\" - Base\ns\" mkdir One.json\" in-dir sends One" s" One" source
 T{ s" One" built  s" One: not accepted (status 4): cannot delete the record of an earlier run: " said?
    s" One.olean" there? -> 4 true false }T
+\ (Every name that the unfinished record could have is taken.)
+: partials-taken ( -- ) s" for i in '' $(seq -f .%g 99); do : > One.json$i.partial; done" in-dir ;
+s\" - Base\npartials-taken sends One" s" One" source
+T{ s" One" built  s" One: not accepted (status 4): cannot write its record: File exists" said?
+   s" One.olean" there?  s" One.json" there? -> 4 true false false }T
 \ Its parts cannot be written: it has no record either, and nothing of it stays in the
 \ session, so that another module may have a constant of the same name.
 s\" - Base\ns\" mkdir One.olean\" in-dir sends One" s" One" source
@@ -518,6 +542,12 @@ T{ s" Both" built  s" One: not accepted" s" Clash: accepted: " before? -> 4 true
 \ DIR does not hold the sources, LeanForth or its seeds.
 T{ src s" /.." s+ s" it would be among the sources, or hold them" dir-says -> 4 true }T
 s\" - Base\nsends One" s" One" source   s\" -\nsends Base" s" Base" source
+
+\ (A seeds' folder that is not there is in no other.)
+T{ s" /" msg-new dup s" /none/x" holds-folder? nip swap dec -> false }T
+: holds-us ( -- ) s" x" bd bd-dir 2!  s" tests" el el-seeds 2!  s" ." real-folder drop ?no-toolchain ;
+T{ ' holds-us catch status-of-throw -> 4 }T
+T{ s" " slash-ended? -> false }T
 
 \ ---- The headers: a circle, a source that is not there, a name that is no file's. Then no
 \ file's code is run and nothing is judged.
@@ -556,6 +586,9 @@ T{ s" A 4 rest" marks-got  s" A.B 2 rest" marks-got  s" A 1 rest" marks-got -> 4
   0 0 msg-new bd bd-folder held!  list-got  0 all-there? ;
 T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' begun? in-context  s\" ok 1\nBase 0 3 0 \nabc" ' begun? in-context
    -> false true }T
+\ Nor has it a part in the order.
+: first-turn ( c-addr u -- k ) begun? drop  order-made 0 turn ;
+T{ s\" ok 1\nBase 0 3 1 Gone 0 \nabc" ' first-turn in-context -> 0 }T
 T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 
 \ ---- The command line, and DIR: a new folder, in one that is there, not among the sources.
@@ -594,6 +627,18 @@ T{ s" All" built
    -> 5 true true true false }T
 look-dies off
 
+\ ---- The examples among a file's declarations are counted: if there is one, all are sent.
+: named ( c-addr u -- cinfo )   \ of a constant the name alone: in its fields, in its value's, in it
+  dotted 3 0 do 0 1 0 alloc-ctor 0 field! loop ;
+:noname ( i*x xt -- j*x )   \ two declarations
+  {: xt :}  0 s" a._example" named xt execute  1 s" a.example" named xt execute ;
+' ks-each replace-word
+T{ examples# -> 1 }T
+\ One that the kernel took is told with its module.
+:noname ( c-addr u -- ) 2drop ; ' item-reported replace-word
+s\" - Base\nhas-beside sends One" s" It" source
+T{ s" It" built  s" It: accepted: 2 constants; examples: 1" said? -> 0 true }T
+
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.
 : code-of ( xt -- n ) catch status-of-throw ;
 : not-opened ( -- n ) [: outcome-invalid ?opened ;] code-of ;
@@ -606,6 +651,11 @@ T{ s" Above" built  s" error: the kernel's session stopped: no module can be jud
 :noname ( -- flag ) false ; ' built-given replace-word
 T{ s" One" built  s" error: a module file was read before it was accepted" said?  s" accepted: " said?
    -> 5 true false }T
+\ A record whose end is cut off fits nothing. (Its beginning is right.)
+: cut-fits? ( -- flag )
+  json-tools-made  record-text  s" k" with-key  2dup 4 - rec record-found  drop free throw
+  rec record-fits?  rec record-free ;
+T{ ' cut-fits? in-context -> false }T
 \ An interrupt while a file's message is read is the user's: no word against that file.
 :noname ( c-addr u mod -- ) user-interrupt throw ; ' file-got replace-word
 T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2 true false }T
@@ -613,12 +663,6 @@ T{ s" One" built  s" error: interrupted" said?  s" its whole message" said? -> 2
 T{ s" One" built  s" error: -o: cannot use the folder '" said? -> 4 true }T
 :noname ( -- flag ) false ; ' copies? replace-word
 T{ s" One" built  s" this system makes no copies of a process" said?  out file-status nip 0<> -> 2 true true }T
-\ ---- The examples among a file's declarations are counted: if there is one, all are sent.
-:noname ( i*x xt -- j*x )   \ two declarations; the name stands for its constant
-  {: xt :}  0 s" a._example" dotted xt execute  1 s" a.example" dotted xt execute ;
-' ks-each replace-word
-:noname ; ' info-name replace-word
-T{ examples# -> 1 }T
 out-gone
 cr .( src/cli/build.fs: all tests passed) cr
 bye

@@ -401,6 +401,8 @@ variable to-slab
 : mod-says ( mod -- status parts sent? why? )
   {: m :}  m mod-status @ m made-parts @ m any-units? m mod-why @ string-text nip 0<> ;
 T{ ' good copy-says mod-says -> 0 5 true true }T
+: no-example ( -- ) truth add 0 ends ;
+T{ ' no-example copy-says mod-says -> 0 5 false true }T
 T{ ' good copy-says 4 over told-part nip 0<> swap 0 swap told-part nip 0<> there# -> true true 0 }T
 \ With an error nothing is sent but that and why; so with a module file of the file's own.
 T{ ' errors-only copy-says mod-says -> 1 0 false true }T

@@ -2108,6 +2108,9 @@ include elab-warm-runs.fs   \ (the same)
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 include elab-halves.fs
+\ What a file of a build declared cannot be written down for the other process: it is refused.
+:noname ( env kenv public|0 slab -- flag ) 2drop 2drop false ; ' units-write replace-word
+T{ ' good copy-says mod-says -> 5 0 false true }T
 \ ---- The file is read once, before its code can change it: a pipe has its bytes no second
 \ time. (Last: the words replaced here stay so.)
 variable readings
