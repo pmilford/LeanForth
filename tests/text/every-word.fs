@@ -104,6 +104,7 @@ create table-words 1000 cells allot   variable table#
 T{ words# 300 u> table# @ 1000 u< -> true true }T
 T{ every-word wrong @ -> 0 }T       \ without Lean every name is unknown and no sign binds
 ' takes-double is takes-of   ' sign-double is sign-of   ' levels-double is levels-of
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 T{ every-word wrong @ -> 0 }T
 
 \ ---- Commands of words picked at random, the same in each run.

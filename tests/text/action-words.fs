@@ -165,6 +165,22 @@ T{ s" doIf[ 'if doIfProp[ null[ hole[ '_ ] ': ] c ] 'then doSeqIndent[ null[ doS
    s" doUnless[ 'unless c 'do doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
    s" ;2 c unless a do-run then;0 " act
    -> true true true }T
+\ A name of one branch is none in the next: one takes a value.
+T{ s" doIf[ 'if doIfProp[ null[ ] c ] 'then doSeqIndent[ null[ doSeqItem[ doLet[ 'let null[ ] letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] null[ ] ':= num[ '1 ] ] ] ] null[ ] ] doSeqItem[ doExpr[ one ] null[ ] ] ] ] null[ ] null[ 'else doSeqIndent[ null[ doSeqItem[ doExpr[ one ] null[ ] ] ] ] ] ]"
+   s" ;2 c if;4 1 do-let:= one;4 one do-run;2 else ' one do-run then;0 " act
+   -> true }T
+
+\ The names of a pattern are variables of its branch, and of what stands behind do-let[ | ].
+:noname ( c-addr u -- flag ) s" one" compare 0= ; is pattern-variable?
+T{ s" doIf[ 'if doIfLet[ 'let one doIfLetPure[ ':= y ] ] 'then doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] null[ group[ group[ 'else 'if ] doIfLet[ 'let one doIfLetPure[ ':= y ] ] 'then doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ] ] null[ 'else doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ] ]"
+   s" ;2 y if-let[ one ];4 one x $ do-run;2 else y else-if-let[ one ];4 one x $ do-run;2 else;4 x one do-run;2 then;0 " act
+   s" doLetElse[ 'let null[ ] letConfig[ null[ ] ] one ':= y '| doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] null[ doSeqIndent[ null[ doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ] ]"
+   s" ;2 y do-let[ one | x one do-run ];2 one x $ do-run;0 " act -> true true }T
+T{ s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'let one ] null[ ] ] doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ]"
+   s\" do[\n    do-lean[ let one ]lean\n    one x $ do-run\n  ]do" term
+   s" do[ 'do doSeqIndent[ null[ doSeqItem[ k[ 'const one ] null[ ] ] doSeqItem[ doExpr[ app[ one null[ x ] ] ] null[ ] ] ] ] ]"
+   s\" do[\n    do-lean[ const one ]lean\n    x one do-run\n  ]do" term -> true true }T
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 
 \ ---- Loops.
 T{ s" doWhile[ 'while doIfProp[ null[ ] c ] null[ ] null[ ] 'do doSeqIndent[ null[ doSeqItem[ doBreak[ 'break ] null[ ] ] ] ] ]"
@@ -179,6 +195,20 @@ T{ s" doWhile[ 'while doIfProp[ null[ ] c ] null[ ] null[ ] 'do doSeqIndent[ nul
    s" ;2 xs membership: h for: x h do-run end for;0 " act
    s" doFor[ 'for null[ doForDecl[ null[ ] x 'in xs ] ', doForDecl[ null[ ] tuple[ hygienicLParen[ '( hygieneInfo[ ~ ] ] null[ y ', null[ hole[ '_ ] ] ] ') ] 'in ys ] ] null[ ] null[ ] 'do doSeqIndent[ null[ doSeqItem[ doExpr[ x ] null[ ] ] ] ] ]"
    s" ;2 xs ys for:[ x tuple[ y _ ] ] x do-run end for;0 " act
+   -> true true true true true true }T
+\ What Lean keeps behind the head of a loop has no words.
+T{ s" doWhile[ 'while doIfProp[ null[ ] c ] null[ k[ 'invariant z ] ] null[ ] 'do doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ while c invariant z do a ]lean;0 " act
+   s" doRepeat[ 'repeat null[ k[ 'invariant z ] ] null[ ] doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ repeat invariant z a ]lean;0 " act
+   s" doFor[ 'for null[ doForDecl[ null[ ] x 'in xs ] ] null[ k[ 'invariant z ] ] null[ ] 'do doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ for x in xs invariant z do a ]lean;0 " act
+   s" doWhile[ 'while doIfProp[ null[ ] c ] null[ ] null[ k[ 'invariant z ] ] 'do doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ while c invariant z do a ]lean;0 " act
+   s" doRepeat[ 'repeat null[ ] null[ k[ 'invariant z ] ] doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ repeat invariant z a ]lean;0 " act
+   s" doFor[ 'for null[ doForDecl[ null[ ] x 'in xs ] ] null[ ] null[ k[ 'invariant z ] ] 'do doSeqIndent[ null[ doSeqItem[ doExpr[ a ] null[ ] ] ] ] ]"
+   s" ;2 do-lean[ for x in xs invariant z do a ]lean;0 " act
    -> true true true true true true }T
 
 \ ---- try and match.

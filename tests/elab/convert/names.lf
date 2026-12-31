@@ -1,0 +1,197 @@
+import Lean
+/-! Names that a pattern binds and a function of the file has too. -/
+def dbl
+  Nat explicit: n
+  Nat
+:= 2 n *
+end dbl
+
+def byCases
+  Nat Option Nat →
+  | dbl some => dbl 1 +
+  | none => 3 dbl
+end byCases
+
+def twoOf
+  Nat Nat List Nat → →
+  | dbl 1 + _ _ :: => dbl
+  | dbl [ ] => dbl 2 +
+  | _ _ => 1 dbl
+end twoOf
+
+def applied
+  Nat Nat → Option Nat →
+  | dbl some => dbl 5 $
+  | none => 5 dbl
+end applied
+
+def byFun
+  Nat Nat → Option Nat →
+:=
+  fun[
+    | dbl some => dbl 5 $
+    | none => 5 dbl
+  ]
+end byFun
+
+def byMatch
+  Nat Nat → Option explicit: e
+  Nat
+:=
+  match[ e
+    | dbl some => dbl 5 $
+    | none => 5 dbl
+  ]
+end byMatch
+
+def inPair
+  Nat Nat → Nat × explicit: e
+  Nat
+:= match[ e | tuple[ dbl n ] => dbl n $ ]
+end inPair
+
+def byVar
+  Nat Nat → Nat × Nat →
+:= var: tuple[ dbl n ] dbl n $ 1 + fun
+end byVar
+
+def byLet
+  Nat Nat → Nat × explicit: e
+  Nat
+:= e let:= tuple[ dbl n ] dbl n $ dbl 2 $ + in
+end byLet
+
+def caught
+  Nat Nat → Nat Except explicit: e
+  Nat Nat → Nat Except
+:= do[
+  try e do-run catch: dbl dbl 5 $ 1 + do-return end try
+]do
+end caught
+
+def unfit
+  Nat Nat → Option explicit: e
+  Nat Option
+:= do[
+  e do-let[ dbl some | 7 dbl do-return ]
+  dbl 5 $ do-return
+]do
+end unfit
+
+def branches
+  Nat Nat → Option explicit: e
+  Nat Id
+:= do[
+  e if-let[ dbl some ]
+    dbl 5 $ do-return
+  else e else-if-let[ none ]
+    6 dbl do-return
+  else
+    7 dbl do-return
+  then
+]do
+end branches
+
+def acts
+  Nat Nat → Option explicit: e
+  Nat Id
+:= do[
+  e match-with
+    | dbl some => dbl 5 $ do-return
+    | none => 6 dbl do-return
+  end match
+]do
+end acts
+
+def recd
+  Nat explicit: n
+  Nat Id
+:= do[
+  do-lean[ let rec dbl (k : Nat) : Nat := k + 1 ]lean
+  dbl n $ do-return
+]do
+end recd
+
+theorem cased
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h
+  var: n p n $ ∃
+:= by
+  h by-cases-with
+  | intro dbl h => << dbl 1 $ h >> by-exact
+  by-end
+end cased
+
+theorem obtained
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h
+  var: n p n $ ∃
+:= by
+  h by-obtain[ << dbl h >> ]
+  << dbl 1 $ h >> by-exact
+end obtained
+
+theorem introduced
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ var: n p n $ ∃ →
+:= by
+  by-intro[ << dbl h >> ]
+  << dbl 1 $ h >> by-exact
+end introduced
+
+theorem matched
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h
+  var: n p n $ ∃
+:= by
+  h by-match-with
+  | << dbl h >> => << dbl 1 $ h >> by-exact
+  by-end
+end matched
+
+theorem byIntro
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ var: n p n $ ∃ →
+:= by
+  lean[ | ⟨dbl, h⟩ => exact ⟨dbl 1, h⟩ ]lean by-intro
+end byIntro
+
+theorem byRintro
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ var: n p n $ ∃ →
+:= by
+  by-rintro[ << dbl h >> ]
+  << dbl 1 $ h >> by-exact
+end byRintro
+
+theorem induced
+  Nat explicit: n
+  n dbl 2 n * =
+:= by
+  n by-induction-with
+  | zero => by-rfl
+  | succ dbl ih => by-rfl
+  by-end
+end induced
+
+theorem had
+  Nat Prop → explicit: p
+  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h
+  var: n p n $ ∃
+:= h have:= << dbl h >> << dbl 1 $ h >> in
+end had
+
+theorem fixed
+  Nat explicit: n
+  var: m m n = ∃
+:= by
+  Nat explicit: x x fun by-let:= dbl
+  << dbl n $ rfl >> by-exact
+end fixed
+
+theorem again
+  Nat explicit: n
+  n dbl 2 n * =
+:= rfl
+end again
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 1e50894493b309b2fd77e87c654a0da7d0852d668fd73b7bfa08664e174968d3

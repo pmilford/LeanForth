@@ -1,0 +1,70 @@
+import Lean
+\ dbl is the function 2 * n here. In each command below a pattern gives the name to a
+\ function that it takes out of a value: then `5 dbl` would read as the library's 10.
+def dbl
+  Nat explicit: n
+  Nat
+:= 2 n *
+end dbl
+
+\ Refused, each: a value is left over before the variable dbl.
+def arms Nat Nat → Option Nat → | ' dbl some => 5 dbl | none => 0 end arms
+def functions Nat Nat → Option Nat → := fun[ | dbl some => 5 dbl | none => 0 ] end functions
+def matches Nat Nat → Option explicit: e Nat := match[ e | dbl some => 5 dbl | none => 0 ] end matches
+def pairs Nat Nat → Nat × Nat → := var: tuple[ dbl n ] n dbl fun end pairs
+def lets Nat Nat → Nat × explicit: e Nat := e let:= tuple[ dbl n ] n dbl in end lets
+def both Nat Nat → explicit: f Nat := match[ f | ' dbl _ _@_ => 5 dbl ] end both
+def tried
+  Nat Nat → Nat Except explicit: e Nat Nat → Nat Except
+:= do[ try e do-run catch: dbl 5 dbl do-return end try ]do
+end tried
+def chosen
+  Nat Nat → Option explicit: e Nat Id
+:= do[ e if-let[ dbl some ] 5 dbl do-return else 0 do-return then ]do
+end chosen
+def other
+  Nat Nat → Option explicit: e Nat Id
+:= do[ 1 2 = if 0 do-return else e else-if-let[ dbl some ] 5 dbl do-return else 0 do-return then ]do
+end other
+def unfit
+  Nat Nat → Option explicit: e Nat Id
+:= do[ e do-let[ dbl some | 5 dbl do-return ] 5 dbl do-return ]do
+end unfit
+def acts
+  Nat Nat → Option explicit: e Nat Id
+:= do[ e match-with | dbl some => 5 dbl do-return | none => 0 do-return end match ]do
+end acts
+def leanText
+  Nat explicit: n Nat Id
+:= do[ do-lean[ let dbl := fun x => x + 1 ]lean n dbl do-return ]do
+end leanText
+theorem obtained
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h  var: n p n $ ∃
+:= by h by-obtain[ << dbl h >> ] << 1 dbl h >> by-exact
+end obtained
+theorem introduced
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ var: n p n $ ∃ →
+:= by by-intro[ << dbl h >> ] << 1 dbl h >> by-exact
+end introduced
+theorem matched
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h  var: n p n $ ∃
+:= by h by-match-with | << dbl h >> => << 1 dbl h >> by-exact by-end
+end matched
+theorem cased
+  Nat Prop → explicit: p  Nat Nat → explicit: dbl p dbl 1 $ $ ∃ explicit: h  var: n p n $ ∃
+:= by h by-cases-with | intro dbl h => << 1 dbl h >> by-exact by-end
+end cased
+
+\ Lean text as a value of do-run is a value: its return leaves it alone.
+def inner
+  Nat explicit: n Nat Id
+:= do[ lean[ do return n ]lean do-run n 3 + do-return ]do
+end inner
+def asked
+  Nat explicit: n Nat Id
+:= do[ lean[ if n = 5 then return 0 ]lean do-run n 3 + do-return ]do
+end asked
+def letsGo
+  Nat explicit: n Nat Id
+:= do[ lean[ let n := 0 ]lean do-run n do-return ]do
+end letsGo

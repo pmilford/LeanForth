@@ -57,6 +57,10 @@ name-table: lf-spellings
 \ What a library name takes: a count, or one of the two above.
 defer takes-of ( c-addr u -- n )
 :noname ( c-addr u -- n ) 2drop takes-unknown ; is takes-of
+\ A name in a pattern is a variable of what stands behind it, whatever else the library
+\ calls so, but for those that Lean keeps in patterns: constructors, and @[match_pattern].
+defer pattern-variable? ( c-addr u -- flag )   \ of a name of one part
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 \ How a notation binds that is no sign between two values: its level is left, and in
 \ rd-levels the least of each of its operands, in order (level+); in rd-signs its signs
 \ (sign+), with a mark for each operand. c-addr u is the last
@@ -77,6 +81,7 @@ begin-structure /reading
   field: rd-begun               \ where the reading of the command began
   field: rd-at                  \ the text is read up to here
   field: rd-from  field: rd-to  \ the last token
+  field: rd-running             \ where the word that runs begins; it can read tokens
   field: rd-floor               \ the stack's depth without values
   field: rd-phase
   field: rd-command             \ the command so far, a piece
@@ -91,6 +96,7 @@ begin-structure /reading
   field: rd-optional            \ true: another one has a value of its own
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   field: rd-hidden              \ how many of them, the oldest, cannot be named here
+  field: rd-patterned           \ true: in a pattern, whose own names take no values
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
   /slab +field rd-openings      \ the namespaces that `open A in` before it opens
   field: rd-lean                \ how many Lean texts the command has
@@ -117,15 +123,18 @@ begin-structure /opened
   field: op-floor      \ the stack's floor before it
   field: op-locals     \ how many names there were before its own
   field: op-hidden     \ how many of them could not be named before
+  field: op-patterned  \ whether it stands in a pattern
   field: op-takes      \ how many values it adds to those of a declaration
   field: op-style      \ the signs around it; 0 for none: var: x
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
+  field: op-at         \ where the word that opened it begins
   field: op-head       \ what stands before a block of steps, or a list; steps.fs
   field: op-steps      \ the block itself, or 0
   field: op-only       \ true: the block takes alternatives or fields, and no steps
   field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
   2 cells +field op-word   \ the name of a fact, which its `end` repeats
   field: op-acts       \ true: the block takes actions of a program; actions.fs
+  field: op-names      \ how many names of conditions hold in it, up to `then`
   field: op-first      \ the first line of the action whose part this block is
   2 cells +field op-compound   \ first and last line of the newest one that is closed
 end-structure
@@ -137,11 +146,13 @@ end-structure
 : refuse-at ( from -- ) rd rd-why-from ! refused-throw throw ;
 : refuse ( c-addr u -- ) why+ rd rd-from @ refuse-at ;   \ at the last token
 : ?refuse ( flag c-addr u -- ) rot if refuse else 2drop then ;
-:noname ( p -- )
+: dot-open+ ( -- )
   s" a sign or an argument goes around this, which has a · that no parentheses close:"
-  why+
-  s"  write parens where its function ends" why+
-  piece-place drop refuse-at ; is dot-open
+  why+  s"  write parens where its function ends" why+ ;
+:noname ( p -- )
+  dup piece piece-member @
+  if s" 'for:' or 'for:[' stands behind this list" why+ else dot-open+ then
+  piece-place drop refuse-at ; is unfinished
 
 \ ---- What can change the meaning of the words after it: pairs, its place and how it can.
 \ That is as a word, or as an attribute; one that is named-only does not say by itself
@@ -201,10 +212,20 @@ $ab constant quote-opens   $bb constant quote-closes
   dup quote-opens = if 2drop true true exit then
   dup quote-closes = if 2drop false true exit then
   over if drop true else dup [char] . = swap lean-id-rest? or then ;
-: all-name? ( c-addr u -- flag )
-  false begin over while >r 2dup lean-char swap r> swap name-step 0= if
-    2drop 2drop false exit then >r /string r> repeat 2drop drop true ;
+: name-size ( c-addr u -- n )   \ how much of its front can stand in a name
+  0 false {: a u n quoted? :}  begin n u < while
+    a u n /string lean-char {: code size :}
+    quoted? code name-step swap to quoted?  0= if n exit then  n size + to n
+  repeat n ;
+: all-name? ( c-addr u -- flag ) tuck name-size = ;
 : one-name? ( c-addr u -- flag ) 2dup name? if all-name? else 2drop false then ;
+\ xt ( i*x c-addr u -- j*x ) gets each name in a Lean text; .succ and 1x are none.
+: name-or-char ( c-addr u -- n )   \ how long the name, .succ, 1x or the sign in front is
+  {: a u :}  a u lean-char nip 1 max  a u name-size max ;
+: names-in ( i*x c-addr u xt -- j*x )
+  {: a u xt :}  begin u while
+    a u name? if a  a u name-size  xt execute then
+    a u 2dup name-or-char /string to u to a  repeat ;
 \ The name of a step or an attribute, which can end with ! or ?.
 : tactic-char? ( code -- flag )
   dup lean-id-rest? over [char] - = or over [char] ? = or swap [char] ! = or ;
@@ -309,9 +330,14 @@ defer leaves-out? ( c-addr u -- flag )   \ ask.fs: whether a name has such an ar
   u n = if false exit then
   a u s" }" text-ends? 0= if false exit then
   a n one-name? ;
+: pattern-name? ( c-addr u -- flag )
+  2dup [char] . byte-scan nip if 2drop false else pattern-variable? then ;
+: taken-by-pattern? ( c-addr u -- flag )
+  rd rd-patterned @ if pattern-name? else 2drop false then ;
 \ (One that nobody knows takes none; takes-two when it is not one count.)
 : takes-here ( c-addr u -- n )
   name-part  2dup variable? if 2drop 0 exit then
+  2dup taken-by-pattern? if 2drop 0 exit then
   2dup own-name? if 2drop rd rd-explicit @ exit then
   takes-of dup takes-unknown = if drop 0 then ;
 : takes ( c-addr u -- n ) takes-here ?one-count ;
@@ -384,7 +410,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : none-taken ( -- )
   0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  rd rd-optional off
   false rd rd-record !  rd rd-valueless off
-  0 rd rd-hidden !  rd rd-locals slab-clear rd rd-opened slab-clear ;
+  0 rd rd-hidden !  rd rd-patterned off  rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
   between? if exit then
@@ -521,6 +547,7 @@ defer general-command ( "tokens ]]" c-addr u -- true | c-addr u false )   \ sign
   2dup notation? if notation-value exit then  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;
 : token-run ( i*v c-addr u -- j*v )
+  rd rd-from @ rd rd-running !
   2dup spelling ?dup if nip nip execute else other-value then ;
 : ?finished ( -- )
   between? rd rd-before @ 0= and if exit then

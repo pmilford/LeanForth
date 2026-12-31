@@ -245,7 +245,7 @@ step-forms ' congr-with-out has-words congrConfigWith
 step-forms ' apply-at-out has-words tacticApply_At_
 \ simpa [ a ] using! h: the value stands in Lean's tree behind the word, in no part.
 : using!-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or ?words  3 child-of
+  1 2 ?both-empty  3 child-of
   dup 1 child-of leaves# ?words  dup 5 child-of above-out  s" by-simpa" word-out
   dup 2 child-of leaves# if s" -only" out+ then  s" -using!" out+ lists-out ;
 step-forms ' using!-out has-words simpaUsingBang

@@ -871,7 +871,7 @@ reason = "a sign whose own right end is open stands bare before a tighter one"
 [[fault]]
 id = "text-dot-wrapped"
 file = "src/text/piece.fs"
-old = '''dup piece piece-dotted @ if dup dot-open then parenthesized'''
+old = '''dup piece piece-dotted @ if dup unfinished then parenthesized'''
 new = '''parenthesized'''
 test = "$GFORTH tests/text/read.fs"
 reason = "parentheses that nobody wrote make a function of a centred dot: another term than the words say"
@@ -897,8 +897,10 @@ reason = "a step behind <;> becomes one of its own: it runs on one goal, not on 
 [[fault]]
 id = "steps-anywhere"
 file = "src/text/steps.fs"
-old = '''?open steps-open? 0= s"'''
-new = '''?open false s"'''
+old = '''?open steps-open? 0=
+  s"'''
+new = '''?open false
+  s"'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "a step outside a block of steps is taken and lands nowhere"
 
@@ -1528,7 +1530,7 @@ reason = "deriving is left out of the words; the comparison finds it, and nothin
 id = "structure-parent-type-lost"
 file = "src/text/structure-words.fs"
 old = '''['] list-closed say
-  2 child-of field-type ;'''
+  2 child-of type-if-given-out ;'''
 new = '''['] list-closed say
   drop ;'''
 test = "$GFORTH tests/text/arm-words.fs"

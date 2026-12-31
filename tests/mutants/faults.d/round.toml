@@ -110,7 +110,7 @@ reason = "of a command without words what was begun is told as Lean's reading"
 [[fault]]
 id = "shape-lean-text"
 file = "src/text/shape.fs"
-old = '''swap piece-raw @ 8 and or ;'''
+old = '''swap piece-raw @ raw-sorts and or ;'''
 new = '''nip ;'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a Lean text is a word with its letters"
@@ -542,8 +542,8 @@ reason = "f 1 2 is written as (f 1) 2"
 [[fault]]
 id = "optional-unseen"
 file = "src/text/ask.fs"
-old = '''if hd any-optional? or else drop then ;'''
-new = '''2drop ;'''
+old = '''['] any-optional? or-meaning ;'''
+new = '''drop ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "no name is known to leave an argument out"
 

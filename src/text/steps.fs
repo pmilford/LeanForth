@@ -68,7 +68,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   opened# 0= acts-open? or if false exit then
   newest op-steps @ 0<> newest op-only @ 0= and ;
 : ?steps ( -- )
-  ?open steps-open? 0= s" a step stands in a block: by ... by-end, or { ... }" ?refuse ;
+  ?open steps-open? 0=
+  s" a step stands in a block: by ... by-end, or { ... }" ?refuse-open ;
 \ (Lean gives an empty block the step that stands behind it.)
 : ?some-steps ( -- )
   newest op-only @ 0= last-step 0= and s" steps are missing before this word" ?refuse ;
@@ -379,7 +380,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   block-signs newest-is? if steps-done step+ exit then
   group-signs newest-is? if steps-done s" )" stands-for part+ step+ exit then
   alternatives-open? if cases-ended exit then
-  s" what is open here is not closed by this word" refuse ;
+  false ?closes ;
 : steps-ended ( -- | v )   \ by-end
   ?open ?no-values  opened# 0= s" no block is open here" ?refuse
   by-signs newest-is? if steps-done else block-ended then ;
@@ -452,7 +453,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 ' fact-ended at-end fact-signs closes
 
 \ ---- A step of Lean's: by-lean[ ... ]lean, and a hole with a name.
-: lean-step ( p -- ) ?steps wrapped step+ ;
+: lean-step ( p -- ) ?steps  dup as-step wrapped step+ ;
 : named-hole ( "name" -- v )   \ ?:
   ?open s" ?" stands-for level-max closed whole swap part+
   name-token 2drop here-token glued part+ ;

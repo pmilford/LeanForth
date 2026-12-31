@@ -111,6 +111,22 @@ def passed (x : Option Nat) : Option Nat := x >>= fun y => return y
 
 def fits (n : Lean.Name) (b : Bool) : Bool := b && (n matches .str _ "q" | .num _ _)
 
+def next (n : Nat) : Nat := n + 1
+
+def named (a b : Nat) : Option Nat := do
+  if next : a = 1 then
+    return a
+  else if k : b = 1 then
+    return b
+  else
+    have j : ¬ a = 1 := next
+    have i : ¬ b = 1 := k
+    return 3
+
+def counted (begin again : Nat) : Option Nat := do
+  let next := begin + again
+  return next
+
 open Lean Meta Elab
 
 def told (x : Nat) : MetaM Nat := do

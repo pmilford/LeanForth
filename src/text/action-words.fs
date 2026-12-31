@@ -23,7 +23,8 @@ lf-text-private set-current
 name-table: act-forms
 
 \ ---- Blocks.
-: lean-act-out ( stx -- ) act-opener lean-behind ;
+: lean-act-names ( stx -- ) stx-text lean-names-bound ;
+: lean-act-out ( stx -- ) dup act-opener lean-behind  lean-act-names ;
 : one-word-act? ( stx -- flag )   \ one that a library defines
   dup children# 1 = if 0 child-of node? 0= else drop false then ;
 : one-word-out ( stx -- )   \ do-NAME
@@ -32,7 +33,7 @@ name-table: act-forms
   dup act-forms kind-value ?dup if execute exit then
   dup one-word-act? 0= ?words one-word-out ;
 : act-out ( doElem -- )
-  dup act-opener lean-again if drop exit then
+  dup act-opener lean-again if lean-act-names exit then
   ['] act-words-out ['] lean-act-out in-words-or ;
 : seq-acts ( doSeq -- items )   \ ({ a; b } has no words)
   dup s" doSeqIndent" kind-is? 0= ?words  0 child-of ;
@@ -52,12 +53,12 @@ name-table: act-forms
   if acts-out else ['] acts-below scoped-out then ;
 : acts-of-arm ( doSeq -- )   \ behind the => , and no new line behind them
   seq-acts dup in-line? if only-act else indent 2 + acts-lines then ;
-: closer-named ( c-addr u -- ) s" end" word-out word-out ;
+: closer-named ( bracket -- ) s" end" word-out  bracket-close word-out ;
 : program-out ( stx -- )
   ['] program-begun say  1 child-of acts-out  ['] program-ended say ;
 term-forms ' program-out has-words do
 : inner-act-out ( stx -- )   \ do-block
-  ['] inner-begun say  1 child-of acts-out  s" do-block" closer-named ;
+  ['] inner-begun say  1 child-of acts-out  inner-signs closer-named ;
 act-forms ' inner-act-out has-words doNested
 
 \ ---- Actions with a value.
@@ -86,7 +87,7 @@ term-forms ' value-returned-out has-words termReturn
   dup odd-part? ?words  dup ctor-pair? over tuple-pair? or 0= ?words  untyped-part ;
 : base-word ( mut? -- c-addr u ) if s" do-mut" else s" do-let" then ;
 : optional-type-out ( null -- flag )   \ of `: T`
-  dup children# if 0 child-of 1 child-of above-out true else drop false then ;
+  dup children# 0<> swap type-if-given-out ;
 : binding-word-out ( c-addr u arrow? typed? -- )   \ do-let and := : ← or ←:
   {: arrow? typed? :}  word-out  arrow? if s" ←" out+ then
   typed? if s" :" out+ else arrow? 0= if s" :=" out+ then then ;
@@ -116,8 +117,24 @@ act-forms ' inlined-out has-words doElemHaveI'_
 act-forms ' inlined-out has-words doElemLetI'_
 : change-out ( stx -- )
   0 child-of dup 2 child-of children# ?words
-  dup 4 child-of above-out  s" do-to:=" word-out  0 child-of aim-out ;
+  dup 4 child-of above-out  ['] changed-to say  0 child-of aim-out ;
 act-forms ' change-out has-words doReassign
+
+\ ---- do-let[ p | s ]: what Lean's tree has behind it are the next lines here.
+: rest-lines ( null -- )
+  dup children# if 0 child-of seq-acts indent acts-lines else drop then ;
+: unfit-out ( p s rest -- )   \ p | s ], and the actions behind it, which know p's names
+  {: p s rest :}  p ['] term-out as-pattern  s" |" word-out  s acts-out
+  ['] list-closed say  p pattern-known  rest rest-lines ;
+: let-unfit-out ( stx -- )
+  1 2 ?both-empty  dup 5 child-of above-out  s" do-let[" word-out  dup 3 child-of swap
+  dup 7 child-of swap 8 child-of unfit-out ;
+act-forms ' let-unfit-out has-words doLetElse
+: unfit-result-out ( stx -- )   \ let p ← e | s
+  dup 1 child-of children# ?words  3 child-of
+  dup 1 child-of children# ?words  dup 3 child-of value-of-run above-out
+  s" do-let←[" word-out  dup 0 child-of swap
+  4 child-of dup 1 child-of swap 2 child-of unfit-out ;
 
 \ ---- What an action gives: let x ← e, and x ← e. A block has its name behind it.
 name-table: compounds
@@ -131,10 +148,9 @@ compounds these-names doNested doIf doMatch doTry doFor doUnless
   d 0 child-of aim-out ;
 : compound-result-out ( decl -- )
   dup no-other-way  dup 1 child-of children# ?words
-  dup 3 child-of dup act-forms form-in execute  line-again  s" do-result←" word-out
+  dup 3 child-of dup act-forms form-in execute  line-again  ['] result-named say
   0 child-of aim-out ;
 : compound-decl? ( decl -- flag ) 3 child-of compound? ;
-defer unfit-result-out ( stx -- )   \ let p ← e | s
 : other-way? ( decl -- flag )
   dup children# 4 > if 4 child-of children# 0<> else drop false then ;
 : variable-result-out ( decl mut? -- )
@@ -149,44 +165,33 @@ act-forms ' let-result-out has-words doLetArrow
   s" do-to" result-out ;
 act-forms ' change-by-out has-words doReassignArrow
 
-\ ---- do-let[ p | s ]: what Lean's tree has behind it are the next lines here.
-: rest-lines ( null -- )
-  dup children# if 0 child-of seq-acts indent acts-lines else drop then ;
-: unfit-out ( s rest -- )   \ s ], and the actions behind it
-  swap  s" |" word-out  acts-out  ['] list-closed say  rest-lines ;
-: let-unfit-out ( stx -- )
-  dup 1 child-of children# over 2 child-of leaves# or ?words
-  dup 5 child-of above-out  s" do-let[" word-out  dup 3 child-of term-out
-  dup 7 child-of swap 8 child-of unfit-out ;
-act-forms ' let-unfit-out has-words doLetElse
-:noname ( stx -- )
-  dup 1 child-of children# ?words  3 child-of
-  dup 1 child-of children# ?words  dup 3 child-of value-of-run above-out
-  s" do-let←[" word-out  dup 0 child-of term-out
-  4 child-of dup 1 child-of swap 2 child-of unfit-out ; is unfit-result-out
-
 \ ---- if, unless.
 : fitting-out ( doIfLet c-addr u -- )   \ e if-let[ p ]
   2>r  dup 2 child-of dup 1 child-of above-out
   s" doIfLetBind" kind-is?  2r> word-out s" -let" out+ if s" ←" out+ then
-  s" [" out+  1 child-of term-out  ['] list-closed say ;
+  s" [" out+  1 child-of dup ['] term-out as-pattern  pattern-known  ['] list-closed say ;
 : fit-word ( further? -- c-addr u ) if s" else-if" else s" if" then ;
 : choice-word-out ( name? further? -- )
   if if ['] named-further else ['] further then
   else if ['] named-choice else ['] choice then then say ;
+: fits? ( cond -- flag ) s" doIfLet" kind-is? ;
 : tested-out ( cond further? -- )
-  over s" doIfLet" kind-is? if fit-word fitting-out exit then
+  over fits? if fit-word fitting-out exit then
   over s" doIfProp" kind-is? 0= ?words  {: c further? :}  c 1 child-of above-out
   c 0 child-of dup children# 0<> dup further? choice-word-out
   if 0 child-of leading-text new-name-out else drop then ;
+\ (The names of a pattern end with its branch, those of a condition with `then`.)
+: branch-out ( cond further? body short? -- )
+  {: c further? body s? :}  locals#  c further? tested-out  body s? part-out
+  c fits? if names-back else drop then ;
 : further-out ( group short? -- )   \ else c else-if s
-  ['] otherwise say  over 1 child-of true tested-out  swap 3 child-of swap part-out ;
+  {: g s? :}  ['] otherwise say  g 1 child-of true g 3 child-of s? branch-out ;
 : last-branch ( null short? -- )
   over children# 0= if 2drop exit then
   ['] otherwise say  swap 1 child-of swap part-out ;
 : if-act-words ( stx -- )
   dup dup 4 child-of children# over 5 child-of children# or 0= swap short? or {: f s? :}
-  f 1 child-of false tested-out  f 3 child-of s? part-out
+  f 1 child-of false f 3 child-of s? branch-out
   f 4 child-of dup children# 0 ?do dup i child-of s? further-out loop drop
   f 5 child-of s? last-branch  ['] choice-ended say ;
 : if-act-out ( stx -- ) ['] if-act-words scoped-out ;
@@ -207,21 +212,18 @@ act-forms ' unless-out has-words doUnless
   else ['] loops-over say  [: dup member-noted 1 child-of aim-out ;] items-each
     ['] list-closed say then ;
 : for-words ( stx -- )
-  dup 2 child-of leaves# over 3 child-of leaves# or ?words
-  1 child-of dup ['] list-walked items-each  walkers-out ;
+  2 3 ?both-empty  1 child-of dup ['] list-walked items-each  walkers-out ;
 : for-act-words ( stx -- )
-  dup for-words  5 child-of acts-out  s" for" closer-named ;
+  dup for-words  5 child-of acts-out  loop-signs closer-named ;
 : for-act-out ( stx -- ) ['] for-act-words scoped-out ;
 act-forms ' for-act-out has-words doFor
 : while-out ( stx -- )
-  dup 2 child-of leaves# over 3 child-of leaves# or ?words
-  ['] loop-begun say  dup 1 child-of dup s" doIfProp" kind-is? if
+  2 3 ?both-empty  ['] loop-begun say  dup 1 child-of dup s" doIfProp" kind-is? if
     dup 0 child-of leaves# ?words 1 child-of then above-out
   ['] while-begun say  5 child-of acts-out  ['] while-ended say ;
 act-forms ' while-out has-words doWhile
 : repeat-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  ['] loop-begun say  3 child-of acts-out  ['] again-ended say ;
+  1 2 ?both-empty  ['] loop-begun say  3 child-of acts-out  ['] again-ended say ;
 act-forms ' repeat-out has-words doRepeat
 
 \ ---- try, match.
@@ -235,18 +237,18 @@ act-forms ' repeat-out has-words doRepeat
 : try-out ( stx -- )
   dup short? {: t s? :}  ['] try-begun say  t 1 child-of s? part-out
   t 2 child-of dup children# 0 ?do dup i child-of s? catch-out loop drop
-  t 3 child-of s? at-last-out  s" try" closer-named ;
+  t 3 child-of s? at-last-out  try-signs closer-named ;
 act-forms ' try-out has-words doTry
-: act-arm-out ( matchAlt n -- )
+: act-arm ( matchAlt n -- )
   {: a n :}  a n line-for  a 1 child-of patterns-out  ['] arm-assigned say
-  n wr wr-indent !
-  a 3 child-of ['] acts-of-arm scoped-out ;
+  n wr wr-indent !  a 3 child-of acts-of-arm ;
+: act-arm-out ( matchAlt n -- ) ['] act-arm scoped-out ;
 : act-arms-out ( matchAlts n -- )
   {: n :}  0 child-of dup children# 0 ?do dup i child-of n act-arm-out loop drop ;
 : match-act-out ( stx -- )
-  dup 1 child-of leaves# over 2 child-of leaves# or over 3 child-of leaves# or ?words
+  1 2 ?both-empty  dup 3 child-of leaves# ?words
   dup 4 child-of ['] named-value-out items-each  ['] match-acts-begun say
-  6 child-of indent tuck 2 + act-arms-out  fresh-line  s" match" closer-named ;
+  6 child-of indent tuck 2 + act-arms-out  fresh-line  match-acts-signs closer-named ;
 act-forms ' match-act-out has-words doMatch
 text-close
 bridge-close

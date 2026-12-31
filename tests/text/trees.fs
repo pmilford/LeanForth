@@ -50,6 +50,7 @@ defer gap+ ( -- )   \ what stands before a leaf
   a u s" both" is= if takes-two exit then
   a u s" part" is= if 1 exit then  a u s" whole" is= if 0 exit then  takes-unknown ;
 ' takes-double is takes-of
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?   \ no name of a pattern is the library's
 \ part takes one value and leaves another one out, (k : Nat := 5); whole has only such a one.
 : leaves-double ( c-addr u -- flag ) 2dup s" part" is= -rot s" whole" is= or ;
 ' leaves-double is leaves-out?

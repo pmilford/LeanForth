@@ -62,13 +62,16 @@ name-table: text-signs   text-signs these-names s! m! f!
   s" a text in quotes stands behind this word" ?refuse  string-token ;
 : thrown ( v1 .. vn c-addr u "text" -- v )   \ throwError ".."
   {: a u :}  ?open text-behind holed  a u open-headed swap part+ ;
+\ (A plain text would be read as one with holes.)
+: +message ( p m -- p )
+  dup piece-text string-token? if parenthesized part+ else +alone then ;
 : thrown-value ( m c-addr u -- v )   \ throwError_
-  2>r ?open 1 ?values  2r> open-headed swap +alone ;
+  2>r ?open 1 ?values  2r> open-headed swap +message ;
 : thrown-at ( r v1 .. vn "text" -- v )   \ throwErrorAt ".."
   ?open text-behind holed  2 ?values
   s" throwErrorAt" open-headed rot argument part+ swap part+ ;
 : thrown-value-at ( r m -- v )   \ throwErrorAt_
-  ?open 2 ?values  s" throwErrorAt" open-headed rot argument part+ swap +alone ;
+  ?open 2 ?values  s" throwErrorAt" open-headed rot argument part+ swap +message ;
 : panicking ( "text" -- v )   \ panic! "..", a plain text
   ?open text-behind 2drop here-token  s" panic!" open-headed swap part+ ;
 : trace-head ( "name ]" -- p )   \ trace[ c ]
@@ -78,11 +81,11 @@ name-table: text-signs   text-signs these-names s! m! f!
   ?acts trace-head {: p :}  text-behind holed
   p swap part+ step+ ;
 : traced-value ( m "name ]" -- )   \ do-trace_[ c ]
-  ?act-value trace-head swap +alone step+ ;
+  ?act-value trace-head swap +message step+ ;
 : debugged ( v1 .. vn "text" -- )   \ do-dbg_trace ".."
   ?acts text-behind holed  s" dbg_trace" stands-for wrapped swap part+ step+ ;
 : debugged-value ( m -- )   \ do-dbg_trace_
-  ?act-value s" dbg_trace" stands-for wrapped swap +alone step+ ;
+  ?act-value s" dbg_trace" stands-for wrapped swap +message step+ ;
 
 step-row thrown throwError throwError     step-row thrown-value throwError throwError_
 ' thrown-at spelled throwErrorAt          ' thrown-value-at spelled throwErrorAt_

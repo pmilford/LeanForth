@@ -18,15 +18,17 @@ require ./open.fs
 
 text-open
 lf-text-private set-current
+\ One value up to a word that ends it: ends? ( c-addr u -- flag ); c-addr u refuses more.
+: value-read ( bracket ends? c-addr u "value end" -- p )
+  rd rd-running @ {: bracket ends? a u running :}  0 0 0 bracket opened+
+  begin next-token 2dup ends? execute 0= while  dup 0= if ?finished then token-run
+  repeat 2drop  a u 1 ?at-most  1 ?values  newest-forgotten  running rd rd-running ! ;
 \ ---- The type of a pattern, hx of[ x 1 = ]: values up to a `]` of its own.
 bracket: type-signs of[ ]
 : type-ends? ( c-addr u -- flag )
   s" ]" lfa-token= if newest op-style @ type-signs = else false then ;
 : type-read ( "T ]" -- p )
-  0 0 0 type-signs opened+
-  begin next-token 2dup type-ends? 0= while
-    dup 0= if ?finished then token-run repeat 2drop
-  s" one type stands between of[ and ]" 1 ?at-most  1 ?values  newest-forgotten ;
+  type-signs ['] type-ends? s" one type stands between of[ and ]" value-read ;
 : typed-pattern ( p -- p' )   \ ( hx : T )
   type-read {: p T :}  s" (" stands-for wrapped p part+ T typed s" )" stands-for part+ ;
 

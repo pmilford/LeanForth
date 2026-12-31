@@ -82,7 +82,7 @@ A word without `_` always reads the text behind it, a word with `_` always takes
 | `do-result← x` | `( "x" -- )` | `let x ← if ...` | directly behind the closed block |
 | `←_` | `( a -- v )` | `(← a)` inside a value | `a ←_` |
 | `return_` | `( v -- v )` | `return x` inside a value | `x return_` |
-| `do-NAME` | `( -- )` | an action of a library that is one word | `do-assumeInstancesCommute` |
+| `do-NAME` | `( -- )` | an action of a library that is one word; one of the file itself is `do-lean[ NAME ]lean` | `do-assumeInstancesCommute` |
 | `do-lean[ ... ]lean` | Lean text, one action | what has no word | |
 
 `x` can be `_` or a pattern of names: `do-let← tuple[ a b ]`. `<-` can be written for `←` in each of these words.
@@ -130,11 +130,18 @@ end sum
 ```
 
 **Where these words are not Forth's.** `begin ... again` ends by `break` or `do-return`, not by `exit`. `do-return` leaves the nearest `do[ ... ]do`; it leaves a `do-block` and all choices and loops in it with it.
-A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values there and is unknown behind it. *`then` ends what `if`, `do-if:`, `if-let[` and `unless` began; `else` ends a branch.*
+A name bound in a block (`do-let`, `for:`, `catch:`, a pattern) takes no values there, whatever a library function of that name takes, and is unknown behind it: behind `e if-let[ f some ]` a value of f is `f 5 $`. The name of a condition holds in all branches behind it, up to `then`. *`then` ends what `if`, `do-if:`, `if-let[` and `unless` began; `else` ends a branch.*
 
 **No word takes a value over the border of an action.** In `a b do-run` the value a is left over, and the reader says so at its place.
 
-**Lean text among actions.** `convert` writes a single action that has no word as `do-lean[ ... ]lean`; the command counts as *mixed*. You can write any action so, one that has words too: `do-lean[ return x ]lean`. These have none: `let rec`, `assert!`, `let_expr`, `match_expr`, `match (dependent := true)`, `catch` with alternatives or a type, `x : T := v`, `while h : c`, a `let mut` or a type for what a block gives, patterns `{ a := x }`, a `do { a; b }`.
+**Names like these words.** `begin`, `again` and the like are names in Lean, where a variable can be called `begin`. In a text the word is always the word; the name stands behind a tick: `' begin 1 +`. `convert` writes it so.
+
+**A block that is not closed** is refused at the first word that does not fit, and the message says which word is open and in which line it stands: `what is open here is not closed by this word; 'if' of line 3 is still open`.
+
+**Lean text among actions.** `convert` writes a single action that has no word as `do-lean[ ... ]lean`; the command counts as *mixed*. You can write any action so, one that has words too: `do-lean[ return x ]lean`. These have none: `let rec`, `assert!`, `let_expr`, `match_expr`, `match (dependent := true)`, `catch` with alternatives or a type, `x : T := v`, `while h : c`, a `let mut` or a type for what a block gives, patterns `{ a := x }`, a `do { a; b }`. Two things about such a text:
+
+- If it has a `let` or a `have`, it may give names to what stands behind it. Which ones only Lean can tell, so behind it no name of that text takes values, but for constructors: `f 5 $`, and not `5 f`. (A form of your own that names something without either word is not seen; the report of `elab` names each `do-lean[`.)
+- It is one action. Lean's `let some x := e | s` has all actions behind it as a part, so they have to stand in the same text; else the message is `this Lean text is not whole by itself`. In words this is `do-let[ ]`, and the actions go on behind it.
 
 ## Commands
 

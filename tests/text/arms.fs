@@ -30,6 +30,16 @@ create made 4000 allot   variable made#
   made made# @ 2r@ nip min 2r> is= and  dup 0= if cr made made# @ type cr then ;
 
 \ ---- Definitions by cases.
+\ A name in a pattern is a variable of its alternative; double takes a value outside.
+:noname ( c-addr u -- flag ) s" double" is= ; is pattern-variable?
+T{ s" def f a a → | double => double 5 $ | n => 5 double end f" s" def f : a → a~ | double => double 5~ | n => double 5" reads
+   s" def f := fun[ | double h => double 5 $ ] end f" s" def f := fun~ | double , h => double 5" reads
+   s" def f := match[ x | 0 | double => double 5 $ ] end f" s" def f := match x with~ | 0 | double => double 5" reads
+   s" def f a a → | double => 5 double end f" s" this value is left over: one value stands behind '=>'" refused-with
+   s" theorem t a := by x by-match-with | double => 5 double by-exact | n => 5 double by-exact by-end end t"
+   s" this value is left over: a step takes one value" refused-with
+   -> true true true 26 true 46 true }T
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
 T{ s" def f a a → | 0 => 1 | n => n end f" s" def f : a → a~ | 0 => 1~ | n => n" reads -> true }T
 T{ s" def f a explicit: x a a → | 0 b | c 1 => 1 end f"
    s" def f ( x : a ) : a → a~ | 0 , b | c , 1 => 1" reads -> true }T

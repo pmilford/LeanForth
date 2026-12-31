@@ -59,6 +59,8 @@ end-structure
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
 : count-leaf ( n leaf -- n' ) drop 1+ ;
 : leaves# ( stx -- n ) 0 ['] count-leaf rot leaves-each ;
+: ?both-empty ( stx i j -- stx )   \ those two parts of it
+  {: t i j :}  t i child-of leaves# t j child-of leaves# or ?words  t ;
 \ (A part that stands nowhere in the file has no text.)
 : lean-between ( from to -- c-addr u )
   2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
@@ -105,6 +107,11 @@ lf-text-private set-current
 
 \ The variables named since locals# was n can be named no more.
 : names-back ( n -- ) rd rd-locals slab-cut ;
+
+\ ---- Patterns, whose names are variables of what stands behind them (read.fs).
+\ xt ( stx -- ) writes one; pattern-known names what is in it.
+: as-pattern ( stx xt -- ) true rd rd-patterned cell-with ;
+: pattern-known ( stx -- ) stx-text pattern-names+ ;
 
 \ ---- Lines for a term's parts.
 : indent ( -- n ) wr wr-indent @ ;
@@ -588,7 +595,7 @@ defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its typ
   body a u begins-with? if ['] kept-apart closing-say then
   n 0 ?do a u closing-word-out loop ;
 : head-text ( stx -- c-addr u ) 0 child-of leaf-text ;
-: scoped-out ( stx xt -- )   \ xt ( stx -- ) names variables, which end with it
+: scoped-out ( i*x xt -- )   \ xt ( i*x -- ) names variables, which end with it
   locals# >r execute r> names-back ;
 : binding-words ( stx -- )
   dup 0 child-of binder-out  dup 2 child-of inner-out

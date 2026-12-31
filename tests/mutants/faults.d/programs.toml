@@ -27,8 +27,8 @@ reason = "the names that cannot be named are found all the same"
 [[fault]]
 id = "program-hidden-kept"
 file = "src/text/read.fs"
-old = '''  0 rd rd-hidden !  rd rd-locals'''
-new = '''  rd rd-locals'''
+old = '''  0 rd rd-hidden !  rd rd-patterned off'''
+new = '''  rd rd-patterned off'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "after a refusal inside q( ) the next command hides names"
 

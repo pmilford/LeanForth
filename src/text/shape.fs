@@ -35,8 +35,9 @@ begin-structure /mark
   field: mk-place         \ the token's number in the table of places
 end-structure
 0 constant ends
+24 constant raw-sorts     \ of a Lean text, in whose other bits is what a sign is
 : sort-of ( p -- sort )   \ of a token or a piece
-  piece dup piece-sign @ 0 max 1+  swap piece-raw @ 8 and or ;
+  piece dup piece-sign @ 0 max 1+  swap piece-raw @ raw-sorts and or ;
 
 \ ---- What a piece comes to without what says nothing.
 : empty? ( p -- flag ) dup first-part if drop false else piece-text nip 0= then ;

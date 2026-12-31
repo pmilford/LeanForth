@@ -149,6 +149,14 @@ T{ s" c do-if: h h do-run else h do-run then h do-run" s" ;1 if h : c then;2 h;1
    s" c do-if: x x do-run else d else-if: y y do-run else y do-run then" s" ;1 if x : c then;2 x;1 else if y : d then;2 y;1 else;2 y" lays
    -> true true true }T
 
+\ The names of all conditions so far are known up to `then`, and not behind it: some takes a value.
+T{ s" c do-if: some a do-run else d else-if: y b do-run else some do-run then" s" ;1 if some : c then;2 a;1 else if y : d then;2 b;1 else;2 some" lays
+   s" c do-if: some a do-run else d else-if: _ b do-run else some do-run then" s" ;1 if some : c then;2 a;1 else if _ : d then;2 b;1 else;2 some" lays
+   s" c do-if: y a do-run else d else-if: some some do-run else some y do-run then" s" this value is left over: an action takes one value" no-program
+   s" c do-if: y a do-run else d else-if: some some do-run else some do-run then a some do-run" s" ;1 if y : c then;2 a;1 else if some : d then;2 some;1 else;2 some;1 some a" lays
+   s" c do-if: some a do-run else d else-if b do-run else e else-if g do-run else some do-run then" s" ;1 if some : c then;2 a;1 else if d then;2 b;1 else if e then;2 g;1 else;2 some" lays
+   -> true true 58 true true true }T
+
 \ ---- Patterns: if-let[ ], else-if-let[ ].
 T{ s" e if-let[ x some ] x do-run else b do-run then" s" ;1 if let some x := e then;2 x;1 else;2 b" lays
    s" e if-let←[ x some ] x do-run then" s" ;1 if let some x ← e then;2 x" lays
@@ -160,6 +168,33 @@ T{ s" e if-let[ x some ] x do-run else b do-run then" s" ;1 if let some x := e t
    s" c if a do-run else e else-if-let←[ x some ] b do-run then" s" ;1 if c then;2 a;1 else if let some x ← e then;2 b" lays
    -> true true true 17 true 10 true 10 true true true }T
 
+\ A name in a pattern is a variable behind it, in its branch alone; a constructor is none.
+:noname ( c-addr u -- flag ) s" some" compare 0= ; is pattern-variable?
+T{ s" e if-let[ some ] some 5 $ do-run else 5 some do-run then" s" ;1 if let some := e then;2 some 5;1 else;2 some 5" lays
+   s" c if a do-run else e else-if-let[ some ] some 5 $ do-run else 5 some do-run then" s" ;1 if c then;2 a;1 else if let some := e then;2 some 5;1 else;2 some 5" lays
+   s" e if-let[ some ] 5 some do-run then" s" this value is left over: an action takes one value" no-program
+   s" c if a do-run else e else-if-let[ some ] 5 some do-run then" s" this value is left over: an action takes one value" no-program
+   s" e if-let[ 5 some ] a do-run then" s" this value is left over: one pattern stands here" no-program
+   -> true true 17 true 41 true 10 true }T
+T{ s" e do-let[ some | 5 some do-run ] some 5 $ do-run" s" ;1 let some := e |;2 some 5;1 some 5" lays
+   s" e do-let←[ some | a do-run ] 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" x match-with | some => some 5 $ do-run | y => 5 some do-run end match 5 some do-run" s" ;1 match x with;2 | some =>;3 some 5;2 | y =>;3 some 5;1 some 5" lays
+   s" x match-with | some => 5 some do-run end match" s" this value is left over: an action takes one value" no-program
+   s" e matches[ some ] do-run 5 some do-run" s" ;1 e matches some;1 some 5" lays
+   -> true 31 true true 23 true true }T
+\ A Lean text with let or have in it may name each of its names; `letter` and x.some are none.
+T{ s" do-lean[ let some := x ]lean some 5 $ do-run" s" ;1 let some := x;2 ;1 some 5" lays
+   s" do-lean[ have some := x ]lean 5 some do-run" s" this value is left over: an action takes one value" no-program
+   s" do-lean[ letter some ]lean 5 some do-run" s" ;1 letter some;2 ;1 some 5" lays
+   s" do-lean[ let y := x.some ]lean 5 some do-run" s" ;1 let y := x.some;2 ;1 some 5" lays
+   -> true 30 true true true }T
+:noname ( c-addr u -- false ) 2drop false ; is pattern-variable?
+\ Lean text as a value of an action stands in parentheses: do return x is a value then.
+T{ s" lean[ do return x ]lean do-run" s" ;1 (;19 do return x;3 )" lays
+   s" lean[ x ]lean do-let← y" s" ;1 let y ← (;19 x;3 )" lays
+   s" do[ a do-run ]do do-let←[ x some | b do-run ]" s" ;1 let some x ← ( do a ) |;2 b" lays
+   s" do-lean[ do return x ]lean" s" ;1 do return x;2 " lays -> true true true true }T
+
 \ ---- unless, and do-let[ p | s ].
 T{ s" c unless a do-run then" s" ;1 unless c do;2 a" lays
    s" c unless a do-run else b do-run then" s" what is open here is not closed by this word" no-program
@@ -170,6 +205,8 @@ T{ s" c unless a do-run then" s" ;1 unless c do;2 a" lays
    s" e do-let[ x some ]" s" what is open here is not closed by this word" no-program
    s" e do-let[ x some | ]" s" an action is missing before this word" no-program
    -> true 18 true 18 true true true true 17 true 19 true }T
+T{ s" e do-let[ x some | do-return ] do-result← y" s" a block that has just been closed stands before this word" no-program
+   -> 31 true }T
 T{ s" e do-let[ x some | a ]" s" this value is left over: no word behind it takes it" no-program
    -> 19 true }T
 
@@ -189,6 +226,16 @@ T{ s" xs ys for:[ x y ] a do-run end for" s" ;1 for x in xs , y in ys do;2 a" la
    s" xs for:[ x y ] a do-run end for" s" one name stands here for each list" no-program
    s" for: x a do-run end for" s" a value is missing: 'for:' takes 1, and 0 stand before it" no-program
    -> true true 14 true 11 true 0 true }T
+
+\ Their names end with them: some takes a value again.
+T{ s" xs ys for:[ some y ] a do-run end for a some do-run" s" ;1 for some in xs , y in ys do;2 a;1 some a" lays
+   s" xs for: some some do-run end for a some do-run" s" ;1 for some in xs do;2 some;1 some a" lays -> true true }T
+\ membership: names what a loop walks over, once, and nothing else.
+T{ s" xs membership: h do-run" s" 'for:' or 'for:[' stands behind this list" no-program
+   s" xs membership: h membership: k for: x a do-run end for" s" 'for:' or 'for:[' stands behind this list" no-program
+   s" xs membership: h some do-run" s" 'for:' or 'for:[' stands behind this list" no-program
+   s" xs membership: h if a do-run then" s" 'for:' or 'for:[' stands behind this list" no-program
+   -> 0 true 0 true 0 true 0 true }T
 
 \ ---- begin c while s repeat, begin s again.
 T{ s" begin c while a do-run repeat" s" ;1 while c do;2 a" lays
@@ -252,6 +299,27 @@ T{ s" then" s" what is open here is not closed by this word" no-program
    s" do-lean[ b c ]lean" s" ;1 b c;2 " lays
    -> 0 true 0 true 0 true 0 true 0 true 0 true 0 true true }T
 
+\ ---- A refusal tells which word is open, the newest, and in which line of the text.
+T{ s\" c if\n a do-run" s" what is open here is not closed by this word; 'if' of line 1 is still open" no-program
+   s\" a do-run\n b do-run\n c do-if: h a do-run" s" what is open here is not closed by this word; 'do-if:' of line 3 is still open" no-program
+   s\" xs for: x\n e do-let[ x some | do-return" s" what is open here is not closed by this word; 'do-let[' of line 2 is still open" no-program
+   s\" xs for: x\n e if-let[ x some" s" what is open here is not closed by this word; 'if-let[' of line 2 is still open" no-program
+   s" c if a do-run else b do-run" s" what is open here is not closed by this word; 'else' of line 1 is still open" no-program
+   s\" a do-run\n do-def g Nat := x" s" what is open here is not closed by this word; 'do-def' of line 2 is still open" no-program
+   s\" \n do-def g Nat a do-run" s" an action stands in a block: do[ ... ]do; 'do-def' of line 2 is still open" no-program
+   s\" \n by-simp" s" a step stands in a block: by ... by-end, or { ... }; 'do[' of line 1 is still open" no-program
+   -> 15 true 40 true 40 true 28 true 28 true 28 true 17 true 2 true }T
+T{ s\" def f :=\n do[ a do-run end f" s" a bracket is not closed before this word; 'do[' of line 2 is still open" refused-with
+   s" def f := Nat explicit: x x end f" s" a variable is open that no word like fun or ∀ has closed; 'explicit:' of line 1 is still open" refused-with
+   s" def f := ]do end f" s" what is open here is not closed by this word" refused-with
+   -> 23 true 27 true 9 true }T
+\ Such a word can be a name in Lean, if it is no sign there: then it stands behind a tick.
+:noname ( c-addr u -- flag ) s" begin" compare 0<> ; is token-now?
+T{ s" def f := begin end f" s" an action stands in a block: do[ ... ]do; the name is ' begin" refused-with
+   s" def f := try end f" s" an action stands in a block: do[ ... ]do" refused-with  refusal drop s" ; the name" search nip nip
+   s" def f := ' begin end f" s" def f := begin" becomes -> 9 true 9 true false true }T
+:noname ( c-addr u -- true ) 2drop true ; is token-now?
+
 \ ---- Messages for the one who runs it.
 T{ s\" e do-trace[ a.b ] \"x\"" s" this value is left over: no word behind it takes it" no-program
    s\" x do-trace[ a.b ] \"{_}!\"" s\" ;1 trace[ a.b ] \"{ x}!\"" lays
@@ -290,6 +358,10 @@ T{ s\" g throwError \"a\" do-run" s" this value is left over: an action takes on
    s" throwError x do-run" s" a text in quotes stands behind this word" no-program
    s" m throwError_ do-run" s" ;1 throwError m" lays
    -> 0 true true true 11 true 11 true 11 true 11 true true }T
+\ A plain text that is a value stands in parentheses: Lean would look for holes in it.
+T{ s\" \"a {x}\" throwError_ do-run" s\" ;1 throwError ( \"a {x}\" )" lays
+   s\" r \"a {x}\" throwErrorAt_ do-run" s\" ;1 throwErrorAt r ( \"a {x}\" )" lays
+   s\" \"{x}\" do-dbg_trace_" s\" ;1 dbg_trace ( \"{x}\" )" lays -> true true true }T
 T{ s\" r x throwErrorAt \"a {_}\" do-run" s\" ;1 throwErrorAt r \"a { x}\"" lays
    s\" r throwErrorAt \"a\" do-run" s\" ;1 throwErrorAt r \"a\"" lays
    s\" throwErrorAt \"a\" do-run" s\" a value is missing: '\"a\"' takes 2, and 1 stand before it" no-program

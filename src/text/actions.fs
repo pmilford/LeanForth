@@ -43,10 +43,16 @@ bracket: finally-signs finally try
 bracket: unfit-signs | ]              \ what is done when a pattern does not fit
 
 \ ---- Blocks. Of an action in several parts, op-first is its first line.
+\ (`begin` and the like are names in Lean, which the text writes behind a tick.)
+: name-of-word+ ( -- )
+  the-token 2dup one-name? >r 2dup token-now? 0= r> and
+  if s" ; the name is ' " why+ why+ else 2drop then ;
 : ?acts ( -- )
-  ?open acts-open? 0= s" an action stands in a block: do[ ... ]do" ?refuse ;
+  ?open acts-open? if exit then
+  s" an action stands in a block: do[ ... ]do" why+  name-of-word+  s" " refuse-open ;
 : ?bare-act ( -- ) ?acts ?no-values ;
-: ?act-value ( | v -- v ) ?acts s" an action takes one value" 1 ?at-most 1 ?values ;
+: ?one-act-value ( | v -- | v ) ?acts s" an action takes one value" 1 ?at-most ;
+: ?act-value ( | v -- v ) ?one-act-value 1 ?values ;
 : acts-opened ( head names style -- ) block-opened newest op-acts on ;
 : part-of ( head names style first -- ) >r acts-opened r> newest op-first ! ;
 : compound-begun ( head names style -- ) 2 pick part-of ;
@@ -74,29 +80,35 @@ bracket: unfit-signs | ]              \ what is done when a pattern does not fit
 : inner-begun ( -- )   \ do-block
   ?bare-act s" do" stands-for wrapped 0 inner-signs compound-begun ;
 
+\ T v before the word that gives v a name.
+: ?typed-act-value ( | T v -- T v )
+  ?acts  s" a type and a value stand before this word" 2 ?at-most 2 ?values ;
+
 \ ---- Actions with a value. A value that Lean would read as an action of its own, a do or
-\ an if behind ← or alone in its line, stands in parentheses.
+\ an if behind ← or alone in its line, stands in parentheses, and so does a Lean text.
 name-table: act-words
 act-words these-names do if let let_expr have match match_expr for unless return try
 act-words these-names while repeat dbg_trace assert! debug_assert! break continue
-: act-value ( v -- p )
-  dup leftmost piece-text act-words name-table-find
+: in-act ( v -- p )
+  dup leftmost  dup piece piece-raw @  swap piece-text act-words name-table-find  or
   if parenthesized else alone then ;
-: run ( v -- ) ?act-value act-value step+ ;   \ do-run
-: lean-act ( p -- ) >r ?bare-act r> wrapped step+ ;   \ do-lean[ ... ]lean
+: run ( v -- ) ?act-value in-act step+ ;   \ do-run
+: lean-act ( p -- )   \ do-lean[ ... ]lean
+  {: p :}  ?bare-act  p as-step  p wrapped step+  p piece-text lean-names-bound ;
 : plain-act ( -- ) ?bare-act the-token stands-for step+ ;   \ break, continue
 \ Lean's return wants its value in its own line, a Lean text too.
 : beside ( v -- v ) dup leftmost piece piece-inline on ;
 : returned ( | v -- )   \ do-return
-  ?acts  s" an action takes one value" 1 ?at-most
-  s" return" stands-for wrapped values 1 > if swap beside +alone then step+ ;
+  ?one-act-value s" return" stands-for wrapped
+  values 1 > if swap beside +alone then step+ ;
 : nested ( e -- v )   \ ←_
-  ?open 1 ?values  10 0 whole s" ←" +sign swap act-value part+ ;
+  ?open 1 ?values  10 0 whole s" ←" +sign swap in-act part+ ;
 : value-returned ( e -- v )   \ return_
   ?open 1 ?values  s" return" open-headed swap beside +alone ;
 : action-named ( c-addr u -- )   \ do-NAME, an action of a library that is one word
-  2>r ?bare-act 2r> tactic-name? 0= s" no name of an action stands behind do-" ?refuse
-  the-token 3 /string here-place token with-under step+ ;
+  2>r ?bare-act 2r>
+  2dup tactic-name? 0= s" no name of an action stands behind do-" ?refuse
+  here-place token with-under step+ ;
 :noname ( i*v c-addr u -- j*v true | c-addr u false )
   2dup s" do-" string-prefix? if 3 /string action-named true else tactic-token then ;
 is step-token
@@ -108,14 +120,13 @@ is step-token
 \ (_ is Lean's _ here; have: _ has no name in Lean.)
 : target ( p "x" -- p )
   next-token 2dup anonymous? if 2drop here-token part+ else names-or-pattern then ;
-: arrow+value ( p v -- p ) >r s" ←" +sign r> act-value part+ ;
+: arrow+value ( p v -- p ) >r s" ←" +sign r> in-act part+ ;
 : valued-binding ( v c-addr u "x" -- )   \ do-let:= do-mut:=
   2>r ?act-value 2r> let-begins target swap is-value step+ ;
 : valued-result ( v c-addr u "x" -- )   \ do-let← do-mut←
   2>r ?act-value 2r> let-begins target swap arrow+value step+ ;
 : typed-target ( T v c-addr u "x" -- v p )
-  2>r ?acts s" a type and a value stand before this word" 2 ?at-most 2 ?values
-  2r> let-begins target rot typed ;
+  2>r ?typed-act-value 2r> let-begins target rot typed ;
 : typed-binding ( T v c-addr u "x" -- ) typed-target swap is-value step+ ;
 : typed-result ( T v c-addr u "x" -- ) typed-target swap arrow+value step+ ;
 : changed-to ( v "x" -- )   \ do-to:=
@@ -125,8 +136,7 @@ is step-token
 : had ( v c-addr u "h" -- )   \ do-have:=
   2>r ?act-value 2r> let-named valued+ ;
 : had-of-type ( T v c-addr u "h" -- )   \ do-have:
-  2>r ?acts s" a type and a value stand before this word" 2 ?at-most 2 ?values
-  2r> let-named rot typed valued+ ;
+  2>r ?typed-act-value 2r> let-named rot typed valued+ ;
 : inner-def ( "name" -- ) ?acts s" let" headed-fact ;   \ do-def f x T := v end f
 
 \ do-result← x: the line where the block before it begins gets let x ← in front.
@@ -148,13 +158,11 @@ bracket: fits-signs matches[ ]
   2dup s" |" lfa-token= if 2drop fit-signs newest-is? 0= exit then
   s" ]" lfa-token= fit-or-signs newest-is? 0= and ;
 : pattern-read ( bracket "pattern end" -- p )
-  0 0 0 3 roll opened+
-  begin next-token 2dup fit-ends? 0= while
-    dup 0= if ?finished then token-run repeat 2drop
-  s" one pattern stands here" 1 ?at-most  1 ?values  newest-forgotten ;
-: fitted ( e p c-addr u bracket "pattern end" -- p' )   \ p let PATTERN := e
-  >r 2swap s" let" +sign r> pattern-read part+
-  2swap stands-for part+ swap +alone ;
+  [: ['] fit-ends? s" one pattern stands here" value-read ;]
+  true rd rd-patterned cell-with ;
+: fitted ( e p c-addr u bracket "pattern end" -- p' pattern )   \ p let PATTERN := e
+  >r 2swap s" let" +sign r> pattern-read dup {: pattern :} part+
+  2swap stands-for part+ swap in-act part+  pattern ;
 \ e matches[ p | q ], whether e has one of these forms. (Nothing can name a part of it.)
 : matching ( e "patterns ]" -- v )
   ?open 1 ?values  50 51 whole swap 51 50 placed part+  s" matches" +sign  0 closed whole
@@ -163,27 +171,30 @@ bracket: fits-signs matches[ ]
 
 \ if-let[ and do-let[ have := , if-let←[ and do-let←[ have ← .
 : unfit-begun ( e c-addr u "pattern |" -- )   \ do-let[ p | s ]
-  2>r ?act-value level-max closed whole 2r> fit-or-signs fitted
-  s" |" +sign 0 unfit-signs compound-begun ;
-: unfit-ended ( -- ) part-done drop ;
+  2>r ?act-value level-max closed whole 2r> fit-or-signs fitted {: pattern :}
+  s" |" +sign 0 unfit-signs compound-begun  pattern newest op-word ! ;
+: unfit-ended ( -- )   \ s does not know the names of p, and what stands behind it does
+  newest op-word @ {: pattern :}  part-done drop  pattern pattern-bound ;
 ' unfit-ended at-square unfit-signs closes
 
 \ ---- if, else, else-if, unless.
 : then-opened ( p names -- ) swap s" then" +sign swap choice-signs compound-begun ;
+: if-head ( -- p ) s" if" stands-for wrapped ;
 : choice ( c -- )   \ if
-  ?act-value s" if" stands-for wrapped swap +alone 0 then-opened ;
+  ?act-value if-head swap +alone 0 then-opened ;
 : named-condition ( c p "h" -- p' ) named s" :" +sign swap +alone ;
-: name-again ( c-addr u -- names )   \ of a condition, in each branch: h, _ or none
-  dup 0= >r 2dup anonymous? r> or if 2drop 0 else local+ 1 then ;
 : named-choice ( c "h" -- )   \ do-if:
-  ?act-value locals# swap s" if" stands-for wrapped named-condition
-  the-token 2>r  locals# rot - then-opened  2r> newest op-word 2! ;
+  ?act-value locals# swap if-head named-condition
+  locals# rot - dup >r then-opened  r> newest op-names ! ;
 : fitting-choice ( e c-addr u "pattern ]" -- )   \ if-let[
-  2>r ?act-value s" if" stands-for wrapped 2r> fit-signs fitted 0 then-opened ;
+  2>r ?act-value if-head 2r> fit-signs fitted
+  locals# swap pattern-bound  locals# swap - then-opened ;
+: names-kept ( -- n )   \ those of the conditions; the branch's own end with it
+  newest op-names @  dup newest op-locals +! ;
 : otherwise ( -- )   \ else
-  ?open choice-signs ?its-own  newest op-word 2@ {: a u :}  part-done {: first :}
-  s" else" stands-for wrapped a u name-again otherwise-signs first part-of
-  a u newest op-word 2! ;
+  ?open choice-signs ?its-own  names-kept >r part-done r> {: first names :}
+  s" else" stands-for wrapped names otherwise-signs first part-of
+  names newest op-names ! ;
 : ?further ( | c -- c )   \ else-if goes on where else began
   ?act-value  otherwise-signs newest-is? last-step 0= and 0=
   s" 'else' and one condition stand before this word" ?refuse ;
@@ -192,9 +203,10 @@ bracket: fits-signs matches[ ]
   s" then" +sign newest op-head !  choice-signs newest op-style ! ;
 : further ( c -- ) ?further further-head swap +alone goes-on ;   \ else-if
 : named-further ( c "h" -- )   \ else-if:
-  ?further further-head named-condition goes-on  the-token newest op-word 2! ;
+  ?further  locals# swap further-head named-condition goes-on
+  locals# swap - newest op-names +! ;
 : fitting-further ( e c-addr u "pattern ]" -- )   \ else-if-let[
-  2>r ?further further-head 2r> fit-signs fitted goes-on ;
+  2>r ?further further-head 2r> fit-signs fitted  pattern-bound goes-on ;
 : unless-begun ( c -- )
   ?act-value s" unless" stands-for wrapped swap +alone s" do" +sign
   0 unless-signs compound-begun ;
@@ -204,13 +216,13 @@ bracket: fits-signs matches[ ]
 
 \ ---- Loops.
 : member-named ( xs "h" -- xs )   \ membership: h  is h : xs until for: takes it
-  ?open 1 ?values  level-max closed whole a-name s" :" +sign swap +alone ;
-: member-name ( xs -- p | 0 )   \ the h of h : xs
-  first-part dup if dup next-part piece-text s" :" lfa-token= and then ;
+  ?open 1 ?values  level-max closed whole a-name s" :" +sign swap +alone
+  dup piece piece-member on ;
 : copied ( p -- p' ) dup piece-text rot piece-place token ;
 : member+ ( p xs -- p xs' )   \ h : of for h : x in xs
-  dup member-name dup 0= if drop exit then
-  dup piece-text local+  copied rot swap part+ s" :" +sign  swap last-part ;
+  dup piece piece-member @ 0= if exit then
+  dup first-part dup piece-text local+
+  copied rot swap part+ s" :" +sign  swap last-part ;
 : walked ( p xs "x" -- p ) member+ >r target s" in" +sign r> +alone ;
 : loop-opened ( p before -- )
   >r s" do" +sign locals# r> - loop-signs compound-begun ;

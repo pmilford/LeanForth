@@ -193,6 +193,37 @@ def fits
 := b n matches[ ' .str _ $ "q" $ | ' .num _ $ _ $ ] parens &&
 end fits
 
+def next
+  Nat explicit: n
+  Nat
+:= n 1 +
+end next
+
+def named
+  Nat explicit:[ a b ]
+  Nat Option
+:= do[
+  a 1 = do-if: next
+    a do-return
+  else b 1 = else-if: k
+    b do-return
+  else
+    a 1 = ¬ next do-have: j
+    b 1 = ¬ k do-have: i
+    3 do-return
+  then
+]do
+end named
+
+def counted
+  Nat explicit:[ begin again ]
+  Nat Option
+:= do[
+  ' begin ' again + do-let:= next
+  next do-return
+]do
+end counted
+
 open[ Lean Meta Elab ]
 
 def told
@@ -216,4 +247,4 @@ def told
   x do-return
 ]do
 end told
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 758a917feb5918769d5f777154456d9e7780c937c0de38ac0b03be80dab2906f
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 65b9e51b755378bc7f70e85a04da2df845218b6082ee84b4dfb1d2c3d6b2f04f
