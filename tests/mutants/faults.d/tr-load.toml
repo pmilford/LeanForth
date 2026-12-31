@@ -380,3 +380,45 @@ old = '''own-saves-told exit then  ['] parts-filled or-dropped output-place ;'''
 new = '''own-saves-told exit then  parts-filled output-place ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a run that is interrupted while it writes leaves partials behind"
+
+[[fault]]
+id = "sched-submit-cut"
+file = "src/kernel/env-schedule.fs"
+old = '''['] lf-sch-handed-out uninterrupted ;'''
+new = '''lf-sch-handed-out ;'''
+test = "$GFORTH tests/core/schedule-interrupt.fs"
+reason = "Ctrl-C while a job is submitted loses the job's record: its context cannot be freed"
+
+[[fault]]
+id = "sched-settle-cut"
+file = "src/kernel/env-schedule.fs"
+old = '''dup ['] lf-sch-job-over uninterrupted -1'''
+new = '''dup lf-sch-job @ job-wait 0 2 pick lf-sch-job ! -1'''
+test = "$GFORTH tests/core/schedule-interrupt.fs"
+reason = "Ctrl-C at a job's end leaves the freed job in the record, and it is waited for again"
+
+[[fault]]
+id = "sched-settle-unheld"
+file = "src/kernel/env-schedule.fs"
+old = '''dup ['] lf-sch-job-over uninterrupted -1'''
+new = '''dup lf-sch-job-over -1'''
+test = "$GFORTH tests/core/schedule-interrupt.fs"
+reason = "Ctrl-C between the record and the wait loses a job"
+
+[[fault]]
+id = "sched-pool-left"
+file = "src/kernel/env-schedule.fs"
+old = '''if pool-stop then ;'''
+new = '''if then ;'''
+test = "$GFORTH tests/core/schedule-interrupt.fs"
+reason = "after Ctrl-C the workers live on while the program ends: now and then a segmentation fault"
+
+[[fault]]
+id = "interrupts-in-shared-cells"
+file = "src/lib/process.fs"
+old = '''  {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
+  how new[ dup cell+ 1 cells nr-sigprocmask call-4 drop  new[ cell+ @ ;'''
+new = '''  scratch-new {: set how new :}  set new !
+  how new new cell+ 1 cells nr-sigprocmask call-4 drop  new cell+ @ ;'''
+test = "$GFORTH tests/core/contexts-main.fs"
+reason = "each step of the pool writes cells that all share"

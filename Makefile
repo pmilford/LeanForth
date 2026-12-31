@@ -1101,6 +1101,7 @@ test-environment:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/env-told.fs
+	$(RUN) $(GFORTH) tests/core/schedule-interrupt.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
 	$(RUN) $(GFORTH) tests/core/session-room.fs

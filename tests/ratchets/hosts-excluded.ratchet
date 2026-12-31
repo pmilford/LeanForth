@@ -47,3 +47,4 @@ tests/support/scratch.fs native the test words' own file, run alone by tests/scr
 tests/program/memory-frame-differential.fs native Gforth's own words, whose answers memory-frame-differential.sh compares with Lean's: it loads no file of src/
 tests/program/memory-reference-table.fs native Gforth's own words, whose answers memory-reference-differential.sh compares with Lean's: it loads no file of src/
 tests/program/program-values-table.fs native Gforth's own words, whose answers program-values-differential.sh compares with Lean's: it loads no file of src/
+tests/core/schedule-interrupt.fs native replace-word, as for env-snapshot.fs

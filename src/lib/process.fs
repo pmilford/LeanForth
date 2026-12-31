@@ -148,9 +148,10 @@
 \   \ prints: 8 -1 0 7
 \
 \ State: scratch, some cells that a call and its reply pass through; one thread uses these
-\ words. Helpers are private in lf-lib-private. Before process-fork the
-\ caller must see to it that no other thread runs and no output waits in a buffer: a copy
-\ has neither the thread nor a way to know that the output is not its own.
+\ words (uninterrupted and its halves use none). Helpers are private in lf-lib-private.
+\ Before process-fork the caller must see to it that no other thread runs and no output
+\ waits in a buffer: a copy has neither the thread nor a way to know that the output is
+\ not its own.
 
 base @ decimal
 require ./portability.fs
@@ -491,9 +492,14 @@ lf-lib-private set-current
 2 constant signal-user
 1 signal-user 1- lshift constant interrupts
 0 constant mask-more  2 constant mask-this   \ SIG_BLOCK, SIG_SETMASK
-: signals-mask ( set how -- old )   \ (old is 0 where there is no such call)
-  scratch-new {: set how new :}  set new !
-  how new new cell+ 1 cells nr-sigprocmask call-4 drop  new cell+ @ ;
+\ The two sets are cells of the call's own: jobs of the pool come here at the same time.
+process-copies? [if]
+: signals-mask ( set how -- old )
+  {: set how | new[ 2 cells ] :}  set new[ !  0 new[ cell+ !
+  how new[ dup cell+ 1 cells nr-sigprocmask call-4 drop  new[ cell+ @ ;
+[else]   \ no such call, and Gforth 0.7.3 has no such cells either
+: signals-mask ( set how -- 0 ) 2drop 0 ;
+[then]
 lf-lib set-current
 : interrupts-held ( -- old ) interrupts mask-more signals-mask ;
 : interrupts-back ( old -- ) mask-this signals-mask drop ;
