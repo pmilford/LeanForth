@@ -100,8 +100,8 @@
 \ pool-start pool-stop pool-workers! pool-size pool-running?
 \ workers-running job-stacks-cover? spawn-limit! task-yield task+!;
 \ the settings
-\ task-data-cells task-return-cells stacks-least! task-slack-cells task-guard-cells
-\ task-queue-jobs task-cores task-workers; the host, task-host, one of
+\ task-data-cells task-return-cells stacks-least! least-cells task-slack-cells
+\ task-guard-cells task-queue-jobs task-cores task-workers; the host, task-host, one of
 \ task-serial task-cooperative task-threads; and the THROW codes
 \ task-unbalanced task-overflow task-refused task-queue-full
 \ task-no-worker task-stacks-small. The pool's records, queue, host words
