@@ -1,0 +1,19 @@
+\ Where Lean groups the signs otherwise than the words do and parentheses do not help, the
+\ command is refused; where both meanings of a sign fit, Lean says so. Nothing of it is accepted.
+namespace A
+scoped notation :70 a " ⊹ " b:71 := a b * end notation
+theorem one  1 1 =  :=  rfl  end one
+end A
+infixl :50 " ⊹ " := ' or end infixl
+
+\ With a · in it no parentheses can be put around 1 + 2: another function. Refused.
+open-scoped[ A ] in
+def of_dot  Nat Nat →  :=  · 2 + 3 ⊹ parens  end of_dot
+\ Where both meanings fit, Lean says so, of the values that the words give.
+namespace B
+scoped infixl :70 " ⊹⊹ " := ' Nat.mul end infixl
+theorem one  1 1 =  :=  rfl  end one
+end B
+infixl :50 " ⊹⊹ " := ' Nat.add end infixl
+lean[ open B ]lean in
+theorem both  1 2 + 3 ⊹⊹ 7 =  :=  rfl  end both

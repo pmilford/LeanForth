@@ -57,6 +57,42 @@ T{ a b arrow 26 nothing placed s" ( a -> b )" made= -> true }T
 T{ a level-max level-max placed s" a" made= -> true }T
 T{ a b plus 65 nothing placed piece-end 66 = -> true }T
 T{ a b plus 66 nothing placed piece-end closed = -> true }T
+\ Which values a sign has: a node of Lean's tree over from .. to has the sign at `at`. It
+\ fits where that is all that the sign makes, in every reading; until then it does not.
+: grouping ( level left right -- p )   \ a + b * c, + made first; the strengths are a guess
+  {: level left right :}  pieces-clear s" a b + c *" pieces-text!
+  s" a" 0 1 token  b nothing nothing placed {: a' b' :}  level right whole
+  a' left level placed part+  s" +" 4 5 token made-by part+  b' part+ operands-marked {: ab :}
+  70 71 whole  ab 70 70 placed part+  s" *" 8 9 token made-by part+  s" c" 6 7 token part+  operands-marked ;
+: wrong-sign ( -- from | -1 ) misgrouped dup if place-from @ else drop -1 then ;
+T{ 80 80 81 grouping s" a + b * c" made= -> true }T     \ a wrong guess: no parentheses
+T{ wrong-sign -> 4 }T                                    \ no node has it yet
+T{ 2 0 5 sign-owned  6 0 9 sign-owned  wrong-sign -> -1 }T
+T{ 2 0 9 sign-owned  wrong-sign -> 4 }T                  \ another reading: one is enough
+T{ 2 0 5 sign-owned  wrong-sign -> 4 }T                  \ and a right one after it changes nothing
+T{ 80 80 81 grouping made-text 2drop  2 0 9 sign-owned  6 4 9 sign-owned  wrong-sign -> 4 }T   \ a + ( b * c )
+T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-owned  wrong-sign -> 8 }T   \ its end is right
+T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 0 7 sign-owned  wrong-sign -> 8 }T   \ its beginning is
+T{ 0 0 9 sign-owned  wrong-sign -> 8 }T                  \ a is no sign
+\ A node of the sign alone says nothing of its values; and a sign without values has none
+\ that could be wrong.
+T{ 80 80 81 grouping made-text 2drop  2 2 3 sign-owned  2 0 5 sign-owned  6 6 7 sign-owned  wrong-sign -> 8 }T
+: lone-sign ( -- p ) 70 70 whole  s" 0" 0 1 token made-by part+ operands-marked ;
+T{ lone-sign made-text 2drop  wrong-sign -> -1 }T
+\ One of a row need only end where its value does, if another sign stands before that.
+T{ 80 80 81 grouping made-text 2drop  2 0 5 sign-owned  6 4 9 sign-in-row  wrong-sign -> 8 }T
+: rowed ( -- p )   \ a > b > c, the second made first
+  s" b" 0 1 token {: b' :}  75 75 whole  b' part+  s" >" 4 5 token made-by part+  s" c" 2 3 token part+ {: bc :}
+  75 75 whole  s" a" 6 7 token part+  s" >" 8 9 token made-by part+  bc part+ operands-marked ;
+T{ rowed s" a > b > c" made= -> true }T
+T{ 2 0 9 sign-in-row  6 0 9 sign-in-row  wrong-sign -> -1 }T
+T{ rowed made-text 2drop  2 0 5 sign-in-row  6 0 9 sign-in-row  wrong-sign -> 8 }T
+\ With parentheses around each of these values, for that text alone; not within a function
+\ of a ·, which they would end.
+T{ 80 80 81 grouping true operands-closed s" ( ( a + b ) * c )" made= -> true }T
+T{ 6 4 9 sign-owned  12 2 15 sign-owned  wrong-sign -> -1 }T   \ the parentheses are not the sign's
+T{ 80 80 81 grouping true operands-closed  false operands-closed s" a + b * c" made= -> true }T
+T{ 80 80 81 grouping true operands-closed made-text 2drop  80 80 81 grouping s" a + b * c" made= -> true }T
 \ The parentheses stand at the ends of what they hold.
 T{ 0 closed whole s" a" 7 8 token part+ level-max nothing placed made-text 2drop
    0 text-place 2 text-place 4 text-place -> 7 7 8 }T

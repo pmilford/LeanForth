@@ -101,6 +101,8 @@ begin-structure /place
   field: place-first  \ of Lean text, in made bytes: the first token of the tree in it,
   field: place-last   \ the end of its last,
   field: place-one    \ and the end of the largest node in it from the first on
+  field: place-owner  \ the value that this sign makes, a piece; 0 for another token
+  field: place-fits   \ 1: Lean's tree gives the sign that value too, -1: another one
 end-structure
 
 lf-text-private set-current
@@ -126,6 +128,10 @@ begin-structure /piece
   field: piece-under          \ true: a - in it is a _ of Lean's
   field: piece-lines          \ true: a block; its parts may begin lines
   field: piece-line           \ true: a part that begins a line of its block
+  field: piece-owner          \ of a sign with operands: the value it makes
+  field: piece-operand        \ true: such a value, or one that such a sign takes
+  field: piece-begins         \ the numbers of its first and its last token in the
+  field: piece-ends           \ table of places
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
   field: piece-next
@@ -138,6 +144,7 @@ begin-structure /pieces
   /slab +field pc-places      \ a /place for each token of it, in order
   field: pc-column            \ where the lines of the block being written begin, or -1
   field: pc-fresh             \ true: only blanks stand in the last line of Lean's text
+  field: pc-closed            \ true: each piece-operand is written in parentheses
 end-structure
 /pieces context-record: pc
 : ?room ( outcome -- ) ok? 0= if text-full throw then ;
@@ -148,11 +155,12 @@ end-structure
   pc pc-pieces slab-claim-one ?room /piece erase  pc pc-pieces slab-count ;
 
 lf-text set-current
+: made-none ( -- ) pc pc-made slab-clear  pc pc-places slab-clear ;
 : pieces-clear ( -- )
   /piece pc pc-pieces slab-ready  1 chars pc pc-made slab-ready
   1 chars pc pc-kept slab-ready  pc pc-kept slab-clear
   /place pc pc-places slab-ready
-  pc pc-pieces slab-clear  pc pc-made slab-clear  pc pc-places slab-clear ;
+  pc pc-pieces slab-clear  made-none  pc pc-closed off ;
 : pieces-text! ( c-addr u -- ) pc pc-text 2! ;
 : pieces-free ( -- )
   pc pc-pieces slab-free  pc pc-kept slab-free
@@ -289,6 +297,16 @@ lf-text set-current
   >r over swap binds-enough? if dup r@ shut else false then rdrop
   0= if put-in then ;
 
+\ How tightly a sign binds is a guess, for Lean's grammar can hold several of one look: so
+\ Lean's tree is asked which value the sign makes (sign-owned, below).
+: made-by ( p sign -- p sign )   \ the sign makes the value p
+  2dup piece piece-owner ! ;
+: operand-marked ( p -- ) dup first-part if piece piece-operand on else drop then ;
+: operands-marked ( p -- p )   \ p is whole
+  dup operand-marked  dup first-part
+  begin dup while dup operand-marked next-part repeat drop ;
+: operands-closed ( flag -- ) pc pc-closed ! ;   \ true: ( ) around each in made-text
+
 lf-text-private set-current
 \ ---- Lean's text.
 : made# ( -- u ) pc pc-made slab-count ;
@@ -302,12 +320,17 @@ lf-text set-current
 lf-text-private set-current
 : column ( from -- n ) pc pc-text 2@ drop column-in ;
 : place-new ( place -- )   \ nothing of the tree seen in it
-  dup place-met off  max-n over place-first !  0 over place-last !  place-one off ;
+  dup place-met off  max-n over place-first !  0 over place-last !  dup place-one off
+  place-fits off ;
+: place-as ( token place -- )   \ what the token is
+  {: token place :}
+  token piece-from @ place place-from !  token piece-to @ place place-to !
+  token piece-sign @ place place-sign !  token piece-raw @ place place-raw !
+  token piece-owner @ place place-owner ! ;
 : place+ ( p -- )   \ of a token whose text comes next
   piece pc pc-places slab-claim-one ?room {: token place :}
-  made# place place-made !  token piece-word 2@ nip place place-size !  place place-new
-  token piece-from @ place place-from !  token piece-to @ place place-to !
-  token piece-sign @ place place-sign !  token piece-raw @ place place-raw ! ;
+  made# place place-made !  token piece-word 2@ nip place place-size !
+  place place-new  token place place-as ;
 : last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
 : byte-changed ( c-addr u from to -- )   \ each byte `from` to a byte `to`
   2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
@@ -338,18 +361,30 @@ defer piece+ ( p -- )
 : parts+ ( p -- ) first-part begin dup while dup piece+ next-part repeat drop ;
 : block+ ( p -- )
   pc pc-column @ >r  dup block-column pc pc-column !  parts+  r> pc pc-column ! ;
+: places# ( -- n ) pc pc-places slab-count ;
+: laid+ ( p -- )   \ one with parts, and which tokens are its own
+  places# over piece piece-begins !
+  dup dup piece piece-lines @ if block+ else parts+ then
+  places# 1- swap piece piece-ends ! ;
+\ (Parentheses within a function of a · would make another function.)
+: closes-now? ( p -- flag )
+  piece dup piece-operand @ swap piece-dotted @ 0= and pc pc-closed @ and ;
+: tight? ( p -- flag ) leftmost piece piece-glued @ ;
+: closed+ ( p -- )   \ ( p )
+  {: p :}  p opening  p tight? if glued then token+  p laid+  p closing token+ ;
 :noname ( p -- )
   \ (outside any block a line begins at the left edge)
   dup piece piece-line @ if pc pc-column @ 0 max line-begun then
   dup first-part 0= if dup piece-text nip if token+ else drop then exit then
-  dup piece piece-lines @ if block+ else parts+ then ; is piece+
-: made-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;
+  dup closes-now? if closed+ else laid+ then ; is piece+
+: begins-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;
+: place# ( offset -- k )   \ the number of the token there
+  0 places# ['] begins-by? lower-bound nip 1- 0 max ;
 lf-text set-current
 : made-text ( p -- c-addr u )
-  pc pc-made slab-clear pc pc-places slab-clear  -1 pc pc-column !  pc pc-fresh off
+  made-none  -1 pc pc-column !  pc pc-fresh off
   piece+ pc pc-made slab-data ;
-: place-at ( offset -- place )
-  0 pc pc-places slab-count ['] made-by? lower-bound nip 1- 0 max pc pc-places slab-at ;
+: place-at ( offset -- place ) place# pc pc-places slab-at ;
 : text-place ( offset -- from )
   dup place-at tuck place-made @ - over place-to @ 2 pick place-from @ - min
   swap place-from @ + ;
@@ -367,6 +402,10 @@ lf-text set-current
 \ token-met ( from to name? -- ), node-met ( from to -- ): the tree has such a token, a
 \ name or not, or a node over those bytes (a node after its tokens); a name does not meet
 \ a sign. unmet ( -- place | 0 ) the first place that is not met as it should be.
+\ sign-owned ( at from to -- ): the token at `at` is a sign of the tree's node over
+\ from .. to, or one of a row of them, sign-in-row. misgrouped ( -- place | 0 ) the
+\ first sign with values that does not make, in each reading that the tree has, the
+\ value which the words made of it.
 : token-met ( from to name? -- )
   {: from to name? :}  from place-at {: place :}
   from place place-made @ =  name? place place-sign @ and 0= and
@@ -381,8 +420,33 @@ lf-text-private set-current
 : met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;
 : unmet-one ( place|0 place -- place'|0 )
   over if drop exit then  dup met? if drop else nip then ;
+: begins? ( from p -- flag ) piece piece-begins @ swap place# = ;
+: ends? ( to p -- flag ) piece piece-ends @ swap 1- place# = ;
+: spans? ( from to p -- flag ) {: from to p :}  to p ends?  from p begins? and ;
+\ In Lean's one node for a ▸ b ▸ c the second ▸ makes b ▸ c, behind the first.
+: behind-sign? ( p -- flag )
+  piece piece-begins @ 1- dup 0< if drop false exit then
+  pc pc-places slab-at place-owner @ 0<> ;
+: spans-rest? ( from to p -- flag )
+  {: from to p :}  to p ends?  from p begins?  p behind-sign? or and ;
+: has-values? ( p|0 -- flag )
+  dup if piece dup piece-begins @ swap piece-ends @ <> then ;
+: misfits? ( place -- flag )
+  dup place-owner @ has-values? swap place-fits @ 1 <> and ;
+: misfit-one ( place|0 place -- place'|0 )
+  over if drop exit then  dup misfits? if nip else drop then ;
 lf-text set-current
 : unmet ( -- place | 0 ) 0 ['] unmet-one places-each ;
+: within-token? ( from to -- flag ) 1- place# swap place# = ;
+\ (One reading of several that gives it another value counts.)
+: fits! ( flag place -- )
+  place-fits swap if dup @ 0= if 1 swap ! else drop then  else -1 swap ! then ;
+: sign-told ( at from to xt -- )   \ xt ( from to p -- flag ): so is its value
+  {: at from to xt :}  at place-at dup place-owner @ {: place p :}
+  p from to within-token? 0= and if from to p xt execute place fits! then ;
+: sign-owned ( at from to -- ) ['] spans? sign-told ;
+: sign-in-row ( at from to -- ) ['] spans-rest? sign-told ;
+: misgrouped ( -- place | 0 ) 0 ['] misfit-one places-each ;
 
 text-close
 base !   \ the BASE this file was loaded with

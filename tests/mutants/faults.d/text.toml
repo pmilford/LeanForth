@@ -2817,7 +2817,7 @@ reason = "the value of a notation, which is in words, counts as Lean text"
 [[fault]]
 id = "text-scoped-unnoted"
 file = "src/text/command.fs"
-old = '''  names-to command+  [: 2@ scoped-noted ;] names-noted  command-done ;'''
+old = '''  names-to command+  [: 2@ scoped-noted ;] variables-each  command-done ;'''
 new = '''  names-to command+ command-done ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "behind open-scoped[ A ] in a sign of A groups the words otherwise than they are written"
@@ -2833,7 +2833,7 @@ reason = "behind open A in a sign of A groups the words otherwise than they are 
 [[fault]]
 id = "text-open-all-unnoted"
 file = "src/text/command.fs"
-old = '''if all-but else [: 2@ open-noted ;] names-noted then then'''
+old = '''if all-but else [: 2@ open-noted ;] variables-each then then'''
 new = '''if all-but then then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the same behind open[ A B ] in"

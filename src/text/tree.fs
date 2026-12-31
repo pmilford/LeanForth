@@ -94,7 +94,9 @@ defer placed-with-span ( stx -- stx' from to words? )
 lf-text set-current
 : tree-placed ( stx -- stx' ) placed-with-span drop 2drop ;
 
-\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
+\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed), and
+\ of each sign which node has it as its own: a list that has no kind (null, group) is a
+\ part of the node around it, and so is a node of one token (the → of tfae_have 1 → 2).
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
 : leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
@@ -105,8 +107,30 @@ defer told-span ( stx -- from to )   \ max-n 0 of nothing
   dup obj-tag stx-ident = swap leaf-place {: name? from to :}
   to if from to name? token-met then  from to ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
+: nameless? ( stx -- flag )
+  dup node? 0= if drop false exit then
+  1 ctor-get dup s" null" last-part? swap s" group" last-part? or ;
+: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
+: one-token? ( stx -- flag )   \ in a node of its own, or in several
+  begin dup children# 1 = while 2 ctor-get 0 array-get-core repeat
+  dup scalar? swap node? or 0= ;
+\ xt ( at from to -- ) on each sign of the node over from .. to. (Lean has leaves of no
+\ length too, its hygieneInfo, at the place where the next token begins.)
+: leaf-sign ( from to xt stx -- from to xt )
+  leaf-place over <= if drop exit then
+  {: from to xt at :}  at from to xt execute  from to xt ;
+defer signs-told ( from to xt stx -- from to xt )
+: child-signs ( from to xt stx -- from to xt )
+  dup scalar? if drop exit then
+  dup node? 0= if leaf-sign exit then
+  dup nameless? over one-token? or if signs-told else drop then ;
+:noname ( from to xt stx -- from to xt )
+  2 ctor-get ['] child-signs array-each ; is signs-told
+: sign-teller ( stx -- xt )   \ a ▸ b ▸ c is one node of Lean's
+  1 ctor-get s" subst" last-part? if ['] sign-in-row else ['] sign-owned then ;
 : node-told ( stx -- from to )
-  max-n 0 rot 2 ctor-get ['] child-told array-each ;
+  {: stx :}  max-n 0 stx 2 ctor-get ['] child-told array-each
+  stx nameless? if exit then  stx sign-teller stx signs-told drop ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then
@@ -146,7 +170,6 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   dup scalar? if 2drop exit then  dup node? 0= if swap execute exit then
   2 ctor-get {: xt children :}
   children array-size 0 ?do xt children i array-get-core recurse loop ;
-: children# ( stx -- n ) dup node? if 2 ctor-get array-size else drop 0 then ;
 : ident? ( stx -- flag ) stx-ident tagged? ;
 : leaf-text ( leaf -- c-addr u )
   dup 1 ctor-get swap ident? if substring-text else string-text then ;
