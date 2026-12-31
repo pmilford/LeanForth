@@ -88,7 +88,8 @@ forms: Lean.Parser.Tactic tacticNext_=>_ tacticRepeat_ tacticSeq tacticSeq1Inden
 forms: Lean.Parser.Tactic tacticSuffices_ tacticTry_ tactic_<;>_ unfold valConfigItem
 forms: Lean.Parser.Tactic withReducible withReducibleAndInstances withUnfoldingAll
 forms: Lean.Parser.Tactic.Conv allGoals anyGoals arg argArg case clear conv
-forms: Lean.Parser.Tactic.Conv convSeq convSeq1Indented delta enter ext failIfSuccess first
+forms: Lean.Parser.Tactic.Conv convSeq convSeq1Indented delta enter ext failIfSuccess
+forms: Lean.Parser.Tactic.Conv first
 forms: Lean.Parser.Tactic.Conv focus fun paren unfold
 forms: Lean.Parser.Tactic.SolveByElim arg erase star
 forms: Lean.Parser.Tactic.rcasesPat clear explicit one paren tuple
@@ -98,7 +99,9 @@ forms: Lean.Parser.Term binderTactic byTactic byTactic' cdot clear configItem de
 forms: Lean.Parser.Term depArrow do doBreak doCatch doContinue doDbgTrace doExpr doFor
 forms: Lean.Parser.Term doHave doIf doIfLet doIfLetBind doIfProp doLet doLetArrow
 forms: Lean.Parser.Term doLetElse doMatch doNested doReassign doReassignArrow doRepeat
-forms: Lean.Parser.Term doReturn doSeqBracketed doSeqIndent doSeqItem doTry doUnless doWhile dotIdent
+forms: Lean.Parser.Term doReturn doSeqBracketed doSeqIndent doSeqItem doTry doUnless
+forms: Lean.Parser.Term doWhile
+forms: Lean.Parser.Term dotIdent
 forms: Lean.Parser.Term doubleQuotedName ellipsis explicit explicitBinder explicitUniv
 forms: Lean.Parser.Term forall fromTerm fun have haveI hole implicitBinder
 forms: Lean.Parser.Term inferInstanceAs instBinder let letEqnsDecl letI letId letIdDecl
@@ -112,6 +115,7 @@ forms: Lean.Parser.Termination terminationBy
 forms: LinearEquiv transNotation
 forms: LinearMap compNotation
 forms: Mathlib.Elab.FastInstance fastInstance
+forms: Mathlib.Linter.HaveILetI tacticHaveI__ tacticLetI__
 forms: Mathlib.Meta macroPattSetBuilder setBuilder
 forms: Mathlib.Meta.SetNotationForOrder binderPred⊂_ binderPred⊃_ binderPred⊆_
 forms: Mathlib.Meta.SetNotationForOrder binderPred⊇_
