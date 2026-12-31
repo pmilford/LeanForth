@@ -1411,6 +1411,9 @@ With `--one-run` the files go through one run of `elab --all`, which checks each
 (ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
 With `--write-modules` `elab` also writes each accepted file's module file (below `OUT`), and the report counts those whose every byte is that of the
 library's own build and names the first difference of the others (`scripts/survey_modules.py`, `scripts/olean-diff.py`); no verdict rests on it.
+
+**The circle** ([OWN_CIRCLE.md](../design/OWN_CIRCLE.md), section 2): `scripts/own-circle.py OUT --seeds DIR --lean LEAN --gforth GFORTH --leans DIR` builds Init, Std and Lean, makes the seeds from the result, and does both again from these, each step shut in by `bwrap`.
+It compares with Lean's shipped files, names what is not as wanted, and goes on where it was stopped (`OUT/steps.jsonl`). E 5 hours, 12 GB; run by hand, from a detached checkout, not by `make`. `scripts/seed_compare.py DIR1 DIR2` names the modules and declarations in which two sets of seeds differ. Their own tests: `tests/scripts/test_own_circle.py`.
 Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
 is cut loses only the files under way, but the next one checks the library again.
 

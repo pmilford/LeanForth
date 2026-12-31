@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""The circle of docs/design/OWN_CIRCLE.md, section 2: Lean's library built by LeanForth from its sources, the seeds made from
+those files, and both once more from the new seeds.
+
+  python3 scripts/own-circle.py OUT --seeds DIR --lean LEAN --gforth GFORTH [--leans DIR] [--until STEP] [--jobs N]
+      [--max-seconds N] [--max-memory MB] [--free MB]
+
+The steps, each under `bwrap`, which shows it the system, Gforth, LeanForth, the source texts, what the step starts from and its
+own folder below OUT, and no other file of the toolchain:
+  b1  build Init Std Lean --as-stage0      on the known seeds: every part is the shipped one
+  s1  seeds from b1                        the known seeds again, the index too
+  b2  build Init Std Lean                  on s1: differs from b1 in the modules of --leans alone, with the bytes there
+  c2  check --olean Lean --session         on b2, from nothing: every constant accepted, sorryAx alone NOT PROVED
+  s2  seeds from b2                        on s1: differs in no other module
+  b3  build Init Std Lean --own-seeds s2   the files of b2
+  s3  seeds from b3 --own-seeds s2         the seeds s2
+--leans: the parts that pinned Lean itself writes other than the shipped ones, as MODULE.PART (Lean.Elab.App.olean); a module
+with one file there has all its parts there. Lean's shipped files are read by this script alone, before the first step.
+
+A run goes on where one was stopped. OUT/steps.jsonl has a line a step; a step is passed over only when its line, made again from
+the disk (LeanForth's files, the engine, seeds, options, every file that the step wrote), is the same. Exit status: 0 all as
+wanted, 1 not, 2 something is missing. Run it from a checkout that nobody edits.
+"""
+import argparse, hashlib, json, os, pathlib, resource, shutil, subprocess, sys, time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from seed_compare import seeds_compared  # noqa: E402
+
+PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
+SEEDS = ("init.seed", "std.seed", "lean.seed", "seeds.index")
+SYSTEM = ("/usr", "/bin", "/lib", "/lib64", "/etc")
+LIBRARIES = ("Init", "Std", "Lean")
+# As Lean's own build gives them for its library (src/lakefile.toml).
+OPTIONS = ("interpreter.prefer_native=false", "pp.rawOnError=true", "internal.parseQuotWithCurrentStage=true",
+           "linter.coreInternal=true")
+STEPS = ("b1", "s1", "b2", "c2", "s2", "b3", "s3")
+
+
+def digest(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def digests(folder, names):
+    return {str(name): digest(folder / name) for name in names}
+
+
+def one_sum(sums):
+    """One SHA-256 over names and their sums."""
+    return hashlib.sha256(json.dumps(sums, sort_keys=True).encode()).hexdigest()
+
+
+def module_files(folder):
+    """The parts of the three libraries below that folder, by their names there."""
+    tops = [folder / f"{top}.{part}" for top in LIBRARIES for part in PARTS]
+    below = (path for top in LIBRARIES for path in (folder / top).rglob("*") if path.name.split(".", 1)[-1] in PARTS)
+    return sorted(path.relative_to(folder) for path in [*tops, *below] if path.is_file())
+
+
+def module_of(file):
+    return ".".join(pathlib.Path(file).with_name(pathlib.Path(file).name.split(".")[0]).parts)
+
+
+class Circle:
+    def __init__(self, options):
+        self.options, self.out = options, pathlib.Path(options.out).resolve()
+        self.known, self.gforth = pathlib.Path(options.seeds).resolve(), pathlib.Path(shutil.which(options.gforth)).resolve()
+        toolchain = pathlib.Path(options.lean).resolve().parents[1]
+        self.sources, self.shipped_in = toolchain / "src" / "lean", toolchain / "lib" / "lean"
+        self.log = self.out / "steps.jsonl"
+        for name in ("cache", "home"):
+            (self.out / name).mkdir(parents=True, exist_ok=True)
+        self.lines = [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+        self.program = one_sum(digests(ROOT, sorted(path.relative_to(ROOT) for top in ("src", "bin") for path in (ROOT / top).rglob("*")
+                                                    if path.is_file()) + [pathlib.Path("scripts/dump_ir.lean")])
+                               | {"engine": digest(self.gforth)})
+        self.leans = {}
+        for path in sorted(pathlib.Path(options.leans).iterdir()) if options.leans else ():
+            module, part = next((path.name[:-len(end) - 1], end) for end in sorted(PARTS + ("ilean",), key=len, reverse=True)
+                                if path.name.endswith("." + end))
+            if part != "ilean":
+                self.leans[f"{module.replace('.', '/')}.{part}"] = digest(path)
+
+    # ---- What each step runs, and starts from.
+    def step(self, name):
+        """(the command's words behind the program, the seeds, the folders shown beside)"""
+        kind, k = name[0], int(name[1])
+        seeds = self.known if k == 1 else self.out / ("s1" if k == 2 else "s2")
+        chosen = ("--own-seeds" if k == 3 else "--seeds", str(seeds))
+        built, limits = self.out / f"b{k}", self.options
+        if kind == "b":
+            words = ["build", *LIBRARIES, *chosen, "--source", str(self.sources), "-o", str(built), "--json", "--jobs", str(limits.jobs),
+                     *(["--as-stage0"] if k == 1 else []), *(word for option in OPTIONS for word in ("-D", option))]
+            for limit in ("max_seconds", "max_memory", "free"):
+                if getattr(limits, limit):
+                    words += [f"--{limit.replace('_', '-')}", str(getattr(limits, limit))]
+            return words, seeds, [self.sources]
+        if kind == "s":
+            return ["seeds", *chosen, "--json", "--from", str(built), "--out", str(self.out / name)], seeds, [built]
+        return ["check", "--olean", "Lean", "--lean-path", str(built), "--session"], seeds, [built]
+
+    def shut_in(self, writes, shows):
+        if self.options.open:
+            return []
+        seen = [path for path in SYSTEM if pathlib.Path(path).exists()]
+        shown = [*seen, *map(str, (self.gforth.parent.parent, ROOT, *shows))]
+        wrote = [str(path) for path in (*writes, self.out / "cache", self.out / "home")]
+        return ["bwrap", "--unshare-net", "--die-with-parent", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+                *(word for path in shown for word in ("--ro-bind", path, path)),
+                *(word for path in wrote for word in ("--bind", path, path))]
+
+    def key(self, name):
+        """What the step rests on, as it is on the disk now."""
+        words, seeds, _ = self.step(name)
+        start = "" if name[0] == "b" else one_sum(self.written(f"b{name[1]}"))
+        return {"step": name, "program": self.program, "words": words, "shutIn": not self.options.open,
+                "seeds": digests(seeds, SEEDS), "from": start}
+
+    def written(self, name):
+        """What the step left on the disk, by its sums."""
+        folder = self.out / name
+        if name[0] == "c":
+            return digests(self.out, ["c2.txt"]) if (self.out / "c2.txt").exists() else {}
+        if not folder.is_dir():
+            return {}
+        return digests(folder, module_files(folder) if name[0] == "b" else [file for file in SEEDS if (folder / file).exists()])
+
+    def run(self, name):
+        words, seeds, shows = self.step(name)
+        folder = self.out / name
+        if name[0] == "s" and folder.exists():
+            folder.rename(self.out / f"{name}.old-{time.strftime('%Y%m%dT%H%M%S')}")   # `seeds` makes a new folder
+        # `build` goes on in its own folder; `seeds` makes its own beside others, so it gets a folder of that name to make it in.
+        if name[0] == "b":
+            folder.mkdir(exist_ok=True)
+        place = self.out / "making" / name
+        if name[0] == "s":
+            place.mkdir(parents=True, exist_ok=True)
+            words[words.index("--out") + 1] = str(place / name)
+            shutil.rmtree(place / name, ignore_errors=True)
+        environment = {"PATH": "/usr/bin:/bin", "HOME": str(self.out / "home"), "LANG": "C.UTF-8", "GFORTH": str(self.gforth),
+                       "LEANFORTH_SEEDS": str(self.known if name[1] == "3" else seeds), "XDG_CACHE_HOME": str(self.out / "cache")}
+        shown = [seeds, *shows, *([self.known] if name[1] == "3" else [])]
+        before, start = resource.getrusage(resource.RUSAGE_CHILDREN), time.monotonic()
+        with open(self.out / f"{name}.txt", "w") as said:
+            status = subprocess.run([*self.shut_in([folder] if name[0] == "b" else [place] if name[0] == "s" else [], shown),
+                                     str(self.options.leanforth), *words], env=environment, cwd=self.out / "home",
+                                    stdin=subprocess.DEVNULL, stdout=said, stderr=subprocess.STDOUT).returncode
+        after = resource.getrusage(resource.RUSAGE_CHILDREN)
+        if name[0] == "s" and status == 0:
+            (place / name).rename(folder)
+        return {"status": status, "seconds": round(time.monotonic() - start),
+                "cpuSeconds": round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime),
+                "largestProcessMB": after.ru_maxrss // 1024}
+
+    # ---- What must come out: a list of what did not.
+    def shipped(self):
+        """The sums of Lean's own module files, taken once."""
+        file = self.out / "shipped.json"
+        if not file.exists():
+            file.write_text(json.dumps(digests(self.shipped_in, module_files(self.shipped_in)), indent=0))
+        return json.loads(file.read_text())
+
+    @staticmethod
+    def differing(ours, wanted):
+        return sorted(name for name in {*ours, *wanted} if ours.get(name) != wanted.get(name))
+
+    def wrong(self, name, sums):
+        if name == "b1":
+            return self.differing(sums, self.shipped())
+        if name == "b2":
+            return self.differing(sums, self.written("b1") | self.leans)
+        if name == "s1":
+            return self.differing(sums, digests(self.known, SEEDS))
+        if name == "c2":
+            return self.check_told()
+        if name == "s2":
+            told = seeds_compared(self.out / "s1", self.out / "s2")
+            self.modules = {module: what for file in told.values() for module, what in file.items()}
+            return sorted({*self.modules} - {module_of(file) for file in self.leans})
+        return self.differing(sums, self.written(name[0] + "2"))
+
+    def check_told(self):
+        said = (self.out / "c2.txt").read_text().splitlines()
+        not_proved = [line for line in said if "NOT PROVED: " in line]
+        whole = [line for line in said if "accepted in one session, 0 refused; 1 NOT PROVED" in line]
+        refused = [line for line in said if line.startswith(("refused", "PARTIAL"))]
+        return refused + [line for line in not_proved if not line.startswith("sorryAx; ")] + ([] if len(whole) == 1 else ["no whole session"])
+
+    # ---- One step after the other.
+    def fits(self, name):
+        line = next((line for line in reversed(self.lines) if line["key"]["step"] == name), None)
+        return line is not None and line["asWanted"] and line["key"] == self.key(name) and line["wrote"] == one_sum(self.written(name))
+
+    def go(self):
+        if not self.options.open and not shutil.which("bwrap"):
+            print("NOT RUN: there is no bwrap here, which shuts a step in; --open runs the steps without it", file=sys.stderr)
+            return 2
+        self.shipped()
+        for name in STEPS:
+            if self.fits(name):
+                print(f"{name}: made before, as wanted", flush=True)
+            elif not self.made(name):
+                return 1
+            if name == self.options.until:
+                break
+        return 0
+
+    def made(self, name):
+        key, self.modules = self.key(name), None
+        line = {"key": key, **self.run(name)}
+        sums = self.written(name)
+        wrong = [f"status {line['status']}"] if line["status"] else self.wrong(name, sums)
+        if key != self.key(name):
+            wrong = ["what the step rests on changed while it ran"] + wrong
+        line |= {"files": len(sums), "wrote": one_sum(sums), "wrong": wrong, "asWanted": not wrong}
+        if self.modules is not None:
+            line["differs"] = self.modules
+        self.lines.append(line)
+        with open(self.log, "a") as log:
+            log.write(json.dumps(line) + "\n")
+        print(f"{name}: {'as wanted' if not wrong else 'NOT AS WANTED: ' + ', '.join(map(str, wrong[:20]))}; {len(sums)} files, "
+              f"{line['seconds']} s, {line['cpuSeconds']} s of processors, largest process {line['largestProcessMB']} MB", flush=True)
+        return not wrong
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("out")
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    parser.add_argument("--leans")
+    parser.add_argument("--until", choices=STEPS, default=STEPS[-1])
+    parser.add_argument("--jobs", type=int, default=2)
+    for option in ("--max-seconds", "--max-memory", "--free"):
+        parser.add_argument(option, type=int)
+    parser.add_argument("--leanforth", default=ROOT / "bin" / "leanforth", help="another program (the tests' double)")
+    parser.add_argument("--open", action="store_true", help="without bwrap; the lines say so")
+    return Circle(parser.parse_args()).go()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

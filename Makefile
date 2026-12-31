@@ -940,6 +940,7 @@ test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_survey_one_run.py
 	$(RUN) python3 tests/scripts/test_mathlib_sections.py
 	$(RUN) python3 tests/scripts/test_olean_diff.py
+	$(RUN) python3 tests/scripts/test_own_circle.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
