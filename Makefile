@@ -1458,9 +1458,10 @@ $(LISTED_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
 # LeanForth texts (docs/user/LF_TEXT.md): the words that make Lean's text, what joins them to Lean over
 # doubles of its functions, and .lf files through the command, beside pinned Lean.
+# -d 1M -r 1M -l 1M: 300 values in each other are too deep for Gforth 0.7.3's default stacks.
 test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
-	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) -d 1M -r 1M -l 1M tests/text/read.fs
 	$(RUN) $(GFORTH) tests/text/every-word.fs
 	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/command.fs
