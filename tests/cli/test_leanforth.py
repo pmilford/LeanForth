@@ -202,12 +202,11 @@ MANIFEST_HINT = [
 ]
 # What capabilities says of a LeanForth text (plan 8.2.1c's notes), under "supported".
 TEXT_CAPABILITY = (
-    "  check FILE.lf: a LeanForth text as the final run of elab, which needs the\n"
+    "  check FILE.lf: a LeanForth text as the final run of elab; it needs the\n"
     "    seeds and Lean's module files (docs/user/LF_TEXT.md)\n"
     "  check [--env EXPORT | --snapshot FILE] FILE.lf: an older text, in kernel\n"
-    "    form or with its library, needing nothing of Lean's: its\n"
-    "    declarations built by LeanForth's words and checked as an export's\n"
-    "    (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not\n"
+    "    form or with its library: its declarations built by LeanForth's words and\n"
+    "    checked as an export's, one at a time (--jobs does not apply yet); not\n"
     "    with --json, --record or --save-snapshot\n")
 # check --jobs N (N above 1) with a LeanForth text, before its verdicts.
 TEXT_JOBS_NOTE = ("note: --jobs does not apply to LeanForth text yet; checking one "
