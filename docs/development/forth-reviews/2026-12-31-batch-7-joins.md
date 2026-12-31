@@ -90,3 +90,21 @@ Run, one job at nice 15, on a private `git archive` in `.claude/work/batch7/revi
 Not run: `elab_seeds.py` with the fault of M2 (by reading), `elab_build.py`, `elab_loaders.py`, coverage, the tier, builds of `Init`, `import Mathlib`, pinned Lean, Ctrl-C in a build or
 after threads, seconds. The recorded runs in `focus-1df3e6312/` were not repeated, and its faults were still running when I looked. ADR 0041 still needs the owner's yes, as it says.
 This review does not replace the owner's.
+
+## Last look (2026-12-31)
+
+Head 27a2e8388. Read: 0f941ed63; 41c67b792 and 27a2e8388 (tr-round-trip a24b99b06, cleared by its own reviewers, not reviewed again); b69799fdf; the Makefile; both sides' changes to
+src/bridge/expr.fs, src/cli/{statement,text-out}.fs, src/lib/bytes.fs. **Verdict: GO.** No new finding; all six are closed.
+- **M1 closed.** Usage, help and test say `--final` and `-o DIR`, and the test now reads the options from build's own words: with `--final` taken out of both texts it fails (my fault).
+- **M2 closed.** `tests/cli/build.fs` passes, and fails with the fault that it let through before (both run by me); it is planted as `build-kept-before-seeds`.
+  `elab_seeds.py` builds over a folder of other seeds in both directions (read; its recorded run at 0f941ed63 passed). By hand at this head: own seeds, then the known ones: all made again.
+- **L1, L2 closed.** `test_gforth_pin.py` passes, with the case of 1.0.0 alone in `.tools/gforth`, whose version is now asked. The real 0.7.3: `elab` is refused at once, status 5, with the command for 1.0.2; `version` and the usage of `run` still come.
+- **L3, L4 closed.** The bound is 160 again (read, not counted again); ADR 0040 says that build's `--final` is another.
+- **Lost or doubled: nothing.** Every file that both sides changed (21) was compared line by line with both parents and the base; only the Makefile's two lists and the
+  progress page differ from the plain sum, and there each side's part is in. No file and no word new on one side is missing, no word is new on both. Three planted faults of the text side are gone, all
+  taken out on purpose with their code (dd3a1552d, 3c560d7f1); no id twice. `test-elab-text` stands in `test-differential` as its four parts, which are all of it. Ratchet rows of both sides are there.
+- **The four Forth files that git merged by itself:** the two sides touch different words, and none uses one that the other changed in meaning. Together, run: `convert --loaders 2` over modules
+  just built, its text read back by `elab`, and with own seeds it says `accepted with own seeds` and `states:`, not `proved:`.
+- **Reuse and style:** duplicates (192 groups, none new), library callers, the index of words and the style ratchet hold; the text side's 33 files: 2,179 words, none over 5 lines.
+Run at nice 15, at most two at a time, on a private copy (`review-joins/t2`): the tests named, `tests/lib/bytes.fs`, two faults, ten small runs. Not run: `test-text` and `elab_text.py`, coverage,
+the tier, pinned Lean, Mathlib. The recorded runs at this head (`focus-27a2e8388`) were not through when I finished. The owner's yes for ADR 0041 is still needed, and this review does not replace it.
