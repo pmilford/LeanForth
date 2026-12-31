@@ -86,9 +86,9 @@ T{ 0 run-with  1 run-with -> 0 1 1 0 }T
 \ The real one first, with nothing of a file in it: it begins with no status and no count of
 \ the files before it, which are the first process's.
 :noname ; ' library-left replace-word   :noname ( k -- ) drop ; ' this-module replace-word
-:noname ( xt -- ) drop ; ' ended-how replace-word
+variable ended-xt   :noname ( xt -- ) ended-xt ! ; ' ended-how replace-word
 :noname ( slab -- ) drop ; ' message-made replace-word
-T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @ -> 0 0 }T
+T{ 1 cli-code!  7 cli-not-proved !  0 0 file-copy  cli-worst @  cli-not-proved @  ended-xt @ ' run-there = -> 0 0 true }T
 2variable it-does   :noname ( -- ) it-does 2@ evaluate ; ' file-run replace-word
 :noname ( k slab -- )
   to-slab !  names-closed  dup mod main-file output!  dup mod mod-pack this-package

@@ -145,7 +145,7 @@ id = "build-workspace-unset"
 file = "src/cli/build.fs"
 old = '''['] run-there ended-how'''
 new = '''['] file-run ended-how'''
-test = "python3 tests/elab/elab_build.py --packages-only --seeds $LEANFORTH_SEEDS --lean $LEAN --gforth $GFORTH"
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "a file's code runs where the build was started: Mathlib's header linter is silent or fails"
 
 [[fault]]
