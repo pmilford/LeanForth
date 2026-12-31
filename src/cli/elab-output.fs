@@ -213,7 +213,7 @@ lf-bridge-private set-current
 : old-name ( fname -- s )
   string-text msg-new s" ." msg+ utime 1000 um/mod nip msg-u+ s" .old" msg+ ;
 : old-noted ( s -- )
-  output out-olds {: a :}  a @ 0= if mk-empty-array a ! then  a held+ ;
+  output out-olds held-more ;
 : aside ( k -- )
   output out-names @ swap array-get-core dup old-name {: fname old :}
   fname string-text old string-text rename-new ?dup if

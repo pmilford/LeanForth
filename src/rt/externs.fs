@@ -47,7 +47,9 @@
 \
 \ The build's facts (lean.h 3461-3490, platform.cpp, version.h): each ( unit -- x ) with
 \ the value of the pinned Lean 4.35.0 build the seeds come from (x86_64 Linux, release,
-\ no LLVM back end, not stage 0), the word size the host's cell: version-get-major
+\ no LLVM back end, not stage 0 unless `build --as-stage0` said so with runtime-stage0!,
+\ before any of Lean's code runs, which keeps the answer), the word size the host's
+\ cell: version-get-major
 \ -minor -patch -is-release -special-desc, system-platform-nbits -windows -osx -linux
 \ -emscripten -target, get-githash, internal-is-stage0, internal-has-llvm-backend,
 \ manual-get-root, and lean.h's limits get-max-ctor-fields, get-max-ctor-scalars-size,
@@ -152,7 +154,12 @@ lf-rt-private set-current
 : lean-version-text ( -- c-addr u ) s" 4.35.0" ;
 lf-rt set-current
 : get-githash ( unit -- s ) drop lean-githash mk-string ;
-: internal-is-stage0 ( unit -- u8 ) drop 0 ;
+lf-rt-private set-current
+1 cells context-record: stage0-told
+lf-rt set-current
+: runtime-stage0! ( flag -- ) stage0-told ! ;
+: runtime-stage0? ( -- flag ) stage0-told @ ;
+: internal-is-stage0 ( unit -- u8 ) drop runtime-stage0? 1 and ;
 : internal-has-llvm-backend ( unit -- u8 ) drop 0 ;
 : manual-get-root ( unit -- s )
   drop s" https://lean-lang.org/doc/reference/4.35.0/" mk-string ;

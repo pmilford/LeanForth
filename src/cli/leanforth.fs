@@ -1690,8 +1690,7 @@ defer cli-convert-run ( -- code )
   ."     from the module files that build made, or Lean's (docs/user/BUILD.md)" cr ;
 : cli-build-what. ( -- )
   ."   build: Lean's module files made from the sources of a library alone, each" cr
-  ."     constant checked before a file is written; today the first files of Init" cr
-  ."     (docs/user/BUILD.md)" cr ;
+  ."     constant checked before a file is written (docs/user/BUILD.md)" cr ;
 : cli-own-what. ( -- ) cli-warm-what. cli-build-what. cli-seeds-what. ;
 \ elab is bin/leanforth's too: scripts/leanforth-run.sh starts its own entry
 \ (src/load/elab.fs), as it does run's.
@@ -1865,10 +1864,10 @@ defer cli-convert-run ( -- code )
 : cli-build-form. ( -- )
   ."   build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" cr
   ."         [--max-seconds N] [--max-memory MB] [--free MB] [--final]" cr
-  ."         [--strict-axioms] [--json] [--no-machine-code]" cr
-  ."         --source DIR -o DIR MODULE" cr ;
+  ."         [--as-stage0] [--strict-axioms] [--json] [--no-machine-code]" cr
+  ."         --source DIR -o DIR MODULE.." cr ;
 : cli-build-usage. ( -- ) cli-build-form.
-  ."       the module files of MODULE and of all that it imports, elaborated from" cr
+  ."       the module files of each MODULE and of all that it imports, elaborated from" cr
   ."       the sources below DIR, checked, and written (docs/user/BUILD.md)" cr ;
 : cli-seeds-usage. ( -- )
   ."   seeds [--seeds DIR | --own-seeds DIR] [--json] [--no-machine-code]" cr

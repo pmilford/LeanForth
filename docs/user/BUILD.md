@@ -4,8 +4,9 @@
 elaborator, translated to Forth, reads the sources; LeanForth's kernel checks every constant; then the files are written. No module file made
 by Lean is read. The files are meant to be Lean's own, byte for byte, and for the part tried so far they are (below).
 
-**What it does today:** all of Lean's `Init`, 653 files: each of the 3,265 module files is Lean's own, byte for byte (M 2026-12-30: 17 minutes with
-two jobs, at most 1.9 GB in one process, on a PC that did other work too). `Std`, `Lean` and Mathlib have not been tried: they are the [next slices](../design/OWN_BUILD.md#6-slices).
+**What it does today:** all of Lean's `Init`, 653 files, and all of `Std`, 494: each of the 5,735 module files is Lean's own, byte for byte (M 2026-12-30: 17 and 24 minutes with
+two jobs, at most 1.9 GB in one process, on a PC that did other work too). Of `Lean`'s 1,227 files 1,045 have been tried and accepted; one of them, `Lean.Elab.App`, is Lean's own only with [`--as-stage0`](#as-the-lean-that-made-the-release).
+Mathlib has not been tried: it is one of the [next slices](../design/OWN_CIRCLE.md).
 At the end every file written is read again and compared with what was checked. After that nothing watches the folder; to check what lies there
 later, in another process and from nothing: `bin/leanforth check --olean MODULE --lean-path DIR --session`.
 
@@ -45,19 +46,20 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 
 ## The command
 
-`build [options] --source DIR -o DIR MODULE`
+`build [options] --source DIR -o DIR MODULE..`
 
 | | |
 |---|---|
-| `MODULE` | a module's name, as `Init` or `Init.Data.Nat.Basic`: it is built, and first all that it imports |
+| `MODULE..` | a module's name, as `Init` or `Init.Data.Nat.Basic`, or several: each is built, and first all that it imports; nothing is built twice |
 | `--source DIR` | the folder of the sources: `Init.Core` is `DIR/Init/Core.lean`. Every import must be there |
 | `--seeds DIR`, `--own-seeds DIR` | the folder of the seeds, in place of `LEANFORTH_SEEDS`. LeanForth knows the right ones by their hashes: with others nothing is made (status 4), unless `--own-seeds` says that they are yours. The report then begins with `OWN SEEDS`, says `accepted with own seeds`, and the JSON has `"seeds":"own"` and counts under `acceptedWithSeeds` ([ELAB.md](ELAB.md)) |
 | `-o DIR` | the folder for the module files: a new one, an empty one, or one that an earlier `build` made, which is [gone on with](#going-on). It may not lie in the sources, nor hold them, LeanForth or its seeds |
 | `--final` | elaborate every file again, whatever records are there |
-| `--limit N` | only the first N modules, each after all that it imports; when `MODULE` itself is not among them the report says so, and the status can still be 0 |
+| `--limit N` | only the first N modules, each after all that it imports; when a `MODULE` itself is not among them the report names the first such one, and the status can still be 0 |
 | `--jobs N` | N files are elaborated side by side (1). The checks are made one after another, in one order that is made from the sources and is the same whatever N is |
 | `-D NAME=VALUE` | an option of Lean's, for every file; the report names them. None changes what the kernel checks, but they can change what a module *says*, and which of Lean's own checks run |
 | `--max-seconds N`, `--max-memory MB`, `--free MB` | limits for each file's process, as in [`elab --all`](ELAB.md#many-files-in-one-run). There is none by itself: without `--max-seconds` a file that never ends holds the build for ever |
+| `--as-stage0` | for `Init`, `Std` and `Lean` alone: as the Lean that made the release ([below](#as-the-lean-that-made-the-release)) |
 | `--strict-axioms` | status 6 when an accepted constant, or an `example` that was checked, rests on an axiom other than `propext`, `Classical.choice` and `Quot.sound` (`Init.Prelude` declares `sorryAx`, so any build of `Init` does) |
 | `--json` | one line of JSON for each module and one at the end ([schema](../../schemas/build-0.1.schema.json)) |
 | `--no-machine-code` | the checker runs as Forth |
@@ -67,6 +69,16 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 Ctrl-C ends the build with status 2 and says so; the modules reported before stay, and the same command goes on from them. The end of the command's process (SIGTERM too) is the end of all its
 processes, and the shell then gives the signal's own status, 128 and more. Only a status that comes with the report's last line is this program's answer:
 when Gforth itself cannot start, for want of memory say, the status is 1 and there is no such line.
+
+### As the Lean that made the release
+
+Lean is built in two steps: an older Lean, the *stage 0*, compiles the source, and what it writes is given out. A stage 0 is a little more lenient: it takes any constant that it knows for the name of a
+piece of syntax. In `Lean/Elab/App` that gives other bytes than those that the finished Lean writes from the same text. `build` answers like the finished Lean. With `--as-stage0` Lean's code is told that it is a stage 0,
+and writes the bytes that were given out (M 2026-12-31, for that module).
+
+- It is only for the libraries `Init`, `Std` and `Lean`; when a module of another library would be built, status 4.
+- The report begins with `AS STAGE 0`, the JSON and each module's record have `"asStage0":true`. A build without the option takes over no module made with it, nor the other way round.
+- What the kernel checks is the same. But a file that Lean itself refuses can be accepted, so a syntax's name that LeanForth lost by a fault of its own would pass unseen: compare with a build without the option.
 
 ## The seeds made anew
 
@@ -88,7 +100,7 @@ Lean: 2 min 58 s and 5.6 GB, on a PC that did other work too; all four files are
 | `--no-machine-code` | the command runs as Forth |
 
 **What it says:** the SHA-256 of `dump_ir.lean`; how many modules were read and of how many the records (`NAME.json`, [below](#going-on)) say that LeanForth built
-these very files, with the first of the others by name; and each file written with its SHA-256 (of the index: that of its header, the first 4,096 bytes) and `known` or `other`. `known`: it is, byte for byte, the one that this
+these very files, with own seeds or `--as-stage0` told apart, and the first of the others by name; and each file written with its SHA-256 (of the index: that of its header, the first 4,096 bytes) and `known` or `other`. `known`: it is, byte for byte, the one that this
 LeanForth is made for. An `other` seed is no error, the status is 0; but a run takes such seeds only by `--own-seeds`, and they get no index.
 
 **Status:** 0 when the files are written; 1 when Lean's code reported an error: a module that is missing, a disk that is full; else as for `build`. Then nothing is left,

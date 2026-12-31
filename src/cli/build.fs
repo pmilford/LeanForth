@@ -1,8 +1,9 @@
-\ bin/leanforth build LIB --source S -o DIR [--limit N] [--jobs N] ...
+\ bin/leanforth build LIB.. --source S -o DIR [--limit N] [--jobs N] ...
 \ (docs/user/BUILD.md; ADR 0025, amendment of 2026-12-30; docs/design/OWN_BUILD.md, 3b-1):
-\ module files of LIB and of all that it imports, made from the sources below S alone, in
-\ an order that respects the imports (lib/work-order.fs), and written to the folder DIR: a
-\ new one, or one that a build made before, which this one goes on with (build-lock.fs).
+\ module files of each LIB and of all that it imports, made from the sources below S
+\ alone, in an order that respects the imports (lib/work-order.fs), and written to the
+\ folder DIR: a new one, or one that a build made before, which this one goes on with
+\ (build-lock.fs).
 \
 \ This process runs no code of any file. A first copy of it reads the headers and gives
 \ back which modules there are, their imports and their texts. Then each file is run by a
@@ -51,7 +52,7 @@ begin-structure /mod
   /record +field mod-record    \ what is written beside its parts
 end-structure
 begin-structure /bd
-  2 cells +field bd-library    \ LIB
+  field: bd-asked              \ each LIB, an Array of Strings, or 0
   2 cells +field bd-source     \ S
   2 cells +field bd-dir        \ -o DIR
   field: bd-limit              \ --limit, or 0
@@ -82,7 +83,7 @@ end-structure
   dup made-imports held-go dup made-files held-go  mod-record record-free ;
 : bd-strings-go ( -- )
   bd bd-folder held-go  bd bd-given held-go  bd bd-real held-go
-  bd bd-axioms held-go  bd bd-changed held-go ;
+  bd bd-axioms held-go  bd bd-changed held-go  bd bd-asked held-go ;
 : bd-free ( -- )
   ['] mod-free bd bd-mods slab-free-each  bd-strings-go  bd bd-units slab-free
   bd bd-order work-free  bd bd-looks copies-free
@@ -94,10 +95,13 @@ end-structure
   s" --source" option-is if value-arg bd bd-source 2! true exit then
   seeds-option if true exit then
   s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
+: run-kind ( c-addr u -- true | c-addr u false )
+  s" --final" option-is if true bd bd-final ! true exit then
+  s" --as-stage0" option-is if true runtime-stage0! true else false then ;
 : build-flag ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
   threaded-option if true exit then
-  s" --final" option-is if true bd bd-final ! true exit then
+  run-kind if true exit then
   s" --strict-axioms" option-is if true cli-strict-axioms! true else false then ;
 : build-number ( c-addr u -- true | c-addr u false )
   s" --limit" option-is if bd bd-limit true else all-number then
@@ -105,12 +109,12 @@ end-structure
 : build-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then
   build-path ?exit  build-flag ?exit  build-number ?exit  2drop usage ;
-: library-arg ( c-addr u -- ) bd bd-library 2@ nip if usage then  bd bd-library 2! ;
+: library-arg ( c-addr u -- )
+  2dup dotted-gap? if usage then  msg-new bd bd-asked held-more ;
 : absent-arg? ( a-addr -- flag ) 2@ nip 0= ;
 : ?line-whole ( -- )
-  bd bd-library absent-arg?  bd bd-source absent-arg? or  bd bd-dir absent-arg? or
-  if usage then
-  bd bd-library 2@ dotted-gap? if usage then ;
+  bd bd-asked @ 0=  bd bd-source absent-arg? or  bd bd-dir absent-arg? or
+  if usage then ;
 : build-line ( -- )
   begin next-arg dup while
     2dup minus? if build-option else library-arg then repeat 2drop
@@ -181,7 +185,8 @@ end-structure
 : file-there ( s -- ) string-text 2dup answer-file -rot there!  folders-there ;
 : dir-only ( -- list ) folder mk-string 0 box list-cons ;
 
-\ ---- The headers: a copy reads them, from LIB on, a module after all that it imports.
+\ ---- The headers: a copy reads them, from the first LIB on, a module after all that it
+\ imports.
 \ Its message: `ok N`, then for each module a line `NAME header? textbytes imports` with
 \ `NAME marks` for each import, and the text; or `no STATUS` and why.
 : name-byte? ( c -- flag )   \ of a file's name, and of a field of the message
@@ -201,6 +206,17 @@ end-structure
   exit-undecided status-fail ;
 : below-named ( name folder-addr folder-u ending-addr ending-u -- s )
   2>r msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
+\ What --as-stage0 is for: the three libraries that a stage 0 of Lean's makers compiles.
+\ (Lake is another; a build of it as they do it has not been tried.) Each module met is
+\ asked, as one of those libraries could import another's.
+: stage0-built? ( c-addr u -- flag )
+  [char] . before-char {: a u :}
+  a u s" Init" compare 0=  a u s" Std" compare 0= or  a u s" Lean" compare 0= or ;
+: ?as-stage0 ( name -- )
+  runtime-stage0? 0= if drop exit then
+  dup spelled stage0-built? if drop exit then
+  s" --as-stage0 is for Init, Std and Lean alone, and not for " msg-new swap msg-name+
+  exit-malformed status-fail ;
 : source-of ( name -- s ) bd bd-source 2@ s" .lean" below-named ;
 : met-mark ( name -- n ) bd bd-met nmap-number ;
 : mark-met! ( n name -- ) bd bd-met nmap-number! ;
@@ -228,9 +244,10 @@ defer walk ( name -- )
   enough? 0= if text imports module? name module. then  2 name mark-met! ;
 :noname ( name -- )
   enough? over met-mark 2 = or if drop exit then
-  dup ?no-circle  dup ?plain-module  1 over mark-met!
+  dup ?no-circle  dup ?plain-module  dup ?as-stage0  1 over mark-met!
   dup header-read walk-over ; is walk
-: walk-all ( -- ) bytes-new  bd bd-library 2@ dotted walk ;
+: walk-all ( -- )
+  bytes-new  bd bd-asked @ [: string-text dotted walk ;] array-each ;
 : headers-read ( k slab -- )
   nip {: slab :}  ['] walk-all catch ?dup if
     status-of-throw s" no " msg-new swap msg-u+ s\" \n" msg+ el el-why @ string-of msg+
@@ -622,7 +639,6 @@ defer walk ( name -- )
 : t-module ( k -- )
   dup item it-printed @ string-of .printed
   dup done? if t-built else t-not-accepted then ;
-: j-flag ( flag key-addr key-u -- ) jw jw-key 0<> jw jw-bool ;
 : j-built ( k -- )
   dup not-proved+  j-what-it-has  mod dup mod-examples @ s" examples" j-n
   dup mod-on-others @ s" examplesOnOtherAxioms" j-n
@@ -650,14 +666,20 @@ defer walk ( name -- )
   ."  their examples and messages are that run's" cr ;
 : .changed ( s -- )
   ." changed or gone since this run accepted it: " string-text .text cr ;
-\ Whether --limit ended the list before MODULE itself, which comes last.
-: cut-by-limit? ( -- flag ) bd bd-library 2@ dotted dup met-mark swap dec 0= ;
+\ The first LIB that --limit left out; each comes after all that it imports.
+: left-one ( s -- s | 0 ) dup string-text dotted dup met-mark swap dec if drop 0 then ;
+: left-out ( -- s | 0 ) bd bd-asked @ ['] left-one array-first ;
+: worded ( s v -- s' ) >r s"  " msg+  r> string-text msg+ ;
+: asked$ ( -- s )   \ (a module's name has no blank)
+  s" " msg-new  bd bd-asked @ ['] worded array-each ;
+: asked-for ( xt -- )   \ xt ( c-addr u -- ) on these names, with a blank between
+  asked$ {: xt s :}  s string-text 1 /string xt execute  s dec ;
 : .option ( s -- ) ."  -D " string-text .text ;
 : .what ( -- )
-  ." asked for: " bd bd-library 2@ .text
+  ." asked for: " ['] .text asked-for
   el el-defines @ ?dup if ." , with" ['] .option array-each then cr
-  cut-by-limit? if
-    ." stopped by --limit: " bd bd-library 2@ .text ."  itself was not built" cr then ;
+  left-out ?dup if
+    ." stopped by --limit: " string-text .text ."  itself was not built" cr then ;
 : .on-others ( -- )
   cli-not-proved @ ?dup if ." constants resting on another axiom: " .decimal cr then ;
 : .modules# ( -- )
@@ -669,9 +691,9 @@ defer walk ( name -- )
   .modules#  .where-from  cli-not-proved-noted .way-line ;
 : j-build ( -- )
   j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
-  seeds-word s" seeds" j-text ;
+  seeds-word s" seeds" j-text  j-stage0 ;
 : j-ending ( -- )
-  cut-by-limit? s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
+  left-out s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
   unrecorded dup if s" noRecords" j-text else 2drop then ;
 \ (With own seeds under a name of its own, as in a file's report: elab.fs's j-taken#.)
 : j-modules# ( -- )
@@ -679,7 +701,7 @@ defer walk ( name -- )
     0 s" accepted" j-n  s" acceptedWithSeeds" else s" accepted" then j-n
   taken# s" taken" j-n ;
 : j-end ( -- )
-  j-build  bd bd-library 2@ s" library" j-text  el el-defines @ s" options" j-strings
+  j-build  [: s" library" j-text ;] asked-for  el el-defines @ s" options" j-strings
   j-ending  j-modules#
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
@@ -738,7 +760,12 @@ defer walk ( name -- )
   ?seeds-compared  seeds-unnamed? if unnamed-refused else 2drop then ;
 : seeds-asked ( c-addr u xt -- )   \ xt ( -- ) says which they are, in the report as text
   >r ?seeds-named  r> json? if drop else execute then ;
-: ?build-seeds ( -- ) s" no module file is made" ['] .seeds-said seeds-asked ;
+: .as-stage0 ( -- )
+  runtime-stage0? 0= if exit then
+  ." AS STAGE 0 (--as-stage0): Lean's code is told that it is the older Lean that "
+  ." compiles a release: it takes any constant for the name of a syntax" cr ;
+: .what-runs ( -- ) .seeds-said .as-stage0 ;
+: ?build-seeds ( -- ) s" no module file is made" ['] .what-runs seeds-asked ;
 : run-ready ( -- )
   build-line  ?can-copy  run-numbered al al-run @ output-run!  json-tools-made ;
 \ (Before the first module as well as at the end: a library can take hours.)

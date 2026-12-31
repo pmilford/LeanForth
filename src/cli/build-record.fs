@@ -31,7 +31,8 @@
 \   record-alone? ( c-addr u r -- flag )  or, for a reader of a folder, begun with a name
 \       alone (rc-name): the text is a whole record of that module, by any LeanForth and
 \       from any source; nothing that it names is asked. rc-own-seeds then says whether
-\       it was made with seeds that LeanForth does not know
+\       it was made with seeds that LeanForth does not know, rc-stage0 whether as by a
+\       stage 0
 \   record-part? ( c-addr u k r -- flag )  these bytes are its k-th part's
 \   record-sum? ( c-addr u k r -- flag )  this is its k-th part's sum
 \   record-parts ( sums lengths r -- )  or: the parts made in this run (taken)
@@ -69,6 +70,7 @@ begin-structure /record
   field: rc-keys            \ an Array of Strings
   field: rc-found           \ a String, or 0
   field: rc-own-seeds       \ true: made with seeds that LeanForth does not know
+  field: rc-stage0          \ true: with `build --as-stage0`
   field: rc-status          \ how the file's process ended
   field: rc-examples        \ how many examples that says that it judged,
   field: rc-on-others       \ and how many rest on an axiom that is not one of Lean's
@@ -91,11 +93,14 @@ end-structure
 : j-array ( xt array key-addr key-u -- )   \ xt ( x -- ) writes one
   jw jw-key jw jw-open-array  ?dup if swap array-each else drop then  jw jw-close-array ;
 : j-held ( s -- ) string-text jw jw-string ;
+: j-flag ( flag key-addr key-u -- ) jw jw-key 0<> jw jw-bool ;
+\ (Only when it is so: what is made without it has the record that it always had.)
+: j-stage0 ( -- ) runtime-stage0? if true s" asStage0" j-flag then ;
 : j-strings ( array|0 key-addr key-u -- ) 2>r ['] j-held swap 2r> j-array ;
 : ours-said ( -- )
   s" leanforth-module" s" format" j-text  s" 0.1" s" version" j-text
   s" 4.35.0" s" lean" j-text  own-sum s" leanforth" j-text
-  seeds-word s" seeds" j-text ;
+  seeds-word s" seeds" j-text  j-stage0 ;
 : head-said ( r -- )
   bytes-new  ['] byte+ jw jw-start  jw jw-open-object  ours-said
   dup rc-name @ string-text s" module" j-text
@@ -140,6 +145,9 @@ end-structure
   dup rc-name @ string-text c" module" member-is? 0= ?bad
   s" own" c" seeds" member-is?  dup s" known" c" seeds" member-is? or 0= ?bad
   swap rc-own-seeds ! ;
+: stage0-read ( r -- )   \ (not there, or true)
+  c" asStage0" 0 seen-json json-find
+  if seen-json json-kind@ json-true <> ?bad true else false then  swap rc-stage0 ! ;
 : verdict-read ( r -- )
   c" status" 0 at-least-u dup whole-status? 0= ?bad over rc-status !
   c" examples" 0 at-least-u over rc-examples !
@@ -150,7 +158,7 @@ end-structure
   ['] opened-said c" opened" array-at seen-json json-each drop ;
 : record-read ( r -- )
   dup rc-found @ string-text seen-json json-parse ok? 0= ?bad  format-read
-  dup whose-read  dup verdict-read  files-read ;
+  dup whose-read  dup stage0-read  dup verdict-read  files-read ;
 : lists-new ( r -- )
   mk-empty-array over rc-sums held!  mk-empty-array over rc-lengths held!
   mk-empty-array swap rc-opened held! ;

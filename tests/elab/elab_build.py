@@ -8,7 +8,7 @@ parts is compared with the one that Lean ships, and LEAN_PATH names a folder wit
 these names, which must not matter. Then on private copies of the first five sources: parts that
 somebody deletes or writes over while the build runs change nothing in the modules after them; a
 second build takes every module from the first one's records and checks it again, and one that was
-ended goes on; a
+ended goes on; a constant for the name of a syntax is taken with --as-stage0 alone; a
 text that a file includes is asked for in the folder of sources that is given; a file with a wrong theorem is not written, what imports it is not tried, what came before stays.
 A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
 is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
@@ -40,6 +40,11 @@ structure System.FilePath where
   toString : String
 instance : CoeTail String System.FilePath := ⟨System.FilePath.mk⟩
 instance : Coe String System.FilePath := ⟨System.FilePath.mk⟩
+"""
+STAGE0 = """prelude
+import Init.Prelude
+theorem notASyntax : True := True.intro
+@[macro notASyntax] def unchanged : Lean.Macro := fun stx => pure stx
 """
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 
@@ -224,6 +229,18 @@ def main():
         record = json.loads((folder / "Inc.json").read_text())
         expect(f"its record: {record['opened']}", [file["name"] for file in record["opened"]] == ["./inc.txt"]
                and not module_validator.errors(record))
+
+        # A constant taken for the name of a syntax: as a stage 0 of Lean does, and only then. In one folder, one after
+        # the other: what was made in the one way is not taken over in the other.
+        source, folder = copied("stage0"), top / "stage0-out"
+        (source / "Init.lean").write_text(STAGE0)
+        for more, wanted, taken in (("--as-stage0",), 0, 0), (("--as-stage0",), 0, 2), ((), 1, 0):
+            status, lines = build("Init", source, folder, *more)
+            told, last = {line["module"]: line for line in lines[:-1]}, lines[-1]
+            expect(f"a constant for a syntax, {' '.join(more) or 'without the option'}: status {status}, {last}",
+                   status == wanted and last["taken"] == taken and last.get("asStage0", False) == bool(more)
+                   and ("invalid syntax node kind" in told["Init"]["printed"]) == (not more))
+        expect("and Init.Prelude is Lean's in both ways", not compared(folder, ["Init.Prelude"]))
 
         # Examples on another axiom are counted, not what else of the file rests on one.
         source, axiom = copied("cheated"), "prelude\nimport Init.Prelude\naxiom {0} : False\ntheorem by_{0} : False := {0}\n"

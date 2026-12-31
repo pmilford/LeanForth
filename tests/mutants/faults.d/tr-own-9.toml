@@ -1,0 +1,75 @@
+# Planted faults of branch tr-own-9 (docs/design/OWN_CIRCLE.md).
+
+[[fault]]
+id = "build-first-library-alone"
+file = "src/cli/build.fs"
+old = '''bd bd-asked @ [: string-text dotted walk ;] array-each ;'''
+new = '''bd bd-asked @ 0 array-uget-borrowed string-text dotted walk ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "build Init Std Lean builds Init, with status 0"
+
+[[fault]]
+id = "build-limit-first-alone"
+file = "src/cli/build.fs"
+old = '''bd bd-asked @ ['] left-one array-first ;'''
+new = '''bd bd-asked @ 0 array-uget-borrowed left-one ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "--limit left out the second library, and the report does not say so"
+
+[[fault]]
+id = "build-stage0-unrecorded"
+file = "src/cli/build-record.fs"
+old = '''  seeds-word s" seeds" j-text  j-stage0 ;'''
+new = '''  seeds-word s" seeds" j-text ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build without --as-stage0 takes over modules made with it"
+
+[[fault]]
+id = "build-stage0-unsaid"
+file = "src/cli/build.fs"
+old = '''.seeds-said .as-stage0 ;'''
+new = '''.seeds-said ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report of --as-stage0 does not begin with it"
+
+[[fault]]
+id = "build-stage0-json-unsaid"
+file = "src/cli/build.fs"
+old = '''  seeds-word s" seeds" j-text  j-stage0 ;
+: j-ending'''
+new = '''  seeds-word s" seeds" j-text ;
+: j-ending'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "with --json nobody learns of --as-stage0"
+
+[[fault]]
+id = "build-stage0-for-any"
+file = "src/cli/build.fs"
+old = '''dup ?plain-module  dup ?as-stage0'''
+new = '''dup ?plain-module'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Mathlib built as if by a stage 0: files that Lean refuses are accepted"
+
+[[fault]]
+id = "build-stage0-late"
+file = "src/cli/build.fs"
+old = '''  run-ready  keeping-begun  ['] seeds-loaded part-seeds during'''
+new = '''  run-ready  runtime-stage0? false runtime-stage0!  keeping-begun  ['] seeds-loaded part-seeds during  runtime-stage0!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "Lean keeps the answer that it got as the seeds were loaded: --as-stage0 changes nothing, and the report says that it is on"
+
+[[fault]]
+id = "seeds-stage0-uncounted"
+file = "src/cli/seeds.fs"
+old = '''  ss ss-record rc-stage0 @ if 1 ss ss-stage0 +! then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/seeds.fs"
+reason = "seeds from files made with --as-stage0 are told as if nothing were special"
+
+[[fault]]
+id = "record-stage0-any"
+file = "src/cli/build-record.fs"
+old = '''json-kind@ json-true <> ?bad true else'''
+new = '''json-kind@ drop true else'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a record with asStage0 false, which no build writes, counts as one"

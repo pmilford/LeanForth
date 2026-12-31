@@ -111,7 +111,7 @@ T{ s" init.seed" closed?  s" std.seed" closed?  s" lean.seed" closed? -> true tr
 \ The same as data.
 T{ s" --json" made -> 0 }T
 T{ s\" {\"format\":\"leanforth-seeds\",\"version\":\"0.1\",\"seeds\":\"known\",\"dumper\":\"" said?
-   s\" \"modules\":2,\"builtHere\":2,\"withOwnSeeds\":0," said?  s" firstNotBuiltHere" said?
+   s\" \"modules\":2,\"builtHere\":2,\"withOwnSeeds\":0,\"asStage0\":0," said?  s" firstNotBuiltHere" said?
    s\" {\"name\":\"init.seed\",\"sha256\":\"" said?  s\" \"known\":true},{\"name\":\"seeds.index\"" said?
    -> true true false true true }T
 
@@ -123,7 +123,7 @@ s" rm " s" A/One.json" in-lib quoted s+ shell
 T{ s" of 2 modules; built here, as their records say: 1; not built here, the first: A.One" told -> true }T
 s" rm " s" Base.json" in-lib quoted s+ shell
 T{ s" records say: 0; not built here, the first: Base" told -> true }T   \ (the first alone)
-T{ s" --json" made  s\" \"builtHere\":0,\"withOwnSeeds\":0,\"firstNotBuiltHere\":\"Base\"" said? -> 0 true }T
+T{ s" --json" made  s\" \"builtHere\":0,\"withOwnSeeds\":0,\"asStage0\":0,\"firstNotBuiltHere\":\"Base\"" said? -> 0 true }T
 records-put
 \ A file whose name is an ending alone counts too, and no record can be of it.
 s" nameless" s" .olean" in-lib spit
@@ -147,6 +147,9 @@ T{ s" not built here, the first: Base" told -> true }T
 \ Made with own seeds: said.
 seeds-own made-with !  :noname base-record base-is ; in-context  seeds-known made-with !
 T{ s" records say: 2 (with own seeds: 1)" told -> true }T
+\ Made as by a stage 0: said.
+:noname true runtime-stage0! base-record base-is ; in-context
+T{ s" records say: 2 (as by a stage 0 of Lean: 1)" told  s" --json" made  s\" \"asStage0\":1," said? -> true 0 true }T
 base-json base-is
 \ A file that is not below DIR, or is no first part, is no module of it.
 :noname ( -- flag ) right  s" pin-init.seed" scratch-file [: 2drop s" -" ;] file-noted
@@ -210,7 +213,7 @@ T{ throwing s" internal fault" stops -> 5 true false false }T
 T{ dying s" error: " stops -> 5 true false false }T
 \ (A seed that is not there, though Lean said nothing; one half written, with its .new.)
 :noname ( -- flag ) 0 seed-put 1 seed-put  s" x" s" lean.seed.new" in-new spit true ; constant two-only
-T{ two-only s" the dump did not write '" stops -> 5 true false false }T
+T{ two-only s" the dump did not write '" s" lean.seed" in-new s+ s" '" s+ stops -> 5 true false false }T
 \ (The known seeds, by their hashes, of which the maker of the index refuses one.)
 :noname ( -- flag ) right  s" no seed" s" init.seed" in-new spit ; constant no-seed
 create right-pin sha-digest-bytes allot   0 seed-pin right-pin sha-digest-bytes move
@@ -276,7 +279,7 @@ both-gone
 T{ s" " made  left?  s" cannot make a seed read-only: " said? -> 4 false false true }T
 :noname ( c-addr u mode -- 0 ) drop 2drop 0 ; ' name-mode! replace-word
 :noname ( -- s ) s" none/dump_ir.lean" msg-new ; ' dumper-name replace-word
-T{ s" " made  left?  s" cannot read LeanForth's own file '" said? -> 4 false false true }T
+T{ s" " made  left?  s" cannot read LeanForth's own file 'none/dump_ir.lean'" said? -> 4 false false true }T
 :noname ( -- s ) s" scripts/dump_ir.lean" msg-new ; ' dumper-name replace-word
 \ Ctrl-C while the parent works: nothing is left either. (The last test: the double stays.)
 variable cuts

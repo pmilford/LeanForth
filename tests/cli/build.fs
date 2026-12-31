@@ -43,8 +43,9 @@ set-current
 bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
 variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
+variable stage0-then   \ what Lean's code would have been told as the seeds were loaded
 \ (It tells their bytes too, which are others when the seeds are.)
-:noname ( -- ) seeds-kind @ seeds-noted
+:noname ( -- ) runtime-stage0? stage0-then !  seeds-kind @ seeds-noted
   s" init.seed" seeds-kind @ seeds-own = if s" own" else s" known" then bytes-used ;
 ' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
@@ -66,6 +67,7 @@ variable to-slab
   n 0 ?do a u i ending fixture-part say loop  units-said 2@ say ;
 : sends-with ( status "name" -- ) parse-name 1 s" words" parts-sent ;
 : sends ( "name" -- ) 0 sends-with ;
+: told-stage0 ( u8 -- ) 1 = if s" sends Base" else s" 1 ends no" then evaluate ;
 : sends-five ( "name" -- ) 0 parse-name 5 s" ok" parts-sent ;
 : ends ( status "why" -- )   \ with that status and no parts
   say-n 0 say-n parse-name dup say-n s\" \n\n" say say ;
@@ -199,6 +201,13 @@ T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" asked for: One, with -D x.y=1 -D 
    s\" one of Lean's three: 4; such axioms declared here: P, Q, p, q\n" said? -> 0 true true true }T
 T{ s" One --limit 2" built  s" stopped by --limit" said?  s\" asked for: One\n" said? -> 0 false true }T
 T{ s" One --strict-axioms" built -> 6 }T
+\ Several modules: each with what it imports, and nothing twice; the first that --limit left out.
+T{ s" One Parted One" built  s" modules: 3; accepted and written: 3;" said?  s\" asked for: One Parted One\n" said?
+   s" One.olean" there?  s" Parted.olean" there? -> 0 true true true true }T
+T{ s" One Parted --limit 2" built  s\" stopped by --limit: Parted itself was not built\n" said?
+   s" One.olean" there?  s" Parted.olean" there? -> 0 true true false }T
+T{ s" Parted One --json" built  s\" \"library\":\"Parted One\",\"options\":[],\"stoppedByLimit\":false" said?
+   s" asStage0" said? -> 0 true false }T
 \ What the report tells beside the constants: none that rests on another axiom, those that
 \ passed the relaxed check, second proofs, and examples, of which only the file's word is there.
 s\" - Base\nsends Free" s" Free" source   s\" - Base\nsends Marked" s" Marked" source
@@ -449,6 +458,20 @@ s\" -\nsends Base" s" Base" source
 : as-first ( -- )   \ the sources
   s\" -\nran Base sends Base" s" Base" source  s\" - Base\nran One sends One" s" One" source
   s\" - Base\nran Two sends Fine" s" Two" source  s\" - One Two\n1 ends last" s" All" source ;
+\ --as-stage0: Lean's code is told so from before the seeds are loaded, also in a file's own
+\ process; the report says it, and the record. A run without it takes nothing over from there.
+s\" -\n0 box internal-is-stage0 told-stage0" s" Init" source
+: init-record ( -- c-addr u ) s" Init.json" out-file slurp-file ;
+T{ s" Init --as-stage0" built  stage0-then @ 0<>  s\" AS STAGE 0 (--as-stage0): " said?
+   init-record s\" \"seeds\":\"known\",\"asStage0\":true,\"module\":\"Init\"" holds -> 0 true true true }T
+T{ s" Init --as-stage0" rebuilt  s" elaborated in this run: 0; taken from an earlier run: 1." said? -> 0 true }T
+T{ s" Init" rebuilt  stage0-then @  s" Init: not accepted (status 1): no" said?  s" AS STAGE 0" said? -> 1 0 true false }T
+T{ s" Init --as-stage0 --json" built  s\" \"seeds\":\"known\",\"asStage0\":true,\"library\":\"Init\"" said? -> 0 true }T
+T{ s" Base" built drop  s" Base.json" out-file slurp-file s" asStage0" holds -> false }T
+\ Not for a module of any other library, asked for or imported.
+s\" - Base\nsends One" s" Std" source  s\" -\nsends Base" s" Stdx" source
+T{ s" Init Stdx --as-stage0" built  s" --as-stage0 is for Init, Std and Lean alone, and not for Stdx" said?  s" Init.olean" there?
+   s" Std --as-stage0" built  s" and not for Base" said? -> 4 true false 4 true }T
 \ When LeanForth's source is not known to be the one that runs, no record is written, and that is
 \ said before the first module too.
 : before-first ( -- c-addr u ) printed 2@ 2dup s" Base: " search drop nip - ;
@@ -630,6 +653,9 @@ T{ :noname s" 1" s" 1" opened-fit? ; in-context  :noname s" 2" s" 1" opened-fit?
   json-tools-made seeds-noted  record-text s" M" alone?  rec rc-own-seeds @ ;
 T{ :noname seeds-known alone-own ; in-context  :noname seeds-own alone-own ; in-context -> true false true true }T
 T{ :noname tools-made record-text s" N" alone? ; in-context -> false }T
+: alone-stage0 ( flag -- flag stage0? )
+  tools-made  runtime-stage0!  record-text s" M" alone?  rec rc-stage0 @ ;
+T{ :noname true alone-stage0 ; in-context  :noname false alone-stage0 ; in-context -> true true true false }T
 : sums-asked ( -- f1 f2 )
   tools-made  record-text s" M" alone? drop
   s" a" a-sum 0 rec record-sum?  s" b" a-sum 0 rec record-sum?  rec record-free ;
@@ -644,6 +670,8 @@ T{ :noname s" leanforth-module" s" leanforth-modulo" alone-with? ; in-context
    :noname s\" \"known\"" s\" \"none\"" alone-with? ; in-context
    :noname s\" \"known\"" s\" \"own\"" alone-with? ; in-context
    :noname s" {" s" [" alone-with? ; in-context -> false false false true false }T
+T{ :noname s\" \"module\"" s\" \"asStage0\":false,\"module\"" alone-with? ; in-context
+   :noname s\" \"module\"" s\" \"asStage0\":true,\"module\"" alone-with? ; in-context -> false true }T
 T{ :noname tools-made record-text 4 - s" M" alone? ; in-context  :noname tools-made s" " save-mem s" M" alone? ; in-context
    -> false false }T
 
@@ -756,9 +784,8 @@ T{ s\" no 4\nwhy" headers-say  s" " headers-say -> 4 true 5 true }T
 : line-says ( args-addr args-u why-addr why-u -- n flag )
   2>r out-gone line{ words+ args!  ['] build-said in-context  2r> said? ;
 T{ s" Base" s" usage: build " line-says  s" Base --source x" s" usage: build " line-says
-   s" --source x -o y" s" usage: build " line-says  s" Base Base --source x -o y" s" usage: build " line-says
-   -> 4 true 4 true 4 true 4 true }T
-T{ s" Base. --source x -o y" s" usage: build " line-says  s" A..B --source x -o y" s" usage: build " line-says
+   s" --source x -o y" s" usage: build " line-says -> 4 true 4 true 4 true }T
+T{ s" Base. --source x -o y" s" usage: build " line-says  s" Base A..B --source x -o y" s" usage: build " line-says
    -> 4 true 4 true }T
 T{ s" Base --source x -o y --limit 0" s" usage: build " line-says
    s" Base --source x -o y --kept z" s" usage: build " line-says -> 4 true 4 true }T

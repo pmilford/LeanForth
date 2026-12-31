@@ -191,9 +191,13 @@
      ],
      "description": "which seeds, as in a file's report"
     },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
+    },
     "library": {
      "type": "string",
-     "description": "the module named on the command line"
+     "description": "the modules named on the command line, with a blank between"
     },
     "options": {
      "type": "array",
@@ -298,6 +302,10 @@
       "other"
      ],
      "description": "which seeds, as in a file's report (elab-report-0.1.schema.json); other only beside stopped: no module file is made with seeds that nobody named"
+    },
+    "asStage0": {
+     "const": true,
+     "description": "Lean's code was told that it is the older Lean that compiles a release (--as-stage0); only there when it is so"
     },
     "stopped": {
      "type": "string",
