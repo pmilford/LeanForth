@@ -277,3 +277,11 @@ old = '''child-of leaf-text ?one-token word-out  k ;'''
 new = '''child-of leaf-text word-out  k ;'''
 test = "$GFORTH tests/text/program-words.fs"
 reason = "a command whose word has a blank is written as two words"
+
+[[fault]]
+id = "program-closes-late"
+file = "src/text/open.fs"
+old = '''  context-sealed? abort" open.fs: closes after context-new"  swap cells + ! ;'''
+new = '''  swap cells + ! ;'''
+test = "$GFORTH tests/text/programs.fs"
+reason = "what closes a bracket can be changed while tasks run that share it"
