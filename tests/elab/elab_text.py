@@ -366,9 +366,9 @@ def main():
         expect("with a library's data the older reader has the text", status == 4 and "FINAL" not in output and "usage: check [--lean-path" not in output, output)
 
     def judged(output):
-        """What a final run says of the declarations: not where the file lies, nor what it read."""
+        """What a final run says of the declarations: not where the file lies, what it read, or (of a text alone) what they state."""
         report = output.partition("---- LeanForth's report ----\n")[2]
-        return [line for line in report.splitlines() if not line.startswith(("Can change", "rested on", "Gforth ", "the checker ran", "(The number"))]
+        return [line for line in report.splitlines() if not line.startswith(("Can change", "rested on", "Gforth ", "  ", "the checker ran", "(The number"))]
 
     def one_verdict(folder, name, status, says, commands, head=""):
         """One content by check, by elab --final, and by elab --final of the Lean file: one status, one report."""

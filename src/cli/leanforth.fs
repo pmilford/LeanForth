@@ -470,7 +470,8 @@ end-structure
 defer cli-statement. ( d -- )   \ a line of what it says, of a text's own
 ' drop is cli-statement.
 : cli-verdict ( d -- )
-  dup cli-name. ." : " dup cli-verdict. dup cli-not-proved. cr  dup cli-statement.
+  dup cli-name. ." : " dup cli-verdict. dup cli-not-proved. cr
+  cli-text-file? if dup cli-statement. then
   dup decl-accepted? if drop else cli-why. then ;
 \ A declaration the stopped run never reached: verdict not checked, said
 \ so that it cannot be read as skipped, the verdict of an unsafe or

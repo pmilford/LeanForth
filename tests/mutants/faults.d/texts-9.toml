@@ -616,6 +616,14 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "every Lean file with an initialize has status 7"
 
 [[fault]]
+id = "old-text-statement-of-export"
+file = "src/cli/leanforth.fs"
+old = '''  cli-text-file? if dup cli-statement. then'''
+new = '''  dup cli-statement.'''
+test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py ExitCodes.test_0_accepted"
+reason = "the report of an export has lines that the manual does not name, and a reader of it breaks"
+
+[[fault]]
 id = "inits-shape"
 file = "src/bridge/inits.fs"
 old = '''  dup two-fields? if pair-parts ['] name-shaped? 2each and 0= else drop true then ;'''

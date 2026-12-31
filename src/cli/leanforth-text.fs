@@ -115,11 +115,11 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 : cli-elab-fuel-set ( -- )
   cli-state opt-elab-fuel-given @ if cli-state opt-elab-fuel @ else lf-meta-default-budget
   then lf-elab-fuel! ;
-: cli-older-note ( -- )   \ first of all, which reader it is
+: cli-old-text-note ( -- )   \ first of all, which reader it is
   c" an older text, read by the older reader; below each verdict, what it says" cli-note
   cli-library-file nip if cli-unchecked-note then ;
 :noname ( -- )
-  cli-older-note  cli-steps? lf-steps-record! cli-elab-fuel-set
+  cli-old-text-note  cli-steps? lf-steps-record! cli-elab-fuel-set
   lfc-fresh cli-text-loaded ok? if cli-elab-note cli-text-lines ck-check
   then cli-text-report ;
 is cli-text-run
