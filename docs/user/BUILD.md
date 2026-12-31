@@ -57,6 +57,7 @@ The four `-D` are those with which Lean's own build makes its library. Without t
 | `--max-seconds N`, `--max-memory MB`, `--free MB` | limits for each file's process, as in [`elab --all`](ELAB.md#many-files-in-one-run). There is none by itself: without `--max-seconds` a file that never ends holds the build for ever |
 | `--strict-axioms` | status 6 when an accepted constant rests on an axiom other than `propext`, `Classical.choice` and `Quot.sound` (`Init.Prelude` declares `sorryAx`, so any build of `Init` does) |
 | `--json` | one line of JSON for each module and one at the end ([schema](../../schemas/build-0.1.schema.json)) |
+| `--loaders N` | N threads read the module files behind a file's imports at once ([ELAB.md](ELAB.md#reading-the-module-files)) |
 | `--no-machine-code` | the checker runs as Forth |
 
 **Status:** 0 when every module was accepted and written; else the worst that happened: 1 refused by Lean or by the kernel, 2 not supported or not tried,
