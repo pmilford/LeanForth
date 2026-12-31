@@ -335,7 +335,8 @@ def lists(expect, tree, schemas):
     run = tree.elab("Sibling.lean")
     expect(f"an axiom behind a sibling's constructor: status 2 ({run.returncode}), and why",
            run.returncode == 2 and "prove one theorem over different axioms" in run.stdout)
-    # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029.
+    # A module that can be in no view hides from the question what the file reaches: E1 of the review of ADR 0029. (The index that the
+    # first process made refuses the module whole, whatever the file uses of it.)
     tree.compiled("PD", PARTS)
     data = bytearray((tree.folder / "lib/PD.olean").read_bytes())
     expect("PD.olean is as the pinned Lean writes it", len(data) == PARTS_SIZE and data[PARTS_BYTE] == 0)
@@ -344,7 +345,7 @@ def lists(expect, tree, schemas):
     (tree.folder / "Hidden.lean").write_text("import T2\nimport T1\nimport PD\ntheorem u : 1 + 1 = 2 := tw\n")
     run = tree.elab("Hidden.lean")
     expect(f"a module whose parts disagree beside two proofs: status 2 ({run.returncode}), and why",
-           run.returncode == 2 and "prove one theorem over different axioms is not known" in run.stdout
+           run.returncode == 2 and "is not in this run's index, or its parts differ" in run.stdout
            and "accepted" not in run.stdout.replace(SAID, ""))
     asked = {"Good.lean": 0, "Sorry.lean": 6, "Wrong.lean": 1, "Exits.lean": 2, "Two.lean": 2, "Hidden.lean": 2}
     (tree.folder / "list").write_text("".join(f"{file}\n" for file in asked))

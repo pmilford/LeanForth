@@ -48,6 +48,8 @@
 \   no-base ( -- c-addr u )  and for one whose process to go on from is gone
 \   attempts-end ( -- )  the chain ended; attempts-ended ( ms -- copy | 0 )  the first of
 \       it, when it ended by itself (helper-ended)
+\   misled-text ( -- c-addr u )  and for one that what earlier attempts needed stood in
+\       the way of: the chain has to be begun anew for it (attempts-end, attempts-begun)
 \ The first of the waiting processes learns from each attempt that it made a copy for
 \ (cli/warm-learn.fs).
 \ State: two context records, wa and ap.
@@ -134,7 +136,8 @@ end-structure
   nip  false wa wa-keeps !  learning-begun  dup text-run learned-told ;
 \ ... and in a copy of the process that ran the text and keeps it: only what comes after.
 : attempt-ended ( item slab -- )
-  nip  false wa wa-keeps !  true wa wa-same !  elab-first-goes-on ;
+  nip  false wa wa-keeps !  true wa wa-same !  dup elab-first-goes-on
+  misled? if learned-told else drop then ;
 \ In one that others can go on from: the hook does not come back, unless Lean could not
 \ run the text at all.
 : helper-now ( -- )   \ this process is what was the next one
@@ -281,11 +284,13 @@ end-structure
   wa wa-alone cell-take {: beside :}
   chain-made ?room  way-ms wa wa-steps @ 1- chain-asked drop
   beside if alone-begun then  way-answered 0= if alone-stopped then ;
-\ What the attempts need for the first time is made here for the next ones, when the answer
-\ is told: in the first of the waiting processes alone, whose session has nothing of a text.
+\ What the attempts need for the first time is made here for the next ones, when the
+\ answer is told: in the first of the waiting processes alone, whose session has nothing
+\ of a text.
 : ?learn ( -- ) wa wa-learns @ if learn then ;
 : question-answered ( c-addr u -- )
-  question-read  wa wa-alone @ alone-asked = if alone-told ?learn exit then
+  question-read  learned-none
+  wa wa-alone @ alone-asked = if alone-told ?learn exit then
   alone-stopped  wa wa-steps @ if handed-down exit then
   wa wa-keep @ if base-made else attempt-made ?learn then ;
 

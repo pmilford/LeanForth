@@ -1,24 +1,33 @@
-\ What an attempt of bin/leanforth warm needed and its waiting process did not have, made
-\ ready there for the next attempts (docs/user/WARM.md; docs/design/SPEED_AFTER_LOADING.md,
-\ step 4): Lean's functions, which are compiled at their first use, and the constants of
-\ the imports that the kernel's session here was given. Else each attempt does it again.
-\ Untrusted, and only on the side that runs code: no verdict rests on this session.
+\ What an attempt of bin/leanforth warm needed and its waiting process did not have,
+\ made ready there for the next attempts (docs/user/WARM.md;
+\ docs/design/SPEED_AFTER_LOADING.md, step 4): Lean's functions, which are compiled at
+\ their first use, and the constants of the imports that the kernel's session here was
+\ given. Else each attempt does it again. Untrusted, and only on the side that runs
+\ code: no verdict rests on this session.
 \
-\ An attempt runs the code of its text, so what it says is not believed: it hands over
-\ names, and all that a name can do here is what a text that uses it does, to compile a
-\ function of the seeds or to take in a constant of the imports. An unknown name does
-\ nothing. The names are the last part of the attempt's message, which is the text for
-\ the checking process else: a line feed, a line each, "f NAME" a function and "c NAME" a
+\ An attempt runs the code of its text, so what it says is not believed. It hands over
+\ names alone. Of a function of the seeds its body is compiled, which no text can tell
+\ but by the time. A constant is taken into the session when the Environment that the
+\ start file imported has one of that name, as a question of Lean's code would
+\ (ks-apart), which leaves nothing else behind; another name does nothing. One thing a
+\ text can tell: it makes an Environment of its own, with another constant under such a
+\ name, and the session refuses that. Then misled? is true, and cli/warm.fs has it run
+\ again by a process that learned nothing.
+\
+\ The names are the last part of the attempt's message, which is the text for the
+\ checking process else: a line feed, a line each, "f NAME" a function and "c NAME" a
 \ constant, and then "learned BYTES". learned-cut takes them off.
 \
 \ Words (lf-bridge-private, for cli/warm-attempt.fs):
 \   learning-begun ( -- )  in an attempt's copy, before its text: from now on is noted
 \       what is made for the first time
-\   learned-told ( slab -- )  after it: the names at the end of a slab of bytes
-\   learned-cut ( c-addr u -- c-addr u' )  in the waiting process: a message without them;
-\       they are kept for learn, until the next message
-\   learn ( -- )  what they name made ready, for a second at most: this process answers
-\       nobody meanwhile. A THROW leaves it unfit to go on
+\   learned-told ( slab -- )  after it: the names at the end of a slab of bytes, or, when
+\       misled? ( -- flag ), misled-text ( -- c-addr u ) in the place of all that it has
+\   learned-none ( -- )  in the waiting process, before each question: nothing to learn
+\   learned-cut ( c-addr u -- c-addr u' )  a message without the names, which are kept
+\   learn ( -- )  what they name made ready: this process answers nobody meanwhile. It
+\       stops after a second, asked before each function and after each constant that the
+\       kernel takes. A THROW leaves it unfit to go on
 \ A constant whose name its dotted text does not give again (a number in it, a dot in a
 \ part) is not told: it only stays slow.
 \ State: one context record, wl.
@@ -33,12 +42,16 @@ bridge-open
 lf-bridge-private set-current
 5000 constant learn-most        \ functions, and constants, of one attempt
 1000000 constant learn-us
+50000 constant slots-most       \ no constant is learned when the session has so many
+-4138 constant learned-enough   \ THROW code, from the middle of a constant's closure
 begin-structure /wl
   field: wl-noting              \ true: this process is an attempt's
   field: wl-from                \ the slots of the kernel's session before it
   /slab +field wl-bodies        \ the functions compiled since: their records
   /slab +field wl-text          \ the lines cut off
   field: wl-until               \ when to stop, by steady-us
+  field: wl-others              \ ks-others-met# before it
+  field: wl-taught              \ true: this process, or one before it, learned a constant
 end-structure
 /wl context-record: wl
 :noname ( -- ) wl wl-bodies slab-free  wl wl-text slab-free ; context-teardown
@@ -51,7 +64,8 @@ lf-il order+
 ' body-noted is body-met
 order-
 : learning-begun ( -- )
-  1 cells wl wl-bodies units-anew  ks-slots# wl wl-from !  true wl wl-noting ! ;
+  1 cells wl wl-bodies units-anew  ks-slots# wl wl-from !  ks-others-met# wl wl-others !
+  true wl wl-noting ! ;
 : learned+ ( slab c-addr u -- slab ) 2 pick slab-append ?room ;
 : told-line+ ( slab c-addr u kind-addr kind-u -- slab )
   2swap 2>r learned+ 2r> learned+ s\" \n" learned+ ;
@@ -66,17 +80,25 @@ order-
   dup ks-library? if ks-owner ?dup if info-name constant+ then else drop then ;
 : slots+ ( slab -- slab )
   ks-slots# wl wl-from @ learn-most + min wl wl-from @ ?do i slot+ loop ;
+: learned-word ( -- c-addr u ) s" learned " ;
+: bodies+ ( slab -- slab )
+  wl wl-bodies slab-data cells bounds ?do i @ learned-body+ 1 cells +loop ;
+: names-told ( slab -- )
+  dup slab-count {: from :}  s\" \n" learned+  bodies+ slots+
+  dup slab-count from - u>decimal 2>r learned-word learned+ 2r> learned+ drop ;
+: misled? ( -- flag ) wl wl-taught @ ks-others-met# wl wl-others @ <> and ;
+: misled-text ( -- c-addr u ) s" what earlier attempts needed stands in its way" ;
 : learned-told ( slab -- )
-  false wl wl-noting !  dup slab-count {: from :}  s\" \n" learned+
-  wl wl-bodies slab-data cells bounds ?do i @ learned-body+ 1 cells +loop  slots+
-  dup slab-count from - u>decimal 2>r s" learned " learned+ 2r> learned+ drop ;
+  false wl wl-noting !
+  misled? if dup slab-clear misled-text learned+ drop else names-told then ;
 
 \ ---- In the waiting process.
 : bytes-said ( c-addr u -- n | -1 )   \ in the last line
-  2dup s" learned " string-prefix? 0= if 2drop -1 exit then
-  8 /string field-number 0= if -1 then ;
+  2dup learned-word string-prefix? 0= if 2drop -1 exit then
+  learned-word nip /string field-number 0= if -1 then ;
+: learned-none ( -- ) 1 wl wl-text units-anew ;
 : learned-cut ( c-addr u -- c-addr u' )
-  1 wl wl-text units-anew  2dup 10 after-last-char {: a u last last# :}
+  learned-none  2dup 10 after-last-char {: a u last last# :}
   last last# bytes-said {: n :}  u last# - n - {: rest# :}
   a u  n 0< rest# 0< or if exit then
   drop rest#  a rest# + n wl wl-text slab-append drop ;
@@ -84,17 +106,25 @@ order-
 lf-il order+
 : learn-body ( c-addr u -- ) info-find ?dup if made drop then ;
 order-
+\ (Run after each step of the kernel's session, where a THROW leaves it whole.)
+: ?enough ( -- ) late? if learned-enough throw then ;
+: brought ( name -- )   \ taken; the constant and what it needs, or a part of that
+  mk-empty-array swap array-push {: names :}
+  names ['] ks-need-names catch dup if nip then  names dec
+  dup if cl-forget else cl-ok? 0= if cl-forget then then
+  true wl wl-taught !  dup learned-enough <> and throw ;
+: more-slots? ( -- flag ) ks-slots# slots-most < ;
 : learn-constant ( c-addr u -- )
-  mk-empty-array -rot dotted array-push  dup ks-need-names dec  cl-again ;
-\ xt on the name of each line of that kind.
-: kind-each ( kind xt -- )
-  {: kind xt :}  wl wl-text slab-data begin dup late? 0= and while
-    2dup 10 before-char {: line line# :}
-    line# 2 > if line c@ kind = if line line# 2 /string xt execute then then
-    10 after-char repeat 2drop ;
+  dotted dup kenv-finds 0<> more-slots? and if brought else dec then ;
+\ xt ( c-addr u -- ) on the name of each line of that kind.
+: learned-line ( kind xt c-addr u -- kind xt )
+  late? over 3 < or if 2drop exit then
+  {: kind xt a u :}  a c@ kind = if a u 2 /string xt execute then  kind xt ;
+: kind-each ( kind xt -- ) wl wl-text slab-data ['] learned-line lines-each 2drop ;
+: names-asked ( -- ) [char] c ['] learn-constant kind-each ;
 : constants-learned ( -- )
-  file-kenv ?dup 0= if exit then  ks-enter ok? 0= if exit then
-  [char] c ['] learn-constant kind-each  ks-leave ;
+  file-kenv ?dup 0= if exit then  dup ks-enter ok? 0= if drop exit then
+  ['] ?enough ks-after!  ['] names-asked ks-apart  0 ks-after!  ks-leave ;
 : learn ( -- )
   wl wl-text slab-count 0= if exit then  steady-us learn-us + wl wl-until !
   [char] f ['] learn-body kind-each  constants-learned

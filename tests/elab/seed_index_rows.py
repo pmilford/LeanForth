@@ -7,12 +7,15 @@ LeanForth takes one index, by its SHA-256 (src/il/seed-pins.fs), and even a fina
 index is right is a fact about four fixed files, checked here once for all: every row (the hash of a function's name and of its
 text, its place, whether it is a closed term) and every other record, made from DIR's three seeds and compared with DIR's index,
 byte for byte. Nothing of LeanForth is used, neither its reader (src/il/seed-read.fs) nor the maker (index-make.fs), only the form
-that src/il/seed-index.fs describes. Then a changed size, place, letter and row must each be found. Takes a minute or two.
+that src/il/seed-index.fs describes. The files are those that the source names: their SHA-256 (the index's is that of its header,
+which has those of its sections) are the ones in src/il/seed-pins.fs. Then a changed size, place, letter and row must each be found. Takes a minute or two.
 """
 import hashlib, pathlib, re, struct, sys
 
 SEEDS = ("init.seed", "std.seed", "lean.seed")
 MASK, MIX = (1 << 64) - 1, 0xC6A4A7935BD1E995
+HEADER = 4096                                       # bytes of the index's header, whose SHA-256 stands for the index
+PINS = pathlib.Path(__file__).resolve().parents[2] / "src/il/seed-pins.fs"
 TABLE, ENTRY, ROW = 24 + 64 + 8, 64, 24   # the header's table of sections; bytes of its entries and of a row
 ENDS = {b"R", b"G", b"Z"}                           # the lines that end a branch of a body
 
@@ -109,7 +112,12 @@ def wrong(index, right):
 def main():
     folder = pathlib.Path(sys.argv[1])
     index = (folder / "seeds.index").read_bytes()
-    right = made([(folder / name).read_bytes() for name in SEEDS])
+    texts = [(folder / name).read_bytes() for name in SEEDS]
+    pins = re.findall(r'^s" ([0-9a-f]{64})" digest,', PINS.read_text(), re.M)
+    if pins != [hashlib.sha256(one).hexdigest() for one in (*texts, index[:HEADER])]:
+        print(f"seed index: these files are not the ones that {PINS.name} names")
+        return 1
+    right = made(texts)
     bad = wrong(index, right)
     if bad:
         print(f"seed index: NOT what the seeds say, sections {bad}")

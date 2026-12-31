@@ -51,8 +51,8 @@ reason = "an attempt names a size longer than its message, and what lies before 
 [[fault]]
 id = "learned-without-end"
 file = "src/cli/warm-learn.fs"
-old = '''begin dup late? 0= and while'''
-new = '''begin dup while'''
+old = '''  late? over 3 < or if 2drop exit then'''
+new = '''  dup 3 < if 2drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "one attempt keeps the waiting process of warm at work for as long as it likes"
 
@@ -71,3 +71,67 @@ old = '''keeps? final-one? or ;'''
 new = '''keeps? ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "the judge of a final run asks the disk where each module lies, after the file's code has run"
+
+[[fault]]
+id = "learned-no-constant"
+file = "src/cli/warm-learn.fs"
+old = '''and if brought else dec then ;'''
+new = '''and if dec else dec then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the constants that an attempt needed are not learned"
+
+[[fault]]
+id = "learned-strangers"
+file = "src/cli/warm-learn.fs"
+old = '''dotted dup kenv-finds 0<> more-slots? and if'''
+new = '''dotted more-slots? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a name that the imports do not have leaves a slot that stands for it"
+
+[[fault]]
+id = "learned-slots-unbounded"
+file = "src/cli/warm-learn.fs"
+old = '''kenv-finds 0<> more-slots? and if'''
+new = '''kenv-finds 0<> if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process takes constants without end"
+
+[[fault]]
+id = "learned-names-noted"
+file = "src/cli/warm-learn.fs"
+old = '''['] names-asked ks-apart  0 ks-after!'''
+new = '''drop names-asked  0 ks-after!'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the waiting process notes the learned names as those of a file"
+
+[[fault]]
+id = "learned-misled-unseen"
+file = "src/cli/warm-learn.fs"
+old = '''wl wl-others @ <> and ;'''
+new = '''wl wl-others @ <> and 0<> 0 and ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a text gets another answer because of what an earlier one needed"
+
+[[fault]]
+id = "learned-closure-whole"
+file = "src/cli/warm-learn.fs"
+old = '''late? if learned-enough throw then ;'''
+new = '''late? drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "one constant with a large closure keeps the waiting process for longer than a second"
+
+[[fault]]
+id = "misled-not-anew"
+file = "src/cli/warm.fs"
+old = '''if in-its-way? if drop heard-anew? then then ;'''
+new = '''if in-its-way? drop then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "an attempt that what others needed stood in the way of is answered as it is"
+
+[[fault]]
+id = "others-met-unnoted"
+file = "src/bridge/session.fs"
+old = ''': ks-other-met ( -- ) 1 others-met +! ;'''
+new = ''': ks-other-met ( -- ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "nobody learns that a constant of another environment was the reason"

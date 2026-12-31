@@ -442,9 +442,10 @@ defer ?text-file ( -- )  ' noop is ?text-file   \ is FILE.lf one that can be wri
   final-run? if seed-not-final else drop then
   el el-own-seeds @ if seeds-own else seeds-other then seeds-noted ;
 : seed-compared ( k digest -- ) over seed-pinned? if drop else seed-strange then ;
-\ By the index beside them (ADR 0036), or whole: a run that would compile every body anyway
-\ (elab-all.fs) takes no notice of the index; another says why not. (A final run too: the
-\ one index is known by its SHA-256, and all three seeds are hashed and compared.)
+\ By the index beside them (ADR 0036), or whole: a run that would compile every body
+\ anyway (elab-all.fs) takes no notice of the index; another says why not. (A final run
+\ too: the one index is known by its SHA-256, and all three seeds are hashed and
+\ compared.)
 : whole-said ( why -- )
   packed? if drop exit then
   index-why s" leanforth: the seeds are read whole, which takes longer: " err-labelled ;

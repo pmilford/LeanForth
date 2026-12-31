@@ -618,11 +618,13 @@ end-structure
     if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
   one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
-\ The index of the module files stays with --kept, which says what the rows are of, and in
-\ a final run: this process's maker, which runs no code of a file, made it of the bytes that
-\ it read before that code began. It says which constant a name means; each is checked here.
+\ The index of the module files stays with --kept, which says what the rows are of, and
+\ in a final run: this process's maker, which runs no code of a file, made it of the
+\ bytes that it read before that code began. It says which constant a name means; each
+\ is checked here.
 : index-stays? ( -- flag ) keeps? final-one? or ;
-: library-apart ( -- ) index-stays? if library-session-left else ?two-proofs library-left then ;
+: library-apart ( -- )
+  index-stays? if library-session-left else ?two-proofs library-left then ;
 : whole-given ( item -- ) [: @ kept-whole ;] swap it-whole slab-each ;
 : ?rowless ( item -- )
   it-rowless @ kept-on? and if s" the statements alone did not do" kept-off then ;

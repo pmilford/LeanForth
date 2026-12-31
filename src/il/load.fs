@@ -261,8 +261,8 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : body-lost ( info -- ) info-failed over info-kind !
   s" its text in the seed file is not the one that was loaded, or that the index has"
   .not-compiled ;
-\ The maker of a seed's body: compiled into info, or info made info-failed. body-met is told
-\ of each (cli/warm-learn.fs notes them); set while loading.
+\ The maker of a seed's body: compiled into info, or info made info-failed. body-met is
+\ told of each (cli/warm-learn.fs notes them); set while loading.
 lf-il set-current
 defer body-met ( info -- )   ' drop is body-met
 lf-il-private set-current

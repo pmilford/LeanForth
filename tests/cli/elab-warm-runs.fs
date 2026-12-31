@@ -110,7 +110,24 @@ s" Test.unfit" info-make constant unfit-info
 set-order
 : uses ( -- ) s" UNFIT" in-text? if unfit-info else slow-info then uses-info ;
 : names-forged ( slab -- )   \ in place of an attempt's own lines
-  s\" \nf Test.gone\nf \nx\n\nc No.such.name\nc .\nf Test.slow\nlearned 50" rot slab-append drop ;
+  s\" \nf Test.gone\nf \nx\n\nc No.such.name\nc t\nc kept\nc .\nf Test.slow\nlearned 61" rot slab-append drop ;
+\ What the session of the waiting process has: whether there is a slot of `kept`, how many
+\ slots, and the names that ks-over!'s mine noted; its own is entered for that.
+\ (The double of the imports is no Environment of Lean's, so file-kenv has another; while
+\ the waiting process learns, and only then, it is given the double.)
+: learned-kenv ( -- kenv|0 )
+  wl wl-text slab-count if env-first @ exit then
+  runtime-first-marked dup if counted to-kernel-env dup dec then ;
+: kept-slot? ( -- flag )
+  kss-open? 0= if false exit then
+  env-first @ ks-enter drop  s" kept" nm dup ks-library-of 0<> swap dec  ks-leave ;
+: state-told ( -- )
+  ." kept there: " kept-slot? . ." slots: " ks-slots# .
+  ." strangers: " ks ks-bare memo-count . ." noted: " meant memo-count . cr ;
+\ The text's code makes an Environment without the imports, and in it a `kept` of its own.
+: other-env-made ( -- )
+  env @ counted {: was :}  0 box env !  s" kept" type0 prop 1 def add  was env !
+  ." refused: " ks-others-met# wl wl-others @ - . cr ;
 : names-forging ( -- ) ['] names-forged ['] learned-told replace-word ;
 : text-does ( -- )   \ what the code of an attempt does, by its text
   s" LESS" in-text? if less-one exit then
@@ -130,11 +147,12 @@ set-order
   s" LARGE" in-text? if large-one exit then
   s" FORTHS" in-text? if 2 bodies-refused +! then
   s" AXIOM" in-text? if by-axiom exit then
+  s" STATE" in-text? if state-told then
   s" KEPT" in-text? if s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" SAYS" in-text? if says-all then
   s" USES" in-text? if uses then
-  s" SLOTS" in-text? if ." slots: " ks-slots# 0<> . cr  s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" FORGES" in-text? if names-forging then
+  s" APART" in-text? if other-env-made s" t" PP s" kept" cst thm add  1 ends-with exit then
   s" TAKES" in-text? if 300000000 allocate if ." took none" else ." took it" then drop cr then
   s" WAITS" in-text? if 1100 sleep-ms then  s" WAITS-ON" in-text? if 1100 sleep-ms then
   s" MARKS" in-text? if marks then
@@ -431,8 +449,31 @@ T{ warm{ over-module s\" {\"id\":\"a\",\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\
 : made# ( -- now before ) s" made now" told#  s" made before" told# ;
 T{ warm{ late-bodies s\" {\"text\":\"USES\"}\n{\"text\":\"USES\"}\n{\"text\":\"GOOD\"}\n" asked$  made#
    s\" \"status\":\"accepted\"" told# -> 0 1 1 3 }T
-T{ warm{ over-module s\" {\"text\":\"SLOTS\"}\n{\"text\":\"SLOTS\"}\n" asked$  s" slots: 0 " told#  s" slots: -1 " told#
-   s\" \"status\":\"accepted\"" told# -> 0 1 1 2 }T
+: over-real ( -- ) over-kept  ['] learned-kenv ['] file-kenv replace-word ;
+: real-module ( -- ) over-module  ['] over-real is import-world ;
+T{ warm{ real-module s\" {\"text\":\"STATE KEPT\"}\n{\"text\":\"STATE KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0 slots: 0 strangers: 0 noted: 0 " told#  s" kept there: -1 slots: 2 strangers: 0 noted: 0 " told#
+   s\" \"status\":\"accepted\"" told# -> 0 1 2 3 }T
+\ Names that are not among the imports leave nothing, whoever says them.
+T{ warm{ real-module s\" {\"text\":\"FORGES\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: -1 slots: 2 strangers: 0 noted: 0 " told# -> 0 1 }T
+\ The time is over after the first step of the kernel's session: that constant stays, and
+\ the process goes on. No room for more: none is taken.
+variable asked-late
+: late-after-one ( -- flag ) 1 asked-late +!  asked-late @ 1 > ;
+: hurried ( -- ) over-real  asked-late off  ['] late-after-one ['] late? replace-word ;
+: never-more ( -- false ) false ;
+: roomless ( -- ) over-real  ['] never-more ['] more-slots? replace-word ;
+T{ warm{ real-module ' hurried is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"KEPT\"}\n" asked$
+   s\" \"status\":\"accepted\"" told# -> 0 2 }T
+T{ warm{ real-module ' roomless is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+\ A text that makes an Environment of its own, with another `kept`: the same answer alone
+\ and after one that taught the first process its name: a new process that has none runs it
+\ again (and learns from it).
+T{ warm{ real-module s\" {\"text\":\"APART\"}\n" asked$  s" refused: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 1 }T
+T{ warm{ real-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" refused: 0" told#  s" refused: 1" told#  s\" \"status\":\"accepted\"" told#  s" kept there: -1" told# -> 0 1 0 3 1 }T
 \ One that others go on from teaches nobody, and neither does one that goes on from it;
 T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"USES\",\"keep\":true}\n{\"text\":\"USES\"}\n{\"text\":\"USES\"}\n" asked$  made# -> 0 2 1 }T
 T{ warm{ late-bodies s\" {\"id\":\"g\",\"text\":\"GOOD\",\"keep\":true}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n{\"text\":\"USES\",\"after\":\"g\",\"quick\":true,\"keep\":false}\n" asked$
@@ -449,8 +490,8 @@ T{ warm{ late-bodies s\" {\"text\":\"USES UNFIT\"}\n{\"id\":\"b\",\"text\":\"GOO
    s" was lost: it is made again" told#  s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told? -> 0 2 1 true }T
 \ So does one that leaves the kernel's session half done.
 : session-broken ( c-addr u -- ) 2drop  true kss kss-broken ! ;
-: breaks-session ( -- ) over-kept  ['] session-broken ['] learn-constant replace-word ;
-T{ warm{ over-module ' breaks-session is import-world  s\" {\"text\":\"SLOTS\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
+: breaks-session ( -- ) over-real  ['] session-broken ['] learn-constant replace-word ;
+T{ warm{ real-module ' breaks-session is import-world  s\" {\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
    s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"status\":\"accepted\"" told# -> 0 true 1 }T
 \ The lines on their way: cut off when the last one says how long they are, else not.
 : cut-as? ( c-addr u c-addr' u' -- flag n )   \ the rest is that text; bytes kept

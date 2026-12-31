@@ -433,16 +433,33 @@ def ways(expect, tree):
             expect(f"{name}: one answer both ways, but for {str(differ)[:600]}", not differ and "status" in forth)
 
 
-LEARNS = {   # texts that need much of Lean and of its library for the first time, right and wrong
+LEARNS = {   # texts that need much of Lean and of its library for the first time, right and wrong; one has another constant
+             # under a name that the text before it needs, and is run again for that
     "omega": "theorem t (a b : Nat) (h : a < b) : a + 1 < b + 1 := by omega\n",
     "simp": "theorem t (l : List Nat) : (l ++ []).length = l.length := by simp\n",
     "decide": "theorem t : (List.range 5).foldl (· + ·) 0 = 10 := by decide\n",
     "structure": "structure P where\n  x : Nat\n  y : Nat\nderiving DecidableEq, Repr\ntheorem t (p : P) : { p with x := p.x } = p := rfl\n#eval ({ x := 1, y := 2 } : P)\n",
+    "a name": "theorem t (a b c : Nat) : Nat.gcd (Nat.gcd a b) c = Nat.gcd a (Nat.gcd b c) := Nat.gcd_assoc a b c\n",
+    "another environment": "open Lean in\n#eval show Elab.Command.CommandElabM Unit from do\n  let d := .defnDecl { name := `Nat.gcd_assoc, levelParams := [], type := .sort 1, value := .sort 0, hints := .opaque, safety := .safe }\n"
+                           "  match (← mkEmptyEnvironment).addDeclCore 0 1000 d none with\n  | .ok _ => logInfo \"taken\"\n  | .error _ => logInfo \"refused\"\n"
+                           "theorem t : True := trivial\n",
     "wrong": "theorem t (a : Nat) : a < a := by omega\n",
     "a name of the library": "theorem Nat.add_comm (a b : Nat) : a + b = b + a := by omega\n"}
 # What learning reads at the end of an attempt's message (src/cli/warm-learn.fs), written by the attempt's own code.
 TEACHES = ("""def lines : String := "\\nf Lean.Elab.Command.elabCommand\\nf no.such\\nc Nat.add_comm\\nc no.such\\nc \\nlearned """
            """{SIZE}"\n#eval show IO Unit from do\n  for n in [0:64] do\n    try IO.FS.writeFile s!"/proc/self/fd/{n}" lines catch _ => pure ()\n""")
+
+
+def apart(one, other, path):
+    """The places where two values of JSON differ, each with both."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        for key in sorted(one.keys() | other.keys()):
+            yield from apart(one.get(key), other.get(key), f"{path}/{key}")
+    elif isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
+        for k, (a, b) in enumerate(zip(one, other)):
+            yield from apart(a, b, f"{path}/{k}")
+    elif one != other:
+        yield path, str(one)[:80], str(other)[:80]
 
 
 def learned(expect, tree):
@@ -454,7 +471,7 @@ def learned(expect, tree):
         warm.line()
         alone[what] = untimed(warm.ask({"text": header + text}))
         warm.shut()
-        expect(f"{what}, in a new warm: {alone[what].get('status')}", alone[what].get("status") == ("accepted" if what not in ("wrong", "a name of the library") else "rejected"))
+        expect(f"{what}, in a new warm: {alone[what].get('status')}", alone[what].get("status") == {"wrong": "rejected", "a name of the library": "rejected"}.get(what, "accepted"))
     warm = Warm(tree, "Start.lean")
     expect("ready", (warm.line() or {}).get("status") == "ready")
     times = []
@@ -468,10 +485,11 @@ def learned(expect, tree):
         answer = warm.ask({"text": header + LEARNS[what]})
         times.append((turn, what, answer.get("ms", {}).get("elaborate")))
         one, other = alone[what], untimed(answer)
-        for part in (one, other):   # (whether a proof was checked now or before is not the same in the later ones)
-            for count in ("importedChecked", "importedKept"):
-                part.get("restsOn", {}).pop(count, None)
-        differ = {key: (one.get(key), other.get(key)) for key in one.keys() | other.keys() if one.get(key) != other.get(key)}
+        for told in (one, other):   # (which proofs were kept before is not the same in the later ones, and what a kept one rests on is not counted)
+            for part in [told.get("restsOn", {})] + told.get("report", []):
+                for count in ("importedChecked", "importedKept", "importedCheckedBefore", "importedConstants"):
+                    part.pop(count, None)
+        differ = list(apart(one, other, ""))
         expect(f"{turn}, {what}: the answer of its text alone, but for {str(differ)[:600]}", not differ)
     print("milliseconds of each elaboration:", times)
     expect(f"the schemas, and the end {warm.wrong[:3]}", warm.shut() == 0 and warm.gone() and not warm.wrong)
