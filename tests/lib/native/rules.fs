@@ -78,6 +78,12 @@ defer odd-one
 : in-string ( a b -- n ) s" text" bounds do i c@ xor loop + ; word+
 : noname-user ( a b -- n ) [: ( a b -- n ) 2* - ;] execute ; word+
 
+: two-under ( a b -- n ) 2dup + over 3 xor 2nip - ; word+
+: two-under-many ( a b -- n ) 2dup 2dup 2* swap 1+ 2nip - >r - r> xor ; word+
+: two-returns ( a b -- n ) 2dup 2>r - dup 0< if 2rdrop 5 + exit then 2r> + xor ; word+
+: turned-pairs ( a b -- n ) 2dup 1 2 2rot - >r + - * r> xor ; word+
+: double-0 ( a b -- n ) 2dup 1 and swap 1 and d0= if + else - then ; word+
+
 \ ---- What stays threaded, and still gives the same.
 : to-caller ( a b -- a b | n )   \ leaves its caller when a is negative
   over 0< if r> drop 2drop -5 then ;

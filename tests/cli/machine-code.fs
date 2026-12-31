@@ -121,11 +121,11 @@ T{ translated-word ' coded? classed 14000 8000 either > -> true }T
 T{ translated-word ' uncoded? classed 168 < -> true }T   \ (161 on 2026-12-31: floating point, processes, a file lock, `seeds`)
 T{ code-used code-size 2/ < -> true }T   \ all found room
 
-\ ---- The checker translated: 11 words of its folders have no code: three, of the staged
-\ import and of a snapshot's tier, use their caller's return address, one of the manifest
-\ what is not translated, and seven call those. None decides whether a term is well typed.
+\ ---- The checker translated: 9 words of its folders have no code: three, of the staged
+\ import and of a snapshot's tier, use their caller's return address, and six call those.
+\ None decides whether a term is well typed.
 checker-translated? [if]
-T{ ' checkers-uncoded? counted-if -> 11 }T
+T{ ' checkers-uncoded? counted-if -> 9 }T
 T{ translated-word ' caller-user? classed  threaded-word ' caller-user? classed -> 3 0 }T
 .( cli/machine-code.fs: all tests passed, the checker translated) cr bye
 [then]

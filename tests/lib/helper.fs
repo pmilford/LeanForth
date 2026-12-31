@@ -114,6 +114,13 @@ hp helper-stop
 T{ :noname 2drop 20000 ms ; 300 refused? -> true }T
 :noname 2drop 20000 ms ; begun
 T{ 50 hp helper-ended  hp helper-live? -> 0 true }T
+\ One that ends 40 ms later is given within 150 ms, at the best of ten tries (with a fixed
+\ sleep of 200 ms never).
+: ends-late ( item slab -- ) 2drop 40 sleep-ms ;
+: best-end-us ( -- us )
+  -1 10 0 do 7 ['] ends-late hp helper-start throw  steady-us 5000 hp helper-ended drop
+    steady-us swap - umin loop ;
+T{ best-end-us 40000 150000 within -> true }T
 hp helper-stop
 \ One that does not read: the question waits for as long as is said, no longer.
 : long-ask ( ms -- outcome ) big 300000 hp helper-ask ;

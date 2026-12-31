@@ -33,6 +33,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ../lib/bytes-used.fs
+require ../lib/c-heap.fs
 require ../lib/process.fs   \ uninterrupted
 require ../lib/span-sha256.fs
 require ../lib/task.fs
@@ -185,11 +186,13 @@ texts-end constant part-endings
 \ (Not for a file whose imports need nothing.)
 : workers-begin ( n -- )
   la la-loads slab-count 0= if drop exit then
-  task-workers la la-usual !  pool-workers!  true stacks-least!  pool-start if exit then
+  task-workers la la-usual !  pool-workers!  true stacks-least!  c-heap-shared drop
+  pool-start if exit then
   workers-running loads-each * 0 ?do worker+ 0= ?leave loop ;
 \ The pool stopped, and its settings as they were for whoever starts it next.
 : workers-end ( -- )
-  pool-stop  false stacks-least!  la la-usual cell-take ?dup if pool-workers! then ;
+  pool-stop  false stacks-least!  la la-usual cell-take
+  ?dup if pool-workers! c-heap-small-steps then ;
 : load-dropped ( j -- )
   dup job-place @ 0= if drop exit then
   dup job-place cell-take job-wait drop  worker wk-load load-parts @ ahead-refused ;

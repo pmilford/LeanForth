@@ -238,6 +238,13 @@ T{ ' bad-write with-fault  ' not-foreseen with-fault  ' left-over with-fault
 T{ ' noop with-fault -> -9 0 false }T
 ' read-late ' read-parts replace-word
 T{ ' noop with-fault -> 0 0 false }T
+\ The C library's heap is made one before the threads start, and goes back to small steps
+\ when they have ended; neither when there is nothing to read.
+variable heap-told   \ a digit for each: 1 made one, 2 small steps, 9 while threads ran
+: heap-noted ( digit -- ) pool-running? if drop 9 then  heap-told @ 10 * + heap-told ! ;
+: shared-told ( -- flag ) 1 heap-noted true ;   ' shared-told ' c-heap-shared replace-word
+: small-told ( -- )  2 heap-noted ;            ' small-told ' c-heap-small-steps replace-word
+T{ none true 2 loaded-by heap-told @  tree false 2 loaded-by heap-told @ -> 0 0 0 12 }T
 \ With nothing to be read no pool is begun.
 variable begins
 : begun ( -- ior ) 1 begins +! task-no-worker ;
