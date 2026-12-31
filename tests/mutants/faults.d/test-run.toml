@@ -1,0 +1,132 @@
+# scripts/reads.py, the passes keyed to what a run opened (scripts/tested-tree.py) and scripts/test-run.py
+# (owner, 2026-12-31). A pass that is used again although something it rests on changed is the worst of them.
+
+[[fault]]
+id = "reads-overflow-unnoticed"
+file = "scripts/reads.py"
+old = "            if mask & IN_Q_OVERFLOW:"
+new = "            if False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "events that Linux dropped leave files out of the list"
+
+[[fault]]
+id = "reads-untracked-unnoticed"
+file = "scripts/reads.py"
+old = "            elif path in self.before and path not in LEFT_OUT:"
+new = "            elif False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a run that read an old build product counts as known"
+
+[[fault]]
+id = "reads-compiled-module-lost"
+file = "scripts/reads.py"
+old = "            made = COMPILED.match(path)"
+new = "            made = None"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a module that Python takes from its compiled file is not listed"
+
+[[fault]]
+id = "reads-deaf-watch"
+file = "scripts/reads.py"
+old = "            self.still_told()"
+new = "            pass"
+test = "python3 tests/scripts/test_reads.py"
+reason = "a watch that tells nothing gives an empty list that counts as whole"
+
+[[fault]]
+id = "reads-moved-folder-unnoticed"
+file = "scripts/reads.py"
+old = "            elif mask & (IN_DELETE_SELF | IN_MOVE_SELF):"
+new = "            elif False:"
+test = "python3 tests/scripts/test_reads.py"
+reason = "what is opened in a folder put in the place of a watched one is not seen"
+
+[[fault]]
+id = "opened-file-changed"
+file = "scripts/tested-tree.py"
+old = "            if path in opened:"
+new = "            if False:"
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that the run opened changes and its pass is used again"
+
+[[fault]]
+id = "opened-listed-folder"
+file = "scripts/tested-tree.py"
+old = "                if folder in folders:"
+new = "                if False:"
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a new file in a folder that the test lists does not make it run"
+
+[[fault]]
+id = "opened-new-file"
+file = "scripts/tested-tree.py"
+old = '''            if status == "A" and (path'''
+new = '''            if False and (path'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file that the test looks for appears and its pass is used again"
+
+[[fault]]
+id = "opened-deleted-file"
+file = "scripts/tested-tree.py"
+old = '''            if status == "D" and (not page'''
+new = '''            if False and (not page'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a file of the test is deleted and its pass is used again"
+
+[[fault]]
+id = "opened-other-recipe"
+file = "scripts/tested-tree.py"
+old = '''        if frame is None or seen["frames"].get(item) != frame:'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a pass of another command is used"
+
+[[fault]]
+id = "opened-other-environment"
+file = "scripts/tested-tree.py"
+old = '''        if seen["environment"] != environment():'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a pass made with other settings in the environment is used"
+
+[[fault]]
+id = "opened-outside-the-tree"
+file = "scripts/tested-tree.py"
+old = '''        if outside:
+            return'''
+new = '''        if False:
+            return'''
+test = "python3 tests/scripts/test_test_run.py Opened"
+reason = "a program that asks git is taken for one that reads only the files it opened"
+
+[[fault]]
+id = "run-ended-counts-as-passed"
+file = "scripts/test-run.py"
+old = "        return 137 if self.ended else status"
+new = "        return status"
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a test that expects a failure passes because Linux ended its program"
+
+[[fault]]
+id = "run-limit-not-kept"
+file = "scripts/test-run.py"
+old = "        if self.used > self.limit and not self.ended:"
+new = "        if False:"
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a program without an end takes the machine's memory (2026-12-31: 20 GB)"
+
+[[fault]]
+id = "run-gate-open"
+file = "scripts/test-run.py"
+old = "        if not self.args.go_on and any("
+new = "        if False and any("
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "hours of long tests run although a cheap check has failed"
+
+[[fault]]
+id = "run-unsteady-told-as-passed"
+file = "scripts/test-run.py"
+old = '''    bad = [j for j in jobs if j.state in ("failed", "unsteady")]'''
+new = '''    bad = [j for j in jobs if j.state == "failed"]'''
+test = "python3 tests/scripts/test_test_run.py Runner"
+reason = "a test that fails now and then is not told"

@@ -202,10 +202,16 @@ def jobs_of(suite, argv, missing, make, usage, classes):
 
 def plan(args, usage):
     """(jobs, lines that say what is reused, the Make of this tree)."""
+    taken = {}
+    records = tested.load_records()
+    for record in sorted(records, key=lambda r: r.get("date", "")):   # how long a target took before this runner
+        if len(record.get("covers", ())) == 1:
+            way = {"gforth-fast": "fast", "machine code": "code"}.get(record.get("gforth", "").rpartition("(")[2].rstrip(")"), "forth")
+            taken[f"{record['covers'][0]}@{way}"] = round(record["seconds"])
     base, changed = test_tier.changed_files(args.base)
     args.base = base   # as it is now: main may move while the tests run
     result, make = test_tier.plan(changed, base, args.full), tested.Make()
-    records, classes = tested.load_records(), test_tier.test_classes.read()[0]
+    classes = test_tier.test_classes.read()[0]
     jobs, lines, names = [], [f"tier {result['tier']}, {len(changed)} files changed since {base[:10]}"], set()
     for suite in result["suites"]:
         argv = tested.suite_argv(suite, "make", "1", "1")
@@ -217,6 +223,8 @@ def plan(args, usage):
         found = [j for j in found if j.name not in names]
         names |= {j.name for j in found}
         jobs += found
+        for job in found:
+            job.seconds = job.seconds or taken.get(job.name)
         lines.append(f"{suite['label']}: {len(found)} jobs; {len(missing)} items without a pass, "
                      f"{len(make.covers(*tested.parse(argv))) - len(missing)} with one")
     return jobs, lines, make
@@ -497,6 +505,7 @@ def run(args):
     os.makedirs(folder, exist_ok=True)
     planned = Slot("plan", folder, head)
     os.chdir(planned.path)
+    tested.HERE = os.path.join(planned.path, "scripts")   # what it starts later comes from this commit too
     jobs, lines, make = plan(args, usage)
     if any(j.kind == "unit" or j.kind == "long" for j in jobs):
         jobs = gate_jobs(args, usage) + jobs
