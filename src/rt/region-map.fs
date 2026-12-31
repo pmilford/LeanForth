@@ -73,7 +73,7 @@ lf-rt-private set-current
 \ began after it: with a time of its own, which the record does not have.
 : file-noted ( fid st -- flag )
   {: fid st :}  fid fid-system ext4-system <> if false exit then
-  fid st fid-stat if false else fid nobody-writes? then ;
+  fid st fid-stat 0=  fid nobody-writes? and ;
 \ (The clock is read first: this process can be held up for seconds between any two steps,
 \ and a file that was young at the record would then pass for an old one.)
 : right-file? ( u fid st -- flag )

@@ -108,6 +108,10 @@ def main():
                 told = CHANGED in said or what in ("cut short", "deleted")   # (what is gone can stop a run earlier)
                 runs.want(f"{what}, {' '.join(way)}",
                           status not in (0, 1) and told and "b_one: accepted" not in said and not (folder / "out.olean").exists(), said)
+        # A proof of A that the runs above looked at was kept by none of them.
+        runs.fresh()
+        status, said = runs.elab("--kept", "plain.lean")
+        runs.want("nothing of those runs was kept", status == 0 and "kept proofs were believed" not in said, said)
         for way in ("--no-kept", "--kept", "--final"):
             status, said = runs.elab_beside_writer(way, "change.lean")
             runs.want(f"spoiled through a mapping from before, {way}", status == 0 and "b_one: accepted" in said and CHANGED not in said, said)
@@ -115,10 +119,6 @@ def main():
         runs.fresh()
         status, said = runs.elab("--final", "change.lean")
         runs.want("written again, --final reads the file once", status == 0 and CHANGED not in said, said)
-        # A proof of A that the runs above looked at was kept by none of them.
-        runs.fresh()
-        status, said = runs.elab("--kept", "plain.lean")
-        runs.want("nothing of those runs was kept", status == 0 and "kept proofs were believed" not in said, said)
         # A file made just now is read, not mapped: a later change of it cannot hurt.
         runs.change(CHANGES["written again"])
         runs.fresh(wait=False)

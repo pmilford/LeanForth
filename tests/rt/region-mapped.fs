@@ -70,6 +70,10 @@ T{ one part-put 0 ahead ! one part-of 10 ahead ! dup at-base? swap gone -> false
   one mk-string one r/o open-file throw {: u fname fid :}
   fname fid u base-of map-made  fid close-file throw  fname dec ;
 T{ main-part nip 8 + made-of base-of map-bits -> false 0 }T
+\ One whose address was taken by a file that no table knows of.
+one part-put  two part-put
+T{ base-of two file-at  main-part nip made-of  base-of map-bits  base-of 4096 file-unmapped
+   main-part nip made-of  base-of map-end -> true false 0 true true }T
 
 \ ---- What becomes of a mapped file on the disk
 \ What a run writes in its memory never reaches the file.

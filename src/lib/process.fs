@@ -373,17 +373,18 @@ lf-lib-private set-current
 process-copies? [if]
 : fid-control ( fid cmd arg -- n )
   {: fid cmd arg :}  fid fileno cmd arg nr-fcntl call-3 ;
-\ (The signal each time: giving a lease back takes it away.)
+\ (The signal each time: giving a lease back takes it away. It is refused only for what is
+\ no open file, and then the lease is too.)
 : leased? ( fid -- flag )
-  dup signal-set signal-child fid-control if drop false exit then
-  lease-set lease-read fid-control 0= ;
+  dup signal-set signal-child fid-control 0=
+  swap lease-set lease-read fid-control 0= and ;
 [then]
 lf-lib set-current
 \ The file that is open, whatever has its name by now.
 process-copies? [if]
 : fid-stat ( fid a-addr -- errno | 0 ) swap fileno swap nr-fstat call-2 negate ;
 : fid-system ( fid -- n )
-  {: fid | b[ /statfs ] :}  fid fileno b[ nr-fstatfs call-2 if 0 else b[ @ then ;
+  {: fid | b[ /statfs ] :}  0 b[ !  fid fileno b[ nr-fstatfs call-2 drop  b[ @ ;
 : nobody-writes? ( fid -- flag )
   dup leased? if lease-set lease-none fid-control 0= else drop false then ;
 [else]

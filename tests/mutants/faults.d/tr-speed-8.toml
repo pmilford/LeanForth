@@ -314,9 +314,10 @@ reason = "whoever writes to the file is not seen"
 [[fault]]
 id = "lease-kills"
 file = "src/lib/process.fs"
-old = '''  dup signal-set signal-child fid-control if drop false exit then
-'''
-new = ''''''
+old = '''  dup signal-set signal-child fid-control 0=
+  swap'''
+new = '''  true
+  swap'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/process-lease.fs"
 reason = "a program that opens a module file in the instant of the question ends the run by a signal"
 
