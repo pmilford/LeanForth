@@ -23,3 +23,11 @@ open A in
 theorem other_list  [ 1 2 ] two_one =  :=  rfl  end other_list
 \ No variable for Lean: (a) → a and (p n) → p n.
 theorem no_variable  Prop explicit:[ a b ]  b explicit: hb  _ explicit: a  b →  :=  lean[ fun _ => hb ]lean  end no_variable
+\ Parentheses that nobody wrote would end the function: always (x + 1), not x ↦ always (x + 1).
+def always  Nat explicit:[ a _ ] Nat  :=  a  end always
+theorem no_function  ' always  lean[ · ]lean 1 + $  ' always  lean[ · ]lean 1 + $ =  :=  rfl  end no_function
+\ A variable that a notation has the letters of, and a bound with another sense.
+notation "E" := False end notation
+theorem other_variable  Prop explicit: «E»  E ¬  :=  lean[ fun _ h => h ]lean  end other_variable
+lean[ binder_predicate (priority := high) x " < " y:term => `($y < $x) ]lean
+theorem other_bound  3 <: n  3 n <  ∀  :=  lean[ fun _ h => h ]lean  end other_bound

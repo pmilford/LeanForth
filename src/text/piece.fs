@@ -84,8 +84,7 @@ wordlist constant lf-text-private
 text-open
 lf-text set-current
 -4460 constant text-full       \ THROW: no memory for a command's pieces
-2 constant closes-variable     \ piece-sign of the → behind a variable,
-3 constant of-notation         \ and of a sign that stands in the text by itself
+2 constant of-notation         \ piece-sign of a sign that stands in the text by itself
 max-n constant closed          \ piece-right of a piece whose right end is not open
 -1 constant nothing            \ the level of the sign that follows, when none does
 1024 constant level-max        \ Lean's `max`: what binds as a name does
@@ -97,8 +96,10 @@ begin-structure /place
   field: place-size   \ its length there
   field: place-from   \ its place in the LeanForth text: the first byte
   field: place-to     \ and the one after its last
-  field: place-raw    \ true: Lean text kept as it stood
+  field: place-raw    \ true: Lean text kept as it stood; the four marks as in a piece
   field: place-sign   \ true: a sign, no name
+  field: place-local  \ true: the name of a variable
+  field: place-unsaid \ true: a ( that no word of the text wrote
   field: place-met    \ true: Lean's tree has a token that begins here, as it should
   field: place-first  \ of Lean text, in made bytes: the first token of the tree in it,
   field: place-last   \ the end of its last,
@@ -120,8 +121,12 @@ begin-structure /piece
   field: piece-kept           \ true: piece-word is a place in pc-kept and a length
   field: piece-applied        \ true: a function and its arguments
   field: piece-dotted         \ true: a `·` in it waits for the parentheses around it
-  field: piece-raw
+  field: piece-raw            \ true: Lean text. This and the next three are the token's
+                              \ marks, which its place gets (place+)
   field: piece-sign           \ true: a sign or keyword of Lean's; or one of the two above
+  field: piece-local          \ true: the name of a variable that is in scope
+  field: piece-unsaid         \ true: a ( that the reader put in
+  field: piece-called         \ true: a name behind all the values that it takes
   field: piece-steps          \ true: a block of steps
   field: piece-rule           \ true: a rule with a mark; it has parts
   field: piece-glued          \ true: no blank stands before it in Lean's text
@@ -129,7 +134,7 @@ begin-structure /piece
   field: piece-lines          \ true: a block; its parts may begin lines
   field: piece-line           \ true: a part that begins a line of its block
   field: piece-operand        \ true: a value that a sign makes, or one that it takes
-  field: piece-variable       \ true: a variable with its type or condition, no value
+  field: piece-variable       \ true: a variable with a condition behind it
   field: piece-made           \ of a token: its number in the table of places
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
@@ -171,7 +176,6 @@ lf-text set-current
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
 : lean-sign ( c-addr u from to -- p ) token  dup piece piece-sign on ;
 : as-notation ( p -- p ) of-notation over piece piece-sign ! ;
-: as-binding ( p -- p ) closes-variable over piece piece-sign ! ;
 : lean-token ( c-addr u from to -- p )
   token dup piece piece-raw on ;
 \ A token whose text will not stay where it is: it is copied.
@@ -214,7 +218,8 @@ lf-text set-current
 
 lf-text-private set-current
 \ In parentheses, whose places are the piece's two ends, no byte long.
-: opening ( p -- p' ) s" (" rot piece-place drop dup token ;
+: opening ( p -- p' )
+  s" (" rot piece-place drop dup token  dup piece piece-unsaid on ;
 : closing ( p -- p' ) s" )" rot piece-place nip dup token ;
 lf-text set-current
 \ A piece of its own around p, which binds as p does: nothing is put into p after it.
@@ -274,6 +279,8 @@ lf-text set-current
 : parenthesized ( p -- p' )
   step-behind
   >r level-max closed whole r@ opening part+ r@ part+ r> closing part+ dots-closed ;
+\ The same by a word of the text: what is in them ends there, as a function of a ·.
+: by-parens ( p -- p' ) parenthesized dup first-part piece piece-unsaid off ;
 lf-text-private set-current
 \ The part before the last one, 0 for none.
 : before-last ( p -- p' | 0 )
@@ -322,11 +329,12 @@ lf-text-private set-current
 : column ( from -- n ) pc pc-text 2@ drop column-in ;
 : place-new ( place -- )   \ nothing of the tree seen in it
   dup place-met off  max-n over place-first !  0 over place-last !  place-one off ;
+4 constant token-marks
 : place+ ( p -- )   \ of a token whose text comes next
   piece pc pc-places slab-claim-one ?room {: token place :}
   made# place place-made !  token piece-word 2@ nip place place-size !  place place-new
   token piece-from @ place place-from !  token piece-to @ place place-to !
-  token piece-sign @ place place-sign !  token piece-raw @ place place-raw ! ;
+  token piece-raw place place-raw token-marks cells move ;
 : last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
 : byte-changed ( c-addr u from to -- )   \ each byte `from` to a byte `to`
   2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
@@ -399,16 +407,21 @@ lf-text set-current
 \ comment, a string, a bracket of its own) changes what the words around it are.
 \ token-met ( from to name? -- ), node-met ( from to -- ): the tree has such a token, a
 \ name or not, or a node over those bytes (a node after its tokens); a name does not meet
-\ a sign. unmet ( -- place | 0 ) the first place that is not met as it should be.
+\ a sign, nor a sign the name of a variable. dot-closed ( from -- ): the ( there makes a
+\ function of a ·, and must be a word's.
+\ unmet ( -- place | 0 ): the first place that is not met as it should be.
+: sort-meets? ( place name? -- flag ) if place-sign else place-local then @ 0= ;
 : token-met ( from to name? -- )
   {: from to name? :}  from place-at {: place :}
-  from place place-made @ =  name? place place-sign @ and 0= and
+  from place place-made @ =  place name? sort-meets? and
   if place place-met on then
   from place place-first min!  to place place-last max! ;
 : node-met ( from to -- )
   over place-at {: from to place :}
   from place place-first @ =  to place place-made @ place place-size @ + > 0= and
   if to place place-one max! then ;
+: dot-closed ( from -- )
+  place-at dup place-unsaid @ if place-met off else drop then ;
 lf-text-private set-current
 : whole-node? ( place -- flag ) dup place-last @ dup 0<> rot place-one @ rot = and ;
 : met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;

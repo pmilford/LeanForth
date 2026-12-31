@@ -95,10 +95,15 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 \ one behind the header is an error of its parser's.)
 : ends-reading? ( stx -- flag )
   dup s" exit" kind-is? swap s" eoi" kind-is? or ;
-: unmet-text ( place -- c-addr u )
-  place-raw @
-  if s" this Lean text is not whole by itself: more than one term, or it goes on"
+: unmet-token ( place -- c-addr u )
+  place-local @
+  if s" this is a variable here, and Lean reads a notation's sign: write it as «NAME»"
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
+: unmet-text ( place -- c-addr u )
+  dup place-unsaid @ if drop
+    s" the · in this is a function of the whole: write parens where it ends" exit then
+  dup place-raw @ 0= if unmet-token exit then
+  drop s" this Lean text is not whole by itself: more than one term, or it goes on" ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
 \ (A kind without a declaration can be the work of a parser that the file has by hand.)
 :noname ( kind -- flag )
@@ -132,11 +137,12 @@ defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
   held-against dup 0< if drop true else misread-told false then ;
 \ Each attribute is one that the reader read, and Lean goes on behind the command. What
 \ is not so is told. (known?: its words and Lean's reading have been compared.)
+: misread? ( stx -- flag ) dup all-met? 0= if drop true else same-said? 0= then ;
 : whole? ( stx known? -- flag )
   over ends-reading? if 2drop last-told false exit then
   over strange-attribute if strange-told 2drop false exit then
-  0= if dup all-met? 0= if drop false exit then
-        dup same-said? 0= if drop false exit then then  programs-noted true ;
+  0= if dup misread? if drop false exit then then
+  dup programs-noted forms-noted true ;
 \ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
 \ read it with other values, or not at all, it reads the text with parentheses around
 \ them; if that is no help, the first reading is the answer, which is told or refused.

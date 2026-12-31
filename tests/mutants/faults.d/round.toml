@@ -25,15 +25,6 @@ test = "$GFORTH tests/text/lean.fs"
 reason = "of two open signs of one look the last one's left strength is taken, not the greater"
 
 [[fault]]
-id = "sign-owner-condition"
-file = "src/text/open.fs"
-old = '''if inside then
-  variable-marked ;'''
-new = '''if inside then ;'''
-test = "$GFORTH tests/text/read.fs"
-reason = "∑ x ∈ s with p, f x is refused though right: the condition is a part of its own in Lean's node"
-
-[[fault]]
 id = "sign-no-condition"
 file = "src/text/open.fs"
 old = '''  2>r  ?no-condition  level-lead'''
@@ -58,18 +49,12 @@ test = "$GFORTH tests/text/read.fs"
 reason = "a variable with a condition is not known as one"
 
 [[fault]]
-id = "sign-variable-unmarked"
-file = "src/text/piece.fs"
-old = ''': as-binding ( p -- p ) closes-variable over piece piece-sign ! ;'''
-new = ''': as-binding ( p -- p ) ;'''
-test = "$GFORTH tests/text/piece.fs"
-reason = "the arrow behind a variable is not compared"
-
-[[fault]]
 id = "round-always"
 file = "src/text/round.fs"
-old = '''rn rn-said rn rn-back first-apart ;'''
-new = '''-1 ;'''
+old = '''rn rn-said rn rn-back first-apart
+'''
+new = '''-1
+'''
 test = "$GFORTH tests/text/round.fs"
 reason = "every reading of Lean's counts as the words': a sign that a notation took is not seen"
 
@@ -123,14 +108,6 @@ test = "$GFORTH tests/text/round.fs"
 reason = "of a command without words what was begun is told as Lean's reading"
 
 [[fault]]
-id = "shape-variable-arrow"
-file = "src/text/shape.fs"
-old = '''piece-sign @ 0 max 1+'''
-new = '''piece-sign @ dup 2 = if 1+ then 0 max 1+'''
-test = "$GFORTH tests/text/round.fs"
-reason = "the arrow behind a variable is Lean's plain one: _ explicit: a a → is read as for every a"
-
-[[fault]]
 id = "shape-lean-text"
 file = "src/text/shape.fs"
 old = '''swap piece-raw @ 8 and or ;'''
@@ -157,8 +134,8 @@ reason = "x (y z) has the shape of x y with z in it"
 [[fault]]
 id = "shape-parentheses-told"
 file = "src/text/shape.fs"
-old = '''dup in-pair ?dup while nip repeat ;'''
-new = '''dup 0 ?dup while nip repeat ;'''
+old = '''dup in-pair ?dup if nip recurse then ;'''
+new = ''';'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a text with parentheses that nobody needs is refused"
 
@@ -197,40 +174,39 @@ reason = "what is told of a difference is the place of nothing"
 [[fault]]
 id = "own-kind-any"
 file = "src/text/own-kinds.fs"
-old = '''if library-made? else drop false then ;'''
-new = '''if drop true else drop false then ;'''
+old = '''if nip unbox library-module? exit then'''
+new = '''if 2drop true exit then'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own Mine.fun is written as Lean's fun"
 
 [[fault]]
 id = "own-kind-any-module"
 file = "src/text/own-kinds.fs"
-old = '''libraries name-table-find 0<>  header dec ;'''
-new = '''2drop true  header dec ;'''
+old = '''libraries name-table-find dup if its-folder? then'''
+new = '''2drop true'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "any module's Mine.fun is written as Lean's fun"
 
 [[fault]]
 id = "own-kind-by-hand"
 file = "src/text/own-kinds.fs"
-old = '''if drop true else built-in-kind? then ;'''
-new = '''2drop true ;'''
+old = '''kind built-in-kind? if'''
+new = '''true if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the node of a parser written by hand is one of Lean's"
 
 [[fault]]
 id = "own-kind-declared"
 file = "src/text/own-kinds.fs"
-old = '''  dup declared? if drop false exit then
-'''
-new = ''''''
+old = '''if kind declared? 0= else false then ;'''
+new = '''if true else false then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a notation of the file is one of Lean's"
 
 [[fault]]
 id = "own-kind-table-unasked"
 file = "src/text/tree.fs"
-old = '''swap 1 ctor-get own-kind? if else drop 0 then ;'''
+old = '''swap 1 ctor-get own-form? if else drop 0 then ;'''
 new = '''nip ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the tables have a row for a file's own Mine.fun"
@@ -238,7 +214,7 @@ reason = "the tables have a row for a file's own Mine.fun"
 [[fault]]
 id = "own-kind-unasked"
 file = "src/text/tree.fs"
-old = '''if stx 1 ctor-get own-kind? else false then ;'''
+old = '''if stx 1 ctor-get own-form? else false then ;'''
 new = '''if true else false then ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own Mine.paren is a pair of parentheses"
@@ -312,7 +288,7 @@ reason = "two readings with other groups are alike"
 [[fault]]
 id = "round-reading-own"
 file = "src/text/words.fs"
-old = '''if 1 ctor-get own-kind? else drop true then ;'''
+old = '''if 1 ctor-get library-kind? else drop true then ;'''
 new = '''2drop true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"
@@ -321,7 +297,7 @@ reason = "a file's own Mine.fun stands beside Lean's fun and can be taken"
 id = "round-sign-is-name"
 file = "src/text/shape.fs"
 old = '''  piece dup piece-sign @ 0 max 1+'''
-new = '''  piece dup piece-sign @ closes-variable = 2 and'''
+new = '''  piece 1'''
 test = "$GFORTH tests/text/round.fs"
 reason = "a notation foo_ that Lean read counts as the function foo of the words"
 
@@ -352,7 +328,7 @@ reason = "a notation .inv is written as the field .inv"
 [[fault]]
 id = "itself-of-the-file"
 file = "src/text/words.fs"
-old = '''dup 1 ctor-get own-kind? if stx-text'''
+old = '''dup 1 ctor-get own-form? if stx-text'''
 new = '''true if stx-text'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a notation of the file with the text Prop is Lean's Prop"
@@ -377,7 +353,7 @@ reason = "a file's if ... then ... else is written if_then_else_, Lean's"
 [[fault]]
 id = "word-of-a-row-any"
 file = "src/text/words.fs"
-old = '''if stx 1 ctor-get own-kind? 0= ?words then
+old = '''if stx 1 ctor-get own-form? 0= ?words then
 '''
 new = '''drop
 '''
@@ -457,3 +433,212 @@ old = '''k n named-by-signs? a u sign-first? or 0= if'''
 new = '''k n named-by-signs? 0= if'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the file that defines the composition of linear maps has no words for it"
+
+[[fault]]
+id = "own-form-last-name"
+file = "src/text/own-kinds.fs"
+old = '''dup in-table? over of-antiquote? or if'''
+new = '''true if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a library's or a hand-made kind with a known last name is written by that row"
+
+[[fault]]
+id = "own-form-any-prefix"
+file = "src/text/own-kinds.fs"
+old = '''kind name-pre entry name-entry-data count prefix-is? else'''
+new = '''true else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Mine.vecNotation is written as Matrix.vecNotation"
+
+[[fault]]
+id = "own-library-anywhere"
+file = "src/text/own-kinds.fs"
+old = '''dup io-result-is-ok if io-result-take-value there? else dec true then ;'''
+new = '''dec true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a module Mathlib.Mine of the user's own counts as Mathlib's"
+
+[[fault]]
+id = "own-antiquote-any"
+file = "src/text/own-kinds.fs"
+old = '''if name-pre asked-kind? exit then'''
+new = '''if drop true exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "$x of a form of the file is Lean's"
+
+[[fault]]
+id = "round-strange-untold"
+file = "src/text/round.fs"
+old = '''strange# strange-told# = ;'''
+new = '''drop true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a form of the file that no word tells of is taken for Lean's"
+
+[[fault]]
+id = "round-other-reading-untold"
+file = "src/text/strange.fs"
+old = '''strange# negate swap strange# + strange-counted ;'''
+new = '''2drop ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a text that Lean reads in two ways, one with a notation of the file, is refused"
+
+[[fault]]
+id = "dot-closed-unasked"
+file = "src/text/tree.fs"
+old = '''  if pair-place dot-closed else drop then ; is pair-told'''
+new = '''  drop drop ; is pair-told'''
+test = "$GFORTH tests/text/round.fs"
+reason = "the reader's own parentheses end a function of a · in a Lean text"
+
+[[fault]]
+id = "dot-closed-by-word"
+file = "src/text/piece.fs"
+old = '''parenthesized dup first-part piece piece-unsaid off ;'''
+new = '''parenthesized ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a function of a · is refused though parens ends it"
+
+[[fault]]
+id = "unsaid-unmarked"
+file = "src/text/piece.fs"
+old = '''dup token  dup piece piece-unsaid on ;'''
+new = '''dup token ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "the reader's own parentheses count as a word's"
+
+[[fault]]
+id = "variable-unmarked"
+file = "src/text/read.fs"
+old = '''the-token variable? over piece piece-local ! ;'''
+new = ''';'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a variable E is read as the notation E, and nobody says so"
+
+[[fault]]
+id = "variable-quoted"
+file = "src/text/read.fs"
+old = '''slab-at 2@ unquoted a u lfa-token= ;'''
+new = '''slab-at 2@ a u lfa-token= ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a variable «E» and the name E are two"
+
+[[fault]]
+id = "bound-unasked"
+file = "src/text/words.fs"
+old = '''  dup 1 ctor-get own-form? 0= ?words
+'''
+new = ''''''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file's own ∀ x < 3, p is written with Lean's word"
+
+[[fault]]
+id = "optional-written"
+file = "src/text/words.fs"
+old = '''goes-on? if -1 else n then ;'''
+new = '''goes-on? if n else n then ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "f 1 2 is written as (f 1) 2"
+
+[[fault]]
+id = "optional-unseen"
+file = "src/text/ask.fs"
+old = '''if hd any-optional? or else drop then ;'''
+new = '''2drop ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "no name is known to leave an argument out"
+
+[[fault]]
+id = "field-one-word"
+file = "src/text/read.fs"
+old = '''2dup name? if apart-from-field exit then'''
+new = '''2dup name? if exit then'''
+test = "$GFORTH tests/text/round.fs"
+reason = "h.1 as one word is refused"
+
+[[fault]]
+id = "field-of-a-function"
+file = "src/text/read.fs"
+old = '''n u = a n takes-some? or if'''
+new = '''n u = if'''
+test = "$GFORTH tests/text/read.fs"
+reason = "double.1 is read as (double x).1"
+
+[[fault]]
+id = "field-behind-field"
+file = "src/text/read.fs"
+old = '''dup first-part if ends-in-field? exit then'''
+new = '''dup first-part if drop false exit then'''
+test = "$GFORTH tests/text/read.fs"
+reason = "x .g .h is read as one name .g.h"
+
+[[fault]]
+id = "sign-with-number"
+file = "src/text/words.fs"
+old = '''if drop 2drop binding-word shortest true else false then ;'''
+new = '''drop false ;'''
+test = "$GFORTH tests/text/words.fs"
+reason = "the notation x_1 is written x"
+
+[[fault]]
+id = "forms-unsaid"
+file = "src/cli/text.fs"
+old = '''dup programs-noted forms-noted true ;'''
+new = '''programs-noted true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file's own `exact` makes the value of a def, and the report does not say so"
+
+[[fault]]
+id = "statement-unshown"
+file = "src/cli/statement.fs"
+old = '''else dec unshown then ;'''
+new = '''else dec s" ?" msg-new then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a theorem counts though its statement could not be printed"
+
+[[fault]]
+id = "optional-taken"
+file = "src/text/read.fs"
+old = '''over by-name? 0= and if swap put-in swap then'''
+new = '''over by-name? 0= and drop'''
+test = "$GFORTH tests/text/read.fs"
+reason = "x leaves 2 $ gives the 2 to the argument that was left out"
+
+[[fault]]
+id = "count-behind-default"
+file = "src/text/ask.fs"
+old = '''binding-domain left-out? if drop false else'''
+new = '''binding-domain left-out? if else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "1 3 later, whose second value Lean gives to the argument that was left out"
+
+[[fault]]
+id = "count-behind-default-own"
+file = "src/text/open.fs"
+old = '''takes rd rd-optional @ 0= and o op-takes !'''
+new = '''takes o op-takes !'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the same for the name that is declared"
+
+[[fault]]
+id = "field-behind-lean-text"
+file = "src/text/read.fs"
+old = '''decimal-digits? if ends-in-lean? exit then'''
+new = '''decimal-digits? if drop false exit then'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a Lean text before .1 is refused"
+
+[[fault]]
+id = "signs-by-name-strange"
+file = "src/text/strange.fs"
+old = '''if drop false else only-signs? 0= then ;'''
+new = '''0= nip ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "by-simp with disch[ .. ] is refused: token.disch is declared nowhere"
+
+[[fault]]
+id = "signs-by-name-any"
+file = "src/text/strange.fs"
+old = '''if only-signs? 0= else ident? then ;] any-child? 0= ;'''
+new = '''if only-signs? 0= else ident? then ;] drop drop true ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a parser by hand that calls its node patternIgnore hides a value in it"

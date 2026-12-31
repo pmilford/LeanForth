@@ -7,7 +7,8 @@
 \ second meaning. So Lean's tree of the command goes back into words, as `convert` writes
 \ them, the reader reads these, and both must have one shape (shape.fs). What the writer
 \ has no words for it writes as Lean text, which has another shape than words; and a kind
-\ of node that a file made is none that it has words for (own-kinds.fs).
+\ of node that a file made is none that it has words for (own-kinds.fs), but those of its
+\ signs: how many of its nodes these told of is counted, and must be all.
 \
 \   comes-round ( stx -- place | -1 )   stx: Lean's tree of the command that was read
 \       last, as the parser gave it, once tree-told has told its places. -1: it says the
@@ -60,11 +61,14 @@ end-structure
 : written-and-read ( stx from -- ) tuck written-again shape-read ;
 \ The command as it was, and its text of the same length: operands-closed is not touched.
 : read-again ( c-addr u from -- ) command-read drop  command-text 2drop ;
+: all-told? ( stx -- flag )   \ no form of the file's own is in it that no word tells of
+  strange# strange-told# = ;
 lf-text set-current
 : comes-round ( stx -- place | -1 )
-  rn rn-said shape-of  rd rd-text 2@ rd rd-begun @ {: a u from :}
-  from writers-exchanged  ['] written-and-read ['] first-writer-back finally
-  a u from read-again  rn rn-said rn rn-back first-apart ;
+  rn rn-said shape-of  rd rd-text 2@ rd rd-begun @ {: stx a u from :}
+  stx from writers-exchanged  ['] written-and-read ['] first-writer-back finally
+  a u from read-again  rn rn-said rn rn-back first-apart
+  dup 0< if stx all-told? 0= if drop 0 then then ;
 : command-said ( -- c-addr u )   \ as the text has it, with the comments before it
   rd rd-begun @ read-to span lfa-trim ;
 : words-again ( -- c-addr u )

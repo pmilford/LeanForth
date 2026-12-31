@@ -47,8 +47,12 @@ defer gap+ ( -- )   \ what stands before a leaf
 \ ---- The doubles.
 : takes-double ( c-addr u -- n ) {: a u :}
   a u s" one" is= if 1 exit then  a u s" two" is= if 2 exit then  a u s" none" is= if 0 exit then
-  a u s" both" is= if takes-two exit then  takes-unknown ;
+  a u s" both" is= if takes-two exit then
+  a u s" part" is= if 1 exit then  a u s" whole" is= if 0 exit then  takes-unknown ;
 ' takes-double is takes-of
+\ part takes one value and leaves another one out, (k : Nat := 5); whole has only such a one.
+: leaves-double ( c-addr u -- flag ) 2dup s" part" is= -rot s" whole" is= or ;
+' leaves-double is leaves-out?
 : sign-double ( c-addr u -- level left right true | false ) {: a u :}
   a u s" +" is= if 65 65 66 true exit then  a u s" =" is= if 50 51 51 true exit then
   a u s" →" is= if 25 0 25 true exit then  a u s" ×" is= if 35 36 35 true exit then  false ;
@@ -66,6 +70,8 @@ defer gap+ ( -- )   \ what stands before a leaf
   a u s" termℕ_,_" is= if s" ℕ" sign+ slot+ s" ," sign+ 60 level+ 60 true exit then
   a u s" term|___|" is= if 0 level+ 1024 true exit then
   a u s" (_)" is= if s" (" sign+ 0 level+ s" )" sign+ 1024 true exit then
+  a u s" termx_1" is= if s" x_1" sign+ 1024 true exit then
+  a u s" termX_1" is= if s" x" sign+ 1024 true exit then
   a u s" .inv" is= if 1024 level+ s" .inv" sign+ 1024 true exit then
   a u s" termIfThenElse" is= if 0 level+ 0 level+ 0 level+ 9 true exit then  false ;
 ' levels-double is levels-of

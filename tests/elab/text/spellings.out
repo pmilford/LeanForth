@@ -24,7 +24,40 @@ own_signs: accepted; axioms: none; uses 26 imported constants, all checked in th
   proved: (Nat.succ 1).add 2 = 4
 own_pattern: accepted; axioms: none; uses 26 imported constants, all checked in this run
   proved: (Nat.succ 1).add 2 = 4
-Can change what the words after it mean: lean[ (3), postfix (1), infixl (1); the first at 7:21
-accepted: 12 declarations and 4 more the elaborator made for them; refused: 0
-imported constants: 818 reached and checked in this run; the other 65154 were not reached and not checked
+fields_joined: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: ∀ (a : (Nat × Nat) × Nat), a.fst.snd = a.fst.snd
+field_of_fact: accepted; axioms: none; uses 16 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), a = b ∧ True → b = a
+lean_function: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: Nat.succ 1 = 2
+lean_field: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: ∀ (a : Nat × Nat), (id a).fst = a.fst
+later: accepted; axioms: none; uses 34 imported constants, all checked in this run
+  type: Nat → optParam Nat 5 → Nat → Nat
+left_out: accepted; axioms: none; uses 38 imported constants, all checked in this run
+  proved: later 1 5 2 = 8
+    uses of this file: later
+given_by_name: accepted; axioms: none; uses 38 imported constants, all checked in this run
+  proved: later 1 2 0 = 3
+    uses of this file: later
+given_by_place: accepted; axioms: none; uses 38 imported constants, all checked in this run
+  proved: later 1 2 0 = 3
+    uses of this file: later
+termX_1: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+termXX: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+termXx: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+numbered_sign: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 5 = 5
+other_case: accepted; axioms: none; uses 37 imported constants, all checked in this run
+  proved: 7 = 6 + 1
+tacticExact_: accepted; axioms: none; uses 371 imported constants, all checked in this run
+  type: Lean.ParserDescr
+own_step: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Nat
+Can change what the words after it mean: lean[ (6), postfix (1), infixl (1), notation (3), x_1 (1), xx (1), XX (1), by-exact (1); the first at 7:21
+accepted: 27 declarations and 8 more the elaborator made for them; refused: 0
+imported constants: 820 reached and checked in this run; the other 65152 were not reached and not checked
 status 0

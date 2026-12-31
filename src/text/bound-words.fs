@@ -56,6 +56,7 @@ variable-parts these-names extBinders bigOpBinders
   dup with-part? if condition-out else drop then ;
 : variable-behind ( stx -- ) 2 ctor-get ['] behind-part array-each ;
 : bound-words ( stx -- )
+  dup node-said
   dup described? 0= ?words  body-place {: stx body :}
   stx body others-out  stx variable-behind  stx body part-at inner-out
   stx bound-word closing-word-out ;

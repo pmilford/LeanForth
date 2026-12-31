@@ -227,7 +227,7 @@ defer pattern-out ( stx -- )
   dup ['] location? part-seek located-out  dup ['] with? part-seek with-out
   using-last ?dup if 1 child-of above-out  ['] using-given say then ;
 : generic-out ( stx -- )
-  dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
+  dup node-said  dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
   stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
   stx lists-out  stx behind-out ;
 \ congr 1 with x hx, without settings and a second number; apply h x at k.

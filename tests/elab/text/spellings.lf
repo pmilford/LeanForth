@@ -26,3 +26,22 @@ postfix :max " ♮ " := ' Nat.succ end postfix
 infixl :65 " ⊹ " := ' Nat.add end infixl
 theorem own_signs  1 ♮ 2 ⊹  4 =  :=  rfl  end own_signs
 theorem own_pattern  1 ♮ 2 _⊹_  4 =  :=  rfl  end own_pattern
+\ A field behind its value without a blank, and Lean text as a function and before a field.
+theorem fields_joined  Nat Nat Prod Nat Prod explicit: a  a.1.2  a .1 .2  =  :=  rfl  end fields_joined
+theorem field_of_fact  Nat explicit:[ a b ]  a b = True ∧ explicit: h  b a =  :=  h.1.symm  end field_of_fact
+theorem lean_function  lean[ Nat.succ ]lean 1 $  2 =  :=  rfl  end lean_function
+theorem lean_field  Nat Nat Prod explicit: a  lean[ (id a) ]lean .1  a.1 =  :=  rfl  end lean_field
+\ Behind its values a name is whole: k is 5 in the first, whatever is given to the result.
+def later  Nat explicit: x  Nat 5 default: k  Nat Nat →  :=  var: y  x k + y +  fun  end later
+theorem left_out  1 later 2 $  8 =  :=  rfl  end left_out
+theorem given_by_name  1 later 2 named: k $ 0 $  3 =  :=  rfl  end given_by_name
+theorem given_by_place  ' later 1 $ 2 $ 0 $  3 =  :=  rfl  end given_by_place
+\ Signs that end in a number, or differ in case alone.
+notation "x_1" := 5 end notation
+notation "XX" := 6 end notation
+notation "xx" := 7 end notation
+theorem numbered_sign  x_1 5 =  :=  rfl  end numbered_sign
+theorem other_case  xx XX 1 + =  :=  rfl  end other_case
+\ A step of the file's own makes the value of a def: the report names it.
+lean[ macro (priority := high) "exact " t:term : tactic => `(tactic| apply Nat.succ $t) ]lean
+def own_step  Nat  := by  5 by-exact  end own_step

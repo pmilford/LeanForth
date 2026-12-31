@@ -97,6 +97,7 @@ lf-text set-current
 \ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
 lf-text-private set-current
 defer told-span ( stx -- from to )   \ max-n 0 of nothing
+defer pair-told ( stx -- )
 : leaf-place ( leaf -- from to )   \ max-n 0 of one that no text has
   0 ctor-get dup original? 0= if drop max-n 0 exit then
   dup 1 ctor-get unbox swap 3 ctor-get unbox ;
@@ -106,7 +107,7 @@ defer told-span ( stx -- from to )   \ max-n 0 of nothing
   to if from to name? token-met then  from to ;
 : child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
 : node-told ( stx -- from to )
-  max-n 0 rot 2 ctor-get ['] child-told array-each ;
+  {: stx :}  max-n 0 stx 2 ctor-get ['] child-told array-each  stx pair-told ;
 :noname ( stx -- from to )
   dup scalar? if drop max-n 0 exit then
   dup obj-tag stx-node = if node-told else leaf-told then
@@ -121,7 +122,7 @@ lf-text-private set-current
   swap 2 ctor-get 2dup array-size < if swap array-get-core else 2drop 0 box then ;
 : kind-is? ( stx c-addr u -- flag )   \ Lean's or a library's kind of that last name
   {: stx a u :}  stx node? 0= if false exit then
-  stx 1 ctor-get a u last-part? if stx 1 ctor-get own-kind? else false then ;
+  stx 1 ctor-get a u last-part? if stx 1 ctor-get own-form? else false then ;
 : kind-under? ( stx prefix-addr prefix-u c-addr u -- flag )   \ Term and paren
   {: stx b v a u :}
   stx a u kind-is? if stx 1 ctor-get 0 ctor-get b v last-part? else false then ;
@@ -132,7 +133,7 @@ lf-text-private set-current
 : kind-value ( stx table -- x | 0 )
   over node? 0= if 2drop 0 exit then
   over kind-text rot name-table-value dup 0= if nip exit then
-  swap 1 ctor-get own-kind? if else drop 0 then ;
+  swap 1 ctor-get own-form? if else drop 0 then ;
 \ The first leaf that xt ( leaf -- flag ) accepts.
 defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 :noname ( xt leaf|0 stx -- xt leaf'|0 )
@@ -173,6 +174,9 @@ defer cdot-in? ( stx -- flag )
 \ Where it begins, -1 for one without a place. (Its `(` is a node of Lean's, not a leaf.)
 : pair-place ( stx -- offset )
   0 child-of ['] any-leaf first-leaf dup if leaf-place drop else drop -1 then ;
+:noname ( stx -- )   \ parentheses that make a function of a ·, by Lean's reading
+  dup pair? if dup 1 child-of cdot-in? else false then
+  if pair-place dot-closed else drop then ; is pair-told
 : two-children ( stx -- c0 c1 ) dup 0 child-of swap 1 child-of ;
 : pattern-pair? ( stx -- flag ) s" rcasesPat" s" paren" kind-under? ;
 \ Lean wraps each pattern of rcases twice, for a type and for bars that are not there.

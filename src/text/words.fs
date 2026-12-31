@@ -33,6 +33,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./ask.fs
 require ./same.fs
+require ./strange.fs
 require ./write.fs
 
 bridge-open
@@ -155,8 +156,11 @@ lf-text-private set-current
     dup pair? while 1 child-of repeat  drop 0 ;
 : lean-again ( stx opener-addr opener-u -- flag )
   ww ww-again @ 0= if 2drop drop false exit then
-  2>r lean-place dup 0= if 2rdrop exit then
+  2>r dup lean-place dup 0= if 2rdrop nip exit then  swap all-said
   2r> word-out s"  " out+  place-text out+  s"  " out+ closer-out  true ;
+
+: from-lean? ( stx -- flag )   \ its words will be the text's lean[ ]lean
+  ww ww-again @ if lean-place 0<> else drop false then ;
 
 \ ---- A term: its words, or Lean's.
 name-table: term-forms
@@ -169,7 +173,7 @@ defer ident-out ( stx -- )
 defer term-out ( stx -- )
 : itself? ( stx -- flag )   \ Prop, _, ?_, Type*
   dup children# 1 3 within 0= if drop false exit then
-  dup 1 ctor-get own-kind? if stx-text ['] itself words-for? else drop false then ;
+  dup 1 ctor-get own-form? if stx-text ['] itself words-for? else drop false then ;
 : itself-out ( stx -- ) stx-text word-out ;
 \ A part of a term: from the column where the term begins, or two further in; and one that
 \ a word stands behind, in its line or, if it took several, below it.
@@ -195,8 +199,13 @@ defer term-out ( stx -- )
   >r 2dup other-word? if rdrop 2drop false exit then
   2dup name-like? if r> if 2drop false else takes-here 0= then exit then
   kind-of levels-of if drop levels# r> = else rdrop false then ;
-\ termConst_1 is the second notation with the sign of termConst: one word for both.
-: kind-word ( kind-addr kind-u -- c-addr u ) word-of without-number ;
+\ termConst_1 is the second notation with the sign of termConst: one word for both. (Or
+\ the first with the sign const_1: its signs, where Lean tells them, decide.)
+: numbered-word ( kind-addr kind-u -- c-addr u true | kind-addr kind-u false )
+  2dup without-number nip over = if false exit then
+  2dup levels-of if drop 2drop binding-word shortest true else false then ;
+: kind-word ( kind-addr kind-u -- c-addr u )
+  numbered-word 0= if word-of without-number then ;
 \ A kind that a file gave a name of its own, notation (name := k) .., has the word of its
 \ signs. (`convert` leaves it in Lean's words: it may be a form that has none here yet.)
 : signs-fit? ( stx -- flag )
@@ -223,9 +232,10 @@ defer term-out ( stx -- )
 : ?own-word ( stx c-addr u -- c-addr u )
   2dup kind-of {: stx a u k n :}  a u k n compare 0= if a u exit then
   stx kind-text k n compare ?words
-  k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-kind? 0= ?words then
+  k n named-by-signs? a u sign-first? or 0= if stx 1 ctor-get own-form? 0= ?words then
   a u ;
 : notation-out ( stx -- )
+  dup node-said
   dup 2 ctor-get ['] ?term-out array-each
   dup kind-text notation-word ?own-word sign-word-out ;
 term-forms ' itself-out has-words sorry
@@ -235,10 +245,15 @@ term-forms ' itself-out has-words sorry
 : sole-part ( stx -- stx' | 0 )   \ the only child with a token
   dup 0 full-child 2dup 1+ full-child {: s i j :}
   i s children# <  j s children# = and if s i child-of else 0 then ;
+: wrapper? ( stx -- flag )
+  dup s" doSeqIndent" kind-is? over s" doSeqItem" kind-is? or
+  swap s" doExpr" kind-is? or ;
+: wrapped-part ( stx -- stx' | 0 )   \ (a row of one between the two says nothing)
+  sole-part dup if dup s" null" kind-is? if recurse then then ;
 : wraps-one? ( stx -- flag )
   ww ww-again @ 0= if drop false exit then
-  dup 1 ctor-get own-kind? if sole-part 0<> else drop false then ;
-: wrapped-out ( stx -- ) sole-part term-out ;
+  dup wrapper? if wrapped-part 0<> else drop false then ;
+: wrapped-out ( stx -- ) wrapped-part term-out ;
 defer binding-form? ( stx -- flag )   \ of a notation that binds a variable, ⨆ i, f i
 defer bound-out ( stx -- )
 : signs-form ( stx -- xt | 0 )
@@ -255,11 +270,13 @@ defer bound-out ( stx -- )
 \ (In words without the parentheses that the reader puts in, as Lean text with them.)
 : form-out ( stx -- ) bare dup term-form dup 0= ?words execute ;
 \ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
+: tried ( stx xt -- true | stx false )   \ false: it has no words
+  over >r catch dup no-words = if 2drop r> false exit then  throw rdrop true ;
 : in-words-or ( stx xt lean-xt -- )
-  locals# text-made nip indent lines? {: stx xt lean-xt names at n in-lines :}
-  stx xt catch dup 0= if drop exit then
-  dup no-words <> if throw then 2drop  n wr wr-indent !  in-lines ww ww-lines !
-  names names-back  at text-back  stx lean-xt execute ;
+  locals# text-made nip indent lines? strange-told# {: lean-xt names at n in-lines told :}
+  tried if exit then
+  n wr wr-indent !  in-lines ww ww-lines !  told strange-told!
+  names names-back  at text-back  lean-xt execute ;
 : in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
 : term-as ( stx lines? -- )
   lines? {: before :}  ww ww-lines !  ['] form-out in-words-or-lean
@@ -296,7 +313,7 @@ term-forms ' pair-out has-words paren
 defer variable-before? ( stx -- flag )
 defer binding-out ( stx -- )
 :noname ( stx -- )
-  dup 0 child-of variable-before? if binding-out exit then
+  dup node-said  dup 0 child-of variable-before? if binding-out exit then
   dup 0 child-of operand-out  dup 2 child-of operand-out
   1 child-of leaf-text sign-word-out ; is sign-out
 
@@ -305,7 +322,7 @@ defer binding-out ( stx -- )
   2dup one-name? 0= ?words ;
 \ Whether a name written alone takes just those n values.
 : takes-just? ( c-addr u n -- flag )
-  >r 2dup spelling if rdrop 2drop false else takes-here r> = then ;
+  {: n :}  2dup spelling if 2drop false else takes-here n = then ;
 \ A name, or one with its universes: Small.{u, v}, one word as long as it is in one line.
 : named? ( stx -- flag ) dup ident? swap s" explicitUniv" kind-is? or ;
 : name-text ( stx -- c-addr u ) dup ident? if leaf-text else stx-text then ;
@@ -320,12 +337,19 @@ term-forms ' ident-out has-words explicitUniv
   {: args :}  args children# 0 ?do
     args i child-of named-argument? if i unloop exit then loop
   args children# ;
-: taken-by ( f args -- n )   \ how many of its arguments stand before it
-  over named? 0= if 2drop 0 exit then
-  positional swap name-text 2dup spelling if 2drop drop 0 exit then
-  takes-here tuck < over 0< or if drop 0 then ;
+\ -1: the name has a tick, and all stand behind it. That is where it would leave out an
+\ argument that has a value of its own, and more is given: 1 f 2 $ is (f 1) 2.
+: goes-on? ( f args n -- flag )   \ behind n of them stands one without a name
+  over positional < if drop name-text optional-left? else 2drop false then ;
+: beside-name# ( f args -- n )   \ all that it takes, or none
+  positional {: given :}  name-text 2dup spelling if 2drop 0 exit then
+  takes-here dup given > over 0< or if drop 0 then ;
+: taken-by ( f args -- n | -1 )   \ how many of its arguments stand before it
+  over named? 0= if 2drop 0 exit then  over from-lean? if 2drop 0 exit then
+  2dup beside-name# dup {: n :}  goes-on? if -1 else n then ;
 \ (An application as the function always has parentheses: the reader would go on with it.)
 : function-out ( f n -- )
+  over lean-opener lean-again if 2drop exit then
   over named? if swap name-text rot name-out exit then
   drop dup term-out
   bare s" app" kind-is? if ['] in-parentheses say then ;
@@ -338,15 +362,15 @@ term-forms ' ident-out has-words explicitUniv
   text-made nip stx argument-out drop
   ['] argument-given say  n wr wr-indent ! ;
 : applied-lines ( f args -- )
-  swap 0 function-out  true {: args beside? :}
+  2dup taken-by 0 min  true {: f args n beside? :}  f n function-out
   args children# 0 ?do args i child-of
     beside? if dup in-one-line? to beside? then
     beside? if argument-out ['] argument-given say else argument-line then loop ;
 : applied-out ( stx -- )
   two-children  lines? if applied-lines exit then
   2dup taken-by {: f args n :}
-  n 0 ?do args i child-of term-out loop  f n function-out
-  args children# n ?do args i child-of argument-out ['] argument-given say loop ;
+  n 0 max 0 ?do args i child-of term-out loop  f n function-out
+  args children# n 0 max ?do args i child-of argument-out ['] argument-given say loop ;
 term-forms ' applied-out has-words app
 
 \ ---- Other terms.
@@ -390,7 +414,7 @@ term-forms ' vector-out has-words vecNotation
 defer grouped-alike? ( stx1 stx2 -- flag )
 : alike-from? ( stx1 i stx2 j -- flag )   \ their children from i and j on
   recursive  {: s i t j :}  s i full-child t j full-child {: k m :}
-  k s children# = m t children# = 2dup or if and exit then  2drop
+  k s children# = m t children# = and if true exit then
   s k child-of t m child-of grouped-alike? 0= if false exit then
   s k 1+ t m 1+ alike-from? ;
 :noname ( stx1 stx2 -- flag )
@@ -399,10 +423,11 @@ defer grouped-alike? ( stx1 stx2 -- flag )
 : fits-reading? ( chosen stx -- flag )
   2dup grouped-alike? 0= if 2drop false exit then
   swap dup itself? swap term-forms kind-value or
-  if 1 ctor-get own-kind? else drop true then ;
+  if 1 ctor-get library-kind? else drop true then ;
 : ?readings-alike ( stx chosen -- )
   {: stx chosen :}  stx children# 0 ?do
-    chosen stx i child-of fits-reading? 0= ?words loop ;
+    chosen stx i child-of fits-reading? 0= ?words loop
+  stx chosen others-said ;
 : choice-out ( stx -- )
   dup chosen-reading  ww ww-again @ if 2dup ?readings-alike then  nip form-out ;
 term-forms ' choice-out has-words choice
@@ -431,7 +456,9 @@ term-forms ' dot-name-out has-words dotIdent
   sign-say ;
 term-forms ' ascribed-out has-words typeAscription
 \ (Behind Lean text the reader does put them, where a field follows.)
-: field-base ( stx -- ) dup bare term-form if above-out else bare lean-out then ;
+: field-base ( stx -- )
+  dup lean-opener lean-again if drop exit then
+  dup bare term-form if above-out else bare lean-out then ;
 : field-out ( stx -- )
   dup 0 child-of field-base  s" ." word-out  2 child-of stx-text out+ ;
 term-forms ' field-out has-words proj
@@ -468,6 +495,7 @@ term-forms ' sort-out has-words sort
   dup 2 child-of type-out  1 child-of 2r> names-out ;
 defer default-value-out ( stx -- )   \ step-words.fs
 : defaulted-out ( stx -- )   \ ( x : T := v )
+  rd rd-optional on
   dup 2 child-of type-out  dup 3 child-of 0 child-of default-value-out
   1 child-of ['] defaulted ['] defaulted-all names-out ;
 : explicit-out ( stx -- )
@@ -599,6 +627,7 @@ term-forms ' exists-out has-words termΣ'_,_
   {: xt :}  text-made bl after-last-char xt words-for? 0= ?words ;
 : within-word ( sign -- ) leaf-text word-out s" :" out+ ['] bounded ?said ;
 : within-before ( binder pred -- )
+  dup 1 ctor-get own-form? 0= ?words
   dup 1 child-of above-out  0 child-of within-word  ['] variable-out swap leaves-each ;
 : within-words ( stx -- )   \ ∀ x ∈ s, p
   {: f :}  f 2 child-of children# 2 <> ?words
@@ -646,10 +675,11 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
   leaf leaf-text ?argument  from to = if out+ else word-out then  to' ;
 \ (Where Lean reads a text in two ways, a choice, one of them is written.)
 : comment-argument ( to stx -- to' ) nip dup stx-text raw-out span-of nip ;
-: argument-part ( to stx -- to' )
+: first-reading ( stx -- stx' ) dup 0 child-of tuck others-said ;
+: argument-part ( to stx -- to' )  dup node-said
   dup s" docComment" kind-is? if comment-argument exit then
   dup node? 0= if argument-word exit then
-  dup s" choice" kind-is? if 0 child-of recurse exit then
+  dup s" choice" kind-is? if first-reading recurse exit then
   {: stx :}  stx children# 0 ?do stx i child-of recurse loop ;
 : argument-words ( stx -- ) -1 swap argument-part drop ;
 : with-arguments-out ( stx -- )
@@ -678,14 +708,15 @@ term-forms ' within-out has-words term∃!__,_   \ Mathlib's
   1 child-of dup s" null" kind-is? if 0 child-of then 1 child-of ;
 : explicit# ( binder -- n )
   dup without-type? if drop 1 exit then
-  dup s" explicitBinder" kind-is? 0= if drop 0 exit then
-  dup 3 child-of children# if drop 0 else 1 child-of leaves# then ;
+  dup s" explicitBinder" kind-is? if 1 child-of leaves# else drop 0 then ;
+: with-value? ( binder -- flag )   \ ( x : T := v )
+  dup s" explicitBinder" kind-is? if 3 child-of children# 0<> else drop false then ;
 : variable-line ( stx -- ) dup 2 line-for binder-out ;
 : variables-out ( binders -- )
   dup children# if 2 ctor-get ['] variable-line array-each else drop then ;
-: counted-in ( n binder -- n' ) explicit# + ;
-: explicit-in ( binders -- n )
-  dup children# if 0 swap 2 ctor-get ['] counted-in array-each else drop 0 then ;
+: explicit-in ( binders -- n )   \ up to the first that has a value
+  {: binders :}  0  binders children# 0 ?do
+    binders i child-of dup with-value? if drop leave then  explicit# + loop ;
 : signature-out ( stx -- )
   dup 0 child-of variables-out
   dup signature-type dup scalar? if drop else dup 2 line-for term-out then
@@ -753,7 +784,7 @@ defer general-out ( stx -- )   \ sign-words.fs: of a command that no row here ha
   0 fresh-line  command-form  max-n comments-before ;
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  ww ww-again @ 0= ww ww-lines !  -1 ww ww-closed !  slabs-ready none-taken
-  2 cells ww ww-comments slab-ready ;
+  2 cells ww ww-comments slab-ready  0 strange-told! ;
 lf-text set-current
 : command-words ( stx c-addr u -- flag )
   wording-ready  dup comments-noted

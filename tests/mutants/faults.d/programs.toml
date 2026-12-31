@@ -19,8 +19,8 @@ reason = "a variable outside q( ) is taken for one inside"
 [[fault]]
 id = "program-hidden-seen"
 file = "src/text/read.fs"
-old = '''if drop false else named-at? then ;'''
-new = '''if named-at? else named-at? then ;'''
+old = '''if drop false else bound-at? then ;'''
+new = '''if bound-at? else bound-at? then ;'''
 test = "$GFORTH tests/text/programs.fs"
 reason = "the names that cannot be named are found all the same"
 

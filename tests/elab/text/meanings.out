@@ -72,6 +72,16 @@ theorem no_variable
 := lean[ fun _ => hb ]lean
 end no_variable
   A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
+meanings.lf:28:37: error: the · in this is a function of the whole: write parens where it ends
+meanings.lf:31:44: error: this is a variable here, and Lean reads a notation's sign: write it as «NAME»
+meanings.lf:33:36: error: Lean does not read this command as its words say it. The text:
+theorem other_bound  3 <: n  3 n <  ∀  :=  lean[ fun _ h => h ]lean  end other_bound
+  Lean's reading, in words:
+theorem other_bound
+  lean[ ∀ n < 3 , 3 < n ]lean
+:= lean[ fun _ h => h ]lean
+end other_bound
+  A notation that is open here can have taken a sign or a name, or a variable has no type. The name of a function is always read as it stands; so is a command between lean[ and ]lean
 
 ---- LeanForth's report ----
 not accepted: Lean reported errors (above); no declaration counts as accepted

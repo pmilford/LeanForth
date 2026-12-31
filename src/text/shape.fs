@@ -12,9 +12,9 @@
 \ A shape is a row of marks: one for each token, with its sort and its text, and one
 \ where what the words put together begins and ends. The sorts tell the sign of a
 \ notation from a name and from a sign of Lean's own that a word stands for, the →
-\ behind a variable from Lean's plain one, and a Lean text from words with its tokens. A
-\ variable keeps its parentheses. Names in a row, x y, are no group: they may be one
-\ variable or two. And a function applied twice is applied once to all.
+\ behind a variable from Lean's plain one, and a Lean text from words with its tokens.
+\ Names in a row, x y, are no group: they may be one variable or two. And a function
+\ applied twice is applied once to all.
 \
 \ Example:  s" def f 1 2 + 3 * end f" 0 command-read  command-text 2drop  sh shape-of
 \
@@ -45,14 +45,11 @@ end-structure
   {: p a u :}  p 0= if false exit then  p first-part p empty? or if false exit then
   p piece piece-sign @ of-notation = if false exit then
   p made-token a u compare 0= ;
-: closes-pair? ( p|0 -- flag )
-  dup s" )" is-made? if next-part 0= else drop false then ;
+: closes-pair? ( p|0 -- flag ) s" )" is-made? ;
 : in-pair ( p -- p' | 0 )   \ what stands between ( and )
   first-part dup s" (" is-made? 0= if drop 0 exit then
   next-part dup if dup next-part closes-pair? 0= if drop 0 then then ;
-: plain ( p -- p' )
-  begin dup piece piece-variable @ if exit then
-    dup in-pair ?dup while nip repeat ;
+: plain ( p -- p' ) dup in-pair ?dup if nip recurse then ;
 
 : bare-name? ( p -- flag )
   dup first-part if drop false exit then

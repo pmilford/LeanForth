@@ -36,7 +36,7 @@ lf-text-private set-current
 \ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
   rd rd-opened slab-claim-one ?room {: piece names takes style o :}  o /opened erase
-  style o op-style !  takes o op-takes !  piece o op-piece !
+  style o op-style !  takes rd rd-optional @ 0= and o op-takes !  piece o op-piece !
   locals# names - o op-locals !
   rd rd-hidden @ o op-hidden !  rd rd-floor @ o op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
@@ -109,6 +109,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
 : instance ( T "x" -- ) ?type square-signs ['] name-or-none 0 variable-opened ;
 \ T v default: x is (x : T := v), which a call leaves out: it counts for none.
 : default-opened ( T v xt -- )
+  rd rd-optional on
   locals# {: v xt before :}  round-signs xt group-open
   s" :=" stands-for part+  v alone part+  round-signs bracket-close stands-for part+
   locals# before - 0 round-signs opened+ ;
@@ -144,8 +145,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   takes newest op-takes +!  joined-signs newest op-style !  newest op-within on ;
 \ As it stands behind such a sign or in braces: x, x : T or x ∈ s, without parentheses.
 : variable-bare ( -- p )
-  newest op-piece @  newest op-style @ dup 0<> swap joined-signs <> and if inside then
-  variable-marked ;
+  newest op-piece @  newest op-style @ dup 0<> swap joined-signs <> and if inside then ;
 
 \ ---- Closing one.
 :noname ( -- p ) newest op-piece @ newest-forgotten ; is variable-taken
@@ -256,7 +256,7 @@ defer pair-names ( "patterns ]" -- p )   \ patterns.fs: ( a , b )
   s" the name of a pattern stands before the pattern" ?refuse
   >r at-the-left  s" @" stands-for glued part+  r> argument part+ ;
 : kept-apart ( v -- v ) ?type apart ;
-: in-parentheses ( v -- v ) ?type parenthesized ;
+: in-parentheses ( v -- v ) ?type by-parens ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
 \ of nothing else. (In Type Type → both are types, and in ℕ Type → too.)
 : universe-name? ( p -- flag )

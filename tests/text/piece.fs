@@ -183,6 +183,15 @@ T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-
 \ ---- A sign of Lean's is met by a token that is no name; a block of steps is known by its end.
 : sign-placed ( -- ) pieces-clear  s" usr" 0 3 lean-sign made-text 2drop ;
 T{ sign-placed 0 3 true token-met unmet 0<>   sign-placed 0 3 false token-met unmet -> true 0 }T
+\ Nor may a sign be read for the name of a variable; and parentheses that make a function of a
+\ `·` must be a word's (by-parens), not the reader's own.
+: variable-placed ( -- ) pieces-clear  s" usr" 0 3 token  dup piece piece-local on  made-text 2drop ;
+T{ variable-placed 0 3 true token-met unmet  variable-placed 0 3 false token-met unmet 0<> -> 0 true }T
+: all-tokens-met ( -- ) 0 1 false token-met  2 3 true token-met  4 5 false token-met ;
+: closed-by ( xt -- flag )   \ ( b ) by that word: is something unmet, once Lean closes a · there
+  pieces-clear  s" b" 0 1 token swap execute made-text 2drop
+  all-tokens-met unmet throw  0 dot-closed  unmet 0<> ;
+T{ ' parenthesized closed-by  ' by-parens closed-by -> true false }T
 : block-in ( -- p ) 0 closed whole s" b" 0 1 token part+ steps-on ;
 \ A rule with a mark: seen from what holds it; its own marks are taken off, and one inside is told.
 : ruled ( p -- p' ) 0 closed whole s" ↑" 0 3 lean-sign part+ swap part+ rule-on ;
