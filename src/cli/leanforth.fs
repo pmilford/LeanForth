@@ -1687,7 +1687,7 @@ defer cli-convert-run ( -- code )
   ."     (docs/user/WARM.md)" cr ;
 : cli-seeds-what. ( -- )
   ."   seeds: the files with Lean's code from which LeanForth starts, made anew" cr
-  ."     from the module files that build made, or Lean's (docs/user/BUILD.md)" cr ;
+  ."     from the module files that come with Lean (docs/user/BUILD.md)" cr ;
 : cli-build-what. ( -- )
   ."   build: Lean's module files made from the sources of a library alone, each" cr
   ."     constant checked before a file is written; today the first files of Init" cr

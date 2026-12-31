@@ -307,7 +307,7 @@ end first_or
 | `termination-by n`, `termination-by[ x y ] x y +` | `( v -- )` | behind the value or the alternatives: what gets smaller with each call of the function by itself. The names in the brackets stand for the variables that the function takes behind its header |
 | `decreasing-by` and steps | | behind that: why it gets smaller, where Lean does not find it alone. `end NAME` ends the steps |
 
-A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives, or in a `~q( )` in it, count too: behind `| y Nat List : some =>` stands `List Nat $`, and `Nat List` is refused.
+A name in a pattern is a variable, whatever else the library calls so, but for constructors and functions marked `@[match_pattern]`: these are what they are, as in Lean. A variable takes no values. So in `| f some => f 5 $` f is the function that the pattern takes out of `some`, and `5 f` is refused there. The same holds for `var: << a b >>`. The names in a type that the pattern gives, or in a `~q( )` in it, count too: behind `| y List Nat $ : some =>` stands `List Nat $`, and `Nat List` is refused. (In the pattern itself it is `List Nat $` too: Lean refuses `| y Nat List : some =>`.)
 
 ```text
 def halvings
@@ -554,7 +554,7 @@ You can meet that
 
 Among what is not compared ([the whole list](../design/LEANFORTH_TEXT.md)) are these four. Where one of them stands in a statement, read the line `proved:` of the report: it shows what was accepted.
 
-- Which variable or constant a name is, where Lean text, a form of the file or a `variable` command gives the name: behind `by-lean[ obtain ⟨f, h⟩ := h ]lean` the word `5 f` can be Lean's variable f and read like a function f of the library. The report names each such text, and under a declaration each name that `variable` added; write `f 5 $` there.
+- Which variable or constant a name is, where Lean text, a form of the file or a `variable` command gives the name: behind `by-lean[ obtain ⟨f, h⟩ := h ]lean` the word `5 f` can be Lean's variable f and read like a function f of the library. The report names each such text, and under a declaration each name that `variable` added; write `f 5 $` there. `convert` itself writes `5 f` for such a name of `variable` (plan 9.4.10o): look for it in a file that it made.
 - `lean[ ... ]lean`: Lean's grouping of what you wrote; only that it is one whole term is checked.
 - What a sign means: `+` is what is open under `+`, as in Lean. If the file gives `=` a meaning of its own, `a b =` has that one; and a name for which a notation is open (`notation "foo" => 2`) is that notation.
 - `macro_rules` and `elab_rules`: they can make something else of a sign after Lean has read it.

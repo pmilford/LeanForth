@@ -2218,7 +2218,7 @@ supported:
     constant checked before a file is written; today the first files of Init
     (docs/user/BUILD.md)
   seeds: the files with Lean's code from which LeanForth starts, made anew
-    from the module files that build made, or Lean's (docs/user/BUILD.md)
+    from the module files that come with Lean (docs/user/BUILD.md)
   check --record, replay: run records 0.3 and their replay (plan task 2.2.5)
   print: a readable proof outline of each accepted declaration, from the
     checker's derivation log (plan tasks 2.4.1, 2.4.4; untrusted presentation)
