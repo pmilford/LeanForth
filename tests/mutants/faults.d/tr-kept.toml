@@ -254,9 +254,8 @@ reason = "nothing that was opened while the file's code ran is handed over"
 [[fault]]
 id = "final-opened-twice"
 file = "src/bridge/units.fs"
-old = '''  2dup fn-new? 0= if 2drop exit then
-'''
-new = ''''''
+old = '''a u fn-new? 0= if exit then'''
+new = '''a u fn-new? drop'''
 test = "$GFORTH tests/bridge/units.fs"
 reason = "a file that is read a thousand times is listed as often"
 

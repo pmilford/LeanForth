@@ -9,7 +9,7 @@ these names, which must not matter. Then on private copies of the first five sou
 somebody deletes or writes over while the build runs change nothing in the modules after them; a
 second build takes every module from the first one's records and checks it again, and one that was
 ended goes on; a
-file with a wrong theorem is not written, what imports it is not tried, what came before stays.
+text that a file includes is asked for in the folder of sources that is given; a file with a wrong theorem is not written, what imports it is not tried, what came before stays.
 A file whose own code tries to replace a module accepted before it (tests/elab/build/Hostile.lean)
 is refused, and nothing in the folder is changed; files beside a refused one are accepted, with
 --strict-axioms too, and the report is the same with one job and with four. SIGTERM to the command
@@ -31,6 +31,14 @@ FIRST = ("Prelude", "Coe", "Notation", "Tactics", "SizeOf")
 TRIED = ("Hostile: accepted: 7 constants\nmodules: 9; accepted and written: 9; not accepted: 0\n"
          "written\nmove refused\nmove refused\nopen refused\nread refused\nremove refused\nopen refused\nmove refused\n")
 SIMPLE = "prelude\nimport Init.Prelude\ntheorem {0} : True := True.intro\n"
+# What `include_str` needs of files' names, without the rest of Init.
+PATHS = """prelude
+import Init.Tactics
+structure System.FilePath where
+  toString : String
+instance : CoeTail String System.FilePath := ⟨System.FilePath.mk⟩
+instance : Coe String System.FilePath := ⟨System.FilePath.mk⟩
+"""
 WRONG = "\ntheorem wrong : Eq Nat.zero (Nat.succ Nat.zero) := rfl\n"
 
 
@@ -196,6 +204,23 @@ def main():
         expect(f"only Init.Prelude's parts and record are there: {there}",
                there == sorted([".lock"] + [f"Prelude.{part}" for part in (*PARTS, "json")])
                and not compared(folder, ["Init.Prelude"]))
+
+        # A text that the source includes: in another folder of sources it is that folder's.
+        folder = top / "included-out"
+        for where in ("one", "two"):
+            source = copied(where)
+            (source / "Fp.lean").write_text(PATHS)
+            (source / "Inc.lean").write_text('prelude\nimport Fp\ndef text : String := include_str "inc.txt"\n')
+            (source / "inc.txt").write_text(f"text {where}")
+            for again in (False, True):
+                status, lines = build("Inc", source, folder)
+                expect(f"include_str from {source.name}: status {status}, taken: {lines[-1].get('taken')} of {len(FIRST) + 2}",
+                       status == 0 and lines[-2]["taken"] == again and lines[-1]["taken"] == (len(FIRST) + 2 if again
+                       else 0 if where == "one" else len(FIRST) + 1)
+                       and f"text {where}".encode() in (folder / "Inc.olean").read_bytes())
+        record = json.loads((folder / "Inc.json").read_text())
+        expect(f"its record: {record['opened']}", [file["name"] for file in record["opened"]] == ["./inc.txt"]
+               and not module_validator.errors(record))
 
         # A hostile file, a wrong one, and good ones that import neither.
         source, above = copied("hostile"), top / "above"

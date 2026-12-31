@@ -91,9 +91,7 @@ end-structure
 : report-of ( -- index true | false )   \ of the array in the record
   this it-record @ string-of seen-json json-parse ok?
   if c" report" 0 seen-json json-find else false then ;
-: last-line ( index -- index' )   \ (there is one)
-  seen-json json-contents swap {: end :} begin
-    dup seen-json json-next dup end < while nip repeat drop ;
+: last-line ( index -- index' ) 0 ['] nip rot seen-json json-each ;   \ (there is one)
 : said-u ( key line -- u )
   seen-json json-find if seen-json json-u 0= if 0 then else 0 then ;
 : said-text ( key line a-addr -- )

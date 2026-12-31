@@ -79,6 +79,7 @@ Lean's three, a module declares and how many constants rest on such an axiom.
 - A theorem by `sorry` rests on the axiom `sorryAx`: it is counted with those on another axiom, and again apart (`on sorryAx: N`, `onSorry`).
 - The kernel computes with `Nat.add` and the like by their names, as Lean's does. All of a build comes from your sources, so a library that defines a
   `Nat.add` of its own gets the answers of Lean's, there as here ([ADR 0015](../adr/0015-inductive-types.md)).
+- An `example` that rests on another axiom than Lean's three is counted: `examples: 2 (on an axiom that is not one of Lean's three: 1)`; the axiom itself is named with the module that declares it.
 - When two modules prove one theorem and a file imports only the second, the report gives the axioms of the first one's proof.
 - It does not say that the module is what the text means: a file's own code decides what the module holds, as in Lean. For Lean's own library compare the bytes.
 
@@ -97,7 +98,14 @@ as if they were new**. The line of the module then ends with `; its parts are of
 - Of a module taken over, the earlier run's word is believed for two things: that these files are what the source gives, and that its examples were
   right. Its messages are not shown again. `--final` believes nothing. Nobody can make a *wrong* constant accepted by changing a record; but someone who can write to `DIR` can put another right module there.
 - A module of an earlier run that the kernel refuses stays refused, with that said, until `--final` makes it again.
-- Files that Lean code reads while it runs (`include_str`) are in the record too, by the word of the file's own process.
+- Files that Lean code reads while it runs (`include_str`) are in the record too, by the word of the file's own process: their place below the folder of the sources, and the
+  SHA-256 taken as they were opened. With another `--source` it is that folder's file which is asked. A file that was changed after it was opened, was not there, or was named from the folder in which
+  the build was started has no sum, and its module is made again each time. What Lean code asks *without opening a file* no record knows: the environment, the time, whether a file is there. After a change
+  of that kind use `--final`.
+- Everything is made again, without a word why, when LeanForth, its seeds or Gforth are others than those of the record, and with `--no-machine-code` after a build without it (or the other way round).
+- The counts and axioms in `NAME.json` are for the reader: a later build does not ask them, and tells its own.
+- A folder or a file of a module in `DIR` that somebody has replaced by a link is not taken over, nor written through: the module is refused, status 4.
+- What a killed build leaves half written, `NAME.olean.N.partial` and `NAME.json.partial`, stays in `DIR`, as do the files of a module that the sources no longer have. No later build reads them; delete them when no build runs.
 - One build at a time has a `DIR`: a second one ends at once with status 4. The file `.lock` in it marks it as a build's folder; a folder with other things in it is not touched.
 
 ## How far a bad file reaches

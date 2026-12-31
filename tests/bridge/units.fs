@@ -4,6 +4,7 @@
 \ let go, the text read, and the check over it. Then what only this way has: a text that is
 \ cut, longer or of another form is no text; and each lie of the other process, with its
 \ true twin beside it.
+include ../support/scratch.fs
 : by-hand-over ( -- ) ;   \ recheck-cases.fs then checks through handed-way.fs
 include recheck-cases.fs
 require ../../src/bridge/units-compare.fs
@@ -107,20 +108,38 @@ T{ s\" y 1 a%20b % c\ny 0" lines?  handed-texts array-size  0 texts-of  1 texts-
    0 0 text-of s" a b" compare  0 1 text-of nip  handed-texts 0 array-uget-borrowed hd A-name name-eq 0<>
    -> true 2 3 0 0 0 true }T
 T{ s" y" lines?  s" y 2 a" lines?  s" y 1 a%" lines?  s" y 1 a  b" lines? -> false false false false }T
-\ A file opened: a line of one text; what is no such text reaches no list either.
-T{ s" w a/b.txt" lines?  s" w" lines?  s" w a b" lines? -> true false false }T
+\ A file opened: a line of its name, its mark and its sum; what is no such line reaches no list either.
+T{ s" w a/b.txt 7 -" lines?  s" w" lines?  s" w a" lines?  s" w a b" lines?  s" w a 7" lines?  s" w a 7 8 9" lines?
+   -> true false false false false false }T
 variable files  2variable last-file
-: file-seen ( c-addr u -- ) save-mem last-file 2!  1 files +! ;
+: file-seen ( c-addr u mark sum-addr sum-u -- ) 2drop drop save-mem last-file 2!  1 files +! ;
 : files-of ( c-addr u -- n ) files off  copied ['] file-seen units-files  files @ ;
-T{ s\" w a%\nw\nW x\nl w\n" files-of  s\" u 0 1 0\nw one\nw two%20words" files-of
+T{ s\" w a% 7 -\nw\nw a\nw a b\nw a b -\nW x 7 -\nl w\n" files-of  s\" u 0 1 0\nw one 1 -\nw two%20words 2 -" files-of
    last-file 2@ s" two words" compare  s" " files-of -> 0 2 0 0 }T
 \ (What lies under the names is the caller's: here how many bytes they have.)
-: sizes+ ( n c-addr u -- n' ) nip + ;
-T{ 7 s\" w a\nw two%20words" ' sizes+ units-files -> 17 }T
+: sizes+ ( n c-addr u mark sum-addr sum-u -- n' ) nip nip + nip + ;
+T{ 7 s\" w a 1 -\nw two%20words 2 xy" ' sizes+ units-files -> 20 }T
+\ The mark is another one when the file was written, or another came to its name, and 0 for none.
+s" marked" scratch-file 2constant marked
+: written-now ( c-addr u -- )   \ those bytes, some ticks of the system's clock after the last
+  30 [ also forth ] ms [ previous ]  marked w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: mark-now ( -- mark ) marked file-mark ;
+T{ mark-now -> 0 }T   s" one" written-now
+T{ mark-now 0=  mark-now mark-now = -> false true }T
+T{ mark-now s" two" written-now mark-now =  mark-now s" three" written-now mark-now = -> false false }T
+variable sum#
+: mark-told ( name-addr name-u mark sum-addr sum-u -- ) sum# ! drop files ! 2drop ;
+: told ( -- ) fine-world written  out$ copied ['] mark-told units-files ;
+T{ marked file-opened  mark-now  s" four" written-now  told  files @ =  files @ mark-now =  sum# @ -> true false 1 }T
+\ With its sum, or what else the caller says of it, asked once for a name.
+variable asks   : said-of ( name-addr name-u -- c-addr u ) 2drop 1 asks +!  s" abc" ;
+s" marked.2" scratch-file 2constant marked2
+T{ marked2 ' said-of file-noted  marked2 ' said-of file-noted  told  files @ sum# @ asks @ -> 0 3 1 }T
+marked delete-file throw
 \ Those that this process opened are handed over once each, in their order, with the end or
 \ the reason of a stop, whatever was read or let go before.
 T{ s" x/one" file-opened s" x one" file-opened s" x/one" file-opened  fine-world written  out$ files-of
-   last-file 2@ s" x one" compare  units-let-go  out$ text?  handed-texts array-size -> 2 0 true 0 }T
+   last-file 2@ s" x one" compare  units-let-go  out$ text?  handed-texts array-size -> 4 0 true 0 }T
 : one-text ( -- a )   \ A with two texts, one of them empty
   mk-empty-array A-name counted  mk-empty-array s" 1 = 1" mk-string array-push s" " mk-string array-push
   0 ctor-2 array-push ;
@@ -139,7 +158,7 @@ T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 T{ s\" u 0 1 0\ne\n" units-failed?  s" e" units-failed?  s\" f 1\n" units-failed?  s\" w e\nee\n" units-failed?
    s" " units-failed? -> true true false false false }T
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
-T{ stopped-text out$ files-of -> 2 }T
+T{ stopped-text out$ files-of -> 4 }T
 T{ 4 as-forth !  stopped-text  0 as-forth !  out$ text? handed-bodies -> true 4 }T
 refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free
 T{ out$ text? handed-stop swap string-text s" it stopped" compare handed-told? handed-finished? refusals

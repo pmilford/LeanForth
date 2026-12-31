@@ -18,6 +18,7 @@
     "onSorry",
     "axioms",
     "examples",
+    "examplesOnOtherAxioms",
     "parts",
     "taken"
    ],
@@ -78,6 +79,11 @@
      "type": "integer",
      "minimum": 0,
      "description": "examples of the file, which are in no module file: checked by a second process, in this run or, when taken, in the earlier one"
+    },
+    "examplesOnOtherAxioms": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "how many of them rest on an axiom that is not one of Lean's three"
     },
     "parts": {
      "enum": [

@@ -403,7 +403,7 @@ end-structure
   2dup folders-made ?dup 0= if
     folder-of 2dup ?apart-from-imports ?not-seen exit then
   -rot folder-of s" -o: cannot make the folder '" msg-new -rot msg+ s" ': " msg+
-  swap ior-errno strerror msg+ exit-malformed status-fail ;
+  swap errno+ exit-malformed status-fail ;
 : output-ready ( item -- )   \ (Most files go to the folder of the one before.)
   it-output @ string-text 2dup output!
   2dup folder-of al al-ready 2@ compare if

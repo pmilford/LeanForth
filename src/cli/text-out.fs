@@ -208,7 +208,7 @@ end-structure
 : into-file ( c-addr u -- ior )   \ into FILE.lf, all or nothing
   ['] text-goes? text-file text-written ;
 : unput ( ior -- s )
-  s" the file cannot be written: " msg-new swap ior-errno strerror msg+ ;
+  s" the file cannot be written: " msg-new swap errno+ ;
 \ (Asked once more: the run took its time, and somebody may have worked on the file.)
 : text-put ( -- )
   to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then

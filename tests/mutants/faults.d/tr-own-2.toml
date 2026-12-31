@@ -455,8 +455,8 @@ reason = "a later file of a list can replace the text of an earlier one"
 [[fault]]
 id = "build-folder-unasked-before"
 file = "src/cli/build.fs"
-old = '''  ?place-held  dup record-gone'''
-new = '''  dup record-gone'''
+old = '''  ?place-held  m record-gone'''
+new = '''  m record-gone'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
 reason = "modules are written into a folder that took the place of DIR"
 

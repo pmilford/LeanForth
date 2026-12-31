@@ -11,11 +11,17 @@
 \ with the very bytes that this run would write; no part of that is read otherwise. The
 \ key of a module is a sum over its parts' sums and its imports' keys, so it changes with
 \ anything below it. The files that the file's process says it opened besides
-\ (include_str) stand in the rest, with the sums that they had after it.
+\ (include_str) stand in the rest, with the sums that it took as it opened them. A name
+\ below the folder of the sources stands as its place there, ./ first, and is asked below
+\ the folder of the run that reads the record. A relative one, whose file hangs on where
+\ the build was started, and a file changed since it was opened have no sum: such a
+\ module is made again.
 \
 \ Words (lf-bridge-private, for cli/build.fs), on a /record, zero at first:
 \   record-begun ( name source imports r -- )  begun: the module's name and its text,
 \       Strings, and its Array of Imports, all borrowed until record-free
+\   record-sources ( s real r -- )  then: the folder of the sources, as it was given and
+\       by its real path, Strings, borrowed as well
 \   record-found ( c-addr u r -- )  the text of the record that is there: kept
 \       if it is of the same LeanForth, source and options, else let go
 \   record-keys ( keys r -- )  the imports' keys, an Array of Strings (taken)
@@ -25,7 +31,9 @@
 \   record-part? ( c-addr u k r -- flag )  these bytes are its k-th part's
 \   record-parts ( sums lengths r -- )  or: the parts made in this run (taken)
 \   record-opened ( c-addr u r -- )  and the files opened, from lines as units.fs has them
-\   record-ended ( status examples r -- )  and how its process ended
+\   opened-summed ( name-addr name-u -- )  makes these lines, in the file's process
+\   record-ended ( status examples others r -- )  and how its process ended; so many of
+\       its examples rest on an axiom that is not one of Lean's three
 \   record-key ( r -- s )  its key, borrowed, when it has the sums and the imports' keys
 \   record-whole ( xt r -- c-addr u )  the whole text, in the bytes' buffer; xt ( -- )
 \       writes the report's own members
@@ -50,11 +58,14 @@ lf-bridge-private set-current
 begin-structure /record
   field: rc-name            \ the module's, a String, borrowed,
   field: rc-imports         \ and its Array of Imports, borrowed
+  field: rc-folder          \ of the sources, as it was given, and
+  field: rc-real            \ its real path, borrowed
   field: rc-source          \ the sum of its text. All below are owned
   field: rc-keys            \ an Array of Strings
   field: rc-found           \ a String, or 0
   field: rc-status          \ how the file's process ended
-  field: rc-examples        \ how many examples that says that it judged
+  field: rc-examples        \ how many examples that says that it judged,
+  field: rc-on-others       \ and how many rest on an axiom that is not one of Lean's
   field: rc-sums            \ of its parts, an Array of Strings
   field: rc-lengths         \ and their lengths, an Array of boxed numbers
   field: rc-opened          \ an Array of Strings: a name, its sum, and so on
@@ -74,6 +85,7 @@ end-structure
 : j-array ( xt array key-addr key-u -- )   \ xt ( x -- ) writes one
   jw jw-key jw jw-open-array  ?dup if swap array-each else drop then  jw jw-close-array ;
 : j-held ( s -- ) string-text jw jw-string ;
+: j-strings ( array|0 key-addr key-u -- ) 2>r ['] j-held swap 2r> j-array ;
 : ours-said ( -- )
   s" leanforth-module" s" format" j-text  s" 0.1" s" version" j-text
   s" 4.35.0" s" lean" j-text  own-sum s" leanforth" j-text ;
@@ -81,7 +93,7 @@ end-structure
   bytes-new  ['] byte+ jw jw-start  jw jw-open-object  ours-said
   dup rc-name @ string-text s" module" j-text
   rc-source @ string-text s" source" j-text
-  ['] j-held el el-defines @ s" options" j-array ;
+  el el-defines @ s" options" j-strings ;
 : import-said ( r k -- )
   {: r k :}  jw jw-open-object
   r rc-imports @ k array-uget-borrowed dup import-of spelled s" module" j-text
@@ -94,17 +106,19 @@ end-structure
 : record-begun ( name source imports r -- )
   {: r :}  r record-free  r rc-imports !
   string-text sum-of-text r rc-source !  r rc-name ! ;
+: record-sources ( s real r -- ) tuck rc-real !  rc-folder ! ;
 : record-found ( c-addr u r -- )
   {: r :}  msg-new r rc-found held!
   r head-said  r begins-so? 0= if r rc-found held-go then ;
 : record-keys ( keys r -- ) rc-keys held! ;
 
 \ ---- The rest of a record found, read strictly.
-: at-least-text ( key object -- c-addr u )
-  seen-json json-find 0= ?bad  seen-json json-string-of 0= ?bad ;
-: at-least-u ( key object -- u ) seen-json json-find 0= ?bad  seen-json json-u 0= ?bad ;
+: member-at ( key object -- value )
+  dup seen-json json-object json-kind-at? 0= ?bad  seen-json json-find 0= ?bad ;
+: at-least-text ( key object -- c-addr u ) member-at seen-json json-string-of 0= ?bad ;
+: at-least-u ( key object -- u ) member-at seen-json json-u 0= ?bad ;
 : array-at ( key -- index )
-  0 seen-json json-find 0= ?bad  dup seen-json json-array json-kind-at? 0= ?bad ;
+  0 member-at  dup seen-json json-array json-kind-at? 0= ?bad ;
 : held-text ( c-addr u a-addr -- ) >r msg-new r> held+ ;
 : sum-held ( object a-addr -- )
   >r c" sha256" swap at-least-text  dup hex-digits <> ?bad  r> held-text ;
@@ -114,7 +128,8 @@ end-structure
   2dup c" name" swap at-least-text rot rc-opened held-text  over rc-opened sum-held ;
 : verdict-read ( r -- )
   c" status" 0 at-least-u dup whole-status? 0= ?bad over rc-status !
-  c" examples" 0 at-least-u swap rc-examples ! ;
+  c" examples" 0 at-least-u over rc-examples !
+  c" examplesOnOtherAxioms" 0 at-least-u swap rc-on-others ! ;
 : record-read ( r -- )
   {: r :}  r rc-found @ string-text seen-json json-parse ok? 0= ?bad  r verdict-read
   r ['] part-said c" files" array-at seen-json json-each
@@ -126,13 +141,20 @@ end-structure
 : same-sum? ( s c-addr u -- flag )   \ that file has this sum
   sum-of-file dup 0= if nip exit then
   tuck string-text rot string-text compare 0=  swap dec ;
+\ Where a name of a record is in this run.
+: file-found ( c-addr u r -- s )
+  >r  2dup s" ./" string-prefix? 0= if r> drop msg-new exit then
+  r> rc-folder @ string-text msg-new -rot 1 /string msg+ ;
+: opened-one-same? ( r k -- flag )
+  {: r k :}  r rc-opened @ {: a :}
+  a k array-uget-borrowed string-text r file-found {: at :}
+  a k 1+ array-uget-borrowed at string-text same-sum?  at dec ;
 : opened-same? ( r -- flag )
-  rc-opened @ {: a :}  true a array-size 0 ?do
-    a i 1+ array-uget-borrowed a i array-uget-borrowed string-text same-sum? and 2 +loop ;
+  true over rc-opened @ array-size 0 ?do over i opened-one-same? and 2 +loop nip ;
 : record-fits? ( r -- flag )
   dup rc-found @ 0= if drop false exit then
   dup head-said dup imports-said  dup begins-so? 0= if drop false exit then
-  dup lists-new  dup ['] record-read catch if 2drop false exit then  opened-same? ;
+  dup lists-new  dup ['] record-read catches? if 2drop false exit then  opened-same? ;
 : record-part? ( c-addr u k r -- flag )
   {: k r :}  dup r rc-lengths @ k array-uget-borrowed unbox <> if 2drop false exit then
   digest$ r rc-sums @ k array-uget-borrowed string-text compare 0= ;
@@ -140,11 +162,23 @@ end-structure
 \ ---- What this run made.
 : record-parts ( sums lengths r -- )
   dup lists-new  tuck rc-lengths held!  rc-sums held! ;
-: record-ended ( status examples r -- ) tuck rc-examples !  rc-status ! ;
-: opened-one ( a-addr c-addr u -- a-addr )   \ (gone: no text has that sum)
-  {: to n u :}  n u to held-text
-  n u sum-of-file ?dup 0= if s" gone" msg-new then to held+  to ;
-: record-opened ( c-addr u r -- ) rc-opened -rot ['] opened-one units-files drop ;
+: record-ended ( status examples others r -- )
+  tuck rc-on-others !  tuck rc-examples !  rc-status ! ;
+: below-folder$ ( c-addr u s -- s' true | false )   \ its place there
+  >r  2dup r@ in-that? 0= if r> drop 2drop false exit then
+  r> string-text nip /string  s" ." msg-new -rot msg+ true ;
+: lasting-name ( c-addr u r -- s true | false )   \ how any later run finds that file
+  {: a u r :}  a u r rc-folder @ below-folder$ dup if exit then drop
+  a u r rc-real @ below-folder$ dup if exit then drop
+  a u s" /" string-prefix? dup if a u msg-new swap then ;
+: opened-one ( r c-addr u mark sum-addr sum-u -- r )   \ (gone: no text has that sum)
+  {: r n u mark b v :}
+  n u r lasting-name dup 0= if n u msg-new swap then  swap r rc-opened held+
+  n u file-mark mark = and  v hex-digits = and
+  if b v else s" gone" then r rc-opened held-text  r ;
+: record-opened ( c-addr u r -- ) -rot ['] opened-one units-files drop ;
+\ In the file's process, for bytes-wanted!: the sum is taken as the file is opened.
+: opened-summed ( name-addr name-u -- ) ['] hashed-file file-noted ;
 : line+ ( s -- ) string-text byte+ s\" \n" byte+ ;
 : key-made ( r -- s )
   bytes-new  dup rc-name @ line+  dup rc-sums @ ['] line+ array-each
@@ -164,10 +198,12 @@ end-structure
 : opened-files-said ( r -- )
   s" opened" jw jw-key jw jw-open-array
   rc-opened @ dup array-size 0 ?do dup i open-said 2 +loop drop  jw jw-close-array ;
+: verdict-said ( r -- )
+  dup rc-status @ s" status" j-n  dup rc-examples @ s" examples" j-n
+  rc-on-others @ s" examplesOnOtherAxioms" j-n ;
 : record-whole ( xt r -- c-addr u )
   dup head-said  dup imports-said
-  dup rc-status @ s" status" j-n  dup rc-examples @ s" examples" j-n
-  dup files-said opened-files-said  execute
+  dup verdict-said  dup files-said opened-files-said  execute
   jw jw-close-object  jw jw-end ?room  s\" \n" byte+  bytes$ ;
 bridge-close
 base !
