@@ -32,10 +32,12 @@ variable-parts these-names extBinders bigOpBinders
   dup described? 0= if drop false exit then
   binds? if parts# levels# = else drop false then ; is binding-form?
 \ (name-like? can ask Lean for other notations, and the word is lost with that.)
-: bound-word ( stx -- c-addr u )
-  dup kind-text row-of ?dup if nip name-entry-name exit then
+: described-word ( stx -- c-addr u )
   dup described? 0= ?words  binding-word name-like? ?words
   described? drop binding-word ;
+: bound-word ( stx -- c-addr u )
+  dup dup kind-text row-of ?dup if nip name-entry-name else described-word then
+  ?own-word ;
 : others-out ( stx body -- )
   {: stx body :}  stx parts# 0 ?do  stx i part-at
     dup variable-part? i body = or if drop else operand-out then loop ;
@@ -54,6 +56,7 @@ variable-parts these-names extBinders bigOpBinders
   dup with-part? if condition-out else drop then ;
 : variable-behind ( stx -- ) 2 ctor-get ['] behind-part array-each ;
 : bound-words ( stx -- )
+  dup node-said
   dup described? 0= ?words  body-place {: stx body :}
   stx body others-out  stx variable-behind  stx body part-at inner-out
   stx bound-word closing-word-out ;

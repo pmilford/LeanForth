@@ -148,7 +148,9 @@ T{ s" def f := $h double end f" s" def f := double $h" reads -> true }T
 T{ s" def f := $1 end f" result -> text-refused }T
 
 \ ---- Variables with a value for calls that leave them out: they count for none.
-T{ s" def f a a default: x a explicit: y a := y f end f" s" def f ( x : a := a ) ( y : a ) : a := f y" reads -> true }T
+\ (f alone is f with that value, so y is not given to x.)
+T{ s" def f a a default: x a explicit: y a := f y $ end f" s" def f ( x : a := a ) ( y : a ) : a := ( f ) y" reads
+   s" def f a explicit: y a a default: x a := y f end f" s" def f ( y : a ) ( x : a := a ) : a := f y" reads -> true true }T
 T{ s" def f a by by-rfl by-end default:[ x y ] a := x end f" s" def f ( x y : a := by~ rfl ) : a := x" reads -> true }T
 T{ s" def f _ a default: x a := x end f" s" def f ( x := a ) : a := x" reads -> true }T
 T{ s" def f a default: x a := x end f" s" default: takes a type and a value" refused-with -> 8 true }T

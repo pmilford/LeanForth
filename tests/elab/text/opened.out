@@ -1,0 +1,26 @@
+
+---- LeanForth's report ----
+term_⊹_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+term_⊕⊕_: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.term_⊹_: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.one: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+A.B.term_⊕⊕_: accepted; axioms: none; uses 373 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+A.B.two: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 2 = 2
+by_sign: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: (1 + 2).mul 3 = 9
+by_name: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: (1 + 2).mul 3 = 9
+by_both: accepted; axioms: none; uses 40 imported constants, all checked in this run
+  proved: (1 + 2).mul 3 = 9
+not_there: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  proved: (true || false) = true
+Can change what the words after it mean: infixl (4), namespace (2), open-scoped[ (2), open (2), open[ (1); the first at 4:0
+accepted: 10 declarations and 8 more the elaborator made for them; refused: 0
+imported constants: 807 reached and checked in this run; the other 65165 were not reached and not checked
+status 0

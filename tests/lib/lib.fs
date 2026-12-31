@@ -222,6 +222,10 @@ T{ 5 2 3 least-of  2 5 3 least-of  3 3 3 least-of  1 -9 -5 least-of -> 2 2 3 -9 
 \ cell-exchange (the runtime review H1): two cells exchanged; one cell with itself unchanged.
 T{ two-cells dup cell+ cell-exchange two-cells cell-pair@ -> 0 -1 }T
 T{ two-cells dup cell-exchange two-cells cell-pair@ -> 0 -1 }T
+\ cells-exchanged: two records, to their last cell; none for 0 bytes.
+create three-a 1 , 2 , 3 ,   create three-b 4 , 5 , 6 ,
+T{ three-a three-b 3 cells cells-exchanged  three-a cell-triple@ three-b cell-triple@ -> 4 5 6 1 2 3 }T
+T{ three-a three-b 0 cells-exchanged  three-a cell-triple@ -> 4 5 6 }T
 T{ two-cells dup cell+ ' cell-exchange rs-checked two-cells cell-pair@ -> -1 0 }T
 \ cell-triple@, cell-triple! (cleanup-families-2): three adjacent cells in
 \ memory order, x1 at addr.

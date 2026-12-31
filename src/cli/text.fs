@@ -12,7 +12,9 @@
 \ command that has an error is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
-\ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
+\ words, and each of its Lean texts whole (tree-told, unmet), and written in words again
+\ it must be the command that was read (comes-round): if not, it is read once more with
+\ parentheses around its values, and refused if that does not help; one that ends Lean's
 \ reading (#exit) is refused; and at the end each theorem and def that was read
 \ must be there, else its place is told: a macro of the file can make another command
 \ of it.
@@ -30,6 +32,7 @@ require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
 require ../text/met.fs
+require ../text/round.fs
 
 bridge-open
 import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end -- ictx )
@@ -92,33 +95,83 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 \ one behind the header is an error of its parser's.)
 : ends-reading? ( stx -- flag )
   dup s" exit" kind-is? swap s" eoi" kind-is? or ;
-: unmet-text ( place -- c-addr u )
-  place-raw @
-  if s" this Lean text is not whole by itself: more than one term, or it goes on"
+: unmet-token ( place -- c-addr u )
+  place-local @
+  if s" this is a variable here, and Lean reads a notation's sign: write it as «NAME»"
   else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
+: unmet-text ( place -- c-addr u )
+  dup place-unsaid @ if drop
+    s" the · in this is a function of the whole: write parens where it ends" exit then
+  dup place-raw @ 0= if unmet-token exit then
+  drop s" this Lean text is not whole by itself: more than one term, or it goes on" ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
+\ (A kind without a declaration can be the work of a parser that the file has by hand.)
+:noname ( kind -- flag )
+  s" Lean.Parser.builtinSyntaxNodeKindSetRef" elab-constant st-ref-get {: kinds :}
+  kinds kind-among?  kinds dec ; is built-in-kind?
+\ A command that Lean reads otherwise than its words say: both, in words.
+400 constant said-at-most   \ bytes of each
+: form+ ( s c-addr u -- s' )
+  lfa-trim 2dup said-at-most utf8-cut nip {: a u n :}
+  s\" \n" msg+  a n msg+  n u < if s"  ..." msg+ then ;
+: both-forms ( -- msg )
+  s" Lean does not read this command as its words say it. The text:" msg-new
+  command-said form+  s\" \n  Lean's reading, in words:" msg+  words-again form+ ;
+\ (Place 0 is also that of a form that no word told of, while all words agree.)
+: unnamed-form+ ( place msg -- place msg' )
+  over if exit then
+  s\" .\n  Or a form of the file or of an import is in it that no word names" msg+ ;
+: misread-told ( place -- )
+  both-forms  s\" \n  A notation that is open here can have taken a sign or a name, " msg+
+  s" or a variable has no type. The name of a function is always read as it " msg+
+  s" stands; so is a command between lean[ and ]lean" msg+
+  unnamed-form+  swap place-nth place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
   0 place-at place-from @ error-at told ;
 : strange-told ( from -- )
   s" this begins another attribute: write each one by itself, not in the [[ ]] of one"
   msg-new swap error-at told ;
-\ Every word of the text is in the tree, each attribute is one that the reader read, and
-\ Lean goes on behind the command; else that is told.
-: whole? ( stx -- flag )
-  dup ends-reading? if drop last-told false exit then
-  dup tree-told unmet ?dup if unmet-told drop false exit then
-  dup programs-noted  strange-attribute if strange-told false else true then ;
+defer held-against ( stx -- place | -1 )   \ (a test's parser knows no words)
+' comes-round is held-against
+\ Every word of the text is in the tree, and Lean's reading in words is the text again.
+: all-met? ( stx -- flag )
+  tree-told unmet ?dup if unmet-told false else true then ;
+: same-said? ( stx -- flag )
+  held-against dup 0< if drop true else misread-told false then ;
+\ Each attribute is one that the reader read, and Lean goes on behind the command. What
+\ is not so is told. (known?: its words and Lean's reading have been compared.)
+: misread? ( stx -- flag ) dup all-met? 0= if drop true else same-said? 0= then ;
+: whole? ( stx known? -- flag )
+  over ends-reading? if 2drop last-told false exit then
+  over strange-attribute if strange-told 2drop false exit then
+  0= if dup misread? if drop false exit then then
+  dup programs-noted forms-noted true ;
+\ Lean's reading of the command. How tightly a sign binds was a guess of ours: where Lean
+\ read it with other values, or not at all, it reads the text with parentheses around
+\ them; if that is no help, the first reading is the answer, which is told or refused.
+: made-read ( -- ictx r ) input-of-made dup parsed ;
+: silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
+: read-whole? ( r -- flag )   \ all of the text, and without an error
+  {: r :}  r silent? r more-text? 0= and ;
+: as-worded? ( r -- flag )
+  dup read-whole? 0= if drop false exit then
+  hd dup tree-told unmet if drop false else held-against 0< then ;
+: tried-with ( closed? -- ictx r true | false )
+  operands-closed made-read dup as-worded? if true else dec dec false then ;
+: read-as-grouped ( -- ictx r known? )
+  false tried-with if true exit then  true tried-with if true exit then
+  false operands-closed made-read false ;
 : command-tree ( -- stx | 0 )
-  input-of-made dup parsed {: ictx r :}
-  ictx r good? if r hd whole? else false then
+  read-as-grouped {: ictx r known? :}
+  ictx r good? if r hd known? whole? else false then
   if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
+: imports-noted ( -- ) asked-env counted tx tx-imports ! ;   \ before the first command
 \ The first command: what is kept of the text begins, and its bytes are looked at.
 : records-ready ( -- )
   mk-empty-array tx tx-order !  mk-empty-array tx tx-acts !
-  1 1 tx tx-by-name memo-init ?room
-  asked-env counted tx tx-imports ! ;
+  1 1 tx tx-by-name memo-init ?room  imports-noted ;
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
   input-text bad-place dup 0< if drop exit then

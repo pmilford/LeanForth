@@ -48,7 +48,7 @@ defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
 defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
-variable printer-fails   \ Lean's printer gives an error
+variable printer-fails   \ Lean's printer gives an error, and below 0 this THROW
 variable printed-text    \ what it gives else, a String
 variable printing'   variable printing-env'   \ the kernel's Environment it is made from, and it
 variable printing-options'   \ its options
@@ -145,6 +145,7 @@ get-current lean-code set-current
 : Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
   drop dup ptr-tag printed' ! dec  printing-options' !  2drop printing-env' !  printer-fails @
+  printer-fails @ true < if printer-fails @ throw then
   if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
@@ -1500,10 +1501,11 @@ T{ ' proves-t s" t: accepted" lf-says  printing' @ 0 ctor-get el el-env @ 0 ctor
 T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el-env @ = -> true false }T
 \ (And what the imports' Environment realized.)
 T{ printing-env' @ 5 ctor-get unbox  printing-env' @ base-of printing' @ = -> 77 true }T
-T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare swap tl dup
+T{ printing-options' @ dup hd string-text s" maxRecDepth=100000" compare swap tl dup
+   hd string-text s" pp.coercions.types=true" compare swap tl dup
    hd string-text s" pp.funBinderTypes=true" compare swap tl dup
    hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
-   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 0 }T
 
 \ The task manager runs while the statements are printed and is ended after them.
 get-order lf-rt-private order+ : tm ( -- n ) task-manager @ ; set-order
@@ -1577,20 +1579,20 @@ mk-empty-array used-names' !
 : numbers ( -- e ) s" OfNat" cst prop app ;
 \ Nothing: no constant, one that gives no class, a declared instance (after arguments and
 \ behind mdata too), the number of Nat.
-T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
-T{ prop s" p" true printed-one option# -> 5 }T
-T{ C-of s" ok" true printed-one option# -> 5 }T
-T{ s" D" cst s" c" true printed-one option# -> 5 }T   \ (D is a constant and no class)
-T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
+T{ ' proves-t s" accepted" lf-says last-option s" maxRecDepth=100000" compare option# -> 0 true 0 6 }T
+T{ prop s" p" true printed-one option# -> 6 }T
+T{ C-of s" ok" true printed-one option# -> 6 }T
+T{ s" D" cst s" c" true printed-one option# -> 6 }T   \ (D is a constant and no class)
+T{ numbers s" instOfNatNat" true printed-one option# -> 6 }T
 \ An instance of the imports that nobody declared: every argument is shown.
-T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
+T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 7 }T
 T{ prop C-of all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 T{ prop C-of 0 box swap expr-mk-mdata all s" c" true printed-one s" pp.explicit=true" last-is? -> true }T
 \ One of the file's own is named in the report; but not when a number stands for it.
-T{ C-of s" c" false printed-one option# -> 5 }T
+T{ C-of s" c" false printed-one option# -> 6 }T
 T{ numbers s" five" false printed-one s" pp.explicit=true" last-is? -> true }T
 \ A number of another type shows its type.
-T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 6 }T
+T{ numbers s" ok" true printed-one s" pp.numericTypes=true" last-is? option# -> true 7 }T
 \ Types that agree only when a definition is unfolded.
 mistyped' on
 T{ prop s" p" true printed-one s" pp.explicit=true" last-is? -> true }T
@@ -1634,9 +1636,19 @@ T{ ' proves-t s\" \n  states: a " lf-trusts ' proves-t s" proved: " lf-trusts ->
 : stops-late ( -- ) s" the time was up" mk-string el el-why ! ;   ' stops-late is lf-records
 T{ ' proves-t s\" \n  states: a " lf-says ' proves-t s" proved: " lf-says -> 0 true 0 false }T
 ' noop is lf-records
-\ Lean's printer can fail: the verdict stays.
+\ Lean's printer can fail: a statement that cannot be shown is not told as proved.
 printer-fails on
-T{ ' proves-t s\" \n  proved: (Lean's printer gives an error)\n" lf-says -> 0 true }T
+T{ ' proves-t s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lf-says
+   ' proves-t s" proved: " lf-says -> 5 true 5 false }T
+\ convert asks for them too, and prints none; without -o a Lean file has none made.
+: lean-told ( out-addr out-u c-addr u -- n flag )   \ of a.lean, written to that text
+  2>r ['] proves-t file' ! 1 header ! ['] lf-file fresh s" a.lean" el el-file 2! el el-out 2!
+  ['] ran >string-execute 0 header ! 0 0 el el-out 2! 2r> holds ;
+T{ s" a.lf" s" error: Lean's printer gives an error for the statement of t; nothing of the file counts" lean-told
+   0 0 s" Lean's printer" lean-told -> 5 true 0 false }T
+\ Nor one too deep for it; but any other THROW is a fault of ours and is told as one.
+: thrown-by-printer ( code -- n flag ) printer-fails !  ['] proves-t s" Lean's printer" lf-says ;
+T{ -5 thrown-by-printer  -9 thrown-by-printer nip -> 5 true false }T
 printer-fails off
 
 \ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's

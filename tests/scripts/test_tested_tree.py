@@ -647,7 +647,8 @@ class DataOutsideGit(unittest.TestCase):
             "test-elab-build": "SEED", "test-elab-loaders": "SEED",
             "test-elab-ways": "SEED",
             "test-elab-all": "SEED",
-            "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
+            **{f"test-elab-text-{part}": "SEED" for part in range(1, 5)},
+            "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
             **{f"test-elab-parallel-{part}": "SEED" for part in ("right", "refused", "lost", "kept")},
             "test-elab-fast-words": "SEED", "test-elab-fast-command": "SEED", "test-elab-final-lists": "SEED", "test-two-ways": "SEED", "two-ways-mathlib": "SEED",
             "test-elab-output": "SEED", "test-elab-output-all": "SEED",
@@ -687,11 +688,11 @@ class DataOutsideGit(unittest.TestCase):
 
     def test_the_parts_of_the_elab_corpus_are_all_of_it(self):
         sys.path.insert(0, str(ROOT / "tests/elab"))
-        import elab_corpus, elab_modules
+        import elab_corpus, elab_modules, elab_text
         corpus = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
         modules = [case[1] for case in elab_modules.sections(ROOT / "tests/elab/modules.txt") if case[0] == "case"]
         for name, stem, cases in (("ELAB_PARTS", "test-elab", corpus), ("MODULE_PARTS", "test-elab-modules", modules),
-                                  ("LISTED_PARTS", "test-elab-listed", modules)):
+                                  ("LISTED_PARTS", "test-elab-listed", modules), ("TEXT_PARTS", "test-elab-text", elab_text.CONVERTED)):
             with self.subTest(name=name):
                 made = re.search(rf"^{name} := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
                 self.assertEqual(made, [f"{stem}-{i + 1}" for i in range(len(made))])
