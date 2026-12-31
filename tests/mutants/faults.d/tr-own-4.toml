@@ -11,15 +11,23 @@ reason = "a block with nested types is in Lean's map in another order than Lean'
 [[fault]]
 id = "nested-block-one-ctor-count"
 file = "src/bridge/add-decl.fs"
-old = '''  c k ctors-of# + ;'''
-new = '''  c 1+ ;'''
+old = '''recs-from k + 1 ks-puts  c n + ;'''
+new = '''recs-from k + 1 ks-puts  c 1+ ;'''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "of a block whose types have several constructors one is added twice and another never"
 
 [[fault]]
 id = "nested-recursors-left-out"
 file = "src/bridge/add-decl.fs"
-old = '''  recs-from own-types# +  ib-recs array-size own-types# - puts ;'''
+old = '''  recs-from own-types# +  ib-recs array-size own-types# - ks-puts ;'''
 new = '''  ;'''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "the recursors of the nested types are accepted by the kernel and missing in Lean's map"
+
+[[fault]]
+id = "nested-block-not-kept"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-keep  own-types# dup 0 ?do'''
+new = '''  own-types# dup 0 ?do'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the session does not know the constants of a nested block as those it inserted, and every file with such a block is refused"

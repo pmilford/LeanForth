@@ -110,6 +110,8 @@ env-l ref W lst w-of add took constant env-w
 T{ env-w list-length env-l list-length - -> 4 }T        \ W, W.mk, W.rec, W.rec_1
 T{ env-w 0 val val-name s" W" nm s" rec_1" nm. name-eq env-w 1 val recv-motives# unbox
    env-w 3 val ind-nested# unbox -> 1 2 1 }T
+\ Each of a nested block's own is known to the session as inserted.
+T{ env-w hd ks-inserted? env-w tl tl tl hd ks-inserted? -> true true }T
 T{ env-w 0 val dup recv-all list-length swap recv-rules list-length -> 1 2 }T
 \ T.rec_1 over a name that Lean's map has and the kernel does not see: alreadyDeclared, for an
 \ unsafe block too.

@@ -165,7 +165,9 @@ constructors are audited, the constants they name are checked (step 2; the block
 are passed by), `inductive.fs` builds its recursors ("Building recursors", below), and one
 step of the session checks the types, constructors and recursors together: the kernel builds its own
 recursors and refuses the block when the given ones differ (step 13 of
-`src/kernel/check-block.fs`). Every member is then inserted, or none. A count or flag of the
+`src/kernel/check-block.fs`). Every member is then inserted, or none: all types, all constructors, all
+recursors, but with nested types type by type, each with its constructors and its recursor, and the nested types' recursors last,
+as Lean's kernel does (a module file shows the order). A count or flag of the
 block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
 
 **The quotient** (`init_quot`; [ADR 0037](../adr/0037-quotient-in-the-session.md)). When `env` has it already, nothing changes, as in
