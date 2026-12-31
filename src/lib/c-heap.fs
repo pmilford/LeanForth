@@ -20,8 +20,11 @@
 \
 \ Not by the environment (GLIBC_TUNABLES): a program that LeanForth starts would inherit
 \ that, and a file's code could read it. A copy of the process (process.fs) has it.
-\ Example:
-\   c-heap-shared drop  pool-start throw  ...  pool-stop  c-heap-small-steps
+\ While threads work: c-heap-shared drop  pool-start throw  ...  pool-stop  c-heap-small-steps
+\ Example (a large block from the shared heap, and small steps again; so on every host):
+\   c-heap-shared drop  1000000 allocate throw  7 over !
+\   c-heap-small-steps  dup @ .  free throw
+\   \ prints: 7
 \
 \ State: none here; the setting is the C library's.
 
