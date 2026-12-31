@@ -404,8 +404,9 @@ class Inputs:
         self.tracked = changed_tests.tracked_files()
         self.index = changed_tests.file_index(self.tracked)
         self.cache, self.recipes, self.digests, self.reasons = {}, {}, {}, {}
-        self.code = None
+        self.code, self.reached, self.uses, self.loads = None, {}, {}, {}
         exported = self.environment()
+        self.exported = exported
         makefile = read_worktree("Makefile") or ""
         self.global_text = exported + "\n".join(MAKE_SPECIAL.findall(makefile))
         self.global_files, self.global_reasons = changed_tests.input_files(
@@ -475,6 +476,48 @@ class Inputs:
             self.digests[name] = None if reasons else digest_of(DIGEST_VERSION, "target", text, self.global_text,
                                                                  self.blobs(files))
         return self.digests[name]
+
+    # What a recorded run opened (scripts/reads.py) decides more finely than the digest above, which names every file a
+    # target might read. These say what the watch cannot see: the recipe and the environment, the files that programs
+    # name, the files that would be looked for if they were there, and the programs that read what is not in the tree.
+
+    def frame(self, name):
+        """The digest of target NAME's recipe and of the variables make exports to it, or None."""
+        text = self.recipe(name)
+        return text and digest_of(DIGEST_VERSION, "frame", text, self.global_text)
+
+    def might_read(self, name):
+        """(every file that target NAME might read, the reasons why its inputs are not only files of the tree)."""
+        if name not in self.reached:
+            self.reached[name] = self.files(changed_tests.named_files(self.recipe(name) or ""))
+        return self.reached[name]
+
+    def names(self, name, more=()):
+        """The files that target NAME's recipe names or that the programs it runs name or load; MORE starts too."""
+        key = (name, tuple(more))
+        if key not in self.uses:
+            start = changed_tests.named_files((self.recipe(name) or "") + self.exported) | set(more)
+            self.uses[key] = changed_tests.closure(start, self.loads)
+        return self.uses[key]
+
+    def outside(self, name, opened):
+        """Why a run of target NAME that OPENED these files read more than files of the tree: its recipe's reasons
+        and those of the programs opened. (A folder that the finder cannot name is no reason here: the watch saw it.)"""
+        text, reached = self.recipe(name) or "", self.might_read(name)
+        why = [f"its recipe {w}" for rule, w in changed_tests.UNRESOLVED if rule.search(text)]
+        why += [r for r in reached[1] if r.split(" ", 1)[0] in opened]
+        for path in opened - reached[0]:
+            if path in self.tracked and changed_tests.kind(path) in changed_tests.COMMENT:
+                if path not in self.cache:
+                    self.cache[path] = changed_tests.program_entry(path, self.tracked, self.index)
+                why += self.cache[path][2]
+        return [w for w in why if not w.endswith(changed_tests.LISTED)]
+
+    def says(self, path, word):
+        """Whether the program PATH has WORD outside its comments."""
+        if changed_tests.kind(path) not in changed_tests.COMMENT:
+            return False
+        return word in changed_tests.code_of(path, read_worktree(path) or "")
 
     def fault(self, entry):
         """The digest of a planted fault: its entry, its file and what its test command reads, and

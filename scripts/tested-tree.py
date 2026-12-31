@@ -6,6 +6,7 @@ Usage (from the repository root):
   python3 scripts/tested-tree.py once -- make GOAL... [VAR=VALUE...]      (make once)
   python3 scripts/tested-tree.py record -- make GOAL... [VAR=VALUE...]
   python3 scripts/tested-tree.py lookup -- make GOAL... [VAR=VALUE...]
+  python3 scripts/tested-tree.py why -- make GOAL... [VAR=VALUE...]       (why a pass does not count)
   python3 scripts/tested-tree.py list [--all]
   python3 scripts/tested-tree.py tier [--base REF] [--full] [--with-073]
           [--lean-cache MODE] [--jobs N] [--nice N] [--make MAKE] [--log-prefix PATH]
@@ -41,6 +42,13 @@ commit of HEAD's history counts for what the change since that commit cannot rea
 change gets scripts/test-tier.py's tier, and the record loses that tier's targets and
 faults (and all coverage, unless the change is documentation only); a full tier leaves it
 nothing.
+A record also keeps what its run opened (scripts/reads.py: the files and listed folders of the
+worktree, told by Linux), and its recipe and environment. A target of an earlier commit's record
+counts too when nothing of that changed: no file it opened, none that its programs name or load
+(pages apart), no file added that it might look for or to a folder it listed, none deleted, the
+same recipe, exported variables and environment, and no program among those it opened that reads
+git's history or files outside the checkout (Make.stale). A run whose watch was not complete
+keeps no such list. A variable given the Makefile's own value counts as not given.
 So a documentation commit after a tested merge needs only make check-docs and the targets
 that read its pages. once is lookup, then record of what is still missing (only the
 targets of make check or the faults that hold it; the whole command when coverage is
@@ -84,7 +92,9 @@ checkout's pinned gforth-fast, scripts/gforth_pin.py). Exit status: the command'
 reused), 0 or 1 (lookup, tier, daily, tag-check), 0 (daily-status), 2 usage error, 3 refused or not recordable.
 """
 import argparse
+import contextlib
 import datetime
+import functools
 import hashlib
 import importlib.util
 import json
@@ -95,11 +105,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import gforth_pin  # noqa: E402
+import reads  # noqa: E402
 from core_limit import no_core_dumps  # noqa: E402
 _spec = importlib.util.spec_from_file_location("test_tier", os.path.join(HERE, "test-tier.py"))
 test_tier = importlib.util.module_from_spec(_spec)
@@ -117,6 +129,15 @@ NARROWING = {"FAULTS", "COVERAGE_FILES", "COVERAGE_TARGETS"}  # a run with them 
 MAKE_OPTIONS = {"-s", "--silent", "--no-print-directory"}
 STRONGER = {"1": {"1", "0", "verify"}, "0": {"0", "verify"}, "verify": {"verify"}}
 COVERAGE_ALL = "coverage:all"
+# Suites that copy the whole tree or ask git what changed: what they opened would say nothing.
+UNWATCHED = {"mutants", "cover-changed", "coverage-check", "coverage-focus", "coverage"}
+# Environment variables that can change what a test does, and those of them that only place a tool (its version is in
+# the record), a limit or a log. What a recipe takes from the environment shows in the recipe itself.
+TELLING = re.compile(r"^(?:LF_|LEAN|GFORTH|MUTANT|TEST_|REQUIRE_|SEED|PYTHON|LC_|LANG|MATHLIB|INIT_|HAND_|ENGINE_)")
+PLACES = {"LF_TIMING_LOG", "LF_TESTED_DIR", "LF_TESTED_NOW", "LF_GFORTH073", "LF_GFORTH_FAST", "LF_NATIVE_GFORTH",
+          "LF_START_WAIT", "LF_HEAVY_COUNT", "LF_RUN_MARK", "LF_BATCH_RUN", "LEAN_CACHE", "LEANFORTH_TOOLS",
+          "LEANFORTH_GFORTH", "TEST_TIMEOUT", "MUTANT_TEST_TIMEOUT", "MUTANTS_TIMEOUT"}
+TRIES = 4   # how many earlier records of a target are asked for what they opened, newest first
 # The branch coverage check (make cover-changed BASE=...; owner, 2026-11-19): one item per merge base.
 COVERAGE_CHANGED = "coverage-changed:"
 VARIABLE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.DOTALL)
@@ -130,8 +151,8 @@ class Usage(Exception):
     """A malformed command (exit status 2)."""
 
 
-def git(*args):
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+def git(*args, where="."):
+    result = subprocess.run(["git", "-C", where, *args], capture_output=True, text=True)
     if result.returncode != 0:
         raise Refused(f"git {' '.join(args)}: {result.stderr.strip()}")
     return result.stdout.strip()
@@ -180,14 +201,14 @@ def now():
     return os.environ.get("LF_TESTED_NOW") or datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-def tree():
-    return git("rev-parse", "HEAD^{tree}")
+def tree(where="."):
+    return git("rev-parse", "HEAD^{tree}", where=where)
 
 
-def dirty():
+def dirty(where="."):
     """Why this worktree is not exactly HEAD's tree, as far as the suites can see."""
-    lines = git("status", "--porcelain", "--untracked-files=no").splitlines()
-    others = git("ls-files", "--others", "--exclude-standard").splitlines()
+    lines = git("status", "--porcelain", "--untracked-files=no", where=where).splitlines()
+    others = git("ls-files", "--others", "--exclude-standard", where=where).splitlines()
     # Untracked files of the watched folders and every root-level file (lean-toolchain, Makefile).
     lines += ["?? " + p for p in others if "/" not in p or p.split("/")[0] in WATCHED]
     return [line for line in lines if line.strip()]
@@ -285,6 +306,23 @@ class Make:
         self.units = test_tier.units(self.rules)[0]
         self.reach, self.deltas, self.inputs, self.ancestors = None, {}, None, {}
         self.faults, self.baseline = None, False
+        self.changes, self.said, self.own = {}, {}, {}
+        self.lock = threading.RLock()   # scripts/test-run.py records from several threads
+
+    def plain(self, variables):
+        """VARIABLES without those that have the value the Makefile gives them anyway."""
+        out = {}
+        for name, value in variables.items():
+            if name not in NEUTRAL:
+                if name not in self.own:
+                    env = {k: v for k, v in test_tier.clean_env().items() if k != name}
+                    self.own[name] = subprocess.run(
+                        ["make", "-s", "--no-print-directory", "--eval", f"__lf_own: ; @printf %s '$({name})'",
+                         "__lf_own"], capture_output=True, text=True, env=env).stdout
+                if value and value == self.own[name]:
+                    continue
+            out[name] = value
+        return out
 
     def built(self, goals):
         return test_tier.reach(goals, self.rules) & self.recipes
@@ -320,6 +358,69 @@ class Make:
 
     def digests(self, items, variables):
         return {item: self.digest(item, variables) for item in sorted(items)}
+
+    def opened_by(self, items, seen, variables):
+        """What a record keeps of a run that the watch SEEN followed, for its ITEMS."""
+        if not seen.known:
+            return {"unknown": seen.why}
+        return {"files": sorted(seen.files), "folders": sorted(seen.folders), "environment": environment(),
+                "frames": {i: self.inputs.frame(i) for i in items if i in self.recipes}}
+
+    def change(self, commit):
+        """([(status, path)] from COMMIT to HEAD, the folders of COMMIT's tree)."""
+        if commit not in self.changes:
+            folders = set(git("ls-tree", "-r", "-d", "--name-only", commit).splitlines()) | {""}
+            self.changes[commit] = test_tier.changed_since(commit), folders
+        return self.changes[commit]
+
+    def says(self, path, word):
+        key = (path, word)
+        if key not in self.said:
+            self.said[key] = self.inputs.says(path, word)
+        return self.said[key]
+
+    def stale(self, record, item, variables):
+        """Why RECORD's pass of ITEM says nothing of HEAD, by what its run opened; None when it stands. Two lists have
+        to agree on each changed file: the run did not open it, and no program names or loads it (a page that a
+        message names is no input unless it was opened)."""
+        self.inputs = self.inputs or test_tier.Inputs()
+        seen, inputs = record.get("opened") or {}, self.inputs
+        if "files" not in seen:
+            return "; ".join(seen.get("unknown", ["what it opened was not recorded"]))
+        frame = inputs.frame(item)
+        if frame is None or seen["frames"].get(item) != frame:
+            return "its recipe or a variable that make exports changed"
+        if seen["environment"] != environment():
+            return "the environment is another"
+        opened, folders = set(seen["files"]), set(seen["folders"])
+        outside = inputs.outside(item, opened)
+        if outside:
+            return "; ".join(outside[:2])
+        changed, before = self.change(record["commit"])
+        code = on_machine_code(variables)
+        named = inputs.names(item, (test_tier.MACHINE_CODE,) if code else ())
+        for status, path in changed:
+            page = path.endswith(".md")
+            if path == "Makefile" and status == "M":   # make itself always opens it: the frame speaks for that
+                teller = next((p for p in sorted(opened) if self.says(p, "Makefile")), None)
+                if teller:
+                    return f"Makefile changed, which {teller} reads"
+                continue
+            if path in opened:
+                return f"{path} changed, which it opened"
+            if path in named and not page:
+                return f"{path} changed, which its programs name"
+            if status in "AD":
+                folder = os.path.dirname(path)
+                while folder not in before:
+                    folder = os.path.dirname(folder)
+                if folder in folders:
+                    return f"{path} came or went, and it listed {folder or 'the root'}"
+            if status == "D" and (not page or any(self.says(p, os.path.basename(path)) for p in opened)):
+                return f"{path} was deleted"
+            if status == "A" and (path in inputs.might_read(item)[0] or code and path in inputs.code_files()):
+                return f"{path} is new, and it might look for it"
+        return None
 
     def since(self, commit):
         """(what the change from COMMIT to HEAD reaches, its tier), or (None, tier) when it
@@ -368,6 +469,14 @@ class Make:
     def lean_free(self, needs):
         """Whether NEEDS are only make test's targets and coverage, which run no Lean."""
         return all(n in self.of_test or n.startswith("coverage") for n in needs)
+
+
+@functools.cache
+def environment():
+    """The digest of the variables of the environment that can change what a test does."""
+    top = git("rev-parse", "--show-toplevel")
+    return test_tier.digest_of(sorted((k, v.replace(top, ".")) for k, v in make_env().items()
+                                      if TELLING.match(k) and k not in PLACES))
 
 
 def all_faults():
@@ -440,6 +549,7 @@ def lookup(argv, make=None, records=None):
     commit cannot reach (scripts/test-tier.py's tier of it; none when that tier is full)."""
     goals, variables = parse(argv)
     make = make or Make()
+    variables = make.plain(variables)
     chain = toolchain(variables)
     needs = make.covers(goals, variables)
     pool = matching(load_records() if records is None else records, chain, make.lean_free(needs))
@@ -466,6 +576,14 @@ def lookup(argv, make=None, records=None):
             hits = {n for n, d in current.items() if d and stored.get(n) == d}
             if hits and make.ancestor(record["commit"]):
                 take(record, hits, "inputs unchanged")
+    # What the run opened (owner, 2026-12-31): finer than the digest, which names all it might read.
+    asked = {}
+    for record in (r for r in earlier if "files" in (r.get("opened") or {})):
+        items = [i for i in sorted((needs - gained(have, needs)) & set(record.get("covers", ())) & make.recipes)
+                 if asked.get(i, 0) < TRIES]
+        if items and make.ancestor(record["commit"]):
+            asked.update({i: asked.get(i, 0) + 1 for i in items})
+            take(record, {i for i in items if make.stale(record, i, variables) is None}, "nothing it opened changed")
     for commit in list(dict.fromkeys(r["commit"] for r in earlier))[:MAX_EARLIER_COMMITS]:
         if on_machine_code(variables) and not make.same_machine_code(commit):
             continue   # what the generator reads changed: that reaches every target
@@ -516,40 +634,56 @@ def make_env():
     return {k: v for k, v in os.environ.items() if k not in INHERITED}
 
 
-def record(argv, log=None, nice=None, make=None):
-    """Run ARGV; on exit 0 with the tree unchanged, write its record. Returns the status."""
+def started(command, **options):
+    """How record starts a command; scripts/test-run.py has a start of its own, with a memory limit."""
+    return subprocess.run(command, **options).returncode
+
+
+def record(argv, log=None, nice=None, make=None, where=".", start=started, tell=print):
+    """Run ARGV in the worktree WHERE (at the same tree as this one); on exit 0 with the tree
+    unchanged, write its record. Returns the status."""
     goals, variables = parse(argv)
-    problems = dirty()
+    problems = dirty(where)
     if problems:
         raise Refused("the worktree differs from HEAD's tree (commit first, or run make itself): "
                       + "; ".join(problems[:5]))
-    chain = toolchain(variables)
     make = make or Make()
-    covers = sorted(make.covers(goals, variables))
-    inputs = {item: d for item, d in make.digests(covers, variables).items() if d}
-    before, commit = tree(), git("rev-parse", "HEAD")
-    branch = git("rev-parse", "--abbrev-ref", "HEAD")
-    started, date = time.monotonic(), now()
+    before, commit = tree(where), git("rev-parse", "HEAD", where=where)
+    if before != tree():
+        raise Refused(f"{where} is at another tree than this worktree")
+    with make.lock:
+        variables = make.plain(variables)
+        chain = toolchain(variables)
+        covers = sorted(make.covers(goals, variables))
+        inputs = {item: d for item, d in make.digests(covers, variables).items() if d}
+    branch = git("rev-parse", "--abbrev-ref", "HEAD", where=where)
+    watch = None if UNWATCHED & set(goals) or not make.recipes & set(covers) else reads.Watch(where)
+    begun, date = time.monotonic(), now()
     command = ["nice", "-n", str(nice), *argv] if nice is not None else argv
-    print(f"tested-tree: running {shown(argv)}", flush=True)
-    if log:
-        with open(log, "w", encoding="utf-8") as stream:
-            status = subprocess.run(command, env=make_env(), stdin=subprocess.DEVNULL, stdout=stream,
-                                    stderr=subprocess.STDOUT).returncode
-    else:
-        status = subprocess.run(command, env=make_env(), stdin=subprocess.DEVNULL).returncode
-    seconds = round(time.monotonic() - started, 1)
+    tell(f"tested-tree: running {shown(argv)}", flush=True)
+    options = {"env": make_env(), "stdin": subprocess.DEVNULL, "cwd": where}
+    with watch or contextlib.nullcontext():
+        if log:
+            with open(log, "w", encoding="utf-8") as stream:
+                status = start(command, stdout=stream, stderr=subprocess.STDOUT, **options)
+        else:
+            status = start(command, **options)
+    seconds = round(time.monotonic() - begun, 1)
     if status != 0:
-        print(f"tested-tree: {shown(argv)} exited {status} after {seconds:.0f} s; nothing recorded")
+        tell(f"tested-tree: {shown(argv)} exited {status} after {seconds:.0f} s; nothing recorded")
         return status
-    if tree() != before or dirty():
+    if tree(where) != before or dirty(where):
         raise Refused("the tree changed during the run; nothing recorded")
     entry = {"version": VERSION, "tree": before, "suite": " ".join(goals), "variables": variables,
              "gforth": chain["gforth"], "lean": chain["lean"], "lean_cache": chain["lean_cache"],
              "commit": commit, "branch": branch, "exit": 0, "date": date, "seconds": seconds,
              "command": shown(argv), "covers": covers, "inputs": inputs}
+    if watch:
+        with make.lock:
+            make.inputs = make.inputs or test_tier.Inputs()
+            entry["opened"] = make.opened_by(covers, watch, variables)
     write_record(entry)
-    print(f"tested-tree: passed in {seconds:.0f} s; recorded for tree {before[:12]} (commit {commit[:10]})")
+    tell(f"tested-tree: passed in {seconds:.0f} s; recorded for tree {before[:12]} (commit {commit[:10]})")
     return 0
 
 
@@ -563,6 +697,21 @@ def once(argv, log=None, nice=None):
         print(f"tested-tree: reused {reused_text(used)}; running the rest")
         argv = narrowed(argv, missing, make)
     return record(argv, log, nice, make)
+
+
+def why(argv):
+    """Print, for each target of ARGV without a pass at HEAD, why the newest earlier pass does not count."""
+    make = Make()
+    missing, _, chain = lookup(argv, make)
+    variables = make.plain(parse(argv)[1])
+    pool = sorted(matching(load_records(), chain, make.lean_free(missing)), key=lambda r: r.get("date", ""), reverse=True)
+    for item in sorted(missing):
+        last = next((r for r in pool if item in r.get("covers", ()) and make.ancestor(r["commit"])), None)
+        print(f"{item}: " + (f"{last['commit'][:10]} {last['date']}: {make.stale(last, item, variables)}" if last
+                             else "no earlier pass"))
+    if not missing:
+        print("every target has a pass that counts")
+    return 0
 
 
 # --- the tier runner -------------------------------------------------------------------
@@ -822,7 +971,7 @@ def main(argv=None):
     command = argv[argv.index("--") + 1:] if "--" in argv else []
     options = argv[:argv.index("--")] if "--" in argv else argv
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=("once", "record", "lookup", "list", "tier", "daily", "daily-status",
+    parser.add_argument("action", choices=("once", "record", "lookup", "why", "list", "tier", "daily", "daily-status",
                                            "tag-check"))
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--base", default="main")
@@ -858,6 +1007,8 @@ def main(argv=None):
             print(f"tested-tree: covered by {reused_text(used)}" if not missing
                   else f"tested-tree: not covered on this tree: {' '.join(sorted(missing)[:8])}")
             return 0 if not missing else 1
+        if args.action == "why":
+            return why(command)
         return (once if args.action == "once" else record)(command)
     except Usage as error:
         print(f"tested-tree: {error}", file=sys.stderr)
