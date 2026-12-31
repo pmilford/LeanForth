@@ -115,8 +115,9 @@ set-order
 \ slots, and the names that ks-over!'s mine noted; its own is entered for that.
 \ (The double of the imports is no Environment of Lean's, so file-kenv has another; while
 \ the waiting process learns, and only then, it is given the double.)
+variable imports-gone   imports-gone off
 : learned-kenv ( -- kenv|0 )
-  wl wl-text slab-count if env-first @ exit then
+  wl wl-text slab-count if imports-gone @ if 0 else env-first @ then exit then
   runtime-first-marked dup if counted to-kernel-env dup dec then ;
 : kept-slot? ( -- flag )
   kss-open? 0= if false exit then
@@ -496,6 +497,15 @@ T{ warm{ counted-module
    s" kept there: 0" told#  loads# -> 0 2 0 4 1 2 }T
 T{ warm{ slow-module s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\",\"seconds\":1}\n" asked$
    s\" \"status\":\"accepted\"" told#  loads# -> 0 2 2 }T
+\ One that is kept too, and the next goes on from it.
+T{ warm{ counted-module
+   s\" {\"text\":\"KEPT\"}\n{\"id\":\"g\",\"text\":\"APART\",\"keep\":true}\n{\"text\":\"KEPT\",\"after\":\"g\",\"keep\":false}\n" asked$
+   s\" \"status\":\"accepted\"" told#  s\" \"after\":\"g\"" told#  loads# -> 0 3 1 2 }T
+\ And when the imports cannot be loaded again: `warm` ends and says so.
+: loaded-once ( -- )
+  imports-loaded file-status nip 0= if 3 process-end then  load-noted over-real ;
+T{ warm{ over-module  ' loaded-once is import-world  s\" {\"text\":\"KEPT\"}\n{\"text\":\"APART\"}\n" asked$
+   s" the imports could not be loaded again" told?  s\" \"status\":\"accepted\"" told#  loads# -> 5 true 1 1 }T
 T{ warm{ counted-module s\" {\"text\":\"CLAIMS\"}\n{\"text\":\"CLAIMS\"}\n{\"text\":\"KEPT\"}\n" asked$
    s\" \"status\":\"fault\"" told#  s\" \"status\":\"accepted\"" told#  loads# -> 0 2 1 2 }T
 \ One that others go on from teaches nobody, and neither does one that goes on from it;
@@ -517,6 +527,23 @@ T{ warm{ late-bodies s\" {\"text\":\"USES UNFIT\"}\n{\"id\":\"b\",\"text\":\"GOO
 : breaks-session ( -- ) over-real  ['] session-broken ['] learn-constant replace-word ;
 T{ warm{ real-module ' breaks-session is import-world  s\" {\"text\":\"KEPT\"}\n{\"id\":\"b\",\"text\":\"GOOD\"}\n" asked$
    s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told?  s\" \"status\":\"accepted\"" told# -> 0 true 1 }T
+\ Nothing is learned, and the answers are the same, when the file has no imports, or its
+\ kernel does not take one. A session that a function's compiling has broken ends the process.
+: without-imports ( -- ) over-real  imports-gone on ;
+: one-refused ( names -- )
+  drop  s" not this one" msg-new outcome-unsupported cl-refuse  1 closure-steps +! ;
+: refuses-one-constant ( -- )
+  over-real  ['] one-refused ['] ks-need-names replace-word ;
+: breaks-early ( -- ) over-real  ['] session-broken ['] learn-body replace-word ;
+T{ warm{ real-module ' without-imports is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+T{ warm{ real-module ' refuses-one-constant is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"STATE KEPT\"}\n" asked$
+   s" steps: 1 kept there: 0" told#  s\" \"status\":\"accepted\"" told# -> 0 1 2 }T
+T{ warm{ real-module ' breaks-early is import-world
+   s\" {\"text\":\"KEPT\"}\n{\"text\":\"FORGES\"}\n{\"id\":\"b\",\"text\":\"KEPT\"}\n" asked$
+   s\" \"id\":\"b\",\"status\":\"limit\",\"code\":3," told? -> 0 true }T
 \ The lines on their way: cut off when the last one says how long they are, else not.
 : cut-as? ( c-addr u c-addr' u' -- flag n )   \ the rest is that text; bytes kept
   2>r learned-cut 2r> compare 0=  wl wl-text slab-count ;
