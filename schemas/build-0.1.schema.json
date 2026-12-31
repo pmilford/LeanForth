@@ -7,6 +7,7 @@
    "additionalProperties": false,
    "required": [
     "module",
+    "seeds",
     "status",
     "cpuMs",
     "ownMB",
@@ -22,6 +23,13 @@
    "properties": {
     "module": {
      "type": "string"
+    },
+    "seeds": {
+     "enum": [
+      "known",
+      "own"
+     ],
+     "description": "which seeds, as in a file's report"
     },
     "status": {
      "const": 0
@@ -87,6 +95,7 @@
    "additionalProperties": false,
    "required": [
     "module",
+    "seeds",
     "status",
     "cpuMs",
     "ownMB",
@@ -96,6 +105,13 @@
    "properties": {
     "module": {
      "type": "string"
+    },
+    "seeds": {
+     "enum": [
+      "known",
+      "own"
+     ],
+     "description": "which seeds, as in a file's report"
     },
     "status": {
      "type": "integer",
@@ -128,6 +144,7 @@
    "required": [
     "format",
     "version",
+    "seeds",
     "library",
     "options",
     "stoppedByLimit",
@@ -143,6 +160,13 @@
     },
     "version": {
      "const": "0.1"
+    },
+    "seeds": {
+     "enum": [
+      "known",
+      "own"
+     ],
+     "description": "which seeds, as in a file's report"
     },
     "library": {
      "type": "string",
@@ -172,7 +196,13 @@
     },
     "accepted": {
      "type": "integer",
-     "minimum": 0
+     "minimum": 0,
+     "description": "0 with own seeds"
+    },
+    "acceptedWithSeeds": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "there with own seeds alone: the modules accepted with them"
     },
     "notProved": {
      "type": "integer",
@@ -193,6 +223,7 @@
    "required": [
     "format",
     "version",
+    "seeds",
     "stopped",
     "status"
    ],
@@ -202,6 +233,15 @@
     },
     "version": {
      "const": "0.1"
+    },
+    "seeds": {
+     "enum": [
+      "not read",
+      "known",
+      "own",
+      "other"
+     ],
+     "description": "which seeds, as in a file's report (elab-report-0.1.schema.json); other only beside stopped: no module file is made with seeds that nobody named"
     },
     "stopped": {
      "type": "string",

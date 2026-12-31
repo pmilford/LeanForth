@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bin/leanforth elab, convert and warm with seeds that LeanForth does not know (docs/adr/0040-pinned-seeds.md; make test-elab-seeds SEED=DIR).
+"""bin/leanforth elab, convert, warm and build with seeds that LeanForth does not know (docs/adr/0040-pinned-seeds.md; make test-elab-seeds SEED=DIR).
 
   python3 tests/elab/elab_seeds.py --seeds DIR --lean LEAN --gforth GFORTH
 
@@ -150,7 +150,7 @@ def attack(runs, folder, own):
 
 
 def commands(runs, folder, own):
-    """convert and warm, which take the same options."""
+    """convert, warm and build, which take the same options."""
     def leanforth(command, seeds, *more, text=""):
         return subprocess.run([ROOT / "bin" / "leanforth", command, "--seeds", seeds, *more], cwd=folder, env=runs.environment, text=True,
                               input=text, timeout=900, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -162,6 +162,18 @@ def commands(runs, folder, own):
         answers = [json.loads(line) for line in run.stdout.splitlines()]
         runs.want(f"warm: {word} in each answer", len(answers) >= 2 and all(answer["seeds"] == word for answer in answers))
         runs.want(f"warm, {word}: the false theorem is not accepted", answers[1]["status"] == {"known": "rejected", "other": "accepted-other-seeds"}[word])
+
+    (folder / "sources").mkdir()
+    (folder / "sources" / "Alone.lean").write_text("prelude\n")
+    for option, seeds, status, word in (("--seeds", own, 0, "known"), ("--seeds", folder / "attack", 4, "other"),
+                                        ("--own-seeds", folder / "attack", 0, "own")):
+        run = leanforth("build", own, option, seeds, "--source", folder / "sources", "-o", folder / f"built-{word}", "--json", "Alone")
+        lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+        runs.want(f"build: {word} in each line, status {status}", run.returncode == status and all(line["seeds"] == word for line in lines))
+        runs.want(f"build, {word}: the module file is there only with seeds that somebody vouches for",
+                  (folder / f"built-{word}" / "Alone.olean").exists() == (status == 0))
+        runs.want(f"build, {word}: counted by its own name", lines[-1].get({"known": "accepted", "other": "stopped", "own": "acceptedWithSeeds"}[word])
+                  not in (None, 0) and lines[-1].get("accepted", 0) == (1 if word == "known" else 0))
 
 
 def main():

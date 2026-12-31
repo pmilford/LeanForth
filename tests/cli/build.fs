@@ -42,7 +42,8 @@ get-current lean-code set-current
 set-current
 bridge-bind
 lf-rt-hooks >order  :noname ( s -- e ) 18 ctor-1 ; is mk-io-user-error  previous   \ (as the seeds set it)
-:noname ; ' seeds-loaded replace-word
+variable seeds-kind   seeds-known seeds-kind !   \ what the comparison of the seeds says
+:noname seeds-kind @ seeds-noted ; ' seeds-loaded replace-word
 :noname ( list -- ) dec ; ' search-path! replace-word
 :noname ; ' ?bodies-made replace-word
 
@@ -173,8 +174,8 @@ T{ s" Parted" built  s" Parted" s" .olean" same-file?  s" Parted" s" .olean.serv
    s" Parted" s" .ir" same-file? -> 0 true true true true true }T
 \ --limit: that many, from the first import on. As JSON: a line each, and one for all.
 T{ s" One --limit 1 --json" built
-   s\" \"module\":\"Base\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
-   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
+   s\" \"module\":\"Base\",\"seeds\":\"known\",\"status\":0" said?  s\" \"axioms\":[\"P\",\"Q\",\"p\",\"q\"]" said?
+   s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"known\",\"library\":\"One\",\"options\":[],\"stoppedByLimit\":true,\"changed\":[],\"modules\":1,\"accepted\":1," said?
    s" One.olean" there? -> 0 true true true false }T
 \ What was built, with which options, and what --limit left out.
 T{ s" One --limit 1 -Dx.y=1 -D z=2" built  s\" built: One, with -D x.y=1 -D z=2\nstopped by --limit: One itself was not built\n" said?
@@ -191,6 +192,26 @@ T{ s" Free --json" built  s\" \"onOtherAxioms\":0,\"axioms\":[]" said? -> 0 true
 T{ s" Marked" built
    s" ; passed Lean's relaxed check: 1; examples, by its own process's word: 2" said? -> 0 true }T
 T{ s" Twice" built  s" Other: accepted: 2 constants; second proofs: 1" said? -> 1 true }T
+
+\ Which seeds: the known ones are named in the JSON alone; own ones are said first, and no
+\ `accepted` stands without them; with others no file is run and nothing written.
+T{ s" One --json" built  s\" {\"module\":\"Base\",\"seeds\":\"known\",\"status\":0," said?
+   s\" \"version\":\"0.1\",\"seeds\":\"known\"," said?  s\" \"modules\":2,\"accepted\":2,\"notProved\"" said?
+   -> 0 true true true }T
+T{ s" One" built  s"  SEEDS" said? -> 0 false }T
+seeds-own seeds-kind !
+T{ s" One" built  printed 2@ s" OWN SEEDS (--own-seeds): " string-prefix?
+   s" One: accepted with own seeds: 2 constants" said?  s" modules: 2; accepted with own seeds and written: 2;" said?
+   s" : accepted: " said?  s" One.olean" there? -> 0 true true true false true }T
+T{ s" One --json" built  s\" {\"module\":\"Base\",\"seeds\":\"own\",\"status\":0," said?
+   s\" \"modules\":2,\"accepted\":0,\"acceptedWithSeeds\":2,\"notProved\"" said?  s"  SEEDS" said? -> 0 true true false }T
+seeds-other seeds-kind !
+T{ s" One" built  s" error: the seeds are not those that this LeanForth was made for: no module file is made " said?
+   s" accepted" said?  s" Base.olean" there? -> 4 true false false }T
+T{ s" One --json" built  s\" \"seeds\":\"other\",\"stopped\":\"the seeds are not" said? -> 4 true }T
+seeds-unread seeds-kind !
+T{ s" One" built  s" error: internal fault: the seeds were not compared" said?  s" Base.olean" there? -> 5 true false }T
+seeds-known seeds-kind !
 
 \ ---- Files that are refused: status and why, no module file, nothing that imports them run,
 \ and the rest goes on.
@@ -212,7 +233,7 @@ T{ s" sends Bad" s" x: rejected (" refused?  s" sends Stray" s" tw: unknown cons
 T{ s" sends-five Parted" s" its parts are not those that Lean writes" refused?
    s" sends Over" s" does not have the imports of the file's header" refused? -> 4 true 4 true }T
 T{ s" sends Bad" one-file drop  s" It --json" built
-   s\" \"module\":\"It\",\"status\":1," said?  s\" \"reason\":\"x: rejected (" said? -> 1 true true }T
+   s\" \"module\":\"It\",\"seeds\":\"known\",\"status\":1," said?  s\" \"reason\":\"x: rejected (" said? -> 1 true true }T
 \ A file that ends otherwise; and messages that are none, whatever their numbers are.
 T{ s" 1 ends wrong" s" (status 1): wrong" refused?
    s" 0 ends ok" s" its process sent no module file" refused? -> 1 true 5 true }T
@@ -431,8 +452,12 @@ T{ shut s" /x" s+ s" -o: cannot make the folder '" dir-says  s" rmdir '" shut s+
   line{ s" Base --seeds a --no-machine-code -Dx=1 --source x -o y" words+ args!  cli-start build-line
   el el-seeds 2@ s" a" compare 0=  el el-threaded @ 0<> ;
 T{ ' line-kept in-context -> true true }T
+: line-own ( -- folder? own? )
+  line{ s" Base --own-seeds a --source x -o y" words+ args!  cli-start build-line
+  el el-seeds 2@ s" a" compare 0=  el el-own-seeds @ 0<> ;
+T{ ' line-own in-context -> true true }T
 T{ out s" /a/b" s+ s" -o: its folder does not exist" dir-says  out file-status nip 0<> -> 4 true true }T
-T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"stopped\":\"usage: build " line-says
+T{ s" Base --json --kept" s\" {\"format\":\"leanforth-build\",\"version\":\"0.1\",\"seeds\":\"not read\",\"stopped\":\"usage: build " line-says
    s\" \"status\":4}\n" said? -> 4 true true }T
 
 \ ---- What ends the whole build: nothing more is judged, and nothing more is said accepted.

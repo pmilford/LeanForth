@@ -513,6 +513,16 @@
   "reason": "false positive: the guarded test `x-tag if zero = else false then` of a view and of a level, different readers",
   "tokens": 7
  },
+ "40761370ea49": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/cli/leanforth.fs:cli-elab-layered?",
+   "src/cli/warm.fs:quick-yes?"
+  ],
+  "reason": "false positive: `x? field @ 0<> and`, two flags of two commands",
+  "tokens": 6
+ },
  "463da21283da": {
   "copies": 2,
   "kind": "shape",

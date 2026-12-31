@@ -70,7 +70,7 @@ end-structure
 \ ---- The command line.
 : build-path ( c-addr u -- true | c-addr u false )
   s" --source" option-is if value-arg bd bd-source 2! true exit then
-  s" --seeds" option-is if value-arg el el-seeds 2! true exit then
+  seeds-option if true exit then
   s" -o" option-is if value-arg bd bd-dir 2! true else false then ;
 : build-flag ( c-addr u -- true | c-addr u false )
   s" --json" option-is if true el el-json ! true exit then
@@ -379,7 +379,8 @@ defer walk ( name -- )
   built-seconds# ?dup if ." ; second proofs: " .decimal then
   mod mod-examples @ ?dup if ." ; examples, by its own process's word: " .decimal then ;
 : t-built ( k -- )   \ (counted first: a line that says accepted is a whole one)
-  constants-counted over mod-name$ .text ." : accepted: " .decimal ."  constants"
+  constants-counted over mod-name$ .text
+  ." : " accepted-text type ." : " .decimal ."  constants"
   .other-counts cr .rests-on ;
 \ What a file printed stands behind a mark with which no line of the report begins, so
 \ that it cannot pass for one: a byte that could move the cursor is shown as ?.
@@ -401,7 +402,8 @@ defer walk ( name -- )
 : j-spent ( item -- )
   dup it-spent @ 1000 / s" cpuMs" j-n  it-own @ 20 rshift s" ownMB" j-n ;
 : j-module ( k -- )
-  j-open  dup mod-name$ s" module" j-text  dup item it-status @ s" status" j-n
+  j-open  dup mod-name$ s" module" j-text  seeds-word s" seeds" j-text
+  dup item it-status @ s" status" j-n
   dup item j-spent  dup item it-printed @ string-of s" printed" j-text
   dup done? if j-built else mod-why$ s" reason" j-text then  j-close ;
 : accepted# ( -- n ) 0 items# 0 ?do i done? - loop ;
@@ -419,14 +421,20 @@ defer walk ( name -- )
   cli-not-proved @ ?dup if ." constants resting on another axiom: " .decimal cr then ;
 : t-end ( -- )
   bd bd-changed @ ['] .changed array-each  .what  .on-others
-  ." modules: " items# .decimal ." ; accepted and written: " accepted# .decimal
+  ." modules: " items# .decimal ." ; " accepted-text type
+  ."  and written: " accepted# .decimal
   ." ; not accepted: " items# accepted# - .decimal cr  cli-not-proved-noted .way-line ;
 : j-build ( -- )
-  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text ;
+  j-open  s" leanforth-build" s" format" j-text  s" 0.1" s" version" j-text
+  seeds-word s" seeds" j-text ;
+\ (With own seeds under a name of its own, as in a file's report: elab.fs's j-taken#.)
+: j-modules# ( -- )
+  items# s" modules" j-n  accepted# seeds-strange? if
+    0 s" accepted" j-n  s" acceptedWithSeeds" else s" accepted" then j-n ;
 : j-end ( -- )
   j-build  bd bd-library 2@ s" library" j-text  el el-defines @ s" options" j-strings
   cut-by-limit? s" stoppedByLimit" j-flag  bd bd-changed @ s" changed" j-strings
-  items# s" modules" j-n  accepted# s" accepted" j-n
+  j-modules#
   cli-not-proved @ s" notProved" j-n  cli-worst @ s" status" j-n  j-close ;
 
 \ ---- At the end the files are read again: one that is not what this run judged is named,
@@ -470,9 +478,18 @@ defer walk ( name -- )
 : headers-ready ( -- )
   ['] set-up al al-copies copies-setup!  headers-heard  ?bodies-made
   answer-folder folder there! ;
+\ A module file does not say which seeds made it: with seeds that nobody named none is
+\ written, so no file is run at all (ADR 0040).
+: unnamed-refused ( -- )
+  s" the seeds are not those that this LeanForth was made for: no module file is made "
+  msg-new  s" with them (--own-seeds DIR says that they are your own)" msg+ why!
+  exit-malformed elab-stop ;
+: ?build-seeds ( -- )
+  ?seeds-compared  seeds-unnamed? if unnamed-refused then
+  json? 0= if .seeds-said then ;
 : build-lib ( -- )
   build-line  ?can-copy  dir-made  run-numbered al al-run @ output-run!  json-tools-made
-  ['] seeds-loaded part-seeds during  search-path  headers-ready
+  ['] seeds-loaded part-seeds during  ?build-seeds  search-path  headers-ready
   made-ready all-built disk-asked  ['] j-end ['] t-end reported ;
 : build-shut ( -- ) names-shut  ['] dir-answer io-answers! ;
 : build-ways ( -- )

@@ -30,7 +30,8 @@ was "accepted; axioms: none", status 0, in every mode, `--final` too: the kernel
 | `convert`, `-o FILE.olean` | written as before; the report says it, the written file does not |
 | `warm` | compares once at the start; each answer has `"seeds"`, and its status is `accepted-own-seeds` or `accepted-other-seeds`, never `accepted` |
 | `run` | does not compare: it runs any seed that is named, and gives no verdict |
-| `check`, `replay` | read no seeds. `build` does not exist yet; when it does, it starts `elab` and has its rule |
+| `build` | compares once at the start. With other seeds it makes nothing, status 4, before any file is run: it is there to write module files, and a module file does not say which seeds made it. With `--own-seeds` it goes on, and its report and JSON say so as those of `elab` do |
+| `check`, `replay` | read no seeds |
 
 **A folder with more files** is as before: only the four names are looked at. A missing or shortened seed ends the run, status 4; of a shortened one the report also says `other`.
 

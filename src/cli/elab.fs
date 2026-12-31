@@ -304,7 +304,8 @@ texts-end constant seeds-words
   s"  [--kept [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
   s"  FILE.lean" msg+ ;
 : build-usage ( -- s )
-  s" usage: build [--seeds DIR] [-D NAME=VALUE] [--limit N] [--jobs N]" msg-new
+  s" usage: build [--seeds DIR | --own-seeds DIR] [-D NAME=VALUE]" msg-new
+  s"  [--limit N] [--jobs N]" msg+
   s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
   s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
 : usage ( -- )

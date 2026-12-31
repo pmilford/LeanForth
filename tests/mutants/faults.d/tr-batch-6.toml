@@ -1,0 +1,50 @@
+# Where the branches of batch 6 meet (2026-12-30): `build` and the seeds that LeanForth knows
+# (docs/adr/0040-pinned-seeds.md).
+
+[[fault]]
+id = "build-seeds-unasked"
+file = "src/cli/build.fs"
+old = '''during  ?build-seeds  search-path'''
+new = '''during  search-path'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "module files are made with seeds that nobody named, and the report does not say so"
+
+[[fault]]
+id = "build-seeds-not-compared"
+file = "src/cli/build.fs"
+old = '''  ?seeds-compared  seeds-unnamed? if'''
+new = '''  seeds-unnamed? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a build whose seeds were never compared goes on"
+
+[[fault]]
+id = "build-seeds-unsaid"
+file = "src/cli/build.fs"
+old = '''  json? 0= if .seeds-said then ;'''
+new = '''  ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "the report of a build with own seeds does not begin with them"
+
+[[fault]]
+id = "build-own-bare"
+file = "src/cli/build.fs"
+old = '''." : " accepted-text type ." : " .decimal ."  constants"'''
+new = '''." : accepted: " .decimal ."  constants"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a module made with own seeds is called accepted without them"
+
+[[fault]]
+id = "build-own-counted"
+file = "src/cli/build.fs"
+old = '''accepted# seeds-strange? if'''
+new = '''accepted# false if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "a tool that counts what was accepted counts modules made with own seeds"
+
+[[fault]]
+id = "build-own-option"
+file = "src/cli/build.fs"
+old = '''  seeds-option if true exit then'''
+new = '''  s" --seeds" option-is if value-arg el el-seeds 2! true exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/build.fs"
+reason = "build does not know --own-seeds"
