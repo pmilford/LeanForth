@@ -159,6 +159,7 @@ begin-structure /el
   field: el-build           \ true: a file of `build`, judged by another process
   field: el-paths           \ xt ( -- list ): Lean's search path, or 0: LEAN_PATH's
   field: el-closer          \ xt ( -- ): closes names to the file's code, or 0: names-shut
+  field: el-usage           \ xt ( -- s ): the command's own usage, or 0
   field: el-warm            \ true: bin/leanforth warm (cli/warm.fs)
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
@@ -310,9 +311,10 @@ texts-end constant seeds-words
   s"  [--limit N] [--jobs N]" msg+
   s"  [--max-seconds N] [--max-memory MB] [--free MB] [--strict-axioms] [--json]" msg+
   s"  [--no-machine-code] --source DIR -o NEW-DIR MODULE" msg+ ;
+: own-usage ( -- s )
+  el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then ;
 : usage ( -- )
-  el el-build @ if build-usage else el el-warm @ if warm-usage else elab-usage then then
-  string-text exit-malformed fail ;
+  el el-usage @ ?dup if execute else own-usage then  string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
 : define+ ( c-addr u -- )
